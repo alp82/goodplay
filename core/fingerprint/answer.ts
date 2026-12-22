@@ -127,6 +127,7 @@ export function readEntries(text: string): Entry[] {
   const whole = parse(text);
   if ("value" in whole) {
     const repeated = repeatedKeys(text);
+    if (Array.isArray(whole.value) && whole.value.length === 0) return [{ value: undefined, place: "The file", problems: ["There is no answer in it."] }];
     if (!Array.isArray(whole.value)) return [{ value: whole.value, place: "The answer", problems: repeated.map(describeRepeated) }];
     return whole.value.map((value: unknown, index) => ({
       value,
@@ -141,17 +142,15 @@ export function readEntries(text: string): Entry[] {
       : { value: undefined, place, problems: [`This is not valid JSON: ${one.error}`] };
   };
   const isAnswer = (entry: Entry) => isFields(entry.value);
+  // What has no brace can't be an answer: the brackets of a list, the fence of a code block, or a remark.
   // One answer per line, as itself or in a list.
   const lines = text.split("\n").map((line, index) => ({ json: line.trim().replace(/,$/, ""), place: `Line ${index + 1}` }));
-  const byLine = lines.filter(({ json }) => !FRAME.test(json)).map(({ json, place }) => read(json, place));
+  const byLine = lines.filter(({ json }) => json.includes("{")).map(({ json, place }) => read(json, place));
   if (byLine.some(isAnswer)) return byLine;
-  const pieces = splitObjects(text).filter(({ json }) => !FRAME.test(json)).map(({ json, line }) => read(json, `The part from line ${line}`));
+  const pieces = splitObjects(text).filter(({ json }) => json.includes("{")).map(({ json, line }) => read(json, `The part from line ${line}`));
   if (pieces.some(isAnswer)) return pieces;
   return [{ value: undefined, place: "The file", problems: [`This is not valid JSON: ${whole.error}`] }];
 }
-
-/** What may stand around answers without a loss: the brackets of a list, commas, and the fence of a code block. */
-const FRAME = /^[\s,[\]]*$|^`{3}\w*$/;
 
 /** Cuts a text into its outermost objects and what stands between them. */
 function splitObjects(text: string): { json: string; line: number }[] {

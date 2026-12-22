@@ -127,9 +127,9 @@ describe("a file", () => {
   test("with something broken between good answers names it and keeps the good ones", () => {
     const one = JSON.stringify(answer());
     const spread = JSON.stringify(answer(), null, 2);
-    // A list with a comma too many, a stray remark, and an answer that breaks off.
+    // A list with a comma too many, a remark that costs nothing, and an answer that breaks off.
     expect(readEntries(`[\n${one},\n{"game": 2,,},\n${one}\n]`).map((entry) => entry.problems.length)).toEqual([0, 1, 0]);
-    expect(readEntries(`Here you go:\n${spread}\n`).map((entry) => entry.problems.length)).toEqual([1, 0]);
+    expect(readEntries(`Here you go:\n${spread}\n`).map((entry) => entry.problems.length)).toEqual([0]);
     expect(readEntries(`${spread}\n${spread.slice(0, -10)}`).map((entry) => entry.problems.length)).toEqual([0, 1]);
   });
 

@@ -27,7 +27,6 @@ export async function handIn(
   const now = options.now ?? new Date();
   const dueAt = new Date(now.getTime() + (options.keepMinutes ?? KEEP_MINUTES) * 60_000);
   const entries = readEntries(options.text);
-  if (entries.length === 0) return [{ subject: "The file", result: "refused", problems: ["There is no answer in it."] }];
   return takeTurn(sql, async (tx) => {
     const lists = await readListsOf(tx, entries);
     const results: EntryResult[] = [];
@@ -66,7 +65,7 @@ async function takeEntry(
   const known = Number.isInteger(value.game) && (value.game as number) > 0 && (value.game as number) <= LARGEST_ID;
   const handouts = known
     ? await tx<{ name: string; versions: string[] }[]>`
-        select g.name, array(select h.version from fingerprint_handouts h where h.game_id = g.id and h.writer = ${writer}) as versions
+        select g.name, array(select h.version from fingerprint_handouts h where h.game_id = g.id and h.writer = ${writer} order by h.given_at) as versions
         from games g where g.id = ${value.game as number}`
     : [];
   const [game] = handouts;

@@ -221,6 +221,7 @@ describe("taking answers in", () => {
     await start();
     expect(results(await give("anna", text))).toEqual(["refused"]);
     expect(await sql`select from fingerprint_answers`).toHaveLength(0);
+    expect(await sql`select writer from fingerprint_refusals`).toEqual([{ writer: "anna" }]);
   });
 });
 
