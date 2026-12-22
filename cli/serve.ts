@@ -10,5 +10,12 @@ const server = spawn("react-router-serve", ["build/server/index.js"], {
   stdio: "inherit",
   env: { ...process.env, HOST: process.env.HOST ?? "127.0.0.1", PORT: process.env.PORT ?? "15470" },
 });
-for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => server.kill(signal));
+// The server stops listening at once, but its database connections would keep it running for good.
+const FINISH_WITHIN = 1_000;
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => {
+    server.kill(signal);
+    setTimeout(() => server.kill("SIGKILL"), FINISH_WITHIN);
+  });
+}
 server.on("exit", (code) => process.exit(code ?? 0));
