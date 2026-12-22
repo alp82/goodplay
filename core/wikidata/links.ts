@@ -13,8 +13,12 @@ interface LinkKind {
 const FANDOM = /(^|\.)(fandom|wikia)\.com$/;
 
 /**
- * Only sites where a player can buy the game or read how to play it, in the
- * order they are shown. A kind with several properties takes the first that has a value.
+ * Sites where a player can get the game or read about it, in the order they are
+ * shown. A kind with several properties takes the first that has a value.
+ *
+ * Wikidata knows more stores. They were left out because IGDB has nearly all of
+ * those links, or because most of what is left leads to games no longer sold.
+ * docs/research/game-data-sources.md has the numbers.
  */
 export const LINK_KINDS: LinkKind[] = [
   { kind: "official", name: "Official Website", property: "P856", url: (value) => value },
@@ -50,10 +54,20 @@ export function pickWikipedia(urls: string[]): { language: string; url: string }
   return null;
 }
 
-/** "darksouls:Bonfire" is a page of darksouls.fandom.com, and "de.darksouls:Leuchtfeuer" one in German. */
+/**
+ * Wikis on Fandom about dubbing, logos or everything on a console. Such a page
+ * says little about the game, and hides the game's own wiki when there is one.
+ */
+const GENERAL_WIKIS = new Set([
+  "gamicus", "nintendo", "doblaje", "dubbnings", "norske-dubber", "video-games", "video-game-databank", "apple", "logos",
+  "realarcadeapedia", "arcade", "newgrounds", "intellivision", "disney", "gamecube", "bootleggames", "tropedia", "atari", "sega",
+  "capcom", "snk",
+]);
+
+/** "darksouls:Bonfire" is a page of darksouls.fandom.com, and "de.darksouls:Leuchtfeuer" one in German. Empty for a general wiki. */
 function fandomUrl(id: string): string {
   const [, language, wiki, page] = /^(?:([a-z-]{2,7})\.)?([^.:]+):(.+)$/.exec(id) ?? [];
-  return wiki ? `https://${wiki}.fandom.com/${language ? `${language}/` : ""}wiki/${page}` : "";
+  return wiki && !GENERAL_WIKIS.has(wiki) ? `https://${wiki}.fandom.com/${language ? `${language}/` : ""}wiki/${page}` : "";
 }
 
 export interface NamedLink {

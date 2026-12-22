@@ -30,7 +30,7 @@ export function madeUpItems(): MadeUpItem[] {
       aliases: { en: ["The Long Winter Siege"] },
       claims: {
         P31: [GAME], P577: ["2018-10-04T00:00:00Z"], P5794: [igdb("ashfall-keep", 1)], P1733: [madeUpAppId(1)],
-        P6337: ["Made-up:Ashfall_Keep"], P6262: ["made-up:Ashfall_Keep"], P2725: ["game/made_up_ashfall_keep"],
+        P6337: ["Made-up:Ashfall_Keep"], P6262: ["gamicus:Ashfall_Keep", "made-up:Ashfall_Keep"], P4477: ["made-up-ashfall-keep"],
         // What must never get in: a review score, and ids at OpenCritic and Metacritic.
         P444: ["FORBIDDEN 84/100"], P2864: ["FORBIDDEN-1"], P1712: ["game/pc/FORBIDDEN-2"], P12054: ["FORBIDDEN-3"], P12078: ["FORBIDDEN-4"],
       },

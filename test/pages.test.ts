@@ -79,6 +79,14 @@ describe("a game's page", () => {
     expect(html).toContain('href="https://example.com/made-up-games/ashfall-keep"');
   });
 
+  test("links what only Wikidata knows, under Elsewhere", async () => {
+    const html = await (await request(`/game/${await idOf(1)}-ashfall-keep`)).text();
+    const elsewhere = html.slice(html.indexOf("<h2>Elsewhere</h2>"));
+    expect(elsewhere).toContain('<a href="https://en.wikipedia.org/wiki/Made-up_Ashfall_Keep">Wikipedia</a>');
+    expect(elsewhere).toContain('<a href="https://www.pcgamingwiki.com/wiki/Made-up:Ashfall_Keep">PCGamingWiki</a>');
+    expect(elsewhere).toContain('<a href="https://www.wikidata.org/">Wikidata</a>');
+  });
+
   test("doesn't mention Steam's data when it shows none", async () => {
     const text = await textOf(`/game/${await idOf(16)}-kart-kobolds`);
     expect(text).toContain("Where the score comes from made up");

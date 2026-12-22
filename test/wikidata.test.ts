@@ -134,7 +134,7 @@ describe("links", () => {
       { name: "Wikipedia", url: "https://en.wikipedia.org/wiki/Made-up_Ashfall_Keep" },
       { name: "PCGamingWiki", url: "https://www.pcgamingwiki.com/wiki/Made-up:Ashfall_Keep" },
       { name: "Fandom", url: "https://made-up.fandom.com/wiki/Ashfall_Keep" },
-      { name: "GOG", url: "https://www.gog.com/game/made_up_ashfall_keep" },
+      { name: "Humble Store", url: "https://www.humblebundle.com/store/made-up-ashfall-keep" },
     ]);
     // Without an English article the next best language, and never a small Wikipedia.
     expect((await pageOf(2)).wikidataLinks[0]).toEqual({
@@ -148,8 +148,8 @@ describe("links", () => {
       { kind: "wikipedia-en", url: "https://en.wikipedia.org/wiki/A" },
       { kind: "official", url: "https://a.example/" },
       { kind: "fandom", url: "https://a.fandom.com/" },
-      { kind: "microsoft", url: "https://apps.microsoft.com/detail/A" },
-      { kind: "gog", url: "https://www.gog.com/game/a" },
+      { kind: "itch", url: "https://a.itch.io/a" },
+      { kind: "humble", url: "https://www.humblebundle.com/store/a" },
     ];
     const known = {
       websites: [
@@ -157,9 +157,9 @@ describe("links", () => {
         { type: "Official Website", url: "http://b.example" },
         { type: "Community Wiki", url: "http://a.wikia.com/wiki/A" },
       ],
-      stores: [{ url: "https://www.xbox.com/games/store/a" }],
+      stores: [{ url: "https://b.itch.io/a" }],
     };
-    expect(linksToAdd(found, known).map((link) => link.name)).toEqual(["GOG"]);
+    expect(linksToAdd(found, known).map((link) => link.name)).toEqual(["Humble Store"]);
     expect(linksToAdd(found, { websites: [], stores: [] })).toHaveLength(5);
   });
 });
