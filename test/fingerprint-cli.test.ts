@@ -15,7 +15,7 @@ afterAll(() => rm(folder, { recursive: true }));
 /** Runs a command the way a writer does. With `killAfter`, it dies in the middle. */
 function command(args: string[], killAfter?: number): Promise<{ code: number | null; text: string }> {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, ["cli/fingerprint.ts", ...args], { env: { ...process.env, GOODPLAY_DATABASE: sql.options.database } });
+    const child = spawn(process.execPath, ["cli/fingerprint.ts", ...args], { env: { ...process.env, GOODPLAY_DATABASE: sql.options.database! } });
     let text = "";
     for (const stream of [child.stdout, child.stderr]) stream.on("data", (data) => (text += String(data)));
     const timer = killAfter === undefined ? undefined : setTimeout(() => child.kill("SIGKILL"), killAfter);
