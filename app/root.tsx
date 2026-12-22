@@ -78,7 +78,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <footer className="site-footer">
           <p>
             Game data from <a href="https://www.igdb.com/">IGDB.com</a>. Steam review totals from{" "}
-            <a href="https://store.steampowered.com/">Steam</a>. Goodplay is not affiliated with or endorsed by either.{" "}
+            <a href="https://store.steampowered.com/">Steam</a>. Some names and links from{" "}
+            <a href="https://www.wikidata.org/">Wikidata</a>. Goodplay is not affiliated with or endorsed by any of them.{" "}
             <Link to="/about#sources">About our sources</Link>
           </p>
         </footer>

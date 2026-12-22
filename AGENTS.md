@@ -19,25 +19,26 @@ Read before you change:
 - `cli/`: the commands. They only read arguments and call `core/`.
 - `app/`: the pages, on React Router. Loaders call `core/catalog/`.
 - `app/wall/`: how big a cover is and where it hangs. Plain TypeScript, the same on the server and in the browser.
-- `made-up/`: invented games, and fake IGDB and Steam servers for tests and the demo.
+- `made-up/`: invented games, and fake IGDB, Steam and Wikidata servers for tests and the demo.
 
 `core/`, `cli/` and `made-up/` stay free of the web framework. Lint enforces it. Node runs their `.ts` files directly, so imports end in `.ts` and syntax that needs compiling, such as enums, doesn't work.
 
 ## Data flows one way
 
-1. `core/igdb/` and `core/steam/` store what a source said: `games`, `external_ids`, `observations`.
-2. `core/rebuild.ts` calculates the rest: `foldings`, `game_scores`, `catalog`, `search_names`, `search_words`, `similar_games`.
+1. `core/igdb/`, `core/steam/` and `core/wikidata/` store what a source said: `games`, `external_ids`, `observations`, `wikidata_items`, `wikidata_names`, `wikidata_links`.
+2. `core/rebuild.ts` calculates the rest: the decisions in `external_ids`, `foldings`, `game_scores`, `catalog`, `search_names`, `search_words`, `similar_games`.
 
 Pages read the calculated tables. To change a score, change the rule in `core/scoring/score.ts` and run `npm run rebuild`. To change which reasons a similar game can have, change `core/similarity/vocabulary.ts` and rebuild too. An observation keeps the raw value: a new value ends the old row and adds one.
 
 ## Rules
 
-- **OpenCritic and Metacritic data never enters**, not even through another source. Their terms forbid it.
+- **OpenCritic and Metacritic data never enters**, not even through another source. Their terms forbid it. Wikidata has their ids and scores, so `core/wikidata/items.ts` names every property it asks for, and theirs are not among them.
 - **From a Steam review answer only the totals are kept.** Its text and author are personal data, and `core/steam/client.ts` drops them before anything else sees them.
 - **A combined score needs both sides.** `combined` is null otherwise. `rank` is for sorting only and is never shown.
 - **A made-up score always says so.** A database holds either real or made-up games (`catalog_origin`), and `<Score>` adds the label. Put `<MadeUp />` beside any score shown without it.
 - **Every page credits IGDB with a link**, and Steam's numbers stand beside Steam's credit and link. Links to both stay without `nofollow`.
 - **IGDB allows 4 requests a second and 8 open ones, for all programs together.** Go through `IgdbClient`, and run one import at a time. Steam allows 100,000 calls a day.
+- **Wikidata gets one question at a time**, and a rest after each. Go through `WikidataClient`. It names the program and no person.
 - **IGDB leaves out empty fields**, so a missing field means empty or unknown, not an error. Its ids can point to games that don't exist.
 - **An applied migration is never edited.** Add the next number in `core/db/migrations/`.
 - **The repository is public.** Credentials belong in `.env` or in files outside the project.

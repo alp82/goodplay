@@ -48,7 +48,7 @@ How well a game is known: its followers and votes on IGDB, or its Steam reviews 
 ## Where scores come from
 
 **Source**
-Who said it: IGDB or Steam.
+Who said it: IGDB or Steam. Wikidata is a source of names and links, and never of scores.
 
 **Audience**
 Whom a source speaks for: critics or players. IGDB speaks for both, and each is kept apart.
@@ -60,7 +60,10 @@ What one source said about one game for one audience at one time: the raw value,
 One critic review, player rating or Steam review, as counted by its source.
 
 **Match**
-The decision that a Steam app is a certain game. Only a _verified_ match brings Steam totals to a game. A _candidate_ waits for a person, and a _rejected_ one is not used.
+The decision that a Steam app or a Wikidata item is a certain game. Only a _verified_ match brings Steam totals, or names and links, to a game. A _candidate_ waits for a person, and a _rejected_ one is not used.
+
+**Item**
+A page of Wikidata about one thing, with a number such as Q279446. An item can cover a game together with its ports, and Wikidata sometimes has two items for one game. A game is matched with one item at most.
 
 ## The score
 

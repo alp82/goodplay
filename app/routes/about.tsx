@@ -124,6 +124,10 @@ export default function About({ loaderData }: Route.ComponentProps) {
           store the totals only, never a review or who wrote it.
         </p>
         <p>
+          Names in more languages, and links to Wikipedia, wikis, stores and official websites that IGDB doesn't have, come
+          from <a href="https://www.wikidata.org/">Wikidata</a>. Its data is free for everyone to use. It adds nothing to the score.
+        </p>
+        <p>
           Steam data is provided as is and as available, with all faults and without warranties of any kind, and Valve is not
           liable for any damages from its use. Steam and the Steam logo are trademarks of Valve Corporation. Goodplay is not
           affiliated with or endorsed by Valve or IGDB.
