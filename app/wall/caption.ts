@@ -1,20 +1,16 @@
 import type { CoverSize } from "./cover-size.ts";
 import type { Screen, WallLayout } from "./layout.ts";
 
-/**
- * How high the strip for words below a cover has to be. Every row of a wall is
- * equally high, so this must be known before the browser lays out a word. It
- * is an estimate on the safe side, for walls as narrow and as wide as they get
- * on each kind of screen. The numbers mirror `.caption` in the styles.
- */
-const WALL_WIDTHS: Record<Screen, number[]> = { desk: [1110, 1376, 1500], tablet: [625, 800, 1095], phone: [330, 358, 398] };
-export const GAP: Record<Screen, number> = { desk: 14, tablet: 12, phone: 9 };
+/** On a phone every row is as high as its words, so nobody has to guess there. */
+type EqualRows = Exclude<Screen, "phone">;
+
+/** The walls of each kind of screen, as narrow and as wide as they get. */
+const WALL_WIDTHS: Record<EqualRows, number[]> = { desk: [1110, 1376, 1500], tablet: [625, 800, 1095] };
+const GAP: Record<EqualRows, number> = { desk: 14, tablet: 12 };
 
 /** A letter is about half as wide as the type is high, and wider when it is bold. */
 const [LETTER, BOLD_LETTER] = [0.53, 0.56];
 const MOST_LINES = 3;
-/** Where a row is as high as its words, a name may take what it needs. */
-const FREE_LINES = 6;
 /** Names from this length on are set smaller or narrower, see `data-long` in the styles. */
 export const LONG_NAME = 26;
 const [NARROWER, SMALLER] = [0.86, 0.84];
@@ -53,13 +49,17 @@ function largeCaption(width: number, { name, note }: CaptionGame, noteLines: num
   return top + Math.max(ring, lines * type * long * 1.2 + sides + (note ? 3 + Math.min(noteLines, wrap(note, words / (13 * LETTER))) * 17 : 0));
 }
 
+/**
+ * How high the strip for words below a cover has to be. All rows of a wall are
+ * equally high, so this must be known before the browser lays out a word. It
+ * is an estimate on the safe side. The numbers mirror `.caption` in the styles.
+ */
 export function captionStrip(
   games: CaptionGame[],
-  screen: Screen,
-  { columns, places, free }: WallLayout,
+  screen: EqualRows,
+  { columns, places }: WallLayout,
   noteLines: number,
 ): { height: number; lines: number } {
-  if (free) return { height: 0, lines: FREE_LINES };
   let height = 0;
   let lines = 1;
   for (const wall of WALL_WIDTHS[screen]) {
@@ -77,6 +77,16 @@ export function captionStrip(
     }
   }
   return { height: Math.ceil(height), lines };
+}
+
+/** Holds a number to the word before it, as in "Portal 2" and "The Elder Scrolls VI: Sentinel". */
+export function withItsNumber(name: string): string {
+  return name.replace(/ (?=(?:\d{1,2}|[IVX]{1,4})(?:[:,]? |[:,]?$))/g, "\u00a0");
+}
+
+/** The same, and a word with a hyphen stays whole too, as in "Counter-Strike". Large letters have no room for that. */
+export function heldTogether(name: string): string {
+  return withItsNumber(name).replace(/(?<=\p{L})-(?=\p{L})/gu, "-\u2060");
 }
 
 /** How many lines a text needs, when this many letters fit on one. */

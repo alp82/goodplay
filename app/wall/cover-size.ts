@@ -38,6 +38,6 @@ export function sizeRuleText(games: Scored[]): string {
     const start = half ? `Covers grow from ${first} points, or from ${second} with only critics or only players.` : `Covers grow from ${first} points.`;
     return `${start} None of these games is there yet, so all are the same size.`;
   }
-  const rule = `Covers grow at ${first}, ${second} and ${third} points.`;
-  return half ? `${rule} With only critics or only players, they stay one size smaller.` : rule;
+  const rule = `Covers grow at ${first}, ${second} and ${third} points`;
+  return half ? `${rule}, and one step later with only critics or only players.` : `${rule}.`;
 }

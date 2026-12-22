@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { captionStrip } from "../app/wall/caption.ts";
+import { captionStrip, heldTogether } from "../app/wall/caption.ts";
 import { type CoverSize, coverSize, sizeRuleText } from "../app/wall/cover-size.ts";
-import { emptyShare, fullWallCount, layoutWall, type Screen, type WallLayout } from "../app/wall/layout.ts";
+import { emptyShare, fillWall, layoutWall, type Screen, type WallLayout } from "../app/wall/layout.ts";
 import { type Box, nextBox } from "../app/wall/move.ts";
 
 const both = (combined: number) => ({ combined, critics: combined, players: combined });
@@ -36,7 +36,7 @@ describe("the size of a cover", () => {
 describe("the words for the rule", () => {
   test("name the points, and the half score only where one hangs", () => {
     expect(sizeRuleText([both(91), nothing])).toBe("Covers grow at 80, 85 and 90 points.");
-    expect(sizeRuleText([both(91), onlyPlayers(70)])).toContain("With only critics or only players, they stay one size smaller.");
+    expect(sizeRuleText([both(91), onlyPlayers(70)])).toContain("one step later with only critics or only players");
   });
 
   test("don't promise big covers where none hangs", () => {
@@ -145,14 +145,39 @@ describe("the wall", () => {
     expect(layoutWall(sizes, "desk")).not.toBe(first);
   });
 
-  test("finds how many games fill it to a straight edge", () => {
-    const sizes = sizesOf("4".repeat(3) + pages["the most popular games"]);
-    const emptyWith = (count: number) => emptyShare(layoutWall(sizes.slice(0, count), "desk"));
-    const count = fullWallCount(sizes, 19);
-    expect(count).toBeGreaterThanOrEqual(19);
-    for (let other = 19; other <= sizes.length; other++) expect(emptyWith(count)).toBeLessThanOrEqual(emptyWith(other));
-    expect(fullWallCount(sizesOf("32"), 5)).toBe(2);
-    expect(fullWallCount([], 5)).toBe(0);
+  describe("where the page may choose", () => {
+    const hang = (sizes: string, choice: { keep: number; least: number }) => {
+      const chosen = fillWall(sizesOf(sizes), choice);
+      return { chosen, empty: emptyShare(layoutWall(chosen.map((game) => sizesOf(sizes)[game]!), "desk")) };
+    };
+
+    test("ends the list where the covers fill the wall to a straight edge", () => {
+      const { chosen, empty } = hang("4".repeat(3) + pages["the most popular games"], { keep: 9, least: 19 });
+      expect(chosen.length).toBeGreaterThanOrEqual(19);
+      expect(chosen).toEqual(chosen.map((_, index) => index));
+      expect(empty).toBe(0);
+    });
+
+    test("skips a few near the end when a shorter list leaves a gap", () => {
+      const { chosen, empty } = hang("333343324312", { keep: 6, least: 8 });
+      expect(chosen.slice(0, 6)).toEqual([0, 1, 2, 3, 4, 5]);
+      expect(chosen.length).toBeGreaterThanOrEqual(8);
+      expect(empty).toBe(0);
+    });
+
+    test("takes all when there are few", () => {
+      expect(fillWall(sizesOf("32"), { keep: 6, least: 8 })).toEqual([0, 1]);
+      expect(fillWall([], { keep: 6, least: 8 })).toEqual([]);
+    });
+  });
+
+  test("keeps an order that someone asked for", () => {
+    // Sorted by score. A small cover would fit well beside a big one, but it belongs near the end.
+    for (const [screen, sizes] of [["desk", "444433333332222222211111111"], ["tablet", "444444433333333333333333"]] as const) {
+      const { places } = layoutWall(sizesOf(sizes), screen, { inOrder: true });
+      const inWall = places.map((place, game) => ({ ...place, game })).sort((a, b) => a.row - b.row || a.column - b.column);
+      expect(Math.max(...inWall.map(({ game }, index) => Math.abs(game - index)))).toBeLessThanOrEqual(6);
+    }
   });
 
   test("has nothing to hang without games", () => {
@@ -185,19 +210,24 @@ describe("moving over the wall with arrow keys", () => {
 });
 
 describe("the words below a cover", () => {
-  const stripFor = (names: string[], screen: Screen) => {
-    const layout = layoutWall(names.map(() => 1), screen);
-    return captionStrip(names.map((name) => ({ name, size: 1, note: null })), screen, layout, 2);
+  const linesFor = (names: string[]) => {
+    const layout = layoutWall(names.map(() => 1), "desk");
+    return captionStrip(names.map((name) => ({ name, size: 1, note: null })), "desk", layout, 2).lines;
   };
   const names = (name: string) => Array.from({ length: 24 }, () => name);
 
   test("get a second line before a name loses its last word", () => {
-    expect(stripFor(names("Pong"), "desk").lines).toBe(1);
-    expect(stripFor(names("Team Fortress Classic 2"), "desk").lines).toBe(2);
-    expect(stripFor(names("The Lord of the Rings: The Battle for Middle-earth II"), "desk").lines).toBe(3);
+    expect(linesFor(names("Pong"))).toBe(1);
+    expect(linesFor(names("Team Fortress Classic 2"))).toBe(2);
+    expect(linesFor(names("The Lord of the Rings: The Battle for Middle-earth II"))).toBe(3);
   });
 
-  test("take the room they need on a phone", () => {
-    expect(stripFor(names("Pong"), "phone")).toEqual({ height: 0, lines: 6 });
+  test("keep a number and the word before it on one line", () => {
+    expect(heldTogether("Team Fortress 2")).toBe("Team Fortress\u00a02");
+    expect(heldTogether("Baldur's Gate III")).toBe("Baldur's Gate\u00a0III");
+    expect(heldTogether("Cyberpunk 2077")).toBe("Cyberpunk 2077");
+    expect(heldTogether("Uncharted 2: Among Thieves")).toBe("Uncharted\u00a02: Among Thieves");
+    expect(heldTogether("Counter-Strike 2")).toBe("Counter-\u2060Strike\u00a02");
+    expect(heldTogether("Inside")).toBe("Inside");
   });
 });

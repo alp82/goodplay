@@ -3,7 +3,7 @@ import { Link, useNavigationType } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { type CoverSize, coverSize } from "../wall/cover-size.ts";
-import { captionStrip, LONG_NAME } from "../wall/caption.ts";
+import { captionStrip, heldTogether, LONG_NAME } from "../wall/caption.ts";
 import { layoutWall, type Screen } from "../wall/layout.ts";
 import { moveByKey } from "../wall/navigate.ts";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
@@ -22,12 +22,14 @@ interface WallProps<Game extends GameCard> {
   note?: (game: Game) => string | null | undefined;
   /** How many lines a note may take before it is cut. */
   noteLines?: number;
+  /** Someone asked for this order. Otherwise a game may move for a better fit. */
+  inOrder?: boolean;
   /** The wall is the first thing on the page. */
   first?: boolean;
 }
 
 /** Games as covers on a wall. The better the score, the bigger the cover. */
-export function Wall<Game extends GameCard>({ games, note, noteLines = 2, first = false }: WallProps<Game>) {
+export function Wall<Game extends GameCard>({ games, note, noteLines = 2, inOrder = false, first = false }: WallProps<Game>) {
   const list = useRef<HTMLUListElement>(null);
   // The arrow keys are a shortcut. Every cover is a link that Tab reaches too.
   useEffect(() => {
@@ -45,20 +47,17 @@ export function Wall<Game extends GameCard>({ games, note, noteLines = 2, first 
   }, [cameBack]);
 
   const sizes = games.map(coverSize);
-  const words = games.map((game, index) => ({ name: game.name, size: sizes[index]!, note: note?.(game) ?? null }));
+  const words = games.map((game, index) => ({ name: heldTogether(game.name), size: sizes[index]!, note: note?.(game) ?? null }));
   const withNotes = words.some((game) => game.note);
-  const layouts = SCREENS.map((screen) => ({ screen, layout: layoutWall(sizes, screen, withNotes) }));
+  const layouts = SCREENS.map((screen) => ({ screen, layout: layoutWall(sizes, screen, { withNotes, inOrder }) }));
 
   const style: Record<string, string | number> = { "--note-lines": noteLines };
   for (const { screen, layout } of layouts) {
-    const { height, lines } = captionStrip(words, screen, layout, noteLines);
     style[`--columns-${screen}`] = layout.columns;
+    if (screen === "phone") continue;
+    const { height, lines } = captionStrip(words, screen, layout, noteLines);
     style[`--lines-${screen}`] = lines;
     style[`--caption-${screen}`] = `${height}px`;
-    if (layout.free) {
-      style[`--row-${screen}`] = "auto";
-      style[`--most-lines-${screen}`] = lines;
-    }
   }
   return (
     <div className="wall">
@@ -112,7 +111,7 @@ function Brick({ game, size, places, note, first }: BrickProps) {
         <span className="caption">
           <span className="caption-words">
             <span className="game-name" data-long={game.name.length > LONG_NAME || undefined} title={game.name}>
-              <span>{game.name}</span>
+              <span>{heldTogether(game.name)}</span>
               {game.releaseYear && <small className="game-year"> {game.releaseYear}</small>}
             </span>
             {size > 1 && <Sides game={game} />}

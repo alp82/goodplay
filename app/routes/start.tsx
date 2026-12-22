@@ -10,7 +10,7 @@ import { Strip } from "../components/strip";
 import { biggestFirst, Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { coverSize } from "../wall/cover-size.ts";
-import { fullWallCount } from "../wall/layout.ts";
+import { fillWall } from "../wall/layout.ts";
 import type { Route } from "./+types/start";
 
 /** How many of the best hang among the popular ones, so that the wall shows how big a cover can get. */
@@ -26,7 +26,7 @@ export async function loader() {
 function chooseWall(popular: GameCard[], best: GameCard[]): GameCard[] {
   const mixed = [...popular.slice(0, BEFORE_BEST), ...best, ...popular.slice(BEFORE_BEST)];
   const games = biggestFirst(mixed.filter((game, index) => mixed.findIndex((other) => other.id === game.id) === index));
-  return games.slice(0, fullWallCount(games.map(coverSize), LEAST_ON_WALL));
+  return fillWall(games.map(coverSize), { keep: BEFORE_BEST + BEST_ON_WALL, least: LEAST_ON_WALL }).map((index) => games[index]!);
 }
 
 export default function Start({ loaderData }: Route.ComponentProps) {
@@ -38,7 +38,9 @@ export default function Start({ loaderData }: Route.ComponentProps) {
         name="description"
         content="Search video games of all kinds, with one score from critics and players and where it comes from."
       />
-      <h1 className="headline">The bigger the cover, the better the game</h1>
+      <h1 className="headline">
+        <span>The bigger the cover,</span> <span>the better the game</span>
+      </h1>
       {games === 0 ? (
         <p>
           The catalog is empty. Import it with <code>npm run import</code>, or look at made-up data with{" "}
@@ -49,12 +51,13 @@ export default function Start({ loaderData }: Route.ComponentProps) {
           <Filters query={readCatalogQuery(new URLSearchParams())} options={options}>
             <PickOne games={wall} />
           </Filters>
-          <SizeRule games={wall}>
-            On this wall are the most popular games
-            {best.length >= BEST_ON_WALL && `, and among them the ${BEST_ON_WALL} with the highest scores`}.
-          </SizeRule>
+          <SizeRule games={wall} />
           <Wall games={wall} first />
           <p className="more">
+            <span>
+              These are the most popular games
+              {best.length >= BEST_ON_WALL && ` and the ${BEST_ON_WALL} with the highest scores`}.
+            </span>
             <Link to="/games" className="button">
               All {games.toLocaleString("en")} games
               <Icon name="next" />
@@ -63,12 +66,12 @@ export default function Start({ loaderData }: Route.ComponentProps) {
           {best.length > 0 && (
             <section>
               <header className="section-head">
-                <h2>The highest scores</h2>
+                <h2>High scores</h2>
                 <p>
                   <Link to="/games?score=1&sort=best">All {scored.toLocaleString("en")} games with a score</Link> from critics and players
                 </p>
               </header>
-              <Strip games={best} />
+              <Strip games={best} large />
             </section>
           )}
           {newest.length > 0 && (

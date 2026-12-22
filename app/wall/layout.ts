@@ -19,17 +19,21 @@ export interface WallLayout {
   places: Place[];
   /** Cells that stay empty with a cover below them. */
   holes: number;
-  /** Nothing depends on equal rows here, so each is only as high as it needs to be. */
-  free?: boolean;
 }
 
 export type Screen = "phone" | "tablet" | "desk";
 
 type BySize = Record<CoverSize, number>;
 
+/** With covers of only one size: how many stand in a row. The one that leaves no row half empty wins. */
+const IN_A_ROW: Record<Screen, Record<CoverSize, number[]>> = {
+  phone: { 1: [3], 2: [2], 3: [2], 4: [1] },
+  tablet: { 1: [6, 5], 2: [4], 3: [4], 4: [3] },
+  desk: { 1: [8, 6, 7], 2: [6, 8], 3: [6, 5], 4: [4] },
+};
+
+/** How many columns a wall of mixed sizes may have. */
 interface Limits {
-  /** With covers of only one size: how many stand in a row. The one that leaves no row half empty wins. */
-  even: Record<CoverSize, number[]>;
   fewest: number;
   /** By the smallest cover on the wall, which has to stay readable. */
   most: BySize;
@@ -37,30 +41,18 @@ interface Limits {
   mostWithNotes: number;
   /** How many rows a wall may have for each column before it takes more columns. */
   height: number;
-  /** The screen is too narrow for a free mix, so covers go into bands that fill its width. */
-  bands?: boolean;
 }
 
 const SPANS: BySize = { 1: 1, 2: 2, 3: 3, 4: 4 };
 
-const LIMITS: Record<Screen, Limits> = {
-  phone: {
-    even: { 1: [3], 2: [2], 3: [2], 4: [1] },
-    fewest: 4,
-    most: { 1: 4, 2: 6, 3: 7, 4: 4 },
-    mostWithNotes: 4,
-    height: 3,
-    bands: true,
-  },
+const LIMITS: Record<Exclude<Screen, "phone">, Limits> = {
   tablet: {
-    even: { 1: [6, 5], 2: [4], 3: [4], 4: [3] },
     fewest: 5,
     most: { 1: 7, 2: 10, 3: 13, 4: 12 },
     mostWithNotes: 6,
     height: 1.4,
   },
   desk: {
-    even: { 1: [8, 6, 7], 2: [6, 8], 3: [6, 5], 4: [4] },
     fewest: 8,
     most: { 1: 12, 2: 16, 3: 18, 4: 16 },
     mostWithNotes: 9,
@@ -68,9 +60,20 @@ const LIMITS: Record<Screen, Limits> = {
   },
 };
 
+export interface WallWishes {
+  /** The covers have more to say than a name and a score, so the small ones get more width. */
+  withNotes?: boolean;
+  /** Someone asked for this order, so a gap is better than a game that stands far from its place. */
+  inOrder?: boolean;
+}
+
+/** What an empty cell inside the wall costs, against covers that hang far from their place. */
+const PER_HOLE = 60;
 const ATTEMPTS = 100;
 /** How often it starts over when a gap is left, because that is where trying longer helps. */
-const ROUNDS = 5;
+const ROUNDS = 3;
+/** Within so many places a game is still about where someone looks for it. */
+const NEARBY = 4;
 const REMEMBER = 2_000;
 const remembered = new Map<string, WallLayout>();
 
@@ -82,30 +85,69 @@ const remembered = new Map<string, WallLayout>();
  * that in a few hundred ways and keeps the best. The same sizes always give
  * the same wall, so the server and the browser agree.
  *
- * Covers `withNotes` have more to say, so the small ones get more width.
+ * A phone is too narrow for that. There the covers go into bands, and every
+ * band is only as high as it needs to be.
  */
-export function layoutWall(sizes: CoverSize[], screen: Screen, withNotes = false): WallLayout {
-  const key = `${screen} ${withNotes} ${sizes.join("")}`;
+export function layoutWall(sizes: CoverSize[], screen: Screen, { withNotes = false, inOrder = false }: WallWishes = {}): WallLayout {
+  const key = `${screen} ${withNotes} ${inOrder} ${sizes.join("")}`;
   const known = remembered.get(key);
   if (known) return known;
   if (remembered.size >= REMEMBER) remembered.clear();
-  const limits = LIMITS[screen];
-  const layout = findLayout(sizes, withNotes ? { ...limits, most: { ...limits.most, 1: limits.mostWithNotes } } : limits);
+  const layout = findLayout(sizes, screen, { withNotes, inOrder });
   remembered.set(key, layout);
   return layout;
 }
 
+/** Which games a page may leave out for a wall without gaps. */
+interface Choice {
+  /** So many from the start of the list always hang. */
+  keep: number;
+  /** At least so many hang altogether. */
+  least: number;
+}
+
+/** More than this many left out from the middle would be another list. */
+const MOST_SKIPPED = 3;
+
 /**
- * How many of these games fill a computer's wall to a straight lower edge,
- * where the page may choose. If no number does, the one that comes closest.
+ * Which of these games fill a computer's wall to a straight lower edge, where
+ * the page may choose. The list ends earlier if that is enough, otherwise some
+ * near its end are skipped. If nothing helps, it takes what comes closest.
  */
-export function fullWallCount(sizes: CoverSize[], least: number): number {
-  let best = { count: sizes.length, empty: Infinity };
+export function fillWall(sizes: CoverSize[], { keep, least }: Choice, wishes: WallWishes = {}): number[] {
+  const all = sizes.map((_, game) => game);
+  let best = { games: all, empty: Infinity };
   for (let count = sizes.length; count >= Math.min(least, sizes.length) && best.empty > 0; count--) {
-    const empty = emptyShare(layoutWall(sizes.slice(0, count), "desk"));
-    if (empty < best.empty) best = { count, empty };
+    const empty = emptyShare(layoutWall(sizes.slice(0, count), "desk", wishes));
+    if (empty < best.empty) best = { games: all.slice(0, count), empty };
   }
-  return best.count;
+  if (best.empty === 0) return best.games;
+  const limits = limitsOf("desk", wishes);
+  for (let skipped = 1; skipped <= Math.min(MOST_SKIPPED, sizes.length - least); skipped++) {
+    for (const without of combinations(all.slice(keep).reverse(), skipped)) {
+      const games = all.filter((game) => !without.includes(game));
+      const left = games.map((game) => sizes[game]!);
+      // The first question is quick to answer and mostly has the answer no.
+      if (fillsExactly(left, limits) && emptyShare(layoutWall(left, "desk", wishes)) === 0) return games;
+    }
+  }
+  return best.games;
+}
+
+function combinations<Item>(items: Item[], count: number): Item[][] {
+  if (count === 0) return [[]];
+  return items.flatMap((item, index) => combinations(items.slice(index + 1), count - 1).map((rest) => [item, ...rest]));
+}
+
+function fillsExactly(sizes: CoverSize[], limits: Limits): boolean {
+  const { spans, cells, from, to } = measure(sizes, limits);
+  for (let columns = from; columns <= to; columns++) {
+    if (cells % columns !== 0) continue;
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      if (hang(spans, columns, choices(attempt, columns))?.below === 0) return true;
+    }
+  }
+  return false;
 }
 
 /** How much of a wall no cover hangs on, in rows. */
@@ -113,49 +155,69 @@ export function emptyShare({ columns, rows, places }: WallLayout): number {
   return columns === 0 ? 0 : rows - places.reduce((sum, { span, down }) => sum + span * down, 0) / columns;
 }
 
-function findLayout(sizes: CoverSize[], limits: Limits): WallLayout {
-  const [first] = sizes;
-  if (first === undefined) return { columns: limits.fewest, rows: 0, places: [], holes: 0 };
-  if (sizes.every((size) => size === first)) return evenRows(sizes.length, SPANS[first], limits.even[first], limits.bands);
+function limitsOf(screen: keyof typeof LIMITS, { withNotes }: WallWishes): Limits {
+  const limits = LIMITS[screen];
+  return withNotes ? { ...limits, most: { ...limits.most, 1: limits.mostWithNotes } } : limits;
+}
 
-  const smallest = Math.min(...sizes) as CoverSize;
-  if (limits.bands && smallest === 1) return bands(sizes);
+/** How much room these covers take, and with how many columns to try. */
+function measure(sizes: CoverSize[], limits: Limits) {
   const spans = sizes.map((size) => SPANS[size]);
   const cells = spans.reduce((sum, span) => sum + span * span, 0);
   const fewest = Math.max(limits.fewest, ...spans);
-  const most = Math.max(limits.most[smallest], fewest);
+  const most = Math.max(limits.most[Math.min(...sizes) as CoverSize], fewest);
   const wanted = Math.min(most, Math.max(fewest, Math.round(Math.sqrt(cells / limits.height))));
+  return { spans, cells, wanted, from: Math.max(fewest, wanted - 3), to: Math.min(most, wanted + 3) };
+}
+
+function findLayout(sizes: CoverSize[], screen: Screen, wishes: WallWishes): WallLayout {
+  const [first] = sizes;
+  if (first === undefined) return { columns: 1, rows: 0, places: [], holes: 0 };
+  const phone = screen === "phone";
+  if (sizes.every((size) => size === first)) return evenRows(sizes.length, SPANS[first], IN_A_ROW[screen][first], !phone);
+  if (phone) return bands(sizes);
+  const { spans, cells, wanted, from, to } = measure(sizes, limitsOf(screen, wishes));
 
   let best: { layout: WallLayout; cost: number } | null = null;
   for (let round = 0; round < ROUNDS && (!best || best.layout.holes > 0); round++) {
-    for (let columns = Math.max(fewest, wanted - 3); columns <= Math.min(most, wanted + 3); columns++) {
+    for (let columns = from; columns <= to; columns++) {
       const lastRow = columns * Math.ceil(cells / columns) - cells;
       for (let attempt = round * ATTEMPTS; attempt < (round + 1) * ATTEMPTS; attempt++) {
-        const { layout, moved, below } = hang(spans, columns, choices(attempt, columns));
-        const cost =
-          layout.holes * 60 +
+        const most = best ? best.cost / PER_HOLE : Infinity;
+        const hung = hang(spans, columns, choices(attempt, columns), most);
+        if (!hung) continue;
+        const { layout, below, deepest } = hung;
+        const gaps =
+          layout.holes * PER_HOLE +
           Math.max(0, below - lastRow) * 12 +
           (lastRow / columns) * 40 +
-          moved * 0.6 +
-          Math.abs(columns - wanted) * 14;
+          (deepest / columns) * 240 +
+          Math.abs(columns - wanted) * 10;
+        // Few get this far, and what follows takes the most time.
+        if (best && gaps >= best.cost) continue;
+        hangInOrder(spans, layout.places);
+        const moved = distances(layout.places);
+        const cost =
+          gaps +
+          moved.reduce((sum, places) => sum + places, 0) * 0.4 +
+          (wishes.inOrder ? Math.max(0, Math.max(...moved) - NEARBY) ** 2 * 8 : 0);
         if (!best || cost < best.cost) best = { layout, cost };
       }
     }
   }
-  // Without small covers a mix often fits together on a phone too. Where it doesn't, bands leave no gap.
-  return limits.bands && best!.layout.holes > 0 ? bands(sizes) : best!.layout;
+  return best!.layout;
 }
 
-function evenRows(count: number, span: number, inRow: number[], free = false): WallLayout {
+function evenRows(count: number, span: number, inRow: number[], squareCells: boolean): WallLayout {
   const perRow = inRow.find((choice) => count % choice === 0) ?? inRow[0]!;
-  const down = free ? 1 : span;
+  const down = squareCells ? span : 1;
   const places = Array.from({ length: count }, (_, index) => ({
     column: (index % perRow) * span + 1,
     row: Math.floor(index / perRow) * down + 1,
     span,
     down,
   }));
-  return { columns: perRow * span, rows: Math.ceil(count / perRow) * down, places, holes: 0, free };
+  return { columns: perRow * span, rows: Math.ceil(count / perRow) * down, places, holes: 0 };
 }
 
 const BAND_COLUMNS = 6;
@@ -216,7 +278,7 @@ function bands(all: CoverSize[]): WallLayout {
   const rest = take(1, 2);
   rest.forEach((small, index) => put(small, { column: 1 + index * 2 }));
   if (rest.length > 0) row++;
-  return { columns: BAND_COLUMNS, rows: row - 1, places, holes: 0, free: true };
+  return { columns: BAND_COLUMNS, rows: row - 1, places, holes: 0 };
 }
 
 /** Which of the next games that fit is taken. The first attempt always takes the next one. */
@@ -230,12 +292,12 @@ function choices(attempt: number, columns: number): (fitting: number) => number 
   };
 }
 
-function hang(spans: number[], columns: number, choose: (fitting: number) => number) {
+/** Hangs one cover after the other. It gives up when more cells stay empty than allowed. */
+function hang(spans: number[], columns: number, choose: (fitting: number) => number, mostHoles = 0) {
   const filled = new Array<number>(columns).fill(0);
   const waiting = spans.map((_, index) => index);
   const places = new Array<Place>(spans.length);
   let holes = 0;
-  let moved = 0;
   while (waiting.length > 0) {
     const top = Math.min(...filled);
     const left = filled.indexOf(top);
@@ -248,6 +310,7 @@ function hang(spans: number[], columns: number, choose: (fitting: number) => num
       const lift = Math.min(filled[left - 1] ?? Infinity, filled[left + width] ?? Infinity);
       filled.fill(lift, left, left + width);
       holes += width * (lift - top);
+      if (holes > mostHoles) return null;
       continue;
     }
     const at = waiting.length === spans.length ? 0 : fitting[choose(fitting.length)]!;
@@ -255,9 +318,25 @@ function hang(spans: number[], columns: number, choose: (fitting: number) => num
     const span = spans[game!]!;
     places[game!] = { column: left + 1, row: top + 1, span, down: span };
     filled.fill(top + span, left, left + span);
-    moved += at;
   }
   const rows = Math.max(...filled);
   const below = filled.reduce((sum, height) => sum + rows - height, 0);
-  return { layout: { columns, rows, places, holes }, moved, below };
+  return { layout: { columns, rows, places, holes }, below, deepest: rows - Math.min(...filled) };
+}
+
+const readingOrder = (a: Place, b: Place) => a.row - b.row || a.column - b.column;
+
+/** Covers of the same size can change places without anyone seeing a difference, so among them the better place goes to the earlier game. */
+function hangInOrder(spans: number[], places: Place[]) {
+  for (const span of new Set(spans)) {
+    const games = spans.flatMap((other, game) => (other === span ? [game] : []));
+    const spots = games.map((game) => places[game]!).sort(readingOrder);
+    games.forEach((game, index) => (places[game] = spots[index]!));
+  }
+}
+
+/** How many places each game stands from where the list has it. */
+function distances(places: Place[]): number[] {
+  const inWall = places.map((place, game) => ({ place, game })).sort((a, b) => readingOrder(a.place, b.place));
+  return inWall.map(({ game }, index) => Math.abs(game - index));
 }

@@ -18,8 +18,10 @@ The steps come from the real catalog. On 22 December 2026 it had 355,991 games, 
 
 [`app/wall/layout.ts`](../app/wall/layout.ts) works out three walls, for a phone, a tablet and a computer, and CSS picks one by the wall's own width. The server and the browser get the same result from the same sizes, so nothing jumps when the page wakes up.
 
-- **On a computer and a tablet** it tries some hundred arrangements and keeps the one with the fewest gaps that stays closest to the order of the list. This takes 3 ms for a page, or up to 16 when few arrangements fit, and results are remembered.
-- **On a phone** covers go into bands that fill the width: one, two or three beside each other, or a big one with two small ones stacked next to it.
+- **On a computer and a tablet** it tries some hundred arrangements and keeps the one with the fewest gaps that stays closest to the order of the list. This takes 7 ms for a page, or up to 30 when few arrangements fit, and results are remembered.
+- **On a phone** covers go into bands that fill the width: one, two or three beside each other, or a big one with two small ones stacked next to it. A big one without small ones has its words beside it.
+- **In an order someone asked for**, such as the highest score, a gap is better than a game far from its place.
+- **Where the page chooses the games**, on the start page and among similar games, `fillWall` ends the list where the wall is full. If that isn't enough, it skips up to three games near the end. So a game page shows 8 to 12 similar games, and always the six most similar ones.
 
 Rows on a computer are equally high, so the room for the words must be known before the browser lays them out. [`caption.ts`](../app/wall/caption.ts) estimates it with the type sizes in `.caption` of [`app.css`](../app/app.css). Change those together too.
 
@@ -30,18 +32,19 @@ Something moves when it answers a person or when the score lands. Only position,
 | Moment | What happens | Time |
 |---|---|---|
 | Opening a game, and going back | Its cover flies to its place on the other page | 420 ms |
-| A game's page appears | Critics and players climb their halves of the ring, then the number lands with a burst | 0.9 s, and the sparks fade for another second |
+| A game's page appears | Critics and players climb their halves of the ring, then the number lands with a burst, larger for a better score | 0.9 s, and the sparks fade for another 0.6 s |
 | Changing a filter with the mouse or a finger | Covers that leave fade, the others move, new ones come into the gaps | 0.5 s |
-| "Pick one for me" | Covers run past and one stays. A tap or the button ends the wait | 1.7 s |
+| "Pick one for me" | Covers run past and one stays. A tap or the button ends the wait | 1.5 s |
 | An answer takes longer than a quarter of a second | The mark turns, and the old results dim | until it is there |
 
 - A score lands once per visit. On a small screen it waits until someone can see it.
 - Changes made with the keyboard don't move.
+- Between two pages the header stays, and the old page is gone before the new one comes. Two texts are never readable on top of each other.
 - With "reduce motion" switched on, one page fades into the next, the reel is skipped and the pixels stay still or away.
 
 ## Pixels
 
-Pixel effects are the one thing on the site with visible pixels, and there are two: the burst when a score or a pick lands, and the ghost where nothing was found. They use the colors of the ring. Text, controls and frames are never pixelated.
+Pixel effects are the one thing on the site with visible pixels, and there are two: the burst when a score or a pick lands, and the ghost where nothing was found or a game has no score. In a score's ring it looks around three times and then rests. They use the colors of the ring. Text, controls and frames are never pixelated.
 
 [`app/fx/draw.mjs`](../app/fx/draw.mjs) draws both from pixelfx, and says how to run it.
 

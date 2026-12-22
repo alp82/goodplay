@@ -92,7 +92,7 @@ Invented games for tests, the demo and speed measurements. They live in database
 ## The wall
 
 **Wall**
-Games shown as covers of different sizes without gaps between them. The order stays close to the list's, but a small cover may move up to fill a gap.
+Games shown as covers of different sizes that fit together with as few gaps as possible. The order stays close to the list's, but a cover may move a few places to fill a gap.
 
 **Cover size**
 How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points. A game with only one side stays one step smaller, and a game without a score has the smallest. The page above a wall says so.

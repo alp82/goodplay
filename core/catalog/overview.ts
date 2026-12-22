@@ -22,6 +22,7 @@ export async function getFilterOptions(sql: Database): Promise<FilterOptions> {
   return { genres: of("genre"), themes: of("theme"), platforms: of("platform") };
 }
 
+/** The counts leave out erotic games, as the lists do that the start page leads to. */
 export interface StartPage {
   games: number;
   /** Games with a score from both critics and players. */
@@ -41,7 +42,7 @@ export async function getStartPage(sql: Database, today = new Date()): Promise<S
   const day = today.toISOString().slice(0, 10);
   const [[count], best, newest, popular] = await Promise.all([
     sql<{ games: number; scored: number }[]>`
-      select count(*)::int as games, count(combined)::int as scored from catalog`,
+      select count(*)::int as games, count(combined)::int as scored from catalog where not erotic`,
     sql<GameCard[]>`
       select ${cardColumns(sql)} from catalog c
       where c.score_state = 'complete' and not c.erotic
