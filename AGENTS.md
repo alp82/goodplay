@@ -6,6 +6,7 @@ Read before you change:
 
 - the meaning of a term, or a word on a page: [CONTEXT.md](CONTEXT.md)
 - a source, or what we may show from it: [docs/research/game-data-sources.md](docs/research/game-data-sources.md)
+- a page's look, its motion, or the size of a cover: [docs/look.md](docs/look.md)
 - a query on `catalog` or `search_names`: [docs/performance.md](docs/performance.md)
 
 ## Checks
@@ -17,6 +18,7 @@ Read before you change:
 - `core/`: import, matching, scoring, similarity and catalog queries. Plain TypeScript on Postgres.
 - `cli/`: the commands. They only read arguments and call `core/`.
 - `app/`: the pages, on React Router. Loaders call `core/catalog/`.
+- `app/wall/`: how big a cover is and where it hangs. Plain TypeScript, the same on the server and in the browser.
 - `made-up/`: invented games, and fake IGDB and Steam servers for tests and the demo.
 
 `core/`, `cli/` and `made-up/` stay free of the web framework. Lint enforces it. Node runs their `.ts` files directly, so imports end in `.ts` and syntax that needs compiling, such as enums, doesn't work.

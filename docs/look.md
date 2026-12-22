@@ -1,0 +1,50 @@
+# The look: a wall of covers
+
+The better a game's score, the bigger its cover. Cover art is the color of every page, and the interface around it stays dark and quiet.
+
+## How big a cover is
+
+[`app/wall/cover-size.ts`](../app/wall/cover-size.ts) has the rule: a cover grows at 80, 85 and 90 points.
+
+The steps come from the real catalog. On 22 December 2026 it had 355,991 games, 4,601 of them with a combined score. 663 reached 80, 101 reached 85 and 7 reached 90, and the highest was 93. When these numbers change a lot, look at the steps again.
+
+- **Only critics or only players:** one step smaller, because half of the score is missing. 65 such games reach 90, against 7 with both sides, so they would take over the wall.
+- **No score, or fewer than 80 points:** the smallest size. An unknown game must not look better than a known one.
+- **Nothing on the page reaches a step:** all covers are equally big and hang in even rows, larger than small covers in a mix.
+
+`sizeRuleText` puts the rule into words for exactly the games on the page. Change both together.
+
+## How the covers fit together
+
+[`app/wall/layout.ts`](../app/wall/layout.ts) works out three walls, for a phone, a tablet and a computer, and CSS picks one by the wall's own width. The server and the browser get the same result from the same sizes, so nothing jumps when the page wakes up.
+
+- **On a computer and a tablet** it tries some hundred arrangements and keeps the one with the fewest gaps that stays closest to the order of the list. This takes 3 ms for a page, or up to 16 when few arrangements fit, and results are remembered.
+- **On a phone** covers go into bands that fill the width: one, two or three beside each other, or a big one with two small ones stacked next to it.
+
+Rows on a computer are equally high, so the room for the words must be known before the browser lays them out. [`caption.ts`](../app/wall/caption.ts) estimates it with the type sizes in `.caption` of [`app.css`](../app/app.css). Change those together too.
+
+## Motion
+
+Something moves when it answers a person or when the score lands. Only position, size and transparency change, and nothing waits for an animation.
+
+| Moment | What happens | Time |
+|---|---|---|
+| Opening a game, and going back | Its cover flies to its place on the other page | 420 ms |
+| A game's page appears | Critics and players climb their halves of the ring, then the number lands with a burst | 0.9 s, and the sparks fade for another second |
+| Changing a filter with the mouse or a finger | Covers that leave fade, the others move, new ones come into the gaps | 0.5 s |
+| "Pick one for me" | Covers run past and one stays. A tap or the button ends the wait | 1.7 s |
+| An answer takes longer than a quarter of a second | The mark turns, and the old results dim | until it is there |
+
+- A score lands once per visit. On a small screen it waits until someone can see it.
+- Changes made with the keyboard don't move.
+- With "reduce motion" switched on, one page fades into the next, the reel is skipped and the pixels stay still or away.
+
+## Pixels
+
+Pixel effects are the one thing on the site with visible pixels, and there are two: the burst when a score or a pick lands, and the ghost where nothing was found. They use the colors of the ring. Text, controls and frames are never pixelated.
+
+[`app/fx/draw.mjs`](../app/fx/draw.mjs) draws both from pixelfx, and says how to run it.
+
+## Controllers
+
+With a game controller the directions move over the wall, A opens, B goes back and Y picks a game. The arrow keys move over the wall as well.

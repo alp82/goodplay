@@ -88,3 +88,17 @@ The short line that says why a game is suggested, made from the traits that weig
 
 **Made-up**
 Invented games for tests, the demo and speed measurements. They live in databases of their own, and every page and score says so.
+
+## The wall
+
+**Wall**
+Games shown as covers of different sizes without gaps between them. The order stays close to the list's, but a small cover may move up to fill a gap.
+
+**Cover size**
+How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points. A game with only one side stays one step smaller, and a game without a score has the smallest. The page above a wall says so.
+
+**Ring**
+The score as a picture: critics fill the left half, players the right half. A missing side stays dark.
+
+**Note**
+A line below a cover that says why the game is there: what it shares with another game, or the other name that a search found it by.

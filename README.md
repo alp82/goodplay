@@ -71,6 +71,7 @@ The tests need the database from `npm run db:up`. They create databases of their
 
 - [`CONTEXT.md`](CONTEXT.md) explains the terms used in the code and on the pages.
 - [`docs/research/game-data-sources.md`](docs/research/game-data-sources.md) explains why these sources were chosen, and their terms.
+- [`docs/look.md`](docs/look.md) explains the wall of covers, the motion and the pixel effects.
 - [`docs/performance.md`](docs/performance.md) shows how fast pages and searches are with 400,000 games.
 
 `npm run db:down` stops the database and keeps its data. `docker compose down --volumes` deletes the data too.
@@ -78,3 +79,5 @@ The tests need the database from `npm run db:up`. They create databases of their
 ## Data and credits
 
 Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. Goodplay is not affiliated with or endorsed by either. Goodplay is non-commercial, and IGDB's free terms depend on that. Before it goes public, read the open questions about Steam's permission in the research document.
+
+The typeface is [Mona Sans](https://github.com/github/mona-sans) under the [SIL Open Font License](app/fonts/OFL.txt). The pixel effects are drawn with [pixelfx](https://github.com/patch-gg/pixelfx) under the [MIT License](app/fx/NOTICE.md).
