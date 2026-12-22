@@ -45,13 +45,19 @@ export function listQueries(classes: string[]): string[] {
   ];
 }
 
+/**
+ * The hint is for Blazegraph, the program behind the service: it keeps to the
+ * order given here. In its own order it needs more than a minute instead of two
+ * seconds. For the same reason every part names the items again.
+ */
 export function detailsQuery(items: string[]): string {
+  const these = `VALUES ?item { ${items.map((id) => `wd:${id}`).join(" ")} }`;
   return `SELECT ?item ?property ?value ?number WHERE {
-  VALUES ?item { ${items.map((id) => `wd:${id}`).join(" ")} }
-  { VALUES ?property { ${PROPERTIES.join(" ")} } ?item ?property ?value }
-  UNION { ?item p:${IGDB_SLUG} ?statement . ?statement ps:${IGDB_SLUG} ?value ; wikibase:rank ?rank .
+  hint:Query hint:optimizer "None" .
+  { ${these} VALUES ?property { ${PROPERTIES.join(" ")} } ?item ?property ?value }
+  UNION { ${these} ?item p:${IGDB_SLUG} ?statement . ?statement ps:${IGDB_SLUG} ?value ; wikibase:rank ?rank .
     FILTER(?rank != wikibase:DeprecatedRank) OPTIONAL { ?statement pq:${IGDB_NUMBER} ?number } BIND(p:${IGDB_SLUG} AS ?property) }
-  UNION { VALUES ?wiki { ${WIKIPEDIAS.map((language) => `<https://${language}.wikipedia.org/>`).join(" ")} }
+  UNION { ${these} VALUES ?wiki { ${WIKIPEDIAS.map((language) => `<https://${language}.wikipedia.org/>`).join(" ")} }
     ?value schema:about ?item ; schema:isPartOf ?wiki . BIND(schema:about AS ?property) }
 }`;
 }
