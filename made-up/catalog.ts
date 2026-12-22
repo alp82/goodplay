@@ -25,6 +25,8 @@ interface Sketch extends Omit<IgdbGame, "genres" | "themes" | "keywords" | "invo
   series?: string;
   /** "2024-05-17", "2024-05", "2024-Q3", "2024" or "TBD". */
   released?: string | string[];
+  /** When early access began, in the same form. */
+  early?: string;
   /** [average, count] */
   critics?: [number, number];
   players?: [number, number];
@@ -107,7 +109,7 @@ const GAMES: Sketch[] = [
   },
   {
     id: 15, name: "Pressure Hull", genres: [13], themes: [18, 20], keywords: ["submarine", "permadeath"], player_perspectives: [1],
-    developer: "Nine Kettles", platforms: [6, 3], released: "2021-07-15", players: [72, 6], steam: true,
+    developer: "Nine Kettles", platforms: [6, 3], early: "2021-07-15", players: [72, 6], steam: true,
   },
   {
     id: 16, name: "Kart Kobolds", genres: [10, 33], themes: [1, 27, 35], keywords: ["kart", "dragons"], player_perspectives: [2],
@@ -143,7 +145,7 @@ const GAMES: Sketch[] = [
   },
   {
     id: 23, name: "Orthogonal", genres: [9, 32], themes: [18], keywords: ["portals", "gravity"], player_perspectives: [1],
-    developer: "Quillfern Studio", platforms: [6], released: "2016-02-02", critics: [79, 11], players: [83.4, 187], steam: true,
+    developer: "Quillfern Studio", platforms: [6], early: "2014-06-10", released: "2016-02-02", critics: [79, 11], players: [83.4, 187], steam: true,
   },
   {
     id: 24, name: "Bluff & Bastion", genres: [15, 35], themes: [17], keywords: ["deck building", "permadeath", "dragons"],
@@ -221,8 +223,11 @@ export function madeUpCatalog(now: number): IgdbTables {
 
 /** Fills in a sketch the way IGDB would send the game. */
 function completeGame(sketch: Sketch): IgdbGame {
-  const { keywords, developer, publisher, series, released, critics, players, steam, ...given } = sketch;
-  const releases = [released ?? []].flat();
+  const { keywords, developer, publisher, series, released, early, critics, players, steam, ...given } = sketch;
+  const releases = [
+    ...(early ? [{ date: early, status: 3 }] : []),
+    ...[released ?? []].flat().map((date) => ({ date, status: 6 })),
+  ];
   const game: IgdbGame = {
     game_type: 0,
     slug: slugOf(sketch.name),
@@ -242,8 +247,8 @@ function completeGame(sketch: Sketch): IgdbGame {
     }));
   }
   if (releases.length > 0) {
-    game.release_dates = releases.map((date, index) => ({
-      id: sketch.id * 10 + index, ...releaseDate(date), platform: sketch.platforms?.[index] ?? 6, release_region: 8, status: 6,
+    game.release_dates = releases.map(({ date, status }, index) => ({
+      id: sketch.id * 10 + index, ...releaseDate(date), platform: sketch.platforms?.[index] ?? 6, release_region: 8, status,
     }));
     const first = game.release_dates[0]!.date;
     if (first !== undefined) game.first_release_date = first;

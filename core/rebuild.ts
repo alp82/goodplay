@@ -26,7 +26,7 @@ export async function rebuildAll(
     await timed("editions and add-ons", () => rebuildFoldings(tx));
     await timed("Steam matches", () => rebuildSteamMatches(tx, now()));
     await timed("scores", () => rebuildScores(tx, now()));
-    await timed("catalog", () => rebuildCatalog(tx));
+    await timed("catalog", () => rebuildCatalog(tx, now()));
     await timed("search names", () => rebuildSearchNames(tx));
   });
   await sql`vacuum analyze catalog`;

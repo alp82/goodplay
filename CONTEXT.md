@@ -23,6 +23,19 @@ The link from an edition or add-on to its main game. Calculated in every rebuild
 **Release**
 One game coming out on one platform in one region, with a date that is only as precise as IGDB knows it: day, month, quarter, year or unknown.
 
+**Full release**
+A release of the finished game. IGDB marks other kinds: early access, an alpha or beta test, advanced access a few days before the full release for those who paid more, and later patches for a newer console. A release without a mark is a full one.
+
+**Release date**
+The day that answers "when did it come out". The year on a page, the year filter and the order "Newest releases" all use it. The first of these that fits decides:
+
+1. The game is out: its first full release, on any platform and in any region. Early access before it and ports after it don't change the date. A port that is a game of its own has its own date.
+2. The game is in early access: the day that began. A full release that is only planned changes nothing until it comes. An exact day for the full release ends early access. A vague one such as "2026" doesn't, as long as IGDB's status of the game says early access, alpha or beta.
+3. The game isn't out yet: the first day it is announced for, be it early access or the full release.
+4. Only other kinds of release are known: the first of those.
+
+A vague date counts as the end of its period. The date depends on the day it is calculated, so a planned release takes over in the next rebuild.
+
 **Catalog**
 The list of all games as the pages show and filter it, one row per game. Calculated, never edited.
 

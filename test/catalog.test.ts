@@ -119,25 +119,79 @@ describe("the catalog", () => {
     expect(last.games.at(-1)!.combined).toBeNull();
   });
 
-  test.each([
-    ["the exact day, when a vague date covers it", "2016-02-26 day 6, 2016-01-01 year 6", "2016-02-26"],
-    ["the vague date, when the exact day comes later", "2017-02-26 day 6, 2016-01-01 year 6", "2016-01-01"],
-    ["a day over the month and quarter around it", "2016-02-01 month 6, 2016-01-01 quarter 6, 2016-02-28 day 6", "2016-02-28"],
-    ["a release over an earlier cancellation", "2015-01-01 day 5, 2016-05-05 day 6", "2016-05-05"],
-    ["nothing, when it was only cancelled", "2015-01-01 day 5", undefined],
-  ])("dates a game by %s", async (_, releases, expected) => {
+  /** The date of a game with these releases, asked for the way the catalog and the pages do. */
+  async function dateFor(releases: string, gameStatus: string | null = null): Promise<string | undefined> {
     const id = await idOf(34);
+    let found: string | undefined;
     await sql.begin(async (tx) => {
+      // Every other game is in early access, which must not matter to this one.
+      await tx`
+        update games set status_id = (
+          select t.id from terms t where t.kind = 'game-status'
+            and t.name = case when games.id = ${id} then ${gameStatus}::text else 'Early Access' end)`;
       for (const [index, release] of releases.split(", ").entries()) {
-        const [date, precision, status] = release.split(" ") as [string, string, string];
+        const [date, precision, ...status] = release.split(" ") as [string, string, ...string[]];
         await tx`
           insert into releases (igdb_id, game_id, status_id, date, precision, label)
-          values (${900_000 + index}, ${id}, ${Number(status)}, ${date}, ${precision}, ${release})`;
+          values (${900_000 + index}, ${id}, (select id from terms where kind = 'release-status' and name = ${status.join(" ")}),
+            ${date}, ${precision}, ${release})`;
       }
-      const [first] = await tx<{ date: string }[]>`select f.date::text from (${firstRelease(tx, tx`${id}::int`)}) f`;
-      expect(first?.date).toBe(expected);
+      const [first] = await tx<{ date: string }[]>`
+        select f.date::text from games g, lateral (${firstRelease(tx, tx`g.id`, TODAY)}) f where g.id = ${id}`;
+      found = first?.date;
       await tx`rollback and chain`;
     });
+    return found;
+  }
+
+  test.each([
+    ["the exact day, when a vague date covers it", "2016-02-26 day Full Release, 2016-01-01 year Full Release", "2016-02-26"],
+    ["the vague date, when the exact day comes later", "2017-02-26 day Full Release, 2016-01-01 year Full Release", "2016-01-01"],
+    ["a day over the month and quarter around it", "2016-02-01 month Full Release, 2016-01-01 quarter Full Release, 2016-02-28 day Full Release", "2016-02-28"],
+    ["a release over an earlier cancellation", "2015-01-01 day Cancelled, 2016-05-05 day Full Release", "2016-05-05"],
+    ["nothing, when it was only cancelled", "2015-01-01 day Cancelled", undefined],
+    ["the full release, not the early access before it", "2018-12-07 day Early Access, 2020-09-17 day Full Release", "2020-09-17"],
+    ["the full release, also when IGDB gives it no status", "2018-12-07 day Early Access, 2020-09-17 day", "2020-09-17"],
+    ["its first platform, not a later port", "2019-10-15 day Full Release, 2021-08-13 day Full Release, 2020-01-01 day", "2019-10-15"],
+    ["the start of early access, as long as the full release is only planned", "2024-04-18 day Early Access, 2027-03-01 month Full Release", "2024-04-18"],
+    ["the start of early access, when nothing else is planned", "2024-04-18 day Early Access, 2023-02-01 day Beta", "2024-04-18"],
+    ["the first day it can be played, when nothing is out yet", "2027-06-01 day Early Access, 2028-01-01 year Full Release", "2027-06-01"],
+    ["the announced release, not a test before it", "2026-02-01 day Beta, 2027-05-01 quarter Full Release", "2027-05-01"],
+    ["the release, not the days before it for those who paid more", "2023-09-01 day Advanced Access, 2023-09-06 day Full Release", "2023-09-06"],
+    ["a test, when no other date is known", "2024-08-21 day Beta", "2024-08-21"],
+  ])("dates a game by %s", async (_, releases, expected) => {
+    expect(await dateFor(releases)).toBe(expected);
+  });
+
+  test.each([
+    ["Early Access", "2020-09-18"],
+    [null, "2025-01-01"],
+  ])("a planned year that has passed ends early access unless the game's status is still %s", async (status, expected) => {
+    expect(await dateFor("2020-09-18 day Early Access, 2025-01-01 year", status)).toBe(expected);
+  });
+
+  test("a release without a status doesn't end early access while the game's status says it goes on", async () => {
+    expect(await dateFor("2024-10-02 day Early Access, 2025-01-28 day", "Early Access")).toBe("2024-10-02");
+    expect(await dateFor("2024-10-02 day Early Access, 2025-01-28 day Full Release", "Early Access")).toBe("2025-01-28");
+  });
+
+  test("a game that has left early access is shown, filtered and sorted by its full release", async () => {
+    expect((await pageOf(23)).game).toMatchObject({ name: "Orthogonal", releaseLabel: "2 February 2016", releaseYear: 2016, status: null });
+    expect(await names("from=2014&to=2014")).toEqual(["Two Doors Down"]);
+    expect(await names("from=2016&to=2016&sort=name")).toEqual(["Orthogonal", "Tidelock"]);
+    const newest = await names("sort=newest&to=2016");
+    expect(newest.indexOf("Orthogonal")).toBeLessThan(newest.indexOf("Hexagonal Bees"));
+  });
+
+  test("a game still in early access has the day that began, and its page says so", async () => {
+    expect((await pageOf(15)).game).toMatchObject({ releaseLabel: "15 July 2021", releaseYear: 2021, status: "Early Access" });
+  });
+
+  test("a full release is stronger than a game status that nobody has updated", async () => {
+    const id = await idOf(23);
+    await sql`update games set status_id = 4 where id = ${id}`;
+    onTestFinished(async () => void (await sql`update games set status_id = null where id = ${id}`));
+    expect((await pageOf(23)).game.status).toBeNull();
   });
 
   test("newest leaves out what isn't released yet", async () => {

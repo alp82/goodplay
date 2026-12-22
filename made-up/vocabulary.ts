@@ -20,7 +20,10 @@ const VOCABULARY: Record<string, { field: string; names: Record<number, string> 
     names: { 0: "YYYYMMMMDD", 1: "YYYYMMMM", 2: "YYYY", 3: "YYYYQ1", 4: "YYYYQ2", 5: "YYYYQ3", 6: "YYYYQ4", 7: "TBD" },
   },
   release_date_regions: { field: "region", names: { 1: "europe", 2: "north_america", 5: "japan", 8: "worldwide" } },
-  release_date_statuses: { field: "name", names: { 3: "Early Access", 4: "Offline", 5: "Cancelled", 6: "Full Release" } },
+  release_date_statuses: {
+    field: "name",
+    names: { 1: "Alpha", 2: "Beta", 3: "Early Access", 4: "Offline", 5: "Cancelled", 6: "Full Release", 34: "Advanced Access" },
+  },
   external_game_sources: { field: "name", names: { 1: "Steam", 5: "GOG", 26: "Epic Games Store" } },
   website_types: { field: "type", names: { 1: "Official Website", 3: "Wikipedia", 13: "Steam" } },
   platform_types: {

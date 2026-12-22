@@ -5,7 +5,7 @@ import { describeReasons, TERM_KIND } from "../similarity/reason.ts";
 import type { Reason, SimilarGame } from "../similarity/similar.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
 import { isProgramFile } from "./names.ts";
-import { firstRelease } from "./releases.ts";
+import { firstRelease, UNFINISHED } from "./releases.ts";
 import { cardColumns, type GameCard } from "./search.ts";
 
 export interface SourceScore {
@@ -77,14 +77,20 @@ export interface Named {
 
 export type GameLookup = { found: "page"; page: GamePage } | { found: "folded"; main: { id: number; slug: string } } | null;
 
-export async function getGame(sql: Database, id: number): Promise<GameLookup> {
+export async function getGame(sql: Database, id: number, today = new Date()): Promise<GameLookup> {
   const [folding] = await sql<{ id: number; slug: string }[]>`
     select g.id, g.slug from foldings f join games g on g.id = f.main_game_id where f.game_id = ${id}`;
   if (folding) return { found: "folded", main: folding };
   const [game] = await sql<GameRow[]>`
     select ${cardColumns(sql)}, g.igdb_id, g.summary, g.url as "igdbUrl", g.mode_ids, g.perspective_ids,
       g.series_ids, g.franchise_ids, g.genre_ids, g.theme_ids, g.platform_ids,
-      type.name as type, status.name as status,
+      type.name as type,
+      -- IGDB dates a release more carefully than it keeps the game's status.
+      case
+        when first.is_out and g.status_id = any(${UNFINISHED.games}::int[]) then null
+        when first.status = any(${UNFINISHED.releases}::text[]) then coalesce(status.name, first.status)
+        else status.name
+      end as status,
       array(
         select distinct a.name from alternative_names a
         where a.game_id = g.id and a.name <> g.name and ${isProgramFile(sql)} is not true order by a.name)
@@ -92,6 +98,9 @@ export async function getGame(sql: Database, id: number): Promise<GameLookup> {
     from catalog c join games g on g.id = c.game_id
     left join terms type on type.kind = 'game-type' and type.id = g.type_id
     left join terms status on status.kind = 'game-status' and status.id = g.status_id
+    left join lateral (
+      ${firstRelease(sql, sql`g.id`, today)}
+    ) first on true
     where c.game_id = ${id}`;
   if (!game) return null;
 
@@ -127,10 +136,10 @@ export async function getGame(sql: Database, id: number): Promise<GameLookup> {
       left join game_scores s on s.game_id = g.id
       left join terms t on t.kind = 'game-type' and t.id = g.type_id
       left join lateral (
-        ${firstRelease(sql, sql`g.id`)}
+        ${firstRelease(sql, sql`g.id`, today)}
       ) first on true
       where f.main_game_id = ${id} and g.removed_at is null
-      order by g.first_release_date nulls last, g.name`,
+      order by first.date nulls last, g.name`,
     readVersions(sql, id, game.igdb_id),
     readMods(sql, game.igdb_id),
     readSimilar(sql, id),

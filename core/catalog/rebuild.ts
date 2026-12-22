@@ -11,8 +11,11 @@ const BATCH = 10_000;
  */
 const STEAM_REVIEWS_PER_IGDB_VOTE = 200;
 
-/** Brings the catalog in line with the games, foldings and scores. Only rows that differ are written. */
-export async function rebuildCatalog(tx: Transaction): Promise<void> {
+/**
+ * Brings the catalog in line with the games, foldings and scores. Only rows that differ are written.
+ * Which release counts depends on the day, so a planned one takes over in the first rebuild after it.
+ */
+export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void> {
   await tx`create temp table listed (game_id int primary key, sort_name text not null) on commit drop`;
   let after = 0;
   for (;;) {
@@ -38,7 +41,7 @@ export async function rebuildCatalog(tx: Transaction): Promise<void> {
     from listed l
     join games g on g.id = l.game_id
     left join lateral (
-      ${firstRelease(tx, tx`g.id`)}
+      ${firstRelease(tx, tx`g.id`, today)}
     ) r on true
     left join (
       select game_id,

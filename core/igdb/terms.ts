@@ -75,7 +75,7 @@ export const GAME_TYPE = {
   update: 14,
 } as const;
 
-export const GAME_STATUS = { cancelled: 6, rumored: 7 } as const;
+export const GAME_STATUS = { alpha: 2, beta: 3, earlyAccess: 4, cancelled: 6, rumored: 7 } as const;
 
 /** IGDB marks erotic games with this theme and names the id in its documentation. */
 export const EROTIC_THEME = 42;
