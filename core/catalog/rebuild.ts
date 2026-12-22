@@ -1,0 +1,155 @@
+import type { Queryable, Transaction } from "../db/client.ts";
+import { EROTIC_THEME } from "../igdb/terms.ts";
+import { firstRelease } from "./releases.ts";
+import { isProgramFile, normalizeName, sortName } from "./names.ts";
+
+const BATCH = 10_000;
+/**
+ * How many Steam reviews say as much about how well a game is known as one
+ * vote or follower on IGDB. Among games with both, half have fewer than 70 per
+ * vote and a quarter more than 190. The high end keeps console games in view.
+ */
+const STEAM_REVIEWS_PER_IGDB_VOTE = 200;
+
+/** Brings the catalog in line with the games, foldings and scores. Only rows that differ are written. */
+export async function rebuildCatalog(tx: Transaction): Promise<void> {
+  await tx`create temp table listed (game_id int primary key, sort_name text not null) on commit drop`;
+  let after = 0;
+  for (;;) {
+    const games = await tx<{ id: number; name: string }[]>`
+      select g.id, g.name from games g
+      where g.id > ${after} and g.removed_at is null
+        and not exists (select from foldings f where f.game_id = g.id)
+      order by g.id limit ${BATCH}`;
+    if (games.length === 0) break;
+    after = games.at(-1)!.id;
+    const rows = games.map((game) => ({ game_id: game.id, sort_name: sortName(game.name) }));
+    await tx`insert into listed select * from jsonb_to_recordset(${tx.json(rows)}) as r(game_id int, sort_name text)`;
+  }
+  await tx`analyze listed`;
+  await tx`delete from catalog c where not exists (select from listed l where l.game_id = c.game_id)`;
+  await tx`
+    insert into catalog
+    select g.id, g.name, l.sort_name, g.slug, g.type_id, g.cover_image_id,
+      r.date, coalesce(r.precision, 'unknown'), r.label, extract(year from r.date)::smallint,
+      g.genre_ids, g.theme_ids, g.platform_ids, ${EROTIC_THEME} = any(g.theme_ids),
+      greatest(g.hypes + coalesce(v.igdb, 0), coalesce(v.steam, 0) / ${STEAM_REVIEWS_PER_IGDB_VOTE}),
+      ${scoreColumns(tx)}
+    from listed l
+    join games g on g.id = l.game_id
+    left join lateral (
+      ${firstRelease(tx, tx`g.id`)}
+    ) r on true
+    left join (
+      select game_id,
+        (sum(vote_count) filter (where source = 'igdb'))::int as igdb,
+        (sum(vote_count) filter (where source = 'steam'))::int as steam
+      from observations where ended_at is null group by game_id
+    ) v on v.game_id = g.id
+    left join game_scores s on s.game_id = g.id
+    on conflict (game_id) do update set
+      name = excluded.name, sort_name = excluded.sort_name, slug = excluded.slug, type_id = excluded.type_id,
+      cover_image_id = excluded.cover_image_id, release_date = excluded.release_date,
+      release_precision = excluded.release_precision, release_label = excluded.release_label,
+      release_year = excluded.release_year, genre_ids = excluded.genre_ids, theme_ids = excluded.theme_ids,
+      platform_ids = excluded.platform_ids, erotic = excluded.erotic, popularity = excluded.popularity,
+      score_state = excluded.score_state, combined = excluded.combined, critics = excluded.critics,
+      players = excluded.players, score_rank = excluded.score_rank,
+      critic_votes = excluded.critic_votes, player_votes = excluded.player_votes
+    where catalog is distinct from excluded`;
+  await countTerms(tx);
+}
+
+/** The score columns of the catalog, in order. A game nobody has rated has no row in game_scores. */
+const scoreColumns = (sql: Queryable) => sql`
+  coalesce(s.state, 'none'), s.combined, s.critics, s.players, s.rank,
+  coalesce(s.critic_votes, 0), coalesce(s.player_votes, 0)`;
+
+/** Copies new scores into the catalog without looking at anything else. */
+export async function refreshCatalogScores(tx: Transaction, gameIds: number[]): Promise<void> {
+  await tx`
+    update catalog c set
+      (score_state, combined, critics, players, score_rank, critic_votes, player_votes) = (
+        select ${scoreColumns(tx)} from (select 1) one left join game_scores s on s.game_id = c.game_id)
+    where c.game_id = any(${gameIds}::int[])`;
+}
+
+/** How many listed games carry each filterable term, so filters can leave out what leads nowhere. */
+async function countTerms(tx: Transaction): Promise<void> {
+  await tx`
+    with counts as (
+      select 'genre' as kind, id, count(*)::int as games from catalog, unnest(genre_ids) id group by id
+      union all
+      select 'theme', id, count(*)::int from catalog, unnest(theme_ids) id group by id
+      union all
+      select 'platform', id, count(*)::int from catalog, unnest(platform_ids) id group by id
+    )
+    update terms t set game_count = coalesce(c.games, 0)
+    from terms own left join counts c on c.kind = own.kind and c.id = own.id
+    where t.kind = own.kind and t.id = own.id and t.kind in ('genre', 'theme', 'platform')
+      and t.game_count <> coalesce(c.games, 0)`;
+}
+
+/**
+ * Collects every name a listed game can be found by. An edition's or add-on's
+ * name leads to its main game.
+ */
+export async function rebuildSearchNames(tx: Transaction): Promise<void> {
+  await tx`
+    create temp table new_names (game_id int, source_game_id int, kind text, name text, normalized text) on commit drop`;
+  let after = 0;
+  for (;;) {
+    const names = await tx<{ source_game_id: number; game_id: number; kind: string; name: string }[]>`
+      select g.id as source_game_id, coalesce(f.main_game_id, g.id) as game_id,
+        case when f.game_id is not null then 'folded' when n.main then 'name' else 'alternative' end as kind,
+        n.name
+      from (select id, name from games where id > ${after} and removed_at is null order by id limit ${BATCH}) g
+      left join foldings f on f.game_id = g.id
+      cross join lateral (
+        select g.name, true as main
+        union all
+        select a.name, false from alternative_names a where a.game_id = g.id and ${isProgramFile(tx)} is not true
+      ) n`;
+    if (names.length === 0) break;
+    after = names.reduce((highest, row) => Math.max(highest, row.source_game_id), after);
+    const rows = names.map((row) => ({ ...row, normalized: normalizeName(row.name) })).filter((row) => row.normalized);
+    await tx`
+      insert into new_names
+      select * from jsonb_to_recordset(${tx.json(rows)}) as r(
+        game_id int, source_game_id int, kind text, name text, normalized text)`;
+  }
+  // The same words can come from the game and from an edition. The game's own name is the one to show.
+  await tx`
+    create temp table best_names on commit drop as
+    select distinct on (game_id, normalized) *
+    from new_names
+    order by game_id, normalized, array_position(array['name', 'alternative', 'folded'], kind), source_game_id, name`;
+  await tx`create index on best_names (game_id, normalized)`;
+  await tx`analyze best_names`;
+  await tx`
+    delete from search_names s
+    where not exists (select from best_names b where b.game_id = s.game_id and b.normalized = s.normalized)`;
+  await tx`
+    insert into search_names (game_id, source_game_id, kind, name, normalized)
+    select game_id, source_game_id, kind, name, normalized from best_names
+    on conflict (game_id, normalized) do update set
+      source_game_id = excluded.source_game_id, kind = excluded.kind, name = excluded.name
+    where (search_names.source_game_id, search_names.kind, search_names.name)
+      is distinct from (excluded.source_game_id, excluded.kind, excluded.name)`;
+  await rebuildSearchWords(tx);
+}
+
+async function rebuildSearchWords(tx: Transaction): Promise<void> {
+  await tx`
+    create temp table new_words on commit drop as
+    select word, count(*)::int as names, max(c.popularity) as popularity
+    from search_names s join catalog c using (game_id), unnest(string_to_array(s.normalized, ' ')) word
+    where length(word) between 3 and 33 and word !~ '^[0-9]+$'
+    group by word`;
+  await tx`create unique index on new_words (word)`;
+  await tx`delete from search_words s where not exists (select from new_words n where n.word = s.word)`;
+  await tx`
+    insert into search_words select word, names, popularity from new_words
+    on conflict (word) do update set names = excluded.names, popularity = excluded.popularity
+    where (search_words.names, search_words.popularity) is distinct from (excluded.names, excluded.popularity)`;
+}

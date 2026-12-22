@@ -1,0 +1,56 @@
+import type { Database } from "../db/client.ts";
+import { cardColumns, type GameCard } from "./search.ts";
+
+export interface FilterOption {
+  name: string;
+  slug: string;
+  games: number;
+}
+
+export interface FilterOptions {
+  genres: FilterOption[];
+  themes: FilterOption[];
+  platforms: FilterOption[];
+}
+
+export async function getFilterOptions(sql: Database): Promise<FilterOptions> {
+  const terms = await sql<(FilterOption & { kind: string })[]>`
+    select distinct on (kind, name, slug) kind, name, slug, game_count as games from terms
+    where kind in ('genre', 'theme', 'platform') and game_count > 0 and slug is not null
+    order by kind, name, slug`;
+  const of = (kind: string) => terms.filter((term) => term.kind === kind).map(({ kind: _, ...option }) => option);
+  return { genres: of("genre"), themes: of("theme"), platforms: of("platform") };
+}
+
+export interface StartPage {
+  games: number;
+  /** Games with a score from both critics and players. */
+  scored: number;
+  best: GameCard[];
+  newest: GameCard[];
+  popular: GameCard[];
+}
+
+const PER_LIST = 12;
+/** New releases need some interest, or the list is whatever was entered into IGDB this morning. */
+const KNOWN = 5;
+
+export async function getStartPage(sql: Database, today = new Date()): Promise<StartPage> {
+  const day = today.toISOString().slice(0, 10);
+  const [[count], best, newest, popular] = await Promise.all([
+    sql<{ games: number; scored: number }[]>`
+      select count(*)::int as games, count(combined)::int as scored from catalog`,
+    sql<GameCard[]>`
+      select ${cardColumns(sql)} from catalog c
+      where c.score_state = 'complete' and not c.erotic
+      order by c.score_rank desc nulls last, c.popularity desc, c.game_id limit ${PER_LIST}`,
+    sql<GameCard[]>`
+      select ${cardColumns(sql)} from catalog c
+      where c.release_date <= ${day}::date and c.release_precision = 'day' and c.popularity >= ${KNOWN} and not c.erotic
+      order by c.release_date desc nulls last, c.popularity desc, c.game_id limit ${PER_LIST}`,
+    sql<GameCard[]>`
+      select ${cardColumns(sql)} from catalog c where not c.erotic
+      order by c.popularity desc, c.game_id limit ${PER_LIST}`,
+  ]);
+  return { ...count!, best: [...best], newest: [...newest], popular: [...popular] };
+}

@@ -1,0 +1,300 @@
+import { describe, expect, test } from "vitest";
+import { getGame } from "../core/catalog/game.ts";
+import { getFilterOptions, getStartPage } from "../core/catalog/overview.ts";
+import { catalogPath, readCatalogQuery } from "../core/catalog/query.ts";
+import { firstRelease } from "../core/catalog/releases.ts";
+import { findGames } from "../core/catalog/search.ts";
+import { rebuildAll } from "../core/rebuild.ts";
+import { loadMadeUpCatalog } from "../made-up/load.ts";
+import { loadSimilarityGames } from "../core/similarity/rebuild.ts";
+import { testDatabase } from "./support/database.ts";
+
+const sql = await testDatabase();
+await loadMadeUpCatalog(sql);
+
+const TODAY = new Date("2026-12-22T12:00:00Z");
+const find = (search: string) => findGames(sql, readCatalogQuery(new URLSearchParams(search)), TODAY);
+const names = async (search: string) => (await find(search)).games.map((game) => game.name);
+const idOf = async (igdbId: number) => (await sql<{ id: number }[]>`select id from games where igdb_id = ${igdbId}`)[0]!.id;
+async function pageOf(igdbId: number) {
+  const lookup = await getGame(sql, await idOf(igdbId));
+  if (lookup?.found !== "page") throw new Error(`Game ${igdbId} has no page.`);
+  return lookup.page;
+}
+
+describe("search", () => {
+  test.each([
+    ["as typed", "skerry light", "Skerry Light"],
+    ["the beginning of a word", "sker", "Skerry Light"],
+    ["a typo", "skery lihgt", "Skerry Light"],
+    ["a typo in one of several words", "inspecter grebe", "Inspector Grebe"],
+    ["swapped letters", "zepplein weather", "Zeppelin Weather"],
+    ["an acronym", "2dd", "Two Doors Down"],
+    ["a Japanese title", "灰の砦", "Ashfall Keep"],
+    ["a number for a Roman numeral", "tidelock 3", "Tidelock III"],
+    ["a Roman numeral for a number", "kart kobolds ii", "Kart Kobolds 2"],
+    ["no accents", "emigres clock", "Inspector Grebe and the Émigré's Clock"],
+    ["and for &", "smoker and veil", "Smoker & Veil"],
+    ["words written apart", "hook line", "Hookline"],
+    ["words run together", "skerrylight", "Skerry Light"],
+    ["the first words run together", "twodoors", "Two Doors Down"],
+    ["swapped letters in a short word", "prul", "Purl Harbour"],
+  ])("finds a game by %s", async (_, text, name) => {
+    expect((await names(`q=${encodeURIComponent(text)}`))[0]).toBe(name);
+  });
+
+  test("an edition's name leads to its main game and says so", async () => {
+    const { games } = await find("q=ashfall+keep+winter+edition");
+    expect(games[0]).toMatchObject({ name: "Ashfall Keep", matchedName: "Ashfall Keep: Winter Edition" });
+    expect(await names("q=kart+kobolds+deluxe")).not.toContain("Kart Kobolds Deluxe");
+  });
+
+  test("an exact name comes before longer ones", async () => {
+    expect((await names("q=ashfall+keep"))[0]).toBe("Ashfall Keep");
+    expect((await names("q=tidelock"))[0]).toBe("Tidelock");
+  });
+
+  test("finds nothing for nonsense or for punctuation", async () => {
+    expect(await find("q=xqzzyqvw")).toMatchObject({ games: [], total: 0 });
+    expect(await find("q=%21%21%25")).toMatchObject({ games: [], total: 0 });
+  });
+
+  test("works together with filters and another order", async () => {
+    expect(await names("q=ashfall&platform=game-boy")).toEqual(["Ashfall Tactics"]);
+    expect(await names("q=tidelock&sort=newest")).toEqual(["Tidelock III", "Tidelock: Below Zero Hour", "Tidelock"]);
+  });
+});
+
+describe("the catalog", () => {
+  test("lists main games only, and leaves erotic ones out unless asked for", async () => {
+    const all = await find("sort=name");
+    expect(all.total).toBe(34);
+    expect(await names("q=velvet")).toEqual([]);
+    expect(await names("q=velvet&erotic=1")).toEqual(["Velvet Hours"]);
+  });
+
+  test("filters by genre, theme, platform and years together", async () => {
+    expect(await names("genre=puzzle&platform=mac&sort=name")).toEqual(["Two Doors Down"]);
+    expect(await names("theme=horror&sort=name")).toEqual(["Darker Nights", "Lamp Black", "Marrow Deep", "Skerry Light"]);
+    expect(await names("from=1993&to=1998&sort=name")).toEqual(["Hookline", "Inspector Grebe", "Zeppelin Weather"]);
+    expect(await find("genre=no-such-genre")).toMatchObject({ total: 0 });
+  });
+
+  test("a score filter only lets confident scores through", async () => {
+    const { games } = await find("score=85&sort=best");
+    expect(games.length).toBeGreaterThan(0);
+    for (const game of games) {
+      expect(game.scoreState).toBe("complete");
+      expect(Math.round(game.combined!)).toBeGreaterThanOrEqual(85);
+    }
+  });
+
+  test("sorts by score with games nobody rated last", async () => {
+    const first = await find("sort=best");
+    expect(first.games[0]!.name).toBe("Two Doors Down");
+    const last = await find("sort=best&page=2");
+    expect(last.games.at(-1)!.combined).toBeNull();
+  });
+
+  test.each([
+    ["the exact day, when a vague date covers it", "2016-02-26 day 6, 2016-01-01 year 6", "2016-02-26"],
+    ["the vague date, when the exact day comes later", "2017-02-26 day 6, 2016-01-01 year 6", "2016-01-01"],
+    ["a day over the month and quarter around it", "2016-02-01 month 6, 2016-01-01 quarter 6, 2016-02-28 day 6", "2016-02-28"],
+    ["a release over an earlier cancellation", "2015-01-01 day 5, 2016-05-05 day 6", "2016-05-05"],
+    ["nothing, when it was only cancelled", "2015-01-01 day 5", undefined],
+  ])("dates a game by %s", async (_, releases, expected) => {
+    const id = await idOf(34);
+    await sql.begin(async (tx) => {
+      for (const [index, release] of releases.split(", ").entries()) {
+        const [date, precision, status] = release.split(" ") as [string, string, string];
+        await tx`
+          insert into releases (igdb_id, game_id, status_id, date, precision, label)
+          values (${900_000 + index}, ${id}, ${Number(status)}, ${date}, ${precision}, ${release})`;
+      }
+      const [first] = await tx<{ date: string }[]>`select f.date::text from (${firstRelease(tx, tx`${id}::int`)}) f`;
+      expect(first?.date).toBe(expected);
+      await tx`rollback and chain`;
+    });
+  });
+
+  test("newest leaves out what isn't released yet", async () => {
+    expect(await names("sort=newest")).not.toContain("Kart Kobolds 2");
+    expect((await names("sort=newest"))[0]).toBe("Soil & Circuit");
+  });
+
+  test("newest waits for the end of a vague date", async () => {
+    const newestOn = async (today: string) =>
+      (await findGames(sql, readCatalogQuery(new URLSearchParams("sort=newest")), new Date(today))).games[0]!.name;
+    expect(await newestOn("2027-12-30")).toBe("Soil & Circuit");
+    expect(await newestOn("2027-12-31")).toBe("Kart Kobolds 2");
+  });
+
+  test("pages don't overlap and together hold everything", async () => {
+    const pages = await Promise.all([1, 2, 3].map((page) => find(`sort=name&page=${page}`)));
+    expect(pages[0]!.pageCount).toBe(2);
+    const ids = pages.flatMap((page) => page.games.map((game) => game.id));
+    expect(new Set(ids).size).toBe(34);
+    expect(pages[2]!).toMatchObject({ games: [], total: 34 });
+    expect(await find("q=ashfall&page=9")).toMatchObject({ games: [] });
+  });
+
+  test("filters offer only what some game has", async () => {
+    const { platforms, genres } = await getFilterOptions(sql);
+    expect(platforms.find((platform) => platform.slug === "game-boy")).toMatchObject({ games: 3 });
+    expect(genres.map((genre) => genre.name)).not.toContain("Pinball");
+  });
+});
+
+describe("the URL", () => {
+  test("holds the whole query and leaves out defaults", () => {
+    const path = "/games?q=keep&genre=puzzle&platform=mac&from=1990&to=2020&score=80&sort=best&page=3";
+    expect(catalogPath(readCatalogQuery(new URL(path, "http://localhost").searchParams))).toBe(path);
+    expect(catalogPath(readCatalogQuery(new URLSearchParams("q=&genre=&sort=popular&page=1")))).toBe("/games");
+  });
+
+  test("survives a null character", async () => {
+    expect(await find("genre=%00&theme=horror%00&q=%00")).toMatchObject({ total: 4 });
+  });
+
+  test("ignores what makes no sense", () => {
+    expect(readCatalogQuery(new URLSearchParams("page=-2&score=900&from=abc&sort=constructor"))).toMatchObject({
+      page: 1, score: null, from: null, sort: "popular",
+    });
+    expect(readCatalogQuery(new URLSearchParams("sort=relevance")).sort).toBe("popular");
+  });
+});
+
+describe("a game's page", () => {
+  test("folds editions and add-ons under the main game, also those of an edition", async () => {
+    const { folded } = await pageOf(1);
+    expect(folded.map((entry) => [entry.name, entry.kind])).toEqual([
+      ["Ashfall Keep: The Hollow Crown", "addon"],
+      ["Ashfall Keep: Winter Edition", "edition"],
+      ["Winter Edition Soundtrack Pack", "addon"],
+    ]);
+    expect(await getGame(sql, await idOf(5))).toMatchObject({ found: "folded", main: { slug: "ashfall-keep" } });
+    expect(await getGame(sql, 999_999)).toBeNull();
+  });
+
+  test("shows remasters and bundles as games of their own", async () => {
+    expect((await pageOf(1)).versions.map((version) => [version.name, version.type])).toEqual([
+      ["Ashfall Keep Remastered", "Remaster"],
+    ]);
+  });
+
+  test("lists mods apart from other versions, and suggests neither the mod nor its game to the other", async () => {
+    const [game, mod] = [await pageOf(10), await pageOf(37)];
+    expect(game.mods).toMatchObject({ total: 1, games: [{ name: "Darker Nights" }] });
+    expect(game.versions).toEqual([]);
+    expect(mod.versions.map((version) => version.name)).toEqual(["Skerry Light"]);
+    expect(game.similar.map((other) => other.name)).not.toContain("Darker Nights");
+    expect(mod.similar.map((other) => other.name)).not.toContain("Skerry Light");
+  });
+
+  test("doesn't take a program file for a name", async () => {
+    expect((await pageOf(10)).game.alternativeNames).toEqual([]);
+    expect(await names("q=keepthelamp")).toEqual([]);
+  });
+
+  test("keeps each source with its own number, count and link", async () => {
+    const { sources, game } = await pageOf(1);
+    expect(sources.map(({ source, audience, votes }) => ({ source, audience, votes }))).toEqual([
+      { source: "igdb", audience: "critics", votes: 31 },
+      { source: "igdb", audience: "players", votes: 912 },
+      { source: "steam", audience: "players", votes: 912 * 14 },
+    ]);
+    expect(sources[2]!.urls).toEqual(["https://store.steampowered.com/app/4000000001/"]);
+    expect(game.scoreState).toBe("complete");
+  });
+
+  test("says which side is missing", async () => {
+    expect((await pageOf(9)).game).toMatchObject({ scoreState: "players-only", combined: null, criticVotes: 0 });
+    expect((await pageOf(26)).game).toMatchObject({ scoreState: "critics-only", combined: null, playerVotes: 0 });
+    expect((await pageOf(6)).game).toMatchObject({ scoreState: "players-only", combined: null, criticVotes: 2 });
+    expect((await pageOf(21)).game).toMatchObject({ scoreState: "too-few-votes", combined: null });
+    expect((await pageOf(19)).game).toMatchObject({ scoreState: "none", combined: null });
+  });
+
+  test("suggests similar games with a reason, without versions of itself and with little of its own series", async () => {
+    const { similar } = await pageOf(1);
+    const suggested = similar.map((game) => game.name);
+    expect(suggested).not.toContain("Ashfall Keep Remastered");
+    expect(suggested).not.toContain("Ashfall Keep: The Hollow Crown");
+    expect(suggested).toContain("The Falconer's Debt");
+    expect(suggested.filter((name) => name.startsWith("Ashfall"))).toHaveLength(2);
+    expect(similar.every((game) => game.reason.length > 0)).toBe(true);
+    expect(similar.find((game) => game.name === "The Falconer's Debt")!.reason).toContain("falconry");
+  });
+
+  test("has suggestions for every game about which anything is known", async () => {
+    const without = await sql`
+      select g.name from catalog c join games g on g.id = c.game_id
+      left join similar_games s on s.game_id = c.game_id
+      where coalesce(jsonb_array_length(s.items), 0) = 0`;
+    expect(without).toEqual([{ name: "Nothing Known" }]);
+  });
+});
+
+test("the start page counts the catalog and shows confident scores only", async () => {
+  const start = await getStartPage(sql, TODAY);
+  expect(start.games).toBe(35);
+  expect(start.best.every((game) => game.scoreState === "complete")).toBe(true);
+  expect(start.newest[0]!.name).toBe("Soil & Circuit");
+  expect(start.popular[0]!.name).toBe("Two Doors Down");
+});
+
+test("two remasters of one game are versions of each other, and a mod is one of its game only", async () => {
+  const [original, remaster, port, mod, other] = await Promise.all([1, 6, 12, 23, 26].map(idOf));
+  await sql.begin(async (tx) => {
+    await tx`update games set type_id = 11, parent_igdb_id = 1 where id = ${port!}`;
+    await tx`update games set type_id = 5, parent_igdb_id = 1 where id in (${mod!}, ${other!})`;
+    const games = await loadSimilarityGames(tx);
+    const versions = (id: number | undefined) => games.find((game) => game.id === id)!.versions;
+    expect(versions(remaster)).toEqual(expect.arrayContaining([original, port]));
+    expect(versions(port)).toEqual(expect.arrayContaining([original, remaster]));
+    expect(versions(mod)).toEqual([original]);
+    await tx`rollback and chain`;
+  });
+});
+
+test("a game that isn't out yet is never suggested", async () => {
+  const isSuggestable = async (igdbId: number, today: string) => {
+    const [id, games] = [await idOf(igdbId), await loadSimilarityGames(sql, new Date(today))];
+    return games.find((game) => game.id === id)!.suggestable;
+  };
+  const [kobolds, lantern, unknown] = [18, 31, 34];
+  expect(await isSuggestable(kobolds, "2027-12-30")).toBe(false);
+  expect(await isSuggestable(kobolds, "2027-12-31")).toBe(true);
+  // "To be announced" is not the same as an old game whose date IGDB doesn't know.
+  expect(await isSuggestable(lantern, "2030-01-01")).toBe(false);
+  expect(await isSuggestable(unknown, "2026-11-04")).toBe(true);
+});
+
+test("a game of the same name by the same developer counts as a version of it", async () => {
+  const games = await loadSimilarityGames(sql);
+  const [first, second] = [await idOf(1), await idOf(9)];
+  expect(games.find((game) => game.id === first)!.versions).not.toContain(second);
+  await sql.begin(async (tx) => {
+    await tx`update catalog set name = 'Ashfall Keep!' where game_id = ${second}`;
+    await tx`
+      insert into game_companies (game_id, company_id, developer, publisher, porting, supporting)
+      select ${second}, company_id, true, false, false, false from game_companies where game_id = ${first} and developer
+      on conflict (game_id, company_id) do update set developer = true`;
+    const changed = await loadSimilarityGames(tx);
+    expect(changed.find((game) => game.id === first)!.versions).toContain(second);
+    // Leaves the shared catalog as it was.
+    await tx`rollback and chain`;
+  });
+});
+
+test("rebuilding again changes nothing", async () => {
+  const read = async () => [
+    await sql`select * from catalog order by game_id`,
+    await sql`select game_id, items from similar_games order by game_id`,
+    await sql`select * from search_names order by game_id, normalized`,
+    await sql`select game_id, state, combined, breakdown from game_scores order by game_id`,
+  ];
+  const before = await read();
+  await rebuildAll(sql);
+  expect(await read()).toEqual(before);
+});

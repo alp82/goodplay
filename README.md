@@ -1,0 +1,80 @@
+# Goodplay
+
+Goodplay helps you find a video game worth playing. It has a page for every game that [IGDB](https://www.igdb.com/) knows, with one score from critics and players, the sources behind that score, and similar games with a reason for each. It is a sibling of [GoodWatch](https://goodwatch.app), which does the same for movies and shows.
+
+It runs on your own computer. There is no public version yet.
+
+## Start it
+
+You need Node 24 or newer and Docker.
+
+```sh
+npm ci
+cp .env.example .env
+npm run db:up
+npm run demo
+```
+
+`npm run demo` fills a separate database with 39 invented games and prints the command that shows them:
+
+```sh
+GOODPLAY_DATABASE=goodplay_demo npm run dev
+```
+
+Open http://127.0.0.1:15470. Every page says that these games are made up. The demo needs no account and no real data.
+
+## Import the real catalog
+
+IGDB asks for a free Twitch developer account:
+
+1. Register an application at https://dev.twitch.tv/console/apps with the client type "Confidential". Any redirect URL will do.
+2. Put its client ID and a new client secret into `.env`. If you'd rather keep them outside the project, set `IGDB_CLIENT_ID_FILE` and `IGDB_CLIENT_SECRET_FILE` to files that hold one value each.
+3. Check that IGDB still answers the way the importer expects: `npm run igdb:check`
+
+Then import, and start the app without `GOODPLAY_DATABASE`:
+
+```sh
+npm run import
+npm run steam -- --limit=2000
+npm run rebuild
+npm run dev
+```
+
+| Command | What it does | How long it takes |
+|---|---|---|
+| `npm run import` | Reads all games from IGDB, then calculates scores and similar games. | About 7 minutes of reading and 2 of calculating for 397,000 games |
+| `npm run import:update` | Reads what changed since the last import, then calculates again. | Half a minute for a few hundred games, and 2 minutes of calculating |
+| `npm run steam` | Fetches how many Steam reviews are positive, for the best known games first, and again for totals older than a week. Without `--limit` it goes on through all 184,000 games with a Steam page, at most 100,000 a day. | About 75 games a minute |
+| `npm run rebuild` | Calculates scores, search and similar games again from what is stored. Run it after Steam totals came in. | About 2 minutes |
+
+You can stop the import and the Steam run at any time with Ctrl+C. The same command goes on where it stopped.
+
+A few Steam pages can't be matched to a game with certainty. `npm run match -- list` shows them, and `npm run match` explains how to decide.
+
+## How the score works
+
+Critics count half and players count half. Sources with few votes are pulled toward the average of all games, and a source with very few votes doesn't count. When one side is missing, the page says so instead of showing a combined score. Most games have too few votes for a score, and that is a normal state.
+
+The app explains the details on its page "How the score works". The numbers behind it are in [`core/scoring/score.ts`](core/scoring/score.ts), and `npm run rebuild` applies a change to every game.
+
+## Work on it
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm start
+```
+
+The tests need the database from `npm run db:up`. They create databases of their own and never touch your catalog. They don't contact IGDB or Steam.
+
+- [`CONTEXT.md`](CONTEXT.md) explains the terms used in the code and on the pages.
+- [`docs/research/game-data-sources.md`](docs/research/game-data-sources.md) explains why these sources were chosen, and their terms.
+- [`docs/performance.md`](docs/performance.md) shows how fast pages and searches are with 400,000 games.
+
+`npm run db:down` stops the database and keeps its data. `docker compose down --volumes` deletes the data too.
+
+## Data and credits
+
+Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. Goodplay is not affiliated with or endorsed by either. Goodplay is non-commercial, and IGDB's free terms depend on that. Before it goes public, read the open questions about Steam's permission in the research document.

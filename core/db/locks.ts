@@ -1,0 +1,32 @@
+import type { Database } from "./client.ts";
+
+/** Advisory locks, so that work of one kind never runs twice on a database at the same time. */
+export const LOCK = {
+  migration: 471_100,
+  import: 471_101,
+  /** Held while scores and the catalog are written, by a rebuild as well as by a Steam run. */
+  calculation: 471_102,
+  steam: 471_103,
+} as const;
+
+/** Holds a lock for as long as the work takes, and fails at once when someone else has it. */
+export async function withLock<T>(
+  sql: Database,
+  lock: number,
+  whenTaken: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  // An advisory lock belongs to its connection, so that one is kept aside.
+  const connection = await sql.reserve();
+  try {
+    const [row] = await connection<{ held: boolean }[]>`select pg_try_advisory_lock(${lock}) as held`;
+    if (!row?.held) throw new Error(whenTaken);
+    try {
+      return await work();
+    } finally {
+      await connection`select pg_advisory_unlock(${lock})`;
+    }
+  } finally {
+    connection.release();
+  }
+}

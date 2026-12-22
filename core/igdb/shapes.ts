@@ -1,0 +1,127 @@
+/** What we ask IGDB for in one request per page of games, with related rows expanded in place. */
+export const GAME_FIELDS = [
+  "name", "slug", "url", "summary", "checksum", "updated_at",
+  "game_type", "game_status", "version_parent", "version_title", "parent_game",
+  "first_release_date", "hypes",
+  "rating", "rating_count", "aggregated_rating", "aggregated_rating_count",
+  "genres", "themes", "keywords", "game_modes", "player_perspectives",
+  "platforms", "collections", "franchise", "franchises", "similar_games",
+  "dlcs", "expansions", "standalone_expansions", "expanded_games", "bundles",
+  "remakes", "remasters", "ports", "forks",
+  "cover.image_id", "cover.width", "cover.height",
+  "alternative_names.name", "alternative_names.comment",
+  "game_localizations.name",
+  "involved_companies.company", "involved_companies.developer", "involved_companies.publisher",
+  "involved_companies.porting", "involved_companies.supporting",
+  "release_dates.date", "release_dates.date_format", "release_dates.human",
+  "release_dates.y", "release_dates.m",
+  "release_dates.platform", "release_dates.release_region", "release_dates.status",
+  "external_games.uid", "external_games.url", "external_games.external_game_source", "external_games.platform",
+  "websites.url", "websites.type", "websites.trusted",
+].join(",");
+
+/** The lists of related games that are kept in `game_links`, with the kind they are stored as. */
+export const LINK_FIELDS = {
+  dlcs: "dlc",
+  expansions: "expansion",
+  standalone_expansions: "standalone-expansion",
+  expanded_games: "expanded-game",
+  bundles: "bundle",
+  remakes: "remake",
+  remasters: "remaster",
+  ports: "port",
+  forks: "fork",
+} as const;
+
+/** IGDB leaves a field out when it has no value, so everything but the id can be missing. */
+export interface IgdbGame {
+  id: number;
+  name?: string;
+  slug?: string;
+  url?: string;
+  summary?: string;
+  checksum?: string;
+  updated_at?: number;
+  game_type?: number;
+  game_status?: number;
+  version_parent?: number;
+  version_title?: string;
+  parent_game?: number;
+  first_release_date?: number;
+  hypes?: number;
+  rating?: number;
+  rating_count?: number;
+  aggregated_rating?: number;
+  aggregated_rating_count?: number;
+  genres?: number[];
+  themes?: number[];
+  keywords?: number[];
+  game_modes?: number[];
+  player_perspectives?: number[];
+  platforms?: number[];
+  collections?: number[];
+  franchise?: number;
+  franchises?: number[];
+  similar_games?: number[];
+  dlcs?: number[];
+  expansions?: number[];
+  standalone_expansions?: number[];
+  expanded_games?: number[];
+  bundles?: number[];
+  remakes?: number[];
+  remasters?: number[];
+  ports?: number[];
+  forks?: number[];
+  cover?: { id: number; image_id?: string; width?: number; height?: number };
+  alternative_names?: { id: number; name?: string; comment?: string }[];
+  game_localizations?: { id: number; name?: string }[];
+  involved_companies?: {
+    id: number;
+    company?: number;
+    developer?: boolean;
+    publisher?: boolean;
+    porting?: boolean;
+    supporting?: boolean;
+  }[];
+  release_dates?: {
+    id: number;
+    date?: number;
+    date_format?: number;
+    human?: string;
+    y?: number;
+    m?: number;
+    platform?: number;
+    release_region?: number;
+    status?: number;
+  }[];
+  external_games?: {
+    id: number;
+    uid?: string;
+    url?: string;
+    external_game_source?: number;
+    platform?: number;
+  }[];
+  websites?: { id: number; url?: string; type?: number; trusted?: boolean }[];
+}
+
+const EXPANDED_LISTS = [
+  "alternative_names", "game_localizations", "involved_companies", "release_dates", "external_games", "websites",
+] as const;
+
+/**
+ * Stops an import whose answers don't look as documented. Storing them anyway
+ * would quietly empty every game's names, companies or dates.
+ */
+export function assertGameShape(game: IgdbGame): void {
+  if (!Number.isInteger(game.id)) throw new Error("IGDB sent a game without an id.");
+  if (game.cover !== undefined && typeof game.cover !== "object") {
+    throw new Error(`IGDB game ${game.id}: cover is not expanded.`);
+  }
+  for (const field of EXPANDED_LISTS) {
+    const list: unknown = game[field];
+    if (list === undefined) continue;
+    if (!Array.isArray(list) || list.some((entry) => typeof entry !== "object" || entry === null)) {
+      throw new Error(`IGDB game ${game.id}: ${field} is not an expanded list.`);
+    }
+  }
+}

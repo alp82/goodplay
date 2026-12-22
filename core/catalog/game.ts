@@ -1,0 +1,264 @@
+import type { Database } from "../db/client.ts";
+import type { Audience, Source } from "../scoring/observations.ts";
+import type { CountedSource, ScoreState } from "../scoring/score.ts";
+import { describeReasons, TERM_KIND } from "../similarity/reason.ts";
+import type { Reason, SimilarGame } from "../similarity/similar.ts";
+import { GAME_TYPE } from "../igdb/terms.ts";
+import { isProgramFile } from "./names.ts";
+import { firstRelease } from "./releases.ts";
+import { cardColumns, type GameCard } from "./search.ts";
+
+export interface SourceScore {
+  source: Source;
+  audience: Audience;
+  measure: "rating" | "positive-share";
+  /** As the source publishes it, on the scale up to `scaleMax`. */
+  rawValue: number;
+  scaleMax: number;
+  votes: number;
+  /** What it adds to its side, or null when it has too few votes to count. */
+  counted: number | null;
+  /** The page at the source, where its reviews are. More than one when the game has several there. */
+  urls: string[];
+  confirmedAt: Date;
+}
+
+export interface FoldedGame {
+  id: number;
+  name: string;
+  kind: "edition" | "addon";
+  type: string | null;
+  releaseLabel: string | null;
+  scoreState: ScoreState | "none";
+  combined: number | null;
+}
+
+export interface Release {
+  label: string;
+  platforms: string[];
+  region: string | null;
+  status: string | null;
+}
+
+export interface GamePage {
+  game: GameCard & {
+    summary: string | null;
+    igdbUrl: string | null;
+    type: string | null;
+    status: string | null;
+    alternativeNames: string[];
+  };
+  sources: SourceScore[];
+  facts: {
+    platforms: Named[];
+    genres: Named[];
+    themes: Named[];
+    modes: string[];
+    perspectives: string[];
+    series: string[];
+    developers: string[];
+    publishers: string[];
+    otherCompanies: string[];
+  };
+  releases: Release[];
+  websites: { type: string; url: string }[];
+  stores: { name: string; url: string }[];
+  folded: FoldedGame[];
+  versions: (GameCard & { type: string | null })[];
+  /** The best known mods of this game. Some games have more than a thousand. */
+  mods: { games: GameCard[]; total: number };
+  similar: (GameCard & { reason: string })[];
+}
+
+export interface Named {
+  name: string;
+  slug: string | null;
+}
+
+export type GameLookup = { found: "page"; page: GamePage } | { found: "folded"; main: { id: number; slug: string } } | null;
+
+export async function getGame(sql: Database, id: number): Promise<GameLookup> {
+  const [folding] = await sql<{ id: number; slug: string }[]>`
+    select g.id, g.slug from foldings f join games g on g.id = f.main_game_id where f.game_id = ${id}`;
+  if (folding) return { found: "folded", main: folding };
+  const [game] = await sql<GameRow[]>`
+    select ${cardColumns(sql)}, g.igdb_id, g.summary, g.url as "igdbUrl", g.mode_ids, g.perspective_ids,
+      g.series_ids, g.franchise_ids, g.genre_ids, g.theme_ids, g.platform_ids,
+      type.name as type, status.name as status,
+      array(
+        select distinct a.name from alternative_names a
+        where a.game_id = g.id and a.name <> g.name and ${isProgramFile(sql)} is not true order by a.name)
+        as "alternativeNames"
+    from catalog c join games g on g.id = c.game_id
+    left join terms type on type.kind = 'game-type' and type.id = g.type_id
+    left join terms status on status.kind = 'game-status' and status.id = g.status_id
+    where c.game_id = ${id}`;
+  if (!game) return null;
+
+  const [sources, companies, releases, websites, stores, folded, versions, mods, similar, terms] = await Promise.all([
+    readSources(sql, id),
+    sql<{ name: string; developer: boolean; publisher: boolean }[]>`
+      select t.name, developer, publisher from game_companies gc
+      join terms t on t.kind = 'company' and t.id = gc.company_id
+      where gc.game_id = ${id} order by t.name`,
+    sql<Release[]>`
+      select r.label, region.name as region, nullif(status.name, 'Full Release') as status,
+        array_agg(distinct coalesce(platform.name, 'Unknown platform')) as platforms
+      from releases r
+      left join terms platform on platform.kind = 'platform' and platform.id = r.platform_id
+      left join terms region on region.kind = 'release-region' and region.id = r.region_id
+      left join terms status on status.kind = 'release-status' and status.id = r.status_id
+      where r.game_id = ${id}
+      group by r.date, r.label, region.name, status.name
+      order by r.date nulls last, region.name nulls first`,
+    sql<{ type: string; url: string }[]>`
+      select coalesce(t.name, 'Website') as type, w.url from websites w
+      left join terms t on t.kind = 'website-type' and t.id = w.type_id
+      where w.game_id = ${id} order by w.type_id nulls last, w.url`,
+    sql<{ name: string; url: string }[]>`
+      select t.name, e.url from external_ids e
+      join terms t on t.kind = 'external-source' and lower(t.name) = e.source
+      where e.game_id = ${id} and e.url is not null and e.decision in ('unchecked', 'verified')
+      order by t.name, e.external_id`,
+    sql<FoldedGame[]>`
+      select g.id, g.name, f.kind, t.name as type, first.label as "releaseLabel",
+        coalesce(s.state, 'none') as "scoreState", s.combined
+      from foldings f join games g on g.id = f.game_id
+      left join game_scores s on s.game_id = g.id
+      left join terms t on t.kind = 'game-type' and t.id = g.type_id
+      left join lateral (
+        ${firstRelease(sql, sql`g.id`)}
+      ) first on true
+      where f.main_game_id = ${id} and g.removed_at is null
+      order by g.first_release_date nulls last, g.name`,
+    readVersions(sql, id, game.igdb_id),
+    readMods(sql, game.igdb_id),
+    readSimilar(sql, id),
+    sql<{ kind: string; id: number; name: string; slug: string | null }[]>`
+      select kind, id, name, slug from terms
+      where (kind = 'platform' and id = any(${game.platform_ids}::int[]))
+        or (kind = 'genre' and id = any(${game.genre_ids}::int[]))
+        or (kind = 'theme' and id = any(${game.theme_ids}::int[]))
+        or (kind = 'mode' and id = any(${game.mode_ids}::int[]))
+        or (kind = 'perspective' and id = any(${game.perspective_ids}::int[]))
+        or (kind = 'series' and id = any(${game.series_ids}::int[]))
+        or (kind = 'franchise' and id = any(${game.franchise_ids}::int[]))
+      order by name`,
+  ]);
+
+  const named = (...kinds: string[]): Named[] =>
+    terms.filter((term) => kinds.includes(term.kind)).map(({ name, slug }) => ({ name, slug }));
+  const names = (...kinds: string[]) => [...new Set(named(...kinds).map((term) => term.name))];
+  const { igdb_id: _, mode_ids, perspective_ids, series_ids, franchise_ids, genre_ids, theme_ids, platform_ids, ...shown } = game;
+  return {
+    found: "page",
+    page: {
+      game: shown,
+      sources,
+      facts: {
+        platforms: named("platform"),
+        genres: named("genre"),
+        themes: named("theme"),
+        modes: names("mode"),
+        perspectives: names("perspective"),
+        series: names("series", "franchise"),
+        developers: companies.filter((company) => company.developer).map((company) => company.name),
+        publishers: companies.filter((company) => company.publisher).map((company) => company.name),
+        otherCompanies: companies
+          .filter((company) => !company.developer && !company.publisher)
+          .map((company) => company.name),
+      },
+      releases: [...releases],
+      websites: [...websites],
+      stores: [...stores],
+      folded: [...folded],
+      versions: [...versions],
+      mods,
+      similar,
+    },
+  };
+}
+
+type GameRow = GamePage["game"] & {
+  igdb_id: number;
+  mode_ids: number[];
+  perspective_ids: number[];
+  series_ids: number[];
+  franchise_ids: number[];
+  genre_ids: number[];
+  theme_ids: number[];
+  platform_ids: number[];
+};
+
+const MODS_SHOWN = 12;
+
+/** Each source's own numbers beside what the score made of them. */
+async function readSources(sql: Database, id: number): Promise<SourceScore[]> {
+  const [observed, [score]] = await Promise.all([
+    sql<Omit<SourceScore, "counted">[]>`
+      select source, audience, measure,
+        case measure when 'positive-share' then sum(raw_value) else sum(raw_value * vote_count) / sum(vote_count) end
+          as "rawValue",
+        case measure when 'positive-share' then sum(scale_max) else max(scale_max) end as "scaleMax",
+        sum(vote_count)::int as votes, array_agg(url order by vote_count desc) as urls,
+        min(confirmed_at) as "confirmedAt"
+      from observations where game_id = ${id} and ended_at is null
+      group by source, audience, measure order by audience, source`,
+    sql<{ breakdown: CountedSource[] }[]>`select breakdown from game_scores where game_id = ${id}`,
+  ]);
+  return observed.map((row) => ({
+    ...row,
+    counted:
+      score?.breakdown.find((entry) => entry.source === row.source && entry.audience === row.audience)?.counted ?? null,
+  }));
+}
+
+/** Remakes, ports, bundles and the like: related, but games of their own. */
+function readVersions(sql: Database, id: number, igdbId: number) {
+  return sql<(GameCard & { type: string | null })[]>`
+    select ${cardColumns(sql)}, t.name as type
+    from (
+      select g.id from game_links l join games g on g.igdb_id = l.target_igdb_id where l.game_id = ${id}
+      union
+      select l.game_id from game_links l where l.target_igdb_id = ${igdbId}
+      union
+      select p.id from games g join games p on p.igdb_id = g.parent_igdb_id where g.id = ${id}
+      union
+      select g.id from games g where g.parent_igdb_id = ${igdbId}
+    ) related
+    join catalog c on c.game_id = related.id
+    left join terms t on t.kind = 'game-type' and t.id = c.type_id
+    where c.game_id <> ${id} and not (c.type_id = ${GAME_TYPE.mod} and exists (
+      select from games g where g.id = c.game_id and g.parent_igdb_id = ${igdbId}))
+    order by c.release_date nulls last, c.name`;
+}
+
+async function readMods(sql: Database, igdbId: number): Promise<GamePage["mods"]> {
+  const rows = await sql<(GameCard & { total: number })[]>`
+    select ${cardColumns(sql)}, count(*) over ()::int as total
+    from games g join catalog c on c.game_id = g.id
+    where g.parent_igdb_id = ${igdbId} and g.type_id = ${GAME_TYPE.mod}
+    order by c.popularity desc, c.release_date nulls last, c.game_id limit ${MODS_SHOWN}`;
+  return { games: rows.map(({ total: _, ...game }) => game), total: rows[0]?.total ?? 0 };
+}
+
+async function readSimilar(sql: Database, id: number): Promise<(GameCard & { reason: string })[]> {
+  const [row] = await sql<{ items: SimilarGame[] }[]>`select items from similar_games where game_id = ${id}`;
+  if (!row || row.items.length === 0) return [];
+  const ids = row.items.map((item) => item.id);
+  const wanted = row.items.flatMap((item) =>
+    item.reasons.flatMap((reason) => ("id" in reason ? [{ kind: TERM_KIND[reason.kind], id: reason.id }] : [])),
+  );
+  const [cards, terms] = await Promise.all([
+    sql<GameCard[]>`select ${cardColumns(sql)} from catalog c where c.game_id = any(${ids}::int[])`,
+    sql<{ kind: string; id: number; name: string }[]>`
+      select distinct t.kind, t.id, t.name from terms t
+      join jsonb_to_recordset(${sql.json(wanted)}) as w(kind text, id int) on w.kind = t.kind and w.id = t.id`,
+  ]);
+  const names = new Map(terms.map((term) => [`${term.kind}:${term.id}`, term.name]));
+  const explain = (reasons: Reason[]) => describeReasons(reasons, (kind, term) => names.get(`${kind}:${term}`));
+  return row.items.flatMap((item) => {
+    const card = cards.find((candidate) => candidate.id === item.id);
+    return card ? [{ ...card, reason: explain(item.reasons) }] : [];
+  });
+}

@@ -1,0 +1,90 @@
+# Terms
+
+The words used in the code, in the database and on the pages. Where IGDB uses a word differently, that is noted.
+
+## The catalog
+
+**Game**
+Something to play that has a page of its own. Remakes, remasters, ports, bundles and standalone expansions are games too, and link to each other as other versions.
+
+**Main game**
+The game that editions and add-ons are folded under. IGDB also uses "main game" for a type of game. We mean the role.
+
+**Edition**
+The same game sold in another package, such as a deluxe edition. It has no page: its address leads to the main game, and its name finds the main game in search.
+_Avoid_: version (that is a remake, port or bundle)
+
+**Add-on**
+Something that needs its main game: DLC, an expansion, an episode, a season, a pack or an update. Folded like an edition.
+
+**Folding**
+The link from an edition or add-on to its main game. Calculated in every rebuild. An add-on whose main game is unknown stays a game of its own, so nothing disappears.
+
+**Release**
+One game coming out on one platform in one region, with a date that is only as precise as IGDB knows it: day, month, quarter, year or unknown.
+
+**Catalog**
+The list of all games as the pages show and filter it, one row per game. Calculated, never edited.
+
+**Series**
+Games that belong together. IGDB splits this into collections and franchises. Pages say "series" for both.
+
+**Popularity**
+How well a game is known: its followers and votes on IGDB, or its Steam reviews divided by 200, whichever is more. It orders the catalog and decides who is asked about first. It is not shown and never part of a score.
+
+## Where scores come from
+
+**Source**
+Who said it: IGDB or Steam.
+
+**Audience**
+Whom a source speaks for: critics or players. IGDB speaks for both, and each is kept apart.
+
+**Observation**
+What one source said about one game for one audience at one time: the raw value, its scale, the number of votes and a link. It stays as it was. When the source says something new, the old observation ends and a new one begins.
+
+**Vote**
+One critic review, player rating or Steam review, as counted by its source.
+
+**Match**
+The decision that a Steam app is a certain game. Only a _verified_ match brings Steam totals to a game. A _candidate_ waits for a person, and a _rejected_ one is not used.
+
+## The score
+
+**Critic score**
+What critics think, from 0 to 100. Today that is IGDB's critic average.
+
+**Player score**
+What players think, from 0 to 100: the average of IGDB's player rating and the share of positive Steam reviews, for those that have enough votes.
+
+**Combined score**
+Half critic score, half player score. It exists only when both sides have enough votes. On pages it is just "score".
+_Avoid_: rating (that is what a player gives on IGDB)
+
+**Pull to the average**
+Every source starts with some votes at the average of all games. A game with few votes stays close to the average, and one with many votes doesn't notice.
+
+**Steam calibration**
+The share of positive reviews runs higher than ratings do. So a share counts as the IGDB player rating that as many games reach, measured on the games that have both.
+
+**Score state**
+What a game's score can say: _complete_ has both sides, _critics-only_ and _players-only_ have one, _too-few-votes_ has votes but not enough, and _none_ has none.
+
+**Rank**
+Where a game stands when sorted by score. A missing side counts as average here, so a game with one side has a fair place. Never shown.
+
+## Similar games
+
+**Trait**
+Something two games can share: a keyword, theme, genre, perspective, series or developer. The fewer games have a trait, the more it weighs.
+
+**Neighbour**
+A game that IGDB itself calls similar.
+
+**Reason**
+The short line that says why a game is suggested, made from the traits that weigh most.
+
+## Data that isn't real
+
+**Made-up**
+Invented games for tests, the demo and speed measurements. They live in databases of their own, and every page and score says so.

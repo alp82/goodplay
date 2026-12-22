@@ -1,0 +1,43 @@
+# Goodplay
+
+A catalog of all video games with one score from critics and players. [README.md](README.md) has the setup and every command.
+
+Read before you change:
+
+- the meaning of a term, or a word on a page: [CONTEXT.md](CONTEXT.md)
+- a source, or what we may show from it: [docs/research/game-data-sources.md](docs/research/game-data-sources.md)
+- a query on `catalog` or `search_names`: [docs/performance.md](docs/performance.md)
+
+## Checks
+
+`npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. One file: `npx vitest run test/scoring.test.ts`. Tests need `npm run db:up`.
+
+## Structure
+
+- `core/`: import, matching, scoring, similarity and catalog queries. Plain TypeScript on Postgres.
+- `cli/`: the commands. They only read arguments and call `core/`.
+- `app/`: the pages, on React Router. Loaders call `core/catalog/`.
+- `made-up/`: invented games, and fake IGDB and Steam servers for tests and the demo.
+
+`core/`, `cli/` and `made-up/` stay free of the web framework. Lint enforces it. Node runs their `.ts` files directly, so imports end in `.ts` and syntax that needs compiling, such as enums, doesn't work.
+
+## Data flows one way
+
+1. `core/igdb/` and `core/steam/` store what a source said: `games`, `external_ids`, `observations`.
+2. `core/rebuild.ts` calculates the rest: `foldings`, `game_scores`, `catalog`, `search_names`, `search_words`, `similar_games`.
+
+Pages read the calculated tables. To change a score, change the rule in `core/scoring/score.ts` and run `npm run rebuild`. An observation keeps the raw value: a new value ends the old row and adds one.
+
+## Rules
+
+- **OpenCritic and Metacritic data never enters**, not even through another source. Their terms forbid it.
+- **From a Steam review answer only the totals are kept.** Its text and author are personal data, and `core/steam/client.ts` drops them before anything else sees them.
+- **A combined score needs both sides.** `combined` is null otherwise. `rank` is for sorting only and is never shown.
+- **A made-up score always says so.** A database holds either real or made-up games (`catalog_origin`), and `<Score>` adds the label. Put `<MadeUp />` beside any score shown without it.
+- **Every page credits IGDB with a link**, and Steam's numbers stand beside Steam's credit and link. Links to both stay without `nofollow`.
+- **IGDB allows 4 requests a second and 8 open ones, for all programs together.** Go through `IgdbClient`, and run one import at a time. Steam allows 100,000 calls a day.
+- **IGDB leaves out empty fields**, so a missing field means empty or unknown, not an error. Its ids can point to games that don't exist.
+- **An applied migration is never edited.** Add the next number in `core/db/migrations/`.
+- **The repository is public.** Credentials belong in `.env` or in files outside the project.
+
+A real catalog takes an hour or more to rebuild from nothing. Work on `npm run demo` data or in a test, and leave the `goodplay` database in place.

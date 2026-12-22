@@ -1,0 +1,288 @@
+import type { Queryable, Transaction } from "../db/client.ts";
+import { type Observation, recordObservations } from "../scoring/observations.ts";
+import { readReleaseDate } from "./dates.ts";
+import { assertGameShape, type IgdbGame, LINK_FIELDS } from "./shapes.ts";
+import type { TermEndpoint } from "./terms.ts";
+
+export type Origin = "igdb" | "made-up";
+
+/** Marks an empty database as real or made-up, and refuses to mix the two. */
+export async function claimOrigin(sql: Queryable, origin: Origin): Promise<void> {
+  await sql`insert into catalog_origin (origin) values (${origin}) on conflict do nothing`;
+  const current = await readOrigin(sql);
+  if (current !== origin) {
+    throw new Error(
+      `This database holds ${current === "igdb" ? "the real catalog" : "made-up data"}, so ${
+        origin === "igdb" ? "real" : "made-up"
+      } games can't be added to it. Use another database.`,
+    );
+  }
+}
+
+export async function readOrigin(sql: Queryable): Promise<Origin | null> {
+  const [row] = await sql<{ origin: Origin }[]>`select origin from catalog_origin`;
+  return row?.origin ?? null;
+}
+
+export async function storeTerms(tx: Transaction, term: TermEndpoint, rows: Record<string, unknown>[]): Promise<void> {
+  const values = rows.map((row) => ({
+    id: row.id,
+    name: typeof row[term.name] === "string" ? row[term.name] : `${term.kind} ${String(row.id)}`,
+    slug: row.slug ?? null,
+    url: row.url ?? null,
+    details: Object.fromEntries((term.details ?? []).map((field) => [field, row[field] ?? null])),
+  }));
+  await tx`
+    insert into terms (kind, id, name, slug, url, details)
+    select ${term.kind}, id, name, slug, url, details
+    from jsonb_to_recordset(${tx.json(values as never)}) as t(id int, name text, slug text, url text, details jsonb)
+    on conflict (kind, id) do update set
+      name = excluded.name, slug = excluded.slug, url = excluded.url, details = excluded.details`;
+}
+
+/** Stores a page of games with everything that belongs to them, replacing what was there. */
+export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date): Promise<void> {
+  if (games.length === 0) return;
+  games.forEach(assertGameShape);
+  const stored = await tx<{ id: number; igdb_id: number }[]>`
+    insert into games (
+      igdb_id, name, slug, summary, type_id, status_id, version_parent_igdb_id, version_title, parent_igdb_id,
+      first_release_date, cover_image_id, cover_width, cover_height, url, hypes,
+      genre_ids, theme_ids, keyword_ids, mode_ids, perspective_ids, series_ids, franchise_ids, platform_ids,
+      similar_igdb_ids, source_updated_at, source_checksum, imported_at, removed_at)
+    select g.*, ${at}::timestamptz, null::timestamptz
+    from jsonb_to_recordset(${tx.json(games.map(gameRow))}) as g(
+      igdb_id int, name text, slug text, summary text, type_id smallint, status_id smallint,
+      version_parent_igdb_id int, version_title text, parent_igdb_id int,
+      first_release_date date, cover_image_id text, cover_width int, cover_height int, url text, hypes int,
+      genre_ids int[], theme_ids int[], keyword_ids int[], mode_ids int[], perspective_ids int[],
+      series_ids int[], franchise_ids int[], platform_ids int[],
+      similar_igdb_ids int[], source_updated_at timestamptz, source_checksum text)
+    on conflict (igdb_id) do update set
+      name = excluded.name, slug = excluded.slug, summary = excluded.summary,
+      type_id = excluded.type_id, status_id = excluded.status_id,
+      version_parent_igdb_id = excluded.version_parent_igdb_id, version_title = excluded.version_title,
+      parent_igdb_id = excluded.parent_igdb_id, first_release_date = excluded.first_release_date,
+      cover_image_id = excluded.cover_image_id, cover_width = excluded.cover_width, cover_height = excluded.cover_height,
+      url = excluded.url, hypes = excluded.hypes,
+      genre_ids = excluded.genre_ids, theme_ids = excluded.theme_ids, keyword_ids = excluded.keyword_ids,
+      mode_ids = excluded.mode_ids, perspective_ids = excluded.perspective_ids,
+      series_ids = excluded.series_ids, franchise_ids = excluded.franchise_ids, platform_ids = excluded.platform_ids,
+      similar_igdb_ids = excluded.similar_igdb_ids,
+      source_updated_at = excluded.source_updated_at, source_checksum = excluded.source_checksum,
+      imported_at = excluded.imported_at,
+      removed_at = null
+    returning id, igdb_id`;
+  const idOf = new Map(stored.map((row) => [row.igdb_id, row.id]));
+  const withId = games.map((game) => ({ game, id: idOf.get(game.id)! }));
+  const ids = [...idOf.values()];
+
+  await Promise.all([
+    storeLinks(tx, ids, withId),
+    storeAlternativeNames(tx, ids, withId),
+    storeReleases(tx, ids, withId),
+    storeCompanies(tx, ids, withId),
+    storeWebsites(tx, ids, withId),
+    storeExternalIds(tx, ids, withId),
+    recordObservations(
+      tx,
+      "igdb",
+      withId.map(({ game, id }) => ({ gameId: id, subject: String(game.id) })),
+      withId.flatMap(({ game, id }) => igdbObservations(game, id)),
+      at,
+    ),
+  ]);
+}
+
+interface StoredGame {
+  game: IgdbGame;
+  id: number;
+}
+
+function gameRow(game: IgdbGame) {
+  return {
+    igdb_id: game.id,
+    name: game.name ?? `Untitled game ${game.id}`,
+    slug: game.slug ?? String(game.id),
+    summary: game.summary ?? null,
+    type_id: game.game_type ?? 0,
+    status_id: game.game_status ?? null,
+    version_parent_igdb_id: game.version_parent ?? null,
+    version_title: game.version_title ?? null,
+    parent_igdb_id: game.parent_game ?? null,
+    first_release_date: isoDate(game.first_release_date),
+    cover_image_id: game.cover?.image_id ?? null,
+    cover_width: game.cover?.width ?? null,
+    cover_height: game.cover?.height ?? null,
+    url: game.url ?? null,
+    hypes: game.hypes ?? 0,
+    genre_ids: unique(game.genres),
+    theme_ids: unique(game.themes),
+    keyword_ids: unique(game.keywords),
+    mode_ids: unique(game.game_modes),
+    perspective_ids: unique(game.player_perspectives),
+    series_ids: unique(game.collections),
+    franchise_ids: unique([...(game.franchise === undefined ? [] : [game.franchise]), ...(game.franchises ?? [])]),
+    platform_ids: unique(game.platforms),
+    similar_igdb_ids: unique(game.similar_games),
+    source_updated_at: game.updated_at === undefined ? null : new Date(game.updated_at * 1000).toISOString(),
+    source_checksum: game.checksum ?? null,
+  };
+}
+
+/**
+ * IGDB's own two ratings. `total_rating` is left alone: it mixes both, and
+ * would count each of them a second time.
+ */
+function igdbObservations(game: IgdbGame, gameId: number): Observation[] {
+  const shared = {
+    gameId,
+    source: "igdb",
+    subject: String(game.id),
+    measure: "rating",
+    scaleMax: 100,
+    url: game.url ?? "https://www.igdb.com/",
+  } as const;
+  const observations: Observation[] = [];
+  if (game.aggregated_rating !== undefined && game.aggregated_rating_count) {
+    observations.push({
+      ...shared,
+      audience: "critics",
+      rawValue: game.aggregated_rating,
+      voteCount: game.aggregated_rating_count,
+    });
+  }
+  if (game.rating !== undefined && game.rating_count) {
+    observations.push({ ...shared, audience: "players", rawValue: game.rating, voteCount: game.rating_count });
+  }
+  return observations;
+}
+
+async function storeLinks(tx: Transaction, ids: number[], games: StoredGame[]): Promise<void> {
+  const rows = games.flatMap(({ game, id }) =>
+    Object.entries(LINK_FIELDS).flatMap(([field, kind]) =>
+      unique(game[field as keyof typeof LINK_FIELDS]).map((target) => ({ game_id: id, kind, target_igdb_id: target })),
+    ),
+  );
+  await tx`delete from game_links where game_id = any(${ids}::int[])`;
+  await tx`
+    insert into game_links
+    select * from jsonb_to_recordset(${tx.json(rows)}) as r(game_id int, kind text, target_igdb_id int)`;
+}
+
+async function storeAlternativeNames(tx: Transaction, ids: number[], games: StoredGame[]): Promise<void> {
+  const rows = games.flatMap(({ game, id }) => [
+    ...(game.alternative_names ?? []).map((entry) => ({ game_id: id, name: entry.name, comment: entry.comment ?? null })),
+    ...(game.game_localizations ?? []).map((entry) => ({ game_id: id, name: entry.name, comment: "Localized title" })),
+  ]);
+  await tx`delete from alternative_names where game_id = any(${ids}::int[])`;
+  await tx`
+    insert into alternative_names
+    select * from jsonb_to_recordset(${tx.json(rows.filter((row) => row.name))}) as r(game_id int, name text, comment text)`;
+}
+
+async function storeReleases(tx: Transaction, ids: number[], games: StoredGame[]): Promise<void> {
+  const rows = games.flatMap(({ game, id }) =>
+    (game.release_dates ?? []).map((release) => ({
+      igdb_id: release.id,
+      game_id: id,
+      platform_id: release.platform ?? null,
+      region_id: release.release_region ?? null,
+      status_id: release.status ?? null,
+      ...readReleaseDate(release),
+    })),
+  );
+  await tx`delete from releases where game_id = any(${ids}::int[])`;
+  // A release can move from one game to another, whose page is stored first.
+  await tx`
+    insert into releases
+    select * from jsonb_to_recordset(${tx.json(rows)}) as r(
+      igdb_id int, game_id int, platform_id int, region_id int, status_id int, date date, precision text, label text)
+    on conflict (igdb_id) do update set
+      game_id = excluded.game_id, platform_id = excluded.platform_id, region_id = excluded.region_id,
+      status_id = excluded.status_id, date = excluded.date, precision = excluded.precision, label = excluded.label`;
+}
+
+async function storeCompanies(tx: Transaction, ids: number[], games: StoredGame[]): Promise<void> {
+  const rows = games.flatMap(({ game, id }) =>
+    (game.involved_companies ?? [])
+      .filter((entry) => entry.company !== undefined)
+      .map((entry) => ({
+        game_id: id,
+        company_id: entry.company,
+        developer: entry.developer ?? false,
+        publisher: entry.publisher ?? false,
+        porting: entry.porting ?? false,
+        supporting: entry.supporting ?? false,
+      })),
+  );
+  await tx`delete from game_companies where game_id = any(${ids}::int[])`;
+  await tx`
+    insert into game_companies
+    select game_id, company_id, bool_or(developer), bool_or(publisher), bool_or(porting), bool_or(supporting)
+    from jsonb_to_recordset(${tx.json(rows as never)}) as r(
+      game_id int, company_id int, developer boolean, publisher boolean, porting boolean, supporting boolean)
+    group by game_id, company_id`;
+}
+
+async function storeWebsites(tx: Transaction, ids: number[], games: StoredGame[]): Promise<void> {
+  const rows = games.flatMap(({ game, id }) =>
+    (game.websites ?? [])
+      .filter((entry) => isWebUrl(entry.url))
+      .map((entry) => ({ game_id: id, type_id: entry.type ?? null, url: entry.url, trusted: entry.trusted ?? false })),
+  );
+  await tx`delete from websites where game_id = any(${ids}::int[])`;
+  await tx`
+    insert into websites
+    select * from jsonb_to_recordset(${tx.json(rows as never)}) as r(game_id int, type_id int, url text, trusted boolean)`;
+}
+
+/**
+ * Keeps the rows a person has decided on, whatever IGDB sends. The rest is
+ * replaced, and a new link starts without a decision.
+ */
+async function storeExternalIds(tx: Transaction, ids: number[], games: StoredGame[]): Promise<void> {
+  const rows = games.flatMap(({ game, id }) =>
+    (game.external_games ?? [])
+      .filter((entry) => entry.uid && entry.external_game_source !== undefined)
+      .map((entry) => ({
+        game_id: id,
+        source_id: entry.external_game_source,
+        external_id: entry.uid,
+        url: isWebUrl(entry.url) ? entry.url : null,
+        platform_id: entry.platform ?? null,
+      })),
+  );
+  await tx`
+    with sent as (
+      select distinct on (r.game_id, source, r.external_id)
+        r.game_id, coalesce(lower(t.name), 'igdb source ' || r.source_id) as source, r.external_id, r.url, r.platform_id
+      from jsonb_to_recordset(${tx.json(rows as never)}) as r(
+        game_id int, source_id int, external_id text, url text, platform_id int)
+      left join terms t on t.kind = 'external-source' and t.id = r.source_id
+      order by r.game_id, source, r.external_id, r.url nulls last
+    ), gone as (
+      delete from external_ids e
+      where e.game_id = any(${ids}::int[]) and e.decided_by is distinct from 'person'
+        and not exists (
+          select from sent s
+          where s.game_id = e.game_id and s.source = e.source and s.external_id = e.external_id)
+    )
+    insert into external_ids (game_id, source, external_id, url, platform_id)
+    select * from sent
+    on conflict (game_id, source, external_id) do update set url = excluded.url, platform_id = excluded.platform_id
+    where (external_ids.url, external_ids.platform_id) is distinct from (excluded.url, excluded.platform_id)`;
+}
+
+function unique(values: number[] | undefined): number[] {
+  return values ? [...new Set(values)] : [];
+}
+
+function isoDate(seconds: number | undefined): string | null {
+  return seconds === undefined ? null : new Date(seconds * 1000).toISOString().slice(0, 10);
+}
+
+/** Links end up in href attributes, so only web addresses are kept. */
+function isWebUrl(url: string | undefined): url is string {
+  return url !== undefined && /^https?:\/\//i.test(url);
+}

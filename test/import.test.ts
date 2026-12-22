@@ -1,0 +1,307 @@
+import { beforeEach, describe, expect, test } from "vitest";
+import { importAll, importChanges } from "../core/igdb/import.ts";
+import { rebuildAll } from "../core/rebuild.ts";
+import { madeUpAppId } from "../made-up/catalog.ts";
+import { emptyDatabase, testDatabase } from "./support/database.ts";
+import { BEGINNING, world } from "./support/world.ts";
+
+const sql = await testDatabase();
+beforeEach(() => emptyDatabase(sql));
+
+const LATER = new Date("2026-12-10T00:00:00Z");
+
+async function snapshot() {
+  const tables = ["terms", "games", "game_links", "alternative_names", "releases", "game_companies", "websites"];
+  const counts = await Promise.all(
+    tables.map(async (table) => [table, (await sql<{ n: number }[]>`select count(*)::int as n from ${sql(table)}`)[0]!.n]),
+  );
+  return Object.fromEntries(counts) as Record<string, number>;
+}
+
+describe("full import", () => {
+  test("stores a game with everything that belongs to it", async () => {
+    const { options, tables } = await world(sql);
+    expect(await importAll(options())).toMatchObject({ state: "done" });
+
+    const [game] = await sql`select * from games where igdb_id = 1`;
+    expect(game).toMatchObject({
+      name: "Ashfall Keep", slug: "ashfall-keep", type_id: 0, genre_ids: [12, 15], theme_ids: [17, 21],
+      keyword_ids: [1, 11, 12], perspective_ids: [3], mode_ids: [1], series_ids: [1], franchise_ids: [1],
+      platform_ids: [6, 48, 49], similar_igdb_ids: [2, 9, 10], hypes: 40,
+    });
+    const id = game!.id as number;
+    expect(await sql`select label, precision, date::text, platform_id from releases where game_id = ${id} order by date`).toEqual([
+      { label: "4 October 2018", precision: "day", date: "2018-10-04", platform_id: 6 },
+      { label: "March 2019", precision: "month", date: "2019-03-01", platform_id: 48 },
+    ]);
+    expect(await sql`select company_id, developer, publisher from game_companies where game_id = ${id} order by 1`).toEqual([
+      { company_id: 1, developer: true, publisher: false },
+      { company_id: 2, developer: false, publisher: true },
+    ]);
+    expect(await sql`select name from alternative_names where game_id = ${id} order by name`).toEqual([
+      { name: "AFK" }, { name: "灰の砦" },
+    ]);
+    expect(await sql`select kind, target_igdb_id from game_links where game_id = ${id}`).toEqual([
+      { kind: "dlc", target_igdb_id: 4 },
+    ]);
+    expect(await sql`select source, external_id from external_ids where game_id = ${id}`).toEqual([
+      { source: "steam", external_id: "4000000001" },
+    ]);
+    expect(await sql`select url, type_id from websites where game_id = ${id}`).toEqual([
+      { url: "https://example.com/ashfall-keep", type_id: 1 },
+    ]);
+    expect((await snapshot()).games).toBe(tables.table("games").size);
+  });
+
+  test("keeps the critic and the player rating apart, each with its scale and count", async () => {
+    const { options } = await world(sql);
+    await importAll(options());
+    const rows = await sql`
+      select source, audience, subject, measure, raw_value, scale_max, vote_count, o.url, confirmed_at
+      from observations o join games g on g.id = o.game_id where g.igdb_id = 1 order by audience`;
+    const shared = {
+      source: "igdb", subject: "1", measure: "rating", scale_max: 100,
+      url: "https://example.com/made-up-games/ashfall-keep", confirmed_at: BEGINNING,
+    };
+    expect(rows).toEqual([
+      { ...shared, audience: "critics", raw_value: 84.2, vote_count: 31 },
+      { ...shared, audience: "players", raw_value: 86.5, vote_count: 912 },
+    ]);
+    expect(await sql`select from observations o join games g on g.id = o.game_id where g.name = 'Hexagonal Bees'`).toHaveLength(0);
+  });
+
+  test("keeps the precision of a release date instead of inventing a day", async () => {
+    const { options } = await world(sql);
+    await importAll(options());
+    const rows = await sql`
+      select g.name, r.label, r.precision, r.date::text from releases r join games g on g.id = r.game_id
+      where g.igdb_id in (6, 7, 14, 31) order by g.igdb_id`;
+    expect(rows).toEqual([
+      { name: "Ashfall Keep Remastered", label: "Q3 2026", precision: "quarter", date: "2026-07-01" },
+      { name: "Ashfall Tactics", label: "2021", precision: "year", date: "2021-01-01" },
+      { name: "Tidelock III", label: "April 2022", precision: "month", date: "2022-04-01" },
+      { name: "Untitled Lantern Project", label: "To be announced", precision: "unknown", date: null },
+    ]);
+  });
+
+  test("goes on after a crash without reading finished pages again", async () => {
+    const { options, igdb, client } = await world(sql);
+    igdb.interfere = (endpoint, body) =>
+      endpoint === "games" && body.includes("id >= 1000") ? { status: 400 } : undefined;
+    await expect(importAll(options({ client }))).rejects.toThrow("400");
+    expect(await sql`select state from imports`).toEqual([{ state: "failed" }]);
+    expect(await sql`select next_id, done from import_progress where step = 'games'`).toEqual([{ next_id: 1000, done: false }]);
+    expect(await sql`select from games where igdb_id = 501`).toHaveLength(1);
+
+    igdb.interfere = null;
+    igdb.seen.requests.length = 0;
+    expect(await importAll(options())).toMatchObject({ importId: 1, state: "done" });
+    const asked = igdb.seen.requests.filter((request) => request.startsWith("games"));
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("id >= 1000 & id < 1500");
+    expect(igdb.seen.requests.filter((request) => request.startsWith("genres"))).toHaveLength(0);
+    expect((await snapshot()).games).toBe(39);
+  });
+
+  test("stops when asked to and goes on later, ending with the same data", async () => {
+    const { options, igdb } = await world(sql);
+    const stop = new AbortController();
+    igdb.interfere = (endpoint) => {
+      if (endpoint === "keywords") stop.abort();
+      return undefined;
+    };
+    expect(await importAll(options({ signal: stop.signal }))).toMatchObject({ state: "stopped" });
+    expect((await snapshot()).games).toBe(0);
+    igdb.interfere = null;
+    expect(await importAll(options())).toMatchObject({ importId: 1, state: "done" });
+    const resumed = await snapshot();
+
+    await emptyDatabase(sql);
+    await importAll(options());
+    expect(await snapshot()).toEqual(resumed);
+  });
+
+  test("a second import changes nothing when IGDB hasn't changed", async () => {
+    const { options, setTime } = await world(sql);
+    await importAll(options());
+    const before = await snapshot();
+    const observed = await sql`select id, raw_value from observations order by id`;
+    setTime(LATER);
+    expect(await importAll(options())).toMatchObject({ importId: 2, state: "done" });
+    expect(await snapshot()).toEqual(before);
+    expect(await sql`select id, raw_value from observations order by id`).toEqual(observed);
+    expect(await sql`select distinct observed_at, confirmed_at from observations`).toEqual([
+      { observed_at: BEGINNING, confirmed_at: LATER },
+    ]);
+  });
+
+  test("hides a game that is gone from IGDB, and shows it again when it returns", async () => {
+    const { options, tables, setTime } = await world(sql);
+    await importAll(options());
+    const game = tables.table("games").get(35)!;
+    tables.removeGame(35);
+    setTime(LATER);
+    await importAll(options());
+    expect(await sql`select igdb_id from games where removed_at is not null`).toEqual([{ igdb_id: 35 }]);
+    tables.put("games", game);
+    setTime(new Date("2026-12-11T00:00:00Z"));
+    await importChanges(options());
+    expect(await sql`select from games where removed_at is not null`).toHaveLength(0);
+  });
+
+  test("does not believe that a large part of the catalog disappeared", async () => {
+    const { options, tables, setTime, logged } = await world(sql);
+    await importAll(options());
+    for (let id = 10; id < 30; id += 1) tables.removeGame(id);
+    setTime(LATER);
+    await importAll(options());
+    expect(await sql`select from games where removed_at is not null`).toHaveLength(0);
+    expect(logged.join("\n")).toContain("too many to believe");
+  });
+
+  test("asks for smaller windows when IGDB can't answer a full one", async () => {
+    const { options, igdb } = await world(sql);
+    igdb.interfere = (endpoint, body) => {
+      const [, from, to] = /id >= (\d+) & id < (\d+)/.exec(body) ?? [];
+      return endpoint === "games" && Number(to) - Number(from) > 200 ? { status: 504 } : undefined;
+    };
+    expect(await importAll(options())).toMatchObject({ state: "done" });
+    expect((await snapshot()).games).toBe(39);
+  });
+
+  test("refuses answers that aren't expanded as documented", async () => {
+    const { options, tables } = await world(sql);
+    tables.table("games").get(1)!.release_dates = 5;
+    await expect(importAll(options())).rejects.toThrow(/release_dates|expanded/);
+  });
+
+  test("never adds made-up games to a real catalog, or the other way round", async () => {
+    const { options } = await world(sql);
+    await importAll(options());
+    await expect(importAll(options({ origin: "igdb" }))).rejects.toThrow("made-up data");
+  });
+
+  test("two imports can't run at once", async () => {
+    const { options } = await world(sql);
+    const results = await Promise.allSettled([importAll(options()), importAll(options())]);
+    expect(results.map((result) => result.status).toSorted()).toEqual(["fulfilled", "rejected"]);
+  });
+});
+
+describe("incremental update", () => {
+  test("needs a finished import first", async () => {
+    const { options } = await world(sql);
+    await expect(importChanges(options())).rejects.toThrow("Run a full import first");
+  });
+
+  test("reads only what changed, including a part whose game was not touched", async () => {
+    const { options, tables, igdb, setTime } = await world(sql);
+    await importAll(options());
+    setTime(LATER);
+    tables.put("games", { ...tables.table("games").get(9)!, name: "The Falconer's Last Debt" });
+    tables.put("release_dates", { ...tables.table("release_dates").get(180)!, date: Date.UTC(2027, 5, 1) / 1000, date_format: 0 });
+    tables.put("keywords", { id: 90, name: "origami", slug: "origami" });
+    tables.putGame({ id: 1300, name: "Brand New Kettle", slug: "brand-new-kettle", platforms: [6] });
+    igdb.seen.requests.length = 0;
+
+    expect(await importChanges(options())).toMatchObject({ state: "done" });
+    expect(await sql`select name from games where igdb_id in (9, 1300) order by igdb_id`).toEqual([
+      { name: "The Falconer's Last Debt" }, { name: "Brand New Kettle" },
+    ]);
+    expect(await sql`select label from releases where igdb_id = 180`).toEqual([{ label: "1 June 2027" }]);
+    expect(await sql`select name from terms where kind = 'keyword' and id = 90`).toEqual([{ name: "origami" }]);
+    const touched = await sql`select igdb_id from games where imported_at = ${LATER} order by 1`;
+    expect(touched).toEqual([{ igdb_id: 9 }, { igdb_id: 18 }, { igdb_id: 1300 }]);
+    expect(igdb.seen.requests.filter((request) => request.startsWith("games "))).toHaveLength(2);
+  });
+
+  test("looks back from the start of the last import, with an overlap", async () => {
+    const { options, igdb, setTime } = await world(sql);
+    await importAll(options());
+    setTime(LATER);
+    igdb.seen.requests.length = 0;
+    await importChanges(options());
+    const since = BEGINNING.getTime() / 1000 - 3600;
+    expect(igdb.seen.requests.find((request) => request.startsWith("games "))).toContain(`updated_at >= ${since}`);
+  });
+
+  test("a stopped update goes on with the same period", async () => {
+    const { options, tables, igdb, setTime } = await world(sql);
+    await importAll(options());
+    setTime(LATER);
+    tables.put("games", { ...tables.table("games").get(9)!, name: "Renamed" });
+    const stop = new AbortController();
+    igdb.interfere = (endpoint) => {
+      if (endpoint === "companies") stop.abort();
+      return undefined;
+    };
+    expect(await importChanges(options({ signal: stop.signal }))).toMatchObject({ importId: 2, state: "stopped" });
+    igdb.interfere = null;
+    setTime(new Date("2026-12-20T00:00:00Z"));
+    expect(await importChanges(options())).toMatchObject({ importId: 2, state: "done" });
+    expect(await sql`select name from games where igdb_id = 9`).toEqual([{ name: "Renamed" }]);
+  });
+
+  test("a shop id that moves to another game leaves the first one", async () => {
+    const { options, tables, setTime } = await world(sql);
+    await importAll(options());
+    setTime(LATER);
+    // IGDB changes the row and the lists of the games, but only the row gets a new date.
+    tables.put("external_games", { ...tables.table("external_games").get(10)!, game: 9 });
+    tables.table("games").get(10)!.external_games = [];
+    tables.table("games").get(9)!.external_games = [9, 10];
+    await importChanges(options());
+    expect(
+      await sql`
+        select g.igdb_id from external_ids e join games g on g.id = e.game_id
+        where e.source = 'steam' and e.external_id = ${madeUpAppId(10)}`,
+    ).toEqual([{ igdb_id: 9 }]);
+  });
+
+  test("a game that was merged into another disappears and leaves its shop id behind", async () => {
+    const { options, tables, setTime } = await world(sql);
+    await importAll(options());
+    await rebuildAll(sql);
+    setTime(LATER);
+    tables.put("external_games", { ...tables.table("external_games").get(10)!, game: 9 });
+    tables.table("games").delete(10);
+    tables.table("games").get(9)!.external_games = [9, 10];
+    await importChanges(options());
+    await rebuildAll(sql);
+    expect(await sql`select removed_at from games where igdb_id = 10`).toEqual([{ removed_at: LATER }]);
+    expect(
+      await sql`
+        select g.igdb_id from external_ids e join games g on g.id = e.game_id
+        where e.source = 'steam' and e.external_id = ${madeUpAppId(10)} and e.decision = 'verified'`,
+    ).toEqual([{ igdb_id: 9 }]);
+  });
+
+  test("asks for fewer changes at a time when IGDB can't answer", async () => {
+    const { options, tables, igdb, setTime } = await world(sql);
+    await importAll(options());
+    setTime(LATER);
+    for (const id of [1, 9, 10]) tables.put("games", { ...tables.table("games").get(id)!, summary: "New words" });
+    igdb.interfere = (endpoint, body) =>
+      endpoint === "games" && Number(/limit (\d+)/.exec(body)![1]) > 100 ? { status: 504 } : undefined;
+    expect(await importChanges(options())).toMatchObject({ state: "done" });
+    expect(await sql`select from games where summary = 'New words'`).toHaveLength(3);
+  });
+
+  test("a changed rating ends the old observation and keeps it", async () => {
+    const { options, tables, setTime } = await world(sql);
+    await importAll(options());
+    setTime(LATER);
+    const { aggregated_rating: _, aggregated_rating_count: __, ...game } = tables.table("games").get(1)!;
+    tables.put("games", { ...game, id: 1, rating: 87.1, rating_count: 930 });
+    await importChanges(options());
+    const rows = await sql`
+      select audience, raw_value, ended_at, ended_reason from observations o join games g on g.id = o.game_id
+      where g.igdb_id = 1 order by o.id`;
+    expect(rows).toHaveLength(3);
+    expect(rows.find((row) => row.audience === "critics")).toMatchObject({ ended_at: LATER, ended_reason: "no longer published" });
+    expect(rows.filter((row) => row.audience === "players")).toEqual([
+      { audience: "players", raw_value: 86.5, ended_at: LATER, ended_reason: "changed" },
+      { audience: "players", raw_value: 87.1, ended_at: null, ended_reason: null },
+    ]);
+  });
+});

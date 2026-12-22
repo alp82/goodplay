@@ -1,0 +1,112 @@
+/*
+ * A plain base that keeps the pages readable. The look is designed elsewhere
+ * and is meant to replace this file: the markup carries no styling of its own.
+ */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.site-header,
+.site-header nav,
+.filter-form,
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: end;
+}
+
+.filter-form p {
+  margin: 0;
+}
+
+.filter-form p > label:first-child:not(:has(input)) {
+  display: block;
+}
+
+select {
+  max-width: 14rem;
+}
+
+.game-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 1.5rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.cover-missing {
+  display: grid;
+  place-items: center;
+  border: 1px solid;
+}
+
+.game > header .cover {
+  max-width: 16rem;
+}
+
+.facts ul {
+  display: inline;
+  padding: 0;
+}
+
+.facts li {
+  display: inline;
+}
+
+.facts li:not(:last-child)::after {
+  content: ", ";
+}
+
+table {
+  border-collapse: collapse;
+}
+
+caption,
+th,
+td {
+  padding: 0.25rem 1rem 0.25rem 0;
+  text-align: start;
+}
+
+.made-up-notice {
+  padding: 0.5rem;
+  border: 2px solid;
+}
+
+.site-footer {
+  margin-top: 3rem;
+  border-top: 1px solid;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,42 @@
+name: goodplay
+
+services:
+  db:
+    image: postgres:18-trixie
+    environment:
+      POSTGRES_USER: goodplay
+      # Local development only: the port below is bound to this machine.
+      POSTGRES_PASSWORD: goodplay
+      POSTGRES_DB: goodplay
+      POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8 --encoding=UTF8
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - work_mem=32MB
+      - -c
+      - max_wal_size=4GB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - max_connections=40
+    ports:
+      - "127.0.0.1:15473:5432"
+    volumes:
+      - data:/var/lib/postgresql
+    shm_size: 512mb
+    cpus: 2
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U goodplay -d goodplay -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  data:

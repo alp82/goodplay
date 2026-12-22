@@ -1,0 +1,129 @@
+import { createRequestHandler, type ServerBuild } from "react-router";
+import { createServer } from "vite";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { databaseUrl } from "../core/config.ts";
+import { withDatabase } from "../core/db/client.ts";
+import { loadMadeUpCatalog } from "../made-up/load.ts";
+import { testDatabase } from "./support/database.ts";
+
+const sql = await testDatabase();
+let request: (path: string) => Promise<Response>;
+
+/** Runs the real routes on a test database, without opening a port. */
+beforeAll(async () => {
+  await loadMadeUpCatalog(sql);
+  const [{ name }] = await sql<[{ name: string }]>`select current_database() as name`;
+  process.env.DATABASE_URL = withDatabase(databaseUrl(), name);
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
+  afterAll(async () => {
+    await (globalThis as { goodplayDatabase?: { end(): Promise<void> } }).goodplayDatabase?.end();
+    await vite.close();
+  });
+  const handle = createRequestHandler((await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild);
+  request = (path) => handle(new Request(new URL(path, "http://localhost")));
+}, 60_000);
+
+const idOf = async (igdbId: number) => (await sql<{ id: number }[]>`select id from games where igdb_id = ${igdbId}`)[0]!.id;
+/** What a reader sees: no tags, no scripts, single spaces. */
+async function textOf(path: string): Promise<string> {
+  const html = await (await request(path)).text();
+  return html
+    .slice(html.indexOf("<body"))
+    .replace(/<script.*?<\/script>/gs, " ")
+    .replace(/<!-- -->/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, " ");
+}
+
+describe("every page", () => {
+  const IGDB_CREDIT = '<a href="https://www.igdb.com/">IGDB.com</a>';
+
+  test.each(["/", "/games", "/games?q=nothing-like-this", "/about", "/game/1-ashfall-keep"])(
+    "%s credits IGDB with a link and says that the data is made up",
+    async (path) => {
+      const html = await (await request(path)).text();
+      expect(html).toContain(IGDB_CREDIT);
+      expect(html).toContain("None of these games or scores are real");
+    },
+  );
+
+  test("an unknown page credits IGDB too", async () => {
+    const response = await request("/no-such-page");
+    expect(response.status).toBe(404);
+    expect(await response.text()).toContain(IGDB_CREDIT);
+  });
+
+  test("links to Steam and IGDB are open to search engines, as Steam's terms ask", async () => {
+    const html = await (await request(`/game/${await idOf(1)}-ashfall-keep`)).text();
+    expect(html).not.toContain("nofollow");
+  });
+});
+
+describe("a game's page", () => {
+  test("shows the score, every source with its count and link, and Steam's credit beside it", async () => {
+    const path = `/game/${await idOf(1)}-ashfall-keep`;
+    const text = await textOf(path);
+    expect(text).toMatch(/Score \d\d made up/);
+    expect(text).toContain("84.2 of 100 from 31 critic reviews");
+    expect(text).toContain("86.5 of 100 from 912 ratings");
+    expect(text).toMatch(/\d\d% of 12,768 reviews are positive/);
+    expect(text).toContain("not affiliated with or endorsed by Valve");
+    const html = await (await request(path)).text();
+    expect(html).toContain('href="https://store.steampowered.com/app/4000000001/"');
+    expect(html).toContain('href="https://example.com/made-up-games/ashfall-keep"');
+  });
+
+  test("doesn't mention Steam's data when it shows none", async () => {
+    const text = await textOf(`/game/${await idOf(16)}-kart-kobolds`);
+    expect(text).toContain("Where the score comes from made up");
+    expect(text).not.toContain("Steam Web API");
+  });
+
+  test.each([
+    [9, "Only players so far", "No reviews yet"],
+    [6, "Only players so far", "Too few reviews for a score (2 reviews)"],
+    [26, "Only critics so far", "No votes yet"],
+    [21, "Too few votes", "Too few votes for a score (3 votes)"],
+    [19, "No score yet", "Neither critics nor players have rated this game yet"],
+  ])("says what is missing for game %i", async (igdbId, headline, detail) => {
+    const [game] = await sql<{ id: number; slug: string }[]>`select id, slug from games where igdb_id = ${igdbId}`;
+    const text = await textOf(`/game/${game!.id}-${game!.slug}`);
+    expect(text).toContain(headline);
+    expect(text).toContain(detail);
+  });
+
+  test("an edition's address leads to its main game, and an old name to the new one", async () => {
+    const main = `/game/${await idOf(1)}-ashfall-keep`;
+    const edition = await request(`/game/${await idOf(3)}`);
+    expect([edition.status, edition.headers.get("location")]).toEqual([302, main]);
+    const renamed = await request(`/game/${await idOf(1)}-old-name`);
+    expect([renamed.status, renamed.headers.get("location")]).toEqual([301, main]);
+  });
+
+  test.each(["/game/999999", "/game/abc", "/game/99999999999999"])("%s is a 404", async (path) => {
+    expect((await request(path)).status).toBe(404);
+  });
+});
+
+describe("the catalog", () => {
+  test("keeps the filters in the form and in the links to other pages", async () => {
+    const html = await (await request("/games?from=1980&sort=best")).text();
+    expect(html).toMatch(/<input[^>]* name="from"[^>]* value="1980"/);
+    expect(html).toMatch(/<option value="best" selected="">/);
+    expect(html).toContain("/games?from=1980&amp;sort=best&amp;page=2");
+  });
+
+  test("narrows to a platform", async () => {
+    const html = await (await request("/games?platform=pc-microsoft-windows&from=1990")).text();
+    expect(html).toMatch(/<option value="pc-microsoft-windows" selected="">/);
+    expect(html).toContain("20 games");
+  });
+
+  test("explains an empty result, and quotes the search safely", async () => {
+    expect(await textOf("/games?q=xqzzyqvw")).toContain("No game matches");
+    const html = await (await request("/games?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E")).text();
+    expect(html).not.toContain("<script>alert(1)");
+  });
+});

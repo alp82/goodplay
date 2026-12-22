@@ -1,0 +1,81 @@
+/** An IGDB endpoint that is little more than ids and names, stored in `terms` under `kind`. */
+export interface TermEndpoint {
+  kind: string;
+  endpoint: string;
+  /** The field with the readable name, which differs per endpoint. */
+  name: "name" | "type" | "status" | "format" | "region";
+  /** Whether rows have a slug and a page on igdb.com. */
+  slug?: boolean;
+  url?: boolean;
+  /** Fields kept in `terms.details`. */
+  details?: string[];
+  /** An update reads only the changed rows of these. The others are small enough to read whole. */
+  large?: boolean;
+}
+
+export const TERM_ENDPOINTS: TermEndpoint[] = [
+  { kind: "game-type", endpoint: "game_types", name: "type" },
+  { kind: "game-status", endpoint: "game_statuses", name: "status" },
+  { kind: "date-format", endpoint: "date_formats", name: "format" },
+  { kind: "release-region", endpoint: "release_date_regions", name: "region" },
+  { kind: "release-status", endpoint: "release_date_statuses", name: "name" },
+  { kind: "external-source", endpoint: "external_game_sources", name: "name" },
+  { kind: "website-type", endpoint: "website_types", name: "type" },
+  { kind: "platform-type", endpoint: "platform_types", name: "name" },
+  { kind: "platform-family", endpoint: "platform_families", name: "name", slug: true },
+  {
+    kind: "platform",
+    endpoint: "platforms",
+    name: "name",
+    slug: true,
+    url: true,
+    details: ["abbreviation", "generation", "platform_type", "platform_family"],
+  },
+  { kind: "genre", endpoint: "genres", name: "name", slug: true, url: true },
+  { kind: "theme", endpoint: "themes", name: "name", slug: true, url: true },
+  { kind: "mode", endpoint: "game_modes", name: "name", slug: true, url: true },
+  { kind: "perspective", endpoint: "player_perspectives", name: "name", slug: true, url: true },
+  { kind: "keyword", endpoint: "keywords", name: "name", slug: true, url: true, large: true },
+  {
+    kind: "company",
+    endpoint: "companies",
+    name: "name",
+    slug: true,
+    url: true,
+    details: ["country", "parent"],
+    large: true,
+  },
+  { kind: "series", endpoint: "collections", name: "name", slug: true, url: true, large: true },
+  { kind: "franchise", endpoint: "franchises", name: "name", slug: true, url: true, large: true },
+];
+
+export function termFields(term: TermEndpoint): string {
+  return [term.name, ...(term.slug ? ["slug"] : []), ...(term.url ? ["url"] : []), ...(term.details ?? [])].join(",");
+}
+
+/**
+ * IGDB promises that these ids keep the values of its old enums
+ * (https://api-docs.igdb.com/#migration-enums-to-tables).
+ */
+export const GAME_TYPE = {
+  main: 0,
+  dlc: 1,
+  expansion: 2,
+  bundle: 3,
+  standaloneExpansion: 4,
+  mod: 5,
+  episode: 6,
+  season: 7,
+  remake: 8,
+  remaster: 9,
+  expandedGame: 10,
+  port: 11,
+  fork: 12,
+  pack: 13,
+  update: 14,
+} as const;
+
+export const GAME_STATUS = { cancelled: 6, rumored: 7 } as const;
+
+/** IGDB marks erotic games with this theme and names the id in its documentation. */
+export const EROTIC_THEME = 42;
