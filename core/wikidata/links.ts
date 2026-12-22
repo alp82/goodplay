@@ -10,7 +10,6 @@ interface LinkKind {
   site?: RegExp;
 }
 
-const PLAYSTATION = /(^|\.)playstation\.com$/;
 const FANDOM = /(^|\.)(fandom|wikia)\.com$/;
 
 /**
@@ -23,16 +22,8 @@ export const LINK_KINDS: LinkKind[] = [
   { kind: "strategywiki", name: "StrategyWiki", property: "P9075", url: (id) => `https://strategywiki.org/wiki/${id}`, site: /(^|\.)strategywiki\.org$/ },
   { kind: "fandom", name: "Fandom", property: "P6262", url: fandomUrl, site: FANDOM },
   { kind: "fandom", name: "Fandom", property: "P6867", url: (id) => `https://${id}.fandom.com/`, site: FANDOM },
-  { kind: "gog", name: "GOG", property: "P2725", url: (id) => `https://www.gog.com/${id}`, site: /(^|\.)gog\.com$/ },
-  { kind: "epic", name: "Epic Games Store", property: "P6278", url: (id) => `https://store.epicgames.com/p/${id}`, site: /(^|\.)epicgames\.com$/ },
   { kind: "itch", name: "itch.io", property: "P7294", url: (value) => value, site: /(^|\.)itch\.io$/ },
   { kind: "humble", name: "Humble Store", property: "P4477", url: (id) => `https://www.humblebundle.com/store/${id}`, site: /(^|\.)humblebundle\.com$/ },
-  { kind: "playstation", name: "PlayStation Store", property: "P12332", url: (id) => `https://store.playstation.com/concept/${id}`, site: PLAYSTATION },
-  { kind: "playstation", name: "PlayStation Store", property: "P5944", url: (id) => `https://store.playstation.com/en-us/product/${id}`, site: PLAYSTATION },
-  { kind: "playstation", name: "PlayStation Store", property: "P5971", url: (id) => `https://store.playstation.com/en-gb/product/${id}`, site: PLAYSTATION },
-  { kind: "microsoft", name: "Microsoft Store", property: "P5885", url: (id) => `https://apps.microsoft.com/detail/${id}`, site: /(^|\.)(microsoft|xbox)\.com$/ },
-  { kind: "nintendo", name: "Nintendo eShop", property: "P8084", url: (id) => `https://www.nintendo.com/us/store/products/${id}/`, site: /(^|\.)nintendo\.[a-z.]+$/ },
-  { kind: "apple", name: "App Store", property: "P3861", url: (id) => `https://apps.apple.com/app/id${id}`, site: /(^|\.)apple\.com$/ },
   { kind: "google", name: "Google Play", property: "P3418", url: (id) => `https://play.google.com/store/apps/details?id=${id}`, site: /^play\.google\.com$/ },
 ];
 

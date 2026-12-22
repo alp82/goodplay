@@ -184,6 +184,14 @@ describe("a later run", () => {
     expect(await search("アッシュフォール")).toEqual([]);
   });
 
+  test("reads everything again when told to", async () => {
+    const { read, readItems, passDays } = await setup();
+    await read();
+    passDays(0.5);
+    expect(await read({ restart: true })).toEqual({ listed: null, read: 8, ended: "nothing left" });
+    expect(readItems()).toEqual([8, 8]);
+  });
+
   test("goes on where a stopped one ended, with the same list", async () => {
     const { read, wikidata } = await setup();
     expect(await read({ limit: 3 })).toEqual({ listed: 8, read: 3, ended: "limit reached" });

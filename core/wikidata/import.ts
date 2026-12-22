@@ -15,6 +15,8 @@ export interface WikidataImportOptions {
   client: WikidataClient;
   /** Items read in this run at most. */
   limit?: number;
+  /** Reads every item again, for when we ask about more than before. */
+  restart?: boolean;
   /** Stops after the batch being stored. The next run goes on from there. */
   signal?: AbortSignal;
   now?: () => Date;
@@ -51,6 +53,7 @@ async function work(options: WikidataImportOptions): Promise<WikidataImportResul
   const classes = classRows.flatMap((row) => idOf(row.class?.value) ?? []);
   if (classes.length === 0) throw new Error("Wikidata sent no kinds of video games.");
 
+  if (options.restart) await sql`update wikidata_items set read_version = null`;
   if (await hasUnfinishedList(sql, startedAt)) {
     log("Going on with the last list.");
   } else {

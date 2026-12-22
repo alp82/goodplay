@@ -36,6 +36,7 @@ Then import, and start the app without `GOODPLAY_DATABASE`:
 ```sh
 npm run import
 npm run steam -- --limit=2000
+npm run wikidata
 npm run rebuild
 npm run dev
 ```
@@ -45,11 +46,12 @@ npm run dev
 | `npm run import` | Reads all games from IGDB, then calculates scores and similar games. | About 7 minutes of reading and 3 of calculating for 397,000 games |
 | `npm run import:update` | Reads what changed since the last import, then calculates again. | Half a minute for a few hundred games, and 2 minutes of calculating |
 | `npm run steam` | Fetches how many Steam reviews are positive, for the best known games first, and again for totals older than a week. Without `--limit` it goes on through all 184,000 games with a Steam page, at most 100,000 a day. | About 110 games a minute |
-| `npm run rebuild` | Calculates scores, search and similar games again from what is stored. Run it after Steam totals came in. | About 3 minutes |
+| `npm run wikidata` | Reads names in more languages and links to wikis, stores and Wikipedia from Wikidata. It needs no account. The first run reads 194,000 items, and later ones only those that changed. | WDTIME |
+| `npm run rebuild` | Calculates matches, scores, search and similar games again from what is stored. Run it after Steam totals or Wikidata's items came in. | About 3 minutes |
 
-You can stop the import and the Steam run at any time with Ctrl+C. The same command goes on where it stopped.
+You can stop the first four at any time with Ctrl+C. The same command goes on where it stopped.
 
-A few Steam pages can't be matched to a game with certainty. `npm run match -- list` shows them, and `npm run match` explains how to decide.
+A few Steam pages and Wikidata items can't be matched to a game with certainty. `npm run match -- list` and `npm run match -- list wikidata` show them, and `npm run match` explains how to decide.
 
 ## How the score works
 
@@ -67,7 +69,7 @@ npm run build
 npm start
 ```
 
-The tests need the database from `npm run db:up`. They create databases of their own and never touch your catalog. They don't contact IGDB or Steam.
+The tests need the database from `npm run db:up`. They create databases of their own and never touch your catalog. They don't contact IGDB, Steam or Wikidata.
 
 - [`CONTEXT.md`](CONTEXT.md) explains the terms used in the code and on the pages.
 - [`docs/research/game-data-sources.md`](docs/research/game-data-sources.md) explains why these sources were chosen, and their terms.
@@ -78,6 +80,6 @@ The tests need the database from `npm run db:up`. They create databases of their
 
 ## Data and credits
 
-Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. Goodplay is not affiliated with or endorsed by either. Goodplay is non-commercial, and IGDB's free terms depend on that. Before it goes public, read the open questions about Steam's permission in the research document.
+Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. Some names and links come from [Wikidata](https://www.wikidata.org/), whose data is free for everyone to use. Goodplay is not affiliated with or endorsed by any of them. Goodplay is non-commercial, and IGDB's free terms depend on that. Before it goes public, read the open questions about Steam's permission in the research document.
 
 The typeface is [Mona Sans](https://github.com/github/mona-sans) under the [SIL Open Font License](app/fonts/OFL.txt). The pixel effects are drawn with [pixelfx](https://github.com/patch-gg/pixelfx) under the [MIT License](app/fx/NOTICE.md).
