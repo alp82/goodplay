@@ -25,6 +25,20 @@ Each time covers the database queries of one page, without rendering it.
 
 Calculating everything again takes about two minutes. Most of that is finding similar games.
 
+## Whole pages with the real catalog
+
+Measured on 22 December 2026 against `npm start` with 355,991 real games, on the same busy computer. Each time covers a whole answer, 24 runs each: queries, choosing the size and place of every cover, and rendering.
+
+| Page | Median | 95% under | Slowest |
+|---|---:|---:|---:|
+| Start page | 58 ms | 73 ms | 76 ms |
+| All games | 11 ms | 25 ms | 25 ms |
+| All games, best first | 12 ms | 27 ms | 41 ms |
+| All games, one filter | 16 ms | 32 ms | 62 ms |
+| Search | 20 ms | 55 ms | 59 ms |
+| Nothing found | 42 ms | 52 ms | 55 ms |
+| Game page | 8 ms | 22 ms | 32 ms |
+
 ## What keeps it fast
 
 - **`catalog` holds one flat row per listed game.** Every order has an index that ends in `game_id`, so a page of results is read straight from it.
