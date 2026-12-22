@@ -1,7 +1,7 @@
 import { refreshCatalogScores } from "../catalog/rebuild.ts";
 import type { Database } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
-import { type Clock, systemClock } from "../limiter.ts";
+import { type Clock, sleepUntil, systemClock } from "../limiter.ts";
 import { recordObservations } from "../scoring/observations.ts";
 import { rescoreGames } from "../scoring/rebuild.ts";
 import { type SteamAnswer, type SteamClient, STEAM_REVIEW_FILTERS } from "./client.ts";
@@ -204,13 +204,4 @@ function dueAt(kind: SteamAnswer["kind"], at: Date, maxAge: number): Date {
   if (kind === "error") return new Date(at.getTime() + HOUR);
   // An app without reviews or without a page rarely changes.
   return new Date(at.getTime() + (kind === "totals" ? maxAge : 30 * DAY));
-}
-
-/** Sleeps in short steps, so a run can be stopped during a long wait. */
-async function sleepUntil(clock: Clock, moment: number, signal: AbortSignal | undefined): Promise<void> {
-  for (;;) {
-    const left = moment - clock.now();
-    if (left <= 0 || signal?.aborted) return;
-    await clock.sleep(Math.min(left, 1000));
-  }
 }

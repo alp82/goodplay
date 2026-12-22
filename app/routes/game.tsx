@@ -40,7 +40,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, facts, releases, websites, stores, folded, versions, mods, similar }: GamePage) {
+function Page({ game, sources, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar }: GamePage) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
@@ -131,7 +131,7 @@ function Page({ game, sources, facts, releases, websites, stores, folded, versio
           <Releases releases={releases} />
           <Folded title="Editions" games={editions} />
           <Folded title="Add-ons" games={addons} />
-          <Elsewhere igdbUrl={game.igdbUrl} websites={websites} stores={stores} />
+          <Elsewhere igdbUrl={game.igdbUrl} websites={websites} stores={stores} wikidataLinks={wikidataLinks} />
         </div>
       </article>
     </main>
@@ -425,10 +425,12 @@ function Folded({ title, games }: { title: string; games: FoldedGame[] }) {
   );
 }
 
-function Elsewhere(props: { igdbUrl: string | null; websites: GamePage["websites"]; stores: GamePage["stores"] }) {
+function Elsewhere(props: { igdbUrl: string | null } & Pick<GamePage, "websites" | "stores" | "wikidataLinks">) {
   const links = [
     ...(props.igdbUrl ? [{ name: "IGDB, the source of these facts", url: props.igdbUrl }] : []),
     ...props.stores,
+    // Before the websites, because those are mostly social media and these are mostly articles and wikis.
+    ...props.wikidataLinks,
     ...props.websites.map(({ type, url }) => ({ name: type, url })),
   ];
   // IGDB often knows a shop twice, as a shop and as a website. The first one is enough.

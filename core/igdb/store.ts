@@ -238,8 +238,9 @@ async function storeWebsites(tx: Transaction, ids: number[], games: StoredGame[]
 }
 
 /**
- * Keeps the rows a person has decided on, whatever IGDB sends. The rest is
- * replaced, and a new link starts without a decision.
+ * Keeps the rows a person has decided on, whatever IGDB sends, and Wikidata's,
+ * which IGDB knows nothing about. The rest is replaced, and a new link starts
+ * without a decision.
  */
 async function storeExternalIds(tx: Transaction, ids: number[], games: StoredGame[]): Promise<void> {
   const rows = games.flatMap(({ game, id }) =>
@@ -263,7 +264,7 @@ async function storeExternalIds(tx: Transaction, ids: number[], games: StoredGam
       order by r.game_id, source, r.external_id, r.url nulls last
     ), gone as (
       delete from external_ids e
-      where e.game_id = any(${ids}::int[]) and e.decided_by is distinct from 'person'
+      where e.game_id = any(${ids}::int[]) and e.decided_by is distinct from 'person' and e.source <> 'wikidata'
         and not exists (
           select from sent s
           where s.game_id = e.game_id and s.source = e.source and s.external_id = e.external_id)

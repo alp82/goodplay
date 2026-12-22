@@ -4,6 +4,7 @@ import type { CountedSource, ScoreState } from "../scoring/score.ts";
 import { describeReasons, TERM_KIND } from "../similarity/reason.ts";
 import type { Reason, SimilarGame } from "../similarity/similar.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
+import { linksToAdd, type NamedLink } from "../wikidata/links.ts";
 import { isProgramFile } from "./names.ts";
 import { firstRelease, UNFINISHED } from "./releases.ts";
 import { cardColumns, type GameCard } from "./search.ts";
@@ -62,7 +63,9 @@ export interface GamePage {
   };
   releases: Release[];
   websites: { type: string; url: string }[];
-  stores: { name: string; url: string }[];
+  stores: NamedLink[];
+  /** Links that only Wikidata knows. */
+  wikidataLinks: NamedLink[];
   folded: FoldedGame[];
   versions: (GameCard & { type: string | null })[];
   /** The best known mods of this game. Some games have more than a thousand. */
@@ -104,7 +107,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     where c.game_id = ${id}`;
   if (!game) return null;
 
-  const [sources, companies, releases, websites, stores, folded, versions, mods, similar, terms] = await Promise.all([
+  const [sources, companies, releases, websites, stores, wikidata, folded, versions, mods, similar, terms] = await Promise.all([
     readSources(sql, id),
     sql<{ name: string; developer: boolean; publisher: boolean }[]>`
       select t.name, developer, publisher from game_companies gc
@@ -124,11 +127,14 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       select coalesce(t.name, 'Website') as type, w.url from websites w
       left join terms t on t.kind = 'website-type' and t.id = w.type_id
       where w.game_id = ${id} order by w.type_id nulls last, w.url`,
-    sql<{ name: string; url: string }[]>`
+    sql<NamedLink[]>`
       select t.name, e.url from external_ids e
       join terms t on t.kind = 'external-source' and lower(t.name) = e.source
       where e.game_id = ${id} and e.url is not null and e.decision in ('unchecked', 'verified')
       order by t.name, e.external_id`,
+    sql<{ kind: string; url: string }[]>`
+      select w.kind, w.url from external_ids e join wikidata_links w on w.item = e.external_id
+      where e.game_id = ${id} and e.source = 'wikidata' and e.decision = 'verified'`,
     sql<FoldedGame[]>`
       select g.id, g.name, f.kind, t.name as type, first.label as "releaseLabel",
         coalesce(s.state, 'none') as "scoreState", s.combined
@@ -180,6 +186,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       releases: [...releases],
       websites: [...websites],
       stores: [...stores],
+      wikidataLinks: linksToAdd(wikidata, { websites, stores }),
       folded: [...folded],
       versions: [...versions],
       mods,

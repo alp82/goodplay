@@ -8,6 +8,15 @@ export const systemClock: Clock = {
   sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
 };
 
+/** Sleeps in short steps, so a run can be stopped during a long wait. */
+export async function sleepUntil(clock: Clock, moment: number, signal: AbortSignal | undefined): Promise<void> {
+  for (;;) {
+    const left = moment - clock.now();
+    if (left <= 0 || signal?.aborted) return;
+    await clock.sleep(Math.min(left, 1000));
+  }
+}
+
 /**
  * Starts tasks evenly spaced and never more than `maxOpen` at once.
  * The spacing carries a margin, so requests that start on time but arrive

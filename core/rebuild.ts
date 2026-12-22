@@ -5,10 +5,11 @@ import { LOCK } from "./db/locks.ts";
 import { rebuildSteamMatches } from "./matching/rebuild.ts";
 import { rebuildScores } from "./scoring/rebuild.ts";
 import { rebuildSimilarGames } from "./similarity/rebuild.ts";
+import { rebuildWikidataMatches } from "./wikidata/rebuild.ts";
 
 /**
  * Calculates everything that follows from what the sources said: foldings,
- * Steam matches, scores, the catalog, search names and similar games.
+ * Steam and Wikidata matches, scores, the catalog, search names and similar games.
  */
 export async function rebuildAll(
   sql: Database,
@@ -25,6 +26,7 @@ export async function rebuildAll(
     await tx`select pg_advisory_xact_lock(${LOCK.calculation})`;
     await timed("editions and add-ons", () => rebuildFoldings(tx));
     await timed("Steam matches", () => rebuildSteamMatches(tx, now()));
+    await timed("Wikidata matches", () => rebuildWikidataMatches(tx, now()));
     await timed("scores", () => rebuildScores(tx, now()));
     await timed("catalog", () => rebuildCatalog(tx, now()));
     await timed("search names", () => rebuildSearchNames(tx));

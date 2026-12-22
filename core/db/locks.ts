@@ -7,6 +7,7 @@ export const LOCK = {
   /** Held while scores and the catalog are written, by a rebuild as well as by a Steam run. */
   calculation: 471_102,
   steam: 471_103,
+  wikidata: 471_104,
 } as const;
 
 /** Holds a lock for as long as the work takes, and fails at once when someone else has it. */

@@ -16,6 +16,7 @@
     "import:update": "node cli/import.ts update",
     "igdb:check": "node cli/igdb-check.ts",
     "steam": "node cli/steam.ts",
+    "wikidata": "node cli/wikidata.ts",
     "match": "node cli/match.ts",
     "rebuild": "node cli/rebuild.ts",
     "demo": "node cli/demo.ts",
