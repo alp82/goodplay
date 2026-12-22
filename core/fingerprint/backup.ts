@@ -189,11 +189,11 @@ async function restoreAnswers(tx: Transaction, rows: AnswerLine[], restored: Res
   if (rows.length === 0) return;
   const known = await tx<{ igdb_id: number }[]>`select igdb_id from games where igdb_id = any(${rows.map((row) => row.igdb)}::int[])`;
   const ids = new Set(known.map((game) => game.igdb_id));
-  const fitting = rows.filter((row) => ids.has(row.igdb));
+  const fitting = rows.filter((row) => ids.has(row.igdb)).map((row, place) => ({ ...row, place }));
   restored.missing.push(...rows.filter((row) => !ids.has(row.igdb)).map((row) => `${row.name} (IGDB ${row.igdb}), judged by ${row.writer}`));
   const source = tx`
-    from jsonb_to_recordset(${tx.json(fitting as never)}) with ordinality as r(
-      version text, igdb int, writer text, knows text, traits jsonb, unknown text[], given timestamptz, written timestamptz, place bigint)
+    from jsonb_to_recordset(${tx.json(fitting as never)}) as r(
+      place int, version text, igdb int, writer text, knows text, traits jsonb, unknown text[], given timestamptz, written timestamptz)
     join games g on g.igdb_id = r.igdb`;
   const { count } = await tx`
     insert into fingerprint_answers (version, game_id, writer, knows, traits, unknown, written_at)
