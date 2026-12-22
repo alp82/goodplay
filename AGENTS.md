@@ -7,6 +7,7 @@ Read before you change:
 - the meaning of a term, or a word on a page: [CONTEXT.md](CONTEXT.md)
 - a source, or what we may show from it: [docs/research/game-data-sources.md](docs/research/game-data-sources.md)
 - a page's look, its motion, or the size of a cover: [docs/look.md](docs/look.md)
+- fingerprints: [docs/fingerprints.md](docs/fingerprints.md)
 - a query on `catalog` or `search_names`: [docs/performance.md](docs/performance.md)
 
 ## Checks
@@ -28,6 +29,8 @@ Read before you change:
 1. `core/igdb/`, `core/steam/` and `core/wikidata/` store what a source said: `games`, `external_ids`, `observations`, `wikidata_items`, `wikidata_names`, `wikidata_links`.
 2. `core/rebuild.ts` calculates the rest: the decisions in `external_ids`, `foldings`, `game_scores`, `catalog`, `search_names`, `search_words`, `similar_games`.
 
+Fingerprints have a flow of their own: writers' answers are kept in `fingerprint_answers`, and `core/fingerprint/settle.ts` calculates `fingerprints` from them. No code there knows a particular trait.
+
 Pages read the calculated tables. To change a score, change the rule in `core/scoring/score.ts` and run `npm run rebuild`. To change which reasons a similar game can have, change `core/similarity/vocabulary.ts` and rebuild too. An observation keeps the raw value: a new value ends the old row and adds one.
 
 ## Rules
@@ -40,6 +43,7 @@ Pages read the calculated tables. To change a score, change the rule in `core/sc
 - **IGDB allows 4 requests a second and 8 open ones, for all programs together.** Go through `IgdbClient`, and run one import at a time. Steam allows 100,000 calls a day.
 - **Wikidata gets one question at a time**, and a rest after each. Go through `WikidataClient`. It names the program and no person.
 - **IGDB leaves out empty fields**, so a missing field means empty or unknown, not an error. Its ids can point to games that don't exist.
+- **`fingerprint_answers` can't be fetched again.** Make a backup with `npm run fingerprint -- backup` before anything that could touch it.
 - **An applied migration is never edited.** Add the next number in `core/db/migrations/`.
 - **The repository is public.** Credentials belong in `.env` or in files outside the project.
 

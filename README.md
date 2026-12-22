@@ -53,6 +53,15 @@ You can stop the first four at any time with Ctrl+C. The same command goes on wh
 
 A few Steam pages and Wikidata items can't be matched to a game with certainty. `npm run match -- list` and `npm run match -- list wikidata` show them, and `npm run match` explains how to decide.
 
+## Game fingerprints
+
+A fingerprint says what a game is like, trait by trait. Agents fill it in, several at once, and the commands below hand out the work and check what comes back. [`docs/fingerprints.md`](docs/fingerprints.md) explains how to run it.
+
+```sh
+npm run fingerprint -- start <definition.json> --games=5000
+npm run fingerprint -- status
+```
+
 ## How the score works
 
 Critics count half and players count half. Sources with few votes are pulled toward the average of all games, and a source with very few votes doesn't count. When one side is missing, the page says so instead of showing a combined score. Most games have too few votes for a score, and that is a normal state.
@@ -74,6 +83,7 @@ The tests need the database from `npm run db:up`. They create databases of their
 - [`CONTEXT.md`](CONTEXT.md) explains the terms used in the code and on the pages.
 - [`docs/research/game-data-sources.md`](docs/research/game-data-sources.md) explains why these sources were chosen, and their terms.
 - [`docs/look.md`](docs/look.md) explains the wall of covers, the motion and the pixel effects.
+- [`docs/fingerprints.md`](docs/fingerprints.md) explains how fingerprints are written, checked, settled and backed up.
 - [`docs/performance.md`](docs/performance.md) shows how fast pages and searches are with 400,000 games.
 
 `npm run db:down` stops the database and keeps its data. `docker compose down --volumes` deletes the data too.

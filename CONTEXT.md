@@ -103,6 +103,39 @@ A game that IGDB itself calls similar. It gets ahead a little in the order, and 
 **Reason**
 The short line that says why a game is suggested, made from the traits that weigh most. It names the most specific traits and each only once. A common trait alone, such as "role-playing", is a weak reason: such a game comes last and only when there are few others. Without a reason a game isn't suggested, so a game nobody has described has no similar games.
 
+## Fingerprints
+
+**Fingerprint**
+What a game is like, as a fixed list of traits. It is calculated from the answers of one, two or three writers. Its _vector_ holds the scores that decide how alike two games are, and its _attributes_ hold everything else.
+
+**List**
+The traits that a fingerprint has, with what each of them means. A list has a version, and an answer belongs to one version.
+_Avoid_: definition (that is the file a list comes from)
+
+**Fingerprint trait**
+One line of the list: a score from 0 to 10, a flag, or a set of choices. It is not the _trait_ that two similar games share.
+
+**Writer**
+An agent that judges games by the list, one at a time and without seeing other answers. It has a name that it keeps.
+
+**Answer**
+What one writer said about one game. It is stored once and never changed.
+
+**Unknown**
+A trait that nobody could judge. It is never a 0: a trait that is left out was judged as absent.
+
+**In hand**
+Given to a writer and not answered yet. After an hour without a sign of life the game goes to somebody else.
+
+**Clash**
+Two answers that contradict each other in a trait. With too many of them, a third writer judges the game.
+
+**Settled**
+A fingerprint that has all the answers it needs.
+
+**Judged game**
+The best known form of a game. Its fingerprint also stands for the ports, remasters and expanded versions, and for bundles in which it is the best known game.
+
 ## Data that isn't real
 
 **Made-up**
