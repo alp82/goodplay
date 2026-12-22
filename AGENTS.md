@@ -28,7 +28,7 @@ Read before you change:
 1. `core/igdb/` and `core/steam/` store what a source said: `games`, `external_ids`, `observations`.
 2. `core/rebuild.ts` calculates the rest: `foldings`, `game_scores`, `catalog`, `search_names`, `search_words`, `similar_games`.
 
-Pages read the calculated tables. To change a score, change the rule in `core/scoring/score.ts` and run `npm run rebuild`. An observation keeps the raw value: a new value ends the old row and adds one.
+Pages read the calculated tables. To change a score, change the rule in `core/scoring/score.ts` and run `npm run rebuild`. To change which reasons a similar game can have, change `core/similarity/vocabulary.ts` and rebuild too. An observation keeps the raw value: a new value ends the old row and adds one.
 
 ## Rules
 

@@ -23,7 +23,7 @@ Each time covers the database queries of one page, without rendering it.
 | Search, common words | 20 | 90 ms | 351 ms | 351 ms |
 | Search with filters | 74 | 36 ms | 134 ms | 153 ms |
 
-Calculating everything again takes about two minutes. Most of that is finding similar games.
+Calculating everything again takes about three minutes. Most of that is finding similar games. On the real catalog of 355,991 games it took 2 minutes 45 seconds on 23 December 2026, of which similar games were 2 minutes 30 seconds.
 
 ## Whole pages with the real catalog
 

@@ -83,9 +83,8 @@ const LONGEST_ERA = 100;
  * Finds similar games by their shared traits. Rare traits weigh more than
  * common ones: two games about falconry are closer than two adventures. The
  * weights are added up and not squared, so that several things in common beat
- * a single rare one. Games
- * with a good reason come first. The others only fill up a short list, and one
- * that shares nothing worth naming isn't suggested.
+ * a single rare one. Games with a good reason come first. The others only fill
+ * up a short list, and one that shares nothing worth naming isn't suggested.
  */
 export class SimilarityIndex {
   readonly #games: SimilarityGame[];
