@@ -2,6 +2,7 @@ import type { Database, Transaction } from "../db/client.ts";
 import { checkAnswer, type Entry, type Judgement, readEntries } from "./answer.ts";
 import { isFields, show, type TraitList } from "./definition.ts";
 import { readList, takeTurn } from "./lists.ts";
+import { settleGames } from "./settle.ts";
 import { KEEP_MINUTES } from "./work.ts";
 
 export interface EntryResult {
@@ -30,7 +31,11 @@ export async function handIn(
   return takeTurn(sql, async (tx) => {
     const lists = await readListsOf(tx, entries);
     const results: EntryResult[] = [];
-    for (const entry of entries) results.push(await takeEntry(tx, entry, { writer, now, lists }));
+    const stored: { version: string; gameId: number }[] = [];
+    for (const entry of entries) results.push(await takeEntry(tx, entry, { writer, now, lists, stored }));
+    for (const [version, taken] of Map.groupBy(stored, (one) => one.version)) {
+      await settleGames(tx, lists.get(version)!, taken.map((one) => one.gameId));
+    }
     // Whoever hands something in is alive, so the games still in hand stay there.
     await tx`update fingerprint_handouts set due_at = ${dueAt} where writer = ${writer} and due_at > ${now} and due_at < ${dueAt}`;
     return results;
@@ -40,7 +45,11 @@ export async function handIn(
 async function takeEntry(
   tx: Transaction,
   { value, place, problems: earlier }: Entry,
-  { writer, now, lists }: { writer: string; now: Date; lists: Map<string, TraitList> },
+  { writer, now, lists, stored }: {
+    writer: string; now: Date; lists: Map<string, TraitList>;
+    /** Collects what was added. */
+    stored: { version: string; gameId: number }[];
+  },
 ): Promise<EntryResult> {
   let subject = place;
   let gameId: number | null = null;
@@ -81,11 +90,14 @@ async function takeEntry(
   problems.push(...mistakes);
   if (problems.length > 0 || !judgement || !list || gameId === null) return refuse(problems);
 
-  const { count: stored } = await tx`
+  const { count: added } = await tx`
     insert into fingerprint_answers (version, game_id, writer, knows, traits, unknown, written_at)
     values (${list.version}, ${gameId}, ${writer}, ${judgement.knows}, ${tx.json(judgement.traits)}, ${judgement.unknown}, ${now})
     on conflict (version, game_id, writer) do nothing`;
-  if (stored > 0) return { subject, result: "stored", problems: [] };
+  if (added > 0) {
+    stored.push({ version: list.version, gameId });
+    return { subject, result: "stored", problems: [] };
+  }
   if (await isStored(tx, list.version, gameId, writer, judgement)) return { subject, result: "already there", problems: [] };
   return refuse(["You already handed in a different answer for this game. The first one stays."]);
 }

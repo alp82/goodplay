@@ -1,8 +1,12 @@
 import { readFile } from "node:fs/promises";
+import type { TraitValue } from "../core/fingerprint/answer.ts";
+import { restoreBackup, writeBackup } from "../core/fingerprint/backup.ts";
 import { checkDefinition, describeList } from "../core/fingerprint/definition.ts";
 import { handIn } from "../core/fingerprint/hand-in.ts";
-import { readList, startList } from "../core/fingerprint/lists.ts";
+import { readList } from "../core/fingerprint/lists.ts";
 import { type Progress, readProgress } from "../core/fingerprint/progress.ts";
+import { type Opinions, settleAll } from "../core/fingerprint/settle.ts";
+import { startList } from "../core/fingerprint/start.ts";
 import { checkWriter, describeGames, takeGames } from "../core/fingerprint/work.ts";
 import { readFlags, run, wholeNumber } from "./run.ts";
 
@@ -16,13 +20,17 @@ For whoever runs it:
   node cli/fingerprint.ts start <definition.json> --games=5000 [--twice=500]
                                                                   Put a list in place and line up the best known games,
                                                                   the first of them for two writers each
-  node cli/fingerprint.ts status                                  Done, in work, refused, speed and time left
+  node cli/fingerprint.ts status                                  Done, in work, refused, speed, time left, careless writers
+  node cli/fingerprint.ts settle [--traits=20]                    Make one fingerprint of several answers again, and show
+                                                                  the traits that writers disagree about most
+  node cli/fingerprint.ts backup [file.gz]                        All lists and answers in one compressed file
+  node cli/fingerprint.ts restore <file.gz>                       Add what is missing from a backup
 
-list, next and status take --version=<version> for another list than the one started last.`;
+list, next, status and settle take --version=<version> for another list than the one started last.`;
 
 const [action = "", file] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
 
-const actions: Record<string, () => Promise<void>> = { check, start, list, next, submit, status };
+const actions: Record<string, () => Promise<void>> = { check, start, list, next, submit, status, settle, backup, restore };
 if (!Object.hasOwn(actions, action)) stop(usage);
 await actions[action]!();
 
@@ -89,12 +97,57 @@ async function status(): Promise<void> {
   await run(async ({ sql }) => printProgress(await readProgress(sql, flags.version === undefined ? {} : { version: flags.version })));
 }
 
-function printProgress({ version, games, answers, perHour, endsAt, writers }: Progress): void {
+async function settle(): Promise<void> {
+  const flags = readFlags(["version", "traits"]);
+  const shown = wholeNumber("traits", flags.traits) ?? 20;
+  await run(async ({ sql }) => printOpinions(await settleAll(sql, flags.version === undefined ? {} : { version: flags.version }), shown));
+}
+
+async function backup(): Promise<void> {
+  readFlags([]);
+  const path = file ?? `backups/fingerprints-${new Date().toISOString().slice(0, 19).replaceAll(":", "-")}.jsonl.gz`;
+  await run(async ({ sql, log }) => {
+    const { lists, answers } = await writeBackup(sql, path);
+    log(`${number(answers)} answers and ${lists} lists are in ${path}.`);
+  });
+}
+
+async function restore(): Promise<void> {
+  readFlags([]);
+  if (!file) return stop(usage);
+  await run(async ({ sql, log }) => {
+    const { lists, answers, alreadyThere, missing } = await restoreBackup(sql, file);
+    log(`Added ${number(answers)} answers and ${lists} lists. ${number(alreadyThere)} answers were there already.`);
+    if (missing.length > 0) throw new Error(`${missing.length} answers are about games that this catalog doesn't have:\n${missing.join("\n")}`);
+  });
+}
+
+function printOpinions({ version, compared, disputed, traits }: Opinions, shown: number): void {
+  console.log(`Version ${version}
+${number(compared)} games have several answers. ${number(disputed.waiting)} clash and wait for a third writer, and ${number(disputed.decided)} have been decided by one.`);
+  if (traits.length === 0) return;
+  console.log(`\nThe traits that writers disagree about most, in the games where one of them found it:\n${"Trait".padEnd(34)}${["apart", "games", "unknown"].map((title) => title.padStart(9)).join("")}  Widest gap`);
+  for (const { address, average, games, unknown, widest } of traits.slice(0, shown)) {
+    const cells = [percent(average), number(games), percent(unknown)].map((cell) => cell.padStart(9)).join("");
+    console.log(`${address.padEnd(34)}${cells}  ${widest.values.map(say).join(" / ")} for ${widest.game}`);
+  }
+  console.log(`\n"apart" is how far two answers are from each other: 100% is 0 against 10, or a flag that only one of them sees.`);
+}
+
+function say(value: TraitValue | null): string {
+  if (value === null) return "nothing";
+  return Array.isArray(value) ? value.join("+") : value === true ? "yes" : String(value);
+}
+
+const percent = (share: number) => `${Math.round(share * 100)}%`;
+
+function printProgress({ version, games, answers, perHour, endsAt, writers, warnings }: Progress): void {
   const share = games.wanted > 0 ? Math.floor((games.done / games.wanted) * 100) : 100;
   console.log(`Version ${version}
 Done      ${number(games.done)} of ${number(games.wanted)} games (${share}%), ${number(games.barelyKnown)} of them barely known
 In work   ${number(games.inWork)}
 Refused   ${number(games.refused)} not corrected yet
+Clashing  ${number(games.forThirdWriter)} wait for a third writer
 Answers   ${number(answers.given)} of ${number(answers.wanted)}
 Speed     ${perHour === null ? "too few answers in the last hour to tell" : `${number(Math.round(perHour))} answers an hour`}
 Left      ${games.done === games.wanted ? "nothing" : endsAt === null ? "unknown" : `${duration(endsAt)}, until ${endsAt.toString().slice(0, 21)}`}`);
@@ -104,6 +157,7 @@ Left      ${games.done === games.wanted ? "nothing" : endsAt === null ? "unknown
     const cells = [number(writer.answers), number(writer.lastHour), number(writer.inHand), number(writer.refused), clock(writer.lastSeen)];
     console.log(`${writer.writer.padEnd(20)}${cells.map((cell) => cell.padStart(11)).join("")}`);
   }
+  if (warnings.length > 0) console.log(`\nLook at the answers of these writers:\n${warnings.map(({ writer, reason }) => `  ${writer}: ${reason}`).join("\n")}`);
 }
 
 function number(value: number): string {

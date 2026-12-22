@@ -1,8 +1,8 @@
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { chooseJudged } from "../core/fingerprint/games.ts";
 import { handIn } from "../core/fingerprint/hand-in.ts";
-import { startList } from "../core/fingerprint/lists.ts";
 import { readProgress } from "../core/fingerprint/progress.ts";
+import { startList } from "../core/fingerprint/start.ts";
 import { describeGames, takeGames } from "../core/fingerprint/work.ts";
 import { asHandedIn, MADE_UP_DEFINITION, madeUpJudgement, madeUpList } from "../made-up/fingerprints.ts";
 import { testDatabase } from "./support/database.ts";

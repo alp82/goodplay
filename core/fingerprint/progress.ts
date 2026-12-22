@@ -1,4 +1,5 @@
 import type { Queryable } from "../db/client.ts";
+import { readWarnings, type Warning } from "./care.ts";
 import { readList } from "./lists.ts";
 import { inHand, wanted } from "./work.ts";
 
@@ -8,13 +9,15 @@ const ENOUGH_FOR_SPEED = 10;
 
 export interface Progress {
   version: string;
-  games: { wanted: number; done: number; inWork: number; refused: number; barelyKnown: number };
+  games: { wanted: number; done: number; inWork: number; refused: number; barelyKnown: number; forThirdWriter: number };
   answers: { wanted: number; given: number };
   /** Answers in an hour, measured over the last hour. Null when too few came in. */
   perHour: number | null;
   /** When it would end at this speed. */
   endsAt: Date | null;
   writers: WriterProgress[];
+  /** Writers whose answers look careless. */
+  warnings: Warning[];
 }
 
 export interface WriterProgress {
@@ -28,13 +31,15 @@ export interface WriterProgress {
 
 export async function readProgress(sql: Queryable, options: { version?: string; now?: Date } = {}): Promise<Progress> {
   const now = options.now ?? new Date();
-  const { version } = await readList(sql, options.version);
-  const [games] = await sql<{ wanted: number; done: number; in_work: number; refused: number; barely: number; answers_left: number; given: number }[]>`
+  const list = await readList(sql, options.version);
+  const { version } = list;
+  const [games] = await sql<{ wanted: number; done: number; in_work: number; refused: number; barely: number; third: number; answers_left: number; given: number }[]>`
     with answers as (
       select game_id, count(*) as given, bool_and(knows = 'barely') as barely
       from fingerprint_answers where version = ${version} group by game_id
     ), games as (
-      select q.game_id, coalesce(a.given, 0) as given, ${wanted(sql)} as wanted, coalesce(a.barely, false) as barely
+      select q.game_id, coalesce(a.given, 0) as given, ${wanted(sql)} as wanted, coalesce(a.barely, false) as barely,
+        coalesce(f.disputed, false) as disputed
       from fingerprint_queue q
       left join answers a using (game_id)
       left join fingerprints f on f.version = q.version and f.game_id = q.game_id
@@ -46,6 +51,7 @@ export async function readProgress(sql: Queryable, options: { version?: string; 
         select r.game_id from fingerprint_refusals r where r.version = ${version} and r.game_id is not null and not exists (
           select from fingerprint_answers a where a.version = r.version and a.game_id = r.game_id and a.writer = r.writer))))::int as refused,
       (count(*) filter (where given >= wanted and barely))::int as barely,
+      (count(*) filter (where given = 2 and wanted = 3 and disputed))::int as third,
       coalesce(sum(greatest(wanted - given, 0)), 0)::int as answers_left,
       (select count(*)::int from fingerprint_answers where version = ${version}) as given
     from games`;
@@ -67,11 +73,15 @@ export async function readProgress(sql: Queryable, options: { version?: string; 
   const perHour = await readSpeed(sql, version, now);
   return {
     version,
-    games: { wanted: games!.wanted, done: games!.done, inWork: games!.in_work, refused: games!.refused, barelyKnown: games!.barely },
+    games: {
+      wanted: games!.wanted, done: games!.done, inWork: games!.in_work, refused: games!.refused,
+      barelyKnown: games!.barely, forThirdWriter: games!.third,
+    },
     answers: { wanted: games!.given + games!.answers_left, given: games!.given },
     perHour,
     endsAt: perHour && games!.answers_left > 0 ? new Date(now.getTime() + (games!.answers_left / perHour) * HOUR) : null,
     writers: [...writers],
+    warnings: await readWarnings(sql, list),
   };
 }
 

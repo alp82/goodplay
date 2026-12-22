@@ -1,7 +1,6 @@
 import type { Database, Queryable, Transaction } from "../db/client.ts";
 import { LOCK } from "../db/locks.ts";
 import { checkDefinition, type TraitList } from "./definition.ts";
-import { fillQueue, rebuildFamilies } from "./games.ts";
 
 /**
  * One writer after the other, so that no two get the same game. A program that
@@ -30,33 +29,6 @@ export async function readList(sql: Queryable, version?: string): Promise<TraitL
   const { list, problems } = checkDefinition(row.definition);
   if (!list) throw new Error(`The stored list ${row.version} can't be read:\n${problems.join("\n")}`);
   return list;
-}
-
-export interface Started {
-  version: string;
-  queued: number;
-  notes: string[];
-}
-
-/**
- * Puts a list in place and lines up the games for it. From then on writers get
- * work for this version. Starting it again with other numbers goes on with the
- * answers that are there.
- */
-export async function startList(
-  sql: Database,
-  definition: unknown,
-  options: { games: number; twice?: number; now?: Date },
-): Promise<Started> {
-  const { list, problems, notes } = checkDefinition(definition);
-  if (!list) throw new Error(`The list has mistakes, and nothing was changed:\n${problems.map((problem) => `- ${problem}`).join("\n")}`);
-  const now = options.now ?? new Date();
-  return takeTurn(sql, async (tx) => {
-    await storeList(tx, list.version, definition, now);
-    await rebuildFamilies(tx, now);
-    const queued = await fillQueue(tx, { version: list.version, games: options.games, twice: options.twice ?? 0, now });
-    return { version: list.version, queued, notes };
-  });
 }
 
 /** A list may change as long as nobody has worked with it. After that a change needs a new version. */
