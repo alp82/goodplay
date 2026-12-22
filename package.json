@@ -19,6 +19,7 @@
     "wikidata": "node cli/wikidata.ts",
     "match": "node cli/match.ts",
     "rebuild": "node cli/rebuild.ts",
+    "fingerprint": "node cli/fingerprint.ts",
     "demo": "node cli/demo.ts",
     "bench": "node cli/bench.ts",
     "lint": "oxlint --deny-warnings",

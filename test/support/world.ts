@@ -1,8 +1,9 @@
 import { onTestFinished } from "vitest";
 import type { Database } from "../../core/db/client.ts";
 import { IgdbClient } from "../../core/igdb/client.ts";
-import type { ImportOptions } from "../../core/igdb/import.ts";
+import { importAll, type ImportOptions } from "../../core/igdb/import.ts";
 import type { Clock } from "../../core/limiter.ts";
+import { rebuildAll } from "../../core/rebuild.ts";
 import { madeUpCatalog } from "../../made-up/catalog.ts";
 import { type FakeIgdb, startFakeIgdb } from "../../made-up/fake-igdb.ts";
 import type { IgdbTables } from "../../made-up/tables.ts";
@@ -46,6 +47,17 @@ export async function world(sql: Database): Promise<World> {
       sql, client, origin: "made-up", now: () => time, log: (message) => logged.push(message), ...more,
     }),
   };
+}
+
+/** Fills a database once for a whole file, for tests that only read the catalog. */
+export async function importMadeUpCatalog(sql: Database): Promise<void> {
+  const igdb = await startFakeIgdb(madeUpCatalog(seconds(BEGINNING)), { enforceLimits: false });
+  try {
+    await importAll({ sql, client: new IgdbClient({ ...igdb, clock: fastClock }), origin: "made-up", now: () => BEGINNING });
+    await rebuildAll(sql);
+  } finally {
+    await igdb.close();
+  }
 }
 
 export const seconds = (date: Date): number => Math.floor(date.getTime() / 1000);

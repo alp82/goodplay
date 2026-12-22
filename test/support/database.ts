@@ -20,5 +20,7 @@ export async function testDatabase(): Promise<Database> {
 /** Empties every table, so tests in a file don't depend on each other. */
 export async function emptyDatabase(sql: Database): Promise<void> {
   await sql`
-    truncate catalog_origin, terms, games, imports, steam_checks, score_models, wikidata_items, wikidata_lists restart identity cascade`;
+    truncate catalog_origin, terms, games, imports, steam_checks, score_models, wikidata_items, wikidata_lists,
+      fingerprint_lists, fingerprint_refusals
+    restart identity cascade`;
 }
