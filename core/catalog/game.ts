@@ -256,7 +256,7 @@ async function readSimilar(sql: Database, id: number): Promise<(GameCard & { rea
   if (!row || row.items.length === 0) return [];
   const ids = row.items.map((item) => item.id);
   const wanted = row.items.flatMap((item) =>
-    item.reasons.flatMap((reason) => ("id" in reason ? [{ kind: TERM_KIND[reason.kind], id: reason.id }] : [])),
+    item.reasons.map((reason) => ({ kind: TERM_KIND[reason.kind], id: reason.id })),
   );
   const [cards, terms] = await Promise.all([
     sql<GameCard[]>`select ${cardColumns(sql)} from catalog c where c.game_id = any(${ids}::int[])`,

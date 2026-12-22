@@ -89,13 +89,16 @@ Where a game stands when sorted by score. A missing side counts as average here,
 ## Similar games
 
 **Trait**
-Something two games can share: a keyword, theme, genre, perspective, series or developer. The fewer games have a trait, the more it weighs.
+Something two games can share that means something to a person choosing a game: how it plays, what it's about, how it looks, its series or its developer. It comes from IGDB's keywords, themes, genres and modes, and different spellings of one thing are one trait. A specific trait includes the general one, as a bullet hell is a shooter. The fewer games have a trait, the more it weighs.
+
+**Detail**
+A keyword that isn't a trait, such as "british accent". It helps a little to put similar games in order, and is never a reason. In a game with many keywords, things that are only seen somewhere in it are details too, such as a dart board.
 
 **Neighbour**
-A game that IGDB itself calls similar.
+A game that IGDB itself calls similar. It gets ahead a little in the order, and is never a reason: for a game it knows little about, IGDB names the same few games again and again.
 
 **Reason**
-The short line that says why a game is suggested, made from the traits that weigh most.
+The short line that says why a game is suggested, made from the traits that weigh most. It names the most specific traits and each only once. A common trait alone, such as "role-playing", is a weak reason: such a game comes last and only when there are few others. Without a reason a game isn't suggested, so a game nobody has described has no similar games.
 
 ## Data that isn't real
 

@@ -1,4 +1,5 @@
 import type { Reason, TraitKind } from "./similar.ts";
+import { meaningOf } from "./vocabulary.ts";
 
 /** The kind under which a trait's name is stored in `terms`. */
 export const TERM_KIND: Record<TraitKind | "platform", string> = {
@@ -8,34 +9,26 @@ export const TERM_KIND: Record<TraitKind | "platform", string> = {
   keyword: "keyword",
   theme: "theme",
   genre: "genre",
+  mode: "mode",
   perspective: "perspective",
   platform: "platform",
 };
 
-/** One short line on why a game is suggested, such as "Same developer (Valve), shares portals and puzzle". */
+/** One short line on why a game is suggested, such as "Same developer (Valve), shares portals and puzzles". */
 export function describeReasons(reasons: Reason[], nameOf: (kind: string, id: number) => string | undefined): string {
   const parts: string[] = [];
   const shared: string[] = [];
   for (const reason of reasons) {
-    if (reason.kind === "neighbour") {
-      parts.push("suggested by IGDB");
-      continue;
-    }
     const name = nameOf(TERM_KIND[reason.kind], reason.id);
     if (!name) continue;
     if (reason.kind === "platform") parts.push(`also on ${name}${reason.year === null ? "" : `, ${reason.year}`}`);
     else if (reason.kind === "series" || reason.kind === "franchise") parts.push(`same series (${name})`);
     else if (reason.kind === "developer") parts.push(`same developer (${name})`);
-    else shared.push(reason.kind === "keyword" ? name : lowerCase(name));
+    else shared.push(meaningOf(reason.kind, name)?.label ?? name);
   }
-  if (shared.length > 0) parts.push(`shares ${listNames(shared)}`);
+  if (shared.length > 0) parts.push(`shares ${listNames([...new Set(shared)])}`);
   const line = parts.join(", ");
   return line.charAt(0).toUpperCase() + line.slice(1);
-}
-
-/** Genres are written like headings, such as "Role-playing (RPG)". Within a sentence only abbreviations stay large. */
-function lowerCase(name: string): string {
-  return name.replace(/\b[A-Z][a-z]+/g, (word) => word.toLowerCase());
 }
 
 function listNames(names: string[]): string {

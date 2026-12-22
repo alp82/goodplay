@@ -8,8 +8,8 @@ export const madeUpAppId = (gameId: number): string => String(FIRST_MADE_UP_APP 
 
 const KEYWORDS = [
   "falconry", "lighthouse", "time loop", "beekeeping", "portals", "deck building", "submarine", "knitting",
-  "grappling hook", "permadeath", "crafting", "dragons", "kart", "gravity", "detective", "farming", "zeppelin",
-  "e3 2031",
+  "grappling hook", "permadeath", "crafting", "dragons", "kart", "gravity", "detective", "farming", "airship",
+  "e3 2031", "british accent", "deckbuilding",
 ];
 const COMPANIES = ["Quillfern Studio", "Brasswick Interactive", "Mossgate Games", "Umberlight", "Nine Kettles"];
 const SERIES = ["Ashfall Keep", "Tidelock", "Kart Kobolds"];
@@ -153,15 +153,15 @@ const GAMES: Sketch[] = [
     critics: [87.7, 22], players: [88.9, 1010], steam: true,
   },
   {
-    id: 25, name: "Card Sharp Marsh", genres: [35], themes: [27], keywords: ["deck building"], player_perspectives: [4],
+    id: 25, name: "Card Sharp Marsh", genres: [35], themes: [27], keywords: ["deckbuilding"], player_perspectives: [4],
     developer: "Nine Kettles", platforms: [6], released: "2023-10-10", players: [74.5, 28], steam: true,
   },
   {
-    id: 26, name: "Purl Harbour", genres: [9, 32], themes: [35], keywords: ["knitting"], player_perspectives: [4],
+    id: 26, name: "Purl Harbour", genres: [9, 32], themes: [35], keywords: ["knitting", "british accent"], player_perspectives: [4],
     platforms: [130], released: "2020-02-14", critics: [71, 4],
   },
   {
-    id: 27, name: "Zeppelin Weather", genres: [13, 15], themes: [22, 28], keywords: ["zeppelin"], player_perspectives: [3],
+    id: 27, name: "Zeppelin Weather", genres: [13, 15], themes: [22, 28], keywords: ["airship", "british accent"], player_perspectives: [3],
     developer: "Brasswick Interactive", platforms: [6], released: "1998-11-20", critics: [76, 8], players: [82, 61],
   },
   {

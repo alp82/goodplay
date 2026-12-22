@@ -2,10 +2,26 @@ import type { Database, Queryable } from "../db/client.ts";
 import { GAME_STATUS, GAME_TYPE } from "../igdb/terms.ts";
 import { normalizeName } from "../catalog/names.ts";
 import { lastDayOf } from "../catalog/releases.ts";
-import { saysNothingAboutPlay } from "./noise.ts";
 import { type SimilarityGame, SimilarityIndex, type Trait } from "./similar.ts";
+import { saysNothingAboutPlay } from "./noise.ts";
+import { isScenery, type Meaning, meaningOf, type TermKind, type Worth } from "./vocabulary.ts";
 
 const BATCH = 5000;
+
+/** How telling a shared trait is, before its rarity. */
+const WEIGHT: Record<Worth | "detail" | "series" | "franchise" | "developer", number> = {
+  play: 1.3,
+  subject: 0.8,
+  style: 0.5,
+  general: 0.6,
+  detail: 0.6,
+  series: 1,
+  franchise: 0.8,
+  developer: 0.7,
+};
+
+/** From this many keywords on, some of them only note what can be seen somewhere in the game. */
+const MANY_KEYWORDS = 15;
 
 /** Links between two forms of one game. Two remasters of the same original are versions of each other too. */
 const SAME_GAME = {
@@ -17,11 +33,7 @@ const SAME_BASE = { links: ["bundle", "fork"], types: [GAME_TYPE.fork, GAME_TYPE
 
 /** Loads the listed games with everything their similarity is judged by. */
 export async function loadSimilarityGames(sql: Queryable, today = new Date()): Promise<SimilarityGame[]> {
-  const noise = new Set(
-    (await sql<{ id: number; name: string }[]>`select id, name from terms where kind = 'keyword'`)
-      .filter((keyword) => saysNothingAboutPlay(keyword.name))
-      .map((keyword) => keyword.id),
-  );
+  const traitsOf = await loadTraits(sql);
   const versions = await loadVersions(sql);
   const listed = new Map<number, number>();
   const rows: GameRow[] = [];
@@ -29,7 +41,7 @@ export async function loadSimilarityGames(sql: Queryable, today = new Date()): P
   for (;;) {
     const batch = await sql<GameRow[]>`
       select c.game_id as id, c.name, g.igdb_id, g.status_id, g.series_ids, g.franchise_ids, g.keyword_ids, g.theme_ids,
-        g.genre_ids, g.perspective_ids, g.platform_ids, g.similar_igdb_ids,
+        g.genre_ids, g.mode_ids, g.perspective_ids, g.platform_ids, g.similar_igdb_ids,
         c.release_year as year, c.popularity, c.erotic,
         -- IGDB gives a status to games that can be played early, and nobody rates one that can't be played.
         g.status_id is null and c.critic_votes + c.player_votes = 0 and case
@@ -50,13 +62,16 @@ export async function loadSimilarityGames(sql: Queryable, today = new Date()): P
   return rows.map((row) => ({
     id: row.id,
     traits: [
-      ...traits("series", row.series_ids),
-      ...traits("franchise", row.franchise_ids),
-      ...traits("developer", row.developer_ids),
-      ...traits("keyword", row.keyword_ids.filter((id) => !noise.has(id))),
-      ...traits("theme", row.theme_ids),
-      ...traits("genre", row.genre_ids),
-      ...traits("perspective", row.perspective_ids),
+      ...row.series_ids.map((id) => makerTrait("series", id)),
+      ...row.franchise_ids.map((id) => makerTrait("franchise", id)),
+      ...row.developer_ids.map((id) => makerTrait("developer", id)),
+      ...traitsOf({
+        genre: row.genre_ids,
+        theme: row.theme_ids,
+        mode: row.mode_ids,
+        perspective: row.perspective_ids,
+        keyword: row.keyword_ids,
+      }),
     ],
     neighbours: row.similar_igdb_ids.flatMap((igdbId) => listed.get(igdbId) ?? []),
     versions: [...(versions.get(row.id) ?? []), ...namesakesOf(row).flatMap((key) => namesakes.get(key) ?? [])].filter(
@@ -80,6 +95,7 @@ interface GameRow {
   keyword_ids: number[];
   theme_ids: number[];
   genre_ids: number[];
+  mode_ids: number[];
   perspective_ids: number[];
   platform_ids: number[];
   similar_igdb_ids: number[];
@@ -111,8 +127,51 @@ function namesakesOf(row: GameRow): string[] {
   return row.developer_ids.map((developer) => `${developer} ${name}`);
 }
 
-function traits(kind: Trait["kind"], ids: number[]): Trait[] {
-  return ids.map((id) => ({ kind, id }));
+const makerTrait = (kind: "series" | "franchise" | "developer", id: number): Trait => ({
+  kind, id, weight: WEIGHT[kind], named: true, covers: [],
+});
+
+/** In this order the terms for one meaning are asked for the id that stands for all of them. */
+const TERM_KINDS = ["genre", "theme", "mode", "perspective", "keyword"] as const satisfies TermKind[];
+
+/**
+ * Turns a game's terms into the traits they mean. Every spelling of a trait
+ * gives the same one, and what a trait already says is added. A keyword
+ * without a meaning is a detail, or nothing at all.
+ */
+async function loadTraits(sql: Queryable): Promise<(terms: Record<TermKind, number[]>) => Set<Trait>> {
+  const rows = await sql<{ kind: TermKind; id: number; name: string }[]>`
+    select kind, id, name from terms where kind = any(${TERM_KINDS}::text[])
+    order by array_position(${TERM_KINDS}::text[], kind), id`;
+  const byMeaning = new Map<Meaning, Trait>();
+  const meant = new Map<string, Trait>();
+  const details = new Map<number, Trait>();
+  const scenery = new Set<number>();
+  for (const { kind, id, name } of rows) {
+    const meaning = meaningOf(kind, name);
+    if (kind === "keyword" && !saysNothingAboutPlay(name)) {
+      details.set(id, { kind: "detail", id, weight: WEIGHT.detail, named: false, covers: [] });
+      if (isScenery(name)) scenery.add(id);
+    }
+    if (!meaning) continue;
+    let trait = byMeaning.get(meaning);
+    if (!trait) {
+      trait = { kind, id, weight: WEIGHT[meaning.worth], named: meaning.worth !== "general", covers: [] };
+      byMeaning.set(meaning, trait);
+    }
+    meant.set(`${kind}:${id}`, trait);
+  }
+  for (const [meaning, trait] of byMeaning) trait.covers = meaning.covers.flatMap((covered) => byMeaning.get(covered) ?? []);
+  return (terms) => {
+    const hasMany = terms.keyword.length >= MANY_KEYWORDS;
+    const own = TERM_KINDS.flatMap((kind) =>
+      terms[kind].flatMap((id) => {
+        const trait = hasMany && kind === "keyword" && scenery.has(id) ? undefined : meant.get(`${kind}:${id}`);
+        return trait ?? (kind === "keyword" ? details.get(id) : undefined) ?? [];
+      }),
+    );
+    return new Set(own.flatMap((trait) => [trait, ...trait.covers]));
+  };
 }
 
 /** Per listed game the other listed versions of it, whichever of the two names the other. */

@@ -135,15 +135,9 @@ function Page({ game, sources, facts, releases, websites, stores, folded, versio
   );
 }
 
-/** Which series or developer it is stands in the facts right above, and two things in common say enough. */
+/** Which series or developer it is stands in the facts right above. */
 function shortReason(reason: string): string {
-  return (
-    reason
-      .replace(/(same (?:series|developer)) \(.*?\)(?=,|$)/gi, "$1")
-      // A genre and a theme can have the same name.
-      .replace(/(shares (.+?))(?:,| and) \2(?=,| and |$)/i, "$1")
-      .replace(/(shares [^,]+), (.+?) and .+$/i, "$1 and $2")
-  );
+  return reason.replace(/(same (?:series|developer)) \(.*?\)(?=,|$)/gi, "$1");
 }
 
 /** On a small screen the score may be further down. It lands when someone can see it. */

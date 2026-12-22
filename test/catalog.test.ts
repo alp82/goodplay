@@ -302,6 +302,21 @@ describe("a game's page", () => {
     expect(similar.every((game) => game.reason.length > 0)).toBe(true);
     expect(similar.find((game) => game.name === "The Falconer's Debt")!.reason).toContain("falconry");
   });
+  test("suggests no game for a detail or a word that fits thousands of games", async () => {
+    const airships = (await pageOf(27)).similar;
+    // Both have a British accent, and nothing else in common.
+    expect(airships.map((game) => game.name)).not.toContain("Purl Harbour");
+    const reasons = (await Promise.all([1, 10, 20, 24, 26, 27, 28].map(pageOf))).flatMap((page) => page.similar.map((game) => game.reason));
+    expect(reasons.length).toBeGreaterThan(20);
+    for (const reason of reasons) {
+      expect(reason).not.toMatch(/british accent|e3 2031|indie|adventure|simulator|single player|first person|side view/i);
+    }
+  });
+  test("knows two spellings of one trait, and doesn't add what it already says", async () => {
+    const { similar } = await pageOf(24);
+    // One is about "deck building" and the other about "deckbuilding", and both are card games.
+    expect(similar.find((game) => game.name === "Card Sharp Marsh")!.reason).toBe("Shares deck-building");
+  });
 
   test("has suggestions for every game about which anything is known", async () => {
     const without = await sql`
