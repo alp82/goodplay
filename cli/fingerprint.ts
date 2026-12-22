@@ -10,6 +10,10 @@ import { startList } from "../core/fingerprint/start.ts";
 import { checkWriter, describeGames, takeGames } from "../core/fingerprint/work.ts";
 import { readFlags, run, wholeNumber } from "./run.ts";
 
+/** Exit codes of `next`, for a script that keeps writers busy. */
+const NOTHING_LEFT = 3;
+const ASK_LATER = 4;
+
 const usage = `For a writer:
   node cli/fingerprint.ts list                                    The traits, and how to answer
   node cli/fingerprint.ts next --writer=<name> [--count=5]        The next games to judge
@@ -72,9 +76,14 @@ async function next(): Promise<void> {
     });
     if (work.games.length > 0) {
       console.log(`# ${work.games.length} games for ${writer}, version ${work.version}. Hand them in by ${clock(work.dueAt)}.\n\n${describeGames(work.games)}`);
-    } else if (work.next) {
+      return 0;
+    }
+    if (work.next) {
       console.log(`Nothing for you right now. ${work.next.inOtherHands} games are with other writers. Ask again at ${clock(work.next.freeAt)}, when the first of them comes free.`);
-    } else console.log("Nothing is left for you. You are done.");
+      return ASK_LATER;
+    }
+    console.log("Nothing is left for you. You are done.");
+    return NOTHING_LEFT;
   });
 }
 

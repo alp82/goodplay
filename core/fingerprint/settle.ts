@@ -5,8 +5,12 @@ import { readList, takeTurn } from "./lists.ts";
 
 /** Two scores this far apart tell different stories. A rubric's steps are three or four points apart. */
 export const CLASH_FROM = 5;
-/** From this share of what either of two writers found, their answers clash and a third one decides. */
-export const DISPUTED_FROM = 0.2;
+/**
+ * From this share of what either of two writers found, a third one decides. In
+ * trials with a list of 400 traits, two writers clashed on one trait in a
+ * hundred, and answers about different games on thirty.
+ */
+export const DISPUTED_FROM = 0.05;
 const BATCH = 1000;
 
 export interface Settled {
@@ -36,10 +40,11 @@ export function settle(list: TraitList, judgements: Judgement[]): Settled | null
   let found = 0;
   for (const trait of list.traits.values()) {
     const values = valuesOf(trait, usable);
-    const value = values.length === 0 ? "unknown" : combine(trait, values);
-    if (value === "unknown") unknown.push(trait.address);
-    else if (value !== null) traits[trait.address] = value;
-    if (values.some((one) => one !== null)) found += 1;
+    const value = trait.kind === "choices" ? combineChoices(trait, usable) : combine(trait, values);
+    if (value !== null && value !== "half") traits[trait.address] = value;
+    // Nobody could judge it, or exactly half said yes.
+    if (values.length === 0 || value === "half") unknown.push(trait.address);
+    if (usable.some((judgement) => trait.address in judgement.traits)) found += 1;
     if (values.length === 2 && clash(values[0]!, values[1]!)) clashes.push(trait.address);
   }
   return {
@@ -48,26 +53,32 @@ export function settle(list: TraitList, judgements: Judgement[]): Settled | null
   };
 }
 
-/** What each writer said about a trait, with null for "not there". Those who couldn't judge it are left out. */
+/** What each writer said about a trait, with null for "not there". Those who couldn't judge all of it are left out. */
 function valuesOf(trait: Trait, judgements: Judgement[]): (TraitValue | null)[] {
   return judgements.flatMap(({ traits, unknown }) => (unknown.includes(trait.address) ? [] : [traits[trait.address] ?? null]));
 }
 
-function combine(trait: Trait, values: (TraitValue | null)[]): TraitValue | null | "unknown" {
+function combine(trait: Trait, values: (TraitValue | null)[]): number | true | null | "half" {
+  if (values.length === 0) return null;
   if (trait.kind === "score") {
     const scores = values.map((value) => (value as number | null) ?? 0).toSorted((a, b) => a - b);
     const middle = scores.length / 2;
     return (scores[Math.floor(middle)]! + scores[Math.ceil(middle) - 1]!) / 2 || null;
   }
-  const half = values.length / 2;
-  if (trait.kind === "flag") {
-    const yes = values.filter((value) => value === true).length;
-    return yes > half ? true : yes === half ? "unknown" : null;
-  }
-  const votes = trait.choices.map(({ key }) => ({ key, yes: values.filter((value) => (value as string[] | null)?.includes(key)).length }));
-  const chosen = votes.filter(({ yes }) => yes > half).map(({ key }) => key);
+  const yes = values.filter((value) => value === true).length;
+  return yes > values.length / 2 ? true : yes === values.length / 2 ? "half" : null;
+}
+
+/** Every choice is a question of its own. Who can't judge the trait still votes for the choices they are certain of. */
+function combineChoices(trait: Trait, judgements: Judgement[]): string[] | null | "half" {
+  const votes = trait.choices.map(({ key }) => {
+    const chose = ({ traits }: Judgement) => ((traits[trait.address] as string[] | undefined) ?? []).includes(key);
+    const yes = judgements.filter(chose).length;
+    return { key, yes, half: judgements.filter((judgement) => chose(judgement) || !judgement.unknown.includes(trait.address)).length / 2 };
+  });
+  const chosen = votes.filter(({ yes, half }) => yes > half).map(({ key }) => key);
   if (chosen.length > 0) return chosen;
-  return votes.some(({ yes }) => yes === half) ? "unknown" : null;
+  return votes.some(({ yes, half }) => yes > 0 && yes === half) ? "half" : null;
 }
 
 /** From 0 for the same to 1 for the opposite. */

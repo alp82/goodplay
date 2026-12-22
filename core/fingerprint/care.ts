@@ -7,10 +7,13 @@ export const LATEST = 40;
 /** Fewer answers say nothing about a writer. */
 const ENOUGH_ANSWERS = 8;
 const ENOUGH_SCORES = 40;
-/** Two answers this much alike are nearly the same. A sequel can come close, so a few of them are normal. */
-const NEARLY_SAME = 0.9;
+/**
+ * Two answers this much alike are nearly the same. In trials, different games
+ * came to 0.7 at most. A sequel can come closer, so a few of them are normal.
+ */
+const NEARLY_SAME = 0.85;
 const MOSTLY_SAME = 0.25;
-const ONE_NUMBER = 0.6;
+const ONE_NUMBER = 0.5;
 const OFTEN_BARELY = 0.25;
 const FAR_FROM_OTHERS = 1.5;
 const SHARED_GAMES = 500;

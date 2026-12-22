@@ -64,6 +64,14 @@ describe("an answer", () => {
     });
   });
 
+  test("can leave open what else there is, in a group or among the choices", () => {
+    const { judgement } = checkAnswer(
+      answer({ scores: { creatures: { birds: 4 } }, choices: { weather: { seasons: ["winter"] } }, unknown: ["creatures.*", "weather.seasons"] }), list);
+    expect(judgement).toMatchObject({
+      traits: { "creatures.birds": 4, "weather.seasons": ["winter"] }, unknown: ["creatures.bees", "creatures.talking", "weather.seasons"],
+    });
+  });
+
   test("needs nothing else when the writer barely knows the game", () => {
     expect(checkAnswer(answer({ knows: "barely" }), list).judgement).toEqual({ knows: "barely", traits: {}, unknown: [] });
   });
@@ -81,7 +89,7 @@ describe("an answer", () => {
     ["one choice without a list", { choices: { weather: { seasons: "spring" } } }, `weather.seasons must be a list of choices. It is "spring".`],
     ["choices that aren't listed", { choices: { weather: { seasons: ["fall", "spring", "monsoon"] } } }, `weather.seasons has no choice "fall", "monsoon".`],
     ["an unknown address in unknown", { unknown: ["sound.*"] }, `unknown: there is no trait or group "sound.*".`],
-    ["a value that is unknown too", { scores: { creatures: { birds: 0 } }, unknown: ["creatures.*"] }, `creatures.birds has a value and is also in "unknown". Keep one of the two.`],
+    ["a value that is unknown too", { scores: { creatures: { birds: 0 } }, unknown: ["creatures.birds"] }, `creatures.birds has a value and is also in "unknown". Keep one of the two.`],
     ["another word for knows", { knows: "very" }, `"knows" must be well, partly or barely. It is "very".`],
   ])("is refused for %s", (_, more, problem) => {
     expect(problemsOf(more)).toEqual([problem]);
@@ -105,6 +113,24 @@ describe("a file", () => {
     expect(readEntries(JSON.stringify(answer(), null, 2))).toEqual([{ value: answer(), place: "The answer", problems: [] }]);
     expect(readEntries(`[${one}, ${one}]`).map((entry) => entry.place)).toEqual(["Entry 1", "Entry 2"]);
     expect(readEntries(`${one}\n\n${one}\n`).map((entry) => entry.place)).toEqual(["Line 1", "Line 3"]);
+  });
+
+  test("can hold several answers one after the other, as models write them", () => {
+    const spread = JSON.stringify(answer({ scores: { creatures: { birds: 3 } } }), null, 2);
+    const entries = readEntries(`\`\`\`json\n${spread}\n\n${spread}\n\`\`\``);
+    expect(entries.map(({ place, problems }) => ({ place, problems }))).toEqual([
+      { place: "The part from line 2", problems: [] }, { place: "The part from line 13", problems: [] },
+    ]);
+    expect(entries[1]!.value).toEqual(answer({ scores: { creatures: { birds: 3 } } }));
+  });
+
+  test("with something broken between good answers names it and keeps the good ones", () => {
+    const one = JSON.stringify(answer());
+    const spread = JSON.stringify(answer(), null, 2);
+    // A list with a comma too many, a stray remark, and an answer that breaks off.
+    expect(readEntries(`[\n${one},\n{"game": 2,,},\n${one}\n]`).map((entry) => entry.problems.length)).toEqual([0, 1, 0]);
+    expect(readEntries(`Here you go:\n${spread}\n`).map((entry) => entry.problems.length)).toEqual([1, 0]);
+    expect(readEntries(`${spread}\n${spread.slice(0, -10)}`).map((entry) => entry.problems.length)).toEqual([0, 1]);
   });
 
   test("with a broken line keeps the other lines", () => {

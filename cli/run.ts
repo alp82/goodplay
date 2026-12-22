@@ -13,8 +13,11 @@ export function log(message: string): void {
   console.log(`${new Date().toTimeString().slice(0, 8)} ${message}`);
 }
 
-/** Runs a command on an up-to-date database and ends the process when it is done. */
-export async function run(work: (context: CommandContext) => Promise<void>, url = databaseUrl()): Promise<never> {
+/**
+ * Runs a command on an up-to-date database and ends the process when it is
+ * done. A command that scripts wait for can return an exit code of its own.
+ */
+export async function run(work: (context: CommandContext) => Promise<number | void>, url = databaseUrl()): Promise<never> {
   const stop = new AbortController();
   let stoppedAt = 0;
   process.on("SIGINT", () => {
@@ -30,7 +33,7 @@ export async function run(work: (context: CommandContext) => Promise<void>, url 
   let code = 0;
   try {
     for (const name of await migrate(sql)) log(`Applied migration ${name}`);
-    await work({ sql, signal: stop.signal, log });
+    code = (await work({ sql, signal: stop.signal, log })) ?? 0;
   } catch (error) {
     console.error(explain(error));
     code = 1;

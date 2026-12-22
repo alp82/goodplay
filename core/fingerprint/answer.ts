@@ -4,7 +4,11 @@ export const KNOWS = ["well", "partly", "barely"] as const;
 export type Knows = (typeof KNOWS)[number];
 export type TraitValue = number | true | string[];
 
-/** What a writer said about a game, by address. A trait that is in neither was judged as absent. */
+/**
+ * What a writer said about a game, by address. A trait that is in neither was
+ * judged as absent. Choices can be in both: those are certain, and the writer
+ * can't judge the others.
+ */
 export interface Judgement {
   knows: Knows;
   traits: Record<string, TraitValue>;
@@ -69,12 +73,11 @@ export function checkAnswer(entry: Fields, list: TraitList): { judgement: Judgem
   for (const address of Array.isArray(entry.unknown) ? (entry.unknown as unknown[]) : []) {
     const group = typeof address === "string" && address.endsWith(".*") ? list.groups.find(({ key }) => key === address.slice(0, -2)) : null;
     const trait = typeof address === "string" ? list.traits.get(address) : null;
-    if (group) for (const member of group.traits) unknown.add(member.address);
-    else if (trait) unknown.add(trait.address);
-    else problems.push(`unknown: there is no trait or group ${show(address)}.`);
-  }
-  for (const address of written) {
-    if (unknown.has(address)) problems.push(`${address} has a value and is also in "unknown". Keep one of the two.`);
+    // A whole group means the rest of it, beside what is written down.
+    if (group) for (const member of group.traits.filter((one) => one.kind === "choices" || !written.has(one.address))) unknown.add(member.address);
+    else if (!trait) problems.push(`unknown: there is no trait or group ${show(address)}.`);
+    else if (trait.kind !== "choices" && written.has(trait.address)) problems.push(`${trait.address} has a value and is also in "unknown". Keep one of the two.`);
+    else unknown.add(trait.address);
   }
 
   if (problems.length > 0) return { judgement: null, problems };
@@ -116,7 +119,10 @@ export interface Entry {
   problems: string[];
 }
 
-/** Reads a file with one answer, a JSON list of answers, or one answer per line. */
+/**
+ * Reads a file with one answer, a JSON list of answers, or answers one after
+ * the other. When something in it is broken, the answers around it are saved.
+ */
 export function readEntries(text: string): Entry[] {
   const whole = parse(text);
   if ("value" in whole) {
@@ -128,17 +134,46 @@ export function readEntries(text: string): Entry[] {
       problems: repeated.filter(([first]) => first === index).map((path) => describeRepeated(path.slice(1))),
     }));
   }
-  const lines = text.split("\n").map((line, index) => ({ line: line.trim(), number: index + 1 })).filter(({ line }) => line);
-  if (lines.length > 1 && lines.some(({ line }) => { const one = parse(line); return "value" in one && isFields(one.value); })) {
-    return lines.map(({ line, number }) => {
-      const one = parse(line);
-      const place = `Line ${number}`;
-      return "value" in one
-        ? { value: one.value, place, problems: repeatedKeys(line).map(describeRepeated) }
-        : { value: undefined, place, problems: [`This is not valid JSON: ${one.error}`] };
-    });
-  }
+  const read = (json: string, place: string): Entry => {
+    const one = parse(json);
+    return "value" in one
+      ? { value: one.value, place, problems: repeatedKeys(json).map(describeRepeated) }
+      : { value: undefined, place, problems: [`This is not valid JSON: ${one.error}`] };
+  };
+  const isAnswer = (entry: Entry) => isFields(entry.value);
+  // One answer per line, as itself or in a list.
+  const lines = text.split("\n").map((line, index) => ({ json: line.trim().replace(/,$/, ""), place: `Line ${index + 1}` }));
+  const byLine = lines.filter(({ json }) => !FRAME.test(json)).map(({ json, place }) => read(json, place));
+  if (byLine.some(isAnswer)) return byLine;
+  const pieces = splitObjects(text).filter(({ json }) => !FRAME.test(json)).map(({ json, line }) => read(json, `The part from line ${line}`));
+  if (pieces.some(isAnswer)) return pieces;
   return [{ value: undefined, place: "The file", problems: [`This is not valid JSON: ${whole.error}`] }];
+}
+
+/** What may stand around answers without a loss: the brackets of a list, commas, and the fence of a code block. */
+const FRAME = /^[\s,[\]]*$|^`{3}\w*$/;
+
+/** Cuts a text into its outermost objects and what stands between them. */
+function splitObjects(text: string): { json: string; line: number }[] {
+  const pieces: { json: string; line: number }[] = [];
+  let depth = 0;
+  let from = 0;
+  const cut = (to: number) => {
+    const json = text.slice(from, to).trim();
+    if (json) pieces.push({ json, line: text.slice(0, from).split("\n").length + (/^\s*/.exec(text.slice(from, to))![0].split("\n").length - 1) });
+    from = to;
+  };
+  for (const { 0: token, index } of text.matchAll(/"[^"\\\n]*(?:\\.[^"\\\n]*)*"|[{}]/g)) {
+    if (token === "{") {
+      if (depth === 0) cut(index);
+      depth += 1;
+    } else if (token === "}" && depth > 0) {
+      depth -= 1;
+      if (depth === 0) cut(index + 1);
+    }
+  }
+  cut(text.length);
+  return pieces;
 }
 
 function parse(text: string): { value: unknown } | { error: string } {

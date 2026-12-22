@@ -154,6 +154,7 @@ export function describeList(list: TraitList): string {
     `- "knows" is well, partly or barely: how well you know this game. With barely, nothing else is needed.`,
     "- Leave out what the game doesn't have. A trait that is not written down means 0, false or no choice, and that is your judgement.",
     `- What you can't judge goes into "unknown", by address or as a whole group such as "${list.groups[0]!.key}.*". Never guess, and never write 0 for it.`,
+    `- A trait with choices can have some and also stand in "unknown": those you chose are certain, and you can't judge the others.`,
   );
   return lines.join("\n");
 }
