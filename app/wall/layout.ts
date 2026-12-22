@@ -1,0 +1,263 @@
+import type { CoverSize } from "./cover-size.ts";
+
+export interface Place {
+  /** The first column and row it covers, counted from 1. */
+  column: number;
+  row: number;
+  /** How many columns it covers. */
+  span: number;
+  /** How many rows it covers. */
+  down: number;
+  /** It has the whole width to itself, so its words stand beside the cover and not below. */
+  alone?: boolean;
+}
+
+export interface WallLayout {
+  columns: number;
+  rows: number;
+  /** In the order of the games. */
+  places: Place[];
+  /** Cells that stay empty with a cover below them. */
+  holes: number;
+  /** Nothing depends on equal rows here, so each is only as high as it needs to be. */
+  free?: boolean;
+}
+
+export type Screen = "phone" | "tablet" | "desk";
+
+type BySize = Record<CoverSize, number>;
+
+interface Limits {
+  /** With covers of only one size: how many stand in a row. The one that leaves no row half empty wins. */
+  even: Record<CoverSize, number[]>;
+  fewest: number;
+  /** By the smallest cover on the wall, which has to stay readable. */
+  most: BySize;
+  /** The same for small covers that have a note below them. */
+  mostWithNotes: number;
+  /** How many rows a wall may have for each column before it takes more columns. */
+  height: number;
+  /** The screen is too narrow for a free mix, so covers go into bands that fill its width. */
+  bands?: boolean;
+}
+
+const SPANS: BySize = { 1: 1, 2: 2, 3: 3, 4: 4 };
+
+const LIMITS: Record<Screen, Limits> = {
+  phone: {
+    even: { 1: [3], 2: [2], 3: [2], 4: [1] },
+    fewest: 4,
+    most: { 1: 4, 2: 6, 3: 7, 4: 4 },
+    mostWithNotes: 4,
+    height: 3,
+    bands: true,
+  },
+  tablet: {
+    even: { 1: [6, 5], 2: [4], 3: [4], 4: [3] },
+    fewest: 5,
+    most: { 1: 7, 2: 10, 3: 13, 4: 12 },
+    mostWithNotes: 6,
+    height: 1.4,
+  },
+  desk: {
+    even: { 1: [8, 6, 7], 2: [6, 8], 3: [6, 5], 4: [4] },
+    fewest: 8,
+    most: { 1: 12, 2: 16, 3: 18, 4: 16 },
+    mostWithNotes: 9,
+    height: 0.6,
+  },
+};
+
+const ATTEMPTS = 100;
+/** How often it starts over when a gap is left, because that is where trying longer helps. */
+const ROUNDS = 5;
+const REMEMBER = 2_000;
+const remembered = new Map<string, WallLayout>();
+
+/**
+ * Hangs covers of different sizes so that no gap stays between them and the
+ * order stays close to the list's. The first game always hangs top left.
+ *
+ * It fills the highest free spot with one of the next games that fit, tries
+ * that in a few hundred ways and keeps the best. The same sizes always give
+ * the same wall, so the server and the browser agree.
+ *
+ * Covers `withNotes` have more to say, so the small ones get more width.
+ */
+export function layoutWall(sizes: CoverSize[], screen: Screen, withNotes = false): WallLayout {
+  const key = `${screen} ${withNotes} ${sizes.join("")}`;
+  const known = remembered.get(key);
+  if (known) return known;
+  if (remembered.size >= REMEMBER) remembered.clear();
+  const limits = LIMITS[screen];
+  const layout = findLayout(sizes, withNotes ? { ...limits, most: { ...limits.most, 1: limits.mostWithNotes } } : limits);
+  remembered.set(key, layout);
+  return layout;
+}
+
+/**
+ * How many of these games fill a computer's wall to a straight lower edge,
+ * where the page may choose. If no number does, the one that comes closest.
+ */
+export function fullWallCount(sizes: CoverSize[], least: number): number {
+  let best = { count: sizes.length, empty: Infinity };
+  for (let count = sizes.length; count >= Math.min(least, sizes.length) && best.empty > 0; count--) {
+    const empty = emptyShare(layoutWall(sizes.slice(0, count), "desk"));
+    if (empty < best.empty) best = { count, empty };
+  }
+  return best.count;
+}
+
+/** How much of a wall no cover hangs on, in rows. */
+export function emptyShare({ columns, rows, places }: WallLayout): number {
+  return columns === 0 ? 0 : rows - places.reduce((sum, { span, down }) => sum + span * down, 0) / columns;
+}
+
+function findLayout(sizes: CoverSize[], limits: Limits): WallLayout {
+  const [first] = sizes;
+  if (first === undefined) return { columns: limits.fewest, rows: 0, places: [], holes: 0 };
+  if (sizes.every((size) => size === first)) return evenRows(sizes.length, SPANS[first], limits.even[first], limits.bands);
+
+  const smallest = Math.min(...sizes) as CoverSize;
+  if (limits.bands && smallest === 1) return bands(sizes);
+  const spans = sizes.map((size) => SPANS[size]);
+  const cells = spans.reduce((sum, span) => sum + span * span, 0);
+  const fewest = Math.max(limits.fewest, ...spans);
+  const most = Math.max(limits.most[smallest], fewest);
+  const wanted = Math.min(most, Math.max(fewest, Math.round(Math.sqrt(cells / limits.height))));
+
+  let best: { layout: WallLayout; cost: number } | null = null;
+  for (let round = 0; round < ROUNDS && (!best || best.layout.holes > 0); round++) {
+    for (let columns = Math.max(fewest, wanted - 3); columns <= Math.min(most, wanted + 3); columns++) {
+      const lastRow = columns * Math.ceil(cells / columns) - cells;
+      for (let attempt = round * ATTEMPTS; attempt < (round + 1) * ATTEMPTS; attempt++) {
+        const { layout, moved, below } = hang(spans, columns, choices(attempt, columns));
+        const cost =
+          layout.holes * 60 +
+          Math.max(0, below - lastRow) * 12 +
+          (lastRow / columns) * 40 +
+          moved * 0.6 +
+          Math.abs(columns - wanted) * 14;
+        if (!best || cost < best.cost) best = { layout, cost };
+      }
+    }
+  }
+  // Without small covers a mix often fits together on a phone too. Where it doesn't, bands leave no gap.
+  return limits.bands && best!.layout.holes > 0 ? bands(sizes) : best!.layout;
+}
+
+function evenRows(count: number, span: number, inRow: number[], free = false): WallLayout {
+  const perRow = inRow.find((choice) => count % choice === 0) ?? inRow[0]!;
+  const down = free ? 1 : span;
+  const places = Array.from({ length: count }, (_, index) => ({
+    column: (index % perRow) * span + 1,
+    row: Math.floor(index / perRow) * down + 1,
+    span,
+    down,
+  }));
+  return { columns: perRow * span, rows: Math.ceil(count / perRow) * down, places, holes: 0, free };
+}
+
+const BAND_COLUMNS = 6;
+/** A third, a half, two thirds and all of a phone's width. */
+const BAND_SPANS: BySize = { 1: 2, 2: 3, 3: 4, 4: 6 };
+
+/**
+ * Four bands fill the width of a phone: one of the biggest, a big one with two
+ * small ones stacked beside it, two medium ones, or three small ones.
+ */
+function bands(all: CoverSize[]): WallLayout {
+  // A big one needs small ones beside it. Among nothing smaller, two of them share a band.
+  const sizes = all.every((size) => size >= 3) ? all.map((size): CoverSize => (size === 3 ? 2 : size)) : all;
+  const waiting: Record<CoverSize, number[]> = { 1: [], 2: [], 3: [], 4: [] };
+  sizes.forEach((size, game) => waiting[size].push(game));
+  const places = new Array<Place>(sizes.length);
+  let row = 1;
+  const put = (game: number, place: Partial<Place>) => {
+    places[game] = { column: 1, row, span: BAND_SPANS[sizes[game]!], down: 1, ...place };
+  };
+  const take = (size: CoverSize, count: number) => waiting[size].splice(0, count);
+
+  const nextGame = () => {
+    // What can't fill a band waits for the end, where a gap is normal.
+    const enough: BySize = { 1: waiting[3].length > 0 ? 1 : 3, 2: 2, 3: 1, 4: 1 };
+    const sizesLeft = ([1, 2, 3, 4] as const).filter((size) => waiting[size].length >= enough[size]);
+    return sizesLeft.length > 0 ? Math.min(...sizesLeft.map((size) => waiting[size][0]!)) : null;
+  };
+  for (let game = nextGame(); game !== null; game = nextGame()) {
+    const size = sizes[game]!;
+    const spare = waiting[1].length - 2 * waiting[3].length;
+    if (size === 4) {
+      put(take(4, 1)[0]!, {});
+    } else if (size === 2) {
+      take(2, 2).forEach((medium, index) => put(medium, { column: 1 + index * 3 }));
+    } else if (size === 3 || (spare < 3 && waiting[3].length > 0 && waiting[1].length > 1)) {
+      const [big] = take(3, 1);
+      const beside = waiting[1].length > 1 ? take(1, 2) : [];
+      if (beside.length === 0) {
+        put(big!, { alone: true });
+      } else {
+        // Whichever comes first in the list stands on the left.
+        put(big!, { column: size === 3 ? 1 : 3, down: 2 });
+        beside.forEach((small, index) => put(small, { column: size === 3 ? 5 : 1, row: row + index }));
+        row++;
+      }
+    } else {
+      take(1, 3).forEach((small, index) => put(small, { column: 1 + index * 2 }));
+    }
+    row++;
+  }
+  const [medium] = take(2, 1);
+  if (medium !== undefined) {
+    put(medium, {});
+    take(1, 1).forEach((small) => put(small, { column: 4 }));
+    row++;
+  }
+  const rest = take(1, 2);
+  rest.forEach((small, index) => put(small, { column: 1 + index * 2 }));
+  if (rest.length > 0) row++;
+  return { columns: BAND_COLUMNS, rows: row - 1, places, holes: 0, free: true };
+}
+
+/** Which of the next games that fit is taken. The first attempt always takes the next one. */
+function choices(attempt: number, columns: number): (fitting: number) => number {
+  if (attempt === 0) return () => 0;
+  const reach = [2, 3, 5][attempt % 3]!;
+  let state = attempt * 7919 + columns;
+  return (fitting) => {
+    state = (state * 1_664_525 + 1_013_904_223) >>> 0;
+    return Math.floor((state / 2 ** 32) * Math.min(fitting, reach));
+  };
+}
+
+function hang(spans: number[], columns: number, choose: (fitting: number) => number) {
+  const filled = new Array<number>(columns).fill(0);
+  const waiting = spans.map((_, index) => index);
+  const places = new Array<Place>(spans.length);
+  let holes = 0;
+  let moved = 0;
+  while (waiting.length > 0) {
+    const top = Math.min(...filled);
+    const left = filled.indexOf(top);
+    let width = 1;
+    while (left + width < columns && filled[left + width] === top) width++;
+
+    const fitting = waiting.flatMap((game, at) => (spans[game]! <= width ? [at] : []));
+    if (fitting.length === 0) {
+      // Nothing left is small enough for this spot, so it stays empty.
+      const lift = Math.min(filled[left - 1] ?? Infinity, filled[left + width] ?? Infinity);
+      filled.fill(lift, left, left + width);
+      holes += width * (lift - top);
+      continue;
+    }
+    const at = waiting.length === spans.length ? 0 : fitting[choose(fitting.length)]!;
+    const [game] = waiting.splice(at, 1);
+    const span = spans[game!]!;
+    places[game!] = { column: left + 1, row: top + 1, span, down: span };
+    filled.fill(top + span, left, left + span);
+    moved += at;
+  }
+  const rows = Math.max(...filled);
+  const below = filled.reduce((sum, height) => sum + rows - height, 0);
+  return { layout: { columns, rows, places, holes }, moved, below };
+}
