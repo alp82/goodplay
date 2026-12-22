@@ -32,6 +32,8 @@ export interface StartPage {
 }
 
 const PER_LIST = 12;
+/** The start page hangs these as a wall, which needs enough covers to fill one. */
+const POPULAR = 24;
 /** New releases need some interest, or the list is whatever was entered into IGDB this morning. */
 const KNOWN = 5;
 
@@ -50,7 +52,7 @@ export async function getStartPage(sql: Database, today = new Date()): Promise<S
       order by c.release_date desc nulls last, c.popularity desc, c.game_id limit ${PER_LIST}`,
     sql<GameCard[]>`
       select ${cardColumns(sql)} from catalog c where not c.erotic
-      order by c.popularity desc, c.game_id limit ${PER_LIST}`,
+      order by c.popularity desc, c.game_id limit ${POPULAR}`,
   ]);
   return { ...count!, best: [...best], newest: [...newest], popular: [...popular] };
 }

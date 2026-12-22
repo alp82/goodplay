@@ -1,55 +1,89 @@
 import { Link } from "react-router";
-import { getStartPage } from "../../core/catalog/overview.ts";
-import { GameList } from "../components/game-list";
-import { SearchForm } from "../components/search-form";
+import { getFilterOptions, getStartPage } from "../../core/catalog/overview.ts";
+import { readCatalogQuery } from "../../core/catalog/query.ts";
+import type { GameCard } from "../../core/catalog/search.ts";
+import { Filters } from "../components/filters";
+import { Icon } from "../components/icons";
+import { PickOne } from "../components/pick";
+import { SizeRule } from "../components/size-rule";
+import { Strip } from "../components/strip";
+import { biggestFirst, Wall } from "../components/wall";
 import { sql } from "../database.server";
+import { coverSize } from "../wall/cover-size.ts";
+import { fullWallCount } from "../wall/layout.ts";
 import type { Route } from "./+types/start";
 
-export function loader() {
-  return getStartPage(sql);
+/** How many of the best hang among the popular ones, so that the wall shows how big a cover can get. */
+const BEST_ON_WALL = 3;
+const BEFORE_BEST = 6;
+const LEAST_ON_WALL = 19;
+
+export async function loader() {
+  const [{ popular, ...page }, options] = await Promise.all([getStartPage(sql), getFilterOptions(sql)]);
+  return { ...page, options, wall: chooseWall(popular, page.best.slice(0, BEST_ON_WALL)) };
+}
+
+function chooseWall(popular: GameCard[], best: GameCard[]): GameCard[] {
+  const mixed = [...popular.slice(0, BEFORE_BEST), ...best, ...popular.slice(BEFORE_BEST)];
+  const games = biggestFirst(mixed.filter((game, index) => mixed.findIndex((other) => other.id === game.id) === index));
+  return games.slice(0, fullWallCount(games.map(coverSize), LEAST_ON_WALL));
 }
 
 export default function Start({ loaderData }: Route.ComponentProps) {
-  const { games, scored, best, newest, popular } = loaderData;
+  const { games, scored, best, newest, wall, options } = loaderData;
   return (
-    <main>
+    <main id="content">
       <title>Goodplay: find a game worth playing</title>
       <meta
         name="description"
         content="Search video games of all kinds, with one score from critics and players and where it comes from."
       />
-      <h1>Find a game worth playing</h1>
-      <SearchForm />
+      <h1 className="headline">The bigger the cover, the better the game</h1>
       {games === 0 ? (
         <p>
           The catalog is empty. Import it with <code>npm run import</code>, or look at made-up data with{" "}
           <code>npm run demo</code>.
         </p>
       ) : (
-        <p>
-          <Link to="/games">{games.toLocaleString("en")} games</Link>.{" "}
-          <Link to="/games?score=1&sort=best">{scored.toLocaleString("en")} of them</Link> have enough votes from critics and players
-          for a score.
-        </p>
+        <>
+          <Filters query={readCatalogQuery(new URLSearchParams())} options={options}>
+            <PickOne games={wall} />
+          </Filters>
+          <SizeRule games={wall}>
+            On this wall are the most popular games
+            {best.length >= BEST_ON_WALL && `, and among them the ${BEST_ON_WALL} with the highest scores`}.
+          </SizeRule>
+          <Wall games={wall} first />
+          <p className="more">
+            <Link to="/games" className="button">
+              All {games.toLocaleString("en")} games
+              <Icon name="next" />
+            </Link>
+          </p>
+          {best.length > 0 && (
+            <section>
+              <header className="section-head">
+                <h2>The highest scores</h2>
+                <p>
+                  <Link to="/games?score=1&sort=best">All {scored.toLocaleString("en")} games with a score</Link> from critics and players
+                </p>
+              </header>
+              <Strip games={best} />
+            </section>
+          )}
+          {newest.length > 0 && (
+            <section>
+              <header className="section-head">
+                <h2>Just out</h2>
+                <p>
+                  <Link to="/games?sort=newest">All new releases</Link>
+                </p>
+              </header>
+              <Wall games={newest} />
+            </section>
+          )}
+        </>
       )}
-      <Section title="Most popular" more="/games" games={popular} />
-      <Section title="New releases" more="/games?sort=newest" games={newest} />
-      <Section title="Highest scores" more="/games?sort=best" games={best} />
     </main>
-  );
-}
-
-function Section({ title, more, games }: { title: string; more: string; games: Route.ComponentProps["loaderData"]["best"] }) {
-  if (games.length === 0) return null;
-  return (
-    <section>
-      <h2>{title}</h2>
-      <GameList games={games} />
-      <p>
-        <Link to={more}>
-          More<span className="visually-hidden"> in {title}</span>
-        </Link>
-      </p>
-    </section>
   );
 }

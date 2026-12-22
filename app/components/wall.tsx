@@ -1,0 +1,139 @@
+import { type CSSProperties, useEffect, useRef } from "react";
+import { Link, useNavigationType } from "react-router";
+import { gamePath } from "../../core/catalog/names.ts";
+import type { GameCard } from "../../core/catalog/search.ts";
+import { type CoverSize, coverSize } from "../wall/cover-size.ts";
+import { captionStrip, LONG_NAME } from "../wall/caption.ts";
+import { layoutWall, type Screen } from "../wall/layout.ts";
+import { moveByKey } from "../wall/navigate.ts";
+import { isLastOpened, markOpened } from "../wall/opening.ts";
+import { Cover, coverAddress } from "./cover";
+import { Score, Sides } from "./score";
+
+const SCREENS: Screen[] = ["desk", "tablet", "phone"];
+/** How wide the wall gets, for choosing a picture that is sharp but not larger than needed. */
+const WIDEST = 1500;
+/** Roughly what the first screen of a computer holds. */
+const FIRST_SCREEN = 10;
+
+interface WallProps<Game extends GameCard> {
+  games: Game[];
+  /** Something to say about each game, such as why it is here. */
+  note?: (game: Game) => string | null | undefined;
+  /** How many lines a note may take before it is cut. */
+  noteLines?: number;
+  /** The wall is the first thing on the page. */
+  first?: boolean;
+}
+
+/** Games as covers on a wall. The better the score, the bigger the cover. */
+export function Wall<Game extends GameCard>({ games, note, noteLines = 2, first = false }: WallProps<Game>) {
+  const list = useRef<HTMLUListElement>(null);
+  // The arrow keys are a shortcut. Every cover is a link that Tab reaches too.
+  useEffect(() => {
+    const wall = list.current!;
+    const listen = (event: KeyboardEvent) => moveByKey(event, wall);
+    wall.addEventListener("keydown", listen);
+    return () => wall.removeEventListener("keydown", listen);
+  }, []);
+  // Whoever comes back goes on at the cover they opened, not at the top of the page.
+  const cameBack = useNavigationType() === "POP";
+  useEffect(() => {
+    if (cameBack && document.activeElement === document.body) {
+      list.current!.querySelector<HTMLElement>("[data-opened]")?.focus({ preventScroll: true });
+    }
+  }, [cameBack]);
+
+  const sizes = games.map(coverSize);
+  const words = games.map((game, index) => ({ name: game.name, size: sizes[index]!, note: note?.(game) ?? null }));
+  const withNotes = words.some((game) => game.note);
+  const layouts = SCREENS.map((screen) => ({ screen, layout: layoutWall(sizes, screen, withNotes) }));
+
+  const style: Record<string, string | number> = { "--note-lines": noteLines };
+  for (const { screen, layout } of layouts) {
+    const { height, lines } = captionStrip(words, screen, layout, noteLines);
+    style[`--columns-${screen}`] = layout.columns;
+    style[`--lines-${screen}`] = lines;
+    style[`--caption-${screen}`] = `${height}px`;
+    if (layout.free) {
+      style[`--row-${screen}`] = "auto";
+      style[`--most-lines-${screen}`] = lines;
+    }
+  }
+  return (
+    <div className="wall">
+      <ul ref={list} style={style as CSSProperties}>
+        {games.map((game, index) => {
+          const places = layouts.map(({ screen, layout }) => ({ screen, columns: layout.columns, ...layout.places[index]! }));
+          return (
+            <Brick
+              key={game.id}
+              game={game}
+              size={sizes[index]!}
+              places={places}
+              note={words[index]!.note}
+              first={first && index < FIRST_SCREEN}
+            />
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+type BrickPlace = { screen: Screen; columns: number; column: number; row: number; span: number; down: number; alone?: boolean };
+
+interface BrickProps {
+  game: GameCard;
+  size: CoverSize;
+  places: BrickPlace[];
+  note: string | null;
+  first: boolean;
+}
+
+function Brick({ game, size, places, note, first }: BrickProps) {
+  const path = gamePath(game);
+  const style: Record<string, string> = { "--name": `game-${game.id}` };
+  for (const { screen, columns, column, row, span, down, alone } of places) {
+    style[`--at-${screen}`] = `${row} / ${column} / span ${down} / span ${alone ? columns : span}`;
+  }
+  if (game.coverImageId) style["--art"] = `url(${coverAddress(game.coverImageId)})`;
+  const alone = places.some((place) => place.alone);
+  return (
+    <li className="brick" data-size={size} data-alone={alone || undefined} style={style as CSSProperties}>
+      <Link
+        to={path}
+        viewTransition
+        className="tile"
+        data-opened={isLastOpened(game.id) || undefined}
+        onClick={(event) => markOpened(event.currentTarget, game.id)}
+      >
+        <Cover imageId={game.coverImageId} name={game.name} sizes={pictureSizes(places)} first={first} />
+        <span className="caption">
+          <span className="caption-words">
+            <span className="game-name" data-long={game.name.length > LONG_NAME || undefined} title={game.name}>
+              <span>{game.name}</span>
+              {game.releaseYear && <small className="game-year"> {game.releaseYear}</small>}
+            </span>
+            {size > 1 && <Sides game={game} />}
+            {note && <span className="note" title={note}>{note}</span>}
+          </span>
+          <Score game={game} look={size === 1 ? "line" : "ring"} />
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function pictureSizes(places: BrickPlace[]): string {
+  const share = Object.fromEntries(places.map((place) => [place.screen, place.span / place.columns]));
+  const width = (screen: Screen) => `${Math.round(share[screen]! * 100)}vw`;
+  return `(max-width: 652px) ${width("phone")}, (max-width: 1164px) ${width("tablet")}, min(${width("desk")}, ${Math.round(share.desk! * WIDEST)}px)`;
+}
+
+/** Puts the first of the biggest covers in front, for a wall whose order nobody asked for. */
+export function biggestFirst<Game extends GameCard>(games: Game[]): Game[] {
+  const biggest = Math.max(...games.map(coverSize));
+  const lead = games.find((game) => coverSize(game) === biggest);
+  return lead ? [lead, ...games.filter((game) => game !== lead)] : games;
+}

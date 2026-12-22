@@ -1,0 +1,217 @@
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { Form, Link, useNavigate } from "react-router";
+import type { FilterOption, FilterOptions } from "../../core/catalog/overview.ts";
+import { type CatalogQuery, catalogPath, readCatalogQuery, SORTS } from "../../core/catalog/query.ts";
+import { GROWS_AT } from "../wall/cover-size.ts";
+import { Icon } from "./icons";
+
+/** The largest platforms come first. Nobody looks for a console among two hundred names. */
+const MAIN_PLATFORMS = 14;
+/** Arrow keys walk through a closed list one entry at a time, so the page waits until they rest. */
+const KEYS_REST = 700;
+/** Longer than the covers take to their new places, see `.brick` in the styles. */
+const REARRANGED = 800;
+
+/** Every filter as a pill that says what is chosen. A choice shows its games at once. */
+export function Filters({ query, options, children }: { query: CatalogQuery; options: FilterOptions; children?: ReactNode }) {
+  const navigate = useNavigate();
+  const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lastKey = useRef(0);
+
+  const show = (form: HTMLFormElement, moving: boolean) => {
+    clearTimeout(waiting.current);
+    const path = catalogPath(readCatalogQuery(new URLSearchParams(new FormData(form) as unknown as Record<string, string>)));
+    // Covers that stay move to their new place, but not under someone's keys.
+    const page = document.documentElement;
+    page.toggleAttribute("data-rearranging", moving);
+    const field = document.activeElement?.id;
+    void Promise.resolve(navigate(path, { viewTransition: moving, preventScrollReset: true })).then(() => {
+      // From the start page the filters are new ones, and whoever used them should be able to go on.
+      if (field && document.activeElement === document.body) document.getElementById(field)?.focus({ preventScroll: true });
+      setTimeout(() => page.removeAttribute("data-rearranging"), REARRANGED);
+    });
+  };
+  const choose = (event: FormEvent<HTMLSelectElement>) => {
+    const { form } = event.currentTarget;
+    const byKey = performance.now() - lastKey.current < 100;
+    clearTimeout(waiting.current);
+    if (byKey) waiting.current = setTimeout(() => show(form!, false), KEYS_REST);
+    else show(form!, true);
+  };
+  const pill = { onChange: choose, onKeyDown: () => void (lastKey.current = performance.now()) };
+
+  const platforms = [...options.platforms].sort((a, b) => b.games - a.games).slice(0, MAIN_PLATFORMS);
+  const years = query.from || query.to ? [query.from ?? "…", query.to ?? "now"].filter((year, i, all) => i === 0 || year !== all[0]).join(" to ") : null;
+  const more = [query.score !== null && `${query.score} points and up`, query.erotic && "With erotic games"].filter(Boolean).join(", ");
+  return (
+    <search className="filters">
+      <Form
+        action="/games"
+        onSubmit={(event) => {
+          event.preventDefault();
+          show(event.currentTarget, true);
+        }}
+      >
+        {query.text && <input type="hidden" name="q" value={query.text} />}
+        <Pill name="platform" label="Platform" value={query.platform} {...pill}>
+          <option value="">Any platform</option>
+          <optgroup label="With the most games">
+            <Options options={platforms} />
+          </optgroup>
+          <optgroup label="All others">
+            <Options options={options.platforms.filter((option) => !platforms.includes(option))} />
+          </optgroup>
+        </Pill>
+        <Pill name="genre" label="Genre" value={query.genre} {...pill}>
+          <option value="">Any genre</option>
+          <Options options={options.genres} />
+        </Pill>
+        <Pill name="theme" label="Theme" value={query.theme} {...pill}>
+          <option value="">Any theme</option>
+          <Options options={options.themes} />
+        </Pill>
+        <Panel id="years" title={years ?? "Any year"} active={years !== null}>
+          <p className="fields">
+            <label htmlFor="from">From year</label>
+            <input key={`from ${query.from}`} id="from" type="number" name="from" min={1950} max={2100} defaultValue={query.from ?? ""} placeholder="1950" />
+            <label htmlFor="to">To year</label>
+            <input key={`to ${query.to}`} id="to" type="number" name="to" min={1950} max={2100} defaultValue={query.to ?? ""} placeholder="Now" />
+          </p>
+        </Panel>
+        <Panel id="more" title={more || "Score"} active={more !== ""}>
+          <p className="fields">
+            <label htmlFor="score">Score at least</label>
+            <input
+              key={`score ${query.score}`}
+              id="score"
+              type="number"
+              name="score"
+              min={1}
+              max={100}
+              defaultValue={query.score ?? ""}
+              placeholder={String(GROWS_AT[0])}
+              aria-describedby="score-note"
+            />
+          </p>
+          <p id="score-note" className="hint">
+            Only games that both critics and players have scored
+          </p>
+          <label className="check">
+            <input key={`erotic ${query.erotic}`} type="checkbox" name="erotic" value="1" defaultChecked={query.erotic} /> Include erotic games
+          </label>
+        </Panel>
+        <Pill name="sort" label="Order" value={query.sort} always {...pill}>
+          {Object.entries(SORTS)
+            .filter(([sort]) => sort !== "relevance" || query.text)
+            .map(([sort, label]) => (
+              <option key={sort} value={sort}>
+                {label}
+              </option>
+            ))}
+        </Pill>
+        <noscript>
+          <button type="submit" className="pill">
+            Show games
+          </button>
+        </noscript>
+        {children}
+      </Form>
+    </search>
+  );
+}
+
+function Options({ options }: { options: FilterOption[] }) {
+  return options.map((option) => (
+    <option key={option.slug} value={option.slug}>
+      {`${option.name} (${option.games.toLocaleString("en")})`}
+    </option>
+  ));
+}
+
+interface PillProps {
+  name: string;
+  label: string;
+  value: string | null;
+  /** It always has a value, so having one doesn't mark it as a filter. */
+  always?: boolean;
+  onChange: (event: FormEvent<HTMLSelectElement>) => void;
+  onKeyDown: () => void;
+  children: ReactNode;
+}
+
+function Pill({ name, label, value, always = false, onChange, onKeyDown, children }: PillProps) {
+  // The choice shows at once. When the page follows, or someone goes back, the URL decides again.
+  const [chosen, setChosen] = useState({ value, from: value });
+  const current = chosen.from === value ? chosen.value : value;
+  return (
+    <span className="pill" data-active={(!always && Boolean(current)) || undefined}>
+      <label htmlFor={name} className="visually-hidden">
+        {label}
+      </label>
+      <select
+        id={name}
+        name={name}
+        value={current ?? ""}
+        onKeyDown={onKeyDown}
+        onChange={(event) => {
+          setChosen({ value: event.currentTarget.value, from: value });
+          onChange(event);
+        }}
+      >
+        {children}
+      </select>
+      <Icon name="down" />
+    </span>
+  );
+}
+
+function Panel({ id, title, active, children }: { id: string; title: string; active: boolean; children: ReactNode }) {
+  return (
+    <>
+      <button type="button" className="pill" popoverTarget={`${id}-panel`} data-active={active || undefined} style={{ anchorName: `--${id}` }}>
+        {title}
+        <Icon name="down" />
+      </button>
+      <div id={`${id}-panel`} popover="auto" className="panel" style={{ positionAnchor: `--${id}` }}>
+        {children}
+        <button type="submit" className="button">
+          Show games
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** What is filtered now, each with a way out. */
+export function chosenFilters(query: CatalogQuery, options: FilterOptions): { label: string; without: CatalogQuery }[] {
+  const nameOf = (list: FilterOption[], slug: string | null) => list.find((option) => option.slug === slug)?.name ?? slug ?? "";
+  const without = (change: Partial<CatalogQuery>): CatalogQuery => ({ ...query, page: 1, ...change });
+  return [
+    query.platform && { label: nameOf(options.platforms, query.platform), without: without({ platform: null }) },
+    query.genre && { label: nameOf(options.genres, query.genre), without: without({ genre: null }) },
+    query.theme && { label: nameOf(options.themes, query.theme), without: without({ theme: null }) },
+    (query.from || query.to) && {
+      label: query.from && query.to ? `${query.from} to ${query.to}` : query.from ? `from ${query.from}` : `up to ${query.to}`,
+      without: without({ from: null, to: null }),
+    },
+    query.score !== null && { label: `${query.score} points and up`, without: without({ score: null }) },
+  ].filter((entry) => Boolean(entry)) as { label: string; without: CatalogQuery }[];
+}
+
+export function WithoutFilters({ query, options }: { query: CatalogQuery; options: FilterOptions }) {
+  const chosen = chosenFilters(query, options);
+  if (chosen.length === 0) return null;
+  return (
+    <ul className="without">
+      {chosen.map(({ label, without }) => (
+        <li key={label}>
+          <Link to={catalogPath(without)} className="pill">
+            <Icon name="close" />
+            <span className="visually-hidden">Without </span>
+            {label}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}

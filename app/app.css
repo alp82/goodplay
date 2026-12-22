@@ -1,112 +1,1945 @@
 /*
- * A plain base that keeps the pages readable. The look is designed elsewhere
- * and is meant to replace this file: the markup carries no styling of its own.
+ * The wall: a dark room, covers on its wall, and a light behind the best ones.
+ * A cover's size is its score, so nothing else on a page competes with it.
+ * Critics are blue and players are amber, everywhere and for nothing else.
  */
+@font-face {
+  font-family: "Mona Sans";
+  src: url("./fonts/mona-sans-latin.woff2") format("woff2");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Mona Sans";
+  src: url("./fonts/mona-sans-latin-ext.woff2") format("woff2");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  color-scheme: dark;
+  --night: #17111f;
+  --raise: #261d32;
+  --line: #3a2f49;
+  --ink: #fff;
+  --ink-2: #cbc2d6;
+  --critics: #8db8ff;
+  --players: #ffb43f;
+  --glass: rgb(255 255 255 / 0.1);
+  --edge: rgb(255 255 255 / 0.14);
+  --gutter: 32px;
+  --widest: 1564px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  accent-color: var(--players);
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--night);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-color: var(--line) var(--night);
 }
 
 body {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 1rem;
-}
-
-.site-header,
-.site-header nav,
-.filter-form,
-.pages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  align-items: end;
-}
-
-.filter-form p {
   margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font: 430 1rem/1.55 "Mona Sans", system-ui, sans-serif;
+  color: var(--ink);
+  background: radial-gradient(1100px 620px at 82% -180px, #43305e, transparent) no-repeat;
 }
 
-.filter-form p > label:first-child:not(:has(input)) {
-  display: block;
-}
-
-select {
-  max-width: 14rem;
-}
-
-.game-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-  gap: 1.5rem 1rem;
+h1,
+h2,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
   padding: 0;
+}
+
+ul,
+ol {
   list-style: none;
 }
 
-.game-card {
-  display: flex;
-  flex-direction: column;
-  overflow-wrap: anywhere;
+h1,
+h2 {
+  font-stretch: 118%;
+  font-weight: 820;
+  letter-spacing: -0.026em;
+  word-spacing: 0.04em;
+  line-height: 1.04;
+  text-wrap: balance;
 }
 
-.cover {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
+h1 {
+  font-size: clamp(2rem, 1.2rem + 2.9vw, 3.5rem);
 }
 
-.cover-missing {
-  display: grid;
-  place-items: center;
-  border: 1px solid;
+h2 {
+  font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.125rem);
 }
 
-.game > header .cover {
-  max-width: 16rem;
+small {
+  font-size: 0.875rem;
+  color: var(--ink-2);
 }
 
-.facts ul {
-  display: inline;
-  padding: 0;
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: rgb(255 255 255 / 0.4);
 }
 
-.facts li {
-  display: inline;
+b {
+  font-weight: 700;
 }
 
-.facts li:not(:last-child)::after {
-  content: ", ";
+::selection {
+  background: var(--players);
+  color: #000;
 }
 
-table {
-  border-collapse: collapse;
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 8px;
 }
 
-caption,
-th,
-td {
-  padding: 0.25rem 1rem 0.25rem 0;
-  text-align: start;
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
 }
 
-.made-up-notice {
-  padding: 0.5rem;
-  border: 2px solid;
+.critics {
+  color: var(--critics);
+}
+.players {
+  color: var(--players);
 }
 
-.site-footer {
-  margin-top: 3rem;
-  border-top: 1px solid;
-}
-
-.visually-hidden {
+.visually-hidden:not(:focus-visible) {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  left: 8px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--night);
+  font-weight: 640;
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}
+
+.icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The frame of every page */
+
+main,
+.site-header,
+.site-footer {
+  width: 100%;
+  max-width: var(--widest);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+main {
+  flex: 1;
+}
+
+section {
+  margin-top: 72px;
+}
+
+.made-up-notice {
+  padding: 10px var(--gutter);
+  background: var(--players);
+  color: #211300;
+  font-weight: 640;
+  text-align: center;
+}
+
+.made-up {
+  font-size: 0.75rem;
+  font-weight: 560;
+  white-space: nowrap;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  padding-block: 20px;
+}
+
+.site-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.5625rem;
+  font-stretch: 120%;
+  font-weight: 860;
+  letter-spacing: -0.045em;
+  text-decoration: none;
+}
+
+.mark {
+  width: 34px;
+  height: 34px;
+  overflow: visible;
+}
+.mark-halves {
+  fill: none;
+  stroke-width: 12;
+  stroke-linecap: round;
+  transform-origin: 50px 50px;
+}
+.mark .critics,
+.ring .critics {
+  stroke: var(--critics);
+}
+.mark .players,
+.ring .players {
+  stroke: var(--players);
+}
+.mark-play {
+  fill: var(--ink);
+}
+
+.site-header nav {
+  display: flex;
+  gap: 28px;
+  margin-left: auto;
+  font-weight: 560;
+}
+.site-header nav a {
+  padding: 10px 0;
+  color: var(--ink-2);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+.site-header nav .short {
+  display: none;
+}
+.site-header nav [aria-current] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px var(--ink);
+}
+
+.search-form {
+  display: flex;
+  align-items: center;
+  width: 268px;
+  height: 46px;
+  border-radius: 23px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  transition: background-color 150ms ease;
+}
+.search-form label {
+  display: grid;
+  place-items: center;
+  padding: 0 10px 0 17px;
+}
+.search-form input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 18px 0 0;
+  border: 0;
+  outline: 0;
+  background: none;
+}
+.search-form input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+.search-form input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.search-form:focus-within {
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: 0 0 0 3px var(--ink);
+}
+
+.site-footer {
+  padding-block: 80px 40px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+/* Buttons and pills */
+
+.button,
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 23px;
+  font-weight: 640;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.button {
+  background: var(--ink);
+  color: var(--night);
+}
+.button.quiet,
+.pill {
+  background: var(--glass);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.pill {
+  padding: 0 14px 0 18px;
+  font-weight: 580;
+  white-space: nowrap;
+}
+.pill .icon {
+  width: 18px;
+  height: 18px;
+  opacity: 0.8;
+}
+.pill[data-active] {
+  background: #e9e2f2;
+  color: var(--night);
+}
+.button:active,
+button.pill:active,
+a.pill:active {
+  transform: scale(0.97);
+}
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The ring */
+
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--ring, 56px);
+  height: var(--ring, 56px);
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.ring circle {
+  fill: var(--night);
+  stroke: rgb(255 255 255 / 0.17);
+  stroke-width: 9;
+}
+.ring path {
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.score-value {
+  position: relative;
+  font-weight: 820;
+  font-variant-numeric: tabular-nums;
+}
+.ring .score-value {
+  font-size: calc(var(--ring, 56px) * 0.4);
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+/* One side alone never looks like the combined score: its number wears the side's color. */
+[data-state="critics-only"] .one-side {
+  color: var(--critics);
+}
+[data-state="players-only"] .one-side {
+  color: var(--players);
+}
+.score-ring {
+  display: inline-grid;
+  justify-items: center;
+  gap: 2px;
+}
+.score-line {
+  flex-wrap: wrap;
+  --ring: 17px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.9375rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.score-line .ring :is(circle, path) {
+  stroke-width: 17;
+}
+.score-line .ring circle {
+  fill: none;
+}
+.score-missing {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+.score-missing .one-side {
+  font-weight: 700;
+}
+
+/* Covers */
+
+.cover {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--round, 10px);
+  overflow: hidden;
+  background: var(--raise);
+}
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 240ms ease;
+}
+.cover img[data-state="waiting"] {
+  opacity: 0;
+}
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.cover-missing {
+  container-type: inline-size;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: linear-gradient(160deg, #4a3a63, #2b203c);
+  color: #a996c6;
+}
+.cover-missing > span {
+  font-size: 44cqw;
+  font-stretch: 122%;
+  font-weight: 880;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.cover-missing small {
+  font-size: max(11px, 7cqw);
+  font-weight: 560;
+  color: var(--ink-2);
+}
+
+/* The wall */
+
+.wall {
+  container: wall / inline-size;
+}
+.wall > ul {
+  --columns: var(--columns-desk);
+  --caption: var(--caption-desk);
+  --lines: var(--lines-desk);
+  --gap: 14px;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: var(--gap);
+  /* A row is as high as one column of cover and its strip of words, so covers of every size end on the same line. */
+  --row: calc((100cqw - (var(--columns) - 1) * var(--gap)) / var(--columns) * 4 / 3 + var(--caption));
+  grid-auto-rows: var(--row);
+}
+.brick {
+  grid-area: var(--at-desk);
+  container: brick / inline-size;
+  min-width: 0;
+  z-index: 1;
+}
+/* A lit cover hangs behind the others, so that its light falls on the wall and not on them. */
+.brick[data-size="4"] {
+  z-index: 0;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  position: relative;
+  text-decoration: none;
+  transition: transform 140ms var(--ease-out);
+}
+.tile:active {
+  transform: scale(0.985);
+}
+.tile:focus-visible,
+[data-input="controller"] .tile:focus {
+  outline: 0;
+}
+.brick[data-size="2"] {
+  --round: 13px;
+}
+.brick[data-size="3"] {
+  --round: 16px;
+}
+.brick[data-size="4"] {
+  --round: 20px;
+}
+/* The words stay close to their own cover, and what is left over parts them from the next one. */
+.caption {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  min-height: 0;
+}
+.caption-words {
+  align-self: flex-start;
+  min-height: var(--ring);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.caption > .score {
+  order: -1;
+}
+.caption-words {
+  min-width: 0;
+  line-height: 1.2;
+}
+.game-name {
+  overflow-wrap: anywhere;
+  letter-spacing: -0.012em;
+  word-spacing: 0.06em;
+  text-wrap: balance;
+}
+.caption .game-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--most-lines, 3);
+  overflow: hidden;
+}
+.game-year {
+  margin-left: 0.15em;
+  font-size: clamp(0.75rem, 0.86em, 1rem);
+  font-stretch: 100%;
+  letter-spacing: 0;
+  font-weight: 430;
+  white-space: nowrap;
+}
+.note {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--note-lines);
+  overflow: hidden;
+  margin-top: 3px;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+.sides-line:not(:has(*)) {
+  color: var(--ink-2);
+}
+.sides-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 12px;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.brick[data-size="1"] .caption {
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 7px;
+}
+.brick[data-size="1"] .caption-words {
+  display: block;
+  min-height: 0;
+}
+.brick[data-size="1"] .game-name {
+  --line: 15px;
+  /* The year goes without a sign when the name needs all the lines there are. */
+  max-height: calc(var(--lines) * var(--line));
+  font-size: 0.8125rem;
+  line-height: var(--line);
+  font-weight: 560;
+  color: #ece6f3;
+}
+.brick[data-size="1"] .game-name[data-long] {
+  font-stretch: 82%;
+  letter-spacing: -0.005em;
+}
+.brick[data-size="1"] .note {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  line-height: 14px;
+}
+@container brick (min-width: 140px) {
+  .brick[data-size="1"] .game-name {
+    --line: 17px;
+    font-size: 0.9375rem;
+  }
+  .brick[data-size="1"] .game-name[data-long] {
+    font-stretch: 100%;
+  }
+}
+
+/* Below the bigger covers the words follow the width of the cover. The same steps are in wall/caption.ts. */
+.caption {
+  --ring: 48px;
+  --type: 15px;
+  gap: 9px;
+  padding-top: 11px;
+}
+.caption .game-name {
+  font-size: var(--type);
+  font-weight: 700;
+  letter-spacing: -0.018em;
+}
+.caption .game-name[data-long] {
+  font-size: calc(var(--type) * 0.84);
+}
+.sides-line {
+  font-size: 0.8125rem;
+}
+@container brick (min-width: 200px) {
+  .caption {
+    --ring: 56px;
+    --type: 16px;
+    gap: 12px;
+    padding-top: 12px;
+  }
+}
+@container brick (min-width: 255px) {
+  .caption {
+    --ring: 72px;
+    --type: 19px;
+    gap: 14px;
+    padding-top: 13px;
+  }
+  .sides-line {
+    font-size: 0.875rem;
+  }
+}
+@container brick (min-width: 310px) {
+  .caption {
+    --ring: 84px;
+    --type: 22px;
+    gap: 16px;
+    padding-top: 14px;
+  }
+  .sides-line {
+    font-size: 0.9375rem;
+  }
+}
+@container brick (min-width: 420px) {
+  .caption {
+    --ring: 112px;
+    --type: 28px;
+    gap: 20px;
+    padding-top: 18px;
+  }
+  .caption .game-name {
+    font-stretch: 108%;
+    font-weight: 780;
+    letter-spacing: -0.028em;
+  }
+  .sides-line {
+    margin-top: 8px;
+    font-size: 1.0625rem;
+  }
+}
+
+/*
+ * The light. A cover of the biggest size is lit from behind by its own colors,
+ * like a screen in a dark room. Others light up when someone points at them.
+ */
+.brick .tile::before,
+.game-cover::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1% -1.5% auto;
+  aspect-ratio: 3 / 4;
+  border-radius: 30px;
+  background: var(--art) center / cover;
+  filter: blur(30px) saturate(1.6);
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.brick[data-size="4"] .tile::before {
+  opacity: 0.7;
+}
+.tile::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--round, 10px);
+  box-shadow: 0 0 0 4px var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+.tile:focus-visible::after,
+[data-input="controller"] .tile:focus::after {
+  opacity: 1;
+}
+.tile:focus-visible::before,
+[data-input="controller"] .tile:focus::before {
+  opacity: 0.85;
+}
+
+.size-rule {
+  --ring: 40px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0 24px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.size-rule p {
+  max-width: 92ch;
+  text-wrap: pretty;
+}
+.size-rule .ring :is(circle, path) {
+  stroke-width: 13;
+}
+
+.headline {
+  padding: 18px 0 26px;
+  font-size: clamp(2.125rem, 4.05vw, 4rem);
+  font-stretch: 122%;
+  font-weight: 860;
+}
+
+.title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 24px;
+  padding: 18px 0 24px;
+}
+.title-line p {
+  font-size: 1.0625rem;
+  color: var(--ink-2);
+}
+.title-line h1 {
+  overflow-wrap: anywhere;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 24px;
+}
+.section-head,
+section > h2 {
+  margin-bottom: 24px;
+}
+.section-head p {
+  color: var(--ink-2);
+}
+
+.more {
+  margin-top: 40px;
+}
+
+.results {
+  margin-top: 0;
+}
+/* A quick answer needs no sign of waiting. Only a slow one dims what is about to change. */
+.results > .wall,
+.results > .empty-spot {
+  transition: opacity 160ms ease;
+}
+.results[aria-busy="true"] > .wall,
+.results[aria-busy="true"] > .empty-spot {
+  opacity: 0.4;
+  transition: opacity 200ms ease 220ms;
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 14px 22px;
+  flex-wrap: wrap;
+  margin-top: 48px;
+}
+
+/* Filters */
+
+.filters form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.filters .pill:has(select) {
+  position: relative;
+  padding: 0;
+}
+.filters select {
+  appearance: none;
+  field-sizing: content;
+  max-width: 260px;
+  height: 46px;
+  padding: 0 40px 0 18px;
+  border: 0;
+  border-radius: 23px;
+  background: none;
+  font-weight: 580;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.filters .pill:has(select) .icon {
+  position: absolute;
+  right: 14px;
+  pointer-events: none;
+}
+.filters option,
+.filters optgroup {
+  background: var(--raise);
+  color: var(--ink);
+}
+.pick-button {
+  margin-left: auto;
+}
+
+.panel {
+  position: fixed;
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-inline;
+  width: min(340px, calc(100vw - 32px));
+  margin: 8px 0 0;
+  padding: 22px;
+  border: 0;
+  border-radius: 20px;
+  background: #32273f;
+  color: var(--ink);
+  box-shadow:
+    0 24px 60px -12px rgb(0 0 0 / 0.7),
+    inset 0 0 0 1px var(--edge);
+  transform-origin: 24px 0;
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 160ms var(--ease-out),
+    display 160ms allow-discrete,
+    overlay 160ms allow-discrete;
+}
+.panel:popover-open {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .panel:popover-open {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@supports not (position-area: bottom) {
+  .panel {
+    inset: 200px auto auto var(--gutter);
+  }
+}
+.fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 16px;
+}
+.fields input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.fields input::placeholder {
+  color: #b3a8c2;
+  opacity: 1;
+}
+.hint {
+  margin-top: 8px;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 8px;
+}
+.check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.panel .button {
+  width: 100%;
+  margin-top: 16px;
+}
+
+/* Short rows of games */
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 10px 14px;
+}
+.strip a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 10px 16px 10px 10px;
+  border-radius: 16px;
+  text-decoration: none;
+  background: rgb(255 255 255 / 0.045);
+  transition: background-color 150ms ease;
+}
+.strip .cover {
+  --round: 8px;
+  width: 60px;
+}
+.strip-words {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  line-height: 1.25;
+}
+.strip .game-name {
+  font-weight: 660;
+}
+.strip .cover-missing small {
+  display: none;
+}
+
+/* A game's page */
+
+.game-head {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1fr);
+  gap: 32px clamp(32px, 4.6vw, 72px);
+  align-items: center;
+  padding-top: 16px;
+}
+.game-cover {
+  position: relative;
+  isolation: isolate;
+}
+.game-cover::before {
+  inset: 2%;
+  filter: blur(64px) saturate(1.6);
+  opacity: 0.55;
+}
+.game-cover .cover {
+  --round: 24px;
+  /* The small picture from the wall holds the place until the large one is there. */
+  background: var(--art) center / cover var(--raise);
+}
+.game-cover .cover-missing {
+  background: linear-gradient(160deg, #4a3a63, #2b203c);
+}
+.game-words {
+  container-type: inline-size;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+.game-words h1 {
+  /* The longest word decides, so no name ever runs out of its column. */
+  font-size: clamp(1.75rem, 100cqw / (var(--letters) * 0.74), var(--most));
+  font-stretch: 122%;
+  font-weight: 880;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
+  overflow-wrap: anywhere;
+}
+.game-line {
+  margin-top: 18px;
+  font-size: 1.125rem;
+  color: #ece6f3;
+}
+.runs-on {
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.game-score {
+  margin-top: 30px;
+}
+.score-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 24px 34px;
+  align-items: center;
+}
+.score-big {
+  --ring: clamp(168px, 16vw, 236px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+}
+.score-big .pixels-burst {
+  --size: 5px;
+}
+.score-big .ring :is(circle, path) {
+  stroke-width: 7.5;
+}
+.score-big .ring .score-value {
+  font-size: calc(var(--ring) * 0.43);
+  font-stretch: 112%;
+  font-weight: 850;
+  letter-spacing: -0.06em;
+}
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.sides dt {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+.sides dd {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: #ddd5e6;
+}
+.sides strong {
+  display: block;
+  margin: 2px 0 6px -0.03em;
+  font-size: clamp(3rem, 4.6vw, 4.25rem);
+  font-stretch: 112%;
+  font-weight: 820;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  color: var(--ink);
+}
+.no-votes {
+  max-width: 26ch;
+  font-size: 1.125rem;
+}
+.verdict {
+  margin-top: 22px;
+  font-size: 1.0625rem;
+}
+.verdict strong {
+  font-weight: 660;
+}
+
+.sources {
+  width: 100%;
+  margin-top: 22px;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.sources caption {
+  padding-bottom: 6px;
+  text-align: start;
+  font-weight: 660;
+}
+.sources thead th {
+  padding: 4px 16px 8px 0;
+  font-size: 0.8125rem;
+  font-weight: 560;
+  color: var(--ink-2);
+  text-align: start;
+}
+.sources :is(tbody th, td) {
+  padding: 11px 16px 11px 0;
+  border-top: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.sources tbody th {
+  font-weight: 660;
+}
+.sources td:nth-child(3) {
+  font-weight: 660;
+}
+.sources td:last-child {
+  padding-right: 0;
+}
+.sources a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 12px;
+  font-weight: 640;
+  white-space: nowrap;
+}
+.sources .icon {
+  width: 18px;
+  height: 18px;
+}
+.source-credit {
+  margin-top: 12px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.game-about,
+.game-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 0 72px;
+}
+.summary {
+  max-width: 68ch;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 24px;
+}
+.facts dt {
+  color: var(--ink-2);
+}
+/* Mona Sans has no Asian letters and draws a picture for them when nothing else has them either. */
+.any-script {
+  font-family: system-ui, sans-serif;
+}
+.facts li {
+  display: inline;
+}
+.facts li:not(:last-child)::after {
+  content: ", ";
+}
+.releases,
+.folded {
+  display: grid;
+  gap: 8px;
+}
+.elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+}
+.elsewhere a {
+  display: inline-block;
+  padding: 5px 0;
+}
+.folded .score-line {
+  margin-left: 6px;
+}
+summary {
+  padding: 8px 0;
+  font-weight: 640;
+  cursor: pointer;
+}
+
+/* How the score works */
+
+.about > * {
+  max-width: 860px;
+}
+.about h1 {
+  padding-top: 18px;
+}
+.about section {
+  margin-top: 56px;
+}
+.about section > p {
+  max-width: 68ch;
+  margin-top: 16px;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.about-ring {
+  --ring: 168px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+}
+.about-ring figcaption {
+  display: grid;
+  gap: 4px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.about table {
+  margin-top: 24px;
+  border-collapse: collapse;
+  line-height: 1.35;
+}
+.about caption {
+  padding-bottom: 6px;
+  text-align: start;
+  font-weight: 660;
+}
+.about :is(th, td) {
+  padding: 10px 28px 10px 0;
+  text-align: start;
+  vertical-align: bottom;
+}
+.about :is(tbody th, td) {
+  border-top: 1px solid var(--line);
+}
+.about th {
+  font-weight: 600;
+}
+.about thead th {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.about-sizes {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  max-width: 620px;
+}
+.about-sizes li {
+  flex: 1;
+  min-width: 0;
+}
+.about-sizes li::before {
+  content: "";
+  display: block;
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #5b4879, #342748);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.about-sizes [data-size="2"] {
+  flex: 2;
+}
+.about-sizes [data-size="3"] {
+  flex: 3;
+}
+.about-sizes [data-size="4"] {
+  flex: 4;
+}
+.about-sizes [data-size="4"]::before {
+  box-shadow:
+    0 0 60px -4px #8a6cc0,
+    inset 0 0 0 1px var(--edge);
+}
+.about-sizes span {
+  display: block;
+  margin-top: 8px;
+  font-size: 0.9375rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+/* Where nothing hangs */
+
+.empty-spot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 32px 56px;
+  padding: 40px 0;
+}
+.empty-spot > div {
+  flex: 1 1 320px;
+  max-width: 560px;
+}
+.empty-spot h1,
+.empty-spot h2 {
+  font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.75rem);
+}
+.empty-spot p {
+  margin-top: 14px;
+  font-size: 1.0625rem;
+}
+.empty-frame {
+  display: grid;
+  place-items: center;
+  width: 252px;
+  aspect-ratio: 3 / 4;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 46%, #3b2d50, #20182b 72%);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.without {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.empty-spot .button {
+  margin-top: 8px;
+}
+
+/* One for someone who can't decide */
+
+.pick {
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  overflow: visible;
+  opacity: 0;
+  transition:
+    opacity 180ms var(--ease-out),
+    display 180ms allow-discrete,
+    overlay 180ms allow-discrete;
+}
+.pick::backdrop {
+  background: rgb(17 12 24 / 0.93);
+  opacity: 0;
+  transition:
+    opacity 180ms ease,
+    display 180ms allow-discrete,
+    overlay 180ms allow-discrete;
+}
+.pick[open],
+.pick[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .pick[open],
+  .pick[open]::backdrop {
+    opacity: 0;
+  }
+}
+.pick-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  text-align: center;
+}
+.reel {
+  --round: 20px;
+  position: relative;
+  width: min(300px, 74vw, 44dvh);
+  aspect-ratio: 3 / 4;
+  border-radius: 20px;
+  overflow: clip;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+/* The cover that stays lights up like the biggest one on a wall. */
+.pick-light {
+  position: absolute;
+  z-index: -1;
+  top: -6px;
+  width: min(312px, 77vw, 46dvh);
+  aspect-ratio: 3 / 4;
+  background: var(--art) center / cover;
+  filter: blur(44px) saturate(1.7);
+  opacity: 0.8;
+  animation: appear 420ms ease backwards;
+}
+.reel-strip {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(-100% * (var(--count) - 1) / var(--count)));
+}
+.reel-cover .cover {
+  border-radius: 0;
+  background: var(--art) center / cover var(--raise);
+}
+.pick-words {
+  min-height: 208px;
+}
+.pick-score {
+  --ring: 104px;
+  isolation: isolate;
+  position: relative;
+  display: inline-grid;
+}
+.pick h2 {
+  margin-top: 12px;
+  font-size: 1.625rem;
+}
+.pick .sides-line {
+  justify-content: center;
+}
+.pick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.pick .close {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--glass);
+  cursor: pointer;
+}
+
+.controller-note {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 24px;
+  text-align: center;
+  pointer-events: none;
+}
+.controller-note span {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: 23px;
+  background: #32273f;
+  box-shadow:
+    0 16px 40px -8px rgb(0 0 0 / 0.7),
+    inset 0 0 0 1px var(--edge);
+  animation: note 6s ease both;
+}
+@keyframes note {
+  0%,
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+  4%,
+  94% {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+/* The pixels. One row of frames slides past a window in steps, so CSS is all they need. */
+
+.pixels {
+  --size: 3px;
+  position: absolute;
+  overflow: hidden;
+  width: calc(var(--width) * var(--size));
+  height: calc(var(--height) * var(--size));
+  pointer-events: none;
+}
+.pixels i {
+  display: block;
+  width: calc(var(--width) * var(--frames) * var(--size));
+  height: 100%;
+  background: var(--sheet) 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  animation: pixels calc(var(--frames) / var(--speed) * 1s) steps(var(--frames)) var(--from, 0s);
+}
+@keyframes pixels {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: visible;
+    transform: translateX(-100%);
+  }
+}
+.pixels-burst {
+  /* Behind the number, which can be read from the first moment on. */
+  z-index: -1;
+  --sheet: url("./fx/burst.webp");
+  --width: 71;
+  --height: 78;
+  --frames: 24;
+  --speed: 24;
+  /* Its middle lies at 33, 46, and that belongs on the middle of the ring. */
+  left: calc(50% - 33 * var(--size));
+  top: calc(var(--ring) / 2 - 46 * var(--size));
+}
+/* It is there only while it plays. */
+.pixels-burst i {
+  visibility: hidden;
+}
+.pixels-ghost {
+  --sheet: url("./fx/ghost.webp");
+  --size: 4px;
+  --width: 40;
+  --height: 50;
+  --frames: 36;
+  --speed: 15;
+  position: relative;
+}
+.pixels-ghost i {
+  animation-iteration-count: infinite;
+}
+
+/* The score lands: critics and players climb their halves, meet at the top, and it sparks. */
+
+.game-score[data-new] .ring path {
+  animation: climb 720ms var(--ease-out) 120ms backwards;
+}
+.game-score[data-new] .ring path.players {
+  animation-delay: 200ms;
+}
+.game-score[data-new] .ring .score-value {
+  animation: land 260ms var(--ease-out) 640ms backwards;
+}
+.game-score[data-new] .pixels-burst {
+  --from: 640ms;
+}
+@keyframes climb {
+  from {
+    stroke-dasharray: 0 200;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes land {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+.pick-words > * {
+  animation: land 240ms var(--ease-out) backwards;
+}
+.pick-words .pixels-burst {
+  --from: 60ms;
+}
+
+/* The mark turns when an answer takes long enough to notice. */
+[data-loading] .mark-halves {
+  animation: turn 900ms linear 250ms infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* A cover flies from the wall to its page and back. After a filter, covers move to their new places. */
+
+.game-cover .cover,
+[data-opened] .cover {
+  view-transition-name: cover;
+}
+.game:has([data-opened]) .game-cover .cover {
+  view-transition-name: none;
+}
+/* From the dialog flies the cover in it, not the same one on the wall behind. */
+:root:has(.pick [data-opened]) .wall [data-opened] .cover {
+  view-transition-name: none;
+}
+[data-rearranging] .brick {
+  view-transition-name: var(--name);
+  view-transition-class: brick;
+}
+[data-rearranging] [data-opened] .cover {
+  view-transition-name: none;
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(cover) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-in-out);
+  z-index: 1;
+}
+::view-transition-image-pair(cover) {
+  isolation: auto;
+}
+::view-transition-old(cover),
+::view-transition-new(cover) {
+  height: 100%;
+  border-radius: 20px;
+  overflow: clip;
+  animation-duration: 200ms;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: ease;
+}
+::view-transition-group(.brick) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-in-out);
+}
+::view-transition-old(.brick),
+::view-transition-new(.brick) {
+  animation-duration: 140ms;
+}
+/* One after the other: some leave, the rest move, new ones come into the gaps. */
+::view-transition-old(.brick):only-child {
+  animation: leave 130ms ease both;
+}
+::view-transition-new(.brick):only-child {
+  animation: arrive 260ms var(--ease-out) 240ms both;
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+  .site-header nav a:hover {
+    color: var(--ink);
+  }
+  .button:not(:disabled):hover {
+    background: #ded2ee;
+  }
+  .button.quiet:not(:disabled):hover,
+  .pill:not([data-active]):hover,
+  .search-form:hover,
+  .pick .close:hover {
+    background: rgb(255 255 255 / 0.2);
+  }
+  .strip a:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .tile:hover::before {
+    opacity: 0.85;
+  }
+  .tile:hover::after {
+    opacity: 1;
+    box-shadow: 0 0 0 3px var(--ink);
+  }
+}
+
+/* Smaller screens. The wall asks how wide it is itself, everything else asks the window. */
+
+@container wall (max-width: 1100px) {
+  .wall > ul {
+    --columns: var(--columns-tablet);
+    --caption: var(--caption-tablet);
+    --lines: var(--lines-tablet);
+    --gap: 12px;
+  }
+  .brick {
+    grid-area: var(--at-tablet);
+  }
+}
+@container wall (max-width: 620px) {
+  .wall > ul {
+    --columns: var(--columns-phone);
+    --caption: var(--caption-phone);
+    --lines: var(--lines-phone);
+    --gap: 9px;
+    --most-lines: var(--most-lines-phone, 3);
+    grid-auto-rows: var(--row-phone, var(--row));
+  }
+  .brick {
+    grid-area: var(--at-phone);
+  }
+  .brick {
+    padding-bottom: 14px;
+  }
+  .brick[data-alone] .tile {
+    flex-direction: row;
+    gap: 14px;
+  }
+  .brick[data-alone] .cover {
+    flex: none;
+    width: 54%;
+    align-self: flex-start;
+  }
+  .brick[data-alone] .tile::before,
+  .brick[data-alone] .tile::after {
+    right: 46%;
+  }
+  .brick[data-alone] .caption {
+    --type: 18px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0;
+  }
+  /* Beside a cover there is room for every word. */
+  .brick[data-alone] :is(.game-name, .note) {
+    display: block;
+    font-stretch: 100%;
+  }
+}
+
+@media (max-width: 1000px) {
+  .site-header search {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .search-form {
+    width: 100%;
+  }
+  .pick-button {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --gutter: 16px;
+  }
+  section {
+    margin-top: 52px;
+  }
+  .site-header {
+    gap: 12px 20px;
+    padding-block: 14px 10px;
+  }
+  .site-name {
+    font-size: 1.375rem;
+    gap: 8px;
+  }
+  .mark {
+    width: 28px;
+    height: 28px;
+  }
+  .site-header nav {
+    gap: 18px;
+    font-size: 0.9375rem;
+  }
+  .site-header nav .short {
+    display: inline;
+  }
+  .site-header nav .long,
+  .size-rule .aside {
+    display: none;
+  }
+  .headline,
+  .title-line {
+    padding: 12px 0 18px;
+  }
+  /* The pills are one row to push sideways, and it runs to the edge so that this shows. */
+  .filters form {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filters .pill,
+  .pick-button {
+    flex: none;
+  }
+  .pick-button {
+    order: -1;
+  }
+  .filters select {
+    max-width: 220px;
+  }
+  .panel {
+    inset: auto 16px 16px;
+    position-area: none;
+    margin: 0;
+    width: auto;
+    transform-origin: bottom;
+  }
+  .size-rule {
+    align-items: flex-start;
+    margin: 16px 0 20px;
+  }
+  .game-head {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 4px;
+  }
+  .game-cover {
+    width: 56%;
+    margin-inline: auto;
+  }
+  .game-cover .cover {
+    --round: 18px;
+  }
+  /* The score comes right after the name, so that the first screen shows it. */
+  .game-words {
+    display: flex;
+    flex-direction: column;
+  }
+  .game-score {
+    display: contents;
+  }
+  .score-row {
+    gap: 20px;
+    margin-top: 22px;
+  }
+  .runs-on {
+    order: 1;
+    margin-top: 22px;
+  }
+  .score-row ~ * {
+    order: 2;
+  }
+  .game-line {
+    margin-top: 12px;
+  }
+  .score-big {
+    --ring: 148px;
+  }
+  .score-big .pixels-burst {
+    --size: 4px;
+  }
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .sides > div {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    align-items: baseline;
+  }
+  .sides dt {
+    grid-column: 1 / -1;
+    font-size: 1rem;
+  }
+  .sides dd {
+    grid-column: 1 / -1;
+  }
+  .sides strong {
+    display: inline;
+    margin: 0 4px 0 0;
+    font-size: 2rem;
+  }
+  /* A table of four columns doesn't fit, so every source is a block of its own. */
+  .sources thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .sources tr {
+    display: grid;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .sources :is(tbody th, td) {
+    padding: 1px 0;
+    border: 0;
+  }
+  .sources td[data-label]::before {
+    content: attr(data-label) " ";
+    font-weight: 430;
+    color: var(--ink-2);
+  }
+  .sources a {
+    min-height: 40px;
+  }
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .facts dd {
+    margin-bottom: 12px;
+  }
+  .strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .empty-frame {
+    width: 188px;
+  }
+  .pixels-ghost {
+    --size: 3px;
+  }
+  .site-footer {
+    padding-block: 56px 32px;
+  }
+}
+
+/* Less motion: things appear in place. The pixels stay still or away. */
+@media (prefers-reduced-motion: reduce) {
+  .game-score[data-new] .ring path,
+  .pixels i {
+    animation: none;
+  }
+  .pixels-burst {
+    display: none;
+  }
+  .game-score[data-new] .ring .score-value,
+  .pick-words > * {
+    animation-name: appear;
+    animation-delay: 0s;
+  }
+  .tile:active,
+  .button:active,
+  .pill:active {
+    transform: none;
+  }
+  .panel,
+  .panel:popover-open {
+    transform: none;
+  }
+  [data-loading] .mark-halves {
+    animation: breathe 1.6s ease 250ms infinite;
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.35;
+    }
+  }
+  /* Nothing flies: one page fades into the next. */
+  .game-cover .cover,
+  [data-opened] .cover,
+  [data-rearranging] .brick {
+    view-transition-name: none;
+  }
 }

@@ -1,10 +1,15 @@
+import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
 import { data, Link, redirect } from "react-router";
 import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
-import { wholeScore } from "../../core/scoring/words.ts";
-import { Cover, GameList } from "../components/game-list";
+import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
+import { Cover, coverAddress } from "../components/cover";
+import { Icon } from "../components/icons";
+import { Pixels } from "../components/pixels";
 import { MadeUp, Score } from "../components/score";
+import { Strip } from "../components/strip";
+import { Wall } from "../components/wall";
 import { sql } from "../database.server";
 import type { Route } from "./+types/game";
 
@@ -20,44 +25,85 @@ export async function loader({ params }: Route.LoaderArgs) {
 }
 
 export default function Game({ loaderData }: Route.ComponentProps) {
-  const { game, sources, facts, releases, websites, stores, folded, versions, mods, similar } = loaderData;
+  // A new page for every game, so that its score lands anew.
+  return <Page key={loaderData.game.id} {...loaderData} />;
+}
+
+/** Games whose score has landed since the page was loaded. Coming back to one is no news. */
+const landed = new Set<number>();
+
+function Page({ game, sources, facts, releases, websites, stores, folded, versions, mods, similar }: GamePage) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
+  const [isNew] = useState(() => !landed.has(game.id));
+  useEffect(() => void landed.add(game.id), [game.id]);
+  const score = useRef<HTMLSpanElement>(null);
+  useWaitUntilSeen(score);
+  const art = game.coverImageId ? ({ "--art": `url(${coverAddress(game.coverImageId)})` } as CSSProperties) : undefined;
   return (
-    <main>
+    <main id="content">
       <title>{`${game.name}${game.releaseYear ? ` (${game.releaseYear})` : ""} - Goodplay`}</title>
       {game.summary && <meta name="description" content={game.summary.slice(0, 160)} />}
       <article className="game">
-        <header>
-          <Cover imageId={game.coverImageId} large />
-          <h1>{game.name}</h1>
-          <p>{[game.typeId === GAME_TYPE.main ? null : game.type, game.releaseLabel ?? "No release date yet", game.status].filter(Boolean).join(" · ")}</p>
+        <header className="game-head">
+          <div className="game-cover" style={art}>
+            <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 56vw, 540px" first />
+          </div>
+          <div className="game-words">
+            <h1 style={titleSize(game.name)}>{game.name}</h1>
+            <p className="game-line">
+              {[
+                game.typeId === GAME_TYPE.main ? null : game.type,
+                game.releaseLabel ?? "No release date yet",
+                facts.developers.length > 0 && `by ${facts.developers.slice(0, 2).join(" and ")}`,
+                game.status,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+            {facts.platforms.length > 0 && <p className="runs-on">Runs on {listed(facts.platforms.map((platform) => platform.name))}</p>}
+            <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
+              <h2 id="score-heading" className="visually-hidden">
+                Score
+              </h2>
+              <div className="score-row">
+                <span ref={score} className="score-big">
+                  <Score game={game} look="ring" />
+                  {isNew && game.scoreState === "complete" && <Pixels effect="burst" />}
+                </span>
+                <SideNote game={game} />
+              </div>
+              <Verdict game={game} />
+              <Sources sources={sources} />
+            </section>
+          </div>
         </header>
 
-        <section aria-labelledby="score-heading">
-          <h2 id="score-heading">Score</h2>
-          <p>
-            <Score game={game} />
-          </p>
-          <SideNote game={game} />
-          <Sources sources={sources} />
+        <div className="game-about">
+          {game.summary && (
+            <section aria-labelledby="about-heading">
+              <h2 id="about-heading">About</h2>
+              <p className="summary">{game.summary}</p>
+            </section>
+          )}
+          <Facts facts={facts} alternativeNames={game.alternativeNames} />
+        </div>
+
+        <section>
+          <header className="section-head">
+            <h2>Similar games</h2>
+          </header>
+          {similar.length > 0 ? (
+            <Wall games={similar} noteLines={4} note={(other) => shortReason(other.reason)} />
+          ) : (
+            <p>Too little is known about this game to compare it with others.</p>
+          )}
         </section>
 
-        {game.summary && (
-          <section aria-labelledby="about-heading">
-            <h2 id="about-heading">About</h2>
-            <p>{game.summary}</p>
-          </section>
-        )}
-
-        <Facts facts={facts} alternativeNames={game.alternativeNames} />
-        <Releases releases={releases} />
-        <Folded title="Editions" games={editions} />
-        <Folded title="Add-ons" games={addons} />
         {versions.length > 0 && (
           <section>
             <h2>Other versions</h2>
-            <GameList games={versions} note={(version) => version.type && <span className="game-type">{version.type}</span>} />
+            <Strip games={versions} note={(version) => version.type && `, ${version.type}`} />
           </section>
         )}
         {mods.total > 0 && (
@@ -68,46 +114,127 @@ export default function Game({ loaderData }: Route.ComponentProps) {
                 The best known {mods.games.length} of {mods.total.toLocaleString("en")}
               </p>
             )}
-            <GameList games={mods.games} />
+            <Strip games={mods.games} />
           </section>
         )}
-        <section>
-          <h2>Similar games</h2>
-          {similar.length > 0 ? (
-            <GameList games={similar} note={(other) => <span className="reason">{other.reason}</span>} />
-          ) : (
-            <p>Too little is known about this game to compare it with others.</p>
-          )}
-        </section>
-        <Elsewhere igdbUrl={game.igdbUrl} websites={websites} stores={stores} />
+        <div className="game-more">
+          <Releases releases={releases} />
+          <Folded title="Editions" games={editions} />
+          <Folded title="Add-ons" games={addons} />
+          <Elsewhere igdbUrl={game.igdbUrl} websites={websites} stores={stores} />
+        </div>
       </article>
     </main>
   );
 }
 
+/** Which series or developer it is stands in the facts right above. */
+function shortReason(reason: string): string {
+  return reason.replace(/(same (?:series|developer)) \(.*?\)(?=,|$)/gi, "$1");
+}
+
+/** On a small screen the score may be further down. It lands when someone can see it. */
+function useWaitUntilSeen(element: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const landing = element.current!.getAnimations({ subtree: true });
+    if (landing.length === 0) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry!.isIntersecting) {
+          observer.disconnect();
+          for (const animation of landing) animation.play();
+        } else {
+          for (const animation of landing) {
+            animation.pause();
+            animation.currentTime = 0;
+          }
+        }
+      },
+      { threshold: 0.6 },
+    );
+    observer.observe(element.current!);
+    return () => observer.disconnect();
+  }, [element]);
+}
+
+/** The first few, and how many more there are. The facts below have them all. */
+function listed(names: string[], most = 5): string {
+  const [shown, rest] = [names.slice(0, most), names.length - most];
+  if (rest > 0) return `${shown.join(", ")} and ${rest} more`;
+  return new Intl.ListFormat("en", { type: "conjunction" }).format(shown);
+}
+
+/** A name of one short word fills its column. A long word or a long name gets smaller letters, so that nothing is cut off. */
+function titleSize(name: string): CSSProperties {
+  const longest = Math.max(...name.split(/[\s-]+/).map((word) => [...word].length));
+  const most = TITLE_STEPS.find(({ letters }) => name.length <= letters)!;
+  return { "--most": `min(${most.rem}rem, ${most.share}cqw)`, "--letters": Math.max(longest, 4) } as CSSProperties;
+}
+
+/** Up to how many letters, the largest size, and on a phone the share of the column's width. */
+const TITLE_STEPS = [
+  { letters: 10, rem: 7.75, share: 24 },
+  { letters: 20, rem: 5.75, share: 19 },
+  { letters: 34, rem: 4.5, share: 15 },
+  { letters: 54, rem: 3.5, share: 12.5 },
+  { letters: Infinity, rem: 2.75, share: 10.5 },
+];
+
 /** Says in words what is behind the number, or what is missing for one. */
 function SideNote({ game }: { game: GamePage["game"] }) {
-  if (game.scoreState === "none") return <p>Neither critics nor players have rated this game yet.</p>;
+  if (game.scoreState === "none") return <p className="no-votes">Neither critics nor players have rated this game yet.</p>;
   return (
     <dl className="sides">
-      <dt>Critics</dt>
-      <dd>
-        {sideText(game.critics, game.criticVotes, "review", "reviews")}
-        <MadeUp />
-      </dd>
-      <dt>Players</dt>
-      <dd>
-        {sideText(game.players, game.playerVotes, "vote", "votes")}
-        <MadeUp />
-      </dd>
+      <Side name="Critics" score={game.critics} votes={game.criticVotes} one="review" more="reviews" />
+      <Side name="Players" score={game.players} votes={game.playerVotes} one="vote" more="votes" />
     </dl>
   );
 }
 
+function Side({ name, score, votes, one, more }: { name: string; score: number | null; votes: number; one: string; more: string }) {
+  return (
+    <div className={name.toLowerCase()}>
+      <dt>{name}</dt>
+      <dd>
+        {score !== null && <strong>{wholeScore(score)}</strong>} {sideText(score, votes, one, more)}
+        <MadeUp />
+      </dd>
+    </div>
+  );
+}
+
+/** What the two sides make of each other, or why there is no score. */
+function Verdict({ game }: { game: GamePage["game"] }) {
+  const missing = missingScoreText(game.scoreState);
+  if (missing) {
+    return (
+      <p className="verdict">
+        <strong>{missing}</strong> <Link to="/about#no-score">What a score needs</Link>
+      </p>
+    );
+  }
+  if (game.critics === null || game.players === null) return null;
+  const apart = wholeScore(game.critics) - wholeScore(game.players);
+  const [more, less] = apart > 0 ? ["Critics", "players"] : ["Players", "critics"];
+  return (
+    <p className="verdict">
+      <strong>
+        {Math.abs(apart) <= AGREE
+          ? "Critics and players agree."
+          : `${more} like it ${Math.abs(apart)} points more than ${less} do.`}
+      </strong>{" "}
+      <Link to="/about">How the score works</Link>
+    </p>
+  );
+}
+
+/** Within this many points the two sides say the same. */
+const AGREE = 3;
+
 function sideText(score: number | null, votes: number, one: string, more: string): string {
   if (votes === 0) return `No ${more} yet`;
   const count = `${votes.toLocaleString("en")} ${votes === 1 ? one : more}`;
-  return score === null ? `Too few ${more} for a score (${count})` : `${wholeScore(score)} from ${count}`;
+  return score === null ? `Too few ${more} for a score (${count})` : `from ${count}`;
 }
 
 const SOURCE_NAMES = { igdb: "IGDB", steam: "Steam" } as const;
@@ -132,16 +259,17 @@ function Sources({ sources }: { sources: SourceScore[] }) {
         <tbody>
           {sources.map((source) => (
             <tr key={`${source.source} ${source.audience}`} data-source={source.source} data-audience={source.audience}>
-              <th scope="row">
+              <th scope="row" className={source.audience}>
                 {SOURCE_NAMES[source.source]} {source.audience}
               </th>
               <td>{sourceText(source)}</td>
-              <td>{source.counted === null ? "Too few votes to count" : wholeScore(source.counted)}</td>
+              <td data-label="Counts as">{source.counted === null ? "Too few votes to count" : wholeScore(source.counted)}</td>
               <td>
                 {source.urls.map((url, index) => (
                   <a key={url} href={url}>
                     Read on {SOURCE_NAMES[source.source]}
                     {source.urls.length > 1 && ` (${index + 1})`}
+                    <Icon name="out" />
                   </a>
                 ))}
               </td>
@@ -149,9 +277,6 @@ function Sources({ sources }: { sources: SourceScore[] }) {
           ))}
         </tbody>
       </table>
-      <p>
-        <Link to="/about">How these become one score</Link>
-      </p>
       {sources.some((source) => source.source === "steam") && (
         <p className="source-credit">
           Steam review totals come from Valve's Steam Web API and are shown as they are, without any warranty. Goodplay is
@@ -185,18 +310,18 @@ function Facts({ facts, alternativeNames }: { facts: GamePage["facts"]; alternat
         <Fact name="Publisher" values={facts.publishers} />
         <Fact name="Also worked on it" values={facts.otherCompanies} />
         <Fact name="Series" values={facts.series} />
-        <Fact name="Also known as" values={alternativeNames} />
+        <Fact name="Also known as" values={alternativeNames} className="any-script" />
       </dl>
     </section>
   );
 }
 
-function Fact({ name, values }: { name: string; values: string[] }) {
+function Fact({ name, values, className }: { name: string; values: string[]; className?: string }) {
   if (values.length === 0) return null;
   return (
     <>
       <dt>{name}</dt>
-      <dd>{values.join(", ")}</dd>
+      <dd className={className}>{values.join(", ")}</dd>
     </>
   );
 }
@@ -228,13 +353,18 @@ function Releases({ releases }: { releases: GamePage["releases"] }) {
         {releases.map((release) => (
           <li key={`${release.label} ${release.region} ${release.status}`}>
             {release.label}: {release.platforms.join(", ")}
-            {release.region && ` (${release.region.replaceAll("_", " ")})`}
+            {release.region && ` (${regionName(release.region)})`}
             {release.status && `, ${release.status}`}
           </li>
         ))}
       </ul>
     </section>
   );
+}
+
+/** "north_america" is North America. */
+function regionName(region: string): string {
+  return region.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 function Folded({ title, games }: { title: string; games: FoldedGame[] }) {
@@ -244,7 +374,7 @@ function Folded({ title, games }: { title: string; games: FoldedGame[] }) {
       <h2>{title}</h2>
       <details open={games.length <= 5}>
         <summary>
-          {games.length} {title.toLowerCase()}
+          {games.length} {games.length === 1 ? title.toLowerCase().replace(/s$/, "") : title.toLowerCase()}
         </summary>
         <ul className="folded">
           {games.map((game) => (
@@ -274,9 +404,9 @@ function Elsewhere(props: { igdbUrl: string | null; websites: GamePage["websites
   return (
     <section>
       <h2>Elsewhere</h2>
-      <ul>
+      <ul className="elsewhere">
         {unique.map((link) => (
-          <li key={link.url}>
+          <li key={link.name}>
             <a href={link.url}>{link.name}</a>
           </li>
         ))}

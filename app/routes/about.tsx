@@ -1,4 +1,6 @@
 import { ruleEntries } from "../../core/scoring/score.ts";
+import { Ring } from "../components/score";
+import { GROWS_AT } from "../wall/cover-size.ts";
 
 const SOURCE_NAMES: Record<string, string> = {
   "igdb:critics": "IGDB critics",
@@ -8,11 +10,22 @@ const SOURCE_NAMES: Record<string, string> = {
 
 export default function About() {
   return (
-    <main>
+    <main id="content" className="about">
       <title>How the score works - Goodplay</title>
       <h1>How the score works</h1>
       <section>
         <h2>One score from two sides</h2>
+        <figure className="about-ring">
+          <Ring critics={94} players={78}>
+            <span className="score-value">86</span>
+          </Ring>
+          <figcaption>
+            <span className="critics">Critics fill the left half: 94</span>
+            <span className="players">Players fill the right half: 78</span>
+            <span>The score is the middle: 86</span>
+            <small>An example</small>
+          </figcaption>
+        </figure>
         <p>
           The score goes from 0 to 100. Critics count half and players count half, no matter how many sources each side has.
           When players speak through two sources, both count the same.
@@ -45,7 +58,30 @@ export default function About() {
           reach a rating of 95. So a share counts as the rating that as many games reach, measured on the games that have both.
         </p>
       </section>
-      <section>
+      <section id="sizes">
+        <h2>Why some covers are bigger</h2>
+        <ol className="about-sizes">
+          <li data-size={1}>
+            <span>Below {GROWS_AT[0]}</span>
+          </li>
+          {GROWS_AT.map((points, index) => (
+            <li key={points} data-size={index + 2}>
+              <span>
+                {points} {index === GROWS_AT.length - 1 ? "and up" : `to ${GROWS_AT[index + 1]! - 1}`}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p>
+          On every wall the size of a cover is the score. It grows at {GROWS_AT[0]}, {GROWS_AT[1]} and {GROWS_AT[2]} points. If only critics or only players have
+          spoken, that is half a score, and the cover is one size smaller than their number would make it. A game without a
+          score has the smallest cover. That says nothing about the game, only that we don't know yet.
+        </p>
+        <p>
+          How large a size is on your screen depends on what else hangs there. Compare covers on one wall, not between two.
+        </p>
+      </section>
+      <section id="no-score">
         <h2>When there is no score</h2>
         <p>
           Most games have too few votes for a score. If only critics or only players have spoken, we show their number and say whose it is, but no combined score. If

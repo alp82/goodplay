@@ -1,9 +1,33 @@
 import type { ReactNode } from "react";
-import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration, useRouteLoaderData } from "react-router";
+import {
+  isRouteErrorResponse,
+  Link,
+  Links,
+  Meta,
+  NavLink,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+  useLocation,
+  useNavigation,
+  useRouteLoaderData,
+} from "react-router";
 import { readOrigin } from "../core/igdb/store.ts";
 import type { Route } from "./+types/root";
+import { Controller } from "./components/controller";
+import { EmptySpot } from "./components/empty-spot";
+import { Mark } from "./components/icons";
+import { SearchForm } from "./components/search-form";
 import { sql } from "./database.server";
+import mark from "./mark.svg?url";
+import font from "./fonts/mona-sans-latin.woff2?url";
 import "./app.css";
+
+export const links: Route.LinksFunction = () => [
+  { rel: "icon", type: "image/svg+xml", href: mark },
+  { rel: "preload", as: "font", type: "font/woff2", href: font, crossOrigin: "anonymous" },
+  { rel: "preconnect", href: "https://images.igdb.com" },
+];
 
 export async function loader() {
   return { madeUp: (await readOrigin(sql)) === "made-up" };
@@ -16,15 +40,20 @@ export function useMadeUp(): boolean {
 
 export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
+  const loading = useNavigation().state !== "idle";
   return (
     <html lang="en">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#17111f" />
         <Meta />
         <Links />
       </head>
-      <body>
+      <body data-loading={loading || undefined}>
+        <a href="#content" className="skip">
+          Skip to the content
+        </a>
         {madeUp && (
           <p className="made-up-notice" role="note">
             Made-up data for testing. None of these games or scores are real.
@@ -32,12 +61,17 @@ export function Layout({ children }: { children: ReactNode }) {
         )}
         <header className="site-header">
           <Link to="/" className="site-name">
+            <Mark />
             Goodplay
           </Link>
           <nav aria-label="Main">
-            <Link to="/games">All games</Link>
-            <Link to="/about">How the score works</Link>
+            <NavLink to="/games">All games</NavLink>
+            <NavLink to="/about">
+              <span className="long">How the score works</span>
+              <span className="short">The score</span>
+            </NavLink>
           </nav>
+          <SearchForm />
         </header>
         {children}
         <footer className="site-footer">
@@ -47,6 +81,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/about#sources">About our sources</Link>
           </p>
         </footer>
+        <Controller />
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -60,18 +95,30 @@ export default function App() {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const missing = isRouteErrorResponse(error) && error.status === 404;
+  const { pathname, search } = useLocation();
   return (
-    <main>
+    <main id="content">
       <title>{missing ? "Not found - Goodplay" : "Something went wrong - Goodplay"}</title>
-      <h1>{missing ? "We don't know this page" : "Something went wrong"}</h1>
-      <p>
-        {missing
-          ? "The game may have been removed, or the address has a typo."
-          : "The page could not be loaded. Try again in a moment."}
-      </p>
-      <p>
-        <Link to="/games">Search all games</Link>
-      </p>
+      <EmptySpot>
+        <h1>{missing ? "We don't know this page" : "Something went wrong"}</h1>
+        <p>
+          {missing
+            ? "The game may have been removed, or the address has a typo."
+            : "The page could not be loaded. Try again in a moment."}
+        </p>
+        <p>
+          {missing ? (
+            <Link to="/games" className="button">
+              Search all games
+            </Link>
+          ) : (
+            // A plain link loads everything anew, also when the scripts are what failed.
+            <a href={pathname + search} className="button">
+              Try again
+            </a>
+          )}
+        </p>
+      </EmptySpot>
       {import.meta.env.DEV && error instanceof Error && <pre>{error.stack}</pre>}
     </main>
   );
