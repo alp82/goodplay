@@ -50,9 +50,9 @@ export interface ScoreModel {
   steamCalibration: Calibration;
 }
 
-/** Measured on 2,400 well-known games in December 2026. Used until enough games are known to measure it. */
+/** Measured on 5,000 well-known games in December 2026. Used until enough games are known to measure it. */
 const ASSUMED_CALIBRATION: Calibration = [
-  [0, 0], [56, 60], [64, 66], [71, 69], [82, 73], [89, 77], [94, 82], [96, 86], [97, 88], [98, 90], [100, 100],
+  [0, 0], [49, 47], [59, 55], [67, 61], [78, 68], [87, 74], [93, 80], [96, 84], [97, 87], [98, 90], [100, 100],
 ];
 
 export interface ScoreStatistics {
