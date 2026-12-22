@@ -3,7 +3,7 @@ import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { type CatalogQuery, catalogPath, COUNT_LIMIT, readCatalogQuery } from "../../core/catalog/query.ts";
 import { findGames } from "../../core/catalog/search.ts";
 import { EmptySpot } from "../components/empty-spot";
-import { Filters, WithoutFilters } from "../components/filters";
+import { chosenFilters, Filters, WithoutFilters } from "../components/filters";
 import { Icon } from "../components/icons";
 import { PickOne } from "../components/pick";
 import { SizeRule } from "../components/size-rule";
@@ -22,11 +22,12 @@ export default function Games({ loaderData }: Route.ComponentProps) {
   const busy = useNavigation().state === "loading";
   // Popularity has no order that anyone could check, so there the wall may open with its biggest cover.
   const games = query.sort === "popular" ? biggestFirst(result.games) : result.games;
+  const title = titleOf(query, chosenFilters(query, options).map(({ label }) => label));
   return (
     <main id="content">
-      <title>{query.text ? `${query.text} - Goodplay` : "All games - Goodplay"}</title>
+      <title>{`${title} - Goodplay`}</title>
       <div className="title-line">
-        <h1>{query.text ? `Games for "${query.text}"` : "All games"}</h1>
+        <h1>{title}</h1>
         <p>
           <output>{countText(result)}</output>
         </p>
@@ -38,7 +39,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
         {games.length > 0 ? (
           <>
             <SizeRule games={games} />
-            <Wall games={games} first note={(game) => foundAs(game, query.text)} />
+            <Wall games={games} inOrder={query.sort !== "popular"} first note={(game) => foundAs(game, query.text)} />
           </>
         ) : (
           <EmptySpot>
@@ -52,27 +53,48 @@ export default function Games({ loaderData }: Route.ComponentProps) {
             </p>
           </EmptySpot>
         )}
-        <Pages query={query} count={result.pageCount} />
+        <Pages query={query} count={result.pageCount} more={result.hasMoreThanTotal} />
       </section>
     </main>
   );
 }
 
-/** Another name that led to a game. It explains nothing when the game's own name has the words too. */
+const ALL_BY: Record<CatalogQuery["sort"], string> = {
+  popular: "All games",
+  relevance: "All games",
+  best: "The highest scores",
+  newest: "The newest games",
+  name: "All games from A to Z",
+};
+
+/** What someone is looking at, in the words of their own choices. */
+function titleOf({ text, sort }: CatalogQuery, chosen: string[]): string {
+  if (text) return `Games for "${text}"`;
+  return chosen.length > 0 ? chosen.join(", ") : ALL_BY[sort];
+}
+
+/**
+ * Another name that led to a game. It explains nothing when the game's own
+ * name has the words too. There is little room, so the game's own name is left
+ * out of the other one: LEGO Dimensions was found as "… Gollum Fun Pack".
+ */
 function foundAs({ name, matchedName }: { name: string; matchedName: string | null }, text: string): string | null {
   const own = name.toLowerCase();
   const obvious = text.toLowerCase().split(/\s+/).every((word) => own.includes(word));
-  return matchedName && !obvious ? `Found as ${matchedName}` : null;
+  if (!matchedName || obvious) return null;
+  const at = matchedName.toLowerCase().indexOf(own);
+  const rest = at < 0 ? "" : matchedName.slice(at + own.length).replace(/^[\s:,–—-]+/, "");
+  return rest ? `Found as … ${rest}` : `Found as ${matchedName}`;
 }
 
 function countText({ games, total, hasMoreThanTotal }: Route.ComponentProps["loaderData"]["result"]): string {
-  if (total === 0) return "No game matches. Try fewer filters or another spelling.";
+  if (total === 0) return "No game matches.";
   if (games.length === 0) return "There is nothing on this page.";
   if (hasMoreThanTotal) return `More than ${COUNT_LIMIT.toLocaleString("en")} games`;
   return `${total.toLocaleString("en")} ${total === 1 ? "game" : "games"}`;
 }
 
-function Pages({ query, count }: { query: CatalogQuery; count: number }) {
+function Pages({ query, count, more }: { query: CatalogQuery; count: number; more: boolean }) {
   if (count < 2) return null;
   const to = (page: number) => catalogPath({ ...query, page });
   return (
@@ -84,7 +106,8 @@ function Pages({ query, count }: { query: CatalogQuery; count: number }) {
         </Link>
       )}
       <span>
-        Page {query.page} of {count.toLocaleString("en")}
+        Page {query.page.toLocaleString("en")}
+        {!more && ` of ${count.toLocaleString("en")}`}
       </span>
       {query.page < count && (
         <Link to={to(query.page + 1)} rel="next" className="button">

@@ -2,6 +2,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
+import { heldTogether } from "../wall/caption.ts";
 import { markOpened } from "../wall/opening.ts";
 import { Cover, coverAddress } from "./cover";
 import { Icon } from "./icons";
@@ -10,9 +11,9 @@ import { Score, Sides } from "./score";
 
 /** How many covers run past before one stays. */
 const PASSING = 14;
-const RUN = 1_700;
+const RUN = 1_500;
 /** Fast off, long out: the last covers pass slowly enough to hope for each. */
-const EASE_REEL = "cubic-bezier(0.16, 0.84, 0.24, 1)";
+const EASE_REEL = "cubic-bezier(0.22, 0.72, 0.3, 1)";
 
 /**
  * For everyone who can't decide: the covers on this wall run past and one
@@ -83,7 +84,7 @@ export function PickOne({ games }: { games: GameCard[] }) {
                     <Score game={pick} look="ring" />
                     <Pixels effect="burst" />
                   </span>
-                  <h2>{pick.name}</h2>
+                  <h2>{heldTogether(pick.name)}</h2>
                   <p>
                     <Sides game={pick} />
                   </p>

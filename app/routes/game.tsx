@@ -11,6 +11,9 @@ import { MadeUp, Score } from "../components/score";
 import { Strip } from "../components/strip";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
+import { withItsNumber } from "../wall/caption.ts";
+import { coverSize } from "../wall/cover-size.ts";
+import { fillWall } from "../wall/layout.ts";
 import type { Route } from "./+types/game";
 
 export async function loader({ params }: Route.LoaderArgs) {
@@ -21,7 +24,10 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (lookup.found === "folded") throw redirect(gamePath(lookup.main));
   const path = gamePath(lookup.page.game);
   if (`/game/${params.game}` !== path) throw redirect(path, 301);
-  return lookup.page;
+  // The most similar always hang. Of the others, those that fill the wall.
+  const { similar } = lookup.page;
+  const hung = fillWall(similar.map(coverSize), { keep: 6, least: 8 }, { withNotes: true });
+  return { ...lookup.page, similar: hung.map((index) => similar[index]!) };
 }
 
 export default function Game({ loaderData }: Route.ComponentProps) {
@@ -47,21 +53,21 @@ function Page({ game, sources, facts, releases, websites, stores, folded, versio
       <article className="game">
         <header className="game-head">
           <div className="game-cover" style={art}>
-            <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 56vw, 540px" first />
+            <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 66vw, 540px" first />
           </div>
           <div className="game-words">
-            <h1 style={titleSize(game.name)}>{game.name}</h1>
+            <h1 style={titleSize(withItsNumber(game.name))}>{withItsNumber(game.name)}</h1>
             <p className="game-line">
               {[
                 game.typeId === GAME_TYPE.main ? null : game.type,
                 game.releaseLabel ?? "No release date yet",
                 facts.developers.length > 0 && `by ${facts.developers.slice(0, 2).join(" and ")}`,
-                game.status,
+                game.status?.toLowerCase(),
               ]
                 .filter(Boolean)
                 .join(", ")}
             </p>
-            {facts.platforms.length > 0 && <p className="runs-on">Runs on {listed(facts.platforms.map((platform) => platform.name))}</p>}
+            {facts.platforms.length > 0 && <p className="runs-on">On {listed(facts.platforms.map((platform) => shortPlatform(platform.name)))}</p>}
             <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
               <h2 id="score-heading" className="visually-hidden">
                 Score
@@ -69,12 +75,13 @@ function Page({ game, sources, facts, releases, websites, stores, folded, versio
               <div className="score-row">
                 <span ref={score} className="score-big">
                   <Score game={game} look="ring" />
-                  {isNew && game.scoreState === "complete" && <Pixels effect="burst" />}
+                  {isNew && game.scoreState === "complete" && <Pixels effect="burst" strength={coverSize(game)} />}
+                  {game.critics === null && game.players === null && missingScoreText(game.scoreState) && <Pixels effect="ghost" />}
                 </span>
                 <SideNote game={game} />
               </div>
               <Verdict game={game} />
-              <Sources sources={sources} />
+              <Sources sources={sources} scored={game.scoreState === "complete"} />
             </section>
           </div>
         </header>
@@ -94,7 +101,7 @@ function Page({ game, sources, facts, releases, websites, stores, folded, versio
             <h2>Similar games</h2>
           </header>
           {similar.length > 0 ? (
-            <Wall games={similar} noteLines={4} note={(other) => shortReason(other.reason)} />
+            <Wall games={similar} noteLines={3} note={(other) => shortReason(other.reason)} />
           ) : (
             <p>Too little is known about this game to compare it with others.</p>
           )}
@@ -128,9 +135,15 @@ function Page({ game, sources, facts, releases, websites, stores, folded, versio
   );
 }
 
-/** Which series or developer it is stands in the facts right above. */
+/** Which series or developer it is stands in the facts right above, and two things in common say enough. */
 function shortReason(reason: string): string {
-  return reason.replace(/(same (?:series|developer)) \(.*?\)(?=,|$)/gi, "$1");
+  return (
+    reason
+      .replace(/(same (?:series|developer)) \(.*?\)(?=,|$)/gi, "$1")
+      // A genre and a theme can have the same name.
+      .replace(/(shares (.+?))(?:,| and) \2(?=,| and |$)/i, "$1")
+      .replace(/(shares [^,]+), (.+?) and .+$/i, "$1 and $2")
+  );
 }
 
 /** On a small screen the score may be further down. It lands when someone can see it. */
@@ -157,6 +170,11 @@ function useWaitUntilSeen(element: RefObject<HTMLElement | null>) {
   }, [element]);
 }
 
+/** "PC (Microsoft Windows)" is PC to everyone. The facts below have the full name. */
+function shortPlatform(name: string): string {
+  return name.replace(/^PC \(.*\)$/, "PC");
+}
+
 /** The first few, and how many more there are. The facts below have them all. */
 function listed(names: string[], most = 5): string {
   const [shown, rest] = [names.slice(0, most), names.length - most];
@@ -166,7 +184,7 @@ function listed(names: string[], most = 5): string {
 
 /** A name of one short word fills its column. A long word or a long name gets smaller letters, so that nothing is cut off. */
 function titleSize(name: string): CSSProperties {
-  const longest = Math.max(...name.split(/[\s-]+/).map((word) => [...word].length));
+  const longest = Math.max(...name.split(/[ -]+/).map((word) => [...word].length));
   const most = TITLE_STEPS.find(({ letters }) => name.length <= letters)!;
   return { "--most": `min(${most.rem}rem, ${most.share}cqw)`, "--letters": Math.max(longest, 4) } as CSSProperties;
 }
@@ -182,7 +200,14 @@ const TITLE_STEPS = [
 
 /** Says in words what is behind the number, or what is missing for one. */
 function SideNote({ game }: { game: GamePage["game"] }) {
-  if (game.scoreState === "none") return <p className="no-votes">Neither critics nor players have rated this game yet.</p>;
+  if (game.scoreState === "none") {
+    return (
+      <p className="no-votes">
+        <strong>{missingScoreText("none")}</strong> Neither critics nor players have rated this game yet.{" "}
+        <Link to="/about#no-score">What a score needs</Link>
+      </p>
+    );
+  }
   return (
     <dl className="sides">
       <Side name="Critics" score={game.critics} votes={game.criticVotes} one="review" more="reviews" />
@@ -205,6 +230,7 @@ function Side({ name, score, votes, one, more }: { name: string; score: number |
 
 /** What the two sides make of each other, or why there is no score. */
 function Verdict({ game }: { game: GamePage["game"] }) {
+  if (game.scoreState === "none") return null;
   const missing = missingScoreText(game.scoreState);
   if (missing) {
     return (
@@ -233,19 +259,19 @@ const AGREE = 3;
 
 function sideText(score: number | null, votes: number, one: string, more: string): string {
   if (votes === 0) return `No ${more} yet`;
-  const count = `${votes.toLocaleString("en")} ${votes === 1 ? one : more}`;
+  const count = `${votes.toLocaleString("en")}\u00a0${votes === 1 ? one : more}`;
   return score === null ? `Too few ${more} for a score (${count})` : `from ${count}`;
 }
 
 const SOURCE_NAMES = { igdb: "IGDB", steam: "Steam" } as const;
 
-function Sources({ sources }: { sources: SourceScore[] }) {
+function Sources({ sources, scored }: { sources: SourceScore[]; scored: boolean }) {
   if (sources.length === 0) return null;
   return (
     <>
       <table className="sources">
         <caption>
-          Where the score comes from
+          {scored ? "Where the score comes from" : "What the sources say"}
           <MadeUp />
         </caption>
         <thead>
@@ -263,7 +289,7 @@ function Sources({ sources }: { sources: SourceScore[] }) {
                 {SOURCE_NAMES[source.source]} {source.audience}
               </th>
               <td>{sourceText(source)}</td>
-              <td data-label="Counts as">{source.counted === null ? "Too few votes to count" : wholeScore(source.counted)}</td>
+              {source.counted === null ? <td>Too few votes to count</td> : <td data-label="Counts as">{wholeScore(source.counted)}</td>}
               <td>
                 {source.urls.map((url, index) => (
                   <a key={url} href={url}>
@@ -310,21 +336,32 @@ function Facts({ facts, alternativeNames }: { facts: GamePage["facts"]; alternat
         <Fact name="Publisher" values={facts.publishers} />
         <Fact name="Also worked on it" values={facts.otherCompanies} />
         <Fact name="Series" values={facts.series} />
-        <Fact name="Also known as" values={alternativeNames} className="any-script" />
+        <Fact name="Also known as" values={alternativeNames} />
       </dl>
     </section>
   );
 }
 
-function Fact({ name, values, className }: { name: string; values: string[]; className?: string }) {
+function Fact({ name, values }: { name: string; values: string[] }) {
   if (values.length === 0) return null;
   return (
     <>
       <dt>{name}</dt>
-      <dd className={className}>{values.join(", ")}</dd>
+      <dd>
+        <ul>
+          {[...new Set(values)].map((value) => (
+            <li key={value} className={OTHER_LETTERS.test(value) ? "any-script" : undefined}>
+              {value}
+            </li>
+          ))}
+        </ul>
+      </dd>
     </>
   );
 }
+
+/** Letters that the typeface doesn't have. */
+const OTHER_LETTERS = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
 
 function LinkedFact({ name, values, filter }: { name: string; values: Named[]; filter: string }) {
   if (values.length === 0) return null;
@@ -404,13 +441,27 @@ function Elsewhere(props: { igdbUrl: string | null; websites: GamePage["websites
   return (
     <section>
       <h2>Elsewhere</h2>
-      <ul className="elsewhere">
-        {unique.map((link) => (
-          <li key={link.name}>
-            <a href={link.url}>{link.name}</a>
-          </li>
-        ))}
-      </ul>
+      <Links links={unique.slice(0, FIRST_LINKS)} />
+      {unique.length > FIRST_LINKS && (
+        <details>
+          <summary>{unique.length - FIRST_LINKS} more</summary>
+          <Links links={unique.slice(FIRST_LINKS)} />
+        </details>
+      )}
     </section>
+  );
+}
+
+const FIRST_LINKS = 8;
+
+function Links({ links }: { links: { name: string; url: string }[] }) {
+  return (
+    <ul className="elsewhere">
+      {links.map((link) => (
+        <li key={link.name}>
+          <a href={link.url}>{link.name}</a>
+        </li>
+      ))}
+    </ul>
   );
 }

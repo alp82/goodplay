@@ -56,19 +56,19 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
         <Pill name="platform" label="Platform" value={query.platform} {...pill}>
           <option value="">Any platform</option>
           <optgroup label="With the most games">
-            <Options options={platforms} />
+            <Options options={platforms} chosen={query.platform} />
           </optgroup>
           <optgroup label="All others">
-            <Options options={options.platforms.filter((option) => !platforms.includes(option))} />
+            <Options options={options.platforms.filter((option) => !platforms.includes(option))} chosen={query.platform} />
           </optgroup>
         </Pill>
         <Pill name="genre" label="Genre" value={query.genre} {...pill}>
           <option value="">Any genre</option>
-          <Options options={options.genres} />
+          <Options options={options.genres} chosen={query.genre} />
         </Pill>
         <Pill name="theme" label="Theme" value={query.theme} {...pill}>
           <option value="">Any theme</option>
-          <Options options={options.themes} />
+          <Options options={options.themes} chosen={query.theme} />
         </Pill>
         <Panel id="years" title={years ?? "Any year"} active={years !== null}>
           <p className="fields">
@@ -78,7 +78,7 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
             <input key={`to ${query.to}`} id="to" type="number" name="to" min={1950} max={2100} defaultValue={query.to ?? ""} placeholder="Now" />
           </p>
         </Panel>
-        <Panel id="more" title={more || "Score"} active={more !== ""}>
+        <Panel id="more" title={more || "Any score"} active={more !== ""}>
           <p className="fields">
             <label htmlFor="score">Score at least</label>
             <input
@@ -100,7 +100,7 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
             <input key={`erotic ${query.erotic}`} type="checkbox" name="erotic" value="1" defaultChecked={query.erotic} /> Include erotic games
           </label>
         </Panel>
-        <Pill name="sort" label="Order" value={query.sort} always {...pill}>
+        <Pill name="sort" label="Order" value={query.sort} usual={query.text ? "relevance" : "popular"} {...pill}>
           {Object.entries(SORTS)
             .filter(([sort]) => sort !== "relevance" || query.text)
             .map(([sort, label]) => (
@@ -120,10 +120,11 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
   );
 }
 
-function Options({ options }: { options: FilterOption[] }) {
+/** How many games each choice has. The chosen one goes without, because the page says how many it found. */
+function Options({ options, chosen }: { options: FilterOption[]; chosen: string | null }) {
   return options.map((option) => (
     <option key={option.slug} value={option.slug}>
-      {`${option.name} (${option.games.toLocaleString("en")})`}
+      {option.slug === chosen ? option.name : `${option.name} (${option.games.toLocaleString("en")})`}
     </option>
   ));
 }
@@ -132,19 +133,19 @@ interface PillProps {
   name: string;
   label: string;
   value: string | null;
-  /** It always has a value, so having one doesn't mark it as a filter. */
-  always?: boolean;
+  /** The value it has when nobody chose one. */
+  usual?: string;
   onChange: (event: FormEvent<HTMLSelectElement>) => void;
   onKeyDown: () => void;
   children: ReactNode;
 }
 
-function Pill({ name, label, value, always = false, onChange, onKeyDown, children }: PillProps) {
+function Pill({ name, label, value, usual = "", onChange, onKeyDown, children }: PillProps) {
   // The choice shows at once. When the page follows, or someone goes back, the URL decides again.
   const [chosen, setChosen] = useState({ value, from: value });
   const current = chosen.from === value ? chosen.value : value;
   return (
-    <span className="pill" data-active={(!always && Boolean(current)) || undefined}>
+    <span className="pill" data-active={(current ?? "") !== usual || undefined}>
       <label htmlFor={name} className="visually-hidden">
         {label}
       </label>
@@ -191,7 +192,7 @@ export function chosenFilters(query: CatalogQuery, options: FilterOptions): { la
     query.genre && { label: nameOf(options.genres, query.genre), without: without({ genre: null }) },
     query.theme && { label: nameOf(options.themes, query.theme), without: without({ theme: null }) },
     (query.from || query.to) && {
-      label: query.from && query.to ? `${query.from} to ${query.to}` : query.from ? `from ${query.from}` : `up to ${query.to}`,
+      label: query.from && query.to ? `${query.from} to ${query.to}` : query.from ? `From ${query.from}` : `Up to ${query.to}`,
       without: without({ from: null, to: null }),
     },
     query.score !== null && { label: `${query.score} points and up`, without: without({ score: null }) },

@@ -1,6 +1,13 @@
+import { Link } from "react-router";
+import { gamePath } from "../../core/catalog/names.ts";
+import { readCatalogQuery } from "../../core/catalog/query.ts";
+import { findGames, type GameCard } from "../../core/catalog/search.ts";
 import { ruleEntries } from "../../core/scoring/score.ts";
-import { Ring } from "../components/score";
-import { GROWS_AT } from "../wall/cover-size.ts";
+import { Cover } from "../components/cover";
+import { Ring, Score } from "../components/score";
+import { sql } from "../database.server";
+import { type CoverSize, coverSize, GROWS_AT } from "../wall/cover-size.ts";
+import type { Route } from "./+types/about";
 
 const SOURCE_NAMES: Record<string, string> = {
   "igdb:critics": "IGDB critics",
@@ -8,7 +15,23 @@ const SOURCE_NAMES: Record<string, string> = {
   "steam:players": "Steam players",
 };
 
-export default function About() {
+/** Every size, with the points it stands for. */
+const SIZES = [
+  { size: 1, from: 1, points: `Below ${GROWS_AT[0]}` },
+  { size: 2, from: GROWS_AT[0], points: `${GROWS_AT[0]} to ${GROWS_AT[1] - 1}` },
+  { size: 3, from: GROWS_AT[1], points: `${GROWS_AT[1]} to ${GROWS_AT[2] - 1}` },
+  { size: 4, from: GROWS_AT[2], points: `${GROWS_AT[2]} and up` },
+] satisfies { size: CoverSize; from: number; points: string }[];
+
+/** A well-known game of every size, where the catalog has one. */
+export async function loader() {
+  const lists = await Promise.all(
+    SIZES.map(({ from }) => findGames(sql, readCatalogQuery(new URLSearchParams({ score: String(from), sort: "popular" })))),
+  );
+  return { examples: SIZES.map(({ size }, index) => lists[index]!.games.find((game) => game.coverImageId && coverSize(game) === size) ?? null) };
+}
+
+export default function About({ loaderData }: Route.ComponentProps) {
   return (
     <main id="content" className="about">
       <title>How the score works - Goodplay</title>
@@ -20,10 +43,10 @@ export default function About() {
             <span className="score-value">86</span>
           </Ring>
           <figcaption>
-            <span className="critics">Critics fill the left half: 94</span>
-            <span className="players">Players fill the right half: 78</span>
+            <small>For example</small>
+            <span className="critics">Critics on the left: 94</span>
+            <span className="players">Players on the right: 78</span>
             <span>The score is the middle: 86</span>
-            <small>An example</small>
           </figcaption>
         </figure>
         <p>
@@ -61,14 +84,9 @@ export default function About() {
       <section id="sizes">
         <h2>Why some covers are bigger</h2>
         <ol className="about-sizes">
-          <li data-size={1}>
-            <span>Below {GROWS_AT[0]}</span>
-          </li>
-          {GROWS_AT.map((points, index) => (
-            <li key={points} data-size={index + 2}>
-              <span>
-                {points} {index === GROWS_AT.length - 1 ? "and up" : `to ${GROWS_AT[index + 1]! - 1}`}
-              </span>
+          {SIZES.map(({ size, points }, index) => (
+            <li key={size} data-size={size}>
+              <Example game={loaderData.examples[index]!} points={points} />
             </li>
           ))}
         </ol>
@@ -111,5 +129,26 @@ export default function About() {
         </p>
       </section>
     </main>
+  );
+}
+
+function Example({ game, points }: { game: GameCard | null; points: string }) {
+  if (!game) {
+    return (
+      <span className="example">
+        <span className="cover" />
+        <strong>{points}</strong>
+      </span>
+    );
+  }
+  return (
+    <Link to={gamePath(game)} className="example">
+      <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 45vw, 300px" />
+      <span>
+        <strong>{points}</strong>
+        <span className="game-name">{game.name}</span>
+        <Score game={game} />
+      </span>
+    </Link>
   );
 }

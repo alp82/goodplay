@@ -2,14 +2,22 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
+import { heldTogether } from "../wall/caption.ts";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
 import { Cover } from "./cover";
-import { Score } from "./score";
+import { Score, Sides } from "./score";
+
+interface StripProps<Game extends GameCard> {
+  games: Game[];
+  note?: (game: Game) => ReactNode;
+  /** The score is what this list is about, so it stands in front and large. */
+  large?: boolean;
+}
 
 /** Games in short rows, where they are a side matter and a wall would shout. */
-export function Strip<Game extends GameCard>({ games, note }: { games: Game[]; note?: (game: Game) => ReactNode }) {
+export function Strip<Game extends GameCard>({ games, note, large = false }: StripProps<Game>) {
   return (
-    <ul className="strip">
+    <ul className="strip" data-large={large || undefined}>
       {games.map((game) => (
         <li key={game.id}>
           <Link
@@ -18,15 +26,16 @@ export function Strip<Game extends GameCard>({ games, note }: { games: Game[]; n
             data-opened={isLastOpened(game.id) || undefined}
             onClick={(event) => markOpened(event.currentTarget, game.id)}
           >
-            <Cover imageId={game.coverImageId} name={game.name} sizes="60px" />
+            <Cover imageId={game.coverImageId} name={game.name} sizes={large ? "96px" : "60px"} />
             <span className="strip-words">
-              <span className="game-name">{game.name}</span>
+              <span className="game-name">{heldTogether(game.name)}</span>
               <small>
                 {game.releaseYear ?? "No date yet"}
                 {note?.(game)}
               </small>
-              <Score game={game} />
+              {large ? <Sides game={game} /> : <Score game={game} />}
             </span>
+            {large && <Score game={game} look="ring" />}
           </Link>
         </li>
       ))}
