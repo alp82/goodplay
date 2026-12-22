@@ -71,7 +71,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
                   <Link to="/games?score=1&sort=best">All {scored.toLocaleString("en")} games with a score</Link> from critics and players
                 </p>
               </header>
-              <Strip games={best} large />
+              <Strip games={best} name="best" large />
             </section>
           )}
           {newest.length > 0 && (
@@ -82,7 +82,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
                   <Link to="/games?sort=newest">All new releases</Link>
                 </p>
               </header>
-              <Wall games={newest} />
+              <Wall games={newest} name="newest" />
             </section>
           )}
         </>

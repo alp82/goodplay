@@ -9,13 +9,15 @@ import { Score, Sides } from "./score";
 
 interface StripProps<Game extends GameCard> {
   games: Game[];
+  /** Tells the lists of a page apart. */
+  name: string;
   note?: (game: Game) => ReactNode;
   /** The score is what this list is about, so it stands in front and large. */
   large?: boolean;
 }
 
 /** Games in short rows, where they are a side matter and a wall would shout. */
-export function Strip<Game extends GameCard>({ games, note, large = false }: StripProps<Game>) {
+export function Strip<Game extends GameCard>({ games, name, note, large = false }: StripProps<Game>) {
   return (
     <ul className="strip" data-large={large || undefined}>
       {games.map((game) => (
@@ -23,8 +25,8 @@ export function Strip<Game extends GameCard>({ games, note, large = false }: Str
           <Link
             to={gamePath(game)}
             viewTransition
-            data-opened={isLastOpened(game.id) || undefined}
-            onClick={(event) => markOpened(event.currentTarget, game.id)}
+            data-opened={isLastOpened(name, game.id) || undefined}
+            onClick={(event) => markOpened(event.currentTarget, name, game.id)}
           >
             <Cover imageId={game.coverImageId} name={game.name} sizes={large ? "96px" : "60px"} />
             <span className="strip-words">

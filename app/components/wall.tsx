@@ -18,6 +18,8 @@ const FIRST_SCREEN = 10;
 
 interface WallProps<Game extends GameCard> {
   games: Game[];
+  /** Tells the lists of a page apart. */
+  name?: string;
   /** Something to say about each game, such as why it is here. */
   note?: (game: Game) => string | null | undefined;
   /** How many lines a note may take before it is cut. */
@@ -29,7 +31,7 @@ interface WallProps<Game extends GameCard> {
 }
 
 /** Games as covers on a wall. The better the score, the bigger the cover. */
-export function Wall<Game extends GameCard>({ games, note, noteLines = 2, inOrder = false, first = false }: WallProps<Game>) {
+export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLines = 2, inOrder = false, first = false }: WallProps<Game>) {
   const list = useRef<HTMLUListElement>(null);
   // The arrow keys are a shortcut. Every cover is a link that Tab reaches too.
   useEffect(() => {
@@ -68,6 +70,7 @@ export function Wall<Game extends GameCard>({ games, note, noteLines = 2, inOrde
             <Brick
               key={game.id}
               game={game}
+              list={name}
               size={sizes[index]!}
               places={places}
               note={words[index]!.note}
@@ -84,13 +87,14 @@ type BrickPlace = { screen: Screen; columns: number; column: number; row: number
 
 interface BrickProps {
   game: GameCard;
+  list: string;
   size: CoverSize;
   places: BrickPlace[];
   note: string | null;
   first: boolean;
 }
 
-function Brick({ game, size, places, note, first }: BrickProps) {
+function Brick({ game, list, size, places, note, first }: BrickProps) {
   const path = gamePath(game);
   const style: Record<string, string> = { "--name": `game-${game.id}` };
   for (const { screen, columns, column, row, span, down, alone } of places) {
@@ -104,8 +108,8 @@ function Brick({ game, size, places, note, first }: BrickProps) {
         to={path}
         viewTransition
         className="tile"
-        data-opened={isLastOpened(game.id) || undefined}
-        onClick={(event) => markOpened(event.currentTarget, game.id)}
+        data-opened={isLastOpened(list, game.id) || undefined}
+        onClick={(event) => markOpened(event.currentTarget, list, game.id)}
       >
         <Cover imageId={game.coverImageId} name={game.name} sizes={pictureSizes(places)} first={first} />
         <span className="caption">

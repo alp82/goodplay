@@ -98,7 +98,7 @@ export function PickOne({ games }: { games: GameCard[] }) {
                   to={gamePath(pick)}
                   viewTransition
                   className="button"
-                  onClick={() => markOpened(reel.current!.querySelector<HTMLElement>(".reel-cover:last-child")!, pick.id)}
+                  onClick={() => markOpened(reel.current!.querySelector<HTMLElement>(".reel-cover:last-child")!, "wall", pick.id)}
                 >
                   See this game
                 </Link>

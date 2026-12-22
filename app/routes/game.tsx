@@ -110,7 +110,7 @@ function Page({ game, sources, facts, releases, websites, stores, folded, versio
         {versions.length > 0 && (
           <section>
             <h2>Other versions</h2>
-            <Strip games={versions} note={(version) => version.type && `, ${version.type}`} />
+            <Strip games={versions} name="versions" note={(version) => version.type && `, ${version.type}`} />
           </section>
         )}
         {mods.total > 0 && (
@@ -121,7 +121,7 @@ function Page({ game, sources, facts, releases, websites, stores, folded, versio
                 The best known {mods.games.length} of {mods.total.toLocaleString("en")}
               </p>
             )}
-            <Strip games={mods.games} />
+            <Strip games={mods.games} name="mods" />
           </section>
         )}
         <div className="game-more">
