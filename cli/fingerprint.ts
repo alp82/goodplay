@@ -148,7 +148,9 @@ function say(value: TraitValue | null): string {
   return Array.isArray(value) ? value.join("+") : value === true ? "yes" : String(value);
 }
 
-const percent = (share: number) => `${Math.round(share * 100)}%`;
+function percent(share: number): string {
+  return `${Math.round(share * 100)}%`;
+}
 
 function printProgress({ version, games, answers, perHour, endsAt, writers, warnings }: Progress): void {
   const share = games.wanted > 0 ? Math.floor((games.done / games.wanted) * 100) : 100;
