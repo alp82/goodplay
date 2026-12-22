@@ -1,5 +1,6 @@
 import type { CoverSize } from "./cover-size.ts";
 import type { Screen, WallLayout } from "./layout.ts";
+import { pieces, room, SPACE } from "./letters.ts";
 
 /** On a phone every row is as high as its words, so nobody has to guess there. */
 type EqualRows = Exclude<Screen, "phone">;
@@ -8,12 +9,14 @@ type EqualRows = Exclude<Screen, "phone">;
 const WALL_WIDTHS: Record<EqualRows, number[]> = { desk: [1110, 1376, 1500], tablet: [625, 800, 1095] };
 const GAP: Record<EqualRows, number> = { desk: 14, tablet: 12 };
 
-/** A letter is about half as wide as the type is high, and wider when it is bold. */
-const [LETTER, BOLD_LETTER] = [0.53, 0.56];
-const MOST_LINES = 3;
+/** The average letter is about half as wide as the type is high, and wider when it is bold. */
+const [LETTER, BOLD_LETTER] = [0.52, 0.54];
+/** The same as `--most-lines` and `--most-lines-small` in the styles. */
+const [MOST_LINES, MOST_LINES_SMALL] = [3, 4];
 /** Names from this length on are set smaller or narrower, see `data-long` in the styles. */
-export const LONG_NAME = 26;
-const [NARROWER, SMALLER] = [0.86, 0.84];
+const LONG_NAME = 26;
+export const isLong = (name: string) => room(name) > LONG_NAME;
+const [NARROWER, SMALLER] = [0.79, 0.84];
 
 export interface CaptionGame {
   name: string;
@@ -28,12 +31,12 @@ const SIDES = 21;
 function smallCaption(width: number, { name, note }: CaptionGame, noteLines: number) {
   const large = width >= 140;
   const [type, line] = large ? [15, 17] : [13, 15];
-  const narrower = !large && name.length > LONG_NAME ? NARROWER : 1;
+  const narrower = !large && isLong(name) ? NARROWER : 1;
   const letters = width / (type * LETTER * narrower);
   const withYear = wrap(`${name} 2000`, letters);
   return {
     // The year may go where a name is long. A part of the name must not, such as the 2 at its end.
-    lines: withYear < MOST_LINES ? withYear : Math.min(MOST_LINES, Math.max(2, wrap(name, letters * 0.93))),
+    lines: withYear < MOST_LINES ? withYear : Math.min(MOST_LINES_SMALL, Math.max(2, wrap(name, letters))),
     height: (lines: number) => 28 + lines * line + (note ? 2 + Math.min(noteLines, wrap(note, width / (12 * LETTER))) * 14 : 0),
   };
 }
@@ -43,7 +46,7 @@ function largeCaption(width: number, { name, note }: CaptionGame, noteLines: num
   const [ring, type, gap, top] =
     width >= 420 ? [112, 28, 20, 18] : width >= 310 ? [84, 22, 16, 14] : width >= 255 ? [72, 19, 14, 13] : width >= 200 ? [56, 16, 12, 12] : [48, 15, 9, 11];
   const words = width - ring - gap;
-  const long = name.length > LONG_NAME ? SMALLER : 1;
+  const long = isLong(name) ? SMALLER : 1;
   const lines = Math.min(MOST_LINES, wrap(`${name} 2000`, words / (type * long * BOLD_LETTER)));
   const sides = words < SIDES * 13 * BOLD_LETTER ? 40 : 24;
   return top + Math.max(ring, lines * type * long * 1.2 + sides + (note ? 3 + Math.min(noteLines, wrap(note, words / (13 * LETTER))) * 17 : 0));
@@ -93,15 +96,17 @@ export function heldTogether(name: string): string {
 export function wrap(text: string, letters: number): number {
   let lines = 1;
   let used = 0;
-  for (const word of text.split(" ")) {
-    const needed = used === 0 ? word.length : used + 1 + word.length;
+  for (const piece of pieces(text)) {
+    const width = room(piece.text);
+    const needed = used === 0 ? width : used + (piece.spaced ? SPACE : 0) + width;
     if (needed <= letters) {
       used = needed;
       continue;
     }
-    const pieces = Math.ceil(word.length / letters);
-    lines += used === 0 ? pieces - 1 : pieces;
-    used = word.length - (pieces - 1) * Math.floor(letters);
+    // Not even a line of its own is long enough for some, so those break anywhere.
+    const parts = Math.ceil(width / letters);
+    lines += used === 0 ? parts - 1 : parts;
+    used = width - (parts - 1) * letters;
   }
   return lines;
 }

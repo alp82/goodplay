@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, type ToggleEvent, useRef, useState } from "react";
 import { Form, Link, useNavigate } from "react-router";
 import type { FilterOption, FilterOptions } from "../../core/catalog/overview.ts";
 import { type CatalogQuery, catalogPath, readCatalogQuery, SORTS } from "../../core/catalog/query.ts";
@@ -53,7 +53,7 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
         }}
       >
         {query.text && <input type="hidden" name="q" value={query.text} />}
-        <Pill name="platform" label="Platform" value={query.platform} {...pill}>
+        <Pill name="platform" label="Platform" value={query.platform} shown={nameOf(options.platforms, query.platform) || "Any platform"} {...pill}>
           <option value="">Any platform</option>
           <optgroup label="With the most games">
             <Options options={platforms} chosen={query.platform} />
@@ -62,11 +62,11 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
             <Options options={options.platforms.filter((option) => !platforms.includes(option))} chosen={query.platform} />
           </optgroup>
         </Pill>
-        <Pill name="genre" label="Genre" value={query.genre} {...pill}>
+        <Pill name="genre" label="Genre" value={query.genre} shown={nameOf(options.genres, query.genre) || "Any genre"} {...pill}>
           <option value="">Any genre</option>
           <Options options={options.genres} chosen={query.genre} />
         </Pill>
-        <Pill name="theme" label="Theme" value={query.theme} {...pill}>
+        <Pill name="theme" label="Theme" value={query.theme} shown={nameOf(options.themes, query.theme) || "Any theme"} {...pill}>
           <option value="">Any theme</option>
           <Options options={options.themes} chosen={query.theme} />
         </Pill>
@@ -100,7 +100,7 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
             <input key={`erotic ${query.erotic}`} type="checkbox" name="erotic" value="1" defaultChecked={query.erotic} /> Include erotic games
           </label>
         </Panel>
-        <Pill name="sort" label="Order" value={query.sort} usual={query.text ? "relevance" : "popular"} {...pill}>
+        <Pill name="sort" label="Order" value={query.sort} usual={query.text ? "relevance" : "popular"} shown={SORTS[query.sort]} {...pill}>
           {Object.entries(SORTS)
             .filter(([sort]) => sort !== "relevance" || query.text)
             .map(([sort, label]) => (
@@ -133,6 +133,8 @@ interface PillProps {
   name: string;
   label: string;
   value: string | null;
+  /** The words for that value, which make the pill as wide as they are. */
+  shown: string;
   /** The value it has when nobody chose one. */
   usual?: string;
   onChange: (event: FormEvent<HTMLSelectElement>) => void;
@@ -140,12 +142,12 @@ interface PillProps {
   children: ReactNode;
 }
 
-function Pill({ name, label, value, usual = "", onChange, onKeyDown, children }: PillProps) {
+function Pill({ name, label, value, shown, usual = "", onChange, onKeyDown, children }: PillProps) {
   // The choice shows at once. When the page follows, or someone goes back, the URL decides again.
-  const [chosen, setChosen] = useState({ value, from: value });
-  const current = chosen.from === value ? chosen.value : value;
+  const [chosen, setChosen] = useState({ value, shown, from: value });
+  const { value: current, shown: words } = chosen.from === value && chosen.value !== value ? chosen : { value, shown };
   return (
-    <span className="pill" data-active={(current ?? "") !== usual || undefined}>
+    <span className="pill" data-active={(current ?? "") !== usual || undefined} data-shown={words}>
       <label htmlFor={name} className="visually-hidden">
         {label}
       </label>
@@ -155,7 +157,8 @@ function Pill({ name, label, value, usual = "", onChange, onKeyDown, children }:
         value={current ?? ""}
         onKeyDown={onKeyDown}
         onChange={(event) => {
-          setChosen({ value: event.currentTarget.value, from: value });
+          const { value: next, selectedOptions } = event.currentTarget;
+          setChosen({ value: next, shown: selectedOptions[0]!.text, from: value });
           onChange(event);
         }}
       >
@@ -167,13 +170,19 @@ function Pill({ name, label, value, usual = "", onChange, onKeyDown, children }:
 }
 
 function Panel({ id, title, active, children }: { id: string; title: string; active: boolean; children: ReactNode }) {
+  const button = useRef<HTMLButtonElement>(null);
+  const place = (event: ToggleEvent<HTMLDivElement>) => {
+    const { left, bottom } = button.current!.getBoundingClientRect();
+    event.currentTarget.style.setProperty("--from", `${left}px`);
+    event.currentTarget.style.setProperty("--below", `${bottom + scrollY}px`);
+  };
   return (
     <>
-      <button type="button" className="pill" popoverTarget={`${id}-panel`} data-active={active || undefined} style={{ anchorName: `--${id}` }}>
+      <button ref={button} type="button" className="pill" popoverTarget={`${id}-panel`} data-active={active || undefined}>
         {title}
         <Icon name="down" />
       </button>
-      <div id={`${id}-panel`} popover="auto" className="panel" style={{ positionAnchor: `--${id}` }}>
+      <div id={`${id}-panel`} popover="auto" className="panel" onBeforeToggle={place}>
         {children}
         <button type="submit" className="button">
           Show games
@@ -183,9 +192,10 @@ function Panel({ id, title, active, children }: { id: string; title: string; act
   );
 }
 
+const nameOf = (list: FilterOption[], slug: string | null) => list.find((option) => option.slug === slug)?.name ?? slug ?? "";
+
 /** What is filtered now, each with a way out. */
 export function chosenFilters(query: CatalogQuery, options: FilterOptions): { label: string; without: CatalogQuery }[] {
-  const nameOf = (list: FilterOption[], slug: string | null) => list.find((option) => option.slug === slug)?.name ?? slug ?? "";
   const without = (change: Partial<CatalogQuery>): CatalogQuery => ({ ...query, page: 1, ...change });
   return [
     query.platform && { label: nameOf(options.platforms, query.platform), without: without({ platform: null }) },

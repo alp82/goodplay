@@ -6,6 +6,7 @@ import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
 import { Cover, coverAddress } from "../components/cover";
 import { Icon } from "../components/icons";
+import { Name } from "../components/name";
 import { Pixels } from "../components/pixels";
 import { MadeUp, Score } from "../components/score";
 import { Strip } from "../components/strip";
@@ -14,6 +15,7 @@ import { sql } from "../database.server";
 import { withItsNumber } from "../wall/caption.ts";
 import { coverSize } from "../wall/cover-size.ts";
 import { fillWall } from "../wall/layout.ts";
+import { longestPiece, room } from "../wall/letters.ts";
 import type { Route } from "./+types/game";
 
 export async function loader({ params }: Route.LoaderArgs) {
@@ -56,7 +58,9 @@ function Page({ game, sources, facts, releases, websites, stores, folded, versio
             <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 66vw, 540px" first />
           </div>
           <div className="game-words">
-            <h1 style={titleSize(withItsNumber(game.name))}>{withItsNumber(game.name)}</h1>
+            <h1 style={titleSize(game.name)}>
+              <Name title>{game.name}</Name>
+            </h1>
             <p className="game-line">
               {[
                 game.typeId === GAME_TYPE.main ? null : game.type,
@@ -178,18 +182,20 @@ function listed(names: string[], most = 5): string {
 
 /** A name of one short word fills its column. A long word or a long name gets smaller letters, so that nothing is cut off. */
 function titleSize(name: string): CSSProperties {
-  const longest = Math.max(...name.split(/[ -]+/).map((word) => [...word].length));
-  const most = TITLE_STEPS.find(({ letters }) => name.length <= letters)!;
-  return { "--most": `min(${most.rem}rem, ${most.share}cqw)`, "--letters": Math.max(longest, 4) } as CSSProperties;
+  const longest = longestPiece(withItsNumber(name).replaceAll("-", " "));
+  const most = TITLE_STEPS.find(({ letters }) => room(name) <= letters)!;
+  return { "--most": `min(${most.rem}rem, ${most.share}cqw)`, "--letters": Math.max(longest, 4).toFixed(1) } as CSSProperties;
 }
 
 /** Up to how many letters, the largest size, and on a phone the share of the column's width. */
 const TITLE_STEPS = [
-  { letters: 10, rem: 7.75, share: 24 },
-  { letters: 20, rem: 5.75, share: 19 },
-  { letters: 34, rem: 4.5, share: 15 },
-  { letters: 54, rem: 3.5, share: 12.5 },
-  { letters: Infinity, rem: 2.75, share: 10.5 },
+  { letters: 11.5, rem: 7.75, share: 24 },
+  { letters: 22, rem: 5.75, share: 19 },
+  { letters: 37, rem: 4.5, share: 15 },
+  { letters: 58, rem: 3.5, share: 12.5 },
+  { letters: 96, rem: 2.75, share: 10.5 },
+  // The longest name has 252 letters, and the score should still be on the first screen.
+  { letters: Infinity, rem: 1.875, share: 6.5 },
 ];
 
 /** Says in words what is behind the number, or what is missing for one. */
@@ -344,8 +350,8 @@ function Fact({ name, values }: { name: string; values: string[] }) {
       <dd>
         <ul>
           {[...new Set(values)].map((value) => (
-            <li key={value} className={OTHER_LETTERS.test(value) ? "any-script" : undefined}>
-              {value}
+            <li key={value}>
+              <Name>{value}</Name>
             </li>
           ))}
         </ul>
@@ -353,9 +359,6 @@ function Fact({ name, values }: { name: string; values: string[] }) {
     </>
   );
 }
-
-/** Letters that the typeface doesn't have. */
-const OTHER_LETTERS = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
 
 function LinkedFact({ name, values, filter }: { name: string; values: Named[]; filter: string }) {
   if (values.length === 0) return null;
@@ -410,7 +413,9 @@ function Folded({ title, games }: { title: string; games: FoldedGame[] }) {
         <ul className="folded">
           {games.map((game) => (
             <li key={game.id}>
-              <span className="game-name">{game.name}</span>
+              <span className="game-name">
+                <Name>{game.name}</Name>
+              </span>
               {game.releaseLabel && <span>, {game.releaseLabel}</span>}{" "}
               {game.combined !== null && <Score game={{ ...game, critics: null, players: null }} />}
             </li>

@@ -4,6 +4,7 @@ import { readCatalogQuery } from "../../core/catalog/query.ts";
 import { findGames, type GameCard } from "../../core/catalog/search.ts";
 import { ruleEntries } from "../../core/scoring/score.ts";
 import { Cover } from "../components/cover";
+import { Name } from "../components/name";
 import { Ring, Score } from "../components/score";
 import { sql } from "../database.server";
 import { type CoverSize, coverSize, GROWS_AT } from "../wall/cover-size.ts";
@@ -146,7 +147,9 @@ function Example({ game, points }: { game: GameCard | null; points: string }) {
       <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 45vw, 300px" />
       <span>
         <strong>{points}</strong>
-        <span className="game-name">{game.name}</span>
+        <span className="game-name">
+          <Name>{game.name}</Name>
+        </span>
         <Score game={game} />
       </span>
     </Link>

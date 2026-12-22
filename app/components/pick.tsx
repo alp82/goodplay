@@ -2,10 +2,10 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
-import { heldTogether } from "../wall/caption.ts";
 import { markOpened } from "../wall/opening.ts";
 import { Cover, coverAddress } from "./cover";
 import { Icon } from "./icons";
+import { Name } from "./name";
 import { Pixels } from "./pixels";
 import { Score, Sides } from "./score";
 
@@ -29,6 +29,13 @@ export function PickOne({ games }: { games: GameCard[] }) {
   useEffect(() => {
     if (landed && !dialog.current!.contains(document.querySelector(".pick :focus"))) see.current!.focus();
   }, [landed]);
+  // A click on the dark around it closes it. Not every Safari knows the attribute for that.
+  useEffect(() => {
+    const around = dialog.current;
+    const close = (event: MouseEvent) => event.target === around && around!.close();
+    around?.addEventListener("click", close);
+    return () => around?.removeEventListener("click", close);
+  });
   if (games.length < 2) return null;
 
   const run = () => {
@@ -61,7 +68,6 @@ export function PickOne({ games }: { games: GameCard[] }) {
         ref={dialog}
         className="pick"
         aria-label="A game for you"
-        closedby="any"
         onClose={() => reel.current?.getAnimations().forEach((animation) => animation.cancel())}
       >
         {round && pick && (
@@ -84,7 +90,9 @@ export function PickOne({ games }: { games: GameCard[] }) {
                     <Score game={pick} look="ring" />
                     <Pixels effect="burst" />
                   </span>
-                  <h2>{heldTogether(pick.name)}</h2>
+                  <h2>
+                    <Name>{pick.name}</Name>
+                  </h2>
                   <p>
                     <Sides game={pick} />
                   </p>

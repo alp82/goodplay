@@ -3,11 +3,12 @@ import { Link, useNavigationType } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { type CoverSize, coverSize } from "../wall/cover-size.ts";
-import { captionStrip, heldTogether, LONG_NAME } from "../wall/caption.ts";
+import { captionStrip, heldTogether, isLong } from "../wall/caption.ts";
 import { layoutWall, type Screen } from "../wall/layout.ts";
 import { moveByKey } from "../wall/navigate.ts";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
 import { Cover, coverAddress } from "./cover";
+import { Name } from "./name";
 import { Score, Sides } from "./score";
 
 const SCREENS: Screen[] = ["desk", "tablet", "phone"];
@@ -114,12 +115,12 @@ function Brick({ game, list, size, places, note, first }: BrickProps) {
         <Cover imageId={game.coverImageId} name={game.name} sizes={pictureSizes(places)} first={first} />
         <span className="caption">
           <span className="caption-words">
-            <span className="game-name" data-long={game.name.length > LONG_NAME || undefined} title={game.name}>
-              <span>{heldTogether(game.name)}</span>
+            <span className="game-name" data-long={isLong(game.name) || undefined} title={game.name}>
+              <Name>{game.name}</Name>
               {game.releaseYear && <small className="game-year"> {game.releaseYear}</small>}
             </span>
             {size > 1 && <Sides game={game} />}
-            {note && <span className="note" title={note}>{note}</span>}
+            {note && <span className="note" title={note}><bdi>{note}</bdi></span>}
           </span>
           <Score game={game} look={size === 1 ? "line" : "ring"} />
         </span>

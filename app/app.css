@@ -58,6 +58,7 @@ body {
   flex-direction: column;
   font: 430 1rem/1.55 "Mona Sans", system-ui, sans-serif;
   color: var(--ink);
+  overflow-wrap: break-word;
   background: radial-gradient(1100px 620px at 82% -180px, #43305e, transparent) no-repeat;
 }
 
@@ -128,6 +129,22 @@ input,
 select {
   font: inherit;
   color: inherit;
+}
+
+/* Letters that the typeface doesn't have. Many stand higher than Latin ones, and Arabic ones must touch each other. */
+.other-letters {
+  letter-spacing: 0;
+}
+:is(h1, h2) .other-letters {
+  line-height: 1.22;
+}
+/* Korean words stay whole. Japanese has no spaces and breaks after most letters, but not before a small one. */
+:lang(ko) {
+  word-break: keep-all;
+}
+:lang(ja) {
+  line-break: strict;
+  word-break: auto-phrase;
 }
 
 .critics {
@@ -495,6 +512,9 @@ a.pill:active {
   --columns: var(--columns-desk);
   --caption: var(--caption-desk);
   --lines: var(--lines-desk);
+  /* The same as in wall/caption.ts. */
+  --most-lines: 3;
+  --most-lines-small: 4;
   --gap: 14px;
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
@@ -567,7 +587,7 @@ a.pill:active {
 .caption .game-name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: var(--most-lines, 3);
+  -webkit-line-clamp: var(--most-lines);
   overflow: hidden;
 }
 .game-year {
@@ -608,6 +628,7 @@ a.pill:active {
   min-height: 0;
 }
 .brick[data-size="1"] .game-name {
+  --most-lines: var(--most-lines-small);
   --line: 15px;
   /* The year goes without a sign when the name needs all the lines there are. */
   max-height: calc(var(--lines) * var(--line));
@@ -843,11 +864,19 @@ section > h2 {
   position: relative;
   padding: 0;
 }
+/* A list is as wide as its longest entry in many browsers. The words of the chosen one give the pill its width instead. */
+.filters .pill:has(select)::before {
+  content: attr(data-shown);
+  max-width: var(--longest, 260px);
+  padding: 0 42px 0 20px;
+  overflow: hidden;
+  visibility: hidden;
+}
 .filters select {
   appearance: none;
-  field-sizing: content;
-  max-width: 260px;
-  height: 46px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
   padding: 0 40px 0 18px;
   border: 0;
   border-radius: 23px;
@@ -871,10 +900,11 @@ section > h2 {
 }
 
 .panel {
-  position: fixed;
-  position-area: bottom span-right;
-  position-try-fallbacks: flip-inline;
-  width: min(340px, calc(100vw - 32px));
+  position: absolute;
+  /* `filters.tsx` measures where the button is. Tied to it with CSS, the panel would stay invisible in Safari. */
+  inset: var(--below, 200px) auto auto min(var(--from, var(--gutter)), calc(100vw - var(--gutter) - var(--width)));
+  --width: min(340px, calc(100vw - 32px));
+  width: var(--width);
   margin: 8px 0 0;
   padding: 22px;
   border: 0;
@@ -885,27 +915,28 @@ section > h2 {
     0 24px 60px -12px rgb(0 0 0 / 0.7),
     inset 0 0 0 1px var(--edge);
   transform-origin: 24px 0;
-  opacity: 0;
-  transform: scale(0.96);
-  transition:
-    opacity 160ms var(--ease-out),
-    transform 160ms var(--ease-out),
-    display 160ms allow-discrete,
-    overlay 160ms allow-discrete;
 }
 .panel:popover-open {
-  opacity: 1;
-  transform: none;
+  animation: open 160ms var(--ease-out);
 }
-@starting-style {
-  .panel:popover-open {
+@keyframes open {
+  from {
     opacity: 0;
     transform: scale(0.96);
   }
 }
-@supports not (position-area: bottom) {
+/* Fading out takes a browser that keeps the panel in front until it is gone. Others close it at once. */
+@supports (overlay: auto) {
+  .panel:not(:popover-open) {
+    opacity: 0;
+    transform: scale(0.96);
+  }
   .panel {
-    inset: 200px auto auto var(--gutter);
+    transition:
+      opacity 160ms var(--ease-out),
+      transform 160ms var(--ease-out),
+      display 160ms allow-discrete,
+      overlay 160ms allow-discrete;
   }
 }
 .fields {
@@ -1043,11 +1074,12 @@ section > p + .strip {
 }
 .game-words h1 {
   /* The longest word decides, so no name ever runs out of its column. */
-  font-size: clamp(1.75rem, 100cqw / (var(--letters) * 0.74), var(--most));
+  font-size: clamp(min(1.75rem, var(--most)), 100cqw / (var(--letters) * 0.66), var(--most));
   font-stretch: 122%;
   font-weight: 880;
   letter-spacing: -0.04em;
-  line-height: 0.92;
+  /* Small letters need a little more room between their lines. */
+  line-height: max(0.92em, 0.7em + 9px);
   overflow-wrap: anywhere;
 }
 .game-line {
@@ -1218,7 +1250,7 @@ section > p + .strip {
   color: var(--ink-2);
 }
 /* Mona Sans has no Asian letters and draws a picture for them when nothing else has them either. */
-.any-script {
+.facts .other-letters {
   font-family: system-ui, sans-serif;
 }
 .facts li {
@@ -1399,6 +1431,9 @@ summary {
 /* One for someone who can't decide */
 
 .pick {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: min(400px, calc(100vw - 32px));
   max-height: calc(100dvh - 24px);
   padding: 0;
@@ -1406,28 +1441,26 @@ summary {
   background: none;
   color: var(--ink);
   overflow: visible;
-  opacity: 0;
-  transition:
-    opacity 180ms var(--ease-out),
-    display 180ms allow-discrete,
-    overlay 180ms allow-discrete;
 }
 .pick::backdrop {
   background: rgb(17 12 24 / 0.93);
-  opacity: 0;
-  transition:
-    opacity 180ms ease,
-    display 180ms allow-discrete,
-    overlay 180ms allow-discrete;
 }
 .pick[open],
 .pick[open]::backdrop {
-  opacity: 1;
+  animation: appear 180ms ease;
 }
-@starting-style {
-  .pick[open],
-  .pick[open]::backdrop {
+/* As with the panels above. */
+@supports (overlay: auto) {
+  .pick:not([open]),
+  .pick:not([open])::backdrop {
     opacity: 0;
+  }
+  .pick,
+  .pick::backdrop {
+    transition:
+      opacity 180ms ease,
+      display 180ms allow-discrete,
+      overlay 180ms allow-discrete;
   }
 }
 .pick-card {
@@ -1780,6 +1813,7 @@ summary {
     /* A row is only as high as it needs to be, so a name may have the lines it needs. */
     --lines: 6;
     --most-lines: 6;
+    --most-lines-small: 6;
     grid-auto-rows: auto;
   }
   .brick {
@@ -1915,12 +1949,12 @@ summary {
   .pick-button {
     order: -2;
   }
-  .filters select {
-    max-width: 220px;
+  .filters .pill {
+    --longest: 220px;
   }
   .panel {
+    position: fixed;
     inset: auto 16px 16px;
-    position-area: none;
     margin: 0;
     width: auto;
     transform-origin: bottom;
@@ -2079,9 +2113,11 @@ summary {
   .pill:active {
     transform: none;
   }
-  .panel,
-  .panel:popover-open {
+  .panel:not(:popover-open) {
     transform: none;
+  }
+  .panel:popover-open {
+    animation-name: appear;
   }
   [data-loading] .mark-halves {
     animation: breathe 1.6s ease 250ms infinite;

@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
-import { heldTogether } from "../wall/caption.ts";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
 import { Cover } from "./cover";
+import { Name } from "./name";
 import { Score, Sides } from "./score";
 
 interface StripProps<Game extends GameCard> {
@@ -30,7 +30,9 @@ export function Strip<Game extends GameCard>({ games, name, note, large = false 
           >
             <Cover imageId={game.coverImageId} name={game.name} sizes={large ? "96px" : "60px"} />
             <span className="strip-words">
-              <span className="game-name">{heldTogether(game.name)}</span>
+              <span className="game-name">
+                <Name>{game.name}</Name>
+              </span>
               <small>
                 {game.releaseYear ?? "No date yet"}
                 {note?.(game)}
