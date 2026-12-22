@@ -237,7 +237,9 @@ describe("a game's page", () => {
 
 test("the start page counts the catalog and shows confident scores only", async () => {
   const start = await getStartPage(sql, TODAY);
-  expect(start.games).toBe(35);
+  const [listed] = await sql<{ games: number }[]>`select count(*)::int as games from catalog where not erotic`;
+  expect(start.games).toBe(34);
+  expect(start.games, "as many as the list behind it").toBe(listed!.games);
   expect(start.best.every((game) => game.scoreState === "complete")).toBe(true);
   expect(start.newest[0]!.name).toBe("Soil & Circuit");
   expect(start.popular[0]!.name).toBe("Two Doors Down");
