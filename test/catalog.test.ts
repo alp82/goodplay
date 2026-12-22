@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, onTestFinished, test } from "vitest";
 import { getGame } from "../core/catalog/game.ts";
 import { getFilterOptions, getStartPage } from "../core/catalog/overview.ts";
 import { catalogPath, readCatalogQuery } from "../core/catalog/query.ts";
@@ -57,6 +57,29 @@ describe("search", () => {
   test("finds nothing for nonsense or for punctuation", async () => {
     expect(await find("q=xqzzyqvw")).toMatchObject({ games: [], total: 0 });
     expect(await find("q=%21%21%25")).toMatchObject({ games: [], total: 0 });
+  });
+
+  test("gives the same answer however the database happens to read its tables", async () => {
+    // Ten known words, all one slip away from the typed one and none better known than the others.
+    const words = ["quabbla", "quabble", "quabbli", "quabblo", "quabblu", "quabbly", "quabbld", "quabblk", "quabbls", "quabblt"];
+    const games = await sql<{ id: number }[]>`
+      select game_id as id from catalog where not erotic order by game_id limit ${words.length * 2}`;
+    const rows = games.map(({ id }, index) => ({ word: words[index % words.length]!, id }));
+    await sql`
+      insert into search_names (game_id, source_game_id, kind, name, normalized)
+      select id, id, 'alternative', word || spelling, word || lower(spelling)
+      from jsonb_to_recordset(${sql.json(rows)}) as r(word text, id int), unnest(array[' One', ' Two']) spelling`;
+    await sql`insert into search_words select word, 4, 0 from unnest(${words}::text[]) word`;
+    onTestFinished(async () => {
+      await sql`delete from search_names where normalized like 'quabbl%'`;
+      await sql`delete from search_words where word like 'quabbl%'`;
+    });
+    const before = await find("q=quabblx");
+    expect(before.total).toBe(16);
+    // An update moves a row to the end of its table.
+    await sql`update search_words set names = names where word = any(${words.slice(0, 5)}::text[])`;
+    await sql`update search_names set kind = kind where normalized like 'quabbl_ one'`;
+    expect(await find("q=quabblx")).toEqual(before);
   });
 
   test("works together with filters and another order", async () => {

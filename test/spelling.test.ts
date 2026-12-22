@@ -28,6 +28,12 @@ describe("what a word may have been meant as", () => {
     expect(await wordsFor("maro")).toEqual([["maro", "mario", "marlo"]]);
   });
 
+  test("among words nobody knows the more used one comes first, then the alphabet decides", async () => {
+    const unknown = [["dorpel", 1], ["dorpal", 1], ["dorpul", 3], ["dorpol", 1]] as const;
+    for (const [word, names] of unknown) await sql`insert into search_words values (${word}, ${names}, 0)`;
+    expect(await wordsFor("dorpil")).toEqual([["dorpil", "dorpul", "dorpal", "dorpel", "dorpol"]]);
+  });
+
   test("a common word, a short one and a number are left as they are", async () => {
     expect(await wordsFor("winter", "gof", "2049")).toEqual([["winter"], ["gof"], ["2049"]]);
   });

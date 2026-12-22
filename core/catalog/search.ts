@@ -159,7 +159,7 @@ async function findByText(sql: Database, query: CatalogQuery, where: Fragment, o
         with found as (${hits}), best as materialized (
           select distinct on (game_id) game_id, name, kind,
             quality - case kind when 'name' then 0 when 'alternative' then 0.2 else 0.4 end as quality
-          from found order by game_id, 4 desc
+          from found order by game_id, 4 desc, kind <> 'name', name
         ), matching as materialized (
           select c.game_id, c.popularity, c.score_rank, c.release_date, c.sort_name, b.quality,
             case when b.kind <> 'name' then b.name end as matched_name

@@ -17,8 +17,8 @@ export async function readingsOf(sql: Queryable, typed: string[]): Promise<Readi
     select word from search_words where word = any(${typed}::text[]) and names >= ${COMMON}`;
   const common = new Set(known.map((row) => row.word));
   const doubtful = typed.filter((word) => !common.has(word) && slipsAllowed(word) > 0);
-  const close = doubtful.length === 0 ? [] : await sql<{ typed: string; word: string; popularity: number }[]>`
-    select t.typed, w.word, w.popularity
+  const close = doubtful.length === 0 ? [] : await sql<{ typed: string; word: string; names: number; popularity: number }[]>`
+    select t.typed, w.word, w.names, w.popularity
     from unnest(${doubtful}::text[], ${doubtful.map(slipsAllowed)}::int[]) as t(typed, slips)
     -- Two swapped letters count as two changes here, so the search goes one step further.
     join search_words w on length(w.word) between length(t.typed) - t.slips and length(t.typed) + t.slips
@@ -28,7 +28,10 @@ export async function readingsOf(sql: Queryable, typed: string[]): Promise<Readi
       .filter((row) => row.typed === word && row.word !== word)
       .map((row) => ({ ...row, slips: countSlips(word, row.word) }))
       .filter((row) => row.slips <= slipsAllowed(word))
-      .toSorted((a, b) => a.slips - b.slips || b.popularity - a.popularity)
+      // Dozens of words can be equally close and equally unknown. The order must not depend on how they were read,
+      // or the same search finds something else each time.
+      .toSorted((a, b) =>
+        a.slips - b.slips || b.popularity - a.popularity || b.names - a.names || (a.word < b.word ? -1 : 1))
       .slice(0, MOST_READINGS)
       .map((row) => ({ word: row.word, cost: row.slips / word.length }));
     return [{ word, cost: 0 }, ...corrections];
