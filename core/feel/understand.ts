@@ -140,13 +140,13 @@ function readWishes(feel: Feel, text: string, add: Add, left: string[]): void {
   if (unknown.length > 0) left.push(unknown.join(" "));
 }
 
-/** The longest sign that starts here. "No real end" and "a bit of everything" are no signs when the list knows them as they are. */
+/** The longest sign that starts here. "No real end" has none, because it is something that a game can have. */
 function signAt(vocabulary: Vocabulary, words: string[], index: number): { sign: Sign; length: number } | null {
   for (let length = Math.min(LONGEST_SIGN, words.length - index); length > 0; length -= 1) {
     const sign = SIGNS.get(words.slice(index, index + length).join(" "));
     if (!sign) continue;
     for (let longer = length + 1; longer <= Math.min(LONGEST_PHRASE, words.length - index); longer += 1) {
-      if (vocabulary.exactly(words.slice(index, index + longer))) return null;
+      if (vocabulary.exactly(words.slice(index, index + longer))?.turn === "more") return null;
     }
     return { sign, length };
   }
