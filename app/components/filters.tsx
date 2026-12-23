@@ -164,15 +164,44 @@ export function PlatformPill({ platforms, chosen, counted = false, ...pill }: Pl
   );
 }
 
+/** Most people want one year, and type it once: as long as both fields say the same, the second follows the first. */
 export function YearsPanel({ from, to }: Pick<CatalogQuery, "from" | "to">) {
   const years = yearsText(from, to);
+  const last = useRef<HTMLInputElement>(null);
+  const isOne = useRef(false);
   return (
     <Panel id="years" title={years ?? "Any year"} active={years !== null}>
       <p className="fields">
         <label htmlFor="from">From year</label>
-        <input key={`from ${from}`} id="from" type="number" name="from" min={1950} max={2100} defaultValue={from ?? ""} placeholder="1950" />
+        <input
+          key={`from ${from}`}
+          id="from"
+          type="number"
+          name="from"
+          min={1950}
+          max={2100}
+          defaultValue={from ?? ""}
+          placeholder="1950"
+          onFocus={({ currentTarget }) => {
+            isOne.current = currentTarget.value === last.current!.value;
+          }}
+          onInput={({ currentTarget }) => {
+            if (isOne.current) last.current!.value = currentTarget.value;
+          }}
+        />
         <label htmlFor="to">To year</label>
-        <input key={`to ${to}`} id="to" type="number" name="to" min={1950} max={2100} defaultValue={to ?? ""} placeholder="Now" />
+        <input
+          key={`to ${to}`}
+          ref={last}
+          id="to"
+          type="number"
+          name="to"
+          min={1950}
+          max={2100}
+          defaultValue={to ?? ""}
+          placeholder="Now"
+          onClick={({ currentTarget }) => currentTarget.select()}
+        />
       </p>
     </Panel>
   );
