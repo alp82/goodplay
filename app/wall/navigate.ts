@@ -11,11 +11,29 @@ export function moveByKey(event: KeyboardEvent, wall: HTMLElement) {
 
 /** Moves the focus to the next cover, and says whether there was one. */
 export function move(wall: HTMLElement, direction: Direction): boolean {
-  const tiles = [...wall.querySelectorAll<HTMLElement>(".tile")];
-  const at = tiles.indexOf(document.activeElement as HTMLElement);
-  const next = at < 0 ? null : nextBox(tiles.map((tile) => tile.getBoundingClientRect()), at, direction);
+  return moveAmong([...wall.querySelectorAll<HTMLElement>(".tile")], direction);
+}
+
+/** Where a controller can go: every cover, and whatever else a page marks with `data-stop`. */
+export const STOPS = ".tile, [data-stop]";
+
+/**
+ * Moves the focus over the whole page, for a controller. The hand of cards
+ * lies over the covers, so one gets out of it upwards and never into it: it
+ * has buttons of its own.
+ */
+export function moveOnPage(direction: Direction): boolean {
+  const hand = document.activeElement?.closest(".hand");
+  const inHand = hand && (direction === "left" || direction === "right");
+  const stops = [...(inHand ? hand : document).querySelectorAll<HTMLElement>(STOPS)];
+  return moveAmong(stops.filter((stop) => stop === document.activeElement || (stop.getClientRects().length > 0 && (inHand || !stop.closest(".hand")))), direction);
+}
+
+function moveAmong(places: HTMLElement[], direction: Direction): boolean {
+  const at = places.indexOf(document.activeElement as HTMLElement);
+  const next = at < 0 ? null : nextBox(places.map((place) => place.getBoundingClientRect()), at, direction);
   if (next === null) return false;
-  tiles[next]!.focus({ preventScroll: true });
-  tiles[next]!.scrollIntoView({ block: "nearest", inline: "nearest" });
+  places[next]!.focus({ preventScroll: true });
+  places[next]!.scrollIntoView({ block: "nearest", inline: "nearest" });
   return true;
 }

@@ -1,9 +1,10 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import type { FeltAspect, GameFeel } from "../../../core/feel/index.ts";
-import { mixPath } from "../../feel/query.ts";
+import { EMPTY_MIX, mixPath } from "../../feel/query.ts";
 import { WORDS } from "../../feel/words.ts";
 import { Icon } from "../icons";
+import { useSide } from "../side";
 
 /** How big a word stands, by its place among the most telling ones. */
 const SIZES = [4, 3, 3, 2, 2, 2];
@@ -13,6 +14,7 @@ const SIZES = [4, 3, 3, 2, 2, 2];
  * most telling one the biggest. Each of them leads to the games that share it.
  */
 export function OwnFeel({ game, feel }: { game: { id: number; name: string }; feel: GameFeel }) {
+  const side = useSide();
   if (feel.essence.length === 0) return null;
   return (
     <section className="own-feel" aria-labelledby="feel-heading">
@@ -24,7 +26,7 @@ export function OwnFeel({ game, feel }: { game: { id: number; name: string }; fe
           const word = wordOf(aspect);
           return (
             <li key={aspect.address} data-size={SIZES[index]} style={{ "--letters": word.length } as CSSProperties}>
-              <Link to={mixPath({ like: [], wishes: [{ key: aspect.address, amount: "lots" }] })} title={`Games with a lot of ${word}`}>
+              <Link to={mixPath({ ...EMPTY_MIX, wishes: [{ key: aspect.address, amount: "lots" }] }, { side })} title={`Games with a lot of ${word}`}>
                 {word}
               </Link>
             </li>
@@ -32,7 +34,7 @@ export function OwnFeel({ game, feel }: { game: { id: number; name: string }; fe
         })}
       </ul>
       <p>
-        <Link to={mixPath({ like: [game.id], wishes: [] })} className="button">
+        <Link to={mixPath({ ...EMPTY_MIX, like: [game.id] }, { side })} className="button">
           Find games that feel like this
           <Icon name="next" />
         </Link>

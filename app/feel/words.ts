@@ -1,7 +1,8 @@
 /**
  * What the traits of a fingerprint are called on the pages. The list's own
  * labels explain a trait to a writer, and these fit into a sentence: "more
- * puzzles", "less talk", "no gore". Every word stands after "more".
+ * puzzles", "less talk", "no gore". Every word stands after "more", and one
+ * that starts with "a" or "the" after "more of".
  *
  * A sign in front says how a trait is dealt as a card: `+` as more of it, `-`
  * as less of it, `x` as none of it. After the bar come other words for it.
@@ -562,8 +563,8 @@ function readAmounts(): Word[] {
 }
 
 function readSets(): Word[] {
-  const words = Object.entries(SETS).flatMap(([address, { words, dealt }]) =>
-    Object.entries(words).map(([choice, text]) => ({ key: `${address}.${choice}`, group: address, text, byDegree: false, dealt: { more: dealt, less: false, never: false }, also: choice.replaceAll("_", " ") })),
+  const words = Object.entries(SETS).flatMap(([address, { words: phrases, dealt }]) =>
+    Object.entries(phrases).map(([choice, text]) => ({ key: `${address}.${choice}`, group: address, text, byDegree: false, dealt: { more: dealt, less: false, never: false }, also: choice.replaceAll("_", " ") })),
   );
   const beings = BEINGS.map((being) => ({
     key: `world.beings.${being}`, group: "world.beings", text: `with ${being}`, byDegree: false, dealt: { more: !NEVER_BEINGS.has(being), less: false, never: NEVER_BEINGS.has(being) }, also: being,

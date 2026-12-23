@@ -25,7 +25,7 @@ function Halves({ side }: { side: Side }) {
  * instead of walking through every side that someone looked at.
  */
 export function SideSwitch() {
-  const { pathname, search } = useLocation();
+  const { pathname, search, state } = useLocation();
   const shown = useSide();
   // The choice shows at once, also when the page takes a moment to follow.
   const next = useNavigation().location;
@@ -39,6 +39,7 @@ export function SideSwitch() {
           key={choice}
           to={withSide(pathname + search, choice)}
           replace
+          state={state}
           preventScrollReset
           aria-current={choice === side ? "true" : undefined}
           onPointerDown={() => (pressed.current = true)}

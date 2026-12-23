@@ -14,8 +14,16 @@
   z-index: 2;
   padding-top: 10px;
 }
+.mix:has(.found) {
+  /* The suggestions lie over the hand of cards. */
+  z-index: 6;
+}
 .mix .headline {
   padding-bottom: 14px;
+}
+/* The hand lies over the lower end of the page. What gets the focus must not end up behind it. */
+html:has(.hand) {
+  scroll-padding-bottom: 190px;
 }
 .sentence {
   display: flex;
@@ -64,6 +72,7 @@
   transform-origin: 0 80%;
 }
 .grip {
+  position: relative;
   cursor: ew-resize;
   touch-action: pan-y;
   user-select: none;
@@ -78,6 +87,22 @@
 }
 .grip:active {
   transition: color 160ms ease;
+}
+/* The slider that the keyboard and a screen reader turn. The word shows where it stands. */
+.grip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.grip:has(input:focus-visible),
+[data-input="controller"] .grip:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 8px;
 }
 .word[data-amount="lots"] .grip {
   font-size: 1.62em;
@@ -196,13 +221,23 @@
   }
 }
 
+.below-mix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 28px;
+  margin-top: 12px;
+}
+.among {
+  margin-left: auto;
+}
 .mix-hint,
 .examples {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 22px;
-  margin-top: 14px;
   color: var(--ink-2);
 }
 .mix-hint a {
@@ -286,25 +321,42 @@
   font-size: 1rem;
   line-height: 1.2;
 }
-.found li {
+.found button,
+.found-none {
   display: flex;
   align-items: center;
   gap: 14px;
+  width: 100%;
   min-height: 56px;
   padding: 4px 12px 4px 8px;
+  border: 0;
   border-radius: 14px;
+  background: none;
+  text-align: start;
+}
+.found button {
   cursor: pointer;
 }
-.found [aria-selected="true"] {
+/* What Enter takes. */
+.field input:focus ~ .found li:first-child button,
+.found button:focus {
   background: rgb(255 255 255 / 0.13);
 }
-.found [aria-disabled="true"] {
+@media (hover: hover) and (pointer: fine) {
+  .found button:not(:disabled):hover {
+    background: rgb(255 255 255 / 0.18);
+  }
+}
+.found button:focus-visible {
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+.found button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.found .found-none {
+.found-none {
   color: var(--ink-2);
-  cursor: default;
 }
 .found-cover,
 .found-sign {
@@ -725,6 +777,11 @@
 @media (prefers-reduced-motion: reduce) {
   .hand li {
     animation: none;
+  }
+  .card:is(:hover, :focus-visible, :active),
+  [data-input="controller"] .card:focus,
+  .card:hover img {
+    transform: none;
   }
   .card,
   .turner,

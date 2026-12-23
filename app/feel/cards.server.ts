@@ -1,8 +1,10 @@
-import { cardColumns, type GameCard } from "../../core/catalog/search.ts";
+import { readCatalogQuery } from "../../core/catalog/query.ts";
+import { cardColumns, type GameCard, readFilter } from "../../core/catalog/search.ts";
 import type { Database } from "../../core/db/client.ts";
-import { type FeelPage, type FeelResult, findByFeel, readFeelQuery } from "../../core/feel/index.ts";
+import { type FeelPage, type FeelQuery, type FeelResult, findByFeel } from "../../core/feel/index.ts";
 import { type Feel, readFeel } from "../../core/feel/memory.ts";
 import { readCards } from "../../core/feel/search.ts";
+import { judgedAs } from "./judged.server.ts";
 import type { Amount, Labels, Mix, Wish } from "./query.ts";
 import { FIRST_CARDS, WORDS } from "./words.ts";
 
@@ -20,6 +22,7 @@ type Turn = Pick<FeelCard, "key" | "amount" | "wild">;
 
 export interface FeelAnswer extends Omit<FeelPage, "ideas"> {
   cards: FeelCard[];
+  examples: Example[];
   /** What to call the aspects that `words.ts` doesn't know. */
   labels: Labels;
 }
@@ -33,48 +36,85 @@ const RARE = 0.15;
 /** From so many covers on, a wall is full. */
 const FULL_WALL = 40;
 
-export async function askByFeel(sql: Database, mix: Mix, params: URLSearchParams): Promise<FeelAnswer> {
-  const having = (...amounts: Amount[]) => mix.wishes.filter(({ amount }) => amounts.includes(amount)).map(({ key }) => key);
-  // The search doesn't know "a lot" yet, so that counts as more.
-  const query = { ...readFeelQuery(params), like: mix.like, more: having("more", "lots"), less: having("less"), never: having("never") };
-  const [{ ideas, ...page }, feel] = await Promise.all([findByFeel(sql, query), readFeel(sql)]);
-  const labels = Object.fromEntries([...page.more, ...page.less, ...page.never, ...ideas].map(({ address, label }) => [address, label.toLowerCase()]));
-  if (!feel) return { ...page, cards: [], labels };
-  const asked = mix.like.length + mix.wishes.length > 0;
-  const games = asked ? page.games : await bestKnown(sql, feel);
+/** A whole search to begin with, for somebody who has no idea what one could ask for. */
+interface Example {
+  says: string;
+  wishes: Wish[];
+}
 
-  const turns = !asked ? FIRST_CARDS.map((key): Turn => ({ key, amount: "more", wild: false })) : good(ideas).map(({ address, turn }): Turn => ({ key: address, amount: turn === "more" ? "more" : WORDS.get(address)?.dealt.never ? "never" : "less", wild: false }));
-  const wild = wildTurns(feel, games, mix);
+const EXAMPLES: Example[] = [
+  { says: "Loneliness and tension, on a ship", wishes: [{ key: "feel.loneliness", amount: "more" }, { key: "feel.tension", amount: "more" }, { key: "world.places.ship", amount: "more" }] },
+  { says: "A lot of calm, for ten minutes", wishes: [{ key: "feel.calm", amount: "lots" }, { key: "shape.sitting.m5_15", amount: "more" }] },
+  { says: "Glorious chaos, but no gore", wishes: [{ key: "feel.mayhem", amount: "lots" }, { key: "warnings.gore", amount: "never" }] },
+];
+
+/** One page of the wall for a sentence, and the cards that could change it next. */
+export async function askByFeel(sql: Database, mix: Mix, page: number): Promise<FeelAnswer> {
+  const query = queryFor(mix, page);
+  const [{ ideas, ...answer }, feel] = await Promise.all([findByFeel(sql, query), readFeel(sql)]);
+  const labels = Object.fromEntries([...answer.more, ...answer.less, ...answer.never, ...ideas].map(({ address, label }) => [address, label.toLowerCase()]));
+  if (!feel) return { ...answer, cards: [], examples: [], labels };
+  // The demo has a list of its own, without any of these.
+  const examples = EXAMPLES.filter(({ wishes }) => wishes.every(({ key }) => feel.prints.column.has(key)));
+  const asked = mix.like.length + mix.wishes.length > 0;
+  const games = asked ? answer.games : await bestKnown(sql, feel, query);
+
+  const judged = await judgedAs(sql, games.map(({ id }) => id));
+  const hung = games.map(({ id }) => ({ id, row: feel.prints.row.get(judged(id)) }));
+
+  const first = FIRST_CARDS.filter((key) => feel.prints.column.has(key));
+  const turns = asked || first.length < IN_HAND ? good(ideas).map(asTurn) : first.map((key): Turn => ({ key, amount: "more", wild: false }));
+  const wild = wildTurns(feel, hung, mix);
   const hands: Turn[] = [];
   for (let from = 0; from + IN_HAND <= turns.length; from += IN_HAND) {
     hands.push(...turns.slice(from, from + IN_HAND));
     const odd = wild.shift();
     if (odd) hands.push(odd);
   }
-  return { ...page, games, labels, cards: await dress(sql, feel, games, hands.length > 0 ? hands : turns) };
+  return { ...answer, games, examples, labels, cards: await dress(sql, feel, hung, hands.length > 0 ? hands : turns) };
 }
+
+function queryFor({ like, wishes, among }: Mix, page: number): FeelQuery {
+  const having = (...amounts: Amount[]) => wishes.filter(({ amount }) => amounts.includes(amount)).map(({ key }) => key);
+  return {
+    ...readCatalogQuery(new URLSearchParams()), ...among, page, like,
+    more: having("more", "lots"), less: having("less"), never: having("never"),
+    degrees: Object.fromEntries(having("lots").map((key) => [key, "lots" as const])),
+  };
+}
+
+const asTurn = ({ address, turn }: FeelPage["ideas"][number]): Turn => ({
+  key: address, amount: turn === "more" ? "more" : WORDS.get(address)?.dealt.never ? "never" : "less", wild: false,
+});
 
 /** The ideas that make a good card, and the others only when there are too few. */
 function good(ideas: FeelPage["ideas"]): FeelPage["ideas"] {
-  const known = ideas.filter(({ address }) => WORDS.get(address)?.byDegree);
+  const known = ideas.filter(({ address, kind }) => WORDS.get(address)?.byDegree ?? kind === "score");
   const fits = known.filter(({ address, turn }) => {
-    const { more, less, never } = WORDS.get(address)!.dealt;
-    return turn === "more" ? more : less || never;
+    const dealt = WORDS.get(address)?.dealt;
+    return !dealt || (turn === "more" ? dealt.more : dealt.less || dealt.never);
   });
   return fits.length >= IN_HAND ? fits : [...fits, ...known.filter((idea) => !fits.includes(idea))].slice(0, IN_HAND);
 }
 
+/** A game on the wall, and where its fingerprint is. */
+interface Hung {
+  id: number;
+  row: number | undefined;
+}
+
 /** Where nothing is asked for yet, the wall shows what there is. */
-async function bestKnown(sql: Database, { prints }: Feel): Promise<FeelResult[]> {
+async function bestKnown(sql: Database, { prints }: Feel, query: FeelQuery): Promise<FeelResult[]> {
+  const { where } = await readFilter(sql, { ...query, text: "", sort: "popular" }, new Date());
   const cards = await sql<GameCard[]>`
-    select ${cardColumns(sql)} from catalog c where c.game_id = any(${prints.gameIds}::int[]) order by c.popularity desc, c.game_id limit ${FULL_WALL}`;
+    select ${cardColumns(sql)} from catalog c where c.game_id = any(${prints.gameIds}::int[]) and ${where} order by c.popularity desc, c.game_id limit ${FULL_WALL}`;
   return cards.map((card) => ({ ...card, fit: 0, reasons: [], lacks: [], unsure: [] }));
 }
 
 /** Rare things that some of these games have: a talking cat, a time loop, a ship. */
-function wildTurns({ prints }: Feel, games: FeelResult[], mix: Mix): Turn[] {
+function wildTurns({ prints }: Feel, hung: Hung[], mix: Mix): Turn[] {
   const asked = new Set(mix.wishes.map(({ key }) => key));
-  const rows = games.map(({ id }) => prints.row.get(id)).filter((row) => row !== undefined);
+  const rows = hung.flatMap(({ row }) => row ?? []);
   return [...WORDS.values()]
     .flatMap((word) => {
       const column = prints.column.get(word.key);
@@ -88,12 +128,13 @@ function wildTurns({ prints }: Feel, games: FeelResult[], mix: Mix): Turn[] {
 }
 
 /** Gives every card a picture of its own, and says which covers on the wall it is about. */
-async function dress(sql: Database, { prints }: Feel, games: FeelResult[], turns: Turn[]): Promise<FeelCard[]> {
+async function dress(sql: Database, { prints }: Feel, hung: Hung[], turns: Turn[]): Promise<FeelCard[]> {
+  const own = new Map(hung.map(({ id, row }) => [id, row]));
   const value = (id: number, key: string) => {
-    const [row, column] = [prints.row.get(id), prints.column.get(key)];
+    const [row, column] = [own.get(id) ?? prints.row.get(id), prints.column.get(key)];
     return row === undefined || column === undefined ? 0 : (prints.value(row, column) ?? 0);
   };
-  const near = games.map(({ id }) => id);
+  const near = hung.map(({ id }) => id);
   const about = turns.map(({ key }) => {
     const most = (ids: number[]) => ids.filter((id) => value(id, key) >= NOTICED).toSorted((a, b) => value(b, key) - value(a, key)).slice(0, 4);
     return [...most(near), ...most(prints.gameIds)];

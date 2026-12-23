@@ -1,6 +1,6 @@
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
-import { type FoldedGame, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
+import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
 import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
@@ -171,8 +171,8 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
 
 /** "Sudden insight and humor, too. More fighting." */
 function whyAlike({ both, more }: Alike): string {
-  const words = both.join(" and ");
-  return `${words[0]!.toUpperCase()}${words.slice(1)}, too.${more ? ` More ${more}.` : ""}`;
+  const asSentence = (words: string) => `${words[0]!.toUpperCase()}${words.slice(1)}.`;
+  return [`${both.join(" and ")}, too`, more].flatMap((words) => (words ? asSentence(words) : [])).join(" ");
 }
 
 /** Which series or developer it is stands in the facts right above. */

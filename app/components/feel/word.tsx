@@ -1,7 +1,6 @@
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useRef } from "react";
-import { type Amount, type Labels, leadIn, scaleOf, turned, type Wish, wishText, wordFor } from "../../feel/query.ts";
+import { type Amount, type Labels, leadIn, scaleOf, type Wish, wishText, wordFor } from "../../feel/query.ts";
 import { Icon } from "../icons";
-import { noteTouch } from "./flow";
 
 interface WordProps {
   wish: Wish;
@@ -10,7 +9,9 @@ interface WordProps {
   labels: Labels;
   /** Another word follows. */
   goesOn: boolean;
-  onTurn: (key: string, amount: Amount) => void;
+  /** So many sizes bigger, or smaller below zero. */
+  onTurn: (key: string, steps: number) => void;
+  onSet: (key: string, amount: Amount) => void;
   onDrop: (key: string) => void;
 }
 
@@ -21,110 +22,102 @@ const STEPS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, "+": 1, Arrow
 /**
  * One word of the sentence. The bigger it is, the more of it. It grows when
  * somebody pulls it to the right, and pulled to the left it shrinks until it
- * is crossed out.
+ * is crossed out. For the keyboard and a screen reader it is a slider.
  */
-export function Word({ wish, compared, labels, goesOn, onTurn, onDrop }: WordProps) {
-  const grip = useRef<HTMLButtonElement>(null);
-  const pull = useRef<{ from: number; amount: Amount; id: number; moved: boolean } | null>(null);
+export function Word({ wish, compared, labels, goesOn, onTurn, onSet, onDrop }: WordProps) {
+  const grip = useRef<HTMLSpanElement>(null);
+  const slider = useRef<HTMLInputElement>(null);
+  const pull = useRef<{ from: number; first: number; amount: Amount; id: number; moved: boolean } | null>(null);
   const scale = scaleOf(wish.key);
+  const at = scale.indexOf(wish.amount);
   const lead = leadIn(wish, compared);
   const word = wordFor(wish.key, labels);
 
-  const turn = (steps: number) => onTurn(wish.key, turned(wish, steps));
-  const byHand = (steps: number) => {
-    noteTouch(true);
-    turn(steps);
-  };
-
-  const down = (event: PointerEvent<HTMLButtonElement>) => {
+  const down = (event: PointerEvent<HTMLSpanElement>) => {
     if (event.button !== 0 || pull.current) return;
-    pull.current = { from: event.clientX, amount: wish.amount, id: event.pointerId, moved: false };
+    pull.current = { from: event.clientX, first: at, amount: wish.amount, id: event.pointerId, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
-  const move = (event: PointerEvent<HTMLButtonElement>) => {
+  const move = (event: PointerEvent<HTMLSpanElement>) => {
     const held = pull.current;
     if (!held || held.id !== event.pointerId) return;
     const way = event.clientX - held.from;
     if (Math.abs(way) > 6) held.moved = true;
     if (!held.moved) return;
-    const first = scale.indexOf(held.amount);
-    const steps = Math.min(scale.length - 1 - first, Math.max(-first, Math.round(way / PULL)));
-    const amount = scale[first + steps]!;
+    const steps = Math.min(scale.length - 1 - held.first, Math.max(-held.first, Math.round(way / PULL)));
+    const amount = scale[held.first + steps]!;
     // Between two sizes the word stretches with the finger, and past the last one it hardly gives way.
     const rest = way - steps * PULL;
-    const past = (first + steps === scale.length - 1 && rest > 0) || (first + steps === 0 && rest < 0);
+    const past = (held.first + steps === scale.length - 1 && rest > 0) || (held.first + steps === 0 && rest < 0);
     grip.current!.style.scale = String(1 + (rest / PULL) * (past ? 0.03 : 0.16));
-    if (amount !== wish.amount) {
-      noteTouch(true);
-      onTurn(wish.key, amount);
-    }
+    if (amount === held.amount) return;
+    held.amount = amount;
+    onSet(wish.key, amount);
   };
-  const up = (event: PointerEvent<HTMLButtonElement>) => {
+  const up = (event: PointerEvent<HTMLSpanElement>) => {
     const held = pull.current;
     if (!held || held.id !== event.pointerId) return;
     pull.current = null;
     grip.current!.style.scale = "";
-    // Safari doesn't focus what is tapped, and the buttons below a word come with the focus.
-    if (!held.moved) event.currentTarget.focus();
+    // The buttons below a word come with the focus.
+    if (!held.moved) slider.current!.focus({ preventScroll: true });
   };
   const press = (event: KeyboardEvent) => {
-    if (event.key === "Delete" || event.key === "Backspace") {
-      event.preventDefault();
-      onDrop(wish.key);
-    }
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const steps = STEPS[event.key];
-    if (!steps || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (steps) onTurn(wish.key, steps);
+    else if (event.key === "Delete" || event.key === "Backspace") onDrop(wish.key);
+    else return;
     event.preventDefault();
-    noteTouch(false);
-    turn(steps);
   };
 
-  const at = scale.indexOf(wish.amount);
   return (
-    <li className="word" data-amount={wish.amount} style={{ "--letters": word.length } as CSSProperties}>
+    <li className="word" data-word={wish.key} data-amount={wish.amount} style={{ "--letters": word.length } as CSSProperties}>
       {lead && (
         <span className="lead" data-flow={`${wish.key} lead`} aria-hidden="true">
           {lead}
         </span>
       )}
-      <button
+      <span
         ref={grip}
-        type="button"
+        role="presentation"
         className="grip"
-        role="slider"
-        aria-label={word}
-        aria-valuemin={0}
-        aria-valuemax={scale.length - 1}
-        aria-valuenow={at}
-        aria-valuetext={wishText(wish, compared, labels)}
         data-flow={wish.key}
         data-scales=""
-        data-stop=""
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
-        onKeyDown={press}
+        // Pressing the word must not take the focus from its slider.
+        onMouseDown={(event) => event.preventDefault()}
       >
-        {word}
-        {goesOn && <span className="comma" aria-hidden="true">,</span>}
-      </button>
+        <span aria-hidden="true">{word}</span>
+        {goesOn && (
+          <span className="comma" aria-hidden="true">
+            ,
+          </span>
+        )}
+        <input
+          ref={slider}
+          type="range"
+          min={0}
+          max={scale.length - 1}
+          value={at}
+          onChange={(event) => onSet(wish.key, scale[Number(event.target.value)]!)}
+          onKeyDown={press}
+          aria-label={word}
+          aria-valuetext={wishText(wish, compared, labels)}
+          data-stop=""
+        />
+      </span>
       <span className="turner">
-        <button type="button" onClick={() => byHand(-1)} disabled={at === 0} aria-label={`Less: ${word}`} tabIndex={-1}>
+        <button type="button" data-turn="less" onClick={() => onTurn(wish.key, -1)} disabled={at === 0} aria-label={`Less: ${word}`} tabIndex={-1}>
           <Icon name="minus" />
         </button>
-        <button type="button" onClick={() => byHand(1)} disabled={at === scale.length - 1} aria-label={`More: ${word}`} tabIndex={-1}>
+        <button type="button" data-turn="more" onClick={() => onTurn(wish.key, 1)} disabled={at === scale.length - 1} aria-label={`More: ${word}`} tabIndex={-1}>
           <Icon name="plus" />
         </button>
-        <button
-          type="button"
-          onClick={() => {
-            noteTouch(true);
-            onDrop(wish.key);
-          }}
-          aria-label={`Take away: ${word}`}
-          tabIndex={-1}
-        >
+        <button type="button" data-turn="away" onClick={() => onDrop(wish.key)} aria-label={`Take away: ${word}`} tabIndex={-1}>
           <Icon name="close" />
         </button>
       </span>

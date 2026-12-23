@@ -1,0 +1,39 @@
+import { Form } from "react-router";
+import type { FilterOption } from "../../../core/catalog/overview.ts";
+import type { Side } from "../../../core/catalog/query.ts";
+import { type Among, type Mix, readMix } from "../../feel/query.ts";
+import { PlatformPill, useChoices, YearsPanel } from "../filters";
+
+interface AmongFiltersProps {
+  mix: Mix;
+  side: Side;
+  platforms: FilterOption[];
+  onChange: (among: Among) => void;
+}
+
+/** What somebody can play at all: on which platform, and from which years. */
+export function AmongFilters({ mix, side, platforms, onChange }: AmongFiltersProps) {
+  const { pill, onSubmit } = useChoices((params) => onChange(readMix(params).among));
+  const { platform, from, to } = mix.among;
+  return (
+    <search className="filters among" aria-label="Which games">
+      <Form action="/feel" onSubmit={onSubmit}>
+        {/* The sentence goes along where no script runs. */}
+        {mix.like.map((id) => (
+          <input key={id} type="hidden" name="like" value={id} />
+        ))}
+        {mix.wishes.map(({ key, amount }) => (
+          <input key={key} type="hidden" name={amount} value={key} />
+        ))}
+        {side !== "both" && <input type="hidden" name="side" value={side} />}
+        <PlatformPill platforms={platforms} chosen={platform} {...pill} />
+        <YearsPanel from={from} to={to} />
+        <noscript>
+          <button type="submit" className="pill">
+            Show games
+          </button>
+        </noscript>
+      </Form>
+    </search>
+  );
+}

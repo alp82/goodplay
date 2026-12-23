@@ -1,66 +1,89 @@
-import { type CSSProperties, useCallback, useMemo, useRef } from "react";
-import { Link, useNavigate, useNavigation } from "react-router";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, redirect, type ShouldRevalidateFunctionArgs, useLocation, useNavigate, useNavigation } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
+import { getFilterOptions } from "../../core/catalog/overview.ts";
+import { readCatalogQuery, readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { FeelResult } from "../../core/feel/index.ts";
 import { coverAddress } from "../components/cover";
 import { EmptySpot } from "../components/empty-spot";
+import { AmongFilters } from "../components/feel/among";
 import { Field } from "../components/feel/field";
-import { Flow, noteTouch } from "../components/feel/flow";
+import { Flow, isByHand, isTouched, watchTouch } from "../components/feel/flow";
 import { Hand } from "../components/feel/hand";
 import { Word } from "../components/feel/word";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
+import { Pages } from "../components/pages";
+import { useSide } from "../components/side";
 import { SizeRule } from "../components/size-rule";
-import { biggestFirst, Wall } from "../components/wall";
+import { Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { askByFeel, type FeelCard } from "../feel/cards.server.ts";
-import { type Amount, EMPTY_MIX, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, withoutGame, withoutWish, withWish } from "../feel/query.ts";
+import { type Amount, ANY_GAME, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
-import { coverSize } from "../wall/cover-size.ts";
-import { fillWall } from "../wall/layout.ts";
+import { biggestFirst, coverSize } from "../wall/cover-size.ts";
+import { columnsOf, fillWall } from "../wall/layout.ts";
 import { noteHand } from "../wall/regrow.ts";
 import type { Route } from "./+types/feel";
 import "../feel.css";
 
 export async function loader({ url }: Route.LoaderArgs) {
   const mix = readMix(url.searchParams);
-  return { mix, ...(await askByFeel(sql, mix, url.searchParams)) };
+  const { page } = readCatalogQuery(url.searchParams);
+  const [answer, { platforms }] = await Promise.all([askByFeel(sql, mix, page), getFilterOptions(sql)]);
+  // The last pages of an old link may be gone. Its search is still a good one.
+  if (page > 1 && answer.games.length === 0) throw redirect(mixPath(mix, { side: readSide(url.searchParams) }));
+  return { mix, page, platforms, ...answer };
 }
 
-const EXAMPLES: { says: string; mix: Mix }[] = [
-  { says: "Loneliness and tension, on a ship", mix: { like: [], wishes: [{ key: "feel.loneliness", amount: "more" }, { key: "feel.tension", amount: "more" }, { key: "world.places.ship", amount: "more" }] } },
-  { says: "A lot of calm, for ten minutes", mix: { like: [], wishes: [{ key: "feel.calm", amount: "lots" }, { key: "shape.sitting.m5_15", amount: "more" }] } },
-  { says: "Glorious chaos, but no gore", mix: { like: [], wishes: [{ key: "feel.mayhem", amount: "lots" }, { key: "warnings.gore", amount: "never" }] } },
-];
+/** Another side changes how big the covers hang, and the browser knows that by itself. */
+export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  const [before, next] = [currentUrl, nextUrl].map((url) => withSide(url.pathname + url.search, "both"));
+  return before === next && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate;
+}
+
+/** Turns of one word that follow each other this fast are one step back. */
+const ONE_TURN = 1500;
+/** Marks an entry of the history that came from a change on this page, so that taking it back stays here. */
+const CHANGED = { changed: true };
 
 export default function Feel({ loaderData }: Route.ComponentProps) {
-  const { mix: answered, cards, labels, like, searched } = loaderData;
+  const { mix: answered, page, platforms, cards, examples, like, total, pageCount, searched } = loaderData;
+  const side = useSide();
   const navigation = useNavigation();
-  const navigate = useNavigate();
   // The words answer at once. The wall follows when the search has.
   const next = navigation.location?.pathname === "/feel" ? navigation.location.search : null;
   const mix = useMemo(() => (next === null ? answered : readMix(new URLSearchParams(next))), [next, answered]);
-  const latest = useRef(mix);
-  latest.current = mix;
-  const wall = useRef<HTMLDivElement>(null);
+  const { latest, go, learned } = useChanges(mix, answered, side);
+  const labels = useMemo(() => ({ ...learned, ...loaderData.labels }), [learned, loaderData.labels]);
+  useEffect(watchTouch, []);
 
-  const go = useCallback(
-    (to: Mix, { replace = false } = {}) => {
-      latest.current = to;
-      noteHand(true);
-      navigate(mixPath(to), { replace, preventScrollReset: true });
+  const set = useCallback((key: string, amount: Amount) => go(withWish(latest.current, { key, amount }), { turning: key }), [go, latest]);
+  const turn = useCallback(
+    (key: string, steps: number) => {
+      const wish = latest.current.wishes.find((one) => one.key === key);
+      if (wish && turned(wish, steps) !== wish.amount) set(key, turned(wish, steps));
     },
-    [navigate],
+    [set, latest],
   );
-  const turn = useCallback((key: string, amount: Amount) => go(withWish(latest.current, { key, amount }), { replace: true }), [go]);
-  const drop = useCallback((key: string) => go(withoutWish(latest.current, key)), [go]);
+  const drop = useCallback(
+    (key: string) => {
+      const { wishes } = latest.current;
+      const at = wishes.findIndex((wish) => wish.key === key);
+      go(withoutWish(latest.current, key), { focus: (wishes[at + 1] ?? wishes[at - 1])?.key ?? null });
+    },
+    [go, latest],
+  );
+  const dropGame = (id: number) => go(withoutGame(latest.current, id), { focus: latest.current.wishes[0]?.key ?? null });
   const backspace = () => {
-    const last = latest.current.wishes.at(-1);
-    if (last) go(withoutWish(latest.current, last.key));
-    else if (latest.current.like.length > 0) go(withoutGame(latest.current, latest.current.like.at(-1)!));
+    const { like: games, wishes } = latest.current;
+    if (wishes.length > 0) go(withoutWish(latest.current, wishes.at(-1)!.key));
+    else if (games.length > 0) go(withoutGame(latest.current, games.at(-1)!));
   };
-  /** What a card would bring stays bright. Plain DOM, because the wall itself doesn't change. */
+
+  const wall = useRef<HTMLDivElement>(null);
   const pointed = useRef<FeelCard | null>(null);
+  /** What a card would bring stays bright. Plain DOM, because the wall itself doesn't change. */
   const point = useCallback((card: FeelCard | null) => {
     if (pointed.current === card) return;
     pointed.current = card;
@@ -74,7 +97,14 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   const empty = isEmptyMix(mix);
   const compared = mix.like.length > 0;
   const says = sentence(mix, like.map(({ name }) => name), labels);
-  const games = useMemo(() => hang(loaderData.games, isEmptyMix(answered)), [loaderData.games, answered]);
+  const search = mixPath(answered);
+  const free = isEmptyMix(answered);
+  const forBoth = useMemo(() => (free ? fullWall(loaderData.games, "both") : loaderData.games), [loaderData.games, free]);
+  const games = useMemo(
+    () => (free && side !== "both" ? fullWall(loaderData.games, side, columnsOf(forBoth.map((game) => coverSize(game, "both")), "desk")) : forBoth),
+    [loaderData.games, free, side, forBoth],
+  );
+  const follow = { preventScrollReset: true, state: CHANGED, "data-stop": "", onClick: () => noteHand(isByHand()) };
   return (
     <main id="content" className="feel">
       <title>{`${says || "Find a game by feel"} - Goodplay`}</title>
@@ -90,7 +120,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
                   {index === 0 ? "Like" : "and"}
                 </span>
                 {game && (
-                  <Link to={gamePath(game)} className="start-game" data-flow={id} data-scales="" data-stop="" style={{ "--letters": game.name.length } as CSSProperties}>
+                  <Link to={withSide(gamePath(game), side)} className="start-game" data-flow={id} data-scales="" data-stop="" style={{ "--letters": game.name.length } as CSSProperties}>
                     {game.coverImageId && <img src={coverAddress(game.coverImageId)} alt="" />}
                     <span>
                       <Name>{game.name}</Name>
@@ -99,7 +129,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
                   </Link>
                 )}
                 <span className="turner">
-                  <button type="button" onClick={() => (noteTouch(true), go(withoutGame(latest.current, id)))} aria-label={`Take away: ${game?.name}`}>
+                  <button type="button" data-turn="away" onClick={() => dropGame(id)} aria-label={`Take away: ${game?.name}`}>
                     <Icon name="close" />
                   </button>
                 </span>
@@ -112,65 +142,152 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
             </li>
           )}
           {mix.wishes.map((wish, index) => (
-            <Word key={wish.key} goesOn={index < mix.wishes.length - 1} wish={wish} compared={compared} labels={labels} onTurn={turn} onDrop={drop} />
+            <Word key={wish.key} goesOn={index < mix.wishes.length - 1} wish={wish} compared={compared} labels={labels} onTurn={turn} onSet={set} onDrop={drop} />
           ))}
-          <Field mix={mix} alone={empty} onChange={go} onBackspace={backspace} />
+          <Field mix={mix} alone={empty} onChange={(to, names) => go(to, { names })} onBackspace={backspace} />
         </Flow>
-        {empty ? (
-          <p className="examples">
-            <span>Or start here:</span>
-            {EXAMPLES.map(({ says, mix: example }) => (
-              <Link key={says} to={mixPath(example)} preventScrollReset data-stop="">
-                {says}
+        <div className="below-mix">
+          {!empty && (
+            <p className="mix-hint">
+              <span>The bigger the word, the more of it. Pull a word to change it.</span>
+              <Link to={mixPath({ like: [], wishes: [], among: mix.among }, { side })} {...follow}>
+                <Icon name="again" />
+                Start over
               </Link>
-            ))}
-          </p>
-        ) : (
-          <p className="mix-hint">
-            <span>The bigger the word, the more of it. Pull a word to change it.</span>
-            <Link to={mixPath(EMPTY_MIX)} preventScrollReset data-stop="">
-              <Icon name="again" />
-              Start over
-            </Link>
-          </p>
-        )}
+            </p>
+          )}
+          {empty && examples.length > 0 && (
+            <p className="examples">
+              <span>Or start here:</span>
+              {examples.map(({ says: words, wishes }) => (
+                <Link key={words} to={mixPath({ like: [], wishes, among: mix.among }, { side })} {...follow}>
+                  {words}
+                </Link>
+              ))}
+            </p>
+          )}
+          <AmongFilters mix={mix} side={side} platforms={platforms} onChange={(among) => go({ ...latest.current, among })} />
+        </div>
       </header>
+      <Hand search={search} cards={cards} compared={compared} labels={labels} onPlay={(wish) => go(withWish(latest.current, wish))} onPoint={point} />
       <section aria-label="Games" aria-busy={navigation.state === "loading"} className="results feel-wall" ref={wall}>
         {games.length > 0 ? (
           <>
             <SizeRule games={games} />
-            <Wall games={games} chosenBy={mixPath(answered)} first noteLines={3} note={(game) => noteFor(game, labels)} />
+            <Wall games={games} forBoth={forBoth} chosenBy={`${search} ${page}`} first noteLines={3} note={(game) => noteFor(game, answered, labels)} />
           </>
         ) : (
-          <EmptySpot>
-            <h2>Nobody here but a ghost</h2>
-            <p>No game that we know this well has all of it. Make a word smaller, or take one away.</p>
-          </EmptySpot>
+          <NothingFits mix={answered} side={side} />
         )}
+        <Pages page={page} count={pageCount} to={(number) => mixPath(answered, { side, page: number })} />
         <p className="searched">
+          {!free && total > 0 && `${total.toLocaleString("en")} ${total === 1 ? "game fits" : "games fit"}. `}
           {searched.toLocaleString("en")} games can be found by feel so far, the best known first. More join every hour.
         </p>
       </section>
-      <Hand key={mixPath(answered)} cards={cards} compared={compared} labels={labels} onPlay={(wish) => go(withWish(latest.current, wish))} onPoint={point} />
     </main>
   );
 }
 
-/** Where nothing is asked for, the wall may end where it is full. */
-function hang(games: FeelResult[], free: boolean): FeelResult[] {
-  if (!free) return games;
-  const all = biggestFirst(games);
-  return fillWall(all.map(coverSize), { keep: 8, least: 19 }).map((index) => all[index]!);
+interface Change {
+  /** The word that is being turned. Several sizes in a row are one step back. */
+  turning?: string;
+  /** Where the keyboard goes on when what it was on is gone: at this word, or in the field. */
+  focus?: string | null;
+  /** What to call words that this page hasn't heard of. */
+  names?: Labels;
 }
 
-/** Why it hangs here, in the words of the sentence. */
-function noteFor({ reasons, lacks }: FeelResult, labels: Labels): string | null {
-  const word = (address: string, label: string) => WORDS.get(address)?.text ?? labels[address] ?? label.toLowerCase();
+/** Changes the search. Every change is a step that "back" and Ctrl+Z take back. */
+function useChanges(mix: Mix, answered: Mix, side: Side) {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const [learned, setLearned] = useState<Labels>({});
+  // Whoever is faster than the page changes what they asked for last, and not what the page shows.
+  const latest = useRef(mix);
+  const focus = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    latest.current = mix;
+    const wanted = focus.current;
+    focus.current = undefined;
+    // On a phone the field would open the keyboard.
+    if (wanted === undefined || document.activeElement !== document.body || isTouched()) return;
+    const word = wanted && document.querySelector<HTMLElement>(`[data-word="${wanted}"] input`);
+    (word || document.querySelector<HTMLElement>(".field input"))?.focus({ preventScroll: true });
+  }, [mix]);
+  const shown = useRef("");
+  useEffect(() => void (shown.current = mixPath(answered)), [answered]);
+  const turns = useRef<{ key: string; at: number; paths: Set<string> } | null>(null);
+
+  const go = useCallback(
+    (to: Mix, { turning, focus: focusOn, names }: Change = {}) => {
+      const before = turns.current;
+      const goesOn = turning !== undefined && before?.key === turning && performance.now() - before.at < ONE_TURN;
+      const paths = goesOn ? before.paths : new Set<string>();
+      // Only a step that is already in the history can be replaced.
+      const replace = goesOn && paths.has(shown.current);
+      turns.current = turning === undefined ? null : { key: turning, at: performance.now(), paths: paths.add(mixPath(to)) };
+      latest.current = to;
+      focus.current = focusOn;
+      if (names) setLearned((known) => ({ ...known, ...names }));
+      noteHand(isByHand());
+      void navigate(mixPath(to, { side }), { replace, preventScrollReset: true, state: CHANGED });
+    },
+    [navigate, side],
+  );
+
+  const canUndo = (state as typeof CHANGED | null)?.changed === true;
+  useEffect(() => {
+    const undo = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || !canUndo) return;
+      // In a field with words in it, it takes back what was typed.
+      if (event.target instanceof HTMLInputElement && event.target.type !== "range" && event.target.value !== "") return;
+      event.preventDefault();
+      turns.current = null;
+      noteHand(false);
+      void navigate(-1);
+    };
+    addEventListener("keydown", undo);
+    return () => removeEventListener("keydown", undo);
+  }, [canUndo, navigate]);
+
+  return { latest, go, learned };
+}
+
+/** Where nothing is asked for, the wall ends where it is full. */
+function fullWall(games: FeelResult[], side: Side, columns?: number): FeelResult[] {
+  const all = biggestFirst(games, side);
+  return fillWall(all.map((game) => coverSize(game, side)), { keep: 8, least: 19 }, { columns }).map((index) => all[index]!);
+}
+
+function NothingFits({ mix, side }: { mix: Mix; side: Side }) {
+  const { platform, from, to } = mix.among;
+  const filtered = platform !== null || from !== null || to !== null;
+  return (
+    <EmptySpot>
+      <h2>Nobody here but a ghost</h2>
+      <p>No game that we know this well has all of it. {isEmptyMix(mix) ? "" : "Make a word smaller, or take one away."}</p>
+      {filtered && (
+        <p>
+          <Link to={mixPath({ ...mix, among: ANY_GAME }, { side })} className="button" data-stop="">
+            On any platform, from any year
+          </Link>
+        </p>
+      )}
+    </EmptySpot>
+  );
+}
+
+/** Why it hangs here, in the words of the sentence. What nobody could tell about it is said too. */
+function noteFor({ reasons, lacks, unsure }: FeelResult, { wishes }: Mix, labels: Labels): string | null {
+  const word = ({ address, label }: { address: string; label: string }) => WORDS.get(address)?.text ?? labels[address] ?? label.toLowerCase();
   const has = reasons
     .filter(({ because }) => because !== "less")
-    .map(({ address, label, score, because }) => (because === "more" && score !== null && score >= 9 && WORDS.get(address)?.byDegree ? `a lot of ${word(address, label)}` : word(address, label)));
-  const text = has.join(", ");
-  const but = lacks.length > 0 ? `${text ? ", but" : "Only"} little ${word(lacks[0]!.address, lacks[0]!.label)}` : "";
-  const all = text + but;
+    .map((reason) => (reason.because === "more" && reason.score !== null && reason.score >= 9 && WORDS.get(reason.address)?.byDegree ? wishText({ key: reason.address, amount: "lots" }, false, labels) : word(reason)))
+    .join(", ");
+  const but = lacks[0] ? `${has ? ", but" : "Only"} little ${word(lacks[0])}` : "";
+  const unwanted = unsure.find(({ address }) => wishes.some(({ key, amount }) => key === address && amount === "never"));
+  const maybe = unwanted ? `${has || but ? ", " : ""}maybe ${word(unwanted)}` : "";
+  const all = has + but + maybe;
   return all ? all[0]!.toUpperCase() + all.slice(1) : null;
 }

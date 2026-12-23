@@ -14,15 +14,39 @@ const REARRANGED = 800;
 /** The filter someone just used. On the way from the start page to the catalog the filters are replaced by new ones. */
 let inUse: string | undefined;
 
+/** Shows a choice at once, or for the arrow keys when they rest. `show` hears whether a mouse or a finger made it. */
+export function useChoices(show: (params: URLSearchParams, byHand: boolean) => void) {
+  const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const lastKey = useRef(0);
+  const read = (form: HTMLFormElement, byHand: boolean) => {
+    clearTimeout(waiting.current);
+    show(new URLSearchParams(new FormData(form) as unknown as Record<string, string>), byHand);
+  };
+  return {
+    pill: {
+      onKeyDown: () => void (lastKey.current = performance.now()),
+      onChange: (event: FormEvent<HTMLSelectElement>) => {
+        const { form } = event.currentTarget;
+        const byKey = performance.now() - lastKey.current < 100;
+        clearTimeout(waiting.current);
+        if (byKey) waiting.current = setTimeout(() => read(form!, false), KEYS_REST);
+        else read(form!, true);
+      },
+    },
+    onSubmit: (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      // The menu would lie on top of the games it found. The focus goes back to its button.
+      event.currentTarget.querySelector<HTMLElement>(":popover-open")?.hidePopover();
+      read(event.currentTarget, true);
+    },
+  };
+}
+
 /** Every filter as a pill that says what is chosen. A choice shows its games at once. */
 export function Filters({ query, options, children }: { query: CatalogQuery; options: FilterOptions; children?: ReactNode }) {
   const navigate = useNavigate();
-  const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const lastKey = useRef(0);
-
-  const show = (form: HTMLFormElement, moving: boolean) => {
-    clearTimeout(waiting.current);
-    const path = catalogPath(readCatalogQuery(new URLSearchParams(new FormData(form) as unknown as Record<string, string>)));
+  const { pill, onSubmit } = useChoices((params, moving) => {
+    const path = catalogPath(readCatalogQuery(params));
     // Covers that stay move to their new place, but not under someone's keys.
     const page = document.documentElement;
     page.toggleAttribute("data-rearranging", moving);
@@ -33,44 +57,17 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
         inUse = undefined;
       }, REARRANGED);
     });
-  };
+  });
   useEffect(() => {
     if (inUse && document.activeElement === document.body) document.getElementById(inUse)?.focus({ preventScroll: true });
   }, []);
-  const choose = (event: FormEvent<HTMLSelectElement>) => {
-    const { form } = event.currentTarget;
-    const byKey = performance.now() - lastKey.current < 100;
-    clearTimeout(waiting.current);
-    if (byKey) waiting.current = setTimeout(() => show(form!, false), KEYS_REST);
-    else show(form!, true);
-  };
-  const pill = { onChange: choose, onKeyDown: () => void (lastKey.current = performance.now()) };
-
-  const platforms = [...options.platforms].sort((a, b) => b.games - a.games).slice(0, MAIN_PLATFORMS);
-  const years = query.from || query.to ? [query.from ?? "…", query.to ?? "now"].filter((year, i, all) => i === 0 || year !== all[0]).join(" to ") : null;
   const more = [query.score !== null && scoreText(query.score, query.side), query.erotic && "With erotic games"].filter(Boolean).join(", ");
   return (
     <search className="filters">
-      <Form
-        action="/games"
-        onSubmit={(event) => {
-          event.preventDefault();
-          // The menu would lie on top of the games it found. The focus goes back to its button.
-          event.currentTarget.querySelector<HTMLElement>(":popover-open")?.hidePopover();
-          show(event.currentTarget, true);
-        }}
-      >
+      <Form action="/games" onSubmit={onSubmit}>
         {query.text && <input type="hidden" name="q" value={query.text} />}
         {query.side !== "both" && <input type="hidden" name="side" value={query.side} />}
-        <Pill name="platform" label="Platform" value={query.platform} shown={nameOf(options.platforms, query.platform) || "Any platform"} {...pill}>
-          <option value="">Any platform</option>
-          <optgroup label="With the most games">
-            <Options options={platforms} chosen={query.platform} />
-          </optgroup>
-          <optgroup label="All others">
-            <Options options={options.platforms.filter((option) => !platforms.includes(option))} chosen={query.platform} />
-          </optgroup>
-        </Pill>
+        <PlatformPill platforms={options.platforms} chosen={query.platform} counted {...pill} />
         <Pill name="genre" label="Genre" value={query.genre} shown={nameOf(options.genres, query.genre) || "Any genre"} {...pill}>
           <option value="">Any genre</option>
           <Options options={options.genres} chosen={query.genre} />
@@ -79,14 +76,7 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
           <option value="">Any theme</option>
           <Options options={options.themes} chosen={query.theme} />
         </Pill>
-        <Panel id="years" title={years ?? "Any year"} active={years !== null}>
-          <p className="fields">
-            <label htmlFor="from">From year</label>
-            <input key={`from ${query.from}`} id="from" type="number" name="from" min={1950} max={2100} defaultValue={query.from ?? ""} placeholder="1950" />
-            <label htmlFor="to">To year</label>
-            <input key={`to ${query.to}`} id="to" type="number" name="to" min={1950} max={2100} defaultValue={query.to ?? ""} placeholder="Now" />
-          </p>
-        </Panel>
+        <YearsPanel from={query.from} to={query.to} />
         <Panel id="more" title={more || "Any score"} active={more !== ""}>
           <p className="fields">
             <label htmlFor="score">Score at least</label>
@@ -129,16 +119,52 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
   );
 }
 
+interface PlatformPillProps extends Pick<PillProps, "onChange" | "onKeyDown"> {
+  platforms: FilterOption[];
+  chosen: string | null;
+  /** Says how many games each has. That only helps where all of them can be found. */
+  counted?: boolean;
+}
+
+export function PlatformPill({ platforms, chosen, counted = false, ...pill }: PlatformPillProps) {
+  const main = platforms.toSorted((a, b) => b.games - a.games).slice(0, MAIN_PLATFORMS);
+  return (
+    <Pill name="platform" label="Platform" value={chosen} shown={nameOf(platforms, chosen) || "Any platform"} {...pill}>
+      <option value="">Any platform</option>
+      <optgroup label="With the most games">
+        <Options options={main} chosen={chosen} counted={counted} />
+      </optgroup>
+      <optgroup label="All others">
+        <Options options={platforms.filter((option) => !main.includes(option))} chosen={chosen} counted={counted} />
+      </optgroup>
+    </Pill>
+  );
+}
+
+export function YearsPanel({ from, to }: Pick<CatalogQuery, "from" | "to">) {
+  const years = from || to ? [from ?? "…", to ?? "now"].filter((year, i, all) => i === 0 || year !== all[0]).join(" to ") : null;
+  return (
+    <Panel id="years" title={years ?? "Any year"} active={years !== null}>
+      <p className="fields">
+        <label htmlFor="from">From year</label>
+        <input key={`from ${from}`} id="from" type="number" name="from" min={1950} max={2100} defaultValue={from ?? ""} placeholder="1950" />
+        <label htmlFor="to">To year</label>
+        <input key={`to ${to}`} id="to" type="number" name="to" min={1950} max={2100} defaultValue={to ?? ""} placeholder="Now" />
+      </p>
+    </Panel>
+  );
+}
+
 /** "80 points and up", and whose points when a side is picked. */
 function scoreText(score: number, side: Side): string {
   return `${score} points and up${side === "both" ? "" : ` from ${side}`}`;
 }
 
 /** How many games each choice has. The chosen one goes without, because the page says how many it found. */
-function Options({ options, chosen }: { options: FilterOption[]; chosen: string | null }) {
+function Options({ options, chosen, counted = true }: { options: FilterOption[]; chosen: string | null; counted?: boolean }) {
   return options.map((option) => (
     <option key={option.slug} value={option.slug}>
-      {option.slug === chosen ? option.name : `${option.name} (${option.games.toLocaleString("en")})`}
+      {option.slug === chosen || !counted ? option.name : `${option.name} (${option.games.toLocaleString("en")})`}
     </option>
   ));
 }

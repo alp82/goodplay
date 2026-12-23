@@ -1,3 +1,4 @@
+import { readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
 import { WORDS } from "./words.ts";
 
 /** How much of something: the bigger the word on the page, the more of it. */
@@ -10,33 +11,51 @@ export interface Wish {
   amount: Amount;
 }
 
+/** Which games can hang on the wall at all. The filters of the catalog say it with the same names. */
+export interface Among {
+  platform: string | null;
+  from: number | null;
+  to: number | null;
+}
+
 /** The sentence at the top of the page. It lives in the address: `?like=17379&more=think.logic&never=feel.fear`. */
 export interface Mix {
   /** The games to start from. */
   like: number[];
   /** In the order in which they were added, because the sentence keeps it. */
   wishes: Wish[];
+  among: Among;
 }
 
-export const EMPTY_MIX: Mix = { like: [], wishes: [] };
+export const ANY_GAME: Among = { platform: null, from: null, to: null };
+export const EMPTY_MIX: Mix = { like: [], wishes: [], among: ANY_GAME };
 const [MOST_WISHES, MOST_GAMES] = [12, 3];
 const ADDRESS = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/;
+
+/** Amounts that the search knows and the sentence has no size for. A link with one of them gets the next size. */
+const BETWEEN: Record<string, Amount> = { bit: "more", slightly: "less", hardly: "less" };
 
 export function readMix(params: URLSearchParams): Mix {
   const wishes: Wish[] = [];
   for (const [name, key] of params) {
-    if (!isAmount(name) || !ADDRESS.test(key) || wishes.some((wish) => wish.key === key)) continue;
-    wishes.push({ key, amount: allowed(key, name) });
+    const amount = isAmount(name) ? name : Object.hasOwn(BETWEEN, name) ? BETWEEN[name]! : null;
+    if (!amount || !ADDRESS.test(key) || wishes.some((wish) => wish.key === key)) continue;
+    wishes.push({ key, amount: allowed(key, amount) });
   }
   const like = [...new Set(params.getAll("like").filter((id) => /^[1-9]\d{0,8}$/.test(id)).map(Number))];
-  return { like: like.slice(0, MOST_GAMES), wishes: wishes.slice(0, MOST_WISHES) };
+  const { platform, from, to } = readCatalogQuery(params);
+  return { like: like.slice(0, MOST_GAMES), wishes: wishes.slice(0, MOST_WISHES), among: { platform, from, to } };
 }
 
-export function mixPath({ like, wishes }: Mix): string {
-  const parts = [...like.map((id) => `like=${id}`), ...wishes.map(({ key, amount }) => `${amount}=${key}`)];
-  return parts.length > 0 ? `/feel?${parts.join("&")}` : "/feel";
+/** The address of a search. Another word means another wall, so it opens on the first page. */
+export function mixPath({ like, wishes, among }: Mix, { side = "both", page = 1 }: { side?: Side; page?: number } = {}): string {
+  const params = new URLSearchParams([...like.map((id) => ["like", String(id)]), ...wishes.map(({ key, amount }) => [amount, key])]);
+  for (const name of ["platform", "from", "to"] as const) if (among[name] !== null) params.set(name, String(among[name]));
+  if (page > 1) params.set("page", String(page));
+  return withSide(params.size > 0 ? `/feel?${params}` : "/feel", side);
 }
 
+/** Nothing is asked for. Which games may hang says nothing about how they should feel. */
 export const isEmptyMix = ({ like, wishes }: Mix) => like.length + wishes.length === 0;
 
 /** Sets a wish, or adds it at the end. */
@@ -80,11 +99,28 @@ function isAmount(name: string): name is Amount {
   return (AMOUNTS as readonly string[]).includes(name);
 }
 
+/** "A living world" and "the mind" are one thing. There is more of it, but not "more a living world". */
+const ONE_THING = /^(?:an?|the|one|here) /;
+
 /** The small words before the big one. */
 export function leadIn({ key, amount }: Wish, compared: boolean): string {
   if (!byDegree(key)) return amount === "never" ? "not" : "";
+  if (ONE_THING.test(WORDS.get(key)?.text ?? "")) {
+    if (compared) return { never: "not", less: "less of", more: "more of", lots: "a lot more of" }[amount];
+    return { never: "not", less: "little of", more: "", lots: "all about" }[amount];
+  }
   if (compared) return { never: "no", less: "less", more: "more", lots: "a lot more" }[amount];
   return { never: "no", less: "little", more: "", lots: "a lot of" }[amount];
+}
+
+/** The same where a word stands for itself, as on a card. */
+export function leadOf(wish: Wish, compared: boolean): string {
+  return leadIn(wish, compared) || (byDegree(wish.key) ? "with" : "");
+}
+
+/** What somebody gets who types a word that means the opposite: "easy" is less of how hard it is. */
+export function opposite(amount: Amount): Amount {
+  return amount === "more" || amount === "lots" ? "less" : "more";
 }
 
 /** The words for aspects that `words.ts` has none for, by their address. */

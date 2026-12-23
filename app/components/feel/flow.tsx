@@ -3,13 +3,30 @@ import { Component, type ReactNode } from "react";
 const MOVE = { duration: 300, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
 const FLY = { duration: 420, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
 
-let byHand = false;
+let touched = false;
 let start: { key: string; from: DOMRect } | null = null;
 
-/** Says that the next change of the sentence comes from a mouse or a finger. What the keyboard does happens at once. */
-export function noteTouch(used: boolean) {
-  byHand = used;
+/** Notes what somebody used last: a mouse or a finger, or the keyboard. */
+export function watchTouch(): () => void {
+  const touch = () => void (touched = true);
+  const press = () => void (touched = false);
+  addEventListener("pointerdown", touch, true);
+  addEventListener("keydown", press, true);
+  return () => {
+    removeEventListener("pointerdown", touch, true);
+    removeEventListener("keydown", press, true);
+  };
 }
+
+/** Whether it was a mouse or a finger. */
+export const isTouched = () => touched;
+
+/** Whether a change comes from a mouse, a finger or a controller. What the keyboard does happens at once. */
+export function isByHand(): boolean {
+  return touched || document.documentElement.dataset.input === "controller";
+}
+
+export const wantsStillness = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Says where a word that is about to join the sentence comes from. */
 export function flyFrom(key: string, from: Element) {
@@ -36,14 +53,12 @@ export class Flow extends Component<FlowProps> {
   }
 
   override getSnapshotBeforeUpdate(before: FlowProps): Map<string, DOMRect> | null {
-    if (before.says === this.props.says || !byHand) return null;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+    if (before.says === this.props.says || !isByHand() || wantsStillness()) return null;
     return new Map(this.#parts().map((part) => [part.dataset.flow!, part.getBoundingClientRect()]));
   }
 
   override componentDidUpdate(_props: FlowProps, _state: unknown, before: Map<string, DOMRect> | null) {
     if (!before) return;
-    byHand = false;
     const parts = this.#parts();
     for (const part of parts) for (const animation of part.getAnimations()) if (!(animation instanceof CSSTransition)) animation.cancel();
     const now = parts.map((part) => ({ part, box: part.getBoundingClientRect() }));
@@ -68,7 +83,7 @@ export class Flow extends Component<FlowProps> {
 
   override render() {
     return (
-      <ul className={this.props.className} ref={(list) => void (this.#list = list)}>
+      <ul className={this.props.className} aria-label="Your search" ref={(list) => void (this.#list = list)}>
         {this.props.children}
       </ul>
     );

@@ -163,7 +163,8 @@ b {
   color: #000;
 }
 
-:focus-visible {
+:focus-visible,
+[data-input="controller"] :focus {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
   border-radius: 8px;
