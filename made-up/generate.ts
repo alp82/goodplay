@@ -39,7 +39,7 @@ function randomness(seed: number) {
     chance: (share: number) => next() < share,
     whole: (low: number, high: number) => low + Math.floor(next() * (high - low + 1)),
     /** Few low numbers come up often and many high ones rarely, like words or keywords do. */
-    skewed: (count: number) => Math.min(Math.floor(count ** next()) , count) - 1,
+    skewed: (count: number) => Math.min(Math.floor((count + 1) ** next()), count) - 1,
     bell: (mean: number, deviation: number) =>
       mean + deviation * Math.sqrt(-2 * Math.log(next() || 1e-9)) * Math.cos(2 * Math.PI * next()),
   };
