@@ -14,6 +14,7 @@ import {
 } from "react-router";
 import { readOrigin } from "../core/igdb/store.ts";
 import type { Route } from "./+types/root";
+import { Arrival } from "./components/arrival";
 import { Controller } from "./components/controller";
 import { EmptySpot } from "./components/empty-spot";
 import { Mark } from "./components/icons";
@@ -81,6 +82,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <Link to="/about#sources">About our sources</Link>
           </p>
         </footer>
+        <Arrival />
         <Controller />
         <ScrollRestoration />
         <Scripts />

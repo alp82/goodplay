@@ -4,7 +4,7 @@ import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore }
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
-import { Cover, coverAddress } from "../components/cover";
+import { Cover, coverArt } from "../components/cover";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
 import { Pixels } from "../components/pixels";
@@ -47,14 +47,13 @@ function Page({ game, sources, facts, releases, websites, stores, folded, versio
   useEffect(() => void landed.add(game.id), [game.id]);
   const score = useRef<HTMLSpanElement>(null);
   useWaitUntilSeen(score);
-  const art = game.coverImageId ? ({ "--art": `url(${coverAddress(game.coverImageId)})` } as CSSProperties) : undefined;
   return (
     <main id="content">
       <title>{`${game.name}${game.releaseYear ? ` (${game.releaseYear})` : ""} - Goodplay`}</title>
       {game.summary && <meta name="description" content={game.summary.slice(0, 160)} />}
       <article className="game">
         <header className="game-head">
-          <div className="game-cover" style={art}>
+          <div className="game-cover" style={coverArt(game.coverImageId)}>
             <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 66vw, 540px" first />
           </div>
           <div className="game-words">

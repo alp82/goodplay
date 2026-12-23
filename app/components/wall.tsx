@@ -7,7 +7,7 @@ import { captionStrip, heldTogether, isLong } from "../wall/caption.ts";
 import { layoutWall, type Screen } from "../wall/layout.ts";
 import { moveByKey } from "../wall/navigate.ts";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
-import { Cover, coverAddress } from "./cover";
+import { Cover, coverArt } from "./cover";
 import { Name } from "./name";
 import { Score, Sides } from "./score";
 
@@ -101,10 +101,9 @@ function Brick({ game, list, size, places, note, first }: BrickProps) {
   for (const { screen, columns, column, row, span, down, alone } of places) {
     style[`--at-${screen}`] = `${row} / ${column} / span ${down} / span ${alone ? columns : span}`;
   }
-  if (game.coverImageId) style["--art"] = `url(${coverAddress(game.coverImageId)})`;
   const alone = places.some((place) => place.alone);
   return (
-    <li className="brick" data-size={size} data-alone={alone || undefined} style={style as CSSProperties}>
+    <li className="brick" data-size={size} data-alone={alone || undefined} style={{ ...(style as CSSProperties), ...coverArt(game.coverImageId) }}>
       <Link
         to={path}
         viewTransition

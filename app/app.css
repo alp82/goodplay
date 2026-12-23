@@ -20,6 +20,51 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
+/*
+ * What most computers have, made as wide as Mona Sans. It stands in until that
+ * has arrived, so that lines break in the same places and nothing below moves.
+ */
+@font-face {
+  font-family: "Stand-in";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans"), local("Roboto");
+  font-weight: 200 500;
+  font-stretch: 75% 125%;
+  size-adjust: 104%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Roboto Bold");
+  font-weight: 501 900;
+  font-stretch: 75% 104%;
+  size-adjust: 100%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Roboto Bold");
+  font-weight: 501 900;
+  font-stretch: 105% 111%;
+  size-adjust: 106.5%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Roboto Bold");
+  font-weight: 501 900;
+  font-stretch: 112% 119%;
+  size-adjust: 111.5%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: "Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Roboto Bold");
+  font-weight: 501 900;
+  font-stretch: 120% 125%;
+  size-adjust: 114.5%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122;
+}
+
 :root {
   color-scheme: dark;
   --night: #17111f;
@@ -56,7 +101,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  font: 430 1rem/1.55 "Mona Sans", system-ui, sans-serif;
+  font: 430 1rem/1.55 "Mona Sans", "Stand-in", system-ui, sans-serif;
   color: var(--ink);
   overflow-wrap: break-word;
   background: radial-gradient(1100px 620px at 82% -180px, #43305e, transparent) no-repeat;
@@ -739,8 +784,21 @@ a.pill:active {
   opacity: 0;
   transition: opacity 260ms ease;
 }
+/* A little narrower than the cover: the light of a white one would drown the caption next to it. */
+.brick .tile::before {
+  inset-inline: 1%;
+}
+/* A light that is off has no picture. The browser would load it at once, even for covers that wait far below. */
+.brick:not([data-size="4"]) .tile:not(:hover, :focus)::before {
+  background-image: none;
+  transition: opacity 260ms ease, background-image 0s 260ms allow-discrete;
+}
 .brick[data-size="4"] .tile::before {
   opacity: 0.7;
+}
+/* The small picture is there for the light, so it also holds the place until the large one arrives. */
+.brick[data-size="4"] .cover:not(.cover-missing) {
+  background: var(--art) center / cover var(--raise);
 }
 .tile::after {
   content: "";
@@ -1960,7 +2018,9 @@ summary {
     transform-origin: bottom;
   }
   .size-rule {
+    --ring: 34px;
     align-items: flex-start;
+    gap: 12px;
     margin: 16px 0 20px;
   }
   .game-head {
@@ -2127,7 +2187,10 @@ summary {
       opacity: 0.35;
     }
   }
-  /* Nothing flies: one page fades into the next. */
+  /* Nothing flies: one page fades into the next. The header fades in place too when the page before was scrolled. */
+  ::view-transition-group(header) {
+    animation: none;
+  }
   .game-cover .cover,
   [data-opened] .cover,
   [data-rearranging] .brick {

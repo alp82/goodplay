@@ -25,6 +25,30 @@ The steps come from the real catalog. On 22 December 2026 it had 355,991 games, 
 
 Rows on a computer are equally high, so the room for the words must be known before the browser lays them out. [`caption.ts`](../app/wall/caption.ts) estimates it with the type sizes in `.caption` of [`app.css`](../app/app.css). Change those together too.
 
+- **A long name on a small cover** gets a fourth line where three would cut it. Large covers, and rows with only short names, keep fewer.
+
+## Names in every script
+
+[`app/wall/letters.ts`](../app/wall/letters.ts) knows how much room a name takes and where it may break: a Japanese letter is twice as wide as a Latin one, and Korean breaks between words only. `<Name>` sets every game name. It keeps the year out of an Arabic name, gives higher letters a higher line, and tells a screen reader that a name is Japanese or Korean.
+
+The typeface has Latin letters only. For all others the system's own typeface steps in, so their look differs between computers.
+
+## On a slow line
+
+Nothing on the wall moves when a cover arrives, because its place is known before.
+
+- **The wall loads what is in sight.** The light behind a cover has a picture only while it is on. With `background` on every cover, phones loaded 42 covers at the start instead of 15.
+- **The best picture that is there already holds the place** until the right one arrives. `coverArt` knows which one that is. So the biggest cover, a cover that flies to its page and the reel of "Pick one for me" are never empty when a smaller picture is there.
+- **A stand-in for the typeface**, a system font made as wide as Mona Sans, keeps lines breaking in the same places. The widths are in the `@font-face` rules of `app.css`. Measure them again when the typeface or its widths change.
+
+## Browsers
+
+Checked in Chrome 140 and 161, Firefox 141 and 162, and the engine of Safari 26.0 and 27.2, on 23 December 2026. Three things to know before changing something:
+
+- **The menus of the filters are placed by script**, not with CSS anchor positioning. With it Safari starts the opening animation anew without end, and the menu stays invisible.
+- **Safari doesn't focus a button that is clicked**, and then frames whatever a script focuses next. `focusOn` in `pick.tsx` says whether the keyboard was used.
+- **Firefox before version 144 can't fly covers.** It shows the finished page at once.
+
 ## Motion
 
 Something moves when it answers a person or when the score lands. Only position, size and transparency change, and nothing waits for an animation.
@@ -40,6 +64,7 @@ Something moves when it answers a person or when the score lands. Only position,
 - A score lands once per visit. On a small screen it waits until someone can see it.
 - Changes made with the keyboard don't move.
 - Between two pages the header stays, and the old page is gone before the new one comes. Two texts are never readable on top of each other.
+- A page that opens without a reload says its title to a screen reader, see `app/components/arrival.tsx`.
 - With "reduce motion" switched on, one page fades into the next, the reel is skipped and the pixels stay still or away.
 
 ## Pixels

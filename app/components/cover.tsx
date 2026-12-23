@@ -1,10 +1,34 @@
-import { useCallback, useState } from "react";
+import { type CSSProperties, useCallback, useState } from "react";
 
 /** IGDB's covers are 3:4. These are the widths it serves them in. */
 const WIDTHS = { cover_big: 264, cover_big_2x: 528, "1080p": 810 } as const;
 
-export function coverAddress(imageId: string, size: keyof typeof WIDTHS = "cover_big"): string {
+type Size = keyof typeof WIDTHS;
+
+export function coverAddress(imageId: string, size: Size = "cover_big"): string {
   return `https://images.igdb.com/igdb/image/upload/t_${size}/${imageId}.jpg`;
+}
+
+/** The largest picture of each cover that has arrived during this visit. Stays empty on the server. */
+const arrived = new Map<string, Size>();
+
+function remember(imageId: string, image: HTMLImageElement) {
+  const size = (Object.keys(WIDTHS) as Size[]).find((name) => image.currentSrc.includes(`/t_${name}/`));
+  const before = arrived.get(imageId);
+  if (size && (!before || WIDTHS[size] > WIDTHS[before])) arrived.set(imageId, size);
+}
+
+export function hasArrived(imageId: string | null): boolean {
+  return imageId !== null && arrived.has(imageId);
+}
+
+/**
+ * The cover as a background, for its light and for the time until the real
+ * picture is there. A picture that has arrived already costs nothing and
+ * shows at once. Otherwise it is the smallest one.
+ */
+export function coverArt(imageId: string | null): CSSProperties | undefined {
+  return imageId ? ({ "--art": `url(${coverAddress(imageId, arrived.get(imageId))})` } as CSSProperties) : undefined;
 }
 
 interface CoverProps {
@@ -21,11 +45,15 @@ interface CoverProps {
 export function Cover({ imageId, name, sizes, first = false }: CoverProps) {
   const [state, setState] = useState<"shown" | "waiting" | "failed">("shown");
   // The server can't know whether a picture is there already. Only one that isn't fades in.
-  const check = useCallback((image: HTMLImageElement | null) => {
-    if (!image) return;
-    if (!image.complete) setState((before) => (before === "shown" ? "waiting" : before));
-    else if (image.naturalWidth === 0) setState("failed");
-  }, []);
+  const check = useCallback(
+    (image: HTMLImageElement | null) => {
+      if (!image) return;
+      if (!image.complete) setState((before) => (before === "shown" ? "waiting" : before));
+      else if (image.naturalWidth === 0) setState("failed");
+      else if (imageId) remember(imageId, image);
+    },
+    [imageId],
+  );
 
   if (!imageId || state === "failed") {
     return (
@@ -51,7 +79,10 @@ export function Cover({ imageId, name, sizes, first = false }: CoverProps) {
         alt=""
         loading={first ? "eager" : "lazy"}
         decoding="async"
-        onLoad={() => setState("shown")}
+        onLoad={(event) => {
+          remember(imageId, event.currentTarget);
+          setState("shown");
+        }}
         onError={() => setState("failed")}
       />
     </span>

@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { captionStrip, heldTogether } from "../app/wall/caption.ts";
+import { captionStrip, heldTogether, wrap } from "../app/wall/caption.ts";
 import { type CoverSize, coverSize, sizeRuleText } from "../app/wall/cover-size.ts";
 import { emptyShare, fillWall, layoutWall, type Screen, type WallLayout } from "../app/wall/layout.ts";
+import { hasOtherLetters, languageOf, longestPiece, room } from "../app/wall/letters.ts";
 import { type Box, nextBox } from "../app/wall/move.ts";
 
 const both = (combined: number) => ({ combined, critics: combined, players: combined });
@@ -210,9 +212,9 @@ describe("moving over the wall with arrow keys", () => {
 });
 
 describe("the words below a cover", () => {
-  const linesFor = (names: string[]) => {
-    const layout = layoutWall(names.map(() => 1), "desk");
-    return captionStrip(names.map((name) => ({ name, size: 1, note: null })), "desk", layout, 2).lines;
+  const linesFor = (names: string[], screen: "desk" | "tablet" = "desk") => {
+    const layout = layoutWall(names.map(() => 1), screen);
+    return captionStrip(names.map((name) => ({ name, size: 1, note: null })), screen, layout, 2).lines;
   };
   const names = (name: string) => Array.from({ length: 24 }, () => name);
 
@@ -222,6 +224,18 @@ describe("the words below a cover", () => {
     expect(linesFor(names("The Lord of the Rings: The Battle for Middle-earth II"))).toBe(3);
   });
 
+  test("get a fourth line rather than cut a long name, but never a fifth", () => {
+    expect(linesFor(names("Grand Theft Auto: Vice City Stories 20th Anniversary Edition"), "tablet")).toBe(4);
+    expect(linesFor(names("The Lord of the Rings: The Battle for Middle-earth II"), "tablet")).toBe(3);
+    expect(linesFor(names("ひぐらしのなく頃に粋 ".repeat(9)), "tablet")).toBe(4);
+  });
+
+  test("get as many lines in the styles as the wall makes room for", () => {
+    const styles = readFileSync(new URL("../app/app.css", import.meta.url), "utf8");
+    expect(styles).toMatch(/--most-lines: 3;/);
+    expect(styles).toMatch(/--most-lines-small: 4;/);
+  });
+
   test("keep a number and the word before it on one line", () => {
     expect(heldTogether("Team Fortress 2")).toBe("Team Fortress\u00a02");
     expect(heldTogether("Baldur's Gate III")).toBe("Baldur's Gate\u00a0III");
@@ -229,5 +243,40 @@ describe("the words below a cover", () => {
     expect(heldTogether("Uncharted 2: Among Thieves")).toBe("Uncharted\u00a02: Among Thieves");
     expect(heldTogether("Counter-Strike 2")).toBe("Counter-\u2060Strike\u00a02");
     expect(heldTogether("Inside")).toBe("Inside");
+  });
+});
+
+describe("a name in any script", () => {
+  test("takes the room of its letters: Asian ones are twice as wide, marks take none", () => {
+    expect(room("ゼルダの伝説")).toBe(12);
+    expect(room("รัก")).toBe(room("รก"));
+    expect(room("Elden Ring")).toBeCloseTo(10, 0);
+  });
+
+  test("breaks where its script allows it", () => {
+    // Ten letters fit on a line, and an Asian letter counts for two.
+    expect(wrap("ゼルダの伝説", 10)).toBe(2);
+    expect(wrap("배틀 그라운드", 10)).toBe(2);
+    expect(longestPiece("ゼルダの伝説")).toBe(2);
+    expect(longestPiece("배틀 그라운드")).toBe(8);
+  });
+
+  test("breaks a word only when no line is long enough for it", () => {
+    expect(wrap("aaaaaaaaaaaaaaaaaaaa", 11.5)).toBe(2);
+    expect(wrap("aa aaaaaaaa", 11.5)).toBe(2);
+  });
+
+  test("says its language only where the letters leave no doubt", () => {
+    expect(languageOf("ゼルダの伝説")).toBe("ja");
+    expect(languageOf("배틀그라운드")).toBe("ko");
+    // Chinese and Japanese share these, and Russian isn't the only language in Cyrillic.
+    expect(languageOf("三國志")).toBeUndefined();
+    expect(languageOf("Тетрис")).toBeUndefined();
+    expect(languageOf("Pokémon")).toBeUndefined();
+  });
+
+  test("is set in other letters only when it has some", () => {
+    expect(["Тетрис", "三國志", "لعبة", "NieR ニーア"].every(hasOtherLetters)).toBe(true);
+    expect(["Pokémon", "Ōkami", "Half-Life 2: Episode 1", "★ 100%"].some(hasOtherLetters)).toBe(false);
   });
 });

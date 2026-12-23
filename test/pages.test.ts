@@ -55,6 +55,10 @@ describe("every page", () => {
     expect(await response.text()).toContain(IGDB_CREDIT);
   });
 
+  test("says its title to a screen reader when it opens without a reload", async () => {
+    expect(await (await request("/games")).text()).toContain('<output class="visually-hidden arrival">');
+  });
+
   test("links to Steam and IGDB are open to search engines, as Steam's terms ask", async () => {
     const html = await (await request(`/game/${await idOf(1)}-ashfall-keep`)).text();
     expect(html).not.toContain("nofollow");
@@ -119,6 +123,27 @@ describe("the catalog", () => {
     const html = await (await request("/games?platform=pc-microsoft-windows&from=1990")).text();
     expect(html).toMatch(/<option value="pc-microsoft-windows" selected="">/);
     expect(html).toContain("20 games");
+  });
+
+  test("keeps a filter as narrow as what it shows, not as its longest choice", async () => {
+    const html = await (await request("/games?platform=pc-microsoft-windows")).text();
+    expect(html).toMatch(/data-shown="PC[^"]*"/);
+    expect(html).toContain('data-shown="Any genre"');
+  });
+
+  test("keeps the year out of a name that runs from right to left, and names the language of Japanese", async () => {
+    const id = await idOf(1);
+    const [{ name }] = await sql<[{ name: string }]>`select name from catalog where game_id = ${id}`;
+    const pageFor = async (other: string) => {
+      await sql`update catalog set name = ${other} where game_id = ${id}`;
+      return (await request(`/game/${id}-ashfall-keep`)).text();
+    };
+    try {
+      expect(await pageFor("ريد ديد")).toContain('<bdi class="other-letters">ريد ديد</bdi>');
+      expect(await pageFor("ゼルダの伝説")).toContain('<bdi lang="ja" class="other-letters">ゼルダの伝説</bdi>');
+    } finally {
+      await sql`update catalog set name = ${name} where game_id = ${id}`;
+    }
   });
 
   test("explains an empty result, and quotes the search safely", async () => {
