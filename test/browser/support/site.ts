@@ -10,7 +10,7 @@ import { describeCatalog } from "../../support/described.ts";
 import { clearLeftovers } from "../../support/leftovers.ts";
 import { copyMadeUpCatalog } from "../../support/made-up.ts";
 import { OWNER } from "../../support/owner.ts";
-import { TEST_SERVER } from "../../support/server.ts";
+import { NO_PICTURES, TEST_SERVER } from "../../support/server.ts";
 import { NETWORK, type Site } from "./start.ts";
 
 /**
@@ -89,7 +89,7 @@ const ACCOUNTS = {
 /** Gives the address, or null when somebody else took the port in between. */
 async function serve(url: string): Promise<string | null> {
   const port = await freePort();
-  const env = { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: url, GOODPLAY_DATABASE: "", GOODPLAY_CONNECTIONS: "6", ...ACCOUNTS, ...OWNER };
+  const env = { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: url, GOODPLAY_DATABASE: "", GOODPLAY_CONNECTIONS: "6", ...NO_PICTURES, ...ACCOUNTS, ...OWNER };
   const child = spawn(process.execPath, ["app/serve.ts", folder], { env, stdio: ["ignore", "pipe", "pipe"] });
   server = child;
   // What breaks on the server is worth reading. An address that leads nowhere is asked for on purpose.

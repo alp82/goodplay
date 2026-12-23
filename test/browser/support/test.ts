@@ -2,9 +2,10 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type BrowserContext, expect, type Page, type Route, test as base, type TestInfo } from "@playwright/test";
+import { PICTURES } from "../../../core/pictures/address.ts";
 import { PAGES } from "../../pages.ts";
 import { openEyes } from "./eyes.ts";
-import { pictureFor, PICTURES } from "./pictures.ts";
+import { pictureFor } from "./pictures.ts";
 import { NETWORK, type Site } from "./start.ts";
 
 export { expect } from "@playwright/test";
@@ -62,7 +63,7 @@ function watch(context: BrowserContext, site: string): Trouble {
   });
   context.on("request", (request) => {
     const address = request.url();
-    if (!address.startsWith(site) && !address.startsWith(PICTURES) && /^https?:/.test(address)) said.push(`The page asks somebody else: ${address}`);
+    if (!address.startsWith(site) && /^https?:/.test(address)) said.push(`The page asks somebody else: ${address}`);
   });
   return {
     get found() {
@@ -142,7 +143,10 @@ async function prepare(context: BrowserContext, browserName: string): Promise<vo
   const { address, files } = site();
   // What waits for a connection is lost when the network changes, and that is nearly always one of these. The other browsers ask the server.
   if (browserName === "chromium") await context.route(`${address}/assets/**`, (route) => route.fulfill({ path: join(files, new URL(route.request().url()).pathname) }));
-  await context.route(`${PICTURES}**`, (route) => route.fulfill({ contentType: "image/svg+xml", body: pictureFor(route.request().url()) }));
+  await context.route(`${address}${PICTURES}/**`, (route) => {
+    const body = pictureFor(route.request().url());
+    return route.fulfill(body ? { contentType: "image/svg+xml", body } : { status: 404 });
+  });
   await context.addInitScript(openEyes);
   await context.setExtraHTTPHeaders({ [NETWORK]: anyNetwork() });
 }

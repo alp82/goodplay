@@ -19,5 +19,8 @@ GOODPLAY_OWNER_MAIL=
 GOODPLAY_HOSTED_BY=
 GOODPLAY_MAILED_BY=
 
+# How many gigabytes the covers and other pictures may take. Empty means 5.
+GOODPLAY_PICTURES_GB=
+
 # Another folder for the daily backups. Best on another disk.
 GOODPLAY_BACKUPS=

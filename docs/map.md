@@ -19,6 +19,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/accounts/`, `app/account/` | Signing in, and somebody's list on the server | touches the tables `account…` |
 | `core/upkeep/`, `core/backup/` | What is due and when, and copies of what can't be fetched again | |
 | `core/audit/` | Counting what is wrong in the catalog: `npm run audit` | |
+| `core/pictures/`, `app/pictures.server.ts` | Covers and wide pictures: fetching what somebody wants to see, and keeping it in `pictures/` below a limit | asks IGDB for a picture, or writes its address |
 | `core/db/` | Connections, migrations, locks | |
 | `app/routes/` | One file for each address. It asks `core/` and shows the answer | |
 | `app/calculating/` | Two workers beside the thread that makes the pages. Whatever compares a game with all others runs there, by its name in `questions.ts` | starts a thread |

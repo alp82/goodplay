@@ -42,7 +42,7 @@ npm run test:browser -- journeys/draw --headed    # to watch it
 
 Each page is opened in Chromium, on a computer and on a phone with "reduce motion". It fails when:
 
-- the console has an error or a warning, a request fails, or the page asks anybody but us and IGDB's pictures
+- the console has an error or a warning, a request fails, or the page asks anybody but us
 - something sticks out sideways at 320, 390, 768, 1280 or 2560 pixels
 - [axe](https://github.com/dequelabs/axe-core) finds something, such as words with too little contrast or a button without a name
 - Tab doesn't reach something that can be pressed, or the focus can't be seen, or lies below something else

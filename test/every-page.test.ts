@@ -66,6 +66,17 @@ describe.each(addresses)("%s", (path) => {
     expect((await open(to ?? path)).headers.get("content-security-policy"), "Every page has a word of its own").not.toContain(word);
   });
 
+  test("gets everything that it shows from our own server, so nobody else learns who looks at what", async () => {
+    const response = await open(path);
+    const to = response.headers.get("location");
+    const page = to ? await open(to) : response;
+    expect(page.headers.get("content-security-policy")).toContain("; img-src 'self' data:; ");
+    const html = (await page.text()).replace(/<(a|script)\b[^>]*>/g, (tag) => (tag.startsWith("<a") ? "" : tag));
+    const shown = [...html.matchAll(/\b(?:src|srcset|poster|href|content)="([^"]*)"|url\(([^)]*)\)/gi)].map((match) => match[1] ?? match[2]!);
+    expect(shown.length).toBeGreaterThan(3);
+    expect(shown.filter((address) => /(^|[\s,('"])(https?:)?\/\//.test(address)), "Pictures are at pictureAddress() of core/pictures/address.ts").toEqual([]);
+  });
+
   test("keeps to its weight", async () => {
     const most = readBudget().answers[path];
     const size = kilobytes(await htmlOf(path));

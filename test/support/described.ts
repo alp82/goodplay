@@ -31,7 +31,7 @@ export async function describeCatalog(sql: Database): Promise<void> {
     const traits = known?.traits ?? varied(KIND[index % KIND.length]!, index);
     return [igdb, { unknown: known?.unknown ?? [], traits: playable(traits, index) }];
   })));
-  await sql`update games set cover_image_id = 'made-up-' || igdb_id where igdb_id % ${WITHOUT_COVER} <> 0`;
+  await sql`update games set cover_image_id = 'madeup' || igdb_id where igdb_id % ${WITHOUT_COVER} <> 0`;
   await sql`update catalog set cover_image_id = games.cover_image_id from games where games.id = game_id`;
-  await sql`update games set scene_image_id = 'made-up-scene', scene_kind = 'banner', scene_width = 1920, scene_height = 620 where igdb_id = ${WITH_SCENE}`;
+  await sql`update games set scene_image_id = 'madeupscene', scene_kind = 'banner', scene_width = 1920, scene_height = 620 where igdb_id = ${WITH_SCENE}`;
 }

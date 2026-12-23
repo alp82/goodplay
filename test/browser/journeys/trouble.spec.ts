@@ -115,8 +115,8 @@ for (const [how, why] of [["full", "QuotaExceededError"], ["blocked", "SecurityE
 }
 
 journey("covers that never arrive leave the names", ["games", "game"], async ({ page, trouble }) => {
-  trouble.expect(/images\.igdb\.com/, /Failed to load resource/);
-  await page.route("https://images.igdb.com/**", (route) => route.abort("failed"));
+  trouble.expect(/\/pictures\//, /Failed to load resource/);
+  await page.route("**/pictures/**", (route) => route.abort("failed"));
   await open(page, "/games");
   const cover = covers(page).first();
   await expect(cover.locator(".game-name")).toBeVisible();

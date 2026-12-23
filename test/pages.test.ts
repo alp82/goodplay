@@ -113,9 +113,9 @@ describe("a game's page", () => {
     expect(await page()).not.toContain('class="scene"');
     await sql`update games set scene_image_id = 'made-up-scene', scene_kind = 'banner', scene_width = 1920, scene_height = 620 where id = ${id}`;
     const html = await page();
-    expect(html).toContain("t_1080p/made-up-scene.jpg");
+    expect(html).toContain("/pictures/1080p/made-up-scene.jpg");
     // It has 1920 pixels, so nobody is sent the size for more.
-    expect(html).not.toContain("t_1080p_2x/made-up-scene");
+    expect(html).not.toContain("/pictures/1080p_2x/made-up-scene");
     await sql`update games set scene_image_id = null, scene_kind = null, scene_width = null, scene_height = null where id = ${id}`;
   });
 

@@ -552,6 +552,7 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | `PAGES` | 200 here, 16 at work, 24 and 2 of one network | The last of 200 waits two seconds on two cores. Sixteen keep ten connections to the database busy, and more only take turns. With 4 of one network, a flood from there made others wait twice as long | nobody |
 | `SEARCHES` | 60 here, 4 at work, 12 and 2 of one network | A search costs the database as much as five pages. Before they had a line of their own, fifty at once made every page wait six seconds | nobody |
 | `ELSEWHERE` | 200 here, all at work | Lists of accounts and answers about a taste have lines of their own further on. Here they only don't wait for ever | busy, accounts-safety |
+| `PICTURES_TO_COME` | 1_000 here, 16 at work, 300 and 8 of one network | Only pictures that we don't have yet. A page can want a hundred at once. They wait for IGDB and not for us, so they take no place from a page | pictures-served |
 | `TRY_AGAIN_AFTER` | 5 | Seconds, for programs that come again by themselves | crowd |
 
 ### `app/remember.server.ts`
@@ -582,6 +583,36 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `KEPT` | 3 | Versions: the one that runs, the one to go back to, and one more for pages that are still open | serve |
+
+### `core/config.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PICTURES_GB` | 5 | Every size of every picture of 8,000 games, at 0.6 MB each, and of far more in the sizes that people really look at. `GOODPLAY_PICTURES_GB` sets another | nobody |
+
+### `core/pictures/index.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LEAVE_FREE` | 2_000_000_000 | Bytes that the pictures leave to the database and everybody else on their disk | nobody |
+| `STAYS` | 0.9 | So much stays when there are too many, or every new picture would look through all of them | pictures |
+| `ASK_AGAIN_AFTER` | 25 | Days until IGDB is asked whether it still has a picture. Its own server drops a removed one after 30 | pictures |
+| `PAUSE` | 250 | Milliseconds between two such questions. A full folder is through in five hours | nobody |
+
+### `core/pictures/client.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TIMEOUT` | 5_000 | Milliseconds. The middle one takes 50 to 100, and one in twenty 300 | nobody |
+| `LARGEST` | 8_000_000 | Bytes. The largest that we have seen has one million | nobody |
+| `SAVED_UP`, `PER_SECOND` | 1_000 · 20 | Requests that may go out at once after a quiet minute, and over time. So a new wall comes at once, and nobody can have us fetch the whole catalog in an hour | pictures |
+| `ENOUGH_FAILURES`, `LEFT_ALONE` | 4 · 30_000 | From so many failures in a row on IGDB is away, and is asked once in so many milliseconds | pictures |
+
+### `core/pictures/shelf.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TOGETHER` | 32 | Files that are looked at together, so that the disk has time for others | nobody |
 
 ### `core/catalog/findable.ts`
 

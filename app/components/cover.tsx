@@ -1,23 +1,16 @@
 import { type CSSProperties, useCallback, useState } from "react";
+import { COVER_SIZES, COVER_WIDTHS, type CoverSize, pictureAddress } from "../../core/pictures/address.ts";
 
-/** IGDB's covers are 3:4. These are the widths it serves them in. */
-const WIDTHS = { cover_big: 264, cover_big_2x: 528, "1080p": 810 } as const;
-
-type Size = keyof typeof WIDTHS;
-const SIZES = Object.keys(WIDTHS) as Size[];
-
-export function coverAddress(imageId: string, size: Size = "cover_big"): string {
-  return `https://images.igdb.com/igdb/image/upload/t_${size}/${imageId}.jpg`;
-}
+export const coverAddress = (imageId: string, size: CoverSize = "cover_big"): string => pictureAddress(imageId, size);
 
 /** Which pictures of each cover have arrived during this visit. Stays empty on the server. */
-const arrived = new Map<string, Set<Size>>();
+const arrived = new Map<string, Set<CoverSize>>();
 
-function remember(imageId: string, size: Size | undefined) {
+function remember(imageId: string, size: CoverSize | undefined) {
   if (size) arrived.set(imageId, (arrived.get(imageId) ?? new Set()).add(size));
 }
 
-const sizeOf = (image: HTMLImageElement) => SIZES.find((size) => image.currentSrc.includes(`/t_${size}/`));
+const sizeOf = (image: HTMLImageElement) => COVER_SIZES.find((size) => image.currentSrc.includes(`/${size}/`));
 
 export function hasArrived(imageId: string | null): boolean {
   return imageId !== null && arrived.has(imageId);
@@ -30,7 +23,7 @@ export function hasArrived(imageId: string | null): boolean {
  */
 export function coverArt(imageId: string | null, { sharp = false } = {}): CSSProperties | undefined {
   if (!imageId) return undefined;
-  const there = SIZES.filter((size) => arrived.get(imageId)?.has(size));
+  const there = COVER_SIZES.filter((size) => arrived.get(imageId)?.has(size));
   return { "--art": `url(${coverAddress(imageId, sharp ? there.at(-1) : there[0])})` } as CSSProperties;
 }
 
@@ -81,9 +74,7 @@ export function Cover({ imageId, name, sizes, first = false, lit = false }: Cove
         ref={check}
         data-state={state}
         src={coverAddress(imageId)}
-        srcSet={Object.entries(WIDTHS)
-          .map(([size, width]) => `${coverAddress(imageId, size as keyof typeof WIDTHS)} ${width}w`)
-          .join(", ")}
+        srcSet={COVER_SIZES.map((size) => `${coverAddress(imageId, size)} ${COVER_WIDTHS[size]}w`).join(", ")}
         sizes={sizes}
         width={264}
         height={352}

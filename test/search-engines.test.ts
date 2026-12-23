@@ -86,7 +86,7 @@ test("the sitemap names the lists and the games with a score, and none of the ot
 test("programs are kept from what is endless or private, and led to the sitemap", async () => {
   vi.stubEnv("GOODPLAY_URL", HOME);
   const text = await (await open("/robots.txt")).text();
-  for (const line of ["User-agent: *", "Disallow: /taste/", "Disallow: /feel?", "Disallow: /account", `Sitemap: ${HOME}/sitemap.xml`]) expect(text.split("\n")).toContain(line);
+  for (const line of ["User-agent: *", "Disallow: /taste/", "Disallow: /feel?", "Disallow: /account", "Disallow: /pictures/", `Sitemap: ${HOME}/sitemap.xml`]) expect(text.split("\n")).toContain(line);
 });
 
 test("a site that isn't public asks everybody to stay away", async () => {
@@ -102,6 +102,7 @@ describe("the page about privacy", () => {
     for (const said of ["Anna Example", "12345 Some Town", "mailto:anna@goodplay.example", "Some Servers, Germany", "Some Mails, France"]) expect(page.html).toContain(said);
     expect(page).toMatchObject({ canonical: `${HOME}/privacy`, title: "Contact and privacy - Goodplay" });
     expect(about.html).toContain('<a href="/privacy"');
+    expect(page.html, "Pictures come from us, so nobody in the USA learns who looks at them").not.toContain("Twitch");
   });
 
   test.each(["nothing", ...Object.keys(OWNER)])("never shows a gap: without %s there is no such page, and nothing leads to it", async (missing) => {
