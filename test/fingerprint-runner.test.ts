@@ -283,7 +283,9 @@ describe("its parts", () => {
     expect(readBands("low")).toEqual([{ effort: "low", from: 1, to: null }]);
     expect(readBands("xhigh:5000,low")).toEqual([{ effort: "xhigh", from: 1, to: 5000 }, { effort: "low", from: 5001, to: null }]);
     expect(readBands("xhigh:5000,high")[1]).toEqual({ effort: "high", from: 5001, to: null });
-    for (const wrong of ["", "medium", "high1", "xhigh,low", "xhigh:0,low", "xhigh:500,low:100"]) expect(() => readBands(wrong)).toThrow("is not an effort");
+    expect(readBands("medium")).toEqual([{ effort: "medium", from: 1, to: null }]);
+    expect(readBands("high:5000,medium:9000,low").map(({ effort, to }) => [effort, to])).toEqual([["high", 5000], ["medium", 9000], ["low", null]]);
+    for (const wrong of ["", "middle", "high1", "xhigh,low", "xhigh:0,low", "xhigh:500,low:100"]) expect(() => readBands(wrong)).toThrow("is not an effort");
   });
 
   test("the account by the time", () => {

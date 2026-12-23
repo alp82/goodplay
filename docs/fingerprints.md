@@ -52,7 +52,7 @@ node cli/writers.ts --account=<folder> --claude=<program> --instructions=<writer
   --effort=xhigh:5000,high --calls=10 --last-start=2026-12-23T20:40 --end=2026-12-23T20:45
 ```
 
-- **The effort is `low`, `high`, `xhigh`, or a split by rank.** `xhigh:5000,high` gives the 5,000 best known games the most. To change it, stop the run and start it with another one: a game that has its answer isn't asked again.
+- **The effort is `low`, `medium`, `high`, `xhigh`, or a split by rank.** `xhigh:5000,high` gives the 5,000 best known games the most. To change it, stop the run and start it with another one: a game that has its answer isn't asked again.
 - **The model is written out in `core/fingerprint/claude.ts`.** An answer that any other model took part in is thrown away.
 - **An answer goes through the same checks as `submit`.** A refused one goes back once with all reasons. After that the game waits three hours, or until nothing else is left, and after four tries the run leaves it.
 - **The writer's name says how an answer was made:** `xhigh-3` wrote with much effort. Second answers come from another name.

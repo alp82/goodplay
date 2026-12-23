@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 
 /** Written out, so that no alias and no default can ever bring in another one. */
 export const MODEL = "claude-opus-5-6";
-export const EFFORTS = ["low", "high", "xhigh"] as const;
+export const EFFORTS = ["low", "medium", "high", "xhigh"] as const;
 export type Effort = (typeof EFFORTS)[number];
 
 export interface Usage {
