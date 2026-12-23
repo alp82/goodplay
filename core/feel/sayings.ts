@@ -44,6 +44,6 @@ export const plainly = (text: string, isKnown: (words: string) => boolean): stri
   text
     .replace(MARKS, " ")
     .replace(SCENE, " ")
-    .replace(ON_THE_COUCH, "$1$2 , couch co-op , ")
+    .replace(ON_THE_COUCH, "$1$2 , same couch , ")
     .replace(FREE, (said, what: string) => (isKnown(said) ? said : ` no ${what} , `))
     .replace(/\b([\w']+)[\s-]+friendly\b/gi, (said, whom: string) => (isKnown(said) ? said : `${whom} , `));

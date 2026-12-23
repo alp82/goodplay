@@ -76,7 +76,7 @@ const SIGN_WORDS = new Set([...SIGNS.keys()].flatMap((sign) => sign.split(" ")))
 const LONGEST_SIGN = 4;
 /** Reads a whole sentence. Every part of it is a game to start from or a wish, and what isn't is named. */
 export async function understand(sql: Database, text: string): Promise<Understood> {
-  const understood: Understood = { like: [], more: [], less: [], never: [], among: { platform: null, from: null, to: null }, left: [] };
+  const understood: Understood = { like: [], more: [], less: [], never: [], among: { play: null, platform: null, from: null, to: null }, left: [] };
   const feel = await readFeel(sql);
   let rest = text.slice(0, MOST_TEXT);
   if (!feel) return rest.trim() ? { ...understood, left: [rest.trim()] } : understood;

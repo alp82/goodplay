@@ -114,7 +114,7 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `LOOK_AGAIN_AFTER` | 60_000 | Milliseconds. After that the words of all names are read again. A rebuild brings new ones, and nobody tells the site | nobody |
+| `LOOK_AGAIN_AFTER` | 60_000 | Milliseconds until the words of all names are read again. A rebuild brings new ones, and nobody tells the site | nobody |
 | `MOST_COMPARED` | 2_000 | So many typed words stay compared, because every pause of typing asks for the first words of a sentence again | nobody |
 
 ### `core/catalog/overview.ts`
@@ -217,6 +217,13 @@ By IGDB's terms. Rebuild after a change.
 |---|---|---|---|
 | `STRENGTH` | 1, 0.95, 0.93, 0.9, 0.8, 0.7, 0.35 | What a word is worth, from the label of a trait down to a word in its explanation | feel, judged |
 
+### `core/feel/outside.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEPT` | 0.4 | What a game keeps of its fit that is from other years or for another platform, where hardly anything within them fits. As much as one without the main thing, so it never counts as fitting | feel |
+| `PER_YEAR`, `MOST_YEARS` | 0.004 · 30 | And so much less for each year, so that football from 1990 comes before football from 2022 | feel |
+
 ### `core/feel/search.ts`
 
 | Name | Value | Why | Held by |
@@ -225,13 +232,6 @@ By IGDB's terms. Rebuild after a change.
 | `PER_SERIES`, `PER_OWN_SERIES` | 3 · 2 | Of one series, and of the series that somebody started from | feel |
 | `OWN_SHARE` | 0.4 | What a taste counts beside what was asked for | nobody |
 | `IGNORED` | 0.3 | Below that a wish counts as ignored, and the cover says so | feel |
-
-### `core/feel/outside.ts`
-
-| Name | Value | Why | Held by |
-|---|---|---|---|
-| `KEPT` | 0.4 | What a game keeps of its fit that is from other years or for another platform, where hardly anything within them fits. As much as one without the main thing, so it never counts as fitting | feel |
-| `PER_YEAR`, `MOST_YEARS` | 0.004 · 30 | And so much less for each year, so that football from 1990 comes before football from 2022 | feel |
 
 ### `core/feel/wishes.ts`
 
@@ -693,7 +693,7 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 |---|---|---|---|
 | `ROOM` | 1.05 | What was too large already may grow by this much, so that a fix in it isn't blocked | nobody |
 
-### `test/support/made-up.ts`
+### `test/support/database.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|

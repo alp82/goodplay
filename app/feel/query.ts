@@ -1,12 +1,9 @@
-import { type Play, readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
-import type { Among as Said } from "../../core/feel/index.ts";
+import { PLAYS, readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
+import type { Among } from "../../core/feel/index.ts";
 import { ASPECT_ADDRESS } from "../../core/feel/query.ts";
 import { WORDS } from "./words.ts";
 
-/** Which games somebody can play at all. A sentence says only a part of it. */
-export interface Among extends Said {
-  play: Play | null;
-}
+export type { Among };
 
 /** How much of something: the bigger the word on the page, the more of it. */
 export const AMOUNTS = ["never", "less", "more", "lots"] as const;
@@ -95,9 +92,9 @@ export function withoutGame(mix: Mix, id: number): Mix {
 }
 
 /** What somebody says takes the place of what the filters say. Years go together: since 2015 is not until 1999. */
-export function withAmong(mix: Mix, { platform, from, to }: Said): Mix {
-  const years = from === null && to === null ? {} : { from, to };
-  return { ...mix, among: { ...mix.among, ...years, platform: platform ?? mix.among.platform } };
+export function withAmong(mix: Mix, { play, platform, from, to }: Among): Mix {
+  const years = from === null && to === null ? { from: mix.among.from, to: mix.among.to } : { from, to };
+  return { ...mix, among: { ...years, play: play ?? mix.among.play, platform: platform ?? mix.among.platform } };
 }
 
 /** One size bigger or smaller. At the end of the scale it stays as it is. */
@@ -168,7 +165,7 @@ export function sentence({ wishes }: Mix, like: string[], labels: Labels): strin
 }
 
 /** Which games can hang, in words. Empty when all can. */
-export function amongText({ from, to }: Said, platform: string | null): string {
+export function amongText({ play, from, to }: Among, platform: string | null): string {
   const years = from === null ? to !== null && `until ${to}` : to === null ? `since ${from}` : from === to ? `of ${from}` : `from ${from} to ${to}`;
-  return [years, platform && `for ${platform}`].filter(Boolean).join(", ");
+  return [play && PLAYS[play][1].toLowerCase(), years, platform && `for ${platform}`].filter(Boolean).join(", ");
 }
