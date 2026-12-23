@@ -63,6 +63,14 @@ npm run fingerprint -- start <definition.json> --games=5000
 npm run fingerprint -- status
 ```
 
+## Games for your own taste
+
+Say on the page "For you", or on any cover, what you think of games you have played. Goodplay learns from their fingerprints what you go for, says so in plain words that you can correct, and finds games for you. What you say stays in your browser. You can save it as a file, open it elsewhere and forget everything. [`docs/taste.md`](docs/taste.md) explains how it works.
+
+```sh
+npm run taste    # measures with invented players how well a taste finds games that were hidden from it
+```
+
 ## How the score works
 
 Critics count half and players count half. Sources with few votes are pulled toward the average of all games, and a source with very few votes doesn't count. When one side is missing, the page says so instead of showing a combined score. Most games have too few votes for a score, and that is a normal state.
@@ -85,6 +93,7 @@ The tests need the database from `npm run db:up`. They create databases of their
 - [`docs/research/game-data-sources.md`](docs/research/game-data-sources.md) explains why these sources were chosen, and their terms.
 - [`docs/look.md`](docs/look.md) explains the wall of covers, the motion and the pixel effects.
 - [`docs/fingerprints.md`](docs/fingerprints.md) explains how fingerprints are written, checked, settled and backed up.
+- [`docs/taste.md`](docs/taste.md) explains how somebody's own taste is learned, measured and kept private.
 - [`docs/performance.md`](docs/performance.md) shows how fast pages and searches are with 400,000 games.
 
 `npm run db:down` stops the database and keeps its data. `docker compose down --volumes` deletes the data too.

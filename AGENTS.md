@@ -8,6 +8,7 @@ Read before you change:
 - a source, or what we may show from it: [docs/research/game-data-sources.md](docs/research/game-data-sources.md)
 - a page's look, its motion, or the size of a cover: [docs/look.md](docs/look.md)
 - fingerprints: [docs/fingerprints.md](docs/fingerprints.md)
+- how a taste is learned, or a number in `core/taste/`: [docs/taste.md](docs/taste.md)
 - a query on `catalog` or `search_names`: [docs/performance.md](docs/performance.md)
 
 ## Checks
@@ -20,6 +21,7 @@ Read before you change:
 - `cli/`: the commands. They only read arguments and call `core/`.
 - `app/`: the pages, on React Router. Loaders call `core/catalog/`.
 - `app/wall/`: how big a cover is and where it hangs. Plain TypeScript, the same on the server and in the browser.
+- `core/taste/`: what follows from what somebody said about games. `app/taste/store.ts` keeps what they said, in their browser.
 - `made-up/`: invented games, and fake IGDB, Steam and Wikidata servers for tests and the demo.
 
 `core/`, `cli/` and `made-up/` stay free of the web framework. Lint enforces it. Node runs their `.ts` files directly, so imports end in `.ts` and syntax that needs compiling, such as enums, doesn't work.
@@ -37,6 +39,8 @@ Pages read the calculated tables. To change a score, change the rule in `core/sc
 
 - **OpenCritic and Metacritic data never enters**, not even through another source. Their terms forbid it. Wikidata has their ids and scores, so `core/wikidata/items.ts` names every property it asks for, and theirs are not among them.
 - **From a Steam review answer only the totals are kept.** Its text and author are personal data, and `core/steam/client.ts` drops them before anything else sees them.
+- **What somebody says about games is never stored or logged on the server.** Their browser keeps it and sends it in the body of a `POST` to `/taste/…`. It never stands in an address, because addresses end up in logs. The answer is `no-store`, an error logs no more than its name, and nothing learned about somebody outlives the request. `test/taste-pages.test.ts` checks this, so a new answer about somebody's own games goes into `app/routes/taste.ts` and into that test.
+- **How well a game fits somebody is said in words**, never as a number or in the ring. Those belong to critics and players.
 - **A combined score needs both sides.** `combined` is null otherwise. `rank` is for sorting only and is never shown.
 - **A made-up score always says so.** A database holds either real or made-up games (`catalog_origin`), and `<Score>` adds the label. Put `<MadeUp />` beside any score shown without it.
 - **Every page credits IGDB with a link**, and Steam's numbers stand beside Steam's credit and link. Links to both stay without `nofollow`.

@@ -139,6 +139,39 @@ A fingerprint that has all the answers it needs.
 **Judged game**
 The best known form of a game. Its fingerprint also stands for the ports, remasters and expanded versions, and for bundles in which it is the best known game.
 
+## Somebody's own taste
+
+**Verdict**
+What somebody says about a game: _loved_, _fine_, _no_ (it isn't for them) or _want_ (not played yet, and they would like to). Pages say "Loved it", "It was fine", "Not for me" and "Want to play".
+_Avoid_: rating (that is a number on IGDB)
+
+**Form**
+All verdicts and corrected traits of one person, as their browser keeps them. It is sent along with a question and never stored on the server.
+
+**Taste**
+What follows from a form: how well every game fits. It lives as long as one request.
+
+**Kind**
+A group of loved games that have something in common, such as cozy farms. Somebody can have up to four, and each gets its share of the wall. In the code it is a _strand_.
+
+**Leaning**
+What somebody corrected about a fingerprint trait: they go for it, they don't mind it, or it puts them off. It counts before what the games say.
+
+**Portrait**
+What Goodplay has understood, in big words: one line for each kind, and one for what puts them off. Every word can be corrected.
+
+**Own match**
+How well one game fits somebody, as one of six _levels_ in words, from "Made for you" to "Probably not for you", or "Hard to say". It is never a number, so that nobody takes it for the score. It has nothing to do with the _match_ of a Steam app.
+
+**Long shot**
+A good game that is unlike everything somebody named, and still has a lot of what they love. One hangs on their wall now and then, and says so.
+
+**Waiting**
+A game with a verdict and without a fingerprint. It counts as soon as it has one.
+
+**Blind player**
+An invented player whom nobody looked at while the taste was tuned. Only these say how good it is.
+
 ## Data that isn't real
 
 **Made-up**
@@ -153,7 +186,7 @@ Games shown as covers of different sizes that fit together with as few gaps as p
 Critics or players: one half of a score. Above a wall someone picks whose scores count: critics, both or players. It is both until they do. The word on pages is always the side's own name, never "side".
 
 **Cover size**
-How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points, and at 82, 88 and 94 when only players count. When both count, a game with only one side stays one step smaller. A game without a score that counts has the smallest. The page above a wall says so.
+How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points, and at 82, 88 and 94 when only players count. When both count, a game with only one side stays one step smaller. A game without a score that counts has the smallest. On the wall of games for somebody it stands for how well a game fits them instead. The page above a wall says so.
 
 **Ring**
 The score as a picture: critics fill the left half, players the right half. A missing side stays dark. When one side was picked, its half is thick and the other one thin.
@@ -172,4 +205,4 @@ _Avoid_: reel
 The five cards below a search by feel. Each is one change that makes sense now, such as "less talk". Playing one puts its word into the search. Not to be confused with the deck, whose cards are games.
 
 **Note**
-A line below a cover that says why the game is there: what it shares with another game, what it has of the words in a search by feel, or the other name that a search found it by.
+A line below a cover that says why the game is there: what it shares with another game, what it has of the words in a search by feel, why it fits somebody, or the other name that a search found it by.
