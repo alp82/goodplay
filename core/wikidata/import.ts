@@ -108,13 +108,20 @@ async function work(options: WikidataImportOptions): Promise<WikidataImportResul
   }
 }
 
-/** A list that isn't worked off is used for a day. */
+/**
+ * A list with items nobody has asked for yet is used for a day. An item that
+ * came in an older version than listed, from a server that lags behind, waits
+ * for the next list.
+ */
 async function hasUnfinishedList(sql: Database, at: Date): Promise<boolean> {
   const [row] = await sql<{ unfinished: boolean }[]>`
-    select exists (select from wikidata_lists where listed_at > ${new Date(at.getTime() - DAY)})
-      and exists (
-        select from wikidata_items where removed_at is null and read_version is distinct from listed_version) as unfinished`;
-  return row!.unfinished;
+    select exists (
+      select from wikidata_items i
+      where i.removed_at is null and i.read_version is distinct from i.listed_version
+        and (i.read_at is null or i.read_at < l.listed_at)) as unfinished
+    from (select max(listed_at) as listed_at from wikidata_lists) l
+    where l.listed_at > ${new Date(at.getTime() - DAY)}`;
+  return row?.unfinished ?? false;
 }
 
 async function storeList(tx: Transaction, versions: Map<string, number>, at: Date, log: (message: string) => void): Promise<void> {

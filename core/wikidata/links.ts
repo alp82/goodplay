@@ -28,7 +28,6 @@ export const LINK_KINDS: LinkKind[] = [
   { kind: "fandom", name: "Fandom", property: "P6867", url: (id) => `https://${id}.fandom.com/`, site: FANDOM },
   { kind: "itch", name: "itch.io", property: "P7294", url: (value) => value, site: /(^|\.)itch\.io$/ },
   { kind: "humble", name: "Humble Store", property: "P4477", url: (id) => `https://www.humblebundle.com/store/${id}`, site: /(^|\.)humblebundle\.com$/ },
-  { kind: "google", name: "Google Play", property: "P3418", url: (id) => `https://play.google.com/store/apps/details?id=${id}`, site: /^play\.google\.com$/ },
 ];
 
 /**

@@ -206,7 +206,7 @@ describe("a later run", () => {
     const { read, readItems, passDays } = await setup();
     await read();
     passDays(0.5);
-    expect(await read({ restart: true })).toEqual({ listed: null, read: 8, ended: "nothing left" });
+    expect(await read({ restart: true })).toEqual({ listed: 8, read: 8, ended: "nothing left" });
     expect(readItems()).toEqual([8, 8]);
   });
 
@@ -215,6 +215,24 @@ describe("a later run", () => {
     expect(await read({ limit: 3 })).toEqual({ listed: 8, read: 3, ended: "limit reached" });
     expect(await read()).toEqual({ listed: null, read: 5, ended: "nothing left" });
     expect(wikidata.asked.filter(({ query }) => isDetails(query)).flatMap(({ query }) => itemsIn(query))).toHaveLength(8);
+  });
+
+  test("asks again for an item that a lagging server sent in its old version, and still lists what is new", async () => {
+    const { read, item, passDays, wikidata } = await setup();
+    await read();
+    passDays(1);
+    wikidata.interfere = (query) => {
+      item(1).version = isDetails(query) ? 100 : 101;
+      return undefined;
+    };
+    expect(await read()).toEqual({ listed: 8, read: 1, ended: "nothing left" });
+    wikidata.interfere = null;
+    item(1).version = 101;
+    item(2).version = 101;
+    passDays(0.5);
+    expect(await read()).toEqual({ listed: 8, read: 2, ended: "nothing left" });
+    passDays(0.5);
+    expect(await read()).toMatchObject({ read: 0 });
   });
 
   test("a run stopped in the middle keeps what it stored", async () => {
