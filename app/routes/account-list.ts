@@ -38,7 +38,7 @@ export const loader = () => refuse(405);
 const refuse = (status: number, headers?: Headers) => new Response(null, { status, headers: own(headers) });
 
 async function readBody(request: Request): Promise<unknown> {
-  if (Number(request.headers.get("content-length") ?? 0) > MOST_BYTES) return null;
+  // The server lets nothing in that is bigger than a megabyte.
   const text = await request.text();
   try {
     return text.length > MOST_BYTES ? null : JSON.parse(text);

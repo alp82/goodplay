@@ -52,11 +52,13 @@ export class Limits {
     return row.tries > most ? Math.max(1, row.left) : null;
   }
 
-  /** Counts for all of them, and gives the longest wait. */
+  /** Counts for one after the other, up to the first that says no. So whoever has tried too often uses up nothing of anybody else's. */
   async takeAll(...tries: [Limit, string][]): Promise<number | null> {
-    const waits = await Promise.all(tries.map(([limit, whom]) => this.take(limit, whom)));
-    const longest = Math.max(...waits.map((wait) => wait ?? 0));
-    return longest > 0 ? longest : null;
+    for (const [limit, whom] of tries) {
+      const wait = await this.take(limit, whom);
+      if (wait) return wait;
+    }
+    return null;
   }
 }
 

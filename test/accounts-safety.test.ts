@@ -2,7 +2,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { serveSite } from "../app/serve.ts";
-import { Limits } from "../core/accounts/limits.ts";
+import { type Limit, Limits } from "../core/accounts/limits.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
 import { HOME, newAddress, newNumber, openSite, type Site, tokenIn } from "./support/accounts.ts";
 import { testDatabase } from "./support/database.ts";
@@ -95,30 +95,42 @@ describe("limits", () => {
     expect(await (await site.browser(network).press("/sign-in", { do: "link", email: newAddress() })).text()).toContain(TOO_OFTEN);
   });
 
-  test("on all mails together, known or not, and whoever is over a limit of their own takes nothing from the others", async () => {
-    const known = newAddress();
+  const limits = () => new Limits(sql, process.env.GOODPLAY_SECRET!);
+  /** As if somebody had tried so often already. */
+  const tried = (limit: Limit, whom: string, tries: number) =>
+    sql`insert into account_tries ${sql({ key: limits().key(limit, whom), tries, ends_at: new Date(Date.now() + 3600_000) })} on conflict (key) do update set tries = excluded.tries`;
+
+  test("on all mails together, known or not", async () => {
+    const [known, unknown, added] = [newAddress(), newAddress(), newAddress()];
     await site.browser().comeByMail(known);
-    const all = new Limits(sql, process.env.GOODPLAY_SECRET!).key("mails of all", "");
-    const count = async () => (await sql<[{ tries: number }]>`select tries from account_tries where key = ${all}`)[0].tries;
-    expect(await count()).toBe(1);
-    // Hardly anything is left for this hour, and one network has asked for a lot already.
-    await sql`update account_tries set tries = 298 where key = ${all}`;
-    const busy = "198.51.100.17";
-    await sql`insert into account_tries (key, tries, ends_at) values (${new Limits(sql, process.env.GOODPLAY_SECRET!).key("mails from", busy)}, 20, now() + interval '1 hour')`;
-    for (let tries = 0; tries < 5; tries++) expect(await (await site.browser(busy).press("/sign-in", { do: "link", email: newAddress() })).text()).toContain(TOO_OFTEN);
-    expect(await count()).toBe(298);
+    await tried("mails of all", "", 298);
     for (let last = 0; last < 2; last++) expect(await (await site.browser().press("/sign-in", { do: "link", email: newAddress() })).text()).toContain("Check your mail");
-    const [steam, texts, unknown, added] = [site.browser(), [] as string[], newAddress(), newAddress()];
-    await steam.comeWith("steam", { id: newNumber() });
-    for (const email of [known, unknown]) for (const wish of ["link", "forgot"]) texts.push(await (await site.browser().press("/sign-in", { do: wish, email })).text());
-    for (const text of texts) expect(text).toMatch(/Too many mails are going out right now\. Try again in \d+ minutes/);
+    for (const email of [known, unknown]) {
+      for (const wish of ["link", "forgot"]) expect(await (await site.browser().press("/sign-in", { do: wish, email })).text()).toMatch(/Too many mails are going out right now\. Try again in \d+ minutes/);
+    }
     // The page of the account asks with a script.
-    const sent = await steam.press("/account.data", { account: (await steam.account())!, do: "address", email: added });
-    expect(await sent.text()).toContain("isFull");
+    const steam = site.browser();
+    await steam.comeWith("steam", { id: newNumber() });
+    expect(await (await steam.press("/account.data", { account: (await steam.account())!, do: "address", email: added })).text()).toContain("isFull");
     // In the next hour they go out again, and none of those has.
-    await sql`update account_tries set ends_at = now() - interval '1 second' where key = ${all}`;
+    await sql`update account_tries set ends_at = now() - interval '1 second'`;
     await site.browser().comeByMail(newAddress());
     expect(site.box.mails.filter(({ to }) => [known, unknown, added].includes(to))).toHaveLength(1);
+  });
+
+  test("on one network, and what it tries after that uses up nobody else's", async () => {
+    const [busy, email] = ["198.51.100.17", newAddress()];
+    const owner = site.browser();
+    await owner.open(await owner.tokenFor(email, { do: "password", password: PASSWORD }, "/sign-up"));
+    await sql`truncate account_tries`;
+    await tried("mails from", busy, 20);
+    await tried("passwords from", busy, 40);
+    await tried("mails of all", "", 299);
+    for (let count = 0; count < 12; count++) {
+      for (const fields of [{ do: "link" }, { do: "password", password: "a wrong password" }] as Record<string, string>[]) expect(await (await site.browser(busy).press("/sign-in", { ...fields, email })).text()).toContain(TOO_OFTEN);
+    }
+    expect((await site.browser().press("/sign-in", { do: "password", email, password: PASSWORD })).status).toBe(302);
+    expect(await (await site.browser().press("/sign-in", { do: "link", email })).text()).toContain("Check your mail");
   });
 
   test("on passwords for one address, known or not, also when the right one comes at last", async () => {

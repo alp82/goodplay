@@ -243,7 +243,7 @@ export class Accounts {
     if (!email || !post) return { is: "no" };
     const wait = await this.#limits.takeAll(["mails from", caller.network], ["mail to", email]);
     if (wait) return { is: "wait", wait };
-    // Only now, or somebody who has asked too often would use up what is there for everybody.
+    // Last, or somebody who has asked too often would use up what is there for everybody.
     const full = await this.#limits.take("mails of all", "");
     if (full) return { is: "wait", wait: full, isFull: true };
     void tidy(this.#sql);
