@@ -15,6 +15,7 @@ import type { SteamClient } from "../steam/client.ts";
 import { syncSteamReviews } from "../steam/sync.ts";
 import type { WikidataClient } from "../wikidata/client.ts";
 import { importWikidata } from "../wikidata/import.ts";
+import { importWikipedia, type WikipediaClient } from "../wikipedia/index.ts";
 import { MINUTE, type StepName } from "./schedule.ts";
 import { tidy } from "./tidy.ts";
 
@@ -28,6 +29,7 @@ export interface Sources {
   igdb: () => IgdbClient;
   steam: () => SteamClient;
   wikidata: () => WikidataClient;
+  wikipedia: () => WikipediaClient;
   /** For the pauses between two calls to Steam. */
   steamPace?: { clock: Clock; spacing: number };
 }
@@ -77,6 +79,12 @@ export const WORK: Record<StepName, (context: StepContext) => Promise<StepResult
   async wikidata({ sql, sources, signal, now, log, trust }) {
     const client = sources.wikidata();
     const { listed, read, ended } = await importWikidata({ sql, client, signal, now, log, trust });
+    return { counts: { requests: client.requests, ...(listed === null ? {} : { listed }), read }, stopped: ended === "stopped" };
+  },
+
+  async wikipedia({ sql, sources, signal, now, log, trust }) {
+    const client = sources.wikipedia();
+    const { listed, read, ended } = await importWikipedia({ sql, client, signal, now, log, trust });
     return { counts: { requests: client.requests, ...(listed === null ? {} : { listed }), read }, stopped: ended === "stopped" };
   },
 
