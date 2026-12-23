@@ -123,8 +123,8 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
                 </span>
                 <SideNote game={game} />
               </div>
-              <HowToPlay ways={ways} offered={offered} forReader={reader} />
               <Verdict game={game} />
+              <HowToPlay ways={ways} offered={offered} forReader={reader} />
               <Awards awards={awards} />
               <Sources sources={sources} scored={game.scoreState === "complete"} />
               <Critics critics={critics} />

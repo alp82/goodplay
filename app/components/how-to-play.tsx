@@ -31,15 +31,17 @@ function Sign({ icon, name, more }: { icon: ReactNode; name: string; more: React
   return (
     <li>
       {icon}
-      <span>
-        <strong>{name}</strong>{" "}
-        {more.map((line, index) => (
-          <Fragment key={index}>
-            {index > 0 && <br />}
-            {line}
-          </Fragment>
-        ))}
-      </span>
+      <strong>{name}</strong>{" "}
+      {more.length > 0 && (
+        <p>
+          {more.map((line, index) => (
+            <Fragment key={index}>
+              {index > 0 && <br />}
+              {line}
+            </Fragment>
+          ))}
+        </p>
+      )}
     </li>
   );
 }

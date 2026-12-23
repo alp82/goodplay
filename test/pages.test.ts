@@ -65,7 +65,7 @@ describe("a game's page", () => {
     expect(html).toContain('href="https://example.com/made-up-games/ashfall-keep"');
   });
 
-  test("says right below the score with whom one plays, in the reader's language, and from what age", async () => {
+  test("says below the score with whom one plays, in the reader's language, and from what age", async () => {
     const path = `/game/${await idOf(22)}-two-doors-down`;
     const german = await textOf(path, { "accept-language": "de-DE,de;q=0.9,en;q=0.8" });
     expect(german).toContain("Alone Together 2 on one screen or online In German texts voices in English 2 other languages 12 From 12 USK");

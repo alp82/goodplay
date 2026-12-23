@@ -47,7 +47,10 @@ A game's page stands in front of its own wide picture. [`core/igdb/scene.ts`](..
 
 ## How to play it
 
-Right below the score stands a row of signs, each with a word: with whom one plays, in which language, and from what age ([`how-to-play.tsx`](../app/components/how-to-play.tsx)). It answers "can we play this tonight?" before anybody reads the rest.
+Below the score stands a row of signs, each with a word: with whom one plays, in which language, and from what age ([`how-to-play.tsx`](../app/components/how-to-play.tsx)). It answers "can we play this tonight?" before anybody reads the rest.
+
+- **It is built like the areas above the score:** a small sign beside its name, and the rest below both, from the same edge. With signs of its own size, in the middle of their lines, the head fell apart into three stacks. On a phone both have the same two columns. Color stays with the areas, because their words can be pressed.
+- **What critics and players make of each other stands between the score and this row**, because it is about the score.
 
 - **A sign only for what is so.** Nobody wants to read a table of yes and no, and IGDB's "no" mostly means that nobody filled it in.
 - **The number belongs to the place:** "2 on one screen, up to 4 online", and "2 on one screen or online" where it is the same.
