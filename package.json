@@ -27,6 +27,7 @@
     "writers": "node cli/writers.ts",
     "feel": "node cli/feel.ts",
     "taste": "node cli/taste.ts",
+    "judged": "node cli/judged.ts",
     "demo": "node cli/demo.ts",
     "bench": "node cli/bench.ts",
     "verify": "node verify/main.ts",
