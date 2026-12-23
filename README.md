@@ -63,6 +63,14 @@ npm run fingerprint -- start <definition.json> --games=5000
 npm run fingerprint -- status
 ```
 
+## Finding a game by feel
+
+Name games you like, and say what you want more or less of: "like Oxenfree, but with more puzzles and hardly any fighting". Goodplay compares the fingerprints and says what made the difference. Games on a game's page are chosen the same way. [`docs/feel.md`](docs/feel.md) explains how it works.
+
+```sh
+npm run feel    # measures how well fingerprints tell which games are alike
+```
+
 ## Games for your own taste
 
 Say on the page "For you", or on any cover, what you think of games you have played. Goodplay learns from their fingerprints what you go for, says so in plain words that you can correct, and finds games for you. What you say stays in your browser. You can save it as a file, open it elsewhere and forget everything. [`docs/taste.md`](docs/taste.md) explains how it works.
@@ -93,6 +101,7 @@ The tests need the database from `npm run db:up`. They create databases of their
 - [`docs/research/game-data-sources.md`](docs/research/game-data-sources.md) explains why these sources were chosen, and their terms.
 - [`docs/look.md`](docs/look.md) explains the wall of covers, the motion and the pixel effects.
 - [`docs/fingerprints.md`](docs/fingerprints.md) explains how fingerprints are written, checked, settled and backed up.
+- [`docs/feel.md`](docs/feel.md) explains how games are found by feel, and how we know that it works.
 - [`docs/taste.md`](docs/taste.md) explains how somebody's own taste is learned, measured and kept private.
 - [`docs/performance.md`](docs/performance.md) shows how fast pages and searches are with 400,000 games.
 

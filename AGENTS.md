@@ -8,6 +8,7 @@ Read before you change:
 - a source, or what we may show from it: [docs/research/game-data-sources.md](docs/research/game-data-sources.md)
 - a page's look, its motion, or the size of a cover: [docs/look.md](docs/look.md)
 - fingerprints: [docs/fingerprints.md](docs/fingerprints.md)
+- finding by feel, how alike two games are, or a number in `core/feel/`: [docs/feel.md](docs/feel.md)
 - how a taste is learned, or a number in `core/taste/`: [docs/taste.md](docs/taste.md)
 - a query on `catalog` or `search_names`: [docs/performance.md](docs/performance.md)
 
@@ -21,6 +22,7 @@ Read before you change:
 - `cli/`: the commands. They only read arguments and call `core/`.
 - `app/`: the pages, on React Router. Loaders call `core/catalog/`.
 - `app/wall/`: how big a cover is and where it hangs. Plain TypeScript, the same on the server and in the browser.
+- `core/feel/`: finding games by how they feel, and how alike two games are. Pages import from its `index.ts`.
 - `core/taste/`: what follows from what somebody said about games. `app/taste/store.ts` keeps what they said, in their browser.
 - `made-up/`: invented games, and fake IGDB, Steam and Wikidata servers for tests and the demo.
 
@@ -31,7 +33,7 @@ Read before you change:
 1. `core/igdb/`, `core/steam/` and `core/wikidata/` store what a source said: `games`, `external_ids`, `observations`, `wikidata_items`, `wikidata_names`, `wikidata_links`.
 2. `core/rebuild.ts` calculates the rest: the decisions in `external_ids`, `foldings`, `game_scores`, `catalog`, `search_names`, `search_words`, `similar_games`.
 
-Fingerprints have a flow of their own: writers' answers are kept in `fingerprint_answers`, and `core/fingerprint/settle.ts` calculates `fingerprints` from them. No code there knows a particular trait.
+Fingerprints have a flow of their own: writers' answers are kept in `fingerprint_answers`, and `core/fingerprint/settle.ts` calculates `fingerprints` from them. No code there knows a particular trait. `core/feel/` does: its words, blends and weights name traits, and `npm run feel` lists those that a new list no longer has.
 
 Pages read the calculated tables. To change a score, change the rule in `core/scoring/score.ts` and run `npm run rebuild`. To change which reasons a similar game can have, change `core/similarity/vocabulary.ts` and rebuild too. An observation keeps the raw value: a new value ends the old row and adds one.
 

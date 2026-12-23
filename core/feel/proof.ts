@@ -91,18 +91,14 @@ function findLost(aspects: Aspect[]): string[] {
 
 /** The place of the best of the wanted games, and how often a wanted one comes before one that isn't. */
 function placeOf(all: Float32Array, own: number, wanted: Set<number>): { best: number; order: number } {
-  const order = [...all.keys()].filter((row) => row !== own).toSorted((a, b) => all[b]! - all[a]!);
-  let best = 0;
-  let found = 0;
-  let othersBefore = 0;
-  for (const [place, row] of order.entries()) {
-    if (!wanted.has(row)) continue;
-    if (best === 0) best = place + 1;
-    othersBefore += place - found;
-    found += 1;
+  const limits = [...wanted].map((row) => all[row]!).toSorted((a, b) => b - a);
+  const before = limits.map(() => 0);
+  for (let row = 0; row < all.length; row += 1) {
+    // Most games are less alike than any wanted one, so this ends early.
+    for (let at = limits.length - 1; at >= 0 && all[row]! >= limits[at]!; at -= 1) if (row !== own && !wanted.has(row)) before[at]! += 1;
   }
-  const others = order.length - wanted.size;
-  return { best, order: others === 0 ? 1 : 1 - othersBefore / (wanted.size * others) };
+  const others = all.length - 1 - wanted.size;
+  return { best: before[0]! + 1, order: others === 0 ? 1 : 1 - before.reduce((sum, count) => sum + count, 0) / (wanted.size * others) };
 }
 
 const share = <T>(items: T[], is: (item: T) => boolean): number => (items.length === 0 ? 0 : items.filter(is).length / items.length);
