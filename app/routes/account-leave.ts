@@ -1,4 +1,5 @@
-import { accountsFor, callerOf, isFromHere, own, report } from "../account/accounts.server";
+import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
+import { sayFailed } from "../../core/log.ts";
 import type { Route } from "./+types/account-leave";
 
 /** Signs somebody out, or deletes their account. The browser clears its own copy when this has worked. */
@@ -16,7 +17,7 @@ export async function action({ request }: Route.ActionArgs) {
     if (account !== somebody.id) return refuse(409);
     return new Response(null, { status: 204, headers: own((await accounts.remove(somebody, caller)).headers) });
   } catch (error) {
-    report("Leaving", error);
+    sayFailed("Leaving", error);
     return refuse(500);
   }
 }

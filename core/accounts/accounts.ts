@@ -126,7 +126,8 @@ export class Accounts {
     }
     const wish = { headers: caller.headers, body: { provider: way, callbackURL: to, errorCallbackURL: `${FAILED_PATH}?${new URLSearchParams({ back })}` }, returnHeaders: true } as const;
     const { response, headers } = connect ? await this.#auth.api.linkSocialAccount(wish) : await this.#auth.api.signInSocial(wish);
-    return { is: "leave", address: response.url!, headers: cookiesOf(headers) };
+    if (!response.url) throw new Error("The library knows no way there.");
+    return { is: "leave", address: response.url, headers: cookiesOf(headers) };
   }
 
   /** Somebody comes back from there. */
@@ -145,9 +146,10 @@ export class Accounts {
     if (pathname !== FAILED_PATH) return this.#connected(me, now, { to: `${pathname}${said}`, problem: null, headers }, caller);
     const [error, back] = [searchParams.get("error"), searchParams.get("back") ?? BASE_PATH];
     if (error === "access_denied") return { to: back, problem: null, headers };
-    if (error !== "account_already_linked_to_different_user" || !now.visitor) return { to: back, problem: "failed", headers };
+    const { visitor } = now;
+    if (error !== "account_already_linked_to_different_user" || !visitor) return { to: back, problem: "failed", headers };
     // They have just shown that the other account is theirs as well.
-    return this.#inside(caller.headers, async (ctx) => ({ to: back, problem: me && (await this.#becomeOne(ctx, me, now.visitor!)) ? null : "taken" }), headers);
+    return this.#inside(caller.headers, async (ctx) => ({ to: back, problem: me && (await this.#becomeOne(ctx, me, visitor)) ? null : "taken" }), headers);
   }
 
   /**
@@ -281,23 +283,32 @@ export class Accounts {
       const { internalAdapter } = ctx.context;
       const found = readProof(await internalAdapter.findVerificationValue(identifierOf(token)));
       if (!found) return { is: "gone" };
-      const [asked, me] = [await browserOf(ctx), found.what === "address" ? await this.#sessionOf(caller.headers) : null];
-      if (found.what === "address" && (!me || me.id !== found.account)) return { is: "elsewhere" };
+      const asked = await browserOf(ctx);
       const isSame = asked !== null && hashOf(asked) === found.browser;
       const typed = password !== undefined && isPassword(password) ? password : null;
       const needsPassword = found.what === "password" || (found.password !== null && !isSame);
-      if (found.what !== "address" && (needsPassword ? !typed : !isSame && !sure)) return { is: "ask", what: needsPassword ? "password" : "enter", email: found.email };
+      const me = found.what === "address" ? await this.#sessionOf(caller.headers) : null;
+      if (found.what === "address") {
+        if (me?.id !== found.account) return { is: "elsewhere" };
+      } else if (needsPassword) {
+        if (!typed) return { is: "ask", what: "password", email: found.email };
+      } else if (!isSame && !sure) return { is: "ask", what: "enter", email: found.email };
 
       // From here on it is used up. Of two that come at once, one gets it.
       const proof = readProof(await internalAdapter.consumeVerificationValue(identifierOf(token)));
       if (!proof) return { is: "gone" };
       if (me) return (await this.#addAddress(ctx, me, proof.email)) ? { is: "in", to: proof.to } : { is: "taken" };
-      const id = (await internalAdapter.findUserByEmail(proof.email))?.user.id ?? (await this.#newAccount(ctx, proof.email));
-      const hash = needsPassword && typed ? await ctx.context.password.hash(typed) : proof.password;
-      if (hash) await this.#setPassword(ctx, id, proof.email, hash);
-      await this.#signIn(ctx, id, "mail");
+      await this.#enter(ctx, proof, needsPassword ? typed : null);
       return { is: "in", to: proof.to };
     }) as Promise<Opened>;
+  }
+
+  /** Signs in whoever has the mail. The password that they have typed just now counts more than the one that the mail was asked for with. */
+  async #enter(ctx: Inside, { email, password }: Proof, typed: string | null): Promise<void> {
+    const id = (await ctx.context.internalAdapter.findUserByEmail(email))?.user.id ?? (await this.#newAccount(ctx, email));
+    const hash = typed ? await ctx.context.password.hash(typed) : password;
+    if (hash) await this.#setPassword(ctx, id, email, hash);
+    await this.#signIn(ctx, id, "mail");
   }
 
   /** A new account, or the one that they have just got in another tab: with the same address, or from the same visitor. */

@@ -17,7 +17,7 @@ export type Leaving = "out" | "delete";
 export async function leaveHere(how: Leaving, account: string): Promise<string | null> {
   if (how === "out" && !(await sync.now())) return "There’s no connection, and your last changes aren’t saved yet. Try again in a moment.";
   try {
-    const { ok, status } = await fetch("/account/leave", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: how, account }) });
+    const { ok, status } = await fetch("/account/leave", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: how, account }), cache: "no-store" });
     if (status === 401) return "You’re signed out already. Sign in to delete your account.";
     if (status === 409) return "Another account is signed in here now. Nothing was deleted.";
     if (!ok) return "That didn’t work. Try it again.";

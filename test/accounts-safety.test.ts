@@ -225,15 +225,20 @@ describe("somebody who sends their list again and again", () => {
       await holds;
     });
     await held;
-    // More of them than the site has connections.
-    const sent = [one, other].flatMap((browser) => Array.from({ length: 6 }, (_, index) => browser.ask({ changes: loved(index + 2) })));
-    const first = await Promise.race([reader.get("/games").then(async (page) => (await page.text(), page.status)), new Promise((resolve) => setTimeout(resolve, 8000, "nobody answers"))]);
+    const send = (browser: typeof one, count: number) => Array.from({ length: count }, (_, index) => browser.ask({ changes: loved(index + 2) }).then(({ status }) => status));
+    const soon = <T>(answer: Promise<T>) => Promise.race([answer, new Promise((resolve) => setTimeout(resolve, 5000, "nobody answers"))]);
+    // More of them than the site has connections, and one more than may wait: that one is told so while the others stand in line.
+    const sent = send(one, 12);
+    const refused = await soon(Promise.race(sent));
+    sent.push(...send(other, 6));
+    const page = await soon(reader.get("/games").then(async (answer) => (await answer.text(), answer.status)));
     letGo();
     await holding;
-    expect(first).toBe(200);
+    expect(refused).toBe(429);
+    expect(page).toBe(200);
     // And nothing of what they said is lost.
-    for (const answer of await Promise.all(sent)) expect(answer.status).toBe(200);
-    expect(await sql`select from account_verdicts where account_id in ${sql(ids)}`).toHaveLength(14);
+    expect((await Promise.all(sent)).toSorted()).toEqual([...Array.from({ length: 17 }, () => 200), 429]);
+    expect(await sql`select from account_verdicts where account_id in ${sql(ids)}`).toHaveLength(2 + 17);
   }, 20_000);
 
   test("gets no more than a long list in one go", async () => {

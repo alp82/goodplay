@@ -1,7 +1,5 @@
-import { Accounts, type Caller } from "../../core/accounts/accounts.ts";
-import { networkOf } from "../../core/accounts/limits.ts";
-import { Post, sendWith } from "../../core/accounts/mail.ts";
-import { type AccountSettings, originFor, readAccountSettings } from "../../core/accounts/settings.ts";
+import { Accounts, type AccountSettings, type Caller, networkOf, originFor, Post, readAccountSettings, sendWith } from "../../core/accounts/index.ts";
+import { say } from "../../core/log.ts";
 import { sql } from "../database.server";
 import { NETWORK_HEADER } from "./network.ts";
 
@@ -19,7 +17,7 @@ const kept = globalThis as { goodplayAccounts?: Kept };
 
 function setUp(): Kept {
   const settings = readAccountSettings();
-  if (!settings) console.log("There are no accounts, because GOODPLAY_SECRET is not set. See .env.example.");
+  if (!settings) say("There are no accounts, because GOODPLAY_SECRET is not set. See .env.example.");
   return { settings, post: settings?.mail ? new Post(sendWith(settings.mail)) : null, byOrigin: new Map() };
 }
 
@@ -51,9 +49,4 @@ export const hasSession = (request: Request) => /(?:^|;\s*)(?:__Host-)?goodplay\
 export function own(headers = new Headers()): Headers {
   headers.set("cache-control", "no-store");
   return headers;
-}
-
-/** Says what went wrong without the error itself, which can hold an address or somebody's games. */
-export function report(what: string, error: unknown): void {
-  console.error(`${what} failed: ${error instanceof Error ? error.name : "unknown error"}`);
 }

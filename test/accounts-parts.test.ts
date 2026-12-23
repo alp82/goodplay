@@ -174,7 +174,7 @@ describe("mails", () => {
   });
 
   test("that can't be sent are given up, without a word about whom they were for", async () => {
-    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    const said = vi.spyOn(console, "log").mockImplementation(() => {});
     const post = new Post(async ({ to }) => {
       throw Object.assign(new Error(`No mailbox for ${to}`), { code: "EENVELOPE" });
     }, [1]);
@@ -184,7 +184,7 @@ describe("mails", () => {
   });
 
   test("aren't held up by one that nobody takes, and that one is tried once", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
     const sent: string[] = [];
     let tries = 0;
     const post = new Post(async ({ to }) => {

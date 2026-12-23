@@ -156,7 +156,6 @@ function Own({ form, platforms, onRate, onForgotten }: OwnProps) {
           </button>
         </p>
       )}
-      {view === "games" && data && data.games.length > 0 && <SaveThemOnce />}
       {view === "games" && data && (
         <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} missing={ENOUGH_LOVED - data.portrait.loved} onRate={onRate} onWiden={search ? () => go({ among: ANY_GAME, kind: null }) : undefined} />
       )}
@@ -235,22 +234,25 @@ function GamesForYou({ games, hungFor, waiting, missing, onRate, onWiden }: Game
     );
   }
   return (
-    <section className="results own-wall" aria-label="Games for you" aria-busy={waiting}>
-      {shown.length > 0 && <OwnWall games={shown} name="for-you" hungFor={hungFor} first />}
-      {sure.length > shown.length && (
-        <p className="more">
-          <button type="button" className="button" onClick={() => setMost((count) => count + MORE)} data-stop="">
-            More games
-          </button>
-        </p>
-      )}
-      {sure.length === shown.length && unsure.length > 0 && (
-        <>
-          <h2>{LEVEL_WORDS.open}</h2>
-          <OwnWall games={unsure} name="for-you-unsure" hungFor={hungFor} first={shown.length === 0} />
-        </>
-      )}
-    </section>
+    <>
+      <SaveThemOnce />
+      <section className="results own-wall" aria-label="Games for you" aria-busy={waiting}>
+        {shown.length > 0 && <OwnWall games={shown} name="for-you" hungFor={hungFor} first />}
+        {sure.length > shown.length && (
+          <p className="more">
+            <button type="button" className="button" onClick={() => setMost((count) => count + MORE)} data-stop="">
+              More games
+            </button>
+          </p>
+        )}
+        {sure.length === shown.length && unsure.length > 0 && (
+          <>
+            <h2>{LEVEL_WORDS.open}</h2>
+            <OwnWall games={unsure} name="for-you-unsure" hungFor={hungFor} first={shown.length === 0} />
+          </>
+        )}
+      </section>
+    </>
   );
 }
 

@@ -47,36 +47,35 @@ export async function startFakeWays(secrets: { clientId: string; clientSecret: s
   /** What each of them does when somebody has pressed "Continue". */
   const comeBack = (host: string, query: URLSearchParams): string => {
     const person = fake.visitor;
-    if (host === "steamcommunity.com") return person ? steamSays(query, person) : `${query.get("openid.return_to")}&${new URLSearchParams({ "openid.ns": OPENID, "openid.mode": "cancel" })}`;
-    const back = new URL(query.get("redirect_uri")!);
+    if (host === "steamcommunity.com") return person ? steamSays(query, person) : `${given(query, "openid.return_to")}&${new URLSearchParams({ "openid.ns": OPENID, "openid.mode": "cancel" })}`;
+    const back = new URL(given(query, "redirect_uri"));
     if (query.get("client_id") !== secrets.clientId || query.get("response_type") !== "code") throw new Error("They don't know this site.");
-    back.searchParams.set("state", query.get("state")!);
-    if (person) {
-      const code = secret();
-      codes.set(code, { person, address: `${back.origin}${back.pathname}`, challenge: query.get("code_challenge") });
-      back.searchParams.set("code", code);
-    } else back.searchParams.set("error", "access_denied");
+    back.searchParams.set("state", given(query, "state"));
+    const code = secret();
+    if (person) codes.set(code, { person, address: `${back.origin}${back.pathname}`, challenge: query.get("code_challenge") });
+    const [name, value] = person ? ["code", code] : ["error", "access_denied"];
+    back.searchParams.set(name, value);
     return back.href;
   };
 
   const steamSays = (query: URLSearchParams, { id }: MadeUpPerson): string => {
-    const somebody = `https://steamcommunity.com/openid/id/${id}`;
-    const fields: Record<string, string> = {
+    const [somebody, returnTo] = [`https://steamcommunity.com/openid/id/${id}`, given(query, "openid.return_to")];
+    const fields = {
       ns: OPENID, mode: "id_res", op_endpoint: "https://steamcommunity.com/openid/login", claimed_id: somebody, identity: somebody,
-      return_to: query.get("openid.return_to")!, response_nonce: fake.nonce ?? `${new Date().toISOString().slice(0, 19)}Z${secret()}`, assoc_handle: "1234567890",
+      return_to: returnTo, response_nonce: fake.nonce ?? `${new Date().toISOString().slice(0, 19)}Z${secret()}`, assoc_handle: "1234567890",
       signed: "signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle",
     };
     const sig = secret();
     const answer = new URLSearchParams(Object.entries({ ...fields, sig }).map(([name, value]) => [`openid.${name}`, value]));
     signatures.set(sig, signedPart(answer));
     fake.forge?.(answer);
-    const back = new URL(fields.return_to!);
+    const back = new URL(returnTo);
     return `${back.origin}${back.pathname}?${[back.searchParams, answer].map(String).filter(Boolean).join("&")}`;
   };
 
   const server = createServer(async (request, response) => {
     const host = String(request.headers[AS] ?? "");
-    const url = new URL(request.url!, "http://localhost");
+    const url = new URL(request.url ?? "/", "http://localhost");
     fake.asked.push(`${host} ${request.method} ${url.pathname}`);
     const body = new URLSearchParams(await read(request));
     if (url.pathname === "/openid/login" && request.method === "POST") {
@@ -89,8 +88,7 @@ export async function startFakeWays(secrets: { clientId: string; clientSecret: s
     if (url.pathname === "/token" || url.pathname === "/api/oauth2/token") return token(request, response, body, host);
     if (decodeURIComponent(url.pathname) === "/api/users/@me") {
       const person = tokens.get(String(request.headers.authorization).replace("Bearer ", ""));
-      if (!person) return send(response, 401, { message: "401: Unauthorized" });
-      return send(response, 200, { id: person.id, username: "made-up-name", global_name: "Made-up Name", avatar: "0123456789abcdef", discriminator: "0", email: person.email ?? null, verified: person.isConfirmed ?? false });
+      return person ? send(response, 200, discordSays(person)) : send(response, 401, { message: "401: Unauthorized" });
     }
     return send(response, 404, {});
   });
@@ -105,9 +103,7 @@ export async function startFakeWays(secrets: { clientId: string; clientSecret: s
     if (!isOurs || !known || known.address !== body.get("redirect_uri") || !isSameBrowser) return send(response, 400, { error: "invalid_grant" });
     const accessToken = secret();
     tokens.set(accessToken, known.person);
-    const { id, email, isConfirmed = false } = known.person;
-    const says = { iss: "https://accounts.google.com", aud: secrets.clientId, sub: id, email, email_verified: isConfirmed, name: "Made-up Name", picture: "https://made-up.invalid/face.jpg", iat: seconds(), exp: seconds() + 3600 };
-    return send(response, 200, { access_token: accessToken, refresh_token: secret(), token_type: "Bearer", expires_in: 3600, scope: "openid email", ...(host === "oauth2.googleapis.com" && { id_token: jwt(says) }) });
+    return send(response, 200, { access_token: accessToken, refresh_token: secret(), token_type: "Bearer", expires_in: 3600, scope: "openid email", ...(host === "oauth2.googleapis.com" && { id_token: jwt(googleSays(known.person, secrets.clientId)) }) });
   };
 
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -122,11 +118,10 @@ export async function startFakeWays(secrets: { clientId: string; clientSecret: s
       return comeBack(hostname, searchParams);
     },
     takeOver: () => takeOver(fake.url),
-    close: () =>
-      new Promise((resolve) => {
-        server.close(() => resolve());
-        server.closeAllConnections();
-      }),
+    close: () => new Promise((resolve) => {
+      server.close(() => resolve());
+      server.closeAllConnections();
+    }),
   };
   return fake;
 }
@@ -146,6 +141,20 @@ export function takeOver(url: string): () => void {
     globalThis.fetch = real;
   };
 }
+
+/** What a question has to have. The real ones refuse one without it, too. */
+function given(query: URLSearchParams, name: string): string {
+  const value = query.get(name);
+  if (value === null) throw new Error(`The question has no ${name}.`);
+  return value;
+}
+
+const discordSays = ({ id, email = "", isConfirmed = false }: MadeUpPerson) => ({
+  id, username: "made-up-name", global_name: "Made-up Name", avatar: "0123456789abcdef", discriminator: "0", email: email || null, verified: isConfirmed,
+});
+const googleSays = ({ id, email, isConfirmed = false }: MadeUpPerson, site: string) => ({
+  iss: "https://accounts.google.com", aud: site, sub: id, email, email_verified: isConfirmed, name: "Made-up Name", picture: "https://made-up.invalid/face.jpg", iat: seconds(), exp: seconds() + 3600,
+});
 
 const signedPart = (answer: URLSearchParams) => (answer.get("openid.signed") ?? "").split(",").map((name) => `${name}:${answer.get(`openid.${name}`)}`).join("\n");
 const seconds = () => Math.floor(Date.now() / 1000);

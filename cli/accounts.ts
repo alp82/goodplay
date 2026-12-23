@@ -1,7 +1,5 @@
 import { dirname } from "node:path";
-import { backupName, dropOldBackups, KEEP_BACKUPS, restoreAccounts, writeAccounts } from "../core/accounts/backup.ts";
-import { BASE_PATH } from "../core/accounts/auth.ts";
-import { readAccountSettings } from "../core/accounts/settings.ts";
+import { backupName, BASE_PATH, dropOldBackups, KEEP_BACKUPS, readAccountSettings, restoreAccounts, writeAccounts } from "../core/accounts/index.ts";
 import { OUTSIDE_WAYS } from "../core/accounts/ways.ts";
 import { readFlags, run } from "./run.ts";
 

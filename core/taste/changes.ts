@@ -121,7 +121,10 @@ export function applyChanges(form: TasteForm, { forget, games, traits }: Changes
   let next = forget ? EMPTY_FORM : form;
   if (games.length > 0) {
     const changed = new Set(games.map(({ id }) => id));
-    const said = games.flatMap(({ id, verdict, at }): Said[] => (verdict === null ? [] : [{ id, ...(names.get(id) !== undefined && { name: names.get(id)! }), verdict, at }]));
+    const said = games.flatMap(({ id, verdict, at }): Said[] => {
+      const name = names.get(id);
+      return verdict === null ? [] : [{ id, ...(name !== undefined && { name }), verdict, at }];
+    });
     next = { ...next, games: inOrder([...next.games.filter(({ id }) => !changed.has(id)), ...said]).slice(-MOST_GAMES) };
   }
   for (const { trait, leaning, changed } of traits) next = lean(next, trait, leaning, changed);

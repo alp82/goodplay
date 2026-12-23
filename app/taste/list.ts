@@ -295,7 +295,7 @@ function inOtherList(changes: Changes): Changes {
 /** The account doesn't keep the names of the games. This browser may know them. */
 function withNames(form: Partial<TasteForm>, here: TasteForm): TasteForm {
   const names = new Map(here.games.map(({ id, name }) => [id, name]));
-  return { ...EMPTY_FORM, ...form, games: (form.games ?? []).map((said) => (names.get(said.id) === undefined ? said : { ...said, name: names.get(said.id)! })) };
+  return { ...EMPTY_FORM, ...form, games: (form.games ?? []).map((said) => ({ ...said, ...(names.has(said.id) && { name: names.get(said.id) }) })) };
 }
 
 function readLink(from: unknown): Link | null {

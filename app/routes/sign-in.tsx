@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { data, Form, Link, redirect, useLocation, useNavigate, useNavigation, useSearchParams, useSubmit } from "react-router";
-import { isPassword } from "../../core/accounts/accounts.ts";
-import { LONGEST_PASSWORD, SHORTEST_PASSWORD } from "../../core/accounts/auth.ts";
+import { isPassword, LONGEST_PASSWORD, SHORTEST_PASSWORD } from "../../core/accounts/index.ts";
 import { OUTSIDE_WAYS, type OutsideWay } from "../../core/accounts/ways.ts";
-import { accountsFor, callerOf, hasSession, isFromHere, own, report } from "../account/accounts.server";
+import { sayFailed } from "../../core/log.ts";
+import { accountsFor, callerOf, hasSession, isFromHere, own } from "../account/accounts.server";
 import { coversFor } from "../account/covers.server.ts";
 import { useSignedIn } from "../account/keep.ts";
 import { pathWithin } from "../account/path.ts";
@@ -68,7 +68,7 @@ export async function action({ request, url }: Route.ActionArgs) {
     if (sent.is === "wait") return answer(sent);
     return sent.is === "no" ? answer({ is: "no", why: "email", email }) : answer({ is: "sent", email, what }, sent.headers);
   } catch (error) {
-    report("Signing in", error);
+    sayFailed("Signing in", error);
     return answer({ is: "failed" });
   }
 }
@@ -111,134 +111,151 @@ export default function SignIn({ loaderData, actionData, matches }: Route.Compon
   );
 }
 
+type Problem = Exclude<Answer, { is: "sent" }>;
+
 interface WaysProps {
   ways: { outside: OutsideWay[]; mail: boolean };
   shortest: number;
   longest: number;
   isNew: boolean;
-  answer: Exclude<Answer, { is: "sent" }> | undefined;
+  answer: Problem | undefined;
   /** Somebody sends the form with this password, or without one. */
   onPassword: (password: string | null) => void;
 }
 
-function Ways({ ways, shortest, longest, isNew, answer, onPassword }: WaysProps) {
+function Ways({ ways, answer, ...rest }: WaysProps) {
   const [params] = useSearchParams();
   const { formData, state } = useNavigation();
-  const doing = state === "idle" ? null : (formData?.get("do") ?? null);
-  const last = lastWay();
-  const isHere = useIsHere();
-  const [withPassword, setWithPassword] = useState(false);
-  const isWrong = answer?.is === "no" ? answer : null;
-  // The page may have come back without any script, and what was wrong must still be there to correct.
-  // "It wasn't me" in the mail about a changed password leads here, to a new one.
-  const showsPassword = withPassword || params.has("forgot") || isWrong?.why === "password" || isWrong?.why === "short";
-  const query = params.toString() ? `?${params}` : "";
-  const problem = PROBLEMS[params.get("problem") as keyof typeof PROBLEMS];
-  const way = OUTSIDE_WAYS.find((one) => one === params.get("way"));
-
+  const doing = state === "idle" ? null : String(formData?.get("do") ?? "");
+  const text = answer ? textOf(answer) : problemIn(params);
   return (
     <>
-      {problem && !answer && (
+      {text && (
         <p className="sign-problem" role="alert">
-          {problem(way ? OUTSIDE_NAMES[way] : "that")}
-        </p>
-      )}
-      {answer?.is === "wait" && (
-        <p className="sign-problem" role="alert">
-          {toWait(answer)}
-        </p>
-      )}
-      {answer?.is === "failed" && (
-        <p className="sign-problem" role="alert">
-          That didn’t work. Try it again.
+          {text}
         </p>
       )}
       {ways.outside.length > 0 && (
-        <Form method="post" className="sign-ways" onSubmit={(event) => noteWay((event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ?? "")}>
-          {ways.outside.map((one) => (
-            <button key={one} type="submit" name="do" value={one} className="sign-way" data-doing={doing === one || undefined} data-stop="">
-              <Logo way={one} />
-              <span>Continue with {OUTSIDE_NAMES[one]}</span>
-              {isHere && last === one && <small>Last time</small>}
-            </button>
-          ))}
-        </Form>
+        <>
+          <OutsideWays ways={ways.outside} doing={doing} />
+          <p className="sign-or">or</p>
+        </>
       )}
-      {ways.outside.length > 0 && <p className="sign-or">or</p>}
-      <Form
-        method="post"
-        className="sign-mail"
-        onSubmit={(event) => {
-          noteWay("mail");
-          const isWithPassword = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "password";
-          onPassword(isWithPassword ? String(new FormData(event.currentTarget).get("password")) : null);
-        }}
-      >
-        <Field
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete={showsPassword ? "username" : "email"}
-          inputMode="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          enterKeyHint={showsPassword ? "next" : "send"}
-          required
-          defaultValue={isWrong?.email}
-          problem={isWrong?.why === "email" ? "Is that right? We can’t send mail there." : null}
-        />
-        {showsPassword && (
-          <PasswordField
-            isNew={isNew}
-            shortest={shortest}
-            longest={longest}
-            hasFocus={withPassword}
-            problem={isWrong?.why === "password" ? "Email and password don’t go together." : isWrong?.why === "short" ? `Use at least ${shortest} characters.` : null}
-          />
-        )}
-        {/* The keys keep them apart. Without them the button "Use a password" would turn into the one that sends a link while it is being pressed, and send it. */}
-        {showsPassword ? (
-          <Fragment key="password">
-            <button type="submit" name="do" value="password" className="button" data-doing={doing === "password" || undefined}>
-              {isNew ? "Sign up" : "Sign in"}
-            </button>
-            {ways.mail && (
-              <p className="sign-other">
-                {/* Without a password there is nothing to check, so these leave that field alone. */}
-                <button type="submit" name="do" value="link" formNoValidate className="link">
-                  Email me a link instead
-                </button>
-                {!isNew && (
-                  <button type="submit" name="do" value="forgot" formNoValidate className="link">
-                    New password
-                  </button>
-                )}
-              </p>
-            )}
-          </Fragment>
-        ) : (
-          <Fragment key="link">
-            {ways.mail && (
-              <button type="submit" name="do" value="link" className="button" data-doing={doing === "link" || undefined}>
-                <Icon name="mail" />
-                Email me a link
-              </button>
-            )}
-            <p className="sign-other">
-              <button type="button" className="link" onClick={() => setWithPassword(true)}>
-                {isNew ? "Choose a password" : "Use a password"}
-              </button>
-            </p>
-          </Fragment>
-        )}
-      </Form>
+      <ByMail hasMail={ways.mail} doing={doing} isWrong={answer?.is === "no" ? answer : null} {...rest} />
       <p className="sign-swap">
-        {isNew ? "Been here before?" : "New here?"}{" "}
-        <Link to={`${isNew ? "/sign-in" : "/sign-up"}${query}`} replace viewTransition>
-          {isNew ? "Sign in" : "Sign up"}
+        {rest.isNew ? "Been here before?" : "New here?"}{" "}
+        <Link to={`${rest.isNew ? "/sign-in" : "/sign-up"}${params.size > 0 ? `?${params}` : ""}`} replace viewTransition>
+          {rest.isNew ? "Sign in" : "Sign up"}
         </Link>
       </p>
     </>
+  );
+}
+
+/** What went wrong here. A wrong word in a field is said below that field. */
+function textOf(answer: Problem): string | null {
+  if (answer.is === "wait") return toWait(answer);
+  return answer.is === "failed" ? "That didn’t work. Try it again." : null;
+}
+
+/** What went wrong at Google, Steam or Discord. */
+function problemIn(params: URLSearchParams): string | null {
+  const way = OUTSIDE_WAYS.find((one) => one === params.get("way"));
+  return PROBLEMS[params.get("problem") as keyof typeof PROBLEMS]?.(way ? OUTSIDE_NAMES[way] : "that") ?? null;
+}
+
+function OutsideWays({ ways, doing }: { ways: OutsideWay[]; doing: string | null }) {
+  const isHere = useIsHere();
+  const last = isHere ? lastWay() : null;
+  return (
+    <Form method="post" className="sign-ways" onSubmit={(event) => noteWay(pressedIn(event) ?? "")}>
+      {ways.map((one) => (
+        <button key={one} type="submit" name="do" value={one} className="sign-way" data-doing={doing === one || undefined} data-stop="">
+          <Logo way={one} />
+          <span>Continue with {OUTSIDE_NAMES[one]}</span>
+          {last === one && <small>Last time</small>}
+        </button>
+      ))}
+    </Form>
+  );
+}
+
+/** What the button stands for that sends a form. */
+const pressedIn = ({ nativeEvent }: FormEvent) => (nativeEvent as SubmitEvent).submitter?.getAttribute("value") ?? null;
+
+interface ByMailProps extends Pick<WaysProps, "shortest" | "longest" | "isNew" | "onPassword"> {
+  /** Without a mail service there are only passwords. */
+  hasMail: boolean;
+  doing: string | null;
+  isWrong: Extract<Answer, { is: "no" }> | null;
+}
+
+function ByMail({ hasMail, shortest, longest, isNew, doing, isWrong, onPassword }: ByMailProps) {
+  const [params] = useSearchParams();
+  const [withPassword, setWithPassword] = useState(false);
+  const wrongPassword = isWrong && isWrong.why !== "email" ? (isWrong.why === "short" ? `Use at least ${shortest} characters.` : "Email and password don’t go together.") : null;
+  // The page may have come back without any script, and what was wrong must still be there to correct.
+  // "It wasn't me" in the mail about a changed password leads here, to a new one.
+  const showsPassword = withPassword || params.has("forgot") || wrongPassword !== null;
+  return (
+    <Form
+      method="post"
+      className="sign-mail"
+      onSubmit={(event) => {
+        noteWay("mail");
+        onPassword(pressedIn(event) === "password" ? String(new FormData(event.currentTarget).get("password")) : null);
+      }}
+    >
+      <Field
+        label="Email"
+        name="email"
+        type="email"
+        autoComplete={showsPassword ? "username" : "email"}
+        inputMode="email"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint={showsPassword ? "next" : "send"}
+        required
+        defaultValue={isWrong?.email}
+        problem={isWrong?.why === "email" ? "Is that right? We can’t send mail there." : null}
+      />
+      {/* The keys keep them apart. Without them the button "Use a password" would turn into the one that sends a link while it is being pressed, and send it. */}
+      {showsPassword ? (
+        <Fragment key="password">
+          <PasswordField isNew={isNew} shortest={shortest} longest={longest} hasFocus={withPassword} problem={wrongPassword} />
+          <button type="submit" name="do" value="password" className="button" data-doing={doing === "password" || undefined}>
+            {isNew ? "Sign up" : "Sign in"}
+          </button>
+          {hasMail && (
+            <p className="sign-other">
+              {/* Without a password there is nothing to check, so these leave that field alone. */}
+              <button type="submit" name="do" value="link" formNoValidate className="link">
+                Email me a link instead
+              </button>
+              {!isNew && (
+                <button type="submit" name="do" value="forgot" formNoValidate className="link">
+                  New password
+                </button>
+              )}
+            </p>
+          )}
+        </Fragment>
+      ) : (
+        <Fragment key="link">
+          {hasMail && (
+            <button type="submit" name="do" value="link" className="button" data-doing={doing === "link" || undefined}>
+              <Icon name="mail" />
+              Email me a link
+            </button>
+          )}
+          <p className="sign-other">
+            <button type="button" className="link" onClick={() => setWithPassword(true)}>
+              {isNew ? "Choose a password" : "Use a password"}
+            </button>
+          </p>
+        </Fragment>
+      )}
+    </Form>
   );
 }
 

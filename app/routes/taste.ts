@@ -1,5 +1,6 @@
 import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { readCatalogQuery } from "../../core/catalog/query.ts";
+import { sayFailed } from "../../core/log.ts";
 import { MOST_GAMES, readForm, type TasteForm } from "../../core/taste/verdicts.ts";
 import { sql } from "../database.server";
 import { askByFeel } from "../feel/ideas.server.ts";
@@ -29,8 +30,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   try {
     return Response.json(await answer(form, body), { headers: { "cache-control": "no-store" } });
   } catch (error) {
-    // Without the error itself: one from the database can hold the games that were asked for.
-    console.error(`Working out a taste failed (${params.what}): ${error instanceof Error ? error.name : "unknown error"}`);
+    sayFailed(`Working out a taste (${params.what})`, error);
     return refuse(500);
   }
 }

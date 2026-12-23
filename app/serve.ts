@@ -5,8 +5,9 @@ import { createRequestHandler } from "@react-router/express";
 import compression from "compression";
 import express, { type Express } from "express";
 import type { ServerBuild } from "react-router";
-import type { Post } from "../core/accounts/mail.ts";
+import type { Post } from "../core/accounts/index.ts";
 import { loadEnv } from "../core/config.ts";
+import { say } from "../core/log.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 
 /** No form and no list is bigger. */
@@ -28,7 +29,7 @@ export interface ServeOptions {
  * Google in it, and the pages learn which network a request comes from, so that
  * tries can be counted.
  */
-export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home = null, log = console.log }: ServeOptions): Express {
+export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home = null, log = say }: ServeOptions): Express {
   const app = express();
   app.disable("x-powered-by");
   app.use(compression());
@@ -75,7 +76,7 @@ if (import.meta.main) {
   const app = serveSite(build, { assets: join(folder, "client"), proxyHeader: process.env.GOODPLAY_PROXY_HEADER?.trim() || null, home: process.env.GOODPLAY_URL?.trim().startsWith("https://") ? process.env.GOODPLAY_URL.trim() : null });
   const server = app.listen(port, host, (error) => {
     if (error) throw error;
-    console.log(`Goodplay is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
+    say(`Goodplay is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
   });
   // Somebody may be waiting for a mail that hasn't gone out yet. The database connections would keep the process for good.
   const finish = async () => {

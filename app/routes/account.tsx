@@ -1,7 +1,9 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { data, Link, redirect, useFetcher, useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
+import type { Accounts, Caller, Somebody } from "../../core/accounts/index.ts";
 import { OUTSIDE_WAYS, type OutsideWay } from "../../core/accounts/ways.ts";
-import { accountsFor, callerOf, isFromHere, own, report } from "../account/accounts.server";
+import { sayFailed } from "../../core/log.ts";
+import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
 import { leaveHere, type Leaving } from "../account/leave.ts";
 import { games, mailboxOf, OUTSIDE_NAMES, PROBLEMS, toWait } from "../account/words.ts";
 import { Field } from "../components/account/field";
@@ -30,44 +32,61 @@ type Answer =
   | { is: "no"; why: "email"; email: string }
   | { is: "done" | "last" | "failed" };
 
+const answer = (body: Answer, cookies?: Headers) => data(body, { headers: cookies });
+
+interface Asked {
+  accounts: Accounts;
+  caller: Caller;
+  somebody: Somebody;
+  /** What stands in this field of the form. */
+  text: (name: string) => string;
+}
+
+/** What somebody can do with their account here. The page asks for it with `do`. */
+const WISHES = {
+  async connect({ accounts, caller, text }: Asked) {
+    const way = accounts.ways.outside.find((one) => one === text("way"));
+    if (!way) return answer({ is: "failed" });
+    const left = await accounts.leaveFor(way, caller, { to: "/account", connect: true });
+    return left.is === "wait" ? answer(left) : redirect(left.address, { headers: own(left.headers) });
+  },
+  async disconnect({ accounts, caller, somebody, text }: Asked) {
+    const way = ([...OUTSIDE_WAYS, "credential"] as const).find((one) => one === text("way"));
+    return answer({ is: way && (await accounts.disconnect(somebody, way, caller)) ? "done" : "last" });
+  },
+  async address({ accounts, caller, somebody, text }: Asked) {
+    if (somebody.email !== null) return answer({ is: "failed" });
+    const email = text("email").trim();
+    const sent = await accounts.askForLink(caller, { what: "address", email, account: somebody.id, to: "/account" });
+    if (sent.is === "sent") return answer({ is: "sent", email, what: "address" }, sent.headers);
+    return answer(sent.is === "wait" ? sent : { is: "no", why: "email", email });
+  },
+  async password({ accounts, caller, somebody: { email } }: Asked) {
+    if (email === null) return answer({ is: "failed" });
+    const sent = await accounts.askForLink(caller, { what: "password", email, to: "/account" });
+    if (sent.is === "sent") return answer({ is: "sent", email, what: "password" }, sent.headers);
+    return answer(sent.is === "wait" ? sent : { is: "failed" });
+  },
+  async elsewhere({ accounts, caller }: Asked) {
+    await accounts.signOutElsewhere(caller);
+    return answer({ is: "done" });
+  },
+};
+
 export async function action({ request }: Route.ActionArgs) {
   const accounts = accountsFor(request);
   if (!accounts || !isFromHere(request, accounts)) throw data(null, { status: 403 });
-  const answer = (body: Answer, cookies?: Headers) => data(body, { headers: cookies });
   try {
     const [form, caller] = [await request.formData(), callerOf(request)];
     const text = (name: string) => String(form.get(name) ?? "");
     const { somebody, headers: cookies } = await accounts.who(caller);
-    const wish = text("do");
     if (!somebody) return redirect("/sign-in?to=%2Faccount", { headers: own(cookies) });
     // In another tab they may have signed in to another account since. What they see on this page isn't about that one.
     if (text("account") !== somebody.id) return redirect("/account", { headers: own(cookies) });
-
-    const way = OUTSIDE_WAYS.find((one) => one === text("way"));
-    if (wish === "connect" && way && accounts.ways.outside.includes(way)) {
-      const left = await accounts.leaveFor(way, caller, { to: "/account", connect: true });
-      return left.is === "wait" ? answer(left) : redirect(left.address, { headers: own(left.headers) });
-    }
-    if (wish === "disconnect") {
-      const taken = way ?? (text("way") === "credential" ? "credential" : null);
-      return answer({ is: taken && (await accounts.disconnect(somebody, taken, caller)) ? "done" : "last" });
-    }
-    if (wish === "address" && somebody.email === null) {
-      const email = text("email").trim();
-      const sent = await accounts.askForLink(caller, { what: "address", email, account: somebody.id, to: "/account" });
-      return sent.is === "sent" ? answer({ is: "sent", email, what: "address" }, sent.headers) : sent.is === "wait" ? answer(sent) : answer({ is: "no", why: "email", email });
-    }
-    if (wish === "password" && somebody.email !== null) {
-      const sent = await accounts.askForLink(caller, { what: "password", email: somebody.email, to: "/account" });
-      return sent.is === "sent" ? answer({ is: "sent", email: somebody.email, what: "password" }, sent.headers) : answer(sent.is === "wait" ? sent : { is: "failed" });
-    }
-    if (wish === "elsewhere") {
-      await accounts.signOutElsewhere(caller);
-      return answer({ is: "done" });
-    }
-    return answer({ is: "failed" });
+    const wish = Object.entries(WISHES).find(([name]) => name === text("do"))?.[1];
+    return wish ? await wish({ accounts, caller, somebody, text }) : answer({ is: "failed" });
   } catch (error) {
-    report("Changing an account", error);
+    sayFailed("Changing an account", error);
     return answer({ is: "failed" });
   }
 }

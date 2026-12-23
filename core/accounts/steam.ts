@@ -66,7 +66,7 @@ function comesBackTo(returnTo: string, answer: URLSearchParams): boolean {
 
 /** Asks Steam whether it wrote this (11.4.2). The question goes to the address that we know, and never to one from the answer. */
 async function steamConfirms(answer: URLSearchParams, names: string[]): Promise<boolean> {
-  const question = new URLSearchParams(names.map((name) => [name, answer.get(name)!]));
+  const question = new URLSearchParams(names.map((name) => [name, answer.get(name) ?? ""]));
   question.set("openid.mode", "check_authentication");
   const response = await fetch(STEAM, { method: "POST", body: question, redirect: "error", signal: AbortSignal.timeout(PATIENCE) });
   if (!response.ok) return false;
