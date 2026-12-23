@@ -41,7 +41,7 @@ With start games, a wish is also about the change from there. "A bit more tensio
 
 1. **Is it a game?** After "like", or at the front: "skyrim if it was in space". A name counts when enough people know the game, and "zelda" means the best known of its series. When the words also say something by themselves, a game has to be famous to win.
 2. **Which way?** "More", "hardly any" and "nothing with" turn what follows. "I would like" and "scary as hell" turn nothing.
-3. **What is meant?** [`vocabulary.ts`](../core/feel/vocabulary.ts) knows the labels of the list and the [other words](../core/feel/other-words.ts) for them. A word that is spelled right isn't taken for a slip of another one. [`people.ts`](../core/feel/people.ts) reads ages and group sizes.
+3. **What is meant?** [`vocabulary.ts`](../core/feel/vocabulary.ts) knows the labels of the list and the [other words](../core/feel/other-words.ts) for them. The longest words that mean something win: "short runs" before "short" ([`phrases.ts`](../core/feel/phrases.ts)). A word that is spelled right isn't taken for a slip of another one. [`people.ts`](../core/feel/people.ts) reads ages and group sizes, and [`sayings.ts`](../core/feel/sayings.ts) what a list of words can't hold: who "runs a hotel" isn't in one.
 4. **From when, and for what?** [`among.ts`](../core/feel/among.ts) finds "from the 90s", "made in the last few years" and "we have a ps5" before anything else is read. They set the two filters that stand on the page anyway, and leave alone what a sentence doesn't mention.
 
 - **"In the 80s" is where a game plays, and "from the 80s" when it was made.** So are "music from the 80s" and "feels like a game from the 80s" about the game.
@@ -49,7 +49,11 @@ With start games, a wish is also about the change from there. "A bit more tensio
 - **Of two platforms none counts**, because the search knows one. Both words are then named as not understood.
 - **A port is as old as the game itself.** An old game on a new console isn't one from the last few years. For the platform the port counts.
 
-**What nothing fits is named and not guessed at.** A wrong guess brings up twelve wrong games, and a word that is left out only a few.
+**What nothing fits is named and not guessed at.** A wrong guess brings up twelve wrong games, and a word that is left out only a few. The rest of the sentence counts all the same.
+
+**A new word goes into `other-words.ts`**, beside the trait that it means. `npm run judged -- sayings` lists the sentences that are understood otherwise than they are meant, and `npm run judged` says how many. A word that already means something else there can break more than it mends, so run it before and after.
+
+**A filter gives way before the page stays empty.** Hardly any game about football from the 80s has a fingerprint. So with less than a page that fits, football from other years follows, the nearest first ([`outside.ts`](../core/feel/outside.ts)). It never counts as fitting. For another platform games follow only when nothing fits at all.
 
 ## Similar games on a game's page
 

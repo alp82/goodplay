@@ -19,7 +19,7 @@ const keepFocus = (event: MouseEvent) => event.preventDefault();
 /** The games that somebody may mean, each with its score: often that is all they came for. */
 export default function GamesNamed({ input, side }: { input: RefObject<HTMLInputElement | null>; side: Side }) {
   const typed = useTyped(input);
-  const answer = useAnswer<Awaited<ReturnType<typeof loader>>>(typed.length < 2 ? null : `/games/named?q=${encodeURIComponent(typed)}`, PAUSE);
+  const { answer } = useAnswer<Awaited<ReturnType<typeof loader>>>(typed.length < 2 ? null : `/games/named?q=${encodeURIComponent(typed)}`, PAUSE);
   const { games, total, more } = (typed.length >= 2 && answer) || { games: [], total: 0, more: false };
   return (
     <>

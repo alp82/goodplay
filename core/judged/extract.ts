@@ -9,6 +9,7 @@ import type { TraitValue } from "../fingerprint/answer.ts";
 import { checkDefinition, type TraitList } from "../fingerprint/definition.ts";
 import { answer, playerAt, saidBy } from "./answers.ts";
 import { type Judgement, type Question, surfaceOf } from "./lists.ts";
+import { readSayings } from "./sayings.ts";
 
 /**
  * A small part of the real catalog in one file: the games that were judged,
@@ -138,7 +139,7 @@ async function gamesFor(sql: Database, questions: Question[], judgements: Judgem
       suggested as (select (item ->> 'id')::int as id from similar_games s join games g on g.id = s.game_id, jsonb_array_elements(s.items) item where g.slug = any(${similar}::text[]))
     select id from named union select id from suggested
     union select judged_game_id from fingerprint_families where game_id in (select id from named union select id from suggested)`;
-  const said = questions.filter(({ kind }) => surfaceOf(kind) === "feel").map(({ ask }) => ask);
+  const said = [...questions.filter(({ kind }) => surfaceOf(kind) === "feel"), ...readSayings()].map(({ ask }) => ask);
   return { ids: rows.map(({ id }) => id), sentences: said.map(normalizeName), similar, platforms: said.flatMap((ask) => findAmong(ask).platform ?? []) };
 }
 

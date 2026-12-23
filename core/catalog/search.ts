@@ -2,6 +2,7 @@ import type { Database, Fragment, Queryable } from "../db/client.ts";
 import type { ScoreState } from "../scoring/score.ts";
 import { normalizeName } from "./names.ts";
 import { type CatalogQuery, COUNT_LIMIT, PAGE_SIZE, type Side, type Sort } from "./query.ts";
+import { knownWords } from "./known-words.ts";
 import { lastDayOf } from "./releases.ts";
 import { type Reading, readingsOf } from "./spelling.ts";
 import { canPlay } from "./ways.ts";
@@ -140,6 +141,15 @@ export async function readFilter(sql: Database, query: CatalogQuery, today: Date
   return { where: every(sql, conditions), mostGames };
 }
 
+/** One name that was found. */
+interface Hit {
+  game_id: number;
+  name: string;
+  kind: string;
+  quality: number;
+  whole: boolean;
+}
+
 interface Found {
   games: CatalogResult[];
   total: number;
@@ -188,6 +198,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
     query.sort === "relevance"
       ? sql`c.quality + ln(1 + c.popularity) / 4 desc, c.popularity desc, c.game_id`
       : ORDER[query.sort](sql, query.side);
+  const known = await knownWords(sql);
   return sql.begin("read only", async (tx) => {
     const common = words.every((word) => word.length <= SHORT) && (await areCommon(tx, words));
     const nearest = common
@@ -197,7 +208,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
         ), `
       : tx``;
     const run = async (hits: Fragment) => {
-      const rows = await tx<(CatalogResult & { total: number; hits: number; closest: number | null; uncounted: boolean })[]>`
+      const rows = await tx<(CatalogResult & { total: number; hits: number; closest: number | null; uncounted: boolean; all: Hit[] | null })[]>`
         with ${nearest} found as (${hits}), best as materialized (
           -- Another name says less about a game than its own, and a part of one says little.
           select distinct on (game_id) game_id, name, kind,
@@ -220,10 +231,12 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
         select counted.*, page.*
         from (
           select (select count(*)::int from matching) as total, (select count(*)::int from best) as hits, (select max(quality)::float8 from best) as closest,
-            ${common ? tx`(select count(*) = ${NEAREST} from nearest)` : tx`false`} as uncounted
+            ${common ? tx`(select count(*) = ${NEAREST} from nearest)` : tx`false`} as uncounted,
+            case when (select count(*) from best) < ${ENOUGH} then (select jsonb_agg(f) from found f) end as "all"
         ) counted
         left join page on true
         order by page.place`;
+      const { all } = rows[0]!;
       return {
         hits: rows[0]!.hits,
         // Before the filters, because few hits on one platform don't mean that the text was misspelled.
@@ -231,24 +244,24 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
         named: (rows[0]!.closest ?? 0) >= HAS_TEXT,
         total: rows[0]!.total,
         uncounted: rows[0]!.uncounted,
-        games: rows.filter((row) => row.id !== null).map(({ total: _, hits: __, closest: ___, uncounted: ____, ...game }) => game),
+        // When there are few, the next try takes them along and doesn't look for them again.
+        hitsSoFar: all ? tx`select * from jsonb_to_recordset(${tx.json(all as never)}) as r(game_id int, name text, kind text, quality float8, whole boolean)` : hits,
+        games: rows.filter((row) => row.id !== null).map(({ total: _, hits: __, closest: ___, uncounted: ____, all: _____, ...game }) => game),
       };
     };
     let typed = asTyped(tx, text, words);
     if (common) return run(tx`select * from (${typed}) typed where whole or game_id in (select game_id from nearest)`);
     const dated = /^(.+) ((?:19|20)\d\d)$/.exec(text);
     if (dated) typed = sql`${typed} union all ${ofYear(tx, dated[1]!, Number(dated[2]))}`;
-    let hits = typed;
-    let found = await run(hits);
+    let found = await run(typed);
     let readings: Reading[][] = [];
     // A misspelled "portal2" is two words, or its number would be read as a slip.
     const apart = text.replace(/(\p{L}{3,})(\d+)/gu, "$1 $2");
     const doubt = async (which: "rare" | "all") => {
       const before = readings;
-      readings = await readingsOf(tx, wordsOf(apart), which, before);
+      readings = readingsOf(known, wordsOf(apart), which, before);
       if (!readings.some((list, index) => list.length > (before[index]?.length ?? 1))) return;
-      hits = sql`${typed} union all ${asRead(tx, apart, readings)}`;
-      found = await run(hits);
+      found = await run(tx`${found.hitsSoFar} union all ${asRead(tx, apart, readings)}`);
     };
     const asIs = found.hits;
     if (!found.many) await doubt("rare");
@@ -256,8 +269,17 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
     if (!found.named && found.hits === asIs) await doubt("all");
     if (found.many) return found;
     await tx`select set_config('pg_trgm.word_similarity_threshold', ${String(LOOKS_ALIKE)}, true)`;
-    return run(sql`${hits} union all ${lookingAlike(tx, text)}`);
+    return run(tx`${found.hitsSoFar} union all ${lookingAlike(tx, text)}`);
   });
+}
+
+/** Which of these a game or a series is called exactly. Hardly any part of a sentence is, and this is told a hundred times faster than what else it could be. */
+export async function namesOfSome(sql: Database, normalized: string[]): Promise<Set<string>> {
+  const { series } = await knownWords(sql);
+  const names = await sql<{ name: string }[]>`
+    select distinct normalized as name from search_names
+    where replace(normalized, ' ', '') = any(${normalized.map((name) => name.replaceAll(" ", ""))}) and normalized = any(${normalized})`;
+  return new Set([...normalized.filter((name) => series.has(name)), ...names.map(({ name }) => name)]);
 }
 
 const wordsOf = (text: string): string[] => [...new Set(text.split(" "))].filter(Boolean).slice(0, MAX_WORDS);

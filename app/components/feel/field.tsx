@@ -38,7 +38,7 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
     if (found) keepInSight(found);
   }, []);
   const status = useId();
-  const data = useAnswer<Awaited<ReturnType<typeof loader>>>(text.trim().length < 2 ? null : `/feel/suggest?q=${encodeURIComponent(text)}`, PAUSE);
+  const { answer: data, hurry } = useAnswer<Awaited<ReturnType<typeof loader>>>(text.trim().length < 2 ? null : `/feel/suggest?q=${encodeURIComponent(text)}`, PAUSE);
 
   const found = useMemo(() => (text.trim() ? findAll(text, mix, data) : []), [text, mix, data]);
   const compared = mix.like.length > 0;
@@ -51,6 +51,14 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
     else onChange(one.mix, one.labels);
     setText("");
     input.current!.focus();
+  };
+  /** What stands in the list may still be for a few letters less, and nobody should have to wait for the rest. */
+  const takeFirst = async () => {
+    const first = firstOf(found);
+    const isTheWord = first?.kind === "word" && first.text.toLowerCase() === text.trim().toLowerCase();
+    if (isTheWord || data === null || data?.text === text.trim()) return take(first);
+    const answer = await hurry();
+    if (answer !== undefined) take(firstOf(findAll(text, mix, answer)));
   };
   const leave = (event: FocusEvent) => setOpen(field.current!.contains(event.relatedTarget));
   /** The arrow keys go from the field into the list and back, and whoever goes on typing is in the field again. */
@@ -67,7 +75,7 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
       input.current!.focus();
     } else if (at < 0 && event.key === "Enter") {
       event.preventDefault();
-      take(found.find((one) => one.kind !== "game" || one.known));
+      void takeFirst();
     } else if (at < 0 && event.key === "Backspace" && text === "") {
       onBackspace();
     } else if (at >= 0 && (event.key === "Backspace" || (event.key.length === 1 && event.key !== " ")) && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -162,6 +170,7 @@ function textOf(one: Found, compared: boolean): string {
 const AGAINST = /^(no|not|never|without|less|fewer|little)\s+/i;
 const FILLERS = /^(?:more|a lot of|lots of|with|something|very|an?|the)\s+/i;
 const MOST = 7;
+const MOST_LEFT = 3;
 
 /** Words are known in the browser, so they are there with the first letter. Games and sentences follow. */
 function findAll(typed: string, mix: Mix, data: Suggestions): Found[] {
@@ -189,19 +198,23 @@ function findAll(typed: string, mix: Mix, data: Suggestions): Found[] {
   const isWord = words[0]?.text.toLowerCase() === text;
   const isGame = /^(?:games? )?like /i.test(typed) || (!isWord && words.length < 2 && games.some(({ known, name }) => known && name.toLowerCase().startsWith(text)));
   const whole = isCurrent ? data.sentence : null;
-  const inOne: Found[] = [];
-  if (whole) {
-    const labels = Object.fromEntries(whole.wishes.map(({ key, label }) => [key, label]));
-    const add = (to: Mix) => whole.wishes.reduce((sum, { key, amount: wanted }) => withWish(sum, { key, amount: wanted }), whole.like.reduce((sum, { id }) => withGame(sum, id), to));
-    const says = sentence(add({ ...mix, like: [], wishes: [] }), whole.like.map(({ name }) => name), labels);
-    const among = amongText(whole.among, whole.platform);
-    inOne.push({ kind: "sentence", lead: says ? "all of it" : "only games", text: [says, among].filter(Boolean).join(", "), mix: withAmong(add(mix), whole.among), labels });
-  }
-  return [...inOne, ...(isGame ? [...games, ...words, ...others] : [...words.slice(0, 4), ...others.slice(0, words.length > 2 ? 1 : 3), ...games.slice(0, 4), ...others])]
+  return [...(whole ? [inOne(whole, mix)] : []), ...(isGame ? [...games, ...words, ...others] : [...words.slice(0, 4), ...others.slice(0, words.length > 2 ? 1 : 3), ...games.slice(0, 4), ...others])]
     // Two traits can have the same word. The broader one comes first.
     .filter((one, index, all) => all.findIndex((other) => other === one || (one.kind === "word" && other.kind === "word" && other.text === one.text)) === index)
     .slice(0, MOST);
 }
+
+/** A whole sentence as one thing to take. Words that nothing fits are named, up to a few. */
+function inOne({ like, wishes, among, platform, left }: NonNullable<NonNullable<Suggestions>["sentence"]>, mix: Mix): Found {
+  const labels = Object.fromEntries(wishes.map(({ key, label }) => [key, label]));
+  const add = (to: Mix) => wishes.reduce((sum, { key, amount }) => withWish(sum, { key, amount }), like.reduce((sum, { id }) => withGame(sum, id), to));
+  const says = sentence(add({ ...mix, like: [], wishes: [] }), like.map(({ name }) => name), labels);
+  const all = says ? "all of it" : "only games";
+  const lead = left.length === 0 ? all : left.length > MOST_LEFT ? "part of it" : `all but ${left.join(" ")}`;
+  return { kind: "sentence", lead, text: [says, amongText(among, platform)].filter(Boolean).join(", "), mix: withAmong(add(mix), among), labels };
+}
+
+const firstOf = (found: Found[]) => found.find((one) => one.kind !== "game" || one.known);
 
 /** How well a word fits to the typed letters, from 0 for not at all to 4 for the word itself. */
 function quality(text: string, word: string, also: string): number {

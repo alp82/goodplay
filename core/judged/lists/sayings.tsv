@@ -1,0 +1,836 @@
+open	looking for a game where i run a small hotel	+make.in_charge_of.hotel|+world.places.hotel|+make.business
+open	any games where you play as a detective in the 1920s	+lead.role.detective|+any.detective|+think.deduction +world.periods.interwar
+open	smth cozy for my gf who doesnt game	+feel.coziness|+look.cute|+feel.calm +good_for.with_partner|+good_for.first_game
+open	need a game for the train without internet	+good_for.on_the_go +asks.works_without.internet
+open	sth to play while listening to a podcast	+good_for.listening|+good_for.background
+open	game with a good story but not much reading	+story.importance -asks.reading
+open	im bored of open worlds, want something tight and linear	-shape.open_world +shape.linear
+open	co-op for 2 on the couch, not too hard	+good_for.couch_friends|+together.with|+together.group.two -challenge.difficulty
+open	a game about grief that made you cry	+theme.grief|+feel.sorrow +feel.sorrow|+story.kind_of_story.tragedy|+feel.melancholy
+open	roguelikes with short runs	+shape.runs|+kind.names.roguelike +any.short_sessions|+shape.sitting.m15_30|+shape.sitting.m5_15
+open	citybuilder without combat	+kind.names.city_builder|+make.settlement|+make.in_charge_of.city -fight.amount
+open	grand strategy but simple to learn	+kind.names.grand_strategy|+think.strategy -asks.learning|-challenge.difficulty
+open	horror games without jumpscares	+any.horror|+feel.fear -warnings.phobias.jump_scares
+open	i want to be the villain for once	+lead.dark_lead|+story.motifs.you_are_the_villain|+feel.mischief
+open	metroidvanias with a cute art style	+kind.names.metroidvania|+growth.new_abilities|+shape.interconnected +look.cute|+look.stylized
+open	ttrpg style games with lots of choices	+kind.drawn_from.tabletop_rpg|+play.board_game|+kind.names.crpg +freedom.story_choices
+open	games for my 5 yr old who cant read yet	+good_for.ages.age_3_5|+good_for.with_children +asks.works_without.reading|+asks.language.none
+open	something like stardew but in space	=stardew-valley +any.space|+world.space
+open	like hades but turn based	=hades--1 +controls.turn_based|+shape.time.turns
+open	dead cells but easier	=dead-cells -challenge.difficulty
+open	like firewatch, short, walking around in nature	=firewatch +any.short_game +world.wilderness|+theme.nature|+move.trekking
+open	games similar to disco elysium	=disco-elysium
+open	something in the vein of papers please	=papers-please
+open	fps where every gun feels heavy	+fight.guns|+kind.names.arena_shooter|+view.inside +controls.heft|+controls.impact
+open	boomer shooters with metal music	+kind.names.retro_shooter +sound.styles.metal|+sound.driving_music
+open	chill fishing game	+feel.calm +any.fishing|+play.pastimes.fishing|+play.sports.fishing
+open	gemütlich farming	+feel.coziness +make.farming|+kind.names.farming_sim
+open	wanderlust game with mountains	+move.exploring|+move.trekking|+feel.wonder +world.wilderness|+world.places.mountains|+theme.subjects.mountains
+open	schadenfreude with friends	+together.meanness|+feel.mischief|+humor.players +together.with|+good_for.couch_friends|+together.party
+open	wimmelbild games	+kind.names.hidden_object|+think.observation|+think.puzzle_kinds.find_objects
+open	games with a doppelgänger	+story.motifs.double|+story.motifs.other_self
+open	weltschmerz simulator	+feel.melancholy|+theme.meaning|+feel.bleakness
+open	kindergarten friendly	+good_for.with_children|+good_for.ages.age_3_5
+open	zeitgeist 90s internet	+theme.subjects.internet_culture|+world.periods.y1990s|+feel.nostalgia
+open	no zombies pls	-any.zombies|-world.undead
+open	anything but another soulslike	-kind.names.soulslike|-challenge.difficulty
+open	sick of crafting and survival	-make.crafting -theme.survival|-survive.needs|-kind.names.survival_crafting
+open	i hate escort missions and timers	-play.guiding -shape.deadline
+open	no pvp, no grinding, no microtransactions	-together.against -asks.grind -asks.money_pressure
+open	not anime	-look.anime
+open	nothing with spiders, im terrified of them	-any.spiders|-warnings.phobias.spiders|-world.beings.spiders
+open	without permadeath	-challenge.harshness|-challenge.failure_costs.run_over|-challenge.failure_costs.lost_save
+open	that isnt pixel art	-look.retro|-look.technique.pixel_art
+open	less talking more action	-people.talking|-story.dialogue|-asks.reading +fight.amount|+feel.adrenaline
+open	i dont want to think, just smash stuff	-challenge.brain|-asks.attention +fight.destruction
+open	brainless grinding while watching netflix	-challenge.brain|-asks.attention +asks.grind +good_for.background
+open	for my kid, she loves horses	+good_for.with_children +any.horses|+move.riding
+open	for my son who is 8 and loves dinosaurs	+good_for.with_children|+good_for.ages.age_8_9 +any.dinosaurs|+theme.subjects.dinosaurs
+open	my grandpa likes trains	+any.trains
+open	educational but actually fun, for a 10 year old	+kind.names.educational|+good_for.teaches.science +feel.cheerful +good_for.ages.age_10_12
+open	teach my daughter to code	+good_for.teaches.programming|+think.programming +good_for.with_children
+open	game to learn japanese	+good_for.teaches.language +good_for.teaches.language|+any.japan|+world.regions.japan
+open	get better at geography	+good_for.teaches.geography
+open	something to play with my dad	+together.with|+good_for.couch_friends|+good_for.with_partner|+together.group.two
+open	date night games	+good_for.with_partner
+open	long distance relationship game	+together.with|+good_for.with_partner
+open	4 player couch party games	+together.group.three_four +good_for.couch_friends|+together.party
+open	lan party games	+together.party|+together.against|+good_for.couch_friends
+open	game for 6 people with one controller	+together.group.five_eight +together.how.pass_around
+open	on the toilet	+any.short_sessions|+good_for.on_the_go
+open	something for a long flight	+good_for.on_the_go
+open	five minute breaks at work	+any.short_sessions|+shape.sitting.under_5|+shape.sitting.m5_15
+open	i have like 20 minutes a day	+shape.sitting.m15_30|+any.short_sessions
+open	finish in one sitting	+any.short_game|+shape.length.under_2h
+open	under 5 hours with a great ending	+any.short_game|+shape.length.h2_5|+shape.length.under_2h
+open	100 hour rpg	+any.long_game|+shape.length.over_80h +growth.levels|+freedom.role|+kind.names.crpg
+open	endless game i can play for years	+shape.endless|+shape.length.no_finish +any.long_game
+open	runs on a toaster	+asks.computer.old_laptop|+asks.computer.any
+open	potato laptop friendly shooters	+asks.computer.old_laptop|+asks.computer.any +fight.guns|+kind.names.shoot_em_up
+open	playable one handed (broken wrist)	+controls.ways_to_play.one_hand|+controls.ways_to_play.one_button|+controls.ways_to_play.mouse_only
+open	controller friendly strategy	+controls.ways_to_play.gamepad +think.strategy
+open	mouse only games	+controls.ways_to_play.mouse_only
+open	games for deaf people	+asks.works_without.sound
+open	colourblind friendly puzzler	+asks.works_without.color_vision +any.puzzles
+open	vr game where i can sit down	+controls.ways_to_play.seated|+view.inside
+open	no motion sickness	-warnings.phobias.motion_sickness
+open	90s point and click adventures	from:1990 to:1999 +kind.names.point_and_click|+think.items_and_riddles
+open	old school rpgs from the 80s	from:1980 to:1989 +growth.levels|+freedom.role|+kind.names.crpg
+open	ps1 era horror	@ps +any.horror
+open	recent city builders	from:2021 +make.settlement|+kind.names.city_builder
+open	switch games for kids	@switch|@switch-2 +good_for.with_children
+open	steam deck roguelites	@win +shape.runs|+kind.names.roguelike|+growth.across_runs
+open	mobile game without ads	+good_for.on_the_go|+controls.ways_to_play.touch -asks.payments.ads|-asks.money_pressure
+open	free games like among us	+asks.payments.free_game =among-us
+open	f2p shooter that isnt p2w	+asks.payments.free_game +fight.guns -any.paid_luck|-asks.payments.pay_to_win|-asks.money_pressure
+open	post apoc with cars	+world.after_the_end +any.cars|+move.driving
+open	steampunk airships	+world.machines_and_steam +world.machines_and_steam|+any.aircraft|+move.vehicles.airships
+open	viking village builder	+any.vikings +make.settlement|+make.building
+open	pirate ship battles	+any.pirates +any.ships|+kind.names.naval_combat|+fight.vehicle_combat
+open	mermaids	+world.beings.mermaids|+any.underwater
+open	witchy vibes and potions	+any.magic|+world.beings.witches +play.pastimes.brewing_alchemy|+make.crafting
+open	run a potion shop	+play.pastimes.brewing_alchemy|+make.crafting +make.in_charge_of.shop|+make.business
+open	cats, lots of cats	+any.cats|+world.beings.cats
+open	be a goose or some other annoying animal	+lead.who.animal +feel.mischief|+feel.maddening
+open	play as a cat	+lead.who.cat|+any.cats|+lead.who.animal
+open	beekeeping	+any.insects|+make.farming|+world.beings.insects
+open	bird watching game	+world.beings.birds
+open	driving a truck across europe at night	+move.driving|+move.vehicles.trucks +world.regions.western_europe +world.places.night_street|+world.season.night
+open	taxi driver sim	+kind.names.vehicle_sim|+move.driving|+lead.role.driver +play.simulating|+kind.names.job_sim|+kind.names.vehicle_sim
+open	rally racing with realistic physics	+play.sports.rally|+move.racing +controls.physical|+world.realistic|+kind.names.sim_racer
+open	arcadey racers like burnout	+kind.names.arcade_racer|+move.racing =burnout|=burnout-paradise
+open	flight sims for beginners	+kind.names.flight_sim|+move.flying|+any.aircraft +good_for.first_game
+open	submarine crew simulator	+any.underwater|+move.vehicles.submarines +play.simulating|+people.companion_kinds.crew|+make.in_charge_of.crew_ship
+open	trainspotting	+any.trains
+open	trams and metros	+any.trains
+open	hacking terminals like in a movie	+any.hacking
+open	spies in the cold war	+any.spies +world.periods.cold_war
+open	ww2 rts	+world.periods.world_war_2 +kind.names.real_time_strategy|+fight.armies
+open	napoleonic battles with huge armies	+world.periods.c19|+world.periods.c18|+kind.names.wargame +fight.armies
+open	ancient rome city building	+world.periods.antiquity +make.settlement|+make.building|+kind.names.city_builder
+open	samurai duels	+any.ninjas_samurai +fight.duels
+open	norse mythology	+any.vikings|+world.myths.norse|+world.myth
+open	greek gods	+world.myths.greek_roman|+world.beings.gods|+world.myth
+open	lovecraftian fishing horror	+world.beyond_understanding|+world.myths.lovecraft +any.fishing +any.horror
+open	haunted house with friends	+world.places.mansion|+any.ghosts|+story.motifs.haunted_house +together.with|+good_for.couch_friends
+open	ghost hunting co op	+any.ghosts|+lead.role.ghost_hunter +together.with
+open	escape rooms for two	+kind.names.escape_room|+think.items_and_riddles +together.group.two
+open	murder mystery where i solve it myself	+story.motifs.murder_mystery|+any.detective|+theme.crime|+story.mystery +think.deduction
+open	true crime vibes	+theme.crime
+open	courtroom drama	+story.kind_of_story.courtroom|+world.places.courtroom|+theme.justice
+open	heist planning	+any.heists +think.plan_then_act|+think.strategy
+open	prison break	+any.prison
+open	high school drama	+any.school
+open	be a teacher	+lead.role.teacher|+any.school
+open	hospital management but funny	+any.hospital|+make.in_charge_of.hospital +humor.amount
+open	restaurant sim that is not stressful	+any.food|+make.in_charge_of.restaurant -feel.stress
+open	baking and running a café	+any.food|+make.cooking +make.in_charge_of.restaurant|+make.business
+open	gardening, slow and pretty	+make.farming|+play.pastimes.gardening|+theme.subjects.plants_gardens -controls.pace +look.beautiful_places
+open	decorate houses	+make.decorating
+open	dress up fashion game	+make.dressing_up
+open	makeover	+make.dressing_up|+make.decorating
+open	build a zoo	+make.in_charge_of.park_zoo|+any.animals|+world.places.zoo +make.building
+open	theme park tycoon	+make.in_charge_of.park_zoo|+world.places.amusement_park +make.business|+kind.names.tycoon
+open	factory automation autism	+make.production|+kind.names.factory_game
+open	logistics porn	+make.production
+open	idle clickers	+kind.names.idle_game|+play.watching_it_run
+open	number go up	+growth.levels|+growth.ever_bigger|+kind.names.idle_game
+open	spreadsheet simulator	+view.busy_screen +play.simulating
+open	football manager but for hockey	+kind.names.sports_manager|=football-manager-2023 +play.sports.ice_hockey
+open	basketball street style	+play.sports.basketball
+open	skate games	+play.sports.skateboarding|+play.tricks
+open	snowboard	+play.sports.snowboarding_skiing
+open	boxing	+play.sports.boxing|+fight.fists
+open	wrestling with custom characters	+play.sports.pro_wrestling +freedom.create_character
+open	golf but weird	+play.sports.golf +humor.absurd
+open	chess variants	+any.chess
+open	poker with a twist	+play.gambling|+play.table_games.poker|+kind.names.poker_game
+open	deckbuilders where u break the game	+play.deckbuilding +growth.synergies|+feel.power
+open	card games no pvp	+play.cards -together.against
+open	word games for english learners	+think.words +good_for.teaches.language
+open	sudoku likes	+play.table_games.sudoku|+think.numbers|+think.logic
+open	picross	+think.puzzle_kinds.picture_logic|+kind.names.picture_logic
+open	math puzzles	+think.numbers +any.puzzles
+open	puzzles that make u feel smart	+any.puzzles +feel.aha
+open	sokoban	+think.puzzle_kinds.sliding_pushing|+kind.names.block_pushing
+open	time loop mysteries	+any.time_travel|+story.motifs.time_loop +story.mystery
+open	unreliable narrators and mindfuck endings	+story.unreliable +story.ending.shock|+story.twists
+open	sad robots	+feel.melancholy +any.robots
+open	wholesome queer romance	+feel.coziness|+theme.kindness +any.queer +any.love|+feel.romance
+open	otome with hot vampires	+kind.names.otome +look.sexy +any.vampires
+open	dating sim where you date monsters	+people.dating|+kind.names.dating_sim +world.beings.monsters|+lead.who.monster|+story.bonds.nonhuman_love
+open	enemies to lovers	+any.love|+feel.romance|+story.bonds.enemies_allied
+open	found family	+story.motifs.found_family|+theme.family
+open	coming of age in a small town	+theme.growing_up +world.places.small_town
+open	girl main character	+lead.who.woman
+open	black protagonist	+lead.who.person_of_color
+open	old man as hero	+lead.who.old_person
+open	silent protagonist	+lead.who.silent
+open	no dialogue at all	-story.dialogue|-people.talking|-asks.reading
+open	tell the story without words	+story.told_through.no_words|+asks.language.none
+open	beautiful hand drawn 2d	+look.beautiful_places|+look.stylized +look.handmade|+look.technique.drawn_2d +view.flat
+open	ghibli vibes	+feel.wonder|+look.anime|+feel.coziness
+open	looks like a painting	+look.handmade|+theme.subjects.painting|+look.stylized|+look.technique.watercolor
+open	black and white	+look.colors.black_white|+look.technique.black_white
+open	claymation	+look.handmade|+look.technique.clay
+open	low poly ps1 graphics	+look.technique.low_poly|+look.technique.old_console_3d|+look.retro
+open	ultra realistic graphics to show off my new pc	+look.lifelike
+open	neon synthwave	+look.flashy|+world.neon_future|+look.colors.neon +sound.styles.synthwave
+open	banger soundtrack	+sound.music
+open	jazz	+sound.styles.jazz
+open	rhythm game with metal	+play.rhythm +sound.styles.metal|+sound.driving_music
+open	game where music controls everything	+any.music|+play.rhythm|+sound.reactive
+open	foggy silent hill type town	+world.season.fog =silent-hill|=silent-hill-2 +world.places.small_town
+open	rainy night in a big city noir	+world.season.rain +world.season.night|+world.season.rain|+world.places.night_street +world.places.big_city|+world.city +story.kind_of_story.noir
+open	christmas game for the family	+world.season.christmas +good_for.with_children|+theme.family
+open	halloween	+world.season.halloween
+open	summer vacation feeling	+world.season.summer|+theme.subjects.holidays|+world.season.sunny
+open	desert	+world.places.desert
+open	lost on an island	+world.places.island|+story.motifs.stranded +story.motifs.stranded|+move.wayfinding|+theme.survival
+open	deep sea fear	+any.underwater|+warnings.phobias.deep_water +feel.fear|+feel.unease
+open	claustrophobic bunkers	+warnings.phobias.tight_spaces +world.places.bunker
+open	snow storm survival	+any.snow|+survive.harsh_nature +theme.survival
+open	survive in the wild with nothing	+theme.survival|+survive.needs +world.wilderness|+survive.harsh_nature
+open	animals and nature, no humans	+any.animals +theme.nature|+world.wilderness
+open	space trucking	+any.space +make.trading|+move.driving|+kind.names.trading_game
+open	4x in space	+kind.names.four_x +any.space|+world.space
+open	mechs	+any.robots|+fight.vehicle_combat|+move.vehicles.mechs|+kind.names.mech_game
+open	kaiju destroying cities	+world.beings.kaiju|+fight.giant_foes +fight.destruction +world.city|+world.places.big_city
+open	superhero flying	+any.superheroes +move.flying
+open	parkour in first person	+move.acrobatics +view.inside
+open	grappling hook go brrr	+move.ways.grappling_hook
+open	speedrunner stuff	+shape.again.speedruns|+move.speed
+open	rage games	+feel.maddening|+kind.names.rage_game
+open	git gud games	+challenge.difficulty|+kind.names.soulslike|+challenge.mastery
+open	hardest platformers	+challenge.difficulty +move.jumping|+kind.names.precision_platformer
+open	easy platformer for adults who suck at games	-challenge.difficulty +move.jumping|+kind.names.precision_platformer +good_for.first_game
+open	one more turn	+feel.one_more
+open	adhd friendly, constant dopamine	+feel.adrenaline|+feel.one_more|+controls.pace|+feel.satisfying
+open	i need to get my anger out	+good_for.letting_off_steam
+open	feeling lonely	+feel.loneliness|+theme.loneliness|+together.hanging_out|+feel.coziness
+open	i just lost my job and need hope	+feel.hope
+open	cant sleep	+good_for.winding_down|+feel.calm
+open	hungover sunday	+good_for.winding_down|+feel.calm
+open	rainy sunday game	+good_for.winding_down|+world.season.rain|+feel.coziness
+open	hey guys any recs for a chill builder where nothing can go wrong	+feel.calm +make.building -challenge.difficulty|-challenge.harshness|-feel.stress
+open	im looking for a game where you can just walk around and look at pretty stuff	+move.trekking|+kind.names.walking_sim|+move.exploring +look.beautiful_places
+open	what was that game where you clean things with a pressure washer	+feel.order|+make.honest_work|+kind.names.job_sim
+open	game where the world changes when you arent looking	+world.dreamlike|+think.observation|+story.unreliable
+open	games that respect my time	-asks.padding|-asks.grind|-asks.daily
+open	something i can pause anytime because baby	+shape.saving.pause|+shape.saving.anywhere|+shape.saving.suspend
+open	game for my mom who only ever played candy crush	+good_for.first_game =candy-crush-saga
+open	my bf loves cod i love animal crossing, what can we play together	+together.with|+good_for.with_partner =animal-crossing|=animal-crossing-new-horizons
+open	i want to feel like a badass	+feel.power|+feel.cool
+open	want to get lost in a huge world	+shape.vast|+shape.open_world|+move.exploring
+open	want to be scared shitless	+any.horror|+feel.fear
+open	make me cry	+feel.sorrow
+open	make me laugh	+humor.amount
+open	need sth relaxng after work	+feel.calm|+good_for.winding_down
+open	realxing puzle game	+feel.calm +any.puzzles
+open	stratgy game with drgons	+think.strategy +any.dragons
+open	horor game wth no combat	+any.horror -fight.amount
+open	co-op suvival gmae	+together.with +theme.survival|+survive.needs|+kind.names.survival_crafting
+open	medival city bulider	+world.medieval|+any.knights +make.settlement|+kind.names.city_builder
+open	platfomer with good musik	+move.jumping|+kind.names.precision_platformer +sound.music|+any.music
+open	detectiv stories	+any.detective|+think.deduction|+lead.role.detective
+open	turnbased rpg w romance	+controls.turn_based +growth.levels|+freedom.role|+kind.names.crpg|+kind.names.jrpg +any.love|+people.dating
+open	jrpgs that arent 80 hours long	+kind.names.jrpg -any.long_game|-shape.length.h40_80|-shape.length.over_80h
+open	crpgs like baldurs gate 3	+kind.names.crpg =baldurs-gate-iii
+open	arpg with crazy builds	+kind.names.action_rpg|+kind.names.loot_rpg +growth.builds
+open	looter shooters	+kind.names.looter_shooter|+growth.loot|+fight.guns
+open	extraction shooters but pve	+kind.names.extraction_shooter|+survive.extraction -together.against|+together.with
+open	mobas	+kind.names.moba
+open	survivorslike with a story	+kind.names.survivors_like +story.importance
+open	sim racing on a budget wheel	+kind.names.sim_racer|+move.racing +controls.ways_to_play.steering_wheel
+open	immersive sims	+kind.names.immersive_sim|+freedom.approach
+open	walking sims	+kind.names.walking_sim|+move.trekking
+open	visual novels with branching paths	+kind.names.visual_novel +freedom.story_choices
+open	colony sims in space	+kind.names.colony_sim|+make.settlement +any.space|+world.space
+open	tower defence	+kind.names.tower_defense|+fight.holding_ground
+open	hack n slay	+kind.names.hack_and_slash|+kind.names.character_action|+fight.blades|+kind.names.loot_rpg
+open	shoot em ups	+kind.names.shoot_em_up
+open	jump n runs	+move.jumping
+open	beatemups	+kind.names.beat_em_up|+fight.fists
+open	fighting games for noobs	+any.fighting_game +good_for.first_game|-challenge.difficulty
+open	autobattlers	+kind.names.auto_battler|+fight.flow.fights_by_itself
+open	4x but shorter	+kind.names.four_x -any.long_game|+any.short_game
+open	text adventures	+kind.names.text_adventure|+controls.menus|+asks.reading
+open	hidden object games for grandma	+kind.names.hidden_object|+think.observation +good_for.first_game
+open	mystery dungeon	+kind.names.dungeon_crawler|+story.mystery|+world.places.dungeon
+open	dungeons and loot	+world.places.dungeon|+kind.names.dungeon_crawler +growth.loot
+open	magic school	+any.magic +any.school
+open	dragon riding	+any.dragons +move.riding
+open	ninja stealth	+any.ninjas_samurai +fight.stealth
+open	sniper	+fight.weapons.sniper_rifles
+open	swords and sorcery	+story.kind_of_story.sword_sorcery|+fight.blades|+fight.weapons.swords +any.magic
+open	katana	+any.ninjas_samurai|+fight.weapons.swords
+open	bow and arrow	+fight.bows_and_throws|+fight.weapons.bows
+open	tanks	+fight.vehicle_combat|+move.vehicles.tanks|+kind.names.tank_battle
+open	planes ww2	+any.aircraft +world.periods.world_war_2
+open	motorbike trip	+any.motorcycles
+open	camper van road trip	+move.driving|+story.kind_of_story.road_story
+open	open world with horses, cowboys and a good story	+shape.open_world +any.horses|+move.riding +any.wild_west +story.importance
+open	sth with a dog that doesnt die	+any.dogs -any.animals_hurt|-warnings.contains.animal_death
+open	no animal cruelty	-any.animals_hurt|-warnings.contains.animal_harm
+open	not gory please	-warnings.gore
+open	nothing depressing	-feel.bleakness|-feel.sorrow
+open	not in a fantasy world	-any.magic|-world.magic
+open	fantasy but without elves and dwarves	+any.magic|+world.magic -world.beings.elves_dwarves
+open	sci fi without aliens	+world.high_tech|+any.space -any.aliens
+open	space but not horror	+any.space -any.horror
+open	online but not toxic	+any.multiplayer|+together.shared_world -warnings.other_players.toxic
+open	multiplayer without randoms	+any.multiplayer|+together.with -together.friend_or_foe|-together.how.strangers_appear|-together.how.friendly_strangers
+open	something hard but fair	+challenge.difficulty
+open	difficult puzzle, no handholding	+challenge.difficulty|+challenge.brain +any.puzzles +challenge.opacity
+open	relaxing but not boring	+feel.calm
+open	wholesome but with some depth	+feel.coziness|+theme.kindness +asks.learning|+feel.food_for_thought
+open	dark and gritty	+look.gloomy|+feel.bleakness
+open	edgy 2000s shooter	+fight.guns from:2000 to:2009
+open	nostalgic, like when i was 10	+feel.nostalgia
+open	retro handheld feel	+look.retro +good_for.on_the_go
+open	gameboy games	@gb
+open	games from my childhood in the 90s	+feel.nostalgia from:1990 to:1999
+open	new horror games	from:2024 +any.horror
+open	upcoming cozy games	+feel.coziness
+open	2023 indie puzzle	from:2023 to:2023 +any.puzzles
+open	for ps5 with my wife	@ps5 +good_for.with_partner
+open	xbox split screen racing	@xboxone +good_for.couch_friends|+view.camera.split_screen +move.racing
+open	mac strategy	@mac +think.strategy
+open	browser games at work	@browser +good_for.background|+any.short_sessions
+open	iphone puzzle game no wifi	@ios +any.puzzles +asks.works_without.internet
+open	im on a mac and i like building things	@mac +make.building
+open	games to play in class	+good_for.background|+any.short_sessions|+shape.sitting.m5_15
+open	while my kid sleeps on me	+controls.ways_to_play.one_hand|+good_for.background|+asks.works_without.sound
+open	during zoom meetings	+good_for.background
+open	with headphones in the dark	+any.horror|+sound.listening|+sound.soundscape
+open	game that feels like a warm blanket	+feel.coziness
+open	brain food	+challenge.brain|+feel.food_for_thought
+open	kopfnuss	+any.puzzles|+challenge.brain
+open	feierabend game with beer	+good_for.winding_down
+open	kaffeeklatsch	+people.talking|+together.hanging_out|+feel.coziness
+open	wunderkind, piano	+any.music|+sound.styles.piano
+open	uber difficult	+challenge.difficulty
+open	doing taxes but fun	+make.honest_work|+view.busy_screen
+open	mall ninja	+any.ninjas_samurai|+humor.absurd
+open	simulate a whole life from birth to death	+kind.names.life_sim|+play.simulating +theme.growing_old|+theme.death
+open	be god	+kind.names.god_game|+controls.indirect|+lead.who.god
+open	evolve creatures	+make.creatures|+any.animals|+theme.science
+open	ant colony	+any.insects +make.settlement|+any.insects|+kind.names.colony_sim
+open	run a kingdom with intrigue	+make.diplomacy|+make.in_charge_of.country +people.scheming
+open	politics simulator	+theme.politics|+kind.names.political_sim +play.simulating
+open	stock market	+make.trading|+theme.money|+make.business
+open	be a journalist	+lead.role.journalist|+theme.subjects.journalism
+open	firefighter	+lead.role.rescuer|+make.honest_work
+open	police chases	+theme.subjects.police_work|+lead.role.police|+theme.crime +move.driving|+move.racing
+open	gta but funny	=grand-theft-auto-v +humor.amount
+open	minecraft for adults	=minecraft-java-edition +good_for.ages.adults
+open	tetris with a story	=tetris|=tetris-effect-connected +story.importance
+open	mario kart with friends	=mario-kart-8|=mario-kart-8-deluxe +together.with|+good_for.couch_friends
+open	portal, but coop and longer	=portal +together.with +any.long_game
+open	the sims in medieval times	=the-sims|=the-sims-4 +world.medieval|+any.knights
+open	skyrim with better combat	=the-elder-scrolls-v-skyrim +fight.amount
+open	warhammer	+any.war|=warhammer-40000
+open	metroidvania with tight parry combat, no soulslike stamina bs	+kind.names.metroidvania|+shape.interconnected|+growth.new_abilities +fight.flow.parry|+fight.dodge_and_block|+controls.tight -fight.flow.stamina|-kind.names.soulslike
+open	roguelite deckbuilder but not another slay the spire clone	+kind.names.roguelike|+kind.names.action_roguelike|+shape.runs +kind.names.deckbuilder|+play.deckbuilding|+fight.flow.cards|+kind.names.card_battler -kind.drawn_from.another_game
+open	crpg with turn based combat and actual consequences, no voice acting needed	+kind.names.crpg|+freedom.role +controls.turn_based|+shape.time.turns|+kind.names.turn_based_tactics +freedom.story_choices|+freedom.moral_choices|+story.told_through.events|+freedom.lasting_marks
+open	boomer shooter with crunchy pixel guns and a metal soundtrack	+kind.names.retro_shooter|+kind.names.arena_shooter +look.technique.pixel_art|+look.retro|+look.technique.pixel_3d +sound.styles.metal|+sound.driving_music|+sound.moods.aggressive
+open	imm sim where i can stack crates and break the level	+kind.names.immersive_sim|+freedom.approach +freedom.experiments|+controls.physical|+fight.flow.environment_use|+freedom.foreseen
+open	cozy factory game without biters or any enemies	+kind.names.factory_game|+make.production|+make.in_charge_of.factory|+make.building_kinds.machines +feel.coziness|+feel.calm|+good_for.winding_down -fight.amount|-fight.holding_ground|-fight.flow.waves
+open	arpg with deep skill trees, couch coop for me and my gf	+kind.names.action_rpg|+kind.names.loot_rpg|+kind.names.hack_and_slash +growth.builds|+growth.synergies|+growth.levels +any.multiplayer|+together.with|+good_for.couch_friends|+together.group.two|+together.how.whole_story_coop
+open	something like factorio but shorter	=factorio +any.short_game|+any.weekend_game|+shape.length.h5_10|+shape.length.h10_20
+open	4x in space, less micro pls	+kind.names.four_x|+think.strategy +any.space|+make.in_charge_of.space_empire|+world.places.galaxy_map|+world.space -controls.multitasking|-view.busy_screen
+open	jrpg under 30 hours, no random encounters	+kind.names.jrpg +shape.length.h10_20|+shape.length.h20_40|+any.weekend_game -fight.flow.random_encounters
+open	tired of open worlds full of map markers, give me something linear	-shape.open_world|-kind.names.open_world_action|-shape.side_content +shape.linear|+shape.stages|+shape.set_pieces
+open	extraction shooter that isnt pvp	+kind.names.extraction_shooter|+survive.extraction -together.against
+open	im looking for a game where you slowly lose your memory	+story.motifs.amnesia|+warnings.contains.dementia|+theme.memory|+feel.scares.madness
+open	grand strategy set in feudal japan	+kind.names.grand_strategy|+think.strategy|+make.diplomacy|+fight.armies +any.japan|+world.regions.japan|+any.ninjas_samurai|+world.medieval
+open	that kind of game where the narrator talks back to you	+story.told_through.narrator|+sound.speech.narrator|+story.told_through.comments_on_you|+humor.self_aware|+story.knows_it_is_a_game
+open	bullet hell with anime girls and banging music	+kind.names.bullet_hell|+fight.bullet_weaving|+kind.names.shoot_em_up +look.anime|+look.figures.anime|+lead.who.woman +sound.music|+sound.driving_music|+sound.moods.catchy
+open	survival crafting underwater	+kind.names.survival_crafting|+make.crafting|+theme.survival|+survive.needs +any.underwater|+world.places.underwater|+move.diving
+open	autobattler for my phone, one hand	+kind.names.auto_battler|+fight.flow.fights_by_itself|+growth.lineup +good_for.on_the_go|+controls.ways_to_play.touch +controls.ways_to_play.one_hand|+controls.ways_to_play.touch
+open	character action game with style ranks	+kind.names.character_action|+fight.combos|+play.tricks +growth.grades|+growth.rank|+shape.again.high_scores
+open	tactics game with permadeath where i get attached to my little guys	+kind.names.turn_based_tactics|+think.tactics|+kind.names.tactical_rpg|+fight.squad +challenge.failure_costs.lost_people|+people.companion_kinds.recruits|+challenge.harshness +feel.attachment|+people.companions|+growth.team
+open	aufbauspiel im mittelalter, gerne gemütlich	+kind.names.city_builder|+make.settlement|+make.building|+kind.names.colony_sim +world.medieval|+world.periods.middle_ages|+any.knights +feel.coziness|+feel.calm|+good_for.winding_down
+open	colony sim with dwarfs or ants or whatever	+kind.names.colony_sim|+make.in_charge_of.colony|+make.leading_people|+make.settlement +world.beings.elves_dwarves|+lead.who.fantasy_people|+any.insects|+world.beings.insects
+open	hack n slay wie diablo aber mit guter story	+kind.names.hack_and_slash|+kind.names.action_rpg|+kind.names.loot_rpg|+growth.loot =diablo +story.importance|+story.characters|+story.lore
+open	rougelike with guns and dodge rolls, topdown	+kind.names.roguelike|+kind.names.action_roguelike|+shape.runs +fight.guns|+kind.names.twin_stick|+fight.weapons.pistols +fight.dodge_and_block|+move.ways.rolling|+fight.bullet_weaving +view.camera.straight_down|+view.camera.isometric|+kind.names.twin_stick
+open	detective game that doesnt hold my hand, i want to take notes	+kind.names.detective_game|+any.detective|+think.deduction|+lead.role.detective +challenge.opacity|+move.wayfinding|+challenge.brain +asks.pen_and_paper
+open	time loop mystery	+story.motifs.time_loop|+shape.time.loop|+world.time_bends +story.mystery|+story.drives.investigation|+any.detective
+open	cyberpunk game thats not cyberpunk 2077	+story.kind_of_story.cyberpunk|+world.neon_future|+world.high_tech
+open	noir, black and white, jazz	+story.kind_of_story.noir|+story.kind_of_story.detective|+look.gloomy +look.technique.black_white|+look.colors.black_white +sound.styles.jazz
+open	hand drawn metroidvania, melancholic, rain	+look.technique.drawn_2d|+look.handmade|+look.technique.ink +kind.names.metroidvania|+shape.interconnected|+growth.new_abilities +feel.melancholy|+sound.moods.sad|+look.gloomy +world.season.rain
+open	ps1 style horror, like an hour long	+look.technique.old_console_3d|+look.retro|+look.technique.vhs_crt +any.horror|+feel.fear|+kind.names.survival_horror|+kind.names.psychological_horror +shape.length.under_2h|+any.short_game
+open	fmv games that arent cringe	+kind.names.fmv_game|+look.technique.live_action|+story.told_through.live_action|+kind.names.interactive_drama -story.kind_of_story.b_movie
+open	racing game with a proper damage model	+move.racing|+kind.names.sim_racer|+any.cars|+play.sports.motorsport +fight.destruction|+controls.physical|+play.simulating|+world.realistic
+open	arcade racer 90s vibes, blue skies, no licences	+kind.names.arcade_racer|+move.racing|+any.cars +look.retro|+feel.nostalgia|+kind.names.arcade_classic|+world.periods.y1990s +look.colorful|+look.colors.bright|+world.season.sunny -kind.drawn_from.real_makes|-sound.styles.licensed_songs
+open	rhythm game but its also a shooter	+kind.names.rhythm_action|+kind.names.rhythm_game|+play.rhythm|+play.music_play.to_the_beat|+shape.time.on_the_beat +fight.guns|+kind.names.retro_shooter|+controls.aiming
+open	want a grappling hook. thats it thats the request	+move.ways.grappling_hook|+move.ways.swinging
+open	movement shooter wallrunning titanfall 2 feel	+move.acrobatics|+move.speed|+controls.momentum +fight.guns|+kind.names.arena_shooter|+controls.aiming +move.ways.wall_running =titanfall-2
+open	deduction game about dead people on a ship	+think.deduction|+kind.names.detective_game|+think.puzzle_kinds.who_did_it|+any.detective +theme.death|+play.power.talking_to_dead|+story.motifs.murder_mystery +any.ships|+world.places.ship
+open	wizard game where i make up my own spells	+any.magic|+lead.role.wizard|+fight.powers|+world.magic|+fight.weapons.magic +freedom.experiments|+growth.builds|+make.creating|+growth.synergies|+make.tinkering
+open	necromancer builds, big army of skeletons	+play.power.raising_dead|+fight.flow.summons +growth.builds|+growth.synergies +world.beings.skeletons|+world.undead|+world.beings.undead +fight.armies|+fight.crowds
+open	mech game with customisation, pick every single bolt	+kind.names.mech_game|+move.vehicles.mechs|+story.kind_of_story.giant_robots +make.tinkering|+make.building_kinds.vehicles|+growth.builds|+play.pastimes.car_tuning
+open	tank sim ww1 not ww2	+kind.names.tank_battle|+move.vehicles.tanks|+fight.vehicle_combat +play.simulating|+kind.names.vehicle_sim|+kind.names.military_sim +world.periods.world_war_1 -world.periods.world_war_2
+open	submarine game with friends where we scream at each other	+move.vehicles.submarines|+any.underwater|+world.places.underwater +any.multiplayer|+together.with|+together.teamwork|+together.needs_others +kind.names.co_op_chaos|+feel.mayhem|+feel.stress|+together.party
+open	4 player coop pve horde shooter	+together.group.three_four|+any.multiplayer +together.with|+together.teamwork +kind.names.horde_shooter|+fight.flow.waves|+fight.crowds +fight.guns
+open	asymmetrical horror multiplayer but less toxic community	+kind.names.asymmetric_horror +any.multiplayer|+together.against -warnings.other_players.toxic|-warnings.other_players.harassment|-together.meanness
+open	base defence tower defense mix first person	+kind.names.tower_defense|+fight.holding_ground|+fight.flow.line|+fight.weapons.turrets +fight.flow.own_maze|+make.building_kinds.defenses|+make.settlement|+make.building +view.inside
+open	idle game to run next to work, no microtransactions	+kind.names.idle_game|+play.watching_it_run|+shape.time.runs_while_away +good_for.background|+good_for.listening -asks.payments.many_small_dlcs|-asks.payments.pay_to_win|-asks.payments.pay_to_skip|-asks.money_pressure|-any.paid_luck
+open	incremental game that actually has an ending	+kind.names.idle_game|+growth.ever_bigger|+growth.across_runs -shape.endless|-story.ending.no_ending|-shape.length.no_finish
+open	podcast game, something repetitive like cleaning or mowing	+good_for.listening|+good_for.background +asks.grind|+feel.flow|+make.honest_work|+feel.calm +lead.role.cleaner|+feel.order|+kind.names.job_sim|+feel.satisfying
+open	open world with no combat just vibes and walking	+shape.open_world|+move.exploring -fight.amount +move.trekking|+feel.calm|+kind.names.walking_sim
+open	hiking game with snow storms and survival	+move.trekking|+theme.subjects.camping|+world.places.mountains +any.snow|+world.places.snow_ice|+world.season.winter|+world.season.storm +theme.survival|+survive.needs|+survive.harsh_nature|+story.kind_of_story.survival_story
+open	post apoc but green and overgrown not brown	+world.after_the_end|+story.kind_of_story.after_the_end +theme.nature|+world.beings.plants|+world.places.forest|+world.wilderness|+look.beautiful_places -look.colors.earthy|-world.places.wasteland
+open	western rpg, as in cowboys, not as in bioware	+any.wild_west|+world.periods.wild_west|+story.kind_of_story.western|+lead.role.cowboy +kind.names.crpg|+kind.names.action_rpg|+kind.names.tactical_rpg|+freedom.role
+open	pirates!!! ship combat and sea shanties	+any.pirates|+lead.role.pirate|+theme.subjects.pirates|+story.kind_of_story.swashbuckler +kind.names.naval_combat|+any.ships|+move.sailing|+move.vehicles.boats +sound.styles.folk|+sound.speech.singing|+any.singing|+story.told_through.songs
+open	vikings but peaceful farming	+any.vikings|+lead.role.viking|+world.myths.norse +make.farming|+kind.names.farming_sim|+make.in_charge_of.farm -fight.amount|-any.war|-warnings.violence
+open	lovecraftian fishing game	+world.myths.lovecraft|+story.kind_of_story.cosmic_horror|+world.beyond_understanding|+feel.scares.unknowable +any.fishing|+play.pastimes.fishing|+theme.subjects.fishing
+open	eldritch horror, sanity meter, investigators	+story.kind_of_story.cosmic_horror|+world.myths.lovecraft|+feel.scares.unknowable|+world.beyond_understanding +feel.scares.madness|+theme.mind +story.drives.investigation|+lead.role.detective|+any.detective
+open	greek myths roguelike like hades but harder	+world.myths.greek_roman|+world.myth +kind.names.roguelike|+kind.names.action_roguelike|+shape.runs =hades +challenge.difficulty|+challenge.harshness
+open	slavic folklore dark fantasy	+world.myths.slavic|+theme.subjects.folklore|+story.kind_of_story.folk_horror +story.kind_of_story.dark_fantasy|+look.gloomy|+feel.bleakness
+open	game set in africa not about war	+world.regions.africa|+world.regions.north_africa|+world.myths.african -any.war|-theme.war|-story.kind_of_story.war_story
+open	aztec or maya setting, any genre	+world.myths.mesoamerican|+world.regions.mexico|+world.regions.latin_america|+theme.subjects.ancient_world
+open	steampunk airships crew management	+world.machines_and_steam +move.vehicles.airships +make.in_charge_of.crew_ship|+people.companion_kinds.crew|+make.leading_people
+open	solarpunk builder	+theme.nature|+theme.subjects.climate|+feel.hope +make.building|+kind.names.city_builder|+make.settlement|+kind.names.colony_sim
+open	space trucker sim with radio	+any.space|+world.space|+world.places.open_space|+theme.subjects.space_travel +lead.role.driver|+make.trading|+move.vehicles.trucks|+make.in_charge_of.transport +kind.names.space_sim|+play.simulating|+kind.names.job_sim +sound.styles.radio|+sound.styles.licensed_songs
+open	hard sci fi, realistic orbital mechanics, no aliens	+story.kind_of_story.hard_science|+world.realistic|+play.simulating +move.ways.orbits|+theme.subjects.space_travel|+make.in_charge_of.space_program -any.aliens|-world.beings.aliens
+open	game with programming puzzles, im a dev and hate myself	+think.programming|+kind.names.programming_game|+think.puzzle_kinds.code_blocks|+good_for.teaches.programming +challenge.brain|+challenge.difficulty|+feel.maddening
+open	sokoban likes with a crazy twist	+kind.names.block_pushing|+think.puzzle_kinds.sliding_pushing +shape.one_idea|+shape.new_ideas|+think.rule_discovery|+think.puzzle_kinds.sentence_rules|+story.turns_into_something_else
+open	puzzle game like portal with dark humor	+any.puzzles|+kind.names.first_person_puzzle|+think.logic|+think.spatial =portal +humor.dark
+open	point n click adventure old school, no moon logic	+kind.names.point_and_click|+think.puzzle_kinds.inventory|+think.items_and_riddles +feel.nostalgia|+look.retro|+look.technique.pixel_art -challenge.opacity|-feel.maddening|-humor.absurd
+open	visual novel with branching routes and multiple endings	+kind.names.visual_novel|+asks.reading +freedom.story_choices|+freedom.moral_choices +story.ending.several|+shape.replay|+shape.again.whole_story
+open	dating sim but the characters are weird monsters	+kind.names.dating_sim|+people.dating|+any.love|+story.bonds.nonhuman_love +world.beings.monsters|+people.companion_kinds.monster|+story.motifs.monster_friend|+story.bonds.nonhuman_love +humor.absurd|+feel.playfulness
+open	management sim running a shop in a fantasy town	+kind.names.management_sim|+kind.names.tycoon|+make.business +make.in_charge_of.shop|+lead.role.shopkeeper|+world.places.shop +world.magic|+any.magic|+story.kind_of_story.high_fantasy|+world.medieval +world.places.small_town|+world.places.village
+open	prison escape game stealth	+any.prison|+world.places.prison|+lead.role.prisoner|+story.motifs.imprisoned +story.drives.escape +fight.stealth|+survive.hiding
+open	stealth game no killing, thief like	+fight.stealth|+survive.hiding +fight.no_kill =thief-the-dark-project +lead.role.thief|+any.heists
+open	assassin games set in old arabia or persia	+lead.role.assassin|+fight.stealth +world.regions.middle_east|+world.myths.arabian +world.past|+world.medieval|+world.periods.middle_ages|+theme.history
+open	hitman style sandbox, funny disguises	=hitman +shape.sandbox|+freedom.approach|+freedom.experiments +humor.amount|+humor.absurd|+humor.dark|+feel.mischief +make.dressing_up|+any.spies|+people.persuading|+lead.role.assassin
+open	play as the bad guy, evil overlord building dungeons	+lead.dark_lead|+feel.power|+feel.mischief +make.in_charge_of.dungeon|+world.places.dungeon +make.building|+make.building_kinds.ready_rooms|+kind.names.management_sim
+open	i want to be the monster that eats people	+lead.who.monster|+lead.dark_lead +warnings.contains.being_eaten|+play.power.absorbing|+warnings.contains.cannibalism|+feel.power
+open	game where you play a cat in a robot city	+lead.who.cat|+any.cats|+world.beings.cats +any.robots|+world.robots|+world.beings.robots +world.places.big_city|+world.city
+open	bird game?? flying around, relaxing	+world.beings.birds|+lead.who.animal|+any.animals +move.flying|+move.ways.free_flight|+move.ways.gliding +feel.calm|+good_for.winding_down
+open	fighting game thats noob friendly, no 20 button combos	+any.fighting_game|+kind.names.fighting_2d|+kind.names.fighting_3d|+kind.names.platform_fighter|+fight.duels +good_for.first_game|+feel.encouraged|+challenge.difficulty_options.assists -fight.combos|-controls.many_inputs|-challenge.difficulty
+open	fighter with 2d sprites from the 90s arcade era	+kind.names.fighting_2d|+any.fighting_game|+fight.duels +look.technique.pixel_art|+look.technique.drawn_2d|+look.retro +kind.names.arcade_classic from:1990 to:1999
+open	wrestling game with career mode	+play.sports.pro_wrestling|+play.pastimes.wrestling_boxing|+kind.names.combat_sports +shape.again.new_career|+story.drives.rise
+open	football manager but for motorsport	+kind.names.sports_manager|+lead.role.manager|+kind.names.management_sim +play.sports.motorsport|+make.in_charge_of.racing_team|+move.vehicles.race_cars =football-manager
+open	skating game chill lofi soundtrack	+play.sports.skateboarding|+move.ways.skating_grinding|+move.vehicles.skateboards|+kind.names.extreme_sports +feel.calm|+good_for.winding_down +sound.styles.lofi|+sound.quiet_music|+sound.moods.relaxed
+open	snowboarding like the old ssx	+play.sports.snowboarding_skiing|+move.vehicles.skis_snowboards|+kind.names.extreme_sports =ssx
+open	dungeon crawler first person grid based blobber	+kind.names.dungeon_crawler|+world.places.dungeon +view.inside +move.ways.grid_steps|+fight.flow.grid +people.companion_kinds.party|+kind.names.dungeon_crawler
+open	monster taming that isnt pokemon, for grown ups	+kind.names.monster_collector|+make.creatures|+people.companion_kinds.caught_creatures|+world.beings.collectible_creatures +good_for.ages.adults|+story.importance|+look.gloomy
+open	collectathon 3d platformer like banjo kazooie	+kind.names.collectathon|+growth.collecting +kind.names.platformer_3d|+move.jumping =banjo-kazooie
+open	precision platformer hard as nails, instant respawn	+kind.names.precision_platformer|+move.jumping|+controls.precision +challenge.difficulty|+feel.maddening|+kind.names.rage_game +challenge.failure_costs.instant_retry|+challenge.retries|+challenge.failure_costs.respawn
+open	short platformer about depression or anxiety	+any.short_game|+any.weekend_game|+shape.length.under_2h|+shape.length.h2_5 +move.jumping|+kind.names.puzzle_platformer|+kind.names.precision_platformer|+kind.names.cinematic_platformer +any.mental_health|+theme.subjects.mental_health|+warnings.contains.mental_illness|+good_for.teaches.mental_health
+open	walking sim where the house is the story	+kind.names.walking_sim|+kind.names.narrative_adventure +world.places.home|+world.places.mansion|+story.motifs.haunted_house +story.told_by_places|+story.told_through.notes
+open	backrooms / liminal spaces stuff but no jumpscares	+world.places.liminal|+kind.drawn_from.internet_story|+feel.unease -warnings.phobias.jump_scares
+open	psychological horror no monsters chasing me	+kind.names.psychological_horror|+feel.scares.madness|+feel.unease|+feel.scares.slow_dread -feel.scares.hunted|-warnings.phobias.being_chased|-survive.pursuer
+open	zombie game with base building and npcs that die for good	+any.zombies|+world.beings.zombies|+story.kind_of_story.zombie_story +make.settlement|+make.building|+shape.home_base|+make.building_kinds.defenses +challenge.failure_costs.lost_people|+people.companion_kinds.recruits
+open	kinda like stardew valley but with magic and darker	=stardew-valley +any.magic|+world.magic|+lead.role.wizard +look.gloomy|+story.kind_of_story.dark_fantasy|+feel.bleakness|+look.gothic
+open	farming sim but im a vampire	+kind.names.farming_sim|+make.farming|+make.in_charge_of.farm|+lead.role.farmer +lead.who.vampire|+any.vampires|+world.beings.vampires
+open	rts like age of empires 2 with good campaign	+kind.names.real_time_strategy|+fight.armies =age-of-empires-ii-the-age-of-kings +story.importance|+shape.stages|+together.group.one
+open	real time with pause, party of 6, infinity engine style	+shape.time.pausable_orders|+kind.names.real_time_tactics +people.companion_kinds.party|+people.companions|+growth.lineup +kind.names.crpg|+view.camera.isometric
+open	wargame hex grid napoleonic	+kind.names.wargame|+think.tactics|+think.strategy|+fight.armies +fight.flow.grid +world.periods.c19|+any.war|+fight.weapons.firearms_old
+open	card game offline no pay to win	+play.cards|+kind.names.card_battler|+kind.names.deckbuilder|+kind.names.trading_card_game +asks.works_without.internet -asks.payments.pay_to_win|-any.paid_luck|-asks.money_pressure
+open	poker roguelike like balatro	+play.table_games.poker|+play.completing_sets|+kind.names.poker_game +kind.names.roguelike|+shape.runs|+kind.names.deckbuilder =balatro
+open	physics sandbox destroy buildings	+controls.physical|+think.physics +shape.sandbox|+freedom.experiments +fight.destruction|+good_for.letting_off_steam
+open	voxel game with raytraced destruction and heists	+look.technique.voxel +fight.destruction|+controls.physical +any.heists|+story.kind_of_story.heist|+story.drives.heist
+open	game with crazy good boss fights only, nothing else	+fight.bosses|+kind.names.boss_rush|+fight.giant_foes -shape.side_content|-asks.padding|-fight.crowds
+open	exploration game with no hand holding where knowledge is the only upgrade, like outer wilds	+move.exploring|+feel.curiosity|+move.secrets +challenge.opacity|+move.wayfinding +growth.knowing|+think.rule_discovery =outer-wilds
+open	space exploration walking on alien planets by myself, lonely	+any.space|+world.space|+theme.subjects.space_travel +move.exploring|+move.trekking|+feel.wonder +world.places.alien_planet +feel.loneliness|+theme.loneliness|+sound.moods.lonely|+together.group.one
+open	mmo thats good solo and not grindy	+kind.names.mmorpg|+together.shared_world +together.group.one -asks.grind|-asks.padding
+open	battle royale but silly, not sweaty	+kind.names.battle_royale|+together.how.last_standing +humor.amount|+humor.absurd|+feel.playfulness|+feel.mayhem -together.how.ranked|-feel.stress|-challenge.difficulty
+open	party game for drunk people on one couch, no reading	+kind.names.party_game|+together.party|+kind.names.co_op_chaos +good_for.couch_friends|+together.how.one_copy|+any.multiplayer -asks.reading|-asks.language.much
+open	game to play while on call, pausable any time, steam deck	+good_for.background|+good_for.listening +shape.saving.pause|+shape.saving.anywhere|+shape.saving.suspend @win
+open	speedrun friendly, 5 min runs, leaderboard	+shape.again.speedruns|+move.speed +shape.sitting.under_5|+any.short_sessions|+shape.runs +growth.rank|+together.how.compare_scores|+shape.again.high_scores
+open	game from like 2005 with bullet time, slow mo gun fu	from:2003 to:2007 +play.power.slow_or_stop_time|+fight.flow.slow_motion +fight.guns|+move.acrobatics|+story.kind_of_story.martial_arts|+feel.over_the_top
+open	half forgotten ps2 game vibes, weird japanese stuff	+look.technique.old_console_3d|+feel.nostalgia|+look.retro +humor.absurd|+feel.over_the_top|+look.psychedelic|+world.dreamlike +any.japan|+world.regions.japan
+open	cel shaded open world that runs on switch	+look.technique.cel_shading|+look.comic +shape.open_world|+kind.names.open_world_action|+shape.vast @switch|@switch-2
+open	gorgeous pixel art rpg with orchestral ost like chrono trigger	+look.technique.pixel_art +kind.names.jrpg|+kind.names.tactical_rpg|+kind.names.action_rpg|+kind.names.crpg +sound.styles.orchestral|+sound.moods.epic|+sound.music =chrono-trigger
+open	isometric shooter twin stick, sci fi bugs	+view.camera.isometric +kind.names.twin_stick|+fight.guns +story.kind_of_story.alien_story|+world.high_tech|+any.space|+any.aliens +any.insects|+world.beings.insects|+warnings.phobias.insects
+open	alternative history, nazis won, resistance	+world.periods.alternate_history +warnings.contains.nazis|+theme.oppression|+world.oppressive_state +story.drives.rebellion|+lead.role.rebel
+open	politics sim where every decision makes someone angry	+kind.names.political_sim|+theme.politics|+make.diplomacy|+lead.role.ruler +freedom.moral_choices|+freedom.story_choices|+people.reputation
+open	game that makes me cry in one evening	+feel.sorrow|+story.ending.sad|+feel.melancholy|+story.kind_of_story.tragedy +any.short_game|+shape.length.under_2h|+shape.length.h2_5
+open	new game plus, tons of builds, 100h+	+shape.again.new_game_plus|+shape.again.second_loop +growth.builds|+growth.synergies|+shape.again.new_strategies +shape.length.over_80h|+any.long_game
+open	something my grandma can play on her tablet without reading much	+good_for.first_game|+feel.encouraged|+asks.works_without.quick_reactions +good_for.on_the_go|+controls.ways_to_play.touch -asks.reading
+open	game for my son, he is 6 and he loves diggers	+good_for.ages.age_6_7 +world.places.construction_site|+theme.subjects.construction|+make.digging|+move.vehicles.farm_machines|+lead.role.builder
+open	we are a couple and want to cook together but not get stressed	+good_for.with_partner|+together.group.two +any.food|+make.cooking|+kind.names.cooking_game|+theme.subjects.cooking +together.with|+together.how.whole_story_coop -feel.stress
+open	i lie in hospital with one good hand, something slow please	+controls.ways_to_play.one_hand|+controls.ways_to_play.one_button|+controls.ways_to_play.mouse_only|+controls.ways_to_play.touch -controls.pace|-controls.reactions|-feel.stress|-feel.adrenaline
+open	a game where I run a bakery	+make.in_charge_of.shop|+make.business|+make.in_charge_of.restaurant|+kind.names.management_sim +any.food|+make.cooking|+theme.subjects.food_sweets|+theme.subjects.cooking|+lead.role.cook
+open	Something with horses for my daughter, but not babyish	+any.horses|+world.beings.horses|+people.companion_kinds.horse|+move.vehicles.horses|+move.riding +good_for.ages.age_8_9|+good_for.ages.age_10_12|+good_for.with_children -good_for.ages.age_3_5|-story.kind_of_story.childrens_story
+open	Ich suche ein Spiel mit Zügen for my dad	+any.trains|+theme.subjects.trains|+move.vehicles.trains|+world.places.train
+open	quiet game about fishing at a lake	+feel.calm|+good_for.winding_down|+look.beautiful_places|+sound.quiet_music +play.pastimes.fishing|+any.fishing|+play.sports.fishing|+theme.subjects.fishing +world.places.river_lake
+open	I teach history, 12 year olds, ancient Rome	+good_for.teaches.history|+kind.names.educational +good_for.ages.age_10_12 +world.periods.antiquity|+theme.subjects.ancient_world
+open	games that take place in Portugal	+world.regions.spain_portugal
+open	christmas mood, snow, nothing sad	+world.season.christmas|+theme.subjects.holidays +world.places.snow_ice|+any.snow|+world.season.winter -feel.sorrow|-feel.melancholy|-story.ending.sad|-feel.bleakness
+open	halloween game that is not too scary for kids	+world.season.halloween|+feel.scares.friendly_spooky +good_for.with_children|+good_for.ages.age_6_7|+good_for.ages.age_8_9 -feel.fear|-any.horror|-warnings.phobias.jump_scares
+open	I can't sleep. something calm with rain	+feel.calm|+good_for.winding_down|+sound.moods.relaxed +world.season.rain
+open	a game to play while listening to my audiobook	+good_for.listening|+good_for.background
+open	only 10 minutes in the bus every morning	+any.short_sessions|+shape.sitting.m5_15|+shape.sitting.under_5 +good_for.on_the_go
+open	long flight tomorrow, no internet, for the switch	+good_for.on_the_go|+any.long_game|+shape.sitting.over_2h +asks.works_without.internet @switch|@switch-2
+open	my husband likes chess and I like stories	+any.chess|+play.table_games.chess|+kind.names.chess_like +story.importance|+kind.names.narrative_adventure|+story.characters +good_for.with_partner|+together.group.two
+open	where you are a cat	+lead.who.cat|+any.cats
+open	be a dog and help people	+lead.who.dog|+any.dogs +theme.kindness|+feel.hope|+fight.supporting
+open	bee keeping	+world.beings.insects|+any.insects +make.creatures|+make.farming|+make.caring|+kind.names.farming_sim
+open	gardening with my mother, she has never held a controller	+play.pastimes.gardening|+theme.subjects.plants_gardens|+world.places.garden|+play.power.growing_plants +together.with|+together.group.two|+good_for.couch_friends|+together.how.uneven_skill +good_for.first_game
+open	Farm game like Stardew Valley but with less to do every day	=stardew-valley +make.farming|+kind.names.farming_sim|+theme.subjects.farming_life|+world.places.farm -feel.stress|-asks.daily|-asks.padding|-controls.multitasking|-asks.grind
+open	something like Animal Crossing for the PC	=animal-crossing-new-horizons @win
+open	my wife loved Unpacking, what next	=unpacking
+open	crossword or word puzzles in spanish	+think.puzzle_kinds.crossword|+kind.names.word_game|+play.table_games.crossword|+think.words
+open	juego de cocina para dos personas	+any.food|+make.cooking|+kind.names.cooking_game|+theme.subjects.cooking +together.group.two|+good_for.with_partner|+any.multiplayer|+good_for.couch_friends
+open	un jeu calme with nice music and no fighting	+feel.calm|+good_for.winding_down|+feel.coziness +sound.music|+sound.quiet_music -fight.amount|-kind.names.fighting_2d
+open	gra o lesie, about a forest, with little animals	+world.places.forest +any.animals|+theme.subjects.animals|+world.beings.wild_animals|+lead.who.animal|+world.beings.talking_animals
+open	I am a nurse and I want to laugh after work	+humor.amount|+feel.cheerful|+humor.slapstick|+story.kind_of_story.comedy +good_for.winding_down|+good_for.letting_off_steam|+any.short_sessions
+open	being a doctor in a small hospital	+lead.role.doctor|+any.hospital|+theme.subjects.medicine +any.hospital|+world.places.hospital|+make.in_charge_of.hospital
+open	a post office in a small village	+make.honest_work|+kind.names.job_sim|+make.in_charge_of.shop +world.places.village|+world.places.small_town
+open	drive a bus through a german city	+move.vehicles.buses|+kind.names.vehicle_sim|+lead.role.driver +world.places.big_city +world.regions.germany
+open	truck driving across america with radio	+move.vehicles.trucks|+kind.names.vehicle_sim|+lead.role.driver +world.regions.north_america +sound.styles.radio|+play.power.radio|+story.told_through.radio
+open	I was a sailor for 30 years, show me a good ship game	+any.ships|+move.sailing|+theme.subjects.ships|+move.vehicles.boats|+world.places.ship|+theme.subjects.sea +play.simulating|+kind.names.vehicle_sim|+world.realistic
+open	Lighthouse. Alone. Fog.	+world.places.island|+world.places.coast_beach|+world.places.tower +feel.loneliness|+theme.loneliness|+sound.moods.lonely +world.season.fog
+open	old detective story like Agatha Christie, i want to guess who did it	+any.detective|+story.kind_of_story.whodunit|+story.kind_of_story.detective|+think.puzzle_kinds.who_did_it|+story.motifs.murder_mystery|+kind.names.detective_game +think.deduction|+think.puzzle_kinds.who_did_it|+story.mystery +world.periods.interwar|+world.past|+world.periods.c19|+world.periods.y1950s
+open	puzzels where nobody dies	+any.puzzles|+think.logic|+think.puzzle_kinds.riddles|+kind.names.logic_puzzle -theme.death|-warnings.violence|-fight.amount
+open	jigsaw but on the computer	+kind.names.jigsaw|+think.puzzle_kinds.jigsaw @win
+open	solitaire or other cards for my grandfather	+kind.names.solitaire_cards|+play.table_games.solitaire|+play.cards|+play.pastimes.card_games +good_for.first_game|+asks.works_without.quick_reactions|+good_for.winding_down
+open	a game about losing somebody you love	+theme.grief|+story.drives.grief_work|+feel.sorrow|+story.bonds.lost_love|+theme.death
+open	my father has died this year, something gentle about it	+theme.grief|+story.drives.grief_work|+theme.death +story.bonds.father_child|+warnings.contains.parent_death +feel.calm|+feel.hope|+theme.kindness|+feel.coziness
+open	game about beeing a mother	+lead.role.parent|+story.bonds.mother_child|+theme.subjects.pregnancy_parenting|+story.drives.raising_someone|+theme.family
+open	pregnant and bored on the sofa, something cute	+look.cute|+feel.coziness|+feel.cheerful +good_for.winding_down|+feel.coziness|+feel.calm
+open	burned out. no timer no enemies no points	+good_for.winding_down|+feel.calm|+feel.coziness -shape.deadline|-shape.time.level_clock|-shape.time.timed_answers|-feel.stress -fight.amount -shape.again.high_scores|-growth.grades|-play.multiplier
+open	for the evening with a glass of wine, beautiful pictures and a story	+good_for.winding_down|+feel.calm|+feel.coziness +look.beautiful_places|+look.spectacle|+look.rich_detail +story.importance|+kind.names.narrative_adventure|+kind.names.interactive_drama
+open	a love story for grown ups, not a teenager one	+any.love|+feel.romance|+story.kind_of_story.love_story|+people.dating|+story.bonds.couple +good_for.ages.adults -lead.who.teenager|-story.motifs.school_life|-story.kind_of_story.coming_of_age|-story.kind_of_story.school_story
+open	Dating but the people are over 40	+people.dating|+kind.names.dating_sim|+theme.subjects.love_life|+feel.romance|+any.love +good_for.ages.adults|+lead.who.old_person|+theme.growing_old
+open	two players on one sofa, she never plays, I play sometimes	+good_for.couch_friends|+together.group.two|+good_for.with_partner +good_for.first_game|+together.how.uneven_skill|+together.how.helper
+open	family game for four people on christmas eve	+good_for.with_children|+together.party|+good_for.couch_friends|+kind.names.party_game +together.group.three_four +world.season.christmas|+theme.subjects.holidays
+open	party game where everybody uses the phone	+kind.names.party_game|+together.party +controls.ways_to_play.second_screen|+together.how.meet_in_person
+open	quiz for the whole family	+kind.names.trivia|+think.knowledge +good_for.with_children|+together.party|+good_for.couch_friends
+open	for my class: how does a city work	+good_for.teaches.society|+good_for.teaches.engineering|+kind.names.educational|+good_for.teaches.economics +kind.names.city_builder|+make.in_charge_of.city|+theme.subjects.construction
+open	learn geography by playing	+good_for.teaches.geography|+kind.names.educational
+open	game that teach programming to children	+good_for.teaches.programming|+think.programming|+kind.names.programming_game|+think.puzzle_kinds.code_blocks +good_for.with_children|+good_for.ages.age_8_9|+good_for.ages.age_10_12
+open	mathematics for a 9 years old who hates mathematics	+good_for.teaches.math|+think.numbers|+theme.subjects.math +good_for.ages.age_8_9 +feel.playfulness|+feel.encouraged|+feel.cheerful
+open	something about the climate and nature you can repair	+theme.subjects.climate|+theme.nature|+good_for.teaches.nature +make.caring|+make.building|+feel.hope|+freedom.lasting_marks|+play.power.growing_plants
+open	to see how life was in the middle age, as a normal farmer	+world.periods.middle_ages|+world.medieval +lead.role.farmer|+make.farming|+theme.subjects.farming_life|+world.places.farm +lead.ordinary_lead|+story.everyday|+world.realistic|+story.kind_of_story.slice_of_life
+open	japanese countryside in summer holiday	+world.regions.japan|+any.japan +world.places.village|+world.places.fields|+world.places.farm|+world.places.small_town +world.season.summer +theme.subjects.holidays|+theme.subjects.childhood|+theme.subjects.travel
+open	walk through Paris	+world.regions.france +move.exploring|+kind.names.walking_sim|+move.wayfinding +world.places.big_city|+world.real_place
+open	Egypt with pyramids and riddles	+world.regions.egypt|+world.myths.egyptian +world.places.ruins|+world.places.temple|+world.places.desert|+theme.subjects.ancient_world|+world.periods.antiquity +any.puzzles|+think.puzzle_kinds.riddles|+think.items_and_riddles
+open	A game in Poland, maybe in the communist time	+world.regions.poland +world.periods.cold_war|+world.oppressive_state|+world.periods.y1980s|+world.periods.y1970s
+open	scotland or ireland, green hills and old legends	+world.regions.britain_ireland +world.places.fields|+world.places.mountains|+look.beautiful_places +world.myths.celtic|+kind.drawn_from.legend|+world.myth|+world.myths.arthurian
+open	Africa, animals, taking photos	+world.regions.africa|+world.places.savanna_steppe +any.animals|+world.beings.wild_animals|+theme.subjects.animals +play.pastimes.photography|+play.power.photo_camera
+open	I miss the mountains, I want to climb	+world.places.mountains|+theme.subjects.mountains +move.climbing|+play.sports.climbing|+move.ways.climb_anything
+open	skiing	+play.sports.snowboarding_skiing|+move.vehicles.skis_snowboards|+any.snow
+open	a sunny island where i can just swim	+world.places.island|+world.places.coast_beach +world.season.sunny|+world.season.summer +move.ways.swimming|+move.diving|+play.sports.swimming -feel.stress|-fight.amount|-survive.needs
+open	diving and looking at fishes, no sharks attacking me	+move.diving|+any.underwater|+world.places.underwater +world.beings.fish|+any.animals -world.beings.sharks|-fight.amount|-warnings.phobias.being_chased|-warnings.phobias.sea_creatures
+open	birdwatching	+world.beings.birds +think.observation|+play.pastimes.photography|+play.waiting|+good_for.teaches.nature
+open	be a bird and fly over the land	+world.beings.birds|+lead.who.animal +move.flying|+move.ways.free_flight|+move.ways.gliding
+open	dinosaurs for a boy of 5	+any.dinosaurs|+world.beings.dinosaurs|+theme.subjects.dinosaurs|+lead.who.dinosaur +good_for.ages.age_3_5
+open	dinosaur park which I build myself	+any.dinosaurs|+world.beings.dinosaurs|+theme.subjects.dinosaurs +make.in_charge_of.park_zoo|+kind.names.management_sim|+world.places.zoo|+make.building
+open	Zoo, but animals must be happy	+make.in_charge_of.park_zoo|+world.places.zoo +make.caring|+make.creatures|+theme.kindness
+open	aquarium	+world.places.zoo|+world.beings.fish|+make.in_charge_of.park_zoo|+any.underwater
+open	i have a small vet practice in real life, is there a game	+any.hospital|+lead.role.doctor|+theme.subjects.medicine|+make.in_charge_of.hospital +any.animals|+theme.subjects.animals|+theme.subjects.pets|+play.pastimes.pets|+make.caring
+open	tractor simulator with real machines	+move.vehicles.farm_machines|+make.farming|+kind.names.farming_sim|+theme.subjects.farming_life +play.simulating|+kind.names.vehicle_sim +kind.drawn_from.real_makes|+world.realistic
+open	knitting, wool, everything made from fabric	+look.handmade|+look.figures.puppets_toys|+any.toys|+make.crafting
+open	sewing clothes and dressing people	+make.crafting|+theme.subjects.fashion +make.dressing_up|+theme.subjects.fashion
+open	decorate houses, but without buying things with real money	+make.decorating|+make.building_kinds.furniture|+theme.subjects.home_life -any.paid_luck|-asks.money_pressure|-asks.payments.single_items|-asks.payments.pay_to_skip|-asks.payments.cosmetics
+open	cleaning things, it makes me calm	+lead.role.cleaner|+feel.order|+make.honest_work +feel.calm|+good_for.winding_down|+feel.flow
+open	repairing old watches or radios	+make.tinkering|+controls.hands|+lead.role.craftsman|+make.honest_work|+theme.machines
+open	painting game for someone who can not paint	+play.pastimes.painting|+theme.subjects.painting|+good_for.teaches.art_design|+make.creating +feel.encouraged|+good_for.first_game|+challenge.difficulty_options.no_fail
+open	play piano without knowing notes	+play.music_play.own_instrument|+sound.styles.piano|+sound.you_play_it|+play.music_play.free_playing|+any.music|+play.pastimes.music_making +good_for.first_game|+good_for.teaches.music|+feel.encouraged
+open	dancing in the living room to lose some weight	+any.dancing|+kind.names.dance_game|+play.pastimes.dancing|+theme.subjects.dance|+play.music_play.copy_dancer +asks.exertion|+kind.names.fitness_game|+good_for.teaches.exercise|+play.body_and_voice
+open	sport at home with the switch for old knees	+kind.names.fitness_game|+play.sport|+good_for.teaches.exercise|+play.body_and_voice @switch|@switch-2 -asks.exertion|-play.sports.strength_training
+open	bowling or tennis like on the old Wii	+play.sports.bowling|+play.sports.tennis|+kind.names.multi_sport|+kind.names.arcade_sports +controls.ways_to_play.motion|+play.body_and_voice
+open	football for my nephew but not every year the same	+play.sports.football +good_for.with_children|+good_for.ages.age_10_12|+good_for.ages.age_8_9 -shape.updates.yearly
+open	simple car racing with my two kids on ps4	+move.racing|+any.cars|+kind.names.arcade_racer|+kind.names.kart_racer +good_for.first_game|+good_for.with_children|+kind.names.arcade_racer +good_for.with_children|+together.group.three_four|+good_for.couch_friends|+view.camera.split_screen @ps4--1
+open	flying a small airplane over real places	+any.aircraft|+move.vehicles.planes|+kind.names.flight_sim|+move.flying|+theme.subjects.aviation +world.real_place|+world.regions.whole_earth
+open	hot air balloon travel	+move.vehicles.airships|+move.flying +theme.subjects.travel|+story.drives.journey|+move.exploring
+open	I liked Tetris in 1990, something like that today	=tetris from:2015
+open	the games from the 80s that we had in the arcade	+kind.names.arcade_classic|+play.pastimes.arcade_machines|+look.retro from:1980 to:1989
+open	Pinball	+kind.names.pinball
+open	an old point and click adventure from the nineties with humor	+kind.names.point_and_click from:1990 to:1999 +humor.amount|+story.kind_of_story.comedy|+feel.cheerful|+humor.wit
+open	like Monkey Island but my English is not so good	=the-secret-of-monkey-island -asks.reading|-asks.language.much|-asks.language.wordplay
+open	like Myst, alone on an island with riddles	=myst +feel.loneliness|+theme.loneliness|+sound.moods.lonely +world.places.island +any.puzzles|+think.items_and_riddles|+think.puzzle_kinds.riddles|+kind.names.first_person_puzzle
+open	Professor Layton but for the phone	=professor-layton-and-the-curious-village +good_for.on_the_go|+controls.ways_to_play.touch
+open	my mother finished all Candy Crush, she wants something without ads	=candy-crush-saga -asks.payments.ads
+open	hidden objects in a haunted castle	+kind.names.hidden_object|+think.puzzle_kinds.find_objects +any.ghosts|+story.motifs.haunted_house|+world.beings.ghosts|+story.kind_of_story.ghost_story|+feel.scares.ghosts_curses +world.places.castle|+world.places.mansion
+open	Easter eggs, spring, flowers, rabbits	+theme.subjects.holidays +world.season.spring +theme.subjects.plants_gardens|+world.places.garden|+world.beings.plants +any.animals|+world.beings.wild_animals|+theme.subjects.pets|+lead.who.animal
+open	autumn, mushrooms, a warm soup	+world.season.autumn +make.gathering|+world.places.forest|+world.beings.plants +feel.coziness|+any.food|+make.cooking
+open	a cozy winter in a hut while the storm is outside	+feel.coziness +world.season.winter|+world.places.snow_ice|+any.snow +world.places.home +world.season.storm
+open	camping with friends	+play.pastimes.camping|+theme.subjects.camping +together.hanging_out|+story.bonds.friends|+together.with|+theme.friendship
+open	a road trip with a teenager in the back seat	+story.motifs.road_trip|+story.kind_of_story.road_story|+move.driving|+world.places.highway +lead.who.teenager|+story.bonds.father_child|+story.bonds.mother_child|+theme.family|+people.companion_kinds.child
+open	trains at night and talking with strangers	+any.trains|+world.places.train|+theme.subjects.trains +world.season.night|+world.places.night_street +people.talking|+story.dialogue
+open	running a small hotel at the sea	+make.in_charge_of.hotel|+world.places.hotel|+make.business|+kind.names.management_sim +world.places.coast_beach|+theme.subjects.sea
+open	a coffee shop where people tell you their problems	+world.places.restaurant|+make.in_charge_of.restaurant|+make.cooking|+play.pastimes.bartending +people.talking|+story.dialogue|+theme.kindness|+theme.mind|+any.mental_health
+open	my own bookstore	+make.in_charge_of.shop|+make.business|+lead.role.shopkeeper|+world.places.shop +theme.subjects.books|+world.places.library
+open	vineyard, make wine, maybe in Italy	+make.farming|+make.production|+play.pastimes.brewing_alchemy|+make.in_charge_of.farm|+kind.names.farming_sim +world.regions.italy
+open	building a cathedral or a castle, in peace, without war	+make.building|+theme.subjects.construction +world.places.castle|+world.places.temple|+world.periods.middle_ages|+world.medieval|+look.gothic +feel.calm|+good_for.winding_down -theme.war|-any.war|-fight.amount
+open	Something like the Sims but simpler and faster	=the-sims-4 -controls.many_inputs|-story.complexity|-view.busy_screen|-challenge.brain +controls.pace|+any.short_sessions|+good_for.first_game
+open	make a village grow, for tired eyes in the evening	+make.settlement|+make.in_charge_of.village|+kind.names.city_builder|+make.building|+world.places.village +good_for.winding_down|+feel.calm|+feel.coziness
+open	ants	+any.insects|+world.beings.insects|+lead.who.insect
+open	fairy tale of the brothers Grimm but dark	+story.kind_of_story.fairy_tale|+world.myths.fairy_tales +feel.bleakness|+look.gloomy|+look.darkness|+story.kind_of_story.dark_fantasy|+story.kind_of_story.gothic_horror|+look.gothic +world.regions.germany|+kind.drawn_from.novel|+kind.drawn_from.legend
+open	Knights and dragons for reading together at bedtime	+any.knights|+theme.subjects.knights|+lead.role.knight +any.dragons|+world.beings.dragons +asks.reading|+story.told_through.text|+kind.names.text_adventure|+story.kind_of_story.childrens_story|+kind.names.visual_novel +good_for.with_children
+open	pirates for girls and boys, 8 to 10, together against me	+any.pirates|+theme.subjects.pirates|+lead.role.pirate +good_for.ages.age_8_9 +together.with|+together.how.teams|+good_for.with_children|+together.friend_or_foe|+together.against
+open	space but quiet, I want only look at planets	+any.space|+world.space|+world.places.open_space|+theme.subjects.space_travel|+play.pastimes.stargazing +feel.calm|+good_for.winding_down|+sound.moods.relaxed +move.exploring|+world.places.galaxy_map|+feel.wonder|+look.beautiful_places -fight.amount
+open	no blood, no guns, but still exciting	-warnings.gore -fight.guns +feel.adrenaline|+feel.tension
+open	I have parkinson, game without fast buttons	+asks.works_without.quick_reactions|+asks.works_without.button_mashing|+asks.works_without.precise_aiming|+controls.turn_based
+open	colour blind and dizzy from 3D, a nice flat one	+asks.works_without.color_vision +view.flat|+look.technique.flat_2d|+look.technique.drawn_2d -warnings.phobias.motion_sickness
+open	a funny one for the night shift, i can stop it at any moment	+humor.amount|+story.kind_of_story.comedy|+feel.cheerful +shape.saving.pause|+shape.saving.anywhere|+shape.saving.suspend|+any.short_sessions|+good_for.background
+open	just got dumped, need something that lets me cry it out	+feel.sorrow|+feel.melancholy|+story.ending.sad|+story.kind_of_story.tragedy|+sound.moods.sad
+open	rainy sunday, tea, blanket, a slow mystery	+feel.coziness|+feel.calm|+good_for.winding_down +story.mystery|+story.motifs.murder_mystery|+story.kind_of_story.whodunit|+story.kind_of_story.detective|+kind.names.detective_game|+any.detective +story.slow_burn|+shape.quiet_stretches|+asks.slow_start
+open	something i can play one handed while the baby sleeps on my arm	+controls.ways_to_play.one_hand|+controls.ways_to_play.one_button|+controls.ways_to_play.mouse_only|+controls.ways_to_play.touch +asks.works_without.sound|+sound.silence|+sound.quiet_music|+good_for.winding_down
+open	friends coming over tonight, we want to scream at each other on the couch	+good_for.couch_friends|+together.party|+kind.names.party_game +feel.mayhem|+kind.names.co_op_chaos|+together.meanness|+together.against|+controls.multitasking
+open	10 hour flight without wifi, story pls	+shape.length.h5_10|+shape.length.h10_20|+good_for.on_the_go +asks.works_without.internet +story.importance|+story.characters|+kind.names.narrative_adventure
+open	i want to be the bad guy for once	+lead.dark_lead|+story.motifs.you_are_the_villain
+open	game where everybody dies at the end	+story.ending.sad|+story.kind_of_story.tragedy|+story.ending.shock|+story.motifs.dying_hero|+feel.bleakness
+open	happy end please, had enough misery this year	+story.ending.happy|+feel.hope|+feel.cheerful -feel.bleakness|-feel.sorrow|-story.kind_of_story.tragedy|-story.ending.sad
+open	like twin peaks, small town and everyone is weird	+world.places.small_town|+story.motifs.small_town_secret +feel.unease|+world.dreamlike|+humor.absurd|+story.motifs.ordinary_turns_strange|+story.mystery|+story.characters
+open	weird fever dream stuff, no jumpscares tho	+world.dreamlike|+look.psychedelic|+story.motifs.dream_or_simulation|+world.places.dream|+humor.absurd -warnings.phobias.jump_scares
+open	be a grandma	+lead.who.old_person|+theme.growing_old|+story.bonds.grandparents +lead.who.woman
+open	looking for a game about grief but not depressing	+theme.grief|+story.drives.grief_work|+theme.death|+story.bonds.lost_love -feel.bleakness|-feel.sorrow|-look.gloomy|-story.kind_of_story.tragedy
+open	gemütlich, snow outside, fireplace inside	+feel.coziness|+feel.calm|+good_for.winding_down +world.season.winter|+any.snow|+world.places.snow_ice|+world.season.christmas
+open	victorian london detective	+world.periods.c19 +world.regions.britain_ireland|+world.places.big_city +lead.role.detective|+any.detective|+story.kind_of_story.detective|+kind.names.detective_game|+think.deduction
+open	pirates!! but with a good story	+any.pirates|+lead.role.pirate|+theme.subjects.pirates|+story.kind_of_story.swashbuckler +story.importance|+story.characters|+kind.names.narrative_adventure
+open	a love story between two women	+any.love|+story.kind_of_story.love_story|+feel.romance|+story.bonds.new_love|+story.bonds.couple +story.bonds.queer_love|+any.queer|+lead.who.queer|+theme.sexuality_and_gender +lead.who.woman
+open	noir with a tired cop who drinks too much	+story.kind_of_story.noir +lead.role.police|+lead.role.detective|+story.kind_of_story.police|+theme.subjects.police_work|+any.detective +warnings.contains.alcohol_smoking|+theme.subjects.addiction|+story.motifs.haunted_by_past
+open	i wanna be a cat	+lead.who.cat|+any.cats|+world.beings.cats
+open	a game that makes me laugh out loud	+humor.amount|+story.kind_of_story.comedy|+humor.slapstick|+humor.wit|+humor.absurd
+open	medieval monk solving murders, like name of the rose	+world.periods.middle_ages|+world.medieval +lead.role.priest|+theme.faith|+theme.subjects.religion|+world.places.temple +story.motifs.murder_mystery|+story.kind_of_story.whodunit|+any.detective|+kind.names.detective_game|+think.puzzle_kinds.who_did_it|+story.kind_of_story.detective
+open	gothic castle, vampires, a bit sexy	+world.places.castle|+look.gothic|+story.kind_of_story.gothic_horror +any.vampires|+world.beings.vampires|+lead.who.vampire +warnings.sexual|+look.sexy|+feel.romance|+kind.names.erotic
+open	no zombies pls, but post apocalypse is ok	-any.zombies|-world.beings.zombies|-story.kind_of_story.zombie_story +world.after_the_end|+story.kind_of_story.after_the_end|+world.places.wasteland
+open	feel like a tiny bug in a huge garden	+lead.who.insect|+any.insects|+world.beings.insects +lead.who.tiny|+play.power.changing_size +world.places.garden|+theme.subjects.plants_gardens
+open	something like Disco Elysium but shorter	=disco-elysium +any.short_game|+any.weekend_game|+shape.length.h5_10|+shape.length.h2_5
+open	road trip with my dad or brother or whatever, emotional	+story.motifs.road_trip|+story.kind_of_story.road_story|+story.drives.journey|+theme.subjects.travel +story.bonds.father_child|+story.bonds.siblings|+story.kind_of_story.family_story|+theme.family|+story.bonds.whole_family +feel.sorrow|+feel.melancholy|+story.personal|+story.characters
+open	lonely in space, only a voice on the radio	+feel.loneliness|+theme.loneliness|+sound.moods.lonely +any.space|+world.space|+theme.subjects.space_travel|+world.places.space_station|+world.places.spaceship|+world.places.open_space +story.told_through.radio|+people.companion_kinds.voice|+play.power.radio
+open	ww1 from the side of normal people, not a shooter	+world.periods.world_war_1 +lead.ordinary_lead|+any.war|+theme.war|+story.kind_of_story.war_story|+story.personal -fight.guns|-kind.names.military_shooter|-kind.names.tactical_shooter|-fight.amount
+open	cozy witch who brews potions	+feel.coziness|+feel.calm|+good_for.winding_down +world.beings.witches|+lead.role.wizard|+any.magic +play.pastimes.brewing_alchemy|+make.crafting
+open	studio ghibli vibes	+look.anime|+feel.wonder|+look.technique.drawn_2d|+look.beautiful_places|+world.magic|+feel.coziness
+open	heist with a funny crew, oceans eleven style	+any.heists|+story.kind_of_story.heist|+story.drives.heist +humor.amount|+story.kind_of_story.comedy|+humor.wit +story.bonds.team|+people.companion_kinds.crew|+make.in_charge_of.gang|+people.companions
+open	the narrator lies to me	+story.unreliable +story.told_through.narrator|+sound.speech.narrator
+open	ancient egypt but not a strategy game	+world.regions.egypt|+world.myths.egyptian|+world.periods.antiquity|+theme.subjects.ancient_world -think.strategy|-kind.names.real_time_strategy|-kind.names.grand_strategy|-kind.names.four_x|-kind.names.city_builder|-kind.names.turn_based_tactics
+open	i want to feel powerful after a shitty day at work	+feel.power|+good_for.letting_off_steam|+fight.destruction|+feel.triumph
+open	job at a night shift where things get creepy	+world.season.night|+world.places.night_street|+shape.time.dangerous_nights +theme.subjects.work_life|+kind.names.job_sim|+lead.ordinary_lead|+make.honest_work +feel.unease|+feel.scares.slow_dread|+story.motifs.ordinary_turns_strange|+kind.names.psychological_horror|+any.horror
+open	my girlfriend never plays games, sth romantic for us two	+good_for.first_game|+good_for.know_nothing +feel.romance|+any.love|+story.kind_of_story.love_story|+story.kind_of_story.romantic_comedy +good_for.with_partner|+together.how.whole_story_coop|+together.group.two
+open	time loop	+story.motifs.time_loop|+world.time_bends|+any.time_travel|+story.kind_of_story.time_travel
+open	lovecraft, going slowly insane	+world.myths.lovecraft|+story.kind_of_story.cosmic_horror|+world.beyond_understanding|+feel.scares.unknowable +feel.scares.madness|+story.unreliable|+kind.names.psychological_horror|+theme.mind
+open	game about being poor / an immigrant, border stuff	+theme.money|+survive.scarcity|+theme.oppression +theme.subjects.migration|+lead.role.settler|+theme.politics +lead.role.official
+open	silly physics nonsense for drunk people	+humor.slapstick|+humor.absurd|+feel.playfulness|+feel.mayhem +controls.physical|+think.physics|+controls.clumsy|+kind.names.physics_puzzle +good_for.couch_friends|+together.party|+kind.names.party_game
+open	wholesome animals running a cafe	+feel.coziness|+feel.cheerful|+theme.kindness +any.animals|+world.beings.talking_animals|+lead.who.animal|+theme.subjects.animals +make.in_charge_of.restaurant|+world.places.restaurant|+make.cooking|+kind.names.cooking_game|+any.food
+open	samurai revenge story in black and white	+any.ninjas_samurai|+lead.role.samurai_ninja|+theme.subjects.ninjas_samurai +theme.revenge +look.technique.black_white|+look.colors.black_white
+open	cold war spies, no gunfights, just paranoia	+world.periods.cold_war +any.spies|+lead.role.spy|+theme.subjects.spies|+story.kind_of_story.spy -fight.guns|-fight.amount +story.motifs.whom_to_trust|+feel.tension|+story.motifs.conspiracy|+feel.unease
+open	choices that realy matter and come back to bite me	+freedom.story_choices|+freedom.moral_choices|+freedom.lasting_marks|+story.ending.several
+open	a talking animal sidekick who is sarcastic	+people.companion_kinds.other_animal|+world.beings.talking_animals|+story.bonds.human_animal +humor.wit|+humor.deadpan
+open	80s summer kids on bikes like stranger things	+world.periods.y1980s +lead.who.child|+lead.who.teenager|+story.kind_of_story.coming_of_age|+theme.growing_up +world.season.summer|+theme.subjects.holidays +move.vehicles.bicycles +story.motifs.ordinary_turns_strange|+story.motifs.small_town_secret|+story.mystery|+story.kind_of_story.monster_story
+open	cant sleep, something quiet with rain sounds	+good_for.winding_down|+feel.calm|+sound.quiet_music|+sound.moods.relaxed +world.season.rain|+sound.soundscape
+open	greek gods being petty	+world.myths.greek_roman|+world.beings.gods +humor.wit|+humor.satire|+story.kind_of_story.comedy|+people.scheming|+story.characters|+story.kind_of_story.family_story
+open	i'm tired of saving the world, give me small everyday problems	-story.world_at_stake|-story.motifs.chosen_one|-theme.heroism +story.everyday|+story.kind_of_story.slice_of_life|+lead.ordinary_lead|+story.personal|+theme.subjects.home_life
+open	dystopia where i work for the government and stamp papers	+world.oppressive_state|+story.kind_of_story.dystopia|+theme.oppression +lead.role.official|+lead.role.office_worker|+theme.subjects.work_life|+kind.names.job_sim
+open	something about mental illness that takes it seriously	+any.mental_health|+theme.mind|+good_for.teaches.mental_health|+warnings.contains.mental_illness
+open	old man remembering his life	+lead.who.old_person|+theme.growing_old +theme.memory|+story.drives.exploring_past|+story.out_of_order|+feel.nostalgia
+open	sherlock but supernatural	+any.detective|+lead.role.detective|+story.kind_of_story.detective|+kind.names.detective_game|+think.deduction +world.myths.occult|+theme.subjects.occult|+any.ghosts|+story.kind_of_story.urban_fantasy|+world.beyond_understanding|+any.magic
+open	murder at a dinner party, everybody has a secret	+story.motifs.murder_mystery|+story.kind_of_story.whodunit|+think.puzzle_kinds.who_did_it|+kind.names.detective_game +story.motifs.whom_to_trust|+think.catching_lies|+people.scheming|+story.motifs.double_life
+open	western, dying outlaw, melancholy	+any.wild_west|+world.periods.wild_west|+story.kind_of_story.western|+theme.subjects.wild_west +lead.role.gangster|+theme.crime|+story.drives.crime_career|+lead.dark_lead|+lead.role.cowboy +story.motifs.dying_hero|+theme.death|+warnings.contains.illness_death +feel.melancholy|+feel.sorrow|+sound.moods.sad
+open	fairy tale but dark, grimm style	+story.kind_of_story.fairy_tale|+world.myths.fairy_tales +story.kind_of_story.dark_fantasy|+look.gloomy|+feel.unease|+look.gothic|+feel.bleakness
+open	game with a great villain	+story.villain
+open	be a goose or something else that annoys people	+lead.who.animal|+any.animals +feel.mischief|+together.how.sabotage
+open	lighthouse, sea, loneliness	+any.ships|+theme.subjects.sea|+world.places.open_sea|+world.places.coast_beach|+world.places.island +feel.loneliness|+theme.loneliness|+sound.moods.lonely
+open	what would you play with a fever in bed, nothing hard	-challenge.difficulty|-challenge.brain|-challenge.harshness +good_for.winding_down|+feel.calm|+feel.coziness|+challenge.difficulty_options.no_fail
+open	french revolution	+world.periods.c18 +world.regions.france +story.drives.rebellion|+theme.politics|+lead.role.rebel|+story.kind_of_story.political
+open	like Life is Strange but with adults	=life-is-strange -lead.who.teenager|-any.school|-story.motifs.school_life|-story.kind_of_story.school_story|-theme.growing_up
+open	detective game where i really have to think, no hand holding	+any.detective|+kind.names.detective_game|+lead.role.detective|+story.kind_of_story.detective +think.deduction|+challenge.brain|+think.puzzle_kinds.who_did_it +challenge.opacity
+open	aliens are nice and we just talk with them	+any.aliens|+world.beings.aliens|+story.motifs.first_contact|+story.kind_of_story.alien_story +people.talking|+story.dialogue|+make.diplomacy|+people.befriending|+think.deciphering
+open	vikings but peaceful	+any.vikings|+theme.subjects.vikings|+lead.role.viking|+world.myths.norse|+world.regions.nordic -fight.amount|-theme.war|-warnings.violence|-any.war
+open	memory loss, who am i, plot twist at the end	+story.motifs.amnesia|+theme.memory|+theme.identity +story.twists|+story.ending.shock
+open	short and beautiful, one evening, will make me think for days	+any.short_game|+shape.length.under_2h|+shape.length.h2_5 +look.beautiful_places|+story.poetic +feel.food_for_thought|+theme.meaning|+story.kind_of_story.philosophical
+open	no dialogue at all, told only with pictures	+story.told_through.no_words|+asks.language.none|+sound.speech.no_speech
+open	teenage drama in a japanese high school	+lead.who.teenager|+theme.growing_up|+story.kind_of_story.coming_of_age +world.regions.japan|+any.japan +any.school|+world.places.school|+story.motifs.school_life|+story.kind_of_story.school_story|+theme.subjects.school_life
+open	haunted house with a sad backstory instead of gore	+story.motifs.haunted_house|+any.ghosts|+story.kind_of_story.ghost_story|+feel.scares.ghosts_curses +feel.sorrow|+feel.melancholy|+story.kind_of_story.tragedy|+story.drives.exploring_past -warnings.gore
+open	communist bloc apartment blocks, winter, depression lol	+world.regions.eastern_europe|+world.regions.russia|+world.regions.poland|+world.regions.czechia|+world.periods.cold_war|+world.oppressive_state +world.season.winter|+any.snow +feel.bleakness|+feel.melancholy|+look.gloomy
+open	i want to be a dragon and burn villages	+lead.who.dragon|+any.dragons|+world.beings.dragons +fight.destruction|+lead.dark_lead|+fight.weapons.flamethrowers|+play.power.disasters
+open	blade runner feeling, rain and neon	+world.neon_future|+story.kind_of_story.cyberpunk +world.season.rain +look.colors.neon
+open	cooking game about family and where we come from	+make.cooking|+kind.names.cooking_game|+theme.subjects.cooking|+any.food +theme.family|+story.kind_of_story.family_story|+story.bonds.whole_family +theme.subjects.migration|+theme.identity|+theme.history|+story.drives.exploring_past
+open	game for my 6yo daughter, unicorns or horses, no fighting	+good_for.ages.age_6_7|+good_for.with_children +any.horses|+world.beings.horses|+world.beings.mythical_beasts -fight.amount|-warnings.violence
+open	steampunk airships and an adventure crew	+world.machines_and_steam +move.vehicles.airships +people.companion_kinds.crew|+make.in_charge_of.crew_ship|+story.bonds.team|+lead.role.adventurer
+open	absurd humor like monty python	+humor.absurd|+humor.parody|+story.kind_of_story.comedy|+story.kind_of_story.parody
+open	female lead who is not 20, mother maybe	+lead.who.woman +lead.role.parent|+story.bonds.mother_child|+theme.subjects.pregnancy_parenting|+lead.who.old_person
+open	a dog i can pet and who doesnt die	+any.dogs|+people.companion_kinds.dog|+world.beings.dogs|+play.pastimes.pets|+story.bonds.human_animal -warnings.contains.animal_death|-any.animals_hurt|-warnings.contains.animal_harm
+open	cult in the woods	+story.motifs.cult|+make.in_charge_of.cult|+story.kind_of_story.folk_horror +world.places.forest
+open	roman empire, intrigue, backstabbing	+world.regions.italy|+world.periods.antiquity|+theme.subjects.ancient_world|+world.myths.greek_roman +story.motifs.court_intrigue|+people.scheming|+story.kind_of_story.political|+theme.politics +story.motifs.betrayal|+together.meanness|+story.motifs.whom_to_trust
+open	hospital drama like greys anatomy	+any.hospital|+world.places.hospital|+lead.role.doctor|+theme.subjects.medicine|+make.in_charge_of.hospital +story.characters|+any.love|+theme.subjects.love_life|+kind.names.interactive_drama
+open	i want to run a kingdom and be betrayed by my own children	+lead.role.ruler|+make.in_charge_of.country|+make.leading_people|+story.kind_of_story.royal_drama +story.motifs.betrayal|+story.motifs.court_intrigue|+people.scheming +make.in_charge_of.family_line|+theme.family|+make.in_charge_of.household
+open	jane austen balls and gossip	+world.periods.c19|+world.regions.britain_ireland|+story.kind_of_story.romantic_comedy|+story.kind_of_story.love_story +any.dancing|+theme.subjects.dance +people.reputation|+people.talking|+people.scheming
+open	stranded on an island with my kid, no pressure	+story.motifs.stranded|+world.places.island|+kind.names.survival_crafting +story.bonds.father_child|+story.bonds.mother_child|+lead.role.parent|+people.companion_kinds.child|+good_for.with_children +feel.calm|+challenge.difficulty_options.no_fail|+feel.coziness|+good_for.winding_down
+open	something that feels like autumn	+world.season.autumn
+open	robots who learn what love is	+any.robots|+lead.who.robot|+world.beings.robots|+world.robots|+theme.subjects.robots_ai|+theme.machines +any.love|+story.bonds.nonhuman_love|+story.kind_of_story.love_story|+theme.humanity|+story.bonds.human_machine
+open	trapped in an elevator / one room, talk my way out	+warnings.phobias.tight_spaces|+story.motifs.imprisoned|+kind.names.escape_room +people.talking|+people.persuading|+story.dialogue
+open	being death himself, but as an office job	+theme.death|+lead.who.ghost_or_dead|+lead.who.god|+world.places.hell +lead.role.office_worker|+world.places.office|+theme.subjects.work_life|+kind.names.job_sim
+open	mafia family story in the 30s	+story.kind_of_story.gangster|+lead.role.gangster|+theme.crime|+make.in_charge_of.gang +theme.family|+story.kind_of_story.family_story +world.periods.interwar
+open	game about a band, touring, music and falling apart	+lead.role.musician|+theme.subjects.music_scene|+make.in_charge_of.band_studio|+any.music +story.motifs.road_trip|+theme.subjects.travel|+story.kind_of_story.road_story +theme.friendship|+feel.melancholy|+story.bonds.friends|+story.characters
+open	like Undertale, jokes but it also breaks your heart	=undertale +humor.amount|+story.kind_of_story.comedy|+humor.wit +feel.sorrow|+feel.melancholy|+story.ending.sad|+story.ending.bittersweet
+open	underwater, beautiful and scary at once	+any.underwater|+world.places.underwater|+move.diving +look.beautiful_places|+feel.wonder|+feel.grandeur +feel.fear|+warnings.phobias.deep_water|+feel.unease|+any.horror
+open	ghosts who need help to move on	+any.ghosts|+world.beings.ghosts|+story.bonds.human_spirit|+world.beings.spirits +theme.kindness|+theme.death|+people.befriending|+story.personal
+open	hopepunk, rebuild the world together after the end	+story.kind_of_story.after_the_end|+world.after_the_end +feel.hope|+sound.moods.hopeful +story.drives.building_up|+theme.community|+make.settlement|+make.building
+open	prison break with a buddy	+any.prison|+story.motifs.imprisoned|+world.places.prison|+lead.role.prisoner|+story.drives.escape +together.with|+together.how.whole_story_coop|+together.group.two|+story.bonds.friends|+people.companion_kinds.partner
+open	lgbt dating sim with monsters	+any.queer|+lead.who.queer|+story.bonds.queer_love +kind.names.dating_sim|+people.dating +lead.who.monster|+story.bonds.nonhuman_love|+story.motifs.monster_friend|+world.beings.monsters
+open	a courtroom, objection!, over the top characters	+world.places.courtroom|+lead.role.lawyer|+story.kind_of_story.courtroom|+theme.subjects.law +feel.over_the_top|+story.characters|+humor.absurd
+open	revolution against a dictator, moral grey zone	+story.drives.rebellion|+lead.role.rebel +world.oppressive_state|+theme.oppression|+theme.politics|+story.kind_of_story.dystopia|+story.kind_of_story.political +freedom.moral_choices|+theme.right_and_wrong|+feel.bad_conscience
+open	slavic folklore, baba yaga, forests	+world.myths.slavic|+world.beings.witches +world.places.forest
+open	i need to turn off my brain after exams	-challenge.brain|-asks.attention|-asks.learning|-story.complexity +good_for.winding_down|+feel.flow|+good_for.background|+good_for.letting_off_steam
+open	chernobyl or something like that, eerie	+world.regions.ukraine|+story.kind_of_story.disaster|+world.places.wasteland|+world.places.ruins|+world.regions.eastern_europe +feel.unease|+feel.scares.slow_dread|+feel.tension
+open	walking sim where i explore an empty house	+kind.names.walking_sim|+move.exploring +world.places.home|+world.places.mansion|+story.told_by_places
+open	wild west but with demons	+any.wild_west|+world.periods.wild_west|+story.kind_of_story.western|+theme.subjects.wild_west +world.beings.demons|+world.beings.monsters
+open	circus with creepy clowns	+world.places.theater|+theme.subjects.magic_tricks|+world.places.amusement_park +warnings.phobias.dolls_clowns +feel.unease|+any.horror|+feel.fear
+open	being a journalist who digs up dirt	+lead.role.journalist|+theme.subjects.journalism +story.drives.investigation|+story.motifs.conspiracy|+story.motifs.evil_company
+open	an epic fantasy like lord of the rings, 100 hours, parties and elves	+story.kind_of_story.high_fantasy|+feel.grandeur|+sound.moods.epic +any.long_game|+shape.length.over_80h +growth.team|+people.companion_kinds.party|+people.companions|+story.bonds.comrades +world.beings.elves_dwarves|+lead.who.fantasy_people
+open	feelgood game about moving to a new town, no farming	+feel.cheerful|+feel.coziness|+feel.hope +world.places.small_town|+story.drives.building_up|+theme.community|+people.befriending -make.farming|-kind.names.farming_sim|-make.in_charge_of.farm|-theme.subjects.farming_life
+open	unreliable hero, turns out he was the monster	+story.unreliable +story.motifs.you_are_the_villain|+story.twists|+lead.dark_lead|+story.ending.shock
+open	hacker girl versus evil corporation, pixel art	+any.hacking|+lead.role.hacker|+play.power.hacking +lead.who.woman +story.motifs.evil_company +look.technique.pixel_art|+look.figures.pixels|+look.retro
+open	Black plague, rats, brother and sister	+story.motifs.pandemic|+survive.illness|+world.periods.middle_ages +warnings.phobias.rats +story.bonds.siblings
+open	native american or inuit legends	+world.myths.native_american|+world.regions.indigenous|+world.regions.arctic
+open	i want to be a taxi driver who listens to peoples problems	+lead.role.driver|+move.vehicles.cars|+any.cars +people.talking|+story.dialogue|+theme.kindness
+open	something christmassy that isnt cheesy for kids	+world.season.christmas|+theme.subjects.holidays +good_for.with_children|+good_for.ages.age_6_7|+good_for.ages.age_8_9
+open	make me question reality, breaks the fourth wall	+story.unreliable|+story.motifs.dream_or_simulation|+warnings.contains.unreality|+world.other_realities +story.knows_it_is_a_game|+humor.self_aware
+open	cute look but actually super disturbing	+look.cute +feel.unease|+kind.names.psychological_horror|+any.horror|+story.motifs.ordinary_turns_strange|+story.turns_into_something_else
+open	long train ride on the switch, visual novel w/ good romance	+good_for.on_the_go @switch|@switch-2 +kind.names.visual_novel +any.love|+feel.romance|+story.kind_of_story.love_story|+people.dating
+open	serial killer hunt like se7en, dark and grown up	+story.motifs.serial_killer|+story.drives.hunt|+story.kind_of_story.thriller +look.gloomy|+feel.bleakness|+look.darkness +good_for.ages.adults
+open	grandpa wants to play too, something calm about trains or fishing	+good_for.first_game|+good_for.know_nothing +feel.calm|+good_for.winding_down +any.trains|+move.vehicles.trains|+theme.subjects.trains|+any.fishing|+play.pastimes.fishing|+play.sports.fishing
+open	a comic book come to life, but no superheroes	+look.comic|+story.told_through.comics|+kind.drawn_from.comic -any.superheroes|-lead.role.superhero|-story.kind_of_story.superhero
+blind	smth chill to play while listening to podcasts	+feel.calm|+feel.coziness|+good_for.winding_down +good_for.listening|+good_for.background|+asks.works_without.sound
+blind	game where you run a little bookshop	+make.in_charge_of.shop|+make.business|+lead.role.shopkeeper|+world.places.shop +theme.subjects.books|+world.places.library
+blind	horror but no jumpscares pls	+any.horror|+feel.fear|+kind.names.survival_horror|+kind.names.psychological_horror|+kind.names.hide_horror -warnings.phobias.jump_scares
+blind	somthing like stardew valley but in space	=stardew-valley +any.space|+world.space|+world.places.alien_planet|+world.places.space_station|+theme.subjects.space_travel
+blind	couch coop for me and my gf, she never plays games	+good_for.couch_friends|+together.with|+any.multiplayer|+together.group.two +good_for.with_partner|+good_for.first_game
+blind	gemütliches Aufbauspiel ohne Kampf	+feel.coziness|+feel.calm +make.settlement|+make.building|+kind.names.city_builder|+kind.names.colony_sim|+make.in_charge_of.village|+make.in_charge_of.city -fight.amount
+blind	short game i can finish in one evening that makes me cry	+any.short_game|+shape.length.under_2h|+shape.length.h2_5 +feel.sorrow|+feel.melancholy|+story.kind_of_story.tragedy|+story.ending.sad|+sound.moods.sad
+blind	trains. just trains	+any.trains|+world.places.train|+move.vehicles.trains|+theme.subjects.trains
+blind	roguelikes with cards but not slay the spire again	+kind.names.roguelike|+shape.runs|+challenge.failure_costs.run_over|+kind.names.action_roguelike +play.cards|+play.deckbuilding|+kind.names.deckbuilder|+kind.names.card_battler|+fight.flow.cards
+blind	i want to be the monster for once	+lead.who.monster|+lead.dark_lead|+lead.who.demon|+lead.who.vampire|+lead.who.zombie
+blind	old school point n click adventures from the 90s	+kind.names.point_and_click|+think.items_and_riddles|+think.puzzle_kinds.inventory from:1990 to:1999
+blind	tired of open worlds, give me something linear with a good story	-shape.open_world +shape.linear|+shape.stages +story.importance|+kind.names.narrative_adventure
+blind	a game for my 5 year old who loves dinosaurs	+good_for.ages.age_3_5|+good_for.with_children +any.dinosaurs|+world.beings.dinosaurs|+theme.subjects.dinosaurs|+lead.who.dinosaur
+blind	cozy fishing game on switch	+feel.coziness|+feel.calm +any.fishing|+play.pastimes.fishing|+play.sports.fishing|+theme.subjects.fishing|+lead.role.hunter_fisher @switch|@switch-2
+blind	detective game where i actually have to think and take notes	+any.detective|+think.deduction|+kind.names.detective_game|+story.kind_of_story.detective|+lead.role.detective|+think.puzzle_kinds.who_did_it +challenge.brain +asks.pen_and_paper
+blind	sth with submarines and lots of buttons and levers	+move.vehicles.submarines|+any.underwater +controls.many_inputs|+controls.hands|+play.simulating|+kind.names.vehicle_sim|+think.puzzle_kinds.machines
+blind	no crafting. no skill trees. just shooting	-make.crafting -growth.builds|-growth.levels|-growth.technology +fight.guns|+kind.names.retro_shooter|+kind.names.military_shooter|+kind.names.arena_shooter
+blind	medieval city builder with realistic economy	+world.medieval|+world.periods.middle_ages|+any.knights +kind.names.city_builder|+make.in_charge_of.city|+make.settlement|+make.building +theme.subjects.economy|+make.production|+make.trading|+make.business|+freedom.simulated|+good_for.teaches.economics
+blind	what to play on a long flight without internet	+good_for.on_the_go +asks.works_without.internet
+blind	turn based tactics with mechs	+kind.names.turn_based_tactics|+kind.names.tactical_rpg|+controls.turn_based|+shape.time.turns|+think.tactics +move.vehicles.mechs|+kind.names.mech_game|+story.kind_of_story.giant_robots
+blind	my grandma likes solitaire and gardening, what else could she play	+good_for.first_game +play.table_games.solitaire|+kind.names.solitaire_cards|+kind.names.mahjong_solitaire|+play.cards +play.pastimes.gardening|+theme.subjects.plants_gardens|+world.places.garden|+make.farming
+blind	underwater exploration but not scary	+any.underwater|+world.places.underwater|+move.diving|+move.ways.swimming +move.exploring|+story.drives.discovery -feel.fear|-any.horror|-feel.tension|-warnings.phobias.deep_water
+blind	metroidvania with really tight platforming	+kind.names.metroidvania|+shape.interconnected|+growth.new_abilities +controls.tight|+controls.precision|+move.jumping|+kind.names.precision_platformer
+blind	game about baking bread	+make.cooking|+any.food|+kind.names.cooking_game|+theme.subjects.cooking|+theme.subjects.food_sweets|+lead.role.cook
+blind	fast paced boomer shooters with pixel graphics	+controls.pace|+controls.reactions|+feel.adrenaline|+move.speed +kind.names.retro_shooter|+kind.names.arena_shooter|+fight.guns +look.technique.pixel_art|+look.retro|+look.technique.pixel_3d|+look.technique.old_console_3d
+blind	something to turn my brain off after work	+good_for.winding_down|+feel.calm|+feel.satisfying|+good_for.background
+blind	viking survival with friends	+any.vikings|+lead.role.viking|+theme.subjects.vikings|+world.myths.norse +kind.names.survival_crafting|+survive.needs|+theme.survival|+survive.harsh_nature|+story.drives.survival|+story.kind_of_story.survival_story +together.with|+any.multiplayer|+together.teamwork
+blind	i wanna drive a truck through europe at night in the rain	+move.vehicles.trucks|+lead.role.driver|+kind.names.vehicle_sim +world.regions.western_europe|+world.regions.eastern_europe|+world.regions.germany|+world.regions.france +world.season.night|+shape.time.day_night +world.season.rain
+blind	soulslike but easier	+kind.names.soulslike -challenge.difficulty|-challenge.harshness
+blind	japanese highschool dating sim with murder	+any.japan|+world.regions.japan +any.school|+world.places.school|+theme.subjects.school_life|+story.motifs.school_life|+story.kind_of_story.school_story|+lead.role.student +kind.names.dating_sim|+people.dating|+any.love|+kind.names.otome|+feel.romance +story.motifs.murder_mystery|+story.kind_of_story.whodunit|+story.motifs.serial_killer|+think.puzzle_kinds.who_did_it|+theme.crime|+any.detective
+blind	Spiel für Zugfahrt, offline, aufm Handy	+good_for.on_the_go +asks.works_without.internet +good_for.on_the_go|+controls.ways_to_play.touch
+blind	hacking games with a real terminal	+any.hacking|+play.power.hacking|+lead.role.hacker +controls.ways_to_play.typing|+view.camera.fake_computer|+controls.ways_to_play.keyboard_only|+look.technique.text_only|+think.programming
+blind	wholesome games with frogs	+feel.coziness|+feel.cheerful|+theme.kindness|+look.cute|+feel.encouraged +world.beings.frogs_reptiles|+any.animals
+blind	playing as a cat	+lead.who.cat|+any.cats
+blind	ww1 trenches, not another ww2 shooter	+world.periods.world_war_1 -world.periods.world_war_2
+blind	beautiful hand painted art, no text to read	+look.handmade|+look.technique.watercolor|+look.technique.drawn_2d|+look.beautiful_places|+look.stylized -asks.reading|-asks.language.much|-story.told_through.text
+blind	games were you build a base and defend it at night	+make.building|+make.settlement|+make.building_kinds.defenses|+make.in_charge_of.army_base +fight.holding_ground|+fight.flow.waves|+kind.names.tower_defense +shape.time.dangerous_nights|+world.season.night|+shape.time.day_night
+blind	4 player party games for drunk people	+together.group.three_four +kind.names.party_game|+together.party|+good_for.couch_friends|+humor.players
+blind	political intrigue and betrayal in a fantasy kingdom	+people.scheming|+story.motifs.court_intrigue|+story.kind_of_story.royal_drama|+story.kind_of_story.political|+theme.politics +story.motifs.betrayal|+story.motifs.whom_to_trust|+story.twists +story.kind_of_story.high_fantasy|+any.magic|+world.magic|+world.medieval|+any.knights
+blind	one handed game, i have a baby on my arm	+controls.ways_to_play.one_hand|+controls.ways_to_play.one_button|+controls.ways_to_play.mouse_only|+controls.ways_to_play.touch
+blind	that feeling of being completly alone on an alien planet	+feel.loneliness|+theme.loneliness|+sound.moods.lonely +world.places.alien_planet|+any.space|+world.space|+world.places.moon_mars
+blind	wild west but with vampires	+any.wild_west|+world.periods.wild_west|+theme.subjects.wild_west|+story.kind_of_story.western|+lead.role.cowboy +any.vampires|+world.beings.vampires|+lead.who.vampire
+blind	football manager but for wrestling	=football-manager +play.sports.pro_wrestling|+kind.names.combat_sports
+blind	rhythm game with metal music	+kind.names.rhythm_game|+play.rhythm|+kind.names.rhythm_action|+play.music_play.to_the_beat|+play.music_play.notes_on_lanes +sound.styles.metal|+sound.styles.rock
+blind	chess but weird	+any.chess|+kind.names.chess_like|+play.table_games.chess +humor.absurd|+play.power.changing_rules|+play.table_games.invented|+think.puzzle_kinds.sentence_rules
+blind	text only games that mess with your head	+look.technique.text_only|+kind.names.text_adventure|+story.told_through.text +feel.scares.madness|+feel.unease|+theme.mind|+warnings.contains.unreality|+story.unreliable|+kind.names.psychological_horror
+blind	pirates!! ships, treasure, sea shanties	+any.pirates|+theme.subjects.pirates|+lead.role.pirate|+story.kind_of_story.swashbuckler +any.ships|+move.sailing|+move.vehicles.boats|+theme.subjects.ships|+world.places.ship|+kind.names.naval_combat +story.drives.treasure|+play.pastimes.treasure_maps|+story.kind_of_story.adventure +sound.speech.singing|+sound.styles.folk|+sound.styles.songs_with_vocals|+any.singing
+blind	a game that teaches me japanese	+good_for.teaches.language|+theme.subjects.language +any.japan|+world.regions.japan
+blind	jrpg under 30 hours with a cast of adults not teenagers	+kind.names.jrpg +shape.length.h20_40|+shape.length.h10_20|+shape.length.h5_10 -lead.who.teenager|-story.motifs.school_life|-story.kind_of_story.coming_of_age|-theme.growing_up
+blind	lovecraft but funny	+world.myths.lovecraft|+story.kind_of_story.cosmic_horror|+world.beyond_understanding|+feel.scares.unknowable +humor.amount|+story.kind_of_story.comedy|+humor.parody|+humor.absurd|+humor.dark
+blind	building bridges and watching them collapse	+make.building_kinds.bridges|+kind.names.physics_puzzle +fight.destruction|+feel.mayhem|+controls.physical|+think.physics|+play.watching_it_run
+blind	kinda like zelda but for pc	=the-legend-of-zelda @win
+blind	grumpy old man as main character	+lead.who.old_person +lead.who.man
+blind	something with a dog that doesnt die	+any.dogs|+world.beings.dogs|+people.companion_kinds.dog|+lead.who.dog -warnings.contains.animal_death|-any.animals_hurt|-warnings.contains.animal_harm
+blind	factory games like factorio but prettier and less stressful	=factorio +kind.names.factory_game|+make.in_charge_of.factory|+make.production +look.beautiful_places|+look.colorful|+look.rich_detail|+look.stylized -feel.stress|-feel.tension
+blind	sneaking around without killing anybody	+fight.stealth +fight.no_kill
+blind	space trading in first person with joystick support	+any.space|+world.space|+kind.names.space_sim|+move.vehicles.spaceships|+world.places.spaceship +make.trading|+kind.names.trading_game|+lead.role.trader +view.inside|+view.camera.cockpit +controls.ways_to_play.flight_stick
+blind	noir detective in the rain, jazz soundtrack	+story.kind_of_story.noir +any.detective|+lead.role.detective|+think.deduction|+kind.names.detective_game|+story.kind_of_story.detective +world.season.rain +sound.styles.jazz
+blind	post apocalypse but hopeful and green	+world.after_the_end|+story.kind_of_story.after_the_end +feel.hope|+sound.moods.hopeful +theme.nature|+world.wilderness|+world.places.forest|+theme.subjects.plants_gardens
+blind	quick rounds, max 10 min, on my phone in the bus	+any.short_sessions|+shape.sitting.m5_15|+shape.sitting.under_5 +good_for.on_the_go +good_for.on_the_go|+controls.ways_to_play.touch
+blind	arcade racers from the ps1 era	+kind.names.arcade_racer|+move.racing from:1994 to:2000
+blind	i miss playing with lego	+look.technique.toy_bricks|+any.toys|+world.beings.toys|+kind.drawn_from.toys|+make.building_kinds.single_blocks|+make.building
+blind	game about grief or losing a parent	+theme.grief|+warnings.contains.parent_death|+story.drives.grief_work|+theme.death
+blind	strategiespiel im alten rom	+think.strategy|+kind.names.grand_strategy|+kind.names.real_time_strategy|+kind.names.four_x|+kind.names.wargame|+fight.armies +world.myths.greek_roman|+world.periods.antiquity|+theme.subjects.ancient_world|+world.regions.italy
+blind	run a prison or a hospital or smth like that	+make.in_charge_of.prison|+make.in_charge_of.hospital|+any.prison|+any.hospital|+kind.names.management_sim|+kind.names.tycoon|+make.business
+blind	gay romance that isnt just a side quest	+any.queer|+story.bonds.queer_love|+lead.who.queer +any.love|+story.kind_of_story.love_story|+people.dating|+story.drives.love|+feel.romance
+blind	clay or stop motion look	+look.technique.clay|+look.handmade|+look.figures.puppets_toys
+blind	swinging through a city like spiderman	=marvels-spider-man +move.ways.swinging|+move.acrobatics|+move.ways.grappling_hook +world.city|+world.places.big_city
+blind	4x but it doesnt take 40 hours for one match	+kind.names.four_x -any.long_game|-shape.length.h40_80|-shape.length.over_80h|-shape.sitting.over_2h
+blind	puzzles like in portal	=portal +any.puzzles|+kind.names.first_person_puzzle|+think.spatial|+kind.names.physics_puzzle|+play.power.portals
+blind	cleaning stuff satisfyingly	+feel.order|+lead.role.cleaner|+make.honest_work|+kind.names.job_sim +feel.satisfying
+blind	slavic folklore, witches in the woods	+world.myths.slavic|+theme.subjects.folklore|+story.kind_of_story.folk_horror +world.beings.witches|+any.magic|+lead.role.wizard +world.places.forest|+world.wilderness
+blind	hard as nails platformer to rage at	+challenge.difficulty +kind.names.precision_platformer|+move.jumping|+controls.precision +feel.maddening|+kind.names.rage_game|+challenge.retries
+blind	i want to be a farmer with real tractors	+make.farming|+kind.names.farming_sim|+lead.role.farmer|+make.in_charge_of.farm|+theme.subjects.farming_life|+world.places.farm +move.vehicles.farm_machines|+kind.drawn_from.real_makes|+play.simulating|+kind.names.vehicle_sim
+blind	something my dad can play, he likes ww2 planes	+good_for.first_game +world.periods.world_war_2 +any.aircraft|+move.vehicles.planes|+kind.names.flight_sim|+theme.subjects.aviation|+move.flying
+blind	walking sim in the mountains with snow	+kind.names.walking_sim|+move.trekking +world.places.mountains|+theme.subjects.mountains +any.snow|+world.places.snow_ice|+world.season.winter
+blind	kaiju smashing cities	+world.beings.kaiju|+fight.giant_foes|+lead.who.monster +fight.destruction +world.places.big_city|+world.city
+blind	mmo i can play solo	+kind.names.mmorpg|+together.shared_world|+together.group.hundreds +together.group.one
+blind	creepy dolls and abandoned hospitals	+warnings.phobias.dolls_clowns|+feel.scares.evil_children_toys +world.places.hospital|+world.places.asylum|+any.hospital +any.horror|+feel.fear|+feel.unease
+blind	dungeon crawler first person on a grid	+kind.names.dungeon_crawler|+world.places.dungeon +view.inside +move.ways.grid_steps
+blind	insects as heroes	+lead.who.insect|+any.insects|+world.beings.insects
+blind	make my own potions and sell them to customers	+play.pastimes.brewing_alchemy|+make.crafting +make.business|+make.in_charge_of.shop|+lead.role.shopkeeper|+make.trading|+world.places.shop
+blind	game with a really evil villain playthrough	+lead.dark_lead|+feel.mischief|+warnings.contains.cruelty_by_you|+freedom.moral_choices|+freedom.role
+blind	silly physics games to laugh at with mates	+controls.physical|+think.physics|+controls.clumsy|+kind.names.co_op_chaos +humor.amount|+humor.slapstick|+humor.absurd|+humor.players|+feel.playfulness|+feel.mayhem +good_for.couch_friends|+together.with|+any.multiplayer|+together.party
+blind	skateboarding with a chill lofi soundtrack	+play.sports.skateboarding|+move.vehicles.skateboards|+move.ways.skating_grinding|+theme.subjects.street_culture +sound.styles.lofi|+sound.quiet_music|+sound.moods.relaxed
+blind	story rich rpg where my choices really matter	+story.importance|+story.lore|+story.characters +kind.names.crpg|+kind.names.action_rpg|+kind.names.jrpg|+growth.levels|+freedom.role +freedom.story_choices|+freedom.moral_choices|+story.ending.several
+blind	stealth game with ninjas in feudal japan	+fight.stealth +any.ninjas_samurai|+lead.role.samurai_ninja|+theme.subjects.ninjas_samurai +any.japan|+world.regions.japan|+world.myths.japanese
+blind	something for my kids and me together on one tv, no violence	+good_for.with_children +good_for.couch_friends|+together.with|+any.multiplayer|+together.how.one_copy -warnings.violence|-fight.amount|-warnings.gore
+blind	heist planning with a crew	+any.heists|+story.drives.heist|+story.kind_of_story.heist|+lead.role.thief +think.plan_then_act +people.companion_kinds.crew|+people.companions|+story.bonds.team|+people.companion_kinds.recruits|+fight.squad|+together.teamwork
+blind	decorating houses n rooms	+make.decorating|+make.building_kinds.furniture|+theme.subjects.home_life|+world.places.home
+blind	african mythology or anything not european for once	+world.myths.african|+world.regions.africa|+world.myths.egyptian|+world.myths.arabian|+world.myths.indian|+world.myths.mesoamerican -world.regions.western_europe|-world.myths.norse|-world.myths.greek_roman|-world.myths.celtic
+blind	idle game that runs on my second monitor	+kind.names.idle_game|+play.watching_it_run|+shape.time.runs_while_away +good_for.background
+blind	being a taxi driver talking to strangers	+lead.role.driver|+move.driving|+any.cars|+kind.names.job_sim +people.talking|+story.dialogue
+blind	beat em up like streets of rage	=streets-of-rage +kind.names.beat_em_up|+fight.fists|+fight.crowds
+blind	i like spreadsheets and big numbers	+controls.menus|+view.busy_screen|+look.technique.tables_maps|+think.optimizing +think.numbers|+growth.ever_bigger|+growth.levels|+kind.names.idle_game
+blind	cyberpunk city, neon, rain, no gunfights	+story.kind_of_story.cyberpunk|+world.neon_future +world.city|+world.places.big_city +look.colors.neon|+look.flashy +world.season.rain -fight.guns|-fight.amount
+blind	nurse or doctor in a war	+lead.role.doctor|+any.hospital|+theme.subjects.medicine|+world.places.hospital +any.war|+theme.war|+story.kind_of_story.war_story|+story.drives.war|+world.places.battlefield
+blind	dark fantasy with huge bosses	+story.kind_of_story.dark_fantasy +fight.bosses|+fight.giant_foes|+kind.names.boss_rush
+blind	golf but stupid	+play.sports.golf +humor.amount|+humor.absurd|+humor.slapstick|+feel.playfulness|+controls.clumsy|+kind.names.arcade_sports
+blind	pinball with a story	+kind.names.pinball|+play.ball +story.importance|+kind.names.narrative_adventure
+blind	kung fu movies	+story.kind_of_story.martial_arts|+lead.role.martial_artist|+theme.subjects.martial_arts|+fight.fists|+play.sports.martial_arts|+fight.weapons.bare_hands
+blind	tower defense on ipad	+kind.names.tower_defense|+fight.holding_ground +good_for.on_the_go|+controls.ways_to_play.touch
+blind	colony sim where everything goes wrong	+kind.names.colony_sim|+make.in_charge_of.colony|+make.settlement|+make.leading_people +feel.mayhem|+freedom.stories_happen|+play.power.disasters
+blind	a ghost story in an old english manor	+any.ghosts|+story.kind_of_story.ghost_story|+world.beings.ghosts|+feel.scares.ghosts_curses +world.regions.britain_ireland +world.places.mansion|+story.motifs.haunted_house|+story.kind_of_story.gothic_horror
+blind	mountainbiking downhill	+move.vehicles.bicycles|+play.sports.cycling|+play.sports.bmx +world.places.mountains|+theme.subjects.mountains|+move.speed|+kind.names.extreme_sports
+blind	tetris-ish but with something new	=tetris +shape.new_ideas|+controls.unusual_controls
+blind	surviving on a raft in the ocean	+kind.names.survival_crafting|+survive.needs|+theme.survival|+survive.harsh_nature|+story.drives.survival|+story.kind_of_story.survival_story +world.places.open_sea|+any.ships|+theme.subjects.sea|+move.vehicles.boats
+blind	gladiators	+world.places.arena|+world.periods.antiquity|+world.myths.greek_roman|+theme.subjects.ancient_world|+kind.names.combat_sports
+blind	flying dragons, not fighting them	+any.dragons|+world.beings.dragons|+lead.who.dragon +move.flying|+move.vehicles.flying_creatures|+move.riding|+move.ways.free_flight -fight.amount|-fight.giant_foes|-fight.bosses
+blind	trivia with the family at christmas	+kind.names.trivia|+think.knowledge|+kind.drawn_from.game_show +good_for.couch_friends|+good_for.with_children|+kind.names.party_game|+together.party|+any.multiplayer
+blind	something with maps, i love drawing maps	+look.technique.tables_maps|+play.pastimes.treasure_maps|+move.wayfinding|+world.places.world_map +asks.pen_and_paper|+play.pastimes.painting
+blind	like dark souls but 2d	=dark-souls +view.flat|+view.camera.side_scrolling|+look.technique.drawn_2d|+look.technique.pixel_art
+blind	archaeology and ancient egypt	+play.pastimes.archaeology|+lead.role.adventurer|+story.drives.exploring_past|+world.places.ruins +world.regions.egypt|+world.myths.egyptian|+theme.subjects.ancient_world|+world.periods.antiquity
+blind	extraction shooters that arent so sweaty	+kind.names.extraction_shooter|+survive.extraction -feel.stress|-challenge.difficulty|-challenge.harshness|-challenge.mastery|-warnings.other_players.veterans
+blind	tiny people in a giant world	+lead.who.tiny|+warnings.phobias.giant_things|+look.technique.miniature|+world.places.tabletop
+blind	photo safari, just taking pictures of animals	+play.pastimes.photography|+play.power.photo_camera +any.animals|+world.beings.wild_animals|+theme.subjects.animals|+world.places.savanna_steppe
+blind	black and white, minimalistic, melancholic	+look.technique.black_white|+look.colors.black_white +look.minimal|+look.technique.few_colors|+look.technique.silhouettes +feel.melancholy|+sound.moods.sad|+feel.sorrow
+blind	dystopian bureaucracy, stamping papers	+story.kind_of_story.dystopia|+world.oppressive_state|+theme.oppression +lead.role.official|+lead.role.office_worker|+people.judging|+make.honest_work|+theme.subjects.work_life|+world.places.office
+blind	a hockey game that isnt nhl	+play.sports.ice_hockey
+blind	co-op where one is blind and the other explains	+together.with|+together.teamwork|+any.multiplayer +together.different_roles|+together.how.limited_talk|+think.puzzle_kinds.two_people
+blind	dating but with monsters	+kind.names.dating_sim|+people.dating|+any.love|+feel.romance +story.bonds.nonhuman_love|+world.beings.monsters|+story.motifs.monster_friend
+blind	make my own music	+any.music|+play.pastimes.music_making|+kind.names.music_maker|+play.music_play.arranging|+play.music_play.free_playing|+sound.you_play_it
+blind	zombies but slow ones and with a real story	+any.zombies|+world.beings.zombies|+world.undead|+story.kind_of_story.zombie_story +story.importance|+story.characters
+blind	play as a small creature in a big scary house	+lead.who.tiny|+lead.who.animal|+lead.who.monster +world.places.mansion|+world.places.home|+story.motifs.haunted_house +any.horror|+feel.fear|+feel.unease|+feel.vulnerability
+blind	paranoia, someone in the crew is an imposter	+kind.names.social_deduction|+together.deception|+story.motifs.whom_to_trust|+together.friend_or_foe|+together.how.voting|+together.how.sabotage
+blind	language puzzles, decoding an alien script	+think.deciphering|+theme.subjects.language|+think.words|+think.puzzle_kinds.codes +any.aliens|+world.beings.aliens|+story.motifs.first_contact|+sound.speech.made_up_language
+blind	snes style rpg made in the last few years	+look.technique.pixel_art|+look.retro|+feel.nostalgia +kind.names.jrpg|+kind.names.action_rpg|+growth.levels from:2022
+blind	ein Spiel wie Anno aber einfacher	=anno-1800 -challenge.difficulty|-challenge.brain|-asks.learning
+blind	road trip across america with great music	+story.motifs.road_trip|+story.kind_of_story.road_story|+story.drives.journey|+move.driving|+world.places.highway +world.regions.north_america +sound.music|+sound.styles.licensed_songs
+blind	bumper cars and demolition derby	+kind.names.vehicular_combat|+fight.vehicle_combat|+fight.weapons.ram|+fight.destruction|+any.cars|+move.driving
+blind	programming little robots	+think.programming|+kind.names.programming_game|+think.puzzle_kinds.code_blocks|+good_for.teaches.programming +any.robots|+world.robots|+world.beings.robots|+theme.subjects.robots_ai
+blind	kitchen chaos with friends screaming at each other	+make.cooking|+kind.names.cooking_game|+any.food|+world.places.restaurant +feel.mayhem|+kind.names.co_op_chaos|+feel.stress +good_for.couch_friends|+together.with|+any.multiplayer|+together.teamwork
+blind	wizard school but not harry potter	+any.magic|+lead.role.wizard|+world.magic|+world.beings.wizards +any.school|+world.places.school|+theme.subjects.school_life|+story.motifs.school_life|+story.kind_of_story.school_story|+lead.role.student
+blind	firefighting helicopters	+lead.role.rescuer +move.vehicles.helicopters|+any.aircraft
+blind	hunting in realistic forests	+play.pastimes.hunting|+play.sports.hunting|+lead.role.hunter_fisher|+story.drives.hunt +world.places.forest|+world.wilderness +look.lifelike|+world.realistic|+look.technique.modern_3d
+blind	a game to learn about history w/ my 12yo	+good_for.teaches.history|+theme.history|+world.past +good_for.ages.age_10_12|+good_for.with_children
+blind	short horror games from itch with vhs look	+any.short_game|+shape.length.under_2h +any.horror|+feel.fear|+kind.names.psychological_horror +look.technique.vhs_crt|+look.retro
+blind	speedrunning friendly, fast movement, no cutscenes	+shape.again.speedruns +move.speed|+controls.pace|+move.acrobatics -story.cutscenes
+blind	free game for a potato laptop	+asks.payments.free_game|+asks.payments.nothing +asks.computer.old_laptop|+asks.computer.any @win
+blind	weird dreamlike stuff that makes no sense	+world.dreamlike|+humor.absurd|+look.psychedelic|+world.places.dream|+story.motifs.dream_or_simulation|+world.places.liminal
+blind	something about motherhood	+story.bonds.mother_child|+theme.subjects.pregnancy_parenting|+lead.role.parent|+story.drives.raising_someone|+theme.family
+blind	parkour on rooftops	+move.acrobatics|+move.ways.wall_running|+move.climbing|+move.jumping
+blind	managing a football club from the 5th division up	+play.sports.football +kind.names.sports_manager|+make.in_charge_of.sports_club|+lead.role.manager +story.drives.rise|+story.motifs.underdog|+growth.ever_bigger
+blind	samurai revenge story with good graphics on ps5	+any.ninjas_samurai|+lead.role.samurai_ninja|+theme.subjects.ninjas_samurai +theme.revenge +look.lifelike|+look.technique.modern_3d|+look.spectacle|+look.rich_detail|+look.beautiful_places @ps5
+blind	collect creatures and raise them but its not pokemon	+make.creatures|+kind.names.monster_collector|+world.beings.collectible_creatures|+people.companion_kinds.caught_creatures|+kind.names.raising_sim
