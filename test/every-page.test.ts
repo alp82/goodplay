@@ -25,7 +25,7 @@ const htmlOf = async (path: string) => {
 };
 
 test("every page of app/routes.ts is looked at here", () => {
-  expect([...FORGOTTEN.values()]).toEqual([]);
+  expect(FORGOTTEN.size, [...FORGOTTEN.values()].join("\n")).toBe(0);
 });
 
 describe.each(addresses)("%s", (path) => {

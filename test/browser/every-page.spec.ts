@@ -12,6 +12,8 @@ const THUMB = 40;
 const TARGET = 24;
 /** What Tab may pass by, because the keys 1 to 4 do the same on every cover. test/browser/journeys/taste.spec.ts presses them. */
 const KEYS_DO_IT = ".say-corner, .say-strip";
+/** When something is too wide, nearly everything around it sticks out as well. */
+const MOST_NAMED = 3;
 /** Nobody has so many things on one page that can be pressed. */
 const MOST_STOPS = 300;
 
@@ -37,7 +39,8 @@ async function sideways(page: Page, ...widths: number[]): Promise<string[]> {
     await page.setViewportSize({ width, height: page.viewportSize()!.height });
     // A menu that is placed by script follows in the next frame.
     await page.evaluate(() => new Promise(requestAnimationFrame));
-    faults.push(...(await page.evaluate(() => window.eyes.sideways())).map((fault) => `At ${width} pixels ${fault}`));
+    const out = await page.evaluate(() => window.eyes.sideways());
+    faults.push(...out.slice(0, MOST_NAMED).map((fault) => `At ${width} pixels ${fault}`), ...(out.length > MOST_NAMED ? [`and ${out.length - MOST_NAMED} more there`] : []));
   }
   return faults;
 }
