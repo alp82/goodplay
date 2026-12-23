@@ -1,0 +1,30 @@
+import { allFiles, read } from "../files.ts";
+import { atLeast, linesIn, type Rule } from "../guard.ts";
+
+/** The example on "How the score works" is a picture of no game. */
+const EXAMPLES = new Set(["app/routes/about.tsx"]);
+
+/** What test/every-page.test.ts can't see: things that show only after a press. */
+export const scores: Rule[] = [
+  {
+    says: "A score says when it is made up",
+    mend: "Show it with <Score>, or put <MadeUp /> beside it.",
+    find: () => atLeast(2, "files with a score", allFiles().filter((file) => /^app\/.*\.tsx$/.test(file) && /\bwholeScore\(|score-value/.test(read(file))))
+      .filter((file) => !EXAMPLES.has(file) && !read(file).includes("<MadeUp")).map((file) => `${file} shows a score without <Score> or <MadeUp />`),
+  },
+  {
+    says: "`rank` is for sorting and never reaches a page",
+    mend: "Show `combined`, or what is there of both sides. A rank fills a missing side with the average, so as a score it would be a lie.",
+    find: () => linesIn(/^app\/.*\.tsx?$/).filter(({ file, text }) => file !== "app/feel/words.ts" && /\b(rank|scoreRank|score_rank)\b/.test(text)).map(({ at }) => `${at} uses the rank`),
+  },
+  {
+    says: "How well a game fits somebody is said in words",
+    mend: "Say it with one of the levels in app/taste/words.ts. A number would look like a score, and those belong to critics and players.",
+    find: () => linesIn(/^app\/(taste|components\/taste)\/.*\.tsx?$/).filter(({ text }) => /\b(match|fit|place|level|doubt)\b[^;]*(toFixed|Math\.round|percent|%)/.test(text)).map(({ at }) => `${at} turns it into a number`),
+  },
+  {
+    says: "Links to IGDB and Steam are open to search engines",
+    mend: "Take `nofollow` out: the terms of both ask for links that count.",
+    find: () => linesIn(/^app\/.*\.tsx?$/).filter(({ text }) => /nofollow/.test(text)).map(({ at }) => `${at} has nofollow`),
+  },
+];

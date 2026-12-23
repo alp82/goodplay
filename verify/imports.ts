@@ -1,0 +1,78 @@
+import { posix } from "node:path";
+import { allFiles, read } from "./files.ts";
+
+/** One file that another one needs. */
+export interface Import {
+  file: string;
+  line: number;
+  /** `import type` is gone when the program runs. */
+  isType: boolean;
+}
+
+const CODE = /\.(ts|tsx|mjs|js|css)$/;
+const TRIES = ["", ".ts", ".tsx", "/index.ts"];
+const IMPORT = /(?:^|\n)\s*(?:import|export)\s+(type\s+)?(?:[\w*{][^"';]*?\sfrom\s+)?"([^"\n]+)"|\bimport\("([^"\n]+)"\)/g;
+/** A program or a picture that is only named, as in `spawn(node, ["cli/fingerprint.ts"])` or `url("./fx/burst.webp")`. */
+const NAMED = /["'(]([\w@./+-]+\.(?:tsx?|mjs|js|css|webp|woff2|svg|json))(?:\?\w+)?["')]/g;
+/** What stands behind a name that is no file. */
+const BEHIND: Record<string, string[]> = { "virtual:react-router/server-build": ["app/root.tsx", "app/routes.ts", "react-router.config.ts", "vite.config.ts"] };
+/** The migrations are read as a folder. */
+const FOLDERS: Record<string, string> = { "core/db/migrate.ts": "core/db/migrations/" };
+
+let found: Map<string, Import[]> | undefined;
+
+/** What each file imports or names, all of the repository in a tenth of a second. */
+export function importsOf(): Map<string, Import[]> {
+  found ??= readAll();
+  return found;
+}
+
+function readAll(): Map<string, Import[]> {
+  const known = new Set(allFiles());
+  const find = (from: string, name: string) => {
+    const places = name.startsWith(".") ? [posix.join(posix.dirname(from), name)] : [posix.join(posix.dirname(from), name), name];
+    return places.flatMap((place) => TRIES.map((end) => place + end)).find((file) => known.has(file));
+  };
+  return new Map([...known].filter((file) => CODE.test(file)).map((from) => {
+    const text = read(from);
+    const imports: Import[] = [];
+    const add = (name: string, index: number, isType: boolean) => {
+      const line = text.slice(0, index).split("\n").length;
+      for (const file of BEHIND[name] ?? [find(from, name.replace(/\?\w+$/, ""))]) if (file && file !== from) imports.push({ file, line, isType });
+    };
+    const quotes = new Set<number>();
+    for (const match of text.matchAll(IMPORT)) {
+      const name = match[2] ?? match[3]!;
+      const quote = match.index + match[0].lastIndexOf(`"${name}`);
+      quotes.add(quote);
+      // `import { type Game, type Side }` brings nothing along either.
+      const named = /^\s*import\s+\{([^}]*)\}/.exec(match[0])?.[1]?.split(",").filter((one) => one.trim());
+      add(name, quote, match[1] !== undefined || (named?.every((one) => one.trim().startsWith("type ")) ?? false));
+    }
+    // The checks name many files that they only look at.
+    if (!from.startsWith("verify/")) for (const match of text.matchAll(NAMED)) if (!quotes.has(match.index)) add(match[1]!, match.index, false);
+    for (const match of text.matchAll(/"(virtual:[^"]+)"/g)) add(match[1]!, match.index, false);
+    const folder = FOLDERS[from];
+    if (folder) for (const file of known) if (file.startsWith(folder)) imports.push({ file, line: 1, isType: false });
+    return [from, imports] as const;
+  }));
+}
+
+/** All that builds on these files, each with the number of steps to it and the file it was reached from. */
+export function buildsOn(files: string[]): Map<string, { steps: number; through: string | null }> {
+  const importers = new Map<string, string[]>();
+  for (const [from, imports] of importsOf()) {
+    for (const { file, isType } of imports) {
+      if (isType) continue;
+      const list = importers.get(file);
+      if (list) list.push(from);
+      else importers.set(file, [from]);
+    }
+  }
+  const reached = new Map(files.map((file) => [file, { steps: 0, through: null as string | null }]));
+  // A map can grow while it is walked through, and the new entries come at its end.
+  for (const [file, { steps }] of reached) {
+    for (const from of importers.get(file) ?? []) if (!reached.has(from)) reached.set(from, { steps: steps + 1, through: file });
+  }
+  return reached;
+}

@@ -1,5 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // docs/verify.md says how to mend each of these, and what the baseline is.
   "plugins": ["typescript", "react", "jsx-a11y", "import", "vitest"],
   "categories": {
     "correctness": "error",
@@ -9,7 +10,23 @@
     "react/react-in-jsx-scope": "off",
     "react/no-unstable-nested-components": ["error", { "allowAsProps": true }],
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
-    "no-unused-vars": ["error", { "ignoreRestSiblings": true, "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }]
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true, "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+
+    // The size of things. Most of the code is far below, and what a limit catches does several jobs.
+    "complexity": ["error", { "max": 15 }],
+    "max-depth": ["error", { "max": 3 }],
+    "max-lines-per-function": ["error", { "max": 80, "skipBlankLines": true, "skipComments": true }],
+    "max-lines": ["error", { "max": 350, "skipBlankLines": true, "skipComments": true }],
+    "max-params": ["error", { "max": 4 }],
+
+    // No way around the types. verify/lint.ts lets `list[index]!` and `ref.current!` pass.
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/ban-ts-comment": "error",
+
+    "import/no-cycle": "error",
+    // On the server a log can hold what somebody said about games.
+    "no-console": "error"
   },
   "overrides": [
     {
@@ -27,6 +44,26 @@
           }
         ]
       }
+    },
+    {
+      // A component is mostly markup, which is long without being hard.
+      "files": ["app/**/*.tsx"],
+      "rules": { "max-lines-per-function": ["error", { "max": 120, "skipBlankLines": true, "skipComments": true }] }
+    },
+    {
+      // Lists of words. They grow with the catalog, and that is no fault.
+      "files": ["core/feel/other-words.ts", "core/feel/blends.ts", "core/similarity/vocabulary.ts", "app/feel/words.ts", "made-up/vocabulary.ts"],
+      "rules": { "max-lines": "off" }
+    },
+    {
+      // A group of tests is one long function, and a missing value fails the test anyway.
+      "files": ["test/**"],
+      "rules": { "max-lines-per-function": "off", "max-lines": "off", "typescript/no-non-null-assertion": "off" }
+    },
+    {
+      // Programs that somebody runs by hand: they print.
+      "files": ["cli/**", "verify/**", "test/**", "made-up/claude.mjs", "app/fx/draw.mjs"],
+      "rules": { "no-console": "off" }
     }
   ],
   "ignorePatterns": ["build", ".react-router", "docs"]

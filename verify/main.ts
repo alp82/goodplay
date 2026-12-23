@@ -1,0 +1,143 @@
+import { baseOf, changedSince, exists, git } from "./files.ts";
+import { check } from "./guard.ts";
+import { databases } from "./guards/migrations.ts";
+import { feel } from "./guards/feel.ts";
+import { guides } from "./guards/docs.ts";
+import { lint } from "./lint.ts";
+import { type Plan, planFor, planForAll } from "./plan.ts";
+import { privacy } from "./guards/privacy.ts";
+import { ratchet } from "./guards/ratchet.ts";
+import { bin, mustQueue, run, runBig } from "./run.ts";
+import { scores } from "./guards/scores.ts";
+import { secrets } from "./guards/secrets.ts";
+import { sources } from "./guards/sources.ts";
+import { startDatabase, test, type Tested } from "./tests.ts";
+import { texts } from "./guards/texts.ts";
+import { build } from "./weight.ts";
+
+/**
+ * `npm run verify` says whether a change is fine. docs/verify.md explains it.
+ *
+ *   npm run verify                      what differs from main, and what builds on it
+ *   npm run verify -- --base=<commit>   what differs from another commit, such as HEAD
+ *   npm run verify -- --list            what would run and why
+ *   npm run verify -- --all             everything, also the build
+ */
+const GUARDS = { sources, privacy, secrets, migrations: databases, scores, texts, feel, docs: guides, ratchet };
+/** So many test files, the nearest to the change, run at once. More are a big job, and those wait for their turn. */
+const NEAR = 6;
+
+/** One line of the report, and what is wrong below it. */
+interface Row {
+  name: string;
+  what: string;
+  seconds: number;
+  faults: string[];
+}
+
+const count = (number: number, one: string, many: string) => `${number} ${number === 1 ? one : many}`;
+
+const timed = async (name: string, what: string, work: () => Promise<string[]>): Promise<Row> => {
+  const start = performance.now();
+  const faults = await work();
+  return { name, what, faults, seconds: (performance.now() - start) / 1000 };
+};
+
+async function guard(base: string): Promise<string[]> {
+  const broken = await Promise.all(Object.entries(GUARDS).map(([name, rules]) => check(name, rules, base)));
+  return broken.flat().flatMap(({ guard: name, says, mend, faults }) => [
+    `${name}: ${says}. But:`, ...faults.slice(0, 15).map((fault) => `    ${fault}`), ...(faults.length > 15 ? [`    and ${faults.length - 15} more`] : []), `  To mend it: ${mend}`,
+  ]);
+}
+
+async function types(): Promise<string[]> {
+  const generated = await run(bin("react-router"), ["typegen"]);
+  if (generated.code !== 0) return generated.out.trim().split("\n").slice(0, 20);
+  const { code, out } = await run(bin("tsc"), []);
+  return code === 0 ? [] : out.trim().split("\n").slice(0, 25);
+}
+
+function tell(row: Row): Row {
+  console.log(`  ${row.faults.length > 0 ? "FAILED" : "ok    "}  ${row.name.padEnd(8)}${`${row.seconds.toFixed(1)} s`.padStart(8)}   ${row.what}`);
+  if (row.faults.length > 0) console.log(`\n${row.faults.map((line) => `    ${line}`).join("\n")}\n`);
+  return row;
+}
+
+const tellTests = ({ faults, count: tests, seconds, slow }: Tested, files: number): Row => {
+  const row = tell({ name: "tests", what: `${tests} in ${count(files, "file", "files")}`, seconds, faults });
+  for (const one of slow) console.log(`          slow: ${one}`);
+  return row;
+};
+
+/** The quick part first, and the big one only when that was fine. */
+async function runAll({ lint: files, types: hasTypes, build: hasBuild, tests }: Plan, base: string): Promise<{ rows: Row[]; waited: number }> {
+  const near = tests.slice(0, tests.length <= NEAR + 2 ? undefined : NEAR).map(({ file }) => file);
+  const rest = tests.slice(near.length).map(({ file }) => file);
+  const quick = [
+    timed("guards", `${Object.values(GUARDS).flat().length} rules`, () => guard(base)).then(tell),
+    timed("lint", count(files.length, "file", "files"), () => lint(files)).then(tell),
+    ...(hasTypes ? [timed("types", "the whole project", types).then(tell)] : []),
+    ...(hasBuild ? [timed("build", "and the weight of each page", build).then(tell)] : []),
+  ];
+  const missing = tests.length > 0 ? await startDatabase() : null;
+  const rows = [...(await Promise.all(quick))];
+  if (missing) return { rows: [...rows, tell({ name: "tests", what: "didn't run", seconds: 0, faults: [missing] })], waited: 0 };
+  if (near.length > 0) rows.push(tellTests(await test("near", near), near.length));
+  if (rest.length === 0) return { rows, waited: 0 };
+  if (rows.some(({ faults }) => faults.length > 0)) {
+    console.log(`  ...     ${rest.length} more test files wait until this is mended`);
+    return { rows, waited: 0 };
+  }
+  if (mustQueue) console.log(`  ...     ${rest.length} more test files, once one of the computer's places for big jobs is free`);
+  const tested = await test("rest", rest, { isBig: true });
+  rows.push(tellTests(tested, rest.length));
+  return { rows, waited: tested.waited };
+}
+
+function show({ lint: files, types: hasTypes, build: hasBuild, tests }: Plan): void {
+  console.log(`  guards  ${Object.keys(GUARDS).join(", ")}: always, for the whole repository`);
+  console.log(`  lint    ${count(files.length, "file", "files")}`);
+  if (hasTypes) console.log("  types   the whole project, because code changed");
+  if (hasBuild) console.log("  build   a page builds on the change, so its weight is measured");
+  for (const { file, why } of tests) console.log(`  tests   ${file}  because of ${why}`);
+}
+
+/** Why nothing can run at all, or null. */
+function whyNot(args: string[]): string | null {
+  const unknown = args.find((argument) => !/^--(all|list|base=.+)$/.test(argument));
+  if (unknown) return `verify doesn't know ${unknown}. It knows --all, --list and --base=<commit>.`;
+  return exists("node_modules/.bin/tsc") ? null : "verify: nothing is installed here yet. Run `npm ci` first.";
+}
+
+async function main(args: string[]): Promise<number> {
+  const problem = whyNot(args);
+  if (problem) {
+    console.log(problem);
+    return 2;
+  }
+  const isAll = args.includes("--all");
+  const isList = args.includes("--list");
+  // Everything at once is a big job from its first moment on.
+  if (isAll && !isList && mustQueue) {
+    console.log("verify: waits for one of the computer's places for big jobs");
+    const { code, out } = await runBig(process.execPath, [import.meta.filename, ...args], { limit: 900 });
+    console.log(out.trim());
+    return code;
+  }
+  const start = performance.now();
+  const base = baseOf(args.find((argument) => argument.startsWith("--base="))?.slice("--base=".length));
+  const changed = changedSince(base);
+  const plan = isAll ? planForAll() : planFor(changed, base);
+  console.log(`verify: ${isAll ? "everything" : count(changed.length, "file differs", "files differ")} from ${git("log", "-1", "--format=%h %s", base)?.slice(0, 70)}`);
+  if (isList) {
+    show(plan);
+    return 0;
+  }
+  const { rows, waited } = await runAll(plan, base);
+  const failed = rows.filter(({ faults }) => faults.length > 0).map(({ name }) => name);
+  const time = `${Math.round((performance.now() - start) / 1000 - waited)} s${waited > 2 ? `, and ${Math.round(waited)} s of waiting` : ""}`;
+  console.log(failed.length > 0 ? `verify: FAILED (${failed.join(", ")}) in ${time}. How to mend each: docs/verify.md` : `verify: ok in ${time}`);
+  return failed.length > 0 ? 1 : 0;
+}
+
+process.exitCode = await main(process.argv.slice(2));

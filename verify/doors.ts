@@ -1,0 +1,47 @@
+import { posix } from "node:path";
+import { exists, read } from "./files.ts";
+import type { Finding } from "./lint.ts";
+import { importsOf } from "./imports.ts";
+
+/**
+ * A part of core/ is entered through its doors, so that everything else in it
+ * can change without anybody outside noticing. The door of a new part is its
+ * index.ts. Older parts have none, because one index.ts for all would load the
+ * whole part and make circles. Their doors are the files named here.
+ */
+const DOORS: Record<string, string[]> = {
+  // The pages' whole way into the catalog, and what a name or an address is.
+  catalog: ["game", "names", "overview", "query", "rebuild", "search", "releases", "spelling", "foldings"],
+  db: ["client", "locks", "migrate"],
+  // `query` also runs in the browser, which must not load the rest.
+  feel: ["index", "query", "similar"],
+  fingerprint: ["answer", "backup", "calls", "definition", "hand-in", "lists", "progress", "runner", "settle", "start", "work"],
+  igdb: ["check", "client", "import", "scene", "shapes", "store", "terms"],
+  matching: ["rebuild", "steam"],
+  scoring: ["observations", "rebuild", "score", "words"],
+  similarity: ["noise", "reason", "rebuild", "similar"],
+  steam: ["client", "sync"],
+  taste: ["ask", "match", "proof", "strands", "taste", "verdicts", "wall"],
+  wikidata: ["client", "import", "links", "rebuild"],
+};
+
+/** "feel" for core/feel/words.ts, and null for everything outside of a part. */
+const partOf = (file: string): string | null => /^core\/([^/]+)\//.exec(file)?.[1] ?? null;
+const doorsOf = (part: string): string[] => DOORS[part] ?? ["index"];
+
+/** Imports that climb in through a window. Tests may, because they look at the inside. */
+export function findWindows(files: string[]): Finding[] {
+  return files.filter((file) => !/^(test|verify)\//.test(file)).flatMap((from) =>
+    (importsOf().get(from) ?? []).flatMap(({ file, line, isType }): Finding[] => {
+      const part = partOf(file);
+      if (isType || part === null || part === partOf(from) || doorsOf(part).includes(posix.basename(file, ".ts"))) return [];
+      return [{ file: from, line, rule: "goodplay(doors)", message: `${file} is inside core/${part}. Use its doors: ${doorsOf(part).map((door) => `${door}.ts`).join(", ")}.` }];
+    }),
+  );
+}
+
+/** Doors that are gone, so that the list above stays true. */
+export function lostDoors(): string[] {
+  const listed = Object.entries(DOORS).flatMap(([part, doors]) => doors.map((door) => `core/${part}/${door}.ts`));
+  return listed.filter((file) => !exists(file) || read(file) === "");
+}
