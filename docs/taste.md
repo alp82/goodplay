@@ -6,8 +6,9 @@ Somebody says what they think of games they have played, and Goodplay finds game
 
 In the storage of their browser, under `goodplay.taste`, and nowhere else. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with a verdict and a time each, and the words they took out.
 
-- **The server works everything out anew for each question.** A page sends the list along in the body of a `POST` to `/taste/games`, `/taste/ask`, `/taste/match`, `/taste/cards` or `/taste/feel`. The names of the games stay in the browser.
-- **Nothing of it stays there.** No table, no log, no copy in between. An error logs only its name, because one from the database can hold the games that were asked for. What the server keeps in memory is how alike games are, which says nothing about a person.
+- **The server works everything out anew for each question.** A page sends the list along in the body of a `POST` to `/taste/games`, `/taste/ask`, `/taste/match`, `/taste/cards` or `/taste/feel`. The names of the games stay in the browser. What somebody types to find one goes the same way, to `/taste/named`.
+- **A worker calculates it**, beside the thread that makes the pages ([`app/calculating/`](../app/calculating/crew.ts)), so a long list holds up nobody else. When too many wait, the next one gets a 503, and the page offers to try again.
+- **Nothing of it stays there.** No table, no log, no copy in between. The worker keeps nothing of a question either, and says only the name of an error. An error logs only its name, because one from the database can hold the games that were asked for. What the server keeps in memory is how alike games are, which says nothing about a person.
 - **`test/taste-pages.test.ts` compares every table** before and after all these questions, and searches everything that was logged, also when the database breaks.
 - **"Forget everything" empties it**, and "Undo" brings it back until the page is closed. There is no other copy.
 

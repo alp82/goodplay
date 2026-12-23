@@ -8,8 +8,8 @@ const WORKERS = 2;
 /** Whoever is last in this line waits about two seconds. */
 const WAITING = 8;
 const PATIENCE = 10_000;
-/** A page that couldn't be made may be tried again after so many seconds. */
-const TRY_AGAIN_AFTER = 2;
+/** Whoever was turned away may come again after so many seconds. */
+export const TRY_AGAIN_AFTER = 2;
 
 // Like the database: the development server loads this module again after every change.
 const kept = globalThis as { goodplayCrew?: Crew };

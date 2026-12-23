@@ -66,6 +66,8 @@ interface Member {
 
 /** A worker that ends before it was ever ready would end again at once. The next one waits for so long. */
 const TRY_AGAIN_AFTER = 1_000;
+/** Megabytes. A worker mostly makes things that it needs for a moment. With as much room as Node gives by itself, it takes 100 MB more and is no faster. */
+const ROOM_FOR_PASSING_THINGS = 12;
 
 /**
  * A few worker threads behind a short queue. Each has one question at a time,
@@ -131,7 +133,7 @@ export class Crew {
   }
 
   #hire(): void {
-    const member: Member = { worker: new Worker(this.#file), job: null, ready: false, leaving: false, why: "ended by itself" };
+    const member: Member = { worker: new Worker(this.#file, { resourceLimits: { maxYoungGenerationSizeMb: ROOM_FOR_PASSING_THINGS } }), job: null, ready: false, leaving: false, why: "ended by itself" };
     this.#members.add(member);
     member.worker.on("message", (message: FromWorker) => this.#hear(member, message));
     member.worker.on("error", (error) => (member.why = error instanceof Error ? error.name : "unknown error"));

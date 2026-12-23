@@ -4,12 +4,12 @@ import { action } from "../app/routes/taste.ts";
 import { EMPTY_FORM } from "../core/taste/verdicts.ts";
 
 // Only what reaches the workers counts here, so there are none, and no database is asked.
-vi.mock("../app/calculating/ask.server.ts", () => ({ calculate: vi.fn<() => Promise<unknown>>(async () => null), isBusy: vi.fn<() => boolean>(() => false) }));
+vi.mock("../app/calculating/ask.server.ts", () => ({ calculate: vi.fn<() => Promise<unknown>>(async () => null), isBusy: vi.fn<() => boolean>(() => false), TRY_AGAIN_AFTER: 2 }));
 vi.mock("../app/database.server.ts", () => ({ sql: null }));
 beforeEach(() => vi.clearAllMocks());
 
 /** Sends a body that tells whether anybody read it. */
-async function ask(body: string, headers: Record<string, string> = {}) {
+async function ask(body: string, headers: Record<string, string> = {}, what = "ask") {
   let isRead = false;
   const stream = new ReadableStream({
     pull(controller) {
@@ -19,7 +19,7 @@ async function ask(body: string, headers: Record<string, string> = {}) {
     },
   }, { highWaterMark: 0 });
   const request = new Request("http://localhost/taste/ask", { method: "POST", headers, body: stream, duplex: "half" } as RequestInit);
-  const { status } = await action({ request, params: { what: "ask" } } as unknown as Parameters<typeof action>[0]);
+  const { status } = await action({ request, params: { what } } as unknown as Parameters<typeof action>[0]);
   return { status, isRead };
 }
 const many = (count: number) => Array.from({ length: count }, (_, index) => index + 1);
@@ -38,6 +38,9 @@ test("a body that is too long without saying so is refused", async () => {
 test("nothing is read while the queue is full", async () => {
   vi.mocked(isBusy).mockReturnValueOnce(true);
   expect(await ask(JSON.stringify({ form: EMPTY_FORM }))).toEqual({ status: 503, isRead: false });
+  // This one needs no worker. For a single letter it doesn't even ask the database.
+  vi.mocked(isBusy).mockReturnValueOnce(true);
+  expect((await ask(JSON.stringify({ form: EMPTY_FORM, text: "a" }), {}, "named")).status).toBe(200);
 });
 
 test("no more games are asked about, or looked at, than fit on a table", async () => {

@@ -19,19 +19,20 @@ function send(pieces: Iterable<string | Uint8Array<ArrayBuffer>>, headers: Recor
   }, { highWaterMark: 0 });
   return { seen, request: new Request("http://localhost/", { method: "POST", headers, body, duplex: "half" } as RequestInit) };
 }
-function* endless() {
-  for (;;) yield "x".repeat(PIECE);
+/** Ten times as much as is allowed. */
+function* tooMuch() {
+  for (let bytes = 0; bytes < 10 * MOST; bytes += PIECE) yield "x".repeat(PIECE);
 }
 
 describe("a body that is too long", () => {
   test.for([["says nothing about its length", {}], ["says that it is short", { "content-length": "10" }]] as const)("is dropped at the limit when it %s", async ([, headers]) => {
-    const { request, seen } = send(endless(), headers);
+    const { request, seen } = send(tooMuch(), headers);
     expect(await readJson(request, MOST)).toBeNull();
     expect(seen).toEqual({ read: MOST / PIECE + 1, isDropped: true });
   });
 
   test("isn't touched when it says so itself", async () => {
-    const { request, seen } = send(endless(), { "content-length": String(MOST + 1) });
+    const { request, seen } = send(tooMuch(), { "content-length": String(MOST + 1) });
     expect(await readJson(request, MOST)).toBeNull();
     expect(seen.read).toBe(0);
   });

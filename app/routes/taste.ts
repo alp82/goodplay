@@ -1,6 +1,6 @@
 import { readCatalogQuery } from "../../core/catalog/query.ts";
 import { MOST_GAMES, readForm, type TasteForm } from "../../core/taste/verdicts.ts";
-import { calculate, isBusy } from "../calculating/ask.server.ts";
+import { calculate, isBusy, TRY_AGAIN_AFTER } from "../calculating/ask.server.ts";
 import { NoAnswer } from "../calculating/crew.ts";
 import { sql } from "../database.server";
 import { gamesNamed } from "../feel/named.server.ts";
@@ -80,7 +80,7 @@ const isAnswered = (what: string): what is keyof Answers => Object.hasOwn(ANSWER
 
 export type Answers = { [What in keyof typeof ANSWERS]: Awaited<ReturnType<(typeof ANSWERS)[What]>> };
 
-const refuse = (status: number) => new Response(null, { status, headers: status === 503 ? { "Retry-After": "2" } : {} });
+const refuse = (status: number) => new Response(null, { status, headers: status === 503 ? { "Retry-After": String(TRY_AGAIN_AFTER) } : {} });
 
 const isRecord = (value: unknown): value is Body => typeof value === "object" && value !== null;
 
