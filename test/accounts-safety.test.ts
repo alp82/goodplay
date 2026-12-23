@@ -156,6 +156,18 @@ describe("another site", () => {
     }
   });
 
+  test("can't use an answer of Steam a second time, not even in the same moment", async () => {
+    for (let round = 0; round < 5; round++) {
+      const [browser, person] = [site.browser(), { id: newNumber() }];
+      const left = await browser.press("/sign-in", { do: "steam" });
+      site.ways.visitor = person;
+      const [back, cookie] = [site.ways.visit(left.headers.get("location")!), [...browser.cookies].map(([name, value]) => `${name}=${value}`).join("; ")];
+      const answers = await Promise.all([1, 2, 3].map(() => site.browser().send(back, { headers: { cookie } })));
+      expect(answers.filter((answer) => answer.headers.getSetCookie().some((one) => /session_token=[^;]/.test(one)))).toHaveLength(1);
+      expect(await sql`select from account_ways where their_id = ${person.id}`).toHaveLength(1);
+    }
+  });
+
   test.each([
     "https://elsewhere.example", "//elsewhere.example", "/\\elsewhere.example", "\\\\elsewhere.example", "/\t/elsewhere.example", "/%09/elsewhere.example/..//x", "javascript:alert(1)", "http:elsewhere.example", "/..//elsewhere.example", "/.//elsewhere.example",
   ])("is never where somebody ends up after signing in (%s)", async (to) => {
@@ -275,7 +287,10 @@ describe("the log", () => {
     expect(broken[0]!.status).toBe(500);
     for (const answer of broken) expect(await answer.text()).not.toMatch(/relation|gone_|postgres/i);
     const all = said.join("\n");
-    expect(all).toMatch(/failed: \w+/);
+    // What broke and the kind of error, and nothing of what the error says.
+    const lines = said.filter((line) => line.includes("failed"));
+    expect(lines.length).toBeGreaterThan(3);
+    for (const line of lines) expect(line).toMatch(/^[\w ]+ failed: \w+$/);
     expect(all).not.toMatch(/secret-name|secret-code|@example|98765|BBBB|state=/);
     expect(all).not.toContain(PASSWORD);
     for (const value of browser.cookies.values()) expect(all).not.toContain(value.slice(0, 20));

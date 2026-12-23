@@ -74,12 +74,16 @@ export async function startFakeMailbox(): Promise<FakeMailbox> {
 }
 
 /** The subject and the plain text of a mail that has both plain text and HTML. */
-function readMail(raw: string): Pick<MadeUpMail, "subject" | "text"> {
-  const lines = raw.replace(/\r\n\.\./g, "\r\n.").replace(/\r\n[ \t]+/g, " ");
-  const subject = /^Subject: (.*)$/im.exec(lines)?.[1] ?? "";
-  const part = /Content-Type: text\/plain[\s\S]*?\r\n\r\n([\s\S]*?)(\r\n--|$)/i.exec(raw);
-  const encoding = /Content-Transfer-Encoding: (\S+)/i.exec(part?.[0] ?? "")?.[1]?.toLowerCase();
-  const body = part?.[1] ?? "";
+export function readMail(sent: string): Pick<MadeUpMail, "subject" | "text"> {
+  // A line that begins with a dot gets a second one on the way.
+  const raw = sent.replace(/\r\n\.\./g, "\r\n.");
+  const subject = /^Subject: (.*)$/im.exec(raw.replace(/\r\n[ \t]+/g, " "))?.[1] ?? "";
+  // A line of the text can begin with "--" as well, so only the mail's own boundary ends a part.
+  const boundary = /boundary="([^"]+)"/i.exec(raw)?.[1];
+  const part = raw.split(boundary ? `\r\n--${boundary}` : /$^/).find((one) => /^\s*Content-Type: text\/plain/im.test(one)) ?? "";
+  const start = part.indexOf("\r\n\r\n");
+  const [head, body] = [part.slice(0, start), part.slice(start + 4)];
+  const encoding = /Content-Transfer-Encoding: (\S+)/i.exec(head)?.[1]?.toLowerCase();
   const text = encoding === "base64" ? Buffer.from(body, "base64").toString() : encoding === "quoted-printable" ? readQuoted(body) : body;
   return { subject: subject.replace(/=\?UTF-8\?Q\?(.*?)\?=\s?/gi, (_, words: string) => readQuoted(words.replaceAll("_", " "))), text: text.replaceAll("\r\n", "\n") };
 }

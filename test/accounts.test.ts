@@ -371,6 +371,19 @@ describe("leaving", () => {
   });
 });
 
+describe("deleting an account that began with Steam", () => {
+  test("also takes along the address that somebody was about to add", async () => {
+    const [browser, email] = [site.browser(), newAddress("about-to-add")];
+    await browser.comeWith("steam", { id: newNumber() });
+    const token = await browser.tokenFor(email, { do: "address" }, "/account");
+    const isStored = async () => (await sql`select from account_proofs where position(${email} in value) > 0`).length > 0;
+    expect(await isStored()).toBe(true);
+    expect((await browser.json("/account/leave", { do: "delete" })).status).toBe(204);
+    expect(await isStored()).toBe(false);
+    expect(await (await site.browser().open(token, { sure: "" })).text()).toContain("This link is used up");
+  });
+});
+
 describe("what is stored about somebody", () => {
   test("from Google, Discord and Steam only the number, and the address", async () => {
     const [google, discord, steam] = [site.browser(), site.browser(), site.browser()];
