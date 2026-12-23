@@ -200,6 +200,23 @@ describe("the catalog", () => {
     expect(html).toContain('href="/games?genre=adventure"');
   });
 
+  test("says years as one would", async () => {
+    const heading = async (years: string) => /<h1>(.*?)<\/h1>/.exec(await (await request(`/games?${years}`)).text())?.[1];
+    expect(await heading("from=2018&to=2018")).toBe("Games of 2018");
+    expect(await heading("from=1990&to=1999")).toBe("1990 to 1999");
+    expect(await heading("from=1990")).toBe("Since 1990");
+    expect(await heading("to=1999")).toBe("Until 1999");
+  });
+
+  test("shows the first games with their scores while somebody types a name", async () => {
+    const named = async (text: string) => (await request(`/games/named?q=${text}`)).json() as Promise<{ games: Record<string, unknown>[]; total: number }>;
+    const { games, total } = await named("ashfall");
+    expect(games[0]).toMatchObject({ name: "Ashfall Keep", releaseYear: 2018, scoreState: "ready", combined: expect.any(Number) });
+    expect(games[0]).not.toHaveProperty("rank");
+    expect(total).toBeGreaterThanOrEqual(games.length);
+    expect((await named("e")).games).toEqual([]);
+  });
+
   test("lets a line end between a name and its year", async () => {
     // With the space inside of the year, Firefox takes both for one word and breaks it anywhere.
     expect(await (await request("/games")).text()).toMatch(/<\/bdi> <small class="game-year">\d{4}<\/small>/);

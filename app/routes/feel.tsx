@@ -46,7 +46,7 @@ export async function loader({ url, request }: Route.LoaderArgs) {
 }
 
 /**
- * With "For me" the browser asks for the wall itself, because only there
+ * With "Your taste" the browser asks for the wall itself, because only there
  * somebody's own games are known. The server renders the page for everybody,
  * and where too little is known about them, that wall stays.
  */
@@ -140,7 +140,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
 
   const empty = isEmptyMix(mix);
   const compared = mix.like.length > 0;
-  // Of somebody whose taste isn't known, "for me" says nothing.
+  // Of somebody whose taste isn't known, "your taste" says nothing.
   const isStranger = answered.me === true && own === false;
   const suits = mix.me === true && !isStranger;
   const says = sentence(mix, like.map(({ name }) => name), labels) + (suits ? ", for your taste" : "");
