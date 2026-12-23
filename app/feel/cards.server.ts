@@ -63,7 +63,7 @@ export async function askByFeel(sql: Database, mix: Mix, page: number): Promise<
   const hung = games.map(({ id }) => ({ id, row: feel.prints.row.get(judged(id)) }));
 
   const first = FIRST_CARDS.filter((key) => feel.prints.column.has(key));
-  const turns = asked || first.length < IN_HAND ? good(ideas).map(asTurn) : first.map((key): Turn => ({ key, amount: "more", wild: false }));
+  const turns = asked || first.length < IN_HAND ? good(ideas, mix).map(asTurn) : first.map((key): Turn => ({ key, amount: "more", wild: false }));
   const wild = wildTurns(feel, hung, mix);
   const hands: Turn[] = [];
   for (let from = 0; from + IN_HAND <= turns.length; from += IN_HAND) {
@@ -88,8 +88,13 @@ const asTurn = ({ address, turn }: FeelPage["ideas"][number]): Turn => ({
 });
 
 /** The ideas that make a good card, and the others only when there are too few. */
-function good(ideas: FeelPage["ideas"]): FeelPage["ideas"] {
-  const known = ideas.filter(({ address, kind }) => WORDS.get(address)?.byDegree ?? kind === "score");
+function good(ideas: FeelPage["ideas"], { wishes }: Mix): FeelPage["ideas"] {
+  // "Robots" is a broad word and one for the world a game is set in. Nobody should be offered what they asked for.
+  const said = new Set(wishes.map(({ key }) => WORDS.get(key)?.text));
+  const known = ideas.filter(({ address, kind }) => {
+    const word = WORDS.get(address);
+    return (word?.byDegree ?? kind === "score") && !(word && said.has(word.text));
+  });
   const fits = known.filter(({ address, turn }) => {
     const dealt = WORDS.get(address)?.dealt;
     return !dealt || (turn === "more" ? dealt.more : dealt.less || dealt.never);

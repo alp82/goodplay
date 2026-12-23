@@ -119,7 +119,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
   },
   think: {
     spatial: "+puzzles in space | spatial",
-    logic: "+puzzles | puzzle logic riddles brain",
+    logic: "+logic puzzles | puzzle logic riddles brain",
     deduction: "+detective work | detective investigate mystery solving deduction",
     deciphering: "+codes to crack | cipher decipher code language",
     items_and_riddles: "+objects to combine | point and click adventure",
@@ -205,7 +205,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     hiding: "+hiding | hide flee",
     harsh_nature: "+harsh nature | cold wilderness elements",
     pursuer: "+a hunter after you | chased stalked pursuer",
-    extraction: "get in, get out | extraction loot",
+    extraction: "getting out alive | extraction loot",
     carrying: "-packing and carrying | inventory weight",
     illness: "wounds to treat | injury sickness",
   },
@@ -279,7 +279,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     home_base: "+a home to return to | home base",
     deadline: "-running clock | time limit deadline timer",
     endless: "endlessness | endless infinite",
-    one_idea: "+one idea, taken far | minimal focused",
+    one_idea: "+one idea taken far | minimal focused",
     dense: "+small packed world | dense compact",
     stages: "+separate levels | levels stages",
     side_content: "-side quests | optional extras",
@@ -311,7 +311,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     shared_world: "a crowd of strangers | mmo online",
     hanging_out: "+hanging out | social chat",
     friend_or_foe: "+uneasy alliances | friend or foe",
-    different_roles: "+different roles | asymmetric classes",
+    different_roles: "+a role for everybody | different asymmetric classes",
     player_economy: "trade between players | economy market",
     meanness: "xmeanness | mean backstab",
   },
@@ -488,7 +488,7 @@ const SITTINGS: Record<string, string> = {
   under_5: "in five minutes", m5_15: "for ten minutes", m15_30: "for half an hour", m30_60: "for an hour", h1_2: "for a whole evening", over_2h: "for a whole night",
 };
 const LENGTHS: Record<string, string> = {
-  under_2h: "done in one evening", h2_5: "done in a weekend", h5_10: "done in ten hours", h40_80: "for weeks", over_80h: "for months", no_finish: "without an end",
+  under_2h: "done in one evening", h2_5: "done in an afternoon", h5_10: "done in ten hours", h40_80: "for weeks", over_80h: "for months", no_finish: "without an end",
 };
 const LEADS: Record<string, string> = {
   woman: "as a woman", child: "as a child", teenager: "as a teenager", old_person: "as an old person", animal: "as an animal", robot: "as a robot",
@@ -528,7 +528,7 @@ const GOOD_FOR: Record<string, string> = {
 const SETS: Record<string, { words: Record<string, string>; dealt: boolean }> = {
   "world.places": { words: PLACES, dealt: true },
   good_for: { words: GOOD_FOR, dealt: true },
-  any: { words: { short_sessions: "for ten minutes", short_game: "done in an evening or two", weekend_game: "done in a weekend", long_game: "for weeks", animals_hurt: "with animals in pain" }, dealt: false },
+  any: { words: { short_sessions: "for a short break", short_game: "done in an evening or two", weekend_game: "done in a weekend", long_game: "for a long time", animals_hurt: "with animals in pain" }, dealt: false },
   "shape.sitting": { words: SITTINGS, dealt: true },
   "shape.length": { words: LENGTHS, dealt: true },
   "lead.who": { words: LEADS, dealt: true },

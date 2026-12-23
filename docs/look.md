@@ -45,6 +45,17 @@ Rows on a computer are equally high, so the room for the words must be known bef
 
 - **A long name on a small cover** gets a fourth line where three would cut it. Large covers, and rows with only short names, keep fewer.
 
+## Finding a game by feel
+
+On `/feel` the search is a sentence of big words, and **the bigger a word, the more of it**. Four sizes: crossed out, small, big and huge. There are no sliders, tags or lists of traits, because a form with 475 of them is no fun.
+
+- **Every word is a real slider** (`<input type="range">` in [`word.tsx`](../app/components/feel/word.tsx)), so arrow keys and screen readers know what to do. A place or a season is there or not, so it has two sizes.
+- **The hand of cards says what could come next.** Four come from the search, and the fifth is something that at most 15% of all games have. The same address always deals the same cards ([`cards.server.ts`](../app/feel/cards.server.ts)). Pointing at a card dims the covers that it wouldn't keep.
+- **The address holds the whole search**, and every change is a step that "back" and Ctrl+Z take back. Several turns of one word within a second and a half are one step.
+- **[`words.ts`](../app/feel/words.ts) has a short word for every trait**, because the labels of the list are made for writers. A new word has to fit after "more" and has no comma. A trait without a word shows its label.
+- **A cover says why it hangs there** in the same words, and "maybe guns" when nobody could tell about something that was crossed out.
+- **Only games with a fingerprint can be found.** The page says how many those are below the wall, once.
+
 ## Names in every script
 
 [`app/wall/letters.ts`](../app/wall/letters.ts) knows how much room a name takes and where it may break: a Japanese letter is twice as wide as a Latin one, and Korean breaks between words only. `<Name>` sets every game name. It keeps the year out of an Arabic name, gives higher letters a higher line, and tells a screen reader that a name is Japanese or Korean.
@@ -81,6 +92,8 @@ Something moves when it answers a person or when the score lands. Only position,
 | Picking critics, both or players | Covers grow, shrink and move to their new places from wherever they are, so it can be changed again on the way | 0.5 s |
 | "Pick one for me" | Seven cards fly off the deck, slower and slower, and one stays. A tap or "Stop" keeps the one that lies on top. Then its score lands on the corner, and the card gives way | 1.5 s |
 | "Something else" | The card flies off and the next one comes up from the stack | 0.4 s |
+| Turning a word | It grows or shrinks at once, and the words after it make room. The wall follows when the answer is there | 0.3 s |
+| Playing a card | Its word flies from the card into the sentence, and the next hand is dealt card by card | 0.4 s, and 0.5 s for five cards |
 | An answer takes longer than a quarter of a second | The mark turns, and the old results dim | until it is there |
 
 - A score lands once per visit. On a small screen it waits until someone can see it.
@@ -107,3 +120,5 @@ Pixel effects are the one thing on the site with visible pixels, and there are t
 ## Controllers
 
 With a game controller the directions move over the wall, A opens, B goes back and Y picks a game. The arrow keys move over the wall as well.
+
+On `/feel` the directions also reach the words and the cards. The shoulder buttons go through the cards, the triggers make a word smaller or bigger, and X takes it away. The first press of a trigger goes to the last word. Anything else that the directions should reach gets `data-stop`.

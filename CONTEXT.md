@@ -168,5 +168,8 @@ A picture of 1920 by 620 points, as Steam's library shows it above a game. Steam
 The games of a wall as cards, in a random order. "Pick one for me" deals from it until one card stays, and that is the pick.
 _Avoid_: reel
 
+**Hand**
+The five cards below a search by feel. Each is one change that makes sense now, such as "less talk". Playing one puts its word into the search. Not to be confused with the deck, whose cards are games.
+
 **Note**
-A line below a cover that says why the game is there: what it shares with another game, or the other name that a search found it by.
+A line below a cover that says why the game is there: what it shares with another game, what it has of the words in a search by feel, or the other name that a search found it by.

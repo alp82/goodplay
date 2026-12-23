@@ -191,7 +191,8 @@ function findAll(typed: string, mix: Mix, data: Suggestions): Found[] {
     inOne.push({ kind: "sentence", text: sentence(add({ ...mix, like: [], wishes: [] }), whole.like.map(({ name }) => name), labels), mix: add(mix), labels });
   }
   return [...inOne, ...(isGame ? [...games, ...words, ...others] : [...words.slice(0, 4), ...others.slice(0, words.length > 2 ? 1 : 3), ...games.slice(0, 4), ...others])]
-    .filter((one, index, all) => all.indexOf(one) === index)
+    // Two traits can have the same word. The broader one comes first.
+    .filter((one, index, all) => all.findIndex((other) => other === one || (one.kind === "word" && other.kind === "word" && other.text === one.text)) === index)
     .slice(0, MOST);
 }
 

@@ -582,6 +582,12 @@ html:has(.hand) {
   transform: scale(0.96);
 }
 
+/* What a controller can do here stands above the cards. */
+body:has(.hand) .controller-note {
+  z-index: 6;
+  bottom: 178px;
+}
+
 /* A game's own feel, on its page */
 
 .own-feel > h2 {

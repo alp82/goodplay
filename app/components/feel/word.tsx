@@ -17,6 +17,8 @@ interface WordProps {
 
 /** So far a word is pulled for one more size. */
 const PULL = 64;
+/** So far the buttons stay away from the edge of the screen. */
+const EDGE = 8;
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, "+": 1, ArrowLeft: -1, ArrowDown: -1, "-": -1 };
 /** The focus stays on the slider. A button that took it would lose it at the end of the scale, and all three would be gone. */
 const keepFocus = (event: MouseEvent) => event.preventDefault();
@@ -36,6 +38,13 @@ export function Word({ wish, compared, labels, goesOn, onTurn, onSet, onDrop }: 
   const at = scale.indexOf(wish.amount);
   const lead = leadIn(wish, compared);
   const word = wordFor(wish.key, labels);
+  const turner = useRef<HTMLSpanElement>(null);
+  /** The buttons end where the word ends. A short word at the edge of the screen has too little room for them. */
+  const makeRoom = () => {
+    turner.current!.style.right = "";
+    const out = EDGE - turner.current!.getBoundingClientRect().left;
+    if (out > 0) turner.current!.style.right = `${-out}px`;
+  };
 
   const down = (event: PointerEvent<HTMLSpanElement>) => {
     if (event.button !== 0 || pull.current) return;
@@ -88,6 +97,7 @@ export function Word({ wish, compared, labels, goesOn, onTurn, onSet, onDrop }: 
         className="grip"
         data-flow={wish.key}
         data-scales=""
+        onPointerEnter={makeRoom}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
@@ -108,12 +118,13 @@ export function Word({ wish, compared, labels, goesOn, onTurn, onSet, onDrop }: 
           value={at}
           onChange={(event) => onSet(wish.key, scale[Number(event.target.value)]!)}
           onKeyDown={press}
+          onFocus={makeRoom}
           aria-label={word}
           aria-valuetext={wishText(wish, compared, labels)}
           data-stop=""
         />
       </span>
-      <span className="turner">
+      <span ref={turner} className="turner">
         <button {...button} data-turn="less" onClick={() => onTurn(wish.key, -1)} disabled={at === 0} aria-label={`Less: ${word}`}>
           <Icon name="minus" />
         </button>
