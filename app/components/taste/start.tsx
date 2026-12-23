@@ -117,7 +117,7 @@ export function Start({ first, onDone, children }: StartProps) {
 
   const loved = form.games.filter(({ verdict }) => verdict === "loved");
   return (
-    <div className="start">
+    <div className="taste-start">
       <header className="start-head">
         <h1 className="headline" key={question}>
           {QUESTIONS[question]}

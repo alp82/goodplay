@@ -149,8 +149,8 @@ export function useJustSaid(id: number): number {
   );
 }
 
-/** For whatever happens outside of a component, such as a key. */
-export const verdictOf = (id: number) => current().verdicts.get(id);
+/** What somebody has said, for whatever happens outside of a component. */
+export const formNow = () => current().form;
 
 const never = () => () => {};
 /** Whether the page runs in a browser already, so that what the browser keeps is known. */

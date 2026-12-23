@@ -25,6 +25,8 @@ export interface Mix {
   /** In the order in which they were added, because the sentence keeps it. */
   wishes: Wish[];
   among: Among;
+  /** The games should also suit whoever is looking. Who that is only their browser knows, so a link with it suits everybody. */
+  me?: true;
 }
 
 export const ANY_GAME: Among = { platform: null, from: null, to: null };
@@ -44,12 +46,18 @@ export function readMix(params: URLSearchParams): Mix {
   }
   const like = [...new Set(params.getAll("like").filter((id) => /^[1-9]\d{0,8}$/.test(id)).map(Number))];
   const { platform, from, to } = readCatalogQuery(params);
-  return { like: like.slice(0, MOST_GAMES), wishes: wishes.slice(0, MOST_WISHES), among: { platform, from, to } };
+  return forMe({ like: like.slice(0, MOST_GAMES), wishes: wishes.slice(0, MOST_WISHES), among: { platform, from, to } }, params.get("me") === "1");
+}
+
+/** Adds "and for me", or takes it away. It goes with other words: the games for somebody have a page of their own. */
+export function forMe({ me: _, ...mix }: Mix, on: boolean): Mix {
+  return on && !isEmptyMix(mix) ? { ...mix, me: true } : mix;
 }
 
 /** The address of a search. Another word means another wall, so it opens on the first page. */
-export function mixPath({ like, wishes, among }: Mix, { side = "both", page = 1 }: { side?: Side; page?: number } = {}): string {
+export function mixPath({ like, wishes, among, me }: Mix, { side = "both", page = 1 }: { side?: Side; page?: number } = {}): string {
   const params = new URLSearchParams([...like.map((id) => ["like", String(id)]), ...wishes.map(({ key, amount }) => [amount, key])]);
+  if (me && params.size > 0) params.set("me", "1");
   for (const name of ["platform", "from", "to"] as const) if (among[name] !== null) params.set(name, String(among[name]));
   if (page > 1) params.set("page", String(page));
   return withSide(params.size > 0 ? `/feel?${params}` : "/feel", side);

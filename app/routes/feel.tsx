@@ -4,6 +4,7 @@ import { gamePath } from "../../core/catalog/names.ts";
 import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { readCatalogQuery, readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { FeelResult } from "../../core/feel/index.ts";
+import { ENOUGH_LOVED } from "../../core/taste/verdicts.ts";
 import { coverAddress } from "../components/cover";
 import { EmptySpot } from "../components/empty-spot";
 import { AmongFilters } from "../components/feel/among";
@@ -16,11 +17,14 @@ import { Name } from "../components/name";
 import { Pages } from "../components/pages";
 import { useSide } from "../components/side";
 import { SizeRule } from "../components/size-rule";
+import { ForMeButton, ForMeSays, ForMeWord } from "../components/taste/for-me";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { askByFeel, type FeelCard } from "../feel/cards.server.ts";
-import { type Amount, ANY_GAME, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
+import { type Amount, ANY_GAME, forMe, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
+import { askOnce } from "../taste/ask.ts";
+import { formNow } from "../taste/store.ts";
 import { biggestFirst, coverSize } from "../wall/cover-size.ts";
 import { columnsOf, fillWall } from "../wall/layout.ts";
 import { noteHand } from "../wall/regrow.ts";
@@ -33,8 +37,25 @@ export async function loader({ url }: Route.LoaderArgs) {
   const [answer, { platforms }] = await Promise.all([askByFeel(sql, mix, page), getFilterOptions(sql)]);
   // The last pages of an old link may be gone. Its search is still a good one.
   if (page > 1 && answer.games.length === 0) throw redirect(mixPath(mix, { side: readSide(url.searchParams) }));
-  return { mix, page, platforms, ...answer };
+  return { mix, page, platforms, own: null, ...answer };
 }
+
+/**
+ * With "and for me" the browser asks for the wall itself, because only there
+ * somebody's own games are known. The server renders the page for everybody,
+ * and where too little is known about them, that wall stays.
+ */
+export async function clientLoader({ url, request, serverLoader }: Route.ClientLoaderArgs) {
+  const mix = readMix(url.searchParams);
+  const form = formNow();
+  const isKnown = mix.me && form.games.filter(({ verdict }) => verdict === "loved").length >= ENOUGH_LOVED;
+  const { page } = readCatalogQuery(url.searchParams);
+  const answer = isKnown ? await askOnce("feel", form, { search: url.search }, request.signal).catch(() => null) : null;
+  if (!answer) return { ...(await serverLoader()), own: false };
+  if (page > 1 && answer.games.length === 0) throw redirect(mixPath(mix, { side: readSide(url.searchParams) }));
+  return { mix, page, own: true, ...answer };
+}
+clientLoader.hydrate = true as const;
 
 /** Another side changes how big the covers hang, and the browser knows that by itself. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
@@ -48,7 +69,7 @@ const ONE_TURN = 1500;
 const CHANGED = { changed: true };
 
 export default function Feel({ loaderData }: Route.ComponentProps) {
-  const { mix: answered, page, platforms, cards, examples, like, total, pageCount, searched } = loaderData;
+  const { mix: answered, page, platforms, cards, examples, like, total, pageCount, searched, own } = loaderData;
   const side = useSide();
   const navigation = useNavigation();
   // The words answer at once. The wall follows when the search has.
@@ -75,9 +96,11 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
     [go, latest],
   );
   const dropGame = (id: number) => go(withoutGame(latest.current, id), { focus: latest.current.wishes[0]?.key ?? null });
+  const suitMe = (on: boolean) => go(forMe(latest.current, on), { focus: on ? undefined : (latest.current.wishes.at(-1)?.key ?? null) });
   const backspace = () => {
-    const { like: games, wishes } = latest.current;
-    if (wishes.length > 0) go(withoutWish(latest.current, wishes.at(-1)!.key));
+    const { like: games, wishes, me } = latest.current;
+    if (me) suitMe(false);
+    else if (wishes.length > 0) go(withoutWish(latest.current, wishes.at(-1)!.key));
     else if (games.length > 0) go(withoutGame(latest.current, games.at(-1)!));
   };
 
@@ -96,7 +119,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
 
   const empty = isEmptyMix(mix);
   const compared = mix.like.length > 0;
-  const says = sentence(mix, like.map(({ name }) => name), labels);
+  const says = sentence(mix, like.map(({ name }) => name), labels) + (mix.me ? ", and for me" : "");
   const search = mixPath(answered);
   const free = isEmptyMix(answered);
   const forBoth = useMemo(() => (free ? fullWall(loaderData.games, "both") : loaderData.games), [loaderData.games, free]);
@@ -144,12 +167,13 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
           {mix.wishes.map((wish, index) => (
             <Word key={wish.key} goesOn={index < mix.wishes.length - 1} wish={wish} compared={compared} labels={labels} onTurn={turn} onSet={set} onDrop={drop} />
           ))}
+          {mix.me && <ForMeWord side={side} onDrop={() => suitMe(false)} />}
           <Field mix={mix} alone={empty} onChange={(to, names) => go(to, { names })} onBackspace={backspace} />
         </Flow>
         <div className="below-mix">
           {!empty && (
             <p className="mix-hint">
-              <span>The bigger the word, the more of it. Pull a word to change it.</span>
+              {mix.me && own !== null ? <ForMeSays own={own} side={side} /> : <span>The bigger the word, the more of it. Pull a word to change it.</span>}
               <Link to={mixPath({ like: [], wishes: [], among: mix.among }, { side })} {...follow}>
                 <Icon name="again" />
                 Start over
@@ -166,11 +190,11 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
               ))}
             </p>
           )}
+          {!empty && <ForMeButton on={mix.me === true} onChange={suitMe} />}
           <AmongFilters mix={mix} side={side} platforms={platforms} onChange={(among) => go({ ...latest.current, among })} />
-        </div>
-      </header>
+        </div>      </header>
       <Hand search={search} cards={cards} compared={compared} labels={labels} onPlay={(wish) => go(withWish(latest.current, wish))} onPoint={point} />
-      <section aria-label="Games" aria-busy={navigation.state === "loading"} className="results feel-wall" ref={wall}>
+      <section aria-label="Games" aria-busy={navigation.state === "loading"} className="results feel-wall" data-waits={(answered.me && own === null) || undefined} ref={wall}>
         {games.length > 0 ? (
           <>
             <SizeRule games={games} />

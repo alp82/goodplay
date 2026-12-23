@@ -1,3 +1,4 @@
+import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { readCatalogQuery } from "../../core/catalog/query.ts";
 import { MOST_GAMES, readForm, type TasteForm } from "../../core/taste/verdicts.ts";
 import { sql } from "../database.server";
@@ -59,7 +60,9 @@ const ANSWERS = {
   feel: async (form: TasteForm, { search }: Body) => {
     const query = new URLSearchParams(typeof search === "string" ? search : "");
     const own = await ownFit(sql, form);
-    return own && askByFeel(sql, readMix(query), readCatalogQuery(query).page, own);
+    if (!own) return null;
+    const [answer, { platforms }] = await Promise.all([askByFeel(sql, readMix(query), readCatalogQuery(query).page, own), getFilterOptions(sql)]);
+    return { ...answer, platforms };
   },
 };
 

@@ -520,14 +520,14 @@ body:has(.dock) .taste-note {
 .for-you {
   padding-bottom: 60px;
 }
-.start {
+.taste-start {
   padding-bottom: 110px;
 }
 html:has(.dock) {
   scroll-padding-bottom: 110px;
 }
 /* The server doesn't know who comes. Somebody with games of their own must not see the start flash by. */
-.for-you[data-server][data-known] .start {
+.for-you[data-server][data-known] .taste-start {
   visibility: hidden;
 }
 .start-head {
@@ -1217,9 +1217,53 @@ fieldset {
   }
 }
 
+/* Finding by feel, for somebody */
+
+.for-me {
+  margin-left: auto;
+  padding: 0 18px 0 12px;
+}
+.for-me .icon {
+  width: 20px;
+  height: 20px;
+  opacity: 1;
+  fill: var(--you);
+  stroke: var(--you);
+}
+.for-me[aria-pressed="true"] {
+  background: var(--you);
+  color: var(--you-ink);
+  box-shadow: none;
+}
+.for-me[aria-pressed="true"] .icon {
+  fill: currentColor;
+  stroke: currentColor;
+}
+.for-me ~ .among {
+  margin-left: -18px;
+}
+.word.me .start-game {
+  color: var(--you);
+}
+.mix-hint .me-start {
+  display: inline;
+  text-decoration-line: underline;
+}
+/* The page comes with the wall for everybody. It must not flash by before somebody's own one hangs, and without a script it is all there is. */
+.feel-wall[data-waits] {
+  animation: appear 200ms ease 1200ms backwards;
+}
+
 /* Smaller screens */
 
 @media (max-width: 760px) {
+  .for-me {
+    margin-left: 0;
+    padding: 0 14px 0 8px;
+  }
+  .for-me ~ .among {
+    margin-left: -6px;
+  }
   /* Beside the small cover there is room, and the score stays on the first screen. */
   .game-side {
     display: flex;
@@ -1267,6 +1311,8 @@ fieldset {
   /* The signs are those of the covers and of the sheet. Their words stay for whoever doesn't see them. */
   .say-row .say-word {
     position: absolute;
+    width: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
 }
@@ -1315,6 +1361,8 @@ fieldset {
   }
   .others span {
     position: absolute;
+    width: 1px;
+    overflow: hidden;
     clip-path: inset(50%);
   }
   .others .icon {

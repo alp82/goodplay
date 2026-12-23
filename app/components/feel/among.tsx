@@ -27,6 +27,7 @@ export function AmongFilters({ mix, side, platforms, onChange, action = "/feel" 
         {mix.wishes.map(({ key, amount }) => (
           <input key={key} type="hidden" name={amount} value={key} />
         ))}
+        {mix.me && <input type="hidden" name="me" value="1" />}
         {side !== "both" && <input type="hidden" name="side" value={side} />}
         <PlatformPill platforms={platforms} chosen={platform} {...pill} />
         <YearsPanel from={from} to={to} />
