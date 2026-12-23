@@ -1693,7 +1693,6 @@ summary {
   border: 0;
   background: none;
   color: var(--ink);
-  /* Cards fly out of sight without making it wider. */
   overflow: hidden auto;
 }
 .pick::backdrop {
@@ -1727,6 +1726,8 @@ summary {
   justify-content: center;
   min-height: 100%;
   padding: 56px var(--gutter);
+  /* Cards fly out of sight without making it wider. */
+  overflow-x: clip;
 }
 .deck {
   position: relative;

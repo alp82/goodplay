@@ -128,8 +128,12 @@ export function PickOne({ games }: { games: GameCard[] }) {
               // Everything it does, the buttons do too.
               role="presentation"
               {...hold.handlers}
-              onPointerDown={(event) => (stays ? hold.handlers.onPointerDown(event) : stay())}
-              onClick={(event) => stays && !hold.wasMoved() && (event.target as Element).closest('[data-depth="0"]') && event.detail > 0 && see.current?.click()}
+              onPointerDown={(event) => {
+                if (stays) return hold.handlers.onPointerDown(event);
+                stay();
+                hold.spend();
+              }}
+              onClick={(event) => stays && !hold.isSpent() && (event.target as Element).closest('[data-depth="0"]') && event.detail > 0 && see.current?.click()}
             >
               {deal.deck.slice(0, deal.at + WAITING + 2).map((game, index) => {
                 const depth = index - deal.at;
@@ -259,7 +263,8 @@ function Card({ game, index, depth, passes, side, tilt, landed, way }: CardProps
  */
 function useHold(top: () => HTMLElement | null, tilt: Tilt, onThrow: (way: "left" | "right") => void) {
   const held = useRef<{ pointer: number; x: number; y: number; card: HTMLElement; path: { x: number; time: number }[]; moves: boolean } | null>(null);
-  const moved = useRef(false);
+  /** This press has moved or stopped the cards, so the click at its end opens nothing. */
+  const spent = useRef(false);
 
   const letGo = (event: Point<HTMLElement>, meant: boolean) => {
     const now = held.current;
@@ -281,7 +286,7 @@ function useHold(top: () => HTMLElement | null, tilt: Tilt, onThrow: (way: "left
 
   const handlers = {
     onPointerDown(event: Point<HTMLElement>) {
-      moved.current = false;
+      spent.current = false;
       const card = top();
       if (held.current || !event.isPrimary || event.button !== 0 || !card?.contains(event.target as Node)) return;
       held.current = { pointer: event.pointerId, x: event.clientX, y: event.clientY, card, path: [{ x: event.clientX, time: event.timeStamp }], moves: false };
@@ -292,7 +297,7 @@ function useHold(top: () => HTMLElement | null, tilt: Tilt, onThrow: (way: "left
       const [x, y] = [event.clientX - now.x, event.clientY - now.y];
       if (!now.moves) {
         if (Math.abs(x) < 7) return;
-        now.moves = moved.current = true;
+        now.moves = spent.current = true;
         now.card.dataset.held = "";
         event.currentTarget.setPointerCapture(event.pointerId);
       }
@@ -307,5 +312,5 @@ function useHold(top: () => HTMLElement | null, tilt: Tilt, onThrow: (way: "left
     // Firefox would drag the picture instead of the card.
     onDragStart: (event: { preventDefault(): void }) => event.preventDefault(),
   };
-  return { handlers, isHeld: () => held.current?.moves ?? false, wasMoved: () => moved.current };
+  return { handlers, isHeld: () => held.current?.moves ?? false, isSpent: () => spent.current, spend: () => void (spent.current = true) };
 }
