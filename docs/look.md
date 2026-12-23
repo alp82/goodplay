@@ -80,7 +80,7 @@ Mood, action, brains, building, story and world. Each has a color, a sign and a 
 
 On its own page, right below its name and in front of its wide picture: up to six words as bricks in the colors of their areas ([`own-words.server.ts`](../app/feel/own-words.server.ts)). The most telling one is the biggest.
 
-- **The rows are full**, like a wall. [`bricks.ts`](../app/wall/bricks.ts) puts the words into two rows on a computer and three on a phone, and leaves out what doesn't fit.
+- **The rows are full**, like a wall. [`bricks.ts`](../app/wall/bricks.ts) puts the words into two rows where there are 610 pixels and into three everywhere else, and leaves out what doesn't fit. The badges sit on the corners, so they take no room from the words.
 - **A press on a brick shows five games that have a lot of the same**, right below it, and "More" goes on to all of them.
 - **All of that is on the first screen, with the score after it.** The picture above the name (`--clear`), the ring and, on a phone, the cover are a little smaller there than on a page without the words. Look at a window of 1366 by 700 points, and at a phone of 390 by 664, which is what Safari's bars leave of an iPhone, before you change any of these sizes.
 

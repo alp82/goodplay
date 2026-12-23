@@ -268,7 +268,9 @@
   width: 19px;
   height: 19px;
 }
-.draw[data-still] :is(.play-card, .play-body, .drawn-games li) {
+.draw[data-found] .play-card,
+.play-body[data-still],
+.drawn-games[data-still] li {
   animation: none;
 }
 

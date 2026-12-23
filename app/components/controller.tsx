@@ -104,15 +104,17 @@ function go(direction: Direction) {
   const at = document.activeElement;
   const wall = at?.closest<HTMLElement>(".wall ul");
   if ((wall && move(wall, direction)) || moveOnPage(direction)) return;
-  // The first press only shows where you are: on the first cover in sight.
-  const inSight = at?.matches(STOPS)
-    ? null
-    : [...document.querySelectorAll<HTMLElement>(".tile")].find((tile) => {
-        const { top, bottom } = tile.getBoundingClientRect();
-        return top >= 0 && top < innerHeight && bottom > 0;
-      });
+  // The first press only shows where you are: on the first cover in sight, or on a page without covers on the first thing to press.
+  const inSight = at?.matches(STOPS) ? null : (firstInSight(".tile") ?? firstInSight(`main :is(${STOPS})`));
   if (inSight) inSight.focus();
   else scrollBy({ top: { up: -300, down: 300, left: 0, right: 0 }[direction] });
+}
+
+function firstInSight(what: string): HTMLElement | undefined {
+  return [...document.querySelectorAll<HTMLElement>(what)].find((one) => {
+    const { top, bottom, width } = one.getBoundingClientRect();
+    return width > 0 && top >= 0 && top < innerHeight && bottom > 0;
+  });
 }
 
 /** Presses a key where the focus is, for what the keyboard can do already. */

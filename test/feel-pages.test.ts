@@ -71,6 +71,11 @@ describe("finding a game by feel", () => {
     expect(response.headers.get("location")).toBe("/feel?more=weather.storm&side=critics");
   });
 
+  test("a game that is gone leaves the rest of the search", async () => {
+    const response = await request("/feel?like=999999999&more=weather.storm&side=critics");
+    expect([response.status, response.headers.get("location")]).toEqual([302, "/feel?more=weather.storm&side=critics"]);
+  });
+
   test("hangs only games for the platform and from the years that were chosen", async () => {
     // The platform that most of the judged games are for, and the years around the middle of them.
     const [common] = await sql<{ id: number; slug: string; from: number; to: number }[]>`

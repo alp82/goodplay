@@ -10,9 +10,10 @@ import { Field } from "../components/feel/field";
 import { Flow, isByHand, isTouched, watchTouch } from "../components/feel/flow";
 import { Ideas } from "../components/feel/ideas";
 import { LineGame, LineWord } from "../components/feel/line";
+import { staysHere } from "../components/feel/press.ts";
 import { Icon } from "../components/icons";
 import { Pages } from "../components/pages";
-import { SideSwitch, useSide } from "../components/side";
+import { SideSwitch, useNextSide, useSide } from "../components/side";
 import { ForMe } from "../components/taste/for-me";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
@@ -32,8 +33,7 @@ export async function loader({ url }: Route.LoaderArgs) {
   const mix = readMix(url.searchParams);
   const { page } = readCatalogQuery(url.searchParams);
   const [answer, { platforms }, draws] = await Promise.all([askByFeel(sql, mix, page), getFilterOptions(sql), canDraw(sql)]);
-  // The last pages of an old link may be gone. Its search is still a good one.
-  if (page > 1 && answer.games.length === 0) throw redirect(mixPath(mix, { side: readSide(url.searchParams) }));
+  stillThere(url, mix, page, answer);
   return { mix, page, platforms, draws, own: null, ...answer };
 }
 
@@ -49,10 +49,16 @@ export async function clientLoader({ url, request, serverLoader }: Route.ClientL
   const { page } = readCatalogQuery(url.searchParams);
   const answer = isKnown ? await askOnce("feel", form, { search: url.search }, request.signal).catch(() => null) : null;
   if (!answer) return { ...(await serverLoader()), own: false };
-  if (page > 1 && answer.games.length === 0) throw redirect(mixPath(mix, { side: readSide(url.searchParams) }));
+  stillThere(url, mix, page, answer);
   return { mix, page, draws: false, own: true, ...answer };
 }
 clientLoader.hydrate = true as const;
+
+/** The last pages of an old link may be gone, or a game that it starts from. The rest of its search is still a good one. */
+function stillThere(url: URL, mix: Mix, page: number, { games, like }: { games: unknown[]; like: { id: number }[] }) {
+  const isGone = like.length < mix.like.length;
+  if (isGone || (page > 1 && games.length === 0)) throw redirect(mixPath({ ...mix, like: like.map(({ id }) => id) }, { side: readSide(url.searchParams) }));
+}
 
 /** Another side changes how big the covers hang, and the browser knows that by itself. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
@@ -72,7 +78,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   // The words answer at once. The wall follows when the search has.
   const next = navigation.location?.pathname === "/feel" ? navigation.location.search : null;
   const mix = useMemo(() => (next === null ? answered : readMix(new URLSearchParams(next))), [next, answered]);
-  const { latest, go, learned } = useChanges(mix, answered, side);
+  const { latest, go, learned } = useChanges(mix, answered, useNextSide());
   const labels = useMemo(() => ({ ...learned, ...loaderData.labels }), [learned, loaderData.labels]);
   useEffect(watchTouch, []);
 
@@ -112,10 +118,18 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
     }
   }, []);
 
+  // "Back" takes away the idea that has the focus, and nothing else says so.
+  useEffect(() => {
+    const goesBack = () => point(null);
+    addEventListener("popstate", goesBack);
+    return () => removeEventListener("popstate", goesBack);
+  }, [point]);
+
   const empty = isEmptyMix(mix);
   const compared = mix.like.length > 0;
   // Of somebody whose taste isn't known, "for me" says nothing.
-  const suits = mix.me === true && own !== false;
+  const isStranger = answered.me === true && own === false;
+  const suits = mix.me === true && !isStranger;
   const says = sentence(mix, like.map(({ name }) => name), labels) + (suits ? ", and for me" : "");
   const from = mix.like.flatMap((id) => like.find((game) => game.id === id) ?? []);
   const search = mixPath(answered);
@@ -160,9 +174,11 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
               <Link
                 to={mixPath({ like: [], wishes: [], among: mix.among }, { side })}
                 className="pill seek-again"
-                preventScrollReset
-                state={CHANGED}
-                onClick={() => noteHand(isByHand())}
+                onClick={(event) => {
+                  if (!staysHere(event)) return;
+                  event.preventDefault();
+                  go({ like: [], wishes: [], among: latest.current.among }, { focus: null });
+                }}
                 data-stop=""
               >
                 <Icon name="again" />
@@ -171,7 +187,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
             )}
             <SideSwitch />
             <AmongFilters mix={mix} side={side} platforms={platforms} onChange={(among) => go({ ...latest.current, among })} />
-            {!empty && <ForMe on={suits} side={side} onChange={(on) => go(forMe(latest.current, on))} />}
+            {!empty && <ForMe on={suits} isStranger={isStranger} side={side} onChange={(on) => go(forMe(latest.current, on))} />}
           </div>
         </div>
       </header>
@@ -179,7 +195,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
         {games.length > 0 ? (
           <Wall games={games} forBoth={forBoth} chosenBy={`${search} ${page}`} first noteLines={3} note={(game) => noteFor(game, answered, labels)} />
         ) : (
-          <NothingFits mix={answered} side={side} from={like} labels={labels} />
+          <NothingFits mix={answered} side={side} from={like} labels={labels} onChange={(to) => go(to, { focus: null })} />
         )}
         <Pages page={page} count={pageCount} to={(number) => mixPath(answered, { side, page: number })} />
         <p className="searched">
@@ -229,7 +245,9 @@ function useChanges(mix: Mix, answered: Mix, side: Side) {
     const wanted = focus.current;
     focus.current = undefined;
     // On a phone the field would open the keyboard.
-    if (wanted === undefined || document.activeElement !== document.body || isTouched()) return;
+    if (wanted === undefined || isTouched()) return;
+    const at = document.activeElement;
+    if (at !== document.body && !at?.closest(".without")) return;
     const word = wanted && document.querySelector<HTMLElement>(`[data-word="${wanted}"] button`);
     (word || document.querySelector<HTMLElement>(".field input"))?.focus({ preventScroll: true });
   }, [mix, shownStep]);
@@ -281,7 +299,7 @@ function fullWall(games: FeelResult[], side: Side, columns?: number): FeelResult
 }
 
 /** Everything that was asked for, each a press away from being gone. */
-function NothingFits({ mix, side, from: games, labels }: { mix: Mix; side: Side; from: { id: number; name: string }[]; labels: Labels }) {
+function NothingFits({ mix, side, from: games, labels, onChange }: { mix: Mix; side: Side; from: { id: number; name: string }[]; labels: Labels; onChange: (to: Mix) => void }) {
   const { platform, from, to } = mix.among;
   const filtered = platform !== null || from !== null || to !== null;
   const asked = [
@@ -294,11 +312,11 @@ function NothingFits({ mix, side, from: games, labels }: { mix: Mix; side: Side;
       <ul className="without">
         {asked.map(({ key, text, without }) => (
           <li key={key}>
-            <Link to={mixPath(without, { side })} className="pill" preventScrollReset state={CHANGED} data-stop="">
+            <button type="button" className="pill" onClick={() => onChange(without)} data-stop="">
               <Icon name="close" />
               <span className="visually-hidden">Without </span>
               {text}
-            </Link>
+            </button>
           </li>
         ))}
       </ul>

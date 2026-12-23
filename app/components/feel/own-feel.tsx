@@ -1,5 +1,5 @@
-import { type CSSProperties, type MouseEvent, type RefObject, useEffect, useState } from "react";
-import { Link, useFetcher } from "react-router";
+import { type CSSProperties, type MouseEvent, type RefObject, useState } from "react";
+import { Link } from "react-router";
 import { gamePath } from "../../../core/catalog/names.ts";
 import { type Side, withSide } from "../../../core/catalog/query.ts";
 import type { OwnWord } from "../../feel/own-words.server.ts";
@@ -12,6 +12,7 @@ import { useSide } from "../side";
 import { colorOf, Sign } from "./area";
 import { useClosing } from "./closing.ts";
 import { staysHere } from "./press.ts";
+import { useAnswer } from "./use-answer.ts";
 
 interface OwnFeelProps {
   game: { id: number };
@@ -80,8 +81,8 @@ const PLACES = [0, 1, 2, 3, 4];
 
 /** The best known games that have a lot of the same, right below the words. */
 function Shared({ word, without, side }: { word: OwnWord; without: number; side: Side }) {
-  const { data, load } = useFetcher<typeof loader>();
-  useEffect(() => void load(`/feel/games?${new URLSearchParams({ key: word.key, without: String(without) })}`), [load, word.key, without]);
+  const answer = useAnswer<Awaited<ReturnType<typeof loader>>>(`/feel/games?${new URLSearchParams({ key: word.key, without: String(without) })}`);
+  const games = answer === null ? [] : answer?.games;
   return (
     <div className="shared" style={colorOf(word.area)} data-closes="">
       <p>
@@ -92,10 +93,10 @@ function Shared({ word, without, side }: { word: OwnWord; without: number; side:
           <Icon name="next" />
         </Link>
       </p>
-      <ul aria-busy={!data}>
+      <ul aria-busy={!games}>
         {/* Before the games are there, their places are. */}
-        {PLACES.slice(0, data?.games.length).map((place) => {
-          const game = data?.games[place];
+        {PLACES.slice(0, games?.length).map((place) => {
+          const game = games?.[place];
           return (
             <li key={place} style={{ "--index": place } as CSSProperties}>
               {game && (

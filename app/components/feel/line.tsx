@@ -9,19 +9,14 @@ import { coverAddress } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import { colorOf } from "./area";
-import { useClosing } from "./closing.ts";
+import { keepInSight, useClosing } from "./closing.ts";
 
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, "+": 1, ArrowLeft: -1, ArrowDown: -1, "-": -1 };
-/** So far a menu stays away from the edge of the screen. */
-const EDGE = 10;
-
 /** Keeps a menu on the screen, however far right its word stands, and lets the arrow keys go on from what is chosen. */
 function intoSight(menu: HTMLElement | null) {
   if (!menu) return;
   menu.querySelector<HTMLElement>("[aria-checked=true], [role=menuitem]")!.focus({ preventScroll: true });
-  const { left, right } = menu.getBoundingClientRect();
-  const out = Math.max(0, right - (document.documentElement.clientWidth - EDGE));
-  if (out > 0) menu.style.translate = `${-Math.min(out, left - EDGE)}px 0`;
+  keepInSight(menu);
 }
 
 /** The arrow keys walk through a menu. */

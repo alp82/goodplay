@@ -1,8 +1,9 @@
-import { type CSSProperties, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { data, Link, redirect, useNavigate } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import { readSide, withSide } from "../../core/catalog/query.ts";
 import { coverAddress } from "../components/cover";
+import { isTouched, watchTouch } from "../components/feel/flow";
 import { PlayCard } from "../components/feel/play-card";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
@@ -27,6 +28,7 @@ const ASKS = ["Turn over your next game", "Two more", "One more", "Play one of t
 export default function Draw({ loaderData: { table, games } }: Route.ComponentProps) {
   const side = useSide();
   const navigate = useNavigate();
+  useEffect(watchTouch, []);
   const up: Drawn = Object.fromEntries(Object.entries(table).map(([pile, { key }]) => [pile, key]));
   const names = PILE_NAMES.map((pile) => up[pile]).join();
   /** The piles that were pressed since these cards lie there. Whoever is faster than the cards gets those of all of them. */
@@ -36,22 +38,21 @@ export default function Draw({ loaderData: { table, games } }: Route.ComponentPr
     pressed.current = { table, piles: [...before, pile] };
     void navigate(drawPath(up, side, pressed.current.piles), { replace: true, preventScrollReset: true });
   };
-  /** What lay there when the page opened, after "back" for example, is no news. */
-  const [arrived] = useState(names);
+  const [arrived] = useState({ up, names });
   const count = Object.keys(table).length;
   const isFull = count === PILE_NAMES.length;
   return (
-    <main id="content" className="draw" data-full={isFull || undefined} data-still={(count > 0 && names === arrived) || undefined}>
+    <main id="content" className="draw" data-full={isFull || undefined} data-found={Object.keys(arrived.up).length > 0 || undefined}>
       <title>Draw your next game - Goodplay</title>
       <meta name="description" content="Three cards, a feeling, something to do and a place, and the games that have all three." />
       <h1 aria-live="polite">{isFull && games.length === 0 ? "No game has all three" : ASKS[count]}</h1>
       <ul className="play-cards">
         {PILE_NAMES.map((pile, index) => (
-          <PlayCard key={pile} word={table[pile] ?? null} back={PILES[pile].back} index={index} to={drawPath(up, side, [pile])} onTurn={() => turn(pile)} />
+          <PlayCard key={pile} word={table[pile] ?? null} back={PILES[pile].back} index={index} still={up[pile] !== undefined && up[pile] === arrived.up[pile]} to={drawPath(up, side, [pile])} onTurn={() => turn(pile)} />
         ))}
       </ul>
       {games.length > 0 && (
-        <ul className="drawn-games" key={names}>
+        <ul className="drawn-games" key={names} data-still={names === arrived.names || undefined}>
           {games.map((game, index) => (
             <li key={game.id} style={{ "--index": index } as CSSProperties}>
               <Link to={withSide(gamePath(game), side)} data-stop="">
@@ -66,7 +67,7 @@ export default function Draw({ loaderData: { table, games } }: Route.ComponentPr
       )}
       {isFull && (
         <p className="draw-next">
-          <Link to={drawPath({}, side)} className="button" replace data-stop="">
+          <Link to={drawPath({}, side)} className="button" replace onClick={() => isTouched() || document.querySelector<HTMLElement>(".play-card a")!.focus()} data-stop="">
             <Icon name="again" />
             New cards
           </Link>

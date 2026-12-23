@@ -28,7 +28,7 @@ function knownGames(sql: Database, prints: Fingerprints): Promise<Known[]> {
   if (!games) {
     games = sql<DrawnGame[]>`
       select c.game_id as id, c.name, c.slug, c.cover_image_id as "coverImageId" from catalog c
-      where c.game_id = any(${prints.gameIds}::int[]) and c.cover_image_id is not null order by c.popularity desc, c.game_id limit ${HEARD_OF}`
+      where c.game_id = any(${prints.gameIds}::int[]) and c.cover_image_id is not null and not c.erotic order by c.popularity desc, c.game_id limit ${HEARD_OF}`
       .then((all) => all.map((game) => ({ ...game, row: prints.row.get(game.id)! })));
     kept.set(prints, games);
     // The next one asks again.

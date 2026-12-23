@@ -22,6 +22,6 @@ export async function loader({ url }: Route.LoaderArgs) {
   const ids = prints.gameIds.filter((id, row) => id !== without && (prints.value(row, column) ?? 0) >= A_LOT);
   const games = await sql<KnownGame[]>`
     select c.game_id as id, c.name, c.slug, c.cover_image_id as "coverImageId" from catalog c
-    where c.game_id = any(${ids}::int[]) and c.cover_image_id is not null order by c.popularity desc, c.game_id limit ${MOST}`;
+    where c.game_id = any(${ids}::int[]) and c.cover_image_id is not null and not c.erotic order by c.popularity desc, c.game_id limit ${MOST}`;
   return { key, games: [...games] };
 }

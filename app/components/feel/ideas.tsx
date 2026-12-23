@@ -28,13 +28,15 @@ export function Ideas({ search, rows, compared, labels, onTake, onPoint }: Ideas
     <div className="ideas">
       <ul aria-label="Ideas" onPointerLeave={() => onPoint(null)}>
         {rows[at]!.map((idea, index) => (
-          <li key={`${search} ${at} ${idea.key}`} style={{ ...colorOf(areaOf(idea.key)), "--index": index } as CSSProperties}>
+          // By its place, so that the keyboard stays there when the next ideas come.
+          <li key={index} style={{ ...colorOf(areaOf(idea.key)), "--index": index } as CSSProperties}>
             <button
               type="button"
               data-amount={idea.amount}
               data-stop=""
               aria-label={wishText(idea, compared, labels)}
-              onPointerEnter={(event) => event.pointerType === "mouse" && onPoint(idea)}
+              // Only a real movement counts. New ideas may come up under a mouse that rests.
+              onPointerMove={(event) => event.pointerType === "mouse" && (event.movementX !== 0 || event.movementY !== 0) && onPoint(idea)}
               onFocus={() => onPoint(idea)}
               onBlur={() => onPoint(null)}
               onClick={(event) => {
@@ -43,8 +45,10 @@ export function Ideas({ search, rows, compared, labels, onTake, onPoint }: Ideas
                 onTake({ key: idea.key, amount: idea.amount });
               }}
             >
-              <Icon name={SIGN[idea.amount]} />
-              {wordFor(idea.key, labels)}
+              <span key={idea.key}>
+                <Icon name={SIGN[idea.amount]} />
+                {wordFor(idea.key, labels)}
+              </span>
             </button>
           </li>
         ))}

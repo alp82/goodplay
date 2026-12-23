@@ -12,13 +12,15 @@ interface PlayCardProps {
   /** What its back says: the pile that it comes from. */
   back: string;
   index: number;
+  /** It lay there when the page opened, after "back" for example, and is no news. */
+  still: boolean;
   /** The address with the next card of its pile. */
   to: string;
   onTurn: () => void;
 }
 
 /** A playing card. Its area gives it a color and a sign, like the suit of a real one, and the word is its value. */
-export function PlayCard({ word, back, index, to, onTurn }: PlayCardProps) {
+export function PlayCard({ word, back, index, still, to, onTurn }: PlayCardProps) {
   const press = (event: MouseEvent) => {
     if (!staysHere(event)) return;
     event.preventDefault();
@@ -27,7 +29,7 @@ export function PlayCard({ word, back, index, to, onTurn }: PlayCardProps) {
   return (
     <li className="play-card" style={{ ...colorOf(word?.area ?? null), "--index": index } as CSSProperties}>
       <Link to={to} onClick={press} rel="nofollow" aria-label={word ? `${word.text}. Draw another card` : `Turn over ${back}`} data-stop="">
-        <span className="play-body" key={word?.key} data-up={word !== null || undefined} aria-hidden="true">
+        <span className="play-body" key={word?.key} data-up={word !== null || undefined} data-still={still || undefined} aria-hidden="true">
           <span className="play-back">
             <span className="play-ring">
               {AREAS.map((area) => (
