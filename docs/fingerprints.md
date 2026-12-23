@@ -34,6 +34,25 @@ For scripts: `next` ends with 0 when there are games, 3 when nothing is left for
 
 The best known ones, by popularity. Left out are games that aren't out yet and erotic ones. Editions and add-ons are folded in the catalog already. Ports, remasters and expanded versions share one fingerprint, written for the best known form of the game: IGDB files "Mega Man 2" under "Rockman 2: Dr. Wily no Nazo", and nobody knows that one. A bundle shares the fingerprint of the best known game in it, unless the bundle is better known than all of them. Remakes, mods and standalone expansions are games of their own. `fingerprint_families` holds which game stands for which.
 
+## Without anybody watching
+
+`cli/writers.ts` keeps up to ten writers going until a given time. Each game is one call of `claude -p`, so every game gets a fresh start. `node cli/writers.ts` alone lists all settings.
+
+```sh
+node cli/writers.ts --account=<folder> --claude=<program> --instructions=<writer.md> --backups=<folder> \
+  --effort=xhigh:5000,low --calls=10 --last-start=2026-12-23T20:40 --end=2026-12-23T20:45
+```
+
+- **The model is written out in `core/fingerprint/claude.ts`.** An answer that any other model took part in is thrown away.
+- **An answer goes through the same checks as `submit`.** A refused one goes back once with all reasons. After that the game waits three hours, or until nothing else is left, and after four tries the run leaves it.
+- **The writer's name says how an answer was made:** `xhigh-3` wrote with much effort. Second answers come from another name.
+- **At the account's limit everybody waits.** One call tries again every five minutes, and the others follow once it has worked. A run also starts that way. It waits too when a call would be paid for on top of the plan.
+- **Another account can take over at a given time**, with `--next-account`, `--switch-at` and `--stop-old-at`.
+- **It can be killed at any time.** The same games come up again at the next start. Only one run works on a database.
+- **A backup is written every 30 minutes** and at the end.
+
+Run it as a service, so that it outlives the terminal and comes back after a crash. It ends with 2 when the settings are wrong, and starting it again doesn't help then: `systemd-run --user -p Restart=on-failure -p RestartPreventExitStatus=2 …`.
+
 ## Several answers
 
 | Kind | What counts |
