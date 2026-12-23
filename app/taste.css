@@ -851,6 +851,8 @@ html:has(.dock) {
 }
 @media (min-width: 900px) {
   .own[data-view="rated"] > .save-them {
+    /* The name of the list takes the whole row, and must not catch what is meant for the button. */
+    z-index: 1;
     grid-row: 2;
     justify-self: end;
     align-self: start;
