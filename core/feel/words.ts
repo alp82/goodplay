@@ -68,12 +68,7 @@ export async function understand(sql: Database, text: string): Promise<Understoo
 async function countedAspects(sql: Database): Promise<FoundAspect[]> {
   const feel = await readFeel(sql);
   if (!feel) return [];
-  const { prints } = feel;
-  return prints.aspects.map((aspect, column) => {
-    let games = 0;
-    for (let row = 0; row < prints.size; row += 1) if ((prints.value(row, column) ?? 0) >= 3) games += 1;
-    return { ...aspect, games, matched: null };
-  });
+  return feel.prints.aspects.map((aspect, column) => ({ ...aspect, games: feel.games[column]!, matched: null }));
 }
 
 function matchQuality(typed: string, { label, address }: Aspect): number {
