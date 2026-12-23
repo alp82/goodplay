@@ -38,12 +38,6 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 |---|---|---|---|
 | `STEAM_REVIEWS_PER_IGDB_VOTE` | 200 | So many Steam reviews make a game as well known as one vote on IGDB | nobody |
 
-### `core/audit/limits.ts`
-
-| Name | Value | Why | Held by |
-|---|---|---|---|
-| `LIMITS` | 0 to 85_000 | How much of each fault `npm run audit` lets pass. After a mend, bring it down | catalog-quality |
-
 ### `app/wall/cover-size.ts`
 
 | Name | Value | Why | Held by |
