@@ -10,18 +10,18 @@ Each time covers the database queries of one page, without rendering it.
 
 | Page or query | Runs | Median | 95% under | Slowest |
 |---|---:|---:|---:|---:|
-| Start page | 40 | 1 ms | 2 ms | 24 ms |
-| Game page | 74 | 2 ms | 13 ms | 33 ms |
-| Catalog, each order | 24 | 2 ms | 4 ms | 45 ms |
-| Catalog, last countable page | 8 | 9 ms | 47 ms | 47 ms |
-| Catalog, one filter | 20 | 7 ms | 21 ms | 21 ms |
-| Catalog, several filters | 16 | 2 ms | 18 ms | 18 ms |
-| Search, full name | 74 | 50 ms | 155 ms | 251 ms |
-| Search, first letters | 74 | 26 ms | 126 ms | 152 ms |
-| Search, words run together | 74 | 33 ms | 85 ms | 130 ms |
-| Search, two typos | 74 | 75 ms | 128 ms | 178 ms |
-| Search, common words | 20 | 62 ms | 117 ms | 117 ms |
-| Search with filters | 74 | 42 ms | 153 ms | 181 ms |
+| Start page | 40 | 1 ms | 5 ms | 33 ms |
+| Game page | 74 | 2 ms | 6 ms | 22 ms |
+| Catalog, each order | 24 | 2 ms | 4 ms | 31 ms |
+| Catalog, last countable page | 8 | 9 ms | 16 ms | 16 ms |
+| Catalog, one filter | 20 | 8 ms | 17 ms | 17 ms |
+| Catalog, several filters | 16 | 2 ms | 12 ms | 12 ms |
+| Search, full name | 74 | 50 ms | 125 ms | 195 ms |
+| Search, first letters | 74 | 32 ms | 156 ms | 177 ms |
+| Search, words run together | 74 | 35 ms | 77 ms | 136 ms |
+| Search, two typos | 74 | 60 ms | 107 ms | 154 ms |
+| Search, common words | 20 | 64 ms | 132 ms | 132 ms |
+| Search with filters | 74 | 42 ms | 129 ms | 150 ms |
 
 Calculating everything again takes about three minutes. Most of that is finding similar games. On the real catalog of 350,067 games it took 3 minutes 48 seconds on 23 December 2026, of which similar games were 2 minutes 45 seconds.
 
