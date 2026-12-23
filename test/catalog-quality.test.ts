@@ -69,7 +69,20 @@ describe("a port under the name of its game", () => {
     ]);
   });
 
-  test("brings its platforms, its votes and its date to the one page", async () => {
+  test("gives its date to a game that has none, and never makes one older", async () => {
+    const [dateless, port, tooOld] = [
+      await addGame(905, { name: "Marsh Clock" }), await addGame(906, { name: "Marsh Clock", type: 11, parent: 905 }),
+      await addGame(907, { name: "Ashfall Keep", type: 11, parent: 1 }),
+    ];
+    await sql`
+      insert into releases (igdb_id, game_id, platform_id, date, precision, label)
+      values (906, ${port}, 900, '1999-04-01', 'day', '1 April 1999'), (907, ${tooOld}, 900, '1999-04-01', 'day', '1 April 1999')`;
+    await rebuildAll(sql);
+    expect(await sql`select release_year from catalog where game_id = ${dateless}`).toEqual([{ release_year: 1999 }]);
+    expect((await pageOf(1)).game.releaseYear).toBe(2018);
+  });
+
+  test("brings its platforms, its votes and its releases to the one page", async () => {
     const before = await pageOf(1);
     const id = await addGame(900, { name: "Ashfall Keep", type: 11, parent: 1, platforms: [900] });
     await sql`insert into terms (kind, id, name, slug) values ('platform', 900, 'Tin Box', 'tin-box')`;
@@ -80,7 +93,7 @@ describe("a port under the name of its game", () => {
 
     expect(await getGame(sql, id)).toMatchObject({ found: "folded", main: { id: await idOf(1) } });
     const { game, facts, sources, releases, folded, versions } = await pageOf(1);
-    expect(game).toMatchObject({ name: "Ashfall Keep", releaseYear: 1999 });
+    expect(game).toMatchObject({ name: "Ashfall Keep", releaseYear: 2018 });
     expect(facts.platforms.map(({ name }) => name)).toEqual([...before.facts.platforms.map(({ name }) => name), "Tin Box"].toSorted());
     expect(releases.some(({ label, platforms }) => label === "1 April 1999" && platforms.includes("Tin Box"))).toBe(true);
     expect(sources.find(({ source, audience }) => source === "igdb" && audience === "players")!.votes).toBe(912 + 100);

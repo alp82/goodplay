@@ -26,6 +26,10 @@ export const CORRECTIONS: Correction[] = [
   { igdbId: 13, game: "Fallout: A Post Nuclear Role Playing Game (1997)", name: "Fallout", why: "The rest is a line from its box." },
 
   { igdbId: 1619, game: "Mortal Kombat II (1994)", year: 1993, why: "It was in arcades from 1993. IGDB has only the versions for homes." },
+  { igdbId: 17245, game: "Daytona USA (1993)", year: 1994, why: "It was in arcades from March 1994. IGDB has the test of the year before." },
+  { igdbId: 75854, game: "Lineage (without a year)", year: 1998, why: "It opened in Korea in September 1998." },
+  { igdbId: 3119, game: "Metin2 (2006)", year: 2004, why: "It opened in Korea in 2004. IGDB has only the later versions for Europe." },
+  { igdbId: 18597, game: "Clubhouse Games (2006)", year: 2005, why: "It came out in Japan in November 2005. IGDB has only the later releases." },
   { igdbId: 11544, game: "Paladins (2017)", year: 2018, why: "The full release was in May 2018. IGDB doesn't mark the earlier one as a test." },
   { igdbId: 16657, game: "UnderRail (2013)", year: 2015, why: "The full release was in December 2015. IGDB doesn't mark the earlier one as early access." },
 

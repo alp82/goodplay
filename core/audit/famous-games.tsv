@@ -8,7 +8,6 @@ year	kind	name	steam	from
 1978	game	Space Invaders		best,hall-of-fame,sales-atari-2600,wd:all,wd:japan,wd:arcade
 1979	game	Asteroids		best,hall-of-fame,sales-atari-2600,wd:arcade
 1980	game	Pac-Man		best,hall-of-fame,wd:all,wd:japan,wd:arcade,wd:android
-1980	game	Space Invaders		sales-atari-2600
 1981	game	Centipede		best,hall-of-fame
 1981	game	Defender		best,hall-of-fame
 1981	game	Donkey Kong		best,hall-of-fame,wd:all,wd:japan,wd:arcade
@@ -22,13 +21,13 @@ year	kind	name	steam	from
 1982	game	Pitfall!		best,sales-atari-2600
 1983	game	Jetpac		award-joystick
 1983	game	Lode Runner		best
+1983	game	Mario Bros.		wd:arcade
 1984	game	1942		wd:arcade
 1984	game	Duck Hunt		sales,sales-nintendo-entertainment-system,wd:arcade
 1984	game	Elite		best
 1984	game	Excitebike		wd:arcade
 1984	game	King's Quest: Quest for the Crown		hall-of-fame
 1984	game	Knight Lore		award-joystick
-1984	game	Mario Bros.		wd:arcade
 1985	game	Gauntlet		best,award-joystick
 1985	game	Ice Climber		wd:arcade
 1985	game	Super Mario Bros.		sales,sales-nintendo-entertainment-system,best,hall-of-fame,wd:all,wd:japan
@@ -47,10 +46,10 @@ year	kind	name	steam	from
 1988	game	Speedball		award-joystick
 1988	game	Super Mario Bros. 2		sales-nintendo-entertainment-system
 1988	game	Super Mario Bros. 3		sales-nintendo-entertainment-system,best
-1988	game	Tetris		sales-nintendo-entertainment-system
 1989	game	Final Fight		best
 1989	game	SimCity		best,hall-of-fame,wd:browser
 1989	game	Super Mario Land		sales-game-boy
+1989	remake	Tetris		sales-nintendo-entertainment-system
 1989	game	Tetris		sales-game-boy
 1990	game	John Madden Football		hall-of-fame,award-joystick
 1990	game	Microsoft Solitaire		hall-of-fame,wd:digitalcard
@@ -75,6 +74,7 @@ year	kind	name	steam	from
 1993	bundle	Super Mario All-Stars		sales-super-nintendo-entertainment-system,award-joystick
 1993	game	The Legend of Zelda: Link's Awakening		best,award-joystick
 1993	game	Virtua Fighter		sales-sega-saturn
+1994	game	Daytona USA		best,sales-sega-saturn
 1994	game	Donkey Kong Country		sales-super-nintendo-entertainment-system,best
 1994	game	Final Fantasy VI		best
 1994	game	NBA Jam		best
@@ -86,7 +86,6 @@ year	kind	name	steam	from
 1994	game	Virtua Cop		sales-sega-saturn
 1994	game	Virtua Fighter 2		best,sales-sega-saturn
 1995	game	Chrono Trigger		best
-1995	game	Daytona USA		best,sales-sega-saturn
 1995	game	Donkey Kong Country 2: Diddy's Kong Quest		sales-super-nintendo-entertainment-system
 1995	game	Tekken 2		award-japan
 1995	game	Warcraft II: Tides of Darkness		best
@@ -134,8 +133,8 @@ year	kind	name	steam	from
 1999	game	Age of Empires II: The Age of Kings		best,award-dice,wd:all
 1999	game	Crazy Taxi		best,wd:arcade
 1999	game	Donkey Kong 64		sales-nintendo-64
-1999	game	EZ2DJ		award-korea
 1999	game	EverQuest		best
+1999	game	EZ2DJ		award-korea
 1999	game	Final Fantasy VIII		sales-playstation,best
 1999	game	Gran Turismo 2		sales-playstation,best
 1999	game	Grand Theft Auto 2		wd:all
@@ -245,6 +244,7 @@ year	kind	name	steam	from
 2004	game	RollerCoaster Tycoon 3	2700	sales-pc
 2004	game	Rome: Total War	4760	best
 2004	game	Shuffle!	537100	wd:visualnovel
+2004	game	Tekken 5		sales-playstation-2,wd:arcade
 2004	game	The Sims 2		sales-pc,best,wd:all
 2004	game	Travian		wd:all,wd:germany,wd:browser
 2004	game	War Rock	880850	wd:korea
@@ -271,7 +271,6 @@ year	kind	name	steam	from
 2005	game	Resident Evil 4		best,wd:japan,wd:android
 2005	game	School Days		wd:visualnovel
 2005	game	Shadow of the Colossus		best,award-gdc
-2005	game	Tekken 5		sales-playstation-2,wd:arcade
 2005	addon	The Sims 2: Nightlife		expansions
 2005	game	Tom Clancy's Splinter Cell: Chaos Theory	13570	best,wd:france
 2006	game	Chess Titans		wd:board
@@ -316,6 +315,7 @@ year	kind	name	steam	from
 2008	game	Aion		award-korea,wd:korea
 2008	game	Call of Duty: World at War	10090	wd:all
 2008	game	Drakensang: The Dark Eye	12640	award-germany
+2008	game	eRepublik		wd:browser
 2008	game	Fable II		award-bafta,best,award-gdc
 2008	game	Fallout 3	22300	award-bafta,best,award-gdc,award-joystick
 2008	game	Gears of War 2		best
@@ -334,10 +334,9 @@ year	kind	name	steam	from
 2008	game	Super Smash Bros. Brawl		best
 2008	game	Tom Clancy's EndWar	21800	wd:germany
 2008	addon	World of Warcraft: Wrath of the Lich King		expansions
-2008	game	eRepublik		wd:browser
-2009	game	ARMA 2		sales-pc
 2009	game	Angry Birds		best,hall-of-fame,wd:browser
 2009	game	Anno 1404		award-germany
+2009	game	ARMA 2		sales-pc
 2009	game	Assassin's Creed II	33230	award-bafta,best,award-gdc
 2009	game	Bad Rats	34900	wd:brazil
 2009	game	Batman: Arkham Asylum	35140	award-bafta,best,award-gdc
@@ -367,8 +366,8 @@ year	kind	name	steam	from
 2010	game	Civilization V	8930	sales-pc,best
 2010	game	Danganronpa: Trigger Happy Havoc	413410	wd:visualnovel
 2010	game	Enslaved: Odyssey to the West	245280	wd:china
-2010	game	FIFA 11		award-bafta
 2010	game	Fallout: New Vegas	22380	best
+2010	game	FIFA 11		award-bafta
 2010	game	God of War III		best
 2010	game	Gran Turismo 5		sales-playstation-3
 2010	game	Happy Wheels	4705510	wd:browser
@@ -383,7 +382,6 @@ year	kind	name	steam	from
 2010	game	Super Mario Galaxy 2		award-bafta,best
 2010	game	Super Meat Boy	40800	best
 2010	game	The Kore Gang		award-germany
-2010	game	The Settlers Online	354640	award-germany
 2010	game	Vindictus	212160	award-korea
 2011	game	Alice: Madness Returns	19680	wd:china
 2011	game	Batman: Arkham City		award-bafta,best
@@ -403,6 +401,7 @@ year	kind	name	steam	from
 2011	game	The Elder Scrolls V: Skyrim	72850	sales,award-bafta,best,award-gdc,award-joystick,sales-xbox-360,wd:all
 2011	game	The Great Jitters: Pudding Panic	296650	award-germany
 2011	game	The Legend of Zelda: Skyward Sword		award-bafta
+2011	game	The Settlers Online	354640	award-germany
 2011	game	The Witcher 2: Assassins of Kings	20920	wd:poland
 2011	game	Uncharted 3: Drake's Deception		sales-playstation-3
 2012	game	Animal Crossing: New Leaf		sales-nintendo-3ds
@@ -415,9 +414,9 @@ year	kind	name	steam	from
 2012	game	Diablo III		sales-pc
 2012	game	Dishonored	205100	award-bafta,best,wd:france
 2012	game	Euro Truck Simulator 2	227300	sales-pc,award-steam
-2012	game	FIFA 13		award-bafta
 2012	game	Far Cry 3	220240	award-bafta,best,award-steam,wd:all
 2012	game	Fez	224760	award-igf
+2012	game	FIFA 13		award-bafta
 2012	game	Hotline Miami	219150	best
 2012	game	Journey	638230	award-bafta,best,award-gdc,award-dice
 2012	game	Katawa Shoujo	3068300	wd:visualnovel
@@ -430,8 +429,8 @@ year	kind	name	steam	from
 2012	game	The Walking Dead: Season One	207610	award-bafta,best,award-dice
 2012	game	Tiny and Big: Grandpa's Leftovers	205910	award-germany
 2012	game	XCOM: Enemy Unknown	200510	best,award-dice
-2013	game	ARMA 3	107410	sales-pc
 2013	game	ArcheAge	304030	award-korea
+2013	game	ARMA 3	107410	sales-pc
 2013	game	Assassin's Creed IV: Black Flag	242050	award-bafta,best
 2013	game	Beyond: Two Souls	960990	wd:france
 2013	game	BioShock Infinite	8870	best
@@ -526,8 +525,8 @@ year	kind	name	steam	from
 2017	expanded	Mario Kart 8 Deluxe		sales,sales-wii,sales-nintendo-switch
 2017	game	Mr Love: Queen's Choice		mobile-players
 2017	game	NieR: Automata	524220	best
-2017	game	PUBG: Battlegrounds	578080	sales,sales-pc,wd:all,wd:korea,wd:android
 2017	game	Pro Evolution Soccer 2018	592580	mobile-players
+2017	game	PUBG: Battlegrounds	578080	sales,sales-pc,wd:all,wd:korea,wd:android
 2017	game	Super Mario Odyssey		sales,best,sales-nintendo-switch,award-tga
 2017	game	The Legend of Zelda: Breath of the Wild		sales,best,award-joystick,sales-nintendo-switch,award-tga,wd:all,wd:japan
 2018	game	Among Us	945360	award-tga,wd:all,wd:android
@@ -650,9 +649,9 @@ year	kind	name	steam	from
 2025	game	Hollow Knight: Silksong	1030300	award-tga
 2025	game	Kingdom Come: Deliverance II	1771300	award-tga
 2025	game	Peak	3527290	sales-pc
-2026	game	Valheim	892970	sales-pc
 2026	game	Control Resonant	3669870	award-tga
 2026	game	Crimson Desert	3321460	wd:korea
 2026	game	Grand Theft Auto VI		sales,award-tga,wd:all
 2026	game	Meccha Chameleon	4704690	sales-pc
 2026	game	Resident Evil Requiem	3764200	award-tga
+2026	game	Valheim	892970	sales-pc
