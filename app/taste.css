@@ -167,10 +167,6 @@
 .say-strip[data-by="keys"] {
   animation: none;
 }
-/* The hand of cards covers the lower end of the screen. */
-body:has(.hand) .say-strip {
-  bottom: 158px;
-}
 @keyframes strip-comes {
   from {
     opacity: 0;
@@ -482,9 +478,6 @@ kbd {
   transform: translate(-50%, 0);
   transition-duration: 180ms, 260ms, 0s;
   transition-delay: 0s;
-}
-body:has(.hand) .taste-note {
-  bottom: 196px;
 }
 /* The dock takes things back itself, and says how it goes on. Only what is about more than one game is said above it. */
 body:has(.dock) .taste-note {
