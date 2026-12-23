@@ -4,7 +4,8 @@ import type { Database } from "../db/client.ts";
 import { HIGHEST_SCORE } from "../fingerprint/definition.ts";
 import type { Aspect } from "./aspects.ts";
 import { type FeelIdea, ideasFor } from "./ideas.ts";
-import { type Feel, NOTICED, readFeel } from "./memory.ts";
+import { NOTICED } from "./fingerprints.ts";
+import { type Feel, readFeel } from "./memory.ts";
 import type { FeelQuery } from "./query.ts";
 
 /** Why a game was found: one aspect of it, and what it has to do with the search. */

@@ -1,7 +1,7 @@
 import type { Database } from "../db/client.ts";
 import type { TraitList } from "../fingerprint/definition.ts";
 import { readList } from "../fingerprint/lists.ts";
-import { type Fingerprint, Fingerprints } from "./fingerprints.ts";
+import { type Fingerprint, Fingerprints, NOTICED } from "./fingerprints.ts";
 import { Likeness } from "./likeness.ts";
 
 /** All fingerprints, ready to compare. */
@@ -11,9 +11,6 @@ export interface Feel {
   /** How many games have each aspect. */
   games: number[];
 }
-
-/** From this score on a game has an aspect: one notices it now and then. */
-export const NOTICED = 3;
 
 /** New fingerprints show up after this time, in milliseconds. */
 const LOOK_AGAIN_AFTER = 10_000;
