@@ -18,7 +18,7 @@ A small change takes 5 to 20 seconds. More than twelve test files are a big job.
 | guards | The rules of [AGENTS.md](../AGENTS.md) and [look.md](look.md), always for the whole repository |
 | lint | The files that you changed |
 | types | The whole project, when code changed |
-| build | How much each page weighs, when a page builds on the change. It builds into a folder of its own, so a site that runs from `build/` goes on |
+| build | How much each page weighs, when a page builds on the change. It builds into a folder of its own, so a site that runs from `builds/` goes on |
 | tests | Every test that imports what you changed, over any number of steps, the nearest first |
 
 The quick rows and the twelve nearest test files come first. The other tests wait until those are fine.

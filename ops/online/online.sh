@@ -8,6 +8,7 @@ usage='Use:
   ops/online/online.sh status             What runs, whether the catalog is well, and how much room is left
   ops/online/online.sh logs [part]        What was said, for example by "site". Ctrl+C ends it
   ops/online/online.sh backup             Makes a backup now. One is made every day, too
+  ops/online/online.sh load <file>        Fills an empty catalog with a copy of another one, made with pg_dump
   ops/online/online.sh restore <folder>   Puts the newest backups of a folder into the catalog
   ops/online/online.sh down               Stops everything and keeps all data'
 
@@ -151,6 +152,22 @@ back() {
   say "$to is online again. The database stays as it is."
 }
 
+# Only into an empty catalog, because it throws away what is there.
+load() {
+  [ -f "${1:-}" ] || fail "$usage"
+  [ "$(compose exec -T db psql --username goodplay --dbname goodplay -Atc 'select count(*) from (select from games limit 1) as any_game')" = 0 ] || fail 'There are games in this catalog already, so nothing was changed.'
+  compose stop site upkeep
+  say 'Copying the catalog. The site is away for some minutes ...'
+  local ok=yes
+  compose exec -T db pg_restore --username goodplay --dbname goodplay --clean --if-exists --no-owner --single-transaction < "$1" || ok=no
+  compose exec -T db vacuumdb --username goodplay --dbname goodplay --analyze --quiet
+  # The copy can be from an older version.
+  compose run --rm --no-deps upkeep node cli/migrate.ts
+  change_over
+  [ "$ok" = yes ] || fail 'The copy could not be read, so the catalog is still empty.'
+  say 'The catalog is here.'
+}
+
 # The one that runs and the one to go back to.
 forget_old() {
   local keep part tag
@@ -167,17 +184,20 @@ status() {
   say "Version $(current), before it $(before)"
   compose exec upkeep node cli/upkeep.ts status || true
   echo
+  compose exec site node cli/accounts.ts status || true
+  echo
   df -h "$(docker info --format '{{.DockerRootDir}}')" "$GOODPLAY_BACKUPS" 2>/dev/null || df -h "$GOODPLAY_BACKUPS"
 }
 
 action=${1:-}
-case $action in up | back | status | logs | backup | restore | down) ;; *) echo "$usage"; exit 2 ;; esac
+case $action in up | back | status | logs | backup | load | restore | down) ;; *) echo "$usage"; exit 2 ;; esac
 read_settings
 GOODPLAY_VERSION=$(current)
 export GOODPLAY_VERSION
 [ "$action" = up ] || [ -n "$GOODPLAY_VERSION" ] || fail 'Nothing is online yet. Begin with: ops/online/online.sh up'
 case $action in
   up | back | status | backup) "$action" ;;
+  load) load "${2:-}" ;;
   logs) compose logs --follow --tail 100 "${@:2}" ;;
   restore)
     [ -d "${2:-}" ] || fail "$usage"

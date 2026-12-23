@@ -96,9 +96,13 @@ npm run accounts -- restore <file>      # adds the accounts that aren't there
 - **After signing in one only gets to a page of Goodplay**, see [`path.ts`](../app/account/path.ts).
 - **A new password ends all other sessions**, and the address gets a mail about it. It also gets one when Google, Steam or Discord opens the account from now on, however that came about.
 - **One account can't reach another's list.** No address and no question names an account that is taken at its word: the session alone says whose list it is.
-- **The server's log has the path, the status and how long it took.** What comes after a `?` is left out, and an error logs no more than its name. [`app/serve.ts`](../app/serve.ts) is a server of our own for that reason.
+- **The server's log has the time, the path, the status and how long it took.** What comes after a `?` is left out. An error logs its name, its code and the place in our own code, and never what it says. [`app/serve.ts`](../app/serve.ts) is a server of our own for that reason.
+
+- **A page runs only our own scripts.** Each answer has a policy with a new word that every script on the page has to carry ([`policy.ts`](../app/policy.ts)), so nobody can smuggle one in.
 
 ## A public site
+
+[Going online](going-online.md) sets all of this up. By hand it is:
 
 1. Set `GOODPLAY_URL`, such as `https://goodplay.example`. Links in mails and the way back from Google lead there, whatever a request claims. Without it no form works behind a proxy that ends the encryption. Browsers then ask for https only, for a year and **for all names below this one too**, such as `blog.goodplay.example`. So each of them needs https as well.
 2. Set `GOODPLAY_SECRET` to at least 32 random characters. Without it there are no accounts. A new one signs everybody out.
