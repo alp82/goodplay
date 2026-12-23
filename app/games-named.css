@@ -3,7 +3,8 @@
 /* In the header the list hangs from the right end of the field, where there is room for it. */
 .site-header:has(.found) {
   position: relative;
-  z-index: 6;
+  /* Above the line of a search by feel, which has 6. */
+  z-index: 7;
 }
 .search-form .found {
   left: auto;

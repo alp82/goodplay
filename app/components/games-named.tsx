@@ -83,7 +83,8 @@ function useTyped(input: RefObject<HTMLInputElement | null>): string {
     const used = new AbortController();
     const { signal } = used;
     form.addEventListener("input", read, { signal });
-    form.addEventListener("submit", close, { signal });
+    // Not at once, because the router still asks the button for its form.
+    form.addEventListener("submit", () => setTimeout(close), { signal });
     form.addEventListener("focusout", leave, { signal });
     form.addEventListener("keydown", press, { signal });
     return () => used.abort();
