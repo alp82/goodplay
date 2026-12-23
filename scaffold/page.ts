@@ -24,7 +24,9 @@ export default function ${pascal}Page({ loaderData }: Route.ComponentProps) {
   return (
     <main id="content">
       <title>{\`\${TITLE} - Goodplay\`}</title>
-      <h1>{TITLE}</h1>
+      <div className="title-line">
+        <h1>{TITLE}</h1>
+      </div>
       {games.length > 0 ? (
         <section className="results" aria-label={TITLE}>
           <Wall games={games} name="${kebab}" inOrder first />

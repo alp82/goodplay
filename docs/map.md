@@ -50,6 +50,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 
 | About | The truth | Made from it |
 |---|---|---|
+| What IGDB says about a game | `games` and `releases`. The names of its genres, themes, modes and keywords are in `terms` | `catalog` |
 | A score | `observations`, and the rule in `core/scoring/score.ts` | `game_scores`, `catalog` |
 | Which game an id is | a person's decision in `external_ids`, then the rules | the rest of `external_ids` |
 | What a game feels like | `fingerprint_answers` | `fingerprints` |
@@ -61,8 +62,8 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 
 ## Five places where a newcomer breaks something
 
-1. **Changing a rule and forgetting the rebuild.** A new score rule or a new reason changes no page until `npm run rebuild` ran. Tests rebuild by themselves, so they stay green.
-2. **Putting something about a person where it stays:** in an address, a log, an error or a cache. `test/taste-pages.test.ts` guards the answers that it lists, so a new one has to go on its list.
-3. **Changing what is written in two worlds.** The type sizes of a cover's words are in `app.css` and in `caption.ts`, and the wall is worked out on the server and in the browser. Change one of them and words are cut, or covers jump.
-4. **Starting a new list of traits on the real database.** All pages go by the list that was started last, and a new one has no answers. See [the recipe](recipes/fingerprint-trait.md).
-5. **Sorting without an end.** Thousands of games share a score or a date. An order that doesn't end in `game_id` gives other games each time, and shows some twice.
+1. **Running a command in a new worktree without a `.env`.** It applies the migrations of its folder to the real catalog, even if it only reads. [Name another database first](recipes/README.md#before-the-first-command).
+2. **Changing a rule and forgetting the rebuild.** A new score rule or a new reason changes no page until `npm run rebuild` ran. Tests rebuild by themselves, so they stay green.
+3. **Putting something about a person where it stays:** in an address, a log, an error or a cache. `test/taste-pages.test.ts` guards the answers that it lists, so a new one has to go on its list.
+4. **Changing what is written in two worlds.** The type sizes of a cover's words are in `app.css` and in `caption.ts`, and the wall is worked out on the server and in the browser. Change one of them and words are cut, or covers jump.
+5. **Starting a new list of traits on the real database.** All pages go by the list that was started last, and a new one has no answers. See [the recipe](recipes/fingerprint-trait.md).

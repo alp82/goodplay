@@ -17,7 +17,7 @@ A catalog of all video games with one score from critics and players, found by n
 
 `npm run verify` runs lint, types, tests, the build and the guards ([docs/verify.md](docs/verify.md)). While you work, run one file: `npx vitest run test/scoring.test.ts`. Tests need `npm run db:up`.
 
-**Work on `npm run demo` data or in a test.** The database `goodplay` is the real catalog. `fingerprint_answers` and the `account…` tables in it can't be fetched again: before anything that could touch them, run `npm run fingerprint -- backup` and `npm run accounts -- backup`.
+**In a new worktree, first write a `.env` whose `DATABASE_URL` names `goodplay_demo`.** Every command applies the migrations of its folder before it does anything else, and without that line to `goodplay`, the real catalog. `fingerprint_answers` and the `account…` tables in it can't be fetched again: before anything that could touch them, run `npm run fingerprint -- backup` and `npm run accounts -- backup`.
 
 ## Rules that a program can't check for you
 

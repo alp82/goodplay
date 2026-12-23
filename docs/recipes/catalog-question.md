@@ -2,15 +2,22 @@
 
 A filter, an order, or a list that a page needs.
 
-**Copy from:** the filter "at least … points": the field `score` in [`query.ts`](../../core/catalog/query.ts), its condition in `readFilter` in [`search.ts`](../../core/catalog/search.ts), its control in [`filters.tsx`](../../app/components/filters.tsx). For a list of a page's own, copy `getStartPage` in [`overview.ts`](../../core/catalog/overview.ts).
+**Copy from:** the filter "at least … points": the field `score` in [`query.ts`](../../core/catalog/query.ts), its condition in `readFilter` in [`search.ts`](../../core/catalog/search.ts), its control in [`filters.tsx`](../../app/components/filters.tsx). For a yes or no, follow `erotic` instead, and `genre` for its pill. For a list of a page's own, copy `getStartPage` in [`overview.ts`](../../core/catalog/overview.ts).
+
+## What a row of `catalog` doesn't say
+
+- **"2027" is stored as 1 January 2027.** `release_date` is the first day that a vague date can mean. `lastDayOf` in [`releases.ts`](../../core/catalog/releases.ts) gives the last one. A game is out when that day has passed.
+- **Cancelled games and rumors are in it.** Their status is in `games.status_id`. "Isn't out yet" is worked out as `upcoming` in [`core/similarity/rebuild.ts`](../../core/similarity/rebuild.ts).
+- **Who can play, whose eyes one sees through, and keywords** are only in `games`: `mode_ids`, `perspective_ids`, `keyword_ids`. Their names are in `terms`.
+- **Most of its 340,000 games are hardly known.** A list that the page chooses asks for some `popularity`, as `KNOWN` does.
 
 ## A filter or an order
 
 1. **Does `catalog` have the column?** It is one flat row per listed game. If not, add it: [table-and-command.md](table-and-command.md#a-column-in-catalog). Joining another table for every row makes a list slow.
 2. **Name it in the address.** `readCatalogQuery` and `writeCatalogQuery` both have to know the field, and nonsense is left out rather than refused. *Done when* the test "holds the whole query and leaves out defaults" has it.
-3. **Write the condition in `readFilter`**, or the order in `ORDER`. An order ends in `c.popularity desc, c.game_id`. Finding by feel uses the same filters, so it works there at once.
-4. **Say how many games can match**, where a count is known, as `terms.game_count` does for genres. A rare filter is applied before sorting.
-5. **Add the control** in `Filters`, and its words in `chosenFilters`. The words also make the page's title. *Done when* it can be taken away again on a page without results.
+3. **Write the condition in `readFilter`**, or the order in `ORDER`. An order ends in `c.popularity desc, c.game_id`. Finding by feel uses the same filters, so it works there at once. `/for-you` has a shorter list of its own, `Among` in [`app/feel/query.ts`](../../app/feel/query.ts).
+4. **Say how many games can match**, as `terms.game_count` does for genres. Then a rare filter is applied before sorting. A yes or no has no such count and needs none.
+5. **Add the control** in `Filters`, and its words in `chosenFilters`. The words also make the page's title. What people look for by itself is a `<Pill>`. What only narrows further goes into the panel "Any score", because on a phone the pills are one row and each hides the next. *Done when* it can be taken away again on a page without results.
 6. **Give it an index** if it sorts, or if it often leaves few games. An index ends in `game_id`. *Done when* `explain` on 400,000 games shows no `Seq Scan` on `catalog` for the first page.
 
 ## A list for one page
@@ -20,13 +27,14 @@ One function in `core/catalog/`, with a type that says what each field means. It
 ## Check
 
 - `npx vitest run test/catalog.test.ts`
-- Speed: `npm run bench -- --fill` once (6 minutes, a database of its own), then `npm run bench`. Add your question to `cli/bench.ts`. A page's queries take under 100 ms, see [performance.md](../performance.md)
+- Speed: add your question to `cli/bench.ts`, and see in `made-up/generate.ts` that some games have what it asks for. Then `npm run bench -- --fill` once, and `npm run bench` after each change. Filling takes 6 minutes and replaces `goodplay_bench`, which everybody on this computer shares. A page's queries take under 100 ms, see [performance.md](../performance.md)
 
 ## What went wrong before
 
 | Mistake | Instead | Caught by |
 |---|---|---|
 | The same search gave 68 games one time and 131 the next, because many were equally good | End every order with `game_id`, also inside a `limit` in the middle of a query | catalog |
+| A filter was measured on made-up games that all lacked it, so its empty answer looked fast | See that your question finds games before you believe its time | By eye |
 | A rare platform read the whole catalog to fill one page | Filter first, then sort: `mostGames` | bench |
 | Two conditions joined by `or` compared every item with every game, for minutes | Two joins and a `union` | By eye. Try it on real data |
 | Right after an import Postgres planned with old counts and took minutes | `analyze` a table that you just filled | bench |

@@ -17,6 +17,10 @@ One page for each kind of thing that gets added. It names the example in our cod
 
 Running what is there: [the daily update and its backups](../upkeep.md), [accounts](../accounts.md), [fingerprint writers](../fingerprints.md), and `npm run audit` for games and searches that have to be right.
 
+## Before the first command
+
+**Give your worktree a `.env`** with `DATABASE_URL=postgres://goodplay:goodplay@127.0.0.1:15473/goodplay_demo`. `npm run demo` makes that database, and makes it anew for everybody on this computer. Every command first applies the migrations of its own folder, also one that only reads. Without the line it takes the database `goodplay`, and your unfinished migration is in the real catalog for good. Read the real one with `psql`.
+
 ## How to use one
 
 1. Read the recipe, then the example that it names. Copy how the example does it.
@@ -28,7 +32,8 @@ Running what is there: [the daily update and its backups](../upkeep.md), [accoun
 
 ## Holds for all of them
 
-- Work on `npm run demo` data or in a test, never on the database `goodplay`. A dev server of your own needs another port: `npm run dev -- --port 15480`.
-- One test file runs in seconds: `npx vitest run test/catalog.test.ts`.
+- A dev server of your own needs another port: `npm run dev -- --port 15480`.
+- One test file takes ten seconds to a minute: `npx vitest run test/catalog.test.ts`.
+- The made-up catalog may lack what you need. Change its rows in your own test and rebuild. One more game in `made-up/catalog.ts` changes counts in many other tests.
 - Real data is stranger than ours. When a rule depends on how data is spread, count it on the real catalog, reading only, with one connection. Write the count and its date beside the rule.
 - A number that somebody else might want to change goes into [numbers.md](../numbers.md).

@@ -2,17 +2,17 @@
 
 **Copy from:** [`app/routes/games.tsx`](../../app/routes/games.tsx) for a page with a wall, [`app/routes/start.tsx`](../../app/routes/start.tsx) for several blocks below each other.
 
-First ask [will they like this?](../liked.md) A page answers one question. If you can't say it in a few words, it is a block on another page.
+First ask [will they like this?](../liked.md) A page answers one question. If you can't say it in a few words, it is a block on another page. From [look.md](../look.md) a new page needs only "Nothing needs explaining" and "How big a cover is".
 
 ## A page
 
 1. **Make it:** `npm run new -- page <name> --title="…"`. *Done when* its test passes.
 2. **Ask for the data in the loader**, through a function in `core/catalog/`. The page has no SQL. A new question is [a recipe of its own](catalog-question.md). *Done when* the page's test names the games that should hang there.
-3. **Put everything that somebody chooses into the address.** Then "back", a shared link and a reload work. Links to games and lists go through `withSide`, so that the chosen side stays. *Done when* a test opens the page by its address alone.
+3. **Put everything that somebody chooses into the address.** Then "back", a shared link and a reload work. Links to games and lists go through `withSide`, so that the chosen side stays. Would somebody want only the games for their console? Then it takes `platform`, as the list of all games does. *Done when* a test opens the page by its address alone.
 4. **Say when the server needn't be asked.** Picking critics or players changes only sizes. See `shouldRevalidate` in the example. Skip this if scores choose or sort the games.
 5. **Write the empty state** with `<EmptySpot>`: a few words, and a button to a place that has something. *Done when* a test opens the page without a result.
-6. **Lead to it** from the page where somebody has the question, or from the header in [`app/root.tsx`](../../app/root.tsx).
-7. **Look at it** at 1366 by 700, at 1920 wide and at 390 by 664, with the keyboard alone, and with "reduce motion". *Done when* the answer is on the first screen of each, and nothing goes past the right edge.
+6. **Lead to it** from the page where somebody has the question, near its top. The header is full on a phone: a name there has to take the place of another.
+7. **Look at it** at 1366 by 700, at 1920 wide and at 390 by 664, with the keyboard alone, and with "reduce motion". *Done when* the answer is on the first screen of each, and nothing goes past the right edge. If the demo has too few games for that, change some rows in `goodplay_demo` and run `npm run rebuild`.
 
 ## A block
 
@@ -23,7 +23,7 @@ First ask [will they like this?](../liked.md) A page answers one question. If yo
 
 ## Check
 
-`npx vitest run test/<name>-page.test.ts test/pages.test.ts`, then your eyes.
+`npx vitest run test/<name>-page.test.ts test/pages.test.ts`, then your eyes. `npm run verify` wants every page in `PAGES` in `test/every-page.test.ts` and its weight in `verify/budget.json`, and says what to write there.
 
 ## What went wrong before
 

@@ -16,6 +16,7 @@
 ## The rules of every wall
 
 - **A big cover means a high score**, on every wall. What fits best comes first, and never bigger. `sizeOf` is only for lists where all covers are as big.
+- **Nobody has scored these games yet?** Then all covers are equal by themselves. `sizeOf={() => 2}` makes them larger, six in a row on a computer, as in "Want to play". Take the same for every wall of the page.
 - **No game twice**, no two editions of one game, and at most two or three of a series.
 - **A reason is short, true and worth reading.** No reason is better than "both are games with a story". `note` may give nothing.
 - **Order never depends on chance.** End every `order by` with `c.game_id`.
