@@ -46,8 +46,8 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<void>> = {
     log(`Wrote task.txt and ${(await writeQuestions(sql, named, readQuestions().filter(({ id }) => !judged.has(id)))).join(", ")}`);
   },
   sheets: async ({ sql, log }) => {
-    const open = await unjudged(sql, readNamed(named), log);
     writeTask(named, TASK);
+    const open = await unjudged(sql, readNamed(named), log);
     const files = await writeSheets(sql, named, open);
     log(`${open.reduce((sum, { games }) => sum + games.length, 0)} games for ${open.filter(({ games }) => games.length > 0).length} questions: task.txt${files.map((file) => `, ${file}`).join("")}`);
   },
