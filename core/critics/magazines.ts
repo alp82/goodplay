@@ -5,7 +5,7 @@
  * https://en.wikipedia.org/wiki/Module:Video_game_reviews/data on 23 December
  * 2026. A code that isn't here isn't shown by Wikipedia either.
  */
-export const MAGAZINES: Readonly<Record<string, string>> = {
+export const MAGAZINES: ReadonlyMap<string, string> = new Map(Object.entries({
   "1UP": "1Up.com", "4P": "4Players", ACE: "ACE", AdvGamers: "Adventure Gamers", Allgame: "AllGame",
   ASM: "Aktueller Software Markt", AmAction: "Amiga Action", AmComputing: "Amiga Computing", AmForce: "Amiga Force",
   AmFormat: "Amiga Format", AmPower: "Amiga Power", AmUI: "Amiga User International", AAction: "Amstrad Action",
@@ -35,14 +35,14 @@ export const MAGAZINES: Readonly<Record<string, string>> = {
   TOT: "Total!", TA: "TouchArcade", TRev: "Trusted Reviews", USG: "USgamer", VB: "VentureBeat",
   VGC: "Video Games Chronicle", VG247: "VG247", VGS: "Video Games (DE)", VG: "VideoGamer.com",
   VGCE: "VideoGames & Computer Entertainment", XPlay: "X-Play", YSinclair: "Your Sinclair", Zero: "Zero", Z64: "Zzap!64",
-};
+}));
 
 /** The magazines whose scores we ask Wikidata for, by their item there. No other reviewer is in the question. */
-export const MAGAZINE_ITEMS: Readonly<Record<string, string>> = {
+export const MAGAZINE_ITEMS: ReadonlyMap<string, string> = new Map(Object.entries({
   Q3100340: "Génération 4", Q2936149: "Canard PC", Q2366665: "Gameblog", Q281055: "Jeuxvideo.com", Q45836: "GameSpot",
   Q281042: "Gamekult", Q207708: "IGN", Q21563301: "Nintendo Life", Q591573: "Famitsu", Q793975: "Edge", Q459734: "GameStar",
   Q4037983: "Electronic Games",
-};
+}));
 
 /**
  * Those who collect other people's reviews. The terms of OpenCritic and

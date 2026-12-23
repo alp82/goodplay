@@ -68,9 +68,9 @@ describe("a game's page", () => {
   test("says below the score with whom one plays, in the reader's language, and from what age", async () => {
     const path = `/game/${await idOf(22)}-two-doors-down`;
     const german = await textOf(path, { "accept-language": "de-DE,de;q=0.9,en;q=0.8" });
-    expect(german).toContain("Alone Together 2 on one screen or online In German texts voices in English 2 other languages 12 From 12 USK");
-    expect(await textOf(path, { "accept-language": "en-US" })).toContain("In English voices and texts 2 other languages T From 13 ESRB");
-    expect(await textOf(path, { "accept-language": "ja" })).toContain("No Japanese known 3 other languages 12 From 12 PEGI");
+    expect(german).toContain("Alone Together 2 on one screen or online In German texts voices in English 2 other languages 12 Ages 12+ USK");
+    expect(await textOf(path, { "accept-language": "en-US" })).toContain("In English voices and texts 2 other languages T Ages 13+ ESRB");
+    expect(await textOf(path, { "accept-language": "ja" })).toContain("No Japanese known 3 other languages 12 Ages 12+ PEGI");
     expect(german).toMatch(/Facts .* Voices in English Texts in English French German/);
     expect((await request(path)).headers.get("vary")).toContain("Accept-Language");
   });
@@ -163,6 +163,11 @@ describe("whose scores count", () => {
   });
 });
 
+test("the start page asks with whom one plays, and leads to the list of those games", async () => {
+  const html = await (await request("/")).text();
+  expect(html).toMatch(/<form[^>]* action="\/games".*?<select[^>]* name="play".*?<option value="two-on-one-screen">Two on one screen \(3\)<\/option>/s);
+});
+
 describe("the catalog", () => {
   test("keeps the filters in the form and in the links to other pages", async () => {
     const html = await (await request("/games?from=1980&sort=best")).text();
@@ -198,6 +203,23 @@ describe("the catalog", () => {
     expect(html).toContain("No game matches");
     expect(html).toMatch(/<a class="button" href="\/games\?play=four-on-one-screen&amp;genre=adventure&amp;perhaps=1"[^>]*>\d+(?:<!-- -->| )*perhaps<\/a>/);
     expect(html).toContain('href="/games?genre=adventure"');
+  });
+
+  test("says years as one would", async () => {
+    const heading = async (years: string) => /<h1>(.*?)<\/h1>/.exec(await (await request(`/games?${years}`)).text())?.[1];
+    expect(await heading("from=2018&to=2018")).toBe("Games of 2018");
+    expect(await heading("from=1990&to=1999")).toBe("1990 to 1999");
+    expect(await heading("from=1990")).toBe("Since 1990");
+    expect(await heading("to=1999")).toBe("Until 1999");
+  });
+
+  test("shows the first games with their scores while somebody types a name", async () => {
+    const named = async (text: string) => (await request(`/games/named?q=${text}`)).json() as Promise<{ games: Record<string, unknown>[]; total: number }>;
+    const { games, total } = await named("ashfall+keep");
+    expect(games[0]).toMatchObject({ name: "Ashfall Keep", releaseYear: 2018, combined: expect.any(Number), scoreState: "complete" });
+    expect(games[0]).not.toHaveProperty("rank");
+    expect(total).toBeGreaterThanOrEqual(games.length);
+    expect((await named("e")).games).toEqual([]);
   });
 
   test("lets a line end between a name and its year", async () => {

@@ -59,7 +59,7 @@ Measured on 23 December 2026 with 8,453 games, for 34 of the 36 players whom nob
 ### What it can't do
 
 - **A taste without a pattern stays hard.** The invented ninth-grader loves Fortnite, Roblox, Undertale, Geometry Dash and Five Nights at Freddy's: what friends play, and what one hears about at school. These games have less in common than those of anybody else, and among 2,328 games about 29 others were nearer to each of them than the next one they love. Among the first 100 are 38% of the hidden ones. All their games have a fingerprint, so more fingerprints don't change that.
-- **It knows a game and not the evening.** For that there is `/feel`, where "For me" puts both together.
+- **It knows a game and not the evening.** For that there is `/feel`, where "Your taste" puts both together.
 
 ### Tried and left out
 

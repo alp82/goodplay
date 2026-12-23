@@ -10,7 +10,7 @@ const mix = (wishes: Mix["wishes"], like: number[] = []): Mix => ({ ...EMPTY_MIX
 
 describe("the address of a search", () => {
   test("holds all of it, in the order of the sentence", () => {
-    const address = "/feel?like=72&like=9&lots=feel.tension&never=fight.guns&more=world.places.ship&less=people.talking&platform=mac&from=2005&to=2015";
+    const address = "/feel?like=72&like=9&lots=feel.tension&never=fight.guns&more=world.places.ship&less=people.talking&play=two-on-one-screen&platform=mac&from=2005&to=2015";
     expect(mixPath(read(address.split("?")[1]!))).toBe(address);
   });
 
@@ -39,17 +39,17 @@ describe("the address of a search", () => {
     expect(mixPath(withoutWish(read("more=feel.calm&me=1"), "feel.calm"))).toBe("/feel");
   });
 
-  test("says that nothing is asked for when only the platform is chosen", () => {
-    expect(isEmptyMix(read("platform=mac&from=2005"))).toBe(true);
+  test("says that nothing is asked for when only the platform and with whom are chosen", () => {
+    expect(isEmptyMix(read("play=alone&platform=mac&from=2005"))).toBe(true);
     expect(isEmptyMix(read("never=feel.fear"))).toBe(false);
   });
 });
 
 describe("which games can hang", () => {
   test("a typed sentence changes only what it says, and years go together", () => {
-    const mac = read("more=feel.calm&platform=mac&from=1990&to=1999");
-    expect(withAmong(mac, { platform: "ps5", from: null, to: null })).toEqual({ ...mac, among: { platform: "ps5", from: 1990, to: 1999 } });
-    expect(withAmong(mac, { platform: null, from: 2015, to: null })).toEqual({ ...mac, among: { platform: "mac", from: 2015, to: null } });
+    const mac = read("more=feel.calm&play=two-online&platform=mac&from=1990&to=1999");
+    expect(withAmong(mac, { platform: "ps5", from: null, to: null })).toEqual({ ...mac, among: { play: "two-online", platform: "ps5", from: 1990, to: 1999 } });
+    expect(withAmong(mac, { platform: null, from: 2015, to: null })).toEqual({ ...mac, among: { play: "two-online", platform: "mac", from: 2015, to: null } });
   });
 
   test("is said in words", () => {

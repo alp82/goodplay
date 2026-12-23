@@ -10,7 +10,7 @@ await run(async ({ sql, signal, log }) => {
   const client = new WikipediaClient({ log });
   const restart = flags.restart !== undefined;
   const result = await importWikipedia({ sql, client, signal, log, restart, ...(limit === undefined ? {} : { limit }) });
-  log(`${client.requests} requests to Wikipedia, ${result.read} articles read, ended because: ${result.ended}.`);
+  log(`${client.requests} requests to Wikipedia, ${result.read} articles read${result.unreadable > 0 ? `, ${result.unreadable} of them can't be` : ""}, ended because: ${result.ended}.`);
   if (result.ended !== "nothing left") log("Run the same command again to go on from here.");
   log("To calculate the scores from it, use: npm run rebuild");
 });

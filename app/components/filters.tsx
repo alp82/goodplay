@@ -20,6 +20,8 @@ export function useChoices(show: (params: URLSearchParams, byHand: boolean) => v
   const lastKey = useRef(0);
   const read = (form: HTMLFormElement, byHand: boolean) => {
     clearTimeout(waiting.current);
+    // On a phone what is chosen moves to the front of its row, and somebody has pushed that aside to get here.
+    for (const row of [form, form.closest(".seek-below")]) row?.scrollTo({ left: 0 });
     show(new URLSearchParams(new FormData(form) as unknown as Record<string, string>), byHand);
   };
   return {
@@ -165,7 +167,7 @@ export function PlatformPill({ platforms, chosen, counted = false, ...pill }: Pl
 }
 
 export function YearsPanel({ from, to }: Pick<CatalogQuery, "from" | "to">) {
-  const years = from || to ? [from ?? "…", to ?? "now"].filter((year, i, all) => i === 0 || year !== all[0]).join(" to ") : null;
+  const years = yearsText(from, to);
   return (
     <Panel id="years" title={years ?? "Any year"} active={years !== null}>
       <p className="fields">
@@ -176,6 +178,13 @@ export function YearsPanel({ from, to }: Pick<CatalogQuery, "from" | "to">) {
       </p>
     </Panel>
   );
+}
+
+/** "1998", "1990 to 1999", "Since 1998" or "Until 1998", and null when any year will do. */
+function yearsText(from: number | null, to: number | null): string | null {
+  if (from === null) return to === null ? null : `Until ${to}`;
+  if (to === null) return `Since ${from}`;
+  return from === to ? `${from}` : `${from} to ${to}`;
 }
 
 /** "80 points and up", and whose points when a side is picked. */
@@ -207,8 +216,9 @@ interface PillProps {
 
 function Pill({ name, label, value, shown, usual = "", onChange, onKeyDown, children }: PillProps) {
   // The choice shows at once. When the page follows, or someone goes back, the URL decides again.
-  const [chosen, setChosen] = useState({ value, shown, from: value });
-  const { value: current, shown: words } = chosen.from === value && chosen.value !== value ? chosen : { value, shown };
+  const [chosen, setChosen] = useState<{ value: string; shown: string; from: string | null } | null>(null);
+  if (chosen && chosen.from !== value) setChosen(null);
+  const { value: current, shown: words } = chosen ?? { value, shown };
   return (
     <span className="pill" data-active={(current ?? "") !== usual || undefined} data-shown={words}>
       <label htmlFor={name} className="visually-hidden">
@@ -268,15 +278,13 @@ const nameOf = (list: FilterOption[], slug: string | null) => list.find((option)
 /** What is filtered now, each with a way out. */
 export function chosenFilters(query: CatalogQuery, options: FilterOptions): { label: string; without: CatalogQuery }[] {
   const without = (change: Partial<CatalogQuery>): CatalogQuery => ({ ...query, page: 1, ...change });
+  const years = yearsText(query.from, query.to);
   return [
     query.play && { label: playText(query.play, query.perhaps), without: without({ play: null, perhaps: false }) },
     query.platform && { label: nameOf(options.platforms, query.platform), without: without({ platform: null }) },
     query.genre && { label: nameOf(options.genres, query.genre), without: without({ genre: null }) },
     query.theme && { label: nameOf(options.themes, query.theme), without: without({ theme: null }) },
-    (query.from || query.to) && {
-      label: query.from && query.to ? `${query.from} to ${query.to}` : query.from ? `From ${query.from}` : `Up to ${query.to}`,
-      without: without({ from: null, to: null }),
-    },
+    years && { label: years, without: without({ from: null, to: null }) },
     query.score !== null && { label: scoreText(query.score, query.side), without: without({ score: null }) },
   ].filter((entry) => Boolean(entry)) as { label: string; without: CatalogQuery }[];
 }

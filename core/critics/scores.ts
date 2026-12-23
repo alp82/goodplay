@@ -33,7 +33,7 @@ function scoreOf(written: string, most: number, scale: string): Score {
 /** "B+", also with a platform beside it: "PSP: B+" or "B+ (Wii)". */
 function gradeIn(text: string): Score | undefined {
   const amount = text.replace(/\([^)]*\)/g, "").replace(/^[^:]*:/, "").trim().replace(/[-–]$/, "−");
-  const value = GRADES[amount];
+  const value = GRADES.get(amount);
   return value === undefined ? undefined : { value, amount, scale: "" };
 }
 
@@ -42,9 +42,9 @@ function gradeIn(text: string): Score | undefined {
  * are liked as much. Those with grades use more of their scale than those with
  * numbers, so the steps below a C are large.
  */
-const GRADES: Readonly<Record<string, number>> = {
+const GRADES = new Map(Object.entries({
   "A+": 100, A: 94, "A−": 90, "B+": 86, B: 80, "B−": 75, "C+": 69, C: 60, "C−": 56, "D+": 48, D: 38, "D−": 30, F: 20,
-};
+}));
 
 /** All scores of one magazine in one: "8/10", or "7–9/10" when its people or the versions of a game got different ones. */
 export function inShort(scores: Score[]): string {

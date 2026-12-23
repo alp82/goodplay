@@ -1,6 +1,6 @@
 import { use, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
+import { type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
 import { useIsArriving } from "../account/keep.ts";
 import { SaveThem, SaveThemOnce } from "../components/account/save-them";
@@ -17,12 +17,13 @@ import { Start } from "../components/taste/start";
 import { BESIDE, Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { readPlatforms } from "../feel/platforms.server.ts";
-import { ANY_GAME, EMPTY_MIX } from "../feel/query.ts";
+import { type Among, amongParams, ANY_GAME, EMPTY_MIX, readAmong } from "../feel/query.ts";
 import { Nonce } from "../policy.ts";
 import { canLearn, type OwnGame, type Portrait } from "../taste/answers.server.ts";
 import { useAnswer } from "../taste/ask.ts";
 import { firstTable } from "../taste/first-table.server.ts";
 import { clearStep, useIsHere, useTaste } from "../taste/store.ts";
+import { useWayBack } from "../taste/way-back.ts";
 import { LEVEL_WORDS, moreLovedText, SAYS, whyText } from "../taste/words.ts";
 import { type CoverSize, coverSize } from "../wall/cover-size.ts";
 import { fillWall } from "../wall/layout.ts";
@@ -66,6 +67,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   if (isHere && !isArriving && rating === null) setRating(loved < ENOUGH_LOVED);
   const starts = rating ?? true;
   useEffect(watchTouch, []);
+  const back = useWayBack();
   const turn = (to: boolean) => {
     setRating(to);
     scrollTo({ top: 0 });
@@ -98,7 +100,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
       ) : isArriving ? (
         <h1 className="headline">Getting your games …</h1>
       ) : starts ? (
-        <Start first={first} onDone={() => goOn(false)}>
+        <Start first={first} onward={back?.says ?? VIEWS.games} onDone={back?.go ?? (() => goOn(false))}>
           {isHere && <Forget onForgotten={() => turn(true)} />}
         </Start>
       ) : (
@@ -240,7 +242,7 @@ function GamesForYou({ games, hungFor, waiting, missing, onRate, onWiden }: Game
             {onWiden && (
               <p>
                 <button type="button" className="button" onClick={onWiden}>
-                  All platforms and years
+                  Among all games
                 </button>
               </p>
             )}
@@ -369,24 +371,23 @@ function NothingToLearnFrom() {
 /** Where somebody is on this page. All of it stands in the address, so that Back goes one step back. Nothing in it says what they love. */
 interface Place {
   view: View;
-  among: typeof ANY_GAME;
+  among: Among;
   /** Which kind of game the wall is kept to, by its place in the portrait. */
   kind: number | null;
 }
 
 function readPlace(params: URLSearchParams): Place {
-  const { platform, from, to } = readCatalogQuery(params);
   const [view, kind] = [params.get("show"), Number(params.get("kind"))];
-  return { view: view === "want" || view === "rated" ? view : "games", among: { ...ANY_GAME, platform, from, to }, kind: Number.isInteger(kind) && kind > 0 ? kind - 1 : null };
+  return { view: view === "want" || view === "rated" ? view : "games", among: readAmong(params), kind: Number.isInteger(kind) && kind > 0 ? kind - 1 : null };
 }
 
-function amongSearch({ platform, from, to }: Place["among"]): string {
-  const params = new URLSearchParams(Object.entries({ platform, from, to }).flatMap(([name, value]) => (value === null ? [] : [[name, String(value)]])));
+function amongSearch(among: Among): string {
+  const params = new URLSearchParams(amongParams(among));
   return params.size > 0 ? `?${params}` : "";
 }
 
 function pathOf({ view, among, kind }: Place, side: Side): string {
-  const next = new URLSearchParams(amongSearch(among));
+  const next = new URLSearchParams(amongParams(among));
   if (view !== "games") next.set("show", view);
   else if (kind !== null) next.set("kind", String(kind + 1));
   return withSide(`/for-you${next.size > 0 ? `?${next}` : ""}`, side);

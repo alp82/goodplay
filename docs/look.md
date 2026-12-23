@@ -12,6 +12,8 @@ The better a game's score, the bigger its cover. Cover art is the color of every
 - **Instead of a sentence:** a sign that everybody knows and that means the same everywhere, such as a heart that a press fills or empties. The thing itself, such as the covers somebody loved in place of a description of them. Or one meaning for one look: a big cover means a high score everywhere.
 - **How to find out:** give pictures of the page to somebody who has never seen it, or to a fresh agent, without a word about it. Ask what each thing means, what can be pressed and what happens then. Change what they get wrong, and ask somebody else.
 
+**One thing has one name.** The page is "For you", so the button that leads to its wall says "Games for you". "For me" beside it looked like something else.
+
 Two sentences that don't follow this are left: the headline of the start page, which is still to be decided, and the note in the filter for scores.
 
 ## How big a cover is
@@ -57,14 +59,23 @@ Below the score stands a row of signs, each with a word: with whom one plays, in
 - **"No German known"** and never "Not in German", because of 43 well-known games like that about four have it. Where IGDB names one or two languages only, its list is unfinished, and the sign names what is known: "In English".
 - **One age rating**, with the sign that stands on the box. The reader's region decides, then what most games have.
 
+## Finding a game by its name
+
+The field in the header shows five games while somebody types, each with its cover, year and score ([`games-named.tsx`](../app/components/games-named.tsx)). "Is it any good?" is answered there, without a page.
+
+- **It is the same list as on `/feel` and `/for-you`** ([`found.css`](../app/found.css)): the arrow keys go through it, and Escape closes it.
+- **Enter without a choice goes to all games of that name**, as the last line of the list does.
+- **It costs a page nothing.** The list loads when somebody goes to the field. When the server is busy, it stays away and Enter still works.
+
 ## Finding a game by whom one plays with
 
-The first pill above the list of all games says "Alone or together". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
+The first pill above the start page and the list of all games says "Alone or together". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
 
 - **Six, because each leaves enough and says something else.** On 23 December 2026, 244,500 games could be played alone, 10,800 by two and 2,500 by four on one screen, 14,000 by two and 10,800 by four online, and 5,300 with many others. A wish for three would add 130 games to that for four, and one for six on one screen would leave 350.
 - **Nobody is asked whether as a team or against each other.** For half of the games only the genre says it. A game's own page has it.
 - **What nobody knows is a list of its own.** IGDB says of 34,000 more games that others can join, and names no place. Where it names one, the other is taken as a no: Rust is online, and isn't perhaps for one screen. So the line beside the title goes on: "2,506 games and 10,000+ perhaps". That is a link, and "2,506 for sure" leads back. Mixed into one list they would be most of it, and left out without a word the list would look complete.
 - **It is the first pill**, because on a phone only one fits beside "Pick one for me", and all others are a push away.
+- **"Find by feel" and "For you" have the same pill, without the second list.** Both already say "maybe" about something else: how a game feels, and whether it is for somebody. So their walls hang only games for sure.
 
 ## Awards
 
@@ -147,6 +158,8 @@ What somebody says about games, and what Goodplay learns from it. How it learns 
 **Four words and no number:** "Loved it", "It was fine", "Not for me" and "Want to play". They say in one tap what five stars don't: whether somebody wants more of it.
 
 - **On every cover, everywhere.** With a mouse they come up along its lower edge after 60 ms of rest. With the keyboard on a cover the keys 1 to 4 do the same. On a phone the heart on a cover's corner opens a sheet with four large buttons, down where the thumb is.
+- **The numbers 1 to 4 stand on the buttons only for the keyboard.** Beside a mouse "Loved it 1" reads as a count.
+- **On a phone every sign has its word below it**, on a game's page too. A heart, a check, a cross and a bookmark alone leave open what the check means.
 - **There is one strip for all covers**, and it goes to the one that somebody points at ([`layer.tsx`](../app/components/taste/layer.tsx)). It sticks to the lower edge of the window while a tall cover goes on below it.
 - **Every word can be taken back**, with "Undo" in the note at the lower edge, with Ctrl+Z, or by pressing it again. So nothing asks "are you sure" except "Forget everything", and that can be taken back as well.
 
@@ -156,7 +169,8 @@ On `/for-you`, for whoever hasn't said three games they loved. A table of covers
 
 - **The next question is the one that tells the most** and that somebody can probably answer. Every other one follows what they love, because those are fun.
 - **A game that was answered makes room at once**, because the browser already has the next eight. Nothing else on the table moves.
-- **What it has understood so far stands at the lower edge**, from the third loved game on. "Games for me" goes on, but nobody has to: the table never ends by itself.
+- **What it has understood so far stands at the lower edge**, from the third loved game on. "Games for you" goes on, but nobody has to: the table never ends by itself.
+- **Whoever was sent here goes back from here.** From a game's page or a search by feel somebody comes for one answer, so from the third loved game on the button says "Back to the game" or "Back to your search" ([`way-back.ts`](../app/taste/way-back.ts)). Before that, they landed on a wall and had lost their question.
 
 ### What it has understood
 
@@ -185,10 +199,10 @@ The four words stand by the cover, and below them how well the game fits, in wor
 
 ### In a search by feel
 
-The button "For me" stands with the filters, because it does what they do: other games hang there afterwards. What suits them comes first and games they know stay out. The address says only `me=1`. So a link that somebody shares shows everybody a wall of their own.
+The button "Your taste" stands with the filters, because it does what they do: other games hang there afterwards. What suits them comes first and games they know stay out. The address says only `me=1`. So a link that somebody shares shows everybody a wall of their own.
 
 - **It has a person as its sign, and turns pink when it is on.** As a word in the sentence ("and for me") it needed another sentence that said what it does.
-- **Whoever hasn't said three games they loved** gets to `/for-you` with it, where a table of covers asks for them.
+- **Whoever hasn't said three games they loved** gets to `/for-you` with it, where a table of covers asks for them. Three loved games later they are back at their search, with the button on.
 
 ## Signing in
 
@@ -269,7 +283,7 @@ Something moves when it answers a person or when the score lands. Only position,
 
 ## Pixels
 
-Pixel effects are the one thing on the site with visible pixels, and there are four: the burst when a score lands on a game's page or a riddle is solved, the blow when it lands on a card, the ghost where nothing was found or a game has no score, and the hearts when somebody loves a game. In a score's ring the ghost looks around three times and then rests. They use the colors of the ring, and the hearts are pink like everything about the person. Text, controls and frames are never pixelated.
+Pixel effects are the one thing on the site with visible pixels, and there are four: the burst when a score lands on a game's page or a riddle is solved, the blow when it lands on a card, the ghost where nothing was found or a game has no score, and the hearts when somebody loves a game. Where nothing was found on a phone it is small, so that the way out stands on the first screen. In a score's ring the ghost looks around three times and then rests. They use the colors of the ring, and the hearts are pink like everything about the person. Text, controls and frames are never pixelated.
 
 [`app/fx/draw.mjs`](../app/fx/draw.mjs) draws them from pixelfx, and says how to run it.
 
@@ -282,3 +296,5 @@ On `/feel` the directions also reach the words and the ideas. The shoulder butto
 On `/which-game` they reach the cards, the covers and the buttons between them.
 
 On `/for-you` they reach the covers on the table, the four words above it, the tiles and their words. Anything else that the directions should reach gets `data-stop`.
+
+What the buttons do ([`controller.tsx`](../app/components/controller.tsx)) loads with the first controller, because few people have one.
