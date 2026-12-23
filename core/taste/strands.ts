@@ -1,7 +1,7 @@
 import { BLEND_GROUP } from "../feel/blends.ts";
 import { pickTelling } from "../feel/correlation.ts";
 import type { Fingerprints } from "../feel/fingerprints.ts";
-import type { TasteSpace } from "./space.ts";
+import { PLENTY, type TasteSpace } from "./space.ts";
 import type { Taste } from "./taste.ts";
 
 /**
@@ -21,8 +21,6 @@ const MOST_STRANDS = 4;
 const MOST_TRAITS = 7;
 /** More loved games than these would only make the same strands, slower. */
 const MOST_SORTED = 120;
-/** From here on a game has a good deal of something, from 0 to 10. */
-const PLENTY = 6;
 /** More than this share of the games has it, or it is one game's and not the strand's. */
 const SHARED = 0.5;
 

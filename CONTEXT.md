@@ -221,7 +221,7 @@ Games shown as covers of different sizes that fit together with as few gaps as p
 Critics or players: one half of a score. Above a wall someone picks whose scores count: critics, both or players. It is both until they do. The word on pages is always the side's own name, never "side".
 
 **Cover size**
-How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points, and at 82, 88 and 94 when only players count. When both count, a game with only one side stays one step smaller. A game without a score that counts has the smallest. On the wall of games for somebody it stands for how well a game fits them instead. The page above a wall says so.
+How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points, and at 82, 88 and 94 when only players count. When both count, a game with only one side stays one step smaller. A game without a score that counts has the smallest. It means the same on every wall, also on the one for somebody.
 
 **Ring**
 The score as a picture: critics fill the left half, players the right half. A missing side stays dark. When one side was picked, its half is thick and the other one thin.

@@ -1,0 +1,73 @@
+# The map
+
+What lives where, how things flow, and where newcomers break something. How to add something is in the [recipes](recipes/README.md).
+
+## The parts
+
+| Part | What it owns | Nobody else |
+|---|---|---|
+| `core/igdb/`, `core/steam/`, `core/wikidata/` | Asking a source, and storing what it said | asks a source |
+| `core/matching/`, `core/wikidata/match.ts` | Which id belongs to which game. A person can decide with `npm run match` | trusts an id |
+| `core/scoring/` | The score, and the history of every value | calculates one |
+| `core/catalog/` | The list of games: rebuilding it, searching it, the address of a search | queries `catalog` for a page |
+| `core/similarity/` | Games alike by IGDB's terms, and the words for that | |
+| `core/fingerprint/` | Lists of traits, writers, their answers, and one fingerprint out of several answers. It knows no single trait | writes `fingerprint_…` tables |
+| `core/feel/` | Finding by feel, and how alike two games are. It keeps all fingerprints in memory | knows a trait by name |
+| `core/taste/` | What follows from what somebody said. It stores nothing | |
+| `core/accounts/`, `app/account/` | Signing in, and somebody's list on the server | touches the tables `account…` |
+| `core/upkeep/`, `core/backup/` | What is due and when, and copies of what can't be fetched again | |
+| `core/audit/` | Counting what is wrong in the catalog: `npm run audit` | |
+| `core/db/` | Connections, migrations, locks | |
+| `app/routes/` | One file for each address. It asks `core/` and shows the answer | |
+| `app/wall/` | How big a cover is and where it hangs. The same on the server and in the browser | sizes a cover |
+| `app/feel/`, `app/taste/` | Words, addresses and state for those pages | |
+| `cli/` | Commands. They read arguments and call `core/` | |
+| `made-up/` | Invented games, and made-up versions of every service, for tests and the demo | |
+| `scaffold/` | What `npm run new` writes | |
+| `verify/` | The guards behind `npm run verify`, and their lists | |
+
+- **`core/`, `cli/` and `made-up/` never import from `app/`**, and lint says so. Node runs their `.ts` files as they are, so imports end in `.ts` and there is no `enum`.
+- **Every part of `core/` has a door.** A new part is entered through its `index.ts` only, and older ones through the files that `verify/doors.ts` names. So the rest of a part can change without anybody noticing.
+- **A database holds real games or made-up ones, never both.** `catalog_origin` says which, and imports refuse the other kind.
+
+## From an address to the covers
+
+1. `app/routes.ts` finds the file for the address, and its `loader` runs on the server.
+2. `readCatalogQuery` turns the address into a query, and leaves out what makes no sense.
+3. `findGames` asks Postgres for one page of `catalog`, one flat row for each game.
+4. `<Wall>` gives each game a size by its score (`cover-size.ts`), works out three layouts for phone, tablet and desk (`layout.ts`), and estimates the height of the words (`caption.ts`).
+5. The browser shows the layout that fits its width. It works out the same from the same numbers, so nothing jumps.
+6. Picking critics or players happens in the browser alone, and `regrow.ts` moves the covers.
+
+**What is somebody's own comes later:** the page opens, `app/taste/ask.ts` sends their list in the body of a `POST` to `/taste/…`, `core/taste/` works out an answer, and the server forgets it.
+
+## From a source to a page
+
+1. `npm run import`, `steam` and `wikidata` store what was said: `games`, `external_ids`, `observations`, `wikidata_…`. A new value ends the old row and adds one.
+2. `rebuildAll` calculates the rest in one transaction: `corrections`, `foldings`, the decisions in `external_ids`, `game_scores`, `catalog`, `catalog_counts`, `search_names`, `search_words`. After that come `similar_games`.
+3. Pages read what was calculated, and nothing else.
+
+Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts` calculates `fingerprints`, and `core/feel/memory.ts` takes in new ones every ten seconds.
+
+## Where the truth is
+
+| About | The truth | Made from it |
+|---|---|---|
+| What IGDB says about a game | `games` and `releases`. The names of its genres, themes, modes and keywords are in `terms` | `catalog` |
+| What IGDB has wrong about a game | `core/catalog/corrections.ts`, with a reason for each | `corrections`, `catalog` |
+| A score | `observations`, and the rule in `core/scoring/score.ts` | `game_scores`, `catalog` |
+| Which game an id is | a person's decision in `external_ids`, then the rules | the rest of `external_ids` |
+| What a game feels like | `fingerprint_answers` | `fingerprints` |
+| What somebody loves | their browser, and their account if they have one | nothing that stays |
+| A term | [CONTEXT.md](../CONTEXT.md) | |
+| A number | the code, listed in [numbers.md](numbers.md) | |
+
+**Can't be fetched or made again:** `fingerprint_answers`, the tables of accounts, a person's decisions in `external_ids`, and the history in `observations`.
+
+## Five places where a newcomer breaks something
+
+1. **Running a command in a new worktree without a `.env`.** It applies the migrations of its folder to the real catalog, even if it only reads. [Name another database first](recipes/README.md#before-the-first-command).
+2. **Changing a rule and forgetting the rebuild.** A new score rule or a new reason changes no page until `npm run rebuild` ran. Tests rebuild by themselves, so they stay green.
+3. **Putting something about a person where it stays:** in an address, a log, an error or a cache. `test/taste-pages.test.ts` guards the answers that it lists, so a new one has to go on its list.
+4. **Changing what is written in two worlds.** The type sizes of a cover's words are in `app.css` and in `caption.ts`, and the wall is worked out on the server and in the browser. Change one of them and words are cut, or covers jump.
+5. **Starting a new list of traits on the real database.** All pages go by the list that was started last, and a new one has no answers. See [the recipe](recipes/fingerprint-trait.md).

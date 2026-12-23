@@ -1,4 +1,5 @@
 import { readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
+import { ASPECT_ADDRESS } from "../../core/feel/query.ts";
 import { WORDS } from "./words.ts";
 
 /** How much of something: the bigger the word on the page, the more of it. */
@@ -32,7 +33,6 @@ export interface Mix {
 export const ANY_GAME: Among = { platform: null, from: null, to: null };
 export const EMPTY_MIX: Mix = { like: [], wishes: [], among: ANY_GAME };
 const [MOST_WISHES, MOST_GAMES] = [12, 3];
-const ADDRESS = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/;
 
 /** Amounts that the search knows and the sentence has no size for. A link with one of them gets the next size. */
 const BETWEEN: Record<string, Amount> = { bit: "more", slightly: "less", hardly: "less" };
@@ -41,7 +41,7 @@ export function readMix(params: URLSearchParams): Mix {
   const wishes: Wish[] = [];
   for (const [name, key] of params) {
     const amount = isAmount(name) ? name : Object.hasOwn(BETWEEN, name) ? BETWEEN[name]! : null;
-    if (!amount || !ADDRESS.test(key) || wishes.some((wish) => wish.key === key)) continue;
+    if (!amount || !ASPECT_ADDRESS.test(key) || wishes.some((wish) => wish.key === key)) continue;
     wishes.push({ key, amount: allowed(key, amount) });
   }
   const like = [...new Set(params.getAll("like").filter((id) => /^[1-9]\d{0,8}$/.test(id)).map(Number))];

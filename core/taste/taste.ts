@@ -1,6 +1,6 @@
 import { normalizeName } from "../catalog/names.ts";
 import type { Database } from "../db/client.ts";
-import { type Feel, readFeel } from "../feel/memory.ts";
+import { CATALOG_KEPT_FOR, type Feel, readFeel } from "../feel/memory.ts";
 import { type Fit, type Known, learn, MOST_LOOKED_AT } from "./learn.ts";
 import { type TasteSpace, spaceOf } from "./space.ts";
 import type { Leaning, TasteForm } from "./verdicts.ts";
@@ -97,13 +97,11 @@ export async function rowsOf(sql: Database, { prints }: Feel, ids: number[]): Pr
   }));
 }
 
-/** The catalog changes in a rebuild, and nobody tells. */
-const KEPT_FOR = 60_000;
 const shelves = new WeakMap<Feel, { at: number; shelf: Promise<Shelf> }>();
 
 export async function readShelf(sql: Database, feel: Feel): Promise<Shelf> {
   const last = shelves.get(feel);
-  if (last && performance.now() - last.at < KEPT_FOR) return last.shelf;
+  if (last && performance.now() - last.at < CATALOG_KEPT_FOR) return last.shelf;
   const shelf = findShelf(sql, feel);
   shelves.set(feel, { at: performance.now(), shelf });
   shelf.catch(() => shelves.delete(feel));

@@ -1,6 +1,6 @@
 import type { Transaction } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
-import { type Folding, foldByName, joinPorts } from "./same-game.ts";
+import { type Folding, foldByName, foldBySteamPage, foldOwnBundles, joinPorts, readOwnBundles } from "./same-game.ts";
 
 /** Kinds of game that only make sense beside the game they add to. */
 export const ADDON_TYPES = [
@@ -35,7 +35,10 @@ export async function rebuildFoldings(tx: Transaction): Promise<void> {
       and g.type_id = any(${ADDON_TYPES}::int[])
       and coalesce(named.id, listed.id) <> g.id`;
   await tx`create unique index on parents (game_id)`;
+  await addParents(tx, await foldBySteamPage(tx));
+  await readOwnBundles(tx);
   await addParents(tx, await joinPorts(tx));
+  await addParents(tx, await foldOwnBundles(tx));
   await addParents(tx, await foldByName(tx));
   await tx`
     create temp table new_foldings on commit drop as

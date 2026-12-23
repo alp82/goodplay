@@ -115,6 +115,47 @@ describe("editions", () => {
     expect(await getGame(sql, others)).toMatchObject({ found: "page" });
   });
 
+  test("a bundle of one game and its add-ons is part of that game, and one of two games isn't", async () => {
+    const [whole, pass, two] = [
+      await addGame(940, { name: "Ashfall Keep: Everything Bundle", type: 3 }), await addGame(941, { name: "Ashfall Keep: Year One", type: 3 }),
+      await addGame(942, { name: "Ashfall Keep and a Light", type: 3 }),
+    ];
+    const [game, addon, other] = await Promise.all([1, 5, 10].map(idOf));
+    await sql`
+      insert into game_links (game_id, kind, target_igdb_id)
+      select id, 'bundle', bundle from unnest(${[game!, addon!, addon!, game!, other!]}::int[], ${[940, 940, 941, 942, 942]}::int[]) held(id, bundle)`;
+    onTestFinished(async () => void (await sql`delete from game_links where target_igdb_id between 940 and 942`));
+    await rebuildAll(sql);
+    expect(await sql`select game_id, main_game_id, kind from foldings where game_id = any(${[whole, pass, two]}::int[]) order by game_id`).toEqual([
+      { game_id: whole, main_game_id: game, kind: "edition" }, { game_id: pass, main_game_id: game, kind: "addon" },
+    ]);
+  });
+
+  test("a better version on the same page of Steam is an edition, and a new game there isn't", async () => {
+    const [cut, sequel] = [
+      await addGame(945, { name: "Ashfall Keep: Definitive Cut", type: 10, parent: 1 }), await addGame(946, { name: "Ashfall Keep: Next Winter", type: 10, parent: 1 }),
+    ];
+    await sql`
+      insert into external_ids (game_id, source, external_id, decision, decided_by, reason, decided_at)
+      select game.id, 'steam', e.external_id, 'candidate', 'rule', 'Made up', now()
+      from external_ids e, unnest(${[cut, sequel]}::int[]) game(id) where e.source = 'steam' and e.game_id = ${await idOf(1)}`;
+    await rebuildAll(sql);
+    expect(await sql`select game_id, kind from foldings where game_id = any(${[cut, sequel]}::int[])`).toEqual([{ game_id: cut, kind: "edition" }]);
+  });
+
+  test("critics of a port that came out years later say nothing about the game", async () => {
+    const [soon, late] = [
+      await addGame(947, { name: "Ashfall Keep", type: 11, parent: 1 }), await addGame(948, { name: "Ashfall Keep", type: 11, parent: 1 }),
+    ];
+    await sql`update games g set first_release_date = main.first_release_date + case g.id when ${late} then 3000 else 100 end from games main where main.igdb_id = 1 and g.id = any(${[soon, late]}::int[])`;
+    const votes = async () => (await pageOf(1)).game.criticVotes;
+    const before = await votes();
+    await addVotes(soon, "igdb", "critics", 80, 7);
+    await addVotes(late, "igdb", "critics", 20, 50);
+    await rebuildAll(sql);
+    expect(await votes()).toBe(before + 7);
+  });
+
   test("bring their Steam reviews to the main game, and keep their IGDB votes", async () => {
     const [main, edition] = [await idOf(1), await idOf(3)];
     const votes = async () => Object.fromEntries((await pageOf(1)).sources.map((said) => [`${said.source} ${said.audience}`, said.votes]));

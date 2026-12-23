@@ -49,6 +49,25 @@ export function chooseEntries(ports: Port[]): Folding[] {
   ];
 }
 
+/**
+ * Notes for each bundle whether all that is in it is one game or belongs to it:
+ * an edition with its add-ons, a season pass, a pack of costumes. `whole` says
+ * that the game itself is in it.
+ */
+export async function readOwnBundles(tx: Transaction): Promise<void> {
+  await tx`
+    create temp table own_bundles on commit drop as
+    select b.id as game_id, min(root.id) as main_id, bool_or(root.id = held.id or p.kind = 'edition') as whole
+    from games b
+    join game_links l on l.kind = 'bundle' and l.target_igdb_id = b.igdb_id
+    join games held on held.id = l.game_id and held.removed_at is null
+    left join parents p on p.game_id = held.id
+    left join parents above on above.game_id = p.parent_id
+    cross join lateral (select coalesce(above.parent_id, p.parent_id, held.id) as id) root
+    where b.type_id = ${GAME_TYPE.bundle} and b.removed_at is null and not exists (select from parents own where own.game_id = b.id)
+    group by b.id having count(distinct root.id) = 1 and min(root.id) <> b.id`;
+}
+
 export async function joinPorts(tx: Transaction): Promise<Folding[]> {
   const ports = await tx<Port[]>`
     with votes as materialized (
@@ -58,14 +77,53 @@ export async function joinPorts(tx: Transaction): Promise<Folding[]> {
     )
     select g.id as game, g.name, k.popularity as known, o.id as of, o.name as "nameOf", ko.popularity as "knownOf",
       exists(select from parents p where p.game_id = o.id) as folded
-    from games g join games o on o.igdb_id = g.parent_igdb_id
+    from games g left join own_bundles b on b.game_id = g.id and b.whole
+    join games o on case when b.game_id is null then o.igdb_id = g.parent_igdb_id else o.id = b.main_id end
     join known k on k.id = g.id
     join known ko on ko.id = o.id
-    where g.type_id = any(${[GAME_TYPE.port, GAME_TYPE.expandedGame]}::int[]) and o.type_id is distinct from ${GAME_TYPE.mod}
+    where (g.type_id = any(${[GAME_TYPE.port, GAME_TYPE.expandedGame]}::int[]) or b.game_id is not null) and o.type_id is distinct from ${GAME_TYPE.mod}
       and g.removed_at is null and o.removed_at is null and o.id <> g.id
       and not exists (select from parents p where p.game_id = g.id)
     order by g.id`;
   return chooseEntries(ports);
+}
+
+/** "Payday 2: Legacy Collection" and "Fallout 4: Season Pass", where everything in the bundle is of the game in its name. */
+export async function foldOwnBundles(tx: Transaction): Promise<Folding[]> {
+  const bundles = await tx<(Folding & { name: string; nameOf: string })[]>`
+    select b.game_id as game, b.main_id as main, case when b.whole then 'edition' else 'addon' end as kind, g.name, m.name as "nameOf"
+    from own_bundles b join games g on g.id = b.game_id join games m on m.id = b.main_id
+    where not exists (select from parents p where p.game_id = b.game_id)
+    order by b.game_id`;
+  return bundles.filter(({ name, nameOf }) => title(name).startsWith(`${title(nameOf)} `)).map(({ game, main, kind }) => ({ game, main, kind }));
+}
+
+/** How the name of a better version ends. */
+const BETTER = /(?: (?:edition|version|cut|deluxe|dx|hd|redux|revised|extended|enhanced|reloaded|plus))$/;
+
+/**
+ * "The Witcher 2: Enhanced Edition" took the place of The Witcher 2 in the
+ * store. IGDB calls it a game of its own, but links both to one page of Steam,
+ * so whoever reviewed the one reviewed the other.
+ */
+export async function foldBySteamPage(tx: Transaction): Promise<Folding[]> {
+  const pairs = await tx<{ game: number; main: number; name: string; nameOf: string }[]>`
+    with pages as materialized (
+      select game_id, substring(url from 'store[.]steampowered[.]com/app/([0-9]+)') as app from websites
+      where url like '%store.steampowered.com/app/%'
+      union
+      select game_id, external_id from external_ids where source = 'steam'
+    )
+    select distinct g.id as game, o.id as main, g.name, o.name as "nameOf"
+    from games g join games o on o.igdb_id = g.parent_igdb_id
+    join pages own on own.game_id = g.id
+    join pages other on other.game_id = o.id and other.app = own.app
+    where g.type_id = any(${[GAME_TYPE.port, GAME_TYPE.expandedGame]}::int[]) and g.removed_at is null and o.removed_at is null and o.id <> g.id
+      and not exists (select from parents p where p.game_id = g.id)
+    order by game`;
+  return pairs
+    .filter(({ name, nameOf }) => title(name).startsWith(`${title(nameOf)} `) && BETTER.test(title(name)))
+    .map(({ game, main }) => ({ game, main, kind: "edition" }));
 }
 
 /** What stands behind a game's name when the same game is sold again. */
