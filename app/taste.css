@@ -540,6 +540,10 @@ body:has(.dock) .taste-note:not([data-whole]) {
 html:has(.dock) {
   scroll-padding-bottom: 110px;
 }
+/* It lies over the end of the page, so the end comes higher. */
+body:has(.dock) .site-footer {
+  padding-bottom: 130px;
+}
 /* The server doesn't know who comes. Somebody with games of their own must not see the start flash by. */
 .for-you[data-server][data-known] .taste-start {
   visibility: hidden;
@@ -1662,5 +1666,15 @@ fieldset {
   }
   .dock-covers img {
     animation-delay: 0s;
+  }
+}
+/* Three names beside each other on the narrowest phones. */
+@media (max-width: 344px) {
+  .views a {
+    padding: 0 2px;
+    font-size: 0.8125rem;
+  }
+  .views small {
+    display: none;
   }
 }
