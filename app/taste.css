@@ -279,6 +279,7 @@ kbd {
   padding: 0;
   border: 0;
   border-radius: 26px 26px 0 0;
+  outline: 0;
   background: #32273f;
   color: var(--ink);
   box-shadow:
@@ -387,21 +388,26 @@ kbd {
   width: 30px;
   height: 30px;
 }
-.say-four [data-verdict="loved"] {
-  background: var(--you);
-  color: var(--you-ink);
+.say-four :is([data-verdict="loved"], [data-verdict="want"]) .icon {
+  color: var(--you);
 }
 .say-four [data-verdict="loved"] .icon {
   fill: currentColor;
-}
-.say-four [data-verdict="want"] .icon {
-  color: var(--you);
 }
 .say-four [data-verdict="no"] .icon {
   color: var(--off);
 }
 .say-four .say-button[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.2);
   box-shadow: inset 0 0 0 3px var(--ink);
+}
+.say-four .say-button[data-verdict="loved"][aria-pressed="true"] {
+  background: var(--you);
+  color: var(--you-ink);
+  box-shadow: none;
+}
+.say-four .say-button[data-verdict="loved"][aria-pressed="true"] .icon {
+  color: inherit;
 }
 .say-four .say-button[data-verdict="loved"][aria-pressed="true"] .say-sign {
   color: inherit;
@@ -468,8 +474,11 @@ kbd {
 body:has(.hand) .taste-note {
   bottom: 196px;
 }
-/* The dock takes things back itself, and says how it goes on. */
+/* The dock takes things back itself, and says how it goes on. Only what is about more than one game is said above it. */
 body:has(.dock) .taste-note {
+  bottom: 108px;
+}
+body:has(.dock) .taste-note:not([data-whole]) {
   clip-path: inset(50%);
   transition: none;
 }
@@ -826,9 +835,9 @@ html:has(.dock) {
 .trait[data-off] {
   font-size: 0.62em;
 }
+/* "But not for" says it already. A line through words this small would only make them hard to read. */
 .trait[data-off] > button {
-  color: #a596ba;
-  text-decoration: line-through 0.11em var(--off);
+  color: var(--off);
 }
 .kind-games {
   align-self: center;
@@ -1374,6 +1383,9 @@ fieldset {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px 9px;
   }
+  .table .caption-words {
+    width: 100%;
+  }
   .table .brick[data-size="1"] .game-name {
     display: block;
     max-height: none;
@@ -1394,6 +1406,9 @@ fieldset {
     padding: 8px 8px 8px 12px;
     border-radius: 30px;
     font-size: 0.875rem;
+  }
+  body:has(.dock) .taste-note {
+    bottom: calc(150px + env(safe-area-inset-bottom));
   }
   .dock-covers > span:not(.pixels) {
     width: 30px;

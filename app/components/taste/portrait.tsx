@@ -46,7 +46,7 @@ export function OwnPortrait({ portrait, kind, onKind }: PortraitProps) {
         {(wanted.length > 0 || kinds.length === 0) && (
           <li className="kind" style={{ "--line": kinds.length } as CSSProperties}>
             <span className="lead" aria-hidden="true">
-              {kinds.length === 0 ? "You go for" : "and for"}
+              {kinds.length > 0 ? "and for" : wanted.length > 0 ? "You go for" : "You go for games like these:"}
             </span>
             {wanted.map((word) => (
               <TraitWord key={word.key} word={word} leaning="for" />

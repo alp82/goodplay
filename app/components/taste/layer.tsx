@@ -125,8 +125,11 @@ function Sheet() {
   const [game, setGame] = useState<Sayable | null>(null);
   if (now && now !== game) setGame(now);
   useEffect(() => {
-    if (now) dialog.current!.showModal();
-    else dialog.current!.close();
+    const sheet = dialog.current!;
+    if (!now) return sheet.close();
+    sheet.showModal();
+    // Without this the first button gets the focus, and its frame looks as if it was chosen already.
+    sheet.focus({ preventScroll: true });
   }, [now]);
   useEffect(() => {
     const sheet = dialog.current!;
@@ -164,6 +167,7 @@ function Sheet() {
   return (
     <dialog
       ref={dialog}
+      tabIndex={-1}
       className="say-sheet"
       aria-label={game ? `What do you think of ${game.name}?` : "What do you think?"}
       onClose={() => askAbout(null)}
@@ -233,7 +237,7 @@ function Note() {
   }, [number]);
 
   return (
-    <div className="taste-note" ref={note} data-shown={step ? "" : undefined} inert={!step}>
+    <div className="taste-note" ref={note} data-shown={step ? "" : undefined} data-whole={(shown && (shown.about === null || lost)) || undefined} inert={!step}>
       <output>
         {shown && (
           <span key={shown.number} className="note-says" data-verdict={shown.verdict ?? undefined}>

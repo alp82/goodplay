@@ -55,24 +55,28 @@ export default function ForYou({ loaderData }: Route.ComponentProps) {
   useEffect(watchTouch, []);
   const turn = (to: boolean) => {
     setRating(to);
-    clearStep();
     scrollTo({ top: 0 });
+  };
+  /** The note about the last game has nothing to do with what comes now. After "forget everything" it stays, with its way back. */
+  const goOn = (to: boolean) => {
+    clearStep();
+    turn(to);
   };
 
   return (
     <main id="content" className="for-you" data-server={!isHere || undefined} suppressHydrationWarning>
       <title>Games for you - Goodplay</title>
       <meta name="description" content="Say what you think of a few games you have played, and Goodplay finds the ones for you. It all stays in your browser." />
-      <script dangerouslySetInnerHTML={{ __html: HIDE_START }} />
+      {!isHere && <script dangerouslySetInnerHTML={{ __html: HIDE_START }} />}
       {!learns ? (
         <NothingToLearnFrom />
       ) : starts ? (
-        <Start first={first} onDone={() => turn(false)}>
+        <Start first={first} onDone={() => goOn(false)}>
           <p className="stays-yours">{STAYS_YOURS}</p>
           {isHere && form.games.length > 0 && <KeepIt onForgotten={() => turn(true)} />}
         </Start>
       ) : (
-        <Own form={form} platforms={platforms} onRate={() => turn(true)} />
+        <Own form={form} platforms={platforms} onRate={() => goOn(true)} onForgotten={() => turn(true)} />
       )}
     </main>
   );
@@ -82,9 +86,10 @@ interface OwnProps {
   form: TasteForm;
   platforms: Route.ComponentProps["loaderData"]["platforms"];
   onRate: () => void;
+  onForgotten: () => void;
 }
 
-function Own({ form, platforms, onRate }: OwnProps) {
+function Own({ form, platforms, onRate, onForgotten }: OwnProps) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const side = useSide();
@@ -154,7 +159,7 @@ function Own({ form, platforms, onRate }: OwnProps) {
       {view === "games" && data && <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} enough={data.portrait.loved >= ENOUGH_LOVED} onRate={onRate} />}
       {view === "want" && <SaidList form={form} verdicts={["want"]} />}
       {view === "rated" && <SaidList form={form} verdicts={["loved", "fine", "no"]} />}
-      <KeepIt onForgotten={onRate} />
+      <KeepIt onForgotten={onForgotten} />
       <div className="hang-anew" data-shown={(view === "games" && changed) || undefined} inert={!(view === "games" && changed)}>
         <button type="button" className="button" onClick={hangAnew} data-stop="">
           <Icon name="again" />
@@ -166,13 +171,15 @@ function Own({ form, platforms, onRate }: OwnProps) {
 }
 
 /** Honest about how much it knows, and how it could know more. */
-function HowSure({ portrait: { loved, counted, waiting }, onRate }: { portrait: Portrait; onRate: () => void }) {
+function HowSure({ portrait: { kinds, against, corrected, loved, counted, waiting }, onRate }: { portrait: Portrait; onRate: () => void }) {
   const guess = loved < 6 ? "a first guess" : loved < 12 ? "a good idea of you" : "a clear picture of you";
+  const hasWords = against.length + corrected.length > 0 || kinds.some(({ words }) => words.length > 0);
   return (
     <p className="how-sure">
       <span>
         From {counted.toLocaleString("en")} {counted === 1 ? "game" : "games"}: {guess}.
-        {waiting > 0 && ` ${waiting === 1 ? "One more counts as soon as it is" : `${waiting.toLocaleString("en")} more count as soon as they are`} described.`} Press a word when it’s wrong.
+        {waiting > 0 && ` ${waiting === 1 ? "One more counts as soon as it is" : `${waiting.toLocaleString("en")} more count as soon as they are`} described.`}{" "}
+        {hasWords ? "Press a word when it’s wrong." : "They have little in common, so a few more will help."}
       </span>
       <button type="button" className="pill" onClick={onRate} data-stop="">
         <Icon name="plus" />
@@ -271,7 +278,7 @@ function SaidList({ form, verdicts }: { form: TasteForm; verdicts: Verdict[] }) 
     return (
       <section key={verdict} className="said-list">
         <h2>
-          {title} <small>{said.length.toLocaleString("en")}</small>
+          {title} {said.length > 0 && <small>{said.length.toLocaleString("en")}</small>}
         </h2>
         {said.length === 0 && <p>{none}</p>}
         {games.length > 0 && <Wall games={games} name={verdict} inOrder sizeOf={() => size} />}
