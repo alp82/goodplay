@@ -1118,11 +1118,15 @@ button.taste-tile:active {
 .because {
   display: flex;
   gap: 8px;
+  /* As wide as the caption, and never what makes it wider. Beside a cover on a phone there is less room than three covers need, so they get smaller. */
+  width: 0;
+  min-width: 100%;
   margin-top: 12px;
 }
 .because img {
-  flex: 0 1 48px;
+  width: 48px;
   min-width: 0;
+  height: auto;
   aspect-ratio: 3 / 4;
   border-radius: 7px;
   object-fit: cover;
@@ -1130,13 +1134,6 @@ button.taste-tile:active {
 }
 .because img:nth-child(even) {
   rotate: 3deg;
-}
-/* Beside a cover on a phone three of them are wider than the caption. They get smaller then, instead of the page wider. */
-.own-wall .brick[data-alone] .caption {
-  min-width: 0;
-}
-.own-wall .brick[data-alone] .because {
-  align-self: stretch;
 }
 .long-shot {
   --sign: clamp(24px, 12cqw, 32px);
