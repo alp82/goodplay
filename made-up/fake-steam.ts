@@ -1,10 +1,23 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
+interface MadeUpReviews {
+  positive: number;
+  negative: number;
+}
+
+/** What an app has. Without its own numbers for them, nobody said anything lately or on a Steam Deck. */
+export interface MadeUpTotals extends MadeUpReviews {
+  recent?: MadeUpReviews;
+  deck?: MadeUpReviews;
+}
+
 export interface FakeSteam {
   apiUrl: string;
-  /** The app ids that were asked for, in order. */
+  /** The app ids whose totals were asked for, in order. */
   asked: string[];
+  /** The same for a part of the reviews: "recent 220" or "deck 220". */
+  askedParts: string[];
   /** Called before each answer. A returned status is sent instead. */
   interfere: ((appId: string) => { status: number; headers?: Record<string, string> } | undefined) | null;
   close(): Promise<void>;
@@ -15,19 +28,24 @@ export interface FakeSteam {
  * including the review with its author that comes with the totals. All values
  * are made up.
  */
-export async function startFakeSteam(totals: Map<string, { positive: number; negative: number }>): Promise<FakeSteam> {
+export async function startFakeSteam(totals: Map<string, MadeUpTotals>): Promise<FakeSteam> {
   const server = createServer((request, response) => {
     const url = new URL(request.url!, "http://localhost");
     const input = JSON.parse(url.searchParams.get("input_json") ?? "{}") as {
       appid: number; languages?: string[]; purchase_type?: number;
+      date_range_start?: number; date_range_end?: number; primarily_steam_deck?: boolean;
     };
     const appId = String(input.appid);
-    fake.asked.push(appId);
+    // Steam ignores a range with only one end.
+    const part = input.primarily_steam_deck ? "deck" : input.date_range_start && input.date_range_end ? "recent" : null;
+    if (part) fake.askedParts.push(`${part} ${appId}`);
+    else fake.asked.push(appId);
     const send = (status: number, body: unknown, headers: Record<string, string> = {}) =>
       response.writeHead(status, { "content-type": "application/json", ...headers }).end(JSON.stringify(body));
     const interference = fake.interfere?.(appId);
     if (interference) return send(interference.status, {}, interference.headers);
-    const known = totals.get(appId);
+    const every = totals.get(appId);
+    const known = part && every ? (every[part] ?? { positive: 0, negative: 0 }) : every;
     if (!known) return send(200, { response: {} }, { "x-eresult": "42" });
     // Without these filters Steam counts only reviews in English, or only by people who bought the game there.
     const everyone = input.purchase_type === 1 && input.languages?.[0] === "all";
@@ -63,6 +81,7 @@ export async function startFakeSteam(totals: Map<string, { positive: number; neg
   const fake: FakeSteam = {
     apiUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     asked: [],
+    askedParts: [],
     interfere: null,
     close: () =>
       new Promise((resolve) => {
