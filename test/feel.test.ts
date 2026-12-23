@@ -1,7 +1,10 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { canDraw, drawCards, readTable } from "../app/feel/draw.server.ts";
+import { ownWords } from "../app/feel/own-words.server.ts";
+import { drawPath, PILE_NAMES, readDrawn, readTurns } from "../app/feel/piles.ts";
 import { ownFit } from "../app/taste/answers.server.ts";
 import { getGame } from "../core/catalog/game.ts";
-import { findAspects, findByFeel, getAspects, getFeel, readFeelQuery, understand } from "../core/feel/index.ts";
+import { findAspects, findByFeel, getAspects, readFeelQuery, understand } from "../core/feel/index.ts";
 import { lookForNew, readFeel } from "../core/feel/memory.ts";
 import { proveLikeness } from "../core/feel/proof.ts";
 import { EMPTY_FORM, type TasteForm } from "../core/taste/verdicts.ts";
@@ -153,8 +156,7 @@ describe("filters and pages", () => {
   test("a port that passes a filter stands for the game that was judged", async () => {
     await sql`insert into fingerprint_families (game_id, judged_game_id) values (${idOf(13)}, ${idOf(12)}) on conflict (game_id) do update set judged_game_id = excluded.judged_game_id`;
     expect((await search("like=13")).like).toMatchObject([{ name: "Tidelock: Below Zero Hour", hasFingerprint: true }]);
-    expect((await getFeel(sql, idOf(13)))!.judged).toMatchObject({ id: idOf(12), name: "Tidelock" });
-    expect((await getFeel(sql, idOf(12)))!.judged).toBeNull();
+    expect(await ownWords(sql, idOf(13))).toEqual(await ownWords(sql, idOf(12)));
   });
 
   test("an empty search has ideas and no games", async () => {
@@ -236,17 +238,54 @@ describe("a sentence", () => {
 
 describe("a game's own feel", () => {
   test("begins with what makes it what it is", async () => {
-    const feel = (await getFeel(sql, idOf(20)))!;
-    expect(addresses(feel.essence)).toContain("make.farming");
-    expect(feel.essence.every(({ score }) => score !== null)).toBe(true);
-    const rest = feel.groups.flatMap((group) => addresses(group.aspects));
-    expect(rest).toContain("world.places.farm");
-    expect(rest).not.toContain("make.farming");
-    expect(rest).not.toContain("fight.amount");
+    const words = await ownWords(sql, idOf(20));
+    expect(words.slice(0, 2).map(({ key }) => key)).toContain("make.farming");
+    expect(words.find(({ key }) => key === "make.farming")).toEqual({ key: "make.farming", text: "farming", area: "building" });
+    expect(words.length).toBeLessThanOrEqual(6);
+  });
+
+  test("leaves out what is hardly there, and what says no more than its area", async () => {
+    const keys = async (igdb: number) => (await ownWords(sql, idOf(igdb))).map(({ key }) => key);
+    expect(await keys(20)).not.toContain("world.nature");
+    expect(await keys(28)).not.toContain("story.importance");
+    expect(await keys(1)).not.toContain("fight.amount");
   });
 
   test("is nothing for a game that nobody has judged", async () => {
-    expect(await getFeel(sql, idOf(24))).toBeNull();
+    expect(await ownWords(sql, idOf(24))).toEqual([]);
+  });
+});
+
+describe("drawing three cards", () => {
+  // Made-up games have no pictures, and a game without one doesn't lie on the table.
+  beforeAll(async () => void (await sql`update catalog set cover_image_id = 'made-up' where cover_image_id is null`));
+
+  test("each goes with those that lie there, so that a full table always has a game", async () => {
+    expect(await canDraw(sql)).toBe(true);
+    const evenings = [];
+    for (let evening = 0; evening < 40; evening += 1) {
+      const drawn = await drawCards(sql, {}, PILE_NAMES);
+      const { table, games } = await readTable(sql, drawn);
+      expect(Object.values(table).map(({ key }) => key)).toEqual(Object.values(drawn));
+      evenings.push({ isFull: Object.keys(drawn).length === PILE_NAMES.length, hasGames: games.length > 0 });
+    }
+    expect(evenings.filter(({ isFull }) => isFull).length).toBeGreaterThan(0);
+    expect(evenings.filter(({ isFull, hasGames }) => isFull !== hasGames)).toEqual([]);
+  });
+
+  test("another card takes the place of one, and the others stay", async () => {
+    const drawn = { feeling: "feel.fear", place: "world.places.lighthouse" };
+    const next = await drawCards(sql, drawn, ["feeling"]);
+    expect(next.place).toBe(drawn.place);
+    expect(["feel.tension", "feel.loneliness"]).toContain(next.feeling);
+  });
+
+  test("the address holds the cards, and nothing that isn't one", () => {
+    const path = "/draw?feeling=feel.fear&place=world.places.lighthouse&turn=deed";
+    const params = new URLSearchParams(path.split("?")[1]);
+    expect(drawPath(readDrawn(params), "both", readTurns(params))).toBe(path);
+    expect(drawPath({}, "players")).toBe("/draw?side=players");
+    expect(readDrawn(new URLSearchParams("feeling=world.places.ship&deed=1&place="))).toEqual({});
   });
 });
 

@@ -98,7 +98,8 @@ export function scaleOf(key: string): readonly Amount[] {
 
 const byDegree = (key: string) => WORDS.get(key)?.byDegree ?? key.split(".").length === 2;
 
-function allowed(key: string, amount: Amount): Amount {
+/** Something that is there or not has no "less". */
+export function allowed(key: string, amount: Amount): Amount {
   const scale = scaleOf(key);
   return scale.includes(amount) ? amount : amount === "less" ? "never" : "more";
 }
@@ -108,20 +109,20 @@ function isAmount(name: string): name is Amount {
 }
 
 /** "A living world" and "the mind" are one thing. There is more of it, but not "more a living world". */
-const ONE_THING = /^(?:an?|the|one|here) /;
+const ONE_THING = /^(?:an?|the|one) /;
 
 /** The small words before the big one. */
 export function leadIn({ key, amount }: Wish, compared: boolean): string {
   if (!byDegree(key)) return amount === "never" ? "not" : "";
   if (ONE_THING.test(WORDS.get(key)?.text ?? "")) {
     if (compared) return { never: "not", less: "less of", more: "more of", lots: "a lot more of" }[amount];
-    return { never: "not", less: "little of", more: "", lots: "all about" }[amount];
+    return { never: "not", less: "hardly", more: "", lots: "all about" }[amount];
   }
   if (compared) return { never: "no", less: "less", more: "more", lots: "a lot more" }[amount];
-  return { never: "no", less: "little", more: "", lots: "a lot of" }[amount];
+  return { never: "no", less: "hardly any", more: "", lots: "a lot of" }[amount];
 }
 
-/** The same where a word stands for itself, as on a card. */
+/** The same where a word stands for itself, as in a list. */
 export function leadOf(wish: Wish, compared: boolean): string {
   return leadIn(wish, compared) || (byDegree(wish.key) ? "with" : "");
 }
@@ -136,7 +137,7 @@ export type Labels = Record<string, string>;
 
 export const wordFor = (key: string, labels: Labels) => WORDS.get(key)?.text ?? labels[key] ?? key;
 
-/** A wish in plain words, for a title, a screen reader and a card. */
+/** A wish in plain words, for a title and a screen reader. */
 export function wishText(wish: Wish, compared: boolean, labels: Labels): string {
   return [leadIn(wish, compared), wordFor(wish.key, labels)].filter(Boolean).join(" ");
 }

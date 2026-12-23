@@ -47,27 +47,3 @@ export function biggestFirst<Game extends Scored>(games: Game[], side: Side): Ga
   const lead = stays ? usual : games.find((game) => coverSize(game, side) === biggest(side));
   return lead ? [lead, ...games.filter((game) => game !== lead)] : games;
 }
-
-/**
- * The rule in the words that fit the covers it stands above. A page where no
- * cover has grown must not talk about big ones.
- */
-export function sizeRuleText(games: Scored[], side: Side): string {
-  const [first, second, third] = GROWS_AT[side];
-  const grown = games.some((game) => coverSize(game, side) > 1);
-  if (side !== "both") {
-    const missing = games.filter((game) => game[side] === null).length;
-    if (missing === games.length) return `${side === "critics" ? "Critics" : "Players"} haven't scored these games yet, so all covers are the same size.`;
-    if (!grown) return `Covers grow from ${first} points from ${side}. None of these games is there yet, so all are the same size.`;
-    const rule = `Covers grow at ${first}, ${second} and ${third} points from ${side}`;
-    return missing > 0 ? `${rule}, and stay small without a score from them.` : `${rule}.`;
-  }
-  const half = games.some((game) => game.combined === null && (game.critics ?? game.players) !== null);
-  if (!grown) {
-    if (!half && games.every((game) => game.combined === null)) return "Nobody has scored these games yet, so all covers are the same size.";
-    const start = half ? `Covers grow from ${first} points, or from ${second} with only critics or only players.` : `Covers grow from ${first} points.`;
-    return `${start} None of these games is there yet, so all are the same size.`;
-  }
-  const rule = `Covers grow at ${first}, ${second} and ${third} points`;
-  return half ? `${rule}. A game with only critics or only players starts at ${second}.` : `${rule}.`;
-}

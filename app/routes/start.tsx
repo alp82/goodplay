@@ -7,7 +7,6 @@ import { Filters } from "../components/filters";
 import { Icon } from "../components/icons";
 import { PickOne } from "../components/pick";
 import { SideSwitch, useSide } from "../components/side";
-import { SizeRule } from "../components/size-rule";
 import { Strip } from "../components/strip";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
@@ -60,7 +59,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
           <Filters query={{ ...readCatalogQuery(new URLSearchParams()), side }} options={options}>
             <PickOne games={wall} />
           </Filters>
-          <SizeRule games={wall} />
+          <SideSwitch />
           <Wall games={wall} forBoth={forBoth} first />
           <p className="more">
             <span>

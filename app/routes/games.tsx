@@ -6,8 +6,7 @@ import { EmptySpot } from "../components/empty-spot";
 import { chosenFilters, Filters, WithoutFilters } from "../components/filters";
 import { Pages } from "../components/pages";
 import { PickOne } from "../components/pick";
-import { useSide } from "../components/side";
-import { SizeRule } from "../components/size-rule";
+import { SideSwitch, useSide } from "../components/side";
 import { Wall } from "../components/wall";
 import { biggestFirst } from "../wall/cover-size.ts";
 import { sql } from "../database.server";
@@ -51,13 +50,12 @@ export default function Games({ loaderData }: Route.ComponentProps) {
       <section aria-label="Results" aria-busy={busy} className="results">
         {games.length > 0 ? (
           <>
-            <SizeRule games={games} />
+            <SideSwitch />
             <Wall games={games} inOrder={query.sort !== "popular"} first note={(game) => foundAs(game, query.text)} />
           </>
         ) : (
           <EmptySpot>
             <h2>Nobody here but a ghost</h2>
-            <p>Take one of these away, or try another spelling.</p>
             <WithoutFilters query={query} options={options} />
             <p>
               <Link to={withSide("/games", side)} className="button">

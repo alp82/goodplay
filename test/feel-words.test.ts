@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import {
-  type Amount, EMPTY_MIX, forMe, isEmptyMix, leadOf, type Mix, mixPath, opposite, readMix, scaleOf, sentence, turned, withGame, withoutGame, withoutWish, withWish, wishText,
+  allowed, type Amount, EMPTY_MIX, forMe, isEmptyMix, leadOf, type Mix, mixPath, opposite, readMix, scaleOf, sentence, turned, withGame, withoutGame, withoutWish, withWish, wishText,
 } from "../app/feel/query.ts";
-import { FIRST_CARDS, WORDS } from "../app/feel/words.ts";
+import { FIRST_IDEAS, WORDS } from "../app/feel/words.ts";
 
 const read = (search: string) => readMix(new URLSearchParams(search));
 const wish = (key: string, amount: Amount = "more") => ({ key, amount });
@@ -91,7 +91,12 @@ describe("the sentence", () => {
     expect([living("more", true), living("lots", false), living("never", false)]).toEqual(["more of a living world", "all about a living world", "not a living world"]);
   });
 
-  test("a card says what it adds", () => {
+  test("there is hardly any of what can be counted, and of what cannot", () => {
+    const hardly = (key: string) => wishText(wish(key, allowed(key, "less")), false, {});
+    expect(["any.ships", "feel.calm", "freedom.living_world", "world.places.ship"].map(hardly)).toEqual(["hardly any ships", "hardly any calm", "hardly a living world", "not on a ship"]);
+  });
+
+  test("a word that stands for itself says how much of it", () => {
     expect([leadOf(wish("feel.calm"), false), leadOf(wish("feel.calm"), true), leadOf(wish("world.places.ship"), false)]).toEqual(["with", "more", ""]);
   });
 
@@ -114,8 +119,8 @@ describe("the words", () => {
     for (const { key } of words) expect(read(`more=${key}`).wishes).toHaveLength(1);
   });
 
-  test("there are first cards for three hands", () => {
-    expect(FIRST_CARDS).toHaveLength(12);
-    expect(FIRST_CARDS.filter((key) => !WORDS.has(key))).toEqual([]);
+  test("there are first ideas for three rows", () => {
+    expect(FIRST_IDEAS).toHaveLength(12);
+    expect(FIRST_IDEAS.filter((key) => !WORDS.has(key))).toEqual([]);
   });
 });

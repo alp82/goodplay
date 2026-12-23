@@ -975,20 +975,6 @@ a.pill:active {
   color: var(--night);
 }
 
-.size-rule {
-  display: flex;
-  align-items: center;
-  gap: 12px 20px;
-  margin: 18px 0 24px;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  color: var(--ink-2);
-}
-.size-rule p {
-  max-width: 100ch;
-  text-wrap: pretty;
-}
-
 .headline {
   padding: 18px 0 26px;
   font-size: clamp(2.125rem, 4.05vw, 4rem);
@@ -1028,6 +1014,9 @@ section > h2 {
 }
 section > .side-switch {
   margin-bottom: 24px;
+}
+:is(main, .results) > .side-switch {
+  margin: 18px 0 24px;
 }
 .section-head p {
   color: var(--ink-2);
@@ -2090,8 +2079,11 @@ summary {
   text-align: center;
   pointer-events: none;
 }
-.controller-note span {
-  display: inline-block;
+.controller-note > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
   padding: 12px 20px;
   border-radius: 23px;
   background: #32273f;
@@ -2471,6 +2463,31 @@ summary {
   }
 }
 
+/* The name and three links stay in one row on the narrowest phones too. Below that the mark stands for the name. */
+@media (max-width: 384px) {
+  .site-header.site-header {
+    column-gap: 12px;
+  }
+  .site-header .site-name {
+    gap: 7px;
+    font-size: 1.1875rem;
+  }
+  .site-header .mark {
+    width: 26px;
+    height: 26px;
+  }
+  .site-header.site-header nav {
+    gap: 12px;
+    font-size: 0.875rem;
+  }
+}
+@media (max-width: 344px) {
+  .site-header .site-name {
+    gap: 0;
+    font-size: 0;
+  }
+}
+
 @media (max-width: 760px) {
   :root {
     --gutter: 16px;
@@ -2535,15 +2552,6 @@ summary {
     margin: 0;
     width: auto;
     transform-origin: bottom;
-  }
-  .size-rule {
-    flex-direction: column;
-    align-items: stretch;
-    margin: 16px 0 20px;
-  }
-  /* The sentence is longer for one side than for another. The wall below keeps its place. */
-  .size-rule p {
-    min-height: 3lh;
   }
   .side-switch {
     width: 100%;
