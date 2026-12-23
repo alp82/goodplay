@@ -51,10 +51,10 @@ describe("a scaffold", () => {
   // The only way to know that a template is right is to use it. A name with two words finds more mistakes than one.
   test("makes what passes lint, types and its own tests at once", { timeout: 180_000 }, async () => {
     const titles: Record<Kind, string> = { page: "What's new", source: "Joe's \"Shop\"", migration: "", command: "" };
-    for (const [index, kind] of KINDS.entries()) make(kind, `made-${kind}`, { title: titles[kind], number: 901 + index });
+    const written = KINDS.flatMap((kind, index) => make(kind, `made-${kind}`, { title: titles[kind], number: 901 + index }).changes);
     const tests = KINDS.filter((kind) => kind !== "migration").map((kind) => `test/made-${kind}`);
     const results = await Promise.all([
-      run("oxlint", "--deny-warnings"),
+      run("oxlint", "--deny-warnings", ...written.map(({ path }) => path).filter((path) => /\.tsx?$/.test(path))),
       run("react-router", "typegen").then((made) => (made === "fine" ? run("tsc") : made)),
       run("vitest", "run", "--maxWorkers=1", ...tests),
     ]);

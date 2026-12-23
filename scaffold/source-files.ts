@@ -119,11 +119,12 @@ async function work(options: ${pascal}ImportOptions): Promise<${pascal}ImportRes
   let nextCall = clock.now();
   const done = (ended: ${pascal}ImportResult["ended"]): ${pascal}ImportResult => ({ asked, stored, ended });
 
-  while (place < due.length) {
+  for (;;) {
+    const id = due[place];
+    if (id === undefined) return done("nothing left");
     if (asked >= limit) return done("limit reached");
     await sleepUntil(clock, nextCall, signal);
     if (signal?.aborted) return done("stopped");
-    const id = due[place]!;
     asked += 1;
     nextCall = clock.now() + SPACING;
     const answer = await client.item(id);
@@ -148,7 +149,6 @@ async function work(options: ${pascal}ImportOptions): Promise<${pascal}ImportRes
     await storeItem(sql, id, answer.kind === "item" ? answer.item : null, now());
     stored += 1;
   }
-  return done("nothing left");
 }
 `;
 

@@ -38,28 +38,30 @@ export default function ${pascal}Page({ loaderData }: Route.ComponentProps) {
   );
 }
 `);
-  plan.create(`test/${kebab}-page.test.ts`, `import { describe, expect, test } from "vitest";
+  plan.create(`test/${kebab}-page.test.ts`, `import { beforeAll, expect, test } from "vitest";
+import { loadMadeUpCatalog } from "../made-up/load.ts";
 import { testDatabase } from "./support/database.ts";
-import { hungIn, openPages } from "./support/pages.ts";
+import { openSite } from "./support/pages.ts";
+import { hungIn } from "./support/wall.ts";
 
 const sql = await testDatabase();
-const request = openPages(sql);
+let open: Awaited<ReturnType<typeof openSite>>;
+beforeAll(async () => {
+  await loadMadeUpCatalog(sql);
+  open = await openSite(sql);
+}, 60_000);
 
-describe(${JSON.stringify(`the page "${title}"`)}, () => {
-  test("hangs its games, credits IGDB and says that they are made up", async () => {
-    const response = await request("/${kebab}");
-    expect(response.status).toBe(200);
-    const html = await response.text();
-    expect(html).toContain('<a href="https://www.igdb.com/">IGDB.com</a>');
-    expect(html).toContain("None of these games or scores are real");
-    // SCAFFOLD: which games hang here, and in which order.
-    expect(hungIn(html).length).toBeGreaterThan(8);
-  });
+test("hangs its games", async () => {
+  const response = await open("/${kebab}");
+  expect(response.status).toBe(200);
+  // SCAFFOLD: which games hang here, and in which order.
+  expect(hungIn(await response.text()).length).toBeGreaterThan(8);
 });
 `);
   return [
     `Open it: npm run demo, then GOODPLAY_DATABASE=goodplay_demo npm run dev -- --port 15480, and http://127.0.0.1:15480/${kebab}`,
-    "Lead to it from another page, or from the header in app/root.tsx.",
+    "Lead to it from the page where somebody has the question.",
+    "npm run verify asks for its address in test/every-page.test.ts, and for its weight.",
     "Go on with docs/recipes/page.md.",
   ];
 }
