@@ -142,7 +142,7 @@ function Choice({ game }: { game: RiddleGame }) {
     <>
       <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 20vw, 220px" first />
       <span className="guess-name">
-        <Name>{game.name}</Name> {game.releaseYear && <small className="game-year">{game.releaseYear}</small>}
+        <Name title>{game.name}</Name> {game.releaseYear && <small className="game-year">{game.releaseYear}</small>}
       </span>
     </>
   );

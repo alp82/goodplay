@@ -10,7 +10,8 @@ const PAGES: Record<string, string[]> = {
   "routes/games.tsx": ["/games", "/games?sort=score&side=critics", "/games?q=nothing-like-this"],
   "routes/game.tsx": ["/game/1-ashfall-keep"],
   "routes/feel.tsx": ["/feel", "/feel?more=weather.storm"],
-  "routes/draw.tsx": ["/draw"],
+  // The made-up games have no riddles. test/riddles.test.ts looks at the page itself.
+  "routes/which-game.tsx": ["/which-game"],
   "routes/for-you.tsx": ["/for-you"],
   "routes/about.tsx": ["/about"],
   "routes/sign-in.tsx": ["/sign-in", "/sign-up"],

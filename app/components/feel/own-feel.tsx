@@ -54,7 +54,7 @@ export function OwnFeel({ game, areas, yours = [], off = [] }: OwnFeelProps) {
             )}
             <ul>
               {words.map((word) => (
-                <li key={word.key}>
+                <li key={word.key} data-long={word.text.length > ONE_LINE || undefined}>
                   <Link to={allWith(word, side)} aria-expanded={open?.key === word.key} onClick={(event) => press(event, word)} data-stop="">
                     <span>{word.text}</span>
                     {off.includes(word.key) ? <Mark kind="off" /> : yours.includes(word.key) && <Mark kind="yours" />}
@@ -69,6 +69,9 @@ export function OwnFeel({ game, areas, yours = [], off = [] }: OwnFeelProps) {
     </section>
   );
 }
+
+/** So many letters stand on one line of a column on a phone. */
+const ONE_LINE = 18;
 
 const allWith = ({ key }: OwnWord, side: Side) => mixPath({ ...EMPTY_MIX, wishes: [{ key, amount: "lots" }] }, { side });
 

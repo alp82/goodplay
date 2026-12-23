@@ -10,6 +10,8 @@
   align-items: center;
   gap: clamp(12px, 2.4dvh, 26px);
   padding-bottom: 28px;
+  /* Sparks fly past the edge without making it wider. */
+  overflow-x: clip;
 }
 .guess h1 {
   /* A long name takes a second line only on a phone. */
@@ -265,6 +267,8 @@
   transition: filter 260ms ease;
 }
 .guess-name {
+  /* Above the shadow of its cover. */
+  position: relative;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -334,10 +338,11 @@
 @media (max-width: 760px) {
   .guess {
     /* Two rows of three cards, and the five covers in one. */
-    --card: min(26vw, 118px, 19.5svh);
+    --card: min(26vw, 118px, 14.2svh);
     --cover: calc((100vw - 2 * var(--gutter) - 28px) / 5);
+    position: relative;
     gap: 12px;
-    padding-top: 4px;
+    padding-block: 4px 8px;
   }
   .play-cards {
     display: grid;
@@ -346,6 +351,9 @@
   }
   .play-corner {
     gap: 3px;
+  }
+  .play-face b {
+    word-spacing: 0.06em;
   }
   .play-corner .sign {
     width: 15px;
@@ -358,11 +366,20 @@
     --round: 8px;
   }
   .guess-name {
+    min-height: 3.6em;
+    margin-top: 6px;
     font-size: 0.75rem;
+    letter-spacing: -0.02em;
+    hyphens: auto;
     -webkit-line-clamp: 3;
   }
+  /* Beside two buttons is no room for it, so it takes the place of the names. */
+  .guess[data-found] .guess-name {
+    opacity: 0;
+  }
   .guess-next p {
-    flex-basis: 100%;
+    position: absolute;
+    inset: auto 0 calc(8px + 1.1rem);
     margin: 0;
     text-align: center;
   }

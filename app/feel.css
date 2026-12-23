@@ -469,7 +469,6 @@
 .own-feel {
   position: relative;
   z-index: 2;
-  max-width: 780px;
   margin-top: 22px;
 }
 /* The words need room on the first screen. The art above the name and the ring give some of theirs. */
@@ -492,7 +491,7 @@
 /* The strongest areas beside each other, as wide as their words. */
 .own-areas {
   display: flex;
-  gap: 12px clamp(20px, 5cqw, 40px);
+  gap: 12px clamp(20px, 3.6cqw, 40px);
 }
 .own-areas > li {
   min-width: 0;
@@ -527,6 +526,12 @@
   font-stretch: 110%;
   font-weight: 790;
   letter-spacing: -0.028em;
+}
+/* With four of them, most stay on one line then. */
+@container (min-width: 610px) {
+  .own-areas:has(> li:nth-child(4)) li li:first-child a {
+    font-size: 1.25rem;
+  }
 }
 /* So that one sees that they can be pressed. */
 .own-areas a > span:first-child {
@@ -569,25 +574,29 @@
   .own-areas {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 16px;
+    gap: 6px 16px;
   }
   .own-areas h3 {
     margin: 0;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
+    line-height: 17px;
   }
   .own-areas h3 .sign {
-    width: 19px;
-    height: 19px;
+    width: 17px;
+    height: 17px;
+  }
+  .own-areas li li {
+    display: flex;
   }
   .own-areas a {
-    padding: 2px 0;
+    padding: 3px 0;
     font-size: 0.9375rem;
   }
   .own-areas li li:first-child a {
     font-size: 1.0625rem;
   }
-  /* The score has to stay on the first screen. */
-  .own-areas:has(> li:nth-child(3)) li li:nth-child(3) {
+  /* The score has to stay on the first screen: two lines of words for each, however long they are. */
+  .own-areas:has(> li:nth-child(3)) li :is(li:nth-child(3), [data-long] + li) {
     display: none;
   }
 }
@@ -600,6 +609,7 @@
   top: calc(100% + 9px);
   left: 0;
   right: 0;
+  max-width: 780px;
   display: grid;
   grid-template-columns: minmax(96px, 0.34fr) 1fr;
   align-items: center;
@@ -783,13 +793,13 @@
   }
 
   .own-feel {
-    margin-top: 15px;
+    margin-top: 12px;
   }
   .own-feel + .game-score .score-row {
     margin-top: 14px;
   }
   .own-feel + .game-score .score-big {
-    --ring: 124px;
+    --ring: 116px;
   }
   /*
    * Cover and name leave room for the words, more of it on a low screen. In
