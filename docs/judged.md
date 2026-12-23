@@ -23,9 +23,9 @@ The first 12, measured on 23 December 2026 with 8,453 games. _Before_ is the sea
 
 | | Questions | Open, before | Open, now | Blind, before | Blind, now |
 |---|---:|---:|---:|---:|---:|
-| **Finding by feel** | 124 | 37 | 70 | 37 | **55** |
+| **Finding by feel** | 124 | 37 | 71 | 37 | **54** |
 | One mood: "something cosy" | 14 | 80 | 94 | 50 | 68 |
-| Several wishes | 18 | 40 | 61 | 61 | 67 |
+| Several wishes | 18 | 40 | 67 | 61 | 67 |
 | Like a game: "like gran turismo" | 10 | 71 | 84 | 53 | 86 |
 | Like a game, but different | 18 | 16 | 61 | 34 | 47 |
 | With a no-go | 10 | 41 | 75 | 38 | 50 |
@@ -35,27 +35,27 @@ The first 12, measured on 23 December 2026 with 8,453 games. _Before_ is the sea
 | Hardly any answer | 10 | 3 | 42 | 63 | 71 |
 | **Similar games** | 80 | 78 | 78 | 77 | **76** |
 | Known to everybody | 25 | 82 | 82 | 83 | 83 |
-| Known to many | 25 | 77 | 77 | 79 | 79 |
+| Known to many | 25 | 77 | 77 | 79 | 78 |
 | Odd ones | 30 | 76 | 76 | 69 | 69 |
 | **Games for somebody** | 32 | 81 | 81 | 72 | **71** |
 
 - **Finding by feel got better in how it reads a sentence.** Of the games that somebody sees, 37% don't fit in the blind half, and it was 53%. 61 of the 124 sentences had words that nothing fits, and now it is 39.
 - **The open half gained nearly twice as much as the blind one**, so a part of its gain is only that somebody looked at these sentences. The blind column is the true one.
-- **Similar games and games for somebody showed no clear fault**, and nothing was changed there. The point that they lost is new judgements.
+- **Similar games and games for somebody showed no clear fault**, and nothing was changed there. The point that they lost comes from new judgements.
 
 ### What is still wrong
 
-- **Many small wishes win over the one that matters.** The fit is an average, so funny adventures without a fight come up for "fighting game with easy controls and funny characters". This is most of what doesn't fit.
+- **Many small wishes win over the one that matters.** The fit is an average, so rally games come up for "trains, realistic, with snow and driving at night": they have everything but the train. This is most of what doesn't fit.
 - **The time and the machine aren't understood.** "From the 90s", "ps2 era" and "for the pc" bring nothing, although `FeelQuery` has `from`, `to` and `platform`. The page would have to pass them on.
 - **Small corners stay weak.** The list of traits has no word for many of them.
 
 ### Tried and left out
 
-- **Counting what a game grants least for more**, against the first of these faults. It gave 70 and 55, the same as without it.
+- **Counting what a game grants least for more**, against the first of these faults. The first 12 were at 70 and 55, the same as without it.
 
 ### How far to trust the judges
 
-Two judges knew 9,609 games. They gave 89% of them the same grade, and never were they more than one step apart. Beyond chance that is 0.96, which is very high. **It says that the judges are steady, and not that they are right.** All of them are agents of the same model, and the fingerprints were written by that model too. What it believes wrongly doesn't show here. Whoever knows a game better corrects its line in `core/judged/lists/judgements.tsv`.
+Two judges knew 9,632 games. They gave 89% of them the same grade, and never were they more than one step apart. Beyond chance that is 0.96, which is very high. **It says that the judges are steady, and not that they are right.** All of them are agents of the same model, and the fingerprints were written by that model too. What it believes wrongly doesn't show here. Whoever knows a game better corrects its line in `core/judged/lists/judgements.tsv`.
 
 ## Before you change a word, a blend, a weight or a rule
 
