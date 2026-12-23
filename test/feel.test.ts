@@ -109,6 +109,35 @@ describe("wishes", () => {
   });
 });
 
+describe("what a search is about", () => {
+  const lighthouse = ["Lamp Black", "Skerry Light"];
+
+  test("is a must, however many other wishes a game grants", async () => {
+    const found = await names("more=feel.calm&more=feel.coziness&more=world.places.lighthouse");
+    expect(found.slice(0, 2).toSorted()).toEqual(lighthouse);
+    // The place in the line doesn't matter, and neither does a word that says how much.
+    expect(await names("more=world.places.lighthouse&more=feel.coziness&more=feel.calm")).toEqual(found);
+    expect((await names("more=world.places.lighthouse&lots=feel.coziness&more=feel.calm")).slice(0, 2).toSorted()).toEqual(lighthouse);
+  });
+
+  test("leaves the order to how the games feel", async () => {
+    const [calm, tense] = await Promise.all([names("more=make.farming&more=feel.coziness"), names("more=make.farming&more=feel.tension")]);
+    expect(calm.slice(0, 2).toSorted()).toEqual(tense.slice(0, 2).toSorted());
+  });
+
+  test("doesn't empty the page when hardly any game has it, and only those that do are counted", async () => {
+    const page = await search("more=world.places.lighthouse&more=make.farming");
+    expect(page.games.length).toBeGreaterThan(page.total);
+    const [last] = page.games.slice(page.total);
+    expect(last!.lacks.length).toBeGreaterThan(0);
+  });
+
+  test("is named first where it is missing", async () => {
+    const found = await resultOf("more=feel.coziness&more=feel.tension&more=make.farming", "Skerry Light");
+    expect(addresses(found!.lacks)).toEqual(["make.farming", "feel.coziness"]);
+  });
+});
+
 describe("degrees", () => {
   test("a bit of it finds those where it isn't the main thing", async () => {
     const [bit, lots] = await Promise.all([names("bit=feel.tension"), names("lots=feel.tension")]);

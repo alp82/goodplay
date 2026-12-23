@@ -5,9 +5,10 @@ import type { Aspect } from "./aspects.ts";
 import { type Fingerprints, NOTICED } from "./fingerprints.ts";
 import { type FeelIdea, ideasFor } from "./ideas.ts";
 import { CATALOG_KEPT_FOR, type Feel, readFeel } from "./memory.ts";
+import { type Musts, mustsOf } from "./musts.ts";
 import type { Degree, FeelQuery } from "./query.ts";
 import { tellShared } from "./shared.ts";
-import { granted, weightAt, type Wish } from "./wishes.ts";
+import { granted, grantsOf, weightAt, type Wish } from "./wishes.ts";
 
 /** Why a game was found: one aspect of it, and what it has to do with the search. */
 export interface FeelReason extends Aspect {
@@ -26,7 +27,7 @@ export interface FeelResult extends GameCard {
   fit: number;
   /** Two or three, the one that made the most difference first. */
   reasons: FeelReason[];
-  /** What was wanted and is hardly there. Often empty. */
+  /** What was wanted and is hardly there, what the search is about first. Often empty. */
   lacks: Aspect[];
   /** Wishes that nobody could judge for this game, most of all what should never be there. Often empty. */
   unsure: Aspect[];
@@ -37,7 +38,7 @@ export type WishedAspect = Aspect & { degree: Degree | null };
 
 export interface FeelPage {
   games: FeelResult[];
-  /** How many games fit well enough to be listed at all. Of one series only the best few are. */
+  /** How many games fit. Of one series only the best few count. When there are hardly any, the page also has those that come closest. */
   total: number;
   pageCount: number;
   /** The start games in the order of the query, for showing them. Without a fingerprint, a game can't be searched by. */
@@ -62,6 +63,8 @@ const MOST_IDEAS = 8;
 /** Games below this don't fit. When hardly any game does, those that come closest fill the first page. */
 const LEAST_FIT = 45;
 const CLOSEST_FIT = 20;
+/** So many pages of those are kept until it is known which of them are too many of one series. */
+const SPARE = 2;
 /** Results from one series, and from the series of a start game, which somebody who names it already knows. */
 const PER_SERIES = 3;
 const PER_OWN_SERIES = 2;
@@ -116,17 +119,20 @@ export async function findByFeel(sql: Database, query: FeelQuery, own?: OwnFit):
   });
   const wishes = [...more.map(wish("more")), ...less.map(wish("less"))];
   const allowed = await readAllowed(sql, feel, query);
-  const fitting = rank(feel, { allowed, starts, wishes, never });
+  const musts = mustsOf(feel, wishes);
+  const fitting = rank(feel, { allowed, starts, wishes, never, musts });
   const found = own ? forSomebody(fitting, own) : fitting;
-  const listed = await limitSeries(sql, found, like.map(({ id }) => id));
+  const listed = (await limitSeries(sql, found, like.map(({ id }) => id))).filter(({ fit }, place) => fit >= LEAST_FIT || place < PAGE_SIZE);
   const shown = listed.slice((query.page - 1) * PAGE_SIZE, query.page * PAGE_SIZE);
   const cards = await readCards(sql, shown.map(({ id }) => id));
   return {
-    ...page, ideas: ideas(found.map(({ row }) => row)), total: listed.length, pageCount: Math.ceil(listed.length / PAGE_SIZE),
+    ...page, ideas: ideas(found.map(({ row }) => row)), total: listed.filter(({ fit }) => fit >= LEAST_FIT).length, pageCount: Math.ceil(listed.length / PAGE_SIZE),
     games: shown.flatMap(({ row, id, fit }) => {
       const card = cards.get(id);
       if (!card) return [];
-      const lacks = wishes.filter((one) => one.turn === "more" && prints.value(row, one.column) !== null && granted({ ...one, before: null }, prints.value(row, one.column)!) < IGNORED);
+      const lacks = wishes
+        .filter((one) => one.turn === "more" && prints.value(row, one.column) !== null && granted({ ...one, before: null }, prints.value(row, one.column)!) < IGNORED)
+        .toSorted((a, b) => (musts.needs.get(b.column) ?? 0) - (musts.needs.get(a.column) ?? 0));
       return [{
         ...card, fit,
         reasons: explain(feel, row, starts, wishes),
@@ -149,22 +155,15 @@ interface Asked {
   starts: number[];
   wishes: Wish[];
   never: number[];
+  musts: Musts;
 }
 
-/** The games that pass, by fit. A wish that nobody could judge counts as granted as far as the average game grants it. */
-function rank({ prints, common, likeness }: Feel, { allowed, starts, wishes, never }: Asked): Found[] {
+/** The games that pass, by fit. */
+function rank(feel: Feel, { allowed, starts, wishes, never, musts }: Asked): Found[] {
+  const { prints, likeness } = feel;
   const alike = starts.map((start) => likeness.withAll(start));
   const share = starts.length === 0 ? 0 : LIKENESS_SHARE.alone + LIKENESS_SHARE.perWish * Math.max(0, wishes.length - 1);
-  // A score has few different values, so each is worked out once.
-  const grants = wishes.map((one) => {
-    const known = new Map<number, number>();
-    return (row: number) => {
-      const score = prints.value(row, one.column) ?? common.average[one.column]!;
-      let grant = known.get(score);
-      if (grant === undefined) known.set(score, (grant = granted(one, score)));
-      return grant;
-    };
-  });
+  const grants = wishes.map((wish) => grantsOf(feel, wish));
   const parts = share + wishes.reduce((total, { weight }) => total + weight, 0);
   const found: (Found & { popularity: number })[] = [];
   for (const [row, { id, popularity }] of allowed) {
@@ -175,12 +174,12 @@ function rank({ prints, common, likeness }: Feel, { allowed, starts, wishes, nev
       const mean = points.reduce((total, one) => total + one, 0) / points.length;
       sum += share * (LEAST_ALIKE_SHARE * Math.min(...points) + (1 - LEAST_ALIKE_SHARE) * mean);
     }
-    const fit = parts === 0 ? 100 : Math.round((100 * sum) / parts);
-    if (fit >= CLOSEST_FIT) found.push({ row, id, fit, popularity });
+    const close = parts === 0 ? 100 : (100 * sum) / parts;
+    if (close >= CLOSEST_FIT) found.push({ row, id, fit: Math.round(close * musts.keeps(row)), popularity });
   }
   return found
     .toSorted((a, b) => b.fit - a.fit || b.popularity - a.popularity || a.id - b.id)
-    .filter(({ fit }, place) => fit >= LEAST_FIT || place < PAGE_SIZE);
+    .filter(({ fit }, place) => fit >= LEAST_FIT || place < SPARE * PAGE_SIZE);
 }
 
 /** The same games in the order that suits somebody. What was asked for still counts more than what they usually like. */

@@ -1,0 +1,39 @@
+import type { Aspect } from "./aspects.ts";
+import type { Feel } from "./memory.ts";
+import { traitOf } from "./weights.ts";
+import { grantsOf, type Wish } from "./wishes.ts";
+
+/** The groups that say what a game is about. The others say what it is like, such as cozy, hard or short. */
+const ABOUT = new Set(["any", "kind", "play", "fight", "move", "make", "think", "people", "story", "lead", "theme", "world"]);
+/** And these say who can play it at all: a child, four people, somebody who can't hear. */
+const FOR_WHOM = new Set(["good_for.ages", "together.group", "asks.works_without"]);
+/** How much of its fit a game loses without the thing that was wanted most. */
+const MOST_LOST = 0.6;
+/** When a wish is granted so far, the thing is there. How much of it decides the order. */
+const IS_THERE = 0.6;
+
+/**
+ * What a search is about is a must, and the rest says which of those games
+ * come first. Whoever wants trains, snow and a calm evening gets no calm games
+ * without trains. Of several things the rarest one is meant most: snow is in
+ * many games, and trains are why somebody asks.
+ */
+export interface Musts {
+  /** By column, how much of its fit a game loses without it, from 0 to 1. */
+  needs: ReadonlyMap<number, number>;
+  /** How much of its fit a game keeps, from 0 to 1. */
+  keeps(row: number): number;
+}
+
+export function mustsOf(feel: Feel, wishes: Wish[]): Musts {
+  const { prints, common } = feel;
+  const things = wishes.filter(({ turn, degree, column }) => turn === "more" && degree !== "little" && isThing(prints.aspects[column]!));
+  const rarity = ({ column }: Wish) => Math.log((prints.size + 1) / (common.games[column]! + 1));
+  const rarest = Math.max(...things.map(rarity));
+  const needs = new Map(things.map((wish) => [wish.column, rarest > 0 ? (MOST_LOST * rarity(wish)) / rarest : 0]));
+  // Whether it is there has nothing to do with the start games, and "a lot of" is for the order.
+  const each = things.map((wish) => ({ need: needs.get(wish.column)!, grant: grantsOf(feel, { ...wish, degree: null, before: null }) }));
+  return { needs, keeps: (row) => each.reduce((left, { need, grant }) => left * (1 - need * (1 - Math.min(1, grant(row) / IS_THERE))), 1) };
+}
+
+const isThing = ({ address, group }: Aspect) => ABOUT.has(group.key) || FOR_WHOM.has(traitOf(address));
