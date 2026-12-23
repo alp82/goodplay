@@ -38,6 +38,21 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 |---|---|---|---|
 | `STEAM_REVIEWS_PER_IGDB_VOTE` | 200 | So many Steam reviews make a game as well known as one vote on IGDB | nobody |
 
+### `core/catalog/ways.ts`
+
+`npm run rebuild` applies a change to every game.
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_ON_ONE_SCREEN` | 8 | More people than this don't sit at one screen, even where the game can split it. They are on a network | ways |
+| `MOST_IN_ONE_ROOM` | 16 | A higher number is nearly always the one for online play in the wrong field: 24, 50, 4,096 | ways |
+
+### `core/catalog/reader.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `WHOLE_LIST` | 3 | With fewer languages IGDB's list is unfinished, so a page doesn't say that the reader's own is missing. Measured on 1,351 well-known games with a German age rating | ways |
+
 ### `core/critics/critics.ts`
 
 | Name | Value | Why | Held by |

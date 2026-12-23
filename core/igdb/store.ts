@@ -2,8 +2,8 @@ import type { Queryable, Transaction } from "../db/client.ts";
 import { type Observation, recordObservations } from "../scoring/observations.ts";
 import { readReleaseDate } from "./dates.ts";
 import { chooseScene } from "./scene.ts";
-import { assertGameShape, type IgdbGame, LINK_FIELDS } from "./shapes.ts";
-import { SHOP_WORDS, type TermEndpoint } from "./terms.ts";
+import { assertGameShape, type IgdbGame, LINK_FIELDS, type Multiplayer } from "./shapes.ts";
+import { LANGUAGE_SUPPORT, SHOP_WORDS, type TermEndpoint } from "./terms.ts";
 
 export type Origin = "igdb" | "made-up";
 
@@ -53,6 +53,7 @@ export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date): 
       first_release_date, cover_image_id, cover_width, cover_height, url, hypes,
       genre_ids, theme_ids, keyword_ids, mode_ids, perspective_ids, series_ids, franchise_ids, platform_ids,
       similar_igdb_ids, source_updated_at, source_checksum, scene_image_id, scene_kind, scene_width, scene_height,
+      multiplayer, voice_language_ids, subtitle_language_ids, interface_language_ids, age_rating_ids,
       imported_at, removed_at)
     select g.*, ${at}::timestamptz, null::timestamptz
     from jsonb_to_recordset(${tx.json(games.map(gameRow))}) as g(
@@ -62,7 +63,8 @@ export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date): 
       genre_ids int[], theme_ids int[], keyword_ids int[], mode_ids int[], perspective_ids int[],
       series_ids int[], franchise_ids int[], platform_ids int[],
       similar_igdb_ids int[], source_updated_at timestamptz, source_checksum text,
-      scene_image_id text, scene_kind text, scene_width int, scene_height int)
+      scene_image_id text, scene_kind text, scene_width int, scene_height int,
+      multiplayer jsonb, voice_language_ids int[], subtitle_language_ids int[], interface_language_ids int[], age_rating_ids int[])
     on conflict (igdb_id) do update set
       name = excluded.name, slug = excluded.slug, summary = excluded.summary,
       type_id = excluded.type_id, status_id = excluded.status_id,
@@ -77,6 +79,9 @@ export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date): 
       source_updated_at = excluded.source_updated_at, source_checksum = excluded.source_checksum,
       scene_image_id = excluded.scene_image_id, scene_kind = excluded.scene_kind,
       scene_width = excluded.scene_width, scene_height = excluded.scene_height,
+      multiplayer = excluded.multiplayer, voice_language_ids = excluded.voice_language_ids,
+      subtitle_language_ids = excluded.subtitle_language_ids, interface_language_ids = excluded.interface_language_ids,
+      age_rating_ids = excluded.age_rating_ids,
       imported_at = excluded.imported_at,
       removed_at = null
     returning id, igdb_id`;
@@ -183,7 +188,21 @@ function gameRow(game: IgdbGame) {
     source_updated_at: game.updated_at === undefined ? null : new Date(game.updated_at * 1000).toISOString(),
     source_checksum: game.checksum ?? null,
     ...sceneRow(game),
+    multiplayer: (game.multiplayer_modes ?? []).map(saidOfMultiplayer).filter((said) => Object.keys(said).some((field) => field !== "platform")),
+    voice_language_ids: languages(game, LANGUAGE_SUPPORT.voices),
+    subtitle_language_ids: languages(game, LANGUAGE_SUPPORT.subtitles),
+    interface_language_ids: languages(game, LANGUAGE_SUPPORT.interface),
+    age_rating_ids: unique((game.age_ratings ?? []).flatMap((rating) => rating.rating_category ?? [])),
   };
+}
+
+/** Without the "no" and the 0 that IGDB sends for everything that nobody filled in. */
+function saidOfMultiplayer({ id: _, ...said }: Multiplayer & { id: number }): Multiplayer {
+  return Object.fromEntries(Object.entries(said).filter(([, value]) => Boolean(value)));
+}
+
+function languages(game: IgdbGame, support: number): number[] {
+  return unique((game.language_supports ?? []).flatMap((said) => (said.language_support_type === support ? (said.language ?? []) : [])));
 }
 
 /**

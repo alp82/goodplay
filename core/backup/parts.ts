@@ -73,7 +73,7 @@ export const TABLES = {
   ],
   /** The rebuild calculates them. */
   rebuild: [
-    "corrections", "foldings", "score_models", "game_scores", "catalog", "catalog_counts", "search_names", "search_words", "similar_games", "fingerprints",
+    "corrections", "foldings", "score_models", "game_scores", "catalog", "catalog_counts", "ways_to_play", "search_names", "search_words", "similar_games", "fingerprints",
     "fingerprint_families",
   ],
   /** Notes about work that was done. Nobody misses them. */

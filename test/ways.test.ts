@@ -1,0 +1,161 @@
+import { beforeAll, describe, expect, test } from "vitest";
+import { forReader, type Offered, readOffered } from "../core/catalog/reader.ts";
+import { readWays, rebuildWays, waysToPlay } from "../core/catalog/ways.ts";
+import type { Multiplayer } from "../core/igdb/shapes.ts";
+import { GAME_MODE, GENRE, PLATFORM_TYPE } from "../core/igdb/terms.ts";
+import { rebuildAll } from "../core/rebuild.ts";
+import { madeUpDatabase } from "./support/database.ts";
+
+const { alone, multiplayer: several, coop, splitScreen, mmo, battleRoyale } = GAME_MODE;
+const { shooter, platform, racing, fighting } = GENRE;
+const ADVENTURE = 31;
+const [PC, PS4, HANDHELD, WII_U] = [6, 48, 33, 41];
+const typeOf = (id: number) => ({ [PS4]: PLATFORM_TYPE.console, [WII_U]: PLATFORM_TYPE.console, [HANDHELD]: PLATFORM_TYPE.portable })[id];
+
+/** "together screen 2", one line for each way. */
+const read = (modes: number[], genres: number[], multiplayer: Multiplayer[] = [], platforms = [PS4]) =>
+  waysToPlay({ modes, genres, multiplayer, platforms }, typeOf).map(({ way, place, players }) => [way, place, players].filter(Boolean).join(" "));
+
+describe("how a game can be played", () => {
+  test("a team and its opponents each have their own number", () => {
+    const said = { offlinecoop: true, offlinecoopmax: 2, offlinemax: 4, onlinecoop: true, onlinecoopmax: 4, onlinemax: 16 };
+    expect(read([alone, several, coop], [shooter], [said])).toEqual([
+      "alone unknown", "together screen 2", "against screen 4", "together online 4", "against online 16",
+    ]);
+  });
+
+  test("every platform's best counts, and a missing answer on one of them makes nobody an opponent", () => {
+    expect(read([coop], [shooter], [{ platform: PS4, offlinecoop: true, offlinecoopmax: 4 }, { platform: PC, offlinemax: 2 }])).toEqual(["together screen 4"]);
+  });
+
+  test.each([
+    ["a shooter", [shooter], "against screen 2"],
+    ["a platformer, where they often take turns", [platform, shooter], "others screen 2"],
+    ["a fighting game on platforms", [platform, fighting], "against screen 2"],
+    ["an adventure", [ADVENTURE], "others screen 2"],
+  ])("without a team, two in %s are read by the genre", (_, genres, expected) => {
+    expect(read([several], genres, [{ offlinemax: 2 }])).toEqual([expected]);
+  });
+
+  test.each([
+    ["handhelds side by side", [HANDHELD], {}, 2, "together room 2"],
+    ["a handheld's game that a Wii U plays too", [HANDHELD, WII_U], {}, 2, "together room 2"],
+    ["computers on a network", [PC], { lancoop: true }, 4, "together room 4"],
+    ["one computer", [PC], {}, 4, "together screen 4"],
+    ["more than fit on a screen", [PS4], { splitscreen: true }, 12, "together room 12"],
+    ["a number that can't be right", [PS4], {}, 4096, "together room"],
+  ])("offline means one screen, except for %s", (_, platforms, said, players, expected) => {
+    expect(read([], [ADVENTURE], [{ offlinecoop: true, offlinecoopmax: players, ...said }], platforms)).toEqual([expected]);
+  });
+
+  test("the modes speak where there are no numbers, and claim no more than they say", () => {
+    expect(read([alone, coop], [ADVENTURE])).toEqual(["alone unknown", "together unknown"]);
+    expect(read([coop, splitScreen], [ADVENTURE])).toEqual(["together screen"]);
+    expect(read([alone, several], [shooter])).toEqual(["alone unknown", "against unknown"]);
+    expect(read([alone, several], [ADVENTURE])).toEqual(["alone unknown", "others unknown"]);
+    expect(read([several, coop], [shooter])).toEqual(["together unknown"]);
+    expect(read([several, coop], [racing])).toEqual(["together unknown", "against unknown"]);
+    expect(read([], [shooter])).toEqual([]);
+  });
+
+  test("a battle royale and an online world say it in one word, with the number that is known", () => {
+    expect(read([coop, battleRoyale], [platform], [{ onlinecoop: true, onlinecoopmax: 4, onlinemax: 60 }])).toEqual(["together online 4", "against online 60"]);
+    expect(read([mmo], [ADVENTURE], [{ onlinemax: 1000 }])).toEqual(["crowd online 1000"]);
+  });
+
+  test("IGDB's 1 means nobody else", () => {
+    expect(read([alone], [ADVENTURE], [{ offlinemax: 1, onlinemax: 1, onlinecoopmax: 1 }])).toEqual(["alone unknown"]);
+  });
+});
+
+describe("for one reader", () => {
+  const offered: Offered = {
+    languages: [
+      { name: "Chinese (Simplified)", locale: "zh-CN", voices: false, texts: true },
+      { name: "English", locale: "en-US", voices: true, texts: true },
+      { name: "English (UK)", locale: "en-GB", voices: false, texts: true },
+      { name: "German", locale: "de-DE", voices: false, texts: true },
+      { name: "Norwegian", locale: "nb-NO", voices: false, texts: true },
+      { name: "Portuguese (Brazil)", locale: "pt-BR", voices: false, texts: true },
+    ],
+    ratings: [{ board: "PEGI", sign: "16", from: 16 }, { board: "ESRB", sign: "M", from: 17 }, { board: "CERO", sign: "D", from: 17 }],
+  };
+  const languageFor = (accepts: string | null) => {
+    const { language } = forReader(offered, accepts);
+    return language && ("missing" in language ? `no ${language.missing}` : `${language.name}${language.voices ? " with voices" : ""}`);
+  };
+
+  test.each([
+    ["de-DE,de;q=0.9,en-US;q=0.8", "German"],
+    ["de-CH", "German"],
+    ["en-GB,en;q=0.9", "English with voices"],
+    ["pt-BR", "Portuguese"],
+    ["pt-PT", "Portuguese (Brazil)"],
+    ["no", "Norwegian"],
+    ["zh-TW", "no Chinese"],
+    ["zh", "Chinese"],
+    ["fr;q=0.4,ja;q=0.8", "no Japanese"],
+    ["*", "English with voices"],
+    ["", "English with voices"],
+    [null, "English with voices"],
+  ])("whoever reads %s finds %s", (accepts, expected) => {
+    expect(languageFor(accepts)).toBe(expected);
+  });
+
+  test.each([
+    ["en-US", "ESRB"], ["ja", "CERO"], ["fr-FR", "PEGI"], ["de-DE", "PEGI"], ["en,de-AT;q=0.5", "PEGI"], ["ko-KR", "PEGI"],
+  ])("whoever reads %s sees the rating of %s", (accepts, board) => {
+    expect(forReader(offered, accepts).rating?.board).toBe(board);
+  });
+
+  test("a list of one or two languages is unfinished, so it names what it has", () => {
+    const only = (...locales: string[]) => forReader({ ...offered, languages: offered.languages.filter(({ locale }) => locales.includes(locale)) }, "fr").language;
+    expect(only("en-US", "de-DE")).toMatchObject({ name: "English", voices: true });
+    expect(only("de-DE")).toMatchObject({ name: "German", voices: false });
+    expect(only("en-US", "de-DE", "pt-BR")).toEqual({ missing: "French" });
+  });
+
+  test("says nothing where nothing is known", () => {
+    expect(forReader({ languages: [], ratings: [] }, "de")).toEqual({ language: null, rating: null });
+  });
+});
+
+describe("with the catalog", () => {
+  let sql: Awaited<ReturnType<typeof madeUpDatabase>>;
+  beforeAll(async () => {
+    sql = await madeUpDatabase();
+  });
+  const idOf = async (igdbId: number) => (await sql<{ id: number }[]>`select id from games where igdb_id = ${igdbId}`)[0]!.id;
+
+  test("a rebuild reads it for every listed game, and forgets what isn't said anymore", async () => {
+    const karts = await idOf(16);
+    expect(await readWays(sql, karts)).toEqual([
+      { way: "alone", place: "unknown", players: null },
+      { way: "against", place: "screen", players: 4 },
+      { way: "against", place: "online", players: 12 },
+    ]);
+    await sql`update games set multiplayer = '[{"offlinemax": 2}]', mode_ids = '{2}' where id = ${karts}`;
+    await sql.begin((tx) => rebuildWays(tx));
+    expect(await readWays(sql, karts)).toEqual([{ way: "against", place: "screen", players: 2 }]);
+  });
+
+  test("what a port can counts for its game", async () => {
+    const [game, port] = [await idOf(1), await idOf(35)];
+    await sql`update games set type_id = 11, parent_igdb_id = 1, name = 'Ashfall Keep', mode_ids = '{3}', voice_language_ids = '{27}', age_rating_ids = '{39,18}' where id = ${port}`;
+    await rebuildAll(sql);
+    expect(await readWays(sql, game)).toContainEqual({ way: "together", place: "unknown", players: null });
+    expect(await readOffered(sql, [game, port])).toEqual({
+      languages: [{ name: "German", locale: "de-DE", voices: true, texts: false }],
+      ratings: [{ board: "USK", sign: "0", from: 0 }],
+    });
+  });
+
+  test("the letters of a board are ages, except where it names none", async () => {
+    const game = await idOf(9);
+    await sql`update games set age_rating_ids = '{6,16,28,35,37,1}' where id = ${game}`;
+    const { ratings } = await readOffered(sql, [game]);
+    expect(Object.fromEntries(ratings.map(({ board, sign, from }) => [`${board} ${sign}`, from]))).toEqual({
+      "ESRB M": 17, "CERO D": 17, "CLASS_IND L": 0, "ACB PG": null, "ACB MA 15+": 15,
+    });
+  });
+});

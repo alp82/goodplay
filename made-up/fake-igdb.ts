@@ -14,6 +14,9 @@ const EXPANDABLE: Record<string, string> = {
   websites: "websites",
   artworks: "artworks",
   screenshots: "screenshots",
+  multiplayer_modes: "multiplayer_modes",
+  language_supports: "language_supports",
+  age_ratings: "age_ratings",
 };
 
 export interface FakeIgdb {
