@@ -1,0 +1,79 @@
+# Finding a game by feel
+
+Somebody names games they like and says what they want more or less of, and Goodplay finds games that feel that way. This explains how the search works and how we know that it does. How the page looks is in [`look.md`](look.md#finding-a-game-by-feel), and where fingerprints come from is in [`fingerprints.md`](fingerprints.md).
+
+Everything is in [`core/feel/`](../core/feel/). Pages import from `index.ts`, and components that run in the browser take the reading and writing of links from `query.ts`.
+
+## From fingerprints to a search
+
+1. **All fingerprints stay in memory** ([`memory.ts`](../core/feel/memory.ts)) as one table: a row for each game, a column for each aspect. New ones are read in the background every ten seconds while somebody asks. A search that is under way keeps the table it began with.
+2. **An aspect is the smallest thing one can ask for**: a score, a flag, one choice of a trait, or a blend. A blend ([`blends.ts`](../core/feel/blends.ts)) is one word for what the list has in several places. "Ships" is the place, the vehicle and the sailing.
+3. **Two games are as alike as their arrows point the same way** ([`likeness.ts`](../core/feel/likeness.ts)). What nearly every game has counts less than what few have. What nobody could judge counts as in the average game, never as 0.
+4. **Points from 0 to 100 say how far that is above two games picked at random**, so they mean the same with 300 and with 20,000 games. 15 is a random game, 65 is clearly alike, 90 is nearly the same.
+5. **Every wish grants a share** ([`wishes.ts`](../core/feel/wishes.ts)), and the fit is their average together with the likeness to the start games.
+
+| In a link | In words | What it does |
+|---|---|---|
+| `lots=` | a lot of, very | It should be what the game is about, and weighs more than other wishes |
+| `more=` | more, with | One of the main things |
+| `bit=` | a bit of | It is there and not the main thing |
+| `slightly=` | a little less, not too | It may be there, as long as it isn't the main thing |
+| `less=` | less, not very | Little of it |
+| `hardly=` | hardly any | As good as none, however much the start games have |
+| `never=` | no, without | Shuts the game out |
+
+With start games, a wish is also about the change from there. "A bit more tension" than a calm game finds other games than "a bit more" than a tense one. The way from a sentence to these wishes is in [`understand.ts`](../core/feel/understand.ts).
+
+`never` doesn't shut out a game when nobody could judge the aspect. The game stays, and `unsure` says so.
+
+## Similar games on a game's page
+
+[`similar.ts`](../core/feel/similar.ts) puts two ways into one list. Where both games have a fingerprint, how they feel decides, with a small bonus for a shared series, developer or rare keyword. A suggestion by keywords that nobody has judged yet stands at the place that such a suggestion usually deserves. A game without a fingerprint keeps the list it had.
+
+## How we know that it works
+
+```sh
+npm run feel    # reads the catalog, changes nothing, takes about ten seconds
+```
+
+It checks likeness against three things that likeness doesn't know:
+
+- **Series.** Do games find others of their series, without being told that there are series?
+- **IGDB's similar games**, without those of the same series or franchise.
+- **Common sense.** [`common-sense.ts`](../core/feel/common-sense.ts) has comparisons such as "Tetris is more like Dr. Mario than like Candy Crush". They were written down before the first measurement.
+
+_Order_ is how often a game that belongs comes before one that doesn't. 0.5 is a coin toss and 1 is perfect. Measured on 23 December 2026 with 4,732 games:
+
+| | Another of the series in first place | Among the first ten | Order, series | Order, IGDB | Common sense |
+|---|---:|---:|---:|---:|---:|
+| Every score counts the same, nothing else | 84.7% | 93.3% | 0.984 | 0.908 | 98.3% |
+| **As it is** | 84.7% | 94.2% | 0.989 | 0.911 | 98.4% |
+| The same without weights for the groups | 85.0% | 95.3% | 0.992 | 0.912 | 96.4% |
+| Only what one does | 78.8% | 90.1% | 0.974 | 0.895 | 98.8% |
+| Only how it feels | 83.9% | 93.7% | 0.982 | 0.860 | 96.6% |
+| Only setting, look and story | 78.9% | 94.4% | 0.991 | 0.869 | 83.8% |
+
+- **The fingerprints do the work, not the weights.** Counting every score the same is nearly as good. So the weights in [`weights.ts`](../core/feel/weights.ts) are plain opinions with a small effect, and new fingerprints don't make it necessary to change them.
+- **What the weights are for:** without them, setting and look pull games together that play differently. That finds a few more of a series and gets twice as many comparisons of common sense wrong.
+- **Rarity is worked out anew** with every few fingerprints, so it needs no tuning.
+- **Writers agree.** For the 100 games that two of them judged, the scores go together at 0.96 in the middle. The few traits below 0.8 are hardly in any of these games, and the answers are 0.2 points apart there on average. So no trait counts less for being unreliable.
+
+Some pairs with their points, and the place among all 4,731 others:
+
+| | |
+|---|---|
+| Life Is Strange | Oxenfree 83 (7th), The Last of Us 48 (372nd) |
+| Tetris | Dr. Mario 94 (4th), Puyo Puyo Tetris 84 (9th), Candy Crush Saga 61 (58th) |
+| Civilization VI | Stellaris 85 (48th), Crusader Kings III 74 (108th), StarCraft 63 (217th) |
+| Half-Life 2 | Portal 2 65 (142nd), Counter-Strike 2 15 (2,963rd) |
+
+### Where it is wrong
+
+- **The Walking Dead comes out closer to The Last of Us Part II than to Life Is Strange.** Two sad stories after the end of the world have a lot in common, and that one of them is a conversation and the other one a fight counts for too little.
+- **The Last of Us comes out closer to Left 4 Dead 2 than to Uncharted 4.** Uncharted has the same studio and the same camera, and it is a cheerful adventure. The comparison may say more about the studio than about the games.
+
+## Before you change something
+
+- **`core/taste/` uses the same weights.** Run `npm run feel` and `npm run taste` before and after a change to `weights.ts` or `likeness.ts`.
+- **After a new list,** `npm run feel` names every address that the code has words, blends or weights for and the list doesn't have any more.
+- **A new word** goes into [`other-words.ts`](../core/feel/other-words.ts). A minus sign in front makes it the opposite: "easy" is less of "How hard it is".

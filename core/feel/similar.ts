@@ -1,6 +1,7 @@
 import { normalizeName } from "../catalog/names.ts";
 import type { Database } from "../db/client.ts";
 import { GAME_STATUS } from "../igdb/terms.ts";
+import { SAME_BASE, SAME_GAME } from "../similarity/rebuild.ts";
 import type { SimilarGame } from "../similarity/similar.ts";
 import type { Feel } from "./memory.ts";
 import { tellShared } from "./shared.ts";
@@ -20,6 +21,8 @@ const ALIKE = 60;
 const DIFFERENT = 35;
 /** Sharing a series, a developer or rare terms puts a game ahead by as much as a small step in how it feels. */
 const TERMS_BONUS = 6;
+/** Nobody feels a smaller difference in points. Among such games the better known one comes first. */
+const NOTICEABLE = 5;
 /**
  * How alike the suggestions by terms usually turn out to be once both games are
  * judged, by their place in the list. A game that nobody has judged yet counts
@@ -61,20 +64,26 @@ export async function suggestGames(sql: Database, feel: Feel | null, gameId: num
     return other === row ? [] : [{ row: other as number | null, id: known?.id ?? prints.gameIds[other]!, reasons: known?.reasons ?? [], points, fits: points >= (known ? DIFFERENT : ALIKE) }];
   });
   const unjudged = byTerms.flatMap((game, place) => (rowOf(game.id) === undefined ? [{ row: null, ...game, points: USUALLY[place] ?? USUALLY.at(-1)!, fits: true }] : []));
-  const candidates = [...judgedOnes, ...unjudged]
+  const closest = [...judgedOnes, ...unjudged]
     .toSorted((a, b) => Number(b.fits) - Number(a.fits) || b.points - a.points || a.id - b.id)
     .slice(0, LONGLIST);
-  const facts = await readFacts(sql, gameId, candidates.map(({ id }) => id));
+  const facts = await readFacts(sql, gameId, closest.map(({ id }) => id));
   const own = facts.get(gameId);
   if (!own) return asBefore;
+  const step = (points: number) => Math.round(points / NOTICEABLE);
+  const candidates = closest
+    .flatMap((one) => {
+      const game = facts.get(one.id);
+      return game?.suggestable && (own.erotic || !game.erotic) ? [{ ...one, game }] : [];
+    })
+    .toSorted((a, b) => Number(b.fits) - Number(a.fits) || step(b.points) - step(a.points) || b.game.popularity - a.game.popularity || a.id - b.id);
 
   const suggested: SuggestedGame[] = [];
   const series = new Map<string, number>();
   const taken = new Set([own.name]);
-  for (const { row: other, id, reasons, fits } of candidates) {
+  for (const { row: other, id, reasons, fits, game } of candidates) {
     if (suggested.length >= (fits ? COUNT : SHORT)) break;
-    const game = facts.get(id);
-    if (!game || !game.suggestable || (game.erotic && !own.erotic) || taken.has(game.name)) continue;
+    if (taken.has(game.name)) continue;
     if (game.series.some((name) => (series.get(name) ?? 0) >= PER_SERIES)) continue;
     for (const name of game.series) series.set(name, (series.get(name) ?? 0) + 1);
     taken.add(game.name);
@@ -87,19 +96,25 @@ export async function suggestGames(sql: Database, feel: Feel | null, gameId: num
 interface Facts {
   name: string;
   series: string[];
+  popularity: number;
   erotic: boolean;
   suggestable: boolean;
 }
 
-/** What decides whether a game may stand in the list. A game that is another version of the first one may not. */
+/** What decides whether a game may stand in the list. Another version of the first one may not, and an episode of it may. */
 async function readFacts(sql: Database, gameId: number, ids: number[]): Promise<Map<number, Facts>> {
+  const types = [...SAME_GAME.types, ...SAME_BASE.types];
   const rows = await sql<(Facts & { id: number })[]>`
-    with own as (select id, igdb_id, parent_igdb_id from games where id = ${gameId})
-    select g.id, g.name, c.erotic, coalesce(g.status_id <> all(${[GAME_STATUS.cancelled, GAME_STATUS.rumored]}::int[]), true) and not exists (
+    with own as (select id, igdb_id, parent_igdb_id, type_id from games where id = ${gameId})
+    select g.id, g.name, c.popularity, c.erotic, coalesce(g.status_id <> all(${[GAME_STATUS.cancelled, GAME_STATUS.rumored]}::int[]), true) and not exists (
         select from own
         where g.id <> own.id and (
-          g.parent_igdb_id = own.igdb_id or own.parent_igdb_id = g.igdb_id or (g.parent_igdb_id = own.parent_igdb_id and g.parent_igdb_id is not null)
-          or exists (select from game_links l where (l.game_id, l.target_igdb_id) in ((g.id, own.igdb_id), (own.id, g.igdb_id))))
+          (g.parent_igdb_id = own.igdb_id and g.type_id = any(${types}::int[]))
+          or (own.parent_igdb_id = g.igdb_id and own.type_id = any(${types}::int[]))
+          or (g.parent_igdb_id = own.parent_igdb_id and g.type_id = any(${SAME_GAME.types}::int[]) and own.type_id = any(${SAME_GAME.types}::int[]))
+          or exists (
+            select from game_links l
+            where (l.game_id, l.target_igdb_id) in ((g.id, own.igdb_id), (own.id, g.igdb_id)) and l.kind = any(${[...SAME_GAME.links, ...SAME_BASE.links]}::text[])))
       ) as suggestable,
       array(select 's' || unnest(g.series_ids) union all select 'f' || unnest(g.franchise_ids)) as series
     from games g join catalog c on c.game_id = g.id where g.id = any(${[gameId, ...ids]}::int[])`;

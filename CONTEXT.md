@@ -101,7 +101,7 @@ A keyword that isn't a trait, such as "british accent". It helps a little to put
 A game that IGDB itself calls similar. It gets ahead a little in the order, and is never a reason: for a game it knows little about, IGDB names the same few games again and again.
 
 **Reason**
-The short line that says why a game is suggested, made from the traits that weigh most. It names the most specific traits and each only once. A common trait alone, such as "role-playing", is a weak reason: such a game comes last and only when there are few others. Without a reason a game isn't suggested, so a game nobody has described has no similar games.
+The short line that says why a game is suggested, made from the traits that weigh most. It names the most specific traits and each only once. A common trait alone, such as "role-playing", is a weak reason: such a game comes last and only when there are few others. Without a reason a game isn't suggested, so a game nobody has described has no similar games. Where both games have a fingerprint, the reason names what they have in common by it.
 
 ## Fingerprints
 
@@ -138,6 +138,30 @@ A fingerprint that has all the answers it needs.
 
 **Judged game**
 The best known form of a game. Its fingerprint also stands for the ports, remasters and expanded versions, and for bundles in which it is the best known game.
+
+## Finding by feel
+
+**Aspect**
+The smallest thing one can ask for: a score, a flag, one choice of a fingerprint trait, or a blend. Its _address_, such as `feel.tension` or `world.places.ship`, stands in links.
+
+**Blend**
+One word for what the list has in several places. "Ships" is the place, the vehicle and the sailing. It has as much of it as the strongest of its parts.
+
+**Start game**
+A game that a search begins with: "like Oxenfree".
+
+**Wish**
+An aspect that somebody wants more of, less of or never. Its _degree_ says how far to go: a little or a lot.
+
+**Likeness**
+How alike two games are by their fingerprints. Its _points_ go from 0 to 100, and 15 is a game picked at random.
+
+**Fit**
+How well a game suits a whole search, from 0 to 100: its likeness to the start games together with the wishes.
+_Avoid_: score (that is what critics and players say)
+
+**Essence**
+The six scores that make a game what it is, compared with all others.
 
 ## Somebody's own taste
 
