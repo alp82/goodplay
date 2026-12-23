@@ -6,6 +6,7 @@ import { useAnswer } from "../../taste/ask.ts";
 import { sayOf, undo, useIsHere, useTaste } from "../../taste/store.ts";
 import { dealAnew, EMPTY_TABLE, isSame, settle, type Table, tableOf } from "../../taste/table.ts";
 import { SAYS, togetherText } from "../../taste/words.ts";
+import { EASE_IN_OUT, EASE_OUT } from "../../wall/motion.ts";
 import { moveByKey } from "../../wall/navigate.ts";
 import { isLong } from "../../wall/caption.ts";
 import { Cover, coverAddress, coverArt } from "../cover";
@@ -287,5 +288,5 @@ function fly(picture: string, from: DOMRect, verdict: Verdict, to: DOMRect | und
       ? [{ transform: "none" }, { transform: "translateY(-26px) scale(0.96)", opacity: 0 }]
       : [{ transform: "none" }, { transform: `translateY(56px) rotate(${verdict === "no" ? 9 : 0}deg) scale(0.94)`, opacity: 0 }];
   const done = () => cover.remove();
-  cover.animate(way, { duration: kept ? FLIES : FALLS, easing: kept ? "cubic-bezier(0.77, 0, 0.175, 1)" : "cubic-bezier(0.23, 1, 0.32, 1)", fill: "forwards" }).finished.then(done, done);
+  cover.animate(way, { duration: kept ? FLIES : FALLS, easing: kept ? EASE_IN_OUT : EASE_OUT, fill: "forwards" }).finished.then(done, done);
 }

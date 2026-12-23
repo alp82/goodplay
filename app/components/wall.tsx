@@ -4,7 +4,7 @@ import { gamePath } from "../../core/catalog/names.ts";
 import { type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { type CoverSize, coverSize } from "../wall/cover-size.ts";
-import { captionStrip, heldTogether, isLong } from "../wall/caption.ts";
+import { captionStrip, heldTogether, isLong, WIDEST } from "../wall/caption.ts";
 import { layoutLike, layoutWall, type Screen } from "../wall/layout.ts";
 import { moveByKey } from "../wall/navigate.ts";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
@@ -16,8 +16,6 @@ import { useSide } from "./side";
 import { SayCorner } from "./taste/say";
 
 const SCREENS: Screen[] = ["desk", "tablet", "phone"];
-/** How wide the wall gets, for choosing a picture that is sharp but not larger than needed. */
-const WIDEST = 1500;
 /** Roughly what the first screen of a computer holds. */
 const FIRST_SCREEN = 10;
 /** On a computer, a wall with something beside it is narrower. With more columns its small covers would be smaller than on a phone. */

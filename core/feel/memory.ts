@@ -15,6 +15,8 @@ export interface Feel {
 /** New fingerprints show up after this time, in milliseconds. */
 const LOOK_AGAIN_AFTER = 10_000;
 const BATCH = 1000;
+/** So long goes what was read from the catalog for all of them. The catalog changes in a rebuild, and nobody tells. */
+export const CATALOG_KEPT_FOR = 60_000;
 
 interface Kept {
   feel: Feel | null;

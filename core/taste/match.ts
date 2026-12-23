@@ -1,3 +1,4 @@
+import { PLENTY } from "../feel/fingerprints.ts";
 import { tellShared } from "../feel/shared.ts";
 import { canPutOff } from "./strands.ts";
 import type { Taste } from "./taste.ts";
@@ -65,8 +66,8 @@ const SPEAKS = 0.55;
 const LEAST_PULL = 0.04;
 const MOST_SHARED = 3;
 const MOST_BUT = 2;
-/** From the first on a game has a good deal of something, from the second on it is about it, and below the third there is hardly any. */
-const [PLENTY, ABOUT, HARDLY] = [6, 7.5, 3.5];
+/** From the first on a game is about something, and below the second there is hardly any. */
+const [ABOUT, HARDLY] = [7.5, 3.5];
 /** So far a game that wasn't for somebody has to pull another one down to be worth a warning. */
 const WARNS = -0.06;
 

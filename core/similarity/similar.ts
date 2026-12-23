@@ -49,7 +49,8 @@ export interface SimilarityOptions {
   perSeries: number;
 }
 
-const DEFAULTS: SimilarityOptions = { count: 12, perSeries: 2 };
+/** So many games are suggested on a page, by terms or by how they feel. */
+export const SUGGESTED: SimilarityOptions = { count: 12, perSeries: 2 };
 
 /** A trait that fewer games than this share of the catalog have is as telling as a trait gets. */
 const RAREST = 1 / 10_000;
@@ -130,7 +131,7 @@ export class SimilarityIndex {
   }
 
   similarTo(gameId: number, options: Partial<SimilarityOptions> = {}): SimilarGame[] {
-    const { count, perSeries } = { ...DEFAULTS, ...options };
+    const { count, perSeries } = { ...SUGGESTED, ...options };
     const position = this.#positions.get(gameId);
     if (position === undefined) return [];
     const game = this.#games[position]!;

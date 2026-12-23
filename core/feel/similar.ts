@@ -2,7 +2,7 @@ import { normalizeName } from "../catalog/names.ts";
 import type { Database } from "../db/client.ts";
 import { GAME_STATUS } from "../igdb/terms.ts";
 import { SAME_BASE, SAME_GAME } from "../similarity/rebuild.ts";
-import type { SimilarGame } from "../similarity/similar.ts";
+import { type SimilarGame, SUGGESTED } from "../similarity/similar.ts";
 import type { Feel } from "./memory.ts";
 import { tellShared } from "./shared.ts";
 
@@ -12,8 +12,6 @@ export interface SuggestedGame extends SimilarGame {
   inCommon: string[];
 }
 
-const COUNT = 12;
-const PER_SERIES = 2;
 const IN_COMMON = 3;
 /** From so many points on, a game feels alike enough to be suggested for that alone. */
 const ALIKE = 60;
@@ -82,9 +80,9 @@ export async function suggestGames(sql: Database, feel: Feel | null, gameId: num
   const series = new Map<string, number>();
   const taken = new Set([own.name]);
   for (const { row: other, id, reasons, fits, game } of candidates) {
-    if (suggested.length >= (fits ? COUNT : SHORT)) break;
+    if (suggested.length >= (fits ? SUGGESTED.count : SHORT)) break;
     if (taken.has(game.name)) continue;
-    if (game.series.some((name) => (series.get(name) ?? 0) >= PER_SERIES)) continue;
+    if (game.series.some((name) => (series.get(name) ?? 0) >= SUGGESTED.perSeries)) continue;
     for (const name of game.series) series.set(name, (series.get(name) ?? 0) + 1);
     taken.add(game.name);
     const inCommon = other === null ? [] : tellShared(feel, [row], other, { count: IN_COMMON }).map((column) => prints.aspects[column]!.label);
