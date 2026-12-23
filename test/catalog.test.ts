@@ -432,6 +432,7 @@ test("rebuilding again changes nothing", async () => {
     await sql`select game_id, items from similar_games order by game_id`,
     await sql`select * from search_names order by game_id, normalized`,
     await sql`select game_id, state, combined, breakdown from game_scores order by game_id`,
+    await sql`select * from ways_to_play order by game_id, way, place`,
   ];
   const before = await read();
   await rebuildAll(sql);

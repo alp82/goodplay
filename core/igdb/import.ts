@@ -128,11 +128,12 @@ export function importScenes({ sql, client, origin, signal, log = () => {} }: Im
 /**
  * Rows that belong to a game and carry their own change date. IGDB doesn't
  * promise to touch the game when one of them changes, so each is asked for.
- * Alternative names, covers, wide pictures and websites have no change date: only the game's
- * own change date or the next full import brings those.
+ * Alternative names, covers, wide pictures, websites, age ratings and how many can play have no change
+ * date: only the game's own change date or the next full import brings those.
  */
 const GAME_PARTS = [
   "release_dates", "external_games", "involved_companies", "game_localizations", "collection_memberships",
+  "language_supports",
 ];
 
 async function runImport(

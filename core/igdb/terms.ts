@@ -3,7 +3,7 @@ export interface TermEndpoint {
   kind: string;
   endpoint: string;
   /** The field with the readable name, which differs per endpoint. */
-  name: "name" | "type" | "status" | "format" | "region";
+  name: "name" | "type" | "status" | "format" | "region" | "rating";
   /** Whether rows have a slug and a page on igdb.com. */
   slug?: boolean;
   url?: boolean;
@@ -35,6 +35,10 @@ export const TERM_ENDPOINTS: TermEndpoint[] = [
   { kind: "theme", endpoint: "themes", name: "name", slug: true, url: true },
   { kind: "mode", endpoint: "game_modes", name: "name", slug: true, url: true },
   { kind: "perspective", endpoint: "player_perspectives", name: "name", slug: true, url: true },
+  { kind: "language", endpoint: "languages", name: "name", details: ["locale"] },
+  { kind: "language-support", endpoint: "language_support_types", name: "name" },
+  { kind: "age-board", endpoint: "age_rating_organizations", name: "name" },
+  { kind: "age-rating", endpoint: "age_rating_categories", name: "rating", details: ["organization"] },
   { kind: "keyword", endpoint: "keywords", name: "name", slug: true, url: true, large: true },
   {
     kind: "company",
@@ -83,6 +87,15 @@ export const GAME_TYPE = {
 } as const;
 
 export const GAME_STATUS = { alpha: 2, beta: 3, earlyAccess: 4, cancelled: 6, rumored: 7 } as const;
+
+export const GAME_MODE = { alone: 1, multiplayer: 2, coop: 3, splitScreen: 4, mmo: 5, battleRoyale: 6 } as const;
+export const LANGUAGE_SUPPORT = { voices: 1, subtitles: 2, interface: 3 } as const;
+export const PLATFORM_TYPE = { console: 1, arcade: 2, portable: 5 } as const;
+export const WII_U = 41;
+export const GENRE = {
+  fighting: 4, shooter: 5, platform: 8, puzzle: 9, racing: 10, realTimeStrategy: 11, sport: 14, strategy: 15,
+  turnBasedStrategy: 16, tactical: 24, quiz: 26, cardsAndBoards: 35, moba: 36,
+} as const;
 
 /** IGDB marks erotic games with this theme and names the id in its documentation. */
 export const EROTIC_THEME = 42;

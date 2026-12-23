@@ -1,4 +1,4 @@
-import type { IgdbGame } from "../core/igdb/shapes.ts";
+import type { IgdbGame, Multiplayer } from "../core/igdb/shapes.ts";
 import type { MadeUpTotals } from "./fake-steam.ts";
 import { IgdbTables } from "./tables.ts";
 import { putVocabulary, slugOf } from "./vocabulary.ts";
@@ -16,7 +16,7 @@ const COMPANIES = ["Quillfern Studio", "Brasswick Interactive", "Mossgate Games"
 const SERIES = ["Ashfall Keep", "Tidelock", "Kart Kobolds"];
 const FRANCHISES = ["Ashfall"];
 
-interface Sketch extends Omit<IgdbGame, "genres" | "themes" | "keywords" | "involved_companies" | "release_dates" | "collections"> {
+interface Sketch extends Omit<IgdbGame, "genres" | "themes" | "keywords" | "involved_companies" | "release_dates" | "collections" | "multiplayer_modes" | "language_supports" | "age_ratings"> {
   name: string;
   genres?: number[];
   themes?: number[];
@@ -32,6 +32,11 @@ interface Sketch extends Omit<IgdbGame, "genres" | "themes" | "keywords" | "invo
   critics?: [number, number];
   players?: [number, number];
   steam?: boolean;
+  /** How many can play, as IGDB writes it, with every "no" and 0 that it adds. */
+  multiplayer?: Multiplayer[];
+  /** Language, and 1 for voices, 2 for subtitles or 3 for menus. */
+  languages?: [language: number, support: number][];
+  ages?: number[];
 }
 
 /** Every game here is invented, and so is every number about it. */
@@ -115,6 +120,8 @@ const GAMES: Sketch[] = [
   {
     id: 16, name: "Kart Kobolds", genres: [10, 33], themes: [1, 27, 35], keywords: ["kart", "dragons"], player_perspectives: [2],
     game_modes: [1, 2, 4], developer: "Mossgate Games", series: "Kart Kobolds", platforms: [130], released: "2017-04-28",
+    multiplayer: [{ platform: 130, splitscreen: true, offlinecoop: false, offlinecoopmax: 0, offlinemax: 4, onlinecoop: false, onlinecoopmax: 0, onlinemax: 12 }],
+    languages: [[7, 3], [16, 1], [16, 3], [21, 3]], ages: [3, 8, 18],
     critics: [89, 40], players: [87.8, 800],
   },
   {
@@ -142,6 +149,8 @@ const GAMES: Sketch[] = [
     id: 22, name: "Two Doors Down", summary: "Every door in the house opens onto the wrong room.",
     genres: [9], themes: [18, 27], keywords: ["portals", "gravity"], player_perspectives: [1], game_modes: [1, 3],
     developer: "Umberlight", platforms: [6, 14, 3, 48], released: "2014-04-08", critics: [94.1, 47], players: [92.6, 2210], steam: true,
+    multiplayer: [{ splitscreen: true, lancoop: false, offlinecoop: true, offlinecoopmax: 2, offlinemax: 0, onlinecoop: true, onlinecoopmax: 2, onlinemax: 0 }],
+    languages: [[7, 1], [7, 2], [7, 3], [27, 2], [27, 3], [12, 3]], ages: [5, 10, 20],
     alternative_names: [{ id: 4, name: "2DD", comment: "Acronym" }],
   },
   {
@@ -224,7 +233,7 @@ export function madeUpCatalog(now: number): IgdbTables {
 
 /** Fills in a sketch the way IGDB would send the game. */
 function completeGame(sketch: Sketch): IgdbGame {
-  const { keywords, developer, publisher, series, released, early, critics, players, steam, ...given } = sketch;
+  const { keywords, developer, publisher, series, released, early, critics, players, steam, multiplayer, languages, ages, ...given } = sketch;
   const releases = [
     ...(early ? [{ date: early, status: 3 }] : []),
     ...[released ?? []].flat().map((date) => ({ date, status: 6 })),
@@ -254,6 +263,9 @@ function completeGame(sketch: Sketch): IgdbGame {
     const first = game.release_dates[0]!.date;
     if (first !== undefined) game.first_release_date = first;
   }
+  if (multiplayer) game.multiplayer_modes = multiplayer.map((said, index) => ({ id: sketch.id * 10 + index, ...said }));
+  if (languages) game.language_supports = languages.map(([language, support], index) => ({ id: sketch.id * 100 + index, language, language_support_type: support }));
+  if (ages) game.age_ratings = ages.map((rating, index) => ({ id: sketch.id * 10 + index, rating_category: rating }));
   if (critics) [game.aggregated_rating, game.aggregated_rating_count] = critics;
   if (players) [game.rating, game.rating_count] = players;
   if (steam) {

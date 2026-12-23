@@ -13,8 +13,10 @@ import { isProgramFile } from "./names.ts";
 import { heldVotes } from "../scoring/votes.ts";
 import { type Awards, readAwards } from "../wikidata/awards.ts";
 import { readExtras, type SteamExtras } from "../steam/extras.ts";
+import { type Offered, readOffered } from "./reader.ts";
 import { firstRelease, portsOf, UNFINISHED } from "./releases.ts";
 import { cardColumns, type GameCard } from "./search.ts";
+import { readWays, type WayToPlay } from "./ways.ts";
 
 export interface SourceScore {
   source: Source;
@@ -64,11 +66,12 @@ export interface GamePage {
   /** What single critics said, also when the score takes its critics from elsewhere. */
   critics: Critics;
   awards: Awards | null;
+  ways: WayToPlay[];
+  offered: Offered;
   facts: {
     platforms: Named[];
     genres: Named[];
     themes: Named[];
-    modes: string[];
     perspectives: string[];
     series: string[];
     developers: string[];
@@ -102,7 +105,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     select ${cardColumns(sql)}, g.summary, g.url as "igdbUrl",
       case when g.scene_image_id is not null then jsonb_build_object(
         'imageId', g.scene_image_id, 'kind', g.scene_kind, 'width', g.scene_width, 'height', g.scene_height) end as scene,
-      g.mode_ids, g.perspective_ids,
+      g.perspective_ids,
       g.series_ids, g.franchise_ids, g.genre_ids, g.theme_ids, c.platform_ids,
       array(select g.id union all ${portsOf(sql, sql`g.id`)}) as entries,
       type.name as type,
@@ -128,10 +131,12 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     where c.game_id = ${id}`;
   if (!game) return null;
 
-  const [sources, critics, awards, companies, releases, websites, stores, wikidata, folded, versions, mods, similar, terms] = await Promise.all([
+  const [sources, critics, awards, ways, offered, companies, releases, websites, stores, wikidata, folded, versions, mods, similar, terms] = await Promise.all([
     readSources(sql, id),
     readCritics(sql, id),
     readAwards(sql, id, game.entries),
+    readWays(sql, id),
+    readOffered(sql, game.entries),
     sql<{ name: string; developer: boolean; publisher: boolean }[]>`
       select t.name, developer, publisher from game_companies gc
       join terms t on t.kind = 'company' and t.id = gc.company_id
@@ -167,7 +172,6 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       where (kind = 'platform' and id = any(${game.platform_ids}::int[]))
         or (kind = 'genre' and id = any(${game.genre_ids}::int[]))
         or (kind = 'theme' and id = any(${game.theme_ids}::int[]))
-        or (kind = 'mode' and id = any(${game.mode_ids}::int[]))
         or (kind = 'perspective' and id = any(${game.perspective_ids}::int[]))
         or (kind = 'series' and id = any(${game.series_ids}::int[]))
         or (kind = 'franchise' and id = any(${game.franchise_ids}::int[]))
@@ -177,7 +181,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
   const named = (...kinds: string[]): Named[] =>
     terms.filter((term) => kinds.includes(term.kind)).map(({ name, slug }) => ({ name, slug }));
   const names = (...kinds: string[]) => [...new Set(named(...kinds).map((term) => term.name))];
-  const { entries: _, mode_ids, perspective_ids, series_ids, franchise_ids, genre_ids, theme_ids, platform_ids, ...shown } = game;
+  const { entries: _, perspective_ids, series_ids, franchise_ids, genre_ids, theme_ids, platform_ids, ...shown } = game;
   return {
     found: "page",
     page: {
@@ -185,11 +189,12 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       sources,
       critics,
       awards,
+      ways,
+      offered,
       facts: {
         platforms: named("platform"),
         genres: named("genre"),
         themes: named("theme"),
-        modes: names("mode"),
         perspectives: names("perspective"),
         series: names("series", "franchise"),
         developers: companies.filter((company) => company.developer).map((company) => company.name),
@@ -213,7 +218,6 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
 type GameRow = GamePage["game"] & {
   /** This game, and the ports that are the same game. */
   entries: number[];
-  mode_ids: number[];
   perspective_ids: number[];
   series_ids: number[];
   franchise_ids: number[];

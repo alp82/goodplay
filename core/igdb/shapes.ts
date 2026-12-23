@@ -24,6 +24,11 @@ export const GAME_FIELDS = [
   "release_dates.platform", "release_dates.release_region", "release_dates.status",
   "external_games.uid", "external_games.url", "external_games.external_game_source", "external_games.platform",
   "websites.url", "websites.type", "websites.trusted",
+  "multiplayer_modes.platform", "multiplayer_modes.splitscreen", "multiplayer_modes.lancoop",
+  "multiplayer_modes.offlinecoop", "multiplayer_modes.offlinecoopmax", "multiplayer_modes.offlinemax",
+  "multiplayer_modes.onlinecoop", "multiplayer_modes.onlinecoopmax", "multiplayer_modes.onlinemax",
+  "language_supports.language", "language_supports.language_support_type",
+  "age_ratings.rating_category",
   SCENE_FIELDS,
 ].join(",");
 
@@ -112,8 +117,24 @@ export interface IgdbGame {
     platform?: number;
   }[];
   websites?: { id: number; url?: string; type?: number; trusted?: boolean }[];
+  multiplayer_modes?: ({ id: number } & Multiplayer)[];
+  language_supports?: { id: number; language?: number; language_support_type?: number }[];
+  age_ratings?: { id: number; rating_category?: number }[];
   artworks?: (IgdbPicture & { image_type?: number; artwork_type?: number })[];
   screenshots?: IgdbPicture[];
+}
+
+/** How many can play with or against each other on one platform. "Offline" is on one screen, or side by side with handhelds or a network. */
+export interface Multiplayer {
+  platform?: number;
+  splitscreen?: boolean;
+  lancoop?: boolean;
+  offlinecoop?: boolean;
+  offlinecoopmax?: number;
+  offlinemax?: number;
+  onlinecoop?: boolean;
+  onlinecoopmax?: number;
+  onlinemax?: number;
 }
 
 interface IgdbPicture {
@@ -126,7 +147,7 @@ interface IgdbPicture {
 
 const EXPANDED_LISTS = [
   "alternative_names", "game_localizations", "involved_companies", "release_dates", "external_games", "websites",
-  "artworks", "screenshots",
+  "artworks", "screenshots", "multiplayer_modes", "language_supports", "age_ratings",
 ] as const;
 
 /**

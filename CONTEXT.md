@@ -50,6 +50,13 @@ A game that IGDB gives the theme "erotic", or a keyword that only such games hav
 **Correction**
 What we know better than the source about one game: its name, its year, or that its reviews are of another game. The list is in `core/catalog/corrections.ts` and wins in every rebuild. It is for games that no rule can find.
 
+**Way to play**
+With whom somebody plays a game, where, and how many at most: _alone_, _together_ as one team, _against each other_, _with others_ when nobody says which of the two, or _with many others_ in one online world. The place is one screen, one room with a screen for everybody, or online. IGDB says who can be a team. That the others are opponents follows from the genre.
+_Avoid_: co-op, multiplayer, PvP, MMO, couch, modes
+
+**Age rating**
+From which age a game is, by one of seven boards such as USK or PEGI. A page shows one: that of the reader's own region, or the next best.
+
 **Series**
 Games that belong together. IGDB splits this into collections and franchises. Pages say "series" for both.
 
