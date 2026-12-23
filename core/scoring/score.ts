@@ -14,19 +14,30 @@ export type SourceKey = `${Source}:${Audience}`;
 interface SourceRule {
   /** With fewer votes than this a source doesn't count. */
   minimumVotes: number;
-  /** This many votes at the average are added to every game. More of them pull harder. */
+  /** This many votes at the average are added to every game. More of them pull harder, and make the source count for less. */
   averageVotes: number;
   /** The average until enough games are known to measure it. */
   assumedAverage: number;
 }
 
-/** The knobs of the score. Changing one and running `npm run rebuild` recalculates every game. */
+/**
+ * The knobs of the score. Changing one and running `npm run rebuild` recalculates every game.
+ *
+ * Steam's average weighs 2,000 votes, because whoever buys a small game knew
+ * that they would like it: a share of 98 % from 3,000 reviews is a rating of 75
+ * by those who rate games on IGDB, and one from 300,000 reviews is 88. Measured
+ * in December 2026: with 2,000 the Steam reviews of a game are closest to what
+ * IGDB's players and critics say, closer than with 50, 500 or 5,000.
+ */
 export const SOURCE_RULES: Record<SourceKey, SourceRule | undefined> = {
   "igdb:critics": { minimumVotes: 3, averageVotes: 5, assumedAverage: 70 },
   "igdb:players": { minimumVotes: 10, averageVotes: 20, assumedAverage: 70 },
-  "steam:players": { minimumVotes: 10, averageVotes: 50, assumedAverage: 78 },
+  "steam:players": { minimumVotes: 10, averageVotes: 2000, assumedAverage: 78 },
   "steam:critics": undefined,
 };
+
+/** How much of what one side finds a game better than average the other does too. Measured on the games that both have scored. */
+const SHARED = 0.65;
 
 const ENOUGH_GAMES_FOR_AVERAGE = 50;
 const ENOUGH_GAMES_FOR_CALIBRATION = 500;
@@ -97,8 +108,11 @@ export interface GameScore {
   critics: Side;
   players: Side;
   /**
-   * For sorting only, never shown. A missing side counts as average, so a game
-   * that only players scored is not held back, and doesn't win by default.
+   * For sorting only, never shown. A missing side counts as what the other one
+   * makes likely, so a classic that no critic of today has reviewed stands where
+   * its players put it, a little closer to the average. And few votes are pulled
+   * to the average once more: among the highest of many scores, those from few
+   * votes are mostly there by luck.
    */
   rank: number | null;
   sources: CountedSource[];
@@ -112,20 +126,25 @@ export function scoreGame(values: SourceValue[], model: ScoreModel): GameScore |
   const players = scoreSide(sources, "players");
   const combined =
     critics.score !== null && players.score !== null ? (critics.score + players.score) / 2 : null;
-  const rank =
-    critics.score === null && players.score === null
-      ? null
-      : ((critics.score ?? averageSide("critics", model)) + (players.score ?? averageSide("players", model))) / 2;
-  return { state: scoreState(critics, players), combined, critics, players, rank, sources };
+  return { state: scoreState(critics, players), combined, critics, players, rank: rankOf(critics.score, players.score, sources, model), sources };
+}
+
+function rankOf(critics: number | null, players: number | null, sources: CountedSource[], model: ScoreModel): number | null {
+  if (critics === null && players === null) return null;
+  const [ofCritics, ofPlayers] = [averageSide("critics", model), averageSide("players", model)];
+  const likely = (critics ?? ofCritics + SHARED * ((players ?? ofPlayers) - ofPlayers)) + (players ?? ofPlayers + SHARED * ((critics ?? ofCritics) - ofCritics));
+  const usual = ofCritics + ofPlayers;
+  const heard = sources.reduce((sum, source) => sum + (source.counted === null ? 0 : source.votes / averageVotesOf(source)), 0);
+  return (usual + (likely - usual) * (heard / (heard + 1))) / 2;
 }
 
 function countedValue(value: SourceValue, model: ScoreModel): number | null {
   const key: SourceKey = `${value.source}:${value.audience}`;
   const rule = SOURCE_RULES[key];
   if (!rule || value.votes < rule.minimumVotes) return null;
-  const average = model.averages[key] ?? rule.assumedAverage;
+  const usual = model.averages[key] ?? rule.assumedAverage;
   const pulled =
-    (value.value * value.votes + average * rule.averageVotes) / (value.votes + rule.averageVotes);
+    (value.value * value.votes + usual * rule.averageVotes) / (value.votes + rule.averageVotes);
   return calibrate(key, pulled, model);
 }
 
@@ -142,7 +161,7 @@ function scoreSide(sources: CountedSource[], audience: Audience): Side {
   const side = sources.filter((source) => source.audience === audience);
   const counted = side.filter((source) => source.counted !== null);
   if (counted.length > 0) {
-    return { state: "scored", score: mean(counted.map((source) => source.counted!)), votes: votesOf(counted) };
+    return { state: "scored", score: average(counted), votes: votesOf(counted) };
   }
   return { state: side.length > 0 ? "too-few-votes" : "missing", score: null, votes: votesOf(side) };
 }
@@ -167,6 +186,11 @@ function votesOf(sources: SourceValue[]): number {
   return sources.reduce((sum, source) => sum + source.votes, 0);
 }
 
-function mean(values: number[]): number {
-  return values.reduce((sum, value) => sum + value, 0) / values.length;
+const averageVotesOf = ({ source, audience }: SourceValue) => SOURCE_RULES[`${source}:${audience}`]!.averageVotes;
+
+/** Of what each source counts as. The more votes a source has beside its average ones, the more it weighs. */
+function average(sources: CountedSource[]): number {
+  const weights = sources.map((source) => source.votes / (source.votes + averageVotesOf(source)));
+  const all = weights.reduce((sum, weight) => sum + weight, 0);
+  return sources.reduce((sum, { counted }, index) => sum + counted! * weights[index]!, 0) / all;
 }

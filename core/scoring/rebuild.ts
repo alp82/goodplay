@@ -1,5 +1,6 @@
 import type { Queryable, Transaction } from "../db/client.ts";
 import type { Audience, Source } from "./observations.ts";
+import { heldVotes, withMainGames } from "./votes.ts";
 import {
   fitScoreModel,
   QUANTILES,
@@ -14,8 +15,8 @@ import {
 const BATCH = 5000;
 
 /**
- * One value per game, source and audience, from the observations that hold
- * right now. A game with two Steam apps gets one share over both.
+ * One value per game, source and audience, from the votes that count for it.
+ * A game with two Steam apps gets one share over both.
  */
 const currentValues = (sql: Queryable) => sql`
   select game_id, source, audience,
@@ -24,8 +25,7 @@ const currentValues = (sql: Queryable) => sql`
       else sum(raw_value / scale_max * 100 * vote_count) / sum(vote_count)
     end as value,
     sum(vote_count)::int as votes
-  from observations
-  where ended_at is null
+  from ${heldVotes(sql)} votes
   group by game_id, source, audience, measure`;
 
 /** Measures the averages, then scores every game that anyone has rated. */
@@ -54,9 +54,10 @@ export async function rebuildScores(tx: Transaction, at: Date): Promise<ScoreMod
   return model;
 }
 
-/** Scores a few games again with the averages of the last full rebuild. */
-export async function rescoreGames(tx: Transaction, gameIds: number[], at: Date): Promise<void> {
-  if (gameIds.length === 0) return;
+/** Scores a few games again with the averages of the last full rebuild. Returns them, with the main games of editions among them. */
+export async function rescoreGames(tx: Transaction, changed: number[], at: Date): Promise<number[]> {
+  if (changed.length === 0) return [];
+  const gameIds = await withMainGames(tx, changed);
   let [model] = await tx<{ id: number; parameters: ScoreModel }[]>`
     select id, parameters from score_models order by id desc limit 1`;
   if (!model) {
@@ -71,6 +72,7 @@ export async function rescoreGames(tx: Transaction, gameIds: number[], at: Date)
     delete from game_scores
     where game_id = any(${gameIds}::int[]) and game_id <> all(${rows.map((row) => row.game_id)}::int[])`;
   await storeScores(tx, rows, model!.parameters, model!.id, at);
+  return gameIds;
 }
 
 interface ValueRow {

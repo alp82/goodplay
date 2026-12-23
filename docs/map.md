@@ -45,7 +45,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 ## From a source to a page
 
 1. `npm run import`, `steam` and `wikidata` store what was said: `games`, `external_ids`, `observations`, `wikidata_…`. A new value ends the old row and adds one.
-2. `rebuildAll` calculates the rest in one transaction: `foldings`, the decisions in `external_ids`, `game_scores`, `catalog`, `search_names`, `search_words`. After that come `similar_games`.
+2. `rebuildAll` calculates the rest in one transaction: `corrections`, `foldings`, the decisions in `external_ids`, `game_scores`, `catalog`, `catalog_counts`, `search_names`, `search_words`. After that come `similar_games`.
 3. Pages read what was calculated, and nothing else.
 
 Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts` calculates `fingerprints`, and `core/feel/memory.ts` takes in new ones every minute.
@@ -55,6 +55,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | About | The truth | Made from it |
 |---|---|---|
 | What IGDB says about a game | `games` and `releases`. The names of its genres, themes, modes and keywords are in `terms` | `catalog` |
+| What IGDB has wrong about a game | `core/catalog/corrections.ts`, with a reason for each | `corrections`, `catalog` |
 | A score | `observations`, and the rule in `core/scoring/score.ts` | `game_scores`, `catalog` |
 | Which game an id is | a person's decision in `external_ids`, then the rules | the rest of `external_ids` |
 | What a game feels like | `fingerprint_answers` | `fingerprints` |

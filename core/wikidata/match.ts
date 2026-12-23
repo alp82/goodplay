@@ -15,6 +15,10 @@ export interface ItemClaim {
   sameName: boolean;
   /** No name of the item is one of the game's, and they came out years apart. */
   looksDifferent: boolean;
+  /** Another game, and no version of this one, has exactly the item's name and year, while this one doesn't. */
+  hasNamesake: boolean;
+  /** Wikidata names only ids of later versions, while this is the game with the item's name and year. */
+  byVersion: boolean;
   /** Whether the game is one of its own rather than a port, remake or bundle. */
   isOriginal: boolean;
   /** Set when a person has decided. Rules never change that. */
@@ -47,6 +51,7 @@ export function settleItemClaims(claims: ItemClaim[]): Map<ItemClaim, Judgement>
     const game = chooseGame(own);
     for (const claim of own) {
       if (claim === game && looksWrong(claim)) judged.set(claim, { decision: "candidate", reason: "One id, but another name and year" });
+      else if (claim === game && belongsElsewhere(claim)) judged.set(claim, { decision: "candidate", reason: "Another game has exactly its name and year" });
       else if (claim === game) chosen.push(claim);
       else if (game) judged.set(claim, { decision: "rejected", reason: "The item is another game" });
       else judged.set(claim, { decision: "candidate", reason: "The item's ids lead to several games" });
@@ -85,6 +90,11 @@ function looksWrong(claim: ItemClaim): boolean {
   return claim.looksDifferent && !(claim.byIgdb && claim.bySteam);
 }
 
+/** A slip in one id again. For a version of a game even two ids don't help: people give an item the ids of what is on sale. */
+function belongsElsewhere(claim: ItemClaim): boolean {
+  return claim.hasNamesake && !(claim.byIgdb && claim.bySteam && claim.isOriginal);
+}
+
 /** Keeps those that pass each test in turn. A test that none passes is skipped. */
 function narrow(claims: ItemClaim[], tests: ((claim: ItemClaim) => boolean)[]): ItemClaim[] {
   return tests.reduce((left, test) => {
@@ -94,6 +104,7 @@ function narrow(claims: ItemClaim[], tests: ((claim: ItemClaim) => boolean)[]): 
 }
 
 function whyVerified(claim: ItemClaim): string {
+  if (claim.byVersion) return "Wikidata names the id of a later version, and this game has the item's name and year";
   if (claim.byIgdb && claim.bySteam) return "Wikidata names its IGDB id and its Steam app";
   return claim.byIgdb ? "Wikidata names its IGDB id" : "Wikidata names its Steam app";
 }

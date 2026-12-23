@@ -8,6 +8,7 @@ A catalog of all video games with one score from critics and players, found by n
 | look for something | [docs/map.md](docs/map.md): the parts, the flow, and what newcomers break |
 | build what people see | [docs/liked.md](docs/liked.md), then the part of [docs/look.md](docs/look.md) that you change |
 | change a number | [docs/numbers.md](docs/numbers.md) |
+| change what counts as one game, a score, a search, or correct a game by hand | [docs/catalog-quality.md](docs/catalog-quality.md). `npm run audit` says what got worse |
 | use a term, or write a word on a page | [CONTEXT.md](CONTEXT.md) |
 | change how games are found or compared | [docs/feel.md](docs/feel.md), [docs/taste.md](docs/taste.md) or [docs/fingerprints.md](docs/fingerprints.md) |
 | touch signing in or an `account…` table | [docs/accounts.md](docs/accounts.md) |

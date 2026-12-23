@@ -1,4 +1,5 @@
 import { rebuildCatalog, rebuildSearchNames } from "./catalog/rebuild.ts";
+import { storeCorrections } from "./catalog/corrections.ts";
 import { rebuildFoldings } from "./catalog/foldings.ts";
 import type { Database, Queryable } from "./db/client.ts";
 import { LOCK } from "./db/locks.ts";
@@ -56,7 +57,8 @@ export async function rebuildAll(
   const stock = await sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(${LOCK.calculation})`;
     const before = await takeStock(tx);
-    await timed("editions and add-ons", () => rebuildFoldings(tx));
+    await storeCorrections(tx);
+    await timed("editions, add-ons and ports", () => rebuildFoldings(tx));
     await timed("Steam matches", () => rebuildSteamMatches(tx, now()));
     await timed("Wikidata matches", () => rebuildWikidataMatches(tx, now()));
     await timed("scores", () => rebuildScores(tx, now()));

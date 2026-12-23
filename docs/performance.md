@@ -1,29 +1,29 @@
 # Speed with 400,000 games
 
-Measured on 22 December 2026 with `npm run bench -- --fill`. The games are generated and marked as made up. They live in a database of their own, `goodplay_bench`.
+Measured on 23 December 2026 with `npm run bench -- --fill`. The games are generated and marked as made up. They live in a database of their own, `goodplay_bench`.
 
-- 400,000 games, of which 339,878 are listed and the rest are editions and add-ons
-- 598,673 names to search, 1.6 GB in total
+- 400,000 games, of which 339,876 are listed and the rest are editions and add-ons
+- 598,671 names to search, 1.6 GB in total
 - Postgres 18 in Docker with 2 processor cores and 2 GB of memory, on a desktop computer that was busy with other work at the time
 
 Each time covers the database queries of one page, without rendering it.
 
 | Page or query | Runs | Median | 95% under | Slowest |
 |---|---:|---:|---:|---:|
-| Start page | 40 | 65 ms | 77 ms | 81 ms |
-| Game page | 74 | 2 ms | 6 ms | 14 ms |
-| Catalog, each order | 24 | 3 ms | 5 ms | 20 ms |
-| Catalog, last countable page | 8 | 10 ms | 18 ms | 18 ms |
-| Catalog, one filter | 20 | 10 ms | 17 ms | 17 ms |
-| Catalog, several filters | 16 | 2 ms | 19 ms | 19 ms |
-| Search, full name | 74 | 45 ms | 123 ms | 129 ms |
-| Search, first letters | 74 | 17 ms | 364 ms | 537 ms |
-| Search, words run together | 74 | 31 ms | 72 ms | 81 ms |
-| Search, two typos | 74 | 56 ms | 103 ms | 129 ms |
-| Search, common words | 20 | 90 ms | 351 ms | 351 ms |
-| Search with filters | 74 | 36 ms | 134 ms | 153 ms |
+| Start page | 40 | 1 ms | 5 ms | 33 ms |
+| Game page | 74 | 2 ms | 6 ms | 22 ms |
+| Catalog, each order | 24 | 2 ms | 4 ms | 31 ms |
+| Catalog, last countable page | 8 | 9 ms | 16 ms | 16 ms |
+| Catalog, one filter | 20 | 8 ms | 17 ms | 17 ms |
+| Catalog, several filters | 16 | 2 ms | 12 ms | 12 ms |
+| Search, full name | 74 | 50 ms | 125 ms | 195 ms |
+| Search, first letters | 74 | 32 ms | 156 ms | 177 ms |
+| Search, words run together | 74 | 35 ms | 77 ms | 136 ms |
+| Search, two typos | 74 | 60 ms | 107 ms | 154 ms |
+| Search, common words | 20 | 64 ms | 132 ms | 132 ms |
+| Search with filters | 74 | 42 ms | 129 ms | 150 ms |
 
-Calculating everything again takes about three minutes. Most of that is finding similar games. On the real catalog of 355,991 games it took 2 minutes 45 seconds on 23 December 2026, of which similar games were 2 minutes 30 seconds.
+Calculating everything again takes about three minutes. Most of that is finding similar games. On the real catalog of 350,067 games it took 3 minutes 48 seconds on 23 December 2026, of which similar games were 2 minutes 45 seconds.
 
 ## Whole pages with the real catalog
 
@@ -31,8 +31,8 @@ Measured on 23 December 2026 against `npm start` with 355,991 real games, on the
 
 | Page | Median | 95% under | Slowest |
 |---|---:|---:|---:|
-| Start page | 46 ms | 60 ms | 63 ms |
-| Start page, critics or players picked | 50 ms | 71 ms | 81 ms |
+| Start page | 9 ms | 12 ms | 12 ms |
+| Start page, critics or players picked | 10 ms | 15 ms | 36 ms |
 | All games | 11 ms | 14 ms | 15 ms |
 | All games, best first | 10 ms | 13 ms | 14 ms |
 | All games, best first for critics or players | 10 ms | 16 ms | 19 ms |
@@ -76,11 +76,13 @@ Everything about a taste is worked out for each question, because nothing about 
 - **`catalog` holds one flat row per listed game.** Every order, and the highest scores of each side, has an index that ends in `game_id`, so a page of results is read straight from it.
 - **Rare filters are applied before sorting.** Walking the popular games in order until 24 for the Vectrex turn up would read the whole catalog. `terms.game_count` tells how rare a filter is.
 - **Counting stops at 10,000.** Beyond that the page says "More than 10,000 games".
-- **A search tries the cheapest reading first.** Names as typed come from a trigram index, and names typed without their spaces from an ordinary one. Only when they are few are misspelled words looked up in `search_words`, and only after that are whole names compared by how many groups of three letters they share.
+- **The start page counts nothing.** The rebuild writes its two numbers into `catalog_counts`.
+- **A search tries the cheapest reading first.** Names as typed come from a trigram index, and names typed without their spaces from an ordinary one. Only when they are few are rare words looked up in `search_words` as misspelled ones, and common words only when that found nothing either. Last, whole names are compared by how many groups of three letters they share.
+- **Words like "the" are looked for in 20,000 games only**, the first in the order that was asked for. That is when all typed words have three letters at most and more than 10,000 names have them. The first pages are the same as if all names had been put in order, and the page says "More than … games".
 
 ## Where it is slow
 
-A single very common word, such as "the" or "a", matches more than 100,000 names, and all of them are ranked. That takes up to half a second here. A search that names the game doesn't have this problem.
+Every search that takes more than a tenth of a second has to compare many names: a name that hardly any game has, two typos, or a piece that thousands of names contain. The worst was a common word alone. On the real catalog "the" took 190 to 400 ms, depending on what else the computer did. Looked for in 20,000 games only, it takes 70 to 170.
 
 ## Measure again
 
