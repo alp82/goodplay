@@ -9,6 +9,7 @@ import { Cover, coverArt } from "../components/cover";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
 import { Pixels } from "../components/pixels";
+import { Scene } from "../components/scene";
 import { MadeUp, Score } from "../components/score";
 import { SizeRule } from "../components/size-rule";
 import { Strip } from "../components/strip";
@@ -54,10 +55,11 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
     <main id="content">
       <title>{`${game.name}${game.releaseYear ? ` (${game.releaseYear})` : ""} - Goodplay`}</title>
       {game.summary && <meta name="description" content={game.summary.slice(0, 160)} />}
-      <article className="game">
+      {game.scene && <Scene picture={game.scene} />}
+      <article className="game" data-scene={game.scene ? "" : undefined}>
         <header className="game-head">
           <div className="game-cover" style={coverArt(game.coverImageId)}>
-            <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 66vw, 540px" first />
+            <Cover imageId={game.coverImageId} name={game.name} sizes={game.scene ? "(max-width: 760px) 36vw, 400px" : "(max-width: 760px) 66vw, 540px"} first />
           </div>
           <div className="game-words">
             <h1 style={titleSize(game.name)}>

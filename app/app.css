@@ -1230,6 +1230,81 @@ section > p + .strip {
 .game-cover .cover-missing {
   background: linear-gradient(160deg, #4a3a63, #2b203c);
 }
+
+/*
+ * The game's own wide art. The page begins inside it: bright below the header
+ * and around the cover, and darker where words stand. How dark that is was
+ * measured on a white picture, so words can be read on every other one too.
+ */
+body:has(.scene) {
+  background: none;
+}
+.scene {
+  --height: clamp(520px, 45vw, 800px);
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: calc(var(--height) * 1.5);
+  overflow: clip;
+}
+/* Its light falls into the room below. */
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0 -6%;
+  background: var(--art) center / cover;
+  filter: blur(70px) saturate(1.4);
+  opacity: 0.2;
+  mask-image: linear-gradient(#000 60%, transparent 92%);
+}
+.scene-picture {
+  position: relative;
+  height: var(--height);
+  overflow: clip;
+  mask-image: linear-gradient(#000 40%, rgb(0 0 0 / 0.5) 74%, transparent);
+}
+.scene-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  transition: opacity 400ms ease;
+}
+.scene-picture img[data-state="waiting"] {
+  opacity: 0;
+}
+.scene[data-kind="banner"] img {
+  object-position: 50% 50%;
+}
+.scene-picture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(23 17 31 / 0.8), rgb(23 17 31 / 0.74) 66px, rgb(23 17 31 / 0.3) 128px, transparent 190px),
+    linear-gradient(90deg, transparent 20%, rgb(23 17 31 / 0.4) 40%),
+    linear-gradient(transparent 22%, rgb(23 17 31 / 0.42) 36%, rgb(23 17 31 / 0.68) 54%, rgb(23 17 31 / 0.86) 72%);
+}
+[data-scene] .game-head {
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  align-items: start;
+  padding-top: clamp(40px, 5vw, 84px);
+}
+[data-scene] .game-words {
+  padding-top: clamp(40px, 6.4vw, 108px);
+}
+[data-scene] .game-cover .cover {
+  box-shadow: 0 30px 70px -14px rgb(0 0 0 / 0.75);
+}
+/* The scene has the light now. */
+[data-scene] .game-cover::before {
+  content: none;
+}
+[data-scene] .game-about:has(.summary) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
 .game-words {
   container-type: inline-size;
   position: relative;
@@ -2141,6 +2216,32 @@ summary {
   }
   .game-cover .cover {
     --round: 18px;
+  }
+  .scene {
+    --height: 440px;
+  }
+  .scene-picture::after {
+    background:
+      linear-gradient(rgb(23 17 31 / 0.8), rgb(23 17 31 / 0.74) 116px, rgb(23 17 31 / 0.2) 164px, transparent 200px),
+      linear-gradient(transparent 52%, rgb(23 17 31 / 0.5) 70%, rgb(23 17 31 / 0.8) 84%);
+  }
+  [data-scene] .game-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-top: 56px;
+  }
+  [data-scene] .game-cover {
+    width: 36%;
+    margin-inline: 0;
+  }
+  [data-scene] .game-cover .cover {
+    --round: 12px;
+  }
+  [data-scene] .game-words {
+    padding-top: 0;
+  }
+  [data-scene] .game-about:has(.summary) {
+    grid-template-columns: minmax(0, 1fr);
   }
   /* The score comes right after the name, so that the first screen shows it. */
   .game-words {
