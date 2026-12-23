@@ -76,7 +76,9 @@ test("nothing from Metacritic, GameRankings or OpenCritic gets into any table, a
   // Nor do numbers that stood beside those names.
   const [numbers] = await sql`select count(*)::int as found from wikipedia_reviews where score ~ '84|83|91|7\\.7|61'`;
   expect(numbers!.found).toBe(0);
-  expect((await sql<{ score: string }[]>`select score from wikidata_reviews order by score`).map(({ score }) => score)).toEqual(["40/40", "81%"]);
+  expect(await sql`select score, url from wikidata_reviews order by score`).toEqual([
+    { score: "40/40", url: null }, { score: "81%", url: "https://example.com/made-up/generation-4" },
+  ]);
 });
 
 test("the program names itself and nobody else, and asks at most ten times a minute", async () => {

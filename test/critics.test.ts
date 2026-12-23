@@ -74,9 +74,12 @@ describe("a table of reviews", () => {
       | Edge = 7/10{{r|A b}}
       | EuroG = 6/10<ref>[https://example.com/three A review]</ref>
       | GSpot = 5/10<ref>{{cite magazine|title=On paper|issue=7}}</ref>
+      | GI = 4/10<ref>[https://example.com/four A review | Its site]</ref>
+      | GB = 3/10<ref>{{cite web|title=Broken|url=https://[example}}</ref>
       }}`;
     expect(readReviews(article).map(({ reviewer, url }) => [reviewer, url])).toEqual([
       ["IGN", "https://example.com/one"], ["Edge", "https://example.com/one"], ["Eurogamer", "https://example.com/three"], ["GameSpot", null],
+      ["Game Informer", "https://example.com/four"], ["Giant Bomb", null],
     ]);
   });
 

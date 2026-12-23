@@ -17,8 +17,8 @@ export const HOOKLINE: MadeUpItem = {
   item: madeUpItemId(30), version: 100, labels: { en: "Hookline" },
   claims: { P31: ["Q7889"], P577: ["1993-07-23T00:00:00Z"], P5794: [{ value: "hookline", number: "30" }] },
   reviews: [
-    // The same magazine as in the article, which is heard instead.
-    { by: "Q591573", score: "40/40" },
+    // The same magazine as in the article, which is heard instead. Its address is none.
+    { by: "Q591573", score: "40/40", url: "javascript:alert(1)" },
     { by: "Q3100340", score: "81%", url: "https://example.com/made-up/generation-4" },
     // What must never get in: a collector's own number, and a magazine's that somebody found there.
     { by: "Q150248", score: "99/100" },

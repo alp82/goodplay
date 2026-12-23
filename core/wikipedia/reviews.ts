@@ -6,8 +6,6 @@ export const TEMPLATE = "Template:Video game reviews";
 /** The template and the other names that lead to it. */
 const TABLE = /\{\{\s*(?:template:\s*)?(?:video[ _]game[ _](?:multiple[ _]console[ _])?reviews?|vg[ _]?reviews?|vgr)\s*(?=[|}<\n])/gi;
 
-/** Wikipedia's own names for those whose numbers never get in, also with a platform behind them. */
-const COLLECTOR_FIELD = /^(?:MC|GR|OC|agg\d*(?:score)?)(?:_\w+)?$/i;
 /** What stands beside a magazine instead of a score when the scores are in columns, one for each platform. */
 const NO_SCORE = /^(?:true|yes|no|n\/?a|tba|tbd|—|–|-)?$/i;
 /** Whatever is longer is a sentence about the review. */
@@ -42,8 +40,9 @@ function readTable(fields: [field: string, value: string][], notes: ReadonlyMap<
   return fields.flatMap(([field, value]): Review[] => {
     const other = /^(rev\d+)(?:score(?:_\w+)?|_\w+)$/i.exec(field)?.[1]!.toLowerCase();
     const named = other === undefined ? MAGAZINES[field] ?? MAGAZINES[field.replace(/_\w+$/, "")] : others.get(other);
-    // A collector is dropped here, before anything else looks at its number.
-    if (!named || COLLECTOR_FIELD.test(field) || isFromCollector(named)) return [];
+    // Collectors have fields of their own (MC, GR, OC and agg1), and those aren't among the magazines. So
+    // they are dropped here, before anything else looks at their numbers, like one that somebody wrote down as a magazine.
+    if (!named || isFromCollector(named)) return [];
     const reviewer = plainText(splitFootnotes(named, notes).text);
     const { text, footnotes } = splitFootnotes(value, notes);
     const score = plainText(text);
