@@ -41,6 +41,7 @@ export async function loader({ params, url, request }: Route.LoaderArgs) {
   if (!lookup) throw data(null, { status: 404 });
   // An edition's address leads to its main game, which may change with the next import.
   if (lookup.found === "folded") throw redirect(withSide(gamePath(lookup.main), side));
+  if (lookup.found === "merged") throw redirect(withSide(gamePath(lookup.into), side), 301);
   const path = gamePath(lookup.page.game);
   if (`/game/${params.game}` !== path) throw redirect(withSide(path, side), 301);
   const { game, similar } = lookup.page;

@@ -2,7 +2,7 @@ import type { Database, Queryable } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
 import { Doubt } from "../doubt.ts";
 import { IGDB_PAGE_SIZE } from "./client.ts";
-import { hideGoneGames, keepGames, noteFindings, readChangedGames } from "./findings.ts";
+import { hideGoneGames, keepGames, noteFindings, noteMergers, readChangedGames } from "./findings.ts";
 import { assertStillTheSame } from "./guard.ts";
 import { FETCH_AHEAD, fetchGames, fetchWindow, type ImportOptions, type Job, progressLog, readChanges, readWindows } from "./read.ts";
 import { GAME_FIELDS, type IgdbGame, ROLL_CALL_FIELDS, SCENE_FIELDS } from "./shapes.ts";
@@ -44,12 +44,13 @@ export function importAll(options: ImportOptions & { restart?: boolean }): Promi
       where i.id = ${job.importId} and g.removed_at is null and g.imported_at < i.started_at
       on conflict do nothing`;
     await hideGoneGames(job);
+    await noteMergers(job);
   });
 }
 
 /**
  * Asks for the id, the checksum and the ratings of every game. That finds what
- * no change date tells: IGDB doesn't say which games it deleted or merged, and
+ * no change date tells: IGDB sends no list of the games that are gone, and
  * a few hundred games a day change without a new date. Games with another
  * checksum than ours are read whole.
  */
@@ -67,6 +68,7 @@ export function callTheRoll(options: ImportOptions): Promise<ImportResult> {
     });
     await readChangedGames(job);
     if (!job.signal?.aborted) await hideGoneGames(job);
+    await noteMergers(job);
   });
 }
 

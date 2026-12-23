@@ -95,7 +95,22 @@ export interface Named {
   slug: string | null;
 }
 
-export type GameLookup = { found: "page"; page: GamePage } | { found: "folded"; main: { id: number; slug: string } } | null;
+export type GameLookup = { found: "page"; page: GamePage } | { found: "folded"; main: { id: number; slug: string } } | { found: "merged"; into: { id: number; slug: string } } | null;
+
+/** A game that was merged can lead to one that was merged later, and this ends a circle of them. */
+const MOST_MERGERS = 5;
+
+/** What became of a game that IGDB had twice. */
+async function readMerged(sql: Database, id: number): Promise<GameLookup> {
+  const [into] = await sql<{ id: number; slug: string }[]>`
+    with recursive steps as (
+      select became_igdb_id as igdb_id, 1 as step from games where id = ${id} and removed_at is not null
+      union
+      select g.became_igdb_id, step + 1 from steps join games g using (igdb_id) where g.removed_at is not null and step < ${MOST_MERGERS}
+    )
+    select g.id, g.slug from steps join games g using (igdb_id) where g.removed_at is null order by step limit 1`;
+  return into ? { found: "merged", into } : null;
+}
 
 export async function getGame(sql: Database, id: number, today = new Date()): Promise<GameLookup> {
   const [folding] = await sql<{ id: number; slug: string }[]>`
@@ -129,7 +144,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       ${firstRelease(sql, sql`g.id`, today)}
     ) first on true
     where c.game_id = ${id}`;
-  if (!game) return null;
+  if (!game) return readMerged(sql, id);
 
   const [sources, critics, awards, ways, offered, companies, releases, websites, stores, wikidata, folded, versions, mods, similar, terms] = await Promise.all([
     readSources(sql, id),

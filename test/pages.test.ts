@@ -153,6 +153,14 @@ describe("whose scores count", () => {
     const renamed = await request(`/game/${await idOf(1)}-old-name?side=players`);
     expect(renamed.headers.get("location")).toBe(`/game/${await idOf(1)}-ashfall-keep?side=players`);
   });
+
+  test("survives the way from a game that IGDB had twice to the one that it became", async () => {
+    const [into, gone] = [await idOf(1), 9_000_001];
+    await sql`insert into games (id, igdb_id, name, slug, type_id, imported_at, removed_at, became_igdb_id) overriding system value
+      values (${gone}, ${gone}, 'Ashfall Keep', 'ashfall-keep--1', 0, now(), now(), 1)`;
+    const merged = await request(`/game/${gone}-ashfall-keep--1?side=players`);
+    expect([merged.status, merged.headers.get("location")]).toEqual([301, `/game/${into}-ashfall-keep?side=players`]);
+  });
 });
 
 describe("the catalog", () => {
