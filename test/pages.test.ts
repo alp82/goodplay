@@ -163,6 +163,11 @@ describe("whose scores count", () => {
   });
 });
 
+test("the start page asks with whom one plays, and leads to the list of those games", async () => {
+  const html = await (await request("/")).text();
+  expect(html).toMatch(/<form[^>]* action="\/games".*?<select[^>]* name="play".*?<option value="two-on-one-screen">Two on one screen \(3\)<\/option>/s);
+});
+
 describe("the catalog", () => {
   test("keeps the filters in the form and in the links to other pages", async () => {
     const html = await (await request("/games?from=1980&sort=best")).text();

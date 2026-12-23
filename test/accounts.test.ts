@@ -3,6 +3,7 @@ import type { ListAnswer } from "../core/taste/changes.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
 import { HOME, newAddress, newNumber, openSite, type Site, tokenIn } from "./support/accounts.ts";
 import { testDatabase } from "./support/database.ts";
+import { ODD_WORDS } from "./support/odd-words.ts";
 
 const sql = await testDatabase();
 let site: Site;
@@ -16,6 +17,12 @@ const loved = (id: number, at = Date.now()) => ({ forget: null, games: [{ id, ve
 const accountsWith = async (email: string) => (await sql<{ id: string }[]>`select id from accounts where email = ${email}`).map(({ id }) => id);
 const countAccounts = async () => (await sql`select from accounts`).length;
 const waysOf = async (id: string) => (await sql<{ way: string }[]>`select way from account_ways where account_id = ${id} order by way`).map(({ way }) => way);
+
+test.each(ODD_WORDS)("a problem that nobody has written about shows none: %s", async (word) => {
+  const page = await site.browser().get(`/sign-in?problem=${encodeURIComponent(word)}`);
+  expect(page.status).toBe(200);
+  expect(await page.text()).not.toContain("sign-problem");
+});
 
 describe("every way in, from the first click to the page where somebody was", () => {
   test.each(["google", "discord"] as const)("%s", async (way) => {

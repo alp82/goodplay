@@ -813,6 +813,12 @@ body:has(.dock) .site-footer {
   grid-column: 2;
   align-self: center;
 }
+/* With long names in them, the pills have no room beside the views. */
+@media (max-width: 1040px) {
+  .own > .among {
+    grid-column: 1 / -1;
+  }
+}
 .own-wall {
   margin-top: 0;
 }

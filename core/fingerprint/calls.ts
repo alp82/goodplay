@@ -5,7 +5,7 @@ const LATEST = 200;
 /** The limits come in whole points. Fewer of them say nothing about the cost of a game. */
 const ENOUGH_POINTS = 3;
 const WEEK = "seven_day";
-const LIMIT_NAME: Record<string, string> = { [WEEK]: "of the week", five_hour: "of the five hours" };
+const LIMIT_NAME = new Map(Object.entries({ [WEEK]: "of the week", five_hour: "of the five hours" }));
 
 export interface CallNote {
   version: string;
@@ -109,5 +109,5 @@ export function weekUsed(limits: Record<string, number> | undefined): number | n
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 export function describeLimits(limits: Record<string, number>): string {
-  return Object.entries(limits).map(([name, used]) => `${Math.round(used * 100)}% ${LIMIT_NAME[name] ?? `of ${name.replaceAll("_", " ")}`}`).join(" and ");
+  return Object.entries(limits).map(([name, used]) => `${Math.round(used * 100)}% ${LIMIT_NAME.get(name) ?? `of ${name.replaceAll("_", " ")}`}`).join(" and ");
 }

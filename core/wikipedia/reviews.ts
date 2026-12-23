@@ -11,6 +11,8 @@ const NO_SCORE = /^(?:true|yes|no|n\/?a|tba|tbd|—|–|-)?$/i;
 /** Whatever is longer is a sentence about the review. */
 const LONGEST_SCORE = 120;
 const LONGEST_NAME = 80;
+/** In December 2026 the longest table had 79. */
+const MOST_REVIEWS = 500;
 
 export interface Review {
   reviewer: string;
@@ -30,7 +32,7 @@ export function readReviews(article: string): Review[] {
   for (const fields of templatesIn(text, TABLE)) {
     notes ??= namedFootnotes(text);
     const reviews = readTable(fields, notes);
-    if (reviews.length > 0) return reviews;
+    if (reviews.length > 0) return reviews.slice(0, MOST_REVIEWS);
   }
   return [];
 }
@@ -39,7 +41,7 @@ function readTable(fields: [field: string, value: string][], notes: ReadonlyMap<
   const others = new Map(fields.flatMap(([field, value]) => (/^rev\d+$/i.test(field) ? [[field.toLowerCase(), value]] : [])));
   return fields.flatMap(([field, value]): Review[] => {
     const other = /^(rev\d+)(?:score(?:_\w+)?|_\w+)$/i.exec(field)?.[1]!.toLowerCase();
-    const named = other === undefined ? MAGAZINES[field] ?? MAGAZINES[field.replace(/_\w+$/, "")] : others.get(other);
+    const named = other === undefined ? MAGAZINES.get(field) ?? MAGAZINES.get(field.replace(/_\w+$/, "")) : others.get(other);
     // Collectors have fields of their own (MC, GR, OC and agg1), and those aren't among the magazines. So
     // they are dropped here, before anything else looks at their numbers, like one that somebody wrote down as a magazine.
     if (!named || isFromCollector(named)) return [];

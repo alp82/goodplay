@@ -8,7 +8,7 @@ First ask [will they like this?](../liked.md) A page answers one question. If yo
 
 1. **Make it:** `npm run new -- page <name> --title="…"`. *Done when* its test passes.
 2. **Ask for the data in the loader**, through a function in `core/catalog/`. The page has no SQL. A new question is [a recipe of its own](catalog-question.md). *Done when* the page's test names the games that should hang there.
-3. **Put everything that somebody chooses into the address.** Then "back", a shared link and a reload work. Links to games and lists go through `withSide`, so that the chosen side stays. Would somebody want only the games for their console? Then it takes `platform`, with a form like [`among.tsx`](../../app/components/feel/among.tsx). *Done when* a test opens the page by its address alone.
+3. **Put everything that somebody chooses into the address.** Then "back", a shared link and a reload work. Links to games and lists go through `withSide`, so that the chosen side stays. Would somebody want only the games for their console, or for the two of them? Then it takes what `readAmong` reads, with the form in [`among.tsx`](../../app/components/feel/among.tsx). *Done when* a test opens the page by its address alone.
 4. **Say when the server needn't be asked.** Picking critics or players changes only sizes. See `shouldRevalidate` in the example. Skip this if scores choose or sort the games.
 5. **Write the empty state** with `<EmptySpot>`: a few words, and a button to a place that has something. *Done when* a test opens the page without a result.
 6. **Lead to it** from where somebody has the question, right beside the games that raise it. The header is full on a phone: a name there has to take the place of another.

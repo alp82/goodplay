@@ -1,9 +1,6 @@
 import { Link, type ShouldRevalidateFunctionArgs, useNavigation } from "react-router";
-import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { canBeUnknown, type CatalogQuery, catalogPath, readCatalogQuery, withSide } from "../../core/catalog/query.ts";
 import { findGames } from "../../core/catalog/search.ts";
-import { countPlays } from "../../core/catalog/ways.ts";
-import { keep } from "../calculating/kept.ts";
 import { EmptySpot } from "../components/empty-spot";
 import { chosenFilters, Filters, WithoutFilters } from "../components/filters";
 import { PageHead } from "../components/page-head";
@@ -13,19 +10,17 @@ import { SideSwitch, useSide } from "../components/side";
 import { Wall } from "../components/wall";
 import { biggestFirst } from "../wall/cover-size.ts";
 import { sql } from "../database.server";
+import { readFilterOptions } from "../filter-options.server.ts";
 import type { Route } from "./+types/games";
-
-const readPlays = keep(() => countPlays(sql));
 
 export async function loader({ url }: Route.LoaderArgs) {
   const query = readCatalogQuery(url.searchParams);
-  const [result, options, plays, others] = await Promise.all([
+  const [result, options, others] = await Promise.all([
     findGames(sql, query),
-    getFilterOptions(sql),
-    readPlays(),
+    readFilterOptions(),
     canBeUnknown(query.play) ? findGames(sql, { ...query, perhaps: !query.perhaps, page: 1 }) : null,
   ]);
-  return { query, result, options: { ...options, plays }, others: others && { total: others.total, hasMoreThanTotal: others.hasMoreThanTotal } };
+  return { query, result, options, others: others && { total: others.total, hasMoreThanTotal: others.hasMoreThanTotal } };
 }
 
 /** Another side needs other games only where scores choose or sort them. Otherwise the wall changes without asking the server. */

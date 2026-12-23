@@ -89,24 +89,24 @@ export function linkIn(footnote: string): string | null {
 }
 
 /** Templates that only dress up their text. Of all others nothing is kept, because most are notes. */
-const DRESS: Record<string, (values: string[]) => string> = {
+const DRESS = new Map<string, (values: string[]) => string>(Object.entries({
   ...Object.fromEntries(["nowrap", "nobr", "small", "smaller", "abbr", "tooltip", "nihongo"].map((name) => [name, ([text]: string[]) => text ?? ""])),
   ...Object.fromEntries(["plainlist", "plain list", "ubl", "unbulleted list", "flatlist"].map((name) => [name, (texts: string[]) => texts.join(", ")])),
   ...Object.fromEntries(["rating", "stars", "star"].map((name) => [name, ([value, scale]: string[]) => (value ? `${value}/${scale || 5}` : "")])),
   lang: ([, text]) => text ?? "",
   "'": () => "'",
   nbsp: () => " ",
-};
+}));
 
 /** {{ill|Play Time (magazine)|lt=Play Time|de|Play Time}} is a link to an article in another language. */
 function undress(content: string): string {
   const [name = "", ...parts] = content.split("|").map((part) => part.trim());
   const values = parts.filter((part) => !/^[\w-]+\s*=/.test(part));
   if (/^(ill|interlanguage link)$/i.test(name)) return parts.find((part) => /^lt\s*=/.test(part))?.replace(/^lt\s*=\s*/, "") ?? values[0] ?? "";
-  return DRESS[name.toLowerCase()]?.(values) ?? "";
+  return DRESS.get(name.toLowerCase())?.(values) ?? "";
 }
 
-const LETTERS: Record<string, string> = { nbsp: " ", thinsp: " ", ndash: "–", mdash: "—", minus: "−", amp: "&", quot: '"' };
+const LETTERS = new Map(Object.entries({ nbsp: " ", thinsp: " ", ndash: "–", mdash: "—", minus: "−", amp: "&", quot: '"' }));
 
 /** The words a reader sees. Lines and points become commas. */
 export function plainText(markup: string): string {
@@ -120,7 +120,7 @@ export function plainText(markup: string): string {
   return text
     .replace(/<br\s*\/?>|\n\s*\*?/gi, ", ")
     .replace(/<[^>]*>|'{2,}|[{}[\]]/g, "")
-    .replace(/&(\w+);/g, (entity, name: string) => LETTERS[name] ?? entity)
+    .replace(/&(\w+);/g, (entity, name: string) => LETTERS.get(name) ?? entity)
     .replace(/\s+/g, " ")
     .replace(/(?:\s*,)+\s*/g, ", ")
     .replace(/^[\s,*]+|[\s,]+$/g, "");

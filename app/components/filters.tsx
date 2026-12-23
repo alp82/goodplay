@@ -20,6 +20,8 @@ export function useChoices(show: (params: URLSearchParams, byHand: boolean) => v
   const lastKey = useRef(0);
   const read = (form: HTMLFormElement, byHand: boolean) => {
     clearTimeout(waiting.current);
+    // On a phone what is chosen moves to the front of its row, and somebody has pushed that aside to get here.
+    for (const row of [form, form.closest(".seek-below")]) row?.scrollTo({ left: 0 });
     show(new URLSearchParams(new FormData(form) as unknown as Record<string, string>), byHand);
   };
   return {
@@ -214,8 +216,9 @@ interface PillProps {
 
 function Pill({ name, label, value, shown, usual = "", onChange, onKeyDown, children }: PillProps) {
   // The choice shows at once. When the page follows, or someone goes back, the URL decides again.
-  const [chosen, setChosen] = useState({ value, shown, from: value });
-  const { value: current, shown: words } = chosen.from === value && chosen.value !== value ? chosen : { value, shown };
+  const [chosen, setChosen] = useState<{ value: string; shown: string; from: string | null } | null>(null);
+  if (chosen && chosen.from !== value) setChosen(null);
+  const { value: current, shown: words } = chosen ?? { value, shown };
   return (
     <span className="pill" data-active={(current ?? "") !== usual || undefined} data-shown={words}>
       <label htmlFor={name} className="visually-hidden">

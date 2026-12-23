@@ -7,11 +7,11 @@ export interface Duration {
   words: string;
 }
 
-const NUMBERS: Record<string, number> = {
+const NUMBERS = new Map(Object.entries({
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12,
   fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, ninety: 90, hundred: 100, "half an": 0.5, "half a": 0.5, "a couple of": 2, "a few": 3,
-};
-const NUMBER = String.raw`\d+(?:[.,]\d+)?|half an?|a couple of|a few|${Object.keys(NUMBERS).filter((word) => !word.includes(" ")).join("|")}`;
+}));
+const NUMBER = String.raw`\d+(?:[.,]\d+)?|half an?|a couple of|a few|${[...NUMBERS.keys()].filter((word) => !word.includes(" ")).join("|")}`;
 const TIME = new RegExp(
   String.raw`(?:\b(?:for|in|under|within|about|around|only|just|less than|up to|at most|max|maximum)\s+)*\b(?:(?:${NUMBER})\s*(?:-|to|or)\s*)?(${NUMBER})[\s-]*(minutes?|mins?|hours?|hrs?|h)\b(?:\s+(?:or less|at most|long|to (?:finish|beat|complete)|sessions?|rounds?|bursts?))*`,
   "i",
@@ -26,7 +26,7 @@ export function findDuration(text: string): Duration | null {
   const match = TIME.exec(text);
   if (!match) return null;
   const [words, number, unit] = match as unknown as [string, string, string];
-  const amount = NUMBERS[number.toLowerCase()] ?? Number(number.replace(",", "."));
+  const amount = NUMBERS.get(number.toLowerCase()) ?? Number(number.replace(",", "."));
   const minutes = /^h/i.test(unit) ? amount * 60 : amount;
   if (!(minutes > 0)) return null;
   const what = minutes > LONGEST_SITTING ? "whole" : minutes < 60 || SITTING.test(words) ? "sitting" : WHOLE.test(words) ? "whole" : null;

@@ -102,6 +102,14 @@ describe("the games for somebody", () => {
     expect(await sql`select game_id from catalog where game_id = any(${games.map(({ id }) => id)}::int[]) and not (release_year between ${from} and ${to})`).toEqual([]);
   });
 
+  test("keep to what they can play with somebody", async () => {
+    const { games } = await answerTo<OwnWall>("games", { form: somebody() });
+    const forTwo = games.slice(0, 2).map(({ id }) => id);
+    await sql`update catalog set plays = '{alone,two-on-one-screen}' where game_id = any(${forTwo}::int[])`;
+    const { games: hung } = await answerTo<OwnWall>("games", { form: somebody(), search: "?play=two-on-one-screen" });
+    expect(hung.map(({ id }) => id).toSorted()).toEqual(forTwo.toSorted());
+  });
+
   test("a word that somebody took out is still there, so that it can come back", async () => {
     const said = { loved: judged.slice(0, 5), no: judged.slice(5, 9) };
     type Words = { portrait: { kinds: { words: { key: string; out: boolean }[] }[]; against: { key: string; out: boolean }[] } };

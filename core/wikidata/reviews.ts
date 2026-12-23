@@ -16,7 +16,7 @@ const MAX_LOST_REVIEWS = 0.2;
  * out what was found at a collector, so those never leave Wikidata.
  */
 export const REVIEWS_QUERY = `SELECT ?item ?by ?score ?url WHERE {
-  VALUES ?by { ${Object.keys(MAGAZINE_ITEMS).map((id) => `wd:${id}`).join(" ")} }
+  VALUES ?by { ${[...MAGAZINE_ITEMS.keys()].map((id) => `wd:${id}`).join(" ")} }
   ?statement pq:P447 ?by ; ps:P444 ?score ; wikibase:rank ?rank .
   ?item p:P444 ?statement .
   FILTER(?rank != wikibase:DeprecatedRank)
@@ -34,7 +34,7 @@ interface ItemReview {
 
 export function readItemReviews(rows: Row[]): ItemReview[] {
   const said = rows.flatMap((row) => {
-    const [item, reviewer] = [idOf(row.item?.value), MAGAZINE_ITEMS[idOf(row.by?.value) ?? ""]];
+    const [item, reviewer] = [idOf(row.item?.value), MAGAZINE_ITEMS.get(idOf(row.by?.value) ?? "")];
     const [score, url] = [row.score?.value.trim(), row.url?.value];
     if (!item || !reviewer || !score || isFromCollector(`${score} ${url}`)) return [];
     return [{ item, reviewer, score, url: url && isAllowedUrl(url) ? url : null }];
