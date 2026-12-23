@@ -1468,10 +1468,14 @@ fieldset {
   }
   .say-row .say-button {
     min-height: 58px;
-    padding: 0;
+    padding: 0 5px;
     border-radius: 13px;
     font-size: 0.6875rem;
     line-height: 1.1;
+  }
+  /* Room for two lines, so that all four signs stand at one height. */
+  .say-row .say-word {
+    min-height: 2.2em;
   }
   .say-row .icon {
     width: 20px;
