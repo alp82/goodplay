@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 import { captionStrip, heldTogether, wrap } from "../app/wall/caption.ts";
 import { newDeck, PASSING, refill, WAITING } from "../app/wall/deck.ts";
 import { type CoverSize, coverSize, sizeRuleText } from "../app/wall/cover-size.ts";
-import { drawCovers } from "../app/wall/draw.ts";
 import { emptyShare, fillWall, layoutWall, type Screen, type WallLayout } from "../app/wall/layout.ts";
 import { hasOtherLetters, languageOf, longestPiece, room } from "../app/wall/letters.ts";
 import { type Box, nextBox } from "../app/wall/move.ts";
@@ -89,20 +88,21 @@ describe("the deck for a pick", () => {
 
   test("deals every game once before one comes again", () => {
     const games = wall(40);
-    const deck = newDeck(games, { random: chance(7) });
-    expect(ids(deck.slice(PASSING)).toSorted((a, b) => a - b)).toEqual(ids(games));
+    const { cards, passing } = newDeck(games, { random: chance(7) });
+    expect(passing).toBe(PASSING);
+    expect(ids(cards.slice(passing)).toSorted((a, b) => a - b)).toEqual(ids(games));
   });
 
   test("lets any game be the pick, but not the one before", () => {
     const games = wall(5);
-    const picks = new Set(Array.from({ length: 200 }, (_, seed) => newDeck(games, { last: games[2], random: chance(seed + 1) })[PASSING]!.id));
+    const picks = new Set(Array.from({ length: 200 }, (_, seed) => newDeck(games, { last: games[2], random: chance(seed + 1) }).cards[PASSING]!.id));
     expect([...picks].toSorted()).toEqual([0, 1, 3, 4]);
   });
 
   test("lets only cards fly past whose picture is there, and none that waits behind the pick", () => {
     const isReady = (card: { id: number }) => card.id < 10;
     for (let seed = 1; seed < 50; seed++) {
-      const deck = newDeck(wall(40), { isReady, random: chance(seed) });
+      const deck = newDeck(wall(40), { isReady, random: chance(seed) }).cards;
       const passing = deck.slice(0, PASSING);
       expect(passing.every(isReady)).toBe(true);
       const inSight = ids(deck.slice(PASSING, PASSING + WAITING + 1));
@@ -110,11 +110,21 @@ describe("the deck for a pick", () => {
     }
   });
 
+  test("deals the pick at once while a slow line has brought fewer than three pictures", () => {
+    const games = wall(40);
+    const { cards, passing } = newDeck(games, { last: games[1], isReady: ({ id }) => id < 2, random: chance(3) });
+    expect(passing).toBe(0);
+    expect(ids(cards).toSorted((a, b) => a - b)).toEqual(ids(games));
+    expect(cards[0]!.id).not.toBe(1);
+    expect(newDeck(wall(40), { isReady: ({ id }) => id < 3 }).passing).toBe(PASSING);
+    expect(newDeck(wall(2)).passing).toBe(PASSING);
+  });
+
   test.each([2, 3, 4, 7])("never puts a card on itself, and never ends, on a wall of %i", (count) => {
     const games = wall(count);
     for (let seed = 1; seed < 30; seed++) {
       const random = chance(seed);
-      let deck = newDeck(games, { random });
+      let deck = newDeck(games, { random }).cards;
       for (let at = PASSING; at < PASSING + 30; at++) deck = refill(deck, at, games, random);
       expect(deck.length).toBeGreaterThan(PASSING + 30 + WAITING);
       deck.forEach((card, index) => expect(card.id, `card ${index}`).not.toBe(deck[index + 1]?.id));
@@ -351,31 +361,5 @@ describe("a name in any script", () => {
   test("is set in other letters only when it has some", () => {
     expect(["Тетрис", "三國志", "لعبة", "NieR ニーア"].every(hasOtherLetters)).toBe(true);
     expect(["Pokémon", "Ōkami", "Half-Life 2: Episode 1", "★ 100%"].some(hasOtherLetters)).toBe(false);
-  });
-});
-
-describe("the covers that run past before one stays", () => {
-  const games = Array.from({ length: 30 }, (_, id) => ({ id }));
-  const often = <T>(draw: () => T) => Array.from({ length: 300 }, draw);
-
-  test("only pass when there is a picture to see, but any game can stay", () => {
-    const drawn = often(() => drawCovers(games, ({ id }) => id < 5));
-    expect(drawn.every((covers) => covers.length > 10 && covers.slice(0, -1).every(({ id }) => id < 5))).toBe(true);
-    expect(drawn.some((covers) => covers.at(-1)!.id >= 5)).toBe(true);
-  });
-
-  test("don't run at all while a slow line has brought too few", () => {
-    expect(often(() => drawCovers(games, ({ id }) => id < 2)).every((covers) => covers.length === 1)).toBe(true);
-    expect(drawCovers(games.slice(0, 2), () => true).length).toBeGreaterThan(10);
-  });
-
-  test("never show the same game twice in a row", () => {
-    const drawn = [games, games.slice(0, 3), games.slice(0, 2)].flatMap((some) => often(() => drawCovers(some, () => true, games[1])));
-    expect(drawn.every((covers) => covers.every(({ id }, index) => id !== covers[index - 1]?.id))).toBe(true);
-  });
-
-  test("start from the last pick and never end with it again", () => {
-    const drawn = [games, games.slice(0, 3)].flatMap((some) => often(() => drawCovers(some, () => true, games[1])));
-    expect(drawn.every((covers) => covers[0]!.id === 1 && covers.at(-1)!.id !== 1)).toBe(true);
   });
 });

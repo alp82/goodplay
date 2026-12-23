@@ -2,6 +2,8 @@
 export const PASSING = 7;
 /** So many wait in sight behind the card on top. */
 export const WAITING = 2;
+/** With fewer to fly past, the same ones would come round too often. */
+const ENOUGH_READY = 3;
 
 type Card = { id: number };
 type Random = () => number;
@@ -26,22 +28,25 @@ const place = (cards: readonly Card[], card: Card) => cards.findLastIndex((other
 
 /**
  * A new deck of a wall's games: some cards that only fly past, then every game
- * once. Any game can be the pick, but not the one that was it before. Those
- * that fly past are ones whose picture is there already, because on a slow
- * line the others would be empty.
+ * once. Any game can be the pick, but not the one that was it before. The
+ * cards that fly past are ones whose picture has arrived. While a slow line
+ * has brought too few of them, none do, and the pick is dealt at once.
  */
-export function newDeck<T extends Card>(games: readonly T[], { last, isReady = () => true, random = Math.random }: { last?: T; isReady?: (card: T) => boolean; random?: Random } = {}): T[] {
+export function newDeck<T extends Card>(games: readonly T[], { last, isReady = () => true, random = Math.random }: { last?: T; isReady?: (card: T) => boolean; random?: Random } = {}): { cards: T[]; passing: number } {
   const picks = another(games, last ? [last] : [], random);
-  const near = new Set(picks.slice(0, Math.min(WAITING + 1, games.length - 1)).map((card) => card.id));
-  const ready = shuffled(games.filter((card) => isReady(card) && !near.has(card.id)), random);
+  const ready = shuffled(games.filter(isReady), random);
+  if (ready.length < Math.min(ENOUGH_READY, games.length)) return { cards: picks, passing: 0 };
+  // Those that come right after fly past only when there is nothing else.
+  const near = new Set(picks.slice(0, WAITING + 1).map((card) => card.id));
+  const others = ready.filter((card) => !near.has(card.id));
+  const from = others.length > 1 ? others : ready;
   const passing: T[] = [];
-  const from = ready.length > 1 ? ready : shuffled(games, random);
   // From the last one backwards, so that no card follows itself.
   for (let index = 0; passing.length < PASSING; index++) {
     const card = from[index % from.length]!;
     if (card.id !== (passing[0] ?? picks[0]!).id) passing.unshift(card);
   }
-  return [...passing, ...picks];
+  return { cards: [...passing, ...picks], passing: PASSING };
 }
 
 /** The deck never runs out: it gets another round of cards below before the last ones come into sight. */

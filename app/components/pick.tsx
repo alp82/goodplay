@@ -25,6 +25,8 @@ const EDGE_LAYERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 interface Deal {
   number: number;
   deck: GameCard[];
+  /** How many of them only fly past before one stays. */
+  passing: number;
   /** Which card lies on top. */
   at: number;
   /** The first card that stayed. Until then they fly past. */
@@ -88,18 +90,19 @@ export function PickOne({ games }: { games: GameCard[] }) {
   };
   const start = (event: Click<HTMLElement>) => {
     byKeyboard.current = event.detail === 0;
-    const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const cards = newDeck(games, { last: pick, isReady: (game) => hasArrived(game.coverImageId) });
+    // One without a cover shows its letters at once.
+    const { cards, passing } = newDeck(games, { last: pick, isReady: (game) => !game.coverImageId || hasArrived(game.coverImageId) });
+    const atOnce = passing === 0 || matchMedia("(prefers-reduced-motion: reduce)").matches;
     const number = (deal?.number ?? 0) + 1;
     tilt.toward(null);
     // Now and not later: an empty dialog would take the focus itself, and there would be nothing to stop.
-    flushSync(() => setDeal({ number, deck: cards, at: quiet ? PASSING : 0, stayed: quiet ? PASSING : null, right: [] }));
+    flushSync(() => setDeal({ number, deck: cards, passing, at: atOnce ? passing : 0, stayed: atOnce ? passing : null, right: [] }));
     dialog.current!.showModal();
-    focusOn(quiet ? see.current : stop.current, byKeyboard.current);
-    if (quiet) return;
+    focusOn(atOnce ? see.current : stop.current, byKeyboard.current);
+    if (atOnce) return;
     let time = 0;
     waits.current = PAUSES.map((pause, index) =>
-      setTimeout(() => setDeal((now) => now && { ...now, at: index + 1, stayed: index + 1 === PASSING ? PASSING : null }), (time += pause)),
+      setTimeout(() => setDeal((now) => now && { ...now, at: index + 1, stayed: index + 1 === passing ? passing : null }), (time += pause)),
     );
   };
 
@@ -144,7 +147,7 @@ export function PickOne({ games }: { games: GameCard[] }) {
                       game={game}
                       index={index}
                       depth={depth}
-                      passes={index < PASSING}
+                      passes={index < deal.passing}
                       side={side}
                       tilt={tilt}
                       landed={deal.stayed !== null && index >= deal.stayed && depth <= 0}
