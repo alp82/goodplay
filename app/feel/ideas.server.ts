@@ -24,7 +24,7 @@ export interface FeelAnswer extends Omit<FeelPage, "ideas"> {
 /** Ideas from the search in one row. An odd one comes last. */
 const IN_ROW = 4;
 /** From the first on a game is about something, and from the second on one notices it. */
-const [PLENTY, NOTICED] = [7, 5];
+export const [PLENTY, NOTICED] = [7, 5];
 /** An odd idea is something that at most this share of all games has. It leads where nobody would have looked. */
 const RARE = 0.15;
 /** From so many covers on, a wall is full. */

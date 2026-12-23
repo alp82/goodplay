@@ -2,6 +2,7 @@ import type { Database } from "../../core/db/client.ts";
 import type { Fingerprints } from "../../core/feel/fingerprints.ts";
 import { type Feel, readFeel } from "../../core/feel/memory.ts";
 import { areaOf } from "./areas.ts";
+import { PLENTY } from "./ideas.server.ts";
 import type { OwnWord } from "./own-words.server.ts";
 import { type Drawn, type Pile, PILE_NAMES, PILES } from "./piles.ts";
 import { WORDS } from "./words.ts";
@@ -17,7 +18,6 @@ type Known = DrawnGame & { row: number };
 
 /** So many of the best known games are in it. A card should lead to something that one can find. */
 const HEARD_OF = 2500;
-const PLENTY = 7;
 /** At least so many games are left after the first, the second and the third card. */
 const LEFT = [40, 14, 3] as const;
 const MOST = 5;
