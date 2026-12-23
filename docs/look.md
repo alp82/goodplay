@@ -97,7 +97,7 @@ Mood, action, brains, building, story and world. Each has a color, a sign and a 
 On its own page, right below its name and in front of its wide picture: up to four of the six areas beside each other, each with its sign, its name and up to three words ([`own-areas.server.ts`](../app/feel/own-areas.server.ts)). The strongest area comes first, and in each the most telling word.
 
 - **Only what is strong stands there.** Two areas always do, and a third or a fourth one only when the game has more of it than many others.
-- **A word is a link, and looks like one.** The line below it has the color of its area.
+- **A word is a link, and looks like one.** The line below it has the color of its area. A heart or a cross behind it takes no room, because it comes later than the page.
 - **A press on a word shows five games that have a lot of the same**, right below the columns, and "More" goes on to all of them.
 - **All of that is on the first screen, with the score after it.** The picture above the name (`--clear`), the ring and, on a phone, the cover are a little smaller there than on a page without the words. Look at a window of 1366 by 700 points, and at a phone of 390 by 664, which is what Safari's bars leave of an iPhone, before you change any of these sizes.
 - **On a phone two areas stand beside each other**, and from three areas on each has two lines of words. So the score begins at the same height however long the words are.

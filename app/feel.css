@@ -511,6 +511,7 @@
   height: 22px;
 }
 .own-areas a {
+  position: relative;
   display: inline-block;
   padding: 4px 0;
   color: #e6dfee;
@@ -550,15 +551,17 @@
     text-decoration-thickness: 2.5px;
   }
 }
+/* Behind its word and out of the row, because it comes later and must not push the other columns. */
 .own-mark {
-  display: inline-block;
-  margin-inline-start: 0.35em;
+  position: absolute;
+  inset: 0 auto 0 calc(100% + 5px);
+  display: grid;
+  align-content: center;
   color: var(--you);
 }
 .own-mark .icon {
-  width: 0.95em;
-  height: 0.95em;
-  vertical-align: -0.12em;
+  width: 15px;
+  height: 15px;
   fill: currentColor;
 }
 .own-mark[data-kind="off"] {
