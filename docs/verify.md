@@ -61,6 +61,15 @@ After you cleaned something up or moved a file, run `npm run lint -- --update-ba
 
 Sometimes a limit has to rise: a page got something that is worth its weight, or a branch from before these rules is merged. Then a commit says why in a line of its own, `Limit-Raised: the map on the start page`, and `npm run lint -- --accept-new` writes down what the code has now.
 
+## Would a test notice?
+
+```sh
+npm run holes                          # breaks the lines that you changed, one at a time
+npm run holes -- core/scoring/score.ts # every line of a file
+```
+
+It works in copies outside of the project: leaves out a condition or a call, turns a comparison round, makes a number a hundred times larger. Then it runs the nearest tests and names what none of them noticed. It never fails. Write a test where the line keeps a promise, and leave the others. Seven broken versions take half a minute, and it tries forty at most.
+
 ## Add a guard
 
 A rule that a program can check belongs into `verify/guards/`, as an entry with three parts:
