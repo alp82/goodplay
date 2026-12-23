@@ -1497,6 +1497,12 @@ body:has(.scene) .search-form {
 .sources td:last-child {
   padding-right: 0;
 }
+.sources ul {
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+}
 .sources a {
   display: inline-flex;
   align-items: center;

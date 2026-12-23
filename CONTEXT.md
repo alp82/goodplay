@@ -90,6 +90,9 @@ What critics think, from 0 to 100: IGDB's critic average or the average of the c
 **Player score**
 What players think, from 0 to 100: the average of IGDB's player rating and the share of positive Steam reviews, for those that have enough votes. The one with more votes, measured by the average ones it starts with, weighs more.
 
+**Lately, and on Steam Deck**
+How many of Steam's reviews are positive among those of the last 90 days, and among those of people who play the game mostly on a Steam Deck. Both stand beside Steam's total and never count for a score, because the total has them already.
+
 **Combined score**
 Half critic score, half player score. It exists only when both sides have enough votes. On pages it is just "score".
 _Avoid_: rating (that is what a player gives on IGDB)

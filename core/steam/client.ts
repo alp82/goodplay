@@ -24,8 +24,12 @@ export type SteamAnswer =
   | { kind: "slow-down"; retryAfter: number | undefined }
   | { kind: "error"; reason: string };
 
+/** The reviews of some days, or those of people who play the game mostly on a Steam Deck. */
+export type ReviewPart = { from: Date; to: Date } | "steam-deck";
+
 export interface SteamClient {
-  reviewTotals(appId: string): Promise<SteamAnswer>;
+  /** Of all reviews, or of a part of them. */
+  reviewTotals(appId: string, part?: ReviewPart): Promise<SteamAnswer>;
 }
 
 /**
@@ -36,7 +40,7 @@ export interface SteamClient {
 export function createSteamClient(options: { apiUrl?: string } = {}): SteamClient {
   const apiUrl = options.apiUrl ?? API_URL;
   return {
-    async reviewTotals(appId) {
+    async reviewTotals(appId, part) {
       const input = JSON.stringify({
         appid: Number(appId),
         languages: ["all"],
@@ -44,6 +48,7 @@ export function createSteamClient(options: { apiUrl?: string } = {}): SteamClien
         purchase_type: ALL_PURCHASES,
         filter_offtopic_activity: true,
         num_per_page: 1,
+        ...partFilters(part),
       });
       try {
         const response = await fetch(
@@ -58,6 +63,14 @@ export function createSteamClient(options: { apiUrl?: string } = {}): SteamClien
       }
     },
   };
+}
+
+const seconds = (time: Date) => Math.floor(time.getTime() / 1000);
+
+/** With only one of the two dates Steam counts all reviews. */
+function partFilters(part: ReviewPart | undefined) {
+  if (part === undefined) return {};
+  return part === "steam-deck" ? { primarily_steam_deck: true } : { date_range_start: seconds(part.from), date_range_end: seconds(part.to) };
 }
 
 /** Steam's result code for "no match". Other answers without totals are a fault on Steam's side. */
