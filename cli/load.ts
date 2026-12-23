@@ -76,11 +76,12 @@ async function repeat(times: number, work: () => Promise<Took>): Promise<Took[]>
 async function underLoad(games: number[], log: (message: string) => void): Promise<void> {
   const end = performance.now() + UNDER_LOAD_FOR;
   const goesOn = () => performance.now() < end;
-  const [asked, another]: Took[][] = [[], []];
+  const asked: Took[] = [];
+  const another: Took[] = [];
   const askAgain = async (network: string, all: Took[]) => {
     while (goesOn()) {
       all.push(await ask(listOf(games), network));
-      if (all.at(-1)!.status !== 200) await wait(100);
+      if (all.at(-1)?.status !== 200) await wait(100);
     }
   };
   const seen = PAGES.map(() => [] as Took[]);
@@ -90,11 +91,11 @@ async function underLoad(games: number[], log: (message: string) => void): Promi
       await wait(50);
     }
   };
-  await Promise.all([...Array.from({ length: strangers }, () => askAgain(THEIRS, asked!)), askAgain(ANOTHER, another!), ...PAGES.map((_, at) => readAgain(at))]);
+  await Promise.all([...Array.from({ length: strangers }, () => askAgain(THEIRS, asked)), askAgain(ANOTHER, another), ...PAGES.map((_, at) => readAgain(at))]);
   for (const [at, page] of PAGES.entries()) log(describe(`${page}, with them`, seen[at]!));
-  log(describe("Their lists", asked!.filter(({ status }) => status === 200)));
-  log(describe("Turned away", asked!.filter(({ status }) => status !== 200)));
-  log(describe("Lists of somebody else", another!));
+  log(describe("Their lists", asked.filter(({ status }) => status === 200)));
+  log(describe("Turned away", asked.filter(({ status }) => status !== 200)));
+  log(describe("Lists of somebody else", another));
 }
 
 function describe(name: string, all: Took[]): string {
