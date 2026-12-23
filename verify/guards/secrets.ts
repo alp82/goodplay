@@ -22,8 +22,10 @@ const PUBLIC = /noreply@anthropic\.com|git@github\.com|partner@igdb\.com/g;
 
 /** Who works on this computer. It is asked here and stands in no file. On GitHub it finds nobody. */
 function whoIsHere(): [what: string, pattern: RegExp][] {
-  const names = [git("config", "user.email"), git("config", "user.name"), userInfo().username, hostname()];
-  return names.flatMap((name) => (name && name.length >= 5 && !/^(runner|root|ubuntu|local|admin)/.test(name) ? [["the name or address of whoever works here", new RegExp(`(?<![\\w/])${name.replaceAll(/\W/g, "\\$&")}(?!\\w)`, "i")] as [string, RegExp]] : []));
+  const name = git("config", "user.name");
+  // One word alone can also stand in a game's name or in a sentence.
+  const names = [git("config", "user.email"), name?.includes(" ") ? name : null, userInfo().username, hostname()];
+  return names.flatMap((one) => (one && one.length >= 5 && !/^(runner|root|ubuntu|local|admin)/.test(one) ? [["the name or address of whoever works here", new RegExp(`(?<![\\w/])${one.replaceAll(/\W/g, "\\$&")}(?!\\w)`, "i")] as [string, RegExp]] : []));
 }
 
 /** What a line gives away. The line itself is never quoted, or the report would spread it. */

@@ -26,6 +26,13 @@ interface Command {
 const commandsOf = (text: string, file: string, pattern: RegExp): (Command & { name: string })[] =>
   [...text.matchAll(pattern)].map((match) => ({ at: at(file, text, match.index), name: match[1]!, rest: match[2]!.replace(/\s#.*$/, "") }));
 
+/** Whether a program reads this option, or has this word for one of the things it does. */
+function knows(program: string, word: string): boolean {
+  if (!word.startsWith("--")) return new RegExp(`\\b${word}\\b["(:]`).test(program);
+  const lists = [...program.matchAll(/readFlags\(\[([^\]]*)\]/g)].map((match) => match[1]!);
+  return lists.some((list) => list.includes(`"${word.slice(2)}"`)) || new RegExp(`"${word}["=]`).test(program);
+}
+
 export const guides: Rule[] = [
   {
     says: "Every link in the guides leads somewhere",
@@ -63,8 +70,8 @@ export const guides: Rule[] = [
         // Each of these runs a file of ours, and what it is told has to stand in there.
         const told = ({ at: place, name, rest }: Command & { name: string }, program: string | undefined) => {
           if (!program || !exists(program)) return [];
-          const words = [...(rest ?? "").matchAll(/(?:^|\s)(?:--)?([a-z][a-z-]+)(?==|\s|$)/g)].map((match) => match[1]!);
-          return words.filter((word) => !read(program).includes(word)).map((word) => `${place}: ${name} doesn't know ${word}`);
+          const words = [...rest.matchAll(/(?:^|\s)((?:--)?[a-z][a-z-]+)(?==|\s|$)/g)].map((match) => match[1]!);
+          return words.filter((word) => !knows(read(program), word)).map((word) => `${place}: ${name} doesn't know ${word}`);
         };
         const ours = commandsOf(text, file, /\bnpm (?:run )?([a-z][a-z:]*)((?: -- [^`\n]*)?)/g).filter(({ name }) => !["ci", "install", "exec", "start", "test"].includes(name));
         const direct = commandsOf(text, file, /\bnode ((?:cli|verify)\/[\w-]+\.ts)([^`\n]*)/g);
