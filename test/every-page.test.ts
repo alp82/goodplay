@@ -1,34 +1,20 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import routes from "../app/routes.ts";
 import { kilobytes, readBudget } from "../verify/weight.ts";
+import { FORGOTTEN, PAGES } from "./pages.ts";
 import { madeUpDatabase } from "./support/database.ts";
+import { describeCatalog } from "./support/described.ts";
+import { OWNER } from "./support/owner.ts";
 import { openSite } from "./support/pages.ts";
 
-/** An address of every page, by its file in app/routes.ts. The best known made-up game has a score of both sides. */
-const PAGES: Record<string, string[]> = {
-  "routes/start.tsx": ["/"],
-  "routes/games.tsx": ["/games", "/games?sort=score&side=critics", "/games?q=nothing-like-this", "/games?play=two-on-one-screen"],
-  "routes/game.tsx": ["/game/1-ashfall-keep"],
-  "routes/feel.tsx": ["/feel", "/feel?more=weather.storm"],
-  // The made-up games have no riddles. test/riddles.test.ts looks at the page itself.
-  "routes/which-game.tsx": ["/which-game"],
-  "routes/for-you.tsx": ["/for-you"],
-  "routes/about.tsx": ["/about"],
-  // Without an owner it is only the page for what isn't there. test/search-engines.test.ts looks at it.
-  "routes/privacy.tsx": ["/privacy"],
-  "routes/sign-in.tsx": ["/sign-in", "/sign-up"],
-  "routes/open-mail.tsx": ["/sign-in/mail"],
-  // Nobody is signed in here, so it leads to signing in. test/accounts.test.ts looks at the page itself.
-  "routes/account.tsx": ["/account"],
-};
-const addresses = Object.values(PAGES).flat();
+// Nobody is signed in here, and what is about somebody only comes with a browser. So the server says the same to everybody.
+const addresses = [...new Set(Object.values(PAGES).flat().map(({ address }) => address))];
+// Without an owner there is no page about privacy.
+Object.assign(process.env, OWNER);
 
 const sql = await madeUpDatabase();
-// The made-up games have no pictures. Here they have, so that the pages say where they get them.
-await sql`update catalog set cover_image_id = 'co' || game_id`;
-await sql`update games set scene_image_id = 'sc' || id, scene_kind = 'artwork', scene_width = 3840, scene_height = 2160`;
 let open: Awaited<ReturnType<typeof openSite>>;
 beforeAll(async () => {
+  await describeCatalog(sql);
   open = await openSite(sql);
 }, 60_000);
 
@@ -39,8 +25,7 @@ const htmlOf = async (path: string) => {
 };
 
 test("every page of app/routes.ts is looked at here", () => {
-  const pages = [...new Set(routes.map(({ file }) => file))].filter((file) => file.endsWith(".tsx"));
-  expect(Object.keys(PAGES).toSorted(), "Give each new page an address in PAGES").toEqual(pages.toSorted());
+  expect(FORGOTTEN.size, [...FORGOTTEN.values()].join("\n")).toBe(0);
 });
 
 describe.each(addresses)("%s", (path) => {

@@ -2848,6 +2848,10 @@ summary {
   .sources a {
     min-height: 40px;
   }
+  /* These are as high as their letters. A thumb gets more of them, and nothing moves. */
+  :is(.section-head, .facts, .source-credit, .take, .site-footer p + p) a {
+    padding-block: 6px;
+  }
   .facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
@@ -2904,6 +2908,9 @@ summary {
   }
   .site-footer {
     padding-block: 56px 32px;
+  }
+  .site-footer p + p {
+    margin-top: 12px;
   }
 }
 

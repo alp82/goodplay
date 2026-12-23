@@ -77,9 +77,7 @@ export function Layout({ children }: { children: ReactNode }) {
           Skip to the content
         </a>
         {madeUp && (
-          <p className="made-up-notice" role="note">
-            Made-up data for testing. None of these games or scores are real.
-          </p>
+          <aside className="made-up-notice">Made-up data for testing. None of these games or scores are real.</aside>
         )}
         <header className="site-header">
           <Link to={withSide("/", side)} className="site-name">

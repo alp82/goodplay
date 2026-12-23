@@ -58,12 +58,14 @@ describe("a scaffold", () => {
     const titles: Record<Kind, string> = { page: "What's new", source: "Joe's \"Shop\"", migration: "", command: "" };
     const written = KINDS.flatMap((kind, index) => make(kind, `made-${kind}`, { title: titles[kind], number: 901 + index }).changes);
     const tests = KINDS.filter((kind) => kind !== "migration").map((kind) => `test/made-${kind}`);
+    // First and alone, because lint follows the imports into the types of the routes.
+    expect(await run(tool("react-router"), "typegen")).toBe("fine");
     const results = await Promise.all([
       // Ours, because a file that it changes may have old faults.
       run(process.execPath, "verify/lint.ts", ...written.map(({ path }) => path).filter((path) => /\.tsx?$/.test(path))),
-      run(tool("react-router"), "typegen").then((made) => (made === "fine" ? run(tool("tsc")) : made)),
+      run(tool("tsc")),
       run(tool("vitest"), "run", "--maxWorkers=1", ...tests),
     ]);
-    expect(results).toEqual(["fine", "fine", "fine"]);
+    expect(results.filter((said) => said !== "fine")).toEqual([]);
   });
 });

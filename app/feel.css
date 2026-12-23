@@ -512,6 +512,14 @@
   .own-areas li li:first-child a {
     font-size: 1.0625rem;
   }
+  /* A word can be as wide as its column. Then this still fits between the column and the edge of the screen. */
+  .own-mark {
+    left: calc(100% + 3px);
+  }
+  .own-mark .icon {
+    width: 12px;
+    height: 12px;
+  }
   /* The score has to stay on the first screen: two lines of words for each, however long they are. */
   .own-areas:has(> li:nth-child(3)) li :is(li:nth-child(3), [data-long] + li, [data-long]:not(:first-child)) {
     display: none;
@@ -642,9 +650,9 @@
     padding: 0 16px;
   }
   .line {
-    min-height: 34px;
+    min-height: 40px;
     font-size: 1.25rem;
-    line-height: 34px;
+    line-height: 40px;
   }
   .seek:not([data-empty]) .line {
     padding-right: 0;

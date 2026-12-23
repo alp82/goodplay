@@ -1,15 +1,16 @@
-import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, redirect, type ShouldRevalidateFunctionArgs, useLocation, useNavigate, useNavigation, useRevalidator } from "react-router";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { Link, redirect, type ShouldRevalidateFunctionArgs, useNavigation, useRevalidator } from "react-router";
 import { readCatalogQuery, readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { FeelResult } from "../../core/feel/index.ts";
 import { ENOUGH_LOVED } from "../../core/taste/verdicts.ts";
 import { EmptySpot } from "../components/empty-spot";
 import { AmongFilters } from "../components/feel/among";
 import { Field } from "../components/feel/field";
-import { Flow, isByHand, isTouched, watchTouch } from "../components/feel/flow";
+import { Flow, watchTouch } from "../components/feel/flow";
 import { Ideas } from "../components/feel/ideas";
 import { LineGame, LineWord } from "../components/feel/line";
 import { staysHere } from "../components/feel/press.ts";
+import { useChanges } from "../components/feel/use-changes.ts";
 import { Icon } from "../components/icons";
 import { PageHead } from "../components/page-head";
 import { Pages } from "../components/pages";
@@ -29,7 +30,6 @@ import { askOnce } from "../taste/ask.ts";
 import { formNow } from "../taste/store.ts";
 import { biggestFirst, coverSize } from "../wall/cover-size.ts";
 import { columnsOf, fillWall } from "../wall/layout.ts";
-import { noteHand } from "../wall/regrow.ts";
 import type { Route } from "./+types/feel";
 import "../feel.css";
 
@@ -73,11 +73,6 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
   const [before, next] = [currentUrl, nextUrl].map((url) => withSide(url.pathname + url.search, "both"));
   return before === next && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate;
 }
-
-/** Turns of one word that follow each other this fast are one step back. */
-const ONE_TURN = 1500;
-/** Marks an entry of the history that came from a change on this page, so that taking it back stays here. */
-const CHANGED = { changed: true };
 
 /** Every sentence is another page, and there is no end of them. So search engines know only the one without. */
 const Head = ({ says }: { says: string }) => (
@@ -236,103 +231,6 @@ function OwnWallMissing({ isMissing }: { isMissing: boolean }) {
       </button>
     </p>
   );
-}
-
-interface Change {
-  /** The word that is being turned. Several sizes in a row are one step back. */
-  turning?: string;
-  /** Where the keyboard goes on when what it was on is gone: at this word, or in the field. */
-  focus?: string | null;
-  /** What to call words that this page hasn't heard of. */
-  names?: Labels;
-}
-
-/** What a change leaves in the history. */
-type Step = Partial<typeof CHANGED & { step: number }> | null;
-
-/** Changes the search. Every change is a step that "back" and Ctrl+Z take back. */
-function useChanges(mix: Mix, answered: Mix, side: Side) {
-  const navigate = useNavigate();
-  const { state } = useLocation();
-  const navigation = useNavigation();
-  const [learned, setLearned] = useState<Labels>({});
-  // Whoever is faster than the page changes what they asked for last, and not what the page shows.
-  const latest = useRef(mix);
-  const steps = useRef(0);
-  /** The last change, until the page shows it. */
-  const underway = useRef<number | null>(null);
-  /** The side that was picked last. The page may still show the one before it. */
-  const picked = useRef(side);
-  useEffect(() => void (picked.current = side), [side]);
-  const shownStep = ((navigation.location?.state ?? state) as Step)?.step;
-  const focus = useRef<string | null | undefined>(undefined);
-  useEffect(() => {
-    const goesBack = () => void (underway.current = null);
-    addEventListener("popstate", goesBack);
-    return () => removeEventListener("popstate", goesBack);
-  }, []);
-  useEffect(() => {
-    // The page shows one step while the next one is already asked for. Taking it for the newest would lose that one.
-    if (underway.current !== null && shownStep !== undefined && shownStep !== underway.current) return;
-    underway.current = null;
-    latest.current = mix;
-    const wanted = focus.current;
-    focus.current = undefined;
-    // On a phone the field would open the keyboard.
-    if (wanted === undefined || isTouched()) return;
-    const at = document.activeElement;
-    if (at !== document.body && !at?.closest(".without")) return;
-    const word = wanted && document.querySelector<HTMLElement>(`[data-word="${wanted}"] button`);
-    (word || document.querySelector<HTMLElement>(".field input"))?.focus({ preventScroll: true });
-  }, [mix, shownStep]);
-  const shown = useRef("");
-  useEffect(() => void (shown.current = mixPath(answered)), [answered]);
-  const turns = useRef<{ key: string; at: number; paths: Set<string> } | null>(null);
-
-  const go = useCallback(
-    (to: Mix, { turning, focus: focusOn, names }: Change = {}) => {
-      const before = turns.current;
-      const goesOn = turning !== undefined && before?.key === turning && performance.now() - before.at < ONE_TURN;
-      const paths = goesOn ? before.paths : new Set<string>();
-      // Only a step that is already in the history can be replaced.
-      const replace = goesOn && paths.has(shown.current);
-      turns.current = turning === undefined ? null : { key: turning, at: performance.now(), paths: paths.add(mixPath(to)) };
-      latest.current = to;
-      focus.current = focusOn;
-      if (names) setLearned((known) => ({ ...known, ...names }));
-      noteHand(isByHand());
-      steps.current += 1;
-      underway.current = steps.current;
-      void navigate(mixPath(to, { side: picked.current }), { replace, preventScrollReset: true, state: { ...CHANGED, step: steps.current } satisfies Step });
-    },
-    [navigate],
-  );
-
-  /** A side leaves the search as it is, but not while the page doesn't show yet what was asked for last. */
-  const pickSide = (event: MouseEvent, to: Side) => {
-    if (!staysHere(event)) return;
-    picked.current = to;
-    if (underway.current === null) return;
-    event.preventDefault();
-    go(latest.current, { focus: focus.current });
-  };
-
-  const canUndo = (state as Step)?.changed === true;
-  useEffect(() => {
-    const undo = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || !canUndo) return;
-      // In a field with words in it, it takes back what was typed.
-      if (event.target instanceof HTMLInputElement && event.target.value !== "") return;
-      event.preventDefault();
-      turns.current = null;
-      noteHand(false);
-      void navigate(-1);
-    };
-    addEventListener("keydown", undo);
-    return () => removeEventListener("keydown", undo);
-  }, [canUndo, navigate]);
-
-  return { latest, go, pickSide, learned };
 }
 
 /** Where nothing is asked for, the wall ends where it is full. */

@@ -64,7 +64,7 @@ export function Cover({ imageId, name, sizes, first = false, lit = false }: Cove
     return (
       <span className="cover cover-missing">
         <span aria-hidden="true">{initials(name)}</span>
-        <small>No cover</small>
+        <small aria-hidden="true">No cover</small>
       </span>
     );
   }

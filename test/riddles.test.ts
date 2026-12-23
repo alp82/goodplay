@@ -1,30 +1,12 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
-import { chance } from "../app/feel/chance.ts";
 import { canGuess, findRiddle, isNamed, NO_HELP, type Riddle } from "../app/feel/riddle.server.ts";
 import { guess, guessPath, newDeck, readRound, START, turnOver } from "../app/feel/rounds.ts";
 import { WORDS } from "../app/feel/words.ts";
-import type { TraitValue } from "../core/fingerprint/answer.ts";
 import { lookForNew, readFeel } from "../core/feel/memory.ts";
-import traitList from "../verify/traits.json" with { type: "json" };
 import { madeUpDatabase } from "./support/database.ts";
 import { writeFeel } from "./support/feel.ts";
 import { openSite } from "./support/pages.ts";
-
-/** The real list, whose words the cards have. The labels don't matter here. */
-const TRAITS = Object.entries(traitList.traits).map(([address, choices]) => {
-  const [group, key] = address.split(".") as [string, string];
-  const own = choices.split(" ").filter(Boolean);
-  return { address, group, choices: own, trait: { key, label: key, means: `${key}.`, ...(own.length > 0 ? { part: "attributes", kind: "choices", choices: own.map((choice) => ({ key: choice, label: choice })) } : { part: "vector", kind: "score", rubric: "presence" }) } };
-});
-const DEFINITION = {
-  version: "0.0.3-riddles",
-  groups: [...Map.groupBy(TRAITS, ({ group }) => group)].map(([key, own]) => ({ key, label: key, traits: own.map(({ trait }) => trait) })),
-  rubrics: { presence: { "0": "Not there", "3": "On the side", "7": "Matters most of the time", "10": "What the game is about" } },
-};
-
-/** Each game has a third of all traits, and always the same ones. */
-const traitsOf = (igdb: number): Record<string, TraitValue> =>
-  Object.fromEntries(TRAITS.filter(({ address, choices }) => choices.length === 0 && chance(igdb, address) < 0.35).map(({ address }) => [address, 6 + Math.floor(5 * chance(address, igdb))]));
+import { anyTraits, REAL_LIST } from "./support/real-list.ts";
 
 const sql = await madeUpDatabase();
 let open: Awaited<ReturnType<typeof openSite>>;
@@ -32,7 +14,7 @@ beforeAll(async () => {
   const games = await sql<{ igdb: number }[]>`select igdb_id as igdb from games join catalog on game_id = id where release_date < current_date - 400 order by igdb_id limit 60`;
   // Made-up games have no pictures, and a game without one can't be chosen.
   await sql`update catalog set cover_image_id = 'made-up' where cover_image_id is null`;
-  await writeFeel(sql, Object.fromEntries(games.map(({ igdb }) => [igdb, { traits: traitsOf(igdb) }])), DEFINITION);
+  await writeFeel(sql, Object.fromEntries(games.map(({ igdb }) => [igdb, { traits: anyTraits(igdb) }])), REAL_LIST);
   await lookForNew(sql);
   open = await openSite(sql);
 }, 60_000);
