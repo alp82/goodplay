@@ -276,9 +276,7 @@ async function findAllowed(sql: Database, prints: Fingerprints, query: FeelQuery
   const { where, mostGames } = await readFilter(sql, { ...query, from: null, to: null, text: "", sort: "popular" }, new Date());
   if (mostGames === 0) return new Map();
   const { version } = prints.list;
-  const isMadeThen = sql`and judged in (
-      select judged from forms join catalog using (game_id) group by judged
-      having min(release_year) between ${from}::int and ${to}::int)`;
+  const catalog = isTimed ? sql`(select judged, c.*, min(c.release_year) over (partition by judged) as made from forms join catalog c using (game_id))` : sql`(forms join catalog using (game_id))`;
   const rows = await sql<{ judged: number; id: number; popularity: number }[]>`
     with forms as (
       select game_id, game_id as judged from fingerprints where version = ${version}
@@ -287,8 +285,8 @@ async function findAllowed(sql: Database, prints: Fingerprints, query: FeelQuery
       join fingerprints p on p.version = ${version} and p.game_id = f.judged_game_id
     )
     select distinct on (judged) judged, c.game_id as id, c.popularity
-    from forms join catalog c using (game_id)
-    where ${where} ${isTimed ? isMadeThen : sql``}
+    from ${catalog} c
+    where ${where} ${isTimed ? sql`and made between ${from}::int and ${to}::int` : sql``}
     order by judged, coalesce(c.release_year between ${from}::int and ${to}::int, false) desc, c.game_id <> judged, c.popularity desc, c.game_id`;
   return new Map(rows.flatMap(({ judged, id, popularity }) => {
     const row = prints.row.get(judged);
