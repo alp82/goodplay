@@ -4,19 +4,20 @@ import { type CSSProperties, useCallback, useState } from "react";
 const WIDTHS = { cover_big: 264, cover_big_2x: 528, "1080p": 810 } as const;
 
 type Size = keyof typeof WIDTHS;
+const SIZES = Object.keys(WIDTHS) as Size[];
 
 export function coverAddress(imageId: string, size: Size = "cover_big"): string {
   return `https://images.igdb.com/igdb/image/upload/t_${size}/${imageId}.jpg`;
 }
 
-/** The largest picture of each cover that has arrived during this visit. Stays empty on the server. */
-const arrived = new Map<string, Size>();
+/** Which pictures of each cover have arrived during this visit. Stays empty on the server. */
+const arrived = new Map<string, Set<Size>>();
 
-function remember(imageId: string, image: HTMLImageElement) {
-  const size = (Object.keys(WIDTHS) as Size[]).find((name) => image.currentSrc.includes(`/t_${name}/`));
-  const before = arrived.get(imageId);
-  if (size && (!before || WIDTHS[size] > WIDTHS[before])) arrived.set(imageId, size);
+function remember(imageId: string, size: Size | undefined) {
+  if (size) arrived.set(imageId, (arrived.get(imageId) ?? new Set()).add(size));
 }
+
+const sizeOf = (image: HTMLImageElement) => SIZES.find((size) => image.currentSrc.includes(`/t_${size}/`));
 
 export function hasArrived(imageId: string | null): boolean {
   return imageId !== null && arrived.has(imageId);
@@ -24,11 +25,13 @@ export function hasArrived(imageId: string | null): boolean {
 
 /**
  * The cover as a background, for its light and for the time until the real
- * picture is there. A picture that has arrived already costs nothing and
- * shows at once. Otherwise it is the smallest one.
+ * picture is there. One that has arrived already shows at once and costs no
+ * loading. The smallest will do, and a cover flies more smoothly with it.
  */
-export function coverArt(imageId: string | null): CSSProperties | undefined {
-  return imageId ? ({ "--art": `url(${coverAddress(imageId, arrived.get(imageId))})` } as CSSProperties) : undefined;
+export function coverArt(imageId: string | null, { sharp = false } = {}): CSSProperties | undefined {
+  if (!imageId) return undefined;
+  const there = SIZES.filter((size) => arrived.get(imageId)?.has(size));
+  return { "--art": `url(${coverAddress(imageId, sharp ? there.at(-1) : there[0])})` } as CSSProperties;
 }
 
 interface CoverProps {
@@ -39,20 +42,29 @@ interface CoverProps {
   sizes: string;
   /** It is on the first screen, so it doesn't wait for scrolling. */
   first?: boolean;
+  /** Its light is on, which shows the small picture. So that one is there too. */
+  lit?: boolean;
 }
 
 /** A cover, or a panel with the game's initials when it has none or the picture doesn't load. */
-export function Cover({ imageId, name, sizes, first = false }: CoverProps) {
+export function Cover({ imageId, name, sizes, first = false, lit = false }: CoverProps) {
   const [state, setState] = useState<"shown" | "waiting" | "failed">("shown");
+  const arrive = useCallback(
+    (image: HTMLImageElement) => {
+      remember(imageId!, sizeOf(image));
+      if (lit) remember(imageId!, "cover_big");
+    },
+    [imageId, lit],
+  );
   // The server can't know whether a picture is there already. Only one that isn't fades in.
   const check = useCallback(
     (image: HTMLImageElement | null) => {
       if (!image) return;
       if (!image.complete) setState((before) => (before === "shown" ? "waiting" : before));
       else if (image.naturalWidth === 0) setState("failed");
-      else if (imageId) remember(imageId, image);
+      else arrive(image);
     },
-    [imageId],
+    [arrive],
   );
 
   if (!imageId || state === "failed") {
@@ -80,7 +92,7 @@ export function Cover({ imageId, name, sizes, first = false }: CoverProps) {
         loading={first ? "eager" : "lazy"}
         decoding="async"
         onLoad={(event) => {
-          remember(imageId, event.currentTarget);
+          arrive(event.currentTarget);
           setState("shown");
         }}
         onError={() => setState("failed")}

@@ -111,7 +111,7 @@ function Brick({ game, list, size, places, note, first }: BrickProps) {
         data-opened={isLastOpened(list, game.id) || undefined}
         onClick={(event) => markOpened(event.currentTarget, list, game.id)}
       >
-        <Cover imageId={game.coverImageId} name={game.name} sizes={pictureSizes(places)} first={first} />
+        <Cover imageId={game.coverImageId} name={game.name} sizes={pictureSizes(places)} first={first} lit={size === 4} />
         <span className="caption">
           <span className="caption-words">
             <span className="game-name" data-long={isLong(game.name) || undefined} title={game.name}>

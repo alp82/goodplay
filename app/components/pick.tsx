@@ -149,7 +149,7 @@ function focusOn(target: HTMLElement | null, framed: boolean) {
 
 function PickCover({ game, passes }: { game: GameCard; passes: boolean }) {
   return (
-    <div className="reel-cover" style={coverArt(game.coverImageId)}>
+    <div className="reel-cover" style={coverArt(game.coverImageId, { sharp: true })}>
       {passes && hasArrived(game.coverImageId) ? (
         <span className="cover" />
       ) : (
