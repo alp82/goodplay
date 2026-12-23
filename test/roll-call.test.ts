@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
+import { getGame } from "../core/catalog/game.ts";
 import { callTheRoll, importAll, importChanges } from "../core/igdb/import.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { madeUpAppId } from "../made-up/catalog.ts";
@@ -63,6 +64,33 @@ describe("a roll call", () => {
       select g.igdb_id from external_ids e join games g on g.id = e.game_id
       where e.source = 'steam' and e.external_id = ${madeUpAppId(10)} and e.decision = 'verified'`).toEqual([{ igdb_id: 9 }]);
     expect(await sql`select from catalog c join games g on g.id = c.game_id where g.igdb_id = 10`).toHaveLength(0);
+  });
+
+  test("the address of a merged game leads to the one that it became, also after another merger", async () => {
+    const { options, tables } = await setup();
+    const idOf = async (igdbId: number) => (await sql<{ id: number }[]>`select id from games where igdb_id = ${igdbId}`)[0]!.id;
+    const [company, invalid] = [{ entity_type: 2, report_type: 1 }, { entity_type: 1, report_type: 2 }];
+    tables.put("entity_types", { id: 1, name: "Game" });
+    tables.put("entity_types", { id: 2, name: "Company" });
+    tables.put("report_types", { id: 1, name: "Duplicate" });
+    tables.put("report_types", { id: 2, name: "Invalid" });
+    tables.put("reports", { id: 1, entity_type: 1, report_type: 1, source_item_id: 10, target_item_id: 11 });
+    tables.put("reports", { id: 2, entity_type: 1, report_type: 1, source_item_id: 11, target_item_id: 9 });
+    tables.put("reports", { id: 3, ...company, source_item_id: 12, target_item_id: 9 });
+    tables.put("reports", { id: 4, ...invalid, source_item_id: 13 });
+    tables.put("reports", { id: 5, entity_type: 1, report_type: 1, source_item_id: 14, target_item_id: 9 });
+    for (const gone of [10, 11, 12, 13]) tables.removeGame(gone);
+    await callTheRoll(options({ trust: true }));
+    await rebuildAll(sql);
+    const into = { found: "merged", into: { id: await idOf(9) } };
+    expect(await getGame(sql, await idOf(10))).toMatchObject(into);
+    expect(await getGame(sql, await idOf(11))).toMatchObject(into);
+    expect(await getGame(sql, await idOf(12))).toBeNull();
+    expect(await getGame(sql, await idOf(13))).toBeNull();
+    // Somebody reported it, and IGDB still has it.
+    expect(await getGame(sql, await idOf(14))).toMatchObject({ found: "page" });
+    await sql`update games set became_igdb_id = 10 where igdb_id = 11`;
+    expect(await getGame(sql, await idOf(10))).toBeNull();
   });
 
   test("reads games whole that are new, have another checksum or are back", async () => {

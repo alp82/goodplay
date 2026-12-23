@@ -57,6 +57,15 @@ Below the score stands a row of signs, each with a word: with whom one plays, in
 - **"No German known"** and never "Not in German", because of 43 well-known games like that about four have it. Where IGDB names one or two languages only, its list is unfinished, and the sign names what is known: "In English".
 - **One age rating**, with the sign that stands on the box. The reader's region decides, then what most games have.
 
+## Finding a game by whom one plays with
+
+The first pill above the list of all games says "Alone or together". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
+
+- **Six, because each leaves enough and says something else.** On 23 December 2026, 244,500 games could be played alone, 10,800 by two and 2,500 by four on one screen, 14,000 by two and 10,800 by four online, and 5,300 with many others. A wish for three would add 130 games to that for four, and one for six on one screen would leave 350.
+- **Nobody is asked whether as a team or against each other.** For half of the games only the genre says it. A game's own page has it.
+- **What nobody knows is a list of its own.** IGDB says of 34,000 more games that others can join, and names no place. Where it names one, the other is taken as a no: Rust is online, and isn't perhaps for one screen. So the line beside the title goes on: "2,506 games and 10,000+ perhaps". That is a link, and "2,506 for sure" leads back. Mixed into one list they would be most of it, and left out without a word the list would look complete.
+- **It is the first pill**, because on a phone only one fits beside "Pick one for me", and all others are a push away.
+
 ## Awards
 
 Below the score stand at most six awards: what for in bold, then who gave it and when. Those for the whole game come first, such as "Game of the Year". The others are counted, and the credit leads to all of them.
