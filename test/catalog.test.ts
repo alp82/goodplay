@@ -5,12 +5,10 @@ import { catalogPath, readCatalogQuery, withSide } from "../core/catalog/query.t
 import { firstRelease } from "../core/catalog/releases.ts";
 import { findGames } from "../core/catalog/search.ts";
 import { rebuildAll } from "../core/rebuild.ts";
-import { loadMadeUpCatalog } from "../made-up/load.ts";
 import { loadSimilarityGames } from "../core/similarity/rebuild.ts";
-import { testDatabase } from "./support/database.ts";
+import { madeUpDatabase } from "./support/database.ts";
 
-const sql = await testDatabase();
-await loadMadeUpCatalog(sql);
+const sql = await madeUpDatabase();
 
 const TODAY = new Date("2026-12-22T12:00:00Z");
 const find = (search: string) => findGames(sql, readCatalogQuery(new URLSearchParams(search)), TODAY);

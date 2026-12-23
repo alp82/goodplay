@@ -2,7 +2,7 @@
 // Stands in for the claude program in tests. The files in the account's folder say how it behaves:
 //   limit    every call answers that the account is at its limit
 //   haiku    another model took part
-//   slow     a call takes as many milliseconds as the file says
+//   hold     so many calls go on, and all later ones wait until the file is gone
 //   wrong    the first answer for each game is refused, and its correction is fine
 //   invents  every answer names a choice that the list lacks
 //   week     how much of the week's limit is used, from 0 to 1, or "hidden"
@@ -18,14 +18,16 @@ let prompt = "";
 for await (const part of process.stdin.setEncoding("utf8")) prompt += part;
 const facts = JSON.parse(prompt.split("\n").find((line) => line.startsWith("{")));
 const isCorrection = prompt.includes("This answer was refused:");
-appendFileSync(join(account, "calls.jsonl"), `${JSON.stringify({ game: facts.game, model: option("--model"), effort: option("--effort"), isCorrection, prompt, variables: Object.keys(process.env) })}\n`);
+const calls = join(account, "calls.jsonl");
+appendFileSync(calls, `${JSON.stringify({ game: facts.game, model: option("--model"), effort: option("--effort"), isCorrection, prompt, variables: Object.keys(process.env) })}\n`);
 
 const say = (event) => console.log(JSON.stringify(event));
 if (read("limit") !== null) {
   say({ type: "result", subtype: "success", is_error: true, api_error_status: 429, result: "You've hit your weekly limit · resets 3am (Europe/Berlin)", modelUsage: {} });
   process.exit(1);
 }
-await setTimeout(Number(read("slow") ?? 0));
+const number = readFileSync(calls, "utf8").trim().split("\n").length;
+while (number > Number(read("hold") ?? Infinity)) await setTimeout(20);
 const isWrong = read("stubborn") === String(facts.game) || (read("wrong") !== null && !isCorrection);
 const answer = { game: facts.game, version: "0.0.1-made-up", knows: "well", scores: { creatures: isWrong ? { dragons: 5 } : { birds: 5 } }, ...(read("invents") === null ? {} : { choices: { weather: { seasons: ["monsoon"] } } }) };
 const week = read("week") ?? "0.4";
