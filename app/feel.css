@@ -731,9 +731,9 @@
     padding: 0 16px;
   }
   .line {
-    min-height: 34px;
+    min-height: 40px;
     font-size: 1.25rem;
-    line-height: 34px;
+    line-height: 40px;
   }
   .seek:not([data-empty]) .line {
     padding-right: 0;
