@@ -191,6 +191,18 @@ test("the start page hangs one form of a game, and no more than two parts of a s
   ]);
 });
 
+test("a game that is gone from IGDB leaves the catalog, the search and the counts of the start page", async () => {
+  const id = await addGame(930, { name: "Vanishing Heron" });
+  await rebuildAll(sql);
+  const before = await getStartPage(sql);
+  expect(await find({ q: "vanishing heron" })).toHaveLength(1);
+  await sql`update games set removed_at = now() where id = ${id}`;
+  await rebuildAll(sql);
+  expect((await getStartPage(sql)).games).toBe(before.games - 1);
+  expect(await find({ q: "vanishing heron" })).toHaveLength(0);
+  expect(await getGame(sql, id)).toBeNull();
+});
+
 describe("the audit", () => {
   test("reads lists without a slip", () => {
     const [games, searches] = [readFamousGames(), readSearches()];

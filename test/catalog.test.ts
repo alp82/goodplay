@@ -82,6 +82,17 @@ describe("search", () => {
     expect(await find("q=quabblx")).toEqual(before);
   });
 
+  test("a word in too many names finds the same games, though not all names are read", async () => {
+    const before = [await find("q=the"), await find("q=the&sort=name"), await find("q=the&platform=mac")];
+    expect(before.map(({ total }) => total > 0)).toEqual([true, true, true]);
+    const [game] = before[0]!.games.slice(-1);
+    await sql`
+      insert into search_names (game_id, source_game_id, kind, name, normalized)
+      select ${game!.id}, ${game!.id}, 'alternative', 'Another The ' || number, 'another the ' || number from generate_series(1, 10001) number`;
+    onTestFinished(async () => void (await sql`delete from search_names where normalized like 'another the %'`));
+    expect([await find("q=the"), await find("q=the&sort=name"), await find("q=the&platform=mac")]).toEqual(before);
+  });
+
   test("works together with filters and another order", async () => {
     expect(await names("q=ashfall&platform=game-boy")).toEqual(["Ashfall Tactics"]);
     expect(await names("q=tidelock&sort=newest")).toEqual(["Tidelock III", "Tidelock: Below Zero Hour", "Tidelock"]);
