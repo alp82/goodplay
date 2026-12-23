@@ -66,6 +66,7 @@ export async function readOwnBundles(tx: Transaction): Promise<void> {
     cross join lateral (select coalesce(above.parent_id, p.parent_id, held.id) as id) root
     where b.type_id = ${GAME_TYPE.bundle} and b.removed_at is null and not exists (select from parents own where own.game_id = b.id)
     group by b.id having count(distinct root.id) = 1 and min(root.id) <> b.id`;
+  await tx`analyze own_bundles`;
 }
 
 export async function joinPorts(tx: Transaction): Promise<Folding[]> {
@@ -78,7 +79,8 @@ export async function joinPorts(tx: Transaction): Promise<Folding[]> {
     select g.id as game, g.name, k.popularity as known, o.id as of, o.name as "nameOf", ko.popularity as "knownOf",
       exists(select from parents p where p.game_id = o.id) as folded
     from games g left join own_bundles b on b.game_id = g.id and b.whole
-    join games o on case when b.game_id is null then o.igdb_id = g.parent_igdb_id else o.id = b.main_id end
+    left join games named on named.igdb_id = g.parent_igdb_id
+    join games o on o.id = coalesce(b.main_id, named.id)
     join known k on k.id = g.id
     join known ko on ko.id = o.id
     where (g.type_id = any(${[GAME_TYPE.port, GAME_TYPE.expandedGame]}::int[]) or b.game_id is not null) and o.type_id is distinct from ${GAME_TYPE.mod}

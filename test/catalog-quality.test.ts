@@ -70,13 +70,13 @@ describe("a port under the name of its game", () => {
   });
 
   test("gives its date to a game that has none, and never makes one older", async () => {
-    const [dateless, port, tooOld] = [
+    const [dateless, dated, tooOld] = [
       await addGame(905, { name: "Marsh Clock" }), await addGame(906, { name: "Marsh Clock", type: 11, parent: 905 }),
       await addGame(907, { name: "Ashfall Keep", type: 11, parent: 1 }),
     ];
     await sql`
       insert into releases (igdb_id, game_id, platform_id, date, precision, label)
-      values (906, ${port}, 900, '1999-04-01', 'day', '1 April 1999'), (907, ${tooOld}, 900, '1999-04-01', 'day', '1 April 1999')`;
+      values (906, ${dated}, 900, '1999-04-01', 'day', '1 April 1999'), (907, ${tooOld}, 900, '1999-04-01', 'day', '1 April 1999')`;
     await rebuildAll(sql);
     expect(await sql`select release_year from catalog where game_id = ${dateless}`).toEqual([{ release_year: 1999 }]);
     expect((await pageOf(1)).game.releaseYear).toBe(2018);
