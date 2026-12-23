@@ -1,6 +1,6 @@
 # Is the catalog right?
 
-356,000 games come from IGDB, and rules bring Steam and Wikidata to them. Nobody can look at them all. This explains how we know how good the catalog is, what is still wrong, and how to mend it.
+397,000 entries come from IGDB. Rules make 350,000 games of them and bring Steam and Wikidata to each. Nobody can look at them all. This explains how we know how good the catalog is, what is still wrong, and how to mend it.
 
 ## The audit
 
@@ -66,7 +66,7 @@ The matches were drawn apart from that:
 | Wikidata, by chance | 50 | 0 | under 7% |
 | Wikidata, those that agree least | 25 | 1 another game, 4 another version, 2 unsure | |
 
-Those that agree least are few: 676 of 149,000 Wikidata matches have another year and another name.
+Those that agree least are few: 676 of 156,000 Wikidata matches have another year and another name.
 
 ## What was mended
 
@@ -82,6 +82,8 @@ Counted by the audit on a copy of the real catalog on 23 December 2026, before t
 | Games without a year | 83,354 | 80,875 |
 | Four parts of a series in a row on a wall | 1 | 0 |
 | Games in the catalog | 355,991 | 350,067 |
+
+Of the 18 famous games two were faults of the list and one a fault of the audit. Those are mended too.
 
 - **The same game is there once.** A port, an expanded game or a bundle with exactly the name of its game is that game. So is a better version that took its game's place on Steam, such as a director's cut, and a bundle of one game with its add-ons. [CONTEXT.md](../CONTEXT.md) says which ones share a page.
 - **A small game with a few hundred happy buyers no longer beats a classic.** Steam's reviews start with 2,000 votes at the average, not 50, and the source with more votes weighs more. Reviews of an edition count for its game.
