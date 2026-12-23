@@ -102,7 +102,7 @@ async function store(tx: Transaction, source: MatchedSource, matches: Match[], a
         decision = excluded.decision, decided_by = excluded.decided_by, reason = excluded.reason, decided_at = excluded.decided_at`;
   }
   // Everything that is calculated next goes through these rows.
-  await tx`analyze external_ids`;
+  if (dropped.length + changed.length > 0) await tx`analyze external_ids`;
 }
 
 const batches = <T>(rows: T[]): T[][] =>
