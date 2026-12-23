@@ -2211,6 +2211,11 @@ summary {
 [data-rearranging] [data-opened] .cover {
   view-transition-name: none;
 }
+/* The light behind a flying cover would be a blurred box where it is about to land. It comes on afterwards. */
+:root:active-view-transition .brick [data-opened]::before,
+:root:active-view-transition .game-cover::before {
+  opacity: 0;
+}
 ::view-transition {
   pointer-events: none;
   background: var(--night);
