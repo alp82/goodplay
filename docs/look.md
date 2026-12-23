@@ -6,7 +6,7 @@ The better a game's score, the bigger its cover. Cover art is the color of every
 
 **A page never explains how it works.** A sentence such as "Press a word when it's wrong" or "The bigger the cover, the more it's you" is a sign that the page has to change. Taking the sentence away is not enough, because then the thing is just unexplained.
 
-- **What may stand there:** something about a game ("Melancholy, like Silent Hill 2"), the name of a thing ("Your games"), and what a button does ("Show all").
+- **What may stand there:** something about a game ("Melancholy, like Silent Hill 2"), the name of a thing ("Your games"), and what a button does ("Show all games").
 - **Instead of a sentence:** a sign that everybody knows and that means the same everywhere, such as a heart that a press fills or empties. The thing itself, such as the covers somebody loved in place of a description of them. Or one meaning for one look: a big cover means a high score everywhere.
 - **How to find out:** give pictures of the page to somebody who has never seen it, or to a fresh agent, without a word about it. Ask what each thing means, what can be pressed and what happens then. Change what they get wrong, and ask somebody else.
 

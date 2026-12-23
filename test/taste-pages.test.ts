@@ -50,6 +50,13 @@ describe("the page of games for somebody", () => {
     expect(table.filter((id) => !judged.includes(id))).toEqual([]);
   });
 
+  test("never makes the browser ask for the links it shows, because here those are somebody's games", async () => {
+    const html = await (await get("/for-you")).text();
+    expect(/"routeDiscovery":\{"mode":"(\w+)"/.exec(html)?.[1]).toBe("initial");
+    const asked = await get(`/__manifest?paths=${encodeURIComponent("/game/1-one")}&version=1`);
+    expect(asked.status).toBe(404);
+  });
+
   test("stands in the header of every page", async () => {
     for (const path of ["/", "/feel", "/how-the-score-works"]) expect(await (await get(path)).text()).toMatch(/href="\/for-you"/);
   });

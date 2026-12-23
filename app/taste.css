@@ -1121,14 +1121,22 @@ button.taste-tile:active {
   margin-top: 12px;
 }
 .because img {
-  width: 48px;
-  height: 64px;
+  flex: 0 1 48px;
+  min-width: 0;
+  aspect-ratio: 3 / 4;
   border-radius: 7px;
   object-fit: cover;
   rotate: -3deg;
 }
 .because img:nth-child(even) {
   rotate: 3deg;
+}
+/* Beside a cover on a phone three of them are wider than the caption. They get smaller then, instead of the page wider. */
+.own-wall .brick[data-alone] .caption {
+  min-width: 0;
+}
+.own-wall .brick[data-alone] .because {
+  align-self: stretch;
 }
 .long-shot {
   --sign: clamp(24px, 12cqw, 32px);
@@ -1180,6 +1188,7 @@ button.taste-tile:active {
   z-index: 6;
   top: 16px;
   left: 50%;
+  width: max-content;
   opacity: 0;
   visibility: hidden;
   transform: translate(-50%, -14px);

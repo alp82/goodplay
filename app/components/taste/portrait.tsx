@@ -40,7 +40,7 @@ export function OwnPortrait({ portrait: { kinds, alone }, kind, onKind, onRate }
                 <li className="taste-words">
                   {several && (
                     <button type="button" className="pill" onClick={() => onKind(null)} data-stop="">
-                      Show all
+                      Show all games
                     </button>
                   )}
                   <Words words={one.words} of="loved" />
