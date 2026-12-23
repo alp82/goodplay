@@ -36,7 +36,7 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `SMALLEST_SCALE` | 4 | "2/3" is a fraction or somebody's own stars | critics |
-| `GRADES` | A+ 100 · B+ 86 · B 80 · C 60 · D 38 · F 20 | What magazines with numbers give to games that are liked as much. Measured on 4,257 grades in 10,250 articles, give or take 2, and 6 at the ends | critics |
+| `GRADES` | A+ 100 · B+ 86 · B 80 · C 60 · D 38 · F 20 | What magazines with numbers give to games that are liked as much. Measured on 4,558 grades in 15,919 articles, give or take 2, and 6 at the ends | critics |
 
 ### `app/components/critics.tsx`
 
