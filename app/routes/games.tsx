@@ -56,7 +56,6 @@ export default function Games({ loaderData }: Route.ComponentProps) {
         ) : (
           <EmptySpot>
             <h2>Nobody here but a ghost</h2>
-            <p>Take one of these away, or try another spelling.</p>
             <WithoutFilters query={query} options={options} />
             <p>
               <Link to={withSide("/games", side)} className="button">

@@ -210,10 +210,10 @@ Games shown as covers of different sizes that fit together with as few gaps as p
 Critics or players: one half of a score. Above a wall someone picks whose scores count: critics, both or players. It is both until they do. The word on pages is always the side's own name, never "side".
 
 **Cover size**
-How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points, and at 82, 88 and 94 when only players count. When both count, a game with only one side stays one step smaller. A game without a score that counts has the smallest. On the wall of games for somebody it stands for how well a game fits them instead. The page above a wall says so.
+How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points, and at 82, 88 and 94 when only players count. When both count, a game with only one side stays one step smaller. A game without a score that counts has the smallest. It means the same on every wall, also on the one for somebody.
 
 **Ring**
-The score as a picture: critics fill the left half, players the right half. A missing side stays dark. When one side was picked, its half is thick and the other one thin.
+The score as a picture: critics fill the left half, players the right half. When only one side has scored, it has the whole ring in its own color. When one side was picked, its half is thick and the other one thin.
 
 **Scene**
 The game's own wide picture that its page stands in front of. It is one of IGDB's artworks or screenshots without a logo on it. A game without one has the glow of its cover instead.
@@ -225,8 +225,18 @@ A picture of 1920 by 620 points, as Steam's library shows it above a game. Steam
 The games of a wall as cards, in a random order. "Pick one for me" deals from it until one card stays, and that is the pick.
 _Avoid_: reel
 
-**Hand**
-The five cards below a search by feel. Each is one change that makes sense now, such as "less talk". Playing one puts its word into the search. Not to be confused with the deck, whose cards are games.
+**Idea**
+A change of a search by feel that makes sense now, such as "less talk". A row of them stands below the search, and taking one puts its word into it.
+_Avoid_: card, hand (a row of ideas was a hand of cards once)
+
+**Pile**
+The three cards on `/draw` come from three piles: a feeling, something to do, a place. Not to be confused with the deck, whose cards are games.
+
+**Area**
+One of six parts of what a game feels like: mood, action, brains, building, story and world. Each has a color and a sign. It sorts words for the eye and has no part in how alike two games are.
+
+**Brick**
+A word on a game's page for what it feels like, in the color of its area. In the code it is an _own word_. On a wall, a brick is the place of one cover.
 
 **Note**
 A line below a cover that says why the game is there: what it shares with another game, what it has of the words in a search by feel, why it fits somebody, or the other name that a search found it by.

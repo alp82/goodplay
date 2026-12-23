@@ -108,7 +108,7 @@ function isAmount(name: string): name is Amount {
 }
 
 /** "A living world" and "the mind" are one thing. There is more of it, but not "more a living world". */
-const ONE_THING = /^(?:an?|the|one|here) /;
+const ONE_THING = /^(?:an?|the|one) /;
 
 /** The small words before the big one. */
 export function leadIn({ key, amount }: Wish, compared: boolean): string {

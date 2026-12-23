@@ -179,7 +179,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
         {games.length > 0 ? (
           <Wall games={games} forBoth={forBoth} chosenBy={`${search} ${page}`} first noteLines={3} note={(game) => noteFor(game, answered, labels)} />
         ) : (
-          <NothingFits mix={answered} side={side} />
+          <NothingFits mix={answered} side={side} from={like} labels={labels} />
         )}
         <Pages page={page} count={pageCount} to={(number) => mixPath(answered, { side, page: number })} />
         <p className="searched">
@@ -280,13 +280,28 @@ function fullWall(games: FeelResult[], side: Side, columns?: number): FeelResult
   return fillWall(all.map((game) => coverSize(game, side)), { keep: 8, least: 19 }, { columns }).map((index) => all[index]!);
 }
 
-function NothingFits({ mix, side }: { mix: Mix; side: Side }) {
+/** Everything that was asked for, each a press away from being gone. */
+function NothingFits({ mix, side, from: games, labels }: { mix: Mix; side: Side; from: { id: number; name: string }[]; labels: Labels }) {
   const { platform, from, to } = mix.among;
   const filtered = platform !== null || from !== null || to !== null;
+  const asked = [
+    ...games.map(({ id, name }) => ({ key: String(id), text: name, without: withoutGame(mix, id) })),
+    ...mix.wishes.map((wish) => ({ key: wish.key, text: wishText(wish, games.length > 0, labels), without: withoutWish(mix, wish.key) })),
+  ];
   return (
     <EmptySpot>
       <h2>Nobody here but a ghost</h2>
-      <p>No game that we know this well has all of it. {isEmptyMix(mix) ? "" : "Take a word away, or ask for less of it."}</p>
+      <ul className="without">
+        {asked.map(({ key, text, without }) => (
+          <li key={key}>
+            <Link to={mixPath(without, { side })} className="pill" preventScrollReset state={CHANGED} data-stop="">
+              <Icon name="close" />
+              <span className="visually-hidden">Without </span>
+              {text}
+            </Link>
+          </li>
+        ))}
+      </ul>
       {filtered && (
         <p>
           <Link to={mixPath({ ...mix, among: ANY_GAME }, { side })} className="button" data-stop="">
