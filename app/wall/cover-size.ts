@@ -9,7 +9,7 @@ export type CoverSize = 1 | 2 | 3 | 4;
  * At each of these scores a cover grows by one size. The points come from the
  * real catalog, so that about ten in a hundred covers of a usual page are big
  * and only a handful are the biggest. Critics spread like the score of both.
- * Players give more very high scores: 41 games have 90 from them, against 8
+ * Players give more very high scores: 40 games have 90 from them, against 8
  * from critics. With the same points their best games would all be giants.
  */
 export const GROWS_AT: Record<Side, readonly [number, number, number]> = {

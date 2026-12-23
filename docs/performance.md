@@ -1,27 +1,27 @@
 # Speed with 400,000 games
 
-Measured on 22 December 2026 with `npm run bench -- --fill`. The games are generated and marked as made up. They live in a database of their own, `goodplay_bench`.
+Measured on 23 December 2026 with `npm run bench -- --fill`. The games are generated and marked as made up. They live in a database of their own, `goodplay_bench`.
 
-- 400,000 games, of which 339,878 are listed and the rest are editions and add-ons
-- 598,673 names to search, 1.6 GB in total
+- 400,000 games, of which 339,876 are listed and the rest are editions and add-ons
+- 598,671 names to search, 1.6 GB in total
 - Postgres 18 in Docker with 2 processor cores and 2 GB of memory, on a desktop computer that was busy with other work at the time
 
 Each time covers the database queries of one page, without rendering it.
 
 | Page or query | Runs | Median | 95% under | Slowest |
 |---|---:|---:|---:|---:|
-| Start page | 40 | 65 ms | 77 ms | 81 ms |
-| Game page | 74 | 2 ms | 6 ms | 14 ms |
-| Catalog, each order | 24 | 3 ms | 5 ms | 20 ms |
-| Catalog, last countable page | 8 | 10 ms | 18 ms | 18 ms |
-| Catalog, one filter | 20 | 10 ms | 17 ms | 17 ms |
-| Catalog, several filters | 16 | 2 ms | 19 ms | 19 ms |
-| Search, full name | 74 | 45 ms | 123 ms | 129 ms |
-| Search, first letters | 74 | 17 ms | 364 ms | 537 ms |
-| Search, words run together | 74 | 31 ms | 72 ms | 81 ms |
-| Search, two typos | 74 | 56 ms | 103 ms | 129 ms |
-| Search, common words | 20 | 90 ms | 351 ms | 351 ms |
-| Search with filters | 74 | 36 ms | 134 ms | 153 ms |
+| Start page | 40 | 1 ms | 2 ms | 24 ms |
+| Game page | 74 | 2 ms | 13 ms | 33 ms |
+| Catalog, each order | 24 | 2 ms | 4 ms | 45 ms |
+| Catalog, last countable page | 8 | 9 ms | 47 ms | 47 ms |
+| Catalog, one filter | 20 | 7 ms | 21 ms | 21 ms |
+| Catalog, several filters | 16 | 2 ms | 18 ms | 18 ms |
+| Search, full name | 74 | 50 ms | 155 ms | 251 ms |
+| Search, first letters | 74 | 26 ms | 126 ms | 152 ms |
+| Search, words run together | 74 | 33 ms | 85 ms | 130 ms |
+| Search, two typos | 74 | 75 ms | 128 ms | 178 ms |
+| Search, common words | 20 | 62 ms | 117 ms | 117 ms |
+| Search with filters | 74 | 42 ms | 153 ms | 181 ms |
 
 Calculating everything again takes about three minutes. Most of that is finding similar games. On the real catalog of 355,991 games it took 2 minutes 45 seconds on 23 December 2026, of which similar games were 2 minutes 30 seconds.
 
@@ -82,7 +82,7 @@ Everything about a taste is worked out for each question, because nothing about 
 
 ## Where it is slow
 
-A single very common word, such as "the" or "a", matches more than 100,000 names, and all of them are ranked. That takes up to half a second here. A search that names the game doesn't have this problem.
+Every search that takes more than a tenth of a second has to compare many names: a name that hardly any game has, two typos, or a piece that thousands of names contain. The worst was a common word alone. On the real catalog "the" took 190 to 400 ms, depending on what else the computer did. Looked for in 20,000 games only, it takes 70 to 170.
 
 ## Measure again
 

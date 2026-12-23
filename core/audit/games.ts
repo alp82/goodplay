@@ -21,7 +21,7 @@ export interface Miss {
 interface Named {
   normalized: string;
   gameId: number;
-  folded: boolean;
+  kind: "name" | "alternative" | "folded";
   year: number | null;
   typeId: number;
   cover: boolean;
@@ -32,7 +32,7 @@ interface Named {
 export async function missingGames(sql: Database, games: FamousGame[]): Promise<Miss[]> {
   const wanted = [...new Set(games.map((game) => normalizeName(game.name)))];
   const named = await sql<Named[]>`
-    select s.normalized, s.game_id as "gameId", s.kind = 'folded' as folded, c.release_year as year, c.type_id as "typeId",
+    select s.normalized, s.game_id as "gameId", s.kind, c.release_year as year, c.type_id as "typeId",
       c.cover_image_id is not null as cover,
       array(
         select e.external_id from (
@@ -50,10 +50,11 @@ export async function missingGames(sql: Database, games: FamousGame[]): Promise<
 /** Null when one of the games with that name is all the list says. Otherwise the fault of the one that comes closest. */
 function whatIsWrong(game: FamousGame, named: Named[]): string | null {
   if (game.kind === "addon") {
-    if (named.some((row) => row.folded)) return null;
+    // It leads to a game that is called something else.
+    if (named.some((row) => row.kind !== "name")) return null;
     return named.length > 0 ? "has a page of its own, though it is an add-on" : "nobody finds it by its name";
   }
-  const own = named.filter((row) => !row.folded);
+  const own = named.filter((row) => row.kind !== "folded");
   if (own.length === 0) return named.length > 0 ? "has no page of its own" : "there is no game with this name";
   const tests: [(row: Named) => boolean, (row: Named) => string][] = [
     [(row) => row.year === game.year, (row) => `came out in ${row.year ?? "an unknown year"} here`],

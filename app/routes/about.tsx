@@ -123,7 +123,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         <h2>Our sources</h2>
         <p>
           Games, covers, critic averages and player ratings come from <a href="https://www.igdb.com/">IGDB.com</a>. IGDB
-          doesn't say which critics are behind its average.
+          doesn't say which critics are behind its average. Critics of a port that came more than a year after the game don't count for it.
         </p>
         <p>
           Steam review totals come from the Steam Web API by Valve. They count the reviews in every language
