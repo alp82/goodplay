@@ -22,7 +22,7 @@ What somebody loves is theirs. The server works something out from it, answers, 
 
 ## Check
 
-`npx vitest run test/taste.test.ts test/taste-pages.test.ts`. After a change to a number, `npm run taste` before and after. Only the blind players count.
+`npx vitest run test/taste.test.ts test/taste-pages.test.ts`. After a change to a number, `npm run taste` and `npm run judged` before and after. Only the blind players count.
 
 ## What went wrong before
 

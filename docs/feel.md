@@ -22,15 +22,29 @@ Everything is in [`core/feel/`](../core/feel/). Pages import from `index.ts`, an
 | `hardly=` | hardly any | As good as none, however much the start games have |
 | `never=` | no, without | Shuts the game out |
 
-With start games, a wish is also about the change from there. "A bit more tension" than a calm game finds other games than "a bit more" than a tense one. The way from a sentence to these wishes is in [`understand.ts`](../core/feel/understand.ts).
+With start games, a wish is also about the change from there. "A bit more tension" than a calm game finds other games than "a bit more" than a tense one.
 
 `never` doesn't shut out a game when nobody could judge the aspect. The game stays, and `unsure` says so.
+
+## From a sentence to a search
+
+[`understand.ts`](../core/feel/understand.ts) cuts a sentence at commas and words like "but", and reads each piece:
+
+1. **Is it a game?** After "like", or at the front: "skyrim if it was in space". A name counts when enough people know the game, and "zelda" means the best known of its series. When the words also say something by themselves, a game has to be famous to win.
+2. **Which way?** "More", "hardly any" and "nothing with" turn what follows. "I would like" and "scary as hell" turn nothing.
+3. **What is meant?** [`vocabulary.ts`](../core/feel/vocabulary.ts) knows the labels of the list and the [other words](../core/feel/other-words.ts) for them. A word that is spelled right isn't taken for a slip of another one. [`people.ts`](../core/feel/people.ts) reads ages and group sizes.
+
+**What nothing fits is named and not guessed at.** A wrong guess brings up twelve wrong games, and a word that is left out only a few.
 
 ## Similar games on a game's page
 
 [`similar.ts`](../core/feel/similar.ts) puts two ways into one list. Where both games have a fingerprint, how they feel decides, with a small bonus for a shared series, developer or rare keyword. A suggestion by keywords that nobody has judged yet stands at the place that such a suggestion usually deserves. A game without a fingerprint keeps the list it had.
 
 ## How we know that it works
+
+**Whether somebody gets good games for what they ask** is measured with judged lists: 124 sentences and 80 games, with a grade from two judges for every game that could answer. `npm run judged` says how good the answers are, and [`judged.md`](judged.md) has the results.
+
+Whether the likeness below them holds is a question of its own:
 
 ```sh
 npm run feel    # reads the catalog, changes nothing, takes about ten seconds
@@ -74,6 +88,7 @@ Some pairs with their points, and the place among all 4,731 others:
 
 ## Before you change something
 
+- **`npm run judged` before and after**, whatever you change here. [`judged.md`](judged.md#before-you-change-a-word-a-blend-a-weight-or-a-rule) says how, and which questions nobody may look at.
 - **`core/taste/` uses the same weights.** Run `npm run feel` and `npm run taste` before and after a change to `weights.ts` or `likeness.ts`.
 - **After a new list,** `npm run feel` names every address that the code has words, blends or weights for and the list doesn't have any more.
 - **A new word** goes into [`other-words.ts`](../core/feel/other-words.ts). A minus sign in front makes it the opposite: "easy" is less of "How hard it is".

@@ -5,7 +5,7 @@ Look here before you change a number, and change it in the code. `test/numbers.t
 **Held by** says what notices a wrong number:
 
 - a test, by its file in `test/`
-- **feel**, **taste**, **bench** or **load**: measured. Run `npm run feel`, `npm run taste`, `npm run bench` or `npm run load` before and after, and write the new result down
+- **feel**, **taste**, **judged**, **bench** or **load**: measured. Run `npm run feel`, `npm run taste`, `npm run judged`, `npm run bench` or `npm run load` before and after, and write the new result down
 - **terms**: a source's terms or limits. Not ours to change
 - **eye**: somebody looked at it on a real page. Look again, on a phone too
 - **nobody**: a sensible guess. Change it when you know better
@@ -89,6 +89,7 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `COMMON` | 30 | A word in so many names is spelled right | spelling |
+| `A_WORD` | 10 | The same in a sentence for `/feel`, so that no word is taken for a slip of another one. Slips are in up to seven names | judged |
 
 ### `core/catalog/overview.ts`
 
@@ -155,6 +156,19 @@ By IGDB's terms. Rebuild after a change.
 | `ALIKE`, `DIFFERENT` | 60 · 35 | Points from which feeling alike is enough, and below which terms don't help | feel |
 | `TERMS_BONUS`, `NOTICEABLE` | 6 · 5 | What a shared series or studio adds, and the smallest difference that anybody feels | feel |
 | `USUALLY` | 82 down to 48 | What a suggestion by terms turns out to be once it is judged. Count again when many games were judged | feel |
+
+### `core/feel/understand.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `WELL_KNOWN`, `FAMOUS` | 20 · 500 | From so many votes on a name means a game, and from so many on also in the middle of a sentence that doesn't say so | judged |
+| `FAR_BETTER_KNOWN` | 3 | "Zelda" means the best known of the series when it is so many times better known than the game of that name | judged |
+
+### `core/feel/vocabulary.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `STRENGTH` | 1, 0.95, 0.93, 0.9, 0.8, 0.7, 0.35 | What a word is worth, from the label of a trait down to a word in its explanation | feel, judged |
 
 ### `core/feel/search.ts`
 
@@ -230,7 +244,7 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `ENOUGH_LOVED` | 3 | With three loved games 37% of the others are among the first 100, with one it is 25% | taste |
+| `ENOUGH_LOVED` | 3 | With three loved games 38% of the others are among the first 100, with one it is 25% | taste |
 | `MOST_GAMES` | 3000 | More than anybody has played | taste-form |
 
 ### `core/taste/wall.ts`

@@ -28,7 +28,7 @@ export function allFiles(): string[] {
 }
 
 /** Text files only: what a person or a program could have written into. */
-export const textFiles = (): string[] => allFiles().filter((file) => !/\.(webp|png|jpe?g|gif|woff2?|ico)$/.test(file));
+export const textFiles = (): string[] => allFiles().filter((file) => !/\.(webp|png|jpe?g|gif|woff2?|ico|br)$/.test(file));
 
 /**
  * The commit to compare with: the one where this branch left main. On main

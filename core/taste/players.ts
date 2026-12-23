@@ -1,7 +1,7 @@
 /**
  * Invented players with believable tastes, to see whether a taste finds the
  * games that somebody loves. There are no real ratings to measure with. Those
- * in `BLIND` were written down by somebody who didn't know how a taste is
+ * in `blind-players.ts` were written down by somebody who didn't know how a taste is
  * worked out, and nobody looks at them while the numbers are tuned, so only
  * they say how good it really is. Whoever tunes with them moves them to
  * `KNOWN` and has new ones written.
@@ -171,120 +171,5 @@ export const KNOWN: Player[] = [
     loved: "final-fantasy-ix final-fantasy-iii--7 final-fantasy-x final-fantasy-tactics chrono-trigger persona-3-reload nier-replicant-ver-dot-1-22474487139-dot-dot-dot kingdom-hearts-ii yakuza-like-a-dragon xenoblade-chronicles-2 clair-obscur-expedition-33 doom-ii-hell-on-earth doom-eternal quake ultrakill serious-sam-the-second-encounter quake-iii-arena titanfall-2 the-sims-2",
     fine: "final-fantasy-vii-remake final-fantasy-xiii tales-of-arise octopath-traveler metaphor-refantazio doom-3 fire-emblem-three-houses",
     notForMe: "final-fantasy-xvi dark-souls divinity-original-sin-ii half-life-2 bioshock-infinite counter-strike-2 the-witcher-3-wild-hunt pokemon-sword borderlands-2",
-  },
-];
-
-export const BLIND: Player[] = [
-  {
-    key: "one-old-console",
-    who: "Has a Super Nintendo that never left the living room, plays an hour after dinner, and only sees newer games at a sibling's place.",
-    tastes: 1,
-    loved: "super-metroid super-mario-world the-legend-of-zelda-a-link-to-the-past super-castlevania-iv contra-iii-the-alien-wars donkey-kong-country-2-diddy-s-kong-quest donkey-kong-country super-mario-kart f-zero secret-of-mana mega-man-x teenage-mutant-ninja-turtles-iv-turtles-in-time super-mario-world-2-yoshi-s-island chrono-trigger kirby-super-star super-mario-bros-3 powerwash-simulator",
-    fine: "star-fox mega-man-x2 super-mario-rpg-legend-of-the-seven-stars donkey-kong-country-3-dixie-kong-s-double-trouble the-lion-king earthworm-jim shovel-knight",
-    notForMe: "final-fantasy-iii--7 earthbound super-mario-64 goldeneye-007 the-witcher-3-wild-hunt fortnite hollow-knight simcity-2000",
-  },
-  {
-    key: "sunday-sofa",
-    who: "Plays almost only with children and cousins in the same room, so it has to be explained in a minute and good for shouting.",
-    tastes: 1,
-    loved: "mario-kart-8 overcooked-2 it-takes-two super-mario-party wii-sports lego-star-wars-the-complete-saga luigis-mansion-3 rayman-legends super-mario-3d-world super-smash-bros-ultimate keep-talking-and-nobody-explodes guitar-hero-iii-legends-of-rock lego-harry-potter-years-1-4 untitled-goose-game crash-team-racing-nitro-fueled teenage-mutant-ninja-turtles-shredders-revenge red-dead-redemption-2",
-    fine: "new-super-mario-bros-wii overcooked unravel-two human-fall-flat super-mario-bros-wonder mario-kart-world lego-star-wars-the-skywalker-saga",
-    notForMe: "cuphead the-legend-of-zelda-tears-of-the-kingdom bloodborne hades--1 league-of-legends sid-meiers-civilization-vi a-way-out animal-crossing-new-horizons",
-  },
-  {
-    key: "voice-chat-every-evening",
-    who: "Studies in another city than four old school friends and plays whatever the group has open. Would never have bought half of it alone.",
-    tastes: 1,
-    loved: "lethal-company phasmophobia rocket-league peak--1 league-of-legends grand-theft-auto-v minecraft-java-edition golf-with-your-friends sea-of-thieves deep-rock-galactic geoguessr-steam-edition terraria sid-meiers-civilization-vi euro-truck-simulator-2 left-4-dead-2 tabletop-simulator crab-game omori",
-    fine: "repo content-warning valheim counter-strike-2 helldivers-2 raft pummel-party",
-    notForMe: "rust dota-2 the-last-of-us dark-souls-iii monster-hunter-world destiny-2 dead-by-daylight outer-wilds escape-from-tarkov",
-  },
-  {
-    key: "fourteen-and-bored-by-friday",
-    who: "Fourteen, plays what the class plays this month, gets bored fast, and has a soft spot for anything that can be broken or crashed.",
-    tastes: 1,
-    loved: "fortnite roblox geometry-dash gorilla-tag ea-sports-fc-25 marvels-spider-man-miles-morales five-nights-at-freddys pokemon-violet mario-kart-8 clash-royale minecraft-java-edition skate-3 people-playground beamng-dot-drive lego-marvel-super-heroes undertale grand-theft-auto-v",
-    fine: "among-us fall-guys brawlhalla poppy-playtime stumble-guys splatoon-2 sonic-frontiers",
-    notForMe: "the-legend-of-zelda-breath-of-the-wild stardew-valley red-dead-redemption-2 league-of-legends portal-2 god-of-war--1 animal-crossing-new-horizons minecraft-story-mode",
-  },
-  {
-    key: "saw-it-on-stream",
-    who: "Has a stream running most of the day, buys what the whole internet talks about that month, and loves being in on the joke.",
-    tastes: 1,
-    loved: "balatro buckshot-roulette getting-over-it-with-bennett-foddy elden-ring doki-doki-literature-club vampire-survivors megabonk inscryption mouthwashing clair-obscur-expedition-33 pizza-tower schedule-i arc-raiders supermarket-simulator--3 baldurs-gate-iii pokemon-platinum-version slay-the-princess mini-motorways",
-    fine: "hollow-knight-silksong chained-together liars-bar palworld stray repo blue-prince",
-    notForMe: "disco-elysium escape-from-tarkov valorant black-myth-wukong the-witness factorio death-stranding red-dead-redemption-2",
-  },
-  {
-    key: "squad-fridays-long-rpgs",
-    who: "Plays slow, serious shooters with the same six people on Fridays, and long role-playing games with too much text for the rest of the week.",
-    tastes: 2,
-    loved: "squad hell-let-loose arma-3 insurgency-sandstorm rainbow-six-siege ready-or-not battlefield-bad-company-2 call-of-duty-4-modern-warfare dragon-age-origins mass-effect-2 star-wars-knights-of-the-old-republic baldurs-gate-ii-shadows-of-amn fallout-new-vegas kingdom-come-deliverance-ii disco-elysium planescape-torment the-witcher-3-wild-hunt plants-vs-zombies",
-    fine: "battlefield-1 dragon-age-inquisition pillars-of-eternity the-outer-worlds rising-storm-2-vietnam the-elder-scrolls-iv-oblivion ground-branch",
-    notForMe: "overwatch apex-legends fortnite persona-5 dark-souls hades--1 the-legend-of-zelda-breath-of-the-wild destiny-2 divinity-original-sin-ii",
-  },
-  {
-    key: "after-school-2004",
-    who: "Has little time for new games and replays every winter what was in the house, or in a cereal box, between seven and thirteen.",
-    tastes: 1,
-    loved: "the-simpsons-hit-run need-for-speed-underground-2 spongebob-squarepants-battle-for-bikini-bottom harry-potter-and-the-chamber-of-secrets crash-bandicoot-warped grand-theft-auto-san-andreas the-sims-2 pokemon-emerald-version rollercoaster-tycoon-2 tony-hawk-s-underground spider-man-2 age-of-mythology neighbours-from-hell--1 spore lego-star-wars-ii-the-original-trilogy stronghold-crusader super-mario-64-ds what-remains-of-edith-finch",
-    fine: "crash-bandicoot-n-sane-trilogy pokemon-sword the-sims-4 need-for-speed-heat spyro-reignited-trilogy hogwarts-legacy the-movies",
-    notForMe: "elden-ring grand-theft-auto-iv rocket-league cyberpunk-2077 the-last-of-us-part-ii world-of-warcraft metal-gear-solid-3-snake-eater dota-2",
-  },
-  {
-    key: "maps-and-punchlines",
-    who: "Plays long campaigns over a whole school holiday, and keeps going back to the talky, funny point-and-click adventures of student days.",
-    tastes: 2,
-    loved: "europa-universalis-iv sid-meier-s-civilization-iv rome-total-war age-of-empires-ii-the-age-of-kings anno-1800 sid-meier-s-pirates heroes-of-might-and-magic-iii-the-restoration-of-erathia medieval-ii-total-war crusader-kings-ii monkey-island-2-lechuck-s-revenge day-of-the-tentacle indiana-jones-and-the-fate-of-atlantis--1 circle-of-blood grim-fandango thimbleweed-park the-longest-journey trackmania-nations-forever",
-    fine: "humankind sid-meiers-civilization-vii deponia total-war-rome-ii broken-age escape-from-monkey-island hearts-of-iron-iv",
-    notForMe: "starcraft the-elder-scrolls-v-skyrim the-last-of-us total-war-warhammer-iii myst doom-eternal stellaris assassins-creed-odyssey",
-  },
-  {
-    key: "night-ward",
-    who: "Wants a small tidy world with no way to lose on tired days, and to be properly scared by something slow and well told on days off.",
-    tastes: 2,
-    loved: "stardew-valley animal-crossing-new-horizons unpacking a-short-hike spiritfarer slime-rancher dorfromantik house-flipper silent-hill-2 resident-evil-2--1 signalis soma alien-isolation resident-evil-7-biohazard little-nightmares until-dawn burnout-3-takedown beat-saber",
-    fine: "disney-dreamlight-valley the-evil-within powerwash-simulator my-time-at-portia resident-evil-village amnesia-rebirth coral-island",
-    notForMe: "outlast five-nights-at-freddys dead-by-daylight the-witcher-3-wild-hunt hollow-knight cult-of-the-lamb graveyard-keeper resident-evil-6",
-  },
-  {
-    key: "locals-clues-and-lap-times",
-    who: "Goes to a weekly fighting game meet-up, has a steering wheel bolted to the desk, and reads twisty Japanese murder mysteries on the train.",
-    tastes: 3,
-    loved: "street-fighter-6 tekken-7 guilty-gear-strive ultimate-marvel-vs-capcom-3 soulcalibur-ii street-fighter-iv phoenix-wright-ace-attorney phoenix-wright-ace-attorney-trials-and-tribulations nine-hours-nine-persons-nine-doors zero-escape-virtue-s-last-reward danganronpa-2-goodbye-despair steins-gate ai-the-somnium-files assetto-corsa dirt-rally-2-dot-0 gran-turismo-4 assetto-corsa-competizione raceroom-racing-experience katamari-damacy",
-    fine: "tekken-8 street-fighter-v gran-turismo-7 danganronpa-v3-killing-harmony--1 zero-escape-zero-time-dilemma project-cars mortal-kombat-11",
-    notForMe: "forza-horizon-5 super-smash-bros-ultimate the-elder-scrolls-v-skyrim doki-doki-literature-club life-is-strange need-for-speed-heat god-of-war--1 stardew-valley",
-  },
-  {
-    key: "trucks-frags-and-football",
-    who: "Drives trucks and tractors with the radio on after work, still plays the fast shooters of the nineties, and has managed the same second-division club for years.",
-    tastes: 3,
-    loved: "euro-truck-simulator-2 american-truck-simulator snowrunner farming-simulator-22 mudrunner car-mechanic-simulator-2018 quake-iii-arena unreal-tournament doom half-life duke-nukem-3d return-to-castle-wolfenstein doom--2 football-manager-2024 football-manager-2020 winning-eleven-pro-evolution-soccer-2007--3 fifa-road-to-world-cup-98 valiant-hearts-the-great-war",
-    fine: "microsoft-flight-simulator doom-eternal farming-simulator-19 serious-sam-the-first-encounter ea-sports-fc-24 quake-4 city-car-driving",
-    notForMe: "counter-strike-2 bioshock-infinite minecraft-java-edition mass-effect-2 crusader-kings-iii overwatch fortnite the-legend-of-zelda-ocarina-of-time",
-  },
-  {
-    key: "a-few-small-ones",
-    who: "Plays four or five short games a year on a tablet, usually on somebody's tip, and likes puzzles, quiet pictures and a proper ending.",
-    tastes: 1,
-    loved: "monument-valley gorogoa florence chants-of-sennaar return-of-the-obra-dinn mini-metro machinarium botanicula the-room--1 professor-layton-and-the-curious-village donut-county her-story myst peggle pokemon-go",
-    fine: "the-room-two baba-is-you dorfromantik unpacking angry-birds syberia",
-    notForMe: "the-witness portal stardew-valley outer-wilds the-legend-of-zelda-breath-of-the-wild balatro limbo the-stanley-parable",
-  },
-  {
-    key: "hard-bosses-neat-factories",
-    who: "Learns one boss for three evenings, or loses a whole weekend to belts, pipes and colonies that nearly work, and skips most cutscenes.",
-    tastes: 2,
-    loved: "bloodborne sekiro-shadows-die-twice hollow-knight nine-sols celeste cuphead ultrakill dark-souls lies-of-p factorio satisfactory dwarf-fortress--1 rimworld oxygen-not-included dyson-sphere-program workers-and-resources-soviet-republic mario-kart-wii to-the-moon",
-    fine: "dark-souls-ii blasphemous timberborn kerbal-space-program hollow-knight-silksong black-myth-wukong salt-and-sanctuary",
-    notForMe: "the-last-of-us-part-ii grand-theft-auto-v uncharted-4-a-thief-s-end genshin-impact ghost-of-tsushima cities-skylines persona-5 starfield assassins-creed-valhalla",
-  },
-  {
-    key: "drummer-in-the-shadows",
-    who: "Loves anything that has to be hit on the beat, and just as much sneaking through a big house and reloading until nobody noticed.",
-    tastes: 2,
-    loved: "osu guitar-hero-ii rock-band-2 crypt-of-the-necrodancer hi-fi-rush sayonara-wild-hearts djmax-respect-v a-dance-of-fire-and-ice rhythm-doctor dishonored dishonored-2 hitman-3 thief-ii-the-metal-age mark-of-the-ninja tom-clancy-s-splinter-cell-chaos-theory metal-gear-solid-v-the-phantom-pain deus-ex the-sims-3 stacklands",
-    fine: "beat-saber guitar-hero-world-tour hitman-absolution thief just-shapes-and-beats muse-dash--1 deus-ex-mankind-divided",
-    notForMe: "assassin-s-creed-ii call-of-duty-modern-warfare-2 the-last-of-us elden-ring baldurs-gate-iii rocket-league hatsune-miku-project-diva-mega-mix-plus sid-meier-s-civilization-v",
   },
 ];

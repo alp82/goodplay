@@ -12,7 +12,7 @@ await run(async ({ sql, log }) => {
   for (const line of describe(proof)) log(line);
 });
 
-function describe({ games, players, learning, kinds }: TasteProof): string[] {
+function describe({ games, players, leftOut, learning, kinds }: TasteProof): string[] {
   const line = (name: string, { first24, first100, order, overDisliked }: Found) => `  ${name.padEnd(34)} ${percent(first24)}  ${percent(first100)}  ${order.toFixed(3)}  ${percent(overDisliked)}`;
   const head = `  ${"".padEnd(34)}  24   100  order  over what wasn't for them`;
   return [
@@ -25,6 +25,7 @@ function describe({ games, players, learning, kinds }: TasteProof): string[] {
       ...each.map(({ key, taste, bestScored }) =>
         `    ${key.padEnd(32)} ${percent(taste.first100)} (${percent(bestScored.first100).trim()}) among the first 100, order ${taste.order.toFixed(3)} (${bestScored.order.toFixed(3)})`),
     ]),
+    ...(leftOut.length > 0 ? [`Left out, because hardly any of their games have a fingerprint yet: ${leftOut.join(", ")}`] : []),
     "With only a few loved games, and nothing else said:",
     ...learning.map(({ loved, found }) => line(`${loved} loved`, found)),
     `Players with several tastes: ${kinds.with.toFixed(1)} kinds of games found on average, and ${percent(kinds.share).trim()} of them hang among the first 24.`,

@@ -85,6 +85,14 @@ Say on the page "For you", or on any cover, what you think of games you have pla
 npm run taste    # measures with invented players how well a taste finds games that were hidden from it
 ```
 
+## Whether the recommendations are good
+
+236 questions have judged answers: sentences, games and invented players. They say how good the first games are, and `npm run verify` fails when a change makes them worse. [`docs/judged.md`](docs/judged.md) has the results, and says how to have new questions judged.
+
+```sh
+npm run judged    # how good each kind of recommendation is, and what got better or worse
+```
+
 ## Accounts
 
 Nobody needs one. Whoever has one finds their games on every device. People sign in with Google, Steam, Discord, a link by mail or a password, and each way shows once it is set up. Steam and mail work at once on your own computer, where mails are written to `.accounts/mails`.
