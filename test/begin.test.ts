@@ -1,8 +1,8 @@
-import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
-import { clearAside, isJustPutIn, JUST_PUT_IN, replacedName, writeDailyBackup } from "../core/backup/index.ts";
+import { BEGUN, clearAside, clearForgotten, isJustPutIn, JUST_PUT_IN, replacedName, writeDailyBackup } from "../core/backup/index.ts";
 import { databaseUrl } from "../core/config.ts";
 import { connect, type Database, dropDatabase, recreateDatabase, withDatabase } from "../core/db/client.ts";
 import { pendingMigrations } from "../core/db/migrate.ts";
@@ -30,6 +30,8 @@ async function olderDatabase(name = newName()): Promise<{ sql: Database; name: s
   const said: string[] = [];
   return { sql, name, said, log: (line) => said.push(line) };
 }
+/** Postgres cuts a name after 63 letters, and these get something at the end. */
+const shortName = () => newName().replace(/_[0-9a-f]{8}_[0-9a-z]+_/, "_");
 const asides = async (sql: Database) => (await sql<{ name: string }[]>`select nspname as name from pg_namespace where nspname like 'before%'`).map(({ name }) => name);
 
 test("a copy that lacks a migration which the backup needs is migrated at once", async () => {
@@ -69,8 +71,7 @@ test("nothing is put aside after a backup, or when nothing has to be migrated, o
 });
 
 test("each database that was replaced goes after its own week, and no other one does", async () => {
-  // Postgres cuts a name after 63 letters, so this one has to be as short as the one that a killed run may leave.
-  const { sql, name } = await olderDatabase(newName().replace(/_[0-9a-f]{8}_[0-9a-z]+_/, "_"));
+  const { sql, name } = await olderDatabase(shortName());
   const [first, second, ofSomebody] = [replacedName(name, NOW), replacedName(name, later(3)), `${name}_before_noon`];
   for (const one of [first, second, ofSomebody]) {
     await recreateDatabase(databaseUrl(), one);
@@ -82,4 +83,28 @@ test("each database that was replaced goes after its own week, and no other one 
   expect(await clearAside(sql, later(11))).toEqual([second]);
   await clearAside(sql, later(400));
   expect((await sql`select from pg_database where datname in (${name}, ${ofSomebody})`).length).toBe(2);
+});
+
+test("a copy that broke off goes after a day, and one that is on its way or says nothing stays", async () => {
+  const { sql, name } = await olderDatabase(shortName());
+  const next = `${name}_next`;
+  await recreateDatabase(databaseUrl(), next);
+  onTestFinished(() => dropDatabase(databaseUrl(), next));
+  expect(await clearAside(sql, later(400))).toEqual([]);
+  await sql`comment on database ${sql(next)} is ${sql.unsafe(`'${BEGUN}${NOW.toISOString()}'`)}`;
+  expect(await clearAside(sql, later(0.9))).toEqual([]);
+  expect(await clearAside(sql, later(1.1))).toEqual([next]);
+});
+
+test("accounts in a file that somebody has forgotten are gone before the 30 days are over", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "goodplay-forgotten-"));
+  onTestFinished(() => rm(folder, { recursive: true }));
+  for (const file of ["accounts.gz", "accounts-2026-12-23T03-00-00.jsonl.gz", "fingerprints.gz"]) {
+    await writeFile(join(folder, file), "");
+    await utimes(join(folder, file), NOW, NOW);
+  }
+  expect(await clearForgotten(folder, later(27.9))).toEqual([]);
+  expect((await clearForgotten(folder, later(28.1))).toSorted()).toEqual(["accounts-2026-12-23T03-00-00.jsonl.gz", "accounts.gz"]);
+  expect(await readdir(folder)).toEqual(["fingerprints.gz"]);
+  expect(await clearForgotten(join(folder, "nowhere"), NOW)).toEqual([]);
 });

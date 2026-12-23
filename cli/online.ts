@@ -1,14 +1,17 @@
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { BASE_PATH } from "../core/accounts/index.ts";
-import { JUST_PUT_IN, replacedAt, replacedName, STAYS } from "../core/backup/index.ts";
+import { BEGUN, JUST_PUT_IN, replacedAt, replacedName, STAYS } from "../core/backup/index.ts";
 import { databaseUrl, hasSecret, loadEnv, readSecret } from "../core/config.ts";
+import { connect } from "../core/db/client.ts";
+import { writeBackup } from "../core/fingerprint/backup.ts";
+import { readOrigin } from "../core/igdb/store.ts";
 import { FORGET_RUNS } from "../core/upkeep/index.ts";
 import { log, readFlags } from "./run.ts";
 
@@ -24,26 +27,34 @@ is needed comes through ssh. docs/going-online.md has the steps around it.
 
 When there are games on the server already:
 
+  --fingerprints    Take the fingerprints of this computer there. Only what is missing is added, and all else stays
   --replace         Put the copy in their place. What was there stays for a week
   --back            Put back what was replaced, and keep what is there now for a week.
                     When there is more than one, it lists them, and --back=<time> takes one
   --new-passwords   Give the site and upkeep new logins, and end what the old ones have open`;
 
+/** Of what the server says about answers whose game it doesn't have. */
+const MOST_LINES = 10;
 /** Coolify names the container by itself. What makes it ours is its first database. */
 const DATABASE = "goodplay";
 /** The copy arrives beside the database that is there, so a broken one changes nothing. */
 const NEXT = "goodplay_next";
 const OWNER = "goodplay_owner";
+const GB = 1024 ** 3;
 /** Bytes that have to be free after a copy, for what Postgres writes beside it, building a version, and a week of life. */
-const SPARE = 5 * 1024 ** 3;
+const SPARE = 5 * GB;
+/** With less than this, Postgres can stop in the middle, and then it doesn't start again until somebody makes room. */
+const LEAST = 2 * GB;
+/** So many times as big as its file is a catalog in the database. */
+const GROWS = 11;
 const FOLDER = "online";
 const FILES = ["upkeep.env", "site.env"];
 
-const flags = readFlags(["from", "no-accounts", "empty", "replace", "back", "new-passwords"]);
+const flags = readFlags(["from", "no-accounts", "empty", "replace", "back", "new-passwords", "fingerprints"]);
 const is = (name: keyof typeof flags) => flags[name] !== undefined;
 const [server = "", domain = "", ...more] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
 /** What can't be done together. */
-const isMuddled = [is("from"), is("empty"), is("back"), is("no-accounts")].filter(Boolean).length > 1 || (is("back") && is("replace"));
+const isMuddled = (is("fingerprints") && Object.keys(flags).length > 1) || [is("from"), is("empty"), is("back"), is("no-accounts")].filter(Boolean).length > 1 || (is("back") && is("replace"));
 if (!server || more.length > 0 || server.startsWith("-") || !/^[a-z0-9.-]+\.[a-z]+$/.test(domain) || isMuddled || (flags.from !== undefined && !existsSync(flags.from))) {
   console.log(usage);
   process.exit(2);
@@ -95,6 +106,8 @@ interface Replaced extends Holds {
   at: Date;
 }
 
+const MADE_UP = "The games in that copy are made up, so nothing was changed. DATABASE_URL in .env says which catalog of this computer is taken.";
+
 const password = () => randomBytes(32).toString("hex");
 
 /** What can be asked of the database there, and as whom. */
@@ -124,13 +137,22 @@ async function prepare(postgres: Postgres): Promise<void> {
     log(`It is back. To undo that: --back=${flagFor(await putInPlace(postgres, chosen.name, "null"))}`);
     return;
   }
+  const warning = await checkRoom(postgres, replaced);
   if (here.games > 0 || here.accounts > 0 || replaced.length > 0) await confirm([
     `On that server are ${amounts(here)}. Something else takes their place now, and they stay for a week.`,
     ...(replaced.length > 0 ? ["What was replaced before stays for its week, too:", ...replaced.map((one) => `  ${told(one)}`)] : []),
-    ...(await tightness(postgres, replaced)),
+    ...warning,
   ].join("\n"));
-  await makeNext(postgres);
-  const now = await putInPlace(postgres, NEXT, `'${JUST_PUT_IN}'`);
+  else for (const line of warning) log(line);
+  let now: Date;
+  try {
+    await makeNext(postgres);
+    now = await putInPlace(postgres, NEXT, `'${JUST_PUT_IN}'`);
+  } catch (error) {
+    // Accounts can be in it, and it takes room. When the server is away, upkeep drops it a day later.
+    await postgres.asSuperuser(`drop database if exists ${NEXT} with (force);`).catch(() => {});
+    throw error;
+  }
   const before = replacedName(DATABASE, now);
   // The one that Coolify made has no table at all. Whatever has one stays for its week.
   if ((await postgres.asOwner("select exists (select from pg_class where relnamespace = 'public'::regnamespace);", before)) === "f") await postgres.asSuperuser(`drop database ${before};`);
@@ -167,15 +189,13 @@ async function makeNext({ name, asSuperuser, asOwner }: Postgres): Promise<void>
     drop database if exists ${NEXT} with (force);
     create database ${NEXT} owner ${OWNER} template template0 encoding 'UTF8' locale_provider builtin builtin_locale 'C.UTF-8' lc_collate 'C' lc_ctype 'C';
     revoke all on database ${NEXT} from public;
-    grant connect on database ${NEXT} to goodplay_site;`);
+    grant connect on database ${NEXT} to goodplay_site;
+    comment on database ${NEXT} is '${BEGUN}${new Date().toISOString()}';`);
   if (is("empty")) return;
   log("Copying the catalog. That takes some minutes ...");
   // As the owner and never as the superuser, because a copy can hold commands, and with those rights they could start programs.
   await there(`docker exec -i ${name} pg_restore --username ${OWNER} --dbname ${NEXT} --no-owner --no-privileges --single-transaction`, copy());
-  if ((await asOwner("select origin from catalog_origin;", NEXT)) !== "igdb") {
-    await asSuperuser(`drop database ${NEXT} with (force);`);
-    throw new Error("The games in that copy are made up, so nothing was changed. DATABASE_URL in .env says which catalog of this computer is taken.");
-  }
+  if ((await asOwner("select origin from catalog_origin;", NEXT)) !== "igdb") throw new Error(MADE_UP);
   await asOwner(FORGET_RUNS, NEXT);
   await there(`docker exec ${name} vacuumdb --username ${OWNER} --dbname ${NEXT} --schema public --analyze --quiet`);
 }
@@ -203,14 +223,20 @@ async function putInPlace({ asSuperuser }: Postgres, other: string, comment: str
   return now;
 }
 
-/** Says it when one more copy could fill the disk. Nothing is dropped for that, because only a person knows what can go. */
-async function tightness({ name, asSuperuser }: Postgres, replaced: Replaced[]): Promise<string[]> {
-  const size = Number(await asSuperuser(`select max(pg_database_size(oid)) from pg_database where datname ~ '^${DATABASE}(_before_[0-9_]+)?$';`));
+/**
+ * Changes nothing when a copy hardly fits, and says it when it could get tight.
+ * Nothing is dropped for that, because only a person knows what can go.
+ */
+async function checkRoom({ name, asSuperuser }: Postgres, replaced: Replaced[]): Promise<string[]> {
+  const biggest = Number(await asSuperuser(`select max(pg_database_size(oid)) from pg_database where datname ~ '^${DATABASE}(_before_[0-9_]+)?$';`));
+  const size = Math.max(biggest, is("empty") ? 0 : flags.from ? statSync(flags.from).size * GROWS : sizeAtHome());
   const free = Number(await there(`docker exec ${name} sh -c 'df -Pk "$PGDATA"' | awk 'END { print $4 }'`)) * 1024;
+  const numbers = `${gigabytes(free)} GB are free, and a copy takes about ${gigabytes(size)}`;
+  if (free - size < LEAST) throw new Error(`The disk of the server is too full, so nothing was changed: ${numbers}. Make room first, for example by deleting old images.`);
   if (free - size >= SPARE) return [];
   const first = replaced.at(-1);
   return [
-    `The disk could fill up, and then the site stops: ${gigabytes(free)} GB are free, and a copy takes about ${gigabytes(size)}.`,
+    `The disk could fill up, and then the site stops: ${numbers}.`,
     ...(first ? [`The oldest of those above goes by itself after ${spoken(new Date(first.at.getTime() + STAYS))}.`] : []),
   ];
 }
@@ -226,7 +252,7 @@ const flagFor = (at: Date) => at.toISOString().slice(0, 19).replaceAll(":", "-")
 const spoken = (at: Date) => `${at.toISOString().slice(0, 16).replace("T", " at ")} UTC`;
 const amounts = ({ games, accounts }: Holds) => `${games.toLocaleString("en")} games and ${accounts.toLocaleString("en")} accounts`;
 const told = (one: Replaced) => `${spoken(one.at)}, with ${amounts(one)}`;
-const gigabytes = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
+const gigabytes = (bytes: number) => (bytes / GB).toFixed(1);
 
 /** Typing the domain takes a moment longer than pressing Enter. */
 async function confirm(what: string): Promise<void> {
@@ -241,12 +267,43 @@ async function confirm(what: string): Promise<void> {
   if (answer !== domain) throw new Error("That isn't the domain, so nothing was changed.");
 }
 
+/** Runs a program of Postgres on the catalog of this computer. */
+function atHome(program: string, ...options: string[]): string[] {
+  const { pathname, username } = new URL(databaseUrl());
+  return ["compose", "exec", "-T", "db", program, "--username", username, ...options, pathname.slice(1)];
+}
+
 function copy(): Readable {
   if (flags.from) return createReadStream(flags.from);
-  const { pathname, username } = new URL(databaseUrl());
-  const dump = spawn("docker", ["compose", "exec", "-T", "db", "pg_dump", "--username", username, "--format=custom", ...(is("no-accounts") ? ["--exclude-table-data=public.account*"] : []), pathname.slice(1)], { stdio: ["ignore", "pipe", "inherit"] });
+  const dump = spawn("docker", atHome("pg_dump", "--format=custom", ...(is("no-accounts") ? ["--exclude-table-data=public.account*"] : [])), { stdio: ["ignore", "pipe", "inherit"] });
   // Half a copy has no end that pg_restore would take for one, and then nothing is changed there.
   return dump.stdout;
+}
+
+const sizeAtHome = () => Number(spawnSync("docker", atHome("psql", "--no-psqlrc", "--tuples-only", "--no-align", "--command=select pg_database_size(current_database())"), { encoding: "utf8" }).stdout) || 0;
+
+/**
+ * Hands the fingerprints of this computer to upkeep there, which adds what is
+ * missing. The site looks for new ones every minute by itself.
+ */
+async function takeFingerprints(): Promise<void> {
+  // While a new version comes there are two for some minutes. Both have the same database, and the newest stays.
+  const [upkeep] = (await there(`for one in $(docker ps --quiet --filter health=healthy); do docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$one" | grep -qx GOODPLAY_PART=upkeep && echo "$one"; done; true`)).split("\n");
+  if (!upkeep || !/^\w+$/.test(upkeep)) throw new Error("Upkeep doesn't run on that server, or isn't well. Coolify says why.");
+  const path = join(sockets, "fingerprints.jsonl.gz");
+  const sql = connect(databaseUrl(), { max: 1 });
+  try {
+    if ((await readOrigin(sql)) !== "igdb") throw new Error(MADE_UP);
+    log(`Taking ${(await writeBackup(sql, path)).answers.toLocaleString("en")} answers there. That takes a minute or two ...`);
+  } finally {
+    await sql.end();
+  }
+  const said = await there(`docker exec -i ${upkeep} sh -c 'file=/tmp/fingerprints-$$.gz; cat > $file; node cli/fingerprint.ts restore $file 2>&1; rm -f $file'`, createReadStream(path));
+  const lines = said.split("\n");
+  console.log(lines.slice(0, MOST_LINES).join("\n"));
+  if (lines.length > MOST_LINES) console.log(`... and ${lines.length - MOST_LINES} more`);
+  if (!said.includes(" Added ")) throw new Error("Nothing was added. Above stands why.");
+  log("The site shows them within a minute or two.");
 }
 
 /** Puts what is known into the two texts for Coolify. What somebody has filled in there before stays. */
@@ -270,7 +327,7 @@ function fill(file: string, known: Record<string, string>): void {
 }
 const quoted = (value: string) => (/[\s#"']/.test(value) ? (value.includes('"') ? `'${value}'` : `"${value}"`) : value);
 
-try {
+async function online(): Promise<void> {
   const container = await findDatabase();
   log(`The database is ${container.name}.`);
   await prepare(postgresIn(container));
@@ -284,6 +341,10 @@ Next, in Coolify (docs/going-online.md):
 
 Upkeep there has this computer's keys for IGDB. As soon as it runs, stop the one here: they share one limit.`);
   } else console.log(`\nThe passwords are in Coolify, and here nobody has them any more. If they are missing there, --new-passwords makes new ones.`);
+}
+
+try {
+  await (is("fingerprints") ? takeFingerprints() : online());
 } catch (error) {
   console.error((error as Error).message);
   process.exitCode = 1;

@@ -590,6 +590,8 @@ What follows from them is in [upkeep.md](upkeep.md).
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `STAYS` | 7 days | For tables that were copied before a migration, and for a catalog that another one replaced. With the 21 days of Coolify's backups less than the 30 that `/privacy` promises | begin |
+| `LONGEST_COPY` | 1 day | A copy takes minutes. One that is still on its way then has broken off, and accounts can be in it | begin |
+| `FORGOTTEN` | 28 days | Files with accounts that somebody made by hand beside the backups. Two days of the 30 are left for a run that fails | begin |
 
 ## The server
 
@@ -600,6 +602,8 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `SPARE` | 5 GB | What has to be free after a copy, or `npm run online` says that the disk could fill up. Postgres writes up to 2 GB beside it, and building a version takes 1 | online |
+| `LEAST` | 2 GB | With less left after a copy, Postgres can stop in the middle and can't start again, so nothing is copied | online |
+| `GROWS` | 11 | So many times as big as its file is a catalog in the database: 2.7 GB from 240 MB on 23 December 2026 | nobody |
 
 ### `core/db/client.ts`
 

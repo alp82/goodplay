@@ -2,11 +2,11 @@
 
 GoodPlay runs on a server with [Coolify](https://coolify.io/docs), as three things: **Postgres**, **upkeep**, which keeps the catalog fresh, and **the site**. After the steps below every push to `main` goes online by itself once GitHub's check is green. [What only you can decide](#what-only-you-can-decide) stands at the end, and is best read first.
 
-Words in **bold** are Coolify's own, in version 4.7. `you@server` is how you reach the server with ssh, as somebody who may use Docker there. Another domain than `goodplay.gg` works the same way: it stands only in the settings.
+Words in **bold** are Coolify's own, in versions 4.5 and 4.7. `you@server` is how you reach the server with ssh, as somebody who may use Docker there. Another domain than `goodplay.gg` works the same way: it stands only in the settings.
 
 ## The server
 
-**2 cores, 8 GB of memory and 60 GB of disk**, with Coolify on it. Postgres takes up to 1.5 GB, the site 0.6 GB and twice that for the minute of a change, upkeep 0.9 GB, building a version 0.4 GB, and Coolify itself about 1 GB. With 20,800 fingerprints the site alone takes 1 GB. Two cores make 40 to 100 pages a second, which is **400 to 1,000 people at once** who open a page every ten seconds.
+**2 cores, 8 GB of memory and 60 GB of disk**. It can be another than Coolify's own. Postgres takes up to 1.5 GB, the site 0.6 GB and twice that for the minute of a change, upkeep 0.9 GB, building a version 0.4 GB, and Coolify about 1 GB when it is there too. With 20,800 fingerprints the site alone takes 1 GB. Two cores make 40 to 100 pages a second, which is **400 to 1,000 people at once** who open a page every ten seconds.
 
 Coolify itself has to be open at an address with `https://`, because you paste passwords into it.
 
@@ -20,7 +20,7 @@ At your domain's DNS, add an `A` record for `goodplay.gg` with the server's IPv4
 
 ### 2. The database
 
-In your project: **New resource**, then **PostgreSQL**, version 18. Under **General**:
+In your project: **New resource**, then **PostgreSQL**, version 18. All three parts have to be on the same server and destination. Under **General**:
 
 | Field | Value |
 |---|---|
@@ -47,7 +47,7 @@ Both have the keys that this computer has, so nothing has to be filled in for th
 
 ### 4. Upkeep
 
-In the same project and environment: **New resource**, then **Git Repository (with GitHub App)**. Choose this repository, **Branch** `live-upkeep`, **Build pack** `Dockerfile`. **Continue**, and then:
+In the same place: **New resource**, then **Git Repository (with GitHub App)**. Choose this repository, **Branch** `live-upkeep`, **Build pack** `Dockerfile`. **Continue**, and then:
 
 | Where | What |
 |---|---|
@@ -57,7 +57,7 @@ In the same project and environment: **New resource**, then **Git Repository (wi
 | **Persistent Storage**, **Add volume mount** | **Name** `kept`, **Destination Path** `/kept` |
 | **Resource Limits**, **Memory limit** | `2g` |
 
-Then **Deploy**. Everything else stays as it is, also the healthcheck: the image has its own. When the branch isn't there yet, push to `main` once and wait for GitHub's check. If its job `live` fails, it says what to type.
+Then **Deploy**. Coolify 4.5 says "in progress" for ten minutes each time, and that is no error. Everything else stays as it is, also the healthcheck: the image has its own. When the branch isn't there yet, push to `main` once and wait for GitHub's check. If its job `live` fails, it says what to type.
 
 *Check:* it says **Running (healthy)**, and **Runtime Logs** has no error. **Then stop upkeep at home**, because both share one limit at IGDB: `systemctl --user disable --now goodplay-upkeep.timer`.
 
@@ -96,7 +96,7 @@ Do this before strangers have accounts. Under **Integrations**, **Storage** add 
 
 ### 8. The rest
 
-- **Let somebody watch.** Any service that asks every few minutes will do: `https://goodplay.gg/health` says `ok` with 200, or 503 when the site, the catalog, upkeep or the backups need you.
+- **Let somebody watch.** `https://goodplay.gg/health` says `ok` with 200, or 503 when the site, the catalog, upkeep or the backups need you.
 - **Restart the server once.** *Check:* a few minutes later the site is back without you.
 - **Tell search engines:** give `https://goodplay.gg/sitemap.xml` to [Google](https://search.google.com/search-console) and [Bing](https://www.bing.com/webmasters).
 
@@ -107,11 +107,12 @@ Do this before strangers have accounts. Under **Integrations**, **Storage** add 
 | A new version | Push to `main`. GitHub's check moves `live-upkeep` and then `live-site` to it, and Coolify takes it from there |
 | Back to the one before | **Rollback** at the site, and at upkeep. The database stays as it is, so a migration has to work with the version before it |
 | What is wrong? | `npm run upkeep -- status` in upkeep's **Terminal** says it, and what to do. Then **Runtime Logs** at both. A version that didn't start says why under **Deployment Logs** |
+| More fingerprints at home | `npm run online -- you@server goodplay.gg --fingerprints` adds them. Accounts and all else stay |
 | Mended versions of Node | Once a month **Redeploy (without cache)** both, and **Restart** the database |
 
-**What a new version does:** upkeep's new container waits until the old one has ended its step and made a backup. Then it migrates, and the site's new container answers visitors once that is done. The old containers go only after that. When the migration fails or a new version doesn't start, both old ones stay. Pages that are still open find the files of the last three versions.
+**What a new version does:** upkeep's new container waits until the old one has ended its step and made a backup. Then it migrates, and the site's new container answers visitors once that is done. The old containers go only after that. When the migration fails or a new version doesn't start, both old ones stay.
 
-The site and upkeep aren't one Compose file, because Coolify stops all of one before it starts the new. They follow two branches, because it deploys the applications of one in any order, and a site that comes first can take the place that upkeep needs.
+The site and upkeep aren't one Compose file, because Coolify stops all of one first. They follow two branches, because it deploys the applications of one in any order.
 
 ### Rarely
 
@@ -121,9 +122,11 @@ The site and upkeep aren't one Compose file, because Coolify stops all of one be
 npm run online -- you@server goodplay.gg --from=<file> --replace
 ```
 
-It asks for the domain first. Without `--from` it takes the catalog of this computer. What was there stays for a week, however often you do this, and `--back` in the place of the last two puts it back. Coolify's own **Import backup** runs a file with all rights, so don't use it.
+Without `--from` it takes the catalog of this computer. What was there stays for a week, however often you do this, and `--back` in the place of the last two puts it back. Coolify's own **Import backup** runs a file with all rights, so don't use it.
 
-**Accounts made online go, too**, unless you [take them along](accounts.md#backups).
+**Accounts made online go, too**, unless you [take them along](accounts.md#keep-the-accounts-when-another-catalog-comes).
+
+**The disk is full, and the database doesn't start.** Make room, for example by deleting old images. Nothing in it is lost.
 
 **The server is lost.** Steps 1 and 2 on a new one, step 3 with `--from=<file>`, and then on from step 4.
 
@@ -154,8 +157,6 @@ Tried on 23 December 2026 with the real catalog, on a busy computer, behind a pr
 | A backup is put in the place of a database that both parts use | 80 seconds of copying, during which the site goes on. Up to a dozen seconds of errors when the older copy lacks a migration |
 | The process of the site is killed | Errors for a second or two, and then it is back |
 | Somebody claims another address with each try to sign in, also from Cloudflare's network | It counts for nothing. Try 21 is stopped |
-| Somebody sends headers of 60 KB, a body of 2 MB, or one without a length | 431, 413, 411 |
-| Somebody sends one letter a second | Closed after a minute |
 
 And with two cores, on the site itself:
 

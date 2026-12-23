@@ -5,7 +5,9 @@ import { join } from "node:path";
 import { describe, expect, onTestFinished, test } from "vitest";
 import { SITE } from "../core/db/rights.ts";
 import { JUST_PUT_IN } from "../core/backup/index.ts";
+import { restoreBackup } from "../core/fingerprint/backup.ts";
 import { FORGET_RUNS } from "../core/upkeep/index.ts";
+import { madeUpDatabase } from "./support/database.ts";
 
 const at = (path: string) => new URL(`../${path}`, import.meta.url).pathname;
 const read = (path: string) => readFileSync(at(path), "utf8");
@@ -69,7 +71,7 @@ describe("the superuser of the database", () => {
  * for. Everything that it hears lands in one file. It keeps its databases as
  * files with "<games> <accounts> <comment>", or "-" for one without a table.
  */
-function server({ hasOwner = false, games = 0, accounts = 33, origin = "igdb", breaksAt = "never said", freeGb = 40 }: { hasOwner?: boolean; games?: number; accounts?: number; origin?: string; breaksAt?: string; freeGb?: number } = {}) {
+function server({ hasOwner = false, games = 0, accounts = 33, origin = "igdb", breaksAt = "never said", freeGb = 40, hasUpkeep = true, home = "" }: { hasOwner?: boolean; games?: number; accounts?: number; origin?: string; breaksAt?: string; freeGb?: number; hasUpkeep?: boolean; home?: string } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "goodplay-online-"));
   onTestFinished(() => rmSync(folder, { recursive: true }));
   for (const part of ["bin", "project", "has"]) mkdirSync(join(folder, part));
@@ -80,12 +82,14 @@ function server({ hasOwner = false, games = 0, accounts = 33, origin = "igdb", b
   writeFileSync(join(folder, "bin/ssh"), `#!/bin/bash
 while [ "$1" = -o ]; do shift 2; done
 [ "$1" != -O ] || exit 0
+[[ $2 == *"fingerprint.ts restore"* ]] && { echo "COMMAND $2" >> ${heard}; cat > ${join(folder, "handed.gz")}; echo "03:00:00 Added 2 answers and 1 lists. 0 answers were there already."; exit 0; }
 said=$(cat | tr -d '\\0'); printf 'COMMAND %s\\n%s\\n' "$2" "$said" >> ${heard}
 cd ${join(folder, "has")}
 [[ $2 =~ --dbname\\ ([a-z0-9_]+) ]] && database=\${BASH_REMATCH[1]}
 read -r games accounts comment 2>/dev/null < "$database"
 case "$2$said" in
   *"${breaksAt}"*) exit 1 ;;
+  *GOODPLAY_PART=upkeep*) echo ${hasUpkeep ? "abc123" : ""} ;;
   *"docker ps"*) printf '/other POSTGRES_USER=postgres POSTGRES_DB=postgres\\n/k4c8s POSTGRES_USER=postgres POSTGRES_DB=goodplay\\n' ;;
   *to_regrole*"is null;") echo ${hasOwner ? "f" : "t"} ;;
   *to_regclass*|*relnamespace*) [ "$games" = - ] && echo f || echo t ;;
@@ -102,26 +106,26 @@ case "$2$said" in
     [[ $line =~ ^create\\ database\\ ([a-z0-9_]+) ]] && echo - > "\${BASH_REMATCH[1]}"
     [[ $line =~ ^drop\\ database\\ (if\\ exists\\ )?([a-z0-9_]+) ]] && rm -f "\${BASH_REMATCH[2]}"
     [[ $line =~ ^alter\\ database\\ ([a-z0-9_]+)\\ rename\\ to\\ ([a-z0-9_]+)\\;$ ]] && mv -n "\${BASH_REMATCH[1]}" "\${BASH_REMATCH[2]}"
-    [[ $line =~ ^comment\\ on\\ database\\ ([a-z0-9_]+)\\ is\\ (.*)\\;$ ]] && { read -r games accounts _ < "\${BASH_REMATCH[1]}"; echo "$games $accounts \${BASH_REMATCH[2]}" > "\${BASH_REMATCH[1]}"; }
+    [[ $line =~ ^comment\\ on\\ database\\ ([a-z0-9_]+)\\ is\\ (.*)\\;$ ]] && { name=\${BASH_REMATCH[1]}; says=\${BASH_REMATCH[2]}; read -r games accounts _ < "$name"; [ "$games" = - ] && accounts=; echo "$games $accounts $says" > "$name"; }
   done <<< "$said"; exit 0 ;;
 esac
 `);
   // The database of this computer.
-  writeFileSync(join(folder, "bin/docker"), `#!/bin/bash\necho "HOME $*"\n`);
+  writeFileSync(join(folder, "bin/docker"), `#!/bin/bash\n[[ "$*" == *pg_database_size* ]] && echo ${2.6 * 1024 ** 3} || echo "HOME $*"\n`);
   for (const program of ["ssh", "docker"]) chmodSync(join(folder, "bin", program), 0o755);
   writeFileSync(join(folder, "copy.dump"), "9 60");
   writeFileSync(join(folder, "wrong.dump"), "9 0");
   writeFileSync(join(folder, "twitch"), "twitch-secret\n");
   return (args: string[], typed = "") => {
     const { status, stdout, stderr } = spawnSync(process.execPath, [at("cli/online.ts"), "someone@server.example", "goodplay.example", ...args.map((one) => one.replace("COPY", join(folder, "copy.dump")).replace("WRONG", join(folder, "wrong.dump")))], {
-      cwd: join(folder, "project"), encoding: "utf8", input: typed, env: { ...process.env, PATH: `${join(folder, "bin")}:${process.env.PATH}`, SMTP_URL: "smtps://mail.example:465/?name=a#b", IGDB_CLIENT_ID: "twitch-id", IGDB_CLIENT_SECRET: "", IGDB_CLIENT_SECRET_FILE: join(folder, "twitch") },
+      cwd: join(folder, "project"), encoding: "utf8", input: typed, env: { ...process.env, PATH: `${join(folder, "bin")}:${process.env.PATH}`, SMTP_URL: "smtps://mail.example:465/?name=a#b", IGDB_CLIENT_ID: "twitch-id", IGDB_CLIENT_SECRET: "", IGDB_CLIENT_SECRET_FILE: join(folder, "twitch"), ...(home && { GOODPLAY_DATABASE: home }) },
     });
     const wrote = (file: string) => {
       const path = join(folder, "project/online", file);
       return existsSync(path) ? Object.fromEntries(settings(readFileSync(path, "utf8"))) : null;
     };
     const databases = Object.fromEntries(readdirSync(join(folder, "has")).map((name) => [name, readFileSync(join(folder, "has", name), "utf8").trim()]));
-    return { databases, status, text: stdout + stderr, heard: readFileSync(heard, "utf8"), wrote, folder: join(folder, "project/online") };
+    return { databases, handed: join(folder, "handed.gz"), status, text: stdout + stderr, heard: readFileSync(heard, "utf8"), wrote, folder: join(folder, "project/online") };
   };
 }
 /** Whether all of it was said, in this order. */
@@ -268,7 +272,24 @@ describe("npm run online", () => {
   test("lets people in again when the change of databases breaks off", () => {
     const { status, heard } = server({ breaksAt: "rename to goodplay_before_2" })(["--from=COPY"]);
     expect(status).toBe(1);
-    expect(heard.trimEnd().split("COMMAND").at(-1)).toContain("alter database goodplay allow_connections true;");
+    expect(inOrder(heard, "allow_connections false;", "rename to goodplay_before_2", "alter database goodplay allow_connections true;", "drop database if exists goodplay_next")).toBe(true);
+  });
+
+  test("refuses a copy after which Postgres could stop for good, also the first one", () => {
+    for (const [world, flags] of [[{ freeGb: 4 }, []], [{ hasOwner: true, games: 5, freeGb: 4 }, ["--from=COPY", "--replace"]]] as const) {
+      const run = server(world);
+      const { status, text, heard } = run([...flags], TYPED);
+      expect(status).toBe(1);
+      expect(text).toContain("The disk of the server is too full, so nothing was changed: 4.0 GB are free, and a copy takes about 2.6.");
+      expect(heard).not.toMatch(/goodplay_next|pg_restore/);
+    }
+    expect(server({ freeGb: 7 })([]), "It isn't tight enough to refuse").toMatchObject({ status: 0, text: expect.stringContaining("The disk could fill up") });
+  });
+
+  test("leaves no half copy behind", () => {
+    const { status, databases } = server({ hasOwner: true, games: 5, breaksAt: "vacuumdb" })(["--from=COPY", "--replace"], TYPED);
+    expect(status).toBe(1);
+    expect(databases).toEqual({ goodplay: "5 33" });
   });
 
   test("new passwords leave the catalog alone, and say what to replace", () => {
@@ -278,5 +299,33 @@ describe("npm run online", () => {
     expect(heard).toContain("\\set owner_password");
     expect(heard).not.toMatch(/goodplay_next|pg_restore/);
     expect(wrote("upkeep.env")!.DATABASE_URL).toContain("goodplay_owner:");
+  });
+});
+
+describe("npm run online -- --fingerprints", () => {
+  test("hands the answers of this computer to upkeep there, and touches nothing else", async () => {
+    const [here, there] = [await madeUpDatabase(), await madeUpDatabase()];
+    // Written since the copy was made.
+    const later = (await there`delete from fingerprint_answers where id > (select min(id) + 4 from fingerprint_answers)`).count;
+    await there`delete from fingerprints`;
+    await here`update catalog_origin set origin = 'igdb'`;
+    const { status, text, heard, handed } = server({ hasOwner: true, games: 5, home: here.options.database! })(["--fingerprints"]);
+    expect(text).toContain("Added 2 answers");
+    expect(status).toBe(0);
+    expect(heard).toContain("docker exec -i abc123 sh -c");
+    expect(heard).not.toMatch(/psql|goodplay_next|pg_restore/);
+    expect(later).toBeGreaterThan(5);
+    expect(await restoreBackup(there, handed)).toMatchObject({ answers: later, alreadyThere: 5, missing: [] });
+    const shown = (sql: typeof here) => sql`select game_id, state, traits from fingerprints order by game_id`;
+    expect(await shown(there), "Nothing has to be rebuilt after it").toEqual(await shown(here));
+  });
+
+  test("changes nothing when upkeep isn't well, when the games are made up, or together with something else", async () => {
+    const madeUp = await madeUpDatabase();
+    expect(server({ hasUpkeep: false })(["--fingerprints"])).toMatchObject({ status: 1, text: expect.stringContaining("Upkeep doesn't run on that server") });
+    const refused = server({ home: madeUp.options.database! })(["--fingerprints"]);
+    expect(refused).toMatchObject({ status: 1, text: expect.stringContaining("made up") });
+    expect(refused.heard).not.toContain("restore");
+    expect(server()(["--fingerprints", "--replace"])).toMatchObject({ status: 2, heard: "" });
   });
 });
