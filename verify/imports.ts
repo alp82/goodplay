@@ -49,8 +49,8 @@ function readAll(): Map<string, Import[]> {
       const named = /^\s*import\s+\{([^}]*)\}/.exec(match[0])?.[1]?.split(",").filter((one) => one.trim());
       add(name, quote, match[1] !== undefined || (named?.every((one) => one.trim().startsWith("type ")) ?? false));
     }
-    // The checks name many files that they only look at.
-    if (!from.startsWith("verify/")) for (const match of text.matchAll(NAMED)) if (!quotes.has(match.index)) add(match[1]!, match.index, false);
+    // The checks and the scaffold name many files that they only look at or write into.
+    if (!/^(verify\/|scaffold\/|test\/scaffold)/.test(from)) for (const match of text.matchAll(NAMED)) if (!quotes.has(match.index)) add(match[1]!, match.index, false);
     for (const match of text.matchAll(/"(virtual:[^"]+)"/g)) add(match[1]!, match.index, false);
     const folder = FOLDERS[from];
     if (folder) for (const file of known) if (file.startsWith(folder)) imports.push({ file, line: 1, isType: false });

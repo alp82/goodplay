@@ -27,6 +27,8 @@ The tests have a database server of their own in memory. `npm run verify` starts
 
 GitHub runs `--all` for every push and pull request, without secrets: [`.github/workflows/verify.yml`](../.github/workflows/verify.yml).
 
+Whether `npm run new` still makes files that work shows with `--all`, and when `scaffold/` changes.
+
 It doesn't look at pages. How something looks and moves is for your eyes, and [look.md](look.md) says what to look for.
 
 ## When it fails
