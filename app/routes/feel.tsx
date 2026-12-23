@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, redirect, type ShouldRevalidateFunctionArgs, useLocation, useNavigate, useNavigation } from "react-router";
 import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { readCatalogQuery, readSide, type Side, withSide } from "../../core/catalog/query.ts";
@@ -78,7 +78,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   // The words answer at once. The wall follows when the search has.
   const next = navigation.location?.pathname === "/feel" ? navigation.location.search : null;
   const mix = useMemo(() => (next === null ? answered : readMix(new URLSearchParams(next))), [next, answered]);
-  const { latest, go, learned } = useChanges(mix, answered, useNextSide());
+  const { latest, go, pickSide, learned } = useChanges(mix, answered, useNextSide());
   const labels = useMemo(() => ({ ...learned, ...loaderData.labels }), [learned, loaderData.labels]);
   useEffect(watchTouch, []);
 
@@ -185,7 +185,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
                 Start over
               </Link>
             )}
-            <SideSwitch />
+            <SideSwitch onPick={pickSide} />
             <AmongFilters mix={mix} side={side} platforms={platforms} onChange={(among) => go({ ...latest.current, among })} />
             {!empty && <ForMe on={suits} isStranger={isStranger} side={side} onChange={(on) => go(forMe(latest.current, on))} />}
           </div>
@@ -230,6 +230,9 @@ function useChanges(mix: Mix, answered: Mix, side: Side) {
   const steps = useRef(0);
   /** The last change, until the page shows it. */
   const underway = useRef<number | null>(null);
+  /** The side that was picked last. The page may still show the one before it. */
+  const picked = useRef(side);
+  useEffect(() => void (picked.current = side), [side]);
   const shownStep = ((navigation.location?.state ?? state) as Step)?.step;
   const focus = useRef<string | null | undefined>(undefined);
   useEffect(() => {
@@ -269,10 +272,19 @@ function useChanges(mix: Mix, answered: Mix, side: Side) {
       noteHand(isByHand());
       steps.current += 1;
       underway.current = steps.current;
-      void navigate(mixPath(to, { side }), { replace, preventScrollReset: true, state: { ...CHANGED, step: steps.current } satisfies Step });
+      void navigate(mixPath(to, { side: picked.current }), { replace, preventScrollReset: true, state: { ...CHANGED, step: steps.current } satisfies Step });
     },
-    [navigate, side],
+    [navigate],
   );
+
+  /** A side leaves the search as it is, but not while the page doesn't show yet what was asked for last. */
+  const pickSide = (event: MouseEvent, to: Side) => {
+    if (!staysHere(event)) return;
+    picked.current = to;
+    if (underway.current === null) return;
+    event.preventDefault();
+    go(latest.current, { focus: focus.current });
+  };
 
   const canUndo = (state as Step)?.changed === true;
   useEffect(() => {
@@ -289,7 +301,7 @@ function useChanges(mix: Mix, answered: Mix, side: Side) {
     return () => removeEventListener("keydown", undo);
   }, [canUndo, navigate]);
 
-  return { latest, go, learned };
+  return { latest, go, pickSide, learned };
 }
 
 /** Where nothing is asked for, the wall ends where it is full. */

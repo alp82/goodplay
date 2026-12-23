@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { type MouseEvent, useRef } from "react";
 import { Link, useLocation, useNavigation, useSearchParams } from "react-router";
 import { readSide, type Side, SIDES, withSide } from "../../core/catalog/query.ts";
 import { noteHand } from "../wall/regrow.ts";
@@ -30,9 +30,10 @@ function Halves({ side }: { side: Side }) {
 /**
  * Critics, both or players: the covers of every wall on the page follow. It
  * takes the place of the address before it, so going back leaves the page
- * instead of walking through every side that someone looked at.
+ * instead of walking through every side that someone looked at. `onPick` is for
+ * a page that knows sooner than its address what else was asked for.
  */
-export function SideSwitch() {
+export function SideSwitch({ onPick }: { onPick?: (event: MouseEvent, side: Side) => void }) {
   const here = useLocation();
   const next = useNavigation().location;
   // Whoever changes something else on the page at the same time gets both.
@@ -53,7 +54,10 @@ export function SideSwitch() {
           aria-current={choice === side ? "true" : undefined}
           onPointerDown={() => (pressed.current = true)}
           onKeyDown={() => (pressed.current = false)}
-          onClick={() => noteHand(pressed.current && choice !== side)}
+          onClick={(event) => {
+            noteHand(pressed.current && choice !== side);
+            onPick?.(event, choice);
+          }}
         >
           <Halves side={choice} />
           {SIDES[choice]}
