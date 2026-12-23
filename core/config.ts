@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { withDatabase } from "./db/client.ts";
 
 let loaded = false;
@@ -72,6 +72,17 @@ export function readOwner(env: NodeJS.ProcessEnv = (loadEnv(), process.env)): Ow
   if (!name || !address || !mail || !hostedBy || !mailedBy) return null;
   return { name, address: address.split(",").map((line) => line.trim()), mail, hostedBy, mailedBy };
 }
+
+/** Where the covers and wide pictures lie that somebody has asked for. All of them can be fetched again. */
+export const picturesFolder = (env: NodeJS.ProcessEnv = (loadEnv(), process.env)): string => resolve(env.GOODPLAY_PICTURES || "pictures");
+
+/** Bytes that they may take. A game has 0.6 MB of them in all their sizes. */
+export function picturesLimit(env: NodeJS.ProcessEnv = (loadEnv(), process.env)): number {
+  const said = env.GOODPLAY_PICTURES_GB?.trim() || String(PICTURES_GB);
+  if (!(Number(said) > 0)) throw new Error("GOODPLAY_PICTURES_GB has to be a number of gigabytes above 0.");
+  return Number(said) * 1e9;
+}
+const PICTURES_GB = 5;
 
 /** The file of a secret: the one that `<name>_FILE` names, or on a server the one of that name in the folder of all secrets. */
 function fileOf(name: string, env: NodeJS.ProcessEnv): string | undefined {

@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { captionStrip, heldTogether, wrap } from "../app/wall/caption.ts";
 import { newDeck, PASSING, refill, WAITING } from "../app/wall/deck.ts";
-import { BRICK_SCREENS, rowsOf } from "../app/wall/bricks.ts";
 import { biggestFirst, type CoverSize, coverSize } from "../app/wall/cover-size.ts";
 import { emptyShare, fillWall, layoutLike, layoutWall, type Screen, type WallLayout } from "../app/wall/layout.ts";
 import { hasOtherLetters, languageOf, longestPiece, room } from "../app/wall/letters.ts";
@@ -45,27 +44,6 @@ describe("the size of a cover", () => {
   test("asks nothing more of a game with one score when that side was picked", () => {
     expect(coverSize(onlyCritics(91), "critics")).toBe(4);
     expect(coverSize(onlyPlayers(99), "critics")).toBe(1);
-  });
-});
-
-describe("words as bricks", () => {
-  const words = ["open world", "hard choices", "castles and swords", "a hero with a personality", "side quests", "epic scale"].map((text) => ({ text }));
-
-  test("lie in full rows, the most telling one first and biggest", () => {
-    for (const screen of BRICK_SCREENS) {
-      const rows = rowsOf(words, screen);
-      expect(rows[0]![0]).toBe(words[0]);
-      expect(rows.every((row) => row.length > 0)).toBe(true);
-      expect(new Set(rows.flat()).size).toBe(rows.flat().length);
-    }
-    expect(rowsOf(words, "wide")).toHaveLength(2);
-    expect(rowsOf(words, "narrow")).toHaveLength(3);
-  });
-
-  test("a long first word has its row for itself, and a single word is enough", () => {
-    expect(rowsOf([{ text: "a very long word that fills all of it and more" }, ...words], "wide")[0]).toHaveLength(1);
-    expect(rowsOf(words.slice(0, 1), "wide")).toEqual([[words[0]]]);
-    expect(rowsOf([], "wide")).toEqual([]);
   });
 });
 

@@ -1,6 +1,9 @@
 import { readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
+import type { Among } from "../../core/feel/index.ts";
 import { ASPECT_ADDRESS } from "../../core/feel/query.ts";
 import { WORDS } from "./words.ts";
+
+export type { Among };
 
 /** How much of something: the bigger the word on the page, the more of it. */
 export const AMOUNTS = ["never", "less", "more", "lots"] as const;
@@ -12,19 +15,13 @@ export interface Wish {
   amount: Amount;
 }
 
-/** Which games can hang on the wall at all. The filters of the catalog say it with the same names. */
-export interface Among {
-  platform: string | null;
-  from: number | null;
-  to: number | null;
-}
-
 /** The sentence at the top of the page. It lives in the address: `?like=17379&more=think.logic&never=feel.fear`. */
 export interface Mix {
   /** The games to start from. */
   like: number[];
   /** In the order in which they were added, because the sentence keeps it. */
   wishes: Wish[];
+  /** Which games can hang on the wall at all. The filters of the catalog say it with the same names. */
   among: Among;
   /** The games should also suit whoever is looking. Who that is only their browser knows, so a link with it suits everybody. */
   me?: true;
@@ -83,6 +80,12 @@ export function withGame(mix: Mix, id: number): Mix {
 
 export function withoutGame(mix: Mix, id: number): Mix {
   return { ...mix, like: mix.like.filter((other) => other !== id) };
+}
+
+/** What somebody says takes the place of what the filters say. Years go together: since 2015 is not until 1999. */
+export function withAmong(mix: Mix, { platform, from, to }: Among): Mix {
+  const years = from === null && to === null ? mix.among : { from, to };
+  return { ...mix, among: { ...years, platform: platform ?? mix.among.platform } };
 }
 
 /** One size bigger or smaller. At the end of the scale it stays as it is. */
@@ -150,4 +153,10 @@ export function sentence({ wishes }: Mix, like: string[], labels: Labels): strin
   const list = and.format(words);
   if (like.length > 0) return `Like ${and.format(like)}${list && `, but ${list}`}`;
   return list && list[0]!.toUpperCase() + list.slice(1);
+}
+
+/** Which games can hang, in words. Empty when all can. */
+export function amongText({ from, to }: Among, platform: string | null): string {
+  const years = from === null ? to !== null && `until ${to}` : to === null ? `since ${from}` : from === to ? `of ${from}` : `from ${from} to ${to}`;
+  return [years, platform && `for ${platform}`].filter(Boolean).join(", ");
 }

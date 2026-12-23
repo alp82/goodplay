@@ -184,11 +184,14 @@ A game that a search begins with: "like Oxenfree".
 **Wish**
 An aspect that somebody wants more of, less of or never. Its _degree_ says how far to go: a little or a lot.
 
+**Must**
+A wish that says what a game is about, such as trains, or who can play it at all. The rarer it is, the more of its fit a game loses without it. Wishes for how a game is, such as cozy or hard, are none.
+
 **Likeness**
 How alike two games are by their fingerprints. Its _points_ go from 0 to 100, and 15 is a game picked at random.
 
 **Fit**
-How well a game suits a whole search, from 0 to 100: its likeness to the start games together with the wishes.
+How well a game suits a whole search, from 0 to 100: its likeness to the start games together with the wishes. A game that lacks a must loses a part of it.
 _Avoid_: score (that is what critics and players say)
 
 **Essence**
@@ -301,14 +304,22 @@ _Avoid_: reel
 A change of a search by feel that makes sense now, such as "less talk". A row of them stands below the search, and taking one puts its word into it.
 _Avoid_: card, hand (a row of ideas was a hand of cards once)
 
-**Pile**
-The three cards on `/draw` come from three piles: a feeling, something to do, a place. Not to be confused with the deck, whose cards are games.
+**Riddle**
+Six cards about one well-known game and five covers, on "Which game is it?". Somebody turns the cards over until they know which game it is.
+_Avoid_: quiz, puzzle (a puzzle is something that games have)
+
+**Round**
+One riddle as somebody plays it. Its address is a deck and a number in it.
 
 **Area**
 One of six parts of what a game feels like: mood, action, brains, building, story and world. Each has a color and a sign. It sorts words for the eye and has no part in how alike two games are.
 
+**Own word**
+A word on a game's page for what it feels like. It stands in the column of its area.
+_Avoid_: tag
+
 **Brick**
-A word on a game's page for what it feels like, in the color of its area. In the code it is an _own word_. On a wall, a brick is the place of one cover.
+The place of one cover on a wall.
 
 **Note**
 A line below a cover that says why the game is there: what it shares with another game, what it has of the words in a search by feel, why it fits somebody, or the other name that a search found it by.

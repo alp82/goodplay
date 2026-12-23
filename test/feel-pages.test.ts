@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { ownWords } from "../app/feel/own-words.server.ts";
+import { ownAreas } from "../app/feel/own-areas.server.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 
@@ -13,6 +13,7 @@ const htmlOf = async (path: string) => (await request(path)).text();
 const headingOf = (html: string) => /<h1[^>]*>(.*?)<\/h1>/s.exec(html)![1]!.replace(/<!-- -->/g, "");
 /** The games on the wall, by their number. */
 const hungIn = (html: string) => [...html.matchAll(/data-game="(\d+)"/g)].map(([, id]) => Number(id));
+const countIn = (html: string) => /class="searched">([^/]*)<\/p>/.exec(html)?.[1];
 const linksIn = (html: string) => [...html.matchAll(/href="(\/feel[^"]*)"/g)].map(([, path]) => path!.replaceAll("&amp;", "&"));
 
 describe("finding a game by feel", () => {
@@ -21,10 +22,15 @@ describe("finding a game by feel", () => {
     expect(headingOf(html)).toBe("What do you feel like playing?");
     expect(hungIn(html).length).toBeGreaterThan(8);
     expect(html).toContain('aria-label="Ideas"');
-    // The list of the demo has none of the words that the cards have.
-    expect(html).not.toContain('href="/draw"');
-    expect((await request("/draw")).status).toBe(404);
-    expect(html).toMatch(/games can be found by feel so far/);
+    // The list of the demo has few of the words that the riddles are made of.
+    expect(html).not.toContain('href="/which-game"');
+    expect((await request("/which-game")).status).toBe(404);
+    expect(countIn(html)).toMatch(/^\d+ games$/);
+  });
+
+  test("says how many games fit, and when the others only come closest", async () => {
+    expect(countIn(await htmlOf("/feel?more=weather.storm"))).toMatch(/^\d+ of \d+ games fits?\./);
+    expect(countIn(await htmlOf("/feel?more=weather.storm&more=creatures.bees&more=make.farming&more=world.places.space"))).toMatch(/come closest\.$/);
   });
 
   test("says the search as a sentence, and every word in it opens a menu", async () => {
@@ -111,6 +117,15 @@ describe("typing", () => {
     expect(sentence.wishes).toEqual([{ key: "weather.storm", label: "storm", amount: "lots" }, { key: "creatures.bees", label: "bees", amount: "never" }]);
   });
 
+  test("understands from when and for what a game should be, also when that is all", async () => {
+    const among = { platform: "mac", from: null, to: null };
+    expect(await suggest("storm on my mac")).toMatchObject({ sentence: { wishes: [{ key: "weather.storm" }], among, platform: "Mac" } });
+    expect(await suggest("mac")).toMatchObject({ sentence: { wishes: [], among } });
+    expect(await suggest("made in the 90s")).toMatchObject({ sentence: { wishes: [], among: { platform: null, from: 1990, to: 1999 } } });
+    // A single word is offered as one, and this catalog has nothing for a Dreamcast.
+    expect(await Promise.all(["storm", "storm on the dreamcast"].map(suggest))).toMatchObject([{ sentence: null }, { sentence: null }]);
+  });
+
   test("a single letter asks nobody", async () => {
     expect(await suggest("a")).toMatchObject({ games: [], aspects: [], sentence: null });
   });
@@ -124,7 +139,7 @@ describe("a game's own feel", () => {
 
   test("stands on its page, and each part leads to games that share it", async () => {
     const judged = await sql<{ id: number }[]>`select game_id as id from fingerprints order by game_id`;
-    const all = await Promise.all(judged.map(async ({ id }) => ({ id, words: await ownWords(sql, id) })));
+    const all = await Promise.all(judged.map(async ({ id }) => ({ id, words: (await ownAreas(sql, id)).flatMap((own) => own.words) })));
     const { id, words } = all.find((own) => own.words.length > 1)!;
     const html = await pageOf(id);
     // Below the name and before the score, because that is what the first screen shows.

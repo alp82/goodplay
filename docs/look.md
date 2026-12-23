@@ -43,12 +43,14 @@ A game's page stands in front of its own wide picture. [`core/igdb/scene.ts`](..
 
 - **The picture is bright where nothing stands on it**: above and around the cover. Below the words lies a shade that was measured on a white picture, so that text has at least 4.5 to 1 there, and more on every other one. Measure again when you change the shade or move words.
 - **Without a picture** the page has the glow of its cover and a larger cover. That is a page of its own and not a hole where something is missing.
-- **IGDB serves widths of 1280, 1920 and 3840 pixels.** `sources` offers only those that the picture really has.
+- **There are widths of 1280, 1920 and 3840 pixels**, as IGDB makes them. `sources` offers only those that the picture really has.
 
 ## How to play it
 
-Right below the score stands a row of signs, each with a word: with whom one plays, in which language, and from what age ([`how-to-play.tsx`](../app/components/how-to-play.tsx)). It answers "can we play this tonight?" before anybody reads the rest.
+Below the score stands a row of signs, each with a word: with whom one plays, in which language, and from what age ([`how-to-play.tsx`](../app/components/how-to-play.tsx)). It answers "can we play this tonight?" before anybody reads the rest.
 
+- **It is built like the areas above the score:** a small sign beside its name, and the rest below both, from the same edge. With signs of its own size, in the middle of their lines, the head fell apart into three stacks. On a phone both have the same two columns. Color stays with the areas, because their words can be pressed.
+- **What critics and players make of each other stands between the score and this row**, because it is about the score.
 - **A sign only for what is so.** Nobody wants to read a table of yes and no, and IGDB's "no" mostly means that nobody filled it in.
 - **The number belongs to the place:** "2 on one screen, up to 4 online", and "2 on one screen or online" where it is the same.
 - **One language, the reader's own**, as their browser names it. Voices in another one are named only to those who don't get their own. The rest is a link away, among the facts.
@@ -101,7 +103,9 @@ On `/feel` the search is one line that reads as a sentence: "Like Portal 2, but 
 - **The address holds the whole search**, and every change is a step that "back" and Ctrl+Z take back. Several turns of one word within a second and a half are one step.
 - **[`words.ts`](../app/feel/words.ts) has a short word for every trait**, because the labels of the list are made for writers. A new word has to fit after "more", has no comma, and says something to whoever has never seen the list: "a connected map" and not "places that fold back". A trait without a word shows its label.
 - **A cover says why it hangs there** in the same words, and "maybe guns" when nobody could tell about something that was crossed out.
-- **Where nothing fits**, everything that was asked for hangs there with a cross, one press away from being gone.
+- **Years and a console in a sentence go into the filters below it.** So they can be seen and changed there, and the line keeps to what a game feels like. The suggestion says them in words: "Horror, since 2021, for Nintendo Switch".
+- **Where hardly anything fits**, the closest games follow, each with what it lacks, and the line below the wall says so: "3 of 8,453 games fit. The others come closest."
+- **Where nothing comes close**, everything that was asked for hangs there with a cross, one press away from being gone.
 - **Only games with a fingerprint can be found.** The page says how many those are below the wall, once.
 
 ### Six areas
@@ -113,20 +117,26 @@ Mood, action, brains, building, story and world. Each has a color, a sign and a 
 
 ### What a game feels like
 
-On its own page, right below its name and in front of its wide picture: up to six words as bricks in the colors of their areas ([`own-words.server.ts`](../app/feel/own-words.server.ts)). The most telling one is the biggest.
+On its own page, right below its name and in front of its wide picture: up to four of the six areas beside each other, each with its sign, its name and up to three words ([`own-areas.server.ts`](../app/feel/own-areas.server.ts)). The strongest area comes first, and in each the most telling word.
 
-- **The rows are full**, like a wall. [`bricks.ts`](../app/wall/bricks.ts) puts the words into two rows where there are 610 pixels and into three everywhere else, and leaves out what doesn't fit. The badges sit on the corners, so they take no room from the words.
-- **A press on a brick shows five games that have a lot of the same**, right below it, and "More" goes on to all of them.
+- **Only what is strong stands there.** Two areas always do, and a third or a fourth one only when the game has more of it than many others.
+- **A word is a link, and looks like one.** The line below it has the color of its area. A heart or a cross behind it takes no room, because it comes later than the page.
+- **A press on a word shows five games that have a lot of the same**, right below the columns, and "More" goes on to all of them.
 - **All of that is on the first screen, with the score after it.** The picture above the name (`--clear`), the ring and, on a phone, the cover are a little smaller there than on a page without the words. Look at a window of 1366 by 700 points, and at a phone of 390 by 664, which is what Safari's bars leave of an iPhone, before you change any of these sizes.
+- **On a phone two areas stand beside each other**, and from three areas on each has two lines of words. So the score begins at the same height however long the words are.
 
-### Three cards
+### Which game is it?
 
-`/draw` is for evenings when nobody knows what to play. Three cards lie there face down: a feeling, something to do, a place. A press turns one over, and three together lead to games that have all three. A press on a card that lies face up draws another one from its pile.
+`/which-game` is a small game, for evenings when nobody knows what to play. Six cards say how one well-known game feels, and five covers hang below them. The first card lies face up. The fewer somebody needs, the better.
 
-- **There is always a game.** A card is drawn only from those that leave one of the 2,500 best known games, and three or more wherever that is possible ([`draw.server.ts`](../app/feel/draw.server.ts)).
-- **The cards stand in the address**, so "back" from a game finds them again, and a link shows somebody else the same three.
-- **It is no second search.** "All games like this" leads to `/feel` with the three words in the line.
-- **The demo has no cards**, because its made-up games have no pictures.
+- **From what many games have to what gives it away.** The first cards fit most of the five, and the last ones only one ([`riddle.server.ts`](../app/feel/riddle.server.ts)).
+- **It is fair.** At least two cards speak clearly against each wrong game. No word stands in a name, and none is a matter of taste: those are in `NO_HELP`. Play thirty riddles without looking at the answers after any change to them.
+- **A wrong guess costs a card.** Its cover shakes and goes dark, and the next card turns over.
+- **When it is found**, its name takes the place of the question, its cover comes forward with a burst, and the cards that nobody needed turn over as well.
+- **Nothing moves away under a finger.** The cards, the covers and what stands between them keep their places from the first card to the last, and all of it fits on the first screen of a phone.
+- **The address holds a shuffled deck and a number**, so a link shows somebody else the same riddle, no game comes twice in a deck, and nothing in the address says which one it is.
+- **What somebody played stays in the browser**: the last rounds in their tab, so that "back" finds them again, and the fewest cards they ever needed.
+- **The demo has no riddles**, because its list has few of the words.
 
 ## Games for you
 
@@ -171,7 +181,7 @@ On `/for-you`, for whoever hasn't said three games they loved. A table of covers
 
 ### On a game's page
 
-The four words stand by the cover, and below them how well the game fits, in words such as "Your kind of game", with the reason. It has no number and no ring, and it is far from the score. Without three loved games it says what is missing. The bricks that say what the game feels like get the badges of a cover: a pink heart where somebody goes for it, a red cross where it puts them off.
+The four words stand by the cover, and below them how well the game fits, in words such as "Your kind of game", with the reason. It has no number and no ring, and it is far from the score. Without three loved games it says what is missing. The words that say what the game feels like get the signs of a cover's badges: a pink heart where somebody goes for it, a red cross where it puts them off.
 
 ### In a search by feel
 
@@ -231,8 +241,10 @@ Something moves when it answers a person or when the score lands. Only position,
 | "Something else" | The card flies off and the next one comes up from the stack | 0.4 s |
 | Asking for more or less of a word | The words after it make room at once. The wall follows when the answer is there | 0.3 s |
 | Taking an idea | Its word flies from the row into the sentence, and the next ideas come one after the other | 0.4 s, and 0.3 s for the ideas |
-| Pressing a brick | The games behind it come up below, one after the other | 0.2 s, and 0.4 s for the covers |
-| Turning over a card on `/draw` | It turns, and with the third one all cards shrink and the games are dealt below | 0.5 s, and 0.4 s for each game, 55 ms apart |
+| Pressing a word on a game's page | The games behind it come up below, one after the other | 0.2 s, and 0.4 s for the covers |
+| Turning over a card on `/which-game` | It rises a little and turns | 0.5 s |
+| A wrong guess | The cover shakes and goes dark, and the next card turns over | 0.34 s |
+| The right guess | The cover comes forward with a burst, bigger for fewer cards, and the other cards turn over one after the other | 0.46 s, and the cards 90 ms apart |
 | Saying what one thinks of a game | The badge is stamped on its corner. For "Loved it", hearts burst | 0.25 s, and 0.7 s for the hearts |
 | Answering at the start | A loved game flies to the others at the lower edge, and any other one drops or rises away. The next one is dealt into its place | 0.44 s, or 0.26 s |
 | "Show new games", or another kind | Covers that stay move to their new places, as with a filter | 0.5 s |
@@ -257,7 +269,7 @@ Something moves when it answers a person or when the score lands. Only position,
 
 ## Pixels
 
-Pixel effects are the one thing on the site with visible pixels, and there are four: the burst when a score lands on a game's page, the blow when it lands on a card, the ghost where nothing was found or a game has no score, and the hearts when somebody loves a game. In a score's ring the ghost looks around three times and then rests. They use the colors of the ring, and the hearts are pink like everything about the person. Text, controls and frames are never pixelated.
+Pixel effects are the one thing on the site with visible pixels, and there are four: the burst when a score lands on a game's page or a riddle is solved, the blow when it lands on a card, the ghost where nothing was found or a game has no score, and the hearts when somebody loves a game. In a score's ring the ghost looks around three times and then rests. They use the colors of the ring, and the hearts are pink like everything about the person. Text, controls and frames are never pixelated.
 
 [`app/fx/draw.mjs`](../app/fx/draw.mjs) draws them from pixelfx, and says how to run it.
 
@@ -266,5 +278,7 @@ Pixel effects are the one thing on the site with visible pixels, and there are f
 With a game controller the directions move over the wall, A opens, B goes back and Y picks a game. The arrow keys move over the wall as well.
 
 On `/feel` the directions also reach the words and the ideas. The shoulder buttons go through the ideas, the triggers ask for less or more of a word, and X takes it away. The first press of a trigger goes to the last word. B closes a menu before it goes back.
+
+On `/which-game` they reach the cards, the covers and the buttons between them.
 
 On `/for-you` they reach the covers on the table, the four words above it, the tiles and their words. Anything else that the directions should reach gets `data-stop`.

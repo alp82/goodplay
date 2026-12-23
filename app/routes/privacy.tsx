@@ -33,8 +33,9 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
           for you, the page sends it to our server. The server forgets it with the answer.
         </p>
         <p>
-          Your browser also remembers how you signed in last, and that it has offered you an account once. Until the tab is
-          closed it remembers how far you had scrolled. There are no cookies before you sign in, and none for anybody else.
+          Your browser also remembers how you signed in last, that it has offered you an account once, and the fewest cards you
+          needed in “Which game is it?”. Until the tab is closed it remembers how far you had scrolled, and the rounds you
+          played. There are no cookies before you sign in, and none for anybody else.
         </p>
       </section>
       <section>
@@ -74,14 +75,9 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
         <ul>
           <li>{owner.hostedBy}: our server is there.</li>
           <li>{owner.mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.</li>
-          <li>
-            IGDB, which belongs to Twitch in the USA: covers and pictures of games come straight from its servers, because we keep
-            no copies. So it learns your network address (article 6(1)(f) of the GDPR). Its rules are in{" "}
-            <a href="https://www.twitch.tv/p/legal/privacy-notice/">Twitch's privacy notice</a>.
-          </li>
           <li>Google, Discord or Steam, all in the USA: only when you sign in with them. They learn that you use Goodplay, and never what you say about games.</li>
         </ul>
-        <p>Nobody else gets anything.</p>
+        <p>Nobody else gets anything. Covers and pictures of games come from our own server, too, so IGDB doesn't learn who looks at them.</p>
       </section>
       <section>
         <h2>Your rights</h2>

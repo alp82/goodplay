@@ -20,8 +20,8 @@ export const BLEND_GROUP = { key: "any", label: "In short" };
 export const BLENDS: Blend[] = [
   { key: "puzzles", label: "Puzzles", means: "Puzzles and riddles of any kind.", of: "think.spatial think.logic think.deciphering think.items_and_riddles think.physics*0.8 think.rule_discovery*0.8 think.deduction*0.8 think.programming think.matching think.narrowing" },
   { key: "ships", label: "Ships and the sea", means: "On a ship, with one, or about them.", of: "move.sailing world.places.ship*0.6 world.places.open_sea*0.6 theme.subjects.ships*0.8 kind.names.naval_combat make.in_charge_of.crew_ship*0.7 lead.role.captain*0.7 move.vehicles.boats*0.5" },
-  { key: "underwater", label: "Under water", means: "Diving, or a world below the surface.", of: "move.diving world.places.underwater*0.6 move.vehicles.submarines theme.subjects.sea*0.7" },
-  { key: "trains", label: "Trains", means: "On a train, driving one, or building the line.", of: "world.places.train*0.6 move.vehicles.trains theme.subjects.trains*0.8 world.places.train_station*0.5" },
+  { key: "underwater", label: "Under water", means: "Diving, or a world below the surface.", of: "move.diving world.places.underwater*0.6 move.vehicles.submarines*0.5 theme.subjects.sea*0.7" },
+  { key: "trains", label: "Trains", means: "On a train, driving one, or building the line.", of: "world.places.train*0.6 move.vehicles.trains*0.6 theme.subjects.trains*0.8 world.places.train_station*0.5" },
   { key: "cars", label: "Cars", means: "Driving, racing or tuning cars.", of: "move.driving move.racing move.vehicles.race_cars theme.subjects.cars*0.8 move.vehicles.cars*0.6" },
   { key: "motorcycles", label: "Motorcycles", means: "Riding motorcycles, or races with them.", of: "play.sports.motorcycling kind.names.bike_racer move.vehicles.motorcycles*0.7" },
   { key: "aircraft", label: "Planes and helicopters", means: "Flying a plane or a helicopter.", of: "kind.names.flight_sim theme.subjects.aviation*0.8 move.vehicles.planes*0.8 move.vehicles.helicopters*0.6" },

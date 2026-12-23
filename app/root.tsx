@@ -35,7 +35,6 @@ import "./taste.css";
 export const links: Route.LinksFunction = () => [
   { rel: "icon", type: "image/svg+xml", href: mark },
   { rel: "preload", as: "font", type: "font/woff2", href: font, crossOrigin: "anonymous" },
-  { rel: "preconnect", href: "https://images.igdb.com" },
 ];
 
 export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => inTurn(request, next)];

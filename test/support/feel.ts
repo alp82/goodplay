@@ -72,9 +72,9 @@ export const JUDGED: Record<number, Judged> = {
 const idsOf = async (sql: Database): Promise<Map<number, number>> => new Map((await sql<{ id: number; igdb: number }[]>`select id, igdb_id as igdb from games`).map(({ id, igdb }) => [igdb, id]));
 
 /** Starts the list and writes fingerprints straight into the calculated table. How answers become one is tested elsewhere. */
-export async function writeFeel(sql: Database, judged: Record<number, Judged>): Promise<void> {
-  const { version } = FEEL_DEFINITION;
-  await sql`insert into fingerprint_lists (version, definition, started_at) values (${version}, ${sql.json(FEEL_DEFINITION)}, now() + interval '1 day') on conflict do nothing`;
+export async function writeFeel(sql: Database, judged: Record<number, Judged>, definition: { version: string } = FEEL_DEFINITION): Promise<void> {
+  const { version } = definition;
+  await sql`insert into fingerprint_lists (version, definition, started_at) values (${version}, ${sql.json(definition as never)}, now() + interval '1 day') on conflict do nothing`;
   const ids = await idsOf(sql);
   for (const [igdb, { traits, unknown = [] }] of Object.entries(judged)) {
     await sql`

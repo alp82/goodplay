@@ -164,7 +164,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       left join terms region on region.kind = 'release-region' and region.id = r.region_id
       left join terms status on status.kind = 'release-status' and status.id = r.status_id
       where r.game_id = any(${game.entries}::int[])
-      group by r.date, r.label, region.name, status.name
+      group by r.date, r.label, region.name, nullif(status.name, 'Full Release')
       order by r.date nulls last, region.name nulls first`,
     sql<{ type: string; url: string }[]>`
       select distinct coalesce(t.name, 'Website') as type, w.url, w.type_id from websites w

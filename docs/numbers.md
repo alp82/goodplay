@@ -172,6 +172,18 @@ By IGDB's terms. Rebuild after a change.
 | `TERMS_BONUS`, `NOTICEABLE` | 6 · 5 | What a shared series or studio adds, and the smallest difference that anybody feels | feel |
 | `USUALLY` | 82 down to 48 | What a suggestion by terms turns out to be once it is judged. Count again when many games were judged | feel |
 
+### `core/feel/musts.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_LOST` | 0.6 | How much of its fit a game loses without the rarest thing that was asked for. Between 0.4 and 0.8 nothing changes much | judged |
+
+### `core/feel/among.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `NEW`, `RECENT` | 2 · 5 | So many years back go "a new game" and "the last few years" | nobody |
+
 ### `core/feel/understand.ts`
 
 | Name | Value | Why | Held by |
@@ -192,41 +204,49 @@ By IGDB's terms. Rebuild after a change.
 | `LEAST_FIT`, `CLOSEST_FIT` | 45 · 20 | Below the first a game doesn't fit. When hardly any does, those above the second fill a page | feel |
 | `PER_SERIES`, `PER_OWN_SERIES` | 3 · 2 | Of one series, and of the series that somebody started from | feel |
 | `OWN_SHARE` | 0.4 | What a taste counts beside what was asked for | nobody |
-| `GRANTED`, `IGNORED` | 0.6 · 0.3 | From when on a wish counts as granted, and as ignored | feel |
+| `IGNORED` | 0.3 | Below that a wish counts as ignored, and the cover says so | feel |
 
-## The pages for finding by feel
-
-### `app/feel/own-words.server.ts`
+### `core/feel/wishes.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `MOST` | 6 | Bricks on a game's page. They are read in three seconds, and the score stays on the first screen | eye |
+| `GRANTED` | 0.6 | From when on a wish counts as granted | feel |
+
+## The pages for finding by feel
+
+### `app/feel/own-areas.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_AREAS`, `MOST_WORDS` | 4 · 3 | Columns on a game's page, and words in each. They are read in three seconds, and the score stays on the first screen | eye |
+| `ALWAYS`, `STRONG` | 2 · 0.4 | So many areas always stand there, and any other one only when this share of all games has less of it | eye |
 | `CLEARLY_THERE` | 6 | Below it, a game has something without being about it | eye |
 | `POWER` | 2.5 | One thing done fully beats five that are only there | eye |
-| `LEAST_SHARE` | 0.4 | What a word from an area counts that hardly matters in the game. Without it, a rare word from there would come first | eye |
 
 ### `app/feel/ideas.server.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `IN_ROW` | 4 | Ideas from the search in one row, which stays one row on a computer | eye |
-| `PLENTY`, `NOTICED` | 7 · 5 | From the first on a game is about something, and from the second on one notices it. The three cards use the first one too | eye |
+| `PLENTY`, `NOTICED` | 7 · 5 | From the first on a game is about something, and from the second on one notices it. | eye |
 | `RARE` | 0.15 | The share of all games that has an odd idea at most. It leads where nobody would have looked | eye |
 | `FULL_WALL` | 40 | From so many covers on, a wall is full | nobody |
 
-### `app/feel/draw.server.ts`
+### `app/feel/riddle.server.ts`
+
+Thirty riddles that somebody plays without knowing the answers hold these, see [look.md](look.md#which-game-is-it).
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `HEARD_OF` | 2500 | A card leads to games that one has heard of, and can find | eye |
-| `LEFT` | 40, 14, 3 | Games that are left after the first, the second and the third card, so that three cards always have a game | eye |
-| `MOST` | 5 | Games below the cards, all on the first screen | eye |
-
-### `app/wall/bricks.ts`
-
-| Name | Value | Why | Held by |
-|---|---|---|---|
-| `SECOND` | 0.76 | How big the second brick's letters are beside the first one's | bricks |
+| `FAMOUS` | 500 | A riddle about a game that nobody has heard of is no fun. Three of four of these games make a fair one | eye |
+| `OUT_FOR` | 365 | Hardly anybody knows yet how a newer game feels | eye |
+| `CARDS` | 6 | Few enough for one row, and somebody who knows the games needs three or four | eye |
+| `TELLING` | 16 | The cards come from so many of a game's most telling words. With fewer, the first cards give it away | eye |
+| `ABOUT_IT`, `HAS_IT`, `LACKS_IT` | 7 · 6 · 2 | From the first on a card can't be doubted, from the second on a wrong game has it too, and up to the third it clearly doesn't | eye |
+| `FIT_WRONG_ONES` | 4, 3, 3, 2 | So many cards also fit each wrong game, so that they fall away one after the other | eye |
+| `AGAINST` | 2 | Cards that speak clearly against each wrong game. With one, somebody who sees that game differently would be cheated | riddles |
+| `FEW` | 0.08 | A place or a creature helps only when hardly any other game has it | eye |
+| `MOST_PLACES` | 2 | Nobody can say of a game that it has no harbor | riddles |
 
 ## Somebody's taste
 
@@ -552,6 +572,7 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | `PAGES` | 200 here, 16 at work, 24 and 2 of one network | The last of 200 waits two seconds on two cores. Sixteen keep ten connections to the database busy, and more only take turns. With 4 of one network, a flood from there made others wait twice as long | nobody |
 | `SEARCHES` | 60 here, 4 at work, 12 and 2 of one network | A search costs the database as much as five pages. Before they had a line of their own, fifty at once made every page wait six seconds | nobody |
 | `ELSEWHERE` | 200 here, all at work | Lists of accounts and answers about a taste have lines of their own further on. Here they only don't wait for ever | busy, accounts-safety |
+| `PICTURES_TO_COME` | 1_000 here, 16 at work, 300 and 8 of one network | Only pictures that we don't have yet. A page can want a hundred at once. They wait for IGDB and not for us, so they take no place from a page | pictures-served |
 | `TRY_AGAIN_AFTER` | 5 | Seconds, for programs that come again by themselves | crowd |
 
 ### `app/remember.server.ts`
@@ -583,6 +604,36 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 |---|---|---|---|
 | `KEPT` | 3 | Versions: the one that runs, the one to go back to, and one more for pages that are still open | serve |
 
+### `core/config.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PICTURES_GB` | 5 | Every size of every picture of 8,000 games, at 0.6 MB each, and of far more in the sizes that people really look at. `GOODPLAY_PICTURES_GB` sets another | nobody |
+
+### `core/pictures/index.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LEAVE_FREE` | 2_000_000_000 | Bytes that the pictures leave to the database and everybody else on their disk | nobody |
+| `STAYS` | 0.9 | So much stays when there are too many, or every new picture would look through all of them | pictures |
+| `ASK_AGAIN_AFTER` | 25 | Days until IGDB is asked whether it still has a picture. Its own server drops a removed one after 30 | pictures |
+| `PAUSE` | 250 | Milliseconds between two such questions. A full folder is through in five hours | nobody |
+
+### `core/pictures/client.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TIMEOUT` | 5_000 | Milliseconds. The middle one takes 50 to 100, and one in twenty 300 | nobody |
+| `LARGEST` | 8_000_000 | Bytes. The largest that we have seen has one million | nobody |
+| `SAVED_UP`, `PER_SECOND` | 1_000 · 20 | Requests that may go out at once after a quiet minute, and over time. So a new wall comes at once, and nobody can have us fetch the whole catalog in an hour | pictures |
+| `ENOUGH_FAILURES`, `LEFT_ALONE` | 4 · 30_000 | From so many failures in a row on IGDB is away, and is asked once in so many milliseconds | pictures |
+
+### `core/pictures/shelf.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TOGETHER` | 32 | Files that are looked at together, so that the disk has time for others | nobody |
+
 ### `core/catalog/findable.ts`
 
 | Name | Value | Why | Held by |
@@ -592,8 +643,7 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 ## In two places, on purpose or not yet
 
 - **How much of a list may be missing** before an import doubts it stands in `core/igdb/`, `core/wikidata/` and `core/wikipedia/`, as `MAX_REMOVED_SHARE`. One is about games, one about items and one about articles, so they needn't agree.
-- **One more easing curve**, `0.32, 0.72, 0, 1` for sheets and cards, is written out in `app/components/feel/flow.tsx`, `draw.css` and `taste.css`.
-- **How wide a letter and the frame of a brick are** is in `app/wall/bricks.ts` and in `.bricks` of `feel.css`. The browser needs one and the server the other. Change both.
+- **One more easing curve**, `0.32, 0.72, 0, 1` for sheets and cards, is written out in `app/components/feel/flow.tsx`, `which-game.css` and `taste.css`.
 - **The type sizes of a caption** are in `caption.ts` and in `.caption` of `app.css`. The browser needs one and the server the other. Change both.
 
 ## The checks
