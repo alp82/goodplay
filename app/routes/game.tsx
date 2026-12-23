@@ -1,7 +1,6 @@
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
-import { isFindable } from "../../core/catalog/findable.ts";
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
 import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
@@ -12,9 +11,9 @@ import { Cover, coverArt } from "../components/cover";
 import { Awards } from "../components/awards";
 import { Critics } from "../components/critics";
 import { OwnFeel } from "../components/feel/own-feel";
+import { GameHead } from "../components/game-head";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
-import { PageHead } from "../components/page-head";
 import { Pixels } from "../components/pixels";
 import { Scene } from "../components/scene";
 import { MadeUp, Score } from "../components/score";
@@ -26,7 +25,6 @@ import { sql } from "../database.server";
 import { type Alike, alike } from "../feel/alike.server.ts";
 import { ownWords } from "../feel/own-words.server.ts";
 import { EMPTY_MIX, mixPath } from "../feel/query.ts";
-import { useMadeUp } from "../root";
 import { withItsNumber } from "../wall/caption.ts";
 import { coverSize } from "../wall/cover-size.ts";
 import { columnsOf, fillWall } from "../wall/layout.ts";
@@ -51,16 +49,6 @@ export async function loader({ params, url }: Route.LoaderArgs) {
 /** Another side changes how big the covers hang, and the browser knows that by itself. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
   return currentUrl.pathname === nextUrl.pathname && readSide(currentUrl.searchParams) !== readSide(nextUrl.searchParams) ? false : defaultShouldRevalidate;
-}
-
-/** As much as search engines show. */
-const LONGEST_DESCRIPTION = 160;
-
-/** What everybody thinks of it, and what it is about. A made-up score stays on the page, where a sign beside it says so. */
-function useDescription({ critics, players, summary }: Route.ComponentProps["loaderData"]["game"]): string | undefined {
-  const scores = useMadeUp() ? [] : [critics !== null && `Critics: ${wholeScore(critics)} of 100.`, players !== null && `Players: ${wholeScore(players)} of 100.`];
-  const all = [...scores, summary].filter(Boolean).join(" ");
-  return (all.length > LONGEST_DESCRIPTION ? `${all.slice(0, all.lastIndexOf(" ", LONGEST_DESCRIPTION - 2))} …` : all) || undefined;
 }
 
 /** The most similar always hang. Of the others, those that fill the wall. */
@@ -92,7 +80,7 @@ function Page({ game, sources, critics, awards, facts, releases, websites, store
   );
   return (
     <main id="content">
-      <PageHead title={`${game.name}${game.releaseYear ? ` (${game.releaseYear})` : ""}`} description={useDescription(game)} path={isFindable(game) ? gamePath(game) : null} />
+      <GameHead game={game} />
       {game.scene && <Scene picture={game.scene} />}
       <article className="game" data-scene={game.scene ? "" : undefined}>
         <header className="game-head">
