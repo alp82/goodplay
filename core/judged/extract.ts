@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { brotliCompressSync, brotliDecompressSync, constants } from "node:zlib";
 import { normalizeName } from "../catalog/names.ts";
@@ -170,6 +171,9 @@ export async function loadExtract(sql: Database): Promise<number> {
 }
 
 const BATCH = 1000;
+
+/** The database that holds this very extract. Another extract gets another one. */
+export const extractDatabase = (): string => `goodplay_extract_${createHash("sha256").update(readFileSync(FILE)).digest("hex").slice(0, 12)}`;
 
 function printsFrom(list: TraitList, columns: Extract["columns"], ids: number[]): { id: number; traits: Record<string, TraitValue>; unknown: string[] }[] {
   const prints = ids.map((id) => ({ id, traits: {} as Record<string, TraitValue>, unknown: [] as string[] }));
