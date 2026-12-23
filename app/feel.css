@@ -375,7 +375,7 @@
   justify-content: center;
 }
 .hand li {
-  width: 210px;
+  width: 232px;
   margin-inline: -7px;
   transform: rotate(calc(var(--from-middle) * 2.2deg)) translateY(calc(var(--from-middle) * var(--from-middle) * 5px + 14px));
   animation: dealt 340ms var(--ease-out) calc(var(--index) * 38ms) backwards;
@@ -428,9 +428,9 @@
 .card img {
   position: absolute;
   z-index: -1;
-  right: -10px;
-  top: 12px;
-  width: 78px;
+  right: -4px;
+  top: 14px;
+  width: 74px;
   height: auto;
   border-radius: 9px;
   rotate: 9deg;
@@ -461,6 +461,7 @@
   fill: currentColor;
 }
 .card-words {
+  max-width: 142px;
   text-shadow: 0 1px 10px rgb(23 17 31 / 0.9), 0 0 3px rgb(23 17 31 / 0.6);
 }
 .card-lead {
@@ -581,7 +582,19 @@
 
 @media (max-width: 1240px) {
   .hand li {
-    width: 176px;
+    width: 184px;
+  }
+  .card img {
+    width: 58px;
+  }
+  .card-words {
+    max-width: 116px;
+  }
+  .card-word {
+    font-size: 1.125rem;
+  }
+  .card-word[data-long] {
+    font-size: 1rem;
   }
   .deal span {
     display: none;
@@ -680,9 +693,12 @@
     transform: scale(0.97);
   }
   .card img {
-    width: 54px;
-    top: 9px;
-    right: -8px;
+    width: 46px;
+    top: 10px;
+    right: -5px;
+  }
+  .card-words {
+    max-width: 112px;
   }
   .deal {
     position: absolute;

@@ -1,5 +1,6 @@
 import { type CSSProperties, useCallback, useMemo, useRef } from "react";
 import { Link, useNavigate, useNavigation } from "react-router";
+import { gamePath } from "../../core/catalog/names.ts";
 import type { FeelResult } from "../../core/feel/index.ts";
 import { coverAddress } from "../components/cover";
 import { EmptySpot } from "../components/empty-spot";
@@ -86,7 +87,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
                   {index === 0 ? "Like" : "and"}
                 </span>
                 {game && (
-                  <Link to={`/game/${game.slug}-${game.id}`} className="start-game" data-flow={id} data-scales="" data-stop="" style={{ "--letters": game.name.length } as CSSProperties}>
+                  <Link to={gamePath(game)} className="start-game" data-flow={id} data-scales="" data-stop="" style={{ "--letters": game.name.length } as CSSProperties}>
                     {game.coverImageId && <img src={coverAddress(game.coverImageId)} alt="" />}
                     <span>
                       <Name>{game.name}</Name>
@@ -162,7 +163,9 @@ function hang(games: FeelResult[], free: boolean): FeelResult[] {
 /** Why it hangs here, in the words of the sentence. */
 function noteFor({ reasons, lacks }: FeelResult, labels: Labels): string | null {
   const word = (address: string, label: string) => WORDS.get(address)?.text ?? labels[address] ?? label.toLowerCase();
-  const has = reasons.filter(({ because }) => because !== "less").map(({ address, label, score }) => (score !== null && score >= 9 ? `a lot of ${word(address, label)}` : word(address, label)));
+  const has = reasons
+    .filter(({ because }) => because !== "less")
+    .map(({ address, label, score, because }) => (because === "more" && score !== null && score >= 9 && WORDS.get(address)?.byDegree ? `a lot of ${word(address, label)}` : word(address, label)));
   const text = has.join(", ");
   const but = lacks.length > 0 ? `${text ? ", but" : "Only"} little ${word(lacks[0]!.address, lacks[0]!.label)}` : "";
   const all = text + but;
