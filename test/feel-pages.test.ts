@@ -126,6 +126,11 @@ describe("typing", () => {
     expect(await Promise.all(["storm", "storm on the dreamcast"].map(suggest))).toMatchObject([{ sentence: null }, { sentence: null }]);
   });
 
+  test("offers what it understood where a word fits nothing, and says which word that is", async () => {
+    expect(await suggest("storm with a zubbelwutz")).toMatchObject({ sentence: { wishes: [{ key: "weather.storm" }], left: ["zubbelwutz"] } });
+    expect(await suggest("zubbelwutz quorfle")).toMatchObject({ sentence: null });
+  });
+
   test("a single letter asks nobody", async () => {
     expect(await suggest("a")).toMatchObject({ games: [], aspects: [], sentence: null });
   });

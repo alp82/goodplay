@@ -89,7 +89,7 @@ const PLACES = [0, 1, 2, 3, 4];
 
 /** The best known games that have a lot of the same, right below the words. */
 function Shared({ word, without, side }: { word: OwnWord; without: number; side: Side }) {
-  const answer = useAnswer<Awaited<ReturnType<typeof loader>>>(`/feel/games?${new URLSearchParams({ key: word.key, without: String(without) })}`);
+  const { answer } = useAnswer<Awaited<ReturnType<typeof loader>>>(`/feel/games?${new URLSearchParams({ key: word.key, without: String(without) })}`);
   const games = answer === null ? [] : answer?.games;
   return (
     <div className="shared" style={colorOf(word.area)} data-closes="">

@@ -18,15 +18,16 @@ export async function loader({ url }: Route.LoaderArgs) {
     text,
     games,
     aspects: aspects.map(({ address, label, within, matched, turn }) => ({ address, label, within, matched, turn })),
-    sentence: whole && whole.left.length === 0 ? inOneSentence(whole, await readPlatforms()) : null,
+    sentence: whole && inOneSentence(whole, await readPlatforms()),
   };
 }
 
-/** Only for more than one thing. A single one stands among the others, but which games to look among is said nowhere else. */
-function inOneSentence({ like, more, less, never, among }: Understood, platforms: { slug: string; name: string }[]) {
+/** Only for more than one thing. A single one stands among the others, but which games to look among is said nowhere else, and neither is what the words around it mean. */
+function inOneSentence({ like, more, less, never, among, left }: Understood, platforms: { slug: string; name: string }[]) {
   const all = among.platform === null && among.from === null && among.to === null;
   const platform = platforms.find(({ slug }) => slug === among.platform);
-  if ((all && like.length + more.length + less.length + never.length < 2) || (among.platform !== null && !platform)) return null;
+  const things = like.length + more.length + less.length + never.length;
+  if ((all && things < (left.length > 0 ? 1 : 2)) || (among.platform !== null && !platform)) return null;
   const wish = (amount: Amount) => ({ address, label }: FoundAspect) => ({ key: address, label: label.toLowerCase(), amount });
   return {
     like: like.map(({ id, name }) => ({ id, name })),
@@ -37,5 +38,7 @@ function inOneSentence({ like, more, less, never, among }: Understood, platforms
     ],
     among,
     platform: platform?.name ?? null,
+    /** The words that nothing fits. The rest of the sentence counts all the same. */
+    left: left.flatMap((words) => words.split(" ")),
   };
 }

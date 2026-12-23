@@ -1,4 +1,4 @@
-import { type FocusEvent, type KeyboardEvent, useCallback, useId, useMemo, useRef, useState } from "react";
+import { type FocusEvent, type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { loader } from "../../routes/feel-suggest";
 import { type Amount, amongText, type Labels, leadOf, type Mix, opposite, sentence, withAmong, withGame, withWish } from "../../feel/query.ts";
 import { WORDS } from "../../feel/words.ts";
@@ -38,9 +38,15 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
     if (found) keepInSight(found);
   }, []);
   const status = useId();
-  const data = useAnswer<Awaited<ReturnType<typeof loader>>>(text.trim().length < 2 ? null : `/feel/suggest?q=${encodeURIComponent(text)}`, PAUSE);
+  const { answer: data, hurry } = useAnswer<Awaited<ReturnType<typeof loader>>>(text.trim().length < 2 ? null : `/feel/suggest?q=${encodeURIComponent(text)}`, PAUSE);
+
+  /** What somebody pressed Enter for before the answer to it was there. */
+  const [awaited, setAwaited] = useState<string | null>(null);
 
   const found = useMemo(() => (text.trim() ? findAll(text, mix, data) : []), [text, mix, data]);
+  const first = found.find((one) => one.kind !== "game" || one.known);
+  const isAnswered = data === null || data?.text === text.trim();
+  const isTheWord = first?.kind === "word" && first.text.toLowerCase() === text.trim().toLowerCase();
   const compared = mix.like.length > 0;
   const shown = open && text.trim() !== "";
 
@@ -52,6 +58,12 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
     setText("");
     input.current!.focus();
   };
+  useEffect(() => {
+    if (awaited === null) return;
+    if (awaited === text && !isAnswered) return;
+    setAwaited(null);
+    if (awaited === text) take(first);
+  });
   const leave = (event: FocusEvent) => setOpen(field.current!.contains(event.relatedTarget));
   /** The arrow keys go from the field into the list and back, and whoever goes on typing is in the field again. */
   const press = (event: KeyboardEvent) => {
@@ -67,7 +79,10 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
       input.current!.focus();
     } else if (at < 0 && event.key === "Enter") {
       event.preventDefault();
-      take(found.find((one) => one.kind !== "game" || one.known));
+      // What stands there may still be for a few letters less.
+      if (isAnswered || isTheWord || text.trim().length < 2) return take(first);
+      setAwaited(text);
+      hurry();
     } else if (at < 0 && event.key === "Backspace" && text === "") {
       onBackspace();
     } else if (at >= 0 && (event.key === "Backspace" || (event.key.length === 1 && event.key !== " ")) && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -195,7 +210,8 @@ function findAll(typed: string, mix: Mix, data: Suggestions): Found[] {
     const add = (to: Mix) => whole.wishes.reduce((sum, { key, amount: wanted }) => withWish(sum, { key, amount: wanted }), whole.like.reduce((sum, { id }) => withGame(sum, id), to));
     const says = sentence(add({ ...mix, like: [], wishes: [] }), whole.like.map(({ name }) => name), labels);
     const among = amongText(whole.among, whole.platform);
-    inOne.push({ kind: "sentence", lead: says ? "all of it" : "only games", text: [says, among].filter(Boolean).join(", "), mix: withAmong(add(mix), whole.among), labels });
+    const lead = whole.left.length > 3 ? "part of it" : whole.left.length > 0 ? `all but ${whole.left.join(" ")}` : says ? "all of it" : "only games";
+    inOne.push({ kind: "sentence", lead, text: [says, among].filter(Boolean).join(", "), mix: withAmong(add(mix), whole.among), labels });
   }
   return [...inOne, ...(isGame ? [...games, ...words, ...others] : [...words.slice(0, 4), ...others.slice(0, words.length > 2 ? 1 : 3), ...games.slice(0, 4), ...others])]
     // Two traits can have the same word. The broader one comes first.
