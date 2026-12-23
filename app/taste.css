@@ -942,12 +942,13 @@ button.taste-tile:active {
 .portrait[data-kinds="1"] .taste-name {
   display: none;
 }
-/* Words with the sign of what somebody said about games: a heart or a cross, which a press empties. */
+/* Words with the badge that covers have for what somebody said about them. Without a frame, because a word in a frame looks like a filter. */
 .taste-words,
 .traits {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
+  align-items: center;
+  gap: 4px 18px;
 }
 /* They stand below all tiles, and beside the wall right below their own. */
 .taste-words {
@@ -956,46 +957,33 @@ button.taste-tile:active {
   animation: appear 200ms ease;
 }
 .trait {
+  --badge: 26px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 15px 0 11px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 20px;
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--edge);
+  border-radius: 13px;
+  background: none;
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.15;
   text-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    transform 140ms var(--ease-out),
-    background-color 150ms ease;
 }
-.trait:active {
-  transform: scale(0.96);
+.trait .say-badge {
+  flex: none;
 }
-.trait .icon {
-  width: 18px;
-  height: 18px;
-  opacity: 1;
-  color: var(--you);
-  fill: currentColor;
-  transition: fill 150ms ease;
-}
-.trait[data-of="no"] .icon {
-  color: var(--off);
+.trait:active .say-badge {
+  transform: scale(0.88);
 }
 .trait[aria-pressed="false"] {
-  background: none;
   color: var(--ink-2);
 }
-.trait[aria-pressed="false"] .icon {
+.trait[aria-pressed="false"] .say-badge {
   color: inherit;
-  fill: transparent;
 }
 .taste-words .pill {
   min-height: 40px;
@@ -1054,12 +1042,17 @@ button.taste-tile:active {
     min-height: 0;
   }
   .taste-words {
+    flex-direction: column;
+    align-items: start;
+    gap: 2px;
     margin-top: -3px;
-    gap: 6px;
   }
-  .taste-words > * {
+  .taste-words > .trait {
     min-height: 34px;
-    font-size: 0.875rem;
+  }
+  .taste-words > .pill {
+    min-height: 36px;
+    margin-bottom: 4px;
   }
   .taste-add .pill {
     width: 100%;
@@ -1075,18 +1068,11 @@ button.taste-tile:active {
   button.taste-tile:hover img {
     filter: brightness(1.12);
   }
-  .trait:hover {
-    background: rgb(255 255 255 / 0.2);
+  .trait:hover .say-badge {
+    box-shadow: 0 0 0 2px var(--ink-2);
   }
   .taste-tile:hover .taste-name > .icon {
     color: var(--ink);
-  }
-  /* What a press would do. */
-  .trait[aria-pressed="true"]:hover .icon {
-    fill: transparent;
-  }
-  .trait[aria-pressed="false"]:hover .icon {
-    fill: currentColor;
   }
 }
 .views {

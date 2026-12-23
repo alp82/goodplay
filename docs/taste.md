@@ -32,30 +32,31 @@ No code there knows a particular trait, and a game counts as soon as it has a fi
 
 There are no real ratings to measure with. So 33 invented players in [`players.ts`](../core/taste/players.ts) say what they love, find fine and don't want. `npm run taste` hides a quarter of what each of them said, four times, and looks where the loved games turn up among all the others. It takes a few seconds, reads the catalog and changes nothing.
 
-Measured on 23 December 2026 with 2,328 games, for the 14 players whom nobody had looked at while the numbers were tuned:
+Measured on 23 December 2026 with 5,502 games, for the 14 players whom nobody had looked at while the numbers were tuned:
 
 | What picks the games | Hidden games among the first 24 | Among the first 100 | How often before a game that wasn't for them |
 |---|---:|---:|---:|
-| Their taste | 32% | 62% | 81% |
-| Their taste, mixed for the wall | 32% | 59% | 79% |
-| Games most like the loved ones | 21% | 43% | 69% |
+| Their taste | 19% | 46% | 79% |
+| Their taste, mixed for the wall | 22% | 44% | 80% |
+| Games most like the loved ones | 15% | 35% | 69% |
 | The best known games | 5% | 14% | 20% |
 | The best scored games | 3% | 12% | 34% |
 
-- **It learns fast.** With one loved game, and nothing else said, 29% of the others are among the first 100. With three it is 45%, with eight 58%.
+- **The more games, the lower the first two columns.** With 2,328 games they said 32% and 62%, because fewer games competed for the same places. So compare only numbers from the same day. The last column stays about the same.
+- **It learns fast.** With one loved game, and nothing else said, 25% of the others are among the first 100. With three it is 37%, with eight 50%.
 - **Several tastes stay apart.** For players with more than one, every kind that was found hangs among the first 24.
-- **The words on a game's page hold.** Over all 33 players, they liked 98% of the hidden games that got "Made for you", 83% of "Your kind of game", 61% of "Worth a look", 41% of "Could go either way" and 23% of "Probably not for you". "Hard to say" stands on a quarter of all pages.
+- **The words on a game's page hold.** Over all 33 players, they liked 96% of the hidden games that got "Made for you", 81% of "Your kind of game", 52% of "Worth a look", 38% of "Could go either way" and 24% of "Probably not for you".
 
 ### Before you change a number
 
-- **Only the blind players count.** The other 19 were used for tuning, and the taste does better with them (74% among the first 100).
+- **Only the blind players count.** The other 19 were used for tuning, and the taste does better with them (65% among the first 100).
 - **Whoever tunes with a blind player has used them up.** Move them to `KNOWN` and have new ones written by somebody who doesn't know the method. This has happened once.
 - **Look at each player, and not only at the average.** `npm run taste` lists them all.
 - **Measure the words again** when `value` or `doubt` changes. Their limits are in `match.ts`.
 
 ### What it can't do
 
-- **A taste without a pattern stays hard.** The invented ninth-grader loves Fortnite, Roblox, Undertale, Geometry Dash and Five Nights at Freddy's: what friends play, and what one hears about at school. These games have less in common than those of anybody else, and about 29 others are nearer to each of them than the next one they love. Among the first 100 are 38% of the hidden ones. All their games have a fingerprint, so more fingerprints don't change that.
+- **A taste without a pattern stays hard.** The invented ninth-grader loves Fortnite, Roblox, Undertale, Geometry Dash and Five Nights at Freddy's: what friends play, and what one hears about at school. These games have less in common than those of anybody else, and among 2,328 games about 29 others were nearer to each of them than the next one they love. Among the first 100 are 38% of the hidden ones. All their games have a fingerprint, so more fingerprints don't change that.
 - **It knows a game and not the evening.** For that there is `/feel`, where "and for me" puts both together.
 
 ### Tried and left out

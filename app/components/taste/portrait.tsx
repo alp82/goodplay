@@ -119,9 +119,9 @@ function Tile({ words, games, loved, rows, pressed, onPress }: TileProps) {
 }
 
 /**
- * Words with the sign that a game gets for the same: a heart for what somebody
- * loves, and a cross for what isn't for them. A press takes it back, as it does
- * for a game. A word keeps its place then, and with it the focus.
+ * Words with the badge that a cover gets for the same: a heart for what
+ * somebody loves, and a cross for what isn't for them. A press takes it back,
+ * as it does for a game. A word keeps its place then, and with it the focus.
  */
 export function Words({ words, of }: { words: TasteWord[]; of: "loved" | "no" }) {
   const { form } = useTaste();
@@ -131,9 +131,12 @@ export function Words({ words, of }: { words: TasteWord[]; of: "loved" | "no" })
   if (next.join() !== order.join()) setOrder(next);
   return next.map((key) => {
     const word = words.find((one) => one.key === key)!;
+    const counts = form.traits[key] !== "either";
     return (
-      <button key={key} type="button" className="trait" data-of={of} aria-pressed={form.traits[key] !== "either"} onClick={() => turnWord(word)} data-stop="">
-        <Icon name={of === "loved" ? "heart" : "close"} />
+      <button key={key} type="button" className="trait" data-verdict={counts ? of : undefined} aria-pressed={counts} onClick={() => turnWord(word)} data-stop="">
+        <span className="say-badge">
+          <Icon name={of === "loved" ? "heart" : "close"} />
+        </span>
         {word.text}
       </button>
     );

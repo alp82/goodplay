@@ -94,7 +94,7 @@ On `/for-you`, for whoever hasn't said three games they loved. A table of covers
 
 - **The games are the point of the page.** From 1300 pixels on, the tiles stand in a column beside the wall and stay there while it scrolls. The wall begins right below the header, at 154 pixels in a window of 1366 by 700. On a phone the tiles are one row, and the first covers begin at about 355 of 664.
 - **A press on a tile keeps the wall to that kind** and shows all its words. Whoever has only one taste sees its words at once.
-- **A word has the sign that a game gets for the same:** a pink heart for what they love, a red cross for what isn't for them. A press takes it back, as on a game: the heart is empty, the word keeps its place, and the wall follows. A cross for "take this away" was tried first. Beside "Not for me" it meant two things at once.
+- **A word has the badge that a cover gets for the same:** a pink heart for what they love, a red cross for what isn't for them. A press takes it back, as on a game: the heart is empty, the word keeps its place, and the wall follows. A cross for "take this away" was tried first. Beside "Not for me" it meant two things at once. A frame around the word was tried too, and people took it for a filter.
 - **A tile has only full rows of covers.** A gap would look like a game that didn't load.
 - **What puts them off** stands in "Your games", above the games that weren't for them. It is a detail, so it doesn't stand above the wall.
 - **The six colored areas of finding by feel** don't color the tiles. "Coziness" and "Fear" are both moods, so two tastes would get the same color.
