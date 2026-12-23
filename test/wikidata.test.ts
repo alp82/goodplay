@@ -132,6 +132,26 @@ test("doubts a single id when neither the name nor the year fits", async () => {
   expect(await matches()).toMatchObject({ "010 is 10": "verified" });
 });
 
+test("an item with the id of a later version is the original with its name and year", async () => {
+  const { read, item } = await setup();
+  const remaster = 6;
+  item(1).claims.P5794 = [{ value: "a-remaster", number: String(remaster) }];
+  delete item(1).claims.P1733;
+  await read();
+  await rebuildAll(sql);
+  expect(await matches()).toMatchObject({ "001 is 1": "verified" });
+  expect(await matches()).not.toHaveProperty("001 is 6");
+});
+
+test("doubts an id when an unrelated game has exactly the item's name and year", async () => {
+  const { read, item } = await setup();
+  item(10).labels = { en: "Ashfall Keep", nl: "Skerry Light" };
+  item(10).claims.P577 = ["2018-10-04T00:00:00Z"];
+  await read();
+  await rebuildAll(sql);
+  expect(await matches()).toMatchObject({ "001 is 1": "verified", "010 is 10": "candidate" });
+});
+
 test("finds games by their names in other languages, but not by a proposed match", async () => {
   const { read } = await setup();
   await read();
@@ -340,7 +360,7 @@ test("a person's decision holds in every rebuild", async () => {
 describe("which game an item is", () => {
   const claim = (changes: Partial<ItemClaim>): ItemClaim => ({
     item: "Q1", gameId: 1, mainGameId: changes.gameId ?? 1, isGame: true, byIgdb: true, bySteam: false, sameName: true,
-    looksDifferent: false, isOriginal: true, decidedByPerson: null, ...changes,
+    looksDifferent: false, hasNamesake: false, byVersion: false, isOriginal: true, decidedByPerson: null, ...changes,
   });
   const settle = (...claims: Partial<ItemClaim>[]) => {
     const full = claims.map(claim);
@@ -353,6 +373,10 @@ describe("which game an item is", () => {
     ["one id, but no common name and years between them", [{ sameName: false, looksDifferent: true }], ["candidate"]],
     ["both ids, though name and year differ", [{ sameName: false, looksDifferent: true, bySteam: true }], ["verified"]],
     ["only Steam's id", [{ byIgdb: false, bySteam: true }], ["verified"]],
+    ["one id, while another game has exactly its name and year", [{ hasNamesake: true }], ["candidate"]],
+    ["both ids, while another game has exactly its name and year", [{ hasNamesake: true, bySteam: true }], ["verified"]],
+    ["both ids of a version, while another game has exactly its name and year", [{ hasNamesake: true, bySteam: true, isOriginal: false }], ["candidate"]],
+    ["the id of a game, while a version of another one leads there too", [{}, { item: "Q2", byIgdb: false, byVersion: true }], ["verified", "candidate"]],
     ["the ids of a game and a collector's edition", [{}, { gameId: 2, sameName: false }], ["verified", "rejected"]],
     ["the ids of a game and its port, with one name", [{ gameId: 2, isOriginal: false }, {}], ["rejected", "verified"]],
     ["the ids of a game and an edition folded under it", [{ gameId: 2, mainGameId: 1 }, {}], ["rejected", "verified"]],

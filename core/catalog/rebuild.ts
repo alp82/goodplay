@@ -62,6 +62,7 @@ export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void
       critic_votes = excluded.critic_votes, player_votes = excluded.player_votes
     where catalog is distinct from excluded`;
   await countTerms(tx);
+  await countGames(tx);
 }
 
 /**
@@ -87,6 +88,13 @@ export async function refreshCatalogScores(tx: Transaction, gameIds: number[]): 
       (score_state, combined, critics, players, score_rank, critic_votes, player_votes) = (
         select ${scoreColumns(tx)} from (select 1) one left join game_scores s on s.game_id = c.game_id)
     where c.game_id = any(${gameIds}::int[])`;
+}
+
+/** For the start page, which would otherwise count the whole catalog for every visitor. */
+async function countGames(tx: Transaction): Promise<void> {
+  await tx`
+    update catalog_counts set (games, "both", critics, players) = (
+      select count(*), count(combined), count(critics), count(players) from catalog where not erotic)`;
 }
 
 /** How many listed games carry each filterable term, so filters can leave out what leads nowhere. */

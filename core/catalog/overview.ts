@@ -24,7 +24,7 @@ export async function getFilterOptions(sql: Database): Promise<FilterOptions> {
   return { genres: of("genre"), themes: of("theme"), platforms: of("platform") };
 }
 
-/** The counts leave out erotic games, as the lists do that the start page leads to. */
+/** The counts are from the last rebuild. They leave out erotic games, as the lists do that the start page leads to. */
 export interface StartPage {
   games: number;
   /** Games that the chosen side has scored, or that have a score from both. */
@@ -54,8 +54,7 @@ export async function getStartPage(sql: Database, side: Side = "both", today = n
   const highest = (from: Side) =>
     readMixed(sql, sql`${scoreOf(sql, from)} is not null and not c.erotic`, bestFirst(sql, from), PER_LIST);
   const [[count], best, ofSide, newest, popular] = await Promise.all([
-    sql<{ games: number; scored: number }[]>`
-      select count(*)::int as games, count(${scoreOf(sql, side)})::int as scored from catalog c where not erotic`,
+    sql<{ games: number; scored: number }[]>`select games, ${sql(side)} as scored from catalog_counts`,
     highest("both"),
     side === "both" ? null : highest(side),
     sql<GameCard[]>`

@@ -1,6 +1,6 @@
 import { Link, type ShouldRevalidateFunctionArgs, useNavigation } from "react-router";
 import { getFilterOptions } from "../../core/catalog/overview.ts";
-import { type CatalogQuery, catalogPath, COUNT_LIMIT, readCatalogQuery, withSide } from "../../core/catalog/query.ts";
+import { type CatalogQuery, catalogPath, readCatalogQuery, withSide } from "../../core/catalog/query.ts";
 import { findGames } from "../../core/catalog/search.ts";
 import { EmptySpot } from "../components/empty-spot";
 import { chosenFilters, Filters, WithoutFilters } from "../components/filters";
@@ -104,6 +104,6 @@ function foundAs({ name, matchedName }: { name: string; matchedName: string | nu
 function countText({ games, total, hasMoreThanTotal }: Route.ComponentProps["loaderData"]["result"]): string {
   if (total === 0) return "No game matches.";
   if (games.length === 0) return "There is nothing on this page.";
-  if (hasMoreThanTotal) return `More than ${COUNT_LIMIT.toLocaleString("en")} games`;
+  if (hasMoreThanTotal) return `More than ${total.toLocaleString("en")} games`;
   return `${total.toLocaleString("en")} ${total === 1 ? "game" : "games"}`;
 }

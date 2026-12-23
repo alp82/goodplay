@@ -20,6 +20,10 @@ const SHORTEST_JOINED = 4;
 const AFTER_ALL_LETTERS = "\u{10FFFF}";
 /** A filter that leaves fewer games than this is applied before sorting. */
 const FEW_GAMES = 10_000;
+/** Only words as short as this can be in too many names to put them all in order. */
+const SHORT = 3;
+/** What "the" or "s" finds is looked for in so many games only, the first in the order that was asked for. */
+const NEAREST = 20_000;
 
 export interface GameCard {
   id: number;
@@ -46,6 +50,7 @@ export interface CatalogPage {
   games: CatalogResult[];
   /** Never more than the count limit. */
   total: number;
+  /** There are more, but nobody counted them. */
   hasMoreThanTotal: boolean;
   pageCount: number;
 }
@@ -85,13 +90,13 @@ export async function findGames(sql: Database, query: CatalogQuery, today = new 
   if (filter.mostGames === 0) return EMPTY;
   const offset = (query.page - 1) * PAGE_SIZE;
   const found = query.text
-    ? await findByText(sql, query, filter.where, offset)
+    ? await findByText(sql, query, filter, offset)
     : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, offset);
   const total = Math.min(found.total, COUNT_LIMIT);
   return {
     games: found.games,
     total,
-    hasMoreThanTotal: found.total > COUNT_LIMIT,
+    hasMoreThanTotal: found.total > COUNT_LIMIT || found.uncounted === true,
     pageCount: Math.ceil(total / PAGE_SIZE),
   };
 }
@@ -136,23 +141,30 @@ export async function readFilter(sql: Database, query: CatalogQuery, today: Date
 interface Found {
   games: CatalogResult[];
   total: number;
+  /** Not every game was looked at, so there can be more than the total. */
+  uncounted?: boolean;
 }
+
+/**
+ * The games that a filter leaves. Postgres would walk the whole catalog in order
+ * to find the few of a rare platform. "offset 0" makes it collect those first
+ * and then sort them.
+ */
+const filtered = (sql: Queryable, { where, mostGames }: Filter): Fragment =>
+  mostGames < FEW_GAMES ? sql`(select * from catalog c where ${where} offset 0) c` : sql`catalog c where ${where}`;
 
 async function browse(
   sql: Database,
   order: Fragment,
-  { where, mostGames }: Filter,
+  filter: Filter,
   offset: number,
 ): Promise<Found> {
-  // Postgres would walk the whole catalog in order to find the few games of a
-  // rare platform. "offset 0" makes it collect those first and then sort them.
-  const matching = mostGames < FEW_GAMES ? sql`(select * from catalog c where ${where} offset 0) c` : sql`catalog c where ${where}`;
   const [games, [count]] = await Promise.all([
     sql<CatalogResult[]>`
       select ${cardColumns(sql)}, null as "matchedName"
-      from ${matching} order by ${order} limit ${PAGE_SIZE} offset ${offset}`,
+      from ${filtered(sql, filter)} order by ${order} limit ${PAGE_SIZE} offset ${offset}`,
     sql<{ total: number }[]>`
-      select count(*)::int as total from (select from catalog c where ${where} limit ${COUNT_LIMIT + 1}) counted`,
+      select count(*)::int as total from (select from catalog c where ${filter.where} limit ${COUNT_LIMIT + 1}) counted`,
   ]);
   return { games: [...games], total: count!.total };
 }
@@ -165,7 +177,7 @@ async function browse(
  * so "hollow night" finds Hollow Knight, and names that look like the whole text
  * are added. An erotic game that nobody asked for comes up only by its whole name.
  */
-async function findByText(sql: Database, query: CatalogQuery, where: Fragment, offset: number): Promise<Found> {
+async function findByText(sql: Database, query: CatalogQuery, filter: Filter, offset: number): Promise<Found> {
   const text = normalizeName(query.text);
   const words = [...new Set(text.split(" "))].filter(Boolean).slice(0, MAX_WORDS);
   if (words.length === 0) return { games: [], total: 0 };
@@ -175,9 +187,16 @@ async function findByText(sql: Database, query: CatalogQuery, where: Fragment, o
       ? sql`c.quality + ln(1 + c.popularity) / 4 desc, c.popularity desc, c.game_id`
       : ORDER[query.sort](sql, query.side);
   return sql.begin("read only", async (tx) => {
+    const common = words.every((word) => word.length <= SHORT) && (await areCommon(tx, words));
+    const nearest = common
+      ? tx`nearest as materialized (
+          select c.game_id from ${filtered(tx, filter)}
+          order by ${ORDER[query.sort === "relevance" ? "popular" : query.sort](tx, query.side)} limit ${NEAREST}
+        ), `
+      : tx``;
     const run = async (hits: Fragment) => {
-      const rows = await tx<(CatalogResult & { total: number; hits: number; closest: number | null })[]>`
-        with found as (${hits}), best as materialized (
+      const rows = await tx<(CatalogResult & { total: number; hits: number; closest: number | null; uncounted: boolean })[]>`
+        with ${nearest} found as (${hits}), best as materialized (
           -- Another name says less about a game than its own, and a part of one says little.
           select distinct on (game_id) game_id, name, kind,
             quality - case kind when 'name' then 0 when 'alternative' then 0.2 else 0.4 end * case when whole then 1 else 4 end as quality
@@ -188,7 +207,7 @@ async function findByText(sql: Database, query: CatalogQuery, where: Fragment, o
             case when b.kind <> 'name' and c.sort_name like ${`${text} %`} then least(b.quality, 3) else b.quality end as quality,
             case when b.kind <> 'name' then b.name end as matched_name
           from best b join catalog c using (game_id)
-          where ${where} ${query.erotic ? tx`` : tx`and (not c.erotic or b.quality >= ${IS_TEXT})`}
+          where ${filter.where} ${query.erotic ? tx`` : tx`and (not c.erotic or b.quality >= ${IS_TEXT})`}
         ), places as (
           select c.game_id, c.matched_name, row_number() over (order by ${order}) as place
           from matching c order by place limit ${PAGE_SIZE} offset ${offset}
@@ -198,7 +217,8 @@ async function findByText(sql: Database, query: CatalogQuery, where: Fragment, o
         )
         select counted.*, page.*
         from (
-          select (select count(*)::int from matching) as total, (select count(*)::int from best) as hits, (select max(quality)::float8 from best) as closest
+          select (select count(*)::int from matching) as total, (select count(*)::int from best) as hits, (select max(quality)::float8 from best) as closest,
+            ${common ? tx`(select count(*) = ${NEAREST} from nearest)` : tx`false`} as uncounted
         ) counted
         left join page on true
         order by page.place`;
@@ -207,10 +227,12 @@ async function findByText(sql: Database, query: CatalogQuery, where: Fragment, o
         many: rows[0]!.hits >= ENOUGH,
         named: (rows[0]!.closest ?? 0) >= HAS_TEXT,
         total: rows[0]!.total,
-        games: rows.filter((row) => row.id !== null).map(({ total: _, hits: __, closest: ___, ...game }) => game),
+        uncounted: rows[0]!.uncounted,
+        games: rows.filter((row) => row.id !== null).map(({ total: _, hits: __, closest: ___, uncounted: ____, ...game }) => game),
       };
     };
     let hits = asTyped(tx, text, words);
+    if (common) return run(tx`select * from (${hits}) typed where whole or game_id in (select game_id from nearest)`);
     const dated = /^(.+) ((?:19|20)\d\d)$/.exec(text);
     if (dated) hits = sql`${hits} union all ${ofYear(tx, dated[1]!, Number(dated[2]))}`;
     let found = await run(hits);
@@ -226,6 +248,14 @@ async function findByText(sql: Database, query: CatalogQuery, where: Fragment, o
     await tx`select set_config('pg_trgm.word_similarity_threshold', ${String(LOOKS_ALIKE)}, true)`;
     return run(sql`${hits} union all ${lookingAlike(tx, text)}`);
   });
+}
+
+/** Whether more names have the words than anybody would page through. */
+async function areCommon(sql: Queryable, words: string[]): Promise<boolean> {
+  const [names] = await sql<{ many: boolean }[]>`
+    select count(*) > ${COUNT_LIMIT} as many
+    from (select from search_names where ${every(sql, words.map((word) => beginsWith(sql, word)))} limit ${COUNT_LIMIT + 1}) counted`;
+  return names!.many;
 }
 
 const beginsWith = (sql: Queryable, word: string): Fragment => sql`(' ' || normalized) like ${`% ${word}%`}`;
