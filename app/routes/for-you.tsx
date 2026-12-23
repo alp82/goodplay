@@ -1,5 +1,5 @@
 import { use, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
 import { useIsArriving } from "../account/keep.ts";
@@ -23,6 +23,7 @@ import { canLearn, type OwnGame, type Portrait } from "../taste/answers.server.t
 import { useAnswer } from "../taste/ask.ts";
 import { firstTable } from "../taste/first-table.server.ts";
 import { clearStep, useIsHere, useTaste } from "../taste/store.ts";
+import { cameFrom } from "../taste/way-back.ts";
 import { LEVEL_WORDS, moreLovedText, SAYS, whyText } from "../taste/words.ts";
 import { type CoverSize, coverSize } from "../wall/cover-size.ts";
 import { fillWall } from "../wall/layout.ts";
@@ -66,6 +67,8 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   if (isHere && !isArriving && rating === null) setRating(loved < ENOUGH_LOVED);
   const starts = rating ?? true;
   useEffect(watchTouch, []);
+  const back = cameFrom(useLocation().state);
+  const navigate = useNavigate();
   const turn = (to: boolean) => {
     setRating(to);
     scrollTo({ top: 0 });
@@ -74,6 +77,12 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   const goOn = (to: boolean) => {
     clearStep();
     turn(to);
+  };
+  /** Whoever was asked for games on the way to something else gets there now. */
+  const goBack = () => {
+    if (!back) return goOn(false);
+    clearStep();
+    void navigate(back.to);
   };
 
   return (
@@ -98,7 +107,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
       ) : isArriving ? (
         <h1 className="headline">Getting your games …</h1>
       ) : starts ? (
-        <Start first={first} onDone={() => goOn(false)}>
+        <Start first={first} onward={back?.says ?? VIEWS.games} onDone={goBack}>
           {isHere && <Forget onForgotten={() => turn(true)} />}
         </Start>
       ) : (

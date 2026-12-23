@@ -245,6 +245,11 @@ kbd {
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
 }
+/* A number beside a word reads as how many said so. It is there for the keyboard only. */
+.say-strip[data-by="mouse"] kbd,
+.say-row:not(:has(:focus-visible)) kbd {
+  display: none;
+}
 .say-strip[data-by="keys"] .say-button {
   align-content: center;
   gap: 1px;
@@ -1462,16 +1467,15 @@ fieldset {
     margin-left: -4px;
   }
   .say-row .say-button {
-    min-height: 44px;
+    min-height: 58px;
     padding: 0;
     border-radius: 13px;
+    font-size: 0.6875rem;
+    line-height: 1.1;
   }
-  /* The signs are those of the covers and of the sheet. Their words stay for whoever doesn't see them. */
-  .say-row .say-word {
-    position: absolute;
-    width: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+  .say-row .icon {
+    width: 20px;
+    height: 20px;
   }
 }
 @media (max-width: 1099px) {

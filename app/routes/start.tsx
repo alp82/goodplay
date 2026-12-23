@@ -59,10 +59,6 @@ export default function Start({ loaderData }: Route.ComponentProps) {
           <SideSwitch />
           <Wall games={wall} forBoth={forBoth} first />
           <p className="more">
-            <span>
-              These are the most popular games
-              {best.length >= BEST_ON_WALL && ` and the ${BEST_ON_WALL} with the highest scores`}.
-            </span>
             <Link to={withSide("/games", side)} className="button">
               All {games.toLocaleString("en")} games
               <Icon name="next" />

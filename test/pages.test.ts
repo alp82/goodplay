@@ -68,9 +68,9 @@ describe("a game's page", () => {
   test("says below the score with whom one plays, in the reader's language, and from what age", async () => {
     const path = `/game/${await idOf(22)}-two-doors-down`;
     const german = await textOf(path, { "accept-language": "de-DE,de;q=0.9,en;q=0.8" });
-    expect(german).toContain("Alone Together 2 on one screen or online In German texts voices in English 2 other languages 12 From 12 USK");
-    expect(await textOf(path, { "accept-language": "en-US" })).toContain("In English voices and texts 2 other languages T From 13 ESRB");
-    expect(await textOf(path, { "accept-language": "ja" })).toContain("No Japanese known 3 other languages 12 From 12 PEGI");
+    expect(german).toContain("Alone Together 2 on one screen or online In German texts voices in English 2 other languages 12 Ages 12+ USK");
+    expect(await textOf(path, { "accept-language": "en-US" })).toContain("In English voices and texts 2 other languages T Ages 13+ ESRB");
+    expect(await textOf(path, { "accept-language": "ja" })).toContain("No Japanese known 3 other languages 12 Ages 12+ PEGI");
     expect(german).toMatch(/Facts .* Voices in English Texts in English French German/);
     expect((await request(path)).headers.get("vary")).toContain("Accept-Language");
   });

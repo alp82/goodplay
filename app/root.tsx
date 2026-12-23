@@ -53,6 +53,8 @@ export function useMadeUp(): boolean {
 export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
   const page = useRouteLoaderData<typeof loader>("root");
+  /** The riddle is a part of finding by feel, and its way back. */
+  const guesses = useLocation().pathname === "/which-game";
   const loading = useNavigation().state !== "idle";
   const side = useSide();
   return (
@@ -87,7 +89,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink to={withSide("/for-you", side)} className="nav-you">
               For you
             </NavLink>
-            <NavLink to={withSide("/feel", side)}>
+            <NavLink to={withSide("/feel", side)} className={guesses ? "here" : ""}>
               <span className="long">Find by feel</span>
               <span className="short">By feel</span>
             </NavLink>
