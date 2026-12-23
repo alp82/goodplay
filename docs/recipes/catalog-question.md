@@ -1,0 +1,34 @@
+# A question to the catalog
+
+A filter, an order, or a list that a page needs.
+
+**Copy from:** the filter "at least … points": the field `score` in [`query.ts`](../../core/catalog/query.ts), its condition in `readFilter` in [`search.ts`](../../core/catalog/search.ts), its control in [`filters.tsx`](../../app/components/filters.tsx). For a list of a page's own, copy `getStartPage` in [`overview.ts`](../../core/catalog/overview.ts).
+
+## A filter or an order
+
+1. **Does `catalog` have the column?** It is one flat row per listed game. If not, add it: [table-and-command.md](table-and-command.md#a-column-in-catalog). Joining another table for every row makes a list slow.
+2. **Name it in the address.** `readCatalogQuery` and `writeCatalogQuery` both have to know the field, and nonsense is left out rather than refused. *Done when* the test "holds the whole query and leaves out defaults" has it.
+3. **Write the condition in `readFilter`**, or the order in `ORDER`. An order ends in `c.popularity desc, c.game_id`. Finding by feel uses the same filters, so it works there at once.
+4. **Say how many games can match**, where a count is known, as `terms.game_count` does for genres. A rare filter is applied before sorting.
+5. **Add the control** in `Filters`, and its words in `chosenFilters`. The words also make the page's title. *Done when* it can be taken away again on a page without results.
+6. **Give it an index** if it sorts, or if it often leaves few games. An index ends in `game_id`. *Done when* `explain` on 400,000 games shows no `Seq Scan` on `catalog` for the first page.
+
+## A list for one page
+
+One function in `core/catalog/`, with a type that says what each field means. It takes `sql`, and `today` as an argument if it asks for dates, so that a test can choose the day. Erotic games stay out: `not c.erotic`.
+
+## Check
+
+- `npx vitest run test/catalog.test.ts`
+- Speed: `npm run bench -- --fill` once (6 minutes, a database of its own), then `npm run bench`. Add your question to `cli/bench.ts`. A page's queries take under 100 ms, see [performance.md](../performance.md)
+
+## What went wrong before
+
+| Mistake | Instead | Caught by |
+|---|---|---|
+| The same search gave 68 games one time and 131 the next, because many were equally good | End every order with `game_id`, also inside a `limit` in the middle of a query | catalog |
+| A rare platform read the whole catalog to fill one page | Filter first, then sort: `mostGames` | bench |
+| Two conditions joined by `or` compared every item with every game, for minutes | Two joins and a `union` | By eye. Try it on real data |
+| Right after an import Postgres planned with old counts and took minutes | `analyze` a table that you just filled | bench |
+| "At least 80" left out games that show 80, because 79.6 is less | Compare with half a point less. Pages show rounded scores | catalog |
+| The day early access began counted as the release of 6,258 games | Take dates from `releases.ts`, never from IGDB's first date | catalog |

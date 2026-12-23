@@ -1,0 +1,37 @@
+# A page, or a block on a page
+
+**Copy from:** [`app/routes/games.tsx`](../../app/routes/games.tsx) for a page with a wall, [`app/routes/start.tsx`](../../app/routes/start.tsx) for several blocks below each other.
+
+First ask [will they like this?](../liked.md) A page answers one question. If you can't say it in a few words, it is a block on another page.
+
+## A page
+
+1. **Make it:** `npm run new -- page <name> --title="…"`. *Done when* its test passes.
+2. **Ask for the data in the loader**, through a function in `core/catalog/`. The page has no SQL. A new question is [a recipe of its own](catalog-question.md). *Done when* the page's test names the games that should hang there.
+3. **Put everything that somebody chooses into the address.** Then "back", a shared link and a reload work. Links to games and lists go through `withSide`, so that the chosen side stays. *Done when* a test opens the page by its address alone.
+4. **Say when the server needn't be asked.** Picking critics or players changes only sizes. See `shouldRevalidate` in the example. Skip this if scores choose or sort the games.
+5. **Write the empty state** with `<EmptySpot>`: a few words, and a button to a place that has something. *Done when* a test opens the page without a result.
+6. **Lead to it** from the page where somebody has the question, or from the header in [`app/root.tsx`](../../app/root.tsx).
+7. **Look at it** at 1366 by 700, at 1920 wide and at 390 by 664, with the keyboard alone, and with "reduce motion". *Done when* the answer is on the first screen of each, and nothing goes past the right edge.
+
+## A block
+
+1. **Put it below the page's own question**, with a heading that names it: "High scores", "Just out". A side matter is a `<Strip>` and not a second wall.
+2. **Ask in the same `Promise.all`** as the rest of the loader, so that the page waits once.
+3. **Leave it out when it is empty.** No heading over nothing, except where the gap says something, as on a game without a score.
+4. *Done when* the page's test checks it with data and without.
+
+## Check
+
+`npx vitest run test/<name>-page.test.ts test/pages.test.ts`, then your eyes.
+
+## What went wrong before
+
+| Mistake | Instead | Caught by |
+|---|---|---|
+| A sentence that explains how the page works | Change the page until it needs none | By eye. Show a picture of it to somebody new |
+| A small thing with a long word made a phone's page wider than the phone | `min-width: 0` on what stands in a row, and look at 390 points | By eye |
+| A picture behind every cover was loaded at the start, 42 of them on a phone | Load what is in sight. `<Cover>` does | By eye, in the network list |
+| Asking for a link's page ahead of time put somebody's own games into addresses | Leave `react-router.config.ts` as it is | taste-pages |
+| A score without "made up" beside it | `<Score>`, or `<MadeUp />` beside anything else that shows one | pages, for the pages it lists |
+| One tap did two things: it stopped the cards and opened a game | Listen to `click`. Safari gives the tap to whatever lies there when the finger leaves | By eye, on a phone |
