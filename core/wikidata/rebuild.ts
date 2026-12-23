@@ -36,6 +36,8 @@ interface Match {
  */
 export async function rebuildWikidataMatches(tx: Transaction, at: Date): Promise<void> {
   await keepPersonsDecisions(tx, at);
+  // Right after an import Postgres still plans for small tables, and needs minutes instead of seconds.
+  await tx`analyze wikidata_items, wikidata_names, wikidata_links`;
   const rows = await tx<ClaimRow[]>`
     with ids as (
       select i.item, g.id as game_id, true as by_igdb, false as by_steam
@@ -138,6 +140,8 @@ async function storeMatches(tx: Transaction, matches: Match[], at: Date): Promis
       decision = excluded.decision, reason = excluded.reason, decided_at = excluded.decided_at
     where external_ids.decided_by = 'rule'
       and (external_ids.decision, external_ids.reason) is distinct from (excluded.decision, excluded.reason)`;
+  // The search names are collected next, through these rows.
+  await tx`analyze external_ids`;
 }
 
 /** Records a person's decision about an item and a game. The rules keep to it from then on. */
