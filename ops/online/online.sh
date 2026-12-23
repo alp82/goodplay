@@ -56,14 +56,24 @@ make_secrets() {
   mkdir -p "$all"/{db,site,upkeep} "$GOODPLAY_BACKUPS"
   chmod 700 "$GOODPLAY_HOME" "$all"
   if [ ! -s "$all/db/postgres_password" ]; then random > "$all/db/postgres_password"; fi
-  local address; address="postgres://goodplay:$(cat "$all/db/postgres_password")@db:5432/goodplay"
-  printf '%s\n' "$address" > "$all/site/database_url"
-  printf '%s\n' "$address" > "$all/upkeep/database_url"
   if [ ! -s "$all/site/goodplay_secret" ]; then random > "$all/site/goodplay_secret"; fi
   chmod 755 "$all"/*/ && chmod 644 "$all"/*/*
   if [ "$(id -u)" = 0 ]; then chown "$GOODPLAY_USER" "$GOODPLAY_BACKUPS"; fi
 }
 random() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+
+# Makes the logins of roles.sql, and gives the site and upkeep one each. What is right already stays, so "up" does it every time.
+# A password stands only in the address that its part reads. Whoever deletes that file gets a new one with the next "up".
+make_roles() {
+  local all=$GOODPLAY_HOME/secrets owner site
+  owner=$(password_in "$all/upkeep/database_url" goodplay_owner) site=$(password_in "$all/site/database_url" goodplay_site)
+  { printf '\\set %s %s\n' owner_password "$owner" site_password "$site"; cat "$here/roles.sql"; } | compose exec -T db psql --no-psqlrc --username goodplay --dbname postgres || return 1
+  printf 'postgres://goodplay_owner:%s@db:5432/goodplay\n' "$owner" > "$all/upkeep/database_url"
+  printf 'postgres://goodplay_site:%s@db:5432/goodplay\n' "$site" > "$all/site/database_url"
+  chmod 644 "$all"/{upkeep,site}/database_url
+}
+# The one that is there, or a new one when it isn't one of ours.
+password_in() { sed -nE "s|^postgres://$2:([0-9a-f]{64})@db:5432/goodplay\$|\1|p" "$1" 2>/dev/null | grep . || random; }
 
 has_room() {
   local place free
@@ -114,8 +124,9 @@ up() {
   compose up --detach --wait --wait-timeout 180 db || fail "The database doesn't start. See: ops/online/online.sh logs db"
 
   # Upkeep ends at its next safe point, so that it neither holds up the migration nor works on half of it.
+  if [ -n "$old" ]; then compose stop upkeep; fi
+  make_roles || { resume "$old"; fail "The database doesn't know its logins, so nothing was migrated. Above stands why."; }
   if [ -n "$old" ]; then
-    compose stop upkeep
     say 'Making a backup ...'
     backup || { resume "$old"; fail 'There is no backup, so nothing was migrated. The version before goes on.'; }
   fi
@@ -155,14 +166,18 @@ back() {
 # Only into an empty catalog, because it throws away what is there.
 load() {
   [ -f "${1:-}" ] || fail "$usage"
-  [ "$(compose exec -T db psql --username goodplay --dbname goodplay -Atc 'select count(*) from (select from games limit 1) as any_game')" = 0 ] || fail 'There are games in this catalog already, so nothing was changed.'
+  make_roles || fail "The database doesn't know its logins, so nothing was changed."
+  [ "$(compose exec -T db psql --username goodplay_owner --dbname goodplay -Atc 'select count(*) from (select from games limit 1) as any_game')" = 0 ] || fail 'There are games in this catalog already, so nothing was changed.'
   compose stop site upkeep
   say 'Copying the catalog. The site is away for some minutes ...'
   # From an empty database, because the copy can be older and knows nothing of newer tables that hang on its own.
   compose exec -T db psql --username goodplay --dbname postgres --quiet -c 'drop database goodplay with (force)' -c 'create database goodplay'
+  # The new one belongs to nobody yet.
+  make_roles || fail "The database doesn't know its logins. Begin again with: ops/online/online.sh up"
   local ok=yes
-  compose exec -T db pg_restore --username goodplay --dbname goodplay --no-owner --single-transaction < "$1" || ok=no
-  compose exec -T db vacuumdb --username goodplay --dbname goodplay --analyze --quiet
+  # As the owner and never as the superuser, because a copy can hold commands, and with those rights they could start programs.
+  compose exec -T db pg_restore --username goodplay_owner --dbname goodplay --no-owner --no-privileges --single-transaction < "$1" || ok=no
+  compose exec -T db vacuumdb --username goodplay_owner --dbname goodplay --schema public --analyze --quiet
   # The copy can be from an older version.
   compose run --rm --no-deps upkeep node cli/migrate.ts
   change_over

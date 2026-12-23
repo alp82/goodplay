@@ -7,10 +7,8 @@ import type { ServerBuild } from "react-router";
 import { createServer } from "vite";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { serveSite } from "../app/serve.ts";
-import { databaseUrl } from "../core/config.ts";
-import { withDatabase } from "../core/db/client.ts";
 import { type FakePictures, startFakePictures } from "../made-up/fake-pictures.ts";
-import { madeUpDatabase } from "./support/database.ts";
+import { addressOfSite, madeUpDatabase } from "./support/database.ts";
 import { letGo } from "./support/pages.ts";
 
 /** The finished site, with all its routes, on a port. IGDB's pictures are made up. */
@@ -25,7 +23,7 @@ let address: string;
 
 beforeAll(async () => {
   igdb = await startFakePictures();
-  Object.assign(process.env, { DATABASE_URL: withDatabase(databaseUrl(), sql.options.database!), GOODPLAY_PICTURES: folder, GOODPLAY_PICTURES_FROM: igdb.url });
+  Object.assign(process.env, { DATABASE_URL: await addressOfSite(sql), GOODPLAY_PICTURES: folder, GOODPLAY_PICTURES_FROM: igdb.url });
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
   const build = (await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild;
   server = serveSite(build, { assets: "nothing-here", proxyHeader: "X-Forwarded-For", log: (line) => said.push(line) }).listen(0, "127.0.0.1");

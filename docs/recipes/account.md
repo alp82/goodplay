@@ -11,7 +11,7 @@ Store what somebody said on purpose. Never store what you worked out about them,
 ## Steps
 
 1. **It works without an account first.** The browser's copy in `app/taste/list.ts` is the one that pages use. *Done when* everything works signed out.
-2. **Make the table** with a name that begins with `account_`. It refers to `accounts` with `on delete cascade`, and to nothing in the catalog, because no rebuild may touch it. Each row has `changed_at` and `revision`, and null means "taken back". *Done when* the test "refer to nothing in the catalog" passes.
+2. **Make the table** with a name that begins with `account_`. It refers to `accounts` with `on delete cascade`, and to nothing in the catalog, because no rebuild may touch it. The public site may write to it once it is in `WRITTEN_BY_SITE` in `core/db/rights.ts`. Each row has `changed_at` and `revision`, and null means "taken back". *Done when* the test "refer to nothing in the catalog" passes.
 3. **Send it as changes**, one for each thing somebody did, through `core/taste/changes.ts` and `core/accounts/list.ts`. The later one counts. A question takes `MOST_AT_ONCE` of all kinds together, so it needs a place in `firstOf` too. *Done when* a test lets two devices change the same thing without knowing of each other, and both end the same.
 4. **Go through every way a list can end up somewhere else:**
    - two accounts become one: `joinLists` in `core/accounts/join.ts`
