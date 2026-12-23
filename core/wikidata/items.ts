@@ -13,9 +13,9 @@ const VIDEO_GAME = "Q7889";
 const MOD = "Q865493";
 
 /**
- * Everything we ask about an item. Wikidata also has review scores and the ids
- * of OpenCritic and Metacritic. Their terms forbid us to use them, so they are
- * not in this list and never leave Wikidata.
+ * Everything we ask about an item. Wikidata also has the ids of OpenCritic and
+ * Metacritic. Their terms forbid us to use them, so they are not in this list
+ * and never leave Wikidata. Scores have a question of their own, in reviews.ts.
  */
 const PROPERTIES = [
   "schema:version", "rdfs:label", "skos:altLabel",

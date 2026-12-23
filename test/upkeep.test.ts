@@ -16,7 +16,7 @@ beforeEach(() => emptyDatabase(sql));
 const MINUTES = 5 * 60_000;
 /** Sources that nobody can reach, for a test that isn't about them. */
 const unreachable = "http://127.0.0.1:9";
-const offline = madeUpSources({ igdb: { apiUrl: unreachable, tokenUrl: unreachable, credentials: { clientId: "a", clientSecret: "b" } }, steam: unreachable, wikidata: unreachable });
+const offline = madeUpSources({ igdb: { apiUrl: unreachable, tokenUrl: unreachable, credentials: { clientId: "a", clientSecret: "b" } }, steam: unreachable, wikidata: unreachable, wikipedia: unreachable });
 
 const listed = async () => (await sql<{ n: number }[]>`select count(*)::int as n from catalog`)[0]!.n;
 /** Upkeep of a made-up catalog is never looked at by a monitor, so the tests call it a real one while they look. */
@@ -34,14 +34,15 @@ describe("what is due", () => {
     const { run, pass } = await upkeepWorld(sql);
     const first = await run();
     expect(first.state).toBe("done");
-    expect(stepsOf(first)).toEqual(["backup", "full", "wikidata", "rebuild", "steam", "tidy"]);
+    expect(stepsOf(first)).toEqual(["backup", "full", "wikidata", "wikipedia", "rebuild", "steam", "tidy"]);
     expect(await listed()).toBeGreaterThan(20);
     expect((await sql`select from external_ids where source = 'wikidata' and decision = 'verified'`).length).toBeGreaterThan(3);
     expect(await sql`select from observations where source = 'steam' and ended_at is null`).toHaveLength(17);
+    expect(await sql`select from observations where source = 'wikipedia' and ended_at is null`).toHaveLength(2);
     pass(HOUR);
     expect(await run()).toMatchObject({ state: "done", steps: [] });
     expect(await sql`select state, (select count(*)::int from upkeep_steps where run_id = r.id) as steps from upkeep_runs r order by id`).toEqual([
-      { state: "done", steps: 6 }, { state: "done", steps: 0 },
+      { state: "done", steps: 7 }, { state: "done", steps: 0 },
     ]);
   });
 
@@ -59,7 +60,7 @@ describe("what is due", () => {
     expect(seen[24]).toEqual(["backup", "changes", "roll-call", "rebuild"]);
     expect(seen[72]).toEqual(["backup", "changes", "roll-call", "wikidata", "rebuild"]);
     // A full import brings the changes and calls the roll along the way.
-    expect(seen[168]).toEqual(["backup", "full", "wikidata", "rebuild", "tidy"]);
+    expect(seen[168]).toEqual(["backup", "full", "wikidata", "wikipedia", "rebuild", "tidy"]);
   });
 
   test("after a month without any run, one run does it all", async () => {
@@ -67,7 +68,7 @@ describe("what is due", () => {
     await run();
     pass(30 * DAY);
     tables.putGame({ id: 1300, name: "Brand New Kettle", slug: "brand-new-kettle", platforms: [6] });
-    expect(stepsOf(await run())).toEqual(["backup", "full", "wikidata", "rebuild", "steam", "tidy"]);
+    expect(stepsOf(await run())).toEqual(["backup", "full", "wikidata", "wikipedia", "rebuild", "steam", "tidy"]);
     expect(await sql`select from catalog where name = 'Brand New Kettle'`).toHaveLength(1);
   });
 
@@ -138,7 +139,7 @@ describe("when a source fails", () => {
     pass(50 * DAY);
     steam.interfere = () => ({ status: 429 });
     const report = await run();
-    expect(stepsOf(report)).toEqual(["backup", "full", "wikidata", "rebuild", "steam failed", "tidy"]);
+    expect(stepsOf(report)).toEqual(["backup", "full", "wikidata", "wikipedia", "rebuild", "steam failed", "tidy"]);
     expect(report.steps.find(({ step }) => step === "steam")!.error).toContain("refused by Steam after 6 calls");
     expect(await sql`select from observations where source = 'steam' and ended_at is null`).toHaveLength(17);
   });
@@ -148,7 +149,7 @@ describe("when a source fails", () => {
     const report = await run({
       sources: { ...madeUpSources(urls), igdb: () => { throw new Error("IGDB_CLIENT_ID is not set."); } },
     });
-    expect(stepsOf(report)).toEqual(["backup", "full failed", "wikidata", "rebuild", "tidy"]);
+    expect(stepsOf(report)).toEqual(["backup", "full failed", "wikidata", "wikipedia", "rebuild", "tidy"]);
     expect(await sql`select error from upkeep_steps where state = 'failed'`).toEqual([{ error: "IGDB_CLIENT_ID is not set." }]);
   });
 });
@@ -220,7 +221,7 @@ describe("several at once", () => {
     expect(await listed()).toBe(0);
     igdb.interfere = null;
     pass(60_000);
-    expect(stepsOf(await run())).toEqual(["full", "wikidata", "rebuild", "steam", "tidy"]);
+    expect(stepsOf(await run())).toEqual(["full", "wikidata", "wikipedia", "rebuild", "steam", "tidy"]);
     expect(await sql`select count(*)::int as n from imports`).toEqual([{ n: 1 }]);
   });
 });
@@ -232,11 +233,12 @@ describe("the status", () => {
     pass(5 * HOUR);
     const { ok, lines } = await asReal(() => describeStatus(sql, now()));
     expect(ok).toBe(true);
-    expect(lines).toHaveLength(9);
+    expect(lines).toHaveLength(10);
     expect(lines[0]).toBe("All is well.");
     expect(lines[2]).toMatch(/^IGDB, everything\s+5 h ago\s+next in 7 days\s+0 gone, 39 stored, \d+ requests$/);
-    expect(lines[7]).toMatch(/^Steam totals\s+5 h ago\s+nothing to do\s+17 games, 0 due, oldest total 5 h ago$/);
-    expect(lines[8]).toMatch(/^Last run\s+5 h ago\s+done, 6 steps/);
+    expect(lines[6]).toMatch(/^Wikipedia\s+5 h ago\s+next in 7 days\s+4 read, 4 listed, \d+ requests$/);
+    expect(lines[8]).toMatch(/^Steam totals\s+5 h ago\s+nothing to do\s+17 games, 0 due, oldest total 5 h ago$/);
+    expect(lines[9]).toMatch(/^Last run\s+5 h ago\s+done, 7 steps/);
   });
 
   test("says that upkeep never ran, and later that it stopped running", async () => {
@@ -247,7 +249,7 @@ describe("the status", () => {
     pass(30 * DAY);
     const { ok, lines } = await asReal(() => describeStatus(sql, now()));
     expect(ok).toBe(false);
-    expect(lines[0]).toBe("NOT WELL: 7 things need you, see below.");
+    expect(lines[0]).toBe("NOT WELL: 8 things need you, see below.");
     expect(lines).toContain("! Backup was last done 30 days ago.\n  Is the timer still running? See docs/upkeep.md.");
   });
 

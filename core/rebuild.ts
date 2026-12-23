@@ -1,6 +1,7 @@
 import { rebuildCatalog, rebuildSearchNames } from "./catalog/rebuild.ts";
 import { storeCorrections } from "./catalog/corrections.ts";
 import { rebuildFoldings } from "./catalog/foldings.ts";
+import { rebuildCritics } from "./critics/index.ts";
 import type { Database, Queryable } from "./db/client.ts";
 import { LOCK } from "./db/locks.ts";
 import { count, Doubt, tooMany } from "./doubt.ts";
@@ -61,6 +62,7 @@ export async function rebuildAll(
     await timed("editions, add-ons and ports", () => rebuildFoldings(tx));
     await timed("Steam matches", () => rebuildSteamMatches(tx, now()));
     await timed("Wikidata matches", () => rebuildWikidataMatches(tx, now()));
+    await timed("critics", () => rebuildCritics(tx, now()));
     await timed("scores", () => rebuildScores(tx, now()));
     await timed("catalog", () => rebuildCatalog(tx, now()));
     await timed("search names", () => rebuildSearchNames(tx));

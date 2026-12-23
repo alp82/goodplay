@@ -1,18 +1,23 @@
 import { detailsQuery, listQueries } from "../../core/wikidata/items.ts";
+import { REVIEWS_QUERY } from "../../core/wikidata/reviews.ts";
 import { atLeast, linesIn, type Rule } from "../guard.ts";
 
 /** Their terms forbid it, so nothing of theirs may be named in code that runs. Tests and made-up data have it to see it kept out. */
 const FORBIDDEN = /metacritic|opencritic|metascore|top.?critic/i;
 
-/** What we ask Wikidata about. Never a review score, and never an id at OpenCritic or Metacritic. */
+/** What we ask Wikidata about an item. Never a review score, and never an id at OpenCritic or Metacritic. */
 const PROPERTIES: Record<string, string> = {
   P31: "what it is", P279: "a kind of", P577: "published on", P1476: "title", P5794: "IGDB's id", P9043: "IGDB's number", P1733: "Steam's id",
   P856: "official website", P6337: "PCGamingWiki", P9075: "StrategyWiki", P6262: "Fandom article", P6867: "Fandom wiki", P7294: "itch.io", P4477: "Humble Store",
 };
 
+/** Items of those who only collect scores: OpenCritic, Metacritic, GameRankings, CriticDB and Kritikanstvo. */
+const COLLECTORS = ["Q21039459", "Q150248", "Q40160", "Q131917281", "Q117190337"];
+
 /** Where a program of ours sends requests. A new place is a new source, or somebody's data that leaves. */
 const REQUESTS_FROM = new Set([
-  "core/igdb/client.ts", "core/steam/client.ts", "core/wikidata/client.ts", "app/taste/ask.ts", "app/components/feel/use-answer.ts",
+  "core/igdb/client.ts", "core/steam/client.ts", "core/wikidata/client.ts", "core/wikipedia/client.ts",
+  "app/taste/ask.ts", "app/components/feel/use-answer.ts",
   // Asks Steam whether it has written what somebody came back with, and nothing about games.
   "core/accounts/steam.ts",
   // Both ask our own server, about the account that somebody is signed in to.
@@ -25,7 +30,7 @@ const REQUESTS_FROM = new Set([
 const SITES = new Set([
   "api.igdb.com", "id.twitch.tv", "www.igdb.com", "images.igdb.com", "api-docs.igdb.com",
   "api.steampowered.com", "store.steampowered.com",
-  "query.wikidata.org", "www.wikidata.org",
+  "query.wikidata.org", "www.wikidata.org", "en.wikipedia.org",
   "www.pcgamingwiki.com", "strategywiki.org", "www.humblebundle.com",
   "github.com", "www.w3.org",
   // Signing in with Steam, and the names of its fields.
@@ -46,6 +51,18 @@ export const sources: Rule[] = [
     find: () => {
       const asked = atLeast(10, "properties", [...new Set([...listQueries(["Q7889", "Q1"]), detailsQuery(["Q1"])].join(" ").match(/\bP\d+\b/g))]);
       return asked.filter((property) => !PROPERTIES[property]).map((property) => `core/wikidata/items.ts asks for ${property}, which nobody has looked up`);
+    },
+  },
+  {
+    says: "Wikidata is asked for a score only by the magazine that gave it",
+    mend: "Name the magazines in MAGAZINE_ITEMS. Nobody who collects scores is one, and what somebody found at a collector stays out (FILTER NOT EXISTS).",
+    find: () => {
+      const magazines = atLeast(5, "magazines", /VALUES \?by \{([^}]*)\}\s*\?statement pq:P447 \?by/.exec(REVIEWS_QUERY)?.[1]?.match(/\bQ\d+/g) ?? []);
+      const refused = /FILTER NOT EXISTS \{ VALUES \?collector \{([^}]*)\} \?statement prov:wasDerivedFrom\/pr:P248 \?collector \}/.exec(REVIEWS_QUERY)?.[1] ?? "";
+      return COLLECTORS.flatMap((item) => [
+        ...(magazines.includes(item) ? [`core/critics/magazines.ts names ${item}, which only collects scores`] : []),
+        ...(refused.includes(`wd:${item}`) ? [] : [`core/wikidata/reviews.ts lets a score through that was found at ${item}`]),
+      ]);
     },
   },
   {

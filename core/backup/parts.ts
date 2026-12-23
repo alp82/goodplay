@@ -68,7 +68,8 @@ export const TABLES = {
   /** The imports bring them. What a person decided in external_ids is in the backup too. */
   sources: [
     "catalog_origin", "terms", "games", "game_links", "alternative_names", "releases", "game_companies", "websites", "external_ids",
-    "observations", "steam_checks", "wikidata_items", "wikidata_names", "wikidata_links", "wikidata_lists",
+    "observations", "steam_checks", "wikidata_items", "wikidata_names", "wikidata_links", "wikidata_lists", "wikidata_reviews",
+    "wikipedia_articles", "wikipedia_reviews", "wikipedia_lists",
   ],
   /** The rebuild calculates them. */
   rebuild: [

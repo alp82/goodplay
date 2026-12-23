@@ -87,7 +87,7 @@ Of the 18 famous games two were faults of the list and one a fault of the audit.
 
 - **The same game is there once.** A port, an expanded game or a bundle with exactly the name of its game is that game. So is a better version that took its game's place on Steam, such as a director's cut, and a bundle of one game with its add-ons. [CONTEXT.md](../CONTEXT.md) says which ones share a page.
 - **A small game with a few hundred happy buyers no longer beats a classic.** Steam's reviews start with 2,000 votes at the average, not 50, and the source with more votes weighs more. Reviews of an edition count for its game.
-- **Critics of a late port stay out.** Chrono Trigger of 1995 had 75 from critics, and four of the five had reviewed the version for the Nintendo DS of 2008. It has no critic score now.
+- **Critics of a late port stay out.** Chrono Trigger of 1995 had 75 from critics, and four of the five had reviewed the version for the Nintendo DS of 2008. Without them it had no critic score, and since 13 critics came from Wikipedia it has 84.
 - **Search reads what people type:** numbers for Roman numerals, slips in one word of several, two words written as one, and a leading "the" more or less.
 - **A Wikidata item that only knows a remaster goes to the original** when that has its name and year. That moved 156 of them. Another 173 wait for a person, because a second game has exactly their name and year.
 - **Nothing erotic stands on a wall nobody asked for it on**, and the search finds it by its whole name. IGDB's theme marks 10,503 of them, and four keywords that only such games have mark another 77.

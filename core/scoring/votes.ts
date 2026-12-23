@@ -11,14 +11,14 @@ export const countsForMain = (sql: Queryable, folding: Fragment, source: Fragmen
   (${folding} = 'port' or (${folding} = 'edition' and ${source} = 'steam'))`;
 
 /** In days, with a few weeks for a release that slipped. */
-const ONE_YEAR = 400;
+export const ONE_YEAR = 400;
 
 /** Every observation that holds right now and is about the right game, under the game it counts for. Steam's of an edition count for both. */
 export const heldVotes = (sql: Queryable): Fragment => sql`(
   select o.game_id, o.source, o.audience, o.measure, o.raw_value, o.scale_max, o.vote_count, o.url, o.confirmed_at
   from observations o
   where o.ended_at is null and not exists (select from foldings f where f.game_id = o.game_id and f.kind = 'port')
-    and not (o.audience = 'critics' and exists (select from corrections x where x.game_id = o.game_id and x.critics_elsewhere))
+    and not (o.source = 'igdb' and o.audience = 'critics' and exists (select from corrections x where x.game_id = o.game_id and x.critics_elsewhere))
   union all
   select f.main_game_id, o.source, o.audience, o.measure, o.raw_value, o.scale_max, o.vote_count, o.url, o.confirmed_at
   from foldings f join observations o on o.game_id = f.game_id

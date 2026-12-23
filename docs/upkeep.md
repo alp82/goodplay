@@ -21,6 +21,7 @@ npm run upkeep -- restore              # puts the newest backups into a database
 | `changes` | 6 hours | What IGDB says has changed: 6,000 to 12,000 games a day | 1 minute |
 | `roll-call` | day | Games that are gone, and those that changed without a new date | 4 minutes |
 | `wikidata` | 3 days | Items with a new version | 2 minutes, and 30 the first time |
+| `wikipedia` | week | Critics' scores from articles with a new version | 4 minutes and more, and 45 the first time |
 | `rebuild` | after news, at least daily | Matches, scores, search, catalog and similar games | 5 minutes |
 | `steam` | see below | Review totals | 100 games a minute |
 | `tidy` | week | Of old values the last of each month, once they are older than 90 days | 1 minute |
@@ -49,7 +50,8 @@ The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts).
 |---|---|
 | What IGDB says about a game, with ratings and pictures | 6 hours, or 1 day when it changed without a new date |
 | A deleted or merged game | 1 day |
-| Names and links from Wikidata | 3 days |
+| Names, links and critics' scores from Wikidata | 3 days |
+| Critics' scores from Wikipedia | 7 days |
 | Steam reviews | 3, 14 or 45 days, see above |
 
 Add an hour for the timer and the time that the steps take.
@@ -60,7 +62,8 @@ Add an hour for the timer and the time that the steps take.
 - **Numbers that look wrong stop a step before they are stored.** The site keeps what it had, and `status` names the number. These are the limits:
   - an answer lacks even a game that IGDB knew a moment ago
   - half the games on a page of IGDB lack something that they had, or a fifth have another name behind the same number
-  - more than 1% of all games are gone from IGDB, or 2% of Wikidata's items
+  - more than 1% of all games are gone from IGDB, 2% of Wikidata's items, or 5% of Wikipedia's articles
+  - Wikidata sends a fifth fewer critics' scores than we have
   - a rebuild would lose more than 3% of the listed games, or 5% of the matches, scores or names
   - five known games in a row have lost half of their Steam reviews. When it is a single one, its old total stays for about a day
   - a backup has 5% less in it than the last one
@@ -105,7 +108,7 @@ npm run upkeep -- restore
 npm run upkeep
 ```
 
-Tried from an empty database on 23 December 2026, with everything but Steam back after **42 minutes**: IGDB 7, Wikidata 32, the rebuild 3, and the fingerprints 8 seconds. All 356,078 games were listed again, and all 7,662 answers of the writers were the same as before. Steam's reviews take two days more, and the best known games have theirs within the first hours.
+Tried from an empty database on 23 December 2026, with everything but Steam back after **42 minutes**: IGDB 7, Wikidata 32, the rebuild 3, and the fingerprints 8 seconds. All 356,078 games were listed again, and all 7,662 answers of the writers were the same as before. That was before Wikipedia, which adds about 45 minutes. Steam's reviews take two days more, and the best known games have theirs within the first hours.
 
 What doesn't come back are the older values of ratings, and which writers have been refused.
 
