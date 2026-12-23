@@ -620,7 +620,12 @@
   }
   .seek-rest {
     flex-basis: 100%;
+    flex-wrap: wrap;
     margin-left: 0;
+  }
+  .seek .among,
+  .seek .among form {
+    display: contents;
   }
 }
 
@@ -686,9 +691,7 @@
     flex-wrap: nowrap;
     overflow: visible;
   }
-  .seek-rest,
-  .seek .among,
-  .seek .among form {
+  .seek-rest {
     display: contents;
   }
   .seek-again {
