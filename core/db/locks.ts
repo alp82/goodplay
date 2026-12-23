@@ -10,6 +10,8 @@ export const LOCK = {
   wikidata: 471_104,
   /** Held for the moment in which a writer takes games or hands them in. */
   fingerprints: 471_105,
+  /** Held by the program that keeps the writers going. */
+  writers: 471_106,
 } as const;
 
 /** Holds a lock for as long as the work takes, and fails at once when someone else has it. */

@@ -1,7 +1,7 @@
 import type { Database } from "../db/client.ts";
 import { checkDefinition } from "./definition.ts";
 import { fillQueue, rebuildFamilies } from "./games.ts";
-import { storeList, takeTurn } from "./lists.ts";
+import { readList, storeList, takeTurn } from "./lists.ts";
 import { settleGames } from "./settle.ts";
 
 export interface Started {
@@ -30,5 +30,16 @@ export async function startList(
     // How many answers a game needs may have changed.
     await settleGames(tx, list, "all");
     return { version: list.version, queued, notes };
+  });
+}
+
+/** Changes for how many of the best known games a second writer is wanted. Answers that are there stay. */
+export async function askTwice(sql: Database, version: string, twice: number): Promise<void> {
+  await takeTurn(sql, async (tx) => {
+    const changed = await tx<{ game_id: number }[]>`
+      update fingerprint_queue set answers_wanted = case when position <= ${twice} then 2 else 1 end
+      where version = ${version} and answers_wanted <> case when position <= ${twice} then 2 else 1 end
+      returning game_id`;
+    await settleGames(tx, await readList(tx, version), changed.map((game) => game.game_id));
   });
 }

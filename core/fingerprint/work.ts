@@ -38,6 +38,12 @@ export interface Work {
   next: { inOtherHands: number; freeAt: Date } | null;
 }
 
+export interface Places {
+  from: number;
+  /** Null for all the rest. */
+  to: number | null;
+}
+
 export function checkWriter(writer: string | undefined): string {
   if (writer && WRITER.test(writer)) return writer;
   throw new Error("Say who you are with --writer=<name>: lower case letters, digits, dots and dashes, at most 40. Keep the same name all the time.");
@@ -53,9 +59,15 @@ export const wanted = (sql: Queryable): Fragment => sql`greatest(q.answers_wante
  */
 export async function takeGames(
   sql: Database,
-  options: { writer: string; count: number; version?: string; keepMinutes?: number; now?: Date },
+  options: {
+    writer: string; count: number; version?: string; keepMinutes?: number; now?: Date;
+    /** Only games from these places in the queue. The best known game is at 1. */
+    places?: Places;
+    /** Games that this writer leaves for later. */
+    leave?: number[];
+  },
 ): Promise<Work> {
-  const { writer, count } = options;
+  const { writer, count, places, leave = [] } = options;
   const now = options.now ?? new Date();
   const dueAt = new Date(now.getTime() + (options.keepMinutes ?? KEEP_MINUTES) * 60_000);
   return takeTurn(sql, async (tx) => {
@@ -74,6 +86,8 @@ export async function takeGames(
       left join fingerprints f on f.version = q.version and f.game_id = q.game_id
       where q.version = ${version} and a.mine is not true
         and coalesce(a.given, 0) + coalesce(h.others, 0) < ${wanted(tx)}
+        and q.game_id <> all(${leave}::int[])
+        ${places ? tx`and q.position >= ${places.from} ${places.to === null ? tx`` : tx`and q.position <= ${places.to}`}` : tx``}
       order by h.mine is true desc, q.position
       limit ${count}`;
     const ids = games.map((game) => game.id);
@@ -91,6 +105,14 @@ export async function takeGames(
     }
     return { version, dueAt, next, games: await readFacts(tx, ids) };
   });
+}
+
+/** Lets others have a game at once that a writer won't judge now. */
+export async function giveBack(sql: Database, options: { writer: string; version: string; game: number; now?: Date }): Promise<void> {
+  const { writer, version, game, now = new Date() } = options;
+  await sql`
+    update fingerprint_handouts set due_at = ${now}
+    where version = ${version} and writer = ${writer} and game_id = ${game} and due_at > ${now}`;
 }
 
 /** What writers are working on: given out, not answered, and not kept too long. */
