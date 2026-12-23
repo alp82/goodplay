@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useRef, useState } from "react";
 import type { FeelCard } from "../../feel/cards.server.ts";
 import { type Labels, leadIn, type Wish, wishText, wordFor } from "../../feel/query.ts";
 import { coverAddress } from "../cover";
@@ -20,6 +20,7 @@ interface HandProps {
 /** A few turns that make sense now, as cards. The last one is wild: it leads somewhere odd. */
 export function Hand({ cards, compared, labels, onPlay, onPoint }: HandProps) {
   const [dealt, setDealt] = useState(0);
+  const pointer = useRef<string | null>(null);
   const hands = Math.max(1, Math.floor(cards.length / HAND));
   const from = (dealt % hands) * HAND;
   const hand = cards.slice(from, from + HAND);
@@ -39,7 +40,12 @@ export function Hand({ cards, compared, labels, onPlay, onPoint }: HandProps) {
               style={card.game ? ({ "--art": `url(${coverAddress(card.game.coverImageId)})` } as CSSProperties) : undefined}
               aria-label={wishText(card, compared, labels)}
               // A new card that is dealt below a resting pointer says nothing yet. Somebody has to move to it.
-              onPointerMove={(event) => event.pointerType === "mouse" && (event.movementX !== 0 || event.movementY !== 0) && onPoint(card)}
+              onPointerMove={(event) => {
+                if (event.pointerType !== "mouse") return;
+                const [before, now] = [pointer.current, `${event.screenX} ${event.screenY}`];
+                pointer.current = now;
+                if (before !== null && before !== now) onPoint(card);
+              }}
               onFocus={() => onPoint(card)}
               onBlur={() => onPoint(null)}
               onClick={(event) => {
