@@ -1,19 +1,28 @@
 import type { TasteSpace } from "./space.ts";
+import type { Shelf } from "./taste.ts";
 import type { Leaning, Verdict } from "./verdicts.ts";
 
-/** What a verdict is worth, from "more of this" at 1 to "none of this" at -1. Nothing said is 0. */
-const WORTH: Record<Verdict, number> = { loved: 1, want: 0.5, fine: 0.2, no: -1 };
+/** What a verdict is worth, from "more of this" at 1 to "none of this" below 0. Nothing said is 0. */
+const WORTH: Record<Verdict, number> = { loved: 1, want: 0.5, fine: 0.4, no: -0.8 };
 /**
- * How unsure a verdict is. Somebody who wants to play a game only knows it from
- * the outside, so that says less than having played it.
+ * How unsure a verdict is. A game can be not for somebody for one small reason,
+ * and that says less about the games around it than loving it does. Somebody
+ * who wants to play a game only knows it from the outside.
  */
-export const NOT_SURE: Record<Verdict, number> = { loved: 0.4, no: 0.4, fine: 0.7, want: 1.2 };
+export const NOT_SURE: Record<Verdict, number> = { loved: 0.4, no: 0.8, fine: 0.7, want: 1.2 };
 /**
  * How far a verdict reaches: the smaller, the more it is about games that are
  * very much alike. With this, somebody who loves cozy farms and horror gets
  * both, and not what lies between them.
  */
 const REACH = 0.4;
+/**
+ * Two games of the same time say more about each other, because somebody who
+ * loves the adventures of 1993 may not care for those of today. Half of what
+ * they say goes away with the years, most of it once `SOME_YEARS` have passed.
+ */
+const [FADES, SOME_YEARS] = [0.5, 8];
+const STAYS = Float64Array.from({ length: 100 }, (_, years) => 1 - FADES + FADES * Math.exp(-((years / SOME_YEARS) ** 2) / 2));
 /** A trait that was corrected moves a game that is all about it by this much. */
 const LEANS: Record<Leaning, number> = { for: 0.3, either: 0, against: -0.6 };
 /** More verdicts than these only make the same answer slower. The newest count. */
@@ -34,8 +43,8 @@ export interface Fit {
   pulls(row: number): (Known & { by: number })[];
 }
 
-/** How much one game says about another, from 0 to 1. */
-export const closeness = (alike: number) => Math.exp((alike - 1) / REACH);
+/** How much one game says about another, from 0 to 1, by how alike they are and how many years lie between them. */
+export const closeness = (alike: number, years: number) => Math.exp((alike - 1) / REACH) * (STAYS[Math.abs(years)] ?? 1 - FADES);
 
 /**
  * Learns from what somebody said how every other game fits. Each verdict pulls
@@ -43,12 +52,12 @@ export const closeness = (alike: number) => Math.exp((alike - 1) / REACH);
  * together only once (this is a Gaussian process, a common way of guessing a
  * whole landscape from a few points). It also knows where it knows nothing.
  */
-export function learn(space: TasteSpace, said: Known[], leanings: ReadonlyMap<number, Leaning>): Fit {
+export function learn(space: TasteSpace, { years }: Pick<Shelf, "years">, said: Known[], leanings: ReadonlyMap<number, Leaning>): Fit {
   const known = said.slice(-MOST_LOOKED_AT);
   const value = new Float32Array(space.size);
   // What somebody corrected no longer makes two games alike or different. It counts for itself.
   const corrected = [...leanings.keys()];
-  const near = known.map(({ row }) => space.withAllBut(row, corrected).map(closeness));
+  const near = known.map(({ row }) => space.withAllBut(row, corrected).map((alike, other) => closeness(alike, years[other]! - years[row]!)));
   const root = rootOf(known.map(({ verdict }, a) => known.map(({ row }, b) => near[a]![row]! + (a === b ? NOT_SURE[verdict] : 0))));
   const pull = solve(root, known.map(({ verdict }) => WORTH[verdict]));
   for (const [index, all] of near.entries()) for (let row = 0; row < value.length; row += 1) value[row]! += pull[index]! * all[row]!;

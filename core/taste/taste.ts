@@ -10,15 +10,19 @@ import type { Leaning, TasteForm } from "./verdicts.ts";
  * how much one standard deviation of the score counts beside the taste. It
  * decides between games that fit the same, and little else.
  */
-const QUALITY = 0.08;
+const QUALITY = 0.06;
 /** The rank of a game without any, a little below the average. */
 const NO_RANK = 65;
+/** For a game whose year nobody knows, so that it is far from no other. */
+const NO_YEAR = 2012;
 
 /** What the catalog knows about the games with a fingerprint, by row. */
 export interface Shelf {
   popularity: Float64Array;
   /** How far the score is above the average, in standard deviations. */
   quality: Float64Array;
+  /** The year in which it first came out. */
+  years: Int16Array;
   /** The series and the franchises that a game belongs to. */
   series: string[][];
   /** What a game shares with its remakes and other editions, also with those that only have the same name. */
@@ -69,7 +73,7 @@ export async function readTaste(sql: Database, form: TasteForm): Promise<Taste |
 /** The same without a database, for whoever has everything at hand. */
 export function tasteOf(feel: Feel, shelf: Shelf, known: Known[], leanings: ReadonlyMap<number, Leaning> = new Map()): Taste {
   const space = spaceOf(feel);
-  const fit = learn(space, known, leanings);
+  const fit = learn(space, shelf, known, leanings);
   const having = (verdict: Known["verdict"]) => known.filter((one) => one.verdict === verdict).map(({ row }) => row);
   return {
     feel, space, shelf, known, leanings, fit, waiting: [], loved: having("loved"), no: having("no"),
@@ -103,21 +107,23 @@ export async function readShelf(sql: Database, feel: Feel): Promise<Shelf> {
 }
 
 async function findShelf(sql: Database, { prints }: Feel): Promise<Shelf> {
-  const facts = await sql<{ id: number; name: string; first: number; popularity: number; rank: number | null; series: string[] }[]>`
-    select c.game_id as id, c.name, coalesce(g.parent_igdb_id, g.igdb_id) as first, c.popularity, c.score_rank as rank,
+  const facts = await sql<{ id: number; name: string; first: number; popularity: number; rank: number | null; year: number | null; series: string[] }[]>`
+    select c.game_id as id, c.name, coalesce(g.parent_igdb_id, g.igdb_id) as first, c.popularity, c.score_rank as rank, c.release_year as year,
       array(select 's' || unnest(g.series_ids) union select 'f' || unnest(g.franchise_ids)) as series
     from catalog c join games g on g.id = c.game_id where c.game_id = any(${prints.gameIds}::int[])`;
   const popularity = new Float64Array(prints.size);
   const ranks = new Float64Array(prints.size).fill(NO_RANK);
+  const years = new Int16Array(prints.size).fill(NO_YEAR);
   const [series, editions]: string[][][] = [prints.gameIds.map(() => []), prints.gameIds.map(() => [])];
   for (const fact of facts) {
     const row = prints.row.get(fact.id)!;
     popularity[row] = fact.popularity;
     ranks[row] = fact.rank ?? NO_RANK;
+    years[row] = fact.year ?? NO_YEAR;
     series![row] = fact.series;
     editions![row] = [`first ${fact.first}`, `name ${normalizeName(fact.name)}`];
   }
   const mean = ranks.reduce((sum, rank) => sum + rank, 0) / prints.size;
   const deviation = Math.sqrt(ranks.reduce((sum, rank) => sum + (rank - mean) ** 2, 0) / prints.size) || 1;
-  return { popularity, quality: ranks.map((rank) => (rank - mean) / deviation), series: series!, editions: editions! };
+  return { popularity, quality: ranks.map((rank) => (rank - mean) / deviation), years, series: series!, editions: editions! };
 }

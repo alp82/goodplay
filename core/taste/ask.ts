@@ -38,7 +38,7 @@ export function askNext(taste: Taste, { table, passed, count }: Asking): number[
   const gone = new Set([...said, ...table, ...passed]);
   const names = (rows: number[]) => rows.flatMap((row) => [...shelf.series[row]!, ...shelf.editions[row]!]);
   const seen = new Set(names([...said, ...table, ...passed]));
-  const open = openQuestions(space, famous.rows, [...known.slice(-MOST_LOOKED_AT), ...table.map((row): Known => ({ row, verdict: "loved" }))]);
+  const open = openQuestions(taste, famous, [...known.slice(-MOST_LOOKED_AT), ...table.map((row): Known => ({ row, verdict: "loved" }))]);
 
   const chosen: number[] = [];
   while (chosen.length < count) {
@@ -63,43 +63,46 @@ interface Famous {
   renown: number[];
   /** From 0 for an average score to 1 for one that hardly any game has. */
   good: number[];
+  /** How much each says about each other one, row by row. */
+  near: Float32Array;
 }
 
 const HARDLY_ANY = 2;
 
+/** They are the same for everybody. */
 const famousOnes = new WeakMap<TasteSpace, Famous>();
 
-function famousOf(space: TasteSpace, { popularity, quality }: Shelf): Famous {
+function famousOf(space: TasteSpace, shelf: Shelf): Famous {
   let famous = famousOnes.get(space);
   if (!famous) {
+    const { popularity, quality } = shelf;
     const rows = [...popularity.keys()].toSorted((a, b) => popularity[b]! - popularity[a]! || a - b).slice(0, BEST_KNOWN);
     const size = rows.map((row) => Math.log(popularity[row]! + 1));
     const [most, least] = [size[0]!, size.at(-1)!];
     famousOnes.set(space, (famous = {
       rows, renown: size.map((one) => (most > least ? (one - least) / (most - least) : 1)), good: rows.map((row) => Math.min(1, Math.max(0, quality[row]! / HARDLY_ANY))),
+      near: Float32Array.from({ length: rows.length ** 2 }, (_, at) => says(space, shelf, rows[Math.floor(at / rows.length)]!, rows[at % rows.length]!)),
     }));
   }
   return famous;
 }
 
+const says = (space: TasteSpace, { years }: Shelf, a: number, b: number) => closeness(space.between(a, b), years[a]! - years[b]!);
+
 /**
  * What isn't known yet about the famous games, as a table of how much an answer
  * about one would say about another. Every answer makes the table smaller.
  */
-function openQuestions(space: TasteSpace, rows: number[], answers: Known[]): { tells(index: number): number; answer(index: number): void } {
+function openQuestions({ space, shelf }: Taste, { rows, near }: Famous, answers: Known[]): { tells(index: number): number; answer(index: number): void } {
   const all = [...rows, ...answers.map(({ row }) => row)];
   const size = all.length;
   const asked = rows.length;
   const open = new Float32Array(size * size);
   for (let a = 0; a < size; a += 1) {
-    for (let b = a; b < size; b += 1) open[a * size + b] = open[b * size + a] = a < asked && b < asked ? famousPair(space, rows, a, b) : closeness(space.between(all[a]!, all[b]!));
+    for (let b = a; b < size; b += 1) open[a * size + b] = open[b * size + a] = a < asked && b < asked ? near[a * asked + b]! : says(space, shelf, all[a]!, all[b]!);
   }
   // There are far more shooters among the famous games than farms, and a farm should be asked about no less for that.
-  const alone = Float32Array.from({ length: asked }, (_, a) => {
-    let near = 0;
-    for (let b = 0; b < asked; b += 1) near += famousPair(space, rows, a, b);
-    return 1 / near;
-  });
+  const alone = Float32Array.from({ length: asked }, (_, a) => 1 / near.subarray(a * asked, (a + 1) * asked).reduce((sum, one) => sum + one, 0));
   const answer = (index: number, unsure: number) => {
     const own = open.slice(index * size, (index + 1) * size);
     const scale = 1 / (own[index]! + unsure);
@@ -118,17 +121,4 @@ function openQuestions(space: TasteSpace, rows: number[], answers: Known[]): { t
     },
     answer: (index) => answer(index, NOT_SURE.loved),
   };
-}
-
-/** How close the famous games are to each other. It is the same for everybody. */
-const pairs = new WeakMap<TasteSpace, Float32Array>();
-
-function famousPair(space: TasteSpace, rows: number[], a: number, b: number): number {
-  let all = pairs.get(space);
-  if (!all) {
-    all = new Float32Array(rows.length ** 2);
-    for (let x = 0; x < rows.length; x += 1) for (let y = x; y < rows.length; y += 1) all[x * rows.length + y] = closeness(space.between(rows[x]!, rows[y]!));
-    pairs.set(space, all);
-  }
-  return all[a * rows.length + b]!;
 }

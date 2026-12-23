@@ -1,6 +1,5 @@
 import type { Database } from "../db/client.ts";
 import { type Feel, readFeel } from "../feel/memory.ts";
-import { askNext } from "./ask.ts";
 import { type Known } from "./learn.ts";
 import { BLIND, KNOWN, type Player } from "./players.ts";
 import { strandsOf } from "./strands.ts";
@@ -130,32 +129,6 @@ function kindsShown(feel: Feel, shelf: Shelf, players: Said[]): TasteProof["kind
     return { found: strands.length, hang: strands.filter((_, index) => wall.filter(({ strand }) => strand === index).length >= 3).length };
   });
   return { with: mean(shown.map(({ found }) => found)), share: mean(shown.map(({ found, hang }) => (found === 0 ? 0 : hang / found))) };
-}
-
-/**
- * How many of a player's loved games come up when they are asked: they tap
- * what they love on the table, and get another game in its place.
- */
-export function playTheStart(feel: Feel, shelf: Shelf, all: Said, seats: number, rounds: number): { asked: number; loved: number; kinds: number } {
-  const known: Known[] = [];
-  let [table, passed]: [number[], number[]] = [[], []];
-  const verdictOf = (row: number) => (all.loved.includes(row) ? "loved" : all.no.includes(row) ? "no" : all.fine.includes(row) ? "fine" : null);
-  let asked = 0;
-  for (let round = 0; round < rounds; round += 1) {
-    const next = askNext(tasteOf(feel, shelf, known), { table, passed, count: seats - table.length });
-    asked += next.length;
-    table = [...table, ...next];
-    const answered = table.find((row) => verdictOf(row) !== null);
-    if (answered === undefined) {
-      passed = [...passed, ...table];
-      table = [];
-      continue;
-    }
-    known.push({ row: answered, verdict: verdictOf(answered)! });
-    table = table.filter((row) => row !== answered);
-  }
-  const taste = tasteOf(feel, shelf, known);
-  return { asked, loved: taste.loved.length, kinds: strandsOf(taste).length };
 }
 
 const upTo = (count: number): number[] => [...Array(count).keys()];

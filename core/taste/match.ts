@@ -16,10 +16,15 @@ import { ENOUGH_LOVED } from "./verdicts.ts";
  */
 export type Level = "made" | "yours" | "worth" | "open" | "hardly" | "unknown";
 
-/** From which share of all games on a level begins. */
-const LEVELS: [Level, from: number][] = [["made", 0.97], ["yours", 0.88], ["worth", 0.7], ["open", 0.3], ["hardly", 0]];
-/** Above this, a game is too far from everything that was said. */
-const TOO_LITTLE_KNOWN = 0.93;
+/**
+ * From which share of all games on a level begins. Measured with games that
+ * were hidden from the invented players: of those that were made for them they
+ * liked 98%, of their kind 83%, of those worth a look 61%, of the open ones
+ * 41%, and of the last ones 23%.
+ */
+const LEVELS: [Level, from: number][] = [["made", 0.98], ["yours", 0.9], ["worth", 0.8], ["open", 0.5], ["hardly", 0]];
+/** Above this doubt, the order of a loved game and one that wasn't for them is a coin toss. */
+const TOO_LITTLE_KNOWN = 0.97;
 /** With so few loved games nobody can be sure that a game is made for somebody. */
 const LOVED_FOR_MADE = 5;
 
@@ -57,13 +62,13 @@ const MOST_LIKE = 3;
 /** A game speaks for another one when it does at least so much of what the first one does. */
 const SPEAKS = 0.55;
 /** Less than this is no reason. */
-const LEAST_PULL = 0.05;
+const LEAST_PULL = 0.04;
 const MOST_SHARED = 3;
 const MOST_BUT = 2;
 /** From the first on a game has a good deal of something, from the second on it is about it, and below the third there is hardly any. */
 const [PLENTY, ABOUT, HARDLY] = [6, 7.5, 3.5];
 /** So far a game that wasn't for somebody has to pull another one down to be worth a warning. */
-const WARNS = -0.1;
+const WARNS = -0.06;
 
 /** `against` is what puts somebody off, and `unnamed` are traits that a page has no word for. Both by column. */
 export function reasonsFor(taste: Taste, against: number[], row: number, unnamed: number[] = []): Reasons {
