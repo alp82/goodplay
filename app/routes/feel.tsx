@@ -286,20 +286,31 @@ function useChanges(mix: Mix, answered: Mix, side: Side) {
     go(latest.current, { focus: focus.current });
   };
 
-  const canUndo = (state as Step)?.changed === true;
+  // A step that is still on its way is not in the history yet. It is taken back as soon as it is.
+  const isComing = (navigation.location?.state as Step)?.changed === true;
+  const undoes = useRef(false);
+  const undoLast = useCallback(() => {
+    undoes.current = false;
+    turns.current = null;
+    noteHand(false);
+    void navigate(-1);
+  }, [navigate]);
+  useEffect(() => {
+    if (!isComing && undoes.current) undoLast();
+  }, [isComing, undoLast]);
+  const canUndo = isComing || (state as Step)?.changed === true;
   useEffect(() => {
     const undo = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || !canUndo) return;
       // In a field with words in it, it takes back what was typed.
       if (event.target instanceof HTMLInputElement && event.target.value !== "") return;
       event.preventDefault();
-      turns.current = null;
-      noteHand(false);
-      void navigate(-1);
+      if (isComing) undoes.current = true;
+      else undoLast();
     };
     addEventListener("keydown", undo);
     return () => removeEventListener("keydown", undo);
-  }, [canUndo, navigate]);
+  }, [canUndo, isComing, undoLast]);
 
   return { latest, go, pickSide, learned };
 }
