@@ -70,7 +70,7 @@ function Round({ round, riddle: { cards, games, answer } }: { round: RoundName; 
   const order = isFound ? [...up, ...cards.map((_, place) => place).filter((place) => !up.includes(place))] : up;
   const open = () => markOpened(right.current!, LIST, answer);
   return (
-    <main id="content" className="guess" data-found={isFound || undefined} data-still={before !== null || undefined}>
+    <main id="content" className="guess" data-found={isFound ? (isNews ? "now" : "before") : undefined} data-still={before !== null || undefined}>
       <h1 aria-live="polite">{isFound ? <Name>{game.name}</Name> : "Which game is it?"}</h1>
       <output className="visually-hidden">
         {!isFound && missed && `Not ${missed.name}. `}

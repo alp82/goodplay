@@ -596,7 +596,7 @@
     font-size: 1.0625rem;
   }
   /* The score has to stay on the first screen: two lines of words for each, however long they are. */
-  .own-areas:has(> li:nth-child(3)) li :is(li:nth-child(3), [data-long] + li) {
+  .own-areas:has(> li:nth-child(3)) li :is(li:nth-child(3), [data-long] + li, [data-long]:not(:first-child)) {
     display: none;
   }
 }
@@ -796,7 +796,7 @@
     margin-top: 12px;
   }
   .own-feel + .game-score .score-row {
-    margin-top: 14px;
+    margin-top: 10px;
   }
   .own-feel + .game-score .score-big {
     --ring: 116px;

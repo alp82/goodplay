@@ -53,8 +53,8 @@ export function OwnFeel({ game, areas, yours = [], off = [] }: OwnFeelProps) {
               </h3>
             )}
             <ul>
-              {words.map((word) => (
-                <li key={word.key} data-long={word.text.length > ONE_LINE || undefined}>
+              {words.map((word, index) => (
+                <li key={word.key} data-long={word.text.length > (index === 0 ? FIRST_LINE : LINE) || undefined}>
                   <Link to={allWith(word, side)} aria-expanded={open?.key === word.key} onClick={(event) => press(event, word)} data-stop="">
                     <span>{word.text}</span>
                     {off.includes(word.key) ? <Mark kind="off" /> : yours.includes(word.key) && <Mark kind="yours" />}
@@ -70,8 +70,8 @@ export function OwnFeel({ game, areas, yours = [], off = [] }: OwnFeelProps) {
   );
 }
 
-/** So many letters stand on one line of a column on a phone. */
-const ONE_LINE = 18;
+/** So many letters stand on one line of a column on a phone: of the first word, which is bigger, and of the others. */
+const [FIRST_LINE, LINE] = [18, 22];
 
 const allWith = ({ key }: OwnWord, side: Side) => mixPath({ ...EMPTY_MIX, wishes: [{ key, amount: "lots" }] }, { side });
 

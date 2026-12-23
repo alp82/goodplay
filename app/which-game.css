@@ -21,7 +21,7 @@
   line-height: 1.05;
   text-align: center;
 }
-.guess[data-found] h1 {
+.guess[data-found="now"] h1 {
   animation: named 260ms var(--ease-out);
 }
 @keyframes named {
@@ -314,7 +314,7 @@
 .guess-games [data-right] .cover {
   box-shadow: 0 0 0 4px var(--night), 0 0 0 7px var(--ink), 0 26px 60px -12px rgb(0 0 0 / 0.8);
 }
-.guess-games [data-right] a {
+.guess[data-found="now"] [data-right] a {
   animation: comes-forward 460ms var(--ease-out);
 }
 @keyframes comes-forward {
@@ -390,12 +390,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .guess[data-found] h1,
+  .guess[data-found="now"] h1,
   .play-card,
   .play-body[data-up],
   .guess-games li,
   .guess-games [data-wrong]:not([data-still]) button,
-  .guess-games [data-right] a {
+  .guess[data-found="now"] [data-right] a {
     animation: none;
   }
   .play-card button,
