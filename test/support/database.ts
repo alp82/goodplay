@@ -7,7 +7,9 @@ import { connect, type Database, dropDatabase, recreateDatabase, withDatabase } 
 import { migrate } from "../../core/db/migrate.ts";
 import { loadMadeUpCatalog } from "../../made-up/load.ts";
 
-const newName = () => `goodplay_test_${randomBytes(6).toString("hex")}`;
+/** With the time in it, so that what a stopped run left behind can be cleared away. */
+const newName = () => `goodplay_test_${Date.now().toString(36)}_${randomBytes(4).toString("hex")}`;
+const LONGEST_RUN = 2 * 3600 * 1000;
 
 /** Without this a stopped server looks like a fault in the test. */
 const reach = <T>(asked: Promise<T>): Promise<T> => asked.catch((error: { code?: string }) => {
@@ -36,8 +38,8 @@ export async function testDatabase(): Promise<Database> {
 }
 
 const READY = "goodplay_made_up_";
-/** Other worktrees use theirs at the same time, so the last few stay. */
-const KEPT = 6;
+/** Other worktrees use theirs at the same time, so the last ones stay. Each takes 10 MB. */
+const KEPT = 20;
 
 /**
  * The made-up catalog, in a database of its own for one test file. Filling one
@@ -68,8 +70,14 @@ async function fill(admin: Database, ready: string): Promise<void> {
     await sql.end();
   }
   await admin`alter database ${admin(making)} rename to ${admin(ready)}`;
-  const older = await admin<{ name: string }[]>`select datname as name from pg_database where datname ~ ${`^${READY}[0-9a-f]+$`} order by oid desc offset ${KEPT}`;
-  for (const { name } of older) await dropDatabase(databaseUrl(), name);
+  await clearOld(admin);
+}
+
+async function clearOld(admin: Database): Promise<void> {
+  const names = async (pattern: string) => (await admin<{ name: string }[]>`select datname as name from pg_database where datname ~ ${pattern} order by oid desc`).map(({ name }) => name);
+  const catalogs = (await names(`^${READY}[0-9a-f]+$`)).slice(KEPT);
+  const left = (await names("^goodplay_test_[0-9a-z]+_[0-9a-f]+$")).filter((name) => Number.parseInt(name.split("_")[2]!, 36) < Date.now() - LONGEST_RUN);
+  for (const name of [...catalogs, ...left]) await dropDatabase(databaseUrl(), name);
 }
 
 /** Changes with the code, and with the day, because the newest games came out just now. */
