@@ -170,6 +170,8 @@ function Pill({ name, label, value, shown, usual = "", onChange, onKeyDown, chil
           onChange(event);
         }}
       >
+        {/* An old or mistyped link can name something the list doesn't have. The page is filtered by it all the same. */}
+        {value && value === shown && <option value={value}>{value}</option>}
         {children}
       </select>
       <Icon name="down" />

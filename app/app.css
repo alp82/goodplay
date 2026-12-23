@@ -926,7 +926,8 @@ section > h2 {
 .filters .pill:has(select)::before {
   content: attr(data-shown);
   max-width: var(--longest, 260px);
-  padding: 0 42px 0 20px;
+  /* That of the list, and one pixel so that rounding never cuts a word. */
+  padding: 0 41px 0 18px;
   overflow: hidden;
   visibility: hidden;
 }
@@ -959,7 +960,7 @@ section > h2 {
 
 .panel {
   position: absolute;
-  /* `filters.tsx` measures where the button is. Tied to it with CSS, the panel would stay invisible in Safari. */
+  /* `filters.tsx` measures where the button is. Tied to it with CSS, the panel would stay invisible in Safari 26. */
   inset: var(--below, 200px) auto auto min(var(--from, var(--gutter)), calc(100vw - var(--gutter) - var(--width)));
   --width: min(340px, calc(100vw - 32px));
   width: var(--width);

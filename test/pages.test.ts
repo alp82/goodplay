@@ -136,6 +136,12 @@ describe("the catalog", () => {
     expect(html).toContain('data-shown="Any genre"');
   });
 
+  test("shows a filter it doesn't know by the word in the address", async () => {
+    const html = await (await request("/games?genre=no-such-genre")).text();
+    expect(html).toContain('data-shown="no-such-genre"');
+    expect(html).toContain('<option value="no-such-genre" selected="">no-such-genre</option>');
+  });
+
   test("keeps the year out of a name that runs from right to left, and names the language of Japanese", async () => {
     const id = await idOf(1);
     const [{ name }] = await sql<[{ name: string }]>`select name from catalog where game_id = ${id}`;
