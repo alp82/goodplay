@@ -1,4 +1,5 @@
-import { hasChanges, type ListAnswer, type ListQuestion, NO_CHANGES } from "../../core/taste/changes.ts";
+import { firstOf, hasChanges, type ListAnswer, type ListQuestion, MOST_AT_ONCE, NO_CHANGES } from "../../core/taste/changes.ts";
+import { MOST_GAMES, MOST_TRAITS } from "../../core/taste/verdicts.ts";
 import type { OwnList } from "../taste/list.ts";
 
 /** What the server says to a question, or null when it can't be reached or is too busy. */
@@ -6,8 +7,8 @@ export type Reply = ListAnswer | "signed out" | "another account" | null;
 /** `isLast` says that the page may be gone before the answer comes. */
 export type Ask = (question: ListQuestion, isLast: boolean) => Promise<Reply>;
 
-/** More questions in a row than this mean that something is wrong, and not that somebody is quick. */
-const MOST_TURNS = 8;
+/** The longest list goes in so many parts. More questions in a row, and a few on top, mean that something is wrong, and not that somebody is quick. */
+const MOST_TURNS = Math.ceil((2 * (MOST_GAMES + MOST_TRAITS)) / MOST_AT_ONCE) + 8;
 
 /**
  * Keeps the list of this browser and the one of the account the same. Only what
@@ -41,7 +42,7 @@ export class Sync {
       this.#again = false;
       const { link } = this.#list.state;
       if (!link || link.is === "ended") return true;
-      const changes = link.is === "in" ? link.waiting : NO_CHANGES;
+      const changes = link.is === "in" ? firstOf(link.waiting) : NO_CHANGES;
       const reply = await this.#ask({ account: link.is === "in" ? link.account : null, since: link.is === "in" ? link.revision : 0, changes, now: Date.now() }, isLast);
       if (reply === null) return false;
       if (reply === "signed out") this.#list.end();

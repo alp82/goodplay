@@ -33,6 +33,18 @@ export interface Changes {
   traits: TraitChange[];
 }
 
+/**
+ * So many words go in one question. A longer list goes in parts, one after the
+ * other. A part is also small enough for a browser to send it while the page
+ * is being closed, when it sends no more than 64 KB.
+ */
+export const MOST_AT_ONCE = 500;
+/** What goes first of everything that is waiting. */
+export function firstOf({ forget, games, traits }: Changes): Changes {
+  const first = games.slice(0, MOST_AT_ONCE);
+  return { forget, games: first, traits: traits.slice(0, MOST_AT_ONCE - first.length) };
+}
+
 export const NO_CHANGES: Changes = { forget: null, games: [], traits: [] };
 export const hasChanges = ({ forget, games, traits }: Changes) => forget !== null || games.length > 0 || traits.length > 0;
 
@@ -87,10 +99,10 @@ export function changesOf(form: TasteForm): Changes {
 /** Both, one after the other. The later word about a game or a trait takes the place of the earlier one. */
 export function addChanges(before: Changes, later: Changes): Changes {
   if (later.forget) return later;
-  const games = new Map([...before.games, ...later.games].map((change) => [change.id, change]));
-  const traits = new Map([...before.traits, ...later.traits].map((change) => [change.trait, change]));
-  return { forget: before.forget, games: [...games.values()], traits: [...traits.values()] };
+  return { forget: before.forget, games: lastOfEach([...before.games, ...later.games], ({ id }) => id), traits: lastOfEach([...before.traits, ...later.traits], ({ trait }) => trait) };
 }
+
+const lastOfEach = <T, K>(all: T[], what: (one: T) => K): T[] => [...new Map(all.map((one) => [what(one), one])).values()];
 
 /** What is still to be sent after these have arrived. Somebody may have changed their mind in between. */
 export function withoutChanges(waiting: Changes, sent: Changes): Changes {
@@ -144,22 +156,25 @@ export function takeBack(form: TasteForm, step: Taken): TasteForm | null {
   return next;
 }
 
-/** Reads changes that come from outside. Entries that make no sense are left out. */
+/** Reads changes that come from outside. Entries that make no sense are left out, and of two about the same thing the last one counts. */
 export function readChanges(from: unknown): Changes | null {
   if (!isRecord(from)) return null;
   const list = (value: unknown, most: number) => (Array.isArray(value) ? value : []).slice(0, most).filter(isRecord);
-  const isChange = ({ changed, base }: Record<string, unknown>) => isTime(changed) && Number.isInteger(base) && (base as number) >= 0;
+  const isChange = ({ changed, base }: Record<string, unknown>) => isTime(changed) && isRevision(base);
   return {
     forget: isRecord(from.forget) && isChange(from.forget) ? { changed: from.forget.changed as number, base: from.forget.base as number } : null,
     // Words that were taken back can come on top of a full list.
-    games: list(from.games, 2 * MOST_GAMES).flatMap((one) =>
+    games: lastOfEach(list(from.games, 2 * MOST_GAMES).flatMap((one) =>
       isId(one.id) && (one.verdict === null || isOneOf(VERDICTS, one.verdict)) && isTime(one.at) && isChange(one)
-        ? [{ id: one.id, verdict: one.verdict, at: one.at, changed: one.changed as number, base: one.base as number }] : []),
-    traits: list(from.traits, 2 * MOST_TRAITS).flatMap((one) =>
+        ? [{ id: one.id, verdict: one.verdict, at: one.at, changed: one.changed as number, base: one.base as number }] : []), ({ id }) => id),
+    traits: lastOfEach(list(from.traits, 2 * MOST_TRAITS).flatMap((one) =>
       isTrait(one.trait) && (one.leaning === null || isOneOf(LEANINGS, one.leaning)) && isChange(one)
-        ? [{ trait: one.trait, leaning: one.leaning, changed: one.changed as number, base: one.base as number }] : []),
+        ? [{ trait: one.trait, leaning: one.leaning, changed: one.changed as number, base: one.base as number }] : []), ({ trait }) => trait),
   };
 }
+
+/** The database counts no further than this. */
+export const isRevision = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** 31;
 
 /** The last day that a date can say. */
 const LAST = 8.64e15;

@@ -1,13 +1,14 @@
-import { applyChanges, clockIsBehind, type GameChange, type ListAnswer, type ListQuestion, readChanges, type TraitChange } from "../taste/changes.ts";
+import { applyChanges, clockIsBehind, type GameChange, type ListAnswer, type ListQuestion, isRevision, MOST_AT_ONCE, readChanges, type TraitChange } from "../taste/changes.ts";
 import type { Database, Transaction } from "../db/client.ts";
 import { EMPTY_FORM, isRecord, type Leaning, MOST_GAMES, MOST_TRAITS, type TasteForm, type Verdict } from "../taste/verdicts.ts";
 
-/** Reads what a device sends, or null when it isn't a question about a list. */
+/** Reads what a device sends, or null when it isn't a question about a list, or more than goes in one. */
 export function readListQuestion(from: unknown): ListQuestion | null {
   if (!isRecord(from) || !(from.account === null || typeof from.account === "string")) return null;
   const [changes, { since, now }] = [readChanges(from.changes), from];
-  if (!changes || !Number.isInteger(since) || (since as number) < 0 || typeof now !== "number" || !Number.isFinite(now)) return null;
-  return { account: from.account, since: since as number, changes, now };
+  if (!changes || !isRevision(since) || typeof now !== "number" || !Number.isFinite(now)) return null;
+  if (changes.games.length + changes.traits.length > MOST_AT_ONCE) return null;
+  return { account: from.account, since, changes, now };
 }
 
 /**
@@ -67,10 +68,8 @@ async function answerList(sql: Database, account: string, { since, changes, now 
 
     if (games.length > 0) {
       const rows = games.map((change) => ({ account_id: account, game_id: change.id, verdict: change.verdict, said_at: new Date(ours(change.at)), changed_at: later(change, known.get(change.id)), revision }));
-      for (const some of batches(rows)) {
-        await tx`insert into account_verdicts ${tx(some)} on conflict (account_id, game_id) do update set
-          verdict = excluded.verdict, said_at = excluded.said_at, changed_at = excluded.changed_at, revision = excluded.revision`;
-      }
+      await tx`insert into account_verdicts ${tx(rows)} on conflict (account_id, game_id) do update set
+        verdict = excluded.verdict, said_at = excluded.said_at, changed_at = excluded.changed_at, revision = excluded.revision`;
       await keepNewest(tx, account);
     }
     if (traits.length > 0) {
@@ -118,9 +117,4 @@ async function keepNewest(tx: Transaction, account: string): Promise<void> {
     delete from account_verdicts where account_id = ${account} and game_id in (
       select game_id from (select game_id, row_number() over (partition by verdict is null order by said_at desc, game_id desc) as place from account_verdicts where account_id = ${account}) p
       where place > ${MOST_GAMES})`;
-}
-
-/** A question to the database can carry 65,534 values. */
-function* batches<T>(rows: T[], size = 1000): Generator<T[]> {
-  for (let from = 0; from < rows.length; from += size) yield rows.slice(from, from + size);
 }

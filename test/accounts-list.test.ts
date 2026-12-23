@@ -5,7 +5,8 @@ import { type Keeper, OwnList } from "../app/taste/list.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { joinAccounts } from "../core/accounts/join.ts";
 import { readList, readListQuestion, syncList } from "../core/accounts/list.ts";
-import { hasChanges } from "../core/taste/changes.ts";
+import { Turns } from "../core/accounts/turns.ts";
+import { type Changes, hasChanges, MOST_AT_ONCE } from "../core/taste/changes.ts";
 import { EMPTY_FORM, MOST_GAMES, type Verdict } from "../core/taste/verdicts.ts";
 import { testDatabase } from "./support/database.ts";
 
@@ -50,6 +51,8 @@ class Device {
   readonly storage = new Storage();
   account: string | null = null;
   isOnline = true;
+  /** The connection is gone from this question on. */
+  breaksAfter = Infinity;
   /** So far its clock is wrong. */
   clock = 0;
   asked = 0;
@@ -64,7 +67,7 @@ class Device {
     this.storage.tabs.add(list);
     const sync = new Sync(list, async (question) => {
       this.asked += 1;
-      if (!this.isOnline) return null;
+      if (!this.isOnline || this.asked > this.breaksAfter) return null;
       if (!this.account) return "signed out";
       // As it goes over the line.
       const read = readListQuestion(JSON.parse(JSON.stringify({ ...question, now: question.now + this.clock })));
@@ -200,6 +203,138 @@ describe("signing in on a device that has a list", () => {
     await second.signIn(me);
     expect(second.list.state.step).toBeNull();
     expect(await sql`select revision from account_lists where account_id = ${me}`).toEqual([{ revision }]);
+  });
+});
+
+describe("a long list", () => {
+  /** A browser in which somebody has said something about so many games. */
+  function withGames(count: number, from = 1) {
+    const [device, at] = [new Device(), Date.now() - 1e7];
+    const games = Array.from({ length: count }, (_, index) => ({ id: from + index, name: `Game ${from + index}`, verdict: "loved", at: at + index }));
+    device.storage.entries.set("goodplay.taste", JSON.stringify({ ...EMPTY_FORM, games }));
+    device.open();
+    device.tabs.shift();
+    return device;
+  }
+
+  test("goes into the account in parts, and all of it arrives in one go", async () => {
+    const device = withGames(MOST_GAMES);
+    device.list.turn({ key: "weather.storm", text: "storms" });
+    expect(await device.signIn(me)).toBe(true);
+    expect(device.asked).toBeGreaterThanOrEqual(MOST_GAMES / MOST_AT_ONCE);
+    expect(device.list.state.form.games).toHaveLength(MOST_GAMES);
+    const kept = await readList(sql, me);
+    expect(kept.games).toHaveLength(MOST_GAMES);
+    expect(kept.traits).toEqual({ "weather.storm": "either" });
+  });
+
+  test("goes on where it was when the connection breaks in between", async () => {
+    const [device, count] = [withGames(3 * MOST_AT_ONCE), async () => Object.keys(await stored()).length];
+    device.account = me;
+    device.list.join();
+    device.breaksAfter = 3;
+    expect(await device.sync()).toBe(false);
+    expect(await count()).toBe(2 * MOST_AT_ONCE);
+    device.breaksAfter = Infinity;
+    expect(await device.sync()).toBe(true);
+    expect(await count()).toBe(3 * MOST_AT_ONCE);
+  });
+
+  test("that was forgotten on another device meanwhile, or taken back here, ends the same on both", async () => {
+    const [device, other] = [withGames(3 * MOST_AT_ONCE), new Device()];
+    await device.signIn(me);
+    await other.signIn(me);
+    device.isOnline = false;
+    device.list.forget();
+    await later();
+    device.list.undo();
+    device.list.say(HADES, "no");
+    device.isOnline = true;
+    await settle(device, other);
+    expect(Object.keys(device.says())).toHaveLength(3 * MOST_AT_ONCE);
+    expect(other.says()).toEqual(device.says());
+    expect(await stored()).toEqual(device.says());
+  });
+
+  test("fits into what a browser sends for a page that is being closed", async () => {
+    const device = withGames(MOST_GAMES);
+    let longest = 0;
+    const sync = new Sync(device.list, async (question) => {
+      longest = Math.max(longest, JSON.stringify(question).length);
+      return syncList(sql, me, question);
+    });
+    device.list.join();
+    await sync.now(true);
+    expect(longest).toBeGreaterThan(30_000);
+    expect(longest).toBeLessThan(64 * 1024);
+  });
+});
+
+describe("a question", () => {
+  const word = (id: number, more = {}) => ({ id, verdict: "loved", at: 5, changed: 5, base: 0, ...more });
+  const trait = (leaning: string, more = {}) => ({ trait: "weather.storm", leaning, changed: 5, base: 0, ...more });
+  const asked = (changes: object, more = {}) => readListQuestion({ account: null, since: 0, now: Date.now(), changes, ...more });
+
+  test("that says two things about the same game or trait means the last one", async () => {
+    const question = asked({ games: [word(1), word(2), word(1, { verdict: "no" })], traits: [trait("for"), trait("against")] })!;
+    await syncList(sql, me, question);
+    const { games, traits } = await readList(sql, me);
+    expect([said({ games }), traits]).toEqual([{ 1: "no", 2: "loved" }, { "weather.storm": "against" }]);
+  });
+
+  test("with a number that no list can have is none", async () => {
+    for (const since of [2 ** 31, 1e300, -1, 0.5, "1", null]) expect(asked({}, { since })).toBeNull();
+    // What came before such a number counts, and the word with it doesn't.
+    const question = asked({ forget: { changed: 5, base: 2 ** 31 }, games: [word(1, { base: 2 ** 31 }), word(2, { base: 2 ** 31 - 1 })], traits: [trait("for", { base: 1e300 })] }, { since: 2 ** 31 - 1 })!;
+    expect(question.changes).toEqual({ forget: null, games: [word(2, { base: 2 ** 31 - 1 })], traits: [] } as unknown as Changes);
+    await syncList(sql, me, question);
+    expect(await stored()).toEqual({ 2: "loved" });
+  });
+
+  test("has no more words in it than go in one", () => {
+    const words = (count: number) => Array.from({ length: count }, (_, index) => word(index + 1));
+    expect(asked({ games: words(MOST_AT_ONCE) })).not.toBeNull();
+    expect(asked({ games: words(MOST_AT_ONCE + 1) })).toBeNull();
+    expect(asked({ games: words(MOST_AT_ONCE), traits: [trait("for")] })).toBeNull();
+  });
+});
+
+describe("lists take turns", () => {
+  test("one at a time for each account, and only so many at a time altogether", async () => {
+    const [turns, running] = [new Turns(2), [] as string[]];
+    let [most, mostOfOne] = [0, 0];
+    const work = (account: string) => turns.take(account, async () => {
+      running.push(account);
+      most = Math.max(most, running.length);
+      mostOfOne = Math.max(mostOfOne, running.filter((one) => one === account).length);
+      await pause(2);
+      running.splice(running.indexOf(account), 1);
+      return account;
+    });
+    const all = ["a", "a", "a", "a", "b", "c", "b", "a", "c"];
+    expect(await Promise.all(all.map(work))).toEqual(all);
+    expect([most, mostOfOne]).toEqual([2, 1]);
+  });
+
+  test("and an account that sends far too much is refused, while another one still gets its turn", async () => {
+    const turns = new Turns(1);
+    let letGo = () => {};
+    const held = new Promise<void>((resolve) => (letGo = resolve));
+    const first = turns.take("a", () => held);
+    const more = Array.from({ length: 12 }, () => turns.take("a", async () => "done"));
+    const other = turns.take("b", async () => "done");
+    letGo();
+    await first;
+    expect(await other).toBe("done");
+    const answers = await Promise.all(more);
+    expect(answers.filter((answer) => answer === "done")).toHaveLength(10);
+    expect(answers.filter((answer) => answer === null)).toHaveLength(2);
+  });
+
+  test("also after one of them has failed", async () => {
+    const turns = new Turns(1);
+    await expect(turns.take("a", () => Promise.reject(new Error("Broken.")))).rejects.toThrow("Broken.");
+    expect(await turns.take("a", async () => "done")).toBe("done");
   });
 });
 
