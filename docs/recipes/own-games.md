@@ -7,7 +7,7 @@ What somebody loves is theirs. The server works something out from it, answers, 
 ## Steps
 
 1. **Work it out in `core/taste/`** from a `Taste`, without the database if you can. *Done when* a test in `test/taste.test.ts` checks it with a few made-up games.
-2. **Add an answer to `ANSWERS`** in `app/routes/taste.ts`. There is no second route. It reads what else it was sent as `unknown`, and limits every list. *Done when* nonsense gets a 400 without a word.
+2. **Add an answer to `ANSWERS`** in `app/routes/taste.ts`. There is no second route. It reads what else it was sent as `unknown`, and limits every list. If it compares games, it goes through `QUESTIONS` in [`questions.ts`](../../app/calculating/questions.ts), so that a worker does it and no page waits. *Done when* nonsense gets a 400 without a word.
 3. **Add its name to `WHATS`** in [`taste-pages.test.ts`](../../test/taste-pages.test.ts), and a call to the test that listens to the log. From then on that file checks that nothing is stored, logged or kept on the way. *Done when* it fails if you add a `console.log` of the form, and passes without.
 4. **Ask with `useAnswer`** from [`ask.ts`](../../app/taste/ask.ts). It sends the games in the body, without their names. *Done when* the network list shows a `POST` to `/taste/…` and no game in any address.
 5. **Say it in words, never as a number or in the ring.** Those belong to critics and players. The person's color is the pink `--you`.
@@ -33,4 +33,6 @@ What somebody loves is theirs. The server works something out from it, answers, 
 | One "not for me" pulled every similar game down | It counts as less sure than "loved it" | taste |
 | The wall changed while somebody was saying something about it | It stays until they press "Show new games" | By eye |
 | "Forget everything" couldn't be taken back | It can, like every step | taste-store |
+| What somebody typed to name a game stood in an address, like any other search | Ask with `askOnce("named", …)`, in the body | taste-pages |
+| One long list held up every page | It is worked out in a worker, and the queue has an end | busy |
 | Fingerprints arrived between two questions, and a search mixed old and new | Take `feel` from the taste, and pass it on | feel |

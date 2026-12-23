@@ -1,35 +1,26 @@
-import { createRequestHandler, type ServerBuild } from "react-router";
-import { createServer } from "vite";
-import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { Crew } from "../app/calculating/crew.ts";
 import { askOnce } from "../app/taste/ask.ts";
-import { databaseUrl } from "../core/config.ts";
-import { withDatabase } from "../core/db/client.ts";
 import { readTaste } from "../core/taste/taste.ts";
 import { EMPTY_FORM, type Leaning, type TasteForm, type Verdict } from "../core/taste/verdicts.ts";
 import { madeUpDatabase } from "./support/database.ts";
+import type { Told } from "./support/made-up-worker.ts";
+import { openSite } from "./support/pages.ts";
 
 const sql = await madeUpDatabase();
-let handle: (request: Request) => Promise<Response>;
+let get: Awaited<ReturnType<typeof openSite>>;
 /** Games that have a fingerprint, the best known first. */
 let judged: number[];
 
-/** Runs the real routes on made-up games with made-up fingerprints, without opening a port. */
 beforeAll(async () => {
   judged = (await sql<{ id: number }[]>`select game_id as id from fingerprints join catalog using (game_id) order by popularity desc, game_id`).map(({ id }) => id);
-  const [{ name }] = await sql<[{ name: string }]>`select current_database() as name`;
-  process.env.DATABASE_URL = withDatabase(databaseUrl(), name);
-  const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
-  afterAll(async () => {
-    await (globalThis as { goodplayDatabase?: { end(): Promise<void> } }).goodplayDatabase?.end();
-    await vite.close();
-  });
-  handle = createRequestHandler((await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild);
+  get = await openSite(sql);
 }, 60_000);
 afterEach(() => vi.restoreAllMocks());
 
-const get = (path: string) => handle(new Request(new URL(path, "http://localhost")));
-const post = (what: string, body: unknown) =>
-  handle(new Request(`http://localhost/taste/${what}`, { method: "POST", headers: { "content-type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) }));
+const post = (what: string, body: unknown, signal?: AbortSignal) =>
+  get(`/taste/${what}`, { method: "POST", headers: { "content-type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body), ...(signal && { signal }) });
 const answerTo = async <T>(what: string, body: unknown) => (await post(what, body)).json() as Promise<T>;
 
 const formOf = (said: Partial<Record<Verdict, number[]>>, traits: Record<string, Leaning> = {}): TasteForm => ({
@@ -46,6 +37,23 @@ describe("the page of games for somebody", () => {
     const table = [...html.matchAll(/data-game="(\d+)"/g)].map(([, id]) => Number(id));
     expect(table).toHaveLength(16);
     expect(table.filter((id) => !judged.includes(id))).toEqual([]);
+  });
+
+  test("has no button that does nothing without JavaScript, and says why there is none", async () => {
+    const html = await (await get("/for-you")).text();
+    const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+    const [without] = /<noscript>.*?<\/noscript>/s.exec(main)!;
+    expect(without).toContain("Games for you need JavaScript");
+    expect(without).toContain("<style>.taste-start, .headline { display: none }</style>");
+    expect(without).toMatch(/<a [^>]*href="\/feel"/);
+    // The start is the last thing on the page, so whatever could be pressed is in it.
+    expect(main.slice(0, main.indexOf('class="taste-start"'))).not.toMatch(/<(button|input)/);
+  });
+
+  test("tells nobody without JavaScript that their games are on the way", async () => {
+    const html = await (await get("/for-you", { headers: { host: "localhost", cookie: "goodplay.session_token=somebody" } })).text();
+    expect(html).toContain('<h1 class="headline">Getting your games …</h1>');
+    expect(/<noscript>.*?<\/noscript>/s.exec(html)?.[0]).toMatch(/Games for you need JavaScript.*Find by feel/s);
   });
 
   test("never makes the browser ask for the links it shows, because here those are somebody's games", async () => {
@@ -71,7 +79,8 @@ describe("the games for somebody", () => {
 
   test("say the same about a game as its own page does, and none is there that is probably not for them", async () => {
     const { games } = await answerTo<OwnWall>("games", { form: somebody() });
-    const levels = await Promise.all(games.map(async ({ id }) => (await answerTo<{ level: string }>("match", { form: somebody(), id })).level));
+    const levels: string[] = [];
+    for (const { id } of games) levels.push((await answerTo<{ level: string }>("match", { form: somebody(), id })).level);
     expect(levels).not.toContain("hardly");
     const unsure = levels.map((level, index) => !games[index]!.longShot && ["open", "unknown"].includes(level));
     expect(games.map((game) => game.unsure)).toEqual(unsure);
@@ -185,8 +194,8 @@ describe("asking about games at the start", () => {
 });
 
 describe("what somebody says about games is theirs", () => {
-  const WHATS = ["games", "ask", "match", "cards", "feel"];
-  const bodyFor = () => ({ form: { ...somebody(), traits: { "weather.storm": "for" } }, id: judged[9], games: judged.slice(0, 8), search: "?more=weather.storm&me=1", table: judged.slice(9, 11), count: 4 });
+  const WHATS = ["games", "ask", "match", "cards", "named", "feel"];
+  const bodyFor = () => ({ form: { ...somebody(), traits: { "weather.storm": "for" } }, id: judged[9], games: judged.slice(0, 8), search: "?more=weather.storm&me=1", table: judged.slice(9, 11), count: 4, text: "Ashfall" });
 
   /** Every table with all that is in it, in one short text for each. */
   async function everything(): Promise<Record<string, string>> {
@@ -212,9 +221,27 @@ describe("what somebody says about games is theirs", () => {
 
   test("the server writes none of it to its log", async () => {
     const said = listen();
-    for (const what of WHATS) await post(what, bodyFor());
+    for (const what of WHATS) {
+      await post(what, bodyFor());
+      // The same for somebody who doesn't wait for the answer.
+      const visitor = new AbortController();
+      const answer = post(what, bodyFor(), visitor.signal);
+      setImmediate(() => visitor.abort());
+      await answer.catch(() => {});
+    }
+    // What a worker says is on its way for a moment longer than its answer.
+    await post("games", bodyFor());
     vi.restoreAllMocks();
     expect(said).toEqual([]);
+  });
+
+  test("what a worker would write is heard here too", async () => {
+    const crew = new Crew(new URL("support/made-up-worker.ts", import.meta.url), { workers: 1, waiting: 1, patience: 60_000 });
+    const said = listen();
+    await crew.ask({ do: "say", text: "Celeste" } satisfies Told);
+    await crew.close();
+    vi.restoreAllMocks();
+    expect(said).toEqual(["Celeste\n"]);
   });
 
   test("not even when something breaks, because an error of the database holds the games that were asked for", async () => {
@@ -245,6 +272,15 @@ describe("what somebody says about games is theirs", () => {
     expect(init.body).toContain("123456");
     expect(init.body).not.toContain("Celeste");
   });
+
+  test("a name that somebody types brings its games, and stands in no address", async () => {
+    const { text, games } = await answerTo<{ text: string; games: { id: number; name: string }[] }>("named", bodyFor());
+    expect(text).toBe("Ashfall");
+    expect(games.length).toBeGreaterThan(0);
+    for (const { name } of games) expect(name).toMatch(/ashfall/i);
+    // The field on "For you" is a component, so what it asks for is read in its code.
+    expect(readFileSync("app/components/taste/find.tsx", "utf8")).not.toMatch(/\/feel\/suggest|useFetcher|encodeURI|URLSearchParams/);
+  });
 });
 
 describe("a request that makes no sense", () => {
@@ -254,7 +290,8 @@ describe("a request that makes no sense", () => {
       expect(response.status).toBe(400);
       expect(await response.text()).toBe("");
     }
-    expect((await post("everything", { form: EMPTY_FORM })).status).toBe(404);
+    // Every object has the last three, and none of them is an answer.
+    for (const what of ["everything", "valueOf", "constructor", "__proto__"]) expect((await post(what, { form: EMPTY_FORM })).status).toBe(404);
     expect((await get("/taste/games")).status).toBe(405);
   });
 

@@ -45,31 +45,42 @@ Picking a side on a page that is open takes no answer from the server, except fo
 
 ## Finding by feel
 
-The server keeps all fingerprints in memory, because a search compares every one of them. Measured on 23 December 2026 with the built server on the same busy computer. The 20,000 were made from the real ones, with the scores changed a little.
+A search compares every fingerprint, so they all stay in memory: once in the thread that makes the pages, and once in each of the two workers that calculate ([the map](map.md#the-parts)). Measured on 23 December 2026 with the built server on the same busy computer, on a copy of the real catalog. The 20,800 were made from the real ones, with the scores changed a little.
 
-| Fingerprints | First search after the start | Memory | At most | A search, median | Slowest of 42 |
-|---:|---:|---:|---:|---:|---:|
-| none | 0.3 s | 105 MB | 139 MB | 8 ms | 20 ms |
-| 1,400 | 0.8 s | 199 MB | 269 MB | 32 ms | 118 ms |
-| 20,000 | 3.9 s | 396 MB | 443 MB | 104 ms | 197 ms |
+| Fingerprints | First answer after the start | Memory after about 50 to 90 long lists | A search, whole page, median | Slowest of 42 |
+|---:|---:|---:|---:|---:|
+| 8,453 | 3.4 s | 650 MB | 21 ms | 73 ms |
+| 20,800 | 4.8 s | 960 MB | 50 ms | 113 ms |
 
-- **All other pages answer before the fingerprints are there.** They share the server with the reading, so with 20,000 a list took 0.8 s in the first seconds. Until then similar games go by genre and keywords only.
-- **New fingerprints are taken in every ten seconds** while pages are served. With 20,000 and a new one every two seconds, 95% of the searches took less than 185 ms, the slowest took 358 ms, and memory reached 536 MB.
+- **A worker takes about 190 MB** of that with 8,453 fingerprints, and 290 MB with 20,800. Sharing one copy was tried and left out: Node frees such memory late, and after 40 new copies of 50 MB it still held 2 GB.
+- **All other pages answer before the fingerprints are there.** Until then similar games go by genre and keywords only.
+- **New fingerprints are taken in every minute** while pages are served. After that everything has to be compared again.
 
 ## Somebody's own taste
 
-Everything about a taste is worked out for each question, because nothing about a person is kept. Measured on 23 December 2026 with 2,400 real fingerprints and the built server, on the same busy computer: 24 invented lists of 10 to 100 games, none of them asked before.
+Everything about a taste is worked out for each question, because nothing about a person is kept. Measured on the same day in the same way: 24 invented lists of 10 to 100 games, none of them asked before.
 
-| Question | Median | Slowest of 24 | Answer |
-|---|---:|---:|---:|
-| Games for you: portrait, wall and reasons | 126 ms | 206 ms | 98 kB |
-| The next games at the start | 94 ms | 160 ms | 14 kB |
-| How well one game fits | 68 ms | 117 ms | 1 kB |
-| Finding by feel, for somebody | 91 ms | 145 ms | 27 kB |
+| Question | With 8,453, median | Slowest of 24 | With 20,800, median | Slowest of 24 | Answer |
+|---|---:|---:|---:|---:|---:|
+| Games for you: portrait, wall and reasons | 126 ms | 344 ms | 340 ms | 691 ms | 92 kB |
+| The next games at the start | 129 ms | 177 ms | 286 ms | 445 ms | 12 kB |
+| How well one game fits | 55 ms | 162 ms | 231 ms | 336 ms | 1 kB |
+| Finding by feel, for somebody | 87 ms | 126 ms | 213 ms | 358 ms | 27 kB |
 
-- **Most of it is comparing games.** The server keeps the last 400 games it compared with all others, so for 60 games it calculates 160 ms the first time and 35 ms after that. New fingerprints make all comparisons necessary again.
-- **Memory:** 269 MB after the start, and 322 MB after 140 such questions. In a minute with 1,175 of them, while new fingerprints arrived, it was 411 MB at most. Each game with a fingerprint takes 5 kB more than for finding by feel. With 20,000 fingerprints (made from the real ones, as above) that is 100 MB, and the kept comparisons and all the rest took another 56 MB.
-- **It takes turns with all other pages.** Somebody with 200 games keeps the server busy for 0.3 s, and with 20,000 fingerprints for 2.4 s. So it goes on with other answers after each game that is compared and each reason. A list that takes 11 ms alone took 63 ms while people with 200 games asked without a break. Before, it took 380 ms.
+**A long list takes 0.2 ms for each of its games and each 1,000 fingerprints.** So 200 games take 0.4 s with 8,453 fingerprints and 0.7 s with 20,800. Up to half of that is comparing, at 0.08 ms. The rest is learning from it and choosing the wall. Each worker keeps the last 400 games that it compared with all others, so games that many people name cost nothing the second time.
+
+A list holds up nobody else. Here eight strangers send lists of 200 different games, each the next one as soon as the last is answered. "Before" is one thread for everything, and a comparison that looked at every aspect of every game.
+
+| While they ask | Before, median | Slowest | Now, median | Slowest | Nobody else there |
+|---|---:|---:|---:|---:|---:|
+| How the score works, 8,453 fingerprints | 1,104 ms | 8,683 ms | 11 ms | 37 ms | 8 ms |
+| All games, 8,453 | 3,083 ms | 6,868 ms | 13 ms | 40 ms | 15 ms |
+| One of their lists, 8,453 | 22,876 ms | 22,880 ms | 1,475 ms | 1,634 ms | 374 ms |
+| How the score works, 20,800 | 2,788 ms | 2,995 ms | 11 ms | 48 ms | 6 ms |
+| All games, 20,800 | 6,590 ms | 7,335 ms | 15 ms | 63 ms | 14 ms |
+| One of their lists, 20,800 | no answer | | 3,213 ms | 4,361 ms | 674 ms |
+
+**Ten questions find a place at once:** two that are worked out and eight that wait. All others get a 503, 95% of them within 5 ms, and the page offers to try again. When 24 strangers asked, 2,055 were turned away in 15 seconds, and "All games" still took 14 ms.
 
 ## What keeps it fast
 
@@ -92,3 +103,11 @@ npm run bench             # measures only
 ```
 
 Do this after changing a query, an index or a table that the pages read. Real names spread differently than generated ones, so try the change on an imported catalog too.
+
+```sh
+npm run build && npm run load          # how the built site holds up while eight strangers ask, half a minute
+npm run load -- --strangers=24         # more than the queue holds
+npm run load -- --fill=20800           # adds made-up fingerprints. Only on a copy
+```
+
+Do this after changing how games are compared, or anything in `app/calculating/`. It reads the database that `.env` names, and needs a few hundred fingerprints there.

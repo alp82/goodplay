@@ -83,8 +83,14 @@ export function wallFor(taste: Taste, found: Strand[], allowed: (row: number) =>
 export function strandOf({ space }: Taste, strands: Strand[], row: number): number | null {
   let best: { strand: number | null; alike: number } = { strand: null, alike: 0 };
   for (const [strand, { rows }] of strands.entries()) {
-    const nearest = rows.map((one) => space.between(one, row)).toSorted((a, b) => b - a).slice(0, 2);
-    const alike = nearest.reduce((sum, one) => sum + one, 0) / nearest.length;
+    // Every game there is comes by here, so the two nearest are found without sorting.
+    let [first, second] = [-Infinity, -Infinity];
+    for (const one of rows) {
+      const alike = space.between(one, row);
+      if (alike > first) [first, second] = [alike, first];
+      else if (alike > second) second = alike;
+    }
+    const alike = rows.length > 1 ? (first + second) / 2 : first;
     if (alike > best.alike) best = { strand, alike };
   }
   return best.strand;

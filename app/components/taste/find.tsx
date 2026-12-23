@@ -1,12 +1,16 @@
 import { type FocusEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
-import { useFetcher } from "react-router";
-import type { loader } from "../../routes/feel-suggest";
+import { EMPTY_FORM } from "../../../core/taste/verdicts.ts";
+import type { Answers } from "../../routes/taste";
+import { askOnce } from "../../taste/ask.ts";
 import { useTaste } from "../../taste/store.ts";
 import { SAYS } from "../../taste/words.ts";
 import { coverAddress } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import type { Sayable } from "./say";
+
+/** So long somebody has to stop typing before the server is asked, in milliseconds. */
+const PAUSE = 90;
 
 /** For a game that doesn't lie on the table: somebody types a few letters of its name and takes it. */
 export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hint: string }) {
@@ -17,14 +21,20 @@ export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hi
   const list = useRef<HTMLUListElement>(null);
   const status = useId();
   const { verdicts } = useTaste();
-  const { data, load } = useFetcher<typeof loader>();
-  useEffect(() => {
-    if (text.trim().length < 2) return;
-    const wait = setTimeout(() => load(`/feel/suggest?q=${encodeURIComponent(text)}`), 90);
-    return () => clearTimeout(wait);
-  }, [text, load]);
-
+  const [data, setData] = useState<Answers["named"] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const typed = text.trim();
+  // A name that somebody types here is one that they are about to say something about, so it stands in no address.
+  useEffect(() => {
+    if (typed.length < 2) return;
+    const stop = new AbortController();
+    const wait = setTimeout(() => askOnce("named", EMPTY_FORM, { text: typed }, stop.signal).then(setData, () => stop.signal.aborted || setFailed(typed)), PAUSE);
+    return () => {
+      clearTimeout(wait);
+      stop.abort();
+    };
+  }, [typed]);
+
   const games = typed.length < 2 ? [] : (data?.games ?? []);
   const shown = open && typed.length >= 2;
   const take = (game: (typeof games)[number] | undefined) => {
@@ -103,7 +113,7 @@ export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hi
               </li>
             );
           })}
-          {games.length === 0 && <li className="found-none">{data?.text === typed ? "No game with this name." : "Looking …"}</li>}
+          {games.length === 0 && <li className="found-none">{data?.text === typed ? "No game with this name." : failed === typed ? "The games didn’t arrive." : "Looking …"}</li>}
         </ul>
       )}
     </div>

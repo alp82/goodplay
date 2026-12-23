@@ -5,7 +5,7 @@ Look here before you change a number, and change it in the code. `test/numbers.t
 **Held by** says what notices a wrong number:
 
 - a test, by its file in `test/`
-- **feel**, **taste** or **bench**: measured. Run `npm run feel`, `npm run taste` or `npm run bench` before and after, and write the new result down
+- **feel**, **taste**, **bench** or **load**: measured. Run `npm run feel`, `npm run taste`, `npm run bench` or `npm run load` before and after, and write the new result down
 - **terms**: a source's terms or limits. Not ours to change
 - **eye**: somebody looked at it on a real page. Look again, on a phone too
 - **nobody**: a sensible guess. Change it when you know better
@@ -139,6 +139,15 @@ By IGDB's terms. Rebuild after a change.
 |---|---|---|---|
 | `NOTICED`, `PLENTY` | 3 · 6 | From here on one notices something, and from here on there is a good deal of it | feel, taste |
 
+### `core/feel/memory.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LOOK_AGAIN_AFTER` | 60_000 | Milliseconds until new fingerprints are looked for. After each look everything has to be compared again | feel-memory |
+| `ENOUGH_TO_TAKE_OVER` | 0.5 | The share of the old list's fingerprints from which a new list answers | feel-memory |
+| `BATCH` | 100 | Fingerprints that are read at a time. With 1,000 every copy of them takes 100 MB more | load |
+| `CATALOG_KEPT_FOR` | 60_000 | So long goes what was read from the catalog for everybody. After a rebuild pages are a minute behind at most | kept |
+
 ### `core/feel/similar.ts`
 
 | Name | Value | Why | Held by |
@@ -204,6 +213,12 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `FADES` | 0.5, 8 | Half of what a game says about another goes away over the years between them | taste |
 | `LEANS` | 0.3, 0, -0.6 | What a corrected word does | taste |
 
+### `core/taste/space.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEPT`, `AT_ONCE` | 400 · 40 | Games whose comparisons are kept, because most people name the same ones, and games that are compared before a worker hears that nobody waits any more | load |
+
 ### `core/taste/match.ts`
 
 | Name | Value | Why | Held by |
@@ -245,6 +260,23 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `MOST_BYTES` | 400_000 | A form with thousands of games is smaller | taste-pages |
+
+### `app/calculating/ask.server.ts`
+
+`npm run load` measures all of them.
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `WORKERS` | 2 | One goes on while the other has a long list. Each has its own copy of all fingerprints | load |
+| `WAITING` | 8 | Questions that wait at most. The last one waits about two seconds, and the next is told to come again | load |
+| `PATIENCE` | 10_000 | Milliseconds that a question waits, and that a worker may take. The slowest answer needs a third of it | load |
+| `TRY_AGAIN_AFTER` | 2 | Seconds, for programs that come again by themselves | nobody |
+
+### `app/calculating/crew.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ROOM_FOR_PASSING_THINGS` | 12 | Megabytes of a worker's memory for what it needs only for a moment. With what Node gives by itself, it takes 100 MB more and is no faster | load |
 
 ## Accounts
 
