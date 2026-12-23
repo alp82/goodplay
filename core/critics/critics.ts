@@ -1,6 +1,6 @@
 import type { Fragment, Queryable } from "../db/client.ts";
-import { SOURCE_RULES } from "../scoring/score.ts";
 import { ONE_YEAR } from "../scoring/votes.ts";
+import { SOURCES } from "../sources.ts";
 import { inShort, readScores } from "./scores.ts";
 
 /** One review as a source has it. */
@@ -90,7 +90,7 @@ interface CriticList {
 }
 
 /** So many critics count for a score. */
-const ENOUGH = SOURCE_RULES["wikipedia:critics"]!.minimumVotes;
+const ENOUGH = SOURCES.wikipedia.votes.critics.minimumVotes;
 
 /**
  * The critics of one game. It and its ports can each have an item, and only one
@@ -114,8 +114,8 @@ function longestList(reviews: GameReview[]): CriticList {
 /** Where a reader finds the table or the statement itself. */
 export const sourcePage = ({ title, item }: Pick<GameReview, "title" | "item">): string =>
   title === null
-    ? `https://www.wikidata.org/wiki/${item}`
-    : `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_")).replaceAll("%2F", "/").replaceAll("%3A", ":")}`;
+    ? SOURCES.wikidata.matches.page(item)
+    : `${SOURCES.wikipedia.url}wiki/${encodeURIComponent(title.replaceAll(" ", "_")).replaceAll("%2F", "/").replaceAll("%3A", ":")}`;
 
 export interface Critics {
   /** Those with a review to read come first. */
@@ -129,7 +129,7 @@ export async function readCritics(sql: Queryable, gameId: number): Promise<Criti
   const entries = sql`select ${gameId}::int union all select game_id from foldings where main_game_id = ${gameId} and kind = 'port'`;
   const found = await sql<GameReview[]>`${reviewsOf(sql, sql`e.game_id in (${entries})`)}`;
   const { critics, reviews } = heardList(found.filter((review) => review.gameId === gameId));
-  const pages = new Map(reviews.map((review) => [review.title === null ? "Wikidata" : "Wikipedia", sourcePage(review)]));
+  const pages = new Map(reviews.map((review) => [(review.title === null ? SOURCES.wikidata : SOURCES.wikipedia).title, sourcePage(review)]));
   return {
     said: critics.toSorted((a, b) => Number(b.url !== null) - Number(a.url !== null) || a.name.localeCompare(b.name)),
     from: [...pages].map(([name, url]) => ({ name, url })),

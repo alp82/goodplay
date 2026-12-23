@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import {
   isRouteErrorResponse,
   Link,
@@ -14,6 +14,7 @@ import {
 } from "react-router";
 import { withSide } from "../core/catalog/query.ts";
 import { homeAddress, readOwner } from "../core/config.ts";
+import { entryOf, sourceIds } from "../core/sources.ts";
 import type { Route } from "./+types/root";
 import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
@@ -108,9 +109,12 @@ export function Layout({ children }: { children: ReactNode }) {
         {children}
         <footer className="site-footer">
           <p>
-            Game data from <a href="https://www.igdb.com/">IGDB.com</a>. Steam review totals from{" "}
-            <a href="https://store.steampowered.com/">Steam</a>. Some critics from{" "}
-            <a href="https://en.wikipedia.org/">Wikipedia</a>. Awards, some critics, names and links from <a href="https://www.wikidata.org/">Wikidata</a>. Goodplay is not affiliated with or endorsed by any of them.{" "}
+            {sourceIds.map(entryOf).map(({ title, creditedAs = title, url, gives }) => (
+              <Fragment key={url}>
+                {gives} from <a href={url}>{creditedAs}</a>.{" "}
+              </Fragment>
+            ))}
+            Goodplay is not affiliated with or endorsed by any of them.{" "}
             <Link to="/about">How the score works</Link> and <Link to="/about#sources">where it comes from</Link>
           </p>
           {page?.hasOwner && (

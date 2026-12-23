@@ -70,7 +70,7 @@ How well a game is known: its followers and votes on IGDB, or its Steam reviews 
 ## Where scores come from
 
 **Source**
-Who said it: IGDB, Steam or Wikipedia. What Wikidata knows about critics counts as Wikipedia's, because both name them one by one. Its names and links are no part of a score.
+Who we have it from: IGDB, Steam, Wikipedia or Wikidata. Each has an entry in `core/sources.ts`. The first three say how good a game is. What Wikidata knows about critics counts as Wikipedia's, because both name them one by one. Its names and links are no part of a score.
 
 **Audience**
 Whom a source speaks for: critics or players. IGDB speaks for both, and each is kept apart.

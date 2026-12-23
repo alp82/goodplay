@@ -6,6 +6,7 @@ import { type Clock, sleepUntil, systemClock } from "../limiter.ts";
 import { recordObservations } from "../scoring/observations.ts";
 import { rescoreGames } from "../scoring/rebuild.ts";
 import { countsForMain } from "../scoring/votes.ts";
+import { SOURCES } from "../sources.ts";
 import { type ReviewPart, type SteamAnswer, type SteamClient, STEAM_REVIEW_FILTERS } from "./client.ts";
 import { type AppWithExtras, dueExtras, lastDays, storeExtras } from "./extras.ts";
 import { growthPerDay, waitInDays } from "./pace.ts";
@@ -177,7 +178,7 @@ export const steamApps = (sql: Queryable, now: Date): Fragment => sql`
   select *, ${waitInDays(sql, { known: sql`known`, growth: sql`growth`, released: sql`release_date`, now })} as wait
   from (
     select e.id, e.external_id as app_id, e.game_id, c.release_date, s.checked_at, s.due_at, s.growth, coalesce(o.vote_count, 0) as votes, o.confirmed_at as votes_at,
-      greatest(coalesce(c.popularity, 0), coalesce(o.vote_count, 0) / 200) as known,
+      greatest(coalesce(c.popularity, 0), coalesce(o.vote_count, 0) / ${SOURCES.steam.votes.perIgdbVote}::int) as known,
       case
         when s.app_id is null then 'never asked'
         when s.result = 'reviews' and o.id is null then 'given to another game'
@@ -256,14 +257,11 @@ async function storeAnswer(
         ? [
             {
               gameId: app.gameId,
-              source: "steam",
               audience: "players",
               subject: app.appId,
-              measure: "positive-share",
               rawValue: answer.positive,
-              scaleMax: votes,
               voteCount: votes,
-              url: `https://store.steampowered.com/app/${app.appId}/`,
+              url: SOURCES.steam.matches.page(app.appId),
               details: { label: answer.label, filters: STEAM_REVIEW_FILTERS },
             },
           ]

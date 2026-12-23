@@ -6,22 +6,23 @@ From its terms to its credit on the page.
 
 ## Steps
 
-1. **Read the terms before you write code.** What may we keep, show and calculate, for how long, and with which credit? A robots.txt is no permission. Write it into [game-data-sources.md](../research/game-data-sources.md) with links and the date. *Done when* somebody can read there why we may. Only then put its client and its site on the lists in `verify/guards/sources.ts`, or `npm run verify` stops at them.
-2. **Make the files:** `npm run new -- source <name> --title="…"`. It takes the ids that IGDB knows for its games: the source's name in `external_ids` is IGDB's own, in small letters, and stays when IGDB changes it. Everything else enters it through its `index.ts`. For a source that lists what it has, copy the import and the tables of `core/wikipedia/` over the ones it made. *Done when* its test passes.
-3. **Ask for no more than you keep.** A field that is missing means unknown, and not zero. Name every field in the question, and drop the rest in `client.ts`, before anything else sees it. Text and authors of reviews are personal data and never leave that function. *Done when* a test finds nothing else in any table.
-4. **Keep to the limits, and stop politely.** Name the program and nobody behind it. Wait as long as the source says. End the run after a few refusals. *Done when* the fake server in `made-up/` has refused, broken off and lagged behind, and the test still ends right.
-5. **Make a match, and doubt it.** An id counts for a game only when it is `verified` in `external_ids`. Two signs have to agree, such as the id and the name. Name and year alone only propose, and `npm run match` lets a person decide. A person's decision is never overwritten. See [`core/matching/`](../../core/matching/). *Done when* a test with a wrong id stays without a match.
-6. **Calculate from it in `rebuildAll`**, after the matches. Nothing is calculated while importing, except what a single answer changes.
-7. **Show it with its credit.** The places are below. Links to a source stay without `nofollow`. *Done when* every page that shows its data links to it.
-8. **Run it on the real catalog** with a small `--limit`, and look at 50 matches by hand. Write down how many were wrong. Then `npm run rebuild` and `npm run audit`, which says what got worse.
+1. **Read the terms before you write code.** What may we keep, show and calculate, for how long, and with which credit? A robots.txt is no permission. Write it into [game-data-sources.md](../research/game-data-sources.md) with links and the date. *Done when* somebody can read there why we may.
+2. **Make the files:** `npm run new -- source <name> --title="…"`. It also makes the source known to upkeep, which asks it from then on. For a source that lists what it has, copy the import and the tables of `core/wikipedia/` over the ones it made. *Done when* its test passes.
+3. **Fill in its entry** in [`core/sources.ts`](../../core/sources.ts). Everything that holds for all sources reads it there, and each field says what it is for. IGDB's number decides which ids in `external_ids` are the source's. *Done when* no `SCAFFOLD:` is left.
+4. **Ask for no more than you keep.** A field that is missing means unknown, and not zero. Name every field in the question, and drop the rest in `client.ts`, before anything else sees it. Text and authors of reviews are personal data and never leave that function. *Done when* a test finds nothing else in any table.
+5. **Keep to the limits, and stop politely.** Name the program and nobody behind it. Wait as long as the source says. End the run after a few refusals. *Done when* the fake server in `made-up/` has refused, broken off and lagged behind, and the test still ends right.
+6. **Make a match, and doubt it.** Give the entry `matches`, and the types lead you to what is missing. An id counts for a game only when it is `verified` in `external_ids`. Two signs have to agree, such as the id and the name. Name and year alone only propose, and `npm run match` lets a person decide. A person's decision is never overwritten. See [`core/matching/`](../../core/matching/). *Done when* a test with a wrong id stays without a match.
+7. **Calculate from it in `rebuildAll`**, after the matches. Nothing is calculated while importing, except what a single answer changes.
+8. **Credit it.** The foot of every page and a game's page take the credit from the entry. "Our sources" in [`about.tsx`](../../app/routes/about.tsx) and "Data and credits" in [README.md](../../README.md) are written by hand. Links to a source stay without `nofollow`. *Done when* `npm run verify` says nothing about it.
+9. **Run it on the real catalog** with a small `--limit`, and look at 50 matches by hand. Write down how many were wrong. Then `npm run rebuild` and `npm run audit`, which says what got worse.
 
 ## When it has scores
 
-`Source` in [`observations.ts`](../../core/scoring/observations.ts), a migration for the check on `observations.source`, a rule in `SOURCE_RULES` in [`score.ts`](../../core/scoring/score.ts), and `recordObservations` for each answer. Whether its votes for an edition also count for the main game stands in [`votes.ts`](../../core/scoring/votes.ts). Two sources of players are brought to one scale first, as Steam's are. Two sources of critics quote the same reviews, so only one is heard for a game (`withOneListOfCritics`). Store what was said as it was written and read it in the rebuild: then a better reading needs no new import. Types lead you to the names in `about.tsx` and `game.tsx`.
+Give the entry `votes`, and call `recordObservations` for each answer. The score, how well a game is known, the table on a game's page and the one on "How the score works" follow by themselves.
 
-## Where the credit goes
-
-The footer in [`app/root.tsx`](../../app/root.tsx), "Our sources" in [`about.tsx`](../../app/routes/about.tsx), beside the numbers in `Sources` in [`game.tsx`](../../app/routes/game.tsx), and "Data and credits" in [README.md](../../README.md).
+- **A source of players** whose numbers run higher or lower than IGDB's is brought to one scale first, as Steam's shares are (`steamCalibration` in [`score.ts`](../../core/scoring/score.ts)). For another source of shares the types ask for it. For ratings they don't: compare both on the games that have both.
+- **Of several sources of critics** only the longest list is heard for a game, because they quote the same reviews.
+- **Store what was said** as it was written, and read it in the rebuild. Then a better reading needs no new import.
 
 ## Check
 

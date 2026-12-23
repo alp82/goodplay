@@ -1,10 +1,10 @@
 import type { Queryable, Transaction } from "../db/client.ts";
-import type { Audience, Source } from "./observations.ts";
+import type { Audience, Source } from "../sources.ts";
 import { heldVotes, withMainGames } from "./votes.ts";
 import {
   fitScoreModel,
   QUANTILES,
-  ruleEntries,
+  RULES,
   type ScoreModel,
   scoreGame,
   type ScoreStatistics,
@@ -128,7 +128,7 @@ async function storeScores(
 }
 
 async function measure(tx: Transaction): Promise<ScoreStatistics> {
-  const minimums = ruleEntries().map(([key, rule]) => ({ key, minimum: rule.minimumVotes }));
+  const minimums = RULES.map(({ key, minimumVotes }) => ({ key, minimum: minimumVotes }));
   await tx`
     create temp table counted_values on commit drop as
     select v.game_id, m.key, v.value

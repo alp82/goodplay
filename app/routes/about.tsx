@@ -2,7 +2,8 @@ import { Link } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import { readCatalogQuery } from "../../core/catalog/query.ts";
 import { findGames, type GameCard } from "../../core/catalog/search.ts";
-import { ruleEntries } from "../../core/scoring/score.ts";
+import { RULES } from "../../core/scoring/score.ts";
+import { SOURCES } from "../../core/sources.ts";
 import { Cover } from "../components/cover";
 import { Name } from "../components/name";
 import { PageHead } from "../components/page-head";
@@ -11,13 +12,6 @@ import { sql } from "../database.server";
 import { remember } from "../remember.server";
 import { type CoverSize, coverSize, GROWS_AT } from "../wall/cover-size.ts";
 import type { Route } from "./+types/about";
-
-const SOURCE_NAMES: Record<string, string> = {
-  "igdb:critics": "IGDB critics",
-  "igdb:players": "IGDB players",
-  "steam:players": "Steam players",
-  "wikipedia:critics": "Wikipedia critics",
-};
 
 /** Every size, with the points it stands for. */
 const [FIRST, SECOND, THIRD] = GROWS_AT.both;
@@ -74,11 +68,11 @@ export default function About({ loaderData }: Route.ComponentProps) {
             </tr>
           </thead>
           <tbody>
-            {ruleEntries().map(([key, rule]) => (
+            {RULES.map(({ key, source, audience, minimumVotes, averageVotes }) => (
               <tr key={key}>
-                <th scope="row">{SOURCE_NAMES[key]}</th>
-                <td>{rule.minimumVotes}</td>
-                <td>{rule.averageVotes.toLocaleString("en")}</td>
+                <th scope="row">{`${SOURCES[source].title} ${audience}`}</th>
+                <td>{minimumVotes}</td>
+                <td>{averageVotes.toLocaleString("en")}</td>
               </tr>
             ))}
           </tbody>

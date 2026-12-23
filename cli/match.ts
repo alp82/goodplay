@@ -4,12 +4,14 @@ import { LOCK } from "../core/db/locks.ts";
 import { decideSteamMatch } from "../core/matching/rebuild.ts";
 import { decideWikidataMatch } from "../core/wikidata/rebuild.ts";
 import { rescoreGames } from "../core/scoring/rebuild.ts";
+import type { MatchedSource } from "../core/sources.ts";
 import { run } from "./run.ts";
 
 const [action, id = "", game = "", ...words] = process.argv.slice(2);
+/** What waits for a person, by source. */
+const WAITING: Record<MatchedSource, string> = { steam: "Steam ids", wikidata: "Wikidata items" };
 const usage = `Use:
-  npm run match -- list                             Steam ids that wait for a decision
-  npm run match -- list wikidata                    Wikidata items that wait for a decision
+${Object.entries(WAITING).map(([source, what]) => `  npm run match -- list ${source.padEnd(28)}${what} that wait for a decision`).join("\n")}
   npm run match -- verify <id> <game id> <reason>   This Steam app or Wikidata item is this game
   npm run match -- reject <id> <game id> <reason>   It is not this game
 The id is a Steam app such as 620 or a Wikidata item such as Q279446.
@@ -17,7 +19,7 @@ The game id is the number in the address of the game's page.`;
 const isItem = /^Q[1-9]\d*$/.test(id);
 const canDecide = (action === "verify" || action === "reject") && (isItem || /^\d+$/.test(id)) && /^\d+$/.test(game) && words.length > 0;
 
-if (!canDecide && !(action === "list" && (id === "" || id === "wikidata"))) {
+if (!canDecide && !(action === "list" && (id === "" || Object.hasOwn(WAITING, id)))) {
   console.error(usage);
   process.exit(2);
 }

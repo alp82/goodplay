@@ -2,6 +2,7 @@ import { normalizeName } from "../catalog/names.ts";
 import type { Fragment, Transaction } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
 import type { Decision } from "../matching/steam.ts";
+import { SOURCES } from "../sources.ts";
 import { type ItemClaim, settleItemClaims } from "./match.ts";
 
 const REASON_SAME_NAME = "Only the name and the year are the same";
@@ -204,7 +205,7 @@ async function storeMatches(tx: Transaction, matches: Match[], at: Date): Promis
       where m.game_id = e.game_id and m.item = e.external_id and (m.decision = 'verified' or e.decision <> 'verified'))`;
   await tx`
     insert into external_ids (game_id, source, external_id, url, decision, decided_by, reason, decided_at)
-    select game_id, 'wikidata', item, 'https://www.wikidata.org/wiki/' || item, decision, 'rule', reason, ${at}
+    select game_id, 'wikidata', item, ${SOURCES.wikidata.matches.page("")} || item, decision, 'rule', reason, ${at}
     from new_matches
     on conflict (game_id, source, external_id) do update set
       decision = excluded.decision, reason = excluded.reason, decided_at = excluded.decided_at
@@ -228,7 +229,7 @@ export async function decideWikidataMatch(
   }
   await tx`
     insert into external_ids (game_id, source, external_id, url, decision, decided_by, reason, decided_at)
-    values (${gameId}, 'wikidata', ${item}, ${`https://www.wikidata.org/wiki/${item}`}, ${decision}, 'person', ${reason}, ${at})
+    values (${gameId}, 'wikidata', ${item}, ${SOURCES.wikidata.matches.page(item)}, ${decision}, 'person', ${reason}, ${at})
     on conflict (game_id, source, external_id) do update set
       decision = excluded.decision, decided_by = excluded.decided_by,
       reason = excluded.reason, decided_at = excluded.decided_at`;
