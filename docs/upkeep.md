@@ -22,6 +22,7 @@ npm run upkeep -- restore              # puts the newest backups into a database
 | `roll-call` | day | Games that are gone, and those that changed without a new date | 4 minutes |
 | `wikidata` | 3 days | Items with a new version | 2 minutes, and 30 the first time |
 | `rebuild` | after news, at least daily | Matches, scores, search, catalog and similar games | 5 minutes |
+| `audit` | after each rebuild | Whether anything is wrong with more games than its limit allows ([the audit](catalog-quality.md#the-audit)) | 16 seconds |
 | `steam` | see below | Review totals | 100 games a minute |
 | `tidy` | week | Of old values the last of each month, once they are older than 90 days | 1 minute |
 
@@ -64,6 +65,7 @@ Add an hour for the timer and the time that the steps take.
   - a rebuild would lose more than 3% of the listed games, or 5% of the matches, scores or names
   - five known games in a row have lost half of their Steam reviews. When it is a single one, its old total stays for about a day
   - a backup has 5% less in it than the last one
+- **The audit counts too much of something**, such as famous games that are missing. That stops nothing: `status` names it and `/health` says `not ok`, until an audit finds less. `npm run audit` shows which games it is about.
 - **Look at the numbers, and when they are right**, say `--accept=` with the step. Otherwise the step tries again by itself, and goes on once the source is well again.
 
 Every run and step is kept for 400 days with its times, counts and error, in `upkeep_runs` and `upkeep_steps`.

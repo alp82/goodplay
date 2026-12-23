@@ -25,7 +25,7 @@ export async function readProblems(sql: Queryable, now = new Date()): Promise<Pr
   const [{ first }] = await sql<[{ first: Date | null }]>`select min(started_at) as first from upkeep_runs`;
   if (!first) return [{ what: "Upkeep has never run on this database.", todo: "Start it with: npm run upkeep. docs/upkeep.md says how it runs by itself." }];
   const tooMany = (await lastOverLimit(sql)).map(({ says, count, most }) => ({
-    what: `${says}: ${count.toLocaleString("en")}, and at most ${most.toLocaleString("en")} are fine.`,
+    what: `${says}: ${count.toLocaleString("en")}, and the limit is ${most.toLocaleString("en")}.`,
     todo: "npm run audit shows which. docs/catalog-quality.md says how to mend them.",
   }));
   return [...(await readSteps(sql)).flatMap((state) => problemOf(state, first, now) ?? []), ...tooMany];

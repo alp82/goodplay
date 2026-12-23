@@ -216,7 +216,7 @@ describe("the audit", () => {
     const { ok, lines } = await describeStatus(sql, now());
     expect(ok).toBe(false);
     expect(lines).toContainEqual(expect.stringMatching(/^Audit\s+0 min ago\s+nothing to do\s+\d+ above their limit$/));
-    expect(lines).toContainEqual(expect.stringMatching(/^! Famous games that are missing or wrong: \d+, and at most 10 are fine\./));
+    expect(lines).toContainEqual(expect.stringMatching(/^! Famous games that are missing or wrong: \d+, and the limit is 10\./));
 
     // Somebody mends it and runs the audit by hand.
     const audit = await runAudit(sql, now());

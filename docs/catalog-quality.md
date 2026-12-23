@@ -10,7 +10,7 @@ npm run audit -- --all    # with examples for every line
 npm run audit -- --dry    # doesn't remember this run
 ```
 
-It takes 16 seconds on the real catalog. Run it after every import and every rebuild. It says what got worse since the last run, and it fails (exit code 1) when a number is above its limit in [`core/audit/limits.ts`](../core/audit/limits.ts). After a mend, bring the limit down, so that it can't come back.
+It takes 16 seconds on the real catalog. [Upkeep](upkeep.md) runs it after each of its rebuilds, and tells when a number is above its limit. After a rebuild by hand, run it yourself. It says what got worse since the last run, and it fails (exit code 1) when a number is above its limit in [`core/audit/limits.ts`](../core/audit/limits.ts). After a mend, bring the limit down, so that it can't come back.
 
 | It looks at | How |
 |---|---|
