@@ -46,11 +46,11 @@ Each page is opened in Chromium, on a computer and on a phone with "reduce motio
 - something sticks out sideways at 320, 390, 768, 1280 or 2560 pixels
 - [axe](https://github.com/dequelabs/axe-core) finds something, such as words with too little contrast or a button without a name
 - Tab doesn't reach something that can be pressed, or the focus can't be seen, or lies below something else
-- something is too small for a thumb, or moves although less motion was asked for
+- something is lower or narrower than 24 pixels, or the next thing that can be pressed is nearer than a thumb is wide (40), or something moves although less motion was asked for
 
 The journeys run in Chromium, Firefox and WebKit, which is what Safari is made of. They also cut the server off, hold answers back, and fill up or block the storage.
 
-A run looks at the finished build, on a server and a database of its own with the made-up catalog, and clears both away in whatever way it ends. The covers are drawn by the test. The browsers come once with `npx playwright install chromium firefox webkit`, in the version of `package-lock.json`.
+A run looks at the finished build, on a server and a database of its own with the made-up catalog, and clears both away in whatever way it ends. The covers are drawn by the test. What fails is not tried again, with one exception: Chromium lets go of its connections when another program on the computer adds a network, as containers do. The browsers come once with `npx playwright install chromium firefox webkit`, in the version of `package-lock.json`.
 
 WebKit comes ready for Ubuntu. Where it doesn't start, the run names the library that it lacks and leaves its journeys out, and GitHub still runs them. Put the library into `~/.cache/goodplay/webkit-libs` and they run here too, such as `libicudata.so.74`, `libicui18n.so.74` and `libicuuc.so.74` from Ubuntu 24.04.
 

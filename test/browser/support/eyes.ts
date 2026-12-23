@@ -10,8 +10,8 @@ export interface Eyes {
   focused(): { name: string; isAgain: boolean; faults: string[] } | null;
   /** What the keyboard should have reached, and what can be pressed only with a mouse. */
   missed(passedBy: string): string[];
-  /** What a thumb can't hit well: there are fewer than `least` pixels in a direction before it presses something else. */
-  small(least: number, passedBy: string): string[];
+  /** What a thumb can't hit well: it has fewer than `own` pixels itself in a direction, or fewer than `least` before the thumb presses something else. */
+  small(least: number, own: number, passedBy: string): string[];
   /** What was moved across the page so far. */
   moved(): string[];
 }
@@ -114,10 +114,11 @@ export function openEyes(): void {
   const looked = new Map<Element, Set<string>>();
   const reached = new Set<Element>();
   /** Whoever stands in for it: a covered checkbox has a label that shows it. */
-  const isHit = (element: Element, x: number, y: number) => {
+  const isPressed = (element: Element, x: number, y: number) => {
     const there = document.elementFromPoint(x, y);
-    return there !== null && (element.contains(there) || there.contains(element) || ((element as HTMLInputElement).labels && [...(element as HTMLInputElement).labels!].some((label) => label.contains(there))) === true);
+    return there !== null && [element, ...((element as HTMLInputElement).labels ?? [])].some((one) => one.contains(there));
   };
+  const isHit = (element: Element, x: number, y: number) => isPressed(element, x, y) || document.elementFromPoint(x, y)?.contains(element) === true;
   /** Whether a tap there presses something else. */
   const isOther = (element: HTMLElement, x: number, y: number) => {
     const there = document.elementFromPoint(x, y)?.closest("a[href], button, input, select, summary, label");
@@ -185,14 +186,14 @@ export function openEyes(): void {
     missed(passedBy) {
       const never = focusable().filter((element) => !reached.has(element) && element.tabIndex >= 0).map((element) => `Tab never comes to ${nameOf(element)}`);
       const presses = [...document.body.querySelectorAll("*")].filter((element) => {
-        const isPressed = getComputedStyle(element).cursor === "pointer" && (!element.parentElement || getComputedStyle(element.parentElement).cursor !== "pointer");
-        return isPressed && isSeen(element) && !element.closest(passedBy) && !element.closest("label") && !element.closest(CAN_FOCUS) && !element.querySelector(CAN_FOCUS);
+        const isForMouse = getComputedStyle(element).cursor === "pointer" && (!element.parentElement || getComputedStyle(element.parentElement).cursor !== "pointer");
+        return isForMouse && isSeen(element) && !element.closest(passedBy) && !element.closest("label") && !element.closest(CAN_FOCUS) && !element.querySelector(CAN_FOCUS);
       });
       const passed = [...document.querySelectorAll<HTMLElement>(CAN_FOCUS)].filter((element) => element.tabIndex < 0 && element.matches("a, button, input, select, textarea") && isSeen(element) && !element.closest(passedBy));
       return [...never, ...presses.map((element) => `${nameOf(element)} can be pressed with a mouse and not with the keyboard`), ...passed.map((element) => `Tab passes ${nameOf(element)} by`)];
     },
 
-    small(least, passedBy) {
+    small(least, own, passedBy) {
       const half = least / 2;
       const found: string[] = [];
       for (const element of document.querySelectorAll<HTMLElement>("a[href], button, input, select, summary")) {
@@ -204,13 +205,16 @@ export function openEyes(): void {
         const { left, top, width, height } = element.getBoundingClientRect();
         const [x, y] = [left + width / 2, top + height / 2];
         // A phone gives a tap to the nearest thing that can be pressed, so what counts is how far it is to another one.
-        const reach = (across: number, down: number) => {
+        const reach = (across: number, down: number, isThere: (x: number, y: number) => boolean) => {
           let far = 0;
-          while (far < half && !isOther(element, x + across * (far + 1), y + down * (far + 1))) far += 1;
+          while (far < half && isThere(x + across * (far + 1), y + down * (far + 1))) far += 1;
           return far;
         };
-        const [wide, high] = [Math.max(width, reach(-1, 0) + reach(1, 0)), Math.max(height, reach(0, -1) + reach(0, 1))];
-        if (wide < least - 1 || high < least - 1) found.push(`${nameOf(element)} has only ${Math.round(wide)} by ${Math.round(high)} pixels for a thumb`);
+        const sizeOf = (isThere: (x: number, y: number) => boolean) => [Math.max(width, reach(-1, 0, isThere) + reach(1, 0, isThere)), Math.max(height, reach(0, -1, isThere) + reach(0, 1, isThere))] as const;
+        const itself = sizeOf((across, down) => isPressed(element, across, down));
+        const around = sizeOf((across, down) => !isOther(element, across, down));
+        const few = Math.min(...itself) < own - 1 ? itself : Math.min(...around) < least - 1 ? around : null;
+        if (few) found.push(`${nameOf(element)} has only ${Math.round(few[0])} by ${Math.round(few[1])} pixels for a thumb`);
       }
       scrollTo({ top: 0, behavior: "instant" });
       return [...new Set(found)];

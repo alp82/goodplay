@@ -8,6 +8,8 @@ import { anyMailbox, fail, nameOfPage, open, type Page, shows, signIn, tagOf, te
 const SOMEBODY = { loved: [1, 10, 12, 19], no: [16], want: [9] };
 /** So far apart, in CSS pixels, are two things that a thumb can tell from each other: about 6 millimeters. */
 const THUMB = 40;
+/** And so big is each of them at least itself, because nobody aims at less. */
+const TARGET = 24;
 /** What Tab may pass by, because the keys 1 to 4 do the same on every cover. test/browser/journeys/taste.spec.ts presses them. */
 const KEYS_DO_IT = ".say-corner, .say-strip";
 /** Nobody has so many things on one page that can be pressed. */
@@ -84,7 +86,7 @@ function look(visited: Visit, name: string): void {
         if (visited.status) trouble.expect(new RegExp(`${visited.address} answers with ${visited.status}|status of ${visited.status}`));
         const faults = await visit(page, visited);
         faults.push(...(await broken(page)));
-        faults.push(...(await page.evaluate(([least, passed]) => window.eyes.small(least, passed), [THUMB, KEYS_DO_IT] as const)));
+        faults.push(...(await page.evaluate(([least, own, passed]) => window.eyes.small(least, own, passed), [THUMB, TARGET, KEYS_DO_IT] as const)));
         faults.push(...(await page.evaluate(() => window.eyes.moved())).map((what) => `${what} moves, although less motion was asked for`));
         faults.push(...(await sideways(page, 320, 768, 390)));
         fail(faults);
