@@ -3,7 +3,7 @@ import { type Observation, recordObservations } from "../scoring/observations.ts
 import { readReleaseDate } from "./dates.ts";
 import { chooseScene } from "./scene.ts";
 import { assertGameShape, type IgdbGame, LINK_FIELDS } from "./shapes.ts";
-import type { TermEndpoint } from "./terms.ts";
+import { SHOP_WORDS, type TermEndpoint } from "./terms.ts";
 
 export type Origin = "igdb" | "made-up";
 
@@ -26,10 +26,11 @@ export async function readOrigin(sql: Queryable): Promise<Origin | null> {
 }
 
 export async function storeTerms(tx: Transaction, term: TermEndpoint, rows: Record<string, unknown>[]): Promise<void> {
+  const isShop = term.kind === "external-source";
   const values = rows.map((row) => ({
     id: row.id,
     name: typeof row[term.name] === "string" ? row[term.name] : `${term.kind} ${String(row.id)}`,
-    slug: row.slug ?? null,
+    slug: isShop ? (SHOP_WORDS[row.id as number] ?? String(row[term.name] ?? `igdb source ${String(row.id)}`).toLowerCase()) : (row.slug ?? null),
     url: row.url ?? null,
     details: Object.fromEntries((term.details ?? []).map((field) => [field, row[field] ?? null])),
   }));
@@ -38,7 +39,8 @@ export async function storeTerms(tx: Transaction, term: TermEndpoint, rows: Reco
     select ${term.kind}, id, name, slug, url, details
     from jsonb_to_recordset(${tx.json(values as never)}) as t(id int, name text, slug text, url text, details jsonb)
     on conflict (kind, id) do update set
-      name = excluded.name, slug = excluded.slug, url = excluded.url, details = excluded.details`;
+      name = excluded.name, slug = case when ${isShop} then coalesce(terms.slug, excluded.slug) else excluded.slug end,
+      url = excluded.url, details = excluded.details`;
 }
 
 /** Stores a page of games with everything that belongs to them, replacing what was there. */
@@ -117,6 +119,29 @@ export async function storeScenes(sql: Queryable, games: IgdbGame[]): Promise<nu
       and (g.scene_image_id, g.scene_kind, g.scene_width, g.scene_height)
         is distinct from (s.scene_image_id, s.scene_kind, s.scene_width, s.scene_height)`;
   return rows.filter((row) => row.scene_image_id !== null).length;
+}
+
+/** Stores the ratings and followers of games that are in the catalog already, and nothing else about them. Returns how many games those are. */
+export async function storeRatings(tx: Transaction, games: IgdbGame[], at: Date): Promise<number> {
+  const stored = await tx<{ id: number; igdb_id: number }[]>`
+    select id, igdb_id from games where igdb_id = any(${games.map((game) => game.id)}::int[]) and removed_at is null`;
+  const idOf = new Map(stored.map((row) => [row.igdb_id, row.id]));
+  const known = games.flatMap((game) => {
+    const id = idOf.get(game.id);
+    return id === undefined ? [] : [{ game, id }];
+  });
+  await recordObservations(
+    tx,
+    "igdb",
+    known.map(({ game, id }) => ({ gameId: id, subject: String(game.id) })),
+    known.flatMap(({ game, id }) => igdbObservations(game, id)),
+    at,
+  );
+  await tx`
+    update games g set hypes = r.hypes
+    from jsonb_to_recordset(${tx.json(known.map(({ game, id }) => ({ id, hypes: game.hypes ?? 0 })))}) as r(id int, hypes int)
+    where g.id = r.id and g.hypes <> r.hypes`;
+  return known.length;
 }
 
 function sceneRow(game: IgdbGame) {
@@ -288,7 +313,7 @@ async function storeExternalIds(tx: Transaction, ids: number[], games: StoredGam
   await tx`
     with sent as (
       select distinct on (r.game_id, source, r.external_id)
-        r.game_id, coalesce(lower(t.name), 'igdb source ' || r.source_id) as source, r.external_id, r.url, r.platform_id
+        r.game_id, coalesce(t.slug, 'igdb source ' || r.source_id) as source, r.external_id, r.url, r.platform_id
       from jsonb_to_recordset(${tx.json(rows as never)}) as r(
         game_id int, source_id int, external_id text, url text, platform_id int)
       left join terms t on t.kind = 'external-source' and t.id = r.source_id

@@ -35,6 +35,14 @@ For scripts: `next` ends with 0 when there are games, 3 when nothing is left for
 
 The best known ones, by popularity. Left out are games that aren't out yet and erotic ones. Editions and add-ons are folded in the catalog already. Ports, remasters and expanded versions share one fingerprint, written for the best known form of the game: IGDB files "Mega Man 2" under "Rockman 2: Dr. Wily no Nazo", and nobody knows that one. A bundle shares the fingerprint of the best known game in it, unless the bundle is better known than all of them. Remakes, mods and standalone expansions are games of their own. `fingerprint_families` holds which game stands for which.
 
+A game that has an answer goes on speaking for its family, also when another form of it gets better known later.
+
+New games come out after a list was started. This names the best known ones without a fingerprint, with one from an older list, or judged before they were out. With `--line-up` they join the queue, at the place where they would stand today:
+
+```sh
+node cli/fingerprint.ts missing --line-up
+```
+
 ## Without anybody watching
 
 `cli/writers.ts` keeps up to ten writers going until a given time. Each game is one call of `claude -p`, so every game gets a fresh start. `node cli/writers.ts` alone lists all settings.
@@ -97,5 +105,7 @@ Every answer is in the database as soon as `submit` says "stored". Stop and star
 node cli/fingerprint.ts backup                                         # backups/fingerprints-<time>.jsonl.gz
 node cli/fingerprint.ts restore <file>
 ```
+
+`npm run upkeep` writes one every day too, see [upkeep.md](upkeep.md#backups).
 
 A backup holds all lists, queues and answers, with the games by their numbers at IGDB. So it also fits a catalog that was built from nothing. `restore` only adds what is missing, and with a damaged file it changes nothing.

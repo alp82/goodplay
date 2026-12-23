@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
-import { readSecret } from "../core/config.ts";
+import { databaseUrl, readSecret } from "../core/config.ts";
 
 async function secretFile(content: string): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "goodplay-"));
@@ -22,4 +22,12 @@ test("errors name the variable, but not the value or the path", async () => {
   expect(() => readSecret("TOKEN", { TOKEN_FILE: "/no/such/place" })).toThrow(/^The file that TOKEN_FILE points to can't be read\.$/);
   const empty = await secretFile(" \n");
   expect(() => readSecret("TOKEN", { TOKEN_FILE: empty })).toThrow(/^The file that TOKEN_FILE points to is empty\.$/);
+});
+
+test("a database is named and never guessed, so a second checkout can't end up at the real one", () => {
+  expect(() => databaseUrl({})).toThrow("No database is named. Copy .env.example to .env");
+  expect(() => databaseUrl({ DATABASE_URL: "", GOODPLAY_DATABASE: "" })).toThrow("No database is named");
+  expect(databaseUrl({ GOODPLAY_DATABASE: "goodplay_demo" })).toMatch(/@127\.0\.0\.1:15473\/goodplay_demo$/);
+  expect(databaseUrl({ DATABASE_URL: "postgres://db:5432/one" })).toBe("postgres://db:5432/one");
+  expect(databaseUrl({ DATABASE_URL: "postgres://db:5432/one", GOODPLAY_DATABASE: "two" })).toBe("postgres://db:5432/two");
 });

@@ -1,0 +1,146 @@
+import { mkdir, readdir, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { type BackupKind, readLines } from "../db/backup.ts";
+import type { Database, Queryable } from "../db/client.ts";
+import { count, Doubt, tooMany } from "../doubt.ts";
+import { type Part, PARTS, type Restored } from "./parts.ts";
+
+const DAY = 24 * 60 * 60 * 1000;
+/** The newest file of each of the last so many days, weeks and months that have one. */
+const KEEP = { days: 7, weeks: 5, months: 12 };
+/** Nobody deletes what can't be fetched again. A database that has much less of it than yesterday has lost it. */
+const MOST_LOST = 0.05;
+
+/** Every database has a folder of its own, so that a copy for a test never replaces a backup of the real one. */
+export async function backupFolder(sql: Queryable, root: string): Promise<string> {
+  const [row] = await sql<[{ name: string }]>`select current_database() as name`;
+  return join(root, row.name);
+}
+
+/**
+ * Writes a file for each part, reads it back and counts, and then throws away
+ * the files that aren't needed anymore. When a file is broken or has far less
+ * in it than the one before, it is dropped and all older ones stay.
+ */
+export async function writeDailyBackup(
+  sql: Database,
+  folder: string,
+  options: { now: Date; trust?: boolean; parts?: Part[] },
+): Promise<Record<string, number>> {
+  const { now, trust = false, parts = PARTS } = options;
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+  const counts: Record<string, number> = {};
+  const problems: Error[] = [];
+  for (const part of parts) {
+    try {
+      Object.assign(counts, await writePart(sql, folder, part, now, trust));
+    } catch (error) {
+      // The other parts are written all the same.
+      problems.push(error as Error);
+    }
+  }
+  if (problems.length > 0) throw problems.find((problem) => !(problem instanceof Doubt)) ?? problems[0];
+  return counts;
+}
+
+async function writePart(sql: Database, folder: string, part: Part, now: Date, trust: boolean): Promise<Record<string, number>> {
+  const before = await filesOf(folder, part);
+  for (const name of (await readdir(folder)).filter((file) => file.startsWith(`${part.name}-`) && file.endsWith(".unfinished"))) {
+    // From a run that was killed. Only one upkeep at a time writes here.
+    await rm(join(folder, name));
+  }
+  const path = join(folder, `${part.name}-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.jsonl.gz`);
+  const written = await part.write(sql, path, now);
+  try {
+    const read = await countLines(path, part.kind);
+    const wrong = Object.keys(written).filter((word) => (read[word] ?? 0) !== written[word]);
+    if (wrong.length > 0) throw new Error(`${path} was read back with ${wrong.map((word) => `${read[word] ?? 0} instead of ${written[word]} lines of "${word}"`).join(" and ")}.`);
+    const last = before[0] && (await countLines(join(folder, before[0].name), part.kind));
+    for (const [word, now_] of Object.entries(written)) {
+      const then = last?.[word] ?? 0;
+      if (!trust && tooMany(then - now_, then, MOST_LOST)) {
+        throw new Doubt(`The last backup of ${part.name} has ${count(then)} lines of "${word}", and the database only ${count(now_)}. The older backups stay.`);
+      }
+    }
+  } catch (error) {
+    await rm(path);
+    throw error;
+  }
+  if (Object.values(written).every((lines) => lines === 0)) await rm(path);
+  else for (const name of outdated([...before.map((file) => file.at), stampOf(now)], now, part.keepDays)) await rm(join(folder, `${part.name}-${name}.jsonl.gz`));
+  return written;
+}
+
+interface BackupFile {
+  name: string;
+  /** The time in the name, such as "2026-12-23T03-00-00". */
+  at: string;
+}
+
+/** The files of a part, the newest first. */
+async function filesOf(folder: string, part: Part): Promise<BackupFile[]> {
+  const pattern = new RegExp(`^${part.name}-(\\d{4}-\\d\\d-\\d\\dT\\d\\d-\\d\\d-\\d\\d)\\.jsonl\\.gz$`);
+  const names = await readdir(folder).catch(() => [] as string[]);
+  return names
+    .flatMap((name) => pattern.exec(name)?.slice(1).map((at) => ({ name, at })) ?? [])
+    .toSorted((a, b) => (a.at < b.at ? 1 : -1));
+}
+
+const stampOf = (date: Date) => date.toISOString().slice(0, 19).replaceAll(":", "-");
+const dateOf = (stamp: string) => new Date(`${stamp.slice(0, 10)}T${stamp.slice(11).replaceAll("-", ":")}Z`);
+
+/** Which backups are not needed anymore. It goes by the files that are there, so a pause of months costs none of the old ones. */
+export function outdated(stamps: string[], now: Date, keepDays = Infinity): string[] {
+  const newestFirst = stamps.toSorted().toReversed();
+  const keep = new Set<string>();
+  const keepNewest = (periods: number, periodOf: (stamp: string) => string) => {
+    const newest = new Map<string, string>();
+    for (const stamp of newestFirst) if (!newest.has(periodOf(stamp))) newest.set(periodOf(stamp), stamp);
+    for (const stamp of [...newest.values()].slice(0, periods)) keep.add(stamp);
+  };
+  keepNewest(KEEP.days, (stamp) => stamp.slice(0, 10));
+  // Weeks begin on Monday. The first of January 1970 was a Thursday.
+  keepNewest(KEEP.weeks, (stamp) => String(Math.floor((dateOf(stamp).getTime() / DAY + 3) / 7)));
+  keepNewest(KEEP.months, (stamp) => stamp.slice(0, 7));
+  return newestFirst.filter((stamp) => !keep.has(stamp) || now.getTime() - dateOf(stamp).getTime() > keepDays * DAY);
+}
+
+/** Reads a file to its end and counts its lines by the word that they begin with. */
+async function countLines(path: string, kind: BackupKind): Promise<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  for await (const { is } of readLines(path, kind)) counts[is] = (counts[is] ?? 0) + 1;
+  return counts;
+}
+
+export interface RestoredPart extends Restored {
+  part: string;
+  /** Null when there is no backup of it. */
+  file: string | null;
+}
+
+/** Puts the newest backup of every part into a database that has a catalog. A file that is broken is passed over for an older one. */
+export async function restoreDailyBackup(
+  sql: Database,
+  folder: string,
+  options: { now: Date; log?: (message: string) => void; parts?: Part[] },
+): Promise<RestoredPart[]> {
+  const { now, log = () => {}, parts = PARTS } = options;
+  const [catalog] = await sql<[{ games: boolean }]>`select exists (select from catalog) as games`;
+  if (!catalog.games) throw new Error("There is no catalog yet, and a backup only knows its games by their numbers at IGDB. Import first: npm run import");
+  const restored: RestoredPart[] = [];
+  for (const part of parts) {
+    let file: string | null = null;
+    for (const { name } of await filesOf(folder, part)) {
+      try {
+        await countLines(join(folder, name), part.kind);
+        file = name;
+        break;
+      } catch (error) {
+        log((error as Error).message);
+      }
+    }
+    const result = file ? await part.restore(sql, join(folder, file), now) : { added: 0, alreadyThere: 0, missing: 0 };
+    restored.push({ part: part.name, file, ...result });
+  }
+  return restored;
+}

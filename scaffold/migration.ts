@@ -15,7 +15,7 @@ export function addMigration(plan: Plan, { snake }: Names, number: string, alter
     "Correct it before anybody applies it. From then on it is never edited, and a change gets the next number.",
     alter
       ? `Fill it where ${alter} is filled. Until npm run rebuild ran, every row has the default.`
-      : "A table that doesn't hang on games has to be named in emptyDatabase, in test/support/database.ts.",
+      : "Give the table its place in TABLES, in core/backup/parts.ts. If it doesn't hang on games, name it in emptyDatabase, in test/support/database.ts.",
     "Go on with docs/recipes/table-and-command.md.",
   ];
 }

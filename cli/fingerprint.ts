@@ -5,6 +5,7 @@ import { type Costs, describeLimits } from "../core/fingerprint/calls.ts";
 import { checkDefinition, describeList } from "../core/fingerprint/definition.ts";
 import { handIn } from "../core/fingerprint/hand-in.ts";
 import { readList } from "../core/fingerprint/lists.ts";
+import { lineUpMissing, missingFingerprints } from "../core/fingerprint/missing.ts";
 import { type Progress, readProgress } from "../core/fingerprint/progress.ts";
 import { type Opinions, settleAll } from "../core/fingerprint/settle.ts";
 import { startList } from "../core/fingerprint/start.ts";
@@ -27,16 +28,19 @@ For whoever runs it:
                                                                   the first of them for two writers each
   node cli/fingerprint.ts status [--words=10]                     Done, in work, refused, speed, time left, careless writers,
                                                                   and the choices that writers miss most in the list
+  node cli/fingerprint.ts missing [--games=5000] [--count=20] [--line-up]
+                                                                  The best known games that lack a fingerprint or have an
+                                                                  outdated one. --line-up gives them to the next writers
   node cli/fingerprint.ts settle [--traits=20]                    Make one fingerprint of several answers again, and show
                                                                   the traits that writers disagree about most
   node cli/fingerprint.ts backup [file.gz]                        All lists and answers in one compressed file
   node cli/fingerprint.ts restore <file.gz>                       Add what is missing from a backup
 
-list, next, status and settle take --version=<version> for another list than the one started last.`;
+list, next, status, missing and settle take --version=<version> for another list than the one started last.`;
 
 const [action = "", file] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
 
-const actions: Record<string, () => Promise<void>> = { check, start, list, next, submit, status, settle, backup, restore };
+const actions: Record<string, () => Promise<void>> = { check, start, list, next, submit, status, missing: showMissing, settle, backup, restore };
 if (!Object.hasOwn(actions, action)) stop(usage);
 await actions[action]!();
 
@@ -110,6 +114,24 @@ async function status(): Promise<void> {
   await run(async ({ sql }) => printProgress(await readProgress(sql, {
     ...(flags.version === undefined ? {} : { version: flags.version }), ...(words === undefined ? {} : { words }),
   })));
+}
+
+async function showMissing(): Promise<void> {
+  const flags = readFlags(["version", "games", "count", "line-up"]);
+  const games = wholeNumber("games", flags.games);
+  const count = wholeNumber("count", flags.count) ?? 20;
+  await run(async ({ sql }) => {
+    const { version, among, missing } = await missingFingerprints(sql, { ...(flags.version === undefined ? {} : { version: flags.version }), ...(games === undefined ? {} : { games }) });
+    const left = missing.filter(({ linedUp }) => !linedUp);
+    const kinds = [...Map.groupBy(left, ({ why }) => why)].map(([why, some]) => `${number(some.length)} ${why}`).join(", ");
+    console.log(`Version ${version}: ${number(missing.length)} of the best known ${number(among)} games lack one. ${number(missing.length - left.length)} of them are lined up for the writers, and ${number(left.length)} are not${kinds ? ` (${kinds})` : ""}.`);
+    const first = left.slice(0, count);
+    for (const { id, name, position, why } of first) console.log(`${number(position).padStart(8)}  ${id} ${name}${why === "new" ? "" : `, ${why}`}`);
+    if (first.length === 0) return;
+    if (flags["line-up"] === undefined) return console.log(`Line up these ${number(first.length)} with --line-up. More of them with --count=500.`);
+    await lineUpMissing(sql, version, first);
+    console.log(`${number(first.length)} games are lined up. Writers take them the next time they ask for work.`);
+  });
 }
 
 async function settle(): Promise<void> {

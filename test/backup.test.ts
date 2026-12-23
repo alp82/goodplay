@@ -1,0 +1,155 @@
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
+import { outdated, restoreDailyBackup, writeDailyBackup } from "../core/backup/daily.ts";
+import { PARTS, TABLES } from "../core/backup/parts.ts";
+import type { Database } from "../core/db/client.ts";
+import { handIn } from "../core/fingerprint/hand-in.ts";
+import { startList } from "../core/fingerprint/start.ts";
+import { takeGames } from "../core/fingerprint/work.ts";
+import { decideSteamMatch } from "../core/matching/rebuild.ts";
+import { rebuildAll } from "../core/rebuild.ts";
+import { madeUpAppId } from "../made-up/catalog.ts";
+import { asHandedIn, MADE_UP_DEFINITION, madeUpJudgement, madeUpList } from "../made-up/fingerprints.ts";
+import { testDatabase } from "./support/database.ts";
+import { importMadeUpCatalog } from "./support/world.ts";
+
+const sql = await testDatabase();
+const NOW = new Date("2026-12-23T03:00:00Z");
+const DAY = 24 * 60 * 60 * 1000;
+const list = madeUpList();
+const root = await mkdtemp(join(tmpdir(), "goodplay-backups-"));
+afterAll(() => rm(root, { recursive: true }));
+let folder: string;
+let count = 0;
+
+beforeAll(() => importMadeUpCatalog(sql));
+beforeEach(async () => {
+  await sql`truncate fingerprint_lists, fingerprint_refusals restart identity cascade`;
+  await sql`update external_ids set decision = 'candidate', decided_by = null, decided_at = null where decided_by = 'person'`;
+  await mkdir((folder = join(root, String((count += 1)))));
+});
+
+const idOf = async (igdbId: number, database: Database = sql) => (await database<{ id: number }[]>`select id from games where igdb_id = ${igdbId}`)[0]!.id;
+async function judge(games: number): Promise<void> {
+  await startList(sql, MADE_UP_DEFINITION, { games: 30, twice: 0, now: NOW });
+  const work = await takeGames(sql, { writer: "anna", count: games, now: NOW });
+  await handIn(sql, { writer: "anna", text: JSON.stringify(work.games.map(({ id }) => asHandedIn(id, list, madeUpJudgement(list, id, "anna")))), now: NOW });
+}
+async function reject(igdbId: number): Promise<void> {
+  const gameId = await idOf(igdbId);
+  await sql.begin((tx) => decideSteamMatch(tx, { appId: madeUpAppId(igdbId), gameId, decision: "rejected", reason: "Another game", at: NOW }));
+}
+const back = (options: { now?: Date; trust?: boolean } = {}) => writeDailyBackup(sql, folder, { now: NOW, ...options });
+
+test("every table has a place in the list of what a backup, the sources and a rebuild bring back", async () => {
+  const tables = (await sql<{ name: string }[]>`select table_name as name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1`).map(({ name }) => name);
+  expect(Object.values(TABLES).flat().toSorted(), "a new table belongs into TABLES in core/backup/parts.ts, and into PARTS when nothing else could bring it back").toEqual(tables);
+});
+
+describe("which backups are kept", () => {
+  const stamps = (days: number) => Array.from({ length: days }, (_, day) => new Date(NOW.getTime() - day * DAY).toISOString().slice(0, 19).replaceAll(":", "-"));
+  const kept = (all: string[], keepDays?: number) => {
+    const old = new Set(outdated(all, NOW, keepDays));
+    return all.filter((stamp) => !old.has(stamp)).map((stamp) => stamp.slice(0, 10));
+  };
+
+  test("of two years one for each of seven days, five weeks and twelve months", () => {
+    expect(kept(stamps(730))).toEqual([
+      "2026-12-23", "2026-12-22", "2026-12-21", "2026-12-20", "2026-12-19", "2026-12-18", "2026-12-17", "2026-12-13", "2026-12-06",
+      // The last of November is a Monday and ends no week, but its month.
+      "2026-11-30", "2026-11-29", "2026-10-31", "2026-09-30", "2026-08-31", "2026-07-31", "2026-06-30", "2026-05-31", "2026-04-30",
+      "2026-03-31", "2026-02-28", "2026-01-31",
+    ]);
+  });
+
+  test("the last of each day, and none is lost to a long pause", () => {
+    expect(kept(["2026-12-23T01-00-00", "2026-12-23T02-00-00"])).toEqual(["2026-12-23"]);
+    expect(outdated(["2026-12-23T01-00-00", "2026-12-23T02-00-00"], NOW)).toEqual(["2026-12-23T01-00-00"]);
+    expect(kept(["2024-05-01T00-00-00", "2023-02-01T00-00-00"])).toEqual(["2024-05-01", "2023-02-01"]);
+  });
+
+  test("what somebody can ask us to forget is gone after its days", () => {
+    expect(kept(stamps(730), 30).at(-1)).toBe("2026-11-29");
+  });
+});
+
+describe("a daily backup", () => {
+  test("holds the answers and the decisions, was read back, and replaces no other", async () => {
+    await judge(5);
+    await reject(9);
+    expect(await back()).toEqual({ list: 1, answer: 5, decision: 1 });
+    await back({ now: new Date(NOW.getTime() + DAY) });
+    expect((await readdir(folder)).toSorted()).toEqual([
+      "decisions-2026-12-23T03-00-00.jsonl.gz", "decisions-2026-12-24T03-00-00.jsonl.gz",
+      "fingerprints-2026-12-23T03-00-00.jsonl.gz", "fingerprints-2026-12-24T03-00-00.jsonl.gz",
+    ]);
+  });
+
+  test("notices when much is missing that nobody deletes, keeps the old files, and writes the other parts", async () => {
+    await judge(12);
+    await reject(9);
+    await back();
+    await sql`delete from fingerprint_answers where id > 6`;
+    const tomorrow = new Date(NOW.getTime() + DAY);
+    await expect(back({ now: tomorrow })).rejects.toThrow('The last backup of fingerprints has 12 lines of "answer", and the database only 6.');
+    expect((await readdir(folder)).toSorted()).toEqual([
+      "decisions-2026-12-23T03-00-00.jsonl.gz", "decisions-2026-12-24T03-00-00.jsonl.gz", "fingerprints-2026-12-23T03-00-00.jsonl.gz",
+    ]);
+    expect(await back({ now: new Date(tomorrow.getTime() + DAY), trust: true })).toMatchObject({ answer: 6 });
+  });
+
+  test("is no backup when it can't be read back", async () => {
+    const [fingerprints] = PARTS;
+    const broken = { ...fingerprints!, write: async (...args: Parameters<(typeof PARTS)[0]["write"]>) => {
+      const written = await fingerprints!.write(...args);
+      const file = await readFile(args[1]);
+      await writeFile(args[1], file.subarray(0, file.length - 40));
+      return written;
+    } };
+    await judge(5);
+    await back();
+    await expect(writeDailyBackup(sql, folder, { now: new Date(NOW.getTime() + DAY), parts: [broken] })).rejects.toThrow("can't be used as a backup");
+    expect(await readdir(folder)).toEqual(["fingerprints-2026-12-23T03-00-00.jsonl.gz"]);
+  });
+
+  test("clears up what a killed run has left", async () => {
+    await judge(2);
+    await writeFile(join(folder, "fingerprints-2026-12-22T03-00-00.jsonl.gz.unfinished"), "half");
+    await back();
+    expect(await readdir(folder)).toEqual(["fingerprints-2026-12-23T03-00-00.jsonl.gz"]);
+  });
+});
+
+test("a database that was lost comes back from an import, a rebuild and the backup, although its games have other numbers", async () => {
+  const other = await testDatabase();
+  await judge(12);
+  await reject(9);
+  await rebuildAll(sql);
+  await back();
+  // The newest file broke on the disk, so the one before it has to do.
+  await writeFile(join(folder, "fingerprints-2026-12-23T04-00-00.jsonl.gz"), "broken");
+
+  await expect(restoreDailyBackup(other, folder, { now: NOW })).rejects.toThrow("Import first");
+  await other`select setval(pg_get_serial_sequence('games', 'id'), 5000)`;
+  await importMadeUpCatalog(other);
+  const log: string[] = [];
+  expect(await restoreDailyBackup(other, folder, { now: NOW, log: (line) => log.push(line) })).toEqual([
+    { part: "fingerprints", file: "fingerprints-2026-12-23T03-00-00.jsonl.gz", added: 12, alreadyThere: 0, missing: 0 },
+    { part: "decisions", file: "decisions-2026-12-23T03-00-00.jsonl.gz", added: 1, alreadyThere: 0, missing: 0 },
+  ]);
+  expect(log.join()).toContain("fingerprints-2026-12-23T04-00-00.jsonl.gz");
+  await rebuildAll(other);
+
+  const everything = (database: Database) => Promise.all([
+    database`select g.igdb_id, a.writer, a.knows, a.traits, a.unknown, a.written_at from fingerprint_answers a join games g on g.id = a.game_id order by 1, 2`,
+    database`select g.igdb_id, f.traits, f.state from fingerprints f join games g on g.id = f.game_id order by 1`,
+    database`select g.igdb_id, e.external_id, e.decision, e.reason, e.decided_at from external_ids e join games g on g.id = e.game_id where e.decided_by = 'person'`,
+    database`select g.igdb_id, c.name, c.combined from catalog c join games g on g.id = c.game_id order by 1`,
+  ]);
+  expect(await idOf(9, other)).not.toBe(await idOf(9));
+  expect(await everything(other)).toEqual(await everything(sql));
+  // Twice does no harm.
+  expect(await restoreDailyBackup(other, folder, { now: NOW })).toMatchObject([{ added: 0, alreadyThere: 12 }, { added: 0, alreadyThere: 1 }]);
+}, 30_000);

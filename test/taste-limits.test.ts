@@ -5,6 +5,7 @@ import { EMPTY_FORM } from "../core/taste/verdicts.ts";
 
 // Only what reaches the answers counts here, so nothing is worked out and no database is asked.
 vi.mock("../app/taste/answers.server.ts", () => ({ gamesToAsk: vi.fn<() => Promise<unknown[]>>(async () => []), describeTaste: async () => null }));
+vi.mock("../app/database.server.ts", () => ({ sql: null }));
 beforeEach(() => vi.clearAllMocks());
 
 /** Sends a body that tells whether anybody read it. */

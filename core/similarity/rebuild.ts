@@ -233,12 +233,14 @@ export async function rebuildSimilarGames(
   sql: Database,
   at: Date,
   log: (message: string) => void = () => {},
+  signal?: AbortSignal,
 ): Promise<void> {
   const games = await loadSimilarityGames(sql, at);
   const index = new SimilarityIndex(games);
   await sql`delete from similar_games s where not exists (select from catalog c where c.game_id = s.game_id)`;
   let lastReport = performance.now();
   for (let start = 0; start < games.length; start += BATCH) {
+    signal?.throwIfAborted();
     const rows = games
       .slice(start, start + BATCH)
       .map((game) => ({ game_id: game.id, items: index.similarTo(game.id) }));

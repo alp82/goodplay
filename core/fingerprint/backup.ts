@@ -1,26 +1,18 @@
-import { createReadStream } from "node:fs";
-import { link, mkdir, open, rm } from "node:fs/promises";
-import { dirname } from "node:path";
-import { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
-import { createGunzip, createGzip } from "node:zlib";
+import { type BackupKind, readLines, writeLines } from "../db/backup.ts";
 import type { Database, Transaction } from "../db/client.ts";
 import type { Knows, LeftOut, TraitValue } from "./answer.ts";
 import { rebuildFamilies } from "./games.ts";
 import { readList, takeTurn } from "./lists.ts";
 import { settleGames } from "./settle.ts";
 
-const KIND = "goodplay-fingerprints";
-const FORMAT = 1;
+const KIND: BackupKind = { kind: "goodplay-fingerprints", format: 1 };
 const BATCH = 500;
 
 /** Games are written with their number at IGDB, because ours change when a catalog is built from nothing. */
 type Line =
-  | { is: typeof KIND; format: number; written: string }
   | { is: "list"; version: string; started: string; definition: unknown }
   | { is: "queue"; version: string; igdb: number; position: number; wanted: number }
-  | AnswerLine
-  | { is: "end"; lines: number };
+  | AnswerLine;
 
 interface AnswerLine {
   is: "answer";
@@ -41,42 +33,23 @@ export interface BackupCounts {
   answers: number;
 }
 
-/**
- * Writes all lists, queues and answers to one compressed file, as they were at
- * one moment. The file appears under its name only once it is complete, and an
- * existing one is never replaced.
- */
+/** Writes all lists, queues and answers to one file, as they were at one moment. */
 export async function writeBackup(sql: Database, path: string, now = new Date()): Promise<BackupCounts> {
-  await mkdir(dirname(path), { recursive: true });
-  const unfinished = `${path}.${process.pid}.unfinished`;
   const counts = { lists: 0, answers: 0 };
-  const file = await open(unfinished, "wx");
-  try {
-    await sql.begin("isolation level repeatable read read only", async (tx) => {
-      const lines = async function* () {
-        let written = 0;
-        for await (const line of readLines(tx, now)) {
-          if (line.is === "list") counts.lists += 1;
-          if (line.is === "answer") counts.answers += 1;
-          written += 1;
-          yield `${JSON.stringify(line)}\n`;
-        }
-        yield `${JSON.stringify({ is: "end", lines: written } satisfies Line)}\n`;
-      };
-      await pipeline(Readable.from(lines()), createGzip(), file.createWriteStream({ flush: true }));
-    });
-    await link(unfinished, path).catch((error: NodeJS.ErrnoException) => {
-      throw error.code === "EEXIST" ? new Error(`${path} exists already. Choose another name, so that no backup gets lost.`) : error;
-    });
-  } finally {
-    await file.close();
-    await rm(unfinished, { force: true });
-  }
+  await sql.begin("isolation level repeatable read read only", async (tx) => {
+    const lines = async function* () {
+      for await (const line of linesOf(tx)) {
+        if (line.is === "list") counts.lists += 1;
+        if (line.is === "answer") counts.answers += 1;
+        yield line;
+      }
+    };
+    await writeLines(path, KIND, lines(), { now });
+  });
   return counts;
 }
 
-async function* readLines(tx: Transaction, now: Date): AsyncGenerator<Line> {
-  yield { is: KIND, format: FORMAT, written: now.toISOString() };
+async function* linesOf(tx: Transaction): AsyncGenerator<Line> {
   for (const list of await tx<{ version: string; definition: unknown; started_at: Date }[]>`select * from fingerprint_lists order by started_at`) {
     yield { is: "list", version: list.version, started: list.started_at.toISOString(), definition: list.definition };
   }
@@ -119,7 +92,7 @@ export function restoreBackup(sql: Database, path: string, now = new Date()): Pr
       await restoreAnswers(tx, answers, restored);
       [queue, answers] = [[], []];
     };
-    for await (const line of readBackup(path)) {
+    for await (const line of readLines<Line>(path, KIND)) {
       if (line.is === "list") {
         versions.add(line.version);
         restored.lists += await restoreList(tx, line);
@@ -132,37 +105,6 @@ export function restoreBackup(sql: Database, path: string, now = new Date()): Pr
     for (const version of versions) await settleGames(tx, await readList(tx, version), "all");
     return restored;
   });
-}
-
-/** Reads a backup line by line and fails when it isn't one, or isn't whole. */
-async function* readBackup(path: string): AsyncGenerator<Line> {
-  let read = 0;
-  let whole = false;
-  try {
-    for await (const text of readTextLines(path)) {
-      const line = JSON.parse(text) as Line;
-      if (read === 0 && (line.is !== KIND || line.format !== FORMAT)) throw new Error("it begins with something else");
-      if (line.is === "end") whole = line.lines === read;
-      else yield line;
-      read += 1;
-    }
-    if (!whole) throw new Error("its end is missing");
-  } catch (error) {
-    throw new Error(`${path} can't be used as a backup: ${(error as Error).message}. Nothing was changed.`, { cause: error });
-  }
-}
-
-async function* readTextLines(path: string): AsyncGenerator<string> {
-  const source = createReadStream(path);
-  const text = source.pipe(createGunzip()).setEncoding("utf8");
-  source.on("error", (error) => text.destroy(error));
-  let rest = "";
-  for await (const chunk of text) {
-    const lines = (rest + String(chunk)).split("\n");
-    rest = lines.pop()!;
-    yield* lines;
-  }
-  if (rest) yield rest;
 }
 
 async function restoreList(tx: Transaction, line: Extract<Line, { is: "list" }>): Promise<number> {

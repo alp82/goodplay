@@ -1,5 +1,6 @@
 import { databaseUrl } from "../core/config.ts";
 import { connect, type Database } from "../core/db/client.ts";
+import { lacks, pendingMigrations } from "../core/db/migrate.ts";
 import { feelSoFar } from "../core/feel/memory.ts";
 
 // The development server loads this module again after every change, and each
@@ -10,6 +11,12 @@ const kept = globalThis as { goodplayDatabase?: Database };
 const max = Number(process.env.GOODPLAY_CONNECTIONS) || undefined;
 
 export const sql: Database = (kept.goodplayDatabase ??= connect(databaseUrl(), { max }));
+
+// A site that is newer than its database would fail page by page. One without a
+// database starts all the same: its pages say so, and work again by themselves.
+const migrations = Object.keys(import.meta.glob("../core/db/migrations/*.sql", { query: "?url" })).map((path) => path.replace(/^.*\//, "")).toSorted();
+const lacking = await pendingMigrations(sql, migrations).catch(() => []);
+if (lacking.length > 0) throw new Error(lacks(sql, lacking));
 
 // Reading all fingerprints takes seconds. The first visitor shouldn't wait for that.
 feelSoFar(sql);

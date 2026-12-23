@@ -2,7 +2,7 @@ import { getGame } from "../core/catalog/game.ts";
 import { getStartPage } from "../core/catalog/overview.ts";
 import { readCatalogQuery } from "../core/catalog/query.ts";
 import { findGames } from "../core/catalog/search.ts";
-import { databaseUrl } from "../core/config.ts";
+import { databaseServer } from "../core/config.ts";
 import { type Database, recreateDatabase, withDatabase } from "../core/db/client.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { generateCatalog, generateSteamTotals } from "../made-up/generate.ts";
@@ -14,12 +14,12 @@ const NAME = flags.name ? `goodplay_bench_${flags.name}` : "goodplay_bench";
 const games = wholeNumber("games", flags.games) ?? 400_000;
 
 const url =
-  flags.fill === undefined ? withDatabase(databaseUrl(), NAME) : await recreateDatabase(databaseUrl(), NAME);
+  flags.fill === undefined ? withDatabase(databaseServer(), NAME) : await recreateDatabase(databaseServer(), NAME);
 
 await run(async ({ sql }) => {
   if (flags.fill !== undefined) await fill(sql);
   await measure(sql);
-}, url);
+}, { url, migrates: flags.fill !== undefined });
 
 async function fill(sql: Database): Promise<void> {
   const start = performance.now();

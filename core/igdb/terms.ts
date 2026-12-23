@@ -49,6 +49,13 @@ export const TERM_ENDPOINTS: TermEndpoint[] = [
   { kind: "franchise", endpoint: "franchises", name: "name", slug: true, url: true, large: true },
 ];
 
+/**
+ * Our word for a shop in `external_ids`, kept as the slug of its term. It is
+ * made from the first name that we see, and stays when IGDB changes the name.
+ * Steam's is fixed, because its scores hang on it.
+ */
+export const SHOP_WORDS: Record<number, string> = { 1: "steam" };
+
 export function termFields(term: TermEndpoint): string {
   return [term.name, ...(term.slug ? ["slug"] : []), ...(term.url ? ["url"] : []), ...(term.details ?? [])].join(",");
 }
