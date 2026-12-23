@@ -81,8 +81,9 @@ export function importScenes({ sql, client, origin, signal, log = () => {} }: Im
     let nextId = 0;
     let withScene = 0;
     const report = progressLog(job, "wide pictures");
+    const isStopped = () => signal?.aborted ?? false;
     const worker = async () => {
-      while (nextId <= lastId && !signal?.aborted) {
+      while (nextId <= lastId && !isStopped()) {
         const from = nextId;
         nextId += IGDB_PAGE_SIZE;
         const games = await fetchWindow<IgdbGame>(job, { step: "wide pictures", endpoint: "games", fields: SCENE_FIELDS }, from, from + IGDB_PAGE_SIZE);
@@ -91,7 +92,7 @@ export function importScenes({ sql, client, origin, signal, log = () => {} }: Im
       }
     };
     await Promise.all(Array.from({ length: FETCH_AHEAD }, worker));
-    if (signal?.aborted) return "stopped";
+    if (isStopped()) return "stopped";
     report(withScene, `id ${lastId} of ${lastId}`, true);
     return "done";
   });

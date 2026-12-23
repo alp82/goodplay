@@ -81,7 +81,10 @@ describe("the words for one side", () => {
 describe("the deck for a pick", () => {
   const wall = (count: number) => Array.from({ length: count }, (_, id) => ({ id }));
   /** The same numbers in every run, spread well enough to shuffle with. */
-  const chance = (seed: number) => () => ((seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647);
+  const chance = (seed: number) => {
+    let state = seed * 7_368_787;
+    return () => ((state = (state * 48_271) % 2_147_483_647) / 2_147_483_647);
+  };
   const ids = (cards: { id: number }[]) => cards.map((card) => card.id);
 
   test("deals every game once before one comes again", () => {

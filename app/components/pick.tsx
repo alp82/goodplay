@@ -12,7 +12,7 @@ import { Name } from "./name";
 import { Pixels } from "./pixels";
 import { Score, Sides } from "./score";
 import { useSide } from "./side";
-import { useTilt } from "./tilt";
+import { createTilt, type Tilt } from "./tilt";
 
 /** When each card flies off, in milliseconds after the one before. The last ones go slowly enough to hope for each. */
 const PAUSES = [320, 70, 80, 100, 130, 170, 230];
@@ -50,8 +50,10 @@ export function PickOne({ games }: { games: GameCard[] }) {
   const [deal, setDeal] = useState<Deal | null>(null);
   const stays = deal !== null && deal.stayed !== null;
   const top = () => deck.current?.querySelector<HTMLElement>('[data-depth="0"]') ?? null;
-  const tilt = useTilt(top, deal ? deal.number * 1000 + deal.at : 0);
-  const { handlers, isHeld, wasMoved } = useHold(top, tilt.toward, (way) => next(way));
+  const [tilt] = useState(createTilt);
+  const next = (way: "left" | "right" = "left") =>
+    setDeal((now) => now && { ...now, deck: refill(now.deck, now.at + 1, games), at: now.at + 1, right: way === "right" ? [...now.right, now.at] : now.right });
+  const hold = useHold(top, tilt, next);
 
   // The button that stopped the cards is gone, so the keyboard goes on at the link in its place.
   useEffect(() => {
@@ -59,29 +61,16 @@ export function PickOne({ games }: { games: GameCard[] }) {
   }, [stays]);
 
   const pick = deal?.deck[deal.at];
-  const scored = pick !== undefined && hasNumber(pick, side);
-  useEffect(() => {
-    if (!stays || !scored) return;
-    const impact = setTimeout(() => tilt.push({ x: -95, y: 75 }), IMPACT);
-    return () => clearTimeout(impact);
-  }, [stays, scored, deal?.at, deal?.number, tilt]);
-
   // The card turns to the mouse, wherever that is. A finger covers what it touches, so on a phone it moves the card itself.
-  const open = deal !== null;
-  useEffect(() => {
-    if (!open) return;
-    const follow = (event: PointerEvent) => {
-      const around = deck.current?.getBoundingClientRect();
-      if (event.pointerType !== "mouse" || !around?.width || !dialog.current?.open || isHeld()) return;
-      const part = (at: number, middle: number, whole: number) => Math.max(-1, Math.min(1, (at - middle) / (whole / 2)));
-      tilt.toward({
-        x: part(event.clientX, around.x + around.width / 2, innerWidth * 0.8),
-        y: part(event.clientY, around.y + around.height / 2, innerHeight),
-      });
-    };
-    addEventListener("pointermove", follow);
-    return () => removeEventListener("pointermove", follow);
-  }, [open, tilt, isHeld]);
+  const follow = (event: Point<HTMLElement>) => {
+    const around = deck.current?.getBoundingClientRect();
+    if (event.pointerType !== "mouse" || !around || hold.isHeld()) return;
+    const part = (at: number, middle: number, whole: number) => Math.max(-1, Math.min(1, (at - middle) / (whole / 2)));
+    tilt.toward({
+      x: part(event.clientX, around.x + around.width / 2, innerWidth * 0.8),
+      y: part(event.clientY, around.y + around.height / 2, innerHeight),
+    });
+  };
 
   // A click on the dark around it closes it. Not every Safari knows the attribute for that.
   useEffect(() => {
@@ -113,8 +102,6 @@ export function PickOne({ games }: { games: GameCard[] }) {
       setTimeout(() => setDeal((now) => now && { ...now, at: index + 1, stayed: index + 1 === PASSING ? PASSING : null }), (time += pause)),
     );
   };
-  const next = (way: "left" | "right" = "left") =>
-    setDeal((now) => now && { ...now, deck: refill(now.deck, now.at + 1, games), at: now.at + 1, right: way === "right" ? [...now.right, now.at] : now.right });
 
   return (
     <>
@@ -125,6 +112,7 @@ export function PickOne({ games }: { games: GameCard[] }) {
         ref={dialog}
         className="pick"
         aria-label="A game for you"
+        onPointerMove={follow}
         onClose={() => {
           waits.current.forEach(clearTimeout);
           focusOn(opener.current, byKeyboard.current);
@@ -137,9 +125,11 @@ export function PickOne({ games }: { games: GameCard[] }) {
             <div
               ref={deck}
               className="deck"
-              {...handlers}
-              onPointerDown={(event) => (stays ? handlers.onPointerDown(event) : stay())}
-              onClick={(event) => stays && !wasMoved() && (event.target as Element).closest('[data-depth="0"]') && event.detail > 0 && see.current?.click()}
+              // Everything it does, the buttons do too.
+              role="presentation"
+              {...hold.handlers}
+              onPointerDown={(event) => (stays ? hold.handlers.onPointerDown(event) : stay())}
+              onClick={(event) => stays && !hold.wasMoved() && (event.target as Element).closest('[data-depth="0"]') && event.detail > 0 && see.current?.click()}
             >
               {deal.deck.slice(0, deal.at + WAITING + 2).map((game, index) => {
                 const depth = index - deal.at;
@@ -152,6 +142,7 @@ export function PickOne({ games }: { games: GameCard[] }) {
                       depth={depth}
                       passes={index < PASSING}
                       side={side}
+                      tilt={tilt}
                       landed={deal.stayed !== null && index >= deal.stayed && depth <= 0}
                       way={deal.right.includes(index) ? "right" : "left"}
                     />
@@ -219,15 +210,25 @@ interface CardProps {
   depth: number;
   passes: boolean;
   side: Side;
+  tilt: Tilt;
   landed: boolean;
   way: "left" | "right";
 }
 
 /** A thick card: its edge is made of layers in its cover's own colors, so it is there from every direction. */
-function Card({ game, index, depth, passes, side, landed, way }: CardProps) {
+function Card({ game, index, depth, passes, side, tilt, landed, way }: CardProps) {
+  const card = useRef<HTMLDivElement>(null);
+  const onTop = depth === 0;
+  useEffect(() => (onTop ? tilt.take(card.current!) : undefined), [onTop, tilt]);
+  const scored = landed && hasNumber(game, side);
+  useEffect(() => {
+    if (!onTop || !scored) return;
+    const impact = setTimeout(() => tilt.push({ x: -95, y: 75 }), IMPACT);
+    return () => clearTimeout(impact);
+  }, [onTop, scored, tilt]);
   const style = { ...coverArt(game.coverImageId, { sharp: true }), "--lean": `${((index * 37) % 5) - 2}deg`, zIndex: 20 - depth } as CSSProperties;
   return (
-    <div className="card" data-depth={Math.max(depth, -1)} data-way={way} data-landed={landed || undefined} style={style} aria-hidden="true">
+    <div ref={card} className="card" data-depth={Math.max(depth, -1)} data-way={way} data-landed={landed || undefined} style={style} aria-hidden="true">
       <div className="card-body">
         {Math.abs(depth) < 2 && EDGE_LAYERS.map((layer) => <i key={layer} style={{ "--layer": layer } as CSSProperties} />)}
         <div className="card-face">
@@ -241,7 +242,7 @@ function Card({ game, index, depth, passes, side, landed, way }: CardProps) {
             <div className="card-glint" />
           </div>
         </div>
-        {landed && hasNumber(game, side) && (
+        {scored && (
           <span className="card-score">
             <Score game={game} look="ring" side={side} />
             <Pixels effect="impact" />
@@ -256,7 +257,7 @@ function Card({ game, index, depth, passes, side, landed, way }: CardProps) {
  * Lets someone take the card on top and throw it. It stays under the finger,
  * flies on as fast as it was let go, and comes back when it wasn't meant.
  */
-function useHold(top: () => HTMLElement | null, toward: (place: { x: number; y: number } | null) => void, onThrow: (way: "left" | "right") => void) {
+function useHold(top: () => HTMLElement | null, tilt: Tilt, onThrow: (way: "left" | "right") => void) {
   const held = useRef<{ pointer: number; x: number; y: number; card: HTMLElement; path: { x: number; time: number }[]; moves: boolean } | null>(null);
   const moved = useRef(false);
 
@@ -274,7 +275,7 @@ function useHold(top: () => HTMLElement | null, toward: (place: { x: number; y: 
     card.style.setProperty("--flight", `${Math.round(Math.max(200, Math.min(420, flight)))}ms`);
     delete card.dataset.held;
     card.style.translate = card.style.rotate = "";
-    toward(null);
+    tilt.toward(null);
     if (thrown) onThrow(across > 0 ? "right" : "left");
   };
 
@@ -299,13 +300,12 @@ function useHold(top: () => HTMLElement | null, toward: (place: { x: number; y: 
       if (now.path.length > 12) now.path.shift();
       now.card.style.translate = `${x}px ${y * 0.4}px`;
       now.card.style.rotate = `${(x * 0.045).toFixed(2)}deg`;
-      toward({ x: Math.max(-1, Math.min(1, x / 150)), y: Math.max(-1, Math.min(1, y / 220)) });
+      tilt.toward({ x: Math.max(-1, Math.min(1, x / 150)), y: Math.max(-1, Math.min(1, y / 220)) });
     },
     onPointerUp: (event: Point<HTMLElement>) => letGo(event, true),
     onPointerCancel: (event: Point<HTMLElement>) => letGo(event, false),
     // Firefox would drag the picture instead of the card.
     onDragStart: (event: { preventDefault(): void }) => event.preventDefault(),
   };
-  const asks = useRef({ isHeld: () => held.current?.moves ?? false, wasMoved: () => moved.current });
-  return { ...asks.current, handlers };
+  return { handlers, isHeld: () => held.current?.moves ?? false, wasMoved: () => moved.current };
 }

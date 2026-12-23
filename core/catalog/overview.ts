@@ -44,10 +44,10 @@ const KNOWN = 5;
 
 export async function getStartPage(sql: Database, side: Side = "both", today = new Date()): Promise<StartPage> {
   const day = today.toISOString().slice(0, 10);
-  const highest = (side: Side) => sql<GameCard[]>`
+  const highest = (from: Side) => sql<GameCard[]>`
     select ${cardColumns(sql)} from catalog c
-    where ${scoreOf(sql, side)} is not null and not c.erotic
-    order by ${bestFirst(sql, side)} limit ${PER_LIST}`;
+    where ${scoreOf(sql, from)} is not null and not c.erotic
+    order by ${bestFirst(sql, from)} limit ${PER_LIST}`;
   const [[count], best, ofSide, newest, popular] = await Promise.all([
     sql<{ games: number; scored: number }[]>`
       select count(*)::int as games, count(${scoreOf(sql, side)})::int as scored from catalog c where not erotic`,
