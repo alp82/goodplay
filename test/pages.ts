@@ -59,12 +59,6 @@ export const PAGES: Record<string, Visit[]> = {
   "routes/account.tsx": [{ address: "/account", shows: "Your account", signedIn: true }],
 };
 
-/** Whoever runs the made-up site. Only then it has a page about privacy. */
-export const OWNER = {
-  GOODPLAY_OWNER_NAME: "Anna Example", GOODPLAY_OWNER_ADDRESS: "Some Street 1, 12345 Some Town, Germany", GOODPLAY_OWNER_MAIL: "anna@goodplay.example",
-  GOODPLAY_HOSTED_BY: "Some Servers, Germany", GOODPLAY_MAILED_BY: "Some Mails, France",
-};
-
 /** Pages that nobody looks at yet, each with what to write here. Both tests fail as long as there is one. */
 export const FORGOTTEN = new Map(
   routes.map(({ file }) => file).filter((file) => file.endsWith(".tsx") && !PAGES[file]).map((file) => [file, `Nobody looks at app/${file} yet. Add it to PAGES in test/pages.ts, such as\n  "${file}": [{ address: "/…", shows: "its heading" }],`]),

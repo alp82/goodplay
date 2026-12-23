@@ -2814,6 +2814,9 @@ summary {
   .site-footer {
     padding-block: 56px 32px;
   }
+  .site-footer p + p {
+    margin-top: 12px;
+  }
 }
 
 /* Less motion: things appear in place. The pixels stay still or away. */

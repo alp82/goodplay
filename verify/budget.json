@@ -44,11 +44,11 @@
     "/for-you": 8,
     "/for-you?show=rated": 8,
     "/about": 6,
-    "/privacy": 4,
-    "/sign-in": 5,
-    "/sign-up": 5,
+    "/privacy": 5,
+    "/sign-in": 6,
+    "/sign-up": 6,
     "/sign-in?forgot": 6,
     "/sign-in/mail": 4,
-    "/account": 5
+    "/account": 6
   }
 }

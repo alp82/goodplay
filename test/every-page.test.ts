@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { kilobytes, readBudget } from "../verify/weight.ts";
-import { FORGOTTEN, OWNER, PAGES } from "./pages.ts";
+import { FORGOTTEN, PAGES } from "./pages.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { describeCatalog } from "./support/described.ts";
+import { OWNER } from "./support/owner.ts";
 import { openSite } from "./support/pages.ts";
 
 // Nobody is signed in here, and what is about somebody only comes with a browser. So the server says the same to everybody.
