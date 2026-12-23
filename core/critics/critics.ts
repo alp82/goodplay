@@ -1,5 +1,5 @@
 import type { Fragment, Queryable } from "../db/client.ts";
-import { ONE_YEAR } from "../scoring/votes.ts";
+import { entriesOf, mainForCritics, sureIds } from "../matching/counts.ts";
 import { SOURCES } from "../sources.ts";
 import { inShort, readScores } from "./scores.ts";
 
@@ -61,18 +61,15 @@ export interface GameReview extends StoredReview {
 }
 
 /**
- * Every review of the games that this condition on `external_ids` leaves,
+ * Every review of the games that this condition on their ids `e` leaves,
  * through the item that a game surely is. Those of a port that is the same game
  * belong to its main game, unless it came late.
  */
 export const reviewsOf = (sql: Queryable, which: Fragment): Fragment => sql`
   select coalesce(port.main_game_id, e.game_id) as "gameId", port.main_game_id is not null as "ofPort", e.external_id as item, r.origin, r.title, r.reviewer, r.score, r.url
-  from external_ids e
+  from ${sureIds(sql, "wikidata")} e
   join games g on g.id = e.game_id and g.removed_at is null
-  left join lateral (
-    select f.main_game_id from foldings f join games main on main.id = f.main_game_id
-    where f.game_id = g.id and f.kind = 'port' and (abs(g.first_release_date - main.first_release_date) > ${ONE_YEAR}) is not true
-  ) port on true
+  left join lateral (${mainForCritics(sql, sql`g.id`)}) port on true
   join wikidata_items i on i.item = e.external_id
   join lateral (
     select 'wikipedia' as origin, a.title, w.reviewer, w.score, w.url, w.position
@@ -80,7 +77,7 @@ export const reviewsOf = (sql: Queryable, which: Fragment): Fragment => sql`
     union all
     select 'wikidata', null, d.reviewer, d.score, d.url, d.position from wikidata_reviews d where d.item = e.external_id
   ) r on true
-  where e.source = 'wikidata' and e.decision = 'verified' and ${which}
+  where ${which}
     and (extract(year from g.first_release_date) - i.release_year > ${MOST_YEARS_LATER}) is not true
   order by 1, port.main_game_id nulls first, e.external_id, r.origin desc, r.title, r.position`;
 
@@ -126,8 +123,7 @@ export interface Critics {
 
 /** What single critics said about a game: the same ones whose average is its score from Wikipedia. */
 export async function readCritics(sql: Queryable, gameId: number): Promise<Critics> {
-  const entries = sql`select ${gameId}::int union all select game_id from foldings where main_game_id = ${gameId} and kind = 'port'`;
-  const found = await sql<GameReview[]>`${reviewsOf(sql, sql`e.game_id in (${entries})`)}`;
+  const found = await sql<GameReview[]>`${reviewsOf(sql, sql`e.game_id in (${entriesOf(sql, sql`${gameId}::int`)})`)}`;
   const { critics, reviews } = heardList(found.filter((review) => review.gameId === gameId));
   const pages = new Map(reviews.map((review) => [(review.title === null ? SOURCES.wikidata : SOURCES.wikipedia).title, sourcePage(review)]));
   return {

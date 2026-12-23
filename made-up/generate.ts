@@ -2,6 +2,7 @@ import type { Database } from "../core/db/client.ts";
 import type { IgdbGame } from "../core/igdb/shapes.ts";
 import { claimOrigin, storeGames, storeTerms } from "../core/igdb/store.ts";
 import { EROTIC_THEME, TERM_ENDPOINTS } from "../core/igdb/terms.ts";
+import { sureIds } from "../core/matching/counts.ts";
 import { type Observation, recordObservations } from "../core/scoring/observations.ts";
 import { SOURCES } from "../core/sources.ts";
 import { madeUpAppId } from "./catalog.ts";
@@ -192,9 +193,9 @@ export async function generateSteamTotals(sql: Database): Promise<number> {
   const random = randomness(7);
   const apps = await sql<{ game_id: number; external_id: string; rating: number | null; votes: number }[]>`
     select e.game_id, e.external_id, o.raw_value as rating, coalesce(o.vote_count, 0) as votes
-    from external_ids e
+    from ${sureIds(sql, "steam")} e
     left join observations o on o.game_id = e.game_id and o.source = 'igdb' and o.audience = 'players'
-    where e.source = 'steam' and e.decision = 'verified' order by e.game_id`;
+    order by e.game_id`;
   const observations = apps
     .filter((app) => app.votes > 0 || random.chance(0.6))
     .map((app): Observation => {

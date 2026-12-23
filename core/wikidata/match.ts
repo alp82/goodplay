@@ -1,4 +1,4 @@
-import type { Decision, Judgement } from "../matching/steam.ts";
+import type { Decision, Judgement } from "../matching/matches.ts";
 
 /** An item and a game that share an id, with what we need to judge whether they are the same. */
 export interface ItemClaim {
