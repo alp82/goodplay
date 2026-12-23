@@ -7,7 +7,14 @@ type Scored = Pick<GameCard, "scoreState" | "combined" | "critics" | "players">;
 
 /** Marks a number as invented. It belongs beside every score that doesn't go through `Score`. */
 export function MadeUp() {
-  return useMadeUp() && <small className="made-up"> made up</small>;
+  return (
+    useMadeUp() && (
+      <>
+        {" "}
+        <small className="made-up">made up</small>
+      </>
+    )
+  );
 }
 
 /** The two halves run from the foot of the ring to its top: critics up the left, players up the right. */

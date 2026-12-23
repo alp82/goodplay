@@ -116,7 +116,9 @@ function Brick({ game, list, size, places, note, first }: BrickProps) {
           <span className="caption-words">
             <span className="game-name" data-long={isLong(game.name) || undefined} title={game.name}>
               <Name>{game.name}</Name>
-              {game.releaseYear && <small className="game-year"> {game.releaseYear}</small>}
+              {/* The line may end at this space, so it stands outside of the year, which stays whole. */}
+              {game.releaseYear && " "}
+              {game.releaseYear && <small className="game-year">{game.releaseYear}</small>}
             </span>
             {size > 1 && <Sides game={game} />}
             {note && <span className="note" title={note}><bdi>{note}</bdi></span>}

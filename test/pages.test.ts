@@ -125,6 +125,11 @@ describe("the catalog", () => {
     expect(html).toContain("20 games");
   });
 
+  test("lets a line end between a name and its year", async () => {
+    // With the space inside of the year, Firefox takes both for one word and breaks it anywhere.
+    expect(await (await request("/games")).text()).toMatch(/<\/bdi> <small class="game-year">\d{4}<\/small>/);
+  });
+
   test("keeps a filter as narrow as what it shows, not as its longest choice", async () => {
     const html = await (await request("/games?platform=pc-microsoft-windows")).text();
     expect(html).toMatch(/data-shown="PC[^"]*"/);
