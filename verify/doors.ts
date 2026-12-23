@@ -10,6 +10,8 @@ import { importsOf } from "./imports.ts";
  * whole part and make circles. Their doors are the files named here.
  */
 const DOORS: Record<string, string[]> = {
+  // `ways` also runs in the browser, and `backup` every day. Neither needs the library for signing in.
+  accounts: ["index", "ways", "backup"],
   // The pages' whole way into the catalog, and what a name or an address is.
   catalog: ["game", "names", "overview", "query", "rebuild", "search", "releases", "spelling", "foldings", "same-game", "corrections"],
   db: ["client", "locks", "migrate", "backup"],
@@ -21,8 +23,8 @@ const DOORS: Record<string, string[]> = {
   scoring: ["observations", "rebuild", "score", "votes", "words"],
   similarity: ["noise", "reason", "rebuild", "similar"],
   steam: ["client", "sync"],
-  // `players` and `blind-players` are the invented ones that both `npm run taste` and the judged lists measure with.
-  taste: ["ask", "blind-players", "match", "players", "proof", "strands", "taste", "verdicts", "wall"],
+  // `changes` is what a browser and somebody's account say to each other. `players` and `blind-players` are the invented ones that `npm run taste` and the judged lists measure with.
+  taste: ["ask", "blind-players", "changes", "match", "players", "proof", "strands", "taste", "verdicts", "wall"],
   wikidata: ["client", "import", "links", "rebuild"],
 };
 

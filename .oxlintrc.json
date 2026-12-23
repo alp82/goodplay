@@ -64,8 +64,8 @@
       "rules": { "max-lines-per-function": "off", "max-lines": "off", "max-params": "off", "typescript/no-non-null-assertion": "off" }
     },
     {
-      // Programs that somebody runs by hand: they print.
-      "files": ["cli/**", "verify/**", "test/**", "made-up/claude.mjs", "app/fx/draw.mjs"],
+      // Programs that somebody runs by hand: they print. And the one file through which the site writes into its log.
+      "files": ["core/log.ts", "cli/**", "verify/**", "test/**", "made-up/claude.mjs", "app/fx/draw.mjs"],
       "rules": { "no-console": "off" }
     }
   ],

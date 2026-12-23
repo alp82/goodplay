@@ -42,7 +42,7 @@ Below a failed row stands every place, and how to mend it. More about some:
 | `max-params` | Pass one object with names |
 | `no-explicit-any`, `ban-ts-comment` | Use `unknown` and find out what it is |
 | `no-non-null-assertion` | Handle the case that it's missing. `list[index]!`, `list.at(-1)!`, `list.pop()!` and `ref.current!` are allowed |
-| `no-console` | A page logs nothing: a log could hold what somebody said about games |
+| `no-console` | A page logs nothing: a log could hold what somebody said about games. The server writes through `core/log.ts`, which names only the kind of an error |
 | `no-cycle` | Move what both need into a third file |
 | `goodplay(doors)` | Import from a door of that part of `core/`, or make the file one in `verify/doors.ts`. A new part has one door, its `index.ts` |
 | `A page never explains how it works` | Change the page, not the sentence |

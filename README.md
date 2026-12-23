@@ -78,11 +78,22 @@ npm run feel    # measures how well fingerprints tell which games are alike
 
 ## Games for your own taste
 
-Say on the page "For you", or on any cover, what you think of games you have played. Goodplay learns from their fingerprints what you go for, shows it in covers and in words that you can take out, and finds games for you. What you say stays in your browser. [`docs/taste.md`](docs/taste.md) explains how it works.
+Say on the page "For you", or on any cover, what you think of games you have played. Goodplay learns from their fingerprints what you go for, shows it in covers and in words that you can take out, and finds games for you. What you say stays in your browser, unless you have an account. [`docs/taste.md`](docs/taste.md) explains how it works.
 
 ```sh
 npm run taste    # measures with invented players how well a taste finds games that were hidden from it
 ```
+
+## Accounts
+
+Nobody needs one. Whoever has one finds their games on every device. People sign in with Google, Steam, Discord, a link by mail or a password, and each way shows once it is set up. Steam and mail work at once on your own computer, where mails are written to `.accounts/mails`.
+
+```sh
+npm run accounts -- status    # which ways are set up, and what the others need
+npm run accounts -- backup    # everybody with an account and their lists, in one file
+```
+
+[`docs/accounts.md`](docs/accounts.md) explains how it works, what is stored about somebody, and what a public site needs.
 
 ## How the score works
 
@@ -99,7 +110,7 @@ npm run build
 npm start
 ```
 
-[`docs/verify.md`](docs/verify.md) explains what runs and how to mend each kind of failure. The tests have a database server of their own (`npm run db:test`), which `npm run verify` starts. They never touch your catalog, and they don't contact IGDB, Steam or Wikidata.
+[`docs/verify.md`](docs/verify.md) explains what runs and how to mend each kind of failure. The tests have a database server of their own (`npm run db:test`), which `npm run verify` starts. They never touch your catalog, and they don't contact IGDB, Steam, Wikidata, Google or Discord.
 
 To add something, start with [`docs/recipes/`](docs/recipes/README.md). `npm run new` makes the files that are always the same, with their test: a page, a source, a command or a table.
 
@@ -112,6 +123,7 @@ To add something, start with [`docs/recipes/`](docs/recipes/README.md). `npm run
 - [`docs/fingerprints.md`](docs/fingerprints.md) explains how fingerprints are written, checked, settled and backed up.
 - [`docs/feel.md`](docs/feel.md) explains how games are found by feel, and how we know that it works.
 - [`docs/taste.md`](docs/taste.md) explains how somebody's own taste is learned, measured and kept private.
+- [`docs/accounts.md`](docs/accounts.md) explains signing in, the list on several devices, and how both are kept safe.
 - [`docs/upkeep.md`](docs/upkeep.md) explains how the catalog stays up to date, what is backed up, and what to do when something is wrong.
 - [`docs/performance.md`](docs/performance.md) shows how fast pages and searches are with 400,000 games.
 
