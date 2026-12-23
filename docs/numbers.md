@@ -104,7 +104,8 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 | `HAS_TEXT`, `IS_TEXT` | 2.3 · 3.3 | From this quality on a name has the whole text in it, and from this one on it is the text | catalog-quality |
 | `KNOWN` | 50 | From this popularity on a text in the name of a game isn't read as a slip. 4,507 of 350,000 games have it | catalog |
 | `A_SLIP` | 3 | Another name so few letters from the game's own is a slip that somebody wrote down | catalog |
-| `OTHER_PART` | 2 | The other parts of a series come behind the part that was asked for | catalog |
+| `HAS_WORDS`, `BEGINS` | 2 · 3 | From this quality on a name has every typed word, and from this one on it begins with the text. Another name between the two comes behind every game that has the text in its own | catalog |
+| `OTHER_PART` | 2.01 | The other parts of a series come behind the part that was asked for, and none of them counts as having the typed words | catalog |
 
 ### `core/catalog/spelling.ts`
 

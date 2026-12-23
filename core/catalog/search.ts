@@ -9,16 +9,20 @@ import { canPlay } from "./ways.ts";
 
 /** With at least this many games found, and one of them by the whole text, no further interpretation of it is tried. */
 const ENOUGH = 10;
+/** The least quality of a name that has every typed word in it. */
+const HAS_WORDS = 2;
 /** The least quality of a name that has the whole text in it. */
 const HAS_TEXT = 2.3;
+/** The least quality of a name that begins with the text. */
+const BEGINS = 3;
 /** The least quality of a name that is the text, however it is written. */
 const IS_TEXT = 3.3;
 /** Nobody misspelled a text that stands in the name of a game that so many people know. */
 const KNOWN = 50;
 /** Another name that is so few letters away from the game's own is a slip that somebody wrote down, like "Shadow of the Collosus". */
 const A_SLIP = 3;
-/** How far the other parts of a series come behind the part that somebody asked for. */
-const OTHER_PART = 2;
+/** How far the other parts of a series come behind the part that somebody asked for. That takes even an exact name below `HAS_WORDS`, because it lacks the number. */
+const OTHER_PART = 2.01;
 /** How much a name must look like the whole text to be found by that alone. 1 is the same, 0 has nothing in common. */
 const LOOKS_ALIKE = 0.5;
 const MAX_WORDS = 8;
@@ -52,6 +56,8 @@ export interface GameCard {
 export interface CatalogResult extends GameCard {
   /** The other name that was found, when it wasn't the game's own. */
   matchedName: string | null;
+  /** The text stands only inside that other name, and other games have it in their own. So this one comes behind them. */
+  comesBehind: boolean;
 }
 
 export interface CatalogPage {
@@ -179,7 +185,7 @@ async function browse(
 ): Promise<Found> {
   const [games, [count]] = await Promise.all([
     sql<CatalogResult[]>`
-      select ${cardColumns(sql)}, null as "matchedName"
+      select ${cardColumns(sql)}, null as "matchedName", false as "comesBehind"
       from ${filtered(sql, filter)} order by ${order} limit ${PAGE_SIZE} offset ${offset}`,
     sql<{ total: number }[]>`
       select count(*)::int as total from (select from catalog c where ${filter.where} limit ${COUNT_LIMIT + 1}) counted`,
@@ -200,10 +206,9 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
   const text = normalizeName(query.text);
   const words = wordsOf(text);
   if (words.length === 0) return { games: [], total: 0 };
-  // Being known to a hundred people is worth one step of match quality, to thousands two.
   const order =
     query.sort === "relevance"
-      ? sql`c.quality + ln(1 + c.popularity) / 4 desc, c.popularity desc, c.game_id`
+      ? sql`least(c.closeness, c.behind) desc, c.behind is not null, c.closeness desc, c.popularity desc, c.game_id`
       : ORDER[query.sort](sql, query.side);
   const known = await knownWords(sql);
   return sql.begin("read only", async (tx) => {
@@ -216,23 +221,24 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
       : tx``;
     const run = async (hits: Fragment) => {
       const rows = await tx<(CatalogResult & { total: number; hits: number; closest: number | null; is_known: boolean; uncounted: boolean; all: Hit[] | null })[]>`
-        with ${nearest} found as (${hits}), best as materialized (
-          -- Another name says less about a game than its own, and a part of one says little.
-          select distinct on (game_id) game_id, name, kind,
-            quality - case kind when 'name' then 0 when 'alternative' then 0.2 else 0.4 end * case when whole then 1 else 4 end as quality
-          from found order by game_id, 4 desc, kind <> 'name', name
-        ), matching as materialized (
-          select c.game_id, c.popularity, c.score_rank, c.critics, c.players, c.release_date, c.sort_name,
+        with ${nearest} ${bestNames(tx, hits)}, matching as materialized (
+          select c.game_id, c.popularity, c.score_rank, c.critics, c.players, c.release_date, c.sort_name, b.own, b.inside_other,
             -- Many games also go by the name of their series. That makes none of them "Call of Duty" itself.
-            case when b.kind <> 'name' and c.sort_name like ${`${text} %`} then least(b.quality, 3) else b.quality end as quality,
-            case when b.kind <> 'name' then b.name end as matched_name
-          from best b join catalog c using (game_id)
+            case when b.kind <> 'name' and c.sort_name like ${`${text} %`} then least(b.quality, 3) else b.quality end + known.steps as closeness,
+            b.otherwise + known.steps as otherwise, case when b.kind <> 'name' then b.name end as matched_name
+          from best b join catalog c using (game_id),
+            -- Being known to a hundred people is worth one step of match quality, to thousands two.
+            lateral (select ln(1 + c.popularity) / 4 as steps) known
           where ${filter.where} ${query.erotic ? tx`` : tx`and (not c.erotic or b.quality >= ${IS_TEXT})`}
+        ), ordered as (
+          -- What has the text only inside another name comes behind every game that has it in its own, unless something else speaks for it.
+          select m.*, case when inside_other and not own and last_own is not null then greatest(last_own, otherwise) end as behind
+          from matching m, (select min(closeness) as last_own from matching where own) o
         ), places as (
-          select c.game_id, c.matched_name, row_number() over (order by ${order}) as place
-          from matching c order by place limit ${PAGE_SIZE} offset ${offset}
+          select c.game_id, c.matched_name, c.behind is not null as comes_behind, row_number() over (order by ${order}) as place
+          from ordered c order by place limit ${PAGE_SIZE} offset ${offset}
         ), page as (
-          select ${cardColumns(tx)}, p.matched_name as "matchedName", p.place
+          select ${cardColumns(tx)}, p.matched_name as "matchedName", p.comes_behind as "comesBehind", p.place
           from places p join catalog c using (game_id)
         )
         select counted.*, page.*
@@ -240,7 +246,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
           select (select count(*)::int from matching) as total, (select count(*)::int from best) as hits, (select max(quality)::float8 from best) as closest,
             ${standsInKnownName(tx, text)} as is_known,
             ${common ? tx`(select count(*) = ${NEAREST} from nearest)` : tx`false`} as uncounted,
-            case when (select count(*) from best) < ${ENOUGH} then (select jsonb_agg(f) from found f) end as "all"
+            case when (select count(*) from best) < ${ENOUGH} then (select jsonb_agg(jsonb_build_object('game_id', game_id, 'name', name, 'kind', kind, 'quality', raw, 'whole', whole)) from found) end as "all"
         ) counted
         left join page on true
         order by page.place`;
@@ -337,6 +343,21 @@ function ofYear(sql: Queryable, text: string, year: number): Fragment {
 /** When there are few hits, the next try takes them along and doesn't look for them again. */
 const onceMore = (sql: Queryable, hits: Hit[]): Fragment =>
   sql`select * from jsonb_to_recordset(${sql.json(hits as never)}) as r(game_id int, name text, kind text, quality float8, whole boolean)`;
+
+/** The `best` name of each game among the hits, and whether its own name or only the inside of another one has the typed words. */
+const bestNames = (sql: Queryable, hits: Fragment): Fragment => sql`
+  found as (
+    select game_id, name, kind, whole, quality as raw,
+      -- Another name says less about a game than its own, and a part of one says little.
+      quality - case kind when 'name' then 0 when 'alternative' then 0.2 else 0.4 end * case when whole then 1 else 4 end as quality,
+      kind = 'name' and quality >= ${HAS_WORDS} and (not whole or quality >= ${IS_TEXT}) as own,
+      kind <> 'name' and quality >= ${HAS_WORDS} and quality < ${BEGINS} and not whole as inside_other
+    from (${hits}) hits
+  ), best as materialized (
+    select distinct on (game_id) game_id, name, kind, quality, inside_other,
+      bool_or(own) over game as own, max(quality) filter (where not inside_other) over game as otherwise
+    from found window game as (partition by game_id) order by game_id, quality desc, kind <> 'name', name
+  )`;
 
 /** Whether a known game among the `best` has the text in its name. Only few hits are ever doubted, and of many it would take long. */
 const standsInKnownName = (sql: Queryable, text: string): Fragment => sql`

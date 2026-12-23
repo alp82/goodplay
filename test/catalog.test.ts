@@ -2,6 +2,7 @@ import { describe, expect, onTestFinished, test } from "vitest";
 import { getGame } from "../core/catalog/game.ts";
 import { getFilterOptions, getStartPage } from "../core/catalog/overview.ts";
 import { forgetWords } from "../core/catalog/known-words.ts";
+import { normalizeName } from "../core/catalog/names.ts";
 import { canBeUnknown, catalogPath, type Play, PLAYS, readCatalogQuery, withSide } from "../core/catalog/query.ts";
 import { firstRelease } from "../core/catalog/releases.ts";
 import { findGames } from "../core/catalog/search.ts";
@@ -63,6 +64,24 @@ describe("search", () => {
       values (${id}, ${id}, 'alternative', 'Ashfall Tatics', 'ashfall tatics')`;
     onTestFinished(async () => void (await sql`delete from search_names where normalized = 'ashfall tatics'`));
     expect(await names("q=ashfall+tatics")).toContain("Ashfall Keep");
+  });
+
+  test("a game with the text in its own name comes before one that only has it inside another name", async () => {
+    // Far better known than Inspector Grebe, like the game whose French name has a "céleste" in it.
+    const [{ id }] = await sql<[{ id: number }]>`select game_id as id from catalog where name = 'Ashfall Keep'`;
+    const call = async (name: string) => void (await sql`
+      insert into search_names (game_id, source_game_id, kind, name, normalized) values (${id}, ${id}, 'alternative', ${name}, ${normalizeName(name)})`);
+    onTestFinished(async () => void (await sql`delete from search_names where game_id = ${id} and normalized like '%grebe%'`));
+    const others = await names("q=grebe");
+    await call("La Forteresse du grebe");
+    const { games } = await find("q=grebe");
+    expect(games.map(({ name }) => name)).toEqual([...others, "Ashfall Keep"]);
+    expect(games.map(({ comesBehind }) => comesBehind)).toEqual([...others.map(() => false), true]);
+    // Another name that begins with the text is what a series is called for short.
+    await call("Grebe 5");
+    expect((await find("q=grebe")).games.find(({ name }) => name === "Ashfall Keep")).toMatchObject({ matchedName: "Grebe 5", comesBehind: false });
+    // Where no game has it in its own name, it is what was meant.
+    expect((await find("q=forteresse")).games[0]).toMatchObject({ name: "Ashfall Keep", comesBehind: false });
   });
 
   test("the other parts of a series come behind the one that was asked for", async () => {

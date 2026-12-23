@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, onTestFinished, test } from "vitest";
 import { ownAreas } from "../app/feel/own-areas.server.ts";
 import { PLAYS } from "../core/catalog/query.ts";
 import { madeUpDatabase } from "./support/database.ts";
@@ -146,6 +146,17 @@ describe("typing", () => {
     expect(games.map(({ name }) => name)).toContain("Ashfall Keep");
     expect(games[0]!.known).toBe(true);
     expect(games.map(({ known }) => known)).toEqual(games.map(({ known }) => known).toSorted((a, b) => Number(b) - Number(a)));
+  });
+
+  test("a game that only another name brings up stays behind, also when it is the one that can be searched by", async () => {
+    const [{ id }] = await sql<[{ id: number }]>`select game_id as id from catalog where name = 'Ashfall Keep'`;
+    const own = (await sql<{ id: number }[]>`select game_id as id from search_names where kind = 'name' and ' ' || normalized like '% grebe%'`).map((game) => game.id);
+    await sql`
+      insert into search_names (game_id, source_game_id, kind, name, normalized) values (${id}, ${id}, 'alternative', 'La Forteresse du grebe', 'la forteresse du grebe')`;
+    onTestFinished(async () => void (await sql`delete from search_names where normalized = 'la forteresse du grebe'`));
+    const { games } = (await suggest("grebe")) as { games: { id: number; known: boolean }[] };
+    expect(own).toContain(games[0]!.id);
+    expect(games.at(-1)).toMatchObject({ id, known: true });
   });
 
   test("finds words of the list", async () => {
