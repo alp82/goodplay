@@ -24,9 +24,9 @@
     "writers": "node cli/writers.ts",
     "feel": "node cli/feel.ts",
     "taste": "node cli/taste.ts",
+    "new": "node cli/new.ts",
     "demo": "node cli/demo.ts",
     "bench": "node cli/bench.ts",
-    "new": "node cli/new.ts",
     "lint": "oxlint --deny-warnings",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run"
