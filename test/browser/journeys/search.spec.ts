@@ -13,6 +13,34 @@ journey("finds a game by its name from any page and opens it", ["about", "games"
   await expect(page.getByText("Keep the lamp burning.")).toBeVisible();
 });
 
+journey("shows games with their scores while somebody types, and all of them on its last line", ["about", "games", "game"], async ({ page, trouble }) => {
+  await open(page, "/about");
+  const field = page.getByRole("searchbox", { name: "Search for a game" });
+  const list = page.getByRole("list", { name: "Games with this name" });
+  await field.pressSequentially("skerry");
+  await expect(list.getByRole("link", { name: /Skerry Light/ })).toContainText(/\d\d/);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await shows(page, "Skerry Light");
+  await still(page);
+  // No name here has more games than the list shows, so its answer says that there are.
+  await page.route(/\/games\/named/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...((await response.json()) as object), total: 12 } });
+  });
+  await field.pressSequentially("keep");
+  await list.getByRole("button", { name: "All 12 games" }).click();
+  await shows(page, 'Games for "keep"');
+  await still(page);
+  // Without an answer there is no list, and the search itself still works.
+  trouble.expect(/\/games\/named/, /Failed to load resource/);
+  await page.route(/\/games\/named/, (route) => route.abort("connectionrefused"));
+  await field.fill("skerry");
+  await field.press("Enter");
+  await shows(page, 'Games for "skerry"');
+  await expect(list).toBeHidden();
+});
+
 journey("comes back from a game to the same place on the wall", ["games", "game"], async ({ page }) => {
   await open(page, "/games");
   const cover = covers(page).nth(20).locator(".tile");

@@ -16,6 +16,12 @@ export interface Visit {
   after?: { what: string; does: (page: Page) => Promise<unknown> };
 }
 
+/** The list below the search, which is the same on every page. */
+const search = async (page: Page) => {
+  await page.getByRole("searchbox", { name: "Search for a game" }).fill("keep");
+  await page.getByRole("list", { name: "Games with this name" }).waitFor();
+};
+
 /** One cover after the other, until the right one is a link. */
 const everyGuess = async (page: Page) => {
   const left = page.locator(".guess:not([data-found]) .guess-games button:not([aria-disabled])");
@@ -58,7 +64,10 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/for-you", shows: "Games for you", knows: true },
     { address: "/for-you?show=rated", shows: "Your games", knows: true },
   ],
-  "routes/about.tsx": [{ address: "/about", shows: "How the score works" }],
+  "routes/about.tsx": [
+    { address: "/about", shows: "How the score works" },
+    { address: "/about", shows: "How the score works", after: { what: "while somebody searches", does: search } },
+  ],
   "routes/privacy.tsx": [{ address: "/privacy", shows: "Contact and privacy" }],
   "routes/sign-in.tsx": [
     { address: "/sign-in", shows: "Sign in" },

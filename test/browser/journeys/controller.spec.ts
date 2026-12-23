@@ -14,6 +14,8 @@ async function plugIn(page: Page): Promise<void> {
 
 /** Holds a button until the page has read it twice, and lets go of it for as long. */
 async function press(page: Page, button: keyof typeof BUTTONS): Promise<void> {
+  // What the buttons do comes with the first controller, and says so.
+  await expect(page.locator(".controller-note")).not.toBeEmpty();
   await page.evaluate(async (index) => {
     const { pad } = window as unknown as { pad: { buttons: { pressed: boolean }[] } };
     const frames = async (count: number) => {

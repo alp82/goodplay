@@ -106,7 +106,7 @@ for (const [how, why] of [["full", "QuotaExceededError"], ["blocked", "SecurityE
       await still(page);
     }
     await expect(page.locator(".taste-note output")).toContainText("Gone when you close this page");
-    await page.getByRole("button", { name: "Games for me" }).click();
+    await page.getByRole("button", { name: "Games for you" }).click();
     await expect(own(page)).toBeVisible();
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
     await shows(page, "All games");

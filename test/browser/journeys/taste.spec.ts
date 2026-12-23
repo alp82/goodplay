@@ -17,7 +17,7 @@ async function love(page: Page, count: number): Promise<void> {
 
 journey("three loved games, and there are games for somebody; forgotten, and taken back", ["for-you", "game"], async ({ page }) => {
   await open(page, "/for-you");
-  await expect(page.getByRole("button", { name: "Games for me" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Games for you" })).toBeDisabled();
   await love(page, 3);
   await page.reload();
   await shows(page, "Games for you");
@@ -41,7 +41,7 @@ journey("three loved games, and there are games for somebody; forgotten, and tak
 journey("the start goes on to somebody's own wall, and hangs anew when they say more", ["for-you"], async ({ page }) => {
   await open(page, "/for-you");
   await love(page, 3);
-  await page.getByRole("button", { name: "Games for me" }).click();
+  await page.getByRole("button", { name: "Games for you" }).click();
   await shows(page, "Games for you");
   await expect(covers(page).first()).toBeVisible();
   await still(page);
@@ -95,7 +95,7 @@ journey("a game's page says how well it fits, in words", ["game", "for-you"], as
   await own.getByRole("link", { name: "Pick three games you loved" }).click();
   await shows(page, "What have you loved?");
   await love(page, 3);
-  await page.goBack();
+  await page.getByRole("button", { name: "Back to the game" }).click();
   await shows(page, "Ashfall Keep");
   await expect(own.locator(".take b")).toHaveText(/./);
   await expect(own.locator(".take-words"), "How well it fits is never a number").not.toHaveText(/\d+ ?%|\d\/\d/);
@@ -133,7 +133,7 @@ test.describe("with a finger", () => {
       await expect.poll(() => taste(page)).toHaveLength(said);
       await still(page);
     }
-    await page.getByRole("button", { name: "Games for me" }).tap();
+    await page.getByRole("button", { name: "Games for you" }).tap();
     await shows(page, "Games for you");
     await expect(covers(page).first()).toBeVisible();
   });

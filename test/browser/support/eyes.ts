@@ -159,14 +159,14 @@ export function openEyes(): void {
     },
 
     beforeFocus() {
+      // Something may have the focus already. It would look the same later, and Tab would go on from there.
+      document.body.tabIndex = -1;
+      document.body.focus({ preventScroll: true });
+      document.body.removeAttribute("tabindex");
       const all = focusable();
       looked.clear();
       reached.clear();
       for (const element of all) looked.set(element, framesOf(element));
-      // Something may have the focus already, and Tab would go on from there.
-      document.body.tabIndex = -1;
-      document.body.focus({ preventScroll: true });
-      document.body.removeAttribute("tabindex");
       return all.length;
     },
 
