@@ -7,7 +7,7 @@ import { BLEND_GROUP } from "./blends.ts";
  * it feels makes two games alike more than where they are set. Other groups
  * count as 1.
  */
-const GROUPS: Record<string, number> = {
+export const GROUPS: Record<string, number> = {
   feel: 1.3, fight: 1.2, move: 1.2, think: 1.5, make: 1.3, people: 1.2, play: 1.3, survive: 1.2, controls: 1.1, challenge: 1, growth: 1,
   shape: 1.3, freedom: 1, together: 1.2, view: 0.8, asks: 0.7, warnings: 0.3, humor: 0.9, story: 1, lead: 0.5, theme: 0.6, world: 0.6, look: 0.7, sound: 0.6,
 };
