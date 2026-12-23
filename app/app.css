@@ -416,6 +416,14 @@ section {
   background: #e9e2f2;
   color: var(--night);
 }
+.button,
+.pill,
+.tile,
+.side-switch a,
+.card {
+  /* They shrink when pressed, so a phone needs no blue box over them. */
+  -webkit-tap-highlight-color: transparent;
+}
 .button:active,
 button.pill:active,
 a.pill:active {
