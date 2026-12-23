@@ -52,7 +52,9 @@ export const PAGES: Record<string, Visit[]> = {
   "routes/feel.tsx": [
     { address: "/feel", shows: "What do you feel like playing?" },
     { address: "/feel?like=1&more=feel.tension&less=fight.amount", shows: "Like Ashfall Keep, but more tension and less fighting" },
+    // Games from other years, and then none at all.
     { address: "/feel?lots=feel.coziness&lots=feel.fear&from=1950&to=1951", shows: "A lot of coziness and a lot of fear" },
+    { address: "/feel?lots=feel.coziness&lots=feel.fear&play=many-online", shows: "Nobody here but a ghost" },
   ],
   // One round of one deck. Without it, everybody gets another riddle.
   "routes/which-game.tsx": [

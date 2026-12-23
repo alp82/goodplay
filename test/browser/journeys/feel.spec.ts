@@ -30,6 +30,45 @@ journey("a sentence grows word by word, loses one, and opens the same for somebo
   expect(await games(stranger), "A shared link hangs the same games").toEqual(await games(page));
 });
 
+journey("Enter waits for its answer, and takes what comes first in it", ["feel"], async ({ page }) => {
+  await open(page, "/feel");
+  const letGo = await holdBack(page, /\/feel\/suggest/);
+  await field(page).fill("skerry");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".found-none")).toHaveText("Looking …");
+  await expect(field(page)).toHaveValue("skerry");
+  await letGo();
+  await shows(page, "Like Skerry Light");
+  await expect(field(page)).toHaveValue("");
+  await expect(field(page)).toBeFocused();
+});
+
+journey("whoever types on after Enter has taken nothing yet", ["feel"], async ({ page }) => {
+  await open(page, "/feel");
+  const letGo = await holdBack(page, /\/feel\/suggest/);
+  await field(page).fill("skerry");
+  await page.keyboard.press("Enter");
+  await field(page).pressSequentially(" light");
+  await letGo();
+  await expect(page.getByRole("list", { name: "What this could be" }).getByRole("button", { name: /Skerry Light/ })).toBeVisible();
+  await expect(field(page)).toHaveValue("skerry light");
+  await shows(page, "What do you feel like playing?");
+});
+
+journey("a word that fits nothing is named, and the rest of the sentence counts", ["feel"], async ({ page }) => {
+  await open(page, "/feel");
+  await field(page).fill("tension with a zubbelwutz");
+  await expect(page.getByRole("list", { name: "What this could be" }).getByRole("button").first()).toHaveText(/all but zubbelwutz\s*tension/i);
+  await page.keyboard.press("Enter");
+  await shows(page, "Tension");
+  await expect(page).toHaveURL(/\/feel\?more=feel\.tension$/);
+});
+
+journey("where hardly anything from some years fits, games from other years follow and say so", ["feel"], async ({ page }) => {
+  await open(page, "/feel?more=feel.tension&from=1950&to=1951");
+  await expect(covers(page).filter({ hasText: /from \d{4}/i }).first()).toBeVisible();
+});
+
 journey("every step can be taken back, with the browser and with the keyboard", ["feel"], async ({ page }) => {
   await open(page, "/feel?more=feel.tension");
   await page.getByRole("list", { name: "Ideas" }).getByRole("button").first().click();
