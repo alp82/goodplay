@@ -1,8 +1,8 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
-import { databaseUrl, hasSecret, readSecret } from "../core/config.ts";
+import { databaseUrl, readSecret } from "../core/config.ts";
 
 async function secretFile(content: string): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "goodplay-"));
@@ -15,15 +15,6 @@ async function secretFile(content: string): Promise<string> {
 test("a secret comes from its variable, or from a file with one value", async () => {
   expect(readSecret("TOKEN", { TOKEN: "direct" })).toBe("direct");
   expect(readSecret("TOKEN", { TOKEN: "", TOKEN_FILE: await secretFile("from-file\n") })).toBe("from-file");
-});
-
-test("on a server one folder holds the secrets, each in a file of its name", async () => {
-  const GOODPLAY_SECRETS = dirname(await secretFile("from-folder\n"));
-  expect(readSecret("SECRET", { GOODPLAY_SECRETS })).toBe("from-folder");
-  expect(readSecret("SECRET", { GOODPLAY_SECRETS, SECRET: "direct" })).toBe("direct");
-  expect(hasSecret("SECRET", { GOODPLAY_SECRETS })).toBe(true);
-  expect(hasSecret("TOKEN", { GOODPLAY_SECRETS })).toBe(false);
-  expect(() => readSecret("TOKEN", { GOODPLAY_SECRETS })).toThrow("TOKEN is not set");
 });
 
 test("errors name the variable, but not the value or the path", async () => {

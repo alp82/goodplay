@@ -1,78 +1,130 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { describe, expect, test } from "vitest";
+import { spawnSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, onTestFinished, test } from "vitest";
 import { SITE } from "../core/db/rights.ts";
 
-const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-const compose = read("ops/online/compose.yaml");
-/** Every service with what stands below it. */
-const services = Object.fromEntries(
-  [...compose.split(/^services:\n/m)[1]!.split(/^networks:\n/m)[0]!.matchAll(/^ {2}(\w+):\n((?: {4}.*\n|\s*\n| {2}#.*\n)+)/gm)].map(([, name, text]) => [name!, text!]),
-);
+const at = (path: string) => new URL(`../${path}`, import.meta.url).pathname;
+const read = (path: string) => readFileSync(at(path), "utf8");
+const dockerfile = read("Dockerfile");
+const final = dockerfile.split(/^FROM .+$/m).at(-1)!;
+const templates = { site: read("ops/coolify/site.env"), upkeep: read("ops/coolify/upkeep.env") };
+const settings = (text: string) => [...text.matchAll(/^(\w+)=(.*)$/gm)].map(([, name, value]) => [name!, value!] as const);
 
-describe("the public server", () => {
-  test("has the parts that these tests look at", () => {
-    expect(Object.keys(services)).toEqual(["db", "site", "upkeep", "proxy"]);
+describe("the image", () => {
+  test("runs nothing as root, and writes only where a volume is", () => {
+    expect(final.match(/^USER .+$/gm)).toEqual(["USER node"]);
+    expect(final.indexOf("USER node")).toBeLessThan(final.indexOf("CMD "));
+    for (const [, path] of final.matchAll(/GOODPLAY_(?:SHARED_FILES|PICTURES|BACKUPS)=(\S+)/g)) expect(path).toMatch(/^\/kept\//);
   });
 
-  test("can be reached through its proxy only, and the database has no way out", () => {
-    expect(Object.keys(services).filter((name) => /^ {4}ports:/m.test(services[name]!))).toEqual(["proxy"]);
-    expect(services.db).toMatch(/^ {4}networks: \[inside\]$/m);
-    expect(compose).toMatch(/^ {2}inside:\n {4}internal: true$/m);
-  });
-
-  test("runs nothing as root, and no part can change its program, gain a right or take all the memory", () => {
-    const safe = /^x-safe: &safe\n((?: {2}.*\n)+)/m.exec(compose)![1]!;
-    for (const rule of ["read_only: true", "cap_drop: [ALL]", 'security_opt: ["no-new-privileges:true"]', "restart: unless-stopped"]) expect(safe).toContain(rule);
-    const goodplay = /^x-goodplay: &goodplay\n((?: {2}.*\n)+)/m.exec(compose)![1]!;
-    expect(goodplay).toMatch(/<<: \*safe[\s\S]*user: /);
-    for (const [name, text] of Object.entries(services)) {
-      expect(text, name).toMatch(/<<: \*(safe|goodplay)/);
-      expect(text, name).toContain("mem_limit: ");
-    }
-    expect(services.db).toContain("user: postgres");
-    expect(read("Dockerfile").match(/^USER .+$/gm)).toEqual(["USER node", "USER 1000:1000"]);
-  });
-
-  test("gets its secrets as files, and none is written down here", () => {
-    for (const name of ["PASSWORD", "SECRET", "DATABASE_URL", "SMTP_URL", "IGDB"]) {
-      expect(compose.match(new RegExp(`^ +\\w*${name}\\w*: .*$`, "gm")) ?? [], name).toEqual(
-        { PASSWORD: ["      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password"], SECRET: Array(2).fill("      GOODPLAY_SECRETS: /run/secrets") }[name] ?? [],
-      );
-    }
-  });
-
-  test("sends nothing into its image that isn't named, so no .env and no key", () => {
+  test("takes in nothing that isn't named, so no .env and no key, and Coolify can hand it no secret", () => {
     const lines = read(".dockerignore").split("\n").filter((line) => line && !line.startsWith("#"));
     expect(lines[0]).toBe("*");
-    expect(lines.filter((line) => /env|secret|online$|backups/.test(line))).toEqual([]);
+    expect(lines.filter((line) => /env|secret|online|ops|backups/.test(line))).toEqual([]);
+    expect(dockerfile).not.toMatch(/^ARG /m);
   });
 
-  test("asks its tables as the superuser nowhere, and gives each part a login of its own", () => {
-    const script = read("ops/online/online.sh");
-    const asSuperuser = script.split("\n").filter((line) => line.includes("--username goodplay "));
-    // For the logins, and for an empty database.
-    expect(asSuperuser.map((line) => /--dbname (\w+)/.exec(line)?.[1])).toEqual(["postgres", "postgres"]);
-    expect(script).not.toContain("postgres://goodplay:");
-    const roles = read("ops/online/roles.sql");
-    for (const role of [SITE, "goodplay_owner"]) {
-      expect(roles).toContain(`alter role ${role} login nosuperuser nocreatedb nocreaterole noreplication nobypassrls password`);
-      expect(script).toContain(`postgres://${role}:%s@db:5432/goodplay`);
-    }
+  test("gets visitors only while it is well, and has time for a backup and a migration", () => {
+    expect(final).toMatch(/^HEALTHCHECK --start-period=10m .*"\/tmp\/well"\]$/m);
+    expect(read("cli/container.ts")).toContain('join(tmpdir(), "well")');
+  });
+});
+
+describe("what gets pasted into Coolify", () => {
+  test.each(Object.entries(templates))("of %s is kept out of the image, line by line", (_part, text) => {
+    const lines = text.split("\n");
+    const bare = settings(text).map(([name]) => name).filter((name) => lines[lines.findIndex((line) => line.startsWith(`${name}=`)) - 1] !== "# coolify: literal buildtime=false");
+    expect(bare).toEqual([]);
   });
 
-  test("has a script that the shell can read, with every action explained", () => {
-    const script = new URL("../ops/online/online.sh", import.meta.url).pathname;
-    execFileSync("bash", ["-n", script]);
-    const text = read("ops/online/online.sh");
-    const actions = /^case \$action in ([\w |]+)\) ;;/m.exec(text)![1]!.split(" | ");
-    for (const action of actions) expect(text).toContain(`  ops/online/online.sh ${action}`);
+  test("holds no value here but which part it is, and gives each part only its own", () => {
+    expect(settings(templates.site).filter(([, value]) => value)).toEqual([["GOODPLAY_PART", "site"]]);
+    expect(settings(templates.upkeep).filter(([, value]) => value)).toEqual([["GOODPLAY_PART", "upkeep"]]);
+    const names = Object.fromEntries(Object.entries(templates).map(([part, text]) => [part, settings(text).map(([name]) => name)]));
+    expect(names.upkeep).toEqual(["GOODPLAY_PART", "DATABASE_URL", "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET"]);
+    expect(names.site!.filter((name) => name.startsWith("IGDB"))).toEqual([]);
+  });
+});
+
+describe("the superuser of the database", () => {
+  const sql = read("ops/coolify/server.sql");
+
+  test("makes two logins that can do little, and no program is one", () => {
+    for (const role of [SITE, "goodplay_owner"]) expect(sql).toContain(`alter role ${role} login nosuperuser nocreatedb nocreaterole noreplication nobypassrls;`);
+    expect(sql).toContain(`grant connect on database goodplay to ${SITE};`);
   });
 
-  test("knows every setting that its example names", () => {
-    const names = [...read("ops/online/settings.example").matchAll(/^(\w+)=/gm)].map((match) => match[1]!);
-    expect(names).toContain("GOODPLAY_HOST");
-    const used = compose + read("ops/online/online.sh");
-    expect(names.filter((name) => !used.includes(`\${${name}`))).toEqual([]);
+  test("asks no table for anything, because a copy from elsewhere could have put something there", () => {
+    // "from public" takes a right away from everybody. It names no table.
+    expect(sql.replace(/^--.*$/gm, "").replaceAll("from public;", "")).not.toMatch(/\b(from|into|update|join)\s+\w+/i);
+  });
+});
+
+/** A server that has two databases of Coolify and answers what the command asks for. Everything that it hears lands in one file. */
+function server(answers: { hasOwner?: boolean; hasGames?: boolean; restores?: boolean } = {}) {
+  const folder = mkdtempSync(join(tmpdir(), "goodplay-online-"));
+  onTestFinished(() => rmSync(folder, { recursive: true }));
+  for (const part of ["bin", "project"]) mkdirSync(join(folder, part));
+  symlinkSync(at("ops"), join(folder, "project/ops"));
+  const heard = join(folder, "heard");
+  writeFileSync(heard, "");
+  writeFileSync(join(folder, "bin/ssh"), `#!/bin/bash
+while [ "$1" = -o ]; do shift 2; done
+[ "$1" != -O ] || exit 0
+said=$(cat | tr -d '\\0'); printf 'COMMAND %s\\n%s\\n' "$2" "$said" >> ${heard}
+case "$2$said" in
+  *"docker ps"*) printf '/other POSTGRES_USER=postgres POSTGRES_DB=postgres\\n/k4c8s POSTGRES_USER=postgres POSTGRES_DB=goodplay\\n' ;;
+  *to_regrole*"is null;") echo ${answers.hasOwner ? "f" : "t"} ;;
+  *to_regclass*) echo ${answers.hasGames ? "t" : "f"} ;;
+  *"exists (select from public.games)"*) echo t ;;
+  *pending_restart*) echo f ;;
+  *pg_restore*) exit ${answers.restores === false ? 1 : 0} ;;
+esac
+`);
+  chmodSync(join(folder, "bin/ssh"), 0o755);
+  writeFileSync(join(folder, "copy.dump"), "a copy");
+  return (...args: string[]) => {
+    const { DATABASE_URL: _, ...env } = process.env;
+    const { status, stdout, stderr } = spawnSync(process.execPath, [at("cli/online.ts"), "someone@server.example", "goodplay.example", ...args.map((one) => one.replace("COPY", join(folder, "copy.dump")))], {
+      cwd: join(folder, "project"), encoding: "utf8", env: { ...env, PATH: `${join(folder, "bin")}:${env.PATH}`, SMTP_URL: "smtps://mail.example:465/?name=a#b" },
+    });
+    return { status, text: stdout + stderr, heard: readFileSync(heard, "utf8"), wrote: (file: string) => join(folder, "project/online", file) };
+  };
+}
+
+describe("npm run online", () => {
+  test("makes the logins, puts the copy in place, and writes down what to paste, which only its owner can read", () => {
+    const { status, text, heard, wrote } = server()("--from=COPY");
+    expect(text).toContain("The catalog is there.");
+    expect(status).toBe(0);
+    expect(heard).toMatch(/docker exec -i k4c8s pg_restore --username goodplay_owner --dbname goodplay_next /);
+    expect(heard.lastIndexOf("rename to goodplay")).toBeGreaterThan(heard.indexOf("pg_restore"));
+    const [site, upkeep] = [Object.fromEntries(settings(readFileSync(wrote("site.env"), "utf8"))), Object.fromEntries(settings(readFileSync(wrote("upkeep.env"), "utf8")))];
+    expect(site).toMatchObject({ GOODPLAY_URL: "https://goodplay.example", SMTP_URL: '"smtps://mail.example:465/?name=a#b"', DATABASE_URL: expect.stringMatching(/^postgres:\/\/goodplay_site:\w{64}@k4c8s:5432\/goodplay$/) });
+    expect(site.GOODPLAY_SECRET).toMatch(/^\w{64}$/);
+    expect(upkeep.DATABASE_URL).toMatch(/^postgres:\/\/goodplay_owner:\w{64}@k4c8s:5432\/goodplay$/);
+    for (const file of ["site.env", "upkeep.env"]) expect(statSync(wrote(file)).mode & 0o777).toBe(0o600);
+    // Everybody on the server can read the arguments of a command, and what stands on the screen stays there.
+    const password = /goodplay_site:(\w+)@/.exec(site.DATABASE_URL!)![1]!;
+    expect(heard.split("\n").filter((line) => line.startsWith("COMMAND") && line.includes(password))).toEqual([]);
+    expect(text).not.toContain(password);
+  });
+
+  test("throws away no games without being told to", () => {
+    const { status, text, heard } = server({ hasOwner: true, hasGames: true })("--from=COPY");
+    expect(status).toBe(1);
+    expect(text).toContain("--replace throws them away");
+    expect(heard).not.toMatch(/drop database|pg_restore/);
+  });
+
+  test("changes nothing when the copy is broken, and keeps the logins that are there", () => {
+    const { status, heard, wrote } = server({ hasOwner: true, hasGames: true, restores: false })("--from=COPY", "--replace");
+    expect(status).toBe(1);
+    expect(heard).not.toContain("rename to");
+    expect(heard).not.toMatch(/drop database if exists goodplay with/);
+    expect(heard).not.toContain("\\set owner_password");
+    expect(existsSync(wrote("site.env"))).toBe(false);
   });
 });

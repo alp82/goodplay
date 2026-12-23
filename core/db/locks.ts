@@ -15,6 +15,10 @@ export const LOCK = {
   /** Held by the program that keeps the catalog fresh, from its first step to its last. */
   upkeep: 471_107,
   wikipedia: 471_111,
+  /** Held on a server by the container that keeps the catalog, for as long as it runs. The next version waits for it. */
+  keeper: 471_112,
+  /** Held by the one that has let the next version take over, once its own backup is made. */
+  handedOver: 471_113,
 } as const;
 
 /** Somebody else is at work. Nothing is wrong, and later it works. */

@@ -9,7 +9,6 @@ const usage = `Use:
 
 /** The commit, so that a log says what was running. */
 function commit(): string | null {
-  if (process.env.GOODPLAY_COMMIT) return process.env.GOODPLAY_COMMIT;
   try {
     return execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
   } catch {

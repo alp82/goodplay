@@ -10,7 +10,7 @@ import { importMadeUpCatalog } from "./support/world.ts";
 const sql = await testDatabase();
 await importMadeUpCatalog(sql);
 
-/** What ops/online/online.sh does before it migrates. */
+/** What cli/container.ts does before it lets a new version migrate. */
 function backUp(folder: string): Promise<{ code: number; text: string }> {
   return new Promise((resolve) => {
     const env = { ...process.env, GOODPLAY_DATABASE: sql.options.database!, GOODPLAY_BACKUPS: folder, GOODPLAY_BACKUPS_COPY: "" };

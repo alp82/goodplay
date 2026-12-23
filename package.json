@@ -31,6 +31,7 @@
     "judged": "node cli/judged.ts",
     "accounts": "node cli/accounts.ts",
     "demo": "node cli/demo.ts",
+    "online": "node cli/online.ts",
     "audit": "node cli/audit.ts",
     "bench": "node cli/bench.ts",
     "load": "node cli/load.ts",

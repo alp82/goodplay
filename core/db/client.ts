@@ -24,10 +24,12 @@ export interface Patience {
  */
 export const FOR_PAGES: Patience = { query: 5_000, lock: 2_000, reach: 3 };
 
-export function connect(url: string, { max = 10, patience }: { max?: number; patience?: Patience } = {}): Database {
+export function connect(url: string, { max = 10, patience, forGood = false }: { max?: number; patience?: Patience; forGood?: boolean } = {}): Database {
   return postgres(url, {
     max,
     onnotice: () => {},
+    // A connection is changed for a new one now and then, and its locks would be gone.
+    ...(forGood && { max_lifetime: null }),
     connection: { application_name: "goodplay", ...(patience && { statement_timeout: patience.query, lock_timeout: patience.lock }) },
     // Otherwise the pause between two tries grows to 20 seconds, and the site would stay away longer than its database.
     ...(patience && { connect_timeout: patience.reach, backoff: () => patience.reach / 3 }),

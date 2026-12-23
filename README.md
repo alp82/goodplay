@@ -2,7 +2,7 @@
 
 GoodPlay helps you find a video game worth playing. It has a page for every game that [IGDB](https://www.igdb.com/) knows, with one score from critics and players, the sources behind that score, and similar games with a reason for each. It is a sibling of [GoodWatch](https://goodwatch.app), which does the same for movies and shows.
 
-It runs on your own computer. There is no public version yet, but [one command](docs/going-online.md) puts it on a server.
+It runs on your own computer. There is no public version yet, but [a short list of steps](docs/going-online.md) puts it on a server with Coolify.
 
 ## Start it
 

@@ -122,7 +122,7 @@ npm run build -- back                                  # and the same reload
 
 A build changes nothing about a site that runs. The new server answers before the old one ends, and when the new one doesn't start, the old one goes on. A page that is still open from the old version finds its files.
 
-On a public server [another command](going-online.md) does all of this, with the database and a proxy.
+On a public server [Coolify](going-online.md) does all of this, with the database and a proxy.
 
 ### Its pictures
 

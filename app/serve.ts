@@ -13,6 +13,7 @@ import { logFailure, logLine } from "../core/log.ts";
 import { PICTURES } from "../core/pictures/address.ts";
 import { noteAsked, PICTURE_HEADERS } from "../core/pictures/index.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
+import { whoAsks } from "./account/visitor.ts";
 
 /** No form and no list is bigger. */
 const MOST_BYTES = 1_000_000;
@@ -66,8 +67,7 @@ export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home
   // A file that no version has. Making a whole page for that would be a waste.
   app.use("/assets", (_request, response) => void response.sendStatus(404));
   app.use((request, response, next) => {
-    const said = proxyHeader ? request.headers[proxyHeader.toLowerCase()] : null;
-    request.headers[NETWORK_HEADER] = (typeof said === "string" ? said.split(",").at(-1)!.trim() : request.socket.remoteAddress) ?? "";
+    request.headers[NETWORK_HEADER] = whoAsks(request, proxyHeader);
     // The same address shows another page to somebody who is signed in, and always the same picture.
     if (!isPicture(request)) response.vary("Cookie");
     const { method } = request;

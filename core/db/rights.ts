@@ -1,6 +1,6 @@
 import type { Queryable } from "./client.ts";
 
-/** What the public site and its workers log in as. ops/online/roles.sql makes it. On your own computer there is none, and nothing happens here. */
+/** What the public site and its workers log in as. ops/coolify/server.sql makes it. On your own computer there is none, and nothing happens here. */
 export const SITE = "goodplay_site";
 
 /** The only tables that a page writes to. It reads all of them, also new ones. Everything else is written by upkeep, which owns them. */

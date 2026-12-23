@@ -57,3 +57,26 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
+
+  # Coolify itself can't wait for the job above, so it is told here when a version is fine. docs/going-online.md has the step.
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          if [ -z "$COOLIFY_TOKEN" ] || [ -z "$COOLIFY_UPKEEP" ] || [ -z "$COOLIFY_SITE" ]; then echo "No server is named, so nothing is deployed."; exit 0; fi
+          # Coolify takes what is newest on main, and that may not be looked at yet. Then its own run does this.
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$newest" != "$GITHUB_SHA" ]; then echo "There is a newer version already."; exit 0; fi
+          # Upkeep first, because the site waits for its migration. The answers name the server, and everybody can read this log.
+          for webhook in "$COOLIFY_UPKEEP" "$COOLIFY_SITE"; do
+            printf 'Authorization: Bearer %s' "$COOLIFY_TOKEN" | curl --silent --fail --max-time 60 --output /dev/null --header @- --request POST "$webhook" || { echo "Coolify didn't take it (curl ended with $?)."; exit 1; }
+          done
+          echo "Coolify deploys it now."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_UPKEEP: ${{ secrets.COOLIFY_UPKEEP }}
+          COOLIFY_SITE: ${{ secrets.COOLIFY_SITE }}

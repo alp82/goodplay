@@ -21,14 +21,14 @@ const REQUESTS_FROM = new Set([
   ...sourceIds.map((id) => `core/${id}/client.ts`),
   "core/pictures/client.ts",
   "app/taste/ask.ts", "app/components/feel/use-answer.ts",
-  // It is asked, and asks nobody.
-  "app/serve.ts",
+  // They are asked, and ask nobody.
+  "app/serve.ts", "app/account/visitor.ts",
   // Asks Steam whether it has written what somebody came back with, and nothing about games.
   "core/accounts/steam.ts",
   // Both ask our own server, about the account that somebody is signed in to.
   "app/account/sync.ts", "app/account/leave.ts",
-  // Asks a site that it has started itself.
-  "cli/load.ts",
+  // Both ask a site that they have started themselves.
+  "cli/load.ts", "cli/container.ts",
 ]);
 
 /** What reads the texts of a source or an address. What somebody types is cut into words that we know first, in core/feel/. */

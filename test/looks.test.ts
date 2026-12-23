@@ -26,7 +26,7 @@ test("a browser test runs when it changes, and nothing is looked at for a comman
 });
 
 test.each([
-  ["docs/numbers.md", "numbers"], ["core/feel/outside.ts", "numbers"], ["ops/online/compose.yaml", "online"], ["ops/online/roles.sql", "online"], ["Dockerfile", "online"],
+  ["docs/numbers.md", "numbers"], ["core/feel/outside.ts", "numbers"], ["ops/coolify/server.sql", "online"], ["ops/coolify/site.env", "online"], ["Dockerfile", "online"],
   ["cli/steam.ts", "commands"], ["core/audit/searches.tsv", "catalog-quality"], ["core/db/migrations/001_foundation.sql", "rights"],
 ])("a change to %s runs the test that reads or starts it: %s", (file, name) => {
   expect(planFor([file], "HEAD").tests.map((one) => one.file)).toContain(`test/${name}.test.ts`);

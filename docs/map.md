@@ -31,7 +31,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `cli/` | Commands. They read arguments and call `core/` | |
 | `made-up/` | Invented games, and made-up versions of every service, for tests and the demo | |
 | `scaffold/` | What `npm run new` writes | |
-| `ops/online/` | Everything for a [public server](going-online.md) | |
+| `ops/coolify/` | What a [public server](going-online.md) needs beside the `Dockerfile`: its logins and its settings | |
 | `verify/` | The guards behind `npm run verify`, and their lists | |
 | `test/browser/` | Opening every page in browsers, and walking through what people do | |
 

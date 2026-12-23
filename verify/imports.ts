@@ -12,7 +12,7 @@ export interface Import {
 const CODE = /\.(ts|tsx|mjs|js|css)$/;
 const TRIES = ["", ".ts", ".tsx", "/index.ts"];
 const IMPORT = /(?:^|\n)\s*(?:import|export)\s+(type\s+)?(?:[\w*{][^"';]*?\sfrom\s+)?"([^"\n]+)"|\bimport\("([^"\n]+)"\)/g;
-/** Any file that is only named, as in `spawn(node, ["cli/fingerprint.ts"])`, `url("./fx/burst.webp")` or `read("ops/online/compose.yaml")`. */
+/** Any file that is only named, as in `spawn(node, ["cli/fingerprint.ts"])`, `url("./fx/burst.webp")` or `read("ops/coolify/server.sql")`. */
 const NAMED = /["'(]([\w@./+-]*\.\w+|Dockerfile)(?:\?\w+)?["')]/g;
 /** What stands behind a name that is no file. */
 const BEHIND: Record<string, string[]> = { "virtual:react-router/server-build": ["app/root.tsx", "app/routes.ts", "react-router.config.ts", "vite.config.ts"] };

@@ -3,9 +3,6 @@
 !app
 !core
 !cli
-!ops/upkeep-hourly.sh
-!ops/online/Caddyfile
-!ops/online/away.html
 !package.json
 !package-lock.json
 !react-router.config.ts

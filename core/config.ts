@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { withDatabase } from "./db/client.ts";
 
 let loaded = false;
@@ -84,14 +84,7 @@ export function picturesLimit(env: NodeJS.ProcessEnv = (loadEnv(), process.env))
 }
 const PICTURES_GB = 5;
 
-/** The file of a secret: the one that `<name>_FILE` names, or on a server the one of that name in the folder of all secrets. */
-function fileOf(name: string, env: NodeJS.ProcessEnv): string | undefined {
-  if (env[`${name}_FILE`]) return env[`${name}_FILE`];
-  const file = env.GOODPLAY_SECRETS && join(env.GOODPLAY_SECRETS, name.toLowerCase());
-  return file && existsSync(file) ? file : undefined;
-}
-
-export const hasSecret = (name: string, env: NodeJS.ProcessEnv = process.env): boolean => Boolean(env[name]?.trim() || fileOf(name, env));
+export const hasSecret = (name: string, env: NodeJS.ProcessEnv = process.env): boolean => Boolean(env[name]?.trim() || env[`${name}_FILE`]);
 
 /**
  * A secret from its variable, or from its file.
@@ -100,7 +93,7 @@ export const hasSecret = (name: string, env: NodeJS.ProcessEnv = process.env): b
 export function readSecret(name: string, env: NodeJS.ProcessEnv = process.env): string {
   const direct = env[name]?.trim();
   if (direct) return direct;
-  const file = fileOf(name, env);
+  const file = env[`${name}_FILE`];
   if (!file) {
     throw new Error(`${name} is not set. Copy .env.example to .env and fill in ${name}, or ${name}_FILE with the path of a file that holds it.`);
   }

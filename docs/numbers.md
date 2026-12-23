@@ -617,16 +617,34 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 |---|---|---|---|
 | `CONNECTIONS` | headers 10_000, all of it 30_000, looked at every 2_000, headers of 16_384 | Milliseconds and bytes. Somebody who sends a letter a second holds a connection for good otherwise | nobody |
 | `MOST_CONNECTIONS` | 2_000 | Without a proxy in front. Each takes some 20 KB | nobody |
-| `KEPT_OPEN_FOR_PROXY` | 130_000 | Milliseconds, longer than the two minutes of `ops/online/Caddyfile` | nobody |
+| `KEPT_OPEN_FOR_PROXY` | 130_000 | Milliseconds, longer than the 90 seconds of Traefik, or a visitor could get a connection that is just being closed | nobody |
 | `LONGEST_PATH` | 200 | Letters of an address in the log | serve |
 
 ### `cli/serve.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `FINISH_WITHIN` | 12_000 | Milliseconds for the pages that are under way when a server ends. More than `LONGEST`, and less than the 20 seconds of `ops/online/compose.yaml` | nobody |
+| `FINISH_WITHIN` | 12_000 | Milliseconds for the pages that are under way when a server ends. More than `LONGEST`, and with the ten of `LEAVES_AFTER` less than the 30 seconds that Coolify gives | nobody |
 | `LONGEST_SILENCE` | 30_000 | Milliseconds until a server counts as hanging | nobody |
 | `FIRST_PAUSE`, `LONGEST_PAUSE` | 500 · 30_000 | Milliseconds before a dead server is started again, twice as long each time | serve |
+
+### `cli/container.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LEAVES_AFTER` | 10_000 | Milliseconds that a container still answers after it was told to go. The proxy needs six to notice | nobody |
+| `ASKS_AT_START`, `ASKS_LATER` | 500 · 30_000 | Milliseconds between two looks at whether the site answers. Each is a line in its log | nobody |
+| `MISSES` | 2 | So often in a row it may not answer | nobody |
+| `WAITS_FOR_DATABASE` | 30_000 | Milliseconds. A database that is away for longer isn't being started, and the pages say so themselves | nobody |
+| `STOPS_WITHIN` | 60_000 | Milliseconds for a step to come to a safe point. Then it is killed, and goes on in the next run | nobody |
+
+### `core/upkeep/keeper.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LOOKS_EVERY` | 1_000 | Milliseconds until the old version notices that a new one waits | keeper |
+| `WAITS_AT_MOST` | 5 minutes | Longer than a step takes to end or to be killed, and a backup after that. The image has ten for all of it | nobody |
+| `DEAF_FOR` | 2 times as long | After a backup that couldn't be made. The new version has given up by then | nobody |
 
 ### `core/builds.ts`
 
