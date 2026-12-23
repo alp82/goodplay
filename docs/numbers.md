@@ -297,7 +297,7 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `NEAR` | 6 | So many test files run at once without waiting for a place | nobody |
+| `NEAR` | 12 | So many test files run at once without waiting for a place | nobody |
 
 ### `verify/lint.ts`
 

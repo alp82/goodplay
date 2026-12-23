@@ -25,7 +25,7 @@ import { build } from "./weight.ts";
  */
 const GUARDS = { sources, privacy, secrets, migrations: databases, scores, texts, feel, docs: guides, ratchet };
 /** So many test files, the nearest to the change, run at once. More are a big job, and those wait for their turn. */
-const NEAR = 6;
+const NEAR = 12;
 
 /** One line of the report, and what is wrong below it. */
 interface Row {
@@ -71,7 +71,7 @@ const tellTests = ({ faults, count: tests, seconds, slow }: Tested, files: numbe
 
 /** The quick part first, and the big one only when that was fine. */
 async function runAll({ lint: files, types: hasTypes, build: hasBuild, tests }: Plan, base: string): Promise<{ rows: Row[]; waited: number }> {
-  const near = tests.slice(0, tests.length <= NEAR + 2 ? undefined : NEAR).map(({ file }) => file);
+  const near = tests.slice(0, tests.length <= NEAR ? undefined : NEAR).map(({ file }) => file);
   const rest = tests.slice(near.length).map(({ file }) => file);
   const quick = [
     timed("guards", `${Object.values(GUARDS).flat().length} rules`, () => guard(base)).then(tell),

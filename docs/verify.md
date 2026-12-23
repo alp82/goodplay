@@ -9,7 +9,7 @@ npm run verify -- --list          # what would run and why, without running it
 npm run verify -- --all           # everything. Run it on main before a push
 ```
 
-A small change takes 5 to 20 seconds. More than eight test files are a big job. Where the computer has a queue for those (a program called `heavy`), they wait for their turn, and that time is told apart.
+A small change takes 5 to 20 seconds. More than twelve test files are a big job. Where the computer has a queue for those (a program called `heavy`), they wait for their turn, and that time is told apart.
 
 ## What runs
 
@@ -21,7 +21,7 @@ A small change takes 5 to 20 seconds. More than eight test files are a big job. 
 | build | How much each page weighs, when a page builds on the change. It builds into a folder of its own, so a site that runs from `build/` goes on |
 | tests | Every test that imports what you changed, over any number of steps, the nearest first |
 
-The quick rows and the six nearest test files come first. The other tests wait until those are fine.
+The quick rows and the twelve nearest test files come first. The other tests wait until those are fine.
 
 The tests have a database server of their own in memory. `npm run verify` starts it, and `npm run db:test` does the same for `npx vitest run test/scoring.test.ts`. They never touch your catalog.
 
