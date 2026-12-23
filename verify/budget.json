@@ -28,20 +28,20 @@
     "routes/privacy": 17
   },
   "answers": {
-    "/": 13,
-    "/games": 11,
-    "/games?sort=score&side=critics": 11,
+    "/": 15,
+    "/games": 12,
+    "/games?sort=score&side=critics": 12,
     "/games?q=nothing-like-this": 6,
     "/game/1-ashfall-keep": 11,
     "/feel": 12,
     "/feel?more=weather.storm": 8,
     "/draw": 4,
-    "/for-you": 7,
-    "/about": 5,
+    "/for-you": 8,
+    "/about": 7,
     "/privacy": 4,
-    "/sign-in": 5,
-    "/sign-up": 5,
+    "/sign-in": 6,
+    "/sign-up": 6,
     "/sign-in/mail": 4,
-    "/account": 5
+    "/account": 6
   }
 }

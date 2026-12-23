@@ -23,6 +23,9 @@ const PAGES: Record<string, string[]> = {
 const addresses = Object.values(PAGES).flat();
 
 const sql = await madeUpDatabase();
+// The made-up games have no pictures. Here they have, so that the pages say where they get them.
+await sql`update catalog set cover_image_id = 'co' || game_id`;
+await sql`update games set scene_image_id = 'sc' || id, scene_kind = 'artwork', scene_width = 3840, scene_height = 2160`;
 let open: Awaited<ReturnType<typeof openSite>>;
 beforeAll(async () => {
   open = await openSite(sql);
@@ -75,6 +78,17 @@ describe.each(addresses)("%s", (path) => {
     expect(bare, "Give it nonce={use(Nonce)} from app/policy.ts").toEqual([]);
     expect(html.match(/<[a-z][^>]* on[a-z]+=/g) ?? [], "Listen in the component. No browser runs what stands in an attribute").toEqual([]);
     expect((await open(to ?? path)).headers.get("content-security-policy"), "Every page has a word of its own").not.toContain(word);
+  });
+
+  test("gets everything that it shows from our own server, so nobody else learns who looks at what", async () => {
+    const response = await open(path);
+    const to = response.headers.get("location");
+    const page = to ? await open(to) : response;
+    expect(page.headers.get("content-security-policy")).toContain("; img-src 'self' data:; ");
+    const html = (await page.text()).replace(/<(a|script)\b[^>]*>/g, (tag) => (tag.startsWith("<a") ? "" : tag));
+    const shown = [...html.matchAll(/\b(?:src|srcset|poster|href|content)="([^"]*)"|url\(([^)]*)\)/gi)].map((match) => match[1] ?? match[2]!);
+    expect(shown.length).toBeGreaterThan(3);
+    expect(shown.filter((address) => /(^|[\s,('"])(https?:)?\/\//.test(address)), "Pictures are at pictureAddress() of core/pictures/address.ts").toEqual([]);
   });
 
   test("keeps to its weight", async () => {
