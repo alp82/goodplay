@@ -98,7 +98,8 @@ export function scaleOf(key: string): readonly Amount[] {
 
 const byDegree = (key: string) => WORDS.get(key)?.byDegree ?? key.split(".").length === 2;
 
-function allowed(key: string, amount: Amount): Amount {
+/** Something that is there or not has no "less". */
+export function allowed(key: string, amount: Amount): Amount {
   const scale = scaleOf(key);
   return scale.includes(amount) ? amount : amount === "less" ? "never" : "more";
 }
@@ -115,10 +116,10 @@ export function leadIn({ key, amount }: Wish, compared: boolean): string {
   if (!byDegree(key)) return amount === "never" ? "not" : "";
   if (ONE_THING.test(WORDS.get(key)?.text ?? "")) {
     if (compared) return { never: "not", less: "less of", more: "more of", lots: "a lot more of" }[amount];
-    return { never: "not", less: "little of", more: "", lots: "all about" }[amount];
+    return { never: "not", less: "hardly", more: "", lots: "all about" }[amount];
   }
   if (compared) return { never: "no", less: "less", more: "more", lots: "a lot more" }[amount];
-  return { never: "no", less: "little", more: "", lots: "a lot of" }[amount];
+  return { never: "no", less: "hardly any", more: "", lots: "a lot of" }[amount];
 }
 
 /** The same where a word stands for itself, as in a list. */

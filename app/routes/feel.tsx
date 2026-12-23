@@ -19,7 +19,7 @@ import { Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { canDraw } from "../feel/draw.server.ts";
 import { askByFeel, type Idea } from "../feel/ideas.server.ts";
-import { type Amount, ANY_GAME, forMe, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
+import { allowed, type Amount, ANY_GAME, forMe, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
 import { askOnce } from "../taste/ask.ts";
 import { formNow } from "../taste/store.ts";
@@ -338,7 +338,8 @@ function noteFor({ reasons, lacks, unsure }: FeelResult, { wishes }: Mix, labels
     .filter(({ because }) => because !== "less")
     .map((reason) => (reason.because === "more" && reason.score !== null && reason.score >= 9 && WORDS.get(reason.address)?.byDegree ? wishText({ key: reason.address, amount: "lots" }, false, labels) : word(reason)))
     .join(", ");
-  const but = lacks[0] ? `${has ? ", but" : "Only"} little ${word(lacks[0])}` : "";
+  const [lack] = lacks;
+  const but = lack ? (has && ", but ") + wishText({ key: lack.address, amount: allowed(lack.address, "less") }, false, { [lack.address]: word(lack) }) : "";
   const unwanted = unsure.find(({ address }) => wishes.some(({ key, amount }) => key === address && amount === "never"));
   const maybe = unwanted ? `${has || but ? ", " : ""}maybe ${word(unwanted)}` : "";
   const all = has + but + maybe;

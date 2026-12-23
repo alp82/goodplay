@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  type Amount, EMPTY_MIX, forMe, isEmptyMix, leadOf, type Mix, mixPath, opposite, readMix, scaleOf, sentence, turned, withGame, withoutGame, withoutWish, withWish, wishText,
+  allowed, type Amount, EMPTY_MIX, forMe, isEmptyMix, leadOf, type Mix, mixPath, opposite, readMix, scaleOf, sentence, turned, withGame, withoutGame, withoutWish, withWish, wishText,
 } from "../app/feel/query.ts";
 import { FIRST_IDEAS, WORDS } from "../app/feel/words.ts";
 
@@ -89,6 +89,11 @@ describe("the sentence", () => {
   test("a word that is one thing has more of it, not more it", () => {
     const living = (amount: Amount, compared: boolean) => wishText(wish("freedom.living_world", amount), compared, {});
     expect([living("more", true), living("lots", false), living("never", false)]).toEqual(["more of a living world", "all about a living world", "not a living world"]);
+  });
+
+  test("there is hardly any of what can be counted, and of what cannot", () => {
+    const hardly = (key: string) => wishText(wish(key, allowed(key, "less")), false, {});
+    expect(["any.ships", "feel.calm", "freedom.living_world", "world.places.ship"].map(hardly)).toEqual(["hardly any ships", "hardly any calm", "hardly a living world", "not on a ship"]);
   });
 
   test("a word that stands for itself says how much of it", () => {

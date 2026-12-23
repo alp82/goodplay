@@ -59,6 +59,8 @@ export default function Draw({ loaderData: { table, games } }: Route.ComponentPr
                 <img src={coverAddress(game.coverImageId)} alt="" width={264} height={352} />
                 <span>
                   <Name>{game.name}</Name>
+                  {game.releaseYear && " "}
+                  {game.releaseYear && <small className="game-year">{game.releaseYear}</small>}
                 </span>
               </Link>
             </li>

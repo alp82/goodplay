@@ -482,6 +482,13 @@
 .own-feel + .game-score .score-big {
   --ring: clamp(132px, min(16vw, 23dvh), 236px);
 }
+/* The games that share a word lie over the score. What still looks out steps back. */
+.own-feel + .game-score .score-row {
+  transition: opacity 160ms var(--ease-out);
+}
+.own-feel:has(> .shared) + .game-score .score-row {
+  opacity: 0.16;
+}
 /* How wide a letter and the frame around a word are stands in wall/bricks.ts too. */
 .bricks,
 .bricks ul {
