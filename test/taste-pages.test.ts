@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { NETWORK_HEADER } from "../app/account/network.ts";
 import { Crew } from "../app/calculating/crew.ts";
 import { askOnce } from "../app/taste/ask.ts";
 import { readTaste } from "../core/taste/taste.ts";
@@ -20,7 +21,7 @@ beforeAll(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 const post = (what: string, body: unknown, signal?: AbortSignal) =>
-  get(`/taste/${what}`, { method: "POST", headers: { "content-type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body), ...(signal && { signal }) });
+  get(`/taste/${what}`, { method: "POST", headers: { "content-type": "application/json", [NETWORK_HEADER]: "203.0.113.7" }, body: typeof body === "string" ? body : JSON.stringify(body), ...(signal && { signal }) });
 const answerTo = async <T>(what: string, body: unknown) => (await post(what, body)).json() as Promise<T>;
 
 const formOf = (said: Partial<Record<Verdict, number[]>>, traits: Record<string, Leaning> = {}): TasteForm => ({

@@ -1,8 +1,10 @@
 import { resolve } from "node:path";
 import { data } from "react-router";
+import { networkOf } from "../../core/accounts/index.ts";
 import { logLine } from "../../core/log.ts";
+import { NETWORK_HEADER } from "../account/network.ts";
 import { type AnswerTo, type AskedWith, type Question, type What } from "./questions.ts";
-import { type Asking, Crew, NoAnswer } from "./crew.ts";
+import { Crew, NoAnswer } from "./crew.ts";
 
 /** The second one answers while the first has a long list. More would only take turns with the pages on a small computer. */
 const WORKERS = 2;
@@ -22,18 +24,25 @@ const crew = (kept.goodplayCrew ??= new Crew(file, {
   onDeath: (why) => logLine(`A worker for calculating had to be replaced: ${why}`),
 }));
 
-/** Whether the next question would be turned away, for whoever can say so before reading it. */
-export const isBusy = (): boolean => crew.isFull;
+/** Who asks. When nobody can tell the networks apart, as on this computer, all visitors share the queue as one. */
+export interface Visitor {
+  from: string;
+  signal: AbortSignal;
+}
+export const visitorOf = ({ headers, signal }: Request): Visitor => ({ from: networkOf(headers.get(NETWORK_HEADER)), signal });
+
+/** Whether their next question would be turned away, for whoever can say so before reading it. */
+export const isBusyFor = ({ from }: Visitor): boolean => crew.isFullFor(from);
 
 /** Has something worked out outside of the thread that makes the pages. */
-export function calculate<Name extends What>(what: Name, details: AskedWith<Name>, asking: Asking): Promise<AnswerTo<Name>> {
-  return crew.ask({ what, with: details } as Question, asking) as Promise<AnswerTo<Name>>;
+export function calculate<Name extends What>(what: Name, details: AskedWith<Name>, who: Visitor | { isForAll: true }): Promise<AnswerTo<Name>> {
+  return crew.ask({ what, with: details } as Question, who) as Promise<AnswerTo<Name>>;
 }
 
 /** The same for a page. When there is no answer just now, the page says so and offers to try again. */
-export async function calculateForPage<Name extends What>(what: Name, details: AskedWith<Name>, asking: Asking): Promise<AnswerTo<Name>> {
+export async function calculateForPage<Name extends What>(what: Name, details: AskedWith<Name>, who: Visitor | { isForAll: true }): Promise<AnswerTo<Name>> {
   try {
-    return await calculate(what, details, asking);
+    return await calculate(what, details, who);
   } catch (error) {
     if (error instanceof NoAnswer && error.isPassing) throw data(null, { status: 503, headers: { "Retry-After": String(TRY_AGAIN_AFTER) } });
     throw error;

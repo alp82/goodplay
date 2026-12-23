@@ -290,6 +290,7 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
+| `TURNS_APART` | 2 | Turns that a question waits for each one that its network has here already. A network with every place gets each second turn while others ask | crew |
 | `ROOM_FOR_PASSING_THINGS` | 12 | Megabytes of a worker's memory for what it needs only for a moment. With what Node gives by itself, it takes 100 MB more and is no faster | load |
 
 ## Accounts

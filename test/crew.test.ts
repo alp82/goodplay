@@ -1,4 +1,4 @@
-import { threadId } from "node:worker_threads";
+import { threadId, Worker } from "node:worker_threads";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { type Asking, Crew, type CrewOptions, type NoAnswer } from "../app/calculating/crew.ts";
 import type { Told } from "./support/made-up-worker.ts";
@@ -51,12 +51,12 @@ describe("a question", () => {
     const { crew, ask, where } = await crewOf({ waiting: 2 });
     const { answer, letGo } = await occupy(ask);
     const waiting = [where(), where()];
-    expect(crew.isFull).toBe(true);
+    expect(crew.isFullFor("")).toBe(true);
     // Nobody has let go yet, so this doesn't wait for anybody.
     expect(await reasonOf(where())).toBe("Busy");
     letGo();
     expect(await Promise.all([answer, ...waiting])).toHaveLength(3);
-    expect(crew.isFull).toBe(false);
+    expect(crew.isFullFor("")).toBe(false);
   });
 
   test("whose answer is for all visitors goes first, also when the queue is full", async () => {
@@ -79,16 +79,73 @@ describe("a question", () => {
   });
 });
 
+describe("a network that asks for much", () => {
+  /** The only worker is busy for the first network, which has every place of the queue as well. */
+  async function crowded(places: number) {
+    const { crew, ask, where } = await crewOf({ waiting: places });
+    const { answer, letGo } = await occupy(ask, { from: "first" });
+    const order: string[] = [];
+    const come = (from: string, name: string) => reasonOf(where({ from }).then(() => order.push(name)));
+    const theirs = Array.from({ length: places }, (_, at) => come("first", `first ${at + 1}`));
+    return { crew, come, theirs, order, letGo: async () => (letGo(), await answer, void (await Promise.all(theirs))) };
+  }
+
+  test("may have every place while nobody else asks, as somebody with many tabs does", async () => {
+    const { crew, come, theirs, order, letGo } = await crowded(4);
+    expect(crew.isFullFor("first")).toBe(true);
+    expect(await come("first", "one too many")).toBe("Busy");
+    await letGo();
+    expect(new Set(await Promise.all(theirs))).toEqual(new Set(["It was answered"]));
+    expect(order).toEqual(["first 1", "first 2", "first 3", "first 4"]);
+  });
+
+  test("gives its last place to somebody from another one, who comes next", async () => {
+    const { crew, come, theirs, order, letGo } = await crowded(4);
+    expect(crew.isFullFor("second")).toBe(false);
+    const other = come("second", "second");
+    // Nobody has let go yet, so this doesn't wait for anybody.
+    expect(await theirs[3]).toBe("Busy");
+    await letGo();
+    expect(await other).toBe("It was answered");
+    expect(order).toEqual(["second", "first 1", "first 2", "first 3"]);
+  });
+
+  test("gives up places until all have as many, and gets none back by asking again", async () => {
+    const { come, theirs, letGo } = await crowded(4);
+    const others = [come("second", "second 1"), come("second", "second 2")];
+    expect(await Promise.all([come("second", "second 3"), come("first", "again"), theirs[2], theirs[3]])).toEqual(["Busy", "Busy", "Busy", "Busy"]);
+    await letGo();
+    expect(await Promise.all([...others, theirs[0], theirs[1]])).toEqual(Array.from({ length: 4 }, () => "It was answered"));
+  });
+
+  test("still gets every second turn while another one asks again and again", async () => {
+    const { come, order, letGo } = await crowded(4);
+    const again = (async () => {
+      for (const time of [1, 2, 3, 4]) await come("second", `second ${time}`);
+    })();
+    await letGo();
+    await again;
+    expect(order).toEqual(["second 1", "first 1", "second 2", "first 2", "second 3", "first 3", "second 4"]);
+  });
+
+  test("isn't named to the worker", async () => {
+    const { where } = await crewOf();
+    const told = vi.spyOn(Worker.prototype, "postMessage");
+    await where({ from: "203.0.113.7" });
+    expect(told.mock.calls).toEqual([[{ question: { do: "tell where" } }]]);
+  });
+});
+
 describe("a visitor who leaves", () => {
   test("frees the place where they waited", async () => {
     const { crew, ask, where } = await crewOf({ waiting: 1 });
     const { answer, letGo } = await occupy(ask);
     const visitor = new AbortController();
     const theirs = reasonOf(where({ signal: visitor.signal }));
-    expect(crew.isFull).toBe(true);
+    expect(crew.isFullFor("")).toBe(true);
     visitor.abort();
     expect(await theirs).toBe("Left");
-    expect(crew.isFull).toBe(false);
+    expect(crew.isFullFor("")).toBe(false);
     const next = where();
     letGo();
     await answer;

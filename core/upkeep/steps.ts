@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { dirname } from "node:path";
+import { gotWorse, isOverLimit, keepAudit, runAudit } from "../audit/index.ts";
 import { writeDailyBackup } from "../backup/index.ts";
 import type { Database } from "../db/client.ts";
 import { rebuildFamilies } from "../fingerprint/games.ts";
@@ -92,6 +93,14 @@ export const WORK: Record<StepName, (context: StepContext) => Promise<StepResult
     // A new port shares the fingerprint of the game that was judged for it.
     await takeTurn(sql, (tx) => rebuildFamilies(tx, now()));
     return { counts: stock };
+  },
+
+  /** Too many of something stops nothing. The status says so until an audit finds fewer. */
+  async audit({ sql, now }) {
+    const at = now();
+    const audit = await runAudit(sql, at);
+    await keepAudit(sql, audit, at);
+    return { counts: { "above their limit": audit.lines.filter(isOverLimit).length, worse: audit.lines.filter(gotWorse).length } };
   },
 
   async steam({ sql, sources, signal, now, log, trust }) {
