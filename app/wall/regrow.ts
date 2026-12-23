@@ -58,19 +58,23 @@ export function regrow(wall: HTMLElement, before: HungBefore) {
       continue;
     }
     const scale = old.cover.width / cover.width;
+    const [x, y] = [old.cover.left - cover.left, old.cover.top - cover.top];
+    const sameSize = Math.abs(scale - 1) < 0.01;
+    if (sameSize && Math.hypot(x, y) < 1) continue;
     const tile = brick.querySelector<HTMLElement>(".tile")!;
-    tile.animate([{ transform: `translate(${old.cover.left - cover.left}px, ${old.cover.top - cover.top}px)` }, { transform: "none" }], MOVE);
-    if (Math.abs(scale - 1) < 0.01) continue;
+    const words = brick.querySelector<HTMLElement>(".caption")!;
+    tile.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], MOVE);
+    words.animate([{ opacity: 0 }, {}], WORDS_IN);
+    if (sameSize) continue;
     // A bigger cover loads a bigger picture. Until that is there, the one from before holds its place.
     if (scale < 1 && old.picture) coverOf(brick).style.background = `url(${old.picture}) center / cover`;
     // The words keep their size and stay below the lower edge of the cover.
     coverOf(brick).animate([{ transform: `scale(${scale})` }, { transform: "none" }], MOVE);
-    const words = brick.querySelector<HTMLElement>(".caption")!;
     if (getComputedStyle(tile).flexDirection === "column") {
       words.animate([{ transform: `translateY(${(scale - 1) * cover.height}px)` }, { transform: "none" }], MOVE);
     }
-    words.animate([{ opacity: 0 }, {}], WORDS_IN);
-    tile.animate([{ opacity: 0 }, {}], { ...COME, pseudoElement: "::before" });
+    // The light of the biggest covers comes on last. One that goes out fades by itself.
+    if (brick.dataset.size === "4") tile.animate([{ opacity: 0 }, {}], { ...COME, pseudoElement: "::before" });
   }
   for (const gone of before.values()) if (inSight(gone.cover)) fadeAway(wall, gone, left, top);
 }

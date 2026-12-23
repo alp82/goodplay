@@ -50,7 +50,7 @@ describe("the size of a cover", () => {
 describe("the words for the rule", () => {
   test("name the points, and the half score only where one hangs", () => {
     expect(sizeRuleText([both(91), nothing], "both")).toBe("Covers grow at 80, 85 and 90 points.");
-    expect(sizeRuleText([both(91), onlyPlayers(70)], "both")).toContain("With only critics or only players, from 85.");
+    expect(sizeRuleText([both(91), onlyPlayers(70)], "both")).toContain("A game with only critics or only players starts at 85.");
   });
 
   test("don't promise big covers where none hangs", () => {
