@@ -103,7 +103,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
     if (isOther) void revalidate();
   }, [isOther, revalidate]);
   const [params] = useSearchParams();
-  const problem = PROBLEMS[params.get("problem") as keyof typeof PROBLEMS];
+  const problem = PROBLEMS.get(params.get("problem") ?? "");
   const way = OUTSIDE_WAYS.find((one) => one === params.get("way"));
   const shown = OUTSIDE_WAYS.filter((one) => ways.outside.includes(one) || outside.includes(one));
   /** Without another way in, the last one can't be taken away. */

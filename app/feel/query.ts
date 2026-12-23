@@ -35,12 +35,12 @@ export const EMPTY_MIX: Mix = { like: [], wishes: [], among: ANY_GAME };
 const [MOST_WISHES, MOST_GAMES] = [12, 3];
 
 /** Amounts that the search knows and the sentence has no size for. A link with one of them gets the next size. */
-const BETWEEN: Record<string, Amount> = { bit: "more", slightly: "less", hardly: "less" };
+const BETWEEN = new Map<string, Amount>([["bit", "more"], ["slightly", "less"], ["hardly", "less"]]);
 
 export function readMix(params: URLSearchParams): Mix {
   const wishes: Wish[] = [];
   for (const [name, key] of params) {
-    const amount = isAmount(name) ? name : Object.hasOwn(BETWEEN, name) ? BETWEEN[name]! : null;
+    const amount = isAmount(name) ? name : BETWEEN.get(name);
     if (!amount || !ASPECT_ADDRESS.test(key) || wishes.some((wish) => wish.key === key)) continue;
     wishes.push({ key, amount: allowed(key, amount) });
   }
