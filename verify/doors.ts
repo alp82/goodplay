@@ -22,7 +22,7 @@ const DOORS: Record<string, string[]> = {
   matching: ["rebuild", "steam"],
   scoring: ["observations", "rebuild", "score", "votes", "words"],
   similarity: ["noise", "reason", "rebuild", "similar"],
-  steam: ["client", "sync"],
+  steam: ["client", "extras", "sync"],
   // `changes` is what a browser and somebody's account say to each other.
   taste: ["ask", "changes", "match", "proof", "strands", "taste", "verdicts", "wall"],
   wikidata: ["client", "import", "links", "rebuild"],
