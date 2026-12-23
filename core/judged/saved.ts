@@ -16,7 +16,7 @@ export function readSaved(name: string): Saved | null {
 }
 
 export function save(name: string, measured: Measured[], games: number): void {
-  const round = (value: number | null) => (value === null ? null : Math.round(value));
+  const round = (value: number | null) => (value === null ? null : Math.round(10 * value) / 10);
   const lines = measured.map(({ question, first5, first12 }) => `    ${JSON.stringify(question.id)}: ${JSON.stringify([round(first5), round(first12)])}`);
   writeFileSync(at(name), `{\n  "day": "${new Date().toISOString().slice(0, 10)}",\n  "games": ${games},\n  "questions": {\n${lines.join(",\n")}\n  }\n}\n`);
 }
