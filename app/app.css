@@ -1886,8 +1886,8 @@ summary {
   border-radius: 50%;
   box-shadow: 0 0 0 5px var(--night), 0 18px 34px 2px rgb(0 0 0 / 0.55);
 }
-.card-score .pixels-burst {
-  --from: 340ms;
+.card-score .pixels-impact {
+  --from: 360ms;
 }
 .card-score .made-up {
   position: absolute;
@@ -2077,8 +2077,22 @@ summary {
   left: calc(50% - 33 * var(--size));
   top: calc(var(--ring) / 2 - 46 * var(--size));
 }
-/* It is there only while it plays. */
-.pixels-burst i {
+/* A score lands on a card, and the blow runs out from under its ring. */
+.pixels-impact {
+  z-index: -1;
+  --size: calc(var(--ring) / 30);
+  --sheet: url("./fx/impact.webp");
+  --width: 171;
+  --height: 75;
+  --frames: 24;
+  --speed: 30;
+  /* Its middle lies at 82, 43. */
+  left: calc(var(--ring) / 2 - 82 * var(--size));
+  top: calc(var(--ring) / 2 - 43 * var(--size));
+}
+/* They are there only while they play. */
+.pixels-burst i,
+.pixels-impact i {
   visibility: hidden;
 }
 .pixels-ghost {
@@ -2593,7 +2607,8 @@ summary {
   .pixels i {
     animation: none;
   }
-  .pixels-burst {
+  .pixels-burst,
+  .pixels-impact {
     display: none;
   }
   .game-score[data-new] .ring .score-value,

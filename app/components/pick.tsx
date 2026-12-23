@@ -244,7 +244,7 @@ function Card({ game, index, depth, passes, side, landed, way }: CardProps) {
         {landed && hasNumber(game, side) && (
           <span className="card-score">
             <Score game={game} look="ring" side={side} />
-            <Pixels effect="burst" />
+            <Pixels effect="impact" />
           </span>
         )}
       </div>
