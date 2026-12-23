@@ -53,6 +53,21 @@ describe("search", () => {
     expect((await names("q=tidelock"))[0]).toBe("Tidelock");
   });
 
+  test("the name of a known game brings no names that only look like it", async () => {
+    expect(await names("q=ashfall+tactics")).toEqual(["Ashfall Tactics"]);
+    // Somebody wrote a slip down as another name of it. It is a slip all the same.
+    const [{ id }] = await sql<[{ id: number }]>`select id from games where name = 'Ashfall Tactics'`;
+    await sql`
+      insert into search_names (game_id, source_game_id, kind, name, normalized)
+      values (${id}, ${id}, 'alternative', 'Ashfall Tatics', 'ashfall tatics')`;
+    onTestFinished(async () => void (await sql`delete from search_names where normalized = 'ashfall tatics'`));
+    expect(await names("q=ashfall+tatics")).toContain("Ashfall Keep");
+  });
+
+  test("the other parts of a series come behind the one that was asked for", async () => {
+    expect(await names("q=ashfall+keep+2")).toEqual(["Ashfall Keep II: The Thaw", "Ashfall Keep", "Ashfall Keep Remastered"]);
+  });
+
   test("finds nothing for nonsense or for punctuation", async () => {
     expect(await find("q=xqzzyqvw")).toMatchObject({ games: [], total: 0 });
     expect(await find("q=%21%21%25")).toMatchObject({ games: [], total: 0 });

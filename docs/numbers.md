@@ -102,6 +102,9 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 | `FEW_GAMES` | 10_000 | A filter that leaves fewer is applied before sorting | bench |
 | `SHORT`, `NEAREST` | 3 · 20_000 | Words like "the" are looked for in so many games only | bench |
 | `HAS_TEXT`, `IS_TEXT` | 2.3 · 3.3 | From this quality on a name has the whole text in it, and from this one on it is the text | catalog-quality |
+| `KNOWN` | 50 | From this popularity on a text in the name of a game isn't read as a slip. 4,507 of 350,000 games have it | catalog |
+| `A_SLIP` | 3 | Another name so few letters from the game's own is a slip that somebody wrote down | catalog |
+| `OTHER_PART` | 2 | The other parts of a series come behind the part that was asked for | catalog |
 
 ### `core/catalog/spelling.ts`
 

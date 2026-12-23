@@ -12,6 +12,12 @@ const ENOUGH = 10;
 const HAS_TEXT = 2.3;
 /** The least quality of a name that is the text, however it is written. */
 const IS_TEXT = 3.3;
+/** Nobody misspelled a text that stands in the name of a game that so many people know. */
+const KNOWN = 50;
+/** Another name that is so few letters away from the game's own is a slip that somebody wrote down, like "Shadow of the Collosus". */
+const A_SLIP = 3;
+/** How far the other parts of a series come behind the part that somebody asked for. */
+const OTHER_PART = 2;
 /** How much a name must look like the whole text to be found by that alone. 1 is the same, 0 has nothing in common. */
 const LOOKS_ALIKE = 0.5;
 const MAX_WORDS = 8;
@@ -174,8 +180,9 @@ async function browse(
 /**
  * Finds games whose name, or another name of theirs, has a word beginning with
  * each word typed, or is the same without its spaces, so "halflife" finds
- * Half-Life. When few do, misspelled words are read as known ones, so "wicther"
- * finds The Witcher. When that finds few as well, even common words are doubted,
+ * Half-Life. When few do, and none of them is a known game with the whole text
+ * in its name, misspelled words are read as known ones, so "wicther" finds
+ * The Witcher. When that finds few as well, even common words are doubted,
  * so "hollow night" finds Hollow Knight, and names that look like the whole text
  * are added. An erotic game that nobody asked for comes up only by its whole name.
  */
@@ -197,7 +204,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
         ), `
       : tx``;
     const run = async (hits: Fragment) => {
-      const rows = await tx<(CatalogResult & { total: number; hits: number; closest: number | null; uncounted: boolean })[]>`
+      const rows = await tx<(CatalogResult & { total: number; hits: number; closest: number | null; known: boolean; uncounted: boolean })[]>`
         with ${nearest} found as (${hits}), best as materialized (
           -- Another name says less about a game than its own, and a part of one says little.
           select distinct on (game_id) game_id, name, kind,
@@ -220,6 +227,13 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
         select counted.*, page.*
         from (
           select (select count(*)::int from matching) as total, (select count(*)::int from best) as hits, (select max(quality)::float8 from best) as closest,
+            -- Only few hits are ever doubted, and of many it would take long.
+            (select count(*) < ${ENOUGH} from best) and exists (
+              select from best b join catalog c using (game_id)
+              where b.quality >= ${HAS_TEXT} and c.popularity >= ${KNOWN} and (b.kind = 'name' or not exists (
+                select from search_names own where own.game_id = b.game_id and own.kind = 'name'
+                  and levenshtein_less_equal(left(own.normalized, 200), left(${text}, 200), ${A_SLIP}) <= ${A_SLIP}))
+            ) as known,
             ${common ? tx`(select count(*) = ${NEAREST} from nearest)` : tx`false`} as uncounted
         ) counted
         left join page on true
@@ -229,9 +243,10 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
         // Before the filters, because few hits on one platform don't mean that the text was misspelled.
         many: rows[0]!.hits >= ENOUGH,
         named: (rows[0]!.closest ?? 0) >= HAS_TEXT,
+        known: rows[0]!.known,
         total: rows[0]!.total,
         uncounted: rows[0]!.uncounted,
-        games: rows.filter((row) => row.id !== null).map(({ total: _, hits: __, closest: ___, uncounted: ____, ...game }) => game),
+        games: rows.filter((row) => row.id !== null).map(({ total: _, hits: __, closest: ___, known: ____, uncounted: _____, ...game }) => game),
       };
     };
     let typed = asTyped(tx, text, words);
@@ -240,9 +255,13 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
     if (dated) typed = sql`${typed} union all ${ofYear(tx, dated[1]!, Number(dated[2]))}`;
     let hits = typed;
     let found = await run(hits);
-    let readings: Reading[][] = [];
     // A misspelled "portal2" is two words, or its number would be read as a slip.
     const apart = text.replace(/(\p{L}{3,})(\d+)/gu, "$1 $2");
+    if (found.known) {
+      const series = /^(.+) (?:\d\d?|[ivx]+)$/.exec(apart)?.[1];
+      return series ? run(sql`${typed} union all ${otherParts(tx, series)}`) : found;
+    }
+    let readings: Reading[][] = [];
     const doubt = async (which: "rare" | "all") => {
       const before = readings;
       readings = await readingsOf(tx, wordsOf(apart), which, before);
@@ -304,6 +323,10 @@ function ofYear(sql: Queryable, text: string, year: number): Fragment {
     from (${asTyped(sql, text, text.split(" ").slice(0, MAX_WORDS))}) dated join catalog using (game_id)
     where release_year = ${year}`;
 }
+
+/** Who asks for "Witcher 3" may like to see the others as well, behind it. */
+const otherParts = (sql: Queryable, series: string): Fragment =>
+  sql`select game_id, name, kind, quality - ${OTHER_PART}, false from (${asTyped(sql, series, wordsOf(series))}) parts`;
 
 /** Names that have a reading of every typed word. The more letters had to change, the lower the quality. A name with no other words is what was meant. */
 function asRead(sql: Queryable, text: string, readings: Reading[][]): Fragment {
