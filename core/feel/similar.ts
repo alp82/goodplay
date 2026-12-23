@@ -52,12 +52,14 @@ export async function suggestGames(sql: Database, feel: Feel | null, gameId: num
   if (row === undefined) return asBefore;
 
   const all = likeness.withAll(row);
+  // Only the closest can get onto the list, so nothing is worked out for the others. The game itself is among them.
+  const farthest = all.toSorted()[Math.max(0, all.length - LONGLIST - 1)]!;
   const terms = new Map(byTerms.flatMap((game) => {
     const other = rowOf(game.id);
     return other === undefined ? [] : [[other, game] as const];
   }));
-  const judgedOnes = [...all].flatMap((one, other) => {
-    const known = terms.get(other);
+  const judgedOnes = [...prints.row.values()].filter((other) => all[other]! >= farthest || terms.has(other)).flatMap((other) => {
+    const [one, known] = [all[other]!, terms.get(other)];
     const points = likeness.points(one) + (known ? TERMS_BONUS : 0);
     return other === row ? [] : [{ row: other as number | null, id: known?.id ?? prints.gameIds[other]!, reasons: known?.reasons ?? [], points, fits: points >= (known ? DIFFERENT : ALIKE) }];
   });

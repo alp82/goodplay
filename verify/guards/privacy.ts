@@ -76,6 +76,14 @@ export const privacy: Rule[] = [
     },
   },
   {
+    says: "A body is read piece by piece, and dropped at a limit",
+    mend: "Use `readJson(request, most)` of app/read-json.server.ts. The others take in whatever a stranger sends, and the header with its length can be missing.",
+    find: () => {
+      atLeast(1, "routes that read a body", linesIn(/^app\/routes\/.*\.tsx?$/).filter(({ text }) => /\breadJson\(/.test(text)));
+      return linesIn(/^app\/.*\.tsx?$/).filter(({ text }) => /\brequest\.(json|text|arrayBuffer|blob)\(/.test(text)).map(({ at }) => `${at} reads a body whole`);
+    },
+  },
+  {
     says: "What somebody said never stands in an address",
     mend: "Send it in the body with app/taste/ask.ts. Addresses end up in logs and in the history.",
     find: () => atLeast(20, "addresses", callsOf(/\b(?:URLSearchParams|navigate|load|submit|encodeURIComponent|pushState|replaceState|withSide|mixPath|catalogPath|gamePath|fetch)\(/g))

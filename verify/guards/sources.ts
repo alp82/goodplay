@@ -17,6 +17,8 @@ const REQUESTS_FROM = new Set([
   "core/accounts/steam.ts",
   // Both ask our own server, about the account that somebody is signed in to.
   "app/account/sync.ts", "app/account/leave.ts",
+  // Asks a site that it has started itself.
+  "cli/load.ts",
 ]);
 
 /** Every site that the code names: sources, credits and the links on a game's page. */

@@ -19,6 +19,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/audit/` | Counting what is wrong in the catalog: `npm run audit` | |
 | `core/db/` | Connections, migrations, locks | |
 | `app/routes/` | One file for each address. It asks `core/` and shows the answer | |
+| `app/calculating/` | Two workers beside the thread that makes the pages. Whatever compares a game with all others runs there, by its name in `questions.ts` | starts a thread |
 | `app/wall/` | How big a cover is and where it hangs. The same on the server and in the browser | sizes a cover |
 | `app/feel/`, `app/taste/` | Words, addresses and state for those pages | |
 | `cli/` | Commands. They read arguments and call `core/` | |
@@ -39,7 +40,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 5. The browser shows the layout that fits its width. It works out the same from the same numbers, so nothing jumps.
 6. Picking critics or players happens in the browser alone, and `regrow.ts` moves the covers.
 
-**What is somebody's own comes later:** the page opens, `app/taste/ask.ts` sends their list in the body of a `POST` to `/taste/…`, `core/taste/` works out an answer, and the server forgets it.
+**What is somebody's own comes later:** the page opens, `app/taste/ask.ts` sends their list in the body of a `POST` to `/taste/…`, `core/taste/` works out an answer in a worker, and the server forgets it.
 
 ## From a source to a page
 
@@ -47,7 +48,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 2. `rebuildAll` calculates the rest in one transaction: `corrections`, `foldings`, the decisions in `external_ids`, `game_scores`, `catalog`, `catalog_counts`, `search_names`, `search_words`. After that come `similar_games`.
 3. Pages read what was calculated, and nothing else.
 
-Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts` calculates `fingerprints`, and `core/feel/memory.ts` takes in new ones every ten seconds.
+Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts` calculates `fingerprints`, and `core/feel/memory.ts` takes in new ones every minute.
 
 ## Where the truth is
 
@@ -70,4 +71,4 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 2. **Changing a rule and forgetting the rebuild.** A new score rule or a new reason changes no page until `npm run rebuild` ran. Tests rebuild by themselves, so they stay green.
 3. **Putting something about a person where it stays:** in an address, a log, an error or a cache. `test/taste-pages.test.ts` guards the answers that it lists, so a new one has to go on its list.
 4. **Changing what is written in two worlds.** The type sizes of a cover's words are in `app.css` and in `caption.ts`, and the wall is worked out on the server and in the browser. Change one of them and words are cut, or covers jump.
-5. **Starting a new list of traits on the real database.** All pages go by the list that was started last, and a new one has no answers. See [the recipe](recipes/fingerprint-trait.md).
+5. **Starting a new list of traits on the real database.** From then on all writers fill the new one. The pages stay with the old one until the new one has half as many games, and then know only those. See [the recipe](recipes/fingerprint-trait.md).

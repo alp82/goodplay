@@ -2,6 +2,7 @@ import { readListQuestion, syncList, Turns } from "../../core/accounts/index.ts"
 import { logFailure } from "../../core/log.ts";
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
 import { sql } from "../database.server";
+import { readJson } from "../read-json.server.ts";
 import type { Route } from "./+types/account-list";
 
 /** As many words as go in one question are smaller than this. */
@@ -21,7 +22,7 @@ export async function action({ request }: Route.ActionArgs) {
     const { somebody, headers } = await accounts.who(callerOf(request), { renew: true });
     if (!somebody) return refuse(401, headers);
     if (await accounts.takeList(somebody.id)) return refuse(429, headers);
-    const question = readListQuestion(await readBody(request));
+    const question = readListQuestion(await readJson(request, MOST_BYTES));
     if (!question) return refuse(400, headers);
     // Somebody else signed in here since. What is waiting isn't theirs.
     if (question.account !== null && question.account !== somebody.id) return refuse(409, headers);
@@ -36,13 +37,3 @@ export async function action({ request }: Route.ActionArgs) {
 export const loader = () => refuse(405);
 
 const refuse = (status: number, headers?: Headers) => new Response(null, { status, headers: own(headers) });
-
-async function readBody(request: Request): Promise<unknown> {
-  // The server lets nothing in that is bigger than a megabyte.
-  const text = await request.text();
-  try {
-    return text.length > MOST_BYTES ? null : JSON.parse(text);
-  } catch {
-    return null;
-  }
-}

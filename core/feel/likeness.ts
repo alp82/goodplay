@@ -13,6 +13,16 @@ const MOST_POINTS = 100;
 /** An aspect that hardly any game has counts as much as one of which the average game has this much. */
 const RAREST = 0.02;
 
+/** Games that are worked through before the next one of several has its turn. So much of the table fits into the memory that is fast. */
+const GAMES_AT_ONCE = 1024;
+
+/** Where the games of each column begin, the games, and what they have of it. */
+interface Having {
+  from: Uint32Array;
+  rows: Uint32Array;
+  arrows: Float32Array;
+}
+
 export interface Shared {
   column: number;
   /** How much it adds to the likeness, beyond what any game would. */
@@ -33,7 +43,7 @@ export class Likeness {
   /** What an aspect counts at its strongest, by column. */
   readonly #weights: Float32Array;
   readonly #roots: Float32Array;
-  /** Nearly every game has something of every score, so each game has a number for each of them. */
+  /** Nearly every game has something of the scores, so each game has a number for each of them. */
   readonly #scores: number[];
   readonly #scoreArrows: Float32Array;
   /** A game has a few of the many choices, so only those are listed: where the list of each game begins, the columns and their part of the arrow. */
@@ -41,6 +51,8 @@ export class Likeness {
   readonly #from: Uint32Array;
   #choiceColumns = new Uint16Array(0);
   #choiceArrows = new Float32Array(0);
+  /** The same choices the other way round: the games that have each of them. */
+  #having: Having = { from: new Uint32Array(0), rows: new Uint32Array(0), arrows: new Float32Array(0) };
   #scale: [likeness: number, points: number][] = [];
 
   private constructor(prints: Fingerprints, common: Commonness) {
@@ -85,19 +97,75 @@ export class Likeness {
 
   /** One game with all games at once, by row. */
   withAll(row: number): Float32Array {
-    const { size, aspects } = this.#prints;
+    return this.withEach([row])[0]!;
+  }
+
+  /**
+   * Several games with all games at once. Most games have nothing of most
+   * aspects, and what a game has nothing of adds nothing, so only its own are
+   * looked at. All of them go through the same part of the table before the
+   * next part, because reading it is what takes the longest.
+   */
+  withEach(rows: number[]): Float32Array[] {
+    const { size } = this.#prints;
+    const each = rows.map((row) => ({ own: this.#ownScores(row), all: new Float32Array(size) }));
+    for (let from = 0; from < size; from += GAMES_AT_ONCE) {
+      const to = Math.min(size, from + GAMES_AT_ONCE);
+      for (const { own, all } of each) this.#addScores(own, all, from, to);
+    }
+    for (const [index, { all }] of each.entries()) this.#addChoices(rows[index]!, all);
+    return each.map(({ all }) => all);
+  }
+
+  /** The scores that a game has something of, by their place in the table, and their part of its arrow. */
+  #ownScores(row: number): { places: Uint32Array; parts: Float64Array } {
+    const start = row * this.#scores.length;
+    const arrow = this.#scoreArrows.subarray(start, start + this.#scores.length);
+    const places = Uint32Array.from(arrow.keys()).filter((place) => arrow[place] !== 0);
+    return { places, parts: Float64Array.from(places, (place) => arrow[place]!) };
+  }
+
+  /** Four games at a time, which takes half as long as one after the other. */
+  #addScores({ places, parts }: { places: Uint32Array; parts: Float64Array }, all: Float32Array, start: number, end: number): void {
+    const arrows = this.#scoreArrows;
     const width = this.#scores.length;
-    const own = this.#scoreArrows.subarray(row * width, (row + 1) * width);
-    const ownChoices = new Float32Array(aspects.length);
-    for (let at = this.#from[row]!; at < this.#from[row + 1]!; at += 1) ownChoices[this.#choiceColumns[at]!] = this.#choiceArrows[at]!;
-    const all = new Float32Array(size);
-    for (let other = 0, score = 0, at = 0; other < size; other += 1) {
+    const count = places.length;
+    let other = start;
+    for (; other + 3 < end; other += 4) {
+      const first = other * width;
+      const second = first + width;
+      const third = second + width;
+      const fourth = third + width;
+      let a = 0;
+      let b = 0;
+      let c = 0;
+      let d = 0;
+      for (let index = 0; index < count; index += 1) {
+        const place = places[index]!;
+        const part = parts[index]!;
+        a += part * arrows[first + place]!;
+        b += part * arrows[second + place]!;
+        c += part * arrows[third + place]!;
+        d += part * arrows[fourth + place]!;
+      }
+      all[other] = a;
+      all[other + 1] = b;
+      all[other + 2] = c;
+      all[other + 3] = d;
+    }
+    for (; other < end; other += 1) {
       let sum = 0;
-      for (let index = 0; index < width; index += 1, score += 1) sum += own[index]! * this.#scoreArrows[score]!;
-      for (const end = this.#from[other + 1]!; at < end; at += 1) sum += ownChoices[this.#choiceColumns[at]!]! * this.#choiceArrows[at]!;
+      for (let index = 0; index < count; index += 1) sum += parts[index]! * arrows[other * width + places[index]!]!;
       all[other] = sum;
     }
-    return all;
+  }
+
+  #addChoices(row: number, all: Float32Array): void {
+    const { from, rows, arrows } = this.#having;
+    for (let own = this.#from[row]!; own < this.#from[row + 1]!; own += 1) {
+      const [column, part] = [this.#choiceColumns[own]!, this.#choiceArrows[own]!];
+      for (let at = from[column]!, end = from[column + 1]!; at < end; at += 1) all[rows[at]!]! += part * arrows[at]!;
+    }
   }
 
   /** From 0 to 100, in a way that means the same however many games and traits there are. */
@@ -166,6 +234,25 @@ export class Likeness {
     });
     this.#choiceColumns = Uint16Array.from(columns);
     this.#choiceArrows = Float32Array.from(parts);
+    this.#having = this.#turnRound();
+  }
+
+  /** The games that have each choice, by the column of the choice. */
+  #turnRound(): Having {
+    const { size, aspects } = this.#prints;
+    const from = new Uint32Array(aspects.length + 1);
+    for (const column of this.#choiceColumns) from[column + 1]! += 1;
+    for (let column = 0; column < aspects.length; column += 1) from[column + 1]! += from[column]!;
+    const next = from.slice();
+    const [rows, arrows] = [new Uint32Array(this.#choiceColumns.length), new Float32Array(this.#choiceColumns.length)];
+    for (let row = 0; row < size; row += 1) {
+      for (let at = this.#from[row]!; at < this.#from[row + 1]!; at += 1) {
+        const to = next[this.#choiceColumns[at]!]!++;
+        rows[to] = row;
+        arrows[to] = this.#choiceArrows[at]!;
+      }
+    }
+    return { from, rows, arrows };
   }
 
   #measure(): [number, number][] {

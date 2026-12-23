@@ -13,7 +13,6 @@ import { Field, PasswordField } from "../components/account/field";
 import { Logo } from "../components/account/logos";
 import { OwnShelf } from "../components/account/shelf";
 import { Icon } from "../components/icons";
-import { sql } from "../database.server";
 import { useIsHere, useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/sign-in";
 import "../account.css";
@@ -27,7 +26,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     const { somebody } = await accounts.who(callerOf(request));
     if (somebody) return redirect(pathWithin(url.searchParams.get("to")), { headers: own() });
   }
-  return data({ ways: accounts.ways, covers: await coversFor(sql), shortest: SHORTEST_PASSWORD, longest: LONGEST_PASSWORD });
+  return data({ ways: accounts.ways, covers: await coversFor(), shortest: SHORTEST_PASSWORD, longest: LONGEST_PASSWORD });
 }
 
 /** What is here is about one person, or about a link that only they have. */

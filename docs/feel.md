@@ -6,7 +6,7 @@ Everything is in [`core/feel/`](../core/feel/). Pages import from `index.ts`, an
 
 ## From fingerprints to a search
 
-1. **All fingerprints stay in memory** ([`memory.ts`](../core/feel/memory.ts)) as one table: a row for each game, a column for each aspect. New ones are read in the background every ten seconds while somebody asks. A search that is under way keeps the table it began with.
+1. **All fingerprints stay in memory** ([`memory.ts`](../core/feel/memory.ts)) as one table: a row for each game, a column for each aspect. New ones are read in the background every minute while somebody asks. A search that is under way keeps the table it began with. A new list of traits answers from the moment it has half as many fingerprints as the one before.
 2. **An aspect is the smallest thing one can ask for**: a score, a flag, one choice of a trait, or a blend. A blend ([`blends.ts`](../core/feel/blends.ts)) is one word for what the list has in several places. "Ships" is the place, the vehicle and the sailing.
 3. **Two games are as alike as their arrows point the same way** ([`likeness.ts`](../core/feel/likeness.ts)). What nearly every game has counts less than what few have. What nobody could judge counts as in the average game, never as 0.
 4. **Points from 0 to 100 say how far that is above two games picked at random**, so they mean the same with 300 and with 20,000 games. 15 is a random game, 65 is clearly alike, 90 is nearly the same.

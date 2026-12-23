@@ -1,6 +1,7 @@
 import { readCatalogQuery } from "../../core/catalog/query.ts";
 import { cardColumns, type GameCard, readFilter } from "../../core/catalog/search.ts";
 import type { Database } from "../../core/db/client.ts";
+import type { Fingerprints } from "../../core/feel/fingerprints.ts";
 import { type FeelPage, type FeelQuery, type FeelResult, findByFeel } from "../../core/feel/index.ts";
 import { type Feel, readFeel } from "../../core/feel/memory.ts";
 import type { OwnFit } from "../../core/feel/search.ts";
@@ -105,13 +106,26 @@ function oddIdeas({ prints }: Feel, hung: Hung[], mix: Mix): Wish[] {
     .flatMap((word) => {
       const column = prints.column.get(word.key);
       if (column === undefined || word.byDegree || !word.offered.more || asked.has(word.key)) return [];
-      const has = (row: number) => (prints.value(row, column) ?? 0) >= PLENTY;
-      const here = rows.filter(has).length;
-      const everywhere = prints.gameIds.filter((_, row) => has(row)).length / prints.size;
-      return here > 0 && here < rows.length / 2 && everywhere <= RARE ? [{ key: word.key, worth: noise(word.key, mix) }] : [];
+      const here = rows.filter((row) => (prints.value(row, column) ?? 0) >= PLENTY).length;
+      return here > 0 && here < rows.length / 2 && shareWith(prints, column) <= RARE ? [{ key: word.key, worth: noise(word.key, mix) }] : [];
     })
     .toSorted((a, b) => b.worth - a.worth)
     .map(({ key }) => ({ key, amount: "more" }));
+}
+
+const shares = new WeakMap<Fingerprints, Map<number, number>>();
+
+/** The share of all games that are about it. It is the same for every search, until there are new fingerprints. */
+function shareWith(prints: Fingerprints, column: number): number {
+  let known = shares.get(prints);
+  if (!known) shares.set(prints, (known = new Map()));
+  let share = known.get(column);
+  if (share === undefined) {
+    let games = 0;
+    for (let row = 0; row < prints.size; row += 1) if ((prints.value(row, column) ?? 0) >= PLENTY) games += 1;
+    known.set(column, (share = games / prints.size));
+  }
+  return share;
 }
 
 /** The games on the wall where one notices it. */

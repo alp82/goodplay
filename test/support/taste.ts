@@ -1,7 +1,5 @@
-import { countAspects } from "../../core/feel/commonness.ts";
-import { Fingerprints } from "../../core/feel/fingerprints.ts";
-import { Likeness } from "../../core/feel/likeness.ts";
-import type { Feel } from "../../core/feel/memory.ts";
+import { type Fingerprint, Fingerprints } from "../../core/feel/fingerprints.ts";
+import { type Feel, feelOf } from "../../core/feel/memory.ts";
 import type { Known } from "../../core/taste/learn.ts";
 import { type Shelf, tasteOf } from "../../core/taste/taste.ts";
 import type { Leaning, Verdict } from "../../core/taste/verdicts.ts";
@@ -22,10 +20,10 @@ export async function makeFeel(count = NAMES.length * OF_A_KIND): Promise<Feel> 
     gameId: 1000 * (at + 1) + nth, unknown: [],
     traits: Object.fromEntries(Object.entries(KINDS[kind]).map(([address, value], index) => [address, typeof value === "number" ? Math.min(10, Math.max(1, value + ((nth * 5 + index * 7) % 3) - 1)) : value])),
   })));
-  const prints = new Fingerprints(feelList(), games.slice(0, count));
-  const common = await countAspects(prints);
-  return { prints, common, likeness: await Likeness.of(prints, common) };
+  return feelOfGames(games.slice(0, count));
 }
+
+export const feelOfGames = (games: Fingerprint[]): Promise<Feel> => feelOf(new Fingerprints(feelList(), games));
 
 /** What the catalog would know about them. All are as good as each other and from the same year, unless a test says otherwise. */
 export function makeShelf({ prints }: Feel, change: (shelf: Shelf) => void = () => {}): Shelf {

@@ -1,6 +1,10 @@
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
 import { logFailure } from "../../core/log.ts";
+import { readJson } from "../read-json.server.ts";
 import type { Route } from "./+types/account-leave";
+
+/** What somebody wants and whose account it is take far less. */
+const MOST_BYTES = 1_000;
 
 /** Signs somebody out, or deletes their account. The browser clears its own copy when this has worked. */
 export async function action({ request }: Route.ActionArgs) {
@@ -8,7 +12,7 @@ export async function action({ request }: Route.ActionArgs) {
   if (!accounts || !isFromHere(request, accounts)) return refuse(403);
   try {
     const caller = callerOf(request);
-    const { do: wish, account } = ((await request.json().catch(() => null)) ?? {}) as { do?: unknown; account?: unknown };
+    const { do: wish, account } = ((await readJson(request, MOST_BYTES)) ?? {}) as { do?: unknown; account?: unknown };
     if (wish === "out") return new Response(null, { status: 204, headers: own((await accounts.signOut(caller)).headers) });
     if (wish !== "delete") return refuse(400);
     const { somebody } = await accounts.who(caller);

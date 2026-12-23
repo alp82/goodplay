@@ -12,9 +12,16 @@ export interface Feel {
   likeness: Likeness;
 }
 
-/** New fingerprints show up after this time, in milliseconds. */
-const LOOK_AGAIN_AFTER = 10_000;
-const BATCH = 1000;
+/**
+ * New fingerprints show up after this time, in milliseconds. Whatever was
+ * compared with all games has to be compared again then, so while writers are at
+ * work every look costs a second of calculating.
+ */
+const LOOK_AGAIN_AFTER = 60_000;
+/** A new list takes over once it has this share of the fingerprints of the one before it. */
+const ENOUGH_TO_TAKE_OVER = 0.5;
+/** Every worker reads them all, and what a thousand at a time leave behind is a hundred megabytes for each. */
+const BATCH = 100;
 /** So long goes what was read from the catalog for all of them. The catalog changes in a rebuild, and nobody tells. */
 export const CATALOG_KEPT_FOR = 60_000;
 
@@ -31,8 +38,8 @@ interface Kept {
 const kept = new WeakMap<Database, Kept>();
 
 /**
- * The fingerprints of the list that was started last, or null when there are
- * none. They stay in memory. When they get old, whoever asks still gets them
+ * The fingerprints of the newest list that has enough of them, or null when
+ * there are none. They stay in memory. When they get old, whoever asks still gets them
  * at once, and what is new is read in the background.
  */
 export async function readFeel(sql: Database): Promise<Feel | null> {
@@ -66,12 +73,11 @@ export async function lookForNew(sql: Database): Promise<void> {
 }
 
 async function look(sql: Database, own: Kept): Promise<void> {
-  const [latest] = await sql<{ version: string }[]>`select version from fingerprint_lists order by started_at desc, version limit 1`;
-  if (!latest) {
+  const version = await versionToUse(sql);
+  if (version === null) {
     Object.assign(own, { feel: null, list: null, stamps: new Map() });
     return;
   }
-  const { version } = latest;
   const list = own.list?.version === version ? own.list : await readList(sql, version);
   const rows = await sql<{ id: number; at: number }[]>`
     select game_id as id, extract(epoch from calculated_at)::float8 as at from fingerprints where version = ${version} order by game_id`;
@@ -80,14 +86,29 @@ async function look(sql: Database, own: Kept): Promise<void> {
   const isSame = own.feel !== null && own.list === list && [...own.stamps.keys()].every((id) => stamps.has(id));
   const wanted = isSame ? rows.filter(({ id, at }) => own.stamps.get(id) !== at).map(({ id }) => id) : [...stamps.keys()];
   if (isSame && wanted.length === 0) return;
-  let prints = isSame ? own.feel!.prints : new Fingerprints(list);
-  // In parts, because all of them at once would take a lot of memory and stop everything else for seconds.
-  for (let start = 0; start < wanted.length; start += BATCH) {
-    prints = prints.with(await sql<Fingerprint[]>`
-      select game_id as "gameId", traits, unknown from fingerprints
-      where version = ${version} and game_id = any(${wanted.slice(start, start + BATCH)}::int[])`);
-  }
+  const before = isSame ? own.feel!.prints : new Fingerprints(list);
+  const prints = await before.with(wanted, readParts(sql, version, wanted));
   Object.assign(own, { list, stamps, feel: prints.size > 0 ? await feelOf(prints) : null });
+}
+
+async function* readParts(sql: Database, version: string, gameIds: number[]): AsyncGenerator<Fingerprint[]> {
+  for (let start = 0; start < gameIds.length; start += BATCH) {
+    yield await sql<Fingerprint[]>`
+      select game_id as "gameId", traits, unknown from fingerprints
+      where version = ${version} and game_id = any(${gameIds.slice(start, start + BATCH)}::int[])`;
+  }
+}
+
+/**
+ * Which list the pages go by. A new one starts without any fingerprint, and
+ * writers need hours to fill it. Until it has enough, the one before answers.
+ */
+async function versionToUse(sql: Database): Promise<string | null> {
+  const lists = await sql<{ version: string; games: number }[]>`
+    select version, (select count(*)::int from fingerprints f where f.version = l.version) as games from fingerprint_lists l order by started_at, version desc`;
+  let inUse: (typeof lists)[number] | null = null;
+  for (const list of lists) if (!inUse || list.games >= ENOUGH_TO_TAKE_OVER * inUse.games) inUse = list;
+  return inUse?.version ?? null;
 }
 
 export async function feelOf(prints: Fingerprints): Promise<Feel> {

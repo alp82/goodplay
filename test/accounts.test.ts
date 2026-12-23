@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import type { ListAnswer } from "../core/taste/changes.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
-import { newAddress, newNumber, openSite, type Site, tokenIn } from "./support/accounts.ts";
+import { HOME, newAddress, newNumber, openSite, type Site, tokenIn } from "./support/accounts.ts";
 import { testDatabase } from "./support/database.ts";
 
 const sql = await testDatabase();
@@ -409,6 +409,18 @@ describe("somebody's list", () => {
     for (const body of ["{", "null", "[]", {}, { account: 1 }, { account: null, since: -1, changes: {}, now: 1 }]) expect((await browser.json("/account/list", body)).status).toBe(400);
     expect((await browser.json("/account/list", { account: null, since: 0, now: 1, changes: { ...loved(1), more: "x".repeat(900_000) } })).status).toBe(400);
     expect(await sql`select from account_verdicts where account_id = ${(await browser.account())!}`).toHaveLength(0);
+  });
+
+  test.for(["/account/list", "/account/leave"])("a body for %s that goes on and on is dropped, also when nothing says how long it is", async (path) => {
+    const browser = await site.browser().comeByMail(newAddress());
+    const seen = { megabytes: 0, isDropped: false };
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller) => (seen.megabytes < 20 ? ((seen.megabytes += 1), controller.enqueue(new Uint8Array(1_000_000))) : controller.close()),
+      cancel: () => void (seen.isDropped = true),
+    }, { highWaterMark: 0 });
+    const answer = await browser.send(path, { method: "POST", body, headers: { origin: HOME }, duplex: "half" } as RequestInit);
+    expect(answer.status).toBe(400);
+    expect(seen).toEqual({ megabytes: 1, isDropped: true });
   });
 });
 
