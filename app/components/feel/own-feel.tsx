@@ -11,6 +11,7 @@ import { Icon } from "../icons";
 import { useSide } from "../side";
 import { colorOf, Sign } from "./area";
 import { useClosing } from "./closing.ts";
+import { staysHere } from "./press.ts";
 
 interface OwnFeelProps {
   game: { id: number };
@@ -32,7 +33,7 @@ export function OwnFeel({ game, words, yours = [], off = [] }: OwnFeelProps) {
   if (words.length === 0) return null;
   /** Without a script, and in a new tab, a word leads to all games that have a lot of it. */
   const press = (event: MouseEvent, word: OwnWord) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!staysHere(event)) return;
     event.preventDefault();
     setOpen(open?.key === word.key ? null : word);
   };

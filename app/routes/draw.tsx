@@ -1,5 +1,5 @@
-import { type CSSProperties, useState } from "react";
-import { data, Link, redirect, useNavigation } from "react-router";
+import { type CSSProperties, useRef, useState } from "react";
+import { data, Link, redirect, useNavigate } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import { readSide, withSide } from "../../core/catalog/query.ts";
 import { coverAddress } from "../components/cover";
@@ -9,7 +9,7 @@ import { Name } from "../components/name";
 import { useSide } from "../components/side";
 import { sql } from "../database.server";
 import { canDraw, drawCards, readTable } from "../feel/draw.server.ts";
-import { type Drawn, drawPath, PILE_NAMES, PILES, readDrawn, readTurns } from "../feel/piles.ts";
+import { type Drawn, drawPath, type Pile, PILE_NAMES, PILES, readDrawn, readTurns } from "../feel/piles.ts";
 import { EMPTY_MIX, mixPath } from "../feel/query.ts";
 import type { Route } from "./+types/draw";
 import "../draw.css";
@@ -26,12 +26,16 @@ const ASKS = ["Turn over your next game", "Two more", "One more", "Play one of t
 /** Three cards, one from each pile, and the games that have all three. For evenings when nobody knows what to play. */
 export default function Draw({ loaderData: { table, games } }: Route.ComponentProps) {
   const side = useSide();
-  const { location } = useNavigation();
+  const navigate = useNavigate();
   const up: Drawn = Object.fromEntries(Object.entries(table).map(([pile, { key }]) => [pile, key]));
-  // Whoever is faster than the cards gets those of both piles.
-  const coming = new URLSearchParams(location?.pathname === "/draw" ? location.search : drawPath(up, side).split("?")[1]);
-  const [next, turns] = [readDrawn(coming), readTurns(coming)];
   const names = PILE_NAMES.map((pile) => up[pile]).join();
+  /** The piles that were pressed since these cards lie there. Whoever is faster than the cards gets those of all of them. */
+  const pressed = useRef<{ table: typeof table; piles: Pile[] }>({ table, piles: [] });
+  const turn = (pile: Pile) => {
+    const before = pressed.current.table === table ? pressed.current.piles.filter((other) => other !== pile) : [];
+    pressed.current = { table, piles: [...before, pile] };
+    void navigate(drawPath(up, side, pressed.current.piles), { replace: true, preventScrollReset: true });
+  };
   /** What lay there when the page opened, after "back" for example, is no news. */
   const [arrived] = useState(names);
   const count = Object.keys(table).length;
@@ -43,7 +47,7 @@ export default function Draw({ loaderData: { table, games } }: Route.ComponentPr
       <h1 aria-live="polite">{isFull && games.length === 0 ? "No game has all three" : ASKS[count]}</h1>
       <ul className="play-cards">
         {PILE_NAMES.map((pile, index) => (
-          <PlayCard key={pile} word={table[pile] ?? null} back={PILES[pile].back} index={index} to={drawPath(next, side, [...turns.filter((other) => other !== pile), pile])} />
+          <PlayCard key={pile} word={table[pile] ?? null} back={PILES[pile].back} index={index} to={drawPath(up, side, [pile])} onTurn={() => turn(pile)} />
         ))}
       </ul>
       {games.length > 0 && (

@@ -45,10 +45,8 @@ export async function askByFeel(sql: Database, mix: Mix, page: number, own?: Own
   // The demo has a list of its own, without any of the first ones.
   const first = FIRST_IDEAS.filter((key) => feel.prints.column.has(key));
   const usual = asked || first.length < IN_ROW ? good(ideas, mix).map(asWish) : first.map((key): Wish => ({ key, amount: "more" }));
-  const odd = oddIdeas(feel, hung, mix);
-  // What is left over makes no row, unless it is all there is.
-  const rows = Array.from({ length: Math.max(1, Math.floor(usual.length / IN_ROW)) }, (_, row) => [...usual.slice(row * IN_ROW, (row + 1) * IN_ROW), ...odd.slice(row, row + 1)]);
-  return { ...answer, games, labels, ideas: rows.filter((row) => row.length > 0).map((row) => row.map((wish) => ({ ...wish, has: haveIt(feel, hung, wish.key) }))) };
+  const rows = inRows(usual, oddIdeas(feel, hung, mix));
+  return { ...answer, games, labels, ideas: rows.map((row) => row.map((wish) => ({ ...wish, has: haveIt(feel, hung, wish.key) }))) };
 }
 
 function queryFor({ like, wishes, among }: Mix, page: number): FeelQuery {
@@ -58,6 +56,14 @@ function queryFor({ like, wishes, among }: Mix, page: number): FeelQuery {
     more: having("more", "lots"), less: having("less"), never: having("never"),
     degrees: Object.fromEntries(having("lots").map((key) => [key, "lots" as const])),
   };
+}
+
+/** Full rows with one odd idea each, and a last one where odd ideas fill up what is left. */
+function inRows(usual: Wish[], odd: Wish[]): Wish[][] {
+  const full = Math.max(1, Math.floor(usual.length / IN_ROW));
+  const rows = Array.from({ length: full }, (_, row) => [...usual.slice(row * IN_ROW, (row + 1) * IN_ROW), ...odd.slice(row, row + 1)]);
+  const last = [...usual.slice(full * IN_ROW), ...odd.slice(full)].slice(0, IN_ROW + 1);
+  return [...rows, ...(last.length >= IN_ROW ? [last] : [])].filter((row) => row.length > 0);
 }
 
 const asWish = ({ address, turn }: FeelPage["ideas"][number]): Wish => ({ key: address, amount: turn === "more" ? "more" : WORDS.get(address)?.offered.never ? "never" : "less" });
