@@ -121,7 +121,7 @@ export class TasteSpace {
 
   /** How far a game's arrow goes in the direction of one aspect. */
   #part(row: number, column: number): number {
-    const { prints, likeness } = this.feel;
+    const { likeness } = this.feel;
     return this.#scales[row]! * (likeness.standsOut(row, column) / Math.sqrt(likeness.weight(column)));
   }
 }

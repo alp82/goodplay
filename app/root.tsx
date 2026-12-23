@@ -114,12 +114,13 @@ export default function App() {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const missing = isRouteErrorResponse(error) && error.status === 404;
+  const busy = isRouteErrorResponse(error) && error.status === 503;
   const { pathname, search } = useLocation();
   return (
     <main id="content">
-      <title>{missing ? "Not found - Goodplay" : "Something went wrong - Goodplay"}</title>
+      <title>{missing ? "Not found - Goodplay" : busy ? "Too many at once - Goodplay" : "Something went wrong - Goodplay"}</title>
       <EmptySpot>
-        <h1>{missing ? "We don't know this page" : "Something went wrong"}</h1>
+        <h1>{missing ? "We don't know this page" : busy ? "Too many people are searching" : "Something went wrong"}</h1>
         <p>
           {missing
             ? "The game may have been removed, or the address has a typo."

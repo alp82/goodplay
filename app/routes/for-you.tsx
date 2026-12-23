@@ -28,7 +28,7 @@ import type { Route } from "./+types/for-you";
 import "../feel.css";
 
 /** The first table, for somebody who hasn't said anything yet. */
-const firstTable = keep(async () => (await calculateForPage("ask", { form: EMPTY_FORM, table: [], passed: [], count: FIRST_GAMES })).games);
+const firstTable = keep(async () => (await calculateForPage("ask", { form: EMPTY_FORM, table: [], passed: [], count: FIRST_GAMES }, { isForAll: true })).games);
 
 /** The same for everybody: who they are is only known in the browser, and what is for them comes from `taste.ts`. */
 export async function loader() {
@@ -73,6 +73,19 @@ export default function ForYou({ loaderData }: Route.ComponentProps) {
       <title>Games for you - Goodplay</title>
       <meta name="description" content="Say what you think of a few games you have played, and Goodplay finds the ones for you." />
       {!isHere && <script dangerouslySetInnerHTML={{ __html: HIDE_START }} />}
+      {learns && (
+        <noscript>
+          <style>{".taste-start { display: none }"}</style>
+          <EmptySpot>
+            <h1>Games for you need JavaScript</h1>
+            <p>
+              <Link to="/feel" className="button">
+                Find by feel
+              </Link>
+            </p>
+          </EmptySpot>
+        </noscript>
+      )}
       {!learns ? (
         <NothingToLearnFrom />
       ) : starts ? (

@@ -20,7 +20,8 @@ export interface Feel {
 const LOOK_AGAIN_AFTER = 60_000;
 /** A new list takes over once it has this share of the fingerprints of the one before it. */
 const ENOUGH_TO_TAKE_OVER = 0.5;
-const BATCH = 1000;
+/** Every worker reads them all, and what a thousand at a time leave behind is a hundred megabytes for each. */
+const BATCH = 100;
 /** So long goes what was read from the catalog for all of them. The catalog changes in a rebuild, and nobody tells. */
 export const CATALOG_KEPT_FOR = 60_000;
 
@@ -85,14 +86,17 @@ async function look(sql: Database, own: Kept): Promise<void> {
   const isSame = own.feel !== null && own.list === list && [...own.stamps.keys()].every((id) => stamps.has(id));
   const wanted = isSame ? rows.filter(({ id, at }) => own.stamps.get(id) !== at).map(({ id }) => id) : [...stamps.keys()];
   if (isSame && wanted.length === 0) return;
-  let prints = isSame ? own.feel!.prints : new Fingerprints(list);
-  // In parts, because all of them at once would take a lot of memory and stop everything else for seconds.
-  for (let start = 0; start < wanted.length; start += BATCH) {
-    prints = prints.with(await sql<Fingerprint[]>`
-      select game_id as "gameId", traits, unknown from fingerprints
-      where version = ${version} and game_id = any(${wanted.slice(start, start + BATCH)}::int[])`);
-  }
+  const before = isSame ? own.feel!.prints : new Fingerprints(list);
+  const prints = await before.with(wanted, readParts(sql, version, wanted));
   Object.assign(own, { list, stamps, feel: prints.size > 0 ? await feelOf(prints) : null });
+}
+
+async function* readParts(sql: Database, version: string, gameIds: number[]): AsyncGenerator<Fingerprint[]> {
+  for (let start = 0; start < gameIds.length; start += BATCH) {
+    yield await sql<Fingerprint[]>`
+      select game_id as "gameId", traits, unknown from fingerprints
+      where version = ${version} and game_id = any(${gameIds.slice(start, start + BATCH)}::int[])`;
+  }
 }
 
 /**

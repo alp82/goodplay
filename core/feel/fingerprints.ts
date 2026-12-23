@@ -52,16 +52,22 @@ export class Fingerprints {
     this.gameIds = [...this.row.keys()];
     this.values = new Uint8Array(this.gameIds.length * this.aspects.length);
     if (before) this.values.set(before.values);
-    for (const fingerprint of fingerprints) this.#fill(this.row.get(fingerprint.gameId)!, fingerprint);
+    for (const fingerprint of fingerprints) this.#fill(fingerprint);
   }
 
   get size(): number {
     return this.gameIds.length;
   }
 
-  /** The same with more games, or with other values for some of them. */
-  with(fingerprints: Fingerprint[]): Fingerprints {
-    return new Fingerprints(this.list, fingerprints, this);
+  /**
+   * The same with these games added, or with other values for them. The
+   * fingerprints come in parts, because all of them at once take a lot of
+   * memory, and go into one new table that has room for all of them.
+   */
+  async with(gameIds: number[], parts: Iterable<Fingerprint[]> | AsyncIterable<Fingerprint[]>): Promise<Fingerprints> {
+    const next = new Fingerprints(this.list, gameIds.map((gameId) => ({ gameId, traits: {}, unknown: [] })), this);
+    for await (const part of parts) for (const fingerprint of part) next.#fill(fingerprint);
+    return next;
   }
 
   /** From 0 to 10, or null when nobody could judge it. A flag or choice that is there is a 10. */
@@ -70,8 +76,8 @@ export class Fingerprints {
     return value === UNKNOWN ? null : value / STEPS;
   }
 
-  #fill(row: number, { traits, unknown }: Fingerprint): void {
-    const start = row * this.aspects.length;
+  #fill({ gameId, traits, unknown }: Fingerprint): void {
+    const start = this.row.get(gameId)! * this.aspects.length;
     this.values.fill(0, start, start + this.aspects.length);
     const set = (address: string, value: number) => {
       const column = this.column.get(address);

@@ -1,6 +1,6 @@
 import type { Database } from "../../core/db/client.ts";
 import { pickTelling } from "../../core/feel/correlation.ts";
-import { type Fingerprints, FULL, UNKNOWN } from "../../core/feel/fingerprints.ts";
+import type { Fingerprints } from "../../core/feel/fingerprints.ts";
 import { type Feel, readFeel } from "../../core/feel/memory.ts";
 import { type Area, AREAS, areaOf } from "./areas.ts";
 import { judgedAs } from "./judged.server.ts";
@@ -21,8 +21,8 @@ const CLEARLY_THERE = 6;
 const SAYS_NOTHING = new Set(["story.importance", "fight.amount", "view.busy_screen", "asks.learning", "growth.levels", "shape.quests", "shape.matches", "shape.endless", "sound.voices"]);
 /** Half and quarter strengths count little, so that one thing done fully beats five that are only there. */
 const POWER = 2.5;
-/** What a value of the table counts, worked out once for the few that there are. What nobody could judge counts as nothing. */
-const STRENGTH = Float32Array.from({ length: UNKNOWN + 1 }, (_, value) => (value === UNKNOWN ? 0 : (value / FULL) ** POWER));
+/** What 0, a half, 1 and so on up to 10 count. It is worked out once, because every score of every game is looked at. */
+const STRENGTH = Float32Array.from({ length: 21 }, (_, halves) => (halves / 20) ** POWER);
 /** So much a word counts from an area that hardly matters in a game. Without it, a rare word from there would come first. */
 const LEAST_SHARE = 0.4;
 
@@ -61,8 +61,7 @@ function rankIn(prints: Fingerprints): (row: number, area: Area) => number {
   });
   const sums = new Float32Array(prints.size * AREAS.length);
   for (let row = 0; row < prints.size; row += 1) {
-    const start = row * prints.aspects.length;
-    for (const { column, area } of columns) sums[row * AREAS.length + area]! += STRENGTH[prints.values[start + column]!]!;
+    for (const { column, area } of columns) sums[row * AREAS.length + area]! += STRENGTH[2 * (prints.value(row, column) ?? 0)]!;
   }
   const sorted = AREAS.map((_, area) => Float32Array.from({ length: prints.size }, (__, row) => sums[row * AREAS.length + area]!).sort());
   const find = (row: number, name: Area) => {

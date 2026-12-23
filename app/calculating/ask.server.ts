@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { data } from "react-router";
 import { type AnswerTo, type AskedWith, type Question, type What } from "./questions.ts";
-import { Crew, NoAnswer } from "./crew.ts";
+import { type Asking, Crew, NoAnswer } from "./crew.ts";
 
 /** The second one answers while the first has a long list. More would only take turns with the pages on a small computer. */
 const WORKERS = 2;
@@ -25,14 +25,14 @@ const crew = (kept.goodplayCrew ??= new Crew(file, {
 export const isBusy = (): boolean => crew.isFull;
 
 /** Has something worked out outside of the thread that makes the pages. */
-export function calculate<Name extends What>(what: Name, details: AskedWith<Name>, signal?: AbortSignal): Promise<AnswerTo<Name>> {
-  return crew.ask({ what, with: details } as Question, signal) as Promise<AnswerTo<Name>>;
+export function calculate<Name extends What>(what: Name, details: AskedWith<Name>, asking: Asking): Promise<AnswerTo<Name>> {
+  return crew.ask({ what, with: details } as Question, asking) as Promise<AnswerTo<Name>>;
 }
 
 /** The same for a page. When there is no answer just now, the page says so and offers to try again. */
-export async function calculateForPage<Name extends What>(what: Name, details: AskedWith<Name>, signal?: AbortSignal): Promise<AnswerTo<Name>> {
+export async function calculateForPage<Name extends What>(what: Name, details: AskedWith<Name>, asking: Asking): Promise<AnswerTo<Name>> {
   try {
-    return await calculate(what, details, signal);
+    return await calculate(what, details, asking);
   } catch (error) {
     if (error instanceof NoAnswer && error.isPassing) throw data(null, { status: 503, headers: { "Retry-After": String(TRY_AGAIN_AFTER) } });
     throw error;

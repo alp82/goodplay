@@ -35,16 +35,27 @@ export interface CrewOptions {
   onDeath?: (why: string) => void;
 }
 
+export interface Asking {
+  /** Whoever asked is gone. */
+  signal?: AbortSignal | undefined;
+  /** The answer is kept for every visitor. It goes first and is never turned away, so there may only be a few of these. */
+  isForAll?: boolean;
+}
+
 interface Job {
   question: unknown;
   resolve: (answer: unknown) => void;
   reject: (why: NoAnswer) => void;
+  /** While it waits. */
   timer?: NodeJS.Timeout;
 }
 
 interface Member {
   worker: Worker;
+  /** What it works on, also when nobody waits for it any more. */
   job: Job | null;
+  /** While it works. */
+  timer?: NodeJS.Timeout;
   /** It has everything that it needs to answer. */
   ready: boolean;
   /** It ends as soon as it has nothing to do. */
@@ -80,10 +91,10 @@ export class Crew {
   }
 
   /** The answer, or a `NoAnswer`. Whoever leaves while they wait gives their place to the next one. */
-  ask(question: unknown, signal?: AbortSignal): Promise<unknown> {
+  ask(question: unknown, { signal, isForAll = false }: Asking = {}): Promise<unknown> {
     return new Promise((resolve, reject) => {
       if (signal?.aborted) return reject(new NoAnswer("Left"));
-      if (this.isFull || this.#closed) return reject(new NoAnswer("Busy"));
+      if ((this.isFull && !isForAll) || this.#closed) return reject(new NoAnswer("Busy"));
       const leave = () => this.#leave(job);
       const settled = () => {
         clearTimeout(job.timer);
@@ -95,11 +106,12 @@ export class Crew {
         reject: (why) => (settled(), reject(why)),
       };
       signal?.addEventListener("abort", leave);
-      this.#wait(job, () => {
+      job.timer = this.#after(() => {
         this.#takeOut(job);
         job.reject(new NoAnswer("TookTooLong"));
       });
-      this.#queue.push(job);
+      if (isForAll) this.#queue.unshift(job);
+      else this.#queue.push(job);
       this.#handOut();
     });
   }
@@ -133,6 +145,7 @@ export class Crew {
       member.ready = true;
     } else {
       const { job } = member;
+      clearTimeout(member.timer);
       member.job = null;
       if ("answer" in message) job?.resolve(message.answer);
       else job?.reject(new NoAnswer(message.failed));
@@ -143,6 +156,7 @@ export class Crew {
 
   #replace(member: Member): void {
     this.#members.delete(member);
+    clearTimeout(member.timer);
     member.job?.reject(new NoAnswer("WorkerDied"));
     if (this.#closed) return;
     if (!member.leaving) this.#options.onDeath?.(member.why);
@@ -155,8 +169,9 @@ export class Crew {
       if (!member.ready || member.job || member.leaving) continue;
       const job = this.#queue.shift();
       if (!job) return;
+      clearTimeout(job.timer);
       member.job = job;
-      this.#wait(job, () => {
+      member.timer = this.#after(() => {
         member.why = "TookTooLong";
         job.reject(new NoAnswer(member.why));
         void member.worker.terminate();
@@ -176,8 +191,7 @@ export class Crew {
     if (at >= 0) this.#queue.splice(at, 1);
   }
 
-  #wait(job: Job, tooLong: () => void): void {
-    clearTimeout(job.timer);
-    job.timer = setTimeout(tooLong, this.#options.patience).unref();
+  #after(tooLong: () => void): NodeJS.Timeout {
+    return setTimeout(tooLong, this.#options.patience).unref();
   }
 }

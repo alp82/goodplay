@@ -1,10 +1,10 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { calculate, isBusy } from "../app/calculating/ask.server.ts";
 import { action } from "../app/routes/taste.ts";
-import { gamesToAsk } from "../app/taste/answers.server.ts";
 import { EMPTY_FORM } from "../core/taste/verdicts.ts";
 
-// Only what reaches the answers counts here, so nothing is worked out and no database is asked.
-vi.mock("../app/taste/answers.server.ts", () => ({ gamesToAsk: vi.fn<() => Promise<unknown[]>>(async () => []), describeTaste: async () => null }));
+// Only what reaches the workers counts here, so there are none, and no database is asked.
+vi.mock("../app/calculating/ask.server.ts", () => ({ calculate: vi.fn<() => Promise<unknown>>(async () => null), isBusy: vi.fn<() => boolean>(() => false) }));
 vi.mock("../app/database.server.ts", () => ({ sql: null }));
 beforeEach(() => vi.clearAllMocks());
 
@@ -32,11 +32,16 @@ test("a body that says it is too long isn't even read", async () => {
 
 test("a body that is too long without saying so is refused", async () => {
   expect((await ask(JSON.stringify({ form: EMPTY_FORM, more: "x".repeat(400_000) }))).status).toBe(400);
-  expect(gamesToAsk).not.toHaveBeenCalled();
+  expect(calculate).not.toHaveBeenCalled();
+});
+
+test("nothing is read while the queue is full", async () => {
+  vi.mocked(isBusy).mockReturnValueOnce(true);
+  expect(await ask(JSON.stringify({ form: EMPTY_FORM }))).toEqual({ status: 503, isRead: false });
 });
 
 test("no more games are asked about, or looked at, than fit on a table", async () => {
   expect((await ask(JSON.stringify({ form: EMPTY_FORM, count: 100_000, table: many(1000), passed: many(1000) }))).status).toBe(200);
-  const { count, table, passed } = vi.mocked(gamesToAsk).mock.calls[0]![2];
+  const { count, table, passed } = vi.mocked(calculate<"ask">).mock.calls[0]![1];
   expect([count, table.length, passed.length]).toEqual([24, 24, 400]);
 });
