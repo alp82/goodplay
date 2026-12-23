@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { captionStrip, heldTogether, wrap } from "../app/wall/caption.ts";
+import { newDeck, PASSING, refill, WAITING } from "../app/wall/deck.ts";
 import { type CoverSize, coverSize, sizeRuleText } from "../app/wall/cover-size.ts";
 import { drawCovers } from "../app/wall/draw.ts";
 import { emptyShare, fillWall, layoutWall, type Screen, type WallLayout } from "../app/wall/layout.ts";
@@ -34,6 +35,17 @@ describe("the size of a cover", () => {
   test("is the smallest without a score", () => {
     expect(coverSize(nothing, "both")).toBe(1);
   });
+
+  test("follows only the side that was picked, and players have steps of their own", () => {
+    const game = { combined: 86, critics: 91, players: 81 };
+    expect([coverSize(game, "critics"), coverSize(game, "both"), coverSize(game, "players")]).toEqual([4, 3, 1]);
+    expect([81.4, 81.5, 87.5, 93.5].map((score) => coverSize(onlyPlayers(score), "players"))).toEqual([1, 2, 3, 4]);
+  });
+
+  test("asks nothing more of a game with one score when that side was picked", () => {
+    expect(coverSize(onlyCritics(91), "critics")).toBe(4);
+    expect(coverSize(onlyPlayers(99), "critics")).toBe(1);
+  });
 });
 
 describe("the words for the rule", () => {
@@ -47,6 +59,63 @@ describe("the words for the rule", () => {
     expect(sizeRuleText([nothing, nothing], "both")).toContain("Nobody has scored these games yet");
     // Players gave one of them 83, and its cover is small all the same.
     expect(sizeRuleText([onlyPlayers(83), both(71)], "both")).toContain("or from 85 with only critics or only players");
+  });
+});
+
+describe("the words for one side", () => {
+  test("name that side and its own points", () => {
+    expect(sizeRuleText([both(91), onlyPlayers(70)], "critics")).toMatch(/critics/i);
+    expect(sizeRuleText([both(91), onlyPlayers(70)], "critics")).toContain("80, 85 and 90");
+    expect(sizeRuleText([both(95)], "players")).toMatch(/players/i);
+    expect(sizeRuleText([both(95)], "players")).toContain("82, 88 and 94");
+  });
+
+  test("don't promise big covers where that side has none", () => {
+    // Players love it, and critics never saw it.
+    const games = [onlyPlayers(97), onlyPlayers(60)];
+    expect(sizeRuleText(games, "critics")).not.toBe(sizeRuleText([both(91)], "critics"));
+    expect(games.map((game) => coverSize(game, "critics"))).toEqual([1, 1]);
+  });
+});
+
+describe("the deck for a pick", () => {
+  const wall = (count: number) => Array.from({ length: count }, (_, id) => ({ id }));
+  /** The same numbers in every run, spread well enough to shuffle with. */
+  const chance = (seed: number) => () => ((seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647);
+  const ids = (cards: { id: number }[]) => cards.map((card) => card.id);
+
+  test("deals every game once before one comes again", () => {
+    const games = wall(40);
+    const deck = newDeck(games, { random: chance(7) });
+    expect(ids(deck.slice(PASSING)).toSorted((a, b) => a - b)).toEqual(ids(games));
+  });
+
+  test("lets any game be the pick, but not the one before", () => {
+    const games = wall(5);
+    const picks = new Set(Array.from({ length: 200 }, (_, seed) => newDeck(games, { last: games[2], random: chance(seed + 1) })[PASSING]!.id));
+    expect([...picks].toSorted()).toEqual([0, 1, 3, 4]);
+  });
+
+  test("lets only cards fly past whose picture is there, and none that waits behind the pick", () => {
+    const isReady = (card: { id: number }) => card.id < 10;
+    for (let seed = 1; seed < 50; seed++) {
+      const deck = newDeck(wall(40), { isReady, random: chance(seed) });
+      const passing = deck.slice(0, PASSING);
+      expect(passing.every(isReady)).toBe(true);
+      const inSight = ids(deck.slice(PASSING, PASSING + WAITING + 1));
+      expect(passing.some((card) => inSight.includes(card.id))).toBe(false);
+    }
+  });
+
+  test.each([2, 3, 4, 7])("never puts a card on itself, and never ends, on a wall of %i", (count) => {
+    const games = wall(count);
+    for (let seed = 1; seed < 30; seed++) {
+      const random = chance(seed);
+      let deck = newDeck(games, { random });
+      for (let at = PASSING; at < PASSING + 30; at++) deck = refill(deck, at, games, random);
+      expect(deck.length).toBeGreaterThan(PASSING + 30 + WAITING);
+      deck.forEach((card, index) => expect(card.id, `card ${index}`).not.toBe(deck[index + 1]?.id));
+    }
   });
 });
 
