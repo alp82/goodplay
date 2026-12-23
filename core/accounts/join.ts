@@ -16,6 +16,8 @@ export async function joinAccounts(sql: Database, one: string, other: string): P
       from accounts a where id in (${one}, ${other}) order by created_at, id for update`;
     const [into, from] = both.toSorted((a, b) => Number(isStandIn(a.email)) - Number(isStandIn(b.email)));
     if (!into || !from || !isStandIn(from.email) || from.ways.some((way) => into.ways.includes(way))) return null;
+    // A word that is being taken in right now has to be there before the lists are joined.
+    await tx`select from account_lists where account_id in (${into.id}, ${from.id}) order by account_id for update`;
     await joinLists(tx, from.id, into.id);
     await tx`update account_ways set account_id = ${into.id}, updated_at = now() where account_id = ${from.id}`;
     await tx`update accounts set joined = joined || ${[from.id, ...from.joined]}::text[] where id = ${into.id}`;

@@ -29,8 +29,11 @@ export const isStandIn = (email: string) => email.endsWith(".invalid");
 export interface Visitor {
   way: string;
   theirId: string;
+  /** Only one that is confirmed there. */
+  email: string | null;
 }
-export const visit = new AsyncLocalStorage<{ visitor: Visitor | null }>();
+/** `isNew` says that this visit has added a way to an account. */
+export const visit = new AsyncLocalStorage<{ visitor: Visitor | null; isNew: boolean }>();
 
 /**
  * What the library gets to know about somebody from Google or Discord: the
@@ -39,8 +42,9 @@ export const visit = new AsyncLocalStorage<{ visitor: Visitor | null }>();
  */
 const only = (way: string, theirId: string, email: string | null | undefined, isConfirmed: unknown) => {
   const now = visit.getStore();
-  if (now) now.visitor = { way, theirId };
-  return { name: "", image: undefined, email: email && isConfirmed === true && !isStandIn(email.toLowerCase()) ? email : standIn(), emailVerified: true };
+  const confirmed = email && isConfirmed === true && !isStandIn(email.toLowerCase()) ? email.toLowerCase() : null;
+  if (now) now.visitor = { way, theirId, email: confirmed };
+  return { name: "", image: undefined, email: confirmed ?? standIn(), emailVerified: true };
 };
 
 /** The library's own context: the cookies to set, the database and the secret. */
@@ -109,7 +113,13 @@ export function makeAuth(sql: Database, settings: AccountSettings, origin: strin
       user: { create: { before: async (user) => ({ data: { ...user, name: undefined, image: undefined } }) } },
       session: { create: { before: async (session) => ({ data: { ...session, ipAddress: undefined, userAgent: undefined } }) } },
       account: {
-        create: { before: async (way) => ({ data: { ...way, ...NO_TOKENS } }) },
+        create: {
+          before: async (way) => ({ data: { ...way, ...NO_TOKENS } }),
+          after: async () => {
+            const now = visit.getStore();
+            if (now) now.isNew = true;
+          },
+        },
         update: { before: async (way) => ({ data: { ...way, ...NO_TOKENS } }) },
       },
     },

@@ -5,7 +5,7 @@ import * as z from "zod";
 import type { Database } from "../db/client.ts";
 import { type Auth, BASE_PATH, type Inside, isStandIn, LONGEST_PASSWORD, makeAuth, SHORTEST_PASSWORD, standIn, visit, type Visitor } from "./auth.ts";
 import { joinAccounts } from "./join.ts";
-import { addressLetter, changedLetter, linkLetter, passwordLetter } from "./letters.ts";
+import { addressLetter, changedLetter, connectedLetter, linkLetter, passwordLetter } from "./letters.ts";
 import { type Limit, Limits } from "./limits.ts";
 import type { Post } from "./mail.ts";
 import type { AccountSettings } from "./settings.ts";
@@ -132,21 +132,38 @@ export class Accounts {
     if (!this.ways.outside.includes(way) || (await this.#limits.take("ways from", caller.network))) return { to: BASE_PATH, problem: "failed", headers: new Headers() };
     void tidy(this.#sql);
     if (way === "steam") return this.#comeBackFromSteam(search, caller);
-    const now: { visitor: Visitor | null } = { visitor: null };
+    const now: { visitor: Visitor | null; isNew: boolean } = { visitor: null, isNew: false };
+    const me = await this.#sessionOf(caller.headers);
     const request = new Request(new URL(`${BASE_PATH}/callback/${way}?${search}`, this.origin), { headers: caller.headers });
     const response = await visit.run(now, () => this.#auth.handler(request));
     const [headers, location] = [cookiesOf(response.headers), response.headers.get("location")];
     if (!location) return { to: BASE_PATH, problem: "failed", headers };
     const to = new URL(location, this.origin);
     const error = to.searchParams.get("error");
-    if (!error) return { to: `${to.pathname}${to.search}`, problem: null, headers };
+    if (!error) return this.#connected(me, now, { to: `${to.pathname}${to.search}`, problem: null, headers }, caller);
     for (const name of ["error", "error_description"]) to.searchParams.delete(name);
     const back = `${to.pathname}${to.search}`;
     if (error === "access_denied") return { to: back, problem: null, headers };
     if (error !== "account_already_linked_to_different_user" || !now.visitor) return { to: back, problem: "failed", headers };
     // They have just shown that the other account is theirs as well.
-    const me = await this.#sessionOf(caller.headers);
-    return this.#inside(caller.headers, async (ctx) => ({ to: back, problem: me && (await this.#becomeOne(ctx, me.id, now.visitor!)) ? null : "taken" }), headers);
+    return this.#inside(caller.headers, async (ctx) => ({ to: back, problem: me && (await this.#becomeOne(ctx, me, now.visitor!)) ? null : "taken" }), headers);
+  }
+
+  /** Somebody who was signed in is back from Google or Discord. An address that is confirmed there is theirs, so an account without one gets it. */
+  async #connected(me: Somebody | null, { visitor, isNew }: { visitor: Visitor | null; isNew: boolean }, answer: Returned, caller: Caller): Promise<Returned> {
+    if (!me || !visitor || !isNew) return answer;
+    return this.#inside(caller.headers, async (ctx) => {
+      if ((await this.#ownerOf(ctx, visitor)) === me.id) {
+        this.#tellAbout(visitor.way, me);
+        if (me.email === null && visitor.email) await this.#addAddress(ctx, me, visitor.email);
+      }
+      return { to: answer.to, problem: answer.problem };
+    }, answer.headers);
+  }
+
+  /** Nobody can add a way into somebody's account without their knowing. */
+  #tellAbout(way: string, { email }: Somebody): void {
+    if (email) this.#post?.add(async () => connectedLetter(email, way, this.origin));
   }
 
   async #comeBackFromSteam(search: URLSearchParams, caller: Caller): Promise<Returned> {
@@ -161,13 +178,16 @@ export class Accounts {
       const { internalAdapter } = ctx.context;
       const isNew = answer && (await internalAdapter.reserveVerificationValue({ identifier: `steam:${answer.nonce}`, value: "", expiresAt: new Date(Date.now() + 2 * FRESH_FOR) }));
       if (!answer || !isNew) return { to: back, problem: "failed" };
-      const visitor: Visitor = { way: "steam", theirId: answer.steamId };
+      const visitor: Visitor = { way: "steam", theirId: answer.steamId, email: null };
       const owner = await this.#ownerOf(ctx, visitor);
       if (known.link) {
         const me = await this.#sessionOf(caller.headers);
         if (me?.id !== known.link.userId) return { to: back, problem: "failed" };
-        if (owner && owner !== me.id) return { to: back, problem: (await this.#becomeOne(ctx, me.id, visitor)) ? null : "taken" };
-        if (!owner) await internalAdapter.linkAccount({ userId: me.id, providerId: "steam", accountId: answer.steamId });
+        if (owner && owner !== me.id) return { to: back, problem: (await this.#becomeOne(ctx, me, visitor)) ? null : "taken" };
+        if (!owner) {
+          await internalAdapter.linkAccount({ userId: me.id, providerId: "steam", accountId: answer.steamId });
+          this.#tellAbout("steam", me);
+        }
         return { to: known.callbackURL, problem: null };
       }
       await this.#signIn(ctx, owner ?? (await this.#newAccount(ctx, standIn(), visitor)));
@@ -183,11 +203,12 @@ export class Accounts {
   }
 
   /** Joins the account that somebody is in with the one that they have just signed in to. */
-  async #becomeOne(ctx: Inside, me: string, visitor: Visitor): Promise<boolean> {
+  async #becomeOne(ctx: Inside, me: Somebody, visitor: Visitor): Promise<boolean> {
     const owner = await this.#ownerOf(ctx, visitor);
-    const stays = owner && (await joinAccounts(this.#sql, me, owner));
+    const stays = owner && (await joinAccounts(this.#sql, me.id, owner));
     if (!stays) return false;
-    if (stays !== me) await this.#signIn(ctx, stays);
+    if (stays !== me.id) await this.#signIn(ctx, stays);
+    this.#tellAbout(visitor.way, me);
     return true;
   }
 

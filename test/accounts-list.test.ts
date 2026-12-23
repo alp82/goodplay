@@ -304,6 +304,18 @@ describe("two devices", () => {
     expect([phone.says(), computer.says()]).toEqual([{ 1: "loved" }, { 1: "loved" }]);
   });
 
+  test("the list of a browser that comes later isn't meant by that", async () => {
+    const tablet = new Device();
+    tablet.list.say(HADES, "loved");
+    tablet.list.say(TUNIC, "want");
+    await later();
+    phone.list.forget();
+    await phone.sync();
+    await tablet.signIn(me);
+    await settle(tablet, phone);
+    expect([tablet.says(), phone.says(), await stored()]).toEqual([{ 2: "loved", 3: "want" }, { 2: "loved", 3: "want" }, { 2: "loved", 3: "want" }]);
+  });
+
   test("a word said after everything was forgotten stays", async () => {
     phone.list.forget();
     await settle(phone, computer);
@@ -368,13 +380,28 @@ describe("two tabs at once", () => {
     expect([device.says(), await stored()]).toEqual([{ 1: "no", 2: "fine" }, { 1: "no", 2: "fine" }]);
   });
 
+  test("what one of them did isn't there to take back once somebody else is signed in", async () => {
+    const [device, next] = [new Device(), await newAccount()];
+    const other = device.open();
+    device.list.say(CELESTE, "loved");
+    await device.signIn(me);
+    other.list.forget();
+    await device.sync();
+    device.account = null;
+    device.list.leave("out");
+    await device.signIn(next);
+    other.list.undo();
+    await device.sync();
+    expect([device.says(), said(other.list.state.form), await stored(next)]).toEqual([{}, {}, {}]);
+  });
+
   test("signing out in one leaves nothing in the other", async () => {
     const device = new Device();
     const other = device.open();
     device.list.say(CELESTE, "loved");
     await device.signIn(me);
     device.account = null;
-    device.list.leave("You’re signed out.");
+    device.list.leave("out");
     expect(said(other.list.state.form)).toEqual({});
     expect(other.list.state.link).toBeNull();
     expect([...device.storage.entries.keys()]).toEqual([]);
@@ -397,6 +424,22 @@ describe("a session that ended somewhere else", () => {
     expect(device.list.state).toMatchObject({ link: { is: "ended" }, step: { signIn: true } });
     await device.signIn(me);
     expect([device.says(), await stored()]).toEqual([{ 1: "loved", 2: "loved" }, { 1: "loved", 2: "loved" }]);
+  });
+
+  test("signing out after that keeps it as well, and deleting doesn't", async () => {
+    const device = new Device();
+    await device.signIn(me);
+    device.isOnline = false;
+    device.list.say(HADES, "loved");
+    device.isOnline = true;
+    device.account = null;
+    await device.sync();
+    device.list.leave("out");
+    expect(device.list.state.step!.says).toContain("Your last changes follow");
+    await device.signIn(me);
+    expect([device.says(), await stored()]).toEqual([{ 2: "loved" }, { 2: "loved" }]);
+    device.list.leave("delete");
+    expect([...device.storage.entries.keys()]).toEqual([]);
   });
 
   test("somebody else who signs in then gets nothing of it", async () => {
@@ -453,6 +496,21 @@ describe("two accounts of one person that became one", () => {
     device.account = me;
     await device.sync();
     expect([device.says(), await stored()]).toEqual([{ 2: "loved" }, { 2: "loved" }]);
+  });
+
+  test("and forgetting the one list doesn't take the other one along", async () => {
+    const [other, { device, steam }] = [new Device(), await withUnsent()];
+    await other.signIn(me);
+    other.list.say(CELESTE, "loved");
+    await other.sync();
+    await later();
+    device.isOnline = false;
+    device.list.forget();
+    device.isOnline = true;
+    await joinAccounts(sql, steam, me);
+    device.account = me;
+    await settle(device, other);
+    expect([device.says(), other.says(), await stored()]).toEqual([{ 1: "loved" }, { 1: "loved" }, { 1: "loved" }]);
   });
 
   test("and the later word counts, whatever number the list had before", async () => {

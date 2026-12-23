@@ -181,6 +181,21 @@ describe("mails", () => {
     expect(said.mock.calls).toEqual([["A mail could not be sent: EENVELOPE"]]);
   });
 
+  test("aren't held up by one that nobody takes, and that one is tried once", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const sent: string[] = [];
+    let tries = 0;
+    const post = new Post(async ({ to }) => {
+      if (to === "nobody@example.com") tries += 1;
+      if (to === "nobody@example.com") throw Object.assign(new Error("no"), { code: "EENVELOPE", responseCode: 550 });
+      if (to === "later@example.com" && !sent.includes("first try")) return void (sent.push("first try"), await Promise.reject(Object.assign(new Error("busy"), { responseCode: 451 })));
+      sent.push(to);
+    }, [50, 50]);
+    for (const to of ["nobody@example.com", "later@example.com", "somebody@example.com"]) post.add(async () => ({ ...letter, to }));
+    await post.done();
+    expect([tries, sent]).toEqual([1, ["first try", "somebody@example.com", "later@example.com"]]);
+  });
+
   test("lie in a folder that only its owner can read, while somebody develops", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const folder = join(mkdtempSync(join(tmpdir(), "goodplay-")), "mails");

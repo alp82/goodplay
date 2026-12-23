@@ -18,7 +18,9 @@ Nobody needs an account. Whoever has one finds their games on every device. This
 
 **One address is one account.** Somebody who came with Google yesterday and asks for a link today ends up in the same account. That works because each side has confirmed the address: Google and Discord say so, or a mail to it was opened. Discord also gives addresses that nobody has confirmed. Such an address counts as none: it is not stored, it opens and joins nothing, and the account begins without an address, as with Steam.
 
-**Two accounts of one person become one** when somebody who is signed in connects a way, or adds an address, that belongs to another account of theirs. They have shown that both are theirs. When the two have different addresses, or different numbers for the same way, they stay apart and the page says so.
+**Two accounts of one person become one** when somebody who is signed in connects a way, or adds an address, that belongs to another account of theirs. They have shown that both are theirs. When the two have different addresses, or different numbers for the same way, they stay apart and the page says so. An account without an address, as Steam makes one, gets the confirmed one that comes with Google or Discord.
+
+**The address gets a mail whenever a way in is added** or a new password is chosen, so that nobody else can do it unnoticed.
 
 ### Links in mails
 
@@ -44,7 +46,9 @@ The browser's copy is the one that the pages use, with or without an account. [`
 
 **Signing in with a list in the browser** joins it with the one in the account. Nothing is lost and nothing is asked: of two words about one game the newer one counts, and the note at the lower edge has "Undo".
 
-**Signing out empties the browser**, because the next person at it may be somebody else. What the account hasn't heard yet is sent first. Without a connection the page says so and nobody is signed out. When a session ends from somewhere else, the list goes too, and changes that weren't sent wait until the same person is back, also when their account has become part of another one.
+**Signing out empties the browser**, because the next person at it may be somebody else. What the account hasn't heard yet is sent first. Without a connection the page says so and nobody is signed out. When a session ends from somewhere else, the list goes too, and changes that weren't sent wait until the same person is back, also when their account has become part of another one. When somebody else signs in first, they are gone.
+
+**A page can be out of date**, because another tab has signed in as somebody else. So whoever changes or deletes an account also says which one the page showed. When that isn't the one that is signed in, nothing happens and the page shows the right one.
 
 **Deleting an account** deletes everything about the person at once: the account, their list, every session, links that are still on their way and the counts of their tries. Other devices empty their copy the next time they ask.
 
@@ -91,7 +95,7 @@ npm run accounts -- restore <file>      # adds the accounts that aren't there
 
 ## A public site
 
-1. Set `GOODPLAY_URL`, such as `https://goodplay.example`. Links in mails and the way back from Google lead there, whatever a request claims.
+1. Set `GOODPLAY_URL`, such as `https://goodplay.example`. Links in mails and the way back from Google lead there, whatever a request claims. Without it no form works behind a proxy that ends the encryption.
 2. Set `GOODPLAY_SECRET` to at least 32 random characters. Without it there are no accounts. A new one signs everybody out.
 3. Set `SMTP_URL` and `MAIL_FROM`. Without them the ways that need mail stay hidden.
 4. Register `https://goodplay.example/sign-in/callback/google` with Google, and the same with `discord` at the end with Discord.

@@ -75,6 +75,17 @@ export function changedLetter(to: string, home: string): Letter {
   });
 }
 
+/** After Google, Steam or Discord was connected, so that nobody can add a way of their own unnoticed. */
+export function connectedLetter(to: string, way: string, home: string): Letter {
+  return write(to, {
+    subject: `${NAMES[way]} was connected`,
+    title: `${NAMES[way]} was connected`,
+    lines: [`It opens your account from now on.`],
+    button: { label: "It wasn’t me", address: `${home}/account` },
+    small: "If it was you, there is nothing to do.",
+  });
+}
+
 function write(to: string, { subject, title, lines, button, small }: Content): Letter {
   return {
     to, subject,

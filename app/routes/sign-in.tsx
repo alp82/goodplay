@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { data, Form, Link, redirect, useLocation, useNavigate, useNavigation, useSearchParams } from "react-router";
+import { data, Form, Link, redirect, useLocation, useNavigate, useNavigation, useSearchParams, useSubmit } from "react-router";
 import { isPassword } from "../../core/accounts/accounts.ts";
 import { LONGEST_PASSWORD, SHORTEST_PASSWORD } from "../../core/accounts/auth.ts";
 import { OUTSIDE_WAYS, type OutsideWay } from "../../core/accounts/ways.ts";
@@ -40,12 +40,12 @@ type Answer =
   | { is: "no"; why: "email" | "password" | "short"; email: string }
   | { is: "failed" };
 
-export async function action({ request }: Route.ActionArgs) {
+export async function action({ request, url }: Route.ActionArgs) {
   const accounts = accountsFor(request);
   if (!accounts || !isFromHere(request, accounts)) throw data(null, { status: 403 });
   const answer = (body: Answer, cookies?: Headers) => data(body, { headers: cookies });
   try {
-    const [form, caller, url] = [await request.formData(), callerOf(request), new URL(request.url)];
+    const [form, caller] = [await request.formData(), callerOf(request)];
     const text = (name: string) => String(form.get(name) ?? "");
     const [to, wish, email, password] = [pathWithin(url.searchParams.get("to")), text("do"), text("email").trim(), text("password")];
     const way = OUTSIDE_WAYS.find((one) => one === wish);
@@ -54,6 +54,7 @@ export async function action({ request }: Route.ActionArgs) {
       const left = await accounts.leaveFor(way, caller, { to, connect: false });
       return left.is === "wait" ? answer(left) : redirect(left.address, { headers: own(left.headers) });
     }
+    // The address of the page. The request's own one ends in ".data" when a script asks.
     const isNew = url.pathname === "/sign-up";
     if (wish === "password") {
       if (isNew && !isPassword(password)) return answer({ is: "no", why: "short", email });
@@ -81,6 +82,8 @@ export default function SignIn({ loaderData, actionData, matches }: Route.Compon
   const count = isHere ? form.games.length : 0;
   const answer = actionData as Answer | undefined;
   const to = pathWithin(params.get("to"));
+  /** What somebody typed stays on this page only, for "Send another". */
+  const [password, setPassword] = useState<string | null>(null);
 
   // A link that was opened in another tab signs this one in as well.
   const signedIn = useSignedIn(matches[0].loaderData as { signedIn: boolean } | undefined);
@@ -96,12 +99,12 @@ export default function SignIn({ loaderData, actionData, matches }: Route.Compon
       <OwnShelf form={form} others={loaderData.covers} />
       <div className="sign-desk">
         {answer?.is === "sent" ? (
-          <CheckMail email={answer.email} />
+          <CheckMail email={answer.email} again={answer.what === "password" ? { do: "forgot" } : isNew && password ? { do: "password", password } : { do: "link" }} />
         ) : (
           <>
             <h1>{count > 0 ? `Save your ${count === 1 ? "game" : games(count)}` : isNew ? "Sign up" : "Sign in"}</h1>
             <p className="sign-why">{count > 0 ? `${isNew ? "Sign up" : "Sign in"}, and you have them on every device.` : "Your games, on every device."}</p>
-            <Ways {...loaderData} isNew={isNew} answer={answer} />
+            <Ways {...loaderData} isNew={isNew} answer={answer} onPassword={setPassword} />
           </>
         )}
       </div>
@@ -115,9 +118,11 @@ interface WaysProps {
   longest: number;
   isNew: boolean;
   answer: Exclude<Answer, { is: "sent" }> | undefined;
+  /** Somebody sends the form with this password, or without one. */
+  onPassword: (password: string | null) => void;
 }
 
-function Ways({ ways, shortest, longest, isNew, answer }: WaysProps) {
+function Ways({ ways, shortest, longest, isNew, answer, onPassword }: WaysProps) {
   const [params] = useSearchParams();
   const { formData, state } = useNavigation();
   const doing = state === "idle" ? null : (formData?.get("do") ?? null);
@@ -161,7 +166,15 @@ function Ways({ ways, shortest, longest, isNew, answer }: WaysProps) {
         </Form>
       )}
       {ways.outside.length > 0 && <p className="sign-or">or</p>}
-      <Form method="post" className="sign-mail" onSubmit={() => noteWay("mail")}>
+      <Form
+        method="post"
+        className="sign-mail"
+        onSubmit={(event) => {
+          noteWay("mail");
+          const isWithPassword = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "password";
+          onPassword(isWithPassword ? String(new FormData(event.currentTarget).get("password")) : null);
+        }}
+      >
         <Field
           label="Email"
           name="email"
@@ -233,7 +246,8 @@ function Ways({ ways, shortest, longest, isNew, answer }: WaysProps) {
 /** Another link can be had after so many seconds. */
 const NEXT_LINK = 30;
 
-function CheckMail({ email }: { email: string }) {
+function CheckMail({ email, again }: { email: string; /** What to ask for once more. */ again: Record<string, string> }) {
+  const submit = useSubmit();
   const { pathname, search } = useLocation();
   const head = useRef<HTMLHeadingElement>(null);
   const [left, setLeft] = useState(NEXT_LINK);
@@ -260,7 +274,15 @@ function CheckMail({ email }: { email: string }) {
           <Icon name="out" />
         </a>
       )}
-      <Form method="post" className="sign-other" onSubmit={() => setLeft(NEXT_LINK)}>
+      <Form
+        method="post"
+        className="sign-other"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setLeft(NEXT_LINK);
+          void submit({ ...again, email }, { method: "post" });
+        }}
+      >
         <input type="hidden" name="email" value={email} />
         <button type="submit" name="do" value="link" className="link" disabled={left > 0}>
           {left > 0 ? `Send another in ${left} s` : "Send another"}

@@ -10,18 +10,21 @@ export type Leaving = "out" | "delete";
 /**
  * Signs somebody out here, or deletes their account. Either way nothing of
  * theirs stays in this browser, because the next person at it may be somebody
- * else. What the account doesn't know yet has to reach it first. Gives what
- * went wrong, or null.
+ * else. What the account doesn't know yet has to reach it first. `account` is
+ * the one that they see: in another tab they may have signed in to another.
+ * Gives what went wrong, or null.
  */
-export async function leaveHere(how: Leaving): Promise<string | null> {
+export async function leaveHere(how: Leaving, account: string): Promise<string | null> {
   if (how === "out" && !(await sync.now())) return "There’s no connection, and your last changes aren’t saved yet. Try again in a moment.";
   try {
-    const response = await fetch("/account/leave", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: how }) });
-    if (!response.ok) return "That didn’t work. Try it again.";
+    const { ok, status } = await fetch("/account/leave", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: how, account }) });
+    if (status === 401) return "You’re signed out already. Sign in to delete your account.";
+    if (status === 409) return "Another account is signed in here now. Nothing was deleted.";
+    if (!ok) return "That didn’t work. Try it again.";
   } catch {
     return "There’s no connection. Try again in a moment.";
   }
-  ownList.leave(how === "out" ? "You’re signed out. Your games are in your account." : "Your account is deleted, and everything in it.");
+  ownList.leave(how);
   forgetAnswers();
   clearTable();
   forgetInvited();

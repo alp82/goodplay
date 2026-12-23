@@ -7,12 +7,14 @@ export async function action({ request }: Route.ActionArgs) {
   if (!accounts || !isFromHere(request, accounts)) return refuse(403);
   try {
     const caller = callerOf(request);
-    const wish = ((await request.json().catch(() => null)) as { do?: unknown } | null)?.do;
+    const { do: wish, account } = ((await request.json().catch(() => null)) ?? {}) as { do?: unknown; account?: unknown };
     if (wish === "out") return new Response(null, { status: 204, headers: own((await accounts.signOut(caller)).headers) });
     if (wish !== "delete") return refuse(400);
-    const { somebody, headers } = await accounts.who(caller);
-    // Somebody whose account is gone already has what they wanted.
-    return new Response(null, { status: 204, headers: own(somebody ? (await accounts.remove(somebody, caller)).headers : headers) });
+    const { somebody } = await accounts.who(caller);
+    if (!somebody) return refuse(401);
+    // In another tab they may have signed in to another account since. That isn't the one they want to be rid of.
+    if (account !== somebody.id) return refuse(409);
+    return new Response(null, { status: 204, headers: own((await accounts.remove(somebody, caller)).headers) });
   } catch (error) {
     report("Leaving", error);
     return refuse(500);

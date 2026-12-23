@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { createRequestHandler, type ServerBuild } from "react-router";
 import { createServer } from "vite";
-import { afterAll } from "vitest";
+import { afterAll, vi } from "vitest";
 import { databaseUrl } from "../../core/config.ts";
 import { type Database, withDatabase } from "../../core/db/client.ts";
 import { NO_CHANGES } from "../../core/taste/changes.ts";
@@ -73,9 +73,11 @@ export class Browser {
   }
 
   get = (path: string) => this.send(path);
-  /** Sends a form, as somebody does who presses a button on the page. */
-  press = (path: string, fields: Record<string, string>, headers: Record<string, string> = {}) =>
-    this.send(path, { method: "POST", body: new URLSearchParams(fields), headers: { origin: HOME, "sec-fetch-site": "same-origin", ...headers } });
+  /** Sends a form, as somebody does who presses a button on the page. The one of an account says whose it is. */
+  press = async (path: string, fields: Record<string, string>, headers: Record<string, string> = {}) => {
+    const all = path === "/account" ? { account: (await this.account()) ?? "nobody", ...fields } : fields;
+    return this.send(path, { method: "POST", body: new URLSearchParams(all), headers: { origin: HOME, "sec-fetch-site": "same-origin", ...headers } });
+  };
   json = (path: string, body: unknown, headers: Record<string, string> = {}) =>
     this.send(path, { method: "POST", body: JSON.stringify(body), headers: { origin: HOME, "content-type": "application/json", ...headers } });
 
@@ -91,10 +93,13 @@ export class Browser {
 
   /** Asks for a link and gives its token, from the mail. */
   async tokenFor(email: string, fields: Record<string, string> = { do: "link" }, page = "/sign-in"): Promise<string> {
-    const count = this.#site.box.mails.filter(({ to }) => to === email).length;
+    const { box } = this.#site;
+    const before = new Set(box.mails);
     const answer = await this.press(page, { email, ...fields });
     if (answer.status !== 200) throw new Error(`No link was sent (${answer.status}).`);
-    return tokenIn((await this.#site.box.newest(email, count + 1)).text);
+    // Another mail may still have been on its way, such as the one that says what was connected.
+    const isIt = (mail: (typeof box.mails)[number]) => !before.has(mail) && mail.to === email && LINK.test(mail.text);
+    return tokenIn((await vi.waitUntil(() => box.mails.find(isIt), { timeout: 5_000, interval: 5 })).text);
   }
   /** What the page does that a link from a mail leads to. */
   open = (token: string, fields: Record<string, string> = {}) => this.press("/sign-in/mail", { token, ...fields });
@@ -105,6 +110,9 @@ export class Browser {
     return this;
   }
 
+  /** Signs out, or deletes the account that the page shows. */
+  leave = async (how: "out" | "delete", account?: string) => this.json("/account/leave", { do: how, account: account ?? (await this.account()) });
+
   /** Whose account this browser is in. */
   async account(): Promise<string | null> {
     const response = await this.ask();
@@ -113,4 +121,5 @@ export class Browser {
   ask = (question: Partial<ListQuestion> = {}) => this.json("/account/list", { account: null, since: 0, changes: NO_CHANGES, now: Date.now(), ...question });
 }
 
-export const tokenIn = (text: string) => /\/sign-in\/mail#([\w-]{43})/.exec(text)![1]!;
+const LINK = /\/sign-in\/mail#([\w-]{43})/;
+export const tokenIn = (text: string) => LINK.exec(text)![1]!;

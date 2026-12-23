@@ -9,8 +9,8 @@ const [MINUTE, HOUR] = [60, 3600];
  * counts just the same, or the limit itself would tell which ones exist.
  */
 const LIMITS = {
-  /** Mails to one address, whoever asks for them. */
-  "mail to": [5, HOUR],
+  /** Mails to one address, whoever asks for them. No longer than a link works, or a stranger could use them up and leave nobody a way in. */
+  "mail to": [4, 30 * MINUTE],
   "mails from": [20, HOUR],
   /** Passwords for one address. Somebody who gets shut out this way still has the link by mail and all other ways. */
   "password for": [10, 15 * MINUTE],

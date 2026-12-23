@@ -118,7 +118,10 @@ export class OwnList {
   /** Another tab said something. */
   reread(key: string | null) {
     if (key !== FORM && key !== ACCOUNT && key !== null) return;
-    this.#set({ ...stateOf(this.#stored()), canUndo: this.#taken.length > 0 });
+    const [before, now] = [this.#state?.link, this.#stored()];
+    // Somebody has left there. What they did here isn't for the next one to take back.
+    if (before?.is === "in" && !(now.link?.is === "in" && now.link.account === before.account)) this.#taken = [];
+    this.#set({ ...stateOf(now), canUndo: this.#taken.length > 0 });
   }
 
   // The account
@@ -153,10 +156,12 @@ export class OwnList {
     const behind = clockIsBehind(Date.now(), now);
     const known = new Map(there.games.map(({ id, at }) => [id, at]));
     const all = changesOf(here);
+    // It has been decided here with the account's list at hand, so its revision is the base. An old "forget
+    // everything" says nothing about games that the account has never heard of.
     const newer: Changes = {
       ...all,
-      games: all.games.filter(({ id, at }) => (known.get(id) ?? 0) < at + behind),
-      traits: all.traits.filter(({ trait, changed }) => !(trait in there.traits) || (there.leant?.[trait] ?? 0) < changed + behind),
+      games: all.games.filter(({ id, at }) => (known.get(id) ?? 0) < at + behind).map((change) => ({ ...change, base: revision })),
+      traits: all.traits.filter(({ trait, changed }) => !(trait in there.traits) || (there.leant?.[trait] ?? 0) < changed + behind).map((change) => ({ ...change, base: revision })),
     };
     // What they did here before their time was over, unless this is another account.
     const old = left?.account === account ? left.waiting : left && formerly.includes(left.account) ? inOtherList(left.waiting) : NO_CHANGES;
@@ -195,10 +200,17 @@ export class OwnList {
     this.#keep({ form: EMPTY_FORM, link: { is: "ended", account: link.account, waiting: link.waiting } }, { says: "You’re signed out. Your games are in your account.", undone: true, signIn: true });
   }
 
-  /** Somebody has signed out here, or deleted their account. The next person at this computer finds nothing of theirs. */
-  leave(says: string) {
+  /**
+   * Somebody has signed out here, or deleted their account. The next person at
+   * this computer finds nothing of theirs. Only when their time was over
+   * already, what the account hasn't heard waits for them.
+   */
+  leave(how: "out" | "delete") {
+    const { link } = this.#now();
+    const waits = how === "out" && link?.is === "ended" && hasChanges(link.waiting);
     this.#taken = [];
-    this.#keep({ form: EMPTY_FORM, link: null }, { says, undone: true });
+    const says = how === "delete" ? "Your account is deleted, and everything in it." : waits ? "You’re signed out. Your last changes follow when you’re back." : "You’re signed out. Your games are in your account.";
+    this.#keep({ form: EMPTY_FORM, link: waits ? link : null }, { says, undone: true });
   }
 
   // Keeping it
@@ -266,11 +278,15 @@ export class OwnList {
 
 const stateOf = ({ form, link }: Pick<ListState, "form" | "link">): ListState => ({ ...NOTHING, form, link, verdicts: new Map(form.games.map(({ id, verdict }) => [id, verdict])) });
 
-/** Changes to a list that has become part of another one. Its revisions mean nothing there, so only the time decides. */
+/**
+ * Changes to a list that has become part of another one. Its revisions mean
+ * nothing there, so only the time decides. "Forget everything" was said about
+ * that list alone, and here it would take the other one along.
+ */
 function inOtherList(changes: Changes): Changes {
   const base = 0;
   return {
-    forget: changes.forget && { ...changes.forget, base },
+    forget: null,
     games: changes.games.map((change) => ({ ...change, base })),
     traits: changes.traits.map((change) => ({ ...change, base })),
   };

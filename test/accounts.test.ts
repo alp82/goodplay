@@ -51,9 +51,9 @@ describe("every way in, from the first click to the page where somebody was", ()
     expect(await accountsWith(email)).toEqual([await browser.account()]);
   });
 
-  test("an address and a password", async () => {
+  test.each(["/sign-up", "/sign-up.data"])("an address and a password (%s, without a script and with it)", async (page) => {
     const [browser, email] = [site.browser(), newAddress()];
-    await browser.open(await browser.tokenFor(email, { do: "password", password: PASSWORD }, "/sign-up"));
+    await browser.open(await browser.tokenFor(email, { do: "password", password: PASSWORD }, page));
     const id = await browser.account();
     expect(id).not.toBeNull();
     const other = site.browser();
@@ -128,6 +128,32 @@ describe("one person has one account", () => {
     await steam.comeWith("steam", onSteam);
     expect(await steam.connect("google", onGoogle)).toBe("/account");
     expect(await steam.account()).toBe((await accountsWith(email))[0]);
+  });
+
+  test("Steam yesterday, then Google connected, and a link by mail today: the address from Google leads into the same account", async () => {
+    const [steam, person] = [site.browser(), { id: newNumber(), email: newAddress(), isConfirmed: true }];
+    await steam.comeWith("steam", { id: newNumber() });
+    const id = await steam.account();
+    expect(await steam.connect("google", person)).toBe("/account");
+    expect(await accountsWith(person.email)).toEqual([id]);
+    expect(await (await site.browser().comeByMail(person.email)).account()).toBe(id);
+  });
+
+  test("the same when that address has an account already: both become one", async () => {
+    const [steam, email] = [site.browser(), newAddress()];
+    const byMail = await (await site.browser().comeByMail(email)).account();
+    await steam.comeWith("steam", { id: newNumber() });
+    await steam.ask({ changes: loved(1) });
+    expect(await steam.connect("discord", { id: newNumber(), email, isConfirmed: true })).toBe("/account");
+    expect([await steam.account(), await waysOf(byMail!)]).toEqual([byMail, ["discord", "steam"]]);
+    expect((await sql`select from account_verdicts where account_id = ${byMail}`)).toHaveLength(1);
+  });
+
+  test("an address that isn't confirmed at Discord doesn't get into the account that connects it", async () => {
+    const [steam, email] = [site.browser(), newAddress()];
+    await steam.comeWith("steam", { id: newNumber() });
+    await steam.connect("discord", { id: newNumber(), email, isConfirmed: false });
+    expect(await accountsWith(email)).toEqual([]);
   });
 
   test("two accounts with an address each stay apart, and the page says so", async () => {
@@ -331,7 +357,7 @@ describe("leaving", () => {
     const email = newAddress();
     const [one, other] = [await site.browser().comeByMail(email), await site.browser().comeByMail(email)];
     const cookies = new Map(one.cookies);
-    expect((await one.json("/account/leave", { do: "out" })).status).toBe(204);
+    expect((await one.leave("out")).status).toBe(204);
     expect(one.cookies.has("goodplay.session_token")).toBe(false);
     // Whoever has kept the cookie has nothing.
     for (const [name, value] of cookies) one.cookies.set(name, value);
@@ -345,6 +371,22 @@ describe("leaving", () => {
     await one.press("/account", { do: "elsewhere" });
     expect(await other.account()).toBeNull();
     expect(await one.account()).not.toBeNull();
+  });
+
+  test("a page that still shows another account changes and deletes nothing", async () => {
+    const browser = await site.browser().comeByMail(newAddress());
+    const shown = (await browser.account())!;
+    // In another tab.
+    await browser.leave("out");
+    await browser.comeByMail(newAddress());
+    const now = (await browser.account())!;
+    await browser.connect("google", { id: newNumber(), email: newAddress(), isConfirmed: true });
+    expect((await browser.leave("delete", shown)).status).toBe(409);
+    expect((await browser.press("/account", { do: "disconnect", way: "google", account: shown })).headers.get("location")).toBe("/account");
+    expect(await sql`select from accounts where id in (${shown}, ${now})`).toHaveLength(2);
+    expect(await waysOf(now)).toEqual(["google"]);
+    // Nor does it say that an account is gone when nobody is signed in any more.
+    expect((await site.browser().leave("delete", shown)).status).toBe(401);
   });
 
   test("deleting leaves nothing about the person in any table", async () => {
@@ -364,7 +406,7 @@ describe("leaving", () => {
       return found.toSorted();
     };
     expect(await has()).toEqual(["account_leanings", "account_lists", "account_proofs", "account_sessions", "account_verdicts", "account_ways", "accounts"]);
-    expect((await one.json("/account/leave", { do: "delete" })).status).toBe(204);
+    expect((await one.leave("delete")).status).toBe(204);
     expect(await has()).toEqual([]);
     expect([await one.account(), await other.account()]).toEqual([null, null]);
     expect(await (await site.browser().open(late, { sure: "", password: PASSWORD })).text()).toContain("This link is used up");
@@ -378,7 +420,7 @@ describe("deleting an account that began with Steam", () => {
     const token = await browser.tokenFor(email, { do: "address" }, "/account");
     const isStored = async () => (await sql`select from account_proofs where position(${email} in value) > 0`).length > 0;
     expect(await isStored()).toBe(true);
-    expect((await browser.json("/account/leave", { do: "delete" })).status).toBe(204);
+    expect((await browser.leave("delete")).status).toBe(204);
     expect(await isStored()).toBe(false);
     expect(await (await site.browser().open(token, { sure: "" })).text()).toContain("This link is used up");
   });

@@ -5,6 +5,7 @@ import { createRequestHandler } from "@react-router/express";
 import compression from "compression";
 import express, { type Express } from "express";
 import type { ServerBuild } from "react-router";
+import type { Post } from "../core/accounts/mail.ts";
 import { loadEnv } from "../core/config.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 
@@ -16,8 +17,8 @@ export interface ServeOptions {
   assets: string;
   /** The header in which a proxy in front of us says who asks. Without one, nobody else is believed. */
   proxyHeader?: string | null;
-  /** People reach the site over https. */
-  isSecure?: boolean;
+  /** The https address that people know. A proxy in front of us ends the encryption, so a request itself says "http". */
+  home?: string | null;
   log?: (line: string) => void;
 }
 
@@ -27,7 +28,7 @@ export interface ServeOptions {
  * Google in it, and the pages learn which network a request comes from, so that
  * tries can be counted.
  */
-export function serveSite(build: ServerBuild, { assets, proxyHeader = null, isSecure = false, log = console.log }: ServeOptions): Express {
+export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home = null, log = console.log }: ServeOptions): Express {
   const app = express();
   app.disable("x-powered-by");
   app.use(compression());
@@ -37,7 +38,7 @@ export function serveSite(build: ServerBuild, { assets, proxyHeader = null, isSe
       "Referrer-Policy": "strict-origin-when-cross-origin",
       // Nobody can lay the page under one of their own and have somebody press "Delete".
       "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
-      ...(isSecure && { "Strict-Transport-Security": "max-age=31536000" }),
+      ...(home && { "Strict-Transport-Security": "max-age=31536000" }),
     });
     next();
   });
@@ -58,7 +59,7 @@ export function serveSite(build: ServerBuild, { assets, proxyHeader = null, isSe
     if (Number(request.headers["content-length"]) > MOST_BYTES) return void response.sendStatus(413);
     next();
   });
-  app.all("/{*splat}", createRequestHandler({ build, mode: "production" }));
+  app.all("/{*splat}", createRequestHandler({ build: { ...build, ...(home && { allowedActionOrigins: [new URL(home).host] }) }, mode: "production" }));
   return app;
 }
 
@@ -70,10 +71,15 @@ if (import.meta.main) {
   if (!existsSync(join(folder, "server/index.js"))) throw new Error("There is no build yet. Make one with: npm run build");
   const build = (await import(pathToFileURL(join(folder, "server/index.js")).href)) as ServerBuild;
   const [host, port] = [process.env.HOST ?? "127.0.0.1", Number(process.env.PORT ?? 15470)];
-  const app = serveSite(build, { assets: join(folder, "client"), proxyHeader: process.env.GOODPLAY_PROXY_HEADER?.trim() || null, isSecure: process.env.GOODPLAY_URL?.startsWith("https://") });
+  const app = serveSite(build, { assets: join(folder, "client"), proxyHeader: process.env.GOODPLAY_PROXY_HEADER?.trim() || null, home: process.env.GOODPLAY_URL?.trim().startsWith("https://") ? process.env.GOODPLAY_URL.trim() : null });
   const server = app.listen(port, host, (error) => {
     if (error) throw error;
     console.log(`Goodplay is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
   });
-  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => server.close());
+  // Somebody may be waiting for a mail that hasn't gone out yet. The database connections would keep the process for good.
+  const finish = async () => {
+    await (globalThis as { goodplayAccounts?: { post: Post | null } }).goodplayAccounts?.post?.done();
+    process.exit();
+  };
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => server.close(finish));
 }

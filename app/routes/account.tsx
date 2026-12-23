@@ -1,5 +1,5 @@
-import { type ReactNode, useState } from "react";
-import { data, Link, redirect, useFetcher, useNavigate, useSearchParams } from "react-router";
+import { type ReactNode, useEffect, useState } from "react";
+import { data, Link, redirect, useFetcher, useLoaderData, useNavigate, useRevalidator, useSearchParams } from "react-router";
 import { OUTSIDE_WAYS, type OutsideWay } from "../../core/accounts/ways.ts";
 import { accountsFor, callerOf, isFromHere, own, report } from "../account/accounts.server";
 import { leaveHere, type Leaving } from "../account/leave.ts";
@@ -18,7 +18,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { somebody, headers: cookies } = await accounts.who(callerOf(request), { renew: true });
   if (!somebody) return redirect("/sign-in?to=%2Faccount", { headers: own(cookies) });
   const details = await accounts.details(somebody);
-  return data({ ...details, ways: accounts.ways }, { headers: cookies });
+  return data({ id: somebody.id, ...details, ways: accounts.ways }, { headers: cookies });
 }
 
 /** What is here is about one person, or about a link that only they have. */
@@ -40,6 +40,8 @@ export async function action({ request }: Route.ActionArgs) {
     const { somebody, headers: cookies } = await accounts.who(caller);
     const wish = text("do");
     if (!somebody) return redirect("/sign-in?to=%2Faccount", { headers: own(cookies) });
+    // In another tab they may have signed in to another account since. What they see on this page isn't about that one.
+    if (text("account") !== somebody.id) return redirect("/account", { headers: own(cookies) });
 
     const way = OUTSIDE_WAYS.find((one) => one === text("way"));
     if (wish === "connect" && way && accounts.ways.outside.includes(way)) {
@@ -73,7 +75,13 @@ export async function action({ request }: Route.ActionArgs) {
 export default function Account({ loaderData }: Route.ComponentProps) {
   const { email, hasPassword, outside, devices, ways } = loaderData;
   const isHere = useIsHere();
-  const { form } = useTaste();
+  const { form, link } = useTaste();
+  const { revalidate } = useRevalidator();
+  // Another tab has signed in to another account.
+  const isOther = link?.is === "in" && link.account !== loaderData.id;
+  useEffect(() => {
+    if (isOther) void revalidate();
+  }, [isOther, revalidate]);
   const [params] = useSearchParams();
   const problem = PROBLEMS[params.get("problem") as keyof typeof PROBLEMS];
   const way = OUTSIDE_WAYS.find((one) => one === params.get("way"));
@@ -118,11 +126,14 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
         </section>
-        <Leave count={count} devices={devices} />
+        <Leave key={loaderData.id} account={loaderData.id} count={count} devices={devices} />
       </div>
     </main>
   );
 }
+
+/** Says with each form whose account this page shows. */
+const Whose = () => <input type="hidden" name="account" value={useLoaderData<typeof loader>().id} />;
 
 /** One way to sign in: what it is, how it stands, and what can be done about it. */
 function Way({ sign, name, state, isOn, children }: { sign: ReactNode; name: string; state: ReactNode; isOn: boolean; children?: ReactNode }) {
@@ -149,6 +160,7 @@ function MailWay({ email, canMail }: { email: string | null; canMail: boolean })
     <Way sign={sign} name="Email" state="Not added" isOn={false}>
       {adds ? (
         <Own method="post" className="way-more">
+          <Whose />
           <Field
             label="Email" name="email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} enterKeyHint="send" required hasFocus
             problem={answer?.is === "no" ? "Is that right? We can’t send mail there." : troubleText(answer)}
@@ -173,6 +185,7 @@ function PasswordWay({ hasPassword }: { hasPassword: boolean }) {
   return (
     <Way sign={sign} name="Password" state={troubleText(answer) ?? (hasPassword ? "Set" : "None")} isOn={hasPassword}>
       <Own method="post">
+        <Whose />
         <button type="submit" name="do" value="password" className="button quiet" data-doing={state !== "idle" || undefined}>
           {hasPassword ? "Change" : "Choose one"}
         </button>
@@ -187,6 +200,7 @@ function OutsideOne({ way, isConnected, canConnect, isLast }: { way: OutsideWay;
     <Way sign={<Logo way={way} />} name={OUTSIDE_NAMES[way]} state={troubleText(answer) ?? (isConnected ? (isLast ? "Connected, and your only way in" : "Connected") : "Not connected")} isOn={isConnected}>
       {(isConnected ? !isLast : canConnect) && (
         <Own method="post">
+          <Whose />
           <input type="hidden" name="way" value={way} />
           <button type="submit" name="do" value={isConnected ? "disconnect" : "connect"} className="button quiet" data-doing={state !== "idle" || undefined} aria-label={`${isConnected ? "Remove" : "Connect"} ${OUTSIDE_NAMES[way]}`}>
             {isConnected ? "Remove" : "Connect"}
@@ -218,7 +232,7 @@ function troubleText(answer: Answer | undefined): string | null {
 }
 
 /** Leaving this browser, the others, or for good. */
-function Leave({ count, devices }: { count: number; devices: number }) {
+function Leave({ account, count, devices }: { account: string; count: number; devices: number }) {
   const navigate = useNavigate();
   const elsewhere = useFetcher<Answer>();
   const [doing, setDoing] = useState<Leaving | null>(null);
@@ -229,7 +243,7 @@ function Leave({ count, devices }: { count: number; devices: number }) {
   const leave = async (how: Leaving) => {
     setDoing(how);
     setProblem(null);
-    const trouble = await leaveHere(how);
+    const trouble = await leaveHere(how, account);
     setDoing(null);
     setProblem(trouble);
     if (!trouble) void navigate("/", { replace: true });
@@ -255,6 +269,7 @@ function Leave({ count, devices }: { count: number; devices: number }) {
           </button>
           {others > 0 && (
             <elsewhere.Form method="post">
+              <Whose />
               <button type="submit" name="do" value="elsewhere" className="button quiet" data-doing={elsewhere.state !== "idle" || undefined}>
                 Sign out {others === 1 ? "the other device" : `${others.toLocaleString("en")} other devices`}
               </button>

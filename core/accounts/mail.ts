@@ -18,7 +18,9 @@ const [MOST_WAITING, RESTS] = [500, [2_000, 15_000]];
 export class Post {
   readonly #send: Send;
   readonly #rests: readonly number[];
-  readonly #waiting: (() => Promise<Letter>)[] = [];
+  readonly #waiting: { write: () => Promise<Letter>; tries: number }[] = [];
+  /** Mails that rest until they are tried again. The others go out meanwhile. */
+  #resting = 0;
   #work: Promise<void> | null = null;
 
   constructor(send: Send, rests: readonly number[] = RESTS) {
@@ -27,31 +29,40 @@ export class Post {
   }
 
   add(write: () => Promise<Letter>): void {
-    if (this.#waiting.length >= MOST_WAITING) return report("too many are waiting");
-    this.#waiting.push(write);
-    this.#work ??= this.#sendAll();
+    if (this.#waiting.length + this.#resting >= MOST_WAITING) return report("too many are waiting");
+    this.#put(write, 0);
   }
 
-  /** Until every mail is on its way. */
+  /** Until every mail is on its way, or given up. */
   async done(): Promise<void> {
-    while (this.#work) await this.#work;
+    while (this.#work || this.#resting > 0) await (this.#work ?? wait(1));
+  }
+
+  #put(write: () => Promise<Letter>, tries: number): void {
+    this.#waiting.push({ write, tries });
+    this.#work ??= this.#sendAll();
   }
 
   async #sendAll(): Promise<void> {
     // The page that asked for this mail is answered first.
     await wait(0);
-    for (let write = this.#waiting.shift(); write; write = this.#waiting.shift()) await this.#deliver(write);
+    for (let next = this.#waiting.shift(); next; next = this.#waiting.shift()) await this.#deliver(next.write, next.tries);
     this.#work = null;
   }
 
-  async #deliver(write: () => Promise<Letter>): Promise<void> {
-    for (const rest of [...this.#rests, null]) {
-      try {
-        return await this.#send(await write());
-      } catch (error) {
-        if (rest === null) return report((error as { code?: string }).code ?? (error instanceof Error ? error.name : "unknown error"));
-        await wait(rest);
-      }
+  async #deliver(write: () => Promise<Letter>, tries: number): Promise<void> {
+    try {
+      await this.#send(await write());
+    } catch (error) {
+      const { code, responseCode = 0 } = error as { code?: string; responseCode?: number };
+      const rest = this.#rests[tries];
+      // From 500 on the service has said no for good.
+      if (rest === undefined || responseCode >= 500) return report(code ?? (error instanceof Error ? error.name : "unknown error"));
+      this.#resting += 1;
+      void wait(rest).then(() => {
+        this.#resting -= 1;
+        this.#put(write, tries + 1);
+      });
     }
   }
 }
