@@ -16,8 +16,8 @@ describe("a score as a magazine gave it", () => {
     ["3/10, 6/10, 7/10, 5/10", [30, 60, 70, 50]],
     ["(PSP) 32/40", [80]],
     ["PS2: 7/10, PC: 90%", [70, 90]],
-    ["PSP: B+", [87]],
-    ["A− (Wii)", [91]],
+    ["PSP: B+", [86]],
+    ["A− (Wii)", [90]],
     // Without a scale it could be anything.
     ["9", []],
     ["91/93/90", []],
@@ -28,6 +28,13 @@ describe("a score as a magazine gave it", () => {
     ["★★★★", []],
   ])("%s is worth %j", (text, scores) => {
     expect(readScores(text).map(({ value }) => Math.round(value * 10) / 10)).toEqual(scores);
+  });
+
+  test("each grade is worth less than the one above it", () => {
+    const worth = readScores("A+, A, A-, B+, B, B-, C+, C, C-, D+, D, D-, F").map(({ value }) => value);
+    expect(worth).toHaveLength(13);
+    expect(worth).toEqual([...new Set(worth)].toSorted((a, b) => b - a));
+    expect([worth[0]! <= 100, worth.at(-1)! >= 0]).toEqual([true, true]);
   });
 });
 

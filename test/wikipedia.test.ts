@@ -102,12 +102,12 @@ describe("a score from single critics", () => {
     expect(critics.said).toEqual([
       { name: "Génération 4", score: "81%", value: 81, url: "https://example.com/made-up/generation-4" },
       { name: "Play Time", score: "77%", value: 77, url: "https://example.com/made-up/play-time" },
-      { name: "1Up.com", score: "B+", value: 87, url: null },
+      { name: "1Up.com", score: "B+", value: 86, url: null },
       { name: "Electronic Gaming Monthly", score: "7.5–8.5/10", value: 80, url: null },
       { name: "Famitsu", score: "7–8/10", value: 75, url: null },
     ]);
     expect(sources.find(({ audience }) => audience === "critics")).toMatchObject({
-      source: "wikipedia", rawValue: 80, scaleMax: 100, votes: 5, urls: ["https://en.wikipedia.org/wiki/Made-up_Hookline%3F"],
+      source: "wikipedia", rawValue: 79.8, scaleMax: 100, votes: 5, urls: ["https://en.wikipedia.org/wiki/Made-up_Hookline%3F"],
     });
     expect(game).toMatchObject({ scoreState: "complete", criticVotes: 5 });
   });
