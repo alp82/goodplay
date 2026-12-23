@@ -23,6 +23,9 @@ export function withDatabase(url: string, name: string): string {
   return changed.href;
 }
 
+/** Every server has this database. So the one that the address names may be the one to drop, or not be there yet. */
+const connectBeside = (url: string): Database => connect(withDatabase(url, "postgres"), { max: 1 });
+
 const DATABASE_NAME = /^goodplay_[a-z0-9_]+$/;
 
 /**
@@ -31,7 +34,7 @@ const DATABASE_NAME = /^goodplay_[a-z0-9_]+$/;
  */
 export async function recreateDatabase(url: string, name: string): Promise<string> {
   await dropDatabase(url, name);
-  const admin = connect(url, { max: 1 });
+  const admin = connectBeside(url);
   try {
     await admin`create database ${admin(name)}`;
   } finally {
@@ -42,7 +45,7 @@ export async function recreateDatabase(url: string, name: string): Promise<strin
 
 export async function dropDatabase(url: string, name: string): Promise<void> {
   if (!DATABASE_NAME.test(name)) throw new Error(`Refusing to drop the database "${name}".`);
-  const admin = connect(url, { max: 1 });
+  const admin = connectBeside(url);
   try {
     await admin`drop database if exists ${admin(name)} with (force)`;
   } finally {
