@@ -134,7 +134,10 @@ Tried on 23 December 2026 with the real catalog, on a computer that was busy wit
 |---|---|
 | A new version with a migration, under load | 2,152 pages in 31 seconds, all fine, the slowest after 0.35 s |
 | A migration that fails, and then a site that doesn't start | 1,303 pages, all fine. The old versions go on |
+| Back to the version before, while the database stays | 1,507 pages, all fine |
 | Everything restarts at once | The site is back after three seconds |
+| A backup is put in the place of a database that both parts use | 80 seconds of copying, during which the site goes on. Up to a dozen seconds of errors when the older copy lacks a migration |
+| The process of the site is killed | Errors for a second or two, and then it is back |
 | Somebody claims another address with each try to sign in | It counts for nothing. Try 21 is stopped |
 | Somebody sends headers of 60 KB, a body of 2 MB, or one without a length | 431, 413, 411 |
 | Somebody sends one letter a second | The connection is closed after a minute |
