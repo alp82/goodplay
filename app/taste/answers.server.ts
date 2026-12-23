@@ -161,7 +161,7 @@ export async function ownFit(sql: Database, form: TasteForm): Promise<OwnFit | n
   const place = new Float32Array(value.length);
   for (const [index, row] of order.entries()) place[row] = index / order.length;
   const played = new Set(known.filter(({ verdict }) => verdict !== "want").flatMap(({ row }) => shelf.editions[row]!));
-  return (row) => (shelf.editions[row]!.some((name) => played.has(name)) ? null : place[row]!);
+  return { feel: taste.feel, of: (row) => (shelf.editions[row]!.some((name) => played.has(name)) ? null : place[row]!) };
 }
 
 async function portraitOf(sql: Database, taste: Taste, strands: Strand[]): Promise<Portrait> {

@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, test } from "vitest";
+import { ownFit } from "../app/taste/answers.server.ts";
 import { getGame } from "../core/catalog/game.ts";
 import { findAspects, findByFeel, getAspects, getFeel, readFeelQuery, understand } from "../core/feel/index.ts";
 import { lookForNew, readFeel } from "../core/feel/memory.ts";
 import { proveLikeness } from "../core/feel/proof.ts";
+import { EMPTY_FORM, type TasteForm } from "../core/taste/verdicts.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
 import { testDatabase } from "./support/database.ts";
 import { FEEL_DEFINITION, JUDGED, writeFeel } from "./support/feel.ts";
@@ -264,6 +266,19 @@ describe("new fingerprints", () => {
     await lookForNew(sql);
     expect(before.size).toBe(Object.keys(JUDGED).length);
     expect((await readFeel(sql))!.prints.size).toBe(before.size + 1);
+  });
+
+  test("can come between somebody's taste and their search, which then goes without them", async () => {
+    const form: TasteForm = { ...EMPTY_FORM, games: [9, 19, 23].map((igdb) => ({ id: idOf(igdb), verdict: "loved", at: 1 })) };
+    const query = readFeelQuery(new URLSearchParams("more=make.farming"));
+    const own = await ownFit(sql, form);
+    await writeFeel(sql, { 21: { traits: { "make.farming": 10, "feel.calm": 6 } } });
+    await lookForNew(sql);
+    const found = async (by: typeof own) => (await findByFeel(sql, query, by!)).games.map(({ name }) => name);
+    const before = await found(own);
+    expect(before).toContain("Soil & Circuit");
+    expect(before).not.toContain("Pocket Apiary");
+    expect(await found(await ownFit(sql, form))).toContain("Pocket Apiary");
   });
 });
 

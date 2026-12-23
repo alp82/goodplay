@@ -75,8 +75,13 @@ const LEAST_ALIKE_SHARE = 0.6;
 const GRANTED = 0.6;
 const IGNORED = 0.3;
 
-/** How well a game fits somebody's own taste, from 0 to 1 by its row, or null for one that they know already. */
-export type OwnFit = (row: number) => number | null;
+/** How well each game fits somebody's own taste. */
+export interface OwnFit {
+  /** The fingerprints that it comes from. New ones can arrive at any moment, and the search has to go by the same ones. */
+  feel: Feel;
+  /** From 0 to 1 by a game's row, or null for one that they know already. */
+  of(row: number): number | null;
+}
 /** What a taste counts beside everything that was asked for. */
 const OWN_SHARE = 0.4;
 
@@ -86,7 +91,7 @@ const OWN_SHARE = 0.4;
  * that fit both come first, and none that they know already.
  */
 export async function findByFeel(sql: Database, query: FeelQuery, own?: OwnFit): Promise<FeelPage> {
-  const feel = await readFeel(sql);
+  const feel = own?.feel ?? (await readFeel(sql));
   const like = await readStartGames(sql, feel, query.like);
   const empty: FeelPage = {
     games: [], total: 0, pageCount: 0, like: like.map(({ row: _, ...game }) => game), more: [], less: [], never: [], ideas: [], searched: feel?.prints.size ?? 0,
@@ -182,7 +187,7 @@ function rank({ prints, common, likeness }: Feel, { allowed, starts, wishes, nev
 function forSomebody(found: Found[], own: OwnFit): Found[] {
   return found
     .flatMap((one) => {
-      const fits = own(one.row);
+      const fits = own.of(one.row);
       return fits === null ? [] : [{ one, both: (1 - OWN_SHARE) * one.fit + OWN_SHARE * 100 * fits }];
     })
     .toSorted((a, b) => b.both - a.both)
