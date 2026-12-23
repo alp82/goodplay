@@ -1,5 +1,7 @@
 import { detailsQuery, listQueries } from "../../core/wikidata/items.ts";
+import { entryOf, sourceIds } from "../../core/sources.ts";
 import { REVIEWS_QUERY } from "../../core/wikidata/reviews.ts";
+import { read } from "../files.ts";
 import { atLeast, linesIn, type Rule } from "../guard.ts";
 
 /** Their terms forbid it, so nothing of theirs may be named in code that runs. Tests and made-up data have it to see it kept out. */
@@ -16,7 +18,7 @@ const COLLECTORS = ["Q21039459", "Q150248", "Q40160", "Q131917281", "Q117190337"
 
 /** Where a program of ours sends requests. A new place is a new source, or somebody's data that leaves. */
 const REQUESTS_FROM = new Set([
-  "core/igdb/client.ts", "core/steam/client.ts", "core/wikidata/client.ts", "core/wikipedia/client.ts",
+  ...sourceIds.map((id) => `core/${id}/client.ts`),
   "core/pictures/client.ts",
   "app/taste/ask.ts", "app/components/feel/use-answer.ts",
   // It is asked, and asks nobody.
@@ -31,9 +33,9 @@ const REQUESTS_FROM = new Set([
 
 /** Every site that the code names: sources, credits and the links on a game's page. */
 const SITES = new Set([
-  "api.igdb.com", "id.twitch.tv", "www.igdb.com", "images.igdb.com", "api-docs.igdb.com",
-  "api.steampowered.com", "store.steampowered.com",
-  "query.wikidata.org", "www.wikidata.org", "en.wikipedia.org",
+  ...sourceIds.map((id) => new URL(entryOf(id).url).hostname),
+  // Where the sources are asked.
+  "api.igdb.com", "id.twitch.tv", "images.igdb.com", "api-docs.igdb.com", "api.steampowered.com", "query.wikidata.org",
   "www.pcgamingwiki.com", "strategywiki.org", "www.humblebundle.com",
   "github.com", "www.w3.org",
   // The name of the format for search engines.
@@ -46,7 +48,30 @@ const SITES = new Set([
   "mail.google.com", "outlook.live.com", "mail.yahoo.com", "www.icloud.com", "mail.proton.me", "www.gmx.net", "web.de",
 ]);
 
+/** Where somebody has to write about a source by hand, and what has to stand there. */
+const WRITTEN: { file: string; from: string; to: string; what: (source: { title: string; url: string }) => string }[] = [
+  { file: "docs/research/game-data-sources.md", from: "## Sources in use", to: "\n## ", what: ({ title }) => `### ${title}\n` },
+  { file: "app/routes/about.tsx", from: '<section id="sources">', to: "</section>", what: ({ url }) => `<a href="${url}">` },
+  { file: "README.md", from: "## Data and credits", to: "\n## ", what: ({ title }) => title },
+];
+
 export const sources: Rule[] = [
+  {
+    says: "Every source is credited, and its terms were read",
+    mend: 'What its terms allow stands under "Sources in use" in docs/research/game-data-sources.md, as a heading with its title. "Our sources" in app/routes/about.tsx names it with a link, and so does "Data and credits" in README.md. The foot of every page takes it from core/sources.ts by itself.',
+    find: () => WRITTEN.flatMap(({ file, from, to, what }) => {
+      const [, after = ""] = read(file).split(from);
+      const [part = ""] = after.split(to);
+      if (!part) throw new Error(`${file} has no "${from}" any more. The guard looks in the wrong place.`);
+      return atLeast(4, "sources", sourceIds.map(entryOf)).filter((source) => !part.includes(what(source))).map((source) => `${file} doesn't have ${what(source).trim()}`);
+    }),
+  },
+  {
+    says: "A source that a query names is one of ours",
+    mend: "Write its id as in core/sources.ts. A query with a name that isn't there finds nothing, and nobody notices.",
+    find: () => atLeast(20, "queries", linesIn(/^(core|app|cli|made-up)\/.*\.tsx?$/).flatMap(({ at, text }) => [...text.matchAll(/\bsource (?:=|<>) '([^']+)'/g)].map((match) => ({ at, id: match[1]! }))))
+      .filter(({ id }) => !(sourceIds as string[]).includes(id)).map(({ at, id }) => `${at} names ${id}`),
+  },
   {
     says: "Nothing from OpenCritic or Metacritic is asked for, stored or shown",
     mend: "Take it out, also when another source passes it on: their terms forbid it (docs/research/game-data-sources.md).",

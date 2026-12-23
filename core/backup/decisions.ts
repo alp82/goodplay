@@ -1,16 +1,17 @@
 import { type BackupKind, readLines, writeLines } from "../db/backup.ts";
-import type { Database } from "../db/client.ts";
+import type { Database, Transaction } from "../db/client.ts";
 import { LOCK } from "../db/locks.ts";
 import { decideSteamMatch } from "../matching/rebuild.ts";
+import { type MatchedSource, matchedSources } from "../sources.ts";
 import { decideWikidataMatch } from "../wikidata/rebuild.ts";
 import type { Restored } from "./parts.ts";
 
 export const DECISION_BACKUP: BackupKind = { kind: "goodplay-decisions", format: 1 };
 
-/** What a person decided about a Steam app or a Wikidata item, with the game by its number at IGDB. */
+/** What a person decided about an id of a source, with the game by its number at IGDB. */
 interface DecisionLine {
   is: "decision";
-  source: "steam" | "wikidata";
+  source: MatchedSource;
   id: string;
   igdb: number;
   name: string;
@@ -19,6 +20,12 @@ interface DecisionLine {
   at: string;
 }
 
+type Decided = Pick<DecisionLine, "decision" | "reason"> & { gameId: number; at: Date };
+const DECIDE: Record<MatchedSource, (tx: Transaction, id: string, decided: Decided) => Promise<unknown>> = {
+  steam: (tx, appId, decided) => decideSteamMatch(tx, { appId, ...decided }),
+  wikidata: (tx, item, decided) => decideWikidataMatch(tx, { item, ...decided }),
+};
+
 export async function writeDecisions(sql: Database, path: string, now: Date): Promise<Record<string, number>> {
   // While a game is gone from IGDB, the "verified" of a person waits as "candidate".
   const rows = await sql<DecisionLine[]>`
@@ -26,7 +33,7 @@ export async function writeDecisions(sql: Database, path: string, now: Date): Pr
       case e.decision when 'candidate' then 'verified' else e.decision end as decision,
       coalesce(e.reason, '') as reason, to_json(e.decided_at)#>>'{}' as at
     from external_ids e join games g on g.id = e.game_id
-    where e.decided_by = 'person' and e.source in ('steam', 'wikidata') order by e.decided_at, e.id`;
+    where e.decided_by = 'person' and e.source = any(${matchedSources}::text[]) order by e.decided_at, e.id`;
   await writeLines(path, DECISION_BACKUP, (async function* () { yield* rows; })(), { now });
   return { decision: rows.length };
 }
@@ -44,9 +51,7 @@ export function restoreDecisions(sql: Database, path: string): Promise<Restored>
       if (!game) restored.missing += 1;
       else if (game.decided) restored.alreadyThere += 1;
       else {
-        const made = { gameId: game.id, decision, reason, at: new Date(at) };
-        if (source === "steam") await decideSteamMatch(tx, { appId: id, ...made });
-        else await decideWikidataMatch(tx, { item: id, ...made });
+        await DECIDE[source](tx, id, { gameId: game.id, decision, reason, at: new Date(at) });
         restored.added += 1;
       }
     }

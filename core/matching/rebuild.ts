@@ -1,4 +1,5 @@
 import type { Transaction } from "../db/client.ts";
+import { SOURCES } from "../sources.ts";
 import { type Decision, settleSteamClaims, type SteamClaim } from "./steam.ts";
 
 /** Decides on every Steam id again, and ends the observations of ids we no longer rely on. */
@@ -87,7 +88,7 @@ export async function decideSteamMatch(
   }
   await tx`
     insert into external_ids (game_id, source, external_id, url, decision, decided_by, reason, decided_at)
-    values (${gameId}, 'steam', ${appId}, ${`https://store.steampowered.com/app/${appId}/`},
+    values (${gameId}, 'steam', ${appId}, ${SOURCES.steam.matches.page(appId)},
       ${decision}, 'person', ${reason}, ${at})
     on conflict (game_id, source, external_id) do update set
       decision = excluded.decision, decided_by = excluded.decided_by,

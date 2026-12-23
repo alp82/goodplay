@@ -19,9 +19,10 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 const make = (kind: string, name: string, more: { title?: string; number?: number; alter?: string; dry?: boolean } = {}) => scaffold({ root, kind, name, migrations: [900], ...more });
 const read = (path: string) => readFileSync(join(root, path), "utf8");
+const tool = (name: string) => join(root, "node_modules/.bin", name);
 const run = async (command: string, ...args: string[]) => {
   const env = { ...process.env, DATABASE_URL: databaseUrl(), GOODPLAY_DATABASE: "" };
-  return promisify(execFile)(join(root, "node_modules/.bin", command), args, { cwd: root, env }).then(() => "fine", ({ stdout, stderr }: { stdout: string; stderr: string }) => stdout + stderr);
+  return promisify(execFile)(command, args, { cwd: root, env }).then(() => "fine", ({ stdout, stderr }: { stdout: string; stderr: string }) => stdout + stderr);
 };
 
 describe("a scaffold", () => {
@@ -58,9 +59,10 @@ describe("a scaffold", () => {
     const written = KINDS.flatMap((kind, index) => make(kind, `made-${kind}`, { title: titles[kind], number: 901 + index }).changes);
     const tests = KINDS.filter((kind) => kind !== "migration").map((kind) => `test/made-${kind}`);
     const results = await Promise.all([
-      run("oxlint", "--deny-warnings", ...written.map(({ path }) => path).filter((path) => /\.tsx?$/.test(path))),
-      run("react-router", "typegen").then((made) => (made === "fine" ? run("tsc") : made)),
-      run("vitest", "run", "--maxWorkers=1", ...tests),
+      // Ours, because a file that it changes may have old faults.
+      run(process.execPath, "verify/lint.ts", ...written.map(({ path }) => path).filter((path) => /\.tsx?$/.test(path))),
+      run(tool("react-router"), "typegen").then((made) => (made === "fine" ? run(tool("tsc")) : made)),
+      run(tool("vitest"), "run", "--maxWorkers=1", ...tests),
     ]);
     expect(results).toEqual(["fine", "fine", "fine"]);
   });

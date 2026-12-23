@@ -1,6 +1,7 @@
+import { SOURCES } from "../sources.ts";
 import type { IgdbClient } from "./client.ts";
 import { assertGameShape, GAME_FIELDS, type IgdbGame } from "./shapes.ts";
-import { GAME_MODE, GAME_TYPE, GENRE, LANGUAGE_SUPPORT, PLATFORM_TYPE, SHOP_WORDS, TERM_ENDPOINTS, termFields, WII_U } from "./terms.ts";
+import { GAME_MODE, GAME_TYPE, GENRE, LANGUAGE_SUPPORT, PLATFORM_TYPE, SHOP_NAMES, TERM_ENDPOINTS, termFields, WII_U } from "./terms.ts";
 
 export interface CheckResult {
   name: string;
@@ -70,15 +71,13 @@ export async function checkIgdb(client: IgdbClient): Promise<CheckResult[]> {
   });
 
   await check("Steam ids carry a source and a store link", async () => {
-    const sources = await client.query<{ id: number; name?: string }>("external_game_sources", "fields name; limit 500;");
-    const steam = sources.find((source) => SHOP_WORDS[source.id] === "steam");
-    if (!steam?.name?.toLowerCase().includes("steam")) return { ok: false, detail: `The source with Steam's number is called "${steam?.name ?? "nothing"}"` };
+    const steam = SOURCES.steam.numberAtIgdb;
     const rows = await client.query<{ id: number; uid?: string; url?: string; platform?: number }>(
       "external_games",
-      `fields uid,url,platform; where external_game_source = ${steam.id}; limit 500;`,
+      `fields uid,url,platform; where external_game_source = ${steam}; limit 500;`,
     );
     const linked = rows.filter((row) => row.url?.includes(`/app/${row.uid}`)).length;
-    return { ok: linked > 0, detail: `Source ${steam.id}: ${linked} of ${rows.length} have a link to the same app` };
+    return { ok: linked > 0, detail: `Source ${steam}: ${linked} of ${rows.length} have a link to the same app` };
   });
 
   const yesterday = Math.floor(Date.now() / 1000) - 86_400;
@@ -106,6 +105,7 @@ const EXPECTED_NAMES: Record<string, Record<number, RegExp>> = {
     [GAME_TYPE.pack]: /pack/i,
     [GAME_TYPE.update]: /update/i,
   },
+  external_game_sources: SHOP_NAMES,
   game_statuses: { 6: /cancel/i, 7: /rumou?r/i },
   date_formats: { 0: /D/, 1: /^YYYY-?M+$/, 2: /^YYYY$/, 3: /Q1/, 6: /Q4/, 7: /TBD/ },
   themes: { 42: /erotic/i },

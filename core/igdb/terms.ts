@@ -1,3 +1,5 @@
+import { entryOf, type SourceId, sourceIds, SOURCES } from "../sources.ts";
+
 /** An IGDB endpoint that is little more than ids and names, stored in `terms` under `kind`. */
 export interface TermEndpoint {
   kind: string;
@@ -54,11 +56,18 @@ export const TERM_ENDPOINTS: TermEndpoint[] = [
 ];
 
 /**
- * Our word for a shop in `external_ids`, kept as the slug of its term. It is
+ * Our word for a shop in `external_ids`, kept as the slug of its term. That of
+ * a source is the source's id, by IGDB's number for it. For all other shops it is
  * made from the first name that we see, and stays when IGDB changes the name.
- * Steam's is fixed, because its scores hang on it.
  */
-export const SHOP_WORDS: Record<number, string> = { 1: "steam" };
+export const SHOP_WORDS = new Map<number, SourceId>(sourceIds.flatMap((id) => {
+  const { numberAtIgdb } = entryOf(id);
+  return numberAtIgdb === undefined ? [] : [[numberAtIgdb, id]];
+}));
+/** Their ids come from elsewhere, so an answer of IGDB without them says nothing. */
+export const UNKNOWN_TO_IGDB = sourceIds.filter((id) => entryOf(id).numberAtIgdb === undefined);
+/** How IGDB should call each of our sources, for a check that their numbers still mean them. */
+export const SHOP_NAMES = Object.fromEntries([...SHOP_WORDS].map(([number, id]) => [number, new RegExp(SOURCES[id].title, "i")]));
 
 export function termFields(term: TermEndpoint): string {
   return [term.name, ...(term.slug ? ["slug"] : []), ...(term.url ? ["url"] : []), ...(term.details ?? [])].join(",");
