@@ -4,9 +4,11 @@ import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { connect, withDatabase } from "../core/db/client.ts";
 import { databaseUrl } from "../core/config.ts";
+import { type CallRow, measureCosts } from "../core/fingerprint/calls.ts";
 import { readReply } from "../core/fingerprint/claude.ts";
 import { Gate } from "../core/fingerprint/gate.ts";
 import { accountAt, readBands, type RunnerSettings, runWriters } from "../core/fingerprint/runner.ts";
+import { readProgress } from "../core/fingerprint/progress.ts";
 import { startList } from "../core/fingerprint/start.ts";
 import { MADE_UP_DEFINITION } from "../made-up/fingerprints.ts";
 import { testDatabase } from "./support/database.ts";
@@ -93,6 +95,38 @@ describe("a run", () => {
     expect(itsCalls.length).toBe(8);
     expect(itsCalls[2]).toBeGreaterThan(4);
     expect(await inHands()).toBe(0);
+  });
+
+  test("goes on with another effort, and asks for nothing again that has its answer", async () => {
+    await start(6);
+    await writeFile(join(first, "slow"), "300");
+    const stop = new AbortController();
+    const run = writers({ bands: readBands("xhigh:5,low"), calls: 2 }, stop);
+    await expect.poll(async () => (await answers()).length, { timeout: 10_000 }).toBeGreaterThan(1);
+    stop.abort();
+    await run;
+    const before = await answers();
+    expect((await writers({ bands: readBands("high"), calls: 2 })).stored).toBe(6 - before.length);
+    const after = await answers();
+    expect(after).toHaveLength(6);
+    expect(after).toEqual(expect.arrayContaining(before));
+    expect(after.filter((answer) => answer.writer.startsWith("high-"))).toHaveLength(6 - before.length);
+    // Neither with the efforts the other way round, nor when the list is started again.
+    await start(6);
+    expect(await writers({ bands: readBands("low:3,xhigh") })).toMatchObject({ stored: 0, failed: 0 });
+    expect(await answers()).toHaveLength(6);
+  });
+
+  test("notes what its calls took, for the choice of the effort", async () => {
+    await start(5);
+    await writeFile(join(first, "wrong"), "");
+    await writers({ bands: readBands("xhigh:2,high") });
+    const { rank, costs } = await readProgress(sql);
+    expect(rank).toEqual({ reached: 5, openBefore: 0 });
+    expect(costs.efforts.toSorted((a, b) => a.answers - b.answers)).toMatchObject([
+      { effort: "xhigh", answers: 2, calls: 4, tokens: 200, latestTokens: 200, weekPoints: null }, { effort: "high", answers: 3, calls: 6, tokens: 200 },
+    ]);
+    expect(costs.account).toMatchObject({ number: 1, limits: { seven_day: 0.4 } });
   });
 
   test("spends no second call on an invented choice", async () => {
@@ -183,7 +217,8 @@ describe("its parts", () => {
   test("the effort by rank", () => {
     expect(readBands("low")).toEqual([{ effort: "low", from: 1, to: null }]);
     expect(readBands("xhigh:5000,low")).toEqual([{ effort: "xhigh", from: 1, to: 5000 }, { effort: "low", from: 5001, to: null }]);
-    for (const wrong of ["", "high", "xhigh,low", "xhigh:0,low", "xhigh:500,low:100"]) expect(() => readBands(wrong)).toThrow("is not an effort");
+    expect(readBands("xhigh:5000,high")[1]).toEqual({ effort: "high", from: 5001, to: null });
+    for (const wrong of ["", "medium", "high1", "xhigh,low", "xhigh:0,low", "xhigh:500,low:100"]) expect(() => readBands(wrong)).toThrow("is not an effort");
   });
 
   test("the account by the time", () => {
@@ -212,6 +247,25 @@ describe("its parts", () => {
     expect(failures).toEqual([null, null, null, null, at(6150)]);
   });
 
+  test("the cost of a game, with its corrections and as a share of the week", () => {
+    const call = (effort: string, tokens: number | null, week: number | null, more: Partial<CallRow> = {}): CallRow =>
+      ({ effort, tokens, outcome: "stored", seconds: 60, account: 1, limits: week === null ? null : { seven_day: week, five_hour: 0.1 }, at: new Date(0), ...more });
+    const calls = [
+      call("xhigh", 8000, 0.5), call("xhigh", 7000, 0.52), call("xhigh", 1000, 0.52, { outcome: "refused" }), call("xhigh", null, null, { outcome: "limit", seconds: 1 }),
+      // An older reading that comes late, the other account, and a new week.
+      call("high", 4000, 0.51), call("high", 4000, 0.1, { account: 2 }), call("high", 4000, 0.12, { account: 2 }), call("high", 4000, 0.01, { account: 2 }),
+    ];
+    const { efforts, account } = measureCosts(calls);
+    // 4 points for the 20,000 tokens after the first call of each account.
+    expect(efforts).toEqual([
+      { effort: "xhigh", answers: 2, calls: 4, tokens: 8000, latestTokens: 8000, seconds: 60, weekPoints: expect.closeTo(1600, 5) },
+      { effort: "high", answers: 4, calls: 4, tokens: 4000, latestTokens: 4000, seconds: 60, weekPoints: expect.closeTo(800, 5) },
+    ]);
+    expect(account).toEqual({ number: 2, limits: { seven_day: 0.01, five_hour: 0.1 }, at: new Date(0) });
+    expect(measureCosts(calls.slice(0, 2)).efforts[0]!.weekPoints).toBeNull();
+    expect(measureCosts([])).toEqual({ efforts: [], account: null });
+  });
+
   const line = (event: unknown) => JSON.stringify(event);
   const result = (more: object) => line({ type: "result", is_error: false, result: "{}", modelUsage: { "claude-opus-5-6": {} }, ...more });
   test.each<[string, string, object]>([
@@ -223,7 +277,7 @@ describe("its parts", () => {
     ["an error of the service", result({ is_error: true, result: "API Error: Server error mid-response." }), { kind: "failed", message: "API Error: Server error mid-response." }],
     ["nothing", "", { kind: "failed", message: "claude ended with 1" }],
     ["an answer without a model", result({ modelUsage: {} }), { kind: "failed" }],
-    ["paid extra usage", `${line({ type: "rate_limit_event", rate_limit_info: { isUsingOverage: true, resetsAt: 1000 } })}\n${result({})}`, { kind: "answer", limits: { paidExtra: true, resetsAt: new Date(1_000_000) } }],
+    ["paid extra usage", `${line({ type: "rate_limit_event", rate_limit_info: { isUsingOverage: true, resetsAt: 1000 } })}\n${result({})}`, { kind: "answer", limits: { used: {}, paidExtra: true, resetsAt: new Date(1_000_000) } }],
   ])("reads %s", (_, output, expected) => {
     expect(readReply(output, "claude ended with 1")).toMatchObject(expected);
   });

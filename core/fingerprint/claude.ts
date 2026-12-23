@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 
 /** Written out, so that no alias and no default can ever bring in another one. */
 export const MODEL = "claude-opus-5-6";
-export const EFFORTS = ["low", "xhigh"] as const;
+export const EFFORTS = ["low", "high", "xhigh"] as const;
 export type Effort = (typeof EFFORTS)[number];
 
 export interface Usage {
@@ -21,8 +21,8 @@ export type Reply =
   | { kind: "stopped" };
 
 export interface Limits {
-  /** The fullest of the account's limits, from 0 to 1. */
-  used: number | null;
+  /** How full each limit of the account is, from 0 to 1, such as `seven_day`. */
+  used: Record<string, number>;
   /** The plan is used up, and this call was paid for on top. */
   paidExtra: boolean;
   resetsAt: Date | null;
@@ -128,11 +128,11 @@ export function readReply(output: string, otherwise: string): Reply {
   if (models.length !== 1 || models[0] !== MODEL) {
     return { kind: "failed", message: `Only ${MODEL} may answer, and this came from ${models.join(" and ") || "an unnamed model"}` };
   }
-  const shares = Object.values(info?.unifiedWindows ?? {}).flatMap(({ utilization }) => (typeof utilization === "number" ? [utilization] : []));
+  const used = Object.fromEntries(Object.entries(info?.unifiedWindows ?? {}).flatMap(([name, { utilization }]) => (typeof utilization === "number" ? [[name, utilization]] : [])));
   return {
     kind: "answer", text,
     usage: { written: result.usage?.output_tokens ?? 0, dollars: result.total_cost_usd ?? 0 },
-    limits: info ? { used: shares.length > 0 ? Math.max(...shares) : null, paidExtra: info.isUsingOverage === true, resetsAt: info.resetsAt ? new Date(info.resetsAt * 1000) : null } : null,
+    limits: info ? { used, paidExtra: info.isUsingOverage === true, resetsAt: info.resetsAt ? new Date(info.resetsAt * 1000) : null } : null,
   };
 }
 

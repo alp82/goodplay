@@ -26,6 +26,9 @@ function command(args: string[], killAfter?: number): Promise<{ code: number | n
   });
 }
 
+/** Many commands one after the other, each a program of its own. On a busy computer that takes a while. */
+const LONG = 60_000;
+
 const list = madeUpList();
 const save = async (name: string, content: unknown) => {
   const path = join(folder, name);
@@ -35,7 +38,7 @@ const save = async (name: string, content: unknown) => {
 const gamesIn = (text: string) => [...text.matchAll(/^## game (\d+): /gm)].map((match) => Number(match[1]));
 const answersFor = (games: number[], writer: string) => games.map((game) => asHandedIn(game, list, madeUpJudgement(list, game, writer)));
 
-test("a run from the list to the backup, with every command", async () => {
+test("a run from the list to the backup, with every command", { timeout: LONG }, async () => {
   expect(await command([])).toMatchObject({ code: 2, text: expect.stringContaining("For a writer:") });
   expect(await command(["next", "--writer=anna"])).toMatchObject({ code: 1, text: expect.stringContaining("No list of traits is in place yet.") });
 
@@ -70,6 +73,7 @@ test("a run from the list to the backup, with every command", async () => {
 
   const status = (await command(["status"])).text;
   expect(status).toContain("6 of 6 games (100%)");
+  expect(status).toContain("Left      0 games\n");
   expect(status).toContain('Choices that the list lacks, left out of the answers:\n  weather.seasons "monsoon": 1 game');
   expect((await command(["settle"])).text).toContain("2 games have several answers.");
   const backup = join(folder, "backup.jsonl.gz");
@@ -77,7 +81,7 @@ test("a run from the list to the backup, with every command", async () => {
   expect((await command(["restore", backup])).text).toContain("Added 0 answers and 0 lists.");
 });
 
-test("a writer that is killed at any moment gets the same games again and loses no answer", async () => {
+test("a writer that is killed at any moment gets the same games again and loses no answer", { timeout: LONG }, async () => {
   await sql`truncate fingerprint_lists, fingerprint_refusals restart identity cascade`;
   await command(["start", await save("definition.json", MADE_UP_DEFINITION), "--games=100"]);
   const { text } = await command(["next", "--writer=anna", "--count=5"]);

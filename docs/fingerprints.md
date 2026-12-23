@@ -41,9 +41,10 @@ The best known ones, by popularity. Left out are games that aren't out yet and e
 
 ```sh
 node cli/writers.ts --account=<folder> --claude=<program> --instructions=<writer.md> --backups=<folder> \
-  --effort=xhigh:5000,low --calls=10 --last-start=2026-12-23T20:40 --end=2026-12-23T20:45
+  --effort=xhigh:5000,high --calls=10 --last-start=2026-12-23T20:40 --end=2026-12-23T20:45
 ```
 
+- **The effort is `low`, `high`, `xhigh`, or a split by rank.** `xhigh:5000,high` gives the 5,000 best known games the most. To change it, stop the run and start it with another one: a game that has its answer isn't asked again.
 - **The model is written out in `core/fingerprint/claude.ts`.** An answer that any other model took part in is thrown away.
 - **An answer goes through the same checks as `submit`.** A refused one goes back once with all reasons. After that the game waits three hours, or until nothing else is left, and after four tries the run leaves it.
 - **The writer's name says how an answer was made:** `xhigh-3` wrote with much effort. Second answers come from another name.
@@ -75,6 +76,8 @@ node cli/fingerprint.ts settle                                         # calcula
 ```sh
 node cli/fingerprint.ts status
 ```
+
+The table of efforts helps to choose one for the games that are left: the tokens for each answer, the same for the latest 200, and how much of the week's limit a thousand games take. The last one appears once the limit has moved by three points.
 
 It shows the games done, in work, refused and clashing, the speed of the last hour, the time left, and a line for each writer. At the end it names the choices that writers missed most in the list, ten of them or as many as `--words=50` says. Before that come writers whose latest 40 answers look careless:
 

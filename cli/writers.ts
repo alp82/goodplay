@@ -8,17 +8,19 @@ import { readFlags, run, wholeNumber } from "./run.ts";
 /** Wrong settings. Starting again wouldn't help, so a supervisor should leave it. */
 const WRONG_SETTINGS = 2;
 const MOST_CALLS = 10;
+/** The server allows 40 for all programs together, and the writers take turns anyway. */
+const CONNECTIONS = 4;
 
 const usage = `Keeps writers going without anybody watching: each game is one call of claude.
 
   node cli/writers.ts --account=<folder> --claude=<program> --instructions=<writer.md> --backups=<folder>
-                      --last-start=<time> --end=<time> [options]
+                      --effort=<effort> --last-start=<time> --end=<time> [options]
 
   --account=<folder>         The CLAUDE_CONFIG_DIR of the account that pays
   --next-account=<folder>    The account that takes over, with both of these:
   --switch-at=<time>           from then on calls start on the next account
   --stop-old-at=<time>         calls that still run on the first one are stopped, and their games go back
-  --effort=low               low, xhigh, or a split by rank such as xhigh:5000,low
+  --effort=high              low, high, xhigh, or a split by rank such as xhigh:5000,high
   --calls=10                 How many at once, at most ${MOST_CALLS}
   --twice=500                For how many of the best known games a second answer is wanted
   --retry-minutes=5          How long to wait at the account's limit before one call tries again
@@ -53,11 +55,12 @@ if (!existsSync(instructions)) stop("The file of --instructions is not there.");
 const backups = needed("backups");
 const bands = readEffort();
 
-console.log(`Settings: ${accounts.length === 2 ? `the first account until ${flags["switch-at"]}, then the second, ` : ""}effort ${flags.effort || "low"}, ${calls} calls at once, ${
+console.log(`Settings: ${accounts.length === 2 ? `the first account until ${flags["switch-at"]}, then the second, ` : ""}effort ${flags.effort}, ${calls} calls at once, ${
   twice === undefined ? "second answers as the list was started" : `a second answer for the first ${twice} games`}, last start ${flags["last-start"]}, end ${flags.end}.`);
 if (flags.check !== undefined) process.exit(0);
 
-await run(async ({ sql, signal, log }) => {
+await run(async ({ signal, log }) => {
+  const sql = connect(databaseUrl(), { max: CONNECTIONS });
   const guard = connect(databaseUrl(), { max: 1 });
   try {
     await runWriters(sql, { claude, instructions, accounts, bands, calls, lastStart, end, backups, retryMinutes, ...(twice === undefined ? {} : { twice }) }, { guard, signal, log });
@@ -67,7 +70,7 @@ await run(async ({ sql, signal, log }) => {
     log(error.message);
     return WRONG_SETTINGS;
   } finally {
-    await guard.end({ timeout: 5 });
+    await Promise.all([sql.end({ timeout: 5 }), guard.end({ timeout: 5 })]);
   }
 });
 
@@ -93,7 +96,7 @@ function folder(name: "account" | "next-account"): string {
 
 function readEffort(): Band[] {
   try {
-    return readBands(flags.effort || "low");
+    return readBands(flags.effort || stop("--effort is missing. Nothing was started."));
   } catch (error) {
     return stop((error as Error).message);
   }

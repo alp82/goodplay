@@ -1,4 +1,5 @@
 import type { Queryable } from "../db/client.ts";
+import { type Costs, readCosts } from "./calls.ts";
 import { readWarnings, type Warning } from "./care.ts";
 import { readList } from "./lists.ts";
 import { inHand, wanted } from "./work.ts";
@@ -12,6 +13,10 @@ export interface Progress {
   version: string;
   games: { wanted: number; done: number; inWork: number; refused: number; barelyKnown: number; forThirdWriter: number };
   answers: { wanted: number; given: number };
+  /** The place of the least known game that has an answer, and how many games before it still wait for one. */
+  rank: { reached: number; openBefore: number };
+  /** What the calls of the unattended writers took. */
+  costs: Costs;
   /** Answers in an hour, measured over the last hour. Null when too few came in. */
   perHour: number | null;
   /** When it would end at this speed. */
@@ -80,6 +85,12 @@ export async function readProgress(sql: Queryable, options: { version?: string; 
       from fingerprint_refusals where version = ${version} or version is null group by writer) r using (writer)
     order by w.writer`;
   const perHour = await readSpeed(sql, version, now);
+  const [rank] = await sql<{ reached: number; before: number }[]>`
+    with queue as (
+      select q.position, exists (select from fingerprint_answers a where a.version = q.version and a.game_id = q.game_id) as answered
+      from fingerprint_queue q where q.version = ${version}
+    ), reached as (select coalesce(max(position), 0) as position from queue where answered)
+    select r.position as reached, (select count(*)::int from queue q where not answered and q.position < r.position) as before from reached r`;
   return {
     version,
     games: {
@@ -87,6 +98,8 @@ export async function readProgress(sql: Queryable, options: { version?: string; 
       barelyKnown: games!.barely, forThirdWriter: games!.third,
     },
     answers: { wanted: games!.given + games!.answers_left, given: games!.given },
+    rank: { reached: rank!.reached, openBefore: rank!.before },
+    costs: await readCosts(sql, version),
     perHour,
     endsAt: perHour && games!.answers_left > 0 ? new Date(now.getTime() + (games!.answers_left / perHour) * HOUR) : null,
     writers: [...writers],

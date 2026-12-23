@@ -5,7 +5,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { Database } from "../db/client.ts";
 import { LOCK } from "../db/locks.ts";
 import { writeBackup } from "./backup.ts";
-import { askClaude, type Effort, type Reply } from "./claude.ts";
+import { type CallNote, describeLimits, noteCall } from "./calls.ts";
+import { askClaude, type Effort, EFFORTS, type Reply } from "./claude.ts";
 import { Gate, type Ticket } from "./gate.ts";
 import { handIn } from "./hand-in.ts";
 import { readList } from "./lists.ts";
@@ -85,15 +86,16 @@ interface Work {
   effort: Effort;
 }
 
-/** `low` or `xhigh:5000,low`: the first 5,000 games with much effort, and the rest with little. */
+/** `xhigh` or `xhigh:5000,high`: the first 5,000 games with the most effort, and the rest with less. */
 export function readBands(text: string): Band[] {
   let from = 1;
+  const known = new RegExp(`^(${EFFORTS.join("|")})(?::([1-9]\\d*))?$`);
   const parts = text.split(",");
   return parts.map((part, index) => {
-    const [, effort, upTo] = /^(low|xhigh)(?::([1-9]\d*))?$/.exec(part) ?? [];
+    const [, effort, upTo] = known.exec(part) ?? [];
     const last = index === parts.length - 1;
     if (!effort || (upTo === undefined && !last) || (upTo !== undefined && Number(upTo) < from)) {
-      throw new Error(`"${text}" is not an effort. Write low, xhigh, or a split by rank such as xhigh:5000,low.`);
+      throw new Error(`"${text}" is not an effort. Write ${EFFORTS.join(", ")}, or a split by rank such as xhigh:5000,high.`);
     }
     const band = { effort: effort as Effort, from, to: upTo === undefined ? null : Number(upTo) };
     from = Number(upTo) + 1;
@@ -134,7 +136,7 @@ export async function runWriters(sql: Database, settings: RunnerSettings, surrou
   const gates = new Map(accounts.map((account) => [account, new Gate(settings.retryMinutes * MINUTE)]));
   const running = new Set<{ account: Account; startedAt: Date; controller: AbortController }>();
   const aside = new Map<number, { tries: number; until: Date }>();
-  let limitsUsed: number | null = null;
+  let limits: Record<string, number> = {};
   let takenOver = false;
 
   const isOver = () => signal.aborted || takenOver || clock() >= end;
@@ -190,12 +192,19 @@ export async function runWriters(sql: Database, settings: RunnerSettings, surrou
     }
   };
 
+  const note = async (call: Omit<CallNote, "version" | "at">) => {
+    // The answer is safe by then, and a missing number must not cost anything.
+    await insist(() => noteCall(sql, { ...call, version, at: clock() })).catch((error: Error) => log(`A call wasn't noted: ${error.message}`));
+  };
+
   /** Judges one game: an answer, and a second try with the reasons when the first is refused. */
   const judge = async ({ game, writer, effort }: Work, gate: Gate, account: Account, ticket: Ticket): Promise<void> => {
     const name = `${writer} ${game.id} ${game.name}`;
     let prompt = describeTask(game);
     for (const isCorrection of [false, true]) {
       const { reply, seconds } = await ask(account, effort, prompt);
+      const call = { game: game.id, effort, seconds, account: accounts.indexOf(account) + 1 };
+      if (reply.kind !== "answer") await note({ ...call, outcome: reply.kind });
       if (reply.kind === "stopped") {
         gate.leave(ticket);
         summary.stopped += 1;
@@ -213,7 +222,7 @@ export async function runWriters(sql: Database, settings: RunnerSettings, surrou
         log(`${name}: failed after ${seconds} s (${reply.message})${again ? `. Next call at ${time(again)}` : ""}`);
         return;
       }
-      limitsUsed = reply.limits?.used ?? limitsUsed;
+      limits = reply.limits?.used ?? limits;
       summary.tokens += reply.usage.written;
       summary.dollars += reply.usage.dollars;
       if (reply.limits?.paidExtra) {
@@ -222,6 +231,7 @@ export async function runWriters(sql: Database, settings: RunnerSettings, surrou
 
       const results = await insist(() => handIn(sql, { writer, text: reply.text, now: clock() }));
       const taken = results.find((entry) => entry.result !== "refused");
+      await note({ ...call, outcome: taken ? "stored" : "refused", tokens: reply.usage.written, ...(reply.limits ? { limits: reply.limits.used } : {}) });
       if (taken) {
         summary.stored += 1;
         if (isCorrection) summary.corrected += 1;
@@ -304,8 +314,8 @@ export async function runWriters(sql: Database, settings: RunnerSettings, surrou
     }
   };
   const report = async () => {
-    const used = limitsUsed === null ? "" : ` The fullest limit of the account is at ${Math.round(limitsUsed * 100)}%.`;
-    log(`Since the start: ${describeSummary(summary)}. ${running.size} calls are running.${used}`);
+    const full = Object.keys(limits).length === 0 ? "" : ` The account has used ${describeLimits(limits)}.`;
+    log(`Since the start: ${describeSummary(summary)}. ${running.size} calls are running.${full}`);
   };
   const stayAlone = async () => {
     // Asking again takes the lock back after the database was away.

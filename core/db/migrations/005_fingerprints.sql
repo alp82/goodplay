@@ -58,6 +58,23 @@ create table fingerprint_refusals (
 );
 create index fingerprint_refusals_game on fingerprint_refusals (version, game_id);
 
+-- What the unattended writers used, so that the effort for the next games can be chosen.
+create table fingerprint_calls (
+  id int generated always as identity primary key,
+  version text not null references fingerprint_lists on delete cascade,
+  game_id int not null references games on delete cascade,
+  effort text not null,
+  outcome text not null check (outcome in ('stored', 'refused', 'failed', 'limit', 'stopped')),
+  seconds int not null,
+  tokens int,
+  -- The first or the second account of the run. Its name stays outside.
+  account smallint not null,
+  -- How full the limits of the account were, from 0 to 1, such as {"seven_day": 0.4}.
+  limits jsonb,
+  called_at timestamptz not null
+);
+create index fingerprint_calls_version on fingerprint_calls (version, id);
+
 -- Calculated from the tables above, and safe to rebuild at any time ----------
 
 create table fingerprints (

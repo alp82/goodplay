@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { TraitValue } from "../core/fingerprint/answer.ts";
 import { restoreBackup, writeBackup } from "../core/fingerprint/backup.ts";
+import { type Costs, describeLimits } from "../core/fingerprint/calls.ts";
 import { checkDefinition, describeList } from "../core/fingerprint/definition.ts";
 import { handIn } from "../core/fingerprint/hand-in.ts";
 import { readList } from "../core/fingerprint/lists.ts";
@@ -157,16 +158,18 @@ function percent(share: number): string {
   return `${Math.round(share * 100)}%`;
 }
 
-function printProgress({ version, games, answers, perHour, endsAt, writers, warnings, leftOut }: Progress): void {
+function printProgress({ version, games, answers, rank, costs, perHour, endsAt, writers, warnings, leftOut }: Progress): void {
   const share = games.wanted > 0 ? Math.floor((games.done / games.wanted) * 100) : 100;
   console.log(`Version ${version}
 Done      ${number(games.done)} of ${number(games.wanted)} games (${share}%), ${number(games.barelyKnown)} of them barely known
+Rank      ${rank.reached === 0 ? "nothing yet" : `${number(rank.reached)} is the least known game with an answer, and ${number(rank.openBefore)} before it have none`}
 In work   ${number(games.inWork)}
 Refused   ${number(games.refused)} not corrected yet
 Clashing  ${number(games.forThirdWriter)} wait for a third writer
 Answers   ${number(answers.given)} of ${number(answers.wanted)}
 Speed     ${perHour === null ? "too few answers in the last hour to tell" : `${number(Math.round(perHour))} answers an hour`}
-Left      ${games.done === games.wanted ? "nothing" : endsAt === null ? "unknown" : `${duration(endsAt)}, until ${endsAt.toString().slice(0, 21)}`}`);
+Left      ${number(games.wanted - games.done)} games${games.done === games.wanted ? "" : `, ${endsAt === null ? "for an unknown time" : `${duration(endsAt)}, until ${endsAt.toString().slice(0, 21)}`}`}`);
+  printCosts(costs, answers.wanted - answers.given);
   if (writers.length === 0) return;
   console.log(`\n${"Writer".padEnd(20)}${["answers", "last hour", "in hand", "refused", "last seen"].map((title) => title.padStart(11)).join("")}`);
   for (const writer of writers) {
@@ -175,6 +178,19 @@ Left      ${games.done === games.wanted ? "nothing" : endsAt === null ? "unknown
   }
   if (warnings.length > 0) console.log(`\nLook at the answers of these writers:\n${warnings.map(({ writer, reason }) => `  ${writer}: ${reason}`).join("\n")}`);
   if (leftOut.length > 0) console.log(`\nChoices that the list lacks, left out of the answers:\n${leftOut.map(({ address, word, games: times }) => `  ${address} "${word}": ${number(times)} ${times === 1 ? "game" : "games"}`).join("\n")}`);
+}
+
+/** What decides about the effort for the games that are left. */
+function printCosts({ efforts, account }: Costs, left: number): void {
+  if (efforts.length === 0) return;
+  console.log(`\n${"Effort".padEnd(10)}${["answers", "tokens each", "latest 200", "seconds", "calls each", "week/1,000", "week/rest"].map((title) => title.padStart(12)).join("")}`);
+  for (const { effort, answers, calls, tokens, latestTokens, seconds, weekPoints } of efforts) {
+    const week = (games: number) => (weekPoints === null ? "?" : `${((weekPoints * games) / 1000).toFixed(1)}%`);
+    const cells = [number(answers), number(tokens), number(latestTokens), number(seconds), (calls / answers).toFixed(2), week(1000), week(left)];
+    console.log(`${effort.padEnd(10)}${cells.map((cell) => cell.padStart(12)).join("")}`);
+  }
+  console.log(`"week" is how much of the week's limit 1,000 games like the latest take, and all that are left. Others use the account too, so it is at most that.`);
+  if (account) console.log(`Account ${account.number} had used ${describeLimits(account.limits)} at ${clock(account.at)}.`);
 }
 
 function number(value: number): string {
