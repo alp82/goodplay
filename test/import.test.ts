@@ -54,6 +54,22 @@ describe("full import", () => {
     expect((await snapshot()).games).toBe(tables.table("games").size);
   });
 
+  test("stores who can play, in which languages and from what age, without every no that IGDB adds", async () => {
+    const { options } = await world(sql);
+    await importAll(options());
+    const read = (igdbId: number) => sql`
+      select multiplayer, voice_language_ids, subtitle_language_ids, interface_language_ids, age_rating_ids from games where igdb_id = ${igdbId}`;
+    expect(await read(16)).toEqual([{
+      multiplayer: [{ platform: 130, splitscreen: true, offlinemax: 4, onlinemax: 12 }],
+      voice_language_ids: [16], subtitle_language_ids: [], interface_language_ids: [7, 16, 21], age_rating_ids: [3, 8, 18],
+    }]);
+    expect(await read(9)).toEqual([{
+      multiplayer: [], voice_language_ids: [], subtitle_language_ids: [], interface_language_ids: [], age_rating_ids: [],
+    }]);
+    expect(await sql`select name, details from terms where kind = 'language' and id = 27`).toEqual([{ name: "German", details: { locale: "de-DE" } }]);
+    expect(await sql`select name, details from terms where kind = 'age-rating' and id = 20`).toEqual([{ name: "12", details: { organization: 4 } }]);
+  });
+
   test("keeps the critic and the player rating apart, each with its scale and count", async () => {
     const { options } = await world(sql);
     await importAll(options());
@@ -203,6 +219,7 @@ describe("incremental update", () => {
     setTime(LATER);
     tables.put("games", { ...tables.table("games").get(9)!, name: "The Falconer's Last Debt" });
     tables.put("release_dates", { ...tables.table("release_dates").get(180)!, date: Date.UTC(2027, 5, 1) / 1000, date_format: 0 });
+    tables.put("language_supports", { ...tables.table("language_supports").get(1601)!, language: 27 });
     tables.put("keywords", { id: 90, name: "origami", slug: "origami" });
     tables.putGame({ id: 1300, name: "Brand New Kettle", slug: "brand-new-kettle", platforms: [6] });
     igdb.seen.requests.length = 0;
@@ -212,10 +229,11 @@ describe("incremental update", () => {
       { name: "The Falconer's Last Debt" }, { name: "Brand New Kettle" },
     ]);
     expect(await sql`select label from releases where igdb_id = 180`).toEqual([{ label: "1 June 2027" }]);
+    expect(await sql`select voice_language_ids from games where igdb_id = 16`).toEqual([{ voice_language_ids: [27] }]);
     expect(await sql`select name from terms where kind = 'keyword' and id = 90`).toEqual([{ name: "origami" }]);
     const touched = await sql`select igdb_id from games where imported_at = ${LATER} order by 1`;
-    expect(touched).toEqual([{ igdb_id: 9 }, { igdb_id: 18 }, { igdb_id: 1300 }]);
-    expect(igdb.seen.requests.filter((request) => request.startsWith("games "))).toHaveLength(2);
+    expect(touched).toEqual([{ igdb_id: 9 }, { igdb_id: 16 }, { igdb_id: 18 }, { igdb_id: 1300 }]);
+    expect(igdb.seen.requests.filter((request) => request.startsWith("games "))).toHaveLength(3);
   });
 
   test("looks back from the start of the last import, with an overlap", async () => {

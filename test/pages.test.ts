@@ -10,8 +10,8 @@ beforeAll(async () => {
 
 const idOf = async (igdbId: number) => (await sql<{ id: number }[]>`select id from games where igdb_id = ${igdbId}`)[0]!.id;
 /** What a reader sees: no tags, no scripts, single spaces. */
-async function textOf(path: string): Promise<string> {
-  const html = await (await request(path)).text();
+async function textOf(path: string, headers: Record<string, string> = {}): Promise<string> {
+  const html = await (await request(path, { headers })).text();
   return html
     .slice(html.indexOf("<body"))
     .replace(/<script.*?<\/script>/gs, " ")
@@ -63,6 +63,21 @@ describe("a game's page", () => {
     const html = await (await request(path)).text();
     expect(html).toContain('href="https://store.steampowered.com/app/4000000001/"');
     expect(html).toContain('href="https://example.com/made-up-games/ashfall-keep"');
+  });
+
+  test("says right below the score with whom one plays, in the reader's language, and from what age", async () => {
+    const path = `/game/${await idOf(22)}-two-doors-down`;
+    const german = await textOf(path, { "accept-language": "de-DE,de;q=0.9,en;q=0.8" });
+    expect(german).toContain("Alone Together 2 on one screen or online In German texts , voices in English , 2 other languages 12 From 12 USK");
+    expect(await textOf(path, { "accept-language": "en-US" })).toContain("In English voices and texts , 2 other languages T From 13 ESRB");
+    expect(await textOf(path, { "accept-language": "ja" })).toContain("No Japanese known 3 other languages 12 From 12 PEGI");
+    expect(german).toMatch(/Facts .* Voices in English Texts in English French German/);
+    expect((await request(path)).headers.get("vary")).toContain("Accept-Language");
+  });
+
+  test("says opponents by their number, and nothing where nothing is known", async () => {
+    expect(await textOf(`/game/${await idOf(16)}-kart-kobolds`)).toContain("Alone Against each other up to 4 on one screen , up to 12 online In English texts , voices in Japanese");
+    expect(await (await request(`/game/${await idOf(19)}-hexagonal-bees`)).text()).not.toContain("How to play it");
   });
 
   test("links what only Wikidata knows, under Elsewhere", async () => {

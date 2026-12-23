@@ -2,6 +2,7 @@ import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useStat
 import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
+import { forReader, type Language } from "../../core/catalog/reader.ts";
 import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
@@ -11,6 +12,7 @@ import { Cover, coverArt } from "../components/cover";
 import { Awards } from "../components/awards";
 import { Critics } from "../components/critics";
 import { OwnFeel } from "../components/feel/own-feel";
+import { HowToPlay } from "../components/how-to-play";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
 import { Pixels } from "../components/pixels";
@@ -31,7 +33,7 @@ import { longestPiece, room } from "../wall/letters.ts";
 import type { Route } from "./+types/game";
 import "../feel.css";
 
-export async function loader({ params, url }: Route.LoaderArgs) {
+export async function loader({ params, url, request }: Route.LoaderArgs) {
   const side = readSide(url.searchParams);
   const id = gameIdFromPath(params.game);
   const lookup = id === null ? null : await getGame(sql, id);
@@ -42,8 +44,11 @@ export async function loader({ params, url }: Route.LoaderArgs) {
   if (`/game/${params.game}` !== path) throw redirect(withSide(path, side), 301);
   const { game, similar } = lookup.page;
   const [words, why] = await Promise.all([ownWords(sql, game.id), alike(sql, game.id, similar.map((other) => other.id))]);
-  return { ...lookup.page, words, why };
+  return { ...lookup.page, words, why, reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }
+
+/** The page names the reader's own language and age rating, so nobody else may be sent the same copy. */
+export const headers = () => ({ vary: "Accept-Language" });
 
 /** Another side changes how big the covers hang, and the browser knows that by itself. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
@@ -63,7 +68,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, critics, awards, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, words, why }: Route.ComponentProps["loaderData"]) {
+function Page({ game, sources, critics, awards, ways, offered, reader, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, words, why }: Route.ComponentProps["loaderData"]) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
@@ -118,6 +123,7 @@ function Page({ game, sources, critics, awards, facts, releases, websites, store
                 </span>
                 <SideNote game={game} />
               </div>
+              <HowToPlay ways={ways} offered={offered} forReader={reader} />
               <Verdict game={game} />
               <Awards awards={awards} />
               <Sources sources={sources} scored={game.scoreState === "complete"} />
@@ -133,7 +139,7 @@ function Page({ game, sources, critics, awards, facts, releases, websites, store
               <p className="summary">{game.summary}</p>
             </section>
           )}
-          <Facts facts={facts} alternativeNames={game.alternativeNames} />
+          <Facts facts={facts} languages={offered.languages} alternativeNames={game.alternativeNames} />
         </div>
 
         <section>
@@ -390,16 +396,18 @@ function sourceText(source: SourceScore): string {
   return `${source.rawValue.toFixed(1)} of ${source.scaleMax} from ${votes} ${unit}${source.votes === 1 ? "" : "s"}`;
 }
 
-function Facts({ facts, alternativeNames }: { facts: GamePage["facts"]; alternativeNames: string[] }) {
+function Facts({ facts, languages, alternativeNames }: { facts: GamePage["facts"]; languages: Language[]; alternativeNames: string[] }) {
+  const namesOf = (kind: "voices" | "texts") => languages.filter((language) => language[kind]).map(({ name }) => name);
   return (
     <section aria-labelledby="facts-heading">
       <h2 id="facts-heading">Facts</h2>
-      <dl className="facts">
+      <dl className="facts" id="languages">
         <LinkedFact name="Platforms" values={facts.platforms} filter="platform" />
         <LinkedFact name="Genres" values={facts.genres} filter="genre" />
         <LinkedFact name="Themes" values={facts.themes} filter="theme" />
-        <Fact name="Modes" values={facts.modes} />
         <Fact name="Perspective" values={facts.perspectives} />
+        <Fact name="Voices in" values={namesOf("voices")} />
+        <Fact name="Texts in" values={namesOf("texts")} />
         <Fact name="Developer" values={facts.developers} />
         <Fact name="Publisher" values={facts.publishers} />
         <Fact name="Also worked on it" values={facts.otherCompanies} />

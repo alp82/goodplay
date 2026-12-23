@@ -12,10 +12,15 @@ const PARTS = {
   websites: "websites",
   artworks: "artworks",
   screenshots: "screenshots",
+  multiplayer_modes: "multiplayer_modes",
+  language_supports: "language_supports",
+  age_ratings: "age_ratings",
 } as const;
 
 /** Endpoints whose rows have no `updated_at` in IGDB's documentation. */
-const WITHOUT_CHANGE_DATE = new Set(["alternative_names", "websites", "covers", "artworks", "screenshots", "platform_families"]);
+const WITHOUT_CHANGE_DATE = new Set([
+  "alternative_names", "websites", "covers", "artworks", "screenshots", "platform_families", "multiplayer_modes", "age_ratings",
+]);
 
 /**
  * Made-up rows in the form IGDB keeps them: one table per endpoint, with games
