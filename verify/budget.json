@@ -1,12 +1,16 @@
 {
   "scripts": {
-    "routes/start": 148,
-    "routes/games": 148,
-    "routes/game": 160,
-    "routes/feel": 166,
-    "routes/draw": 153,
-    "routes/for-you": 165,
-    "routes/about": 138
+    "routes/start": 153,
+    "routes/games": 153,
+    "routes/game": 165,
+    "routes/feel": 171,
+    "routes/draw": 158,
+    "routes/for-you": 170,
+    "routes/about": 143,
+    "routes/sign-in": 148,
+    "sign-up": 148,
+    "routes/open-mail": 145,
+    "routes/account": 152
   },
   "styles": {
     "routes/start": 17,
@@ -15,7 +19,11 @@
     "routes/feel": 20,
     "routes/draw": 18,
     "routes/for-you": 20,
-    "routes/about": 17
+    "routes/about": 17,
+    "routes/sign-in": 19,
+    "sign-up": 19,
+    "routes/open-mail": 19,
+    "routes/account": 19
   },
   "answers": {
     "/": 13,
@@ -27,6 +35,10 @@
     "/feel?more=weather.storm": 8,
     "/draw": 4,
     "/for-you": 7,
-    "/about": 5
+    "/about": 5,
+    "/sign-in": 5,
+    "/sign-up": 5,
+    "/sign-in/mail": 4,
+    "/account": 5
   }
 }

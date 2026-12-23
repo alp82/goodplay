@@ -12,14 +12,14 @@ Store what somebody said on purpose. Never store what you worked out about them,
 
 1. **It works without an account first.** The browser's copy in `app/taste/list.ts` is the one that pages use. *Done when* everything works signed out.
 2. **Make the table** with a name that begins with `account_`. It refers to `accounts` with `on delete cascade`, and to nothing in the catalog, because no rebuild may touch it. Each row has `changed_at` and `revision`, and null means "taken back". *Done when* the test "refer to nothing in the catalog" passes.
-3. **Send it as changes**, one for each thing somebody did, through `core/taste/changes.ts` and `core/accounts/list.ts`. The later one counts. *Done when* a test lets two devices change the same thing without knowing of each other, and both end the same.
+3. **Send it as changes**, one for each thing somebody did, through `core/taste/changes.ts` and `core/accounts/list.ts`. The later one counts. A question takes `MOST_AT_ONCE` of all kinds together, so it needs a place in `firstOf` too. *Done when* a test lets two devices change the same thing without knowing of each other, and both end the same.
 4. **Go through every way a list can end up somewhere else:**
    - two accounts become one: `joinLists` in `core/accounts/join.ts`
    - "Forget everything", and its undo
    - what was taken back is gone after 90 days: `tidy.ts`
    - signing out empties the browser
    - deleting the account
-5. **Put it into the backup** in `core/accounts/backup.ts`, for writing and for restoring. Games go in with their number at IGDB, because ours change when a catalog is built anew. *Done when* the test "brings everybody back" has it.
+5. **Put it into the backup** in `core/accounts/backup.ts`, for writing and for restoring. Games go in with their number at IGDB, because ours change when a catalog is built anew. Its table goes into `TABLES` in `core/backup/parts.ts`. *Done when* the test "brings everybody back" has it.
 6. **Limit it.** A list has a most, and a question from one account has a rate: `limits.ts`.
 
 ## The rules that never bend

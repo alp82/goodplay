@@ -15,10 +15,12 @@ import {
 import { withSide } from "../core/catalog/query.ts";
 import { readOrigin } from "../core/igdb/store.ts";
 import type { Route } from "./+types/root";
+import { accountsFor, hasSession } from "./account/accounts.server";
+import { useSignedIn, useSync } from "./account/keep.ts";
 import { Arrival } from "./components/arrival";
 import { Controller } from "./components/controller";
 import { EmptySpot } from "./components/empty-spot";
-import { Mark } from "./components/icons";
+import { Icon, Mark } from "./components/icons";
 import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
@@ -34,8 +36,10 @@ export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://images.igdb.com" },
 ];
 
-export async function loader() {
-  return { madeUp: (await readOrigin(sql)) === "made-up" };
+/** Whether somebody is signed in follows from their cookie alone here, so that no page waits for it. What is theirs is checked where it is asked for. */
+export async function loader({ request }: Route.LoaderArgs) {
+  const hasAccounts = accountsFor(request) !== null;
+  return { madeUp: (await readOrigin(sql)) === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request) };
 }
 
 /** Whether everything on the page is invented. Scores say so wherever they appear. */
@@ -86,6 +90,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </NavLink>
           </nav>
           <SearchForm />
+          <Door />
         </header>
         {children}
         <footer className="site-footer">
@@ -106,7 +111,30 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
-export default function App() {
+/** The way in, or to one's account. */
+function Door() {
+  const page = useRouteLoaderData<typeof loader>("root");
+  const { pathname, search } = useLocation();
+  const signedIn = useSignedIn(page);
+  if (!page?.hasAccounts) return null;
+  if (signedIn) {
+    return (
+      <NavLink to="/account" className="door" aria-label="Your account">
+        <Icon name="person" />
+      </NavLink>
+    );
+  }
+  // Whoever signs in goes on where they were.
+  const to = pathname.startsWith("/sign-") ? search : pathname === "/" ? "" : `?${new URLSearchParams({ to: `${pathname}${search}` })}`;
+  return (
+    <NavLink to={`/sign-in${to}`} className="door door-in">
+      Sign in
+    </NavLink>
+  );
+}
+
+export default function App({ loaderData }: Route.ComponentProps) {
+  useSync(loaderData);
   return <Outlet />;
 }
 

@@ -5,7 +5,7 @@ import { madeUpDatabase } from "./support/database.ts";
 import { describeCatalog } from "./support/described.ts";
 import { openSite } from "./support/pages.ts";
 
-// What is about somebody only comes with a browser, so the server says the same to everybody.
+// Nobody is signed in here, and what is about somebody only comes with a browser. So the server says the same to everybody.
 const addresses = [...new Set(Object.values(PAGES).flat().map(({ address }) => address))];
 
 const sql = await madeUpDatabase();

@@ -1,17 +1,17 @@
 # Somebody's own taste
 
-Somebody says what they think of games they have played, and Goodplay finds games for them. There is no account. This explains where their list lives, how a taste is learned from it, and how we know that it works. How the pages look and move is in [`look.md`](look.md#games-for-you).
+Somebody says what they think of games they have played, and Goodplay finds games for them. This explains where their list lives, how a taste is learned from it, and how we know that it works. How the pages look and move is in [`look.md`](look.md#games-for-you).
 
 ## Where the list lives
 
-In the storage of their browser, under `goodplay.taste`, and nowhere else. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with a verdict and a time each, and the words they took out.
+In the storage of their browser, under `goodplay.taste`. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with a verdict and a time each, and the words they took out.
 
-- **The server works everything out anew for each question.** A page sends the list along in the body of a `POST` to `/taste/games`, `/taste/ask`, `/taste/match`, `/taste/cards` or `/taste/feel`. The names of the games stay in the browser.
-- **Nothing of it stays there.** No table, no log, no copy in between. An error logs only its name, because one from the database can hold the games that were asked for. What the server keeps in memory is how alike games are, which says nothing about a person.
+**Without an account it is nowhere else.** Somebody with an account has a copy there, so that all their devices show the same, see [`accounts.md`](accounts.md#one-list-on-every-device). How a taste is learned is the same for both:
+
+- **The server works everything out anew for each question.** A page sends the list along in the body of a `POST` to `/taste/games`, `/taste/ask`, `/taste/match`, `/taste/cards` or `/taste/feel`, also for somebody with an account. The names of the games stay in the browser.
+- **Nothing of that stays there.** No table, no log, no copy in between. An error logs only its name, because one from the database can hold the games that were asked for. What the server keeps in memory is how alike games are, which says nothing about a person.
 - **`test/taste-pages.test.ts` compares every table** before and after all these questions, and searches everything that was logged, also when the database breaks.
-- **"Forget everything" empties it**, and "Undo" brings it back until the page is closed. There is no other copy.
-
-The form has a version, and each verdict has its time and the name of its game, so that an account can take all of it over. Signing in on a second device then needs a rule for two verdicts about one game: the newer one should count.
+- **"Forget everything" empties it**, in the account as well, and "Undo" brings it back until the page is closed.
 
 ## How a taste is learned
 
