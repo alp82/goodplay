@@ -18,11 +18,13 @@ export const LOOKED_AT = 12;
 /** What somebody with this question gets to see, in order. */
 export interface Answer {
   games: number[];
+  /** The games that a sentence names. */
+  like: number[];
   /** Words of the sentence that nothing fits. The page then doesn't offer the sentence as a whole. */
   left: string[];
 }
 
-const NOTHING: Answer = { games: [], left: [] };
+const NOTHING: Answer = { games: [], like: [], left: [] };
 const ANY = readCatalogQuery(new URLSearchParams());
 
 export function answer(sql: Database, question: Question): Promise<Answer> {
@@ -36,7 +38,7 @@ async function byFeel(sql: Database, sentence: string): Promise<Answer> {
   const { games } = await findByFeel(sql, query);
   // Without anything to go by, the page shows the best known games, and they answer nothing.
   const isEmpty = query.like.length + query.more.length + query.less.length + query.never.length === 0;
-  return { games: isEmpty ? [] : games.map(({ id }) => id), left: understood.left };
+  return { games: isEmpty ? [] : games.map(({ id }) => id), like: query.like, left: understood.left };
 }
 
 /** The page has no words for "a bit" and "hardly any" yet, so it searches with four amounts: `app/routes/feel-suggest.ts`. */
@@ -53,7 +55,7 @@ async function bySimilar(sql: Database, slug: string): Promise<Answer> {
     select g.id, coalesce(s.items, '[]') as items from games g left join similar_games s on s.game_id = g.id where g.slug = ${slug}`;
   if (!game) return NOTHING;
   const suggested = await suggestGames(sql, await readFeel(sql), game.id, game.items);
-  return { games: suggested.map(({ id }) => id), left: [] };
+  return { ...NOTHING, games: suggested.map(({ id }) => id) };
 }
 
 /** The first games on the wall of `/for-you`, as `app/taste/answers.server.ts` hangs them. */
@@ -68,7 +70,7 @@ async function byTaste(sql: Database, key: string): Promise<Answer> {
     if (games.length === 2 * LOOKED_AT) break;
     if (levelOf(taste, row) !== "hardly") games.push(gameIds[row]!);
   }
-  return { games, left: [] };
+  return { ...NOTHING, games };
 }
 
 export async function tasteFor(sql: Database, key: string): Promise<Taste | null> {

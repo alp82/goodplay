@@ -1,6 +1,5 @@
 import { normalizeName } from "../catalog/names.ts";
 import type { Database } from "../db/client.ts";
-import { understand } from "../feel/index.ts";
 import { type Feel, readFeel } from "../feel/memory.ts";
 import { answer, LOOKED_AT, playerAt, saidBy, tasteFor } from "./answers.ts";
 import { type Question, surfaceOf } from "./lists.ts";
@@ -16,9 +15,9 @@ const BY_GENRE = 7;
  * that it misses. `named` are those that somebody named before they saw any list.
  */
 export async function pool(sql: Database, question: Question, named: number[]): Promise<Set<number>> {
-  const { games } = await answer(sql, question);
+  const { games, like } = await answer(sql, question);
   const feel = await readFeel(sql);
-  const starts = await startsOf(sql, question);
+  const starts = like.length > 0 ? like : await startsOf(sql, question);
   const anchors = starts.length > 0 ? starts : named;
   const others = await Promise.all([feel ? mostLike(sql, feel, anchors) : [], similarByIgdb(sql, anchors), bestKnown(sql, anchors)]);
   const all = new Set([...games.slice(0, LOOKED_AT + 2), ...others.flat(), ...named]);
@@ -26,10 +25,10 @@ export async function pool(sql: Database, question: Question, named: number[]): 
   return all;
 }
 
-/** The games that a question itself names. */
+/** The game or the loved games that a question is about. */
 async function startsOf(sql: Database, { kind, ask }: Question): Promise<number[]> {
   const surface = surfaceOf(kind);
-  if (surface === "feel") return (await understand(sql, ask)).like.map(({ id }) => id);
+  if (surface === "feel") return [];
   if (surface === "similar") return (await sql<{ id: number }[]>`select id from games where slug = ${ask}`).map(({ id }) => id);
   const taste = await tasteFor(sql, ask);
   return taste ? taste.loved.map((row) => taste.feel.prints.gameIds[row]!) : [];

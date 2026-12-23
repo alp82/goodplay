@@ -4,7 +4,7 @@ import { databaseUrl } from "../core/config.ts";
 import type { Database } from "../core/db/client.ts";
 import {
   agreement, answer, disputed, findNamed, LOOKED_AT, measure, NAMING_TASK, type Open, pool, readAnswers, readJudgements, readNamed, readQuestions, readSaved, report, slugsOf, takeAnswers, TASK, tell, THIRD,
-  writeJudgements, writeQuestions, writeSheets,
+  writeExtract, writeJudgements, writeQuestions, writeSheets,
 } from "../core/judged/index.ts";
 import { type CommandContext, run } from "./run.ts";
 
@@ -25,6 +25,10 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<void>> = {
     if (!question) throw new Error(`There is no question ${folder}. They stand in core/judged/lists/questions.tsv.`);
     const [measured] = await measure(sql, [question], readJudgements());
     for (const line of tell(measured!)) log(line);
+  },
+  extract: async ({ sql, log }) => {
+    const { games, bytes } = await writeExtract(sql, readQuestions(), readJudgements());
+    log(`Wrote ${games} fingerprints into core/judged/lists/extract.json.br, ${(bytes / 1e6).toFixed(1)} MB`);
   },
   names: async ({ sql, log }) => {
     const judged = new Set(readJudgements().map(({ question }) => question));
@@ -89,8 +93,10 @@ async function withoutJudged(sql: Database, ids: number[], before: Set<string>):
 
 const percent = (share: number) => `${Math.round(100 * share)}%`;
 
+/** These need nothing more to be told. */
+const ALONE = new Set(["measure", "save", "extract"]);
 const command = COMMANDS[what];
-if (!command || (what !== "measure" && !folder)) {
+if (!command || (!ALONE.has(what) && !folder)) {
   console.error(USAGE);
   process.exit(2);
 }
