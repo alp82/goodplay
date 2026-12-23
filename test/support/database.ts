@@ -93,7 +93,7 @@ function versionOfCatalog(): string {
  * for its first visitor.
  */
 export async function addressOfSite(sql: Database): Promise<string> {
-  const { database } = sql.options;
+  const database = sql.options.database!;
   const password = "goodplay";
   // The whole server has only one, and another file may be making it right now.
   await sql`create role ${sql(SITE)} login password ${sql.unsafe(`'${password}'`)}`.catch((error: { code?: string }) => {
