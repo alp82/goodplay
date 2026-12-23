@@ -1,0 +1,62 @@
+import { useEffect, useSyncExternalStore } from "react";
+import { hasChanges } from "../../core/taste/changes.ts";
+import type { Link } from "../taste/list.ts";
+import { followList, ownList } from "../taste/store.ts";
+import { askServer, Sync } from "./sync.ts";
+
+/** How often an open page looks whether another device has changed something. */
+const LOOKS_EVERY = 20_000;
+
+export const sync = new Sync(ownList, askServer);
+/** From then on the browser knows better than the page that the server sent whether somebody is signed in. */
+let hasStarted = false;
+
+/**
+ * Keeps the list the same on all devices, for as long as the page is open.
+ * `page` is the answer that says whether somebody is signed in. A new one means
+ * that they may have come or gone.
+ */
+export function useSync(page: { signedIn: boolean } | undefined) {
+  useEffect(() => {
+    if (!page) return;
+    hasStarted = true;
+    if (page.signedIn) ownList.join();
+    void sync.now();
+  }, [page]);
+  useEffect(() => {
+    let sent = ownList.state.link;
+    const changed = () => {
+      const { link } = ownList.state;
+      if (link !== sent && link?.is === "in" && hasChanges(link.waiting)) void sync.now();
+      sent = link;
+    };
+    const look = () => void (document.visibilityState === "visible" && sync.now());
+    // A phone may never come back to a page that it hides.
+    const hide = () => {
+      const { link } = ownList.state;
+      if (document.visibilityState === "hidden" && link?.is === "in" && hasChanges(link.waiting)) void sync.now(true);
+    };
+    const stop = followList(changed);
+    const timer = setInterval(look, LOOKS_EVERY);
+    addEventListener("online", look);
+    addEventListener("focus", look);
+    document.addEventListener("visibilitychange", look);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      stop();
+      clearInterval(timer);
+      removeEventListener("online", look);
+      removeEventListener("focus", look);
+      document.removeEventListener("visibilitychange", look);
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, []);
+}
+
+const linkNow = (): Link["is"] | null | undefined => (ownList.state.link ? ownList.state.link.is : hasStarted ? null : undefined);
+
+/** Whether somebody is signed in, as the browser knows it. Until it does, what the server said with the page counts. */
+export function useSignedIn(page: { signedIn: boolean } | undefined): boolean {
+  const is = useSyncExternalStore(followList, linkNow, () => undefined);
+  return is === undefined ? (page?.signedIn ?? false) : is === "in" || is === "joining";
+}

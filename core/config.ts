@@ -4,7 +4,7 @@ import { withDatabase } from "./db/client.ts";
 let loaded = false;
 
 /** Reads .env once. Variables that are already set win over the file. */
-function loadEnv(): void {
+export function loadEnv(): void {
   if (loaded) return;
   loaded = true;
   if (existsSync(".env")) process.loadEnvFile(".env");
