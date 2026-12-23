@@ -43,6 +43,19 @@ Measured on 23 December 2026 against `npm start` with 355,991 real games, on the
 
 Picking a side on a page that is open takes no answer from the server, except for the highest scores first and for "At least … points". There the list itself changes.
 
+## Finding by feel
+
+The server keeps all fingerprints in memory, because a search compares every one of them. Measured on 23 December 2026 with the built server on the same busy computer. The 20,000 were made from the real ones, with the scores changed a little.
+
+| Fingerprints | First search after the start | Memory | At most | A search, median | Slowest of 42 |
+|---:|---:|---:|---:|---:|---:|
+| none | 0.3 s | 105 MB | 139 MB | 8 ms | 20 ms |
+| 1,400 | 0.8 s | 199 MB | 269 MB | 32 ms | 118 ms |
+| 20,000 | 3.9 s | 396 MB | 443 MB | 104 ms | 197 ms |
+
+- **All other pages answer before the fingerprints are there.** They share the server with the reading, so with 20,000 a list took 0.8 s in the first seconds. Until then similar games go by genre and keywords only.
+- **New fingerprints are taken in every ten seconds** while pages are served. With 20,000 and a new one every two seconds, 95% of the searches took less than 185 ms, the slowest took 358 ms, and memory reached 536 MB.
+
 ## What keeps it fast
 
 - **`catalog` holds one flat row per listed game.** Every order, and the highest scores of each side, has an index that ends in `game_id`, so a page of results is read straight from it.
