@@ -267,21 +267,31 @@ export async function readAllowed(sql: Database, { prints }: Feel, query: FeelQu
   return rows;
 }
 
-/** The games that pass the catalog's filters. A port can pass where the game that was judged for it doesn't. */
+/**
+ * The games that pass the catalog's filters. A port can pass for its platform
+ * where the game that was judged for it doesn't. It is as old as the first of
+ * them, so an old game on a new console isn't one from the last few years.
+ */
 async function findAllowed(sql: Database, prints: Fingerprints, query: FeelQuery): Promise<Allowed> {
-  const { where, mostGames } = await readFilter(sql, { ...query, text: "", sort: "popular" }, new Date());
+  const isTimed = query.from !== null || query.to !== null;
+  const [from, to] = [query.from ?? 0, query.to ?? 9999];
+  const { where, mostGames } = await readFilter(sql, { ...query, from: null, to: null, text: "", sort: "popular" }, new Date());
   if (mostGames === 0) return new Map();
   const { version } = prints.list;
+  const isMadeThen = sql`and judged in (
+      select judged from forms join catalog using (game_id) group by judged
+      having min(release_year) between ${from}::int and ${to}::int)`;
   const rows = await sql<{ judged: number; id: number; popularity: number }[]>`
-    select distinct on (judged) judged, c.game_id as id, c.popularity
-    from (
+    with forms as (
       select game_id, game_id as judged from fingerprints where version = ${version}
       union all
       select f.game_id, f.judged_game_id from fingerprint_families f
       join fingerprints p on p.version = ${version} and p.game_id = f.judged_game_id
-    ) forms join catalog c using (game_id)
-    where ${where}
-    order by judged, c.game_id <> judged, c.popularity desc, c.game_id`;
+    )
+    select distinct on (judged) judged, c.game_id as id, c.popularity
+    from forms join catalog c using (game_id)
+    where ${where} ${isTimed ? isMadeThen : sql``}
+    order by judged, coalesce(c.release_year between ${from}::int and ${to}::int, false) desc, c.game_id <> judged, c.popularity desc, c.game_id`;
   return new Map(rows.flatMap(({ judged, id, popularity }) => {
     const row = prints.row.get(judged);
     return row === undefined ? [] : [[row, { id, popularity }] as const];

@@ -37,9 +37,9 @@ describe("the recommendations", async () => {
 
 describe("a sentence, with the whole list and the names of real games,", () => {
   const read = async (text: string) => {
-    const { like, more, less, never, left } = await understand(sql, text);
+    const { like, more, less, never, among, left } = await understand(sql, text);
     const said = (aspects: { address: string }[]) => aspects.map(({ address }) => address).join(" ");
-    return Object.fromEntries(Object.entries({ like: like.map(({ name }) => name).join(", "), more: said(more), less: said(less), never: said(never), left: left.join(" ") }).filter(([, value]) => value !== ""));
+    return Object.fromEntries(Object.entries({ like: like.map(({ name }) => name).join(", "), more: said(more), less: said(less), never: said(never), among: Object.values(among).filter(Boolean).join(" "), left: left.join(" ") }).filter(([, value]) => value !== ""));
   };
 
   test.each([
@@ -56,6 +56,8 @@ describe("a sentence, with the whole list and the names of real games,", () => {
     ["guesses at a slip of the finger", "a mistery with puzzels", { more: "story.mystery any.puzzles" }],
     ["doesn't take a word for the label it stands in", "my whole family is broke", { more: "story.bonds.whole_family", left: "broke" }],
     ["knows what characters are like from how much they matter", "racing with funny characters", { more: "move.racing humor.amount" }],
+    ["knows when a game was made from when it is set", "shooter from the 90s, set in the 80s", { more: "fight.guns world.periods.y1980s", among: "1990 1999" }],
+    ["knows what somebody can play on", "scary, and we only have a switch", { more: "any.horror", among: "switch" }],
     ["wants a game that works without sound", "no sound", { more: "asks.works_without.sound" }],
   ])("%s", async (_, text, understood) => {
     expect(await read(text)).toEqual(understood);

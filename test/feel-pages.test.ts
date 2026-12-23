@@ -111,6 +111,15 @@ describe("typing", () => {
     expect(sentence.wishes).toEqual([{ key: "weather.storm", label: "storm", amount: "lots" }, { key: "creatures.bees", label: "bees", amount: "never" }]);
   });
 
+  test("understands from when and for what a game should be, also when that is all", async () => {
+    const among = { platform: "mac", from: null, to: null };
+    expect(await suggest("storm on my mac")).toMatchObject({ sentence: { wishes: [{ key: "weather.storm" }], among, platform: "Mac" } });
+    expect(await suggest("mac")).toMatchObject({ sentence: { wishes: [], among } });
+    expect(await suggest("made in the 90s")).toMatchObject({ sentence: { wishes: [], among: { platform: null, from: 1990, to: 1999 } } });
+    // A single word is offered as one, and this catalog has nothing for a Dreamcast.
+    expect(await Promise.all(["storm", "storm on the dreamcast"].map(suggest))).toMatchObject([{ sentence: null }, { sentence: null }]);
+  });
+
   test("a single letter asks nobody", async () => {
     expect(await suggest("a")).toMatchObject({ games: [], aspects: [], sentence: null });
   });

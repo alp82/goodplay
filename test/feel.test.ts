@@ -157,6 +157,15 @@ describe("filters and pages", () => {
     expect(await ownWords(sql, idOf(13))).toEqual(await ownWords(sql, idOf(12)));
   });
 
+  test("a port is as old as the game itself", async () => {
+    const [first] = await sql<{ year: number }[]>`select release_year as year from catalog where game_id = ${idOf(12)}`;
+    await sql`insert into fingerprint_families (game_id, judged_game_id) values (${idOf(13)}, ${idOf(12)}) on conflict (game_id) do update set judged_game_id = excluded.judged_game_id`;
+    await sql`update catalog set release_year = ${first!.year + 9} where game_id = ${idOf(13)}`;
+    expect(await names(`more=feel.tension&from=${first!.year}&to=${first!.year}`)).toContain("Tidelock");
+    const later = await names(`more=feel.tension&from=${first!.year + 5}`);
+    expect(later.filter((name) => name.startsWith("Tidelock"))).toEqual([]);
+  });
+
   test("an empty search has ideas and no games", async () => {
     const page = await search("");
     expect(page).toMatchObject({ games: [], total: 0, searched: Object.keys(JUDGED).length });

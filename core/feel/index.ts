@@ -3,6 +3,7 @@
  * import the reading and writing of links from `query.ts`, which runs in the
  * browser too, and types from anywhere.
  */
+export { type Among, findAmong } from "./among.ts";
 export type { Aspect } from "./aspects.ts";
 export type { FeelIdea } from "./ideas.ts";
 export { type Degree, type FeelQuery, isEmptyFeelQuery, MOST_START_GAMES, MOST_WISHES, readFeelQuery, writeFeelQuery } from "./query.ts";
