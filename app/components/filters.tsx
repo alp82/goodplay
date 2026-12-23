@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, type ToggleEvent, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, type ToggleEvent, useEffect, useRef, useState } from "react";
 import { Form, Link, useNavigate } from "react-router";
 import type { FilterOption, FilterOptions } from "../../core/catalog/overview.ts";
 import { type CatalogQuery, catalogPath, readCatalogQuery, SORTS } from "../../core/catalog/query.ts";
@@ -11,6 +11,8 @@ const MAIN_PLATFORMS = 14;
 const KEYS_REST = 700;
 /** Longer than the covers take to their new places, see `.brick` in the styles. */
 const REARRANGED = 800;
+/** The filter someone just used. On the way from the start page to the catalog the filters are replaced by new ones. */
+let inUse: string | undefined;
 
 /** Every filter as a pill that says what is chosen. A choice shows its games at once. */
 export function Filters({ query, options, children }: { query: CatalogQuery; options: FilterOptions; children?: ReactNode }) {
@@ -24,13 +26,17 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
     // Covers that stay move to their new place, but not under someone's keys.
     const page = document.documentElement;
     page.toggleAttribute("data-rearranging", moving);
-    const field = document.activeElement?.id;
+    inUse = document.activeElement?.id;
     void Promise.resolve(navigate(path, { viewTransition: moving, preventScrollReset: true })).then(() => {
-      // From the start page the filters are new ones, and whoever used them should be able to go on.
-      if (field && document.activeElement === document.body) document.getElementById(field)?.focus({ preventScroll: true });
-      setTimeout(() => page.removeAttribute("data-rearranging"), REARRANGED);
+      setTimeout(() => {
+        page.removeAttribute("data-rearranging");
+        inUse = undefined;
+      }, REARRANGED);
     });
   };
+  useEffect(() => {
+    if (inUse && document.activeElement === document.body) document.getElementById(inUse)?.focus({ preventScroll: true });
+  }, []);
   const choose = (event: FormEvent<HTMLSelectElement>) => {
     const { form } = event.currentTarget;
     const byKey = performance.now() - lastKey.current < 100;
@@ -49,6 +55,8 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
         action="/games"
         onSubmit={(event) => {
           event.preventDefault();
+          // The menu would lie on top of the games it found. The focus goes back to its button.
+          event.currentTarget.querySelector<HTMLElement>(":popover-open")?.hidePopover();
           show(event.currentTarget, true);
         }}
       >
@@ -178,7 +186,7 @@ function Panel({ id, title, active, children }: { id: string; title: string; act
   };
   return (
     <>
-      <button ref={button} type="button" className="pill" popoverTarget={`${id}-panel`} data-active={active || undefined}>
+      <button ref={button} id={id} type="button" className="pill" popoverTarget={`${id}-panel`} data-active={active || undefined}>
         {title}
         <Icon name="down" />
       </button>
