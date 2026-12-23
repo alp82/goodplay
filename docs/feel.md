@@ -49,7 +49,7 @@ With start games, a wish is also about the change from there. "A bit more tensio
 - **Of two platforms none counts**, because the search knows one. Both words are then named as not understood.
 - **With whom one plays needs a number and a place.** "For two" can be on a couch or online, "with friends online" can be two or twenty, and a couch alone says nothing about others. Each of them stays a wish for how a game should be. "With my son" is a number too: the two of them.
 - **Three count as four**, on one screen and online. On one screen only 153 games end at three, and 4,350 at two. More than four count as four as well, because there is no wish for more.
-- **The words for company count as wishes too.** The filter says what two can play on one couch, and the wishes what is good there. With the filter alone, "two players on one sofa, she never plays" brought up Fruit Ninja and Angry Birds.
+- **The words for company count as wishes too.** The filter says what two can play on one couch, and the wishes what is good there. With the filter alone, "two players on one sofa, she never plays" brought up Fruit Ninja and Angry Birds, and without the number Quiplash, which needs three.
 - **A port is as old as the game itself.** An old game on a new console isn't one from the last few years. For the platform the port counts.
 
 **What nothing fits is named and not guessed at.** A wrong guess brings up twelve wrong games, and a word that is left out only a few. The rest of the sentence counts all the same.
