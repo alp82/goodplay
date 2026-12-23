@@ -88,7 +88,7 @@ export function Score({ game, look = "line", side: chosen = "both" }: { game: Sc
         <Ring {...sides}>
           {number ?? (side !== null && <span className="score-value one-side">{wholeScore(side)}</span>)}
         </Ring>
-        {number && <MadeUp />}
+        {(number || side !== null) && <MadeUp />}
       </span>
     );
   }

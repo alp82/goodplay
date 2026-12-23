@@ -3,15 +3,13 @@ import { createServer } from "vite";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { databaseUrl } from "../core/config.ts";
 import { withDatabase } from "../core/db/client.ts";
-import { loadMadeUpCatalog } from "../made-up/load.ts";
-import { testDatabase } from "./support/database.ts";
+import { madeUpDatabase } from "./support/database.ts";
 
-const sql = await testDatabase();
+const sql = await madeUpDatabase();
 let request: (path: string) => Promise<Response>;
 
 /** Runs the real routes on a test database, without opening a port. */
 beforeAll(async () => {
-  await loadMadeUpCatalog(sql);
   const [{ name }] = await sql<[{ name: string }]>`select current_database() as name`;
   process.env.DATABASE_URL = withDatabase(databaseUrl(), name);
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });

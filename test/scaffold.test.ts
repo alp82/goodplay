@@ -3,15 +3,19 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } fr
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
-import { afterAll, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { databaseUrl } from "../core/config.ts";
 import { type Kind, KINDS, scaffold } from "../scaffold/scaffold.ts";
 
 const NOT_COPIED = new Set(["node_modules", ".git", "build", "backups", ".env"]);
-const root = mkdtempSync(join(tmpdir(), "goodplay-scaffold-"));
-afterAll(() => rmSync(root, { recursive: true, force: true }));
-cpSync(".", root, { recursive: true, filter: (path) => !NOT_COPIED.has(relative(".", path)) });
-symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"));
+let root: string;
+/** Every test writes into a copy of its own. */
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "goodplay-scaffold-"));
+  cpSync(".", root, { recursive: true, filter: (path) => !NOT_COPIED.has(relative(".", path)) });
+  symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"));
+});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 const make = (kind: string, name: string, more: { title?: string; number?: number; alter?: string; dry?: boolean } = {}) => scaffold({ root, kind, name, migrations: [900], ...more });
 const read = (path: string) => readFileSync(join(root, path), "utf8");

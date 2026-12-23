@@ -7,6 +7,7 @@
   },
   "scripts": {
     "db:up": "docker compose up -d --wait && node cli/migrate.ts",
+    "db:test": "docker compose up -d --wait test-db",
     "db:down": "docker compose down",
     "db:migrate": "node cli/migrate.ts",
     "new": "node cli/new.ts",
@@ -28,7 +29,9 @@
     "taste": "node cli/taste.ts",
     "demo": "node cli/demo.ts",
     "bench": "node cli/bench.ts",
-    "lint": "oxlint --deny-warnings",
+    "verify": "node verify/main.ts",
+    "holes": "node verify/holes.ts",
+    "lint": "node verify/lint.ts",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run"
   },

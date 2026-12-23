@@ -1,9 +1,9 @@
 import { describe, expect, onTestFinished, test } from "vitest";
 import { IgdbClient } from "../core/igdb/client.ts";
-import { type Clock, RateLimiter, systemClock } from "../core/limiter.ts";
+import { type Clock, RateLimiter } from "../core/limiter.ts";
 import { madeUpCatalog } from "../made-up/catalog.ts";
 import { startFakeIgdb } from "../made-up/fake-igdb.ts";
-import { fastClock } from "./support/world.ts";
+import { fastClock, steppedClock } from "./support/world.ts";
 
 async function setup(options: Parameters<typeof startFakeIgdb>[1] = { enforceLimits: false }, clock: Clock = fastClock) {
   const igdb = await startFakeIgdb(madeUpCatalog(0), options);
@@ -12,13 +12,34 @@ async function setup(options: Parameters<typeof startFakeIgdb>[1] = { enforceLim
 }
 
 describe("IGDB's limits", () => {
-  test("holds 4 requests a second and 8 open ones in real time", async () => {
-    // Answers take longer than two seconds, so requests pile up to the limit of open ones.
-    const { igdb, client } = await setup({ latency: 2600 }, systemClock);
-    const start = performance.now();
-    await Promise.all(Array.from({ length: 14 }, () => client.query("genres", "fields name; limit 1;")));
-    expect(igdb.seen).toMatchObject({ tooMany: 0, mostOpen: 8 });
-    expect(performance.now() - start).toBeGreaterThan(3000);
+  test("starts 4 requests a second at most and keeps 8 open at most, however long the answers take", async () => {
+    const clock = steppedClock();
+    const limiter = new RateLimiter({ perSecond: 4, maxOpen: 8, clock });
+    const starts: number[] = [];
+    let [open, mostOpen] = [0, 0];
+    await Promise.all(Array.from({ length: 14 }, () => limiter.run(async () => {
+      starts.push(clock.now());
+      open += 1;
+      mostOpen = Math.max(mostOpen, open);
+      await clock.sleep(2600);
+      open -= 1;
+    })));
+    expect(mostOpen).toBe(8);
+    expect(Math.max(...starts.map((start) => starts.filter((other) => other > start - 1000 && other <= start).length))).toBe(4);
+  });
+
+  test("the client keeps to both", async () => {
+    // The server answers nobody before eight are waiting, and then one after the other.
+    const [clock, waiting] = [steppedClock(), [] as (() => void)[]];
+    const slow: Clock = { now: clock.now, sleep: () => new Promise((resolve) => waiting.push(resolve)) };
+    const { igdb, client } = await setup({ enforceLimits: false, latency: 1, clock: slow }, clock);
+    const answers = Promise.all(Array.from({ length: 14 }, () => client.query("genres", "fields name; limit 1;")));
+    await expect.poll(() => waiting.length, { timeout: 10_000 }).toBe(8);
+    const answering = setInterval(() => waiting.shift()?.(), 1);
+    await answers;
+    clearInterval(answering);
+    expect(igdb.seen.mostOpen).toBe(8);
+    expect(clock.now()).toBeGreaterThanOrEqual(13 * 250);
   });
 
   test("a pause holds back every request", async () => {
