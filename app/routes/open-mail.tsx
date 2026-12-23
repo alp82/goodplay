@@ -128,7 +128,7 @@ function Refused({ answer }: { answer: Exclude<Answer, { is: "ask" }> }) {
       ? ["This link is used up", "You’re signed in already.", "/for-you", "To your games"]
       : ["This link is used up", "Each one works once, and for half an hour.", "/sign-in", "Get a new one"],
     elsewhere: ["Sign in first", "Then open the link again, and the address is yours.", "/sign-in", "Sign in"],
-    taken: ["That address is taken", "It already has a Goodplay account of its own.", "/account", "Back to your account"],
+    taken: ["That address is taken", "It already has a GoodPlay account of its own.", "/account", "Back to your account"],
     wait: ["That was a lot of tries", answer.is === "wait" ? `Open the link again ${inMinutes(answer.wait)}.` : "", "/", "To the games"],
     failed: ["That didn’t work", "Open the link from your mail again.", "/sign-in", "Sign in"],
   }[answer.is] as [string, string, string, string];

@@ -394,7 +394,7 @@ describe("a public site", () => {
       for (const [as, value] of [[name, bare], [name, `${bare}.made-up`], ["goodplay.asked", bare], ["goodplay.asked", signed], ["__Secure-goodplay.asked", signed]] as const) {
         other.cookies.clear();
         other.cookies.set(as, value);
-        // For Goodplay it is another browser, so the password that was typed in the first one doesn't count here.
+        // For GoodPlay it is another browser, so the password that was typed in the first one doesn't count here.
         expect(await (await other.send("/sign-in/mail", { token, sure: "" })).text()).toContain("Choose a password");
       }
       expect((await asked.send("/sign-in/mail", { token })).headers.get("location")).toBe("/for-you");

@@ -3,7 +3,7 @@ import { type Clock, sleepUntil, systemClock } from "../limiter.ts";
 
 const API_URL = "https://en.wikipedia.org/w/api.php";
 /** Says what is asking, and never who. */
-const USER_AGENT = "goodplay-import/1.0";
+const USER_AGENT = "GoodPlay-import/1.0";
 const REQUEST_TIMEOUT = 60_000;
 /**
  * Wikipedia allows 10 requests a minute to a program that doesn't say how to

@@ -54,7 +54,7 @@ interface StartProps {
 
 /**
  * The start: covers on a table, and somebody picks those they have loved.
- * Each answer brings the game that tells the most next, and what Goodplay has
+ * Each answer brings the game that tells the most next, and what GoodPlay has
  * understood so far stands at the lower edge.
  */
 export function Start({ first, onward, onDone, children }: StartProps) {
@@ -208,7 +208,7 @@ function Dock({ ref, loved, no, portrait, canUndo, onNo, onward, onDone }: DockP
       <output className="dock-says">
         {missing > 0 ? (
           <span key={missing}>
-            <b>{loved.length === 0 ? `${COUNTS[ENOUGH_LOVED]} games you loved` : `${COUNTS[missing]} more`}</b> and Goodplay finds games for you.
+            <b>{loved.length === 0 ? `${COUNTS[ENOUGH_LOVED]} games you loved` : `${COUNTS[missing]} more`}</b> and GoodPlay finds games for you.
           </span>
         ) : (
           <span key={says ?? "more"}>

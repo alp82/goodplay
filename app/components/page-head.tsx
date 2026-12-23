@@ -14,7 +14,7 @@ export function PageHead({ title, description, path }: PageHeadProps) {
   const address = path !== null && home ? new URL(path, home).href : null;
   return (
     <>
-      <title>{title.startsWith("Goodplay") ? title : `${title} - Goodplay`}</title>
+      <title>{title.startsWith("GoodPlay") ? title : `${title} - GoodPlay`}</title>
       <meta property="og:title" content={title} />
       {description && <meta name="description" content={description} />}
       {description && <meta property="og:description" content={description} />}

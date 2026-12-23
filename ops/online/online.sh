@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts Goodplay online on this server and keeps it there. docs/going-online.md has the steps.
+# Puts GoodPlay online on this server and keeps it there. docs/going-online.md has the steps.
 set -euo pipefail
 
 usage='Use:
@@ -26,7 +26,7 @@ compose() { docker compose --file "$here/compose.yaml" --project-directory "$her
 read_settings() {
   command -v docker >/dev/null || fail 'Docker is missing. docs/going-online.md says how to get it.'
   local version; version=$(docker version --format '{{.Server.Version}}' 2>/dev/null) || fail 'Docker does not answer. Does it run, and may you use it?'
-  [ "${version%%.*}" -ge 27 ] || fail "Docker $version is too old. Goodplay needs 27 or newer."
+  [ "${version%%.*}" -ge 27 ] || fail "Docker $version is too old. GoodPlay needs 27 or newer."
   if [ ! -f "$GOODPLAY_HOME/settings" ]; then
     mkdir -p "$GOODPLAY_HOME" && cp "$here/settings.example" "$GOODPLAY_HOME/settings"
     fail "Fill in $GOODPLAY_HOME/settings first, and then start this again."

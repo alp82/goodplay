@@ -52,7 +52,7 @@ export class PictureClient {
     await this.#untilItIsPolite();
     try {
       const response = await fetch(`${this.#from}/t_${size}/${id}.jpg`, {
-        method, headers: { "User-Agent": "goodplay" }, redirect: "error", signal: AbortSignal.timeout(TIMEOUT),
+        method, headers: { "User-Agent": "GoodPlay" }, redirect: "error", signal: AbortSignal.timeout(TIMEOUT),
       });
       if (response.status === 404 || response.status === 410) {
         await response.body?.cancel();

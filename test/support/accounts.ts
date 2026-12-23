@@ -37,7 +37,7 @@ export async function openSite(sql: Database): Promise<Site> {
   Object.assign(process.env, {
     DATABASE_URL: await addressOfSite(sql), GOODPLAY_CONNECTIONS: "4", GOODPLAY_SECRET: randomBytes(32).toString("hex"),
     GOOGLE_CLIENT_ID: CLIENT.clientId, GOOGLE_CLIENT_SECRET: CLIENT.clientSecret, DISCORD_CLIENT_ID: CLIENT.clientId, DISCORD_CLIENT_SECRET: CLIENT.clientSecret,
-    SMTP_URL: box.url, MAIL_FROM: "Goodplay <hello@goodplay.example>", GOODPLAY_URL: "",
+    SMTP_URL: box.url, MAIL_FROM: "GoodPlay <hello@goodplay.example>", GOODPLAY_URL: "",
   });
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
   afterAll(async () => {

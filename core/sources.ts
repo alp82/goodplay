@@ -75,7 +75,7 @@ export const SOURCES = {
     url: "https://store.steampowered.com/",
     gives: "Steam review totals",
     notice:
-      "Steam review totals come from Valve's Steam Web API and are shown as they are, without any warranty. Goodplay is not affiliated with or endorsed by Valve. Steam is a trademark of Valve Corporation.",
+      "Steam review totals come from Valve's Steam Web API and are shown as they are, without any warranty. GoodPlay is not affiliated with or endorsed by Valve. Steam is a trademark of Valve Corporation.",
     numberAtIgdb: 1,
     matches: { each: "app", page: (id) => `https://store.steampowered.com/app/${id}/`, mostLost: 0.05 },
     votes: {

@@ -14,17 +14,17 @@ export function loader() {
 export default function Privacy({ loaderData: { owner } }: Route.ComponentProps) {
   return (
     <main id="content" className="about">
-      <PageHead title="Contact and privacy" description="Who runs Goodplay, and what it stores about you." path="/privacy" />
+      <PageHead title="Contact and privacy" description="Who runs GoodPlay, and what it stores about you." path="/privacy" />
       <h1>Contact and privacy</h1>
       <section>
-        <h2>Who runs Goodplay</h2>
+        <h2>Who runs GoodPlay</h2>
         <address>
           {[owner.name, ...owner.address].map((line) => (
             <span key={line}>{line}</span>
           ))}
           <a href={`mailto:${owner.mail}`}>{owner.mail}</a>
         </address>
-        <p>They are responsible for everything on this page. Goodplay shows no ads, sells nothing, and doesn't follow anybody around.</p>
+        <p>They are responsible for everything on this page. GoodPlay shows no ads, sells nothing, and doesn't follow anybody around.</p>
       </section>
       <section>
         <h2>Without an account</h2>
@@ -75,7 +75,7 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
         <ul>
           <li>{owner.hostedBy}: our server is there.</li>
           <li>{owner.mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.</li>
-          <li>Google, Discord or Steam, all in the USA: only when you sign in with them. They learn that you use Goodplay, and never what you say about games.</li>
+          <li>Google, Discord or Steam, all in the USA: only when you sign in with them. They learn that you use GoodPlay, and never what you say about games.</li>
         </ul>
         <p>Nobody else gets anything. Covers and pictures of games come from our own server, too, so IGDB doesn't learn who looks at them.</p>
       </section>

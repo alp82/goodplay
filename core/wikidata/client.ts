@@ -3,7 +3,7 @@ import { type Clock, sleepUntil, systemClock } from "../limiter.ts";
 
 const API_URL = "https://query.wikidata.org/sparql";
 /** Wikidata's rules ask every program to name itself. This says no more than what it is. */
-const USER_AGENT = "goodplay-import/1.0";
+const USER_AGENT = "GoodPlay-import/1.0";
 /** The service itself gives up after 60 seconds. */
 const REQUEST_TIMEOUT = 75_000;
 const MAX_ATTEMPTS = 5;

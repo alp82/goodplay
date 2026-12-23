@@ -49,7 +49,7 @@ describe("a page that somebody may look for", () => {
 
   test("a shared link shows a name, a sentence and our own picture, and never a cover", async () => {
     const { html, title, shared, picture } = await headOf(await pathOf(true));
-    expect(title).toBe(`${shared} - Goodplay`);
+    expect(title).toBe(`${shared} - GoodPlay`);
     expect(picture).toMatch(/^https:\/\/goodplay\.example\/.*share.*\.png/);
     expect(html.match(/<meta [^>]*(?:og|twitter):[^>]*igdb[^>]*>/g)).toBeNull();
   });
@@ -103,7 +103,7 @@ describe("the page about privacy", () => {
     for (const [name, value] of Object.entries(OWNER)) vi.stubEnv(name, value);
     const [page, about] = await Promise.all([headOf("/privacy"), headOf("/about")]);
     for (const said of ["Anna Example", "12345 Some Town", "mailto:anna@goodplay.example", "Some Servers, Germany", "Some Mails, France"]) expect(page.html).toContain(said);
-    expect(page).toMatchObject({ canonical: `${HOME}/privacy`, title: "Contact and privacy - Goodplay" });
+    expect(page).toMatchObject({ canonical: `${HOME}/privacy`, title: "Contact and privacy - GoodPlay" });
     expect(about.html).toContain('<a href="/privacy"');
     expect(page.html, "Pictures come from us, so nobody in the USA learns who looks at them").not.toContain("Twitch");
   });

@@ -100,7 +100,7 @@ describe("OpenCritic and Metacritic", () => {
 test("the program names itself and nobody else", async () => {
   const { read, wikidata } = await setup();
   await read();
-  expect(new Set(wikidata.asked.map(({ userAgent }) => userAgent))).toEqual(new Set(["goodplay-import/1.0"]));
+  expect(new Set(wikidata.asked.map(({ userAgent }) => userAgent))).toEqual(new Set(["GoodPlay-import/1.0"]));
 });
 
 test("matches by the ids both know, and only proposes by name and year", async () => {

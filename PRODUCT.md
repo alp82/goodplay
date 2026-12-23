@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Goodplay helps people find a video game worth playing. It is a sibling of [GoodWatch](https://goodwatch.app), which does the same for movies and shows.
+GoodPlay helps people find a video game worth playing. It is a sibling of [GoodWatch](https://goodwatch.app), which does the same for movies and shows.
 
 ## Platform
 
@@ -30,7 +30,7 @@ Success is a person leaving with a game to play, not time spent on the site.
 
 ## Positioning
 
-One score that shows its parts. Goodplay says how good a game is in one number, and in the same glance shows what critics gave it, what players gave it, how many of each there were, and whether they agree.
+One score that shows its parts. GoodPlay says how good a game is in one number, and in the same glance shows what critics gave it, what players gave it, how many of each there were, and whether they agree.
 
 ## Capabilities and Constraints
 
@@ -41,20 +41,20 @@ What the data allows today is recorded in `docs/research/game-data-sources.md`. 
 - **Covers are portrait, 3:4.** They are the only picture a game is sure to have, and some games have none.
 - **Many games have few votes or none.** Most of a full catalog will be like this, so it is a normal state and not an error.
 - **Not every game is on Steam.** Console and mobile games have fewer sources.
-- **Goodplay is non-commercial.** The data is used on that basis. Showing a blended score still needs the go-ahead described in the research, and IGDB has to be credited and linked.
+- **GoodPlay is non-commercial.** The data is used on that basis. Showing a blended score still needs the go-ahead described in the research, and IGDB has to be credited and linked.
 - **The first version** is the catalog, the combined score, links to reviews, similar games, finding by feel, and games for somebody's own taste. No prices. Accounts keep one's games on every device, and nothing else may depend on signing in.
-- **A taste belongs to the person.** What they say about games stays in their browser. Goodplay stores it only for somebody who has made an account, never logs it, and deletes it together with the account. They can correct what was learned and forget everything. How well a game fits them is said in words, so that nobody takes it for the score.
+- **A taste belongs to the person.** What they say about games stays in their browser. GoodPlay stores it only for somebody who has made an account, never logs it, and deletes it together with the account. They can correct what was learned and forget everything. How well a game fits them is said in words, so that nobody takes it for the score.
 
 Terms to use the same way everywhere:
 
-- **Score:** Goodplay's combined number, 0 to 100. Never "rating".
+- **Score:** GoodPlay's combined number, 0 to 100. Never "rating".
 - **Critics:** the IGDB critic average. **Players:** the IGDB player rating and the Steam review totals.
 - **Too few votes:** some votes exist, but not enough for a score. **No score yet:** there are no votes.
 
 ## Brand Commitments
 
-- The name is Goodplay. GoodWatch is the sibling brand, and the two should look related without Goodplay being a recolored copy.
-- Goodplay is a modern, polished, high-resolution website. Typefaces are well drawn and very readable, icons are crisp vectors, surfaces are clean. No pixel fonts, no dithered or checkered backgrounds, no stepped borders.
+- The name is GoodPlay. GoodWatch is the sibling brand, and the two should look related without GoodPlay being a recolored copy.
+- GoodPlay is a modern, polished, high-resolution website. Typefaces are well drawn and very readable, icons are crisp vectors, surfaces are clean. No pixel fonts, no dithered or checkered backgrounds, no stepped borders.
 - **The look is a wall of covers.** The better a game's score, the bigger its cover. Cover art is the color of every page, and the interface around it stays dark and quiet. The user chose this over two other directions in December 2026. [`docs/look.md`](docs/look.md) has its rules.
 - [pixelfx](https://github.com/patch-gg/pixelfx) effects are the only pixel element: a few short accents at moments that matter, such as a score landing or an empty result. They use the interface's own colors, light and timing, so they feel like part of it.
 - Motion follows the principles in [emilkowalski/skills](https://github.com/emilkowalski/skills). They decide whether something moves, how long and how often.
@@ -76,9 +76,9 @@ Terms to use the same way everywhere:
 ## What it must not become
 
 - **A store.** No prices, deals, countdowns or "buy now". Links out go to reviews and sources.
-- **A news site or a review site.** Goodplay writes no verdicts of its own and copies nobody else's.
+- **A news site or a review site.** GoodPlay writes no verdicts of its own and copies nobody else's.
 - **A hype machine.** No trending badges, "must play" shouting or pre-order pushing. A game that isn't out has no score.
-- **A gamer costume, or a site that could sell anything.** Goodplay should feel made by and for people who play. That comes from the game art and from how today's games handle depth, light, materials, focus and reward. It stays modern, high-resolution and very readable: no low-res retro look, no hard-to-read type, no stock neon on black, no controller icons as decoration, no achievement language. It still welcomes people who would never call themselves gamers. The opposite failure is just as bad: a page that reads like a magazine, or one that is ordinary and has no identity.
+- **A gamer costume, or a site that could sell anything.** GoodPlay should feel made by and for people who play. That comes from the game art and from how today's games handle depth, light, materials, focus and reward. It stays modern, high-resolution and very readable: no low-res retro look, no hard-to-read type, no stock neon on black, no controller icons as decoration, no achievement language. It still welcomes people who would never call themselves gamers. The opposite failure is just as bad: a page that reads like a magazine, or one that is ordinary and has no identity.
 - **A backlog manager.** What somebody says about a game is there to find the next one. "Want to play" is a short list to choose from, without progress, hours or dates.
 
 ## Accessibility & Inclusion

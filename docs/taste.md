@@ -1,6 +1,6 @@
 # Somebody's own taste
 
-Somebody says what they think of games they have played, and Goodplay finds games for them. This explains where their list lives, how a taste is learned from it, and how we know that it works. How the pages look and move is in [`look.md`](look.md#games-for-you).
+Somebody says what they think of games they have played, and GoodPlay finds games for them. This explains where their list lives, how a taste is learned from it, and how we know that it works. How the pages look and move is in [`look.md`](look.md#games-for-you).
 
 ## Where the list lives
 

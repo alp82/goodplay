@@ -82,7 +82,7 @@ const mails = createAnswers((request, response) => {
 
 /** Everything that can be set up is, so that the pages show all of it. Google and Discord are never asked. */
 const ACCOUNTS = {
-  GOODPLAY_URL: "", GOODPLAY_SECRET: randomBytes(32).toString("hex"), GOODPLAY_PROXY_HEADER: NETWORK, SMTP_URL: mailbox.url, MAIL_FROM: "Goodplay <hello@goodplay.example>",
+  GOODPLAY_URL: "", GOODPLAY_SECRET: randomBytes(32).toString("hex"), GOODPLAY_PROXY_HEADER: NETWORK, SMTP_URL: mailbox.url, MAIL_FROM: "GoodPlay <hello@goodplay.example>",
   GOOGLE_CLIENT_ID: "made-up", GOOGLE_CLIENT_SECRET: "made-up", DISCORD_CLIENT_ID: "made-up", DISCORD_CLIENT_SECRET: "made-up",
 };
 

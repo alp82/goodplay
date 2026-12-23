@@ -89,7 +89,7 @@ describe("what is set up", () => {
   test("on a public address there are no accounts without a secret, and no way that needs mail without a mail service", () => {
     expect(readAccountSettings({ GOODPLAY_URL: home.GOODPLAY_URL })).toBeNull();
     expect(readAccountSettings(home)).toMatchObject({ home: home.GOODPLAY_URL, google: null, discord: null, mail: null });
-    expect(readAccountSettings({ ...home, SMTP_URL: "smtps://mail.example", MAIL_FROM: "Goodplay <hello@goodplay.example>" })?.mail).toMatchObject({ smtp: "smtps://mail.example" });
+    expect(readAccountSettings({ ...home, SMTP_URL: "smtps://mail.example", MAIL_FROM: "GoodPlay <hello@goodplay.example>" })?.mail).toMatchObject({ smtp: "smtps://mail.example" });
   });
 
   test("a way shows only with both of its keys", () => {
@@ -166,7 +166,7 @@ describe("mails", () => {
   test("go out again when the service is out of order for a moment", async () => {
     const box = await startFakeMailbox();
     box.refuses = 2;
-    const post = new Post(sendWith({ smtp: box.url, from: "Goodplay <hello@goodplay.example>" }), [1, 1]);
+    const post = new Post(sendWith({ smtp: box.url, from: "GoodPlay <hello@goodplay.example>" }), [1, 1]);
     post.add(async () => letter);
     await post.done();
     expect(box.mails).toEqual([expect.objectContaining({ to: letter.to, subject: "Hello", text: expect.stringContaining("http://localhost/#abc") })]);
@@ -227,7 +227,7 @@ test("the covers beside the way in only decorate: when there are none just now, 
 });
 
 describe("where somebody goes after signing in", () => {
-  test("is a page of Goodplay", () => {
+  test("is a page of GoodPlay", () => {
     for (const [to, end] of [["/feel?more=weather.storm", "/feel?more=weather.storm"], ["/account", "/account"], ["/", "/"], ["/for-you#x", "/for-you"]]) expect(pathWithin(to)).toBe(end);
     for (const to of [null, "", "feel", "//elsewhere.example", "/\\elsewhere.example", "https://elsewhere.example", "javascript:alert(1)", "/sign-in", "/sign-in/mail", "/account/leave", `/${"x".repeat(3000)}`]) expect(pathWithin(to)).toBe("/for-you");
   });

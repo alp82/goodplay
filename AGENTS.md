@@ -1,4 +1,4 @@
-# Goodplay
+# GoodPlay
 
 A catalog of all video games with one score from critics and players, found by name, by feel or by somebody's own taste. [README.md](README.md) has the setup and every command.
 

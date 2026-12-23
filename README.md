@@ -1,6 +1,6 @@
-# Goodplay
+# GoodPlay
 
-Goodplay helps you find a video game worth playing. It has a page for every game that [IGDB](https://www.igdb.com/) knows, with one score from critics and players, the sources behind that score, and similar games with a reason for each. It is a sibling of [GoodWatch](https://goodwatch.app), which does the same for movies and shows.
+GoodPlay helps you find a video game worth playing. It has a page for every game that [IGDB](https://www.igdb.com/) knows, with one score from critics and players, the sources behind that score, and similar games with a reason for each. It is a sibling of [GoodWatch](https://goodwatch.app), which does the same for movies and shows.
 
 It runs on your own computer. There is no public version yet, but [one command](docs/going-online.md) puts it on a server.
 
@@ -71,7 +71,7 @@ npm run fingerprint -- status
 
 ## Finding a game by feel
 
-Name games you like, and say what you want more or less of: "like Oxenfree, but with more puzzles and hardly any fighting". Goodplay compares the fingerprints and says what made the difference. The similar games on a game's page are chosen the same way. [`docs/feel.md`](docs/feel.md) explains how it works.
+Name games you like, and say what you want more or less of: "like Oxenfree, but with more puzzles and hardly any fighting". GoodPlay compares the fingerprints and says what made the difference. The similar games on a game's page are chosen the same way. [`docs/feel.md`](docs/feel.md) explains how it works.
 
 ```sh
 npm run feel    # measures how well fingerprints tell which games are alike
@@ -79,7 +79,7 @@ npm run feel    # measures how well fingerprints tell which games are alike
 
 ## Games for your own taste
 
-Say on the page "For you", or on any cover, what you think of games you have played. Goodplay learns from their fingerprints what you go for, shows it in covers and in words that you can take out, and finds games for you. What you say stays in your browser, unless you have an account. [`docs/taste.md`](docs/taste.md) explains how it works.
+Say on the page "For you", or on any cover, what you think of games you have played. GoodPlay learns from their fingerprints what you go for, shows it in covers and in words that you can take out, and finds games for you. What you say stays in your browser, unless you have an account. [`docs/taste.md`](docs/taste.md) explains how it works.
 
 ```sh
 npm run taste    # measures with invented players how well a taste finds games that were hidden from it
@@ -143,6 +143,6 @@ To add something, start with [`docs/recipes/`](docs/recipes/README.md). `npm run
 
 ## Data and credits
 
-Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. What single critics gave a game comes from [Wikipedia](https://en.wikipedia.org/) and [Wikidata](https://www.wikidata.org/), and awards and some names and links from Wikidata. Its data is free for everyone to use. Goodplay is not affiliated with or endorsed by any of them. Goodplay is non-commercial, and IGDB's free terms depend on that. Before it goes public, read the open questions about Steam's permission in the research document.
+Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. What single critics gave a game comes from [Wikipedia](https://en.wikipedia.org/) and [Wikidata](https://www.wikidata.org/), and awards and some names and links from Wikidata. Its data is free for everyone to use. GoodPlay is not affiliated with or endorsed by any of them. GoodPlay is non-commercial, and IGDB's free terms depend on that. Before it goes public, read the open questions about Steam's permission in the research document.
 
 The typeface is [Mona Sans](https://github.com/github/mona-sans) under the [SIL Open Font License](app/fonts/OFL.txt). The pixel effects are drawn with [pixelfx](https://github.com/patch-gg/pixelfx) under the [MIT License](app/fx/NOTICE.md).

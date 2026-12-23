@@ -2,7 +2,7 @@
 const HOME = "/for-you";
 const HERE = "http://here.invalid";
 
-/** A page of Goodplay to go to after signing in. Anything else, such as another site, becomes the page with their games. */
+/** A page of GoodPlay to go to after signing in. Anything else, such as another site, becomes the page with their games. */
 export function pathWithin(to: string | null | undefined): string {
   if (!to?.startsWith("/") || to.length > 2000) return HOME;
   let address: URL;

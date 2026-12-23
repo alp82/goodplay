@@ -1,7 +1,7 @@
 # Copy both files to ~/.config/systemd/user/. docs/upkeep.md has the commands.
 
 [Unit]
-Description=Keeps Goodplay's catalog up to date
+Description=Keeps GoodPlay's catalog up to date
 Documentation=file:%h/goodplay/docs/upkeep.md
 
 [Service]

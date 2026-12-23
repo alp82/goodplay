@@ -164,7 +164,7 @@ On its own page, right below its name and in front of its wide picture: up to fo
 
 ## Games for you
 
-What somebody says about games, and what Goodplay learns from it. How it learns is in [`taste.md`](taste.md). The ring stays with critics and players everywhere. Whatever is about the person has a color of its own, the pink `--you`.
+What somebody says about games, and what GoodPlay learns from it. How it learns is in [`taste.md`](taste.md). The ring stays with critics and players everywhere. Whatever is about the person has a color of its own, the pink `--you`.
 
 ### Saying what one thinks
 

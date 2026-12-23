@@ -1,6 +1,6 @@
 # Where game data and scores can come from
 
-Checked on 23 December 2026, from each source's own terms on that day. Goodplay shows no ads and sells nothing. If that changes, read every row again.
+Checked on 23 December 2026, from each source's own terms on that day. GoodPlay shows no ads and sells nothing. If that changes, read every row again.
 
 **Allowed** means that the written terms cover storing, showing and combining a value. **Permission** means that they forbid it or ask for an agreement. **Unclear** means that a sentence is missing, and that is no permission.
 
@@ -46,7 +46,7 @@ Its popularity numbers are visits to IGDB and Steam's own counts, so they are no
 
 ### Steam
 
-- **Terms.** The [Web API terms](https://steamcommunity.com/dev/apiterms) let us "distribute Steam Data to end users for their personal use via your Application", with 100,000 calls a day, Valve's disclaimers and links without `nofollow`. When Valve ends it, all copies go. Combining the share of positive reviews into another score isn't named. Ask Valve before Goodplay is public.
+- **Terms.** The [Web API terms](https://steamcommunity.com/dev/apiterms) let us "distribute Steam Data to end users for their personal use via your Application", with 100,000 calls a day, Valve's disclaimers and links without `nofollow`. When Valve ends it, all copies go. Combining the share of positive reviews into another score isn't named. Ask Valve before GoodPlay is public.
 - **Totals** come from [GetAppReviews](https://partner.steamgames.com/doc/webapi/IUserReviewsService), without a key. Set `languages=["all"]`, because the default is English.
 - **Parts of the totals** are in use too. The totals follow the filters of the call, so nobody's review has to be read:
   - `date_range_start` and `date_range_end`: 24 of 29 known games had ten or more reviews in the last 90 days. One fell from 64% to 11%. With only one of the two, Steam counts all reviews.

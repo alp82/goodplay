@@ -6,7 +6,7 @@ const MARK = `try{var f=JSON.parse(localStorage.getItem("goodplay.taste"));if(f.
 
 /**
  * Marks what it stands in with `data-known` before the page is shown, when
- * Goodplay knows enough about somebody. Only their browser can tell, and the
+ * GoodPlay knows enough about somebody. Only their browser can tell, and the
  * page must neither flash nor jump once it does.
  */
 export function KnownBefore() {

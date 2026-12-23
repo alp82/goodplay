@@ -1,5 +1,5 @@
 [Unit]
-Description=Looks every hour whether Goodplay's catalog needs upkeep
+Description=Looks every hour whether GoodPlay's catalog needs upkeep
 
 [Timer]
 OnCalendar=hourly

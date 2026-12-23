@@ -53,7 +53,7 @@ export function createSteamClient(options: { apiUrl?: string } = {}): SteamClien
       try {
         const response = await fetch(
           `${apiUrl}/IUserReviewsService/GetAppReviews/v1/?input_json=${encodeURIComponent(input)}`,
-          { headers: { Accept: "application/json", "User-Agent": "goodplay" }, signal: AbortSignal.timeout(REQUEST_TIMEOUT) },
+          { headers: { Accept: "application/json", "User-Agent": "GoodPlay" }, signal: AbortSignal.timeout(REQUEST_TIMEOUT) },
         );
         if (response.status === 429) return { kind: "slow-down", retryAfter: retryAfter(response.headers) };
         if (!response.ok) return { kind: "error", reason: `Steam answered with status ${response.status}` };

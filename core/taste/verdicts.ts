@@ -56,7 +56,7 @@ const ADDRESS = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/;
 /**
  * Reads a form that comes from outside: from the browser's storage or a request.
  * Entries that make no sense are left out, and null means that this isn't such
- * a form at all, or one from a later Goodplay.
+ * a form at all, or one from a later GoodPlay.
  */
 export function readForm(from: unknown): TasteForm | null {
   if (!isRecord(from) || from.goodplay !== "taste" || from.version !== FORM_VERSION) return null;

@@ -1,6 +1,6 @@
 # Pixel effects
 
-`burst.webp`, `impact.webp` and `ghost.webp` are drawn by `draw.mjs` from [pixelfx](https://github.com/patch-gg/pixelfx), recolored for Goodplay. `love.webp` comes from Goodplay's own `heart-burst.js`, which is written for pixelfx and drawn with it. pixelfx is used under this license:
+`burst.webp`, `impact.webp` and `ghost.webp` are drawn by `draw.mjs` from [pixelfx](https://github.com/patch-gg/pixelfx), recolored for GoodPlay. `love.webp` comes from GoodPlay's own `heart-burst.js`, which is written for pixelfx and drawn with it. pixelfx is used under this license:
 
 ```
 MIT License

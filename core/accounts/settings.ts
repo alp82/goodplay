@@ -31,7 +31,7 @@ export function readAccountSettings(env: NodeJS.ProcessEnv = (loadEnv(), process
   if (secret.length < SHORTEST_SECRET) throw new Error(`GOODPLAY_SECRET needs at least ${SHORTEST_SECRET} characters.`);
   const smtp = optional("SMTP_URL", env);
   const from = env.MAIL_FROM?.trim();
-  if (smtp && !from) throw new Error("MAIL_FROM is not set. It is the address that mails come from, such as: Goodplay <hello@goodplay.example>");
+  if (smtp && !from) throw new Error("MAIL_FROM is not set. It is the address that mails come from, such as: GoodPlay <hello@goodplay.example>");
   return {
     home, secret,
     google: pair("GOOGLE", env),

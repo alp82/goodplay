@@ -10,7 +10,7 @@ describe("a form from outside", () => {
     expect(readForm(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
   });
 
-  test("is refused as a whole when it is something else, or from a later Goodplay", () => {
+  test("is refused as a whole when it is something else, or from a later GoodPlay", () => {
     for (const other of [null, undefined, 7, "taste", [], {}, { goodplay: "taste" }, { goodplay: "taste", version: FORM_VERSION + 1, games: [] }, { version: FORM_VERSION, games: [] }]) {
       expect(readForm(other)).toBeNull();
     }

@@ -2,6 +2,11 @@
 
 The words used in the code, in the database and on the pages. Where IGDB uses a word differently, that is noted.
 
+## The name
+
+**GoodPlay**
+The site, in one word with a capital G and a capital P, as in GoodWatch. Technical names are all in lower case or all in capitals: the repository, the package, the database, services, cookies, storage keys and `GOODPLAY_…`.
+
 ## The catalog
 
 **Game**
@@ -222,7 +227,7 @@ A group of loved games that have something in common, such as cozy farms. Somebo
 What somebody corrected about a fingerprint trait: they go for it, it says nothing about them, or it puts them off. It counts before what the games say. Pages ask only for the second one: a press empties the heart of the word.
 
 **Portrait**
-What Goodplay has understood: a tile of loved covers for each kind, with the words that they have in common. Every word can be taken out.
+What GoodPlay has understood: a tile of loved covers for each kind, with the words that they have in common. Every word can be taken out.
 
 **Own match**
 How well one game fits somebody, as one of six _levels_ in words, from "Made for you" to "Probably not for you", or "Hard to say". It is never a number, so that nobody takes it for the score. It has nothing to do with the _match_ of a Steam app.

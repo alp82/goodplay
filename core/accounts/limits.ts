@@ -12,7 +12,7 @@ const LIMITS = {
   /** Mails to one address, whoever asks for them. No longer than a link works, or a stranger could use them up and leave nobody a way in. */
   "mail to": [4, 30 * MINUTE],
   "mails from": [20, HOUR],
-  /** All links that people ask for, from everywhere together. Goodplay is no use to somebody who wants to fill strangers' mailboxes. */
+  /** All links that people ask for, from everywhere together. GoodPlay is no use to somebody who wants to fill strangers' mailboxes. */
   "mails of all": [300, HOUR],
   /** Passwords for one address. Somebody who gets shut out this way still has the link by mail and all other ways. */
   "password for": [10, 15 * MINUTE],

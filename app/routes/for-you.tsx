@@ -73,7 +73,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
 
   return (
     <main id="content" className="for-you" data-server={!isHere || undefined} suppressHydrationWarning>
-      <PageHead title="Games for you" description="Say what you think of a few games you have played, and Goodplay finds the ones for you." path="/for-you" />
+      <PageHead title="Games for you" description="Say what you think of a few games you have played, and GoodPlay finds the ones for you." path="/for-you" />
       {!isHere && <KnownBefore />}
       {learns && (
         <noscript>
@@ -222,7 +222,7 @@ function GamesForYou({ games, hungFor, waiting, missing, onRate, onWiden }: Game
       <EmptySpot>
         {missing > 0 ? (
           <>
-            <h2>{moreLovedText(missing)}, and Goodplay finds games for you</h2>
+            <h2>{moreLovedText(missing)}, and GoodPlay finds games for you</h2>
             <p>
               <button type="button" className="button" onClick={onRate}>
                 Pick games

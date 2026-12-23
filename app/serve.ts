@@ -140,7 +140,7 @@ async function run(): Promise<void> {
   const home = homeAddress();
   const app = serveSite(build, { assets: clientFolders(folder, shared), proxyHeader, home });
   const server = await listen(app, { host, port, isBehindProxy: proxyHeader !== null });
-  logLine(`Goodplay ${basename(folder)} is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
+  logLine(`GoodPlay ${basename(folder)} is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
   process.send?.("ready");
   // Without whoever started it, nobody would ever tell it to stop.
   process.once("disconnect", () => process.exit(1));

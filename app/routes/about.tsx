@@ -40,7 +40,7 @@ export const loader = async () => ({ examples: await examples() });
 export default function About({ loaderData }: Route.ComponentProps) {
   return (
     <main id="content" className="about">
-      <PageHead title="How the score works" description="How Goodplay makes one score out of critics and players, which sources it takes, and when there is none." path="/about" />
+      <PageHead title="How the score works" description="How GoodPlay makes one score out of critics and players, which sources it takes, and when there is none." path="/about" />
       <h1>How the score works</h1>
       <section>
         <h2>One score from two sides</h2>
@@ -125,7 +125,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         </p>
         <p>
           Steam data is provided as is and as available, with all faults and without warranties of any kind, and Valve is not
-          liable for any damages from its use. Steam and the Steam logo are trademarks of Valve Corporation. Goodplay is not
+          liable for any damages from its use. Steam and the Steam logo are trademarks of Valve Corporation. GoodPlay is not
           affiliated with or endorsed by Valve or IGDB.
         </p>
       </section>

@@ -1,4 +1,4 @@
-# Goodplay as it runs on a server: the site, its upkeep and its migrations in one image, and the proxy in front of it.
+# GoodPlay as it runs on a server: the site, its upkeep and its migrations in one image, and the proxy in front of it.
 # ops/online/online.sh builds both. Nothing in here is secret: .dockerignore says what comes in.
 
 FROM node:24-bookworm-slim AS build

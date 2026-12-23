@@ -1,6 +1,6 @@
 # Finding a game by feel
 
-Somebody names games they like and says what they want more or less of, and Goodplay finds games that feel that way. This explains how the search works and how we know that it does. How the page looks is in [`look.md`](look.md#finding-a-game-by-feel), and where fingerprints come from is in [`fingerprints.md`](fingerprints.md).
+Somebody names games they like and says what they want more or less of, and GoodPlay finds games that feel that way. This explains how the search works and how we know that it does. How the page looks is in [`look.md`](look.md#finding-a-game-by-feel), and where fingerprints come from is in [`fingerprints.md`](fingerprints.md).
 
 Everything is in [`core/feel/`](../core/feel/). Pages import from `index.ts`, and components that run in the browser take the reading and writing of links from `query.ts`.
 

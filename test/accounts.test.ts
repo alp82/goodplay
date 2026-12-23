@@ -79,7 +79,7 @@ describe("every way in, from the first click to the page where somebody was", ()
     const sent = await browser.press("/sign-in", { do: "link", email });
     expect(await sent.text()).toContain("Check your mail");
     const mail = await site.box.newest(email);
-    expect(mail.subject).toMatch(/Goodplay/);
+    expect(mail.subject).toMatch(/GoodPlay/);
     const opened = await browser.open(tokenIn(mail.text));
     expect([opened.status, opened.headers.get("location")]).toEqual([302, "/for-you"]);
     expect(await accountsWith(email)).toEqual([await browser.account()]);
@@ -197,7 +197,7 @@ describe("one person has one account", () => {
     const [idOfOne, idOfOther] = [await one.account(), await other.account()];
     const back = await one.connect("discord", onDiscord);
     expect(back).toBe("/account?problem=taken&way=discord");
-    expect(await (await one.get(back)).text()).toContain("already belongs to another Goodplay account");
+    expect(await (await one.get(back)).text()).toContain("already belongs to another GoodPlay account");
     expect([await one.account(), await other.account()]).toEqual([idOfOne, idOfOther]);
     expect(await waysOf(idOfOne!)).toEqual([]);
   });

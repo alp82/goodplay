@@ -1,7 +1,7 @@
 # Copy it to ~/.config/systemd/user/. docs/upkeep.md has the commands.
 
 [Unit]
-Description=Goodplay's site
+Description=GoodPlay's site
 Documentation=file:%h/goodplay/docs/upkeep.md
 # However often it dies, it is started again.
 StartLimitIntervalSec=0

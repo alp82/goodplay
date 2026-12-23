@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { EMPTY_FORM, FORM_VERSION, type TasteForm } from "../core/taste/verdicts.ts";
 
-/** What the browser keeps under the one name that Goodplay uses. */
+/** What the browser keeps under the one name that GoodPlay uses. */
 const KEY = "goodplay.taste";
 let kept: Map<string, string>;
 let isFull: boolean;

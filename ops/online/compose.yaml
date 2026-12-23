@@ -1,4 +1,4 @@
-# Goodplay on a server. ops/online/online.sh runs it and sets every variable, so don't start it by hand.
+# GoodPlay on a server. ops/online/online.sh runs it and sets every variable, so don't start it by hand.
 # docs/going-online.md explains the steps.
 
 name: ${GOODPLAY_PROJECT:?Start it with ops/online/online.sh}

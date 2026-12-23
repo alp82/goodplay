@@ -1,4 +1,4 @@
-/** The mails that Goodplay writes. Each says one thing and has at most one button. */
+/** The mails that GoodPlay writes. Each says one thing and has at most one button. */
 export interface Letter {
   to: string;
   subject: string;
@@ -25,8 +25,8 @@ const ONCE = "The link works once, and for half an hour.";
 export function linkLetter(to: string, address: string, { ways, withPassword }: { ways: string[] | null; withPassword: boolean }): Letter {
   if (ways === null) {
     return write(to, {
-      subject: "Welcome to Goodplay",
-      title: "Welcome to Goodplay",
+      subject: "Welcome to GoodPlay",
+      title: "Welcome to GoodPlay",
       lines: ["One click, and your games are on every device."],
       button: { label: "Create my account", address },
       small: `${ONCE} If you didn’t ask for an account, do nothing: without the click there is none.`,
@@ -34,7 +34,7 @@ export function linkLetter(to: string, address: string, { ways, withPassword }: 
   }
   const others = listed(ways);
   return write(to, {
-    subject: "Your link to Goodplay",
+    subject: "Your link to GoodPlay",
     title: withPassword ? "You have an account already" : "Welcome back",
     lines: [others ? `This opens the account that you use with ${others}.` : "This opens your account."],
     button: { label: "Sign in", address },
@@ -45,7 +45,7 @@ export function linkLetter(to: string, address: string, { ways, withPassword }: 
 /** For choosing a new password, or a first one. */
 export function passwordLetter(to: string, address: string, { isKnown }: { isKnown: boolean }): Letter {
   return write(to, {
-    subject: "Choose a password for Goodplay",
+    subject: "Choose a password for GoodPlay",
     title: "Choose a password",
     lines: [isKnown ? "You will be signed out everywhere else." : "This address has no account yet. With a password it gets one."],
     button: { label: "Choose a password", address },
@@ -56,7 +56,7 @@ export function passwordLetter(to: string, address: string, { isKnown }: { isKno
 /** For adding an address to an account that has none. */
 export function addressLetter(to: string, address: string): Letter {
   return write(to, {
-    subject: "Add this address to Goodplay",
+    subject: "Add this address to GoodPlay",
     title: "Is this your address?",
     lines: ["With it you also get into your account by mail."],
     button: { label: "Add this address", address },
@@ -89,7 +89,7 @@ export function connectedLetter(to: string, way: string, home: string): Letter {
 function write(to: string, { subject, title, lines, button, small }: Content): Letter {
   return {
     to, subject,
-    text: [title, ...lines, ...(button ? [`${button.label}:\n${button.address}`] : []), small, "Goodplay"].join("\n\n"),
+    text: [title, ...lines, ...(button ? [`${button.label}:\n${button.address}`] : []), small, "GoodPlay"].join("\n\n"),
     html: page(subject, title, lines, button, small),
   };
 }
@@ -109,7 +109,7 @@ function page(subject: string, title: string, lines: string[], button: Content["
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#17111f">
 <tr><td align="center" style="padding:48px 20px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px">
-<tr><td style="${font};font-size:20px;font-weight:800;letter-spacing:-0.5px;color:#ffffff;padding-bottom:40px"><span style="color:#8db8ff">(</span><span style="color:#ffffff">&#9654;&#65038;</span><span style="color:#ffb43f">)</span>&nbsp;Goodplay</td></tr>
+<tr><td style="${font};font-size:20px;font-weight:800;letter-spacing:-0.5px;color:#ffffff;padding-bottom:40px"><span style="color:#8db8ff">(</span><span style="color:#ffffff">&#9654;&#65038;</span><span style="color:#ffb43f">)</span>&nbsp;GoodPlay</td></tr>
 <tr><td style="${font};font-size:32px;line-height:36px;font-weight:800;letter-spacing:-1px;color:#ffffff;padding-bottom:14px">${escape(title)}</td></tr>
 ${lines.map((line) => `<tr><td style="${font};font-size:17px;line-height:26px;color:#cbc2d6;padding-bottom:28px">${escape(line)}</td></tr>`).join("\n")}
 ${button ? `<tr><td style="padding-bottom:36px"><a href="${escape(button.address)}" style="${font};display:inline-block;padding:15px 28px;border-radius:26px;background:#ffffff;color:#17111f;font-size:17px;font-weight:700;text-decoration:none">${escape(button.label)}</a></td></tr>` : ""}

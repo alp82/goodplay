@@ -53,9 +53,9 @@ const FULL = `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Too busy right now - Goodplay</title>
+<title>Too busy right now - GoodPlay</title>
 <style>body{display:grid;place-content:center;justify-items:center;min-height:90vh;background:#17111f;color:#f4eefb;font:1.125rem/1.5 system-ui,sans-serif;text-align:center}a{padding:.75rem 1.5rem;border-radius:.5rem;background:#f4eefb;color:#17111f;font-weight:700;text-decoration:none}</style>
-<h1>Goodplay is too busy right now</h1>
+<h1>GoodPlay is too busy right now</h1>
 <a href="">Try again</a>
 `;
 const FULL_HEADERS = { ...LATER, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" };

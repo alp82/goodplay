@@ -64,7 +64,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#17111f" />
-        <meta property="og:site_name" content="Goodplay" />
+        <meta property="og:site_name" content="GoodPlay" />
         <meta property="og:type" content="website" />
         {/* One picture of our own for all pages. Covers aren't ours to pass on. */}
         {page?.home && <meta property="og:image" content={page.home + share} />}
@@ -82,7 +82,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <header className="site-header">
           <Link to={withSide("/", side)} className="site-name">
             <Mark />
-            Goodplay
+            GoodPlay
           </Link>
           <nav aria-label="Main">
             <NavLink to={withSide("/for-you", side)} className="nav-you">
@@ -112,7 +112,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 {gives} from <a href={url}>{creditedAs}</a>.{" "}
               </Fragment>
             ))}
-            Goodplay is not affiliated with or endorsed by any of them.{" "}
+            GoodPlay is not affiliated with or endorsed by any of them.{" "}
             <Link to="/about">How the score works</Link> and <Link to="/about#sources">where it comes from</Link>
           </p>
           {page?.hasOwner && (
@@ -164,9 +164,9 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const { pathname, search } = useLocation();
   return (
     <main id="content">
-      <title>{missing ? "Not found - Goodplay" : busy ? "Too busy right now - Goodplay" : "Something went wrong - Goodplay"}</title>
+      <title>{missing ? "Not found - GoodPlay" : busy ? "Too busy right now - GoodPlay" : "Something went wrong - GoodPlay"}</title>
       <EmptySpot>
-        <h1>{missing ? "We don't know this page" : busy ? "Goodplay is too busy right now" : "Something went wrong"}</h1>
+        <h1>{missing ? "We don't know this page" : busy ? "GoodPlay is too busy right now" : "Something went wrong"}</h1>
         <p>
           {missing
             ? "The game may have been removed, or the address has a typo."

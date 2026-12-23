@@ -58,7 +58,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
   useEffect(watchTouch, []);
   return (
     <main id="content">
-      <PageHead title="Goodplay: find a game worth playing" description="Search video games of all kinds, with one score from critics and players and where it comes from." path="/" />
+      <PageHead title="GoodPlay: find a game worth playing" description="Search video games of all kinds, with one score from critics and players and where it comes from." path="/" />
       <Seek changes={changes} answered={EMPTY_MIX} ideas={ideas} platforms={platforms} guesses={guesses} />
       {games === 0 ? (
         <p>

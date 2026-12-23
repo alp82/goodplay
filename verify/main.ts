@@ -11,6 +11,7 @@ import { ratchet } from "./guards/ratchet.ts";
 import { bin, mustQueue, run, runBig } from "./run.ts";
 import { scores } from "./guards/scores.ts";
 import { secrets } from "./guards/secrets.ts";
+import { siteName } from "./guards/name.ts";
 import { sources } from "./guards/sources.ts";
 import { steady } from "./guards/steady.ts";
 import { startDatabase, test, type Tested } from "./tests.ts";
@@ -25,7 +26,7 @@ import { build } from "./weight.ts";
  *   npm run verify -- --list            what would run and why
  *   npm run verify -- --all             everything, also the build
  */
-const GUARDS = { sources, privacy, secrets, migrations: databases, scores, texts, feel, docs: guides, steady, ratchet };
+const GUARDS = { sources, privacy, secrets, migrations: databases, scores, texts, feel, docs: guides, steady, name: siteName, ratchet };
 /** So many test files, the nearest to the change, run at once. More are a big job, and those wait for their turn. */
 const NEAR = 12;
 

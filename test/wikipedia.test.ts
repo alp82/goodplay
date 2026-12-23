@@ -97,7 +97,7 @@ test("the program names itself and nobody else, and asks at most ten times a min
   const { read, wikipedia, clock } = await setup({ articles: filler(400) });
   const start = clock.now();
   await read();
-  expect(new Set(wikipedia.asked.map(({ userAgent }) => userAgent))).toEqual(new Set(["goodplay-import/1.0"]));
+  expect(new Set(wikipedia.asked.map(({ userAgent }) => userAgent))).toEqual(new Set(["GoodPlay-import/1.0"]));
   expect(wikipedia.asked.length).toBe(10);
   expect(clock.now() - start).toBeGreaterThanOrEqual(9 * (MINUTE / 10));
 });
