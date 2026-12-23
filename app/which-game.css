@@ -31,6 +31,37 @@
   }
 }
 
+/* A card and a cover are pressed alike. */
+.guess li :is(a, button) {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 180ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.guess li [aria-disabled] {
+  cursor: default;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guess li :is(a, button:not([aria-disabled])):active {
+    transform: scale(0.97);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .play-card button:not([aria-disabled]):hover:not(:active) {
+    transform: translateY(-9px) rotate(-1.2deg);
+  }
+  .guess-games :is(a, button:not([aria-disabled])):hover:not(:active) {
+    transform: translateY(-5px);
+  }
+}
+
 /* The cards */
 
 .play-cards {
@@ -52,33 +83,12 @@
   }
 }
 .play-card button {
-  display: block;
-  width: 100%;
   height: 100%;
-  padding: 0;
-  border: 0;
   border-radius: calc(var(--card) * 0.085);
-  background: none;
-  color: inherit;
-  text-align: start;
   transform-style: preserve-3d;
-  cursor: pointer;
-  transition: transform 200ms var(--ease-out);
-  -webkit-tap-highlight-color: transparent;
-}
-.play-card button[aria-disabled] {
-  cursor: default;
 }
 .play-card button:focus-visible {
   outline-offset: 4px;
-}
-.play-card button:not([aria-disabled]):active {
-  transform: scale(0.97);
-}
-@media (hover: hover) and (pointer: fine) {
-  .play-card button:not([aria-disabled]):hover {
-    transform: translateY(-9px) rotate(-1.2deg);
-  }
 }
 .play-body {
   position: relative;
@@ -242,30 +252,6 @@
   transition: opacity 260ms ease;
   animation: laid 420ms var(--ease-out) calc(var(--index) * 50ms + 200ms) backwards;
 }
-.guess-games :is(a, button) {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  text-align: start;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 180ms var(--ease-out);
-  -webkit-tap-highlight-color: transparent;
-}
-.guess-games [aria-disabled] {
-  cursor: default;
-}
-.guess-games :is(a, button:not([aria-disabled])):active {
-  transform: scale(0.97);
-}
-@media (hover: hover) and (pointer: fine) {
-  .guess-games :is(a, button:not([aria-disabled])):hover {
-    transform: translateY(-5px);
-  }
-}
 .guess-games .cover {
   --round: 12px;
   transition: filter 260ms ease;
@@ -397,13 +383,5 @@
   .guess-games [data-wrong]:not([data-still]) button,
   .guess[data-found="now"] [data-right] a {
     animation: none;
-  }
-  .play-card button,
-  .guess-games :is(a, button) {
-    transition: none;
-  }
-  .play-card button:is(:hover, :active),
-  .guess-games :is(a, button):is(:hover, :active) {
-    transform: none;
   }
 }

@@ -40,10 +40,10 @@ export async function ownAreas(sql: Database, gameId: number): Promise<OwnArea[]
   if (!feel) return [];
   const row = feel.prints.row.get((await judgedAs(sql, [gameId]))(gameId));
   if (row === undefined) return [];
-  const [felt, rank] = [feltIn(feel, row), rankIn(feel.prints)];
+  const [felt, strengthOf] = [feltIn(feel, row), strengthIn(feel.prints)];
   // A list whose groups have no areas, such as the one of the demo, has all of its words in one.
   const strongest = [...new Set(felt.map(({ word }) => word.area))]
-    .map((area) => ({ area, strength: area ? rank(row, area) : 0 }))
+    .map((area) => ({ area, strength: area ? strengthOf(row, area) : 0 }))
     .toSorted((a, b) => b.strength - a.strength)
     .filter(({ strength }, index) => index < ALWAYS || strength >= STRONG)
     .slice(0, MOST_AREAS);
@@ -70,7 +70,7 @@ function feltIn({ prints, likeness }: Feel, row: number) {
 const kept = new WeakMap<Fingerprints, (row: number, area: Area) => number>();
 
 /** For each game and area: the share of all games that have less of it. */
-function rankIn(prints: Fingerprints): (row: number, area: Area) => number {
+function strengthIn(prints: Fingerprints): (row: number, area: Area) => number {
   const known = kept.get(prints);
   if (known) return known;
   const columns = prints.aspects.flatMap(({ address, kind }, column) => {
