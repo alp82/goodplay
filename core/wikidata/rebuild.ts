@@ -20,6 +20,7 @@ interface ClaimRow {
   decidedByPerson: Decision | null;
   label: string | null;
   name: string;
+  yearsApart: number | null;
 }
 
 interface Match {
@@ -58,15 +59,16 @@ export async function rebuildWikidataMatches(tx: Transaction, at: Date): Promise
     )
     select c.item, c.game_id as "gameId", coalesce(f.main_game_id, c.game_id) as "mainGameId", i.kind = 'game' as "isGame",
       c.by_igdb as "byIgdb", c.by_steam as "bySteam", g.type_id <> all(${VERSIONS}::int[]) as "isOriginal",
-      case when e.decided_by = 'person' then e.decision end as "decidedByPerson", i.label, g.name
+      case when e.decided_by = 'person' then e.decision end as "decidedByPerson", i.label, g.name,
+      abs(i.release_year - extract(year from g.first_release_date)::int) as "yearsApart"
     from claims c
     join wikidata_items i using (item)
     join games g on g.id = c.game_id and g.removed_at is null
     left join foldings f on f.game_id = c.game_id
     left join external_ids e on e.game_id = c.game_id and e.source = 'wikidata' and e.external_id = c.item`;
-  const claims = rows.map(
-    (row): ItemClaim => ({ ...row, sameName: row.label !== null && normalizeName(row.label) === normalizeName(row.name) }),
-  );
+  const sameName = (row: ClaimRow) => row.label !== null && normalizeName(row.label) === normalizeName(row.name);
+  const different = await withoutCommonName(tx, rows.filter((row) => (row.yearsApart ?? 0) > 1 && !sameName(row)));
+  const claims = rows.map((row): ItemClaim => ({ ...row, sameName: sameName(row), looksDifferent: different.has(row) }));
   const matches: Match[] = [...settleItemClaims(claims)].map(([claim, judgement]) => ({
     game_id: claim.gameId, item: claim.item, ...judgement,
   }));
@@ -76,6 +78,25 @@ export async function rebuildWikidataMatches(tx: Transaction, at: Date): Promise
   ]);
   matches.push(...(await proposals(tx, settledGames)));
   await storeMatches(tx, matches, at);
+}
+
+/** Of these, the ones where not even the item's names in other languages are among the game's. */
+async function withoutCommonName(tx: Transaction, rows: ClaimRow[]): Promise<Set<ClaimRow>> {
+  if (rows.length === 0) return new Set();
+  // "Pac Man" and "Pacman" are one name here.
+  const key = (name: string) => normalizeName(name).replaceAll(" ", "");
+  const ofItems = await tx<{ item: string; name: string }[]>`
+    select item, name from wikidata_names where item = any(${rows.map((row) => row.item)})`;
+  const ofGames = await tx<{ gameId: number; name: string }[]>`
+    select game_id as "gameId", name from alternative_names where game_id = any(${rows.map((row) => row.gameId)})`;
+  const itemNames = Map.groupBy(ofItems, ({ item }) => item);
+  const gameNames = Map.groupBy(ofGames, ({ gameId }) => gameId);
+  return new Set(
+    rows.filter((row) => {
+      const ours = new Set([row, ...(gameNames.get(row.gameId) ?? [])].map(({ name }) => key(name)));
+      return !(itemNames.get(row.item) ?? []).some(({ name }) => ours.has(key(name)));
+    }),
+  );
 }
 
 /** Games with the name and year of an item that shares no id with any of ours. */

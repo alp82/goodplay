@@ -114,6 +114,24 @@ test("matches by the ids both know, and only proposes by name and year", async (
   });
 });
 
+test("doubts a single id when neither the name nor the year fits", async () => {
+  const { read, passDays, item } = await setup();
+  item(10).version = 200;
+  item(10).labels = { en: "Jackpot Harbor" };
+  item(10).claims.P577 = ["1971-01-01T00:00:00Z"];
+  await read();
+  await rebuildAll(sql);
+  expect(await matches()).toMatchObject({ "010 is 10": "candidate" });
+
+  // One name in another language is enough.
+  passDays(1);
+  item(10).version = 300;
+  item(10).labels = { en: "Jackpot Harbor", nl: "Skerry Light" };
+  await read();
+  await rebuildAll(sql);
+  expect(await matches()).toMatchObject({ "010 is 10": "verified" });
+});
+
 test("finds games by their names in other languages, but not by a proposed match", async () => {
   const { read } = await setup();
   await read();
@@ -304,7 +322,7 @@ test("a person's decision holds in every rebuild", async () => {
 describe("which game an item is", () => {
   const claim = (changes: Partial<ItemClaim>): ItemClaim => ({
     item: "Q1", gameId: 1, mainGameId: changes.gameId ?? 1, isGame: true, byIgdb: true, bySteam: false, sameName: true,
-    isOriginal: true, decidedByPerson: null, ...changes,
+    looksDifferent: false, isOriginal: true, decidedByPerson: null, ...changes,
   });
   const settle = (...claims: Partial<ItemClaim>[]) => {
     const full = claims.map(claim);
@@ -314,6 +332,8 @@ describe("which game an item is", () => {
 
   test.each([
     ["one id, though the name differs", [{ sameName: false }], ["verified"]],
+    ["one id, but no common name and years between them", [{ sameName: false, looksDifferent: true }], ["candidate"]],
+    ["both ids, though name and year differ", [{ sameName: false, looksDifferent: true, bySteam: true }], ["verified"]],
     ["only Steam's id", [{ byIgdb: false, bySteam: true }], ["verified"]],
     ["the ids of a game and a collector's edition", [{}, { gameId: 2, sameName: false }], ["verified", "rejected"]],
     ["the ids of a game and its port, with one name", [{ gameId: 2, isOriginal: false }, {}], ["rejected", "verified"]],

@@ -13,6 +13,8 @@ export interface ItemClaim {
   /** Wikidata names a Steam app that is verified for the game. */
   bySteam: boolean;
   sameName: boolean;
+  /** No name of the item is one of the game's, and they came out years apart. */
+  looksDifferent: boolean;
   /** Whether the game is one of its own rather than a port, remake or bundle. */
   isOriginal: boolean;
   /** Set when a person has decided. Rules never change that. */
@@ -44,7 +46,8 @@ export function settleItemClaims(claims: ItemClaim[]): Map<ItemClaim, Judgement>
   for (const own of Map.groupBy(open, (claim) => claim.item).values()) {
     const game = chooseGame(own);
     for (const claim of own) {
-      if (claim === game) chosen.push(claim);
+      if (claim === game && looksWrong(claim)) judged.set(claim, { decision: "candidate", reason: "One id, but another name and year" });
+      else if (claim === game) chosen.push(claim);
       else if (game) judged.set(claim, { decision: "rejected", reason: "The item is another game" });
       else judged.set(claim, { decision: "candidate", reason: "The item's ids lead to several games" });
     }
@@ -75,6 +78,11 @@ function chooseGame(claims: ItemClaim[]): ItemClaim | undefined {
   const idsAgree = onSteam.length === 0 || onSteam.some((claim) => claim.byIgdb || claim.mainGameId === game.mainGameId);
   // Either Steam sells another version, or one of the two ids is wrong. The name tells which.
   return idsAgree || game.sameName ? game : undefined;
+}
+
+/** One id alone can be a slip, or belong to another version. Two that agree are right, whatever the game was called before. */
+function looksWrong(claim: ItemClaim): boolean {
+  return claim.looksDifferent && !(claim.byIgdb && claim.bySteam);
 }
 
 /** Keeps those that pass each test in turn. A test that none passes is skipped. */
