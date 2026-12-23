@@ -2,12 +2,12 @@ import { randomBytes } from "node:crypto";
 import { createRequestHandler, type ServerBuild } from "react-router";
 import { createServer } from "vite";
 import { afterAll, vi } from "vitest";
-import { databaseUrl } from "../../core/config.ts";
-import { type Database, withDatabase } from "../../core/db/client.ts";
+import type { Database } from "../../core/db/client.ts";
 import { NO_CHANGES } from "../../core/taste/changes.ts";
 import type { ListAnswer, ListQuestion } from "../../core/taste/changes.ts";
 import { type FakeMailbox, startFakeMailbox } from "../../made-up/fake-mailbox.ts";
 import { type FakeWays, type MadeUpPerson, startFakeWays } from "../../made-up/fake-ways.ts";
+import { addressOfSite } from "./database.ts";
 import { letGo } from "./pages.ts";
 
 export const HOME = "http://localhost:15470";
@@ -34,9 +34,8 @@ export const newNumber = () => `7656119${String(++people).padStart(10, "0")}`;
 export async function openSite(sql: Database): Promise<Site> {
   const [ways, box] = await Promise.all([startFakeWays(CLIENT), startFakeMailbox()]);
   const giveBack = ways.takeOver();
-  const [{ name }] = await sql<[{ name: string }]>`select current_database() as name`;
   Object.assign(process.env, {
-    DATABASE_URL: withDatabase(databaseUrl(), name), GOODPLAY_CONNECTIONS: "4", GOODPLAY_SECRET: randomBytes(32).toString("hex"),
+    DATABASE_URL: await addressOfSite(sql), GOODPLAY_CONNECTIONS: "4", GOODPLAY_SECRET: randomBytes(32).toString("hex"),
     GOOGLE_CLIENT_ID: CLIENT.clientId, GOOGLE_CLIENT_SECRET: CLIENT.clientSecret, DISCORD_CLIENT_ID: CLIENT.clientId, DISCORD_CLIENT_SECRET: CLIENT.clientSecret,
     SMTP_URL: box.url, MAIL_FROM: "Goodplay <hello@goodplay.example>", GOODPLAY_URL: "",
   });
