@@ -26,6 +26,7 @@
     "taste": "node cli/taste.ts",
     "demo": "node cli/demo.ts",
     "bench": "node cli/bench.ts",
+    "new": "node cli/new.ts",
     "lint": "oxlint --deny-warnings",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run"
