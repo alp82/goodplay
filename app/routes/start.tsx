@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router";
-import { getFilterOptions, getStartPage } from "../../core/catalog/overview.ts";
+import { getStartPage } from "../../core/catalog/overview.ts";
 import { readCatalogQuery, readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { Filters } from "../components/filters";
@@ -11,6 +11,7 @@ import { SideSwitch, useSide } from "../components/side";
 import { Strip } from "../components/strip";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
+import { readFilterOptions } from "../filter-options.server.ts";
 import { biggestFirst, coverSize } from "../wall/cover-size.ts";
 import { columnsOf, fillWall } from "../wall/layout.ts";
 import type { Route } from "./+types/start";
@@ -21,7 +22,7 @@ const BEFORE_BEST = 6;
 const LEAST_ON_WALL = 19;
 
 export async function loader({ url }: Route.LoaderArgs) {
-  const [{ best, ...page }, options] = await Promise.all([getStartPage(sql, readSide(url.searchParams)), getFilterOptions(sql)]);
+  const [{ best, ...page }, options] = await Promise.all([getStartPage(sql, readSide(url.searchParams)), readFilterOptions()]);
   return { ...page, best: best.slice(0, BEST_ON_WALL), options };
 }
 

@@ -59,7 +59,7 @@ Below the score stands a row of signs, each with a word: with whom one plays, in
 
 ## Finding a game by whom one plays with
 
-The first pill above the list of all games says "Alone or together". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
+The first pill above the start page and the list of all games says "Alone or together". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
 
 - **Six, because each leaves enough and says something else.** On 23 December 2026, 244,500 games could be played alone, 10,800 by two and 2,500 by four on one screen, 14,000 by two and 10,800 by four online, and 5,300 with many others. A wish for three would add 130 games to that for four, and one for six on one screen would leave 350.
 - **Nobody is asked whether as a team or against each other.** For half of the games only the genre says it. A game's own page has it.
