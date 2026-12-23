@@ -189,6 +189,16 @@ describe("editions", () => {
   });
 });
 
+test("a game that only Steam knows is as popular as one with a vote on IGDB for each 200 of its reviews", async () => {
+  const id = await addGame(960, { name: "Quiet Harbour", hypes: 3 });
+  await sql`
+    insert into external_ids (game_id, source, external_id, decision, decided_by, reason, decided_at)
+    values (${id}, 'steam', '4000000960', 'verified', 'person', 'Looked at both', now())`;
+  await addVotes(id, "steam", "players", 90, 12_000, "4000000960");
+  await rebuildAll(sql);
+  expect(await sql`select popularity from catalog where game_id = ${id}`).toEqual([{ popularity: 60 }]);
+});
+
 describe("what the source doesn't know or has wrong", () => {
   test("a game without a date gets the year from Wikidata, unless somebody still waits for it", async () => {
     const [old, awaited] = [await addGame(903, { name: "Lost Lantern" }), await addGame(904, { name: "Found Lantern", hypes: 9 })];
