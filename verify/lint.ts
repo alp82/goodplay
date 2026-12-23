@@ -40,16 +40,16 @@ export async function findAll(files: string[]): Promise<Finding[]> {
     if (code === 0) return findWindows(files);
     throw new Error(`oxlint gave no report:\n${out.slice(0, 2000)}`);
   }
-  const { diagnostics } = JSON.parse(out.slice(start)) as { diagnostics: { filename: string; code?: string; message: string; labels: { span: { offset: number; length: number; line: number } }[] }[] };
+  const { diagnostics } = JSON.parse(out.slice(start)) as { diagnostics: { filename?: string; code?: string; message: string; labels: { span: { offset: number; length: number; line: number } }[] }[] };
   const sources = new Map<string, Buffer>();
-  const isKnown = (file: string, span: { offset: number; length: number } | undefined) => {
-    if (!span) return false;
+  const isKnown = (file: string | undefined, span: { offset: number; length: number } | undefined) => {
+    if (!file || !span) return false;
     if (!sources.has(file)) sources.set(file, readFileSync(join(ROOT, file)));
     return KNOWN_TO_BE_THERE.test(sources.get(file)!.subarray(span.offset, span.offset + span.length).toString());
   };
   const found = diagnostics
     .filter((one) => one.code !== "typescript(no-non-null-assertion)" || !isKnown(one.filename, one.labels[0]?.span))
-    .map((one): Finding => ({ file: one.filename, line: one.labels[0]?.span.line ?? 1, rule: one.code ?? "syntax", message: one.message }));
+    .map((one): Finding => ({ file: one.filename ?? "oxlint", line: one.labels[0]?.span.line ?? 1, rule: one.code ?? "syntax", message: one.message }));
   return [...found, ...findWindows(files)];
 }
 

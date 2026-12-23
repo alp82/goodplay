@@ -59,7 +59,7 @@ function faultsOf({ name, message, status, assertionResults }: Report["testResul
 const looseIn = (out: string): string[] => out.split("\n").filter((line) => line.startsWith(LOOSE)).map((line) => LOOSE + short(JSON.parse(line.slice(LOOSE.length)) as string));
 
 /** Without the lines that only lead through the test library. */
-const short = (message: string) => message.replaceAll(`${ROOT}/`, "").split("\n").filter((line) => line.trim() && !line.includes("node_modules")).slice(0, MOST_LINES).join("\n    ");
+const short = (message: string) => message.replaceAll(`${ROOT}/`, "").split("\n").filter((line) => line.trim() && !/^\s+at .*node_modules/.test(line)).slice(0, MOST_LINES).join("\n    ");
 
 const PORT = 15474;
 
