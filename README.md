@@ -65,7 +65,7 @@ npm run fingerprint -- status
 
 ## Finding a game by feel
 
-Name games you like, and say what you want more or less of: "like Oxenfree, but with more puzzles and hardly any fighting". Goodplay compares the fingerprints and says what made the difference. Games on a game's page are chosen the same way. [`docs/feel.md`](docs/feel.md) explains how it works.
+Name games you like, and say what you want more or less of: "like Oxenfree, but with more puzzles and hardly any fighting". Goodplay compares the fingerprints and says what made the difference. The similar games on a game's page are chosen the same way. [`docs/feel.md`](docs/feel.md) explains how it works.
 
 ```sh
 npm run feel    # measures how well fingerprints tell which games are alike

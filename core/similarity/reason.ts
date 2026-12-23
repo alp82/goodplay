@@ -29,7 +29,8 @@ export function describeReasons(reasons: Reason[], nameOf: (kind: string, id: nu
     else shared.push(meaningOf(reason.kind, name)?.label ?? name);
   }
   if (shared.length > 0) parts.push(`shares ${listNames([...new Set(shared)])}`);
-  if (inCommon.length > 0) parts.push(`in common: ${listNames(inCommon.map((label) => label.charAt(0).toLowerCase() + label.slice(1)))}`);
+  // Labels can have a comma of their own, such as "one idea, taken far".
+  if (inCommon.length > 0) parts.push(`in common: ${inCommon.map((label) => label.charAt(0).toLowerCase() + label.slice(1)).join(" · ")}`);
   const line = parts.join(", ");
   return line.charAt(0).toUpperCase() + line.slice(1);
 }

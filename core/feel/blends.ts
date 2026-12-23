@@ -58,7 +58,7 @@ export const BLENDS: Blend[] = [
   { key: "music", label: "Making music", means: "Playing, singing or composing.", of: "play.rhythm sound.you_play_it theme.subjects.music_scene*0.8 lead.role.musician kind.names.music_maker play.pastimes.music_making*0.6" },
   { key: "dancing", label: "Dancing", means: "Dancing, on a mat or on the screen.", of: "play.music_play.steps play.music_play.copy_dancer kind.names.dance_game theme.subjects.dance*0.8 play.pastimes.dancing*0.6" },
   { key: "singing", label: "Singing", means: "Singing into a microphone.", of: "play.music_play.singing kind.names.singing_game play.pastimes.karaoke*0.6" },
-  { key: "chess", label: "Chess", means: "Chess, or something close to it.", of: "play.table_games.chess kind.names.chess_like" },
+  { key: "chess", label: "Chess", means: "Chess, or something close to it.", of: "kind.names.chess_like play.table_games.chess*0.7" },
   { key: "horror", label: "Horror", means: "Meant to frighten you.", of: "feel.fear kind.names.survival_horror kind.names.psychological_horror kind.names.hide_horror kind.names.asymmetric_horror kind.names.horror_co_op feel.unease*0.6" },
   { key: "war", label: "War", means: "Soldiers, battles and what they leave behind.", of: "theme.war world.military*0.8 story.kind_of_story.war_story world.periods.world_war_1*0.8 world.periods.world_war_2*0.8 world.places.battlefield*0.5" },
   { key: "love", label: "Love and romance", means: "Falling in love, or a story about it.", of: "feel.romance people.dating kind.names.dating_sim kind.names.otome story.kind_of_story.love_story story.kind_of_story.romantic_comedy" },

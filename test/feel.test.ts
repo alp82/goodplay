@@ -5,6 +5,7 @@ import { findAspects, findByFeel, getAspects, getFeel, readFeelQuery, understand
 import { lookForNew, readFeel } from "../core/feel/memory.ts";
 import { proveLikeness } from "../core/feel/proof.ts";
 import { EMPTY_FORM, type TasteForm } from "../core/taste/verdicts.ts";
+import { describeReasons } from "../core/similarity/reason.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
 import { testDatabase } from "./support/database.ts";
 import { FEEL_DEFINITION, JUDGED, writeFeel } from "./support/feel.ts";
@@ -311,6 +312,18 @@ describe("similar games on a game's page", () => {
     expect(own).not.toContain("Ashfall Keep Remastered");
     expect(own.filter((name) => name.startsWith("Ashfall")).length).toBeLessThanOrEqual(2);
     expect(own).not.toContain("Velvet Hours");
+  });
+
+  test("leave out a mod of the game, however much it feels like it", async () => {
+    await writeFeel(sql, { 37: JUDGED[10]! });
+    await lookForNew(sql);
+    expect((await similarTo(11)).map((game) => game.name)).toContain("Darker Nights");
+    expect((await similarTo(10)).map((game) => game.name)).not.toContain("Darker Nights");
+  });
+
+  test("name what is in common one by one, because a label can have a comma of its own", () => {
+    const reason = describeReasons([{ kind: "developer", id: 1 }, { kind: "keyword", id: 2 }], (kind) => (kind === "company" ? "Quillfern Studio" : "falconry"), ["One idea, taken far", "Runs"]);
+    expect(reason).toBe("Same developer (Quillfern Studio), in common: one idea, taken far · runs");
   });
 });
 

@@ -9,6 +9,8 @@ const MOST_CHOICES = 1;
 export const NAMED_CHOICES = new Set([
   "kind.names", "world.places", "world.periods", "story.kind_of_story", "lead.role", "make.in_charge_of", "play.sports", "theme.subjects",
 ]);
+/** Below their group these labels are clear, and alone nobody knows what is flat, reduced or handmade. */
+const UNCLEAR = new Set(["view.flat", "look.minimal", "look.handmade"]);
 const LOOKED_AT = 30;
 
 /**
@@ -26,7 +28,7 @@ export function tellShared({ prints, likeness }: Feel, starts: number[], row: nu
   }
   const isNamed = (column: number) => {
     const { kind, address } = prints.aspects[column]!;
-    return kind !== "choice" || NAMED_CHOICES.has(traitOf(address));
+    return kind === "choice" ? NAMED_CHOICES.has(traitOf(address)) : !UNCLEAR.has(address);
   };
   const candidates = [...weights].flatMap(([column, weight]) => (isNamed(column) ? [{ column, weight }] : [])).toSorted((a, b) => b.weight - a.weight).slice(0, LOOKED_AT);
   const isChoice = ({ column }: { column: number }) => prints.aspects[column]!.kind !== "score";

@@ -390,7 +390,7 @@ export const OTHER_WORDS: Record<string, string> = {
   // What it is good for
   "good_for.winding_down": "relax after work, unwind, before bed, wind down, after a long day, tired, evening, destress",
   "good_for.listening": "podcast, podcasts, audiobook, listen to music while playing, second screen",
-  "good_for.couch_friends": "couch co-op, couch coop, local multiplayer, split screen, party, with friends, same room, local co-op",
+  "good_for.couch_friends": "one couch, on one couch, same couch, couch co-op, couch coop, local multiplayer, split screen, party, with friends, same room, local co-op",
   "good_for.with_partner": "girlfriend, boyfriend, partner, wife, husband, couple, spouse, non-gamer, date night",
   "good_for.with_children": "kids, children, child, family, family-friendly, son, daughter, kid-friendly, toddler",
   "good_for.first_game": "beginner, beginners, first game, new to gaming, newbie, parents, grandma",

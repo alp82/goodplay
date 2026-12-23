@@ -24,12 +24,12 @@ const WEIGHT: Record<Worth | "detail" | "series" | "franchise" | "developer", nu
 const MANY_KEYWORDS = 15;
 
 /** Links between two forms of one game. Two remasters of the same original are versions of each other too. */
-const SAME_GAME = {
+export const SAME_GAME = {
   links: ["remake", "remaster", "port", "expanded-game"],
   types: [GAME_TYPE.remake, GAME_TYPE.remaster, GAME_TYPE.port, GAME_TYPE.expandedGame],
 };
 /** Links that only hold between the two: a bundle has several games, and mods of one game differ from each other. */
-const SAME_BASE = { links: ["bundle", "fork"], types: [GAME_TYPE.fork, GAME_TYPE.mod] };
+export const SAME_BASE = { links: ["bundle", "fork"], types: [GAME_TYPE.fork, GAME_TYPE.mod] };
 
 /** Loads the listed games with everything their similarity is judged by. */
 export async function loadSimilarityGames(sql: Queryable, today = new Date()): Promise<SimilarityGame[]> {
