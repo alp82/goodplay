@@ -26,7 +26,7 @@ beforeAll(async () => {
   Object.assign(process.env, { DATABASE_URL: await addressOfSite(sql), GOODPLAY_PICTURES: folder, GOODPLAY_PICTURES_FROM: igdb.url });
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
   const build = (await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild;
-  server = serveSite(build, { assets: "nothing-here", proxyHeader: "X-Forwarded-For", log: (line) => said.push(line) }).listen(0, "127.0.0.1");
+  server = serveSite(build, { assets: "nothing-here", inFront: { proxyHeader: "X-Forwarded-For" }, log: (line) => said.push(line) }).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   address = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   afterAll(async () => {

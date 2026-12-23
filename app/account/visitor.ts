@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import { BlockList, isIPv6 } from "node:net";
 
@@ -18,17 +19,39 @@ for (const network of CLOUDFLARE) {
   cloudflare.addSubnet(address, Number(bits), kindOf(address));
 }
 
+/** Our own zone at Cloudflare adds this header with a key that only it and the server know. */
+const KEY_HEADER = "x-goodplay-key";
+const SHORTEST_KEY = 32;
+
+export interface InFront {
+  /** The header to which our own proxy adds who asks. */
+  proxyHeader: string | null;
+  /** The key of our zone at Cloudflare. Without one, Cloudflare isn't believed. */
+  cloudflareKey?: string | null;
+}
+
+/** What the settings say about who stands in front of the site. */
+export function readInFront(env: NodeJS.ProcessEnv): InFront {
+  const cloudflareKey = env.GOODPLAY_CLOUDFLARE_KEY?.trim() || null;
+  if (cloudflareKey && cloudflareKey.length < SHORTEST_KEY) throw new Error(`GOODPLAY_CLOUDFLARE_KEY needs at least ${SHORTEST_KEY} characters. Make one with: openssl rand -hex 32`);
+  return { proxyHeader: env.GOODPLAY_PROXY_HEADER?.trim() || null, cloudflareKey };
+}
+
+/** As long for a key that is nearly right as for any other. */
+const isSame = (said: string, key: string) => timingSafeEqual(createHash("sha256").update(said).digest(), createHash("sha256").update(key).digest());
+
 /**
  * The address that a request comes from. Our own proxy writes it at the end of
- * `proxyHeader`, and whatever stood there before is only claimed. When that
- * address is one of Cloudflare's, Cloudflare stands in front of our proxy and
- * says itself who asks. From everybody else its header means nothing, so it
- * can't be made up by asking the server directly.
+ * `proxyHeader`, and whatever stood there before is only claimed. Cloudflare
+ * can stand in front of that, and then says itself who asks. It is believed
+ * only with the key of our own zone, because everybody can send requests from
+ * Cloudflare's networks, with any header that they like.
  */
-export function whoAsks(request: IncomingMessage, proxyHeader: string | null): string {
+export function whoAsks(request: IncomingMessage, { proxyHeader, cloudflareKey = null }: InFront): string {
   const said = proxyHeader ? request.headers[proxyHeader.toLowerCase()] : null;
   if (typeof said !== "string") return request.socket.remoteAddress ?? "";
   const nearest = said.split(",").at(-1)!.trim();
-  const behind = request.headers["cf-connecting-ip"];
-  return typeof behind === "string" && cloudflare.check(nearest, kindOf(nearest)) ? behind.trim() : nearest;
+  const [behind, key] = [request.headers["cf-connecting-ip"], request.headers[KEY_HEADER]];
+  if (!cloudflareKey || typeof behind !== "string" || typeof key !== "string") return nearest;
+  return isSame(key, cloudflareKey) && cloudflare.check(nearest, kindOf(nearest)) ? behind.trim() : nearest;
 }

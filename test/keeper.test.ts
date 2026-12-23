@@ -84,6 +84,18 @@ test("without a backup the new version isn't let in, and the one before goes on"
   await expect.poll(() => done, SOON).toEqual([...FIRST, ...HANDS_OVER, "1 works"]);
 });
 
+test("a container that nobody took away keeps no version out, and nobody takes its backup for theirs", async () => {
+  // It has let somebody in once, and still holds everything that it held then.
+  const stuck = await sql.reserve();
+  await stuck`select pg_advisory_lock(${LOCK.handedOver}), pg_advisory_lock(${LOCK.handedOver}, 1)`;
+  const first = start("1");
+  await expect.poll(() => done, SOON).toEqual(FIRST);
+  start("2");
+  await expect.poll(() => done, SOON).toEqual([...FIRST, ...HANDS_OVER, "2 migrates after a backup", "2 is ready", "2 works"]);
+  await first.leave();
+  stuck.release();
+});
+
 test("whoever loses the database looks at it anew, and still lets the next version in", async () => {
   start("1");
   await expect.poll(() => done, SOON).toEqual([...FIRST]);

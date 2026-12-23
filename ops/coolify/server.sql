@@ -4,6 +4,14 @@
 \set ON_ERROR_STOP on
 \set QUIET on
 
+-- When a run broke off while one database took the place of another: whichever is there is the right one.
+select 'alter database goodplay_before rename to goodplay'
+  where not exists (select from pg_database where datname = 'goodplay') and exists (select from pg_database where datname = 'goodplay_before') \gexec
+select 'create database goodplay' where not exists (select from pg_database where datname = 'goodplay') \gexec
+alter database goodplay allow_connections true;
+
+-- Both logins and their passwords, or nothing: `npm run online` has written them down before this.
+begin;
 -- Upkeep and migrations. It owns the database and everything in it.
 select 'create role goodplay_owner' where to_regrole('goodplay_owner') is null \gexec
 alter role goodplay_owner login nosuperuser nocreatedb nocreaterole noreplication nobypassrls;
@@ -13,6 +21,11 @@ alter role goodplay_site login nosuperuser nocreatedb nocreaterole noreplication
 \if :{?owner_password}
 alter role goodplay_owner password :'owner_password';
 alter role goodplay_site password :'site_password';
+\endif
+commit;
+\if :{?owner_password}
+-- A password that got out is no use any more, but whoever came in with it would stay.
+select pg_terminate_backend(pid) from pg_stat_activity where usename in ('goodplay_owner', 'goodplay_site') \g /dev/null
 \endif
 
 alter database goodplay owner to goodplay_owner;

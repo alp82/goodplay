@@ -64,7 +64,11 @@ async function handOver(sql: Database, backUp: () => Promise<boolean>, log: (mes
     log("There is no backup, so the new version isn't let in.");
     return false;
   }
-  await whileItLasts(sql`select pg_advisory_lock(${LOCK.handedOver}), pg_advisory_unlock(${LOCK.keeper})`);
+  // For everybody in line, because the first of them can fail. It never waits: a container that nobody took away can hold any lock.
+  await whileItLasts(sql`
+    select pg_try_advisory_lock(${LOCK.handedOver}, pid) from pg_locks
+    where locktype = 'advisory' and classid = 0 and objid = ${LOCK.keeper} and not granted and database = (select oid from pg_database where datname = current_database())`);
+  await whileItLasts(sql`select pg_advisory_unlock(${LOCK.keeper})`);
   log("The new version takes over.");
   return true;
 }
@@ -95,20 +99,25 @@ async function waitForTurn(sql: Database, signal: AbortSignal, log: (message: st
   }
 }
 
-interface Holder { lock: number; granted: boolean; mine: boolean }
+/** Who has the place, and who waits for it. */
+const inLine = (sql: Database) => sql<{ granted: boolean; mine: boolean }[]>`
+  select granted, pid = pg_backend_pid() as mine from pg_locks
+  where locktype = 'advisory' and classid = 0 and objid = ${LOCK.keeper} and database = (select oid from pg_database where datname = current_database())`;
 
-const holders = (sql: Database) => sql<Holder[]>`
-  select objid::int as lock, granted, pid = pg_backend_pid() as mine from pg_locks
-  where locktype = 'advisory' and classid = 0 and objid in (${LOCK.keeper}, ${LOCK.handedOver}) and database = (select oid from pg_database where datname = current_database())`;
-
-const isHandedOver = async (sql: Database) => (await holders(sql)).some(({ lock, granted }) => lock === LOCK.handedOver && granted);
+/** Whether somebody has made a backup for this very connection. */
+async function isHandedOver(sql: Database): Promise<boolean> {
+  const [row] = await sql<[{ is: boolean }]>`
+    select exists (select from pg_locks where locktype = 'advisory' and classid = ${LOCK.handedOver} and objid = pg_backend_pid() and objsubid = 2 and granted
+      and database = (select oid from pg_database where datname = current_database())) as is`;
+  return row.is;
+}
 
 /** Until somebody waits in line, or until this one has lost its place. That happens when the database starts again, or when another one is there instead, which can lack a migration. */
 async function untilWanted(sql: Database, signal: AbortSignal, isDeaf: () => boolean): Promise<"wanted" | "lost"> {
   for (;;) {
     await rest(LOOKS_EVERY, signal);
     if (signal.aborted) return "lost";
-    const there = (await whileItLasts(holders(sql)))?.filter(({ lock }) => lock === LOCK.keeper);
+    const there = await whileItLasts(inLine(sql));
     if (!there) continue;
     if (!there.some(({ mine, granted }) => mine && granted)) return "lost";
     if (!isDeaf() && there.some(({ granted }) => !granted)) return "wanted";
@@ -117,7 +126,10 @@ async function untilWanted(sql: Database, signal: AbortSignal, isDeaf: () => boo
 
 async function untilFree(sql: Database, signal: AbortSignal): Promise<void> {
   while (!signal.aborted) {
-    if (await isTaken(sql)) return void (await sql`select pg_advisory_unlock(${LOCK.handedOver})`);
+    if (await isTaken(sql)) {
+      await whileItLasts(sql`select pg_advisory_unlock(classid::int, objid::int) from pg_locks where locktype = 'advisory' and classid = ${LOCK.handedOver} and pid = pg_backend_pid()`);
+      return;
+    }
     await rest(LOOKS_EVERY, signal);
   }
 }
@@ -125,12 +137,15 @@ async function untilFree(sql: Database, signal: AbortSignal): Promise<void> {
 /** Takes the place when it is free. It never waits for it, because then the new version would let the old one in again. */
 const isTaken = async (sql: Database) => (await whileItLasts(sql<{ taken: boolean }[]>`select pg_try_advisory_lock(${LOCK.keeper}) as taken`))?.[0]?.taken ?? false;
 
+/** While another database is put in the place of this one, there is none for a moment, or it lets nobody in. */
+const CHANGING = new Set(["3D000", "55000"]);
+
 /** Null while the database is away, or while another one is put in its place. */
 async function whileItLasts<T>(answer: Promise<T>): Promise<T | null> {
   try {
     return await answer;
   } catch (error) {
-    if (isPassing(error) || (error as { code?: string }).code === "3D000") return null;
+    if (isPassing(error) || CHANGING.has((error as { code?: string }).code ?? "")) return null;
     throw error;
   }
 }

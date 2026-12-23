@@ -13,7 +13,7 @@ import { logFailure, logLine } from "../core/log.ts";
 import { PICTURES } from "../core/pictures/address.ts";
 import { noteAsked, PICTURE_HEADERS } from "../core/pictures/index.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
-import { whoAsks } from "./account/visitor.ts";
+import { type InFront, readInFront, whoAsks } from "./account/visitor.ts";
 
 /** No form and no list is bigger. */
 const MOST_BYTES = 1_000_000;
@@ -30,8 +30,8 @@ const KEPT_OPEN_FOR_PROXY = 130_000;
 export interface ServeOptions {
   /** Where the browser's files are: of this version first, and then of those before, whose pages may still be open. */
   assets: string | string[];
-  /** The header in which a proxy in front of us says who asks. Without one, nobody else is believed. */
-  proxyHeader?: string | null;
+  /** Who stands in front of us and says who asks. Without this nobody is believed. */
+  inFront?: InFront;
   /** The https address that people know. A proxy in front of us ends the encryption, so a request itself says "http". */
   home?: string | null;
   /** The folder with the pictures that we have already. */
@@ -45,7 +45,7 @@ export interface ServeOptions {
  * Google in it, and the pages learn which network a request comes from, so that
  * tries can be counted.
  */
-export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home = null, pictures = picturesFolder(), log = logLine }: ServeOptions): Express {
+export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader: null }, home = null, pictures = picturesFolder(), log = logLine }: ServeOptions): Express {
   const app = express();
   app.disable("x-powered-by");
   app.use(compression());
@@ -67,7 +67,7 @@ export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home
   // A file that no version has. Making a whole page for that would be a waste.
   app.use("/assets", (_request, response) => void response.sendStatus(404));
   app.use((request, response, next) => {
-    request.headers[NETWORK_HEADER] = whoAsks(request, proxyHeader);
+    request.headers[NETWORK_HEADER] = whoAsks(request, inFront);
     // The same address shows another page to somebody who is signed in, and always the same picture.
     if (!isPicture(request)) response.vary("Cookie");
     const { method } = request;
@@ -136,10 +136,10 @@ async function run(): Promise<void> {
   if (shared) shareFiles(shared, folder);
   const build = (await import(pathToFileURL(join(folder, "server/index.js")).href)) as ServerBuild;
   const [host, port] = [env.HOST ?? "127.0.0.1", Number(env.PORT ?? 15470)];
-  const proxyHeader = env.GOODPLAY_PROXY_HEADER?.trim() || null;
+  const inFront = readInFront(env);
   const home = homeAddress();
-  const app = serveSite(build, { assets: clientFolders(folder, shared), proxyHeader, home });
-  const server = await listen(app, { host, port, isBehindProxy: proxyHeader !== null });
+  const app = serveSite(build, { assets: clientFolders(folder, shared), inFront, home });
+  const server = await listen(app, { host, port, isBehindProxy: inFront.proxyHeader !== null });
   logLine(`GoodPlay ${basename(folder)} is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
   process.send?.("ready");
   // Without whoever started it, nobody would ever tell it to stop.

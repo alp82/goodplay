@@ -107,6 +107,22 @@ describe("a daily backup", () => {
     expect(await back({ now: new Date(tomorrow.getTime() + DAY), trust: true })).toMatchObject({ answer: 6 });
   });
 
+  test("can keep a doubtful file for somebody to look at, and the doubt stays until a person ends it", async () => {
+    await judge(12);
+    await back();
+    await sql`delete from fingerprint_answers where id > 6`;
+    const on = (days: number) => new Date(NOW.getTime() + days * DAY);
+    const all = "fingerprints-2026-12-23T03-00-00.jsonl.gz";
+    await expect(writeDailyBackup(sql, folder, { now: on(1), keepsDoubtful: true })).rejects.toThrow("the database only 6.");
+    expect((await readdir(folder)).toSorted()).toEqual([all, "fingerprints-2026-12-24T03-00-00.doubtful.jsonl.gz"]);
+    await expect(back({ now: on(2) }), "It isn't compared with the doubtful one").rejects.toThrow("has 12 lines");
+    expect(await readdir(folder)).toContain(all);
+    await back({ now: on(3), trust: true });
+    // By the clock of this computer, which wrote the file just now.
+    await back({ now: new Date(Date.now() + 40 * DAY), trust: true });
+    expect((await readdir(folder)).filter((name) => name.includes("doubtful"))).toEqual([]);
+  });
+
   test("is no backup when it can't be read back", async () => {
     const [fingerprints] = PARTS;
     const broken = { ...fingerprints!, write: async (...args: Parameters<(typeof PARTS)[0]["write"]>) => {

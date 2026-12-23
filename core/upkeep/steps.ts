@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { dirname } from "node:path";
 import { gotWorse, isOverLimit, keepAudit, runAudit } from "../audit/index.ts";
-import { writeDailyBackup } from "../backup/index.ts";
+import { clearAside, writeDailyBackup } from "../backup/index.ts";
 import type { Database } from "../db/client.ts";
 import { rebuildFamilies } from "../fingerprint/games.ts";
 import { takeTurn } from "../fingerprint/lists.ts";
@@ -55,6 +55,7 @@ export interface StepResult {
 /** What each step does. It throws when it fails, and a Doubt when the numbers look wrong. */
 export const WORK: Record<StepName, (context: StepContext) => Promise<StepResult>> = {
   async backup({ sql, backups, now, trust }) {
+    await clearAside(sql, now());
     let counts: Record<string, number> = {};
     const disks = new Set<number>();
     const problems: unknown[] = [];

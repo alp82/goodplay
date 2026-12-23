@@ -3,11 +3,12 @@ import { backupFolder, restoreDailyBackup, writeDailyBackup } from "../core/back
 import { databaseUrl, igdbCredentials } from "../core/config.ts";
 import { connect, type Database } from "../core/db/client.ts";
 import { LOCK, LockTaken, withLock } from "../core/db/locks.ts";
+import { Doubt } from "../core/doubt.ts";
 import { IgdbClient } from "../core/igdb/client.ts";
 import { readOrigin } from "../core/igdb/store.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { createSteamClient } from "../core/steam/client.ts";
-import { describeStatus, isStep, runUpkeep, STEPS, type StepName } from "../core/upkeep/index.ts";
+import { describeStatus, isStep, noteDoubt, runUpkeep, STEPS, type StepName } from "../core/upkeep/index.ts";
 import { WikidataClient } from "../core/wikidata/client.ts";
 import { WikipediaClient } from "../core/wikipedia/index.ts";
 import { readFlags, run } from "./run.ts";
@@ -29,7 +30,7 @@ Backups go into the folder of GOODPLAY_BACKUPS, or into backups/, and a second t
 const [action, from, ...more] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
 const ACTIONS = ["status", "backup", "restore"];
 if ((action !== undefined && !ACTIONS.includes(action)) || (from !== undefined && action !== "restore") || more.length > 0) stop();
-const flags = readFlags(["now", "accept"]);
+const flags = readFlags(["now", "accept", "for-next-version"]);
 const [force, accept] = [steps(flags.now), steps(flags.accept)];
 
 await run(async ({ signal, log }) => {
@@ -42,8 +43,8 @@ await run(async ({ signal, log }) => {
       return ok ? 0 : 1;
     }
     if (action === "backup") {
-      await backUp(sql, places);
-      log("The backup is made.");
+      const doubt = await backUp(sql, places, { isForNextVersion: flags["for-next-version"] !== undefined });
+      log(doubt ? `The backup is made, and somebody has to look at it: ${doubt}` : "The backup is made.");
       return 0;
     }
     if (action === "restore") {
@@ -75,9 +76,20 @@ await run(async ({ signal, log }) => {
   // Whoever only asks how things are changes nothing.
 }, { migrates: action === undefined });
 
-async function backUp(sql: Database, places: string[]): Promise<void> {
-  await withLock(sql, LOCK.upkeep, "Upkeep is at work on this database. Try again when it is done.", async () => {
-    for (const place of places) await writeDailyBackup(sql, await backupFolder(sql, place), { now: new Date() });
+/** The next version isn't kept out by a doubt. The file is kept all the same, and /health says that somebody has to look. */
+async function backUp(sql: Database, places: string[], { isForNextVersion }: { isForNextVersion: boolean }): Promise<string | null> {
+  return withLock(sql, LOCK.upkeep, "Upkeep is at work on this database. Try again when it is done.", async () => {
+    let doubt: string | null = null;
+    for (const place of places) {
+      try {
+        await writeDailyBackup(sql, await backupFolder(sql, place), { now: new Date(), keepsDoubtful: isForNextVersion });
+      } catch (error) {
+        if (!isForNextVersion || !(error instanceof Doubt)) throw error;
+        doubt = error.message;
+      }
+    }
+    if (doubt) await noteDoubt(sql, "backup", doubt);
+    return doubt;
   });
 }
 

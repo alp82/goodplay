@@ -2,6 +2,8 @@ name: verify
 
 on:
   push:
+    # They only ever get what was checked on main.
+    branches-ignore: [live-upkeep, live-site]
   pull_request:
 
 permissions:
@@ -58,25 +60,31 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Coolify itself can't wait for the job above, so it is told here when a version is fine. docs/going-online.md has the step.
-  deploy:
+  # Coolify follows two branches that only this job moves, to a version that was checked. So nothing else ever goes
+  # online, whoever presses the button there. docs/going-online.md has the steps.
+  live:
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
       - run: |
-          if [ -z "$COOLIFY_TOKEN" ] || [ -z "$COOLIFY_UPKEEP" ] || [ -z "$COOLIFY_SITE" ]; then echo "No server is named, so nothing is deployed."; exit 0; fi
-          # Coolify takes what is newest on main, and that may not be looked at yet. Then its own run does this.
-          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [ "$newest" != "$GITHUB_SHA" ]; then echo "There is a newer version already."; exit 0; fi
-          # Upkeep first, because the site waits for its migration. The answers name the server, and everybody can read this log.
-          for webhook in "$COOLIFY_UPKEEP" "$COOLIFY_SITE"; do
-            printf 'Authorization: Bearer %s' "$COOLIFY_TOKEN" | curl --silent --fail --max-time 60 --output /dev/null --header @- --request POST "$webhook" || { echo "Coolify didn't take it (curl ended with $?)."; exit 1; }
-          done
-          echo "Coolify deploys it now."
+          move() {
+            if at=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$1" --jq .object.sha 2>/dev/null); then
+              # An older run may end last. What is online never goes back because of that.
+              [ "$(gh api "repos/$GITHUB_REPOSITORY/compare/$at...$GITHUB_SHA" --jq .status)" != behind ] || { echo "$1 is newer already."; return 0; }
+              gh api --silent --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/$1" -f sha="$GITHUB_SHA"
+            else
+              gh api --silent --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$1" -f sha="$GITHUB_SHA"
+            fi && echo "$1 is at $GITHUB_SHA."
+          }
+          # Upkeep first, because it migrates and the site waits for that. With one place to build, Coolify takes them
+          # in the order in which it hears of them, and two applications of one branch in any order.
+          if move live-upkeep && sleep 30 && move live-site; then exit 0; fi
+          echo "GitHub didn't let this job pass the version on. That is so when it changes a workflow. It was checked, so do it yourself:"
+          echo "git fetch && git push origin $GITHUB_SHA:refs/heads/live-upkeep && sleep 30 && git push origin $GITHUB_SHA:refs/heads/live-site"
+          exit 1
         env:
           GH_TOKEN: ${{ github.token }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
-          COOLIFY_UPKEEP: ${{ secrets.COOLIFY_UPKEEP }}
-          COOLIFY_SITE: ${{ secrets.COOLIFY_SITE }}

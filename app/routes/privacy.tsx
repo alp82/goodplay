@@ -76,6 +76,7 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
           <li>{owner.hostedBy}: our server is there.</li>
           <li>{owner.mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.</li>
           <li>Google, Discord or Steam, all in the USA: only when you sign in with them. They learn that you use GoodPlay, and never what you say about games.</li>
+          {owner.backupsAt && <li>{owner.backupsAt}: keeps our backups, in a place that isn't public. All that we store about an account is in them.</li>}
         </ul>
         <p>Nobody else gets anything. Covers and pictures of games come from our own server, too, so IGDB doesn't learn who looks at them.</p>
       </section>

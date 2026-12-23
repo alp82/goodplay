@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Database, Queryable } from "./client.ts";
+import type { Database, Queryable, Transaction } from "./client.ts";
 import { LOCK } from "./locks.ts";
 import { giveRights } from "./rights.ts";
 
@@ -24,8 +24,12 @@ export async function assertMigrated(sql: Database): Promise<void> {
 export const lacks = (sql: Database, pending: string[]): string =>
   `The database ${sql.options.database ?? ""} lacks ${pending.join(", ")}. If it is the right one, bring it up to date with: npm run db:migrate`;
 
-/** Applies the SQL files that this database hasn't seen, in name order, and gives the public site its rights to new tables. Returns the names of the files. */
-export async function migrate(sql: Database): Promise<string[]> {
+/**
+ * Applies the SQL files that this database hasn't seen, in name order, and gives
+ * the public site its rights to new tables. Returns the names of the files.
+ * `first` is done before the first of them, and is gone again when one fails.
+ */
+export async function migrate(sql: Database, first?: (tx: Transaction) => Promise<void>): Promise<string[]> {
   return sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(${LOCK.migration})`;
     await tx`
@@ -34,6 +38,7 @@ export async function migrate(sql: Database): Promise<string[]> {
         applied_at timestamptz not null default now()
       )`;
     const pending = await pendingMigrations(tx);
+    if (first && pending.length > 0) await first(tx);
     for (const file of pending) {
       await tx.unsafe(await readFile(join(MIGRATIONS, file), "utf8"));
       await tx`insert into migrations (name) values (${file})`;

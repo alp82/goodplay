@@ -105,6 +105,10 @@ describe("the page about privacy", () => {
     for (const said of ["Anna Example", "12345 Some Town", "mailto:anna@goodplay.example", "Some Servers, Germany", "Some Mails, France"]) expect(page.html).toContain(said);
     expect(page).toMatchObject({ canonical: `${HOME}/privacy`, title: "Contact and privacy - GoodPlay" });
     expect(about.html).toContain('<a href="/privacy"');
+    // Whoever keeps backups on their own server gives them to nobody.
+    expect(page.html).not.toContain("backups, in a place");
+    vi.stubEnv("GOODPLAY_BACKUPS_AT", "Some Storage, Finland");
+    expect((await headOf("/privacy")).html).toContain("Some Storage, Finland<!-- -->: keeps our backups");
     expect(page.html, "Pictures come from us, so nobody in the USA learns who looks at them").not.toContain("Twitch");
   });
 

@@ -17,7 +17,7 @@ export const LOCK = {
   wikipedia: 471_111,
   /** Held on a server by the container that keeps the catalog, for as long as it runs. The next version waits for it. */
   keeper: 471_112,
-  /** Held by the one that has let the next version take over, once its own backup is made. */
+  /** Held together with the number of the waiting connection, by the one that has made a backup for it. */
   handedOver: 471_113,
 } as const;
 

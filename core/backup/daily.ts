@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { type BackupKind, readLines } from "../db/backup.ts";
 import type { Database, Queryable } from "../db/client.ts";
@@ -10,6 +10,10 @@ const DAY = 24 * 60 * 60 * 1000;
 const KEEP = { days: 7, weeks: 5, months: 12 };
 /** Nobody deletes what can't be fetched again. A database that has much less of it than yesterday has lost it. */
 const MOST_LOST = 0.05;
+/** How the name of a backup ends that has far less in it than the one before. */
+const DOUBTFUL = ".doubtful.jsonl.gz";
+/** Accounts are in it, and those may be in no file for longer. */
+const DOUBTFUL_DAYS = 30;
 
 /** Every database has a folder of its own, so that a copy for a test never replaces a backup of the real one. */
 export async function backupFolder(sql: Queryable, root: string): Promise<string> {
@@ -20,20 +24,22 @@ export async function backupFolder(sql: Queryable, root: string): Promise<string
 /**
  * Writes a file for each part, reads it back and counts, and then throws away
  * the files that aren't needed anymore. When a file is broken or has far less
- * in it than the one before, it is dropped and all older ones stay.
+ * in it than the one before, it is dropped and all older ones stay. One that
+ * only has less can be kept for somebody to look at, under a name of its own.
+ * No later one is compared with it, so the doubt stays until a person ends it.
  */
 export async function writeDailyBackup(
   sql: Database,
   folder: string,
-  options: { now: Date; trust?: boolean; parts?: Part[] },
+  options: { now: Date; trust?: boolean; keepsDoubtful?: boolean; parts?: Part[] },
 ): Promise<Record<string, number>> {
-  const { now, trust = false, parts = PARTS } = options;
+  const { parts = PARTS } = options;
   await mkdir(folder, { recursive: true, mode: 0o700 });
   const counts: Record<string, number> = {};
   const problems: Error[] = [];
   for (const part of parts) {
     try {
-      Object.assign(counts, await writePart(sql, folder, part, now, trust));
+      Object.assign(counts, await writePart(sql, folder, part, options));
     } catch (error) {
       // The other parts are written all the same.
       problems.push(error as Error);
@@ -43,11 +49,14 @@ export async function writeDailyBackup(
   return counts;
 }
 
-async function writePart(sql: Database, folder: string, part: Part, now: Date, trust: boolean): Promise<Record<string, number>> {
+async function writePart(sql: Database, folder: string, part: Part, { now, trust = false, keepsDoubtful = false }: { now: Date; trust?: boolean; keepsDoubtful?: boolean }): Promise<Record<string, number>> {
   const before = await filesOf(folder, part);
   for (const name of (await readdir(folder)).filter((file) => file.startsWith(`${part.name}-`) && file.endsWith(".unfinished"))) {
     // From a run that was killed. Only one upkeep at a time writes here.
     await rm(join(folder, name));
+  }
+  for (const name of (await readdir(folder)).filter((file) => file.startsWith(`${part.name}-`) && file.endsWith(DOUBTFUL))) {
+    if (now.getTime() - (await stat(join(folder, name))).mtimeMs > DOUBTFUL_DAYS * DAY) await rm(join(folder, name));
   }
   const path = join(folder, `${part.name}-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.jsonl.gz`);
   const written = await part.write(sql, path, now);
@@ -63,7 +72,8 @@ async function writePart(sql: Database, folder: string, part: Part, now: Date, t
       }
     }
   } catch (error) {
-    await rm(path);
+    if (keepsDoubtful && error instanceof Doubt) await rename(path, path.replace(/\.jsonl\.gz$/, DOUBTFUL));
+    else await rm(path);
     throw error;
   }
   if (Object.values(written).every((lines) => lines === 0)) await rm(path);

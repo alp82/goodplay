@@ -143,6 +143,11 @@ export function describe({ step, state, counts, error, milliseconds }: StepRepor
   return `${PLAN[step].title}: ${state} after ${time}${numbers ? `, ${numbers}` : ""}${error ? `. ${error}` : ""}`;
 }
 
+/** For something that was done outside of a run. It stands at the last one, so that /health and the next run hear of it. */
+export async function noteDoubt(sql: Database, step: StepName, error: string): Promise<void> {
+  await sql`insert into upkeep_steps (run_id, step, state, started_at, finished_at, error) select max(id), ${step}, 'doubted', now(), now(), ${error} from upkeep_runs having max(id) is not null`;
+}
+
 /**
  * For a catalog that moves to another computer. What was done where it came from
  * says nothing about the new place: no backup is there yet, and nobody knows

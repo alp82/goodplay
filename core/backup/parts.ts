@@ -58,6 +58,9 @@ export const PARTS: Part[] = [
   },
 ];
 
+/** What is lost when a migration spoils it. The last one also has what the sources send. */
+export const CANT_COME_AGAIN = () => [...TABLES.backup, "external_ids"];
+
 /** Where the rows of every table come from after a database was lost. A test compares this with the real tables. */
 export const TABLES = {
   /** Only a backup has them. */

@@ -2,11 +2,10 @@ import { spawn } from "node:child_process";
 import { rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { backupFolder, writeDailyBackup } from "../core/backup/index.ts";
 import { databaseUrl } from "../core/config.ts";
 import { connect, isPassing } from "../core/db/client.ts";
-import { migrate, pendingMigrations } from "../core/db/migrate.ts";
-import { keepFresh } from "../core/upkeep/index.ts";
+import { pendingMigrations } from "../core/db/migrate.ts";
+import { bringUpToDate, keepFresh } from "../core/upkeep/index.ts";
 import { log } from "./run.ts";
 
 /**
@@ -101,13 +100,8 @@ async function upkeep(): Promise<number> {
         isWell(true);
       },
       upkeep: async (soon) => void (await ended(program("cli/upkeep.ts"), soon)),
-      backUp: async () => (await ended(program("cli/upkeep.ts", "backup"), signal)) === 0,
-      begin: async (hasBackup) => {
-        const pending = await pendingMigrations(sql);
-        const [{ isNew }] = await sql<[{ isNew: boolean }]>`select to_regclass('migrations') is null as "isNew"`;
-        if (pending.length > 0 && !hasBackup && !isNew) await writeDailyBackup(sql, await backupFolder(sql, process.env.GOODPLAY_BACKUPS || "backups"), { now: new Date() });
-        for (const name of await migrate(sql)) log(`Applied migration ${name}`);
-      },
+      backUp: async () => (await ended(program("cli/upkeep.ts", "backup", "--for-next-version"), signal)) === 0,
+      begin: (hasBackup) => bringUpToDate(sql, { hasBackup, now: new Date(), log }),
     });
     return 0;
   } catch (error) {

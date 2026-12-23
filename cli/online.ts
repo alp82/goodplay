@@ -3,9 +3,11 @@ import { randomBytes } from "node:crypto";
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { BASE_PATH } from "../core/accounts/index.ts";
+import { JUST_PUT_IN, REPLACED } from "../core/backup/index.ts";
 import { databaseUrl, hasSecret, loadEnv, readSecret } from "../core/config.ts";
 import { FORGET_RUNS } from "../core/upkeep/index.ts";
 import { log, readFlags } from "./run.ts";
@@ -19,24 +21,32 @@ is needed comes through ssh. docs/going-online.md has the steps around it.
   --from=<file>     Take this copy, such as a backup that Coolify has made, and not the catalog of this computer
   --no-accounts     Leave the accounts of this computer at home, with their lists
   --empty           Take none. Upkeep then fetches all games by itself, in about two hours
-  --replace         Throw away the catalog and the accounts that are on the server already
-  --new-passwords   Give the site and upkeep new logins. Without this they get some only once`;
+
+When there are games on the server already:
+
+  --replace         Put the copy in their place. What was there stays for a week
+  --back            Put back what was there before, and keep what is there now for a week
+  --new-passwords   Give the site and upkeep new logins, and end what the old ones have open`;
 
 /** Coolify names the container by itself. What makes it ours is its first database. */
 const DATABASE = "goodplay";
 /** The copy arrives beside the database that is there, so a broken one changes nothing. */
 const NEXT = "goodplay_next";
+const BEFORE = "goodplay_before";
 const OWNER = "goodplay_owner";
 const FOLDER = "online";
+const FILES = ["upkeep.env", "site.env"];
 
-const flags = readFlags(["from", "no-accounts", "empty", "replace", "new-passwords"]);
+const flags = readFlags(["from", "no-accounts", "empty", "replace", "back", "new-passwords"]);
+const is = (name: keyof typeof flags) => flags[name] !== undefined;
 const [server = "", domain = "", ...more] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
-if (!server || more.length > 0 || server.startsWith("-") || !/^[a-z0-9.-]+\.[a-z]+$/.test(domain) || (flags.from !== undefined && (!existsSync(flags.from) || flags["no-accounts"] !== undefined))) {
+/** What can't be done together. */
+const isMuddled = [is("from"), is("empty"), is("back"), is("no-accounts")].filter(Boolean).length > 1 || (is("back") && is("replace"));
+if (!server || more.length > 0 || server.startsWith("-") || !/^[a-z0-9.-]+\.[a-z]+$/.test(domain) || isMuddled || (flags.from !== undefined && !existsSync(flags.from))) {
   console.log(usage);
   process.exit(2);
 }
 loadEnv();
-const is = (name: keyof typeof flags) => flags[name] !== undefined;
 
 const sockets = mkdtempSync(join(tmpdir(), "goodplay-"));
 /** One connection for all of it, so that nobody is asked for a password five times. */
@@ -76,25 +86,59 @@ async function findDatabase(): Promise<Container> {
 const password = () => randomBytes(32).toString("hex");
 
 async function prepare({ name, superuser }: Container): Promise<void> {
+  const psql = (login: string, database: string, sql: string) => there(`docker exec -i ${name} psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --username ${login} --dbname ${database}`, sql);
   /** Everything about logins and databases. It never looks into one of our tables. */
-  const asSuperuser = (sql: string) => there(`docker exec -i ${name} psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --username ${superuser} --dbname postgres`, sql);
-  const asOwner = (sql: string, database = DATABASE) => there(`docker exec -i ${name} psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --username ${OWNER} --dbname ${database}`, sql);
+  const asSuperuser = (sql: string) => psql(superuser, "postgres", sql);
+  const asOwner = (sql: string, database = DATABASE) => psql(OWNER, database, sql);
 
   const isNew = is("new-passwords") || (await asSuperuser(`select to_regrole('${OWNER}') is null;`)) === "t";
   const passwords = isNew ? { owner: password(), site: password() } : null;
-  await asSuperuser((passwords ? `\\set owner_password ${passwords.owner}\n\\set site_password ${passwords.site}\n` : "") + readFileSync("ops/coolify/server.sql", "utf8"));
-  // Before anything can go wrong with the copy, because nobody could find out the passwords later.
+  // Before the server hears them, or nobody would know them when the line breaks in between.
   if (passwords) writeSettings(name, passwords);
+  await asSuperuser((passwords ? `\\set owner_password ${passwords.owner}\n\\set site_password ${passwords.site}\n` : "") + readFileSync("ops/coolify/server.sql", "utf8"));
   if ((await asSuperuser("select exists (select from pg_settings where pending_restart);")) === "t") {
     log("The database starts again with its new settings ...");
     await there(`docker restart ${name} >/dev/null && for try in $(seq 60); do docker exec ${name} pg_isready -q -h 127.0.0.1 -U ${superuser} && exit 0; sleep 1; done; exit 1`);
   }
 
-  const hasGames = (await asOwner("select to_regclass('public.games') is not null;")) === "t" && (await asOwner("select exists (select from public.games);")) === "t";
-  if (hasGames && !is("replace")) {
-    if (is("empty")) return;
-    throw new Error("There are games on that server already, so the catalog stayed as it was. --replace throws them away, with the accounts.");
+  const has = async (table: string) => ((await asOwner(`select to_regclass('public.${table}') is not null;`)) === "t" ? Number(await asOwner(`select count(*) from public.${table};`)) : 0);
+  const games = await has("games");
+  if (games > 0 && !is("replace") && !is("back")) {
+    if (is("from")) throw new Error(`There are games on that server already, so nothing was copied. "Afterwards" in docs/going-online.md says how another catalog gets in their place.`);
+    log("The catalog is on that server already, so nothing was copied.");
+    return;
   }
+  if (games > 0) await confirm(`On that server are ${games.toLocaleString("en")} games and ${(await has("accounts")).toLocaleString("en")} accounts.`);
+
+  /** Lets another database take the place of ours. The time in which nobody can get in is less than a second. */
+  const putInPlace = async (other: string) => {
+    try {
+      await asSuperuser(`
+        set client_min_messages = warning;
+        ${other === BEFORE ? "" : `drop database if exists ${BEFORE} with (force);`}
+        alter database ${DATABASE} allow_connections false;
+        select pg_terminate_backend(pid, 5000) from pg_stat_activity where datname = '${DATABASE}' \\g /dev/null
+        begin;
+        alter database ${DATABASE} rename to goodplay_aside;
+        alter database ${other} rename to ${DATABASE};
+        alter database goodplay_aside rename to ${BEFORE};
+        comment on database ${DATABASE} is '${JUST_PUT_IN}';
+        comment on database ${BEFORE} is '${REPLACED}${new Date().toISOString()}';
+        commit;
+        alter database ${DATABASE} allow_connections true;`);
+    } catch (error) {
+      // Whichever it is now, people have to get in again. When the server is away, the next run does this.
+      await asSuperuser(`alter database ${DATABASE} allow_connections true;`).catch(() => {});
+      throw error;
+    }
+  };
+  if (is("back")) {
+    if ((await asSuperuser(`select exists (select from pg_database where datname = '${BEFORE}');`)) !== "t") throw new Error("Nothing is there to go back to. What was replaced stays for a week.");
+    await putInPlace(BEFORE);
+    log("What was there before is back. To undo that, do the same again.");
+    return;
+  }
+
   await asSuperuser(`
     set client_min_messages = warning;
     drop database if exists ${NEXT} with (force);
@@ -105,11 +149,29 @@ async function prepare({ name, superuser }: Container): Promise<void> {
     log("Copying the catalog. That takes some minutes ...");
     // As the owner and never as the superuser, because a copy can hold commands, and with those rights they could start programs.
     await there(`docker exec -i ${name} pg_restore --username ${OWNER} --dbname ${NEXT} --no-owner --no-privileges --single-transaction`, copy());
+    if ((await asOwner("select origin from catalog_origin;", NEXT)) !== "igdb") {
+      await asSuperuser(`drop database ${NEXT} with (force);`);
+      throw new Error("The games in that copy are made up, so nothing was changed. DATABASE_URL in .env says which catalog of this computer is taken.");
+    }
     await asOwner(FORGET_RUNS, NEXT);
     await there(`docker exec ${name} vacuumdb --username ${OWNER} --dbname ${NEXT} --schema public --analyze --quiet`);
   }
-  await asSuperuser(`drop database if exists ${DATABASE} with (force);\nalter database ${NEXT} rename to ${DATABASE};`);
+  await putInPlace(NEXT);
+  if (games === 0) await asSuperuser(`drop database ${BEFORE} with (force);`);
   log(is("empty") ? "The database is ready, and empty." : "The catalog is there.");
+}
+
+/** Typing the domain takes a moment longer than pressing Enter. */
+async function confirm(what: string): Promise<void> {
+  const answer = await new Promise<string>((resolve) => {
+    const lines = createInterface({ input: process.stdin, output: process.stdout });
+    lines.once("close", () => resolve(""));
+    lines.question(`${what} Something else takes their place now.\nTo go on, type the domain: `, (line) => {
+      resolve(line.trim());
+      lines.close();
+    });
+  });
+  if (answer !== domain) throw new Error("That isn't the domain, so nothing was changed.");
 }
 
 function copy(): Readable {
@@ -145,11 +207,14 @@ try {
   const container = await findDatabase();
   log(`The database is ${container.name}.`);
   await prepare(container);
-  console.log(`
+  if (is("new-passwords")) console.log(`\nNext: ${FOLDER}/upkeep.env and ${FOLDER}/site.env have the new passwords. In Coolify replace only the line DATABASE_URL.`);
+  else if (FILES.every((file) => existsSync(join(FOLDER, file)))) {
+    console.log(`
 Next, in Coolify (docs/going-online.md):
   ${FOLDER}/upkeep.env and ${FOLDER}/site.env   Fill in what is empty, paste each into its application, then delete both files
   https://${domain}${BASE_PATH}/callback/google    The address that Google asks for
   https://${domain}${BASE_PATH}/callback/discord   The address that Discord asks for`);
+  } else console.log(`\nThe passwords are in Coolify, and here nobody has them any more. If they are missing there, --new-passwords makes new ones.`);
 } catch (error) {
   console.error((error as Error).message);
   process.exitCode = 1;

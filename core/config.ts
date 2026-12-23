@@ -64,13 +64,15 @@ export interface Owner {
   /** The companies whose server and whose mail service this is. */
   hostedBy: string;
   mailedBy: string;
+  /** The company that keeps the backups. Null while they are on the server only. */
+  backupsAt: string | null;
 }
 
-/** Null while anything is missing, because half of it helps nobody. */
+/** Null while anything but the backups is missing, because half of it helps nobody. */
 export function readOwner(env: NodeJS.ProcessEnv = (loadEnv(), process.env)): Owner | null {
   const [name, address, mail, hostedBy, mailedBy] = ["OWNER_NAME", "OWNER_ADDRESS", "OWNER_MAIL", "HOSTED_BY", "MAILED_BY"].map((part) => env[`GOODPLAY_${part}`]?.trim());
   if (!name || !address || !mail || !hostedBy || !mailedBy) return null;
-  return { name, address: address.split(",").map((line) => line.trim()), mail, hostedBy, mailedBy };
+  return { name, address: address.split(",").map((line) => line.trim()), mail, hostedBy, mailedBy, backupsAt: env.GOODPLAY_BACKUPS_AT?.trim() || null };
 }
 
 /** Where the covers and wide pictures lie that somebody has asked for. All of them can be fetched again. */
