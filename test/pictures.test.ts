@@ -1,10 +1,11 @@
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { type Picture, readPicture } from "../core/pictures/address.ts";
 import { PictureClient } from "../core/pictures/client.ts";
 import { Pictures } from "../core/pictures/index.ts";
+import { Shelf } from "../core/pictures/shelf.ts";
 import { type FakePictures, MADE_UP_BYTES, startFakePictures } from "../made-up/fake-pictures.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { steppedClock } from "./support/world.ts";
@@ -139,6 +140,16 @@ describe("the folder", () => {
     await expect.poll(() => onDisk().length).toBe(7);
     expect(onDisk()).toContain(`cover_big/${all[6]!.id}.jpg`);
     expect(onDisk()).not.toContain(`cover_big/${all[5]!.id}.jpg`);
+  });
+
+  test("leaves room on the disk for everybody else, whatever its limit says", async () => {
+    for (const picture of [cover, other, scene]) lay(picture, {});
+    vi.spyOn(Shelf.prototype, "free").mockResolvedValueOnce(2_000_000_000).mockResolvedValueOnce(2_000_000_000 - MADE_UP_BYTES);
+    const pictures = open();
+    await pictures.makeRoom();
+    expect(onDisk()).toHaveLength(3);
+    await pictures.makeRoom();
+    expect(onDisk()).toHaveLength(1);
   });
 
   test("keeps nothing that IGDB or the catalog has given up, and asks about nothing that is younger than 25 days", async () => {
