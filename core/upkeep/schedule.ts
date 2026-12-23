@@ -1,5 +1,6 @@
 import type { Queryable } from "../db/client.ts";
 import { readOrigin } from "../igdb/store.ts";
+import { dueExtras } from "../steam/extras.ts";
 import { callsLeft, isDueApp, steamApps } from "../steam/sync.ts";
 
 export const MINUTE = 60_000;
@@ -134,5 +135,5 @@ async function hasNewCatalog(sql: Queryable, since: Date | null): Promise<boolea
 
 async function hasDueApp(sql: Queryable, now: Date): Promise<boolean> {
   const [row] = await sql<[{ due: boolean }]>`select exists (select from (${steamApps(sql, now)}) apps where ${isDueApp(sql, now)}) as due`;
-  return row.due;
+  return row.due || (await dueExtras(sql, now)).length > 0;
 }

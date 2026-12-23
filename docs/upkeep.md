@@ -43,7 +43,9 @@ As often as they grow by two percent. That is measured from the last two answers
 
 Together that is about 8,800 calls a day, 80 minutes of work and a tenth of what Steam allows. The first round through all 184,000 games takes about two days, and the best known come first. After that no total is older than its limit, as long as upkeep runs.
 
-The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts).
+Once a week the same step asks two more questions about each of the 14,300 games with 200 reviews or more: how many of the last 90 days are positive, and how many from the Steam Deck. That is another 4,100 calls a day, and four hours of calls the first time, in turns with the totals. Only the last answer is kept, in `steam_extras`.
+
+The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts) and [`core/steam/extras.ts`](../core/steam/extras.ts).
 
 ## How old a value can be
 
@@ -54,6 +56,7 @@ The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts).
 | Names, links and critics' scores from Wikidata | 3 days |
 | Critics' scores from Wikipedia | 7 days |
 | Steam reviews | 3, 14 or 45 days, see above |
+| Steam reviews of the last 90 days and from the Steam Deck | 7 days |
 
 Add an hour for the timer and the time that the steps take.
 

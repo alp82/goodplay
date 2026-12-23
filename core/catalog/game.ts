@@ -11,6 +11,7 @@ import { GAME_TYPE } from "../igdb/terms.ts";
 import { linksToAdd, type NamedLink } from "../wikidata/links.ts";
 import { isProgramFile } from "./names.ts";
 import { heldVotes } from "../scoring/votes.ts";
+import { readExtras, type SteamExtras } from "../steam/extras.ts";
 import { firstRelease, portsOf, UNFINISHED } from "./releases.ts";
 import { cardColumns, type GameCard } from "./search.ts";
 
@@ -27,6 +28,8 @@ export interface SourceScore {
   /** The page at the source, where its reviews are. More than one when the game has several there. */
   urls: string[];
   confirmedAt: Date;
+  /** Steam only: what players said in the last 90 days, and those on a Steam Deck. The score has them in the total already. */
+  extras?: SteamExtras;
 }
 
 export interface FoldedGame {
@@ -229,8 +232,8 @@ const MODS_SHOWN = 12;
 
 /** Each source's own numbers beside what the score made of them. */
 async function readSources(sql: Database, id: number): Promise<SourceScore[]> {
-  const [observed, [score]] = await Promise.all([
-    sql<Omit<SourceScore, "counted">[]>`
+  const [observed, [score], extras] = await Promise.all([
+    sql<Omit<SourceScore, "counted" | "extras">[]>`
       select source, audience, measure,
         case measure when 'positive-share' then sum(raw_value) else sum(raw_value * vote_count) / sum(vote_count) end
           as "rawValue",
@@ -240,11 +243,12 @@ async function readSources(sql: Database, id: number): Promise<SourceScore[]> {
       from ${heldVotes(sql)} votes where game_id = ${id}
       group by source, audience, measure order by audience, source`,
     sql<{ breakdown: CountedSource[] }[]>`select breakdown from game_scores where game_id = ${id}`,
+    readExtras(sql, id),
   ]);
   return observed.flatMap((row) => {
     const heard = score?.breakdown.find((entry) => entry.source === row.source && entry.audience === row.audience);
     // The score heard its critics somewhere else.
-    return score && !heard ? [] : [{ ...row, counted: heard?.counted ?? null }];
+    return score && !heard ? [] : [{ ...row, counted: heard?.counted ?? null, ...(row.source === "steam" ? { extras } : {}) }];
   });
 }
 

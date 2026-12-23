@@ -57,7 +57,7 @@ describe("a game's page", () => {
     expect(text).toMatch(/Score \d\d made up/);
     expect(text).toContain("84.2 of 100 from 31 critic reviews");
     expect(text).toContain("86.5 of 100 from 912 ratings");
-    expect(text).toMatch(/\d\d% of 12,768 reviews are positive/);
+    expect(text).toMatch(/\d\d% of 12,768 reviews are positive \d\d% of 63\d in the last 90 days \d\d% of 3\d\d on Steam Deck/);
     expect(text).toContain("not affiliated with or endorsed by Valve");
     const html = await (await request(path)).text();
     expect(html).toContain('href="https://store.steampowered.com/app/4000000001/"');

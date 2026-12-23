@@ -391,6 +391,16 @@ More times are in the table [Motion](look.md#motion).
 | `SHARE_OF_AGE` | 0.3 | Reviews grow with a game's age to this power. Measured with 203 games | nobody |
 | `WAITS` | 100, 1 of 24 hours, 3 days · 5, 6 hours, 14 days · 0, 1 day, 45 days | How well a game is known, and its shortest and longest wait. Together 8,800 calls a day | steam-pace |
 
+### `core/steam/extras.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `RECENT_DAYS` | 90 | Days. A patch or a price has shown by then, and most known games have enough reviews | steam |
+| `WORTH_ASKING_FROM` | 200 | Reviews in all. Of 16 games drawn by chance for each size, 11 with 2,000 or more had ten reviews lately or on the Steam Deck, 6 with 200 to 499, and 2 with 50 to 99 | steam |
+| `ASK_EVERY`, `GOOD_FOR` | 7 days · 30 | Two calls a week for 14,300 games are 4,100 a day. After 30 days without an answer the page is silent | steam |
+| `FEWEST_SHOWN` | 10 | As many as Steam's total needs to count | steam |
+| `AT_ONCE` | 250 | Apps, with two calls each. The totals and these questions get half of the calls each while both have a first round to do | nobody |
+
 ### `core/igdb/findings.ts`
 
 | Name | Value | Why | Held by |
