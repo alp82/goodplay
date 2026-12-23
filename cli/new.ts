@@ -1,16 +1,18 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { scaffold } from "../scaffold/scaffold.ts";
+import { type Kind, scaffold } from "../scaffold/scaffold.ts";
 import { readFlags, wholeNumber } from "./run.ts";
 
+const KINDS: Record<Kind, string> = {
+  page: 'A page with a wall of covers. Its heading: --title="Coming soon"',
+  source: 'A source that is asked about one game after another. Its name: --title="GOG"',
+  command: "A command, with its work in core/",
+  migration: "A table. A column in one that is there: --alter=catalog",
+};
 const usage = `Makes the files that are always the same, with their test. All of them or none.
 
-  npm run new -- page <name> [--title="Coming soon"]      A page with a wall of covers
-  npm run new -- source <name> [--title="GOG"]            A source that is asked about one game after another
-  npm run new -- command <name>                           A command
-  npm run new -- migration <name>                         A table
-  npm run new -- migration <name> --alter=catalog         A column in a table that is there
+${Object.entries(KINDS).map(([kind, makes]) => `  npm run new -- ${`${kind} <name>`.padEnd(18)}${makes}`).join("\n")}
 
   --dry          Only says what it would do
   --number=12    For a migration whose number was agreed on. Otherwise it takes the next one that nobody here has.`;
