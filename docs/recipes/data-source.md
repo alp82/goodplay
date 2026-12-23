@@ -33,7 +33,7 @@ The footer in [`app/root.tsx`](../../app/root.tsx), "Our sources" in [`about.tsx
 |---|---|---|
 | OpenCritic's and Metacritic's data can come in through another source | Name every field you ask for. Links to them are refused in `links.ts` | wikidata |
 | One shared id joined two different games | A single id needs a second sign | wikidata, matching |
-| An outage looked like "everything is gone" | An error changes nothing, and a list that lacks 5% is not believed | import, wikidata |
+| An outage looked like "everything is gone" | An error changes nothing, and a list that lacks a good part of what we know is not believed | import, wikidata |
 | A server lagged behind and sent an older version | Keep the version, and ask again another day | wikidata |
 | Most links to one store were dead | Keep a link only if it works and adds something | By eye, on a sample |
 | IGDB leaves out empty fields, and its ids can point to games that don't exist | Neither is an error. Take what is there | import |

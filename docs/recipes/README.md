@@ -15,7 +15,7 @@ One page for each kind of thing that gets added. It names the example in our cod
 | Something that an account keeps | [account.md](account.md) | |
 | Something that moves, or a pixel effect | [motion.md](motion.md) | |
 
-Running what is there: [the daily update and its backups](../upkeep.md), [accounts](../accounts.md), [fingerprint writers](../fingerprints.md), and `npm run audit` for mistakes in the catalog.
+Running what is there: [the daily update and its backups](../upkeep.md), [accounts](../accounts.md), [fingerprint writers](../fingerprints.md), and `npm run audit` for games and searches that have to be right.
 
 ## How to use one
 

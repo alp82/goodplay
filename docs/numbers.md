@@ -269,7 +269,6 @@ More times are in the table [Motion](look.md#motion).
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `BATCH` | 500 | Twice as many take more than twice as long | nobody |
-| `MAX_REMOVED_SHARE` | 0.05 | A list that lacks more is broken. `core/igdb/import.ts` has the same rule | wikidata, import |
 
 ### `core/igdb/scene.ts`
 
@@ -280,6 +279,6 @@ More times are in the table [Motion](look.md#motion).
 
 ## In two places, on purpose or not yet
 
-- **`MAX_REMOVED_SHARE`** stands in both imports.
+- **How much of a list may be missing** before an import doubts it stands in `core/igdb/` and in `core/wikidata/`, as `MAX_REMOVED_SHARE`.
 - **The two easing curves** are still written out in `app/components/feel/`, and one more, `0.32, 0.72, 0, 1`, is there and in `taste.css`.
 - **The type sizes of a caption** are in `caption.ts` and in `.caption` of `app.css`. The browser needs one and the server the other. Change both.
