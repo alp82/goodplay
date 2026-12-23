@@ -44,10 +44,16 @@ describe("the page of games for somebody", () => {
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
     const [without] = /<noscript>.*?<\/noscript>/s.exec(main)!;
     expect(without).toContain("Games for you need JavaScript");
-    expect(without).toContain("<style>.taste-start { display: none }</style>");
+    expect(without).toContain("<style>.taste-start, .headline { display: none }</style>");
     expect(without).toMatch(/<a [^>]*href="\/feel"/);
     // The start is the last thing on the page, so whatever could be pressed is in it.
     expect(main.slice(0, main.indexOf('class="taste-start"'))).not.toMatch(/<(button|input)/);
+  });
+
+  test("tells nobody without JavaScript that their games are on the way", async () => {
+    const html = await (await get("/for-you", { headers: { host: "localhost", cookie: "goodplay.session_token=somebody" } })).text();
+    expect(html).toContain('<h1 class="headline">Getting your games …</h1>');
+    expect(/<noscript>.*?<\/noscript>/s.exec(html)?.[0]).toMatch(/Games for you need JavaScript.*Find by feel/s);
   });
 
   test("never makes the browser ask for the links it shows, because here those are somebody's games", async () => {
@@ -246,7 +252,7 @@ describe("what somebody says about games is theirs", () => {
     await sql`alter table catalog_that_is_gone rename to catalog`;
     expect(answers.map(({ status }) => status)).toEqual([500, 500]);
     expect(await Promise.all(answers.map((answer) => answer.text()))).toEqual(["", ""]);
-    expect(said.toSorted()).toEqual(["cards", "feel"].map((what) => `Working out a taste failed (${what}): PostgresError`));
+    expect(said.toSorted()).toEqual(["cards", "feel"].map((what) => `Working out a taste (${what}) failed: PostgresError`));
   });
 
   test("nobody on the way may keep an answer", async () => {

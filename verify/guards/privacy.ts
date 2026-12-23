@@ -6,7 +6,7 @@ const TESTS = "test/taste-pages.test.ts";
 /** What a piece of code calls the things that somebody has said. */
 const SAID = /\b(form|verdicts?|loved|hungFor|taste|tastes)\b/;
 /** The only places that may read what somebody has said: their browser, and the answers to it. */
-const READERS = new Set([ROUTE, "app/taste/store.ts", "core/taste/verdicts.ts"]);
+const READERS = new Set([ROUTE, "app/taste/list.ts", "core/taste/verdicts.ts"]);
 
 /** Everything that also runs in the browser. */
 const SCREENS = allFiles().filter((file) => /^app\/.*\.tsx?$/.test(file));
@@ -97,8 +97,8 @@ export const privacy: Rule[] = [
   },
   {
     says: "A log line about an error says no more than its name",
-    mend: "Log `error.name`. The error itself, its message and its stack can hold the games that somebody asked for.",
-    find: () => linesIn(/^(app|core)\/.*\.tsx?$/).filter(({ text }) => /console\.\w+\(/.test(text) && /\b(error|reason|cause|request|body|form)\b(?!\.name| instanceof)/.test(text.replace(/"[^"]*"|console\.error/g, "").replace(/`([^`]*)`/g, (_, inside: string) => (inside.match(/\$\{[^}]*\}/g) ?? []).join(" "))))
+    mend: "Use `logFailure` of core/log.ts, which logs `error.name`. The error itself, its message and its stack can hold the games that somebody asked for.",
+    find: () => linesIn(/^(app|core)\/.*\.tsx?$/).filter(({ text }) => /(console\.\w+|\blogLine)\(/.test(text) && /\b(error|reason|cause|request|body|form)\b(?!\.name| instanceof)/.test(text.replace(/"[^"]*"|console\.error/g, "").replace(/`([^`]*)`/g, (_, inside: string) => (inside.match(/\$\{[^}]*\}/g) ?? []).join(" "))))
       .map(({ at }) => `${at} logs more than the name of an error`),
   },
 ];

@@ -259,6 +259,26 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 |---|---|---|---|
 | `ROOM_FOR_PASSING_THINGS` | 12 | Megabytes of a worker's memory for what it needs only for a moment. With what Node gives by itself, it takes 100 MB more and is no faster | load |
 
+## Accounts
+
+### `core/accounts/limits.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LIMITS` | 4, 30 · 20 · 300 · 10, 15 · 40 | Mails to one address in half an hour, from one network and from the whole site in an hour, and passwords for one address and from one network in a quarter of an hour. The other limits stand beside them | accounts-safety |
+
+### `core/accounts/turns.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_FOR_ONE`, `MOST_FOR_ALL` | 10, 200 | Lists that may wait for their turn, for one account and altogether | accounts-list |
+
+### `core/taste/changes.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_AT_ONCE` | 500 | Words in one question. As many as a browser still sends for a page that is being closed | accounts-list |
+
 ## What moves, and how covers hang
 
 More times are in the table [Motion](look.md#motion).

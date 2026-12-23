@@ -1,4 +1,5 @@
 import { readCatalogQuery } from "../../core/catalog/query.ts";
+import { logFailure } from "../../core/log.ts";
 import { MOST_GAMES, readForm, type TasteForm } from "../../core/taste/verdicts.ts";
 import { calculate, isBusy, TRY_AGAIN_AFTER } from "../calculating/ask.server.ts";
 import { NoAnswer } from "../calculating/crew.ts";
@@ -38,8 +39,7 @@ export async function action({ request, params }: Route.ActionArgs) {
     if (error instanceof NoAnswer && error.isPassing) return refuse(503);
     // Whoever has left gets no answer, and nothing is wrong.
     if (request.signal.aborted) return refuse(500);
-    // Without the error itself: one from the database can hold the games that were asked for.
-    console.error(`Working out a taste failed (${what}): ${error instanceof Error ? error.name : "unknown error"}`);
+    logFailure(`Working out a taste (${what})`, error);
     return refuse(500);
   }
 }

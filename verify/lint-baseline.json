@@ -20,7 +20,6 @@
 "app/routes/draw.tsx": {"typescript(no-non-null-assertion)":1},
 "app/routes/feel.tsx": {"eslint(max-lines-per-function)":1,"eslint(max-lines-per-function) worst":127},
 "app/routes/game.tsx": {"eslint(complexity)":1,"eslint(complexity) worst":26,"eslint(max-lines)":1,"eslint(max-lines) worst":462,"typescript(no-non-null-assertion)":2},
-"app/routes/taste.ts": {"eslint(no-console)":1},
 "app/taste/answers.server.ts": {"goodplay(doors)":1,"typescript(no-non-null-assertion)":1},
 "app/taste/ask.ts": {"typescript(no-non-null-assertion)":1},
 "app/wall/layout.ts": {"typescript(no-non-null-assertion)":5},

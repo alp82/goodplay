@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { data } from "react-router";
+import { logLine } from "../../core/log.ts";
 import { type AnswerTo, type AskedWith, type Question, type What } from "./questions.ts";
 import { type Asking, Crew, NoAnswer } from "./crew.ts";
 
@@ -17,8 +18,8 @@ const kept = globalThis as { goodplayCrew?: Crew };
 const file = import.meta.env?.PROD ? new URL("./calculating.js", import.meta.url) : resolve("app/calculating/worker.ts");
 const crew = (kept.goodplayCrew ??= new Crew(file, {
   workers: WORKERS, waiting: WAITING, patience: PATIENCE,
-  // eslint-disable-next-line no-console -- Only the name of an error, and nothing else tells that workers die.
-  onDeath: (why) => console.error(`A worker for calculating had to be replaced: ${why}`),
+  // Nothing else tells that workers die.
+  onDeath: (why) => logLine(`A worker for calculating had to be replaced: ${why}`),
 }));
 
 /** Whether the next question would be turned away, for whoever can say so before reading it. */
