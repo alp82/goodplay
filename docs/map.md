@@ -16,12 +16,12 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/fingerprint/` | Lists of traits, writers, their answers, and one fingerprint out of several answers. It knows no single trait | writes `fingerprint_…` tables |
 | `core/feel/` | Finding by feel, and how alike two games are. It keeps all fingerprints in memory | knows a trait by name |
 | `core/taste/` | What follows from what somebody said. It stores nothing | |
-| `core/judged/` | Questions with judged answers, and how close the recommendations come to them: `npm run judged` | |
+| `core/judged/` | Questions with judged answers and sentences with what they mean, and how close the recommendations come to them: `npm run judged` | |
 | `core/accounts/`, `app/account/` | Signing in, and somebody's list on the server | touches the tables `account…` |
 | `core/upkeep/`, `core/backup/` | What is due and when, and copies of what can't be fetched again | |
 | `core/audit/` | Counting what is wrong in the catalog: `npm run audit` | |
 | `core/pictures/`, `app/pictures.server.ts` | Covers and wide pictures: fetching what somebody wants to see, and keeping it in `pictures/` below a limit | asks IGDB for a picture, or writes its address |
-| `core/db/` | Connections, migrations, locks | |
+| `core/db/` | Connections, migrations, locks, and in `rights.ts` which tables the public site may write to. Every migration sees to that, and the tests of the pages run with these rights | |
 | `app/routes/` | One file for each address. It asks `core/` and shows the answer | |
 | `app/calculating/` | Two workers beside the thread that makes the pages. Whatever compares a game with all others runs there, by its name in `questions.ts` | starts a thread |
 | `app/serve.ts`, `cli/serve.ts`, `core/builds.ts` | The server, what starts it again and changes it over, and the versions in `builds/` | writes a line per request |

@@ -113,6 +113,13 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 | `COMMON` | 30 | A word in so many names is spelled right | spelling |
 | `A_WORD` | 10 | The same in a sentence for `/feel`, so that no word is taken for a slip of another one. Slips are in up to seven names | judged |
 
+### `core/catalog/known-words.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LOOK_AGAIN_AFTER` | 60 s | After that the words of all names are read again. A rebuild brings new ones, and nobody tells the site | nobody |
+| `MOST_COMPARED` | 2,000 | So many typed words stay compared, because every pause of typing asks for the first words of a sentence again | nobody |
+
 ### `core/catalog/overview.ts`
 
 | Name | Value | Why | Held by |
@@ -191,12 +198,21 @@ By IGDB's terms. Rebuild after a change.
 |---|---|---|---|
 | `NEW`, `RECENT` | 2 · 5 | So many years back go "a new game" and "the last few years" | nobody |
 
-### `core/feel/understand.ts`
+### `core/feel/named-games.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `WELL_KNOWN`, `FAMOUS` | 20 · 500 | From so many votes on a name means a game, and from so many on also in the middle of a sentence that doesn't say so | judged |
+| `FAMOUS_BY_ONE_WORD`, `FAMOUS_AS_A_THING` | 10,000 · 20,000 | "Rust" is a game in the middle of a sentence and "Boring" isn't. "Portal, but longer" means the game, and "snow, but cozy" doesn't | judged |
+| `KNOWN_BY_WORDS` | 50 | Two or three words with a strange one among them are hardly anything but a name | judged |
+| `FAMOUS_BY_A_PART` | 200,000 | "Skyrim" is only a part of its name | judged |
 | `FAR_BETTER_KNOWN` | 3 | "Zelda" means the best known of the series when it is so many times better known than the game of that name | judged |
+
+### `core/feel/understand.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LONG` | 20 hours | Who refuses a game that takes at least so long gets no long one at all | judged |
 
 ### `core/feel/vocabulary.ts`
 
@@ -209,6 +225,8 @@ By IGDB's terms. Rebuild after a change.
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LEAST_FIT`, `CLOSEST_FIT` | 45 · 20 | Below the first a game doesn't fit. When hardly any does, those above the second fill a page | feel |
+| `KEPT` in `outside.ts` | 0.4 | What a game keeps of its fit that is from other years or for another platform, where hardly anything within them fits. As much as one without the main thing, so it never counts as fitting | feel |
+| `PER_YEAR`, `MOST_YEARS` in `outside.ts` | 0.004 · 30 | And so much less for each year, so that football from 1990 comes before football from 2022 | feel |
 | `PER_SERIES`, `PER_OWN_SERIES` | 3 · 2 | Of one series, and of the series that somebody started from | feel |
 | `OWN_SHARE` | 0.4 | What a taste counts beside what was asked for | nobody |
 | `IGNORED` | 0.3 | Below that a wish counts as ignored, and the cover says so | feel |

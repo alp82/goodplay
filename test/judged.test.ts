@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { understand } from "../core/feel/index.ts";
-import { agreement, type Judgement, loadExtract, measure, onSurface, readJudgements, readQuestions, readSaved, settled, SURFACES, type Surface, total } from "../core/judged/index.ts";
+import { agreement, hear, heardIn, hearing, type Judgement, loadExtract, measure, onSurface, readJudgements, readQuestions, readSaved, readSayings, settled, SURFACES, type Surface, total } from "../core/judged/index.ts";
 import { testDatabase } from "./support/database.ts";
 
 /** So far may a kind of recommendation fall below the saved numbers, in points. */
@@ -54,13 +54,28 @@ describe("a sentence, with the whole list and the names of real games,", () => {
     ["counts the one who asks among the friends", "racing with 3 friends", { more: "together.group.three_four move.racing" }],
     ["takes a word as it is when it is one", "a career in curling", { more: "shape.again.new_career play.sport" }],
     ["guesses at a slip of the finger", "a mistery with puzzels", { more: "story.mystery any.puzzles" }],
-    ["doesn't take a word for the label it stands in", "my whole family is broke", { more: "story.bonds.whole_family", left: "broke" }],
+    ["doesn't take a word for the label it stands in", "my whole family is broke", { more: "good_for.with_children asks.payments.free_game" }],
     ["knows what characters are like from how much they matter", "racing with funny characters", { more: "move.racing humor.amount" }],
     ["knows when a game was made from when it is set", "shooter from the 90s, set in the 80s", { more: "fight.guns world.periods.y1980s", among: "1990 1999" }],
     ["knows what somebody can play on", "scary, and we only have a switch", { more: "any.horror", among: "switch" }],
     ["wants a game that works without sound", "no sound", { more: "asks.works_without.sound" }],
+    ["knows somebody on a train from a game about trains", "need a game for the train without internet", { more: "good_for.on_the_go asks.works_without.internet" }],
+    ["refuses what somebody has had enough of", "im bored of open worlds, want something short", { more: "any.short_game", never: "shape.open_world" }],
+    ["reads what is short and sloppy", "sth like stardew valey but in space", { like: "Stardew Valley", more: "any.space" }],
+    ["knows what one can do beside a game", "a game to play while listening to podcasts", { more: "good_for.listening" }],
+    ["counts the rest where a word fits nothing", "sumthing scarry with a zubbelwutz", { more: "any.horror", left: "zubbelwutz" }],
+    ["knows a word that English borrowed", "gemütlich", { more: "feel.coziness" }],
   ])("%s", async (_, text, understood) => {
     expect(await read(text)).toEqual(understood);
+  });
+});
+
+describe("sentences", async () => {
+  const heard = await hear(sql, readSayings());
+
+  test.each(["open", "blind"] as const)("of the %s part are understood as well as they were", (part) => {
+    const { understood } = hearing(heardIn(heard, part));
+    expect(understood, "More was understood. `npm run judged -- sayings` lists the open ones.").toBeGreaterThanOrEqual(limit.understood![part === "open" ? 0 : 1] - MOST_LOST);
   });
 });
 
