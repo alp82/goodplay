@@ -12,7 +12,7 @@ const [HOUR, DAY] = [60 * 60_000, 24 * 60 * 60_000];
 const LEAVE_FREE = 2_000_000_000;
 /** When there are too many, so much of them stays. Otherwise every new picture would look through all of them. */
 const STAYS = 0.9;
-/** IGDB wants nothing kept for more than 30 days after it is gone there. This leaves some days in which it or we can be away. */
+/** A picture that was removed or replaced leaves IGDB's own server after 30 days, and ours goes no later. This leaves some days in which it or we can be away. */
 const ASK_AGAIN_AFTER = 25 * DAY;
 /** Milliseconds between two such questions. The full folder of a small server is through in a few hours, and nobody notices. */
 const PAUSE = 250;
@@ -82,7 +82,7 @@ export class Pictures {
     const kept = await this.#shelf.read(picture);
     if (kept) return { is: "there", bytes: kept };
     if ((this.#gone.get(name) ?? 0) > this.#clock.now()) return { is: "none" };
-    if ((await this.#named([picture])).length === 0) return { is: "none" };
+    if ((await namedOf(this.#sql, [picture])).length === 0) return { is: "none" };
     const answer = await this.#igdb.bring(picture);
     if (answer.is === "away") return { is: "later" };
     if (answer.is === "gone") {
@@ -110,17 +110,6 @@ export class Pictures {
       logFailure("Keeping a picture", error);
     }
     if (this.#bytes > this.#allowed) void this.makeRoom();
-  }
-
-  /** Those of them that the catalog names, in a size that is made of them. */
-  async #named<One extends Picture>(pictures: One[]): Promise<One[]> {
-    const ids = [...new Set(pictures.map(({ id }) => id))];
-    const rows = await this.#sql<{ id: string; isCover: boolean }[]>`
-      select cover_image_id as id, true as "isCover" from catalog where cover_image_id = any(${ids}::text[])
-      union select scene_image_id, false from games where scene_image_id = any(${ids}::text[])`;
-    const sizes = new Map<string, readonly string[]>();
-    for (const { id, isCover } of rows) sizes.set(id, [...(sizes.get(id) ?? []), ...(isCover ? COVER_SIZES : SCENE_SIZES)]);
-    return pictures.filter(({ id, size }) => sizes.get(id)?.includes(size));
   }
 
   /** Looks after the folder from now on. */
@@ -161,7 +150,7 @@ export class Pictures {
     let gone = 0;
     for (let at = 0; at < old.length; at += TOGETHER) {
       const some = old.slice(at, at + TOGETHER);
-      const named = new Set(await this.#named(some));
+      const named = new Set(await namedOf(this.#sql, some));
       for (const picture of some) {
         const { is } = named.has(picture) ? await this.#igdb.isThere(picture) : { is: "gone" };
         if (is === "away") return;
@@ -175,6 +164,17 @@ export class Pictures {
     }
     if (gone > 0) this.#log(`Pictures: ${gone} that IGDB no longer has are gone.`);
   }
+}
+
+/** Those of them that the catalog names, in a size that is made of them. */
+async function namedOf<One extends Picture>(sql: Database, pictures: One[]): Promise<One[]> {
+  const ids = [...new Set(pictures.map(({ id }) => id))];
+  const rows = await sql<{ id: string; isCover: boolean }[]>`
+    select cover_image_id as id, true as "isCover" from catalog where cover_image_id = any(${ids}::text[])
+    union select scene_image_id, false from games where scene_image_id = any(${ids}::text[])`;
+  const sizes = new Map<string, readonly string[]>();
+  for (const { id, isCover } of rows) sizes.set(id, [...(sizes.get(id) ?? []), ...(isCover ? COVER_SIZES : SCENE_SIZES)]);
+  return pictures.filter(({ id, size }) => sizes.get(id)?.includes(size));
 }
 
 const nameOf = ({ size, id }: Picture) => pictureAddress(id, size);

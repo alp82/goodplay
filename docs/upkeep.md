@@ -124,6 +124,15 @@ A build changes nothing about a site that runs. The new server answers before th
 
 On a public server [another command](going-online.md) does all of this, with the database and a proxy.
 
+### Its pictures
+
+Covers and wide pictures come from the site itself. It fetches each one from IGDB when somebody wants to see it for the first time, and keeps it in `pictures/`.
+
+- **`GOODPLAY_PICTURES_GB` in `.env` is the most that they may take**, 5 without it. What nobody has asked for the longest goes first, and 2 GB of the disk stay free whatever happens. `GOODPLAY_PICTURES` names another folder.
+- **The folder can be deleted at any time**, also while the site runs. Everything in it comes again, so it is in no backup.
+- **While IGDB is away** the pictures in it still come, and the others look like games without a cover.
+- **A file's own two times say everything about it:** it was read last when somebody asked for it, and written last when IGDB still had it. After 25 days IGDB is asked again.
+
 ## Backups
 
 Every day each part goes into a file of its own in `backups/<database>/`: the fingerprints with their lists and queue, what a person decided about matches, and the [accounts](accounts.md#backups). The file is read back and counted before an older one goes. One is kept for each of the last 7 days, 5 weeks and 12 months. Of the accounts none gets older than 30 days, so that somebody who has deleted theirs is gone from there as well.

@@ -76,7 +76,7 @@ export function readOwner(env: NodeJS.ProcessEnv = (loadEnv(), process.env)): Ow
 /** Where the covers and wide pictures lie that somebody has asked for. All of them can be fetched again. */
 export const picturesFolder = (env: NodeJS.ProcessEnv = (loadEnv(), process.env)): string => resolve(env.GOODPLAY_PICTURES || "pictures");
 
-/** Bytes that they may take. About 15,000 pictures fit into a gigabyte. */
+/** Bytes that they may take. A game has 0.6 MB of them in all their sizes. */
 export function picturesLimit(env: NodeJS.ProcessEnv = (loadEnv(), process.env)): number {
   const said = env.GOODPLAY_PICTURES_GB?.trim() || String(PICTURES_GB);
   if (!(Number(said) > 0)) throw new Error("GOODPLAY_PICTURES_GB has to be a number of gigabytes above 0.");

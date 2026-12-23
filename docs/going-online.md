@@ -4,7 +4,7 @@ Everything for one ordinary Linux server is in [`ops/online/`](../ops/online/): 
 
 ## The server
 
-**2 cores, 4 GB of memory and 40 GB of disk are the least.** Measured on 23 December 2026 with a copy of the real catalog on two cores: Postgres took up to 1.5 GB, the site 0.6 GB, a rebuild beside them 0.9 GB, building a new version 0.4 GB, and the proxy next to nothing. The catalog takes 2 to 4 GB of disk, and each version 0.4 GB. More fingerprints need more: with 20,800 of them the site alone takes 1 GB, so take 8 GB of memory then.
+**2 cores, 4 GB of memory and 40 GB of disk are the least.** Measured on 23 December 2026 with a copy of the real catalog on two cores: Postgres took up to 1.5 GB, the site 0.6 GB, a rebuild beside them 0.9 GB, building a new version 0.4 GB, and the proxy next to nothing. The catalog takes 2 to 4 GB of disk, each version 0.4 GB, and the covers and other pictures up to 5 GB (`GOODPLAY_PICTURES_GB` in the settings). More fingerprints need more: with 20,800 of them the site alone takes 1 GB, so take 8 GB of memory then.
 
 Two cores made about 100 pages a second here while the computer had room for them, and 40 while others kept it busy, as on a server that is shared with strangers. If everybody opens a page every ten seconds, that is **400 to 1,000 people at once**. [Below](#what-it-withstands) stands what happens beyond that.
 
@@ -84,7 +84,8 @@ The limits are in [`app/crowd.server.ts`](../app/crowd.server.ts), [`app/calcula
 - **Nothing runs as root**, no program can change itself or gain a right, and each has a limit for its memory.
 - **Secrets are files**, in a folder that only its owner can open. Each part sees only its own.
 - **Logs have no names of games that somebody typed, and no addresses of people.** Docker keeps the last 50 MB of each part.
-- **Pages run only their own scripts**, by the policy in [`app/policy.ts`](../app/policy.ts).
+- **Pages run only their own scripts and show only our own pictures**, by the policy in [`app/policy.ts`](../app/policy.ts). So no other company learns who looks at what.
+- **The server fetches only pictures that the catalog names**, and only from IGDB ([more](upkeep.md#its-pictures)).
 
 ## What only you can decide
 
@@ -96,7 +97,6 @@ Nothing here is legal advice. Let somebody who knows the law where you live read
 - [ ] **Google and Discord**, or without. Google wants to see the domain and the address of the privacy page before strangers may use it.
 - [ ] **Your name and address in public.** Many countries ask for it, Germany in § 5 DDG, and it has to be an address where post reaches you. The lines in the settings fill `/privacy`, and every page leads to it as "Contact and privacy". Until all of them are there, neither the page nor the link exists.
 - [ ] **What the page says.** It is written from what the code stores ([accounts.md](accounts.md#what-is-stored)), and names articles of the GDPR. If you turn something on that isn't in it, such as a service in front of the server or numbers about visitors, it has to say so.
-- [ ] **The covers.** Every visitor's browser gets them straight from IGDB's servers, so a company in the USA learns their network address. German courts have objected to just that with Google's fonts. IGDB itself would rather have us serve them. That isn't built: it needs a place for the pictures and a new line on the privacy page.
 - [ ] **IGDB's terms.** Free only while the site is non-commercial: no ads, no paid accounts, no links that pay. A public site changes nothing else. When in doubt, write to partner@igdb.com.
 - [ ] **Steam's terms.** Ask Valve before the first visitor comes, whether the share of positive reviews may count in a combined score on a public page. This is [still open](research/game-data-sources.md#steam).
 - [ ] **Wikipedia and Wikidata.** Nothing changes. Both allow more questions to programs that name an address for contact, which a public site can do.

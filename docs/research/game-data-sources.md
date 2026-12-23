@@ -27,8 +27,8 @@ Checked on 23 December 2026, from each source's own terms on that day. Goodplay 
 
 ### IGDB
 
-- **Terms.** [Free for non-commercial use](https://api-docs.igdb.com/). Commercial use needs the partnership at partner@igdb.com. The [FAQ](https://api-docs.igdb.com/#faq) prefers that we "store and serve the data to your end users", and asks for a static, visible credit. Covers, artworks and screenshots are parts of one API under the same terms, and nothing is said about the publishers' rights. A removed picture is kept for 30 days, so a page must look right without it.
-- **Limits.** 4 requests a second, 8 open, 500 rows each. Daily dumps and webhooks belong to the partnership.
+- **Terms.** [Free for non-commercial use](https://api-docs.igdb.com/). Commercial use needs the partnership at partner@igdb.com. The [FAQ](https://api-docs.igdb.com/#faq) prefers that we "store and serve the data to your end users", and asks for a static, visible credit. So we do that with the pictures, too ([`core/pictures/`](../../core/pictures/)). Covers, artworks and screenshots are parts of one API under the same terms, and nothing is said about the publishers' rights. IGDB's own server drops a picture 30 days after it was removed or replaced ([Images](https://api-docs.igdb.com/#images)). Ours goes no later, and a page must look right without it.
+- **Limits.** 4 requests a second, 8 open, 500 rows each. None is named for the pictures, which come from a server of their own. We ask that one for 20 a second at most over time. Daily dumps and webhooks belong to the partnership.
 - **Scores.** `rating` is from its players, `aggregated_rating` from critics it doesn't name. `total_rating` mixes both, so it isn't used.
 - **Not used yet**, measured on 5,000 random listed and 5,000 random known games:
 
