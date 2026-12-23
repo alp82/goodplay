@@ -10,6 +10,7 @@ const PAGES: Record<string, string[]> = {
   "routes/games.tsx": ["/games", "/games?sort=score&side=critics", "/games?q=nothing-like-this"],
   "routes/game.tsx": ["/game/1-ashfall-keep"],
   "routes/feel.tsx": ["/feel", "/feel?more=weather.storm"],
+  "routes/draw.tsx": ["/draw"],
   "routes/for-you.tsx": ["/for-you"],
   "routes/about.tsx": ["/about"],
 };

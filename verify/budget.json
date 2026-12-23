@@ -4,15 +4,17 @@
     "routes/games": 148,
     "routes/game": 160,
     "routes/feel": 166,
+    "routes/draw": 153,
     "routes/for-you": 165,
     "routes/about": 138
   },
   "styles": {
     "routes/start": 17,
     "routes/games": 17,
-    "routes/game": 21,
-    "routes/feel": 21,
-    "routes/for-you": 21,
+    "routes/game": 20,
+    "routes/feel": 20,
+    "routes/draw": 18,
+    "routes/for-you": 20,
     "routes/about": 17
   },
   "answers": {
@@ -23,6 +25,7 @@
     "/game/1-ashfall-keep": 11,
     "/feel": 12,
     "/feel?more=weather.storm": 8,
+    "/draw": 4,
     "/for-you": 7,
     "/about": 5
   }

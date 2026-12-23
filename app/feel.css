@@ -1,307 +1,223 @@
 /*
- * Finding a game by feel. The rule of the wall holds for words too: the bigger
- * a word, the more of it. What could come next lies below as a hand of cards.
+ * Finding a game by feel: one calm line that says what somebody is looking for,
+ * a few ideas for how it could go on, and the wall. And a game's own feel, on
+ * its page.
  */
-.feel {
-  --word: clamp(2.125rem, 4.3vw, 4.25rem);
-  padding-bottom: 190px;
-}
 
-/* The sentence */
-
-.mix {
+.seek {
   position: relative;
-  z-index: 2;
-  padding-top: 10px;
-}
-.mix:has(.found) {
-  /* The suggestions lie over the hand of cards. */
+  /* Menus and suggestions lie over the wall. */
   z-index: 6;
 }
-.mix .headline {
-  padding-bottom: 14px;
+.seek button {
+  cursor: pointer;
 }
-/* The hand lies over the lower end of the page. What gets the focus must not end up behind it. */
-html:has(.hand) {
-  scroll-padding-bottom: 190px;
+.seek[data-empty] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 24px;
 }
-.sentence {
+.seek-asks {
+  font-size: 1.75rem;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+/* The line */
+
+.line {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 0.3em;
-  font-size: var(--word);
-  line-height: 1.08;
+  gap: 0 0.62em;
+  min-height: 52px;
+  font-size: 1.5rem;
+  line-height: 44px;
+  letter-spacing: -0.02em;
 }
-.sentence > li {
-  max-width: 100%;
+/* "Start over" stands at the end of what it clears. */
+.seek:not([data-empty]) .line {
+  padding-right: 134px;
 }
-.word {
+.line-word {
   position: relative;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.24em;
-  font-size: var(--word);
-  /* The buttons of a word reach over the line below it. */
-  z-index: 0;
-}
-.word:is(:hover, :focus-within) {
-  z-index: 1;
-}
-.lead,
-.but {
-  font-size: clamp(1.125rem, 1.7vw, 1.5rem);
-  font-weight: 460;
-  color: var(--ink-2);
+  max-width: 100%;
   white-space: nowrap;
 }
-.grip,
-.start-game {
-  min-width: 0;
-  padding: 0.05em 0;
+.line-game:has(+ .line-word:not(.line-game)) {
+  margin-right: -0.3em;
+}
+.line-word:has(.line-menu) {
+  z-index: 5;
+}
+.line-lead {
+  font-weight: 430;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+}
+.line-grip {
+  padding: 0;
   border: 0;
   background: none;
   font-size: 1em;
-  font-stretch: 116%;
-  font-weight: 820;
-  letter-spacing: -0.035em;
-  line-height: 1.06;
-  text-align: start;
-  color: var(--ink);
-  text-decoration: none;
-  transform-origin: 0 80%;
+  line-height: inherit;
+  letter-spacing: inherit;
 }
-.grip {
-  position: relative;
-  cursor: ew-resize;
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 0.05em no-repeat;
-  background-size: 0 0.05em;
-  transition:
-    color 160ms ease,
-    background-size 220ms var(--ease-out),
-    scale 260ms var(--ease-out);
+.line-own {
+  font-stretch: 108%;
+  font-weight: 740;
+  letter-spacing: -0.03em;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--area) 78%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 140ms ease;
 }
-.grip:active {
-  transition: color 160ms ease;
+.line-word[data-amount="lots"] .line-grip .line-own {
+  font-size: 1.22em;
+  font-stretch: 114%;
+  font-weight: 840;
+  letter-spacing: -0.04em;
 }
-/* The slider that the keyboard and a screen reader turn. The word shows where it stands. */
-.grip input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
+.line-word:is([data-amount="less"], [data-amount="never"]) .line-grip .line-own {
+  font-size: 0.88em;
+  font-weight: 640;
+  color: #ddd4e8;
 }
-.grip:has(input:focus-visible),
-[data-input="controller"] .grip:focus-within {
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
-  border-radius: 8px;
+[data-amount="never"] > .line-lead,
+[data-amount="never"] > :not(.line-menu) .line-lead {
+  color: var(--off);
+  font-weight: 640;
 }
-.word[data-amount="lots"] .grip {
-  font-size: 1.62em;
-  font-stretch: 122%;
-  font-weight: 880;
-  letter-spacing: -0.045em;
-  line-height: 0.96;
-}
-.word[data-amount="less"] .grip {
-  font-size: 0.56em;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #d8cfe4;
-}
-.word[data-amount="never"] .grip {
-  font-size: 0.56em;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: #a596ba;
-  text-decoration: line-through;
-  text-decoration-thickness: 0.11em;
-  text-decoration-color: #ff7d8a;
-}
-.comma {
+.line-game img {
   display: inline-block;
-  color: var(--ink-2);
-}
-.start-game {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.22em;
-}
-.start-game img {
-  flex: none;
-  align-self: center;
-  width: 0.92em;
-  aspect-ratio: 3 / 4;
-  border-radius: 0.11em;
+  width: 27px;
+  height: 36px;
+  margin-inline-end: 8px;
+  border-radius: 5px;
   object-fit: cover;
-  rotate: -4deg;
-  box-shadow: 0 8px 22px -6px rgb(0 0 0 / 0.8);
-  transition: rotate 220ms var(--ease-out);
+  vertical-align: middle;
+}
+.line-grip > .icon {
+  width: 0.72em;
+  height: 0.72em;
+  margin-inline-start: 0.12em;
+  color: var(--ink-2);
+  stroke-width: 3;
+  vertical-align: -0.04em;
+}
+.line-grip:focus-visible {
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
-/* What a word can do. It comes with the pointer, and with a tap. */
-.turner {
+.line-menu {
   position: absolute;
-  z-index: 3;
-  top: calc(100% - 4px);
-  right: 0;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 24px;
-  font-size: 1rem;
-  background: #3d3050;
-  box-shadow:
-    0 12px 30px -8px rgb(0 0 0 / 0.75),
-    inset 0 0 0 1px var(--edge);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-6px) scale(0.96);
-  transform-origin: 80% 0;
-  transition:
-    opacity 130ms ease,
-    transform 160ms var(--ease-out),
-    visibility 0s 160ms;
-}
-.word .turner {
-  left: auto;
-}
-.word:focus-within .turner {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition-delay: 0s;
-}
-@media (hover: hover) and (pointer: fine) {
-  .word:hover .grip {
-    background-size: 100% 0.05em;
-  }
-  .word:hover .turner {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-    transition-delay: 0s;
-  }
-  .start-game:hover img {
-    rotate: 0deg;
-  }
-}
-.turner button {
+  top: calc(100% + 4px);
+  left: -12px;
   display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border: 0;
-  border-radius: 21px;
-  background: none;
-  cursor: pointer;
-  transition:
-    background-color 130ms ease,
-    transform 140ms var(--ease-out);
+  min-width: 232px;
+  padding: 6px;
+  border-radius: 18px;
+  background: #32273f;
+  box-shadow:
+    0 24px 60px -12px rgb(0 0 0 / 0.8),
+    inset 0 0 0 1px var(--edge);
+  font-size: 1.125rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  animation: line-menu 150ms var(--ease-out);
+  transform-origin: 40px 0;
 }
-.turner button:active {
-  transform: scale(0.92);
-}
-.turner button:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-@media (hover: hover) and (pointer: fine) {
-  .turner button:not(:disabled):hover {
-    background: var(--glass);
+@keyframes line-menu {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
   }
 }
-
-.below-mix {
+.line-menu > * {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 28px;
-  margin-top: 12px;
-}
-.among {
-  margin-left: auto;
-}
-.mix-hint,
-.examples {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 22px;
-  color: var(--ink-2);
-}
-.mix-hint a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 0;
-  color: var(--ink);
-  font-weight: 560;
+  gap: 22px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: start;
   text-decoration: none;
 }
-.mix-hint .icon {
-  width: 17px;
-  height: 17px;
+.line-menu [data-amount="lots"] b {
+  font-size: 1.18em;
+  font-weight: 830;
 }
-.examples a {
-  padding: 4px 0;
-  color: var(--ink);
-  font-weight: 560;
+.line-menu [data-amount="less"] b {
+  font-size: 0.9em;
+}
+.line-menu [aria-checked="true"] {
+  background: rgb(255 255 255 / 0.12);
+}
+.line-menu .icon {
+  width: 19px;
+  height: 19px;
+}
+.line-menu > :last-child {
+  margin-top: 5px;
+  border-radius: 0 0 12px 12px;
+  box-shadow: 0 -1px 0 var(--edge);
+  color: var(--ink-2);
+}
+.line-menu > :focus-visible {
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .line-grip:hover .line-own {
+    text-decoration-color: var(--ink);
+  }
+  .line-menu > :hover {
+    background: rgb(255 255 255 / 0.17);
+  }
 }
 
-/* Where the sentence goes on */
+/* Where the line goes on */
 
 .field {
   position: relative;
-  flex: 1 1 5em;
-  min-width: 5em;
+  flex: 0 1 12em;
+  min-width: 3.4em;
   max-width: 100%;
-  font-size: calc(var(--word) * 0.62);
+  font-size: 1.125rem;
 }
 .field input {
   width: 100%;
-  padding: 0.2em 0;
+  height: 38px;
+  padding: 0 14px;
   border: 0;
   outline: 0;
-  background: none;
-  font-stretch: 112%;
-  font-weight: 700;
-  letter-spacing: -0.025em;
+  border-radius: 12px;
+  background: var(--glass);
+  font-stretch: 104%;
+  font-weight: 560;
+  letter-spacing: -0.015em;
   caret-color: var(--players);
-  box-shadow: 0 2px 0 transparent;
-  transition: box-shadow 160ms ease;
 }
 .field input::placeholder {
-  color: #8d7fa1;
+  color: var(--ink-2);
   opacity: 1;
 }
-.field input:focus {
-  box-shadow: 0 2px 0 var(--ink-2);
-}
 .field[data-alone] {
-  flex-basis: 100%;
-  font-size: clamp(1.375rem, 2.6vw, 2.5rem);
+  flex: 1 1 100%;
 }
 .field[data-alone] input {
-  padding: 0.5em 0.7em;
-  border-radius: 0.6em;
-  background: var(--glass);
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 16px;
   box-shadow: inset 0 0 0 1px var(--edge);
 }
-.field[data-alone] input::placeholder {
-  color: var(--ink-2);
-}
-.field[data-alone] input:focus {
+.field input:focus {
   background: rgb(255 255 255 / 0.14);
   box-shadow: 0 0 0 3px var(--ink);
 }
@@ -393,10 +309,141 @@ html:has(.hand) {
   color: var(--ink-2);
 }
 
-/* The wall answers: what a card would bring stays bright. */
+/* What stands between the line and the wall */
+
+.seek-below {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+.seek[data-empty] .seek-below {
+  grid-column: 1 / -1;
+}
+.seek-rest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+}
+.seek :is(.pill, .side-switch) {
+  flex: none;
+  height: 38px;
+  min-height: 38px;
+  font-size: 0.9375rem;
+}
+.seek .pill {
+  padding: 0 12px 0 14px;
+}
+.seek .filters .pill:has(select) {
+  padding: 0;
+}
+.seek .filters .pill:has(select)::before {
+  padding: 0 35px 0 14px;
+}
+.seek .filters select {
+  padding: 0 34px 0 14px;
+}
+.seek .filters .pill:has(select) .icon {
+  right: 10px;
+}
+.seek .side-switch {
+  width: 268px;
+}
+.seek .side-switch a {
+  gap: 6px;
+}
+.seek .halves {
+  width: 16px;
+  height: 16px;
+}
+.seek .among {
+  margin: 0;
+}
+.seek-again {
+  position: absolute;
+  top: 7px;
+  right: 0;
+}
+
+.ideas {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: -10px;
+}
+.pill + .ideas {
+  margin-left: -8px;
+}
+/* What has no room goes to a second line that nobody sees, so no word is ever cut. */
+.ideas ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-width: 0;
+  height: 38px;
+  overflow: hidden;
+}
+.ideas li {
+  flex: none;
+}
+.ideas li span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  animation: idea 260ms var(--ease-out) calc(var(--index) * 30ms) backwards;
+}
+@keyframes idea {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+.ideas button {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 38px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 19px;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+.ideas button:focus-visible {
+  outline-offset: -3px;
+  border-radius: 19px;
+}
+.ideas button:active {
+  transform: scale(0.96);
+}
+.ideas .icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+  color: var(--area, var(--ink-2));
+}
+.ideas :is([data-amount="less"], [data-amount="never"]) .icon {
+  color: var(--off);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ideas button:hover {
+    background: var(--glass);
+  }
+}
+
+/* The wall answers: what an idea would bring stays bright. */
 
 .feel-wall {
-  margin-top: 8px;
+  margin-top: 14px;
 }
 .feel-wall .wall > ul {
   /* A cover that leaves fades in its old place, which is measured from here. */
@@ -414,245 +461,20 @@ html:has(.hand) {
   color: var(--ink-2);
 }
 
-/* The hand */
-
-.hand {
-  position: fixed;
-  z-index: 5;
-  inset: auto 0 0;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 22px;
-  padding: 60px var(--gutter) 0;
-  background: linear-gradient(transparent, rgb(23 17 31 / 0.86) 62%, var(--night));
-  pointer-events: none;
-}
-.hand > * {
-  pointer-events: auto;
-}
-.hand ul {
-  display: flex;
-  justify-content: center;
-}
-.hand li {
-  width: 232px;
-  margin-inline: -7px;
-  transform: rotate(calc(var(--from-middle) * 2.2deg)) translateY(calc(var(--from-middle) * var(--from-middle) * 5px + 14px));
-  animation: dealt 340ms var(--ease-out) calc(var(--index) * 38ms) backwards;
-}
-@keyframes dealt {
-  from {
-    opacity: 0;
-    transform: rotate(calc(var(--from-middle) * 4deg)) translateY(120px);
-  }
-}
-.card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 9px;
-  width: 100%;
-  height: 158px;
-  padding: 13px 15px;
-  border: 0;
-  border-radius: 18px;
-  overflow: hidden;
-  isolation: isolate;
-  background: #3b2d50;
-  color: var(--ink);
-  text-align: start;
-  box-shadow: 0 -10px 34px -8px rgb(0 0 0 / 0.7);
-  cursor: pointer;
-  transition: transform 200ms var(--ease-out);
-}
-/* The colors of a game that is all about it. */
-.card::before {
-  content: "";
-  position: absolute;
-  z-index: -2;
-  inset: -30px;
-  background: var(--art) center 30% / cover;
-  filter: blur(16px) saturate(1.7) brightness(1.1);
-}
-.card::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(100deg, rgb(23 17 31 / 0.6), rgb(23 17 31 / 0.38) 70%);
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.24);
-}
-/* That game itself looks out from behind the words. */
-.card img {
-  position: absolute;
-  z-index: -1;
-  right: -4px;
-  top: 14px;
-  width: 74px;
-  height: auto;
-  border-radius: 9px;
-  rotate: 9deg;
-  box-shadow: 0 8px 20px -4px rgb(0 0 0 / 0.7);
-  transition: transform 240ms var(--ease-out);
-}
-.card-sign {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  margin-left: -4px;
-  border-radius: 15px;
-  background: var(--ink);
-  color: var(--night);
-}
-.card-sign .icon {
-  width: 19px;
-  height: 19px;
-  stroke-width: 2.8;
-}
-.card[data-amount="less"] .card-sign,
-.card[data-amount="never"] .card-sign {
-  background: rgb(23 17 31 / 0.75);
-  color: var(--ink);
-}
-.card[data-wild] .card-sign .icon {
-  fill: currentColor;
-}
-.card-words {
-  max-width: 142px;
-  text-shadow: 0 1px 10px rgb(23 17 31 / 0.9), 0 0 3px rgb(23 17 31 / 0.6);
-}
-.card-lead {
-  display: block;
-  font-size: 0.875rem;
-  font-weight: 560;
-  line-height: 1.2;
-  color: #efe9f6;
-}
-.card-word {
-  display: block;
-  font-size: 1.375rem;
-  font-stretch: 112%;
-  font-weight: 820;
-  letter-spacing: -0.03em;
-  line-height: 1.04;
-  text-wrap: balance;
-}
-.card-word[data-long] {
-  font-size: 1.125rem;
-}
-.card:focus-visible {
-  outline-offset: -5px;
-  border-radius: 18px;
-}
-.card:focus-visible,
-[data-input="controller"] .card:focus {
-  transform: translateY(-22px) scale(1.05);
-}
-@media (hover: hover) and (pointer: fine) {
-  .card:hover {
-    transform: translateY(-22px) scale(1.05);
-  }
-  .card:hover img {
-    transform: translate(-10px, 2px) rotate(-5deg);
-  }
-}
-.card:active {
-  transform: translateY(-14px) scale(1);
-}
-.deal {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 46px;
-  margin-bottom: 26px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 23px;
-  background: #3d3050;
-  box-shadow: inset 0 0 0 1px var(--edge);
-  font-weight: 620;
-  cursor: pointer;
-  transition: transform 140ms var(--ease-out);
-}
-.deal:active {
-  transform: scale(0.96);
-}
-
-/* What a controller can do here stands above the cards. */
-body:has(.hand) .controller-note {
-  z-index: 6;
-  bottom: 178px;
-}
-
 /*
- * A game's own feel, on its page: below the name like a subtitle, inside the
- * game's wide art, with the score right after it.
+ * A game's own feel, on its page: between its name and its score, inside the
+ * game's wide art and all of it on the first screen.
  */
 
 .own-feel {
-  /* All of it has to be in sight at once, and the score too. So a low window gets smaller words. */
-  --big: clamp(1.625rem, min(4.4cqw, 6dvh), 2.875rem);
   position: relative;
+  z-index: 2;
+  max-width: 780px;
   margin-top: 22px;
-  line-height: 1.2;
-}
-.own-feel ul {
-  display: inline;
-}
-.own-feel li {
-  display: inline-block;
-  margin-inline-end: 0.35em;
-  /* Never wider than its column, however long the word is. */
-  font-size: min(max(1.0625rem, var(--big) * 0.56), 100cqw / (var(--letters) * 0.62));
-  font-stretch: 108%;
-  font-weight: 700;
-  letter-spacing: -0.012em;
-  word-spacing: 0.05em;
-}
-.own-feel li:last-child {
-  /* The link stands apart from the words. */
-  margin-inline-end: 0.75em;
-}
-.own-feel li[data-size="3"] {
-  font-size: min(var(--big) * 0.74, 100cqw / (var(--letters) * 0.66));
-  font-stretch: 114%;
-  font-weight: 790;
-  letter-spacing: -0.03em;
-}
-.own-feel li[data-size="4"] {
-  font-size: min(var(--big), 100cqw / (var(--letters) * 0.7));
-  font-stretch: 120%;
-  font-weight: 860;
-  letter-spacing: -0.04em;
-}
-.own-feel li a {
-  text-decoration: none;
-  background: linear-gradient(currentColor, currentColor) 0 96% / 0 0.05em no-repeat;
-  transition: background-size 240ms var(--ease-out);
-}
-.feel-alike {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 1.0625rem;
-  white-space: nowrap;
-}
-.feel-alike .icon {
-  width: 20px;
-  height: 20px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .own-feel li a:hover {
-    background-size: 100% 0.05em;
-  }
 }
 /* The words need room on the first screen. The art above the name and the ring give some of theirs. */
 :root:has(.own-feel) {
-  --clear: clamp(84px, 34dvh - 90px, 250px);
+  --clear: clamp(84px, 42dvh - 200px, 250px);
 }
 .own-feel + .game-score {
   margin-top: 26px;
@@ -660,45 +482,335 @@ body:has(.hand) .controller-note {
 .own-feel + .game-score .score-big {
   --ring: clamp(132px, min(16vw, 23dvh), 236px);
 }
+/* The games that share a word lie over the score. What still looks out steps back. */
+.own-feel + .game-score .score-row {
+  transition: opacity 160ms var(--ease-out);
+}
+.own-feel:has(> .shared) + .game-score .score-row {
+  opacity: 0.16;
+}
+/* How wide a letter and the frame around a word are stands in wall/bricks.ts too. */
+.bricks,
+.bricks ul {
+  display: flex;
+  gap: 7px;
+}
+.bricks {
+  flex-direction: column;
+}
+.bricks[data-screen="narrow"] {
+  display: none;
+}
+.bricks li {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bricks a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  height: 46px;
+  padding: 0 16px 0 13px;
+  border-radius: 13px;
+  background: var(--area);
+  color: var(--night);
+  font-size: 1.125rem;
+  font-stretch: 108%;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 10px 26px -12px rgb(0 0 0 / 0.7);
+  transition:
+    transform 180ms var(--ease-out),
+    filter 160ms ease;
+}
+.bricks .sign {
+  stroke-width: 2.4;
+}
+.bricks ul:first-child a {
+  height: 70px;
+  padding-inline: 18px 24px;
+  border-radius: 18px;
+  font-size: 1.5rem;
+  font-stretch: 112%;
+  font-weight: 820;
+  letter-spacing: -0.03em;
+}
+.bricks [data-first] a {
+  font-size: 2rem;
+  font-stretch: 116%;
+  font-weight: 860;
+  letter-spacing: -0.04em;
+}
+.bricks a[aria-expanded="true"] {
+  box-shadow: 0 0 0 3px var(--night), 0 0 0 5.5px var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bricks a:hover {
+    filter: brightness(1.1);
+    transform: translateY(-3px);
+  }
+}
+.bricks a:active {
+  transform: scale(0.97);
+}
+/* On the corner, as on a cover. There it takes no room from the words. */
+.brick-mark {
+  position: absolute;
+  z-index: 1;
+  top: -7px;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--night);
+  color: var(--you);
+}
+.brick-mark .icon {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.brick-mark[data-kind="off"] {
+  color: var(--off);
+}
+.brick-mark[data-kind="off"] .icon {
+  fill: none;
+  stroke-width: 3.4;
+}
 
-@media (max-width: 1240px) {
-  .hand li {
-    width: 184px;
+/* The narrower rows of wall/bricks.ts, wherever the wider ones have no room. */
+@container (max-width: 609px) {
+  .bricks[data-screen="wide"] {
+    display: none;
   }
-  .card img {
-    width: 58px;
+  .bricks[data-screen="narrow"] {
+    display: flex;
   }
-  .card-words {
-    max-width: 116px;
+  .bricks,
+  .bricks ul {
+    gap: 6px;
   }
-  .card-word {
-    font-size: 1.125rem;
-  }
-  .card-word[data-long] {
+  .bricks a {
+    height: 40px;
+    padding: 0 12px 0 10px;
+    border-radius: 12px;
     font-size: 1rem;
   }
-  .deal span {
-    display: none;
+  .bricks ul:first-child a {
+    height: 48px;
+    padding-inline: 12px 14px;
+    border-radius: 14px;
+    font-size: 1.0625rem;
+  }
+  .bricks [data-first] a {
+    font-size: 1.375rem;
+  }
+}
+
+/* The games that share a word */
+
+.shared {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 9px);
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: minmax(96px, 0.34fr) 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 13px 12px 18px;
+  border-radius: 20px;
+  background: #2c2239;
+  box-shadow:
+    0 30px 70px -14px rgb(0 0 0 / 0.85),
+    inset 0 3px 0 var(--area);
+  animation: shared 200ms var(--ease-out);
+}
+@keyframes shared {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.shared p {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  font-size: 1.125rem;
+  letter-spacing: -0.015em;
+  line-height: 1.14;
+}
+.shared .sign {
+  width: 22px;
+  height: 22px;
+  color: var(--area);
+}
+.shared p a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  font-size: 0.9375rem;
+  font-weight: 560;
+  color: var(--ink-2);
+}
+.shared p a .icon {
+  width: 17px;
+  height: 17px;
+}
+.shared ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.shared li {
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.06);
+}
+.shared li:has(a) {
+  background: none;
+  animation: shared-cover 300ms var(--ease-out) calc(var(--index) * 32ms) backwards;
+}
+@keyframes shared-cover {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+.shared li a {
+  display: block;
+  height: 100%;
+}
+.shared img {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+  transition: transform 180ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .shared li a:hover img {
+    transform: translateY(-4px) scale(1.03);
+  }
+  .shared p a:hover {
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 1180px) {
+  .seek-below {
+    flex-wrap: wrap;
+  }
+  .ideas {
+    flex-basis: 60%;
+  }
+  .seek-rest {
+    flex-basis: 100%;
+    margin-left: 0;
   }
 }
 
 @media (max-width: 760px) {
+  .seek[data-empty] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .seek-asks {
+    font-size: 1.375rem;
+  }
+  .field[data-alone] input {
+    height: 48px;
+    padding: 0 16px;
+  }
+  .line {
+    min-height: 34px;
+    font-size: 1.25rem;
+    line-height: 34px;
+  }
+  .seek:not([data-empty]) .line {
+    padding-right: 0;
+  }
+  .line-own {
+    text-underline-offset: 4px;
+  }
+  .line-word {
+    white-space: normal;
+  }
+  .line-game img {
+    width: 22px;
+    height: 29px;
+  }
+  .field:not([data-alone]) {
+    flex: 1 1 3.4em;
+    max-width: 12em;
+  }
+  .field:not([data-alone]) input {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 9px;
+    font-size: 1rem;
+  }
+  .found {
+    max-width: none;
+    width: calc(100vw - 2 * var(--gutter));
+  }
+  /* Ideas and filters are one row that runs to the edge, so that one sees that it can be pushed. */
+  .seek-below {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 6px;
+    margin: 8px calc(-1 * var(--gutter)) 0;
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ideas,
+  .pill + .ideas {
+    flex: none;
+    margin-left: -8px;
+  }
+  .pill + .ideas {
+    margin-left: 0;
+  }
+  .ideas ul {
+    flex-wrap: nowrap;
+    overflow: visible;
+  }
+  .seek-rest,
+  .seek .among,
+  .seek .among form {
+    display: contents;
+  }
+  .seek-again {
+    position: static;
+  }
+  /* What is chosen shows without pushing, and what is chosen most seldom comes last. */
+  .seek-below :is([data-active], [aria-pressed="true"]) {
+    order: -1;
+  }
+  .seek .side-switch {
+    order: 1;
+  }
+  .feel-wall {
+    margin-top: 12px;
+  }
+
   .own-feel {
-    --big: 1.75rem;
-    margin-top: 16px;
-  }
-  .own-feel li {
-    /* Far enough apart for a finger. */
-    padding-block: 3px;
-  }
-  .feel-alike {
-    min-height: 32px;
+    margin-top: 15px;
   }
   .own-feel + .game-score .score-row {
-    margin-top: 16px;
+    margin-top: 14px;
   }
   .own-feel + .game-score .score-big {
-    --ring: 132px;
+    --ring: 124px;
   }
   /*
    * Cover and name leave room for the words, more of it on a low screen. In
@@ -714,154 +826,43 @@ body:has(.hand) .controller-note {
   [data-scene] .game-head:has(.own-feel) .game-cover {
     width: clamp(92px, 15.5svh, 36%);
   }
+  .game-words:has(.own-feel) h1 {
+    font-size: min(2.5rem, 100cqw / (var(--letters) * 0.66));
+  }
   .game-words:has(.own-feel) h1[data-long] {
     font-size: min(9.2cqw, var(--most), 100cqw / (var(--letters) * 0.66));
   }
-  .feel {
-    --word: clamp(1.875rem, 9.4vw, 2.75rem);
-    padding-bottom: 170px;
+  .shared {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 10px;
+    padding-left: 13px;
   }
-  /* A long word gets smaller letters, and its small words go above it when both don't fit. */
-  .word {
-    flex-wrap: wrap;
-    max-width: 100%;
+  .shared p {
+    font-size: 1rem;
   }
-  .word .grip {
-    font-size: min(1em, (100vw - 2 * var(--gutter)) / (var(--letters) * 0.62));
+  .shared ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .word[data-amount="lots"] .grip {
-    font-size: min(1.5em, (100vw - 2 * var(--gutter)) / (var(--letters) * 0.68));
-  }
-  .start {
-    flex-wrap: nowrap;
-  }
-  /* "Start over" and the filters share a row, or little of the wall would be in sight. */
-  .below-mix {
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: 6px 16px;
-  }
-  .mix-hint {
-    display: contents;
-  }
-  .mix-hint span {
-    flex: 1 0 100%;
-    color: var(--ink-2);
-  }
-  .among {
-    flex: 1 1 0;
-    min-width: 0;
-    margin-left: 0;
-  }
-  .mix-hint ~ .among form {
-    margin-left: 0;
-    padding-left: 0;
-  }
-  .examples ~ .among {
-    flex-basis: 100%;
-  }
-  .feel-wall {
-    display: flex;
-    flex-direction: column;
-  }
-  .feel-wall .size-rule {
-    order: 1;
-    margin: 28px 0 0;
-  }
-  .feel-wall .wall {
-    margin-top: 18px;
-  }
-  .feel-wall .searched {
-    order: 2;
-    margin-top: 18px;
-  }
-  .grip,
-  .start-game {
-    font-stretch: 108%;
-  }
-  .hand {
-    justify-content: flex-start;
-    padding: 34px 0 0;
-    gap: 0;
-  }
-  .hand ul {
-    flex: 1;
-    justify-content: flex-start;
-    gap: 8px;
-    padding: 14px 14px max(12px, env(safe-area-inset-bottom));
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: 14px;
-    scrollbar-width: none;
-  }
-  .hand li {
-    flex: none;
-    width: 142px;
-    margin: 0;
-    scroll-snap-align: start;
-    transform: none;
-  }
-  .card {
-    height: 108px;
-    gap: 6px;
-    padding: 10px 12px;
-    border-radius: 16px;
-  }
-  .card-sign {
-    width: 24px;
-    height: 24px;
-    margin-left: -2px;
-  }
-  .card-word {
-    font-size: 1.125rem;
-  }
-  .card-word[data-long] {
-    font-size: 0.9375rem;
-  }
-  .card-lead {
-    font-size: 0.8125rem;
-  }
-  .card:focus-visible,
-  .card:hover {
-    transform: none;
-  }
-  .card:active {
-    transform: scale(0.97);
-  }
-  .card img {
-    width: 46px;
-    top: 10px;
-    right: -5px;
-  }
-  .card-words {
-    max-width: 112px;
-  }
-  .deal {
-    position: absolute;
-    right: 12px;
-    top: 0;
-    height: 40px;
-    margin: 0;
-  }
-  .found {
-    max-width: none;
-    width: calc(100vw - 2 * var(--gutter));
+  .shared li:nth-child(n + 4) {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hand li {
+  .line-menu,
+  .ideas li span,
+  .shared,
+  .shared li:has(a) {
     animation: none;
   }
-  .card:is(:hover, :focus-visible, :active),
-  [data-input="controller"] .card:focus,
-  .card:hover img {
-    transform: none;
+  .bricks a,
+  .ideas button,
+  .shared img {
+    transition-property: background-color, filter;
   }
-  .card,
-  .turner,
-  .grip {
-    transition-property: opacity, visibility, background-color;
+  .bricks a:is(:hover, :active),
+  .ideas button:active,
+  .shared li a:hover img {
+    transform: none;
   }
 }

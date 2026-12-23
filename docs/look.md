@@ -12,7 +12,7 @@ The better a game's score, the bigger its cover. Cover art is the color of every
 - **Instead of a sentence:** a sign that everybody knows and that means the same everywhere, such as a heart that a press fills or empties. The thing itself, such as the covers somebody loved in place of a description of them. Or one meaning for one look: a big cover means a high score everywhere.
 - **How to find out:** give pictures of the page to somebody who has never seen it, or to a fresh agent, without a word about it. Ask what each thing means, what can be pressed and what happens then. Change what they get wrong, and ask somebody else.
 
-`/for-you` follows this. Older pages still have sentences that don't.
+Two sentences that don't follow this are left: the headline of the start page, which is still to be decided, and the note in the filter for scores.
 
 ## How big a cover is
 
@@ -24,7 +24,7 @@ The steps come from the real catalog. On 22 December 2026 it had 355,991 games, 
 - **No score, or fewer than 80 points:** the smallest size. An unknown game must not look better than a known one.
 - **Nothing on the page reaches a step:** all covers are equally big and hang in even rows, larger than small covers in a mix.
 
-`sizeRuleText` puts the rule into words for exactly the games on the page. Change both together.
+No page puts this rule into words, except the headline of the start page.
 
 ### Critics, both or players
 
@@ -34,6 +34,7 @@ Above every wall someone can pick whose scores count. It is both until they do. 
 - **A game that this side hasn't scored** hangs with the smallest cover and says so: "No critics yet", or "Too few critics" when there were some. In "highest score first" it comes last. It never disappears, because picking a side isn't a filter.
 - **Nobody is punished for half a score** once one side was picked. That side is the whole question then.
 - **"Highest score first" and "At least … points" follow the side** too. Otherwise the biggest covers wouldn't come first. All other orders stay as they are, so covers grow and shrink where they hang and the browser needs no answer from the server. The start page keeps its games for every side as well, or a side would swap in games hardly anyone knows.
+- **A side that stands alone fills the whole ring.** Half a ring beside "Players 85" looked like 50 of 100. With both sides there, each has its half. When the side that was picked has no score, the ring stays empty.
 - **A cover changes only when its score crosses a step.** The wall for one side has as many columns as the one for both (`layoutLike`), and opens with the same game unless that side thinks far less of it (`biggestFirst`). Before that, covers of the same size got narrower, and a phone swapped its first cover for one point. Of 47 walls, 43 stay without a gap that way. One with more than a single gap may choose its own columns.
 
 ## The scene behind a game's page
@@ -59,16 +60,40 @@ Rows on a computer are equally high, so the room for the words must be known bef
 
 ## Finding a game by feel
 
-On `/feel` the search is a sentence of big words, and **the bigger a word, the more of it**. Four sizes: crossed out, small, big and huge. There are no sliders, tags or lists of traits, because a form with 475 of them is no fun.
+On `/feel` the search is one line that reads as a sentence: "Like Portal 2, but a lot more loneliness, less talk, no guns". There are no sliders, tags or lists of traits, because a form with 475 of them is no fun.
 
-- **Every word is a real slider** (`<input type="range">` in [`word.tsx`](../app/components/feel/word.tsx)), so arrow keys and screen readers know what to do. A place or a season is there or not, so it has two sizes.
-- **The hand of cards says what could come next.** Four come from the search, and the fifth is something that at most 15% of all games have. The same address always deals the same cards ([`cards.server.ts`](../app/feel/cards.server.ts)). Pointing at a card dims the covers that it wouldn't keep.
+- **Every word opens a menu that says the same word in all its amounts**, from "a lot more loneliness" to "no loneliness", and "Remove". So nobody has to learn what a size or a color stands for. With the keyboard the arrow keys turn a word and Delete takes it away. A place or a season is there or not, so it has two amounts.
+- **The more of it, the bigger the word**, within one line. That helps whoever reads it again, and nothing depends on it. The words were as big as a headline before, and six of them filled a phone.
+- **A row of ideas says what could come next**: a plus, a minus or a crossed circle, and one word. Four come from the search, and the fifth is something that at most 15% of all games have. The same address always has the same ideas ([`ideas.server.ts`](../app/feel/ideas.server.ts)). Pointing at one dims the covers that it wouldn't keep.
 - **The address holds the whole search**, and every change is a step that "back" and Ctrl+Z take back. Several turns of one word within a second and a half are one step.
-- **[`words.ts`](../app/feel/words.ts) has a short word for every trait**, because the labels of the list are made for writers. A new word has to fit after "more" and has no comma. A trait without a word shows its label.
+- **[`words.ts`](../app/feel/words.ts) has a short word for every trait**, because the labels of the list are made for writers. A new word has to fit after "more", has no comma, and says something to whoever has never seen the list: "a connected map" and not "places that fold back". A trait without a word shows its label.
 - **A cover says why it hangs there** in the same words, and "maybe guns" when nobody could tell about something that was crossed out.
+- **Where nothing fits**, everything that was asked for hangs there with a cross, one press away from being gone.
 - **Only games with a fingerprint can be found.** The page says how many those are below the wall, once.
 
-A game's own page has the six words that make it what it is, right below its name and in front of its wide picture, with the score after them. All of that is on the first screen. The picture above the name (`--clear`), the ring and, on a phone, the cover are a little smaller there than on a page without the words. Look at a window of 1366 by 700 points, and at a phone of 390 by 664, which is what Safari's bars leave of an iPhone, before you change any of these sizes.
+### Six areas
+
+Mood, action, brains, building, story and world. Each has a color, a sign and a name in [`areas.ts`](../app/feel/areas.ts), and every word of the search belongs to one. How long a game takes belongs to none.
+
+- **The six colors stay apart** from each other, from critics, players and the pink of the person, and for color-blind people. `test/feel-areas.test.ts` measures it, so run it after changing one.
+- **A color never stands alone.** The sign or the word is always with it.
+
+### What a game feels like
+
+On its own page, right below its name and in front of its wide picture: up to six words as bricks in the colors of their areas ([`own-words.server.ts`](../app/feel/own-words.server.ts)). The most telling one is the biggest.
+
+- **The rows are full**, like a wall. [`bricks.ts`](../app/wall/bricks.ts) puts the words into two rows where there are 610 pixels and into three everywhere else, and leaves out what doesn't fit. The badges sit on the corners, so they take no room from the words.
+- **A press on a brick shows five games that have a lot of the same**, right below it, and "More" goes on to all of them.
+- **All of that is on the first screen, with the score after it.** The picture above the name (`--clear`), the ring and, on a phone, the cover are a little smaller there than on a page without the words. Look at a window of 1366 by 700 points, and at a phone of 390 by 664, which is what Safari's bars leave of an iPhone, before you change any of these sizes.
+
+### Three cards
+
+`/draw` is for evenings when nobody knows what to play. Three cards lie there face down: a feeling, something to do, a place. A press turns one over, and three together lead to games that have all three. A press on a card that lies face up draws another one from its pile.
+
+- **There is always a game.** A card is drawn only from those that leave one of the 2,500 best known games, and three or more wherever that is possible ([`draw.server.ts`](../app/feel/draw.server.ts)).
+- **The cards stand in the address**, so "back" from a game finds them again, and a link shows somebody else the same three.
+- **It is no second search.** "All games like this" leads to `/feel` with the three words in the line.
+- **The demo has no cards**, because its made-up games have no pictures.
 
 ## Games for you
 
@@ -113,11 +138,14 @@ On `/for-you`, for whoever hasn't said three games they loved. A table of covers
 
 ### On a game's page
 
-The four words stand by the cover, and below them how well the game fits, in words such as "Your kind of game", with the reason. It has no number and no ring, and it is far from the score. Without three loved games it says what is missing. Its own words for what the game is like light up in pink where somebody goes for them, and in red where it puts them off. The same words have the same color in the reason, so that one shows what the other means.
+The four words stand by the cover, and below them how well the game fits, in words such as "Your kind of game", with the reason. It has no number and no ring, and it is far from the score. Without three loved games it says what is missing. The bricks that say what the game feels like get the badges of a cover: a pink heart where somebody goes for it, a red cross where it puts them off.
 
 ### In a search by feel
 
-"For me" ends the sentence with "and for me". What suits them comes first and games they know stay out. The address says only `me=1`. So a link that somebody shares shows everybody a wall of their own.
+The button "For me" stands with the filters, because it does what they do: other games hang there afterwards. What suits them comes first and games they know stay out. The address says only `me=1`. So a link that somebody shares shows everybody a wall of their own.
+
+- **It has a person as its sign, and turns pink when it is on.** As a word in the sentence ("and for me") it needed another sentence that said what it does.
+- **Whoever hasn't said three games they loved** gets to `/for-you` with it, where a table of covers asks for them.
 
 ## Names in every script
 
@@ -140,7 +168,7 @@ Checked in Chrome 140 and 161, Firefox 141 and 162, and the engine of Safari 26.
 
 - **The menus of the filters are placed by script**, not with CSS anchor positioning. With it Safari 26.0 starts the opening animation anew without end, and the menu stays invisible. Safari 27 no longer does.
 - **Safari doesn't focus a button that is clicked**, and then frames whatever a script focuses next. `focusOn` in `pick.tsx` says whether the keyboard was used.
-- **Safari on a phone gives a tap to the nearest button** that is there when the finger leaves. So buttons that a tap brings up, like those of a word on `/feel`, have to wait for its `click`. With `pointerup` the first tap pressed one of them.
+- **Safari on a phone gives a tap to the nearest button** that is there when the finger leaves. So buttons that a tap brings up, like the menu of a word on `/feel`, have to wait for its `click`. With `pointerup` the first tap pressed one of them.
 - **Firefox before version 144 can't fly covers.** It shows the finished page at once.
 - **In Firefox a click on a link made with Enter looks like one made with the mouse.** `SideSwitch` listens to what was pressed instead, because covers move only for a mouse or a finger.
 
@@ -156,8 +184,10 @@ Something moves when it answers a person or when the score lands. Only position,
 | Picking critics, both or players | Covers grow, shrink and move to their new places from wherever they are, so it can be changed again on the way | 0.5 s |
 | "Pick one for me" | Seven cards fly off the deck, slower and slower, and one stays. A tap or "Stop" keeps the one that lies on top. Then its score lands on the corner, and the card gives way | 1.5 s |
 | "Something else" | The card flies off and the next one comes up from the stack | 0.4 s |
-| Turning a word | It grows or shrinks at once, and the words after it make room. The wall follows when the answer is there | 0.3 s |
-| Playing a card | Its word flies from the card into the sentence, and the next hand is dealt card by card | 0.4 s, and 0.5 s for five cards |
+| Asking for more or less of a word | The words after it make room at once. The wall follows when the answer is there | 0.3 s |
+| Taking an idea | Its word flies from the row into the sentence, and the next ideas come one after the other | 0.4 s, and 0.3 s for the ideas |
+| Pressing a brick | The games behind it come up below, one after the other | 0.2 s, and 0.4 s for the covers |
+| Turning over a card on `/draw` | It turns, and with the third one all cards shrink and the games are dealt below | 0.5 s, and 0.4 s for each game, 55 ms apart |
 | Saying what one thinks of a game | The badge is stamped on its corner. For "Loved it", hearts burst | 0.25 s, and 0.7 s for the hearts |
 | Answering at the start | A loved game flies to the others at the lower edge, and any other one drops or rises away. The next one is dealt into its place | 0.44 s, or 0.26 s |
 | "Show new games", or another kind | Covers that stay move to their new places, as with a filter | 0.5 s |
@@ -188,6 +218,6 @@ Pixel effects are the one thing on the site with visible pixels, and there are f
 
 With a game controller the directions move over the wall, A opens, B goes back and Y picks a game. The arrow keys move over the wall as well.
 
-On `/feel` the directions also reach the words and the cards. The shoulder buttons go through the cards, the triggers make a word smaller or bigger, and X takes it away. The first press of a trigger goes to the last word.
+On `/feel` the directions also reach the words and the ideas. The shoulder buttons go through the ideas, the triggers ask for less or more of a word, and X takes it away. The first press of a trigger goes to the last word. B closes a menu before it goes back.
 
 On `/for-you` they reach the covers on the table, the four words above it, the tiles and their words. Anything else that the directions should reach gets `data-stop`.

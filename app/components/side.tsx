@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { type MouseEvent, useRef } from "react";
 import { Link, useLocation, useNavigation, useSearchParams } from "react-router";
 import { readSide, type Side, SIDES, withSide } from "../../core/catalog/query.ts";
 import { noteHand } from "../wall/regrow.ts";
@@ -7,6 +7,14 @@ import { noteHand } from "../wall/regrow.ts";
 export function useSide(): Side {
   const [params] = useSearchParams();
   return readSide(params);
+}
+
+/** The same, but at once: also while the page that says it is still on its way. */
+export function useNextSide(): Side {
+  const { pathname } = useLocation();
+  const next = useNavigation().location;
+  const shown = useSide();
+  return next?.pathname === pathname ? readSide(new URLSearchParams(next.search)) : shown;
 }
 
 /** Half a ring for one side and a whole one for both, as in the rings below the covers. */
@@ -22,14 +30,16 @@ function Halves({ side }: { side: Side }) {
 /**
  * Critics, both or players: the covers of every wall on the page follow. It
  * takes the place of the address before it, so going back leaves the page
- * instead of walking through every side that someone looked at.
+ * instead of walking through every side that someone looked at. `onPick` is for
+ * a page that knows sooner than its address what else was asked for.
  */
-export function SideSwitch() {
-  const { pathname, search, state } = useLocation();
-  const shown = useSide();
-  // The choice shows at once, also when the page takes a moment to follow.
+export function SideSwitch({ onPick }: { onPick?: (event: MouseEvent, side: Side) => void }) {
+  const here = useLocation();
   const next = useNavigation().location;
-  const side = next?.pathname === pathname ? readSide(new URLSearchParams(next.search)) : shown;
+  // Whoever changes something else on the page at the same time gets both.
+  const { pathname, search, state } = next?.pathname === here.pathname ? next : here;
+  const isOnlySide = withSide(pathname + search, "both") === withSide(here.pathname + here.search, "both");
+  const side = useNextSide();
   // The click itself doesn't say it: in Firefox one made with Enter looks like one made with the mouse.
   const pressed = useRef(false);
   return (
@@ -38,13 +48,16 @@ export function SideSwitch() {
         <Link
           key={choice}
           to={withSide(pathname + search, choice)}
-          replace
+          replace={isOnlySide}
           state={state}
           preventScrollReset
           aria-current={choice === side ? "true" : undefined}
           onPointerDown={() => (pressed.current = true)}
           onKeyDown={() => (pressed.current = false)}
-          onClick={() => noteHand(pressed.current && choice !== side)}
+          onClick={(event) => {
+            noteHand(pressed.current && choice !== side);
+            onPick?.(event, choice);
+          }}
         >
           <Halves side={choice} />
           {SIDES[choice]}

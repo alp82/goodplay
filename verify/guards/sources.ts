@@ -11,7 +11,7 @@ const PROPERTIES: Record<string, string> = {
 };
 
 /** Where a program of ours sends requests. A new place is a new source, or somebody's data that leaves. */
-const REQUESTS_FROM = new Set(["core/igdb/client.ts", "core/steam/client.ts", "core/wikidata/client.ts", "app/taste/ask.ts"]);
+const REQUESTS_FROM = new Set(["core/igdb/client.ts", "core/steam/client.ts", "core/wikidata/client.ts", "app/taste/ask.ts", "app/components/feel/use-answer.ts"]);
 
 /** Every site that the code names: sources, credits and the links on a game's page. */
 const SITES = new Set([

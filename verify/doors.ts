@@ -13,8 +13,8 @@ const DOORS: Record<string, string[]> = {
   // The pages' whole way into the catalog, and what a name or an address is.
   catalog: ["game", "names", "overview", "query", "rebuild", "search", "releases", "spelling", "foldings"],
   db: ["client", "locks", "migrate"],
-  // `query` also runs in the browser, which must not load the rest.
-  feel: ["index", "query", "similar"],
+  // `query` also runs in the browser, which must not load the rest. `memory` has the fingerprints for whoever compares by themselves.
+  feel: ["index", "query", "similar", "memory"],
   fingerprint: ["answer", "backup", "calls", "definition", "hand-in", "lists", "progress", "runner", "settle", "start", "work"],
   igdb: ["check", "client", "import", "scene", "shapes", "store", "terms"],
   matching: ["rebuild", "steam"],
