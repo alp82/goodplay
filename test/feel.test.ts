@@ -262,17 +262,15 @@ describe("drawing three cards", () => {
 
   test("each goes with those that lie there, so that a full table always has a game", async () => {
     expect(await canDraw(sql)).toBe(true);
-    let full = 0;
+    const evenings = [];
     for (let evening = 0; evening < 40; evening += 1) {
       const drawn = await drawCards(sql, {}, PILE_NAMES);
       const { table, games } = await readTable(sql, drawn);
       expect(Object.values(table).map(({ key }) => key)).toEqual(Object.values(drawn));
-      if (Object.keys(drawn).length === PILE_NAMES.length) {
-        full += 1;
-        expect(games.length).toBeGreaterThan(0);
-      } else expect(games).toEqual([]);
+      evenings.push({ isFull: Object.keys(drawn).length === PILE_NAMES.length, hasGames: games.length > 0 });
     }
-    expect(full).toBeGreaterThan(0);
+    expect(evenings.filter(({ isFull }) => isFull).length).toBeGreaterThan(0);
+    expect(evenings.filter(({ isFull, hasGames }) => isFull !== hasGames)).toEqual([]);
   });
 
   test("another card takes the place of one, and the others stay", async () => {
@@ -283,9 +281,9 @@ describe("drawing three cards", () => {
   });
 
   test("the address holds the cards, and nothing that isn't one", () => {
-    const search = "feeling=feel.fear&place=world.places.lighthouse&turn=deed";
-    const params = new URLSearchParams(search);
-    expect(drawPath(readDrawn(params), "both", readTurns(params))).toBe(`/draw?${search}`);
+    const path = "/draw?feeling=feel.fear&place=world.places.lighthouse&turn=deed";
+    const params = new URLSearchParams(path.split("?")[1]);
+    expect(drawPath(readDrawn(params), "both", readTurns(params))).toBe(path);
     expect(drawPath({}, "players")).toBe("/draw?side=players");
     expect(readDrawn(new URLSearchParams("feeling=world.places.ship&deed=1&place="))).toEqual({});
   });
