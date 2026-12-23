@@ -83,7 +83,8 @@ The limits are in [`app/crowd.server.ts`](../app/crowd.server.ts), [`app/calcula
 
 ## How it is locked up
 
-- **Postgres has no port**, and its network leads nowhere else. Its password is made on the server and never leaves it.
+- **Postgres has no port**, and its network leads nowhere else. Its passwords are made on the server and never leave it. To change one, delete `database_url` in `online/secrets/site/` or `upkeep/`, and start `up` again.
+- **Each part may do only its own work in the database.** The site reads all tables, and writes only to those of the accounts. Upkeep owns the database, and `load` and `restore` have no more rights than upkeep. Only `online.sh` itself is the superuser, for making the logins and the database ([`roles.sql`](../ops/online/roles.sql)).
 - **Nothing runs as root**, no program can change itself or gain a right, and each has a limit for its memory.
 - **Secrets are files**, in a folder that only its owner can open. Each part sees only its own.
 - **Logs have no names of games that somebody typed, and no addresses of people.** Docker keeps the last 50 MB of each part.
