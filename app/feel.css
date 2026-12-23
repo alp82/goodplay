@@ -684,6 +684,31 @@ html:has(.hand) {
   .start {
     flex-wrap: nowrap;
   }
+  /* "Start over" and the filters share a row, or little of the wall would be in sight. */
+  .below-mix {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px 16px;
+  }
+  .mix-hint {
+    display: contents;
+  }
+  .mix-hint span {
+    flex: 1 0 100%;
+    color: var(--ink-2);
+  }
+  .among {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .mix-hint ~ .among form {
+    margin-left: 0;
+    padding-left: 0;
+  }
+  .examples ~ .among {
+    flex-basis: 100%;
+  }
   .feel-wall {
     display: flex;
     flex-direction: column;

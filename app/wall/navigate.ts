@@ -1,4 +1,4 @@
-import { type Direction, nextBox } from "./move.ts";
+import { type Box, type Direction, nextBox } from "./move.ts";
 
 const KEYS: Record<string, Direction> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 
@@ -23,15 +23,18 @@ export const STOPS = ".tile, [data-stop]";
  * has buttons of its own.
  */
 export function moveOnPage(direction: Direction): boolean {
-  const hand = document.activeElement?.closest(".hand");
-  const inHand = hand && (direction === "left" || direction === "right");
-  const stops = [...(inHand ? hand : document).querySelectorAll<HTMLElement>(STOPS)];
-  return moveAmong(stops.filter((stop) => stop === document.activeElement || (stop.getClientRects().length > 0 && (inHand || !stop.closest(".hand")))), direction);
+  const at = document.activeElement;
+  const hand = at?.closest(".hand");
+  if (hand && (direction === "left" || direction === "right")) return moveAmong([...hand.querySelectorAll<HTMLElement>(STOPS)], direction);
+  const stops = [...document.querySelectorAll<HTMLElement>(STOPS)].filter((stop) => stop === at || (!stop.closest(".hand") && stop.getClientRects().length > 0));
+  // Of a cover below the cards only what looks out above them counts.
+  const edge = hand ? at!.getBoundingClientRect().top : Infinity;
+  return moveAmong(stops, direction, ({ left, top, right, bottom }) => ({ left, top, right, bottom: top < edge ? Math.min(bottom, edge) : bottom }));
 }
 
-function moveAmong(places: HTMLElement[], direction: Direction): boolean {
+function moveAmong(places: HTMLElement[], direction: Direction, seen: (box: DOMRect) => Box = (box) => box): boolean {
   const at = places.indexOf(document.activeElement as HTMLElement);
-  const next = at < 0 ? null : nextBox(places.map((place) => place.getBoundingClientRect()), at, direction);
+  const next = at < 0 ? null : nextBox(places.map((place, index) => (index === at ? place.getBoundingClientRect() : seen(place.getBoundingClientRect()))), at, direction);
   if (next === null) return false;
   places[next]!.focus({ preventScroll: true });
   places[next]!.scrollIntoView({ block: "nearest", inline: "nearest" });

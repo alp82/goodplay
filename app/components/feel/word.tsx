@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, type PointerEvent, useRef } from "react";
+import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, useRef } from "react";
 import { type Amount, type Labels, leadIn, scaleOf, type Wish, wishText, wordFor } from "../../feel/query.ts";
 import { Icon } from "../icons";
 
@@ -18,6 +18,10 @@ interface WordProps {
 /** So far a word is pulled for one more size. */
 const PULL = 64;
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, "+": 1, ArrowLeft: -1, ArrowDown: -1, "-": -1 };
+/** The focus stays on the slider. A button that took it would lose it at the end of the scale, and all three would be gone. */
+const keepFocus = (event: MouseEvent) => event.preventDefault();
+/** The keyboard has the slider for this. */
+const button = { type: "button", tabIndex: -1, onMouseDown: keepFocus } as const;
 
 /**
  * One word of the sentence. The bigger it is, the more of it. It grows when
@@ -88,8 +92,7 @@ export function Word({ wish, compared, labels, goesOn, onTurn, onSet, onDrop }: 
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
-        // Pressing the word must not take the focus from its slider.
-        onMouseDown={(event) => event.preventDefault()}
+        onMouseDown={keepFocus}
       >
         <span aria-hidden="true">{word}</span>
         {goesOn && (
@@ -111,13 +114,13 @@ export function Word({ wish, compared, labels, goesOn, onTurn, onSet, onDrop }: 
         />
       </span>
       <span className="turner">
-        <button type="button" data-turn="less" onClick={() => onTurn(wish.key, -1)} disabled={at === 0} aria-label={`Less: ${word}`} tabIndex={-1}>
+        <button {...button} data-turn="less" onClick={() => onTurn(wish.key, -1)} disabled={at === 0} aria-label={`Less: ${word}`}>
           <Icon name="minus" />
         </button>
-        <button type="button" data-turn="more" onClick={() => onTurn(wish.key, 1)} disabled={at === scale.length - 1} aria-label={`More: ${word}`} tabIndex={-1}>
+        <button {...button} data-turn="more" onClick={() => onTurn(wish.key, 1)} disabled={at === scale.length - 1} aria-label={`More: ${word}`}>
           <Icon name="plus" />
         </button>
-        <button type="button" data-turn="away" onClick={() => onDrop(wish.key)} aria-label={`Take away: ${word}`} tabIndex={-1}>
+        <button {...button} data-turn="away" onClick={() => onDrop(wish.key)} aria-label={`Take away: ${word}`}>
           <Icon name="close" />
         </button>
       </span>
