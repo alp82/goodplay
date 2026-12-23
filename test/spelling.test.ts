@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from "vitest";
+import { forgetWords, KnownWords, knownWords } from "../core/catalog/known-words.ts";
 import { countSlips, readingsOf } from "../core/catalog/spelling.ts";
 import { testDatabase } from "./support/database.ts";
 
@@ -20,7 +21,7 @@ describe("what a word may have been meant as", () => {
         ('winter', 700, 100), ('witcher', 50, 9000), ('2048', 9, 9), ('god', 900, 50)`;
   });
   const wordsFor = async (...typed: string[]) =>
-    (await readingsOf(sql, typed)).map((readings) => readings.map((reading) => reading.word));
+    readingsOf(await knownWords(sql), typed).map((readings) => readings.map((reading) => reading.word));
 
   test("the fewest slips come first, then the best known word", async () => {
     expect(await wordsFor("zelta")).toEqual([["zelta", "zelda"]]);
@@ -31,6 +32,7 @@ describe("what a word may have been meant as", () => {
   test("among words nobody knows the more used one comes first, then the alphabet decides", async () => {
     const unknown = [["dorpel", 1], ["dorpal", 1], ["dorpul", 3], ["dorpol", 1]] as const;
     for (const [word, names] of unknown) await sql`insert into search_words values (${word}, ${names}, 0)`;
+    forgetWords();
     expect(await wordsFor("dorpil")).toEqual([["dorpil", "dorpul", "dorpal", "dorpel", "dorpol"]]);
   });
 
@@ -39,7 +41,27 @@ describe("what a word may have been meant as", () => {
   });
 
   test("a changed letter costs less in a long word", async () => {
-    const [short, long] = await readingsOf(sql, ["maroi", "wicther"]);
+    const [short, long] = readingsOf(await knownWords(sql), ["maroi", "wicther"]);
     expect(long![1]!.cost).toBeLessThan(short![1]!.cost);
+  });
+});
+
+describe("the words in memory", () => {
+  // Every word of three letters out of these, and some longer ones that share a beginning.
+  const letters = ["a", "b", "c", "d"];
+  const all = [...letters.flatMap((a) => letters.flatMap((b) => letters.map((c) => a + b + c))), "abcd", "abdc", "abcabc", "bacdab", "dabcdabc", "ß", "été"];
+  const words = new KnownWords(all.toReversed().map((word, index) => ({ word, names: index, popularity: 0 })));
+
+  test.each(["abc", "bca", "abcd", "ab", "dabcadbc", "bbbb", "été"])("near %s are the same as when each is compared on its own", (typed) => {
+    for (const most of [1, 2, 3]) {
+      const near = words.near(typed, most).map(({ word, slips }) => `${word} ${slips}`);
+      expect(near.toSorted()).toEqual(all.map((word) => [word, countSlips(word, typed)] as const).filter(([, slips]) => slips <= most).map(([word, slips]) => `${word} ${slips}`).toSorted());
+    }
+  });
+
+  test("a word is found by itself, and what isn't there is not", () => {
+    expect(words.find("bacdab")).toMatchObject({ word: "bacdab" });
+    expect(words.find("bacda")).toBeNull();
+    expect(new KnownWords([]).find("a")).toBeNull();
   });
 });

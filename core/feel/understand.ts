@@ -1,7 +1,8 @@
 import { normalizeName } from "../catalog/names.ts";
 import { readCatalogQuery } from "../catalog/query.ts";
-import { type CatalogResult, findGames, type GameCard } from "../catalog/search.ts";
-import { countSlips, spelledRight } from "../catalog/spelling.ts";
+import { knownWords } from "../catalog/known-words.ts";
+import { type CatalogResult, findGames, type GameCard, isNameOfSome } from "../catalog/search.ts";
+import { countSlips, isSpelledRight } from "../catalog/spelling.ts";
 import type { Database } from "../db/client.ts";
 import { type Among, findAmong } from "./among.ts";
 import { addressesFor, findDuration } from "./durations.ts";
@@ -96,8 +97,8 @@ export async function understand(sql: Database, text: string): Promise<Understoo
   };
 
   const vocabulary = vocabularyOf(feel);
-  const isSpelledRight = await spelledRight(sql, wordsOf(rest));
-  const read = (wishes: string) => readWishes(feel, wishes, isSpelledRight, add, understood.left);
+  const known = await knownWords(sql);
+  const read = (wishes: string) => readWishes(feel, wishes, (word) => isSpelledRight(known, word), add, understood.left);
 
   ({ rest, ...understood.among } = findAmong(rest.replace(ASKING, " ").replace(SWEARING, " ")));
   const duration = findDuration(rest);
@@ -178,7 +179,7 @@ function sayingOf(vocabulary: Vocabulary, text: string): "one thing" | "several 
 
 type Add = (direction: Direction, aspect: FoundAspect | null, degree?: Degree | null) => void;
 
-function readWishes(feel: Feel, text: string, isSpelledRight: (word: string) => boolean, add: Add, left: string[]): void {
+function readWishes(feel: Feel, text: string, isWord: (word: string) => boolean, add: Add, left: string[]): void {
   const vocabulary = vocabularyOf(feel);
   const words = wordsOf(text);
   const unknown: string[] = [];
@@ -196,7 +197,7 @@ function readWishes(feel: Feel, text: string, isSpelledRight: (word: string) => 
       if (typeof phrase !== "string") wish(phrase);
       else if (!saysNothing(phrase)) {
         // A word that names of games are full of isn't a slip of the finger. Then nothing here fits it.
-        const guess = isSpelledRight(phrase) ? null : vocabulary.misspelled(phrase);
+        const guess = isWord(phrase) ? null : vocabulary.misspelled(phrase);
         if (guess) wish(guess);
         else unknown.push(phrase);
       }
@@ -291,7 +292,7 @@ async function findNamed(sql: Database, vocabulary: Vocabulary, names: string, i
  */
 async function findGame(sql: Database, typed: string, exact: boolean): Promise<GameCard | null> {
   const name = nameIn(typed);
-  if (name.length < 2) return null;
+  if (name.length < 2 || (exact && !(await isNameOfSome(sql, name)))) return null;
   const { games } = await findGames(sql, readCatalogQuery(new URLSearchParams({ q: name })));
   const namesOf = (game: (typeof games)[number]) => [game.name, game.matchedName ?? game.name].map(normalizeName);
   const same = bestKnown(games.filter((game) => namesOf(game).includes(name)));

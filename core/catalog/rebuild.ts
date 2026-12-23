@@ -1,6 +1,7 @@
 import type { Queryable, Transaction } from "../db/client.ts";
 import { EROTIC_KEYWORDS, EROTIC_THEME, GAME_STATUS } from "../igdb/terms.ts";
 import { heldVotes } from "../scoring/votes.ts";
+import { forgetWords } from "./known-words.ts";
 import { countVotes, popularityOf } from "./popularity.ts";
 import { firstRelease } from "./releases.ts";
 import { isProgramFile, normalizeName, sortName } from "./names.ts";
@@ -182,4 +183,5 @@ async function rebuildSearchWords(tx: Transaction): Promise<void> {
     insert into search_words select word, names, popularity from new_words
     on conflict (word) do update set names = excluded.names, popularity = excluded.popularity
     where (search_words.names, search_words.popularity) is distinct from (excluded.names, excluded.popularity)`;
+  forgetWords();
 }

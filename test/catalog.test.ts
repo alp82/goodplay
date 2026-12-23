@@ -1,6 +1,7 @@
 import { describe, expect, onTestFinished, test } from "vitest";
 import { getGame } from "../core/catalog/game.ts";
 import { getFilterOptions, getStartPage } from "../core/catalog/overview.ts";
+import { forgetWords } from "../core/catalog/known-words.ts";
 import { catalogPath, readCatalogQuery, withSide } from "../core/catalog/query.ts";
 import { firstRelease } from "../core/catalog/releases.ts";
 import { findGames } from "../core/catalog/search.ts";
@@ -68,7 +69,9 @@ describe("search", () => {
       select id, id, 'alternative', word || spelling, word || lower(spelling)
       from jsonb_to_recordset(${sql.json(rows)}) as r(word text, id int), unnest(array[' One', ' Two']) spelling`;
     await sql`insert into search_words select word, 4, 0 from unnest(${words}::text[]) word`;
+    forgetWords();
     onTestFinished(async () => {
+      forgetWords();
       await sql`delete from search_names where normalized like 'quabbl%'`;
       await sql`delete from search_words where word like 'quabbl%'`;
     });
@@ -77,6 +80,7 @@ describe("search", () => {
     // An update moves a row to the end of its table.
     await sql`update search_words set names = names where word = any(${words.slice(0, 5)}::text[])`;
     await sql`update search_names set kind = kind where normalized like 'quabbl_ one'`;
+    forgetWords();
     expect(await find("q=quabblx")).toEqual(before);
   });
 
