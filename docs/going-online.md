@@ -72,8 +72,11 @@ Tried on 23 December 2026 with two cores and the real catalog, on a computer tha
 | sends 50 long lists at once to `/taste/games` for as long as they like | ten wait, the others are told to come again | 0.03 to 0.1 s |
 | asks for 50 mixes at once on `/feel?…` for as long as they like | the same | 0.2 to 0.7 s |
 | has 200 connections from one network that ask for one page after the other | 24 wait, and two are served at a time | 0.02 to 0.8 s |
+| asks for 300 pictures at once that we don't have yet, for as long as they like | 1,000 are fetched, and 20 a second after that | 0.01 to 0.06 s |
+| asks for 300 pictures at once that nobody has | 840 times a second "not found", and IGDB hears nothing of it | 0.03 to 0.24 s |
 | opens 12,000 connections that send one letter a second | each is closed after ten seconds | 0.07 s |
 | sends headers of 60 KB, a body of 2 MB, or one without a length | 431, 413, 411 | nothing |
+| isn't there, and it is IGDB | after 5 seconds its pictures are missing, and those that we have go on | 0.01 to 0.08 s |
 | kills the server's process | it starts again within a second | nobody is turned away |
 
 The limits are in [`app/crowd.server.ts`](../app/crowd.server.ts), [`app/calculating/ask.server.ts`](../app/calculating/ask.server.ts), [`app/serve.ts`](../app/serve.ts) and [`ops/online/Caddyfile`](../ops/online/Caddyfile). **Against thousands of computers at once only a service in front of the server helps**, such as Cloudflare. Then the proxy has to believe its header about who asks ([accounts.md](accounts.md#a-public-site)).
