@@ -9,6 +9,7 @@ import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
 import { RECENT_DAYS } from "../../core/steam/extras.ts";
 import { Cover, coverArt } from "../components/cover";
+import { Awards } from "../components/awards";
 import { Critics } from "../components/critics";
 import { OwnFeel } from "../components/feel/own-feel";
 import { Icon } from "../components/icons";
@@ -75,7 +76,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, critics, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, words, why }: Route.ComponentProps["loaderData"]) {
+function Page({ game, sources, critics, awards, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, words, why }: Route.ComponentProps["loaderData"]) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
@@ -130,6 +131,7 @@ function Page({ game, sources, critics, facts, releases, websites, stores, wikid
                 <SideNote game={game} />
               </div>
               <Verdict game={game} />
+              <Awards awards={awards} />
               <Sources sources={sources} scored={game.scoreState === "complete"} />
               <Critics critics={critics} />
             </section>

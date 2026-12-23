@@ -63,6 +63,7 @@ export async function startFakeWikidata(items: MadeUpItem[]): Promise<FakeWikida
 function answer(items: MadeUpItem[], query: string): Row[] | null {
   if (/wdt:P279\* wd:Q7889/.test(query)) return GAME_KINDS.map((kind) => ({ class: uri(full(`wd:${kind}`)) }));
   if (query.includes("ps:P444")) return reviews(items, query);
+  if (query.includes("ps:P166")) return awards(items, query);
   const wanted = valuesOf(query, "item");
   if (wanted) return items.filter((item) => wanted.includes(`wd:${item.item}`)).flatMap((item) => details(item, query));
 
@@ -83,6 +84,13 @@ function reviews(items: MadeUpItem[], query: string): Row[] {
   return items.flatMap((item) => (item.reviews ?? [])
     .filter(({ by, statedIn, deprecated }) => reviewers.includes(`wd:${by}`) && !collectors.includes(`wd:${statedIn}`) && !deprecated)
     .map(({ by, score, url }) => ({ item: uri(full(`wd:${item.item}`)), by: uri(full(`wd:${by}`)), score: text(score), ...(url ? { url: uri(url) } : {}) })));
+}
+
+function awards(items: MadeUpItem[], query: string): Row[] {
+  const wanted = valuesOf(query, "award") ?? [];
+  return items.flatMap((item) => (item.awards ?? [])
+    .filter(({ award }) => wanted.includes(`wd:${award}`))
+    .map(({ award, date }) => ({ item: uri(full(`wd:${item.item}`)), award: uri(full(`wd:${award}`)), date: text(date) })));
 }
 
 function details(item: MadeUpItem, query: string): Row[] {

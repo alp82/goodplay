@@ -316,6 +316,51 @@ describe("a later run", () => {
   });
 });
 
+describe("awards", () => {
+  const awardsOfPage = async () => {
+    await rebuildAll(sql);
+    return (await pageOf(1)).awards;
+  };
+
+  test("are the ones we name, the one for the whole game first, and none from long before the game", async () => {
+    const { read } = await setup();
+    await read();
+    expect(await awardsOfPage()).toEqual({
+      won: [
+        { what: "Game of the Year", by: "The Game Awards", year: 2018 },
+        { what: "Best Game", by: "BAFTA Games Awards", year: 2019 },
+        { what: "Best Narrative", by: "The Game Awards", year: 2018 },
+      ],
+      more: 0, url: `https://www.wikidata.org/wiki/${madeUpItemId(1)}#P166`,
+    });
+  });
+
+  test("six are shown and the others counted, and a game is the best of one year only", async () => {
+    const { read, item } = await setup();
+    const [narrative, action, indie, music, direction, community, best] = ["Q104117223", "Q104117238", "Q104117232", "Q104117225", "Q104117222", "Q104117231", "Q78762377"] as const;
+    item(1).awards = [
+      ...[narrative, action, indie, music, direction].map((award) => ({ award, date: "2018-12-06T00:00:00Z" })),
+      ...["2019", "2020"].map((year) => ({ award: community, date: `${year}-12-06T00:00:00Z` })),
+      ...["2018", "2019"].map((year) => ({ award: best, date: `${year}-01-01T00:00:00Z` })),
+    ];
+    await read();
+    const awards = await awardsOfPage();
+    expect(awards!.won[0]).toEqual({ what: "Game of the Year", by: "The Game Awards", year: 2019 });
+    expect(awards!.won).toHaveLength(6);
+    expect(awards!.more).toBe(2);
+  });
+
+  test("an answer that lacks many takes none away", async () => {
+    const { read, item, passDays } = await setup();
+    item(1).awards = Array.from({ length: 9 }, (_, index) => ({ award: "Q104117231", date: `20${19 + index}-12-06T00:00:00Z` }));
+    await read();
+    item(1).awards!.length = 4;
+    passDays(1);
+    await expect(read()).rejects.toThrow("Of 9 awards Wikidata sent only 4.");
+    expect(await sql`select from wikidata_awards`).toHaveLength(9);
+  });
+});
+
 /** Items about nothing, so that one missing item is a small share. */
 const filler = (count: number): MadeUpItem[] =>
   Array.from({ length: count }, (_, index) => ({

@@ -25,7 +25,7 @@ const DOORS: Record<string, string[]> = {
   steam: ["client", "extras", "sync"],
   // `changes` is what a browser and somebody's account say to each other. `players` and `blind-players` are the invented ones that `npm run taste` and the judged lists measure with.
   taste: ["ask", "blind-players", "changes", "match", "players", "proof", "strands", "taste", "verdicts", "wall"],
-  wikidata: ["client", "import", "links", "rebuild"],
+  wikidata: ["awards", "client", "import", "links", "rebuild"],
 };
 
 /** "feel" for core/feel/words.ts, and null for everything outside of a part. */
