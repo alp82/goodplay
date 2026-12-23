@@ -23,7 +23,7 @@ A small change takes 5 to 20 seconds. More than twelve test files are a big job.
 
 The quick rows and the twelve nearest test files come first. The other tests wait until those are fine.
 
-The tests have a database server of their own in memory. `npm run verify` starts it, and `npm run db:test` does the same for `npx vitest run test/scoring.test.ts`. They never touch your catalog.
+The tests have a database server of their own in memory. `npm run verify` starts it, and `npm run db:test` does the same for `npx vitest run test/scoring.test.ts`. They never touch your catalog. Each run begins by dropping the databases that killed runs have left there.
 
 GitHub runs `--all` for every push and pull request, without secrets: [`.github/workflows/verify.yml`](../.github/workflows/verify.yml).
 
@@ -58,6 +58,7 @@ Older code breaks some of the rules. How often is written down, and may only fal
 - `verify/lint-baseline.json`: by file and rule. A file that isn't in it breaks none. What was too large already may grow by a twentieth.
 - `verify/budget.json`: the most that a page may weigh, in kB as it travels. `answers` are measured on the made-up catalog.
 - `verify/texts-from-before.json`: older texts that explain the interface.
+- `core/judged/lists/limit.json`: how good the recommendations are, by question. This one is the other way round, and must not fall by more than a point. `npm run judged -- save` writes it, see [judged.md](judged.md).
 
 After you cleaned something up or moved a file, run `npm run lint -- --update-baseline`. It only lowers counts and takes out texts that are gone. The budget is edited by hand.
 

@@ -1,0 +1,84 @@
+import { describe, expect, test } from "vitest";
+import { understand } from "../core/feel/index.ts";
+import { agreement, type Judgement, loadExtract, measure, onSurface, readJudgements, readQuestions, readSaved, settled, SURFACES, type Surface, total } from "../core/judged/index.ts";
+import { testDatabase } from "./support/database.ts";
+
+/** So far may a kind of recommendation fall below the saved numbers, in points. */
+const MOST_LOST = 1;
+/** With more games that no judge has seen, the numbers say nothing. */
+const MOST_UNJUDGED = 10;
+const HELP = "`npm run judged` says which questions got worse, and docs/judged.md what to do about it.";
+
+const questions = readQuestions();
+const judgements = readJudgements();
+const limit = readSaved("limit")!;
+
+const sql = await testDatabase();
+await loadExtract(sql);
+
+describe("the recommendations", async () => {
+  const measured = await measure(sql, questions, judgements);
+
+  test.each(Object.keys(SURFACES) as Surface[])("of %s are as good as they were", (surface) => {
+    const own = onSurface(measured, surface);
+    const { first5, first12, unjudged } = total(own);
+    const before = [0, 1].map((side) => own.flatMap(({ question }) => limit.questions[question.id]?.[side as 0 | 1] ?? []));
+    const [then5, then12] = before.map((values) => values.reduce((sum, value) => sum + value, 0) / values.length);
+    expect(unjudged, `Have the new results judged first. ${HELP}`).toBeLessThanOrEqual(MOST_UNJUDGED);
+    expect(first5, `The first 5 were better. ${HELP}`).toBeGreaterThanOrEqual(then5! - MOST_LOST);
+    expect(first12, `The first 12 were better. ${HELP}`).toBeGreaterThanOrEqual(then12! - MOST_LOST);
+  });
+
+  test("answer every question that they answered before", () => {
+    const silent = measured.filter(({ question, first12 }) => first12 === null && limit.questions[question.id]?.[1] != null);
+    expect(silent.map(({ question }) => question.id), "They bring up nothing any more, or mostly games that nobody has judged. docs/judged.md says how to have them judged.").toEqual([]);
+  });
+});
+
+describe("a sentence, with the whole list and the names of real games,", () => {
+  const read = async (text: string) => {
+    const { like, more, less, never, left } = await understand(sql, text);
+    const said = (aspects: { address: string }[]) => aspects.map(({ address }) => address).join(" ");
+    return Object.fromEntries(Object.entries({ like: like.map(({ name }) => name).join(", "), more: said(more), less: said(less), never: said(never), left: left.join(" ") }).filter(([, value]) => value !== ""));
+  };
+
+  test.each([
+    ["names a game before what should be different", "skyrim if it was in space", { like: "The Elder Scrolls V: Skyrim", more: "any.space" }],
+    ["means the best known game of a series", "xcom with dragons instead of soldiers", { like: "XCOM 2", more: "any.dragons", less: "any.war" }],
+    ["knows The Sims from a sim", "the sims without grinding", { like: "The Sims 4", never: "asks.grind" }],
+    ["names no game when somebody likes a thing", "my son loves trains", { more: "good_for.with_children any.trains" }],
+    ["asks for something with 'would like'", "i would like a farming game", { more: "kind.names.farming_sim" }],
+    ["refuses with several words", "fishing, but nothing with ghosts and not with zombies", { more: "any.fishing", never: "any.ghosts any.zombies" }],
+    ["refuses what somebody doesn't like", "i dont like horror", { never: "any.horror" }],
+    ["says how old somebody is", "puzzles for a 7 year old", { more: "good_for.ages.age_6_7 any.puzzles" }],
+    ["counts the one who asks among the friends", "racing with 3 friends", { more: "together.group.three_four move.racing" }],
+    ["takes a word as it is when it is one", "a career in curling", { more: "shape.again.new_career play.sport" }],
+    ["guesses at a slip of the finger", "a mistery with puzzels", { more: "story.mystery any.puzzles" }],
+    ["doesn't take a word for the label it stands in", "my whole family is broke", { more: "story.bonds.whole_family", left: "broke" }],
+    ["knows what characters are like from how much they matter", "racing with funny characters", { more: "move.racing humor.amount" }],
+    ["wants a game that works without sound", "no sound", { more: "asks.works_without.sound" }],
+  ])("%s", async (_, text, understood) => {
+    expect(await read(text)).toEqual(understood);
+  });
+});
+
+describe("the lists", () => {
+  test("have a judgement for every question, and no question twice", () => {
+    const judged = new Set(judgements.map(({ question }) => question));
+    expect(questions.filter(({ id }) => !judged.has(id)).map(({ id }) => id)).toEqual([]);
+    expect(new Set(questions.map(({ id }) => id)).size).toBe(questions.length);
+  });
+});
+
+describe("a grade", () => {
+  test("is the middle of what the judges said, and a judge who doesn't know the game says nothing", () => {
+    expect([settled([2, 3]), settled([0, 3, 1]), settled([null, 2]), settled([null, null])]).toEqual([2.5, 1, 2, null]);
+  });
+
+  test("agrees beyond chance only when judges tell games apart in the same way", () => {
+    const pairs = (...grades: Judgement["grades"][]) => agreement(grades.map((own) => ({ question: "", slug: "", grades: own, reason: "" })));
+    expect(pairs([0, 0], [1, 1], [2, 2], [3, 3]).beyondChance).toBe(1);
+    expect(pairs([0, 0], [0, 3], [3, 0], [3, 3])).toEqual({ both: 4, same: 0.5, close: 0.5, beyondChance: 0 });
+    expect(pairs([null, 3], [1, 2])).toMatchObject({ both: 1, same: 0, close: 1 });
+  });
+});

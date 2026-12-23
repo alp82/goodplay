@@ -10,7 +10,6 @@ Checked on 23 December 2026, from each source's own terms on that day. Goodplay 
 
 | Source | What a reader gets | Our games | May we | Needs | Effort |
 |---|---|---|---|---|---|
-| [Steam: last 90 days, and Steam Deck](#steam) | "64% positive, but 11% lately", and what Deck players say | 8,275 known ones are on Steam. In a sample 83% had enough new reviews, 48% enough from the Deck | Allowed | Nothing | Small |
 | [Awards in Wikidata](#wikidata) | "BAFTA for Best Game, 2011" | 1,194, of them 952 known | Allowed | Nothing | Small |
 | [IGDB's unused facts](#igdb) | Languages, age ratings, playing together | 82%, 79% and 22% of the known games | Allowed as today | Nothing | Small |
 | [VNDB](#open-databases-with-a-condition) | Players' rating of visual novels | About 1,800, of them 1,400 without any score | Allowed, not in the combined score | A decision | Small |
@@ -49,9 +48,10 @@ Its popularity numbers are visits to IGDB and Steam's own counts, so they are no
 
 - **Terms.** The [Web API terms](https://steamcommunity.com/dev/apiterms) let us "distribute Steam Data to end users for their personal use via your Application", with 100,000 calls a day, Valve's disclaimers and links without `nofollow`. When Valve ends it, all copies go. Combining the share of positive reviews into another score isn't named. Ask Valve before Goodplay is public.
 - **Totals** come from [GetAppReviews](https://partner.steamgames.com/doc/webapi/IUserReviewsService), without a key. Set `languages=["all"]`, because the default is English.
-- **Not used yet.** The totals follow the filters of the call, so nobody's review has to be read:
-  - `date_range_start` and `date_range_end`: 24 of 29 known games had ten or more reviews in the last 90 days. One fell from 64% to 11%.
+- **Parts of the totals** are in use too. The totals follow the filters of the call, so nobody's review has to be read:
+  - `date_range_start` and `date_range_end`: 24 of 29 known games had ten or more reviews in the last 90 days. One fell from 64% to 11%. With only one of the two, Steam counts all reviews.
   - `primarily_steam_deck` counts people who played mostly on a Steam Deck. 14 of 29 had ten or more. Valve's own mark "Verified" is in no documented method.
+- **Not used:**
   - Hours played stand only beside a person, so we leave them.
   - The [number of players](https://partner.steamgames.com/doc/webapi/ISteamUserStats) is one moment, and 14 of 30 known games had ten or fewer.
 

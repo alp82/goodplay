@@ -1,4 +1,5 @@
 import type { Fragment, Queryable } from "../db/client.ts";
+import { SOURCE_RULES } from "../scoring/score.ts";
 import { ONE_YEAR } from "../scoring/votes.ts";
 import { inShort, readScores } from "./scores.ts";
 
@@ -52,6 +53,8 @@ const MOST_YEARS_LATER = 2;
 export interface GameReview extends StoredReview {
   gameId: number;
   item: string;
+  /** The item is that of a port, which counts for its main game. */
+  ofPort: boolean;
   origin: "wikipedia" | "wikidata";
   /** The article with the table. */
   title: string | null;
@@ -63,7 +66,7 @@ export interface GameReview extends StoredReview {
  * belong to its main game, unless it came late.
  */
 export const reviewsOf = (sql: Queryable, which: Fragment): Fragment => sql`
-  select coalesce(port.main_game_id, e.game_id) as "gameId", e.external_id as item, r.origin, r.title, r.reviewer, r.score, r.url
+  select coalesce(port.main_game_id, e.game_id) as "gameId", port.main_game_id is not null as "ofPort", e.external_id as item, r.origin, r.title, r.reviewer, r.score, r.url
   from external_ids e
   join games g on g.id = e.game_id and g.removed_at is null
   left join lateral (
@@ -86,11 +89,21 @@ interface CriticList {
   reviews: GameReview[];
 }
 
+/** So many critics count for a score. */
+const ENOUGH = SOURCE_RULES["wikipedia:critics"]!.minimumVotes;
+
 /**
- * The critics of one game. It and its ports can each have an item. The one with
- * the most critics is heard, because two in one list would mix two versions.
+ * The critics of one game. It and its ports can each have an item, and only one
+ * is heard, because two in one list would mix two versions. A port with an
+ * article of its own can be quite another game, as Call of Duty 4 was on the
+ * Nintendo DS. So it is heard only where the game itself has too few critics.
  */
-export function longestList(reviews: GameReview[]): CriticList {
+export function heardList(reviews: GameReview[]): CriticList {
+  const own = longestList(reviews.filter(({ ofPort }) => !ofPort));
+  return own.critics.length >= ENOUGH ? own : longestList(reviews);
+}
+
+function longestList(reviews: GameReview[]): CriticList {
   return [...Map.groupBy(reviews, ({ item }) => item).values()].reduce<CriticList>((longest, own) => {
     // Wikipedia's table first, because it is the longer one and more people look after it.
     const critics = criticsOf((["wikipedia", "wikidata"] as const).map((origin) => own.filter((review) => review.origin === origin)));
@@ -115,7 +128,7 @@ export interface Critics {
 export async function readCritics(sql: Queryable, gameId: number): Promise<Critics> {
   const entries = sql`select ${gameId}::int union all select game_id from foldings where main_game_id = ${gameId} and kind = 'port'`;
   const found = await sql<GameReview[]>`${reviewsOf(sql, sql`e.game_id in (${entries})`)}`;
-  const { critics, reviews } = longestList(found.filter((review) => review.gameId === gameId));
+  const { critics, reviews } = heardList(found.filter((review) => review.gameId === gameId));
   const pages = new Map(reviews.map((review) => [review.title === null ? "Wikidata" : "Wikipedia", sourcePage(review)]));
   return {
     said: critics.toSorted((a, b) => Number(b.url !== null) - Number(a.url !== null) || a.name.localeCompare(b.name)),

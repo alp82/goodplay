@@ -7,6 +7,7 @@ import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
+import { RECENT_DAYS } from "../../core/steam/extras.ts";
 import { Cover, coverArt } from "../components/cover";
 import { Critics } from "../components/critics";
 import { OwnFeel } from "../components/feel/own-feel";
@@ -352,7 +353,10 @@ function Sources({ sources, scored }: { sources: SourceScore[]; scored: boolean 
               <th scope="row" className={source.audience}>
                 {siteOf(source)} {source.audience}
               </th>
-              <td>{sourceText(source)}</td>
+              <td>
+                {sourceText(source)}
+                {source.extras && <Extras {...source.extras} />}
+              </td>
               {source.counted === null ? <td>Too few votes to count</td> : <td data-label="Counts as">{wholeScore(source.counted)}</td>}
               <td>
                 {source.urls.map((url, index) => (
@@ -377,11 +381,21 @@ function Sources({ sources, scored }: { sources: SourceScore[]; scored: boolean 
   );
 }
 
+function Extras({ recent, deck }: NonNullable<SourceScore["extras"]>) {
+  if (!recent && !deck) return null;
+  return (
+    <ul>
+      {recent && <li>{shareText(recent)} in the last {RECENT_DAYS} days</li>}
+      {deck && <li>{shareText(deck)} on Steam Deck</li>}
+    </ul>
+  );
+}
+
+const shareText = ({ positive, votes }: { positive: number; votes: number }) => `${Math.round((positive / votes) * 100)}% of ${votes.toLocaleString("en")}`;
+
 function sourceText(source: SourceScore): string {
+  if (source.measure === "positive-share") return `${shareText({ positive: source.rawValue, votes: source.votes })} reviews are positive`;
   const votes = source.votes.toLocaleString("en");
-  if (source.measure === "positive-share") {
-    return `${Math.round((source.rawValue / source.scaleMax) * 100)}% of ${votes} reviews are positive`;
-  }
   const unit = source.audience === "critics" ? "critic review" : "rating";
   return `${source.rawValue.toFixed(1)} of ${source.scaleMax} from ${votes} ${unit}${source.votes === 1 ? "" : "s"}`;
 }

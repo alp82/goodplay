@@ -6,7 +6,8 @@ import { type Clock, sleepUntil, systemClock } from "../limiter.ts";
 import { recordObservations } from "../scoring/observations.ts";
 import { rescoreGames } from "../scoring/rebuild.ts";
 import { countsForMain } from "../scoring/votes.ts";
-import { type SteamAnswer, type SteamClient, STEAM_REVIEW_FILTERS } from "./client.ts";
+import { type ReviewPart, type SteamAnswer, type SteamClient, STEAM_REVIEW_FILTERS } from "./client.ts";
+import { type AppWithExtras, dueExtras, lastDays, storeExtras } from "./extras.ts";
 import { growthPerDay, waitInDays } from "./pace.ts";
 
 const HOUR = 60 * 60 * 1000;
@@ -56,8 +57,9 @@ export interface SteamSyncResult {
 
 /**
  * Fetches review totals for games whose Steam app is verified, the best known
- * new ones first. Every answer is stored before the next call, so stopping at any
- * moment loses nothing, and the next run goes on with whatever is still due.
+ * new ones first, and between them what players said lately and on the Steam Deck.
+ * Every answer is stored before the next game, so stopping at any moment loses
+ * nothing, and the next run goes on with whatever is still due.
  */
 export function syncSteamReviews(options: SteamSyncOptions): Promise<SteamSyncResult> {
   return withLock(options.sql, LOCK.steam, "Another Steam run is working on this database.", () => sync(options));
@@ -82,7 +84,7 @@ async function sync(options: SteamSyncOptions): Promise<SteamSyncResult> {
   const done = (ended: SteamSyncResult["ended"]): SteamSyncResult => ({ calls, stored, ended });
 
   /** Steam's answer, however often it asks us to wait first. Or a word that says why this run ends. */
-  const ask = async (appId: string): Promise<GoodAnswer | SteamSyncResult["ended"]> => {
+  const ask = async (appId: string, part?: ReviewPart): Promise<GoodAnswer | SteamSyncResult["ended"]> => {
     for (let refusals = 1; ; refusals += 1) {
       await sleepUntil(clock, nextCall, signal);
       if (signal?.aborted) return "stopped";
@@ -91,7 +93,7 @@ async function sync(options: SteamSyncOptions): Promise<SteamSyncResult> {
       calls += 1;
       await noteCall(sql, now());
       nextCall = clock.now() + spacing;
-      const answer = await client.reviewTotals(appId);
+      const answer = await client.reviewTotals(appId, part);
       if (answer.kind !== "slow-down") return answer;
       if (refusals >= MAX_REFUSALS) return "refused by Steam";
       const wait = Math.max(answer.retryAfter ?? 0, Math.min(FIRST_WAIT * 2 ** (refusals - 1), LONGEST_WAIT));
@@ -112,16 +114,35 @@ async function sync(options: SteamSyncOptions): Promise<SteamSyncResult> {
     }
   };
 
+  const failed: string[] = [];
+  /** Asks two more questions about some of the best known apps. Answers why the run ends, if it does. */
+  const askExtras = async (apps: AppWithExtras[]): Promise<SteamSyncResult["ended"] | null> => {
+    for (const app of apps) {
+      const recent = await ask(app.appId, lastDays(now()));
+      if (typeof recent === "string") return recent;
+      const deck = recent.kind === "error" ? recent : await ask(app.appId, "steam-deck");
+      if (typeof deck === "string") return deck;
+      errors = deck.kind === "error" ? errors + 1 : 0;
+      if (deck.kind === "error") failed.push(app.appId);
+      else await storeExtras(sql, app, recent, deck, now());
+      if (errors >= MAX_ERRORS) return "too many errors";
+    }
+    return null;
+  };
+
   for (;;) {
     const queue = await dueApps(sql, now(), startedAt, options.maxAgeDays);
-    if (queue.length === 0) return done("nothing left");
+    const extras = await dueExtras(sql, now(), failed);
+    if (queue.length === 0 && extras.length === 0) return done("nothing left");
     for (const app of queue) {
       const answer = await ask(app.appId);
       if (typeof answer === "string") return done(answer);
       await keep(app, answer);
       if (errors >= MAX_ERRORS) return done("too many errors");
-      if (calls % 100 === 0) log(`${calls} apps asked, ${stored} totals stored`);
+      if (calls % 100 === 0) log(`${calls} questions asked, ${stored} totals stored`);
     }
+    const ended = await askExtras(extras);
+    if (ended) return done(ended);
   }
 }
 

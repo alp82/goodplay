@@ -28,6 +28,7 @@
     "writers": "node cli/writers.ts",
     "feel": "node cli/feel.ts",
     "taste": "node cli/taste.ts",
+    "judged": "node cli/judged.ts",
     "accounts": "node cli/accounts.ts",
     "demo": "node cli/demo.ts",
     "audit": "node cli/audit.ts",

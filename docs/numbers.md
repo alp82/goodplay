@@ -5,7 +5,7 @@ Look here before you change a number, and change it in the code. `test/numbers.t
 **Held by** says what notices a wrong number:
 
 - a test, by its file in `test/`
-- **feel**, **taste**, **bench** or **load**: measured. Run `npm run feel`, `npm run taste`, `npm run bench` or `npm run load` before and after, and write the new result down
+- **feel**, **taste**, **judged**, **bench** or **load**: measured. Run `npm run feel`, `npm run taste`, `npm run judged`, `npm run bench` or `npm run load` before and after, and write the new result down
 - **terms**: a source's terms or limits. Not ours to change
 - **eye**: somebody looked at it on a real page. Look again, on a phone too
 - **nobody**: a sensible guess. Change it when you know better
@@ -89,6 +89,7 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `COMMON` | 30 | A word in so many names is spelled right | spelling |
+| `A_WORD` | 10 | The same in a sentence for `/feel`, so that no word is taken for a slip of another one. Slips are in up to seven names | judged |
 
 ### `core/catalog/overview.ts`
 
@@ -155,6 +156,19 @@ By IGDB's terms. Rebuild after a change.
 | `ALIKE`, `DIFFERENT` | 60 · 35 | Points from which feeling alike is enough, and below which terms don't help | feel |
 | `TERMS_BONUS`, `NOTICEABLE` | 6 · 5 | What a shared series or studio adds, and the smallest difference that anybody feels | feel |
 | `USUALLY` | 82 down to 48 | What a suggestion by terms turns out to be once it is judged. Count again when many games were judged | feel |
+
+### `core/feel/understand.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `WELL_KNOWN`, `FAMOUS` | 20 · 500 | From so many votes on a name means a game, and from so many on also in the middle of a sentence that doesn't say so | judged |
+| `FAR_BETTER_KNOWN` | 3 | "Zelda" means the best known of the series when it is so many times better known than the game of that name | judged |
+
+### `core/feel/vocabulary.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `STRENGTH` | 1, 0.95, 0.93, 0.9, 0.8, 0.7, 0.35 | What a word is worth, from the label of a trait down to a word in its explanation | feel, judged |
 
 ### `core/feel/search.ts`
 
@@ -230,7 +244,7 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `ENOUGH_LOVED` | 3 | With three loved games 37% of the others are among the first 100, with one it is 25% | taste |
+| `ENOUGH_LOVED` | 3 | With three loved games 38% of the others are among the first 100, with one it is 25% | taste |
 | `MOST_GAMES` | 3000 | More than anybody has played | taste-form |
 
 ### `core/taste/wall.ts`
@@ -276,6 +290,7 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
+| `TURNS_APART` | 2 | Turns that a question waits for each one that its network has here already. A network with every place gets each second turn while others ask | crew |
 | `ROOM_FOR_PASSING_THINGS` | 12 | Megabytes of a worker's memory for what it needs only for a moment. With what Node gives by itself, it takes 100 MB more and is no faster | load |
 
 ## Accounts
@@ -389,6 +404,16 @@ More times are in the table [Motion](look.md#motion).
 | `WORTH_ASKING` | 0.02 | Reviews are asked for again once they have probably grown by this share | steam-pace |
 | `SHARE_OF_AGE` | 0.3 | Reviews grow with a game's age to this power. Measured with 203 games | nobody |
 | `WAITS` | 100, 1 of 24 hours, 3 days · 5, 6 hours, 14 days · 0, 1 day, 45 days | How well a game is known, and its shortest and longest wait. Together 8,800 calls a day | steam-pace |
+
+### `core/steam/extras.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `RECENT_DAYS` | 90 | Days. A patch or a price has shown by then, and most known games have enough reviews | steam |
+| `WORTH_ASKING_FROM` | 200 | Reviews in all. Of 16 games drawn by chance for each size, 11 with 2,000 or more had ten reviews lately or on the Steam Deck, 6 with 200 to 499, and 2 with 50 to 99 | steam |
+| `ASK_EVERY`, `GOOD_FOR` | 7 days · 30 | Two calls a week for 14,300 games are 4,100 a day. After 30 days without an answer the page is silent | steam |
+| `FEWEST_SHOWN` | 10 | As many as Steam's total needs to count | steam |
+| `AT_ONCE` | 250 | Apps, with two calls each. The totals and these questions get half of the calls each while both have a first round to do | nobody |
 
 ### `core/igdb/findings.ts`
 
@@ -574,3 +599,9 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `KEPT` | 20 | Filled catalogs that stay on the server for tests, 10 MB each, because every worktree has its own | nobody |
+
+### `test/support/leftovers.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LONGEST_RUN` | 2 hours | After that a test's database is dropped although nobody can tell whether its run is over. One that somebody is connected to stays | leftovers |

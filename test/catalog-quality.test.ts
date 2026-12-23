@@ -187,7 +187,7 @@ describe("editions", () => {
     expect(await votes()).toBe(before + 7);
   });
 
-  test("of a game and its port the longer list of single critics is heard, and named on the page", async () => {
+  test("the single critics of a port are heard, and named on the page, only where the game has too few of its own", async () => {
     const port = await addGame(950, { name: "Hookline", type: 11, parent: 30 });
     await addCritics(port, "Q800003", Array(6).fill("5/10") as string[]);
     const after = async (days: number) => {
@@ -196,8 +196,15 @@ describe("editions", () => {
       const { game, critics } = await pageOf(30);
       return { votes: game.criticVotes, named: critics.said.length, from: critics.from[0]!.url };
     };
+    const own = { votes: 5, named: 5, from: "https://en.wikipedia.org/wiki/Made-up_Hookline%3F" };
+    expect(await after(100)).toEqual(own);
+    // Two of its five critics are left.
+    const said = await sql`delete from wikipedia_reviews where page_id in (select page_id from wikipedia_articles where title = 'Made-up Hookline?') and position > 0 returning *`;
+    onTestFinished(async () => {
+      await sql`insert into wikipedia_reviews ${sql(said)}`;
+    });
     expect(await after(100)).toEqual({ votes: 6, named: 6, from: `https://en.wikipedia.org/wiki/Made_up_${port}` });
-    expect(await after(3000)).toEqual({ votes: 5, named: 5, from: "https://en.wikipedia.org/wiki/Made-up_Hookline%3F" });
+    expect(await after(3000)).toMatchObject({ from: own.from });
   });
 
   test("bring their Steam reviews to the main game, and keep their IGDB votes", async () => {

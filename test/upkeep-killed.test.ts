@@ -130,8 +130,8 @@ test("killed at every step, it goes on, never leaves half a catalog, and ends wi
   await world.run();
   change(world);
   const seen = [];
-  // Changes and the roll call are part of a full import, so they get a run of their own below.
-  for (const step of STEPS.filter((name_) => name_ !== "changes" && name_ !== "roll-call")) {
+  // Changes and the roll call are part of a full import, so they get a run of their own below. A made-up catalog has nothing to audit.
+  for (const step of STEPS.filter((name_) => !["changes", "roll-call", "audit"].includes(name_))) {
     const tables = HELD.filter(([held]) => held === step);
     if (tables.length === 0) await killReading(world, step);
     for (const [, table, mode] of tables) await killWriting(world, table, mode);
