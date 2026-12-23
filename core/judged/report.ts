@@ -1,6 +1,7 @@
 import { KINDS, type Kind, type Question, SURFACES, type Surface, surfaceOf } from "./lists.ts";
 import { type Measured, ofKind, total, type Total } from "./measure.ts";
 import { changesSince, type Saved } from "./saved.ts";
+import { type Heard, hearing } from "./sayings.ts";
 
 const MOST_WORST = 12;
 const MOST_CHANGED = 10;
@@ -31,7 +32,29 @@ export function report(measured: Measured[], saved: Saved | null): string[] {
   ];
 }
 
-/** Sentences that the page doesn't offer, and questions that can't be measured. */
+/** How well sentences are understood, whatever they bring up. */
+export function reportHeard(heard: Heard[], saved: Saved | null): string[] {
+  const row = (name: string, own: Heard[]) => {
+    const { understood, whole, unmeant, left } = hearing(own);
+    return `  ${name.padEnd(8)}${inColumns([`${own.length}`, ...[understood, whole, unmeant, left].map((share) => `${share.toFixed(0)}%`)])}`;
+  };
+  const before = saved?.understood ? ` Of what they mean, ${saved.understood.map((share) => `${share.toFixed(0)}%`).join(" and ")} was understood on ${saved.day}.` : "";
+  return [
+    `Sentences${inColumns(["count", "got", "all of it", "not meant", "word left"])}`, ...PARTS.map((part) => row(part, heardIn(heard, part))),
+    `Got: of what they mean, so much was understood. Not meant: of what was understood, so much is wrong. \`npm run judged -- sayings\` lists the open ones.${before}`,
+  ];
+}
+
+/** The open sentences that mean something else than what was understood. */
+export const misheard = (heard: Heard[]): string[] =>
+  heardIn(heard, "open").filter(({ missed, unmeant }) => missed.length + unmeant.length > 0).flatMap(({ saying, missed, unmeant, left }) => [
+    saying.ask,
+    `    ${[missed.length > 0 && `missed ${missed.join(" ")}`, unmeant.length > 0 && `not meant ${unmeant.join(" ")}`, left.length > 0 && `nothing fits ${left.join(" / ")}`].filter(Boolean).join(", ")}`,
+  ]);
+
+export const heardIn = (heard: Heard[], part: Question["part"]): Heard[] => heard.filter(({ saying }) => saying.part === part);
+
+/** Sentences with a word that nothing fits, and questions that can't be measured. */
 function unsaid(measured: Measured[]): string[] {
   const sentences = onSurface(measured, "feel");
   const left = sentences.filter((one) => one.left.length > 0);
@@ -39,7 +62,7 @@ function unsaid(measured: Measured[]): string[] {
   const silent = measured.filter(({ first12 }) => first12 === null);
   const words = inPart(left, "open").flatMap(({ question, left: own }) => `${question.id} ${own.join(" / ")}`);
   return [
-    `${left.length} of ${sentences.length} sentences have words that nothing fits, so the page doesn't offer them as a whole. ${empty.length} bring up nothing at all.`,
+    `${left.length} of ${sentences.length} sentences have words that nothing fits. ${empty.length} bring up nothing at all.`,
     ...(words.length > 0 ? [`  Words that nothing fits, in open ones: ${words.join(", ")}`] : []),
     ...(silent.length > 0 ? [`${silent.length} questions say nothing, because too few of their games are judged or no known game answers them.`] : []),
   ];

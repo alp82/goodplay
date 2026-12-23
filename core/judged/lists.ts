@@ -38,7 +38,7 @@ export interface Judgement {
 export const FAR_APART = 2;
 
 const at = (name: string) => new URL(`lists/${name}`, import.meta.url);
-const readRows = (name: string): string[][] => readFileSync(at(name), "utf8").split("\n").filter(Boolean).map((line) => line.split("\t"));
+export const readRows = (name: string): string[][] => readFileSync(at(name), "utf8").split("\n").filter(Boolean).map((line) => line.split("\t"));
 const writeRows = (name: string, rows: string[][]) => writeFileSync(at(name), rows.map((row) => `${row.join("\t")}\n`).join(""));
 
 export const readQuestions = (): Question[] => readRows("questions.tsv").map(([id = "", kind, part, ask = ""]) => ({ id, kind: kind as Kind, part: part as Question["part"], ask }));

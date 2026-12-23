@@ -6,6 +6,7 @@ import { type Fingerprints, NOTICED } from "./fingerprints.ts";
 import { type FeelIdea, ideasFor } from "./ideas.ts";
 import { CATALOG_KEPT_FOR, type Feel, readFeel } from "./memory.ts";
 import { type Musts, mustsOf } from "./musts.ts";
+import { type Outside, outsideOf } from "./outside.ts";
 import type { Degree, FeelQuery } from "./query.ts";
 import { tellShared } from "./shared.ts";
 import { GRANTED, granted, grantsOf, weightAt, type Wish } from "./wishes.ts";
@@ -31,6 +32,8 @@ export interface FeelResult extends GameCard {
   lacks: Aspect[];
   /** Wishes that nobody could judge for this game, most of all what should never be there. Often empty. */
   unsure: Aspect[];
+  /** Which of the filters it doesn't pass. Only where hardly anything that does fits. */
+  outside: Outside[];
 }
 
 /** A wish as words, with how far to go. */
@@ -117,23 +120,25 @@ export async function findByFeel(sql: Database, query: FeelQuery, own?: OwnFit):
     before: beforeOf(prints, starts, column),
   });
   const wishes = [...more.map(wish("more")), ...less.map(wish("less"))];
-  const allowed = await readAllowed(sql, feel, query);
   const musts = mustsOf(feel, { starts, wishes });
-  const fitting = rank(feel, { allowed, starts, wishes, never, musts });
+  const rankOf = (allowed: Allowed) => rank(feel, { allowed, starts, wishes, never, musts });
+  const within = rankOf(await readAllowed(sql, feel, query));
+  const others = await withOthers(sql, feel, query, within.filter(isFitting).length);
+  const fitting = others ? rankOf(others) : within;
   const found = own ? forSomebody(fitting, own) : fitting;
-  const listed = (await limitSeries(sql, found, like.map(({ id }) => id))).filter(({ fit }, place) => fit >= LEAST_FIT || place < PAGE_SIZE);
+  const listed = (await limitSeries(sql, found, like.map(({ id }) => id))).filter((one, place) => isFitting(one) || place < PAGE_SIZE);
   const shown = listed.slice((query.page - 1) * PAGE_SIZE, query.page * PAGE_SIZE);
   const cards = await readCards(sql, shown.map(({ id }) => id));
   return {
-    ...page, ideas: ideas(found.map(({ row }) => row)), total: listed.filter(({ fit }) => fit >= LEAST_FIT).length, pageCount: Math.ceil(listed.length / PAGE_SIZE),
-    games: shown.flatMap(({ row, id, fit }) => {
+    ...page, ideas: ideas(found.map(({ row }) => row)), total: listed.filter(isFitting).length, pageCount: Math.ceil(listed.length / PAGE_SIZE),
+    games: shown.flatMap(({ row, id, fit, outside }) => {
       const card = cards.get(id);
       if (!card) return [];
       const lacks = wishes
         .filter((one) => one.turn === "more" && prints.value(row, one.column) !== null && granted({ ...one, before: null }, prints.value(row, one.column)!) < IGNORED)
         .toSorted((a, b) => (musts.needs.get(b.column) ?? 0) - (musts.needs.get(a.column) ?? 0));
       return [{
-        ...card, fit,
+        ...card, fit, outside,
         reasons: explain(feel, row, starts, wishes),
         lacks: named(lacks.map(({ column }) => column)),
         unsure: named(asked.filter((column) => prints.value(row, column) === null)),
@@ -147,7 +152,10 @@ interface Found {
   /** The game to show. */
   id: number;
   fit: number;
+  outside: Outside[];
 }
+
+const isFitting = ({ fit }: Found) => fit >= LEAST_FIT;
 
 interface Asked {
   allowed: Allowed;
@@ -165,7 +173,7 @@ function rank(feel: Feel, { allowed, starts, wishes, never, musts }: Asked): Fou
   const grants = wishes.map((wish) => grantsOf(feel, wish));
   const parts = share + wishes.reduce((total, { weight }) => total + weight, 0);
   const found: (Found & { popularity: number })[] = [];
-  for (const [row, { id, popularity }] of allowed) {
+  for (const [row, { id, popularity, outside = [], keeps = 1 }] of allowed) {
     if (starts.includes(row) || never.some((column) => (prints.value(row, column) ?? 0) >= NOTICED)) continue;
     let sum = grants.reduce((total, grant, index) => total + wishes[index]!.weight * grant(row), 0);
     if (alike.length > 0) {
@@ -174,11 +182,11 @@ function rank(feel: Feel, { allowed, starts, wishes, never, musts }: Asked): Fou
       sum += share * (LEAST_ALIKE_SHARE * Math.min(...points) + (1 - LEAST_ALIKE_SHARE) * mean);
     }
     const close = parts === 0 ? 100 : (100 * sum) / parts;
-    if (close >= CLOSEST_FIT) found.push({ row, id, fit: Math.round(close * musts.keeps(row)), popularity });
+    if (close >= CLOSEST_FIT) found.push({ row, id, fit: Math.round(close * musts.keeps(row) * keeps), popularity, outside });
   }
   return found
     .toSorted((a, b) => b.fit - a.fit || b.popularity - a.popularity || a.id - b.id)
-    .filter(({ fit }, place) => fit >= LEAST_FIT || place < SPARE * PAGE_SIZE);
+    .filter((one, place) => isFitting(one) || place < SPARE * PAGE_SIZE);
 }
 
 /** The same games in the order that suits somebody. What was asked for still counts more than what they usually like. */
@@ -244,11 +252,26 @@ async function limitSeries(sql: Database, found: Found[], startIds: number[]): P
 }
 
 /** By row, the game to show for it. */
-type Allowed = Map<number, { id: number; popularity: number }>;
+type Allowed = Map<number, { id: number; popularity: number; year: number | null; outside?: Outside[]; keeps?: number }>;
+
+/**
+ * With hardly any that fit, also the games from other years, and with none at
+ * all those for other platforms. Whoever finds two football games from the 80s
+ * wants more football rather than more of the 80s, but owns only one console.
+ */
+async function withOthers(sql: Database, feel: Feel, query: FeelQuery, fitting: number): Promise<Allowed | null> {
+  const isTimed = query.from !== null || query.to !== null;
+  const isForAll = query.platform === null || fitting > 0;
+  if (fitting >= PAGE_SIZE || (isForAll && !isTimed)) return null;
+  const open = { ...query, ...(isTimed && ANY_YEAR) };
+  const [here, all] = await Promise.all([readAllowed(sql, feel, open), readAllowed(sql, feel, isForAll ? open : { ...open, platform: null })]);
+  return new Map([...all].map(([row, game]) => [row, { ...(here.get(row) ?? game), ...outsideOf(query, game.year, here.has(row)) }]));
+}
 
 /** The last few filters, as long as there are no new fingerprints. */
 const lastAllowed = new WeakMap<Fingerprints, Map<string, { at: number; rows: Promise<Allowed> }>>();
 const KEPT_FILTERS = 20;
+const ANY_YEAR = { from: 0, to: 9999 };
 
 export async function readAllowed(sql: Database, { prints }: Feel, query: FeelQuery): Promise<Allowed> {
   const { like: _, more: __, less: ___, never: ____, degrees: _____, page: ______, ...filter } = query;
@@ -272,25 +295,25 @@ export async function readAllowed(sql: Database, { prints }: Feel, query: FeelQu
  */
 async function findAllowed(sql: Database, prints: Fingerprints, query: FeelQuery): Promise<Allowed> {
   const isTimed = query.from !== null || query.to !== null;
-  const [from, to] = [query.from ?? 0, query.to ?? 9999];
+  const [from, to] = [query.from ?? ANY_YEAR.from, query.to ?? ANY_YEAR.to];
   const { where, mostGames } = await readFilter(sql, { ...query, from: null, to: null, text: "", sort: "popular" }, new Date());
   if (mostGames === 0) return new Map();
   const { version } = prints.list;
   const catalog = isTimed ? sql`(select judged, c.*, min(c.release_year) over (partition by judged) as made from forms join catalog c using (game_id))` : sql`(forms join catalog using (game_id))`;
-  const rows = await sql<{ judged: number; id: number; popularity: number }[]>`
+  const rows = await sql<{ judged: number; id: number; popularity: number; year: number | null }[]>`
     with forms as (
       select game_id, game_id as judged from fingerprints where version = ${version}
       union all
       select f.game_id, f.judged_game_id from fingerprint_families f
       join fingerprints p on p.version = ${version} and p.game_id = f.judged_game_id
     )
-    select distinct on (judged) judged, c.game_id as id, c.popularity
+    select distinct on (judged) judged, c.game_id as id, c.popularity, ${isTimed ? sql`made` : sql`c.release_year`} as year
     from ${catalog} c
     where ${where} ${isTimed ? sql`and made between ${from}::int and ${to}::int` : sql``}
     order by judged, coalesce(c.release_year between ${from}::int and ${to}::int, false) desc, c.game_id <> judged, c.popularity desc, c.game_id`;
-  return new Map(rows.flatMap(({ judged, id, popularity }) => {
+  return new Map(rows.flatMap(({ judged, ...game }) => {
     const row = prints.row.get(judged);
-    return row === undefined ? [] : [[row, { id, popularity }] as const];
+    return row === undefined ? [] : [[row, game] as const];
   }));
 }
 

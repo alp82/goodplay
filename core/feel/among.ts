@@ -14,8 +14,12 @@ const DECADES: Record<string, number> = { seventies: 1970, eighties: 1980, ninet
 const TIME = String.raw`((?:(?:early|mid|late)[\s-]+)?['’]?(?:(?:19[789]|20[0-4])\d(?:['’]?s)?|[0789]0['’]?s|${Object.keys(DECADES).join("|")}))`;
 const PARTS: Record<string, Span> = { early: [0, 3], mid: [4, 6], late: [7, 9] };
 const MADE = "made|released|published|came out|come out|out";
+const KINDS = "pc|dos|console|arcade|action|adventures?|point and clicks?|racing|fighting|puzzles?|strategy|horror|indie|city|co-?op|multiplayer|coop|turn-based|tactical|deck|survival|sports?|football|cozy|cosy|retro|classic|open world|first person|third person|narrative|story|sci-?fi|fantasy";
+const GAMES = "games?|titles?|classics?|releases?|shooters?|fps|platformers?|[jca]?rpgs?|racers?|fighters?|strategy|rts|shmups?|beat em ups?|builders?|adventures?|puzzlers?|puzzles?|sims?|simulators?|simulations?|metroidvanias?|rogue-?li[kt]es?|souls-?likes?|deckbuilders?|deck builders?|visual novels?|indies?|mmos?";
 /** A game from the 90s and one that plays in the 90s are not the same. A decade alone means where it plays, unless one of these follows. */
-const KIND = String.raw`(?=\s+(?:(?:pc|dos|console|arcade|action|racing|fighting|puzzle|strategy)\s+)?(?:games?|titles?|classics?|shooters?|fps|platformers?|j?rpgs?|racers?|fighters?|strategy|rts|shmups?|beat em ups?)\b)`;
+const KIND = String.raw`(?=\s+(?:(?:${KINDS})[\s-]+){0,3}(?:${GAMES})\b)`;
+/** "New" can stand before any kind, but "a new language game" is about a language. */
+const ANY_KIND = String.raw`(?=\s+(?:(?!(?:language|world|life|ideas?|mechanics?|abilit|skills?|things?|people|friends?|player|gamer|pc|gpu|phone|laptop|console|year|parents?|twist|to|in|and|with|for|experience|take)\b)[\w-]+\s+){0,3}(?:${GAMES})\b)`;
 /** So many years back "new" and "recent" go. */
 const [NEW, RECENT] = [2, 5];
 const COUNTS: Record<string, number> = { few: RECENT, "couple of": 2, two: 2, three: 3, four: 4, five: 5, ten: 10 };
@@ -29,7 +33,7 @@ interface Said {
 }
 
 type Reader = [pattern: RegExp, read: (said: Said) => Years];
-const reader = (pattern: string, read: Reader[1]): Reader => [new RegExp(String.raw`(?<![\w-])(?:${pattern})(?![\w-])`, "gi"), read];
+const reader = (pattern: string, read: Reader[1]): Reader => [new RegExp(String.raw`(?<![\w-])(?:${pattern})(?![\w-])`, "giu"), read];
 
 /** The first one that fits says it. */
 const READERS: Reader[] = [
@@ -38,14 +42,18 @@ const READERS: Reader[] = [
   reader(String.raw`(?:(?:${MADE}|from)\s+)?(?:after|post|newer than|later than)[\s-]+(?:the\s+)?${TIME}`, ({ one }) => [one[1] + 1, null]),
   reader(String.raw`(?:(?:${MADE}|from)\s+)?(?:before|pre|older than|prior to)[\s-]+(?:the\s+)?${TIME}`, ({ one }) => [null, one[0] - 1]),
   reader(String.raw`(?:(?:${MADE}|from)\s+)?(?:until|till|up to)\s+(?:the\s+)?${TIME}`, ({ one }) => [null, one[1]]),
-  reader(String.raw`(?:(?:${MADE})\s+(?:(?:in|around|during)\s+)?|(?:from|of)\s+(?:around\s+)?)(?:the\s+)?${TIME}`, ({ one }) => one),
+  reader(String.raw`(?:(?:${MADE})\s+(?:(?:in|around|during)\s+)?|(?:from|of)\s+(?:(?:around|about|like|circa|maybe)\s+)?)(?:the\s+)?${TIME}`, ({ one }) => one),
   reader(`${TIME}${KIND}`, ({ one }) => one),
+  // "2023 indie puzzle", and what somebody played as a child.
+  reader(String.raw`(?<=^\W*)${TIME}(?<=\d{4})(?=\s+\p{L})|(?<=\b(?:${GAMES})\s+)${TIME}(?<=\d{4})(?=\W*$)`, ({ one }) => one),
+  reader(String.raw`(?:(?:my|our)\s+)?(?:childhood|youth|teens|teenage years|(?:as|when i was) (?:a )?(?:kid|child|teenager|little|young))\s+(?:in|during)\s+(?:the\s+)?${TIME}`, ({ one }) => one),
   reader(String.raw`(?:(?:${MADE})\s+(?:(?:in|within|during)\s+)?|(?:from|of)\s+)(?:the\s+)?(?:last|past)\s+(few|couple of|\d{1,2}|two|three|four|five|ten)\s+years?`, ({ count, now }) => [now - count, null]),
   reader(String.raw`(?:(?:${MADE})\s+)?(?:from\s+)?this year`, ({ now }) => [now, null]),
   reader(String.raw`(?:${MADE}|from)\s+last year`, ({ now }) => [now - 1, now - 1]),
-  reader(String.raw`(?:${MADE})\s+(?:recently|lately)|(?:recently|newly)\s+(?:${MADE})|(?:from\s+)?recent years|(?:something|anything)\s+recent|(?:more\s+)?recent${KIND}|newer${KIND}`, ({ now }) => [now - RECENT, null]),
+  reader(String.raw`(?:${MADE})\s+(?:recently|lately)|(?:recently|newly)\s+(?:${MADE})|(?:from\s+)?recent years|(?:something|anything)\s+recent|(?:(?:more|most)\s+)?recent${ANY_KIND}|newe(?:r|st)${ANY_KIND}|latest${ANY_KIND}`, ({ now }) => [now - RECENT, null]),
   // "New game plus" is something that a game has.
-  reader(String.raw`(?:brand\s+)?new(?!\s+games?\s*(?:plus|\+))${KIND}`, ({ now }) => [now - NEW, null]),
+  reader(String.raw`(?:brand\s+)?new(?!\s+games?\s*(?:plus|\+))${ANY_KIND}`, ({ now }) => [now - NEW, null]),
+  reader("upcoming|unreleased|coming soon|not out yet", ({ now }) => [now, null]),
 ];
 
 /** "Set in the 80s", "music from the 80s" and "feels like a game from the 90s" say nothing about when a game was made. */
@@ -76,9 +84,9 @@ const slugs = new Map(PLATFORMS.flatMap(([slug, names, words = ""]) => [...names
 const oneOf = (names: string[]) => names.toSorted((a, b) => b.length - a.length).map((name) => name.replaceAll(" ", String.raw`[\s-]*`)).join("|");
 const NAMES = oneOf(PLATFORMS.flatMap(([, names]) => names.split(", ")));
 const ANY_NAME = oneOf(PLATFORMS.flatMap(([, names, words = ""]) => [...names.split(", "), ...words.split(", ")]).filter(Boolean));
-const HAVE = String.raw`(?:(?:(?:playable|available|works|runs|${MADE})\s+)?(?:on|for|from)|(?:(?:i|we|they)\s+)?(?:only\s+|just\s+)?(?:have|has|got|own)(?:\s+got)?)(?:\s+(?:an?|the|my|our|his|her|their|old|new|nintendo|sega))*\s+`;
-/** A PC Engine is no PC, and who builds one says nothing about where it runs. */
-const PLATFORM = new RegExp(String.raw`(?<![\w-]|\bbuild(?:ing)?\s+(?:an?|my|your)\s+)(?:(?:${HAVE}|(?<=(?:${ANY_NAME})\s+)(?:and|or)\s+)(${ANY_NAME})|(${NAMES})|(${ANY_NAME})(?=\s+(?:games?|era|exclusives?|titles?|version)\b)|(?<=^\s*)(${ANY_NAME})(?=\s*$))(?![\w-]|\s+(?:engine|build\w*))(?:[\s-]+(?:era|exclusives?|version|console)\b)?`, "gi");
+const HAVE = String.raw`(?:(?:(?:playable|available|works|runs|${MADE})\s+)?(?:on|for|from|with)|(?:(?:i|we|they)\s+)?(?:only\s+|just\s+)?(?:have|has|got|own)(?:\s+got)?)(?:\s+(?:an?|the|my|our|his|her|their|old|new|nintendo|sega))*\s+`;
+/** A PC Engine is no PC, who builds one says nothing about where it runs, and "PS1 graphics" are a look. */
+const PLATFORM = new RegExp(String.raw`(?<![\w-]|\bbuild(?:ing)?\s+(?:an?|my|your)\s+)(?:(?:${HAVE}|(?<=(?:${ANY_NAME})\s+)(?:and|or)\s+)(${ANY_NAME})|(${NAMES})|(${ANY_NAME})(?=\s+(?:era|exclusives?|version|${GAMES})\b)|(?<=^\s*)(${ANY_NAME})(?=\s*$))(?![\w-]|\s+(?:engine|build\w*)|[\s-]+(?:era\s+)?(?:graphics|styled?|looks?|looking|aesthetics?|vibes?|feel|like))(?:[\s-]+(?:era|exclusives?|version|console)\b)?`, "gi");
 
 /** Finds years and a platform in a sentence, and gives back what else it says. */
 export function findAmong(text: string, now = new Date().getFullYear()): Among & { rest: string } {
