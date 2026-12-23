@@ -30,7 +30,7 @@ No page puts this rule into words, except the headline of the start page.
 
 Above every wall someone can pick whose scores count. It is both until they do. The choice is in the address as `side`, and `withSide` keeps it in every link to another list or game.
 
-- **Players have steps of their own: 80, 86 and 92.** Their best games score higher than those of critics. Of 26,509 games with a player score 210 reach 86, 40 reach 90 and 14 reach 92, and on "highest score first" every cover would be a giant at 80, 85 and 90. Critics spread like both together (812, 114 and 8 of 5,678), so they keep those steps. Until Steam's votes were pulled harder to the average, the steps of players were 82, 88 and 94: as many games reach the new ones. With the old steps, 56 of the critics' walls and 58 of the players' had a few big covers among small ones, on 61 real lists.
+- **Players have steps of their own: 80, 86 and 92.** Their best games score higher than those of critics. Of 26,509 games with a player score 210 reach 86, 40 reach 90 and 14 reach 92, and on "highest score first" every cover would be a giant at 80, 85 and 90. Critics spread like both together, so they keep those steps: 10% of their 14,350 games reach 80 and 1.4% reach 85, against 11% and 1.7% of the 8,381 with both. Until Steam's votes were pulled harder to the average, the steps of players were 82, 88 and 94: as many games reach the new ones. With the old steps, 56 of the critics' walls and 58 of the players' had a few big covers among small ones, on 61 real lists.
 - **A game that this side hasn't scored** hangs with the smallest cover and says so: "No critics yet", or "Too few critics" when there were some. In "highest score first" it comes last. It never disappears, because picking a side isn't a filter.
 - **Nobody is punished for half a score** once one side was picked. That side is the whole question then.
 - **"Highest score first" and "At least … points" follow the side** too. Otherwise the biggest covers wouldn't come first. All other orders stay as they are, so covers grow and shrink where they hang and the browser needs no answer from the server. The start page keeps its games for every side as well, or a side would swap in games hardly anyone knows.
@@ -44,6 +44,13 @@ A game's page stands in front of its own wide picture. [`core/igdb/scene.ts`](..
 - **The picture is bright where nothing stands on it**: above and around the cover. Below the words lies a shade that was measured on a white picture, so that text has at least 4.5 to 1 there, and more on every other one. Measure again when you change the shade or move words.
 - **Without a picture** the page has the glow of its cover and a larger cover. That is a page of its own and not a hole where something is missing.
 - **IGDB serves widths of 1280, 1920 and 3840 pixels.** `sources` offers only those that the picture really has.
+
+## Critics one by one
+
+Below the sources a game's page names every magazine whose score we know, each with its own words for it: "B+" and "7.5–8.5/10" say more than the number we make of them. A range means that several people or versions got a score.
+
+- **Reviews that can be read come first**, and their whole cell is the link. The others stay, because a paper magazine of 1993 is a critic too.
+- **Twelve are there at once.** They fill three rows on a desk and six on a phone. The others open below them.
 
 ## How the covers fit together
 

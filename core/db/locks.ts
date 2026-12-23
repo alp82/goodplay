@@ -14,6 +14,7 @@ export const LOCK = {
   writers: 471_106,
   /** Held by the program that keeps the catalog fresh, from its first step to its last. */
   upkeep: 471_107,
+  wikipedia: 471_111,
 } as const;
 
 /** Somebody else is at work. Nothing is wrong, and later it works. */
