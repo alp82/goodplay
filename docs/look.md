@@ -14,7 +14,7 @@ The better a game's score, the bigger its cover. Cover art is the color of every
 
 **One thing has one name.** The page is "For you", so the button that leads to its wall says "Games for you". "For me" beside it looked like something else.
 
-Two sentences that don't follow this are left: the headline of the start page, which is still to be decided, and the note in the filter for scores.
+One sentence that doesn't follow this is left: the note in the filter for scores.
 
 ## How big a cover is
 
@@ -26,7 +26,7 @@ The steps come from the real catalog. On 23 December 2026 it had 350,067 games, 
 - **No score, or fewer than 80 points:** the smallest size. An unknown game must not look better than a known one.
 - **Nothing on the page reaches a step:** all covers are equally big and hang in even rows, larger than small covers in a mix.
 
-No page puts this rule into words, except the headline of the start page.
+No page puts this rule into words.
 
 ### Critics, both or players
 
@@ -59,6 +59,15 @@ Below the score stands a row of signs, each with a word: with whom one plays, in
 - **"No German known"** and never "Not in German", because of 43 well-known games like that about four have it. Where IGDB names one or two languages only, its list is unfinished, and the sign names what is known: "In English".
 - **One age rating**, with the sign that stands on the box. The reader's region decides, then what most games have.
 
+## The start page
+
+It asks "What do you feel like playing?", and below hangs the wall. The field is the search of `/feel` itself ([`seek.tsx`](../app/components/feel/seek.tsx)), with its ideas and its filters.
+
+- **A word that somebody takes stands in the line at once**, while the games are still on their way to `/feel`. Ctrl+Z and "back" lead to the start page again, and whoever types goes on in the field.
+- **"Pick one for me", genre, theme, score and order are above the list of all games**, one press away in the header. The filters that the search by feel has are here too: with whom, on what, and from which years.
+- **Whoever has loved three games sees the first ones for them**, six in a row and three on a phone, above those for everybody ([`own-row.tsx`](../app/components/taste/own-row.tsx)). Only their browser knows it, so a script holds the place before the page shows, and the row is as high before its games are there. Nobody else sees a place for it.
+- **Whether the row is there is decided when somebody comes.** After the third heart on this page it waits for the next visit, because it would push the wall away under their hands.
+
 ## Finding a game by its name
 
 The field in the header shows five games while somebody types, each with its cover, year and score ([`games-named.tsx`](../app/components/games-named.tsx)). "Is it any good?" is answered there, without a page.
@@ -69,7 +78,7 @@ The field in the header shows five games while somebody types, each with its cov
 
 ## Finding a game by whom one plays with
 
-The first pill above the start page and the list of all games says "Alone or together". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
+The first pill above the list of all games says "Alone or together". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
 
 - **Six, because each leaves enough and says something else.** On 23 December 2026, 244,500 games could be played alone, 10,800 by two and 2,500 by four on one screen, 14,000 by two and 10,800 by four online, and 5,300 with many others. A wish for three would add 130 games to that for four, and one for six on one screen would leave 350.
 - **Nobody is asked whether as a team or against each other.** For half of the games only the genre says it. A game's own page has it.

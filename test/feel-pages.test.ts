@@ -29,6 +29,22 @@ describe("finding a game by feel", () => {
     expect(countIn(html)).toMatch(/^\d+ games$/);
   });
 
+  test("begins on the start page too, with the same question, ideas and filters", async () => {
+    const [start, feel] = await Promise.all([htmlOf("/"), htmlOf("/feel")]);
+    const seekOf = (html: string) => /<header class="seek".*?<\/header>/s.exec(html)![0].replaceAll(/_R_\w+_/g, "").replaceAll('href="/feel"', 'href="/"').replaceAll('href="/feel?', 'href="/?');
+    expect(headingOf(start)).toBe("What do you feel like playing?");
+    expect(seekOf(start)).toBe(seekOf(feel));
+    expect(hungIn(start)).not.toEqual(hungIn(feel));
+  });
+
+  test("the start page has a hidden place for somebody's own games, and names none", async () => {
+    const html = await htmlOf("/");
+    const place = html.slice(html.indexOf('<div class="own-row"'), html.indexOf('aria-label="Games"'));
+    expect(place).toMatch(/^<div class="own-row" data-server="true"><script nonce="[^"]+">/);
+    expect(place).toContain('href="/for-you"');
+    expect(hungIn(place)).toEqual([]);
+  });
+
   test("says how many games fit, and when the others only come closest", async () => {
     expect(countIn(await htmlOf("/feel?more=weather.storm"))).toMatch(/^\d+ of \d+ games fits?\./);
     expect(countIn(await htmlOf("/feel?more=weather.storm&more=creatures.bees&more=make.farming&more=world.places.space"))).toMatch(/come closest\.$/);

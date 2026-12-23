@@ -163,9 +163,10 @@ describe("whose scores count", () => {
   });
 });
 
-test("the start page asks with whom one plays, and leads to the list of those games", async () => {
-  const html = await (await request("/")).text();
-  expect(html).toMatch(/<form[^>]* action="\/games".*?<select[^>]* name="play".*?<option value="two-on-one-screen">Two on one screen \(3\)<\/option>/s);
+test("the start page asks with whom one plays, and all games say how many there are", async () => {
+  const [start, games] = await Promise.all(["/", "/games"].map(async (path) => (await request(path)).text()));
+  expect(start).toMatch(/<form[^>]* action="\/feel".*?<select[^>]* name="play".*?<option value="two-on-one-screen">Two on one screen<\/option>/s);
+  expect(games).toMatch(/<form[^>]* action="\/games".*?<select[^>]* name="play".*?<option value="two-on-one-screen">Two on one screen \(3\)<\/option>/s);
 });
 
 describe("the catalog", () => {

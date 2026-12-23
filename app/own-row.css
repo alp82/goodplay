@@ -2,6 +2,9 @@
 
 .own-row {
   container: own-row / inline-size;
+  position: relative;
+  /* The light of the first cover below stays behind the words. */
+  z-index: 1;
   margin-top: 26px;
 }
 /* The server doesn't know who comes. Whoever has no games of their own never sees a place for them. */

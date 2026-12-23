@@ -22,6 +22,7 @@ A sentence about how something works means that it doesn't work yet.
 
 - **Kept:** a heart beside a word that somebody loves. A press empties it. The same heart is on the covers, so nobody has to learn it.
 - **Dropped:** "Press a word when it's wrong". Then a small cross, which already meant "Not for me" two rows below. Then a frame around the word, which people took for a filter.
+- **Dropped:** "The bigger the cover, the better the game", as the headline of the start page. It said how to read the page. "What do you feel like playing?" stands there now, and the field beside it takes the answer.
 - **So:** one sign, one meaning, everywhere. Show a picture of the page to somebody who doesn't know it, and ask what each thing does.
 
 ## 3. One clear thing first
