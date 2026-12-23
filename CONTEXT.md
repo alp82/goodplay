@@ -11,14 +11,14 @@ Something to play that has a page of its own. Remakes, remasters, bundles and st
 The game that editions, add-ons and ports of the same name are folded under. IGDB also uses "main game" for a type of game. We mean the role.
 
 **Edition**
-The same game sold in another package, such as a deluxe edition. It has no page: its address leads to the main game, and its name finds the main game in search. Its Steam reviews count for the main game, because Steam often sells a game as nothing but its "Game of the Year Edition".
+The same game sold in another package, such as a deluxe edition. It has no page: its address leads to the main game, and its name finds the main game in search. Its Steam reviews count for the main game, because Steam often sells a game as nothing but its "Game of the Year Edition". A better version that replaced its game on the same Steam page is an edition too, such as a director's cut, and so is a bundle of one game with its add-ons.
 _Avoid_: version (that is a remake, remaster or bundle)
 
 **Add-on**
-Something that needs its main game: DLC, an expansion, an episode, a season, a pack or an update. Folded like an edition.
+Something that needs its main game: DLC, an expansion, an episode, a season, a pack or an update. A season pass, which is a bundle of nothing but add-ons, is one too. Folded like an edition.
 
 **Port of the same name**
-IGDB gives many ports an entry of their own. One with the name of its game is that game, and so is an expanded version with the same name: they share one page, with the platforms, releases and votes of all. The best known entry stands for them. A remake or remaster with the same name is a game of its own.
+IGDB gives many ports an entry of their own. One with the name of its game is that game, and so is an expanded version with the same name: they share one page, with the platforms, releases and votes of all. The best known entry stands for them. Only critics of a port that came out more than a year away from its game don't count: they review the port. A remake or remaster with the same name is a game of its own.
 
 **Folding**
 The link from an edition, add-on or port of the same name to its main game. Calculated in every rebuild. An edition that IGDB files as a game is known by its name, when the same company made both. An add-on whose main game is unknown stays a game of its own, so nothing disappears.
@@ -32,7 +32,7 @@ A release of the finished game. IGDB marks other kinds: early access, an alpha o
 **Release date**
 The day that answers "when did it come out". The year on a page, the year filter and the order "Newest releases" all use it. The first of these that fits decides:
 
-1. The game is out: its first full release, on any platform and in any region. Early access before it and ports after it don't change the date. A port that is a game of its own has its own date.
+1. The game is out: its first full release, on any platform and in any region. Early access before it and ports after it don't change the date. A port that is a game of its own has its own date. The dates that IGDB gives a port of the same name count only when the game has none.
 2. The game is in early access: the day that began. A full release that is only planned changes nothing until it comes. An exact day for the full release ends early access. A vague one such as "2026" doesn't, as long as IGDB's status of the game says early access, alpha or beta.
 3. The game isn't out yet: the first day it is announced for, be it early access or the full release.
 4. Only other kinds of release are known: the first of those.
@@ -221,7 +221,7 @@ Games shown as covers of different sizes that fit together with as few gaps as p
 Critics or players: one half of a score. Above a wall someone picks whose scores count: critics, both or players. It is both until they do. The word on pages is always the side's own name, never "side".
 
 **Cover size**
-How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points, and at 82, 88 and 94 when only players count. When both count, a game with only one side stays one step smaller. A game without a score that counts has the smallest. It means the same on every wall, also on the one for somebody.
+How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points, and at 80, 86 and 92 when only players count. When both count, a game with only one side stays one step smaller. A game without a score that counts has the smallest. It means the same on every wall, also on the one for somebody.
 
 **Ring**
 The score as a picture: critics fill the left half, players the right half. A missing side stays dark. When one side was picked, its half is thick and the other one thin.

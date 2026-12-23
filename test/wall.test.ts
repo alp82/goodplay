@@ -36,9 +36,9 @@ describe("the size of a cover", () => {
   });
 
   test("follows only the side that was picked, and players have steps of their own", () => {
-    const game = { combined: 86, critics: 91, players: 81 };
+    const game = { combined: 86, critics: 91, players: 79 };
     expect([coverSize(game, "critics"), coverSize(game, "both"), coverSize(game, "players")]).toEqual([4, 3, 1]);
-    expect([81.4, 81.5, 87.5, 93.5].map((score) => coverSize(onlyPlayers(score), "players"))).toEqual([1, 2, 3, 4]);
+    expect([79.4, 79.5, 85.5, 91.5].map((score) => coverSize(onlyPlayers(score), "players"))).toEqual([1, 2, 3, 4]);
   });
 
   test("asks nothing more of a game with one score when that side was picked", () => {
@@ -66,7 +66,7 @@ describe("the words for one side", () => {
     expect(sizeRuleText([both(91), onlyPlayers(70)], "critics")).toMatch(/critics/i);
     expect(sizeRuleText([both(91), onlyPlayers(70)], "critics")).toContain("80, 85 and 90");
     expect(sizeRuleText([both(95)], "players")).toMatch(/players/i);
-    expect(sizeRuleText([both(95)], "players")).toContain("82, 88 and 94");
+    expect(sizeRuleText([both(95)], "players")).toContain("80, 86 and 92");
   });
 
   test("don't promise big covers where that side has none", () => {

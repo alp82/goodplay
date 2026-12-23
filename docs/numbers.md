@@ -42,7 +42,7 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `GROWS_AT` | 80, 85, 90 · players 82, 88, 94 | Where a cover grows. Counted in the real catalog, see [look.md](look.md#how-big-a-cover-is) | wall |
+| `GROWS_AT` | 80, 85, 90 · players 80, 86, 92 | Where a cover grows. Counted in the real catalog, see [look.md](look.md#how-big-a-cover-is) | wall |
 
 ## Lists and search
 
