@@ -10,18 +10,21 @@ export type FromWorker = "ready" | { answer: unknown } | { failed: string };
  *
  * - Busy: too many others were waiting already, or its place went to another network
  * - TookTooLong, WorkerDied: the worker had to be replaced
+ * - NoDatabase: it is too slow or away
  * - Left: whoever asked is gone
- * - anything else: the name of the error in the worker
+ * - anything else: what `describeFailure` says of the error in the worker
  */
 export class NoAnswer extends Error {
   constructor(why: string) {
     super("There is no answer");
     this.name = why;
+    // Where it was thrown says nothing. What went wrong was in the worker.
+    this.stack = "";
   }
 
   /** The same question can be answered a moment later. */
   get isPassing(): boolean {
-    return ["Busy", "TookTooLong", "WorkerDied"].includes(this.name);
+    return ["Busy", "TookTooLong", "WorkerDied", "NoDatabase"].includes(this.name);
   }
 }
 

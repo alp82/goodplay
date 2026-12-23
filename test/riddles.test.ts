@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from "vitest";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { chance } from "../app/feel/chance.ts";
 import { canGuess, findRiddle, isNamed, NO_HELP, type Riddle } from "../app/feel/riddle.server.ts";
 import { guess, guessPath, newDeck, readRound, START, turnOver } from "../app/feel/rounds.ts";
@@ -36,6 +36,8 @@ beforeAll(async () => {
   await lookForNew(sql);
   open = await openSite(sql);
 }, 60_000);
+
+afterEach(() => vi.unstubAllEnvs());
 
 /** All riddles of a deck, one after the other. */
 async function wholeDeck(deck: string): Promise<Riddle[]> {
@@ -135,6 +137,12 @@ describe("the page", () => {
   test("a deck that is through leads to a new one", async () => {
     const response = await open("/which-game?round=abc123-999");
     expect([response.status, response.headers.get("location")]).toEqual([302, "/which-game"]);
+  });
+
+  test("has one address for search engines, however many rounds there are", async () => {
+    vi.stubEnv("GOODPLAY_URL", "https://goodplay.example");
+    expect(await (await open("/which-game?round=abc123-1")).text()).toContain('<link rel="canonical" href="https://goodplay.example/which-game"/>');
+    expect(await (await open("/sitemap.xml")).text()).toContain("<loc>https://goodplay.example/which-game</loc>");
   });
 
   test("has its link on the page for finding by feel, and the old address leads there", async () => {

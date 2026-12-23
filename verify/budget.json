@@ -10,7 +10,8 @@
     "routes/sign-in": 148,
     "sign-up": 148,
     "routes/open-mail": 145,
-    "routes/account": 152
+    "routes/account": 152,
+    "routes/privacy": 143
   },
   "styles": {
     "routes/start": 17,
@@ -23,7 +24,8 @@
     "routes/sign-in": 19,
     "sign-up": 19,
     "routes/open-mail": 19,
-    "routes/account": 19
+    "routes/account": 19,
+    "routes/privacy": 17
   },
   "answers": {
     "/": 13,
@@ -36,6 +38,7 @@
     "/which-game": 4,
     "/for-you": 7,
     "/about": 5,
+    "/privacy": 4,
     "/sign-in": 5,
     "/sign-up": 5,
     "/sign-in/mail": 4,

@@ -22,11 +22,14 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/db/` | Connections, migrations, locks | |
 | `app/routes/` | One file for each address. It asks `core/` and shows the answer | |
 | `app/calculating/` | Two workers beside the thread that makes the pages. Whatever compares a game with all others runs there, by its name in `questions.ts` | starts a thread |
+| `app/serve.ts`, `cli/serve.ts`, `core/builds.ts` | The server, what starts it again and changes it over, and the versions in `builds/` | writes a line per request |
+| `app/crowd.server.ts` | Whose turn it is. No page waits for ever, and nobody can take all places | |
 | `app/wall/` | How big a cover is and where it hangs. The same on the server and in the browser | sizes a cover |
 | `app/feel/`, `app/taste/` | Words, addresses and state for those pages | |
 | `cli/` | Commands. They read arguments and call `core/` | |
 | `made-up/` | Invented games, and made-up versions of every service, for tests and the demo | |
 | `scaffold/` | What `npm run new` writes | |
+| `ops/online/` | Everything for a [public server](going-online.md) | |
 | `verify/` | The guards behind `npm run verify`, and their lists | |
 
 - **`core/`, `cli/` and `made-up/` never import from `app/`**, and lint says so. Node runs their `.ts` files as they are, so imports end in `.ts` and there is no `enum`.

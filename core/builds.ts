@@ -1,0 +1,71 @@
+import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+
+/** The one that runs, the one to go back to, and one more, whose pages may still be open somewhere. */
+const KEPT = 3;
+const CURRENT = "current";
+const isVersion = (name: string) => /^\d{8}-\d{6}/.test(name);
+
+/** Each version of the site lies in a folder of its own, named after its time. Nothing changes under a site that runs. */
+export const buildsFolder = (env: NodeJS.ProcessEnv = process.env): string => resolve(env.GOODPLAY_BUILDS || "builds");
+
+/** "20261223-141500-655b303" */
+export const newVersion = (now: Date, commit: string | null): string =>
+  [now.toISOString().replace(/[-:]|\..*/g, "").replace("T", "-"), ...(commit ? [commit] : [])].join("-");
+
+/** The newest first. */
+export const versions = (folder: string): string[] => (existsSync(folder) ? readdirSync(folder).filter(isVersion).toSorted().toReversed() : []);
+
+/** The version to start, or null when nothing was built yet. */
+export function currentVersion(folder: string): string | null {
+  try {
+    const name = readFileSync(join(folder, CURRENT), "utf8").trim();
+    return isVersion(name) && existsSync(join(folder, name, "server/index.js")) ? name : null;
+  } catch {
+    return null;
+  }
+}
+
+/** At once, so nobody ever finds half a version. The site takes it when it starts or is told to. */
+export function switchTo(folder: string, version: string): void {
+  const next = join(folder, `${CURRENT}.next`);
+  writeFileSync(next, `${version}\n`);
+  renameSync(next, join(folder, CURRENT));
+}
+
+/** The one that was built before the current one. */
+export function versionBefore(folder: string): string | null {
+  const now = currentVersion(folder);
+  return now === null ? null : (versions(folder).find((version) => version < now && existsSync(join(folder, version, "server/index.js"))) ?? null);
+}
+
+/** Never the current one, also when somebody went back to an old one. */
+export function forgetOld(folder: string): string[] {
+  const now = currentVersion(folder);
+  const old = versions(folder).filter((version) => version !== now).slice(KEPT - 1);
+  for (const version of old) rmSync(join(folder, version), { recursive: true });
+  return old;
+}
+
+/**
+ * In a container each version comes alone. It leaves its files for the browser
+ * in a folder that all versions share, so that an open page of the version
+ * before still finds what it asks for.
+ */
+export function shareFiles(shared: string, build: string): void {
+  const own = join(shared, basename(build));
+  if (!existsSync(own)) {
+    const next = join(shared, `next-${basename(build)}`);
+    rmSync(next, { recursive: true, force: true });
+    cpSync(join(build, "client"), join(next, "client"), { recursive: true });
+    renameSync(next, own);
+  }
+  for (const version of versions(shared).slice(KEPT)) rmSync(join(shared, version), { recursive: true });
+}
+
+/** What the browser may ask for: the files of this version, and of those before. */
+export const clientFolders = (build: string, shared: string | null): string[] => {
+  const beside = shared ?? resolve(build, "..");
+  const others = versions(beside).filter((version) => version !== basename(build)).map((version) => join(beside, version, "client"));
+  return [join(build, "client"), ...others.filter((folder) => existsSync(folder))];
+};

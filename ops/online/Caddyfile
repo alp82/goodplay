@@ -1,0 +1,41 @@
+# The proxy in front of the site. It gets and renews the certificate by itself, and leads http to https.
+{
+	# "email" and an address, or nothing.
+	{$GOODPLAY_CERTIFICATE_MAIL}
+	http_port 8080
+	https_port 8443
+	admin off
+	skip_install_trust
+	# What it says about a request that failed names who asked, and what stood behind the "?".
+	log {
+		exclude http.log.error http.handlers.reverse_proxy
+	}
+	servers {
+		# Somebody who sends a letter a second doesn't hold a connection for good.
+		timeouts {
+			read_header 10s
+			read_body 30s
+			write 60s
+			idle 2m
+		}
+		max_header_size 16KB
+	}
+}
+
+{$GOODPLAY_HOST} {
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy site:15470 {
+		# A new version takes a few seconds to start. Whoever comes in between waits and notices nothing.
+		lb_try_duration 20s
+		lb_try_interval 200ms
+	}
+	handle_errors 502 503 504 {
+		root * /etc/caddy/away
+		rewrite * /index.html
+		header Retry-After 10
+		header Cache-Control no-store
+		file_server
+	}
+}

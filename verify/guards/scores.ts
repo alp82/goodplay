@@ -1,8 +1,12 @@
 import { allFiles, read } from "../files.ts";
 import { atLeast, linesIn, type Rule } from "../guard.ts";
 
-/** The example on "How the score works" is a picture of no game. */
-const EXAMPLES = new Set(["app/routes/about.tsx"]);
+const WITHOUT_A_SIGN = new Set([
+  // The example on "How the score works" is a picture of no game.
+  "app/routes/about.tsx",
+  // What search engines show has no room for a sign, so it leaves a made-up score out. test/search-engines.test.ts holds that.
+  "app/components/game-head.tsx",
+]);
 
 /** What test/every-page.test.ts can't see: things that show only after a press. */
 export const scores: Rule[] = [
@@ -10,7 +14,7 @@ export const scores: Rule[] = [
     says: "A score says when it is made up",
     mend: "Show it with <Score>, or put <MadeUp /> beside it.",
     find: () => atLeast(2, "files with a score", allFiles().filter((file) => /^app\/.*\.tsx$/.test(file) && /\bwholeScore\(|score-value/.test(read(file))))
-      .filter((file) => !EXAMPLES.has(file) && !read(file).includes("<MadeUp")).map((file) => `${file} shows a score without <Score> or <MadeUp />`),
+      .filter((file) => !WITHOUT_A_SIGN.has(file) && !read(file).includes("<MadeUp")).map((file) => `${file} shows a score without <Score> or <MadeUp />`),
   },
   {
     says: "`rank` is for sorting and never reaches a page",

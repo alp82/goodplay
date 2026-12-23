@@ -1,0 +1,116 @@
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { madeUpDatabase } from "./support/database.ts";
+import { openSite } from "./support/pages.ts";
+
+const sql = await madeUpDatabase();
+const HOME = "https://goodplay.example";
+let open: Awaited<ReturnType<typeof openSite>>;
+beforeAll(async () => {
+  open = await openSite(sql);
+}, 60_000);
+afterEach(() => vi.unstubAllEnvs());
+
+/** As on a public site. */
+async function headOf(path: string) {
+  vi.stubEnv("GOODPLAY_SECRET", "x".repeat(32));
+  vi.stubEnv("GOODPLAY_URL", HOME);
+  const html = await (await open(path)).text();
+  const find = (pattern: RegExp) => pattern.exec(html)?.[1] ?? null;
+  return {
+    html,
+    canonical: find(/<link rel="canonical" href="([^"]*)"/),
+    robots: find(/<meta name="robots" content="([^"]*)"/),
+    description: find(/<meta name="description" content="([^"]*)"/),
+    picture: find(/<meta property="og:image" content="([^"]*)"/),
+    title: find(/<title>([^<]*)<\/title>/),
+    shared: find(/<meta property="og:title" content="([^"]*)"/),
+  };
+}
+const pathOf = async (hasScore: boolean) => {
+  const [game] = await sql<{ id: number; slug: string }[]>`select game_id as id, slug from catalog where (critics is not null or players is not null) = ${hasScore} and not erotic order by popularity desc limit 1`;
+  return `/game/${game!.id}-${game!.slug}`;
+};
+
+describe("a page that somebody may look for", () => {
+  test.each([
+    ["/", "/"], ["/?side=players", "/"], ["/games", "/games"], ["/games?side=critics", "/games"],
+    ["/games?genre=adventure", "/games?genre=adventure"], ["/feel", "/feel"], ["/for-you", "/for-you"], ["/about", "/about"],
+  ])("%s is known as %s", async (path, known) => {
+    const head = await headOf(path);
+    expect(head).toMatchObject({ canonical: HOME + known, robots: null });
+    expect(head.description?.length).toBeGreaterThan(40);
+  });
+
+  test("a game with a score has one address, whoever's scores are shown", async () => {
+    const path = await pathOf(true);
+    expect(await headOf(`${path}?side=critics`)).toMatchObject({ canonical: HOME + path, robots: null });
+  });
+
+  test("a shared link shows a name, a sentence and our own picture, and never a cover", async () => {
+    const { html, title, shared, picture } = await headOf(await pathOf(true));
+    expect(title).toBe(`${shared} - Goodplay`);
+    expect(picture).toMatch(/^https:\/\/goodplay\.example\/.*share.*\.png/);
+    expect(html.match(/<meta [^>]*(?:og|twitter):[^>]*igdb[^>]*>/g)).toBeNull();
+  });
+
+  test("a made-up score isn't passed on, because nothing there says that it is made up", async () => {
+    expect((await headOf(await pathOf(true))).description).not.toMatch(/of 100/);
+  });
+});
+
+test.each([
+  "/games?q=ash", "/games?page=2", "/games?genre=adventure&platform=win", "/games?sort=best", "/games?genre=no-such-genre", "/games?score=80",
+  "/feel?more=weather.storm", "/sign-in", "/sign-up", "/sign-in/mail",
+])("%s is one of endless ones, or nobody's business, and stays out", async (path) => {
+  expect(await headOf(path)).toMatchObject({ canonical: null, robots: "noindex" });
+});
+
+test("a game without any score stays out, and still has its page", async () => {
+  expect(await headOf(await pathOf(false))).toMatchObject({ canonical: null, robots: "noindex" });
+});
+
+test("the sitemap names the lists and the games with a score, and none of the others", async () => {
+  vi.stubEnv("GOODPLAY_URL", HOME);
+  const answer = await open("/sitemap.xml");
+  expect(answer.headers.get("content-type")).toContain("application/xml");
+  const paths = [...(await answer.text()).matchAll(/<loc>https:\/\/goodplay\.example([^<]*)<\/loc>/g)].map((match) => match[1]!);
+  const scored = await sql<{ id: number; slug: string }[]>`select game_id as id, slug from catalog where (critics is not null or players is not null) and not erotic`;
+  expect(paths.filter((path) => path.startsWith("/game/")).toSorted()).toEqual(scored.map(({ id, slug }) => `/game/${id}-${slug}`).toSorted());
+  expect(paths).toContain("/games");
+  // The made-up fingerprints have no riddles, and nobody has said who the owner is.
+  for (const path of ["/which-game", "/privacy"]) expect(paths).not.toContain(path);
+  expect(paths.filter((path) => /[?&](?:q|side|page)=|&/.test(path))).toEqual([]);
+});
+
+test("programs are kept from what is endless or private, and led to the sitemap", async () => {
+  vi.stubEnv("GOODPLAY_URL", HOME);
+  const text = await (await open("/robots.txt")).text();
+  for (const line of ["User-agent: *", "Disallow: /taste/", "Disallow: /feel?", "Disallow: /account", `Sitemap: ${HOME}/sitemap.xml`]) expect(text.split("\n")).toContain(line);
+});
+
+test("a site that isn't public asks everybody to stay away", async () => {
+  expect(await (await open("/robots.txt")).text()).toBe("User-agent: *\nDisallow: /\n");
+  expect((await open("/sitemap.xml")).status).toBe(404);
+  expect(await (await open("/")).text()).not.toMatch(/rel="canonical"|og:image/);
+});
+
+describe("the page about privacy", () => {
+  const OWNER = {
+    GOODPLAY_OWNER_NAME: "Anna Example", GOODPLAY_OWNER_ADDRESS: "Some Street 1, 12345 Some Town, Germany", GOODPLAY_OWNER_MAIL: "anna@goodplay.example",
+    GOODPLAY_HOSTED_BY: "Some Servers, Germany", GOODPLAY_MAILED_BY: "Some Mails, France",
+  };
+
+  test("is there once everything about the owner is, and every page leads to it", async () => {
+    for (const [name, value] of Object.entries(OWNER)) vi.stubEnv(name, value);
+    const [page, about] = await Promise.all([headOf("/privacy"), headOf("/about")]);
+    for (const said of ["Anna Example", "12345 Some Town", "mailto:anna@goodplay.example", "Some Servers, Germany", "Some Mails, France"]) expect(page.html).toContain(said);
+    expect(page).toMatchObject({ canonical: `${HOME}/privacy`, title: "Contact and privacy - Goodplay" });
+    expect(about.html).toContain('<a href="/privacy"');
+  });
+
+  test.each(["nothing", ...Object.keys(OWNER)])("never shows a gap: without %s there is no such page, and nothing leads to it", async (missing) => {
+    if (missing !== "nothing") for (const [name, value] of Object.entries(OWNER)) vi.stubEnv(name, name === missing ? "" : value);
+    expect((await open("/privacy")).status).toBe(404);
+    expect(await (await open("/about")).text()).not.toContain("/privacy");
+  });
+});

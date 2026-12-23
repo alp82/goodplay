@@ -40,7 +40,7 @@ test("a search that has to come again says so, with a link to itself, and the ot
   const refused = answers.filter(({ status }) => status === 503);
   expect(refused.length).toBeGreaterThan(0);
   const html = await refused[0]!.text();
-  expect(html).toContain("Too many people are searching");
+  expect(html).toContain("Goodplay is too busy right now");
   expect(html).toMatch(new RegExp(`<a href="${path.replace("?", "\\?")}"[^>]*>Try again</a>`));
 });
 

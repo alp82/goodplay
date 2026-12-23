@@ -5,7 +5,7 @@ import { atLeast, type Rule } from "../guard.ts";
 const docs = () => atLeast(8, "guides", allFiles().filter((file) => file.endsWith(".md")));
 const folders = () => new Set(allFiles().flatMap((file) => file.split("/").map((_, index, parts) => parts.slice(0, index).join("/"))));
 /** Made on this computer and never committed. */
-const MADE_HERE = /^(build|backups|node_modules|\.env|\.react-router|\.accounts)(\/|$)/;
+const MADE_HERE = /^(builds?|backups|node_modules|\.env|\.react-router|\.accounts)(\/|$)/;
 
 /** In GoodWatch's repository, and the sentence says so. */
 const ELSEWHERE = new Set(["docs/critic-scores.md"]);

@@ -14,6 +14,8 @@ const PAGES: Record<string, string[]> = {
   "routes/which-game.tsx": ["/which-game"],
   "routes/for-you.tsx": ["/for-you"],
   "routes/about.tsx": ["/about"],
+  // Without an owner it is only the page for what isn't there. test/search-engines.test.ts looks at it.
+  "routes/privacy.tsx": ["/privacy"],
   "routes/sign-in.tsx": ["/sign-in", "/sign-up"],
   "routes/open-mail.tsx": ["/sign-in/mail"],
   // Nobody is signed in here, so it leads to signing in. test/accounts.test.ts looks at the page itself.
@@ -58,6 +60,22 @@ describe.each(addresses)("%s", (path) => {
     const data = await open(path.replace(/^\/(?=$|\?)/, "/_root").replace(/(?=\?|$)/, ".data"));
     expect(data.headers.get("content-type")).toContain("text/x-script");
     for (const answer of [await data.text(), await htmlOf(path)]) expect(answer, "`rank` is for sorting only: send `combined`").not.toMatch(/\\?"(?:score_?)?rank\\?"/i);
+  });
+
+  test("runs only scripts that carry the word of its policy, so nobody can smuggle one in", async () => {
+    const response = await open(path);
+    const to = response.headers.get("location");
+    const page = to ? await open(to) : response;
+    const policy = Object.fromEntries((page.headers.get("content-security-policy") ?? "").split("; ").map((rule) => [rule.split(" ")[0], rule]));
+    const word = /'nonce-([\w+/=]{22,})'/.exec(policy["script-src"] ?? "")?.[1];
+    expect(word, "app/entry.server.tsx sends the policy").toBeDefined();
+    expect(policy["script-src"]).not.toMatch(/unsafe|\*|https?:/);
+    expect(policy["default-src"]).toBe("default-src 'none'");
+    const html = await page.text();
+    const bare = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>/g)].map(([tag]) => tag).filter((tag) => !tag.includes(`nonce="${word}"`));
+    expect(bare, "Give it nonce={use(Nonce)} from app/policy.ts").toEqual([]);
+    expect(html.match(/<[a-z][^>]* on[a-z]+=/g) ?? [], "Listen in the component. No browser runs what stands in an attribute").toEqual([]);
+    expect((await open(to ?? path)).headers.get("content-security-policy"), "Every page has a word of its own").not.toContain(word);
   });
 
   test("keeps to its weight", async () => {

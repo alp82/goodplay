@@ -7,6 +7,7 @@ import { isTouched, watchTouch } from "../components/feel/flow";
 import { PlayCard } from "../components/feel/play-card";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
+import { PageHead } from "../components/page-head";
 import { Pixels } from "../components/pixels";
 import { useSide } from "../components/side";
 import { sql } from "../database.server";
@@ -31,8 +32,8 @@ export default function WhichGame({ loaderData: { round, riddle } }: Route.Compo
   useEffect(watchTouch, []);
   return (
     <>
-      <title>Which game is it? - Goodplay</title>
-      <meta name="description" content="Six cards say how a well-known game feels, and five covers hang below them. The fewer cards you need, the better." />
+      {/* One address for all rounds, or search engines would keep them without end. */}
+      <PageHead title="Which game is it?" description="Six cards say how a well-known game feels, and five covers hang below them. The fewer cards you need, the better." path="/which-game" />
       <Round key={`${round.deck} ${round.number}`} round={round} riddle={riddle} />
     </>
   );

@@ -19,5 +19,8 @@ export default [
   route("account", "routes/account.tsx"),
   route("account/list", "routes/account-list.ts"),
   route("account/leave", "routes/account-leave.ts"),
+  route("privacy", "routes/privacy.tsx"),
+  route("robots.txt", "routes/robots.ts"),
+  route("sitemap.xml", "routes/sitemap.ts"),
   route("health", "routes/health.ts"),
 ] satisfies RouteConfig;
