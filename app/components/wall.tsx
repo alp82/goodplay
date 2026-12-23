@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef } from "react";
+import { Component, type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { Link, useNavigationType } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
@@ -7,6 +7,7 @@ import { captionStrip, heldTogether, isLong } from "../wall/caption.ts";
 import { layoutWall, type Screen } from "../wall/layout.ts";
 import { moveByKey } from "../wall/navigate.ts";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
+import { type HungBefore, hungBefore, regrow } from "../wall/regrow.ts";
 import { Cover, coverArt } from "./cover";
 import { Name } from "./name";
 import { Score, Sides } from "./score";
@@ -29,10 +30,12 @@ interface WallProps<Game extends GameCard> {
   inOrder?: boolean;
   /** The wall is the first thing on the page. */
   first?: boolean;
+  /** What the games were chosen by. When it changes, the covers that stay move to their new places. */
+  chosenBy?: string;
 }
 
 /** Games as covers on a wall. The better the score, the bigger the cover. */
-export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLines = 2, inOrder = false, first = false }: WallProps<Game>) {
+export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLines = 2, inOrder = false, first = false, chosenBy = "" }: WallProps<Game>) {
   const list = useRef<HTMLUListElement>(null);
   // The arrow keys are a shortcut. Every cover is a link that Tab reaches too.
   useEffect(() => {
@@ -64,7 +67,7 @@ export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLi
   }
   return (
     <div className="wall">
-      <ul ref={list} style={style as CSSProperties}>
+      <Hanging list={list} chosenBy={chosenBy} style={style as CSSProperties}>
         {games.map((game, index) => {
           const places = layouts.map(({ screen, layout }) => ({ screen, columns: layout.columns, ...layout.places[index]! }));
           return (
@@ -79,9 +82,35 @@ export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLi
             />
           );
         })}
-      </ul>
+      </Hanging>
     </div>
   );
+}
+
+interface HangingProps {
+  list: RefObject<HTMLUListElement | null>;
+  chosenBy: string;
+  style: CSSProperties;
+  children: ReactNode;
+}
+
+/** The list itself. When it changes, its covers go to their new places. Only a class sees the wall right before it changes. */
+class Hanging extends Component<HangingProps> {
+  override getSnapshotBeforeUpdate(before: HangingProps): HungBefore | null {
+    return before.chosenBy === this.props.chosenBy ? null : hungBefore(this.props.list.current!);
+  }
+
+  override componentDidUpdate(_props: HangingProps, _state: unknown, before: HungBefore | null) {
+    if (before) regrow(this.props.list.current!, before);
+  }
+
+  override render() {
+    return (
+      <ul ref={this.props.list} style={this.props.style}>
+        {this.props.children}
+      </ul>
+    );
+  }
 }
 
 type BrickPlace = { screen: Screen; columns: number; column: number; row: number; span: number; down: number; alone?: boolean };
@@ -103,7 +132,7 @@ function Brick({ game, list, size, places, note, first }: BrickProps) {
   }
   const alone = places.some((place) => place.alone);
   return (
-    <li className="brick" data-size={size} data-alone={alone || undefined} style={{ ...(style as CSSProperties), ...coverArt(game.coverImageId) }}>
+    <li className="brick" data-game={game.id} data-size={size} data-alone={alone || undefined} style={{ ...(style as CSSProperties), ...coverArt(game.coverImageId) }}>
       <Link
         to={path}
         viewTransition

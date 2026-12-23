@@ -405,7 +405,7 @@ const BEINGS = ["dogs", "cats", "horses", "birds", "sharks", "insects", "spiders
 const NEVER_BEINGS = new Set(["spiders", "insects"]);
 
 export interface Word {
-  /** The trait's address in the list, and after a colon the choice: `world.places:ship`. */
+  /** The address of the aspect: `feel.tension`, or `world.places.ship` for a choice. */
   key: string;
   group: string;
   text: string;
@@ -426,10 +426,10 @@ function readAmounts(): Word[] {
 
 function readSets(): Word[] {
   const words = Object.entries(SETS).flatMap(([address, { words, dealt }]) =>
-    Object.entries(words).map(([choice, text]) => ({ key: `${address}:${choice}`, group: address, text, byDegree: false, dealt: { more: dealt, less: false, never: false }, also: choice.replaceAll("_", " ") })),
+    Object.entries(words).map(([choice, text]) => ({ key: `${address}.${choice}`, group: address, text, byDegree: false, dealt: { more: dealt, less: false, never: false }, also: choice.replaceAll("_", " ") })),
   );
   const beings = BEINGS.map((being) => ({
-    key: `world.beings:${being}`, group: "world.beings", text: `with ${being}`, byDegree: false, dealt: { more: !NEVER_BEINGS.has(being), less: false, never: NEVER_BEINGS.has(being) }, also: being,
+    key: `world.beings.${being}`, group: "world.beings", text: `with ${being}`, byDegree: false, dealt: { more: !NEVER_BEINGS.has(being), less: false, never: NEVER_BEINGS.has(being) }, also: being,
   }));
   return [...words, ...beings];
 }

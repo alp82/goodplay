@@ -66,6 +66,10 @@ export function Layout({ children }: { children: ReactNode }) {
             Goodplay
           </Link>
           <nav aria-label="Main">
+            <NavLink to="/feel">
+              <span className="long">Find by feel</span>
+              <span className="short">By feel</span>
+            </NavLink>
             <NavLink to="/games">All games</NavLink>
             <NavLink to="/about">
               <span className="long">How the score works</span>
