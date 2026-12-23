@@ -11,6 +11,7 @@ A catalog of all video games with one score from critics and players, found by n
 | use a term, or write a word on a page | [CONTEXT.md](CONTEXT.md) |
 | change how games are found or compared | [docs/feel.md](docs/feel.md), [docs/taste.md](docs/taste.md) or [docs/fingerprints.md](docs/fingerprints.md) |
 | touch signing in or an `account…` table | [docs/accounts.md](docs/accounts.md) |
+| change how often a source is asked, or what is backed up | [docs/upkeep.md](docs/upkeep.md) |
 | show something from a source | [docs/research/game-data-sources.md](docs/research/game-data-sources.md) |
 
 ## Check
