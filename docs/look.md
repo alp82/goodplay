@@ -51,7 +51,6 @@ Below the score stands a row of signs, each with a word: with whom one plays, in
 
 - **It is built like the areas above the score:** a small sign beside its name, and the rest below both, from the same edge. With signs of its own size, in the middle of their lines, the head fell apart into three stacks. On a phone both have the same two columns. Color stays with the areas, because their words can be pressed.
 - **What critics and players make of each other stands between the score and this row**, because it is about the score.
-
 - **A sign only for what is so.** Nobody wants to read a table of yes and no, and IGDB's "no" mostly means that nobody filled it in.
 - **The number belongs to the place:** "2 on one screen, up to 4 online", and "2 on one screen or online" where it is the same.
 - **One language, the reader's own**, as their browser names it. Voices in another one are named only to those who don't get their own. The rest is a link away, among the facts.
