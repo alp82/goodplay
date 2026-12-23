@@ -1,6 +1,5 @@
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { KEEP_BACKUPS } from "../accounts/backup.ts";
 import type { Queryable, Transaction } from "../db/client.ts";
 import { CANT_COME_AGAIN } from "./parts.ts";
 
@@ -18,9 +17,9 @@ export const JUST_PUT_IN = "goodplay: just put in";
 /** The comment on a copy that is still on its way, with the time after it. */
 export const BEGUN = "goodplay: begun ";
 /** A copy takes minutes. One that is still on its way after this has broken off. */
-const LONGEST_COPY = DAY;
+const LONGEST_COPY = 1 * DAY;
 /** What somebody has written by hand beside the backups goes after so many days, whatever its name says. */
-const FORGOTTEN = (KEEP_BACKUPS - 2) * DAY;
+const FORGOTTEN = 28 * DAY;
 
 const stampOf = (date: Date) => date.toISOString().slice(0, 19).replaceAll(/\D/g, "_");
 /**
