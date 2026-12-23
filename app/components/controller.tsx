@@ -22,7 +22,7 @@ const [FIRST_REPEAT, NEXT_REPEAT] = [380, 150];
  */
 export default function Controller() {
   const navigate = useNavigate();
-  const byFeel = useLocation().pathname === "/feel";
+  const byFeel = ["/", "/feel"].includes(useLocation().pathname);
 
   useEffect(() => {
     let frame = 0;
