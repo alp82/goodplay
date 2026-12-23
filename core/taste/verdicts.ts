@@ -1,5 +1,3 @@
-import { ASPECT_ADDRESS } from "../feel/query.ts";
-
 /**
  * What somebody says about games, in the form in which their browser keeps it
  * and sends it along. Plain TypeScript, the same on the server and in the
@@ -51,6 +49,7 @@ export const ENOUGH_LOVED = 3;
 export const MOST_GAMES = 3000;
 const LONGEST_NAME = 300;
 const MOST_TRAITS = 200;
+const ADDRESS = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/;
 
 /**
  * Reads a form that comes from outside: from the browser's storage or a request.
@@ -69,7 +68,7 @@ export function readForm(from: unknown): TasteForm | null {
     games.set(one.id, { id: one.id, ...(typeof one.name === "string" && { name: one.name.slice(0, LONGEST_NAME) }), verdict: one.verdict, at });
   }
   const traits = Object.entries(isRecord(from.traits) ? from.traits : {})
-    .filter((entry): entry is [string, Leaning] => ASPECT_ADDRESS.test(entry[0]) && isOneOf(LEANINGS, entry[1]))
+    .filter((entry): entry is [string, Leaning] => ADDRESS.test(entry[0]) && isOneOf(LEANINGS, entry[1]))
     .slice(0, MOST_TRAITS);
   return { ...EMPTY_FORM, games: [...games.values()].slice(-MOST_GAMES), traits: Object.fromEntries(traits) };
 }
