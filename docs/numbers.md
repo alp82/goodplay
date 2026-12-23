@@ -595,6 +595,12 @@ What follows from them is in [upkeep.md](upkeep.md).
 
 What happens beyond these is in [going-online.md](going-online.md#what-it-withstands).
 
+### `cli/online.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SPARE` | 5 GB | What has to be free after a copy, or `npm run online` says that the disk could fill up. Postgres writes up to 2 GB beside it, and building a version takes 1 | online |
+
 ### `core/db/client.ts`
 
 | Name | Value | Why | Held by |

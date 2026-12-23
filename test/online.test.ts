@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, onTestFinished, test } from "vitest";
@@ -64,54 +64,78 @@ describe("the superuser of the database", () => {
   });
 });
 
-/** A server that has two databases of Coolify and answers what the command asks for. Everything that it hears lands in one file. */
-function server({ hasOwner = false, games = 0, hasBefore = false, origin = "igdb", breaksAt = "never said" }: { hasOwner?: boolean; games?: number; hasBefore?: boolean; origin?: string; breaksAt?: string } = {}) {
+/**
+ * A server that has two databases of Coolify and answers what the command asks
+ * for. Everything that it hears lands in one file. It keeps its databases as
+ * files with "<games> <accounts> <comment>", or "-" for one without a table.
+ */
+function server({ hasOwner = false, games = 0, accounts = 33, origin = "igdb", breaksAt = "never said", freeGb = 40 }: { hasOwner?: boolean; games?: number; accounts?: number; origin?: string; breaksAt?: string; freeGb?: number } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "goodplay-online-"));
   onTestFinished(() => rmSync(folder, { recursive: true }));
-  for (const part of ["bin", "project"]) mkdirSync(join(folder, part));
+  for (const part of ["bin", "project", "has"]) mkdirSync(join(folder, part));
   symlinkSync(at("ops"), join(folder, "project/ops"));
   const heard = join(folder, "heard");
   writeFileSync(heard, "");
+  writeFileSync(join(folder, "has/goodplay"), hasOwner ? `${games} ${accounts}` : "-");
   writeFileSync(join(folder, "bin/ssh"), `#!/bin/bash
 while [ "$1" = -o ]; do shift 2; done
 [ "$1" != -O ] || exit 0
 said=$(cat | tr -d '\\0'); printf 'COMMAND %s\\n%s\\n' "$2" "$said" >> ${heard}
+cd ${join(folder, "has")}
+[[ $2 =~ --dbname\\ ([a-z0-9_]+) ]] && database=\${BASH_REMATCH[1]}
+read -r games accounts comment 2>/dev/null < "$database"
 case "$2$said" in
   *"${breaksAt}"*) exit 1 ;;
   *"docker ps"*) printf '/other POSTGRES_USER=postgres POSTGRES_DB=postgres\\n/k4c8s POSTGRES_USER=postgres POSTGRES_DB=goodplay\\n' ;;
   *to_regrole*"is null;") echo ${hasOwner ? "f" : "t"} ;;
-  *to_regclass*) echo ${games > 0 ? "t" : "f"} ;;
-  *"count(*) from public.games"*) echo ${games} ;;
-  *"count(*) from public.accounts"*) echo 33 ;;
-  *"datname = 'goodplay_before');") echo ${hasBefore ? "t" : "f"} ;;
+  *to_regclass*|*relnamespace*) [ "$games" = - ] && echo f || echo t ;;
+  *"count(*) from public.games"*) echo "$games" ;;
+  *"count(*) from public.accounts"*) echo "$accounts" ;;
+  *"select datname from pg_database"*) ls -r ;;
+  *to_char*) echo x >> ../clock; echo "2026-12-23T03:00:0$(wc -l < ../clock)Z" ;;
+  *pg_database_size*) echo ${2.6 * 1024 ** 3} ;;
+  *"df -Pk"*) echo ${freeGb * 1024 ** 2} ;;
+  *pg_restore*) echo "$said" > "$database" ;;
   *catalog_origin*) echo ${origin} ;;
   *pending_restart*) echo f ;;
+  *) while read -r line; do
+    [[ $line =~ ^create\\ database\\ ([a-z0-9_]+) ]] && echo - > "\${BASH_REMATCH[1]}"
+    [[ $line =~ ^drop\\ database\\ (if\\ exists\\ )?([a-z0-9_]+) ]] && rm -f "\${BASH_REMATCH[2]}"
+    [[ $line =~ ^alter\\ database\\ ([a-z0-9_]+)\\ rename\\ to\\ ([a-z0-9_]+)\\;$ ]] && mv -n "\${BASH_REMATCH[1]}" "\${BASH_REMATCH[2]}"
+    [[ $line =~ ^comment\\ on\\ database\\ ([a-z0-9_]+)\\ is\\ (.*)\\;$ ]] && { read -r games accounts _ < "\${BASH_REMATCH[1]}"; echo "$games $accounts \${BASH_REMATCH[2]}" > "\${BASH_REMATCH[1]}"; }
+  done <<< "$said"; exit 0 ;;
 esac
 `);
   // The database of this computer.
   writeFileSync(join(folder, "bin/docker"), `#!/bin/bash\necho "HOME $*"\n`);
   for (const program of ["ssh", "docker"]) chmodSync(join(folder, "bin", program), 0o755);
-  writeFileSync(join(folder, "copy.dump"), "a copy");
+  writeFileSync(join(folder, "copy.dump"), "9 60");
+  writeFileSync(join(folder, "wrong.dump"), "9 0");
   return (args: string[], typed = "") => {
-    const { status, stdout, stderr } = spawnSync(process.execPath, [at("cli/online.ts"), "someone@server.example", "goodplay.example", ...args.map((one) => one.replace("COPY", join(folder, "copy.dump")))], {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [at("cli/online.ts"), "someone@server.example", "goodplay.example", ...args.map((one) => one.replace("COPY", join(folder, "copy.dump")).replace("WRONG", join(folder, "wrong.dump")))], {
       cwd: join(folder, "project"), encoding: "utf8", input: typed, env: { ...process.env, PATH: `${join(folder, "bin")}:${process.env.PATH}`, SMTP_URL: "smtps://mail.example:465/?name=a#b" },
     });
     const wrote = (file: string) => {
       const path = join(folder, "project/online", file);
       return existsSync(path) ? Object.fromEntries(settings(readFileSync(path, "utf8"))) : null;
     };
-    return { status, text: stdout + stderr, heard: readFileSync(heard, "utf8"), wrote, folder: join(folder, "project/online") };
+    const databases = Object.fromEntries(readdirSync(join(folder, "has")).map((name) => [name, readFileSync(join(folder, "has", name), "utf8").trim()]));
+    return { databases, status, text: stdout + stderr, heard: readFileSync(heard, "utf8"), wrote, folder: join(folder, "project/online") };
   };
 }
 /** Whether all of it was said, in this order. */
 const inOrder = (text: string, ...parts: string[]) => parts.reduce((from, part) => (from < 0 ? from : text.indexOf(part, from)), 0) >= 0;
 
+const TYPED = "goodplay.example\n";
+const COPIED = `'${JUST_PUT_IN}'`;
+
 describe("npm run online", () => {
   test("makes the logins, puts the copy in place, and writes down what to paste, which only its owner can read", () => {
-    const { status, text, heard, wrote, folder } = server()(["--from=COPY"]);
+    const { status, text, heard, wrote, folder, databases } = server()(["--from=COPY"]);
     expect(text).toContain("The catalog is there.");
     expect(status).toBe(0);
-    expect(inOrder(heard, "create database goodplay_next", "pg_restore --username goodplay_owner --dbname goodplay_next ", FORGET_RUNS, "alter database goodplay_next rename to goodplay;", `comment on database goodplay is '${JUST_PUT_IN}'`, "drop database goodplay_before")).toBe(true);
+    expect(inOrder(heard, "create database goodplay_next", "pg_restore --username goodplay_owner --dbname goodplay_next ", FORGET_RUNS, "alter database goodplay_next rename to goodplay;", `comment on database goodplay is '${JUST_PUT_IN}'`)).toBe(true);
+    expect(databases, "The empty one that Coolify made is nothing to go back to").toEqual({ goodplay: `9 60 ${COPIED}` });
     const [site, upkeep] = [wrote("site.env")!, wrote("upkeep.env")!];
     expect(site).toMatchObject({ GOODPLAY_URL: "https://goodplay.example", SMTP_URL: '"smtps://mail.example:465/?name=a#b"', DATABASE_URL: expect.stringMatching(/^postgres:\/\/goodplay_site:\w{64}@k4c8s:5432\/goodplay$/), GOODPLAY_CLOUDFLARE_KEY: "" });
     expect(site.GOODPLAY_SECRET).toMatch(/^\w{64}$/);
@@ -163,30 +187,80 @@ describe("npm run online", () => {
       expect(text).toContain("5 games and 33 accounts");
       expect(heard).not.toMatch(/goodplay_next|pg_restore/);
     }
-    const { status, heard } = server(world)(["--from=COPY", "--replace"], "goodplay.example\n");
+    const { status, heard, databases } = server(world)(["--from=COPY", "--replace"], TYPED);
     expect(status).toBe(0);
-    expect(inOrder(heard, "pg_restore", "alter database goodplay rename to goodplay_aside;", "alter database goodplay_next rename to goodplay;", "alter database goodplay_aside rename to goodplay_before;", "commit;")).toBe(true);
-    expect(heard).not.toContain("drop database goodplay_before with");
+    expect(inOrder(heard, "pg_restore", "alter database goodplay rename to goodplay_before_2026_12_23_03_00_01;", "alter database goodplay_next rename to goodplay;", "commit;")).toBe(true);
+    expect(databases).toEqual({ goodplay: `9 60 ${COPIED}`, goodplay_before_2026_12_23_03_00_01: "5 33" });
   });
 
-  test("puts back what was there before", () => {
-    expect(server({ hasOwner: true, games: 5 })(["--back"], "goodplay.example\n")).toMatchObject({ status: 1, text: expect.stringContaining("Nothing is there to go back to") });
-    const { status, heard } = server({ hasOwner: true, games: 5, hasBefore: true })(["--back"], "goodplay.example\n");
-    expect(status).toBe(0);
-    expect(inOrder(heard, "alter database goodplay rename to goodplay_aside;", "alter database goodplay_before rename to goodplay;", "commit;")).toBe(true);
+  test("replaced twice, both stay, and the first comes back when it is named", () => {
+    const run = server({ hasOwner: true, games: 9, accounts: 60 });
+    expect(run(["--from=WRONG", "--replace"], TYPED).status).toBe(0);
+    const second = run(["--from=COPY", "--replace"], TYPED);
+    expect(second.text).toContain("2026-12-23 at 03:00 UTC, with 9 games and 60 accounts");
+    expect(second.databases).toEqual({ goodplay: `9 60 ${COPIED}`, goodplay_before_2026_12_23_03_00_01: "9 60", goodplay_before_2026_12_23_03_00_02: `9 0 ${COPIED}` });
+
+    // The latest is the wrong file, so nobody guesses.
+    for (const flag of ["--back", "--back=2026-12-23T03-00-07"]) {
+      const { status, text, databases } = run([flag], TYPED);
+      expect(status).toBe(1);
+      expect(text).toContain("--back=2026-12-23T03-00-01   2026-12-23 at 03:00 UTC, with 9 games and 60 accounts");
+      expect(text).toContain("--back=2026-12-23T03-00-02   2026-12-23 at 03:00 UTC, with 9 games and 0 accounts");
+      expect(databases).toEqual(second.databases);
+    }
+    const back = run(["--back=2026-12-23T03-00-01"], TYPED);
+    expect(back.text).toContain("with 9 games and 60 accounts, comes back");
+    // It came from no file, so upkeep must not take it for a fresh copy.
+    expect(back.databases).toEqual({ goodplay: "9 60 null", goodplay_before_2026_12_23_03_00_02: `9 0 ${COPIED}`, goodplay_before_2026_12_23_03_00_03: `9 60 ${COPIED}` });
+    expect(back.text).toContain("To undo that: --back=2026-12-23T03-00-03");
+    expect(run(["--back=2026-12-23T03-00-03"], TYPED).databases).toEqual({ goodplay: "9 60 null", goodplay_before_2026_12_23_03_00_02: `9 0 ${COPIED}`, goodplay_before_2026_12_23_03_00_04: "9 60 null" });
+  });
+
+  test("an empty one in between costs nothing, and the next copy asks although there are no games", () => {
+    const run = server({ hasOwner: true, games: 9, accounts: 60 });
+    const empty = run(["--empty", "--replace"], TYPED);
+    expect(empty.databases).toEqual({ goodplay: `- ${COPIED}`.replace("- ", "-  "), goodplay_before_2026_12_23_03_00_01: "9 60" });
+    const asked = run(["--from=COPY"]);
+    expect(asked).toMatchObject({ status: 1, databases: empty.databases });
+    expect(asked.text).toContain("with 9 games and 60 accounts");
+    expect(run(["--from=COPY"], TYPED).databases).toEqual({ goodplay: `9 60 ${COPIED}`, goodplay_before_2026_12_23_03_00_01: "9 60" });
+  });
+
+  test("asks when there are accounts and no games", () => {
+    const { status, text, databases } = server({ hasOwner: true, accounts: 60 })(["--from=COPY"]);
+    expect(status).toBe(1);
+    expect(text).toContain("0 games and 60 accounts");
+    expect(databases).toEqual({ goodplay: "0 60" });
+  });
+
+  test("puts back the only one that was replaced, for somebody who types the domain", () => {
+    const run = server({ hasOwner: true, games: 5 });
+    expect(run(["--back"], TYPED)).toMatchObject({ status: 1, text: expect.stringContaining("Nothing is there to go back to") });
+    const { databases } = run(["--from=COPY", "--replace"], TYPED);
+    expect(run(["--back"], "yes\n")).toMatchObject({ status: 1, databases, text: expect.stringContaining("with 5 games and 33 accounts, comes back") });
+    expect(run(["--back"], TYPED)).toMatchObject({ status: 0, databases: { goodplay: "5 33 null" } });
+  });
+
+  test("says before the copy that the disk could fill up, and drops nothing for that", () => {
+    const run = server({ hasOwner: true, games: 5, freeGb: 7 });
+    const { text, heard } = run(["--from=COPY", "--replace"]);
+    expect(text).toContain("The disk could fill up, and then the site stops: 7.0 GB are free, and a copy takes about 2.6.");
     expect(heard).not.toMatch(/drop database|pg_restore/);
+    run(["--from=COPY", "--replace"], TYPED);
+    expect(run(["--from=COPY", "--replace"]).text).toContain("goes by itself after 2026-12-30 at 03:00 UTC");
+    expect(server({ hasOwner: true, games: 5 })(["--from=COPY", "--replace"]).text).not.toContain("disk");
   });
 
   test.each([["the copy is broken", { breaksAt: "pg_restore" }], ["its games are made up", { origin: "made-up" }]])("changes nothing when %s, and keeps the logins that are there", (_what, more) => {
     const { status, heard, wrote } = server({ hasOwner: true, games: 5, ...more })(["--from=COPY", "--replace"], "goodplay.example\n");
     expect(status).toBe(1);
-    expect(heard).not.toMatch(/rename to goodplay_aside/);
+    expect(heard).not.toMatch(/rename to goodplay_before/);
     expect(heard).not.toContain("\\set owner_password");
     expect(wrote("site.env")).toBeNull();
   });
 
   test("lets people in again when the change of databases breaks off", () => {
-    const { status, heard } = server({ breaksAt: "goodplay_aside" })(["--from=COPY"]);
+    const { status, heard } = server({ breaksAt: "rename to goodplay_before_2" })(["--from=COPY"]);
     expect(status).toBe(1);
     expect(heard.trimEnd().split("COMMAND").at(-1)).toContain("alter database goodplay allow_connections true;");
   });

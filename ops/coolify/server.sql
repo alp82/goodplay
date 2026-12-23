@@ -4,9 +4,9 @@
 \set ON_ERROR_STOP on
 \set QUIET on
 
--- When a run broke off while one database took the place of another: whichever is there is the right one.
-select 'alter database goodplay_before rename to goodplay'
-  where not exists (select from pg_database where datname = 'goodplay') and exists (select from pg_database where datname = 'goodplay_before') \gexec
+-- One database takes the place of another in one go. Should ours be missing all the same, the one that was replaced last is the best there is.
+select format('alter database %I rename to goodplay', max(datname)) from pg_database
+  where datname ~ '^goodplay_before_[0-9_]+$' and not exists (select from pg_database where datname = 'goodplay') having max(datname) is not null \gexec
 select 'create database goodplay' where not exists (select from pg_database where datname = 'goodplay') \gexec
 alter database goodplay allow_connections true;
 

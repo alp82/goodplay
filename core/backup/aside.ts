@@ -11,11 +11,20 @@ export const STAYS = 7 * DAY;
 
 /** The comment on a database that was just put in the place of another one. The file it came from is its backup. */
 export const JUST_PUT_IN = "goodplay: just put in";
-/** The comment on the one that was there before, with the time after it. */
-export const REPLACED = "goodplay: replaced ";
 
 const stampOf = (date: Date) => date.toISOString().slice(0, 19).replaceAll(/\D/g, "_");
-const PUT_ASIDE = /^before_(\d{4})_(\d\d)_(\d\d)_(\d\d)_(\d\d)_(\d\d)$/;
+/**
+ * What a database is called once another one has its place. Each has its time
+ * in its name, so that none ever takes the name of an earlier one.
+ */
+export const replacedName = (database: string, at: Date) => `${database}_before_${stampOf(at)}`;
+/** When a database was replaced, or null when it is another one. */
+export const replacedAt = (database: string, name: string) => timeAfter(`${database}_before_`, name);
+
+function timeAfter(prefix: string, name: string): Date | null {
+  const [, date, ...time] = /^(\d{4}_\d\d_\d\d)_(\d\d)_(\d\d)_(\d\d)$/.exec(name.startsWith(prefix) ? name.slice(prefix.length) : "") ?? [];
+  return date ? new Date(`${date.replaceAll("_", "-")}T${time.join(":")}Z`) : null;
+}
 
 /**
  * Keeps the tables that can't be fetched again as they are, in a schema of
@@ -31,23 +40,16 @@ export async function keepTables(tx: Transaction, now: Date): Promise<string | n
   return schema;
 }
 
-/** Throws away what was put aside, once it is old: tables from before a migration, and the database that another one has replaced. */
+/** Throws away what was put aside, once it is old: tables from before a migration, and each database that another one has replaced. */
 export async function clearAside(sql: Queryable, now: Date): Promise<string[]> {
-  const isOld = (then: Date) => now.getTime() - then.getTime() > STAYS;
+  const isOld = (then: Date | null) => then !== null && now.getTime() - then.getTime() > STAYS;
   const schemas = await sql<{ name: string }[]>`select nspname as name from pg_namespace where nspname like 'before\\_%'`;
-  const old = schemas.map(({ name }) => name).filter((name) => {
-    const [, ...at] = PUT_ASIDE.exec(name) ?? [];
-    return at.length === 6 && isOld(new Date(`${at.slice(0, 3).join("-")}T${at.slice(3).join(":")}Z`));
-  });
-  for (const name of old) await sql`drop schema ${sql(name)} cascade`;
-  const [before] = await sql<{ name: string; says: string | null }[]>`
-    select datname as name, shobj_description(oid, 'pg_database') as says from pg_database
-    where datname = current_database() || '_before' and pg_has_role(datdba, 'member')`;
-  if (before?.says?.startsWith(REPLACED) && isOld(new Date(before.says.slice(REPLACED.length)))) {
-    await sql`drop database ${sql(before.name)}`;
-    old.push(before.name);
-  }
-  return old;
+  const oldSchemas = schemas.map(({ name }) => name).filter((name) => isOld(timeAfter("before_", name)));
+  for (const name of oldSchemas) await sql`drop schema ${sql(name)} cascade`;
+  const databases = await sql<{ name: string; ours: string }[]>`select datname as name, current_database() as ours from pg_database where pg_has_role(datdba, 'member') order by datname`;
+  const oldDatabases = databases.filter(({ name, ours }) => isOld(replacedAt(ours, name))).map(({ name }) => name);
+  for (const name of oldDatabases) await sql`drop database ${sql(name)} with (force)`;
+  return [...oldSchemas, ...oldDatabases];
 }
 
 export async function isJustPutIn(sql: Queryable): Promise<boolean> {

@@ -7,7 +7,7 @@ import { createInterface } from "node:readline";
 import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { BASE_PATH } from "../core/accounts/index.ts";
-import { JUST_PUT_IN, REPLACED } from "../core/backup/index.ts";
+import { JUST_PUT_IN, replacedAt, replacedName, STAYS } from "../core/backup/index.ts";
 import { databaseUrl, hasSecret, loadEnv, readSecret } from "../core/config.ts";
 import { FORGET_RUNS } from "../core/upkeep/index.ts";
 import { log, readFlags } from "./run.ts";
@@ -25,15 +25,17 @@ is needed comes through ssh. docs/going-online.md has the steps around it.
 When there are games on the server already:
 
   --replace         Put the copy in their place. What was there stays for a week
-  --back            Put back what was there before, and keep what is there now for a week
+  --back            Put back what was replaced, and keep what is there now for a week.
+                    When there is more than one, it lists them, and --back=<time> takes one
   --new-passwords   Give the site and upkeep new logins, and end what the old ones have open`;
 
 /** Coolify names the container by itself. What makes it ours is its first database. */
 const DATABASE = "goodplay";
 /** The copy arrives beside the database that is there, so a broken one changes nothing. */
 const NEXT = "goodplay_next";
-const BEFORE = "goodplay_before";
 const OWNER = "goodplay_owner";
+/** Bytes that have to be free after a copy, for what Postgres writes beside it, building a version, and a week of life. */
+const SPARE = 5 * 1024 ** 3;
 const FOLDER = "online";
 const FILES = ["upkeep.env", "site.env"];
 
@@ -83,14 +85,60 @@ async function findDatabase(): Promise<Container> {
   return ours[0]!;
 }
 
+interface Holds {
+  games: number;
+  accounts: number;
+}
+
+interface Replaced extends Holds {
+  name: string;
+  at: Date;
+}
+
 const password = () => randomBytes(32).toString("hex");
 
-async function prepare({ name, superuser }: Container): Promise<void> {
+/** What can be asked of the database there, and as whom. */
+function postgresIn({ name, superuser }: Container) {
   const psql = (login: string, database: string, sql: string) => there(`docker exec -i ${name} psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --username ${login} --dbname ${database}`, sql);
   /** Everything about logins and databases. It never looks into one of our tables. */
   const asSuperuser = (sql: string) => psql(superuser, "postgres", sql);
   const asOwner = (sql: string, database = DATABASE) => psql(OWNER, database, sql);
+  const count = async (table: string, database: string) => ((await asOwner(`select to_regclass('public.${table}') is not null;`, database)) === "t" ? Number(await asOwner(`select count(*) from public.${table};`, database)) : 0);
+  return { name, superuser, asSuperuser, asOwner, holds: async (database: string): Promise<Holds> => ({ games: await count("games", database), accounts: await count("accounts", database) }) };
+}
+type Postgres = ReturnType<typeof postgresIn>;
 
+async function prepare(postgres: Postgres): Promise<void> {
+  await makeLogins(postgres);
+  const here = await postgres.holds(DATABASE);
+  if (here.games > 0 && !is("replace") && !is("back")) {
+    if (is("from")) throw new Error(`There are games on that server already, so nothing was copied. "Rarely" in docs/going-online.md says how another catalog gets in their place.`);
+    log("The catalog is on that server already, so nothing was copied.");
+    return;
+  }
+  const replaced = await findReplaced(postgres);
+  if (is("back")) {
+    const chosen = whichOne(replaced);
+    await confirm(`What was replaced on ${told(chosen)}, comes back.\nIn its place are ${amounts(here)} now, and those stay for a week.`);
+    // It is no copy of a file, so a migration that it lacks has to keep its tables first.
+    log(`It is back. To undo that: --back=${flagFor(await putInPlace(postgres, chosen.name, "null"))}`);
+    return;
+  }
+  if (here.games > 0 || here.accounts > 0 || replaced.length > 0) await confirm([
+    `On that server are ${amounts(here)}. Something else takes their place now, and they stay for a week.`,
+    ...(replaced.length > 0 ? ["What was replaced before stays for its week, too:", ...replaced.map((one) => `  ${told(one)}`)] : []),
+    ...(await tightness(postgres, replaced)),
+  ].join("\n"));
+  await makeNext(postgres);
+  const now = await putInPlace(postgres, NEXT, `'${JUST_PUT_IN}'`);
+  const before = replacedName(DATABASE, now);
+  // The one that Coolify made has no table at all. Whatever has one stays for its week.
+  if ((await postgres.asOwner("select exists (select from pg_class where relnamespace = 'public'::regnamespace);", before)) === "f") await postgres.asSuperuser(`drop database ${before};`);
+  else log(`What was there before stays for a week. To have it back: --back=${flagFor(now)}`);
+  log(is("empty") ? "The database is ready, and empty." : "The catalog is there.");
+}
+
+async function makeLogins({ name, superuser, asSuperuser }: Postgres): Promise<void> {
   const isNew = is("new-passwords") || (await asSuperuser(`select to_regrole('${OWNER}') is null;`)) === "t";
   const passwords = isNew ? { owner: password(), site: password() } : null;
   // Before the server hears them, or nobody would know them when the line breaks in between.
@@ -100,73 +148,92 @@ async function prepare({ name, superuser }: Container): Promise<void> {
     log("The database starts again with its new settings ...");
     await there(`docker restart ${name} >/dev/null && for try in $(seq 60); do docker exec ${name} pg_isready -q -h 127.0.0.1 -U ${superuser} && exit 0; sleep 1; done; exit 1`);
   }
+}
 
-  const has = async (table: string) => ((await asOwner(`select to_regclass('public.${table}') is not null;`)) === "t" ? Number(await asOwner(`select count(*) from public.${table};`)) : 0);
-  const games = await has("games");
-  if (games > 0 && !is("replace") && !is("back")) {
-    if (is("from")) throw new Error(`There are games on that server already, so nothing was copied. "Afterwards" in docs/going-online.md says how another catalog gets in their place.`);
-    log("The catalog is on that server already, so nothing was copied.");
-    return;
+/** What was replaced and is still there, the latest first. */
+async function findReplaced({ asSuperuser, holds }: Postgres): Promise<Replaced[]> {
+  const replaced: Replaced[] = [];
+  for (const name of (await asSuperuser("select datname from pg_database order by datname desc;")).split("\n")) {
+    const at = replacedAt(DATABASE, name);
+    if (at) replaced.push({ name, at, ...(await holds(name)) });
   }
-  if (games > 0) await confirm(`On that server are ${games.toLocaleString("en")} games and ${(await has("accounts")).toLocaleString("en")} accounts.`);
+  return replaced;
+}
 
-  /** Lets another database take the place of ours. The time in which nobody can get in is less than a second. */
-  const putInPlace = async (other: string) => {
-    try {
-      await asSuperuser(`
-        set client_min_messages = warning;
-        ${other === BEFORE ? "" : `drop database if exists ${BEFORE} with (force);`}
-        alter database ${DATABASE} allow_connections false;
-        select pg_terminate_backend(pid, 5000) from pg_stat_activity where datname = '${DATABASE}' \\g /dev/null
-        begin;
-        alter database ${DATABASE} rename to goodplay_aside;
-        alter database ${other} rename to ${DATABASE};
-        alter database goodplay_aside rename to ${BEFORE};
-        comment on database ${DATABASE} is '${JUST_PUT_IN}';
-        comment on database ${BEFORE} is '${REPLACED}${new Date().toISOString()}';
-        commit;
-        alter database ${DATABASE} allow_connections true;`);
-    } catch (error) {
-      // Whichever it is now, people have to get in again. When the server is away, the next run does this.
-      await asSuperuser(`alter database ${DATABASE} allow_connections true;`).catch(() => {});
-      throw error;
-    }
-  };
-  if (is("back")) {
-    if ((await asSuperuser(`select exists (select from pg_database where datname = '${BEFORE}');`)) !== "t") throw new Error("Nothing is there to go back to. What was replaced stays for a week.");
-    await putInPlace(BEFORE);
-    log("What was there before is back. To undo that, do the same again.");
-    return;
-  }
-
+/** The database that takes the place of ours next, with a copy in it or empty. */
+async function makeNext({ name, asSuperuser, asOwner }: Postgres): Promise<void> {
   await asSuperuser(`
     set client_min_messages = warning;
     drop database if exists ${NEXT} with (force);
     create database ${NEXT} owner ${OWNER} template template0 encoding 'UTF8' locale_provider builtin builtin_locale 'C.UTF-8' lc_collate 'C' lc_ctype 'C';
     revoke all on database ${NEXT} from public;
     grant connect on database ${NEXT} to goodplay_site;`);
-  if (!is("empty")) {
-    log("Copying the catalog. That takes some minutes ...");
-    // As the owner and never as the superuser, because a copy can hold commands, and with those rights they could start programs.
-    await there(`docker exec -i ${name} pg_restore --username ${OWNER} --dbname ${NEXT} --no-owner --no-privileges --single-transaction`, copy());
-    if ((await asOwner("select origin from catalog_origin;", NEXT)) !== "igdb") {
-      await asSuperuser(`drop database ${NEXT} with (force);`);
-      throw new Error("The games in that copy are made up, so nothing was changed. DATABASE_URL in .env says which catalog of this computer is taken.");
-    }
-    await asOwner(FORGET_RUNS, NEXT);
-    await there(`docker exec ${name} vacuumdb --username ${OWNER} --dbname ${NEXT} --schema public --analyze --quiet`);
+  if (is("empty")) return;
+  log("Copying the catalog. That takes some minutes ...");
+  // As the owner and never as the superuser, because a copy can hold commands, and with those rights they could start programs.
+  await there(`docker exec -i ${name} pg_restore --username ${OWNER} --dbname ${NEXT} --no-owner --no-privileges --single-transaction`, copy());
+  if ((await asOwner("select origin from catalog_origin;", NEXT)) !== "igdb") {
+    await asSuperuser(`drop database ${NEXT} with (force);`);
+    throw new Error("The games in that copy are made up, so nothing was changed. DATABASE_URL in .env says which catalog of this computer is taken.");
   }
-  await putInPlace(NEXT);
-  if (games === 0) await asSuperuser(`drop database ${BEFORE} with (force);`);
-  log(is("empty") ? "The database is ready, and empty." : "The catalog is there.");
+  await asOwner(FORGET_RUNS, NEXT);
+  await there(`docker exec ${name} vacuumdb --username ${OWNER} --dbname ${NEXT} --schema public --analyze --quiet`);
 }
+
+/** Lets another database take the place of ours, and gives ours a name with the time. Nobody can get in for less than a second. */
+async function putInPlace({ asSuperuser }: Postgres, other: string, comment: string): Promise<Date> {
+  // By the clock of the server, because upkeep there says when the week is over.
+  const now = new Date(await asSuperuser(`select to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');`));
+  const before = replacedName(DATABASE, now);
+  try {
+    await asSuperuser(`
+      alter database ${DATABASE} allow_connections false;
+      select pg_terminate_backend(pid, 5000) from pg_stat_activity where datname = '${DATABASE}' \\g /dev/null
+      begin;
+      alter database ${DATABASE} rename to ${before};
+      alter database ${before} allow_connections true;
+      alter database ${other} rename to ${DATABASE};
+      comment on database ${DATABASE} is ${comment};
+      commit;`);
+  } catch (error) {
+    // Whichever it is now, people have to get in again. When the server is away, the next run does this.
+    await asSuperuser(`alter database ${DATABASE} allow_connections true;`).catch(() => {});
+    throw error;
+  }
+  return now;
+}
+
+/** Says it when one more copy could fill the disk. Nothing is dropped for that, because only a person knows what can go. */
+async function tightness({ name, asSuperuser }: Postgres, replaced: Replaced[]): Promise<string[]> {
+  const size = Number(await asSuperuser(`select max(pg_database_size(oid)) from pg_database where datname ~ '^${DATABASE}(_before_[0-9_]+)?$';`));
+  const free = Number(await there(`docker exec ${name} sh -c 'df -Pk "$PGDATA"' | awk 'END { print $4 }'`)) * 1024;
+  if (free - size >= SPARE) return [];
+  const first = replaced.at(-1);
+  return [
+    `The disk could fill up, and then the site stops: ${gigabytes(free)} GB are free, and a copy takes about ${gigabytes(size)}.`,
+    ...(first ? [`The oldest of those above goes by itself after ${spoken(new Date(first.at.getTime() + STAYS))}.`] : []),
+  ];
+}
+
+/** The one that --back names, or the only one. Nobody guesses, because after a wrong file the latest is just that. */
+function whichOne(replaced: Replaced[]): Replaced {
+  if (replaced.length === 0) throw new Error("Nothing is there to go back to. What was replaced stays for a week.");
+  const chosen = flags.back ? replaced.find(({ at }) => flagFor(at) === flags.back) : replaced.length === 1 ? replaced[0] : undefined;
+  if (chosen) return chosen;
+  throw new Error(`${flags.back ? "That one isn't there" : "There is more than one to go back to"}, so nothing was changed. Choose one:\n${replaced.map((one) => `  --back=${flagFor(one.at)}   ${told(one)}`).join("\n")}`);
+}
+const flagFor = (at: Date) => at.toISOString().slice(0, 19).replaceAll(":", "-");
+const spoken = (at: Date) => `${at.toISOString().slice(0, 16).replace("T", " at ")} UTC`;
+const amounts = ({ games, accounts }: Holds) => `${games.toLocaleString("en")} games and ${accounts.toLocaleString("en")} accounts`;
+const told = (one: Replaced) => `${spoken(one.at)}, with ${amounts(one)}`;
+const gigabytes = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
 
 /** Typing the domain takes a moment longer than pressing Enter. */
 async function confirm(what: string): Promise<void> {
   const answer = await new Promise<string>((resolve) => {
     const lines = createInterface({ input: process.stdin, output: process.stdout });
     lines.once("close", () => resolve(""));
-    lines.question(`${what} Something else takes their place now.\nTo go on, type the domain: `, (line) => {
+    lines.question(`${what}\nTo go on, type the domain: `, (line) => {
       resolve(line.trim());
       lines.close();
     });
@@ -206,7 +273,7 @@ const quoted = (value: string) => (/[\s#"']/.test(value) ? (value.includes('"') 
 try {
   const container = await findDatabase();
   log(`The database is ${container.name}.`);
-  await prepare(container);
+  await prepare(postgresIn(container));
   if (is("new-passwords")) console.log(`\nNext: ${FOLDER}/upkeep.env and ${FOLDER}/site.env have the new passwords. In Coolify replace only the line DATABASE_URL.`);
   else if (FILES.every((file) => existsSync(join(FOLDER, file)))) {
     console.log(`

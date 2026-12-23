@@ -39,7 +39,7 @@ At home, in this project:
 npm run online -- you@server goodplay.gg
 ```
 
-It copies your catalog there with the fingerprints, and writes `online/upkeep.env` and `online/site.env`. That takes a few minutes. **The accounts on this computer come along, with their lists**; `--no-accounts` at the end of the line leaves them at home.
+It copies your catalog there with the fingerprints, and writes `online/upkeep.env` and `online/site.env`. **The accounts on this computer come along, with their lists**; `--no-accounts` at the end of the line leaves them at home.
 
 Fill in what is empty in both files. Each line says where its value comes from. For the first start only upkeep's two lines for IGDB have to be there: whatever else is empty stays off, and can come later.
 
@@ -74,6 +74,8 @@ The same as step 4, with these differences:
 
 *Check:* `https://goodplay.gg` opens with a lock beside it and a start page full of covers. Then delete `online/` at home.
 
+*Check:* push something small to `main`. After GitHub's check, both **Deployment Logs** show that commit. If they don't, GitHub hasn't told Coolify. Then press **Deploy** at upkeep and after it at the site, now and after each push.
+
 ### 6. Ways to sign in
 
 All of it can wait: until then people sign in with Steam.
@@ -94,10 +96,10 @@ Do this before strangers have accounts. Under **Integrations**, **Storage** add 
 
 ### 8. The rest
 
-- **Let somebody watch.** Any service that asks for an address every few minutes will do: `https://goodplay.gg/health` says `ok` with 200, or 503 when the site, the catalog, upkeep or the backups need you.
-- **Stop upkeep at home**, soon, or give each its own pair of keys from Twitch. Two programs with one pair share its limit.
+- **Let somebody watch.** Any service that asks every few minutes will do: `https://goodplay.gg/health` says `ok` with 200, or 503 when the site, the catalog, upkeep or the backups need you.
+- **Stop upkeep at home**, or give each its own pair of keys from Twitch. Two programs with one pair share its limit.
 - **Restart the server once.** *Check:* a few minutes later the site is back without you.
-- **Tell search engines**, if you want them: give `https://goodplay.gg/sitemap.xml` to [Google](https://search.google.com/search-console) and [Bing](https://www.bing.com/webmasters).
+- **Tell search engines:** give `https://goodplay.gg/sitemap.xml` to [Google](https://search.google.com/search-console) and [Bing](https://www.bing.com/webmasters).
 
 ## Afterwards
 
@@ -120,7 +122,9 @@ The site and upkeep aren't one Compose file, because Coolify stops all of one be
 npm run online -- you@server goodplay.gg --from=<file> --replace
 ```
 
-It asks for the domain first. Everything that came after that file is gone, also accounts. What was there stays for a week, and `--back` in the place of the last two puts it back. Nothing has to be done in Coolify. Take only this way: Coolify's own **Import backup** runs a file with all rights.
+It asks for the domain first. Without `--from` it takes the catalog of this computer. What was there stays for a week, however often you do this, and `--back` in the place of the last two puts it back. Coolify's own **Import backup** runs a file with all rights, so don't use it.
+
+**Accounts made online go, too**, unless you [take them along](accounts.md#backups).
 
 **The server is lost.** Steps 1 and 2 on a new one, step 3 with `--from=<file>`, and then on from step 4.
 
@@ -140,7 +144,7 @@ It asks for the domain first. Everything that came after that file is gone, also
 
 ## What it withstands
 
-Tried on 23 December 2026 with the real catalog, on a computer that was busy with other things. The proxy was set up as Coolify does it. It wasn't Coolify itself.
+Tried on 23 December 2026 with the real catalog, on a busy computer, behind a proxy set up as Coolify does it. It wasn't Coolify itself.
 
 | What happens | Visitors |
 |---|---|
@@ -152,7 +156,7 @@ Tried on 23 December 2026 with the real catalog, on a computer that was busy wit
 | The process of the site is killed | Errors for a second or two, and then it is back |
 | Somebody claims another address with each try to sign in, also from Cloudflare's network | It counts for nothing. Try 21 is stopped |
 | Somebody sends headers of 60 KB, a body of 2 MB, or one without a length | 431, 413, 411 |
-| Somebody sends one letter a second | The connection is closed after a minute |
+| Somebody sends one letter a second | Closed after a minute |
 
 And with two cores, on the site itself:
 
@@ -194,8 +198,8 @@ Nothing here is legal advice. Let somebody who knows the law where you live read
 - [ ] **The company that keeps the backups.** The same contract. It gets the mail addresses and lists of everybody, so the place has to be private.
 - [ ] **Google and Discord**, or without. Google wants to see the domain and the address of the privacy page before strangers may use it.
 - [ ] **Your name and address in public.** Many countries ask for it, Germany in § 5 DDG, and it has to be an address where post reaches you. The lines in `online/site.env` fill `/privacy`, and every page leads to it as "Contact and privacy". Until all of them are there, neither the page nor the link exists.
-- [ ] **What the page says.** It is written from what the code stores ([accounts.md](accounts.md#what-is-stored)), and names articles of the GDPR. If you turn something on that isn't in it, such as a service in front of the server or numbers about visitors, it has to say so.
-- [ ] **IGDB's terms.** Free only while the site is non-commercial: no ads, no paid accounts, no links that pay. A public site changes nothing else. When in doubt, write to partner@igdb.com.
+- [ ] **What the page says.** It is written from what the code stores ([accounts.md](accounts.md#what-is-stored)). Whatever you turn on beyond that, such as numbers about visitors, it has to say.
+- [ ] **IGDB's terms.** Free only while the site is non-commercial: no ads, no paid accounts, no links that pay. When in doubt, write to partner@igdb.com.
 - [ ] **Steam's terms.** Ask Valve before the first visitor comes, whether the share of positive reviews may count in a combined score on a public page. This is [still open](research/game-data-sources.md#steam).
 - [ ] **Games for adults.** Their pages and covers are in the catalog, and lists show them only when somebody asks. Some countries want more than that.
 - [ ] **Who hears when it breaks**, and who can get onto the server when you can't.

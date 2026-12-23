@@ -2,7 +2,7 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
-import { clearAside, isJustPutIn, JUST_PUT_IN, REPLACED, writeDailyBackup } from "../core/backup/index.ts";
+import { clearAside, isJustPutIn, JUST_PUT_IN, replacedName, writeDailyBackup } from "../core/backup/index.ts";
 import { databaseUrl } from "../core/config.ts";
 import { connect, type Database, dropDatabase, recreateDatabase, withDatabase } from "../core/db/client.ts";
 import { pendingMigrations } from "../core/db/migrate.ts";
@@ -15,8 +15,7 @@ const later = (days: number) => new Date(NOW.getTime() + days * 24 * 60 * 60 * 1
 const LAST_THERE = "007_sides_and_wide_art.sql";
 
 /** A database as an older version has left it. */
-async function olderDatabase(): Promise<{ sql: Database; name: string; said: string[]; log: (line: string) => void }> {
-  const name = newName();
+async function olderDatabase(name = newName()): Promise<{ sql: Database; name: string; said: string[]; log: (line: string) => void }> {
   await recreateDatabase(databaseUrl(), name);
   const sql = connect(withDatabase(databaseUrl(), name), { max: 2 });
   onTestFinished(async () => {
@@ -69,17 +68,18 @@ test("nothing is put aside after a backup, or when nothing has to be migrated, o
   expect(await asides(sql)).toEqual([]);
 });
 
-test("the database that was replaced goes after a week, and one that nobody has replaced stays", async () => {
-  const { sql, name } = await olderDatabase();
-  const before = `${name}_before`;
-  await recreateDatabase(databaseUrl(), before);
-  onTestFinished(() => dropDatabase(databaseUrl(), before));
-  const isThere = async () => (await sql`select from pg_database where datname = ${before}`).length === 1;
+test("each database that was replaced goes after its own week, and no other one does", async () => {
+  // Postgres cuts a name after 63 letters, so this one has to be as short as the one that a killed run may leave.
+  const { sql, name } = await olderDatabase(newName().replace(/_[0-9a-f]{8}_[0-9a-z]+_/, "_"));
+  const [first, second, ofSomebody] = [replacedName(name, NOW), replacedName(name, later(3)), `${name}_before_noon`];
+  for (const one of [first, second, ofSomebody]) {
+    await recreateDatabase(databaseUrl(), one);
+    onTestFinished(() => dropDatabase(databaseUrl(), one));
+  }
+  expect(await clearAside(sql, later(6.9))).toEqual([]);
+  expect(await clearAside(sql, later(8))).toEqual([first]);
+  expect(await clearAside(sql, later(9.9))).toEqual([]);
+  expect(await clearAside(sql, later(11))).toEqual([second]);
   await clearAside(sql, later(400));
-  expect(await isThere()).toBe(true);
-  await sql`comment on database ${sql(before)} is ${sql.unsafe(`'${REPLACED}${NOW.toISOString()}'`)}`;
-  await clearAside(sql, later(6));
-  expect(await isThere()).toBe(true);
-  expect(await clearAside(sql, later(8))).toEqual([before]);
-  expect(await isThere()).toBe(false);
+  expect((await sql`select from pg_database where datname in (${name}, ${ofSomebody})`).length).toBe(2);
 });
