@@ -7,7 +7,6 @@ const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL || "postgres://goodplay:
 export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
-    globalSetup: "test/support/server.ts",
     // Set here, so that no test and no command that one starts can reach the real catalog, whatever .env says.
     env: { DATABASE_URL: TEST_DATABASE_URL, GOODPLAY_DATABASE: "" },
     // Every file that needs a database makes its own on that server.

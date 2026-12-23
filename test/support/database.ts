@@ -8,7 +8,10 @@ import { migrate } from "../../core/db/migrate.ts";
 export async function testDatabase(): Promise<Database> {
   const server = databaseUrl();
   const name = `goodplay_test_${randomBytes(6).toString("hex")}`;
-  const sql = connect(await recreateDatabase(server, name), { max: 4 });
+  const url = await recreateDatabase(server, name).catch((error: { code?: string }) => {
+    throw error.code === "ECONNREFUSED" ? new Error("The database for tests is not running. Start it with: npm run db:test", { cause: error }) : error;
+  });
+  const sql = connect(url, { max: 4 });
   await migrate(sql);
   afterAll(async () => {
     await sql.end();
