@@ -111,9 +111,10 @@ esac
   for (const program of ["ssh", "docker"]) chmodSync(join(folder, "bin", program), 0o755);
   writeFileSync(join(folder, "copy.dump"), "9 60");
   writeFileSync(join(folder, "wrong.dump"), "9 0");
+  writeFileSync(join(folder, "twitch"), "twitch-secret\n");
   return (args: string[], typed = "") => {
     const { status, stdout, stderr } = spawnSync(process.execPath, [at("cli/online.ts"), "someone@server.example", "goodplay.example", ...args.map((one) => one.replace("COPY", join(folder, "copy.dump")).replace("WRONG", join(folder, "wrong.dump")))], {
-      cwd: join(folder, "project"), encoding: "utf8", input: typed, env: { ...process.env, PATH: `${join(folder, "bin")}:${process.env.PATH}`, SMTP_URL: "smtps://mail.example:465/?name=a#b" },
+      cwd: join(folder, "project"), encoding: "utf8", input: typed, env: { ...process.env, PATH: `${join(folder, "bin")}:${process.env.PATH}`, SMTP_URL: "smtps://mail.example:465/?name=a#b", IGDB_CLIENT_ID: "twitch-id", IGDB_CLIENT_SECRET: "", IGDB_CLIENT_SECRET_FILE: join(folder, "twitch") },
     });
     const wrote = (file: string) => {
       const path = join(folder, "project/online", file);
@@ -140,6 +141,11 @@ describe("npm run online", () => {
     expect(site).toMatchObject({ GOODPLAY_URL: "https://goodplay.example", SMTP_URL: '"smtps://mail.example:465/?name=a#b"', DATABASE_URL: expect.stringMatching(/^postgres:\/\/goodplay_site:\w{64}@k4c8s:5432\/goodplay$/), GOODPLAY_CLOUDFLARE_KEY: "" });
     expect(site.GOODPLAY_SECRET).toMatch(/^\w{64}$/);
     expect(upkeep.DATABASE_URL).toMatch(/^postgres:\/\/goodplay_owner:\w{64}@k4c8s:5432\/goodplay$/);
+    // The same keys as at home, so nothing has to be filled in for the first start, and the site gets none of them.
+    expect(upkeep).toMatchObject({ IGDB_CLIENT_ID: "twitch-id", IGDB_CLIENT_SECRET: "twitch-secret" });
+    expect(Object.values(site).join()).not.toContain("twitch");
+    expect(heard + text).not.toContain("twitch-");
+    expect(text).toContain("stop the one here");
     for (const file of ["site.env", "upkeep.env"]) expect(statSync(join(folder, file)).mode & 0o777).toBe(0o600);
     // Everybody on the server can read the arguments of a command, and what stands on the screen stays there.
     const password = /goodplay_site:(\w+)@/.exec(site.DATABASE_URL!)![1]!;
@@ -166,7 +172,7 @@ describe("npm run online", () => {
     const { status, text, heard } = server({ hasOwner: true, games: 5 })([]);
     expect(status).toBe(0);
     expect(text).toContain("The catalog is on that server already");
-    expect(text).not.toMatch(/Fill in|--replace/);
+    expect(text).not.toMatch(/Paste each|--replace/);
     expect(text).toContain("--new-passwords makes new ones");
     expect(heard).not.toMatch(/goodplay_next|pg_restore|rename to goodplay;/);
   });

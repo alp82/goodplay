@@ -41,7 +41,7 @@ npm run online -- you@server goodplay.gg
 
 It copies your catalog there with the fingerprints, and writes `online/upkeep.env` and `online/site.env`. **The accounts on this computer come along, with their lists**; `--no-accounts` at the end of the line leaves them at home.
 
-Fill in what is empty in both files. Each line says where its value comes from. For the first start only upkeep's two lines for IGDB have to be there: whatever else is empty stays off, and can come later.
+Both have the keys that this computer has, so nothing has to be filled in for the first start. Whatever is empty stays off, and can come later.
 
 *Check:* it says "The catalog is there."
 
@@ -59,7 +59,7 @@ In the same project and environment: **New resource**, then **Git Repository (wi
 
 Then **Deploy**. Everything else stays as it is, also the healthcheck: the image has its own. When the branch isn't there yet, push to `main` once and wait for GitHub's check. If its job `live` fails, it says what to type.
 
-*Check:* it says **Running (healthy)**, and **Runtime Logs** has no error.
+*Check:* it says **Running (healthy)**, and **Runtime Logs** has no error. **Then stop upkeep at home**, because both share one limit at IGDB: `systemctl --user disable --now goodplay-upkeep.timer`.
 
 ### 5. The site
 
@@ -97,7 +97,6 @@ Do this before strangers have accounts. Under **Integrations**, **Storage** add 
 ### 8. The rest
 
 - **Let somebody watch.** Any service that asks every few minutes will do: `https://goodplay.gg/health` says `ok` with 200, or 503 when the site, the catalog, upkeep or the backups need you.
-- **Stop upkeep at home**, or give each its own pair of keys from Twitch. Two programs with one pair share its limit.
 - **Restart the server once.** *Check:* a few minutes later the site is back without you.
 - **Tell search engines:** give `https://goodplay.gg/sitemap.xml` to [Google](https://search.google.com/search-console) and [Bing](https://www.bing.com/webmasters).
 
@@ -131,7 +130,7 @@ It asks for the domain first. Without `--from` it takes the catalog of this comp
 **A password got out.** From the first step to the end of the second the site shows errors, so have Coolify open:
 
 1. `npm run online -- you@server goodplay.gg --new-passwords`
-2. At the site, **Environment Variables**, **Developer view**: replace only the line `DATABASE_URL` with the one in `online/site.env`. The rest of that file is empty, and what isn't there is deleted. **Save**, **Redeploy**.
+2. At the site, **Environment Variables**, **Developer view**: replace only the line `DATABASE_URL` with the one in `online/site.env`. The rest of that file can be empty, and what isn't there is deleted. **Save**, **Redeploy**.
 3. The same at upkeep, with the one in `online/upkeep.env`. Then delete `online/`.
 
 **Cloudflare's proxy**, against thousands of computers at once. It helps only against those who don't know the server's own address, and that stood in the DNS until then.

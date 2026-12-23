@@ -253,18 +253,18 @@ function copy(): Readable {
 function writeSettings(host: string, passwords: { owner: string; site: string }): void {
   mkdirSync(FOLDER, { recursive: true, mode: 0o700 });
   const address = (login: string, secret: string) => `postgres://${login}:${secret}@${host}:5432/${DATABASE}`;
-  fill("upkeep.env", { DATABASE_URL: address(OWNER, passwords.owner) }, false);
-  fill("site.env", { DATABASE_URL: address("goodplay_site", passwords.site), GOODPLAY_URL: `https://${domain}` }, true);
+  fill("upkeep.env", { DATABASE_URL: address(OWNER, passwords.owner) });
+  fill("site.env", { DATABASE_URL: address("goodplay_site", passwords.site), GOODPLAY_URL: `https://${domain}` });
 }
 
-function fill(file: string, known: Record<string, string>, fromHere: boolean): void {
+function fill(file: string, known: Record<string, string>): void {
   const path = join(FOLDER, file);
   const before = new Map(existsSync(path) ? [...readFileSync(path, "utf8").matchAll(/^(\w+)=(.+)$/gm)].map(([, name = "", value = ""]) => [name, value]) : []);
   const text = readFileSync(join("ops/coolify", file), "utf8").replace(/^(\w+)=$/gm, (line, name: string) => {
     if (known[name]) return `${line}${known[name]}`;
     if (before.has(name)) return `${line}${before.get(name)}`;
     if (name === "GOODPLAY_SECRET") return `${line}${password()}`;
-    return fromHere && hasSecret(name) ? `${line}${quoted(readSecret(name))}` : line;
+    return hasSecret(name) ? `${line}${quoted(readSecret(name))}` : line;
   });
   writeFileSync(path, text, { mode: 0o600 });
 }
@@ -278,9 +278,11 @@ try {
   else if (FILES.every((file) => existsSync(join(FOLDER, file)))) {
     console.log(`
 Next, in Coolify (docs/going-online.md):
-  ${FOLDER}/upkeep.env and ${FOLDER}/site.env   Fill in what is empty, paste each into its application, then delete both files
+  ${FOLDER}/upkeep.env and ${FOLDER}/site.env   Paste each into its application, then delete both files. What is empty stays off
   https://${domain}${BASE_PATH}/callback/google    The address that Google asks for
-  https://${domain}${BASE_PATH}/callback/discord   The address that Discord asks for`);
+  https://${domain}${BASE_PATH}/callback/discord   The address that Discord asks for
+
+Upkeep there has this computer's keys for IGDB. As soon as it runs, stop the one here: they share one limit.`);
   } else console.log(`\nThe passwords are in Coolify, and here nobody has them any more. If they are missing there, --new-passwords makes new ones.`);
 } catch (error) {
   console.error((error as Error).message);
