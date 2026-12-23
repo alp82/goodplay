@@ -202,7 +202,7 @@
   overflow-wrap: anywhere;
 }
 .play-face b[data-long] {
-  font-size: calc(var(--card) * 0.12);
+  font-size: calc(var(--card) * 0.117);
   letter-spacing: -0.035em;
 }
 /* The sign of its suit, large and quiet behind the word. */
@@ -356,12 +356,15 @@
     --round: 8px;
   }
   .guess-name {
+    /* A little wider than its cover, and small enough for the longest word. */
     min-height: 3.6em;
-    margin-top: 6px;
-    font-size: 0.75rem;
+    margin: 6px -4px 0 0;
+    font-size: clamp(0.5625rem, (var(--cover) + 4px) / (var(--letters) * 0.54), 0.75rem);
     letter-spacing: -0.02em;
-    hyphens: auto;
     -webkit-line-clamp: 3;
+  }
+  .guess-name .game-year {
+    font-size: inherit;
   }
   /* Beside two buttons is no room for it, so it takes the place of the names. */
   .guess[data-found] .guess-name {

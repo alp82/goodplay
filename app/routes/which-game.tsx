@@ -14,7 +14,9 @@ import { sql } from "../database.server";
 import { canGuess, findRiddle, type Riddle, type RiddleGame } from "../feel/riddle.server.ts";
 import { guess, guessPath, keepPlay, newDeck, noteResult, type Play, readPlay, readRound, type Round as RoundName, START, turnOver } from "../feel/rounds.ts";
 import { useIsHere } from "../taste/store.ts";
+import { withItsNumber } from "../wall/caption.ts";
 import type { CoverSize } from "../wall/cover-size.ts";
+import { longestPiece } from "../wall/letters.ts";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
 import type { Route } from "./+types/which-game";
 import "../which-game.css";
@@ -142,7 +144,7 @@ function Choice({ game }: { game: RiddleGame }) {
   return (
     <>
       <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 20vw, 220px" first />
-      <span className="guess-name">
+      <span className="guess-name" style={{ "--letters": longestPiece(withItsNumber(game.name)).toFixed(1) } as CSSProperties}>
         <Name title>{game.name}</Name> {game.releaseYear && <small className="game-year">{game.releaseYear}</small>}
       </span>
     </>

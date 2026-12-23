@@ -36,7 +36,7 @@ export function PlayCard({ word, place, after = 0, still, onTurn }: PlayCardProp
                 <Sign area={word.area} />
                 {AREA[word.area].name}
               </span>
-              <b data-long={text.length > 11 || undefined}>{text}</b>
+              <b data-long={text.length > 11 || /[^\s-]{10}/.test(text) || undefined}>{text}</b>
               <Sign area={word.area} />
             </span>
           )}
