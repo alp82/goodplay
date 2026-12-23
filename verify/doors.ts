@@ -20,6 +20,8 @@ const DOORS: Record<string, string[]> = {
   fingerprint: ["answer", "backup", "calls", "definition", "hand-in", "lists", "progress", "runner", "settle", "start", "work", "games", "missing"],
   igdb: ["check", "client", "import", "scene", "shapes", "store", "terms"],
   matching: ["rebuild", "steam"],
+  // The pages make addresses in the browser, which must not load the rest.
+  pictures: ["index", "address"],
   scoring: ["observations", "rebuild", "score", "votes", "words"],
   similarity: ["noise", "reason", "rebuild", "similar"],
   steam: ["client", "extras", "sync"],

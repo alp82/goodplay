@@ -15,7 +15,7 @@ export const policyFor = (nonce: string, { isDev }: { isDev: boolean }): string 
   "default-src 'none'",
   `script-src 'self' 'nonce-${nonce}'`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https://images.igdb.com",
+  "img-src 'self' data:",
   "font-src 'self'",
   // The development server tells the page over a socket that something has changed.
   `connect-src 'self'${isDev ? " ws:" : ""}`,

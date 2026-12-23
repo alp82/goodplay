@@ -17,6 +17,7 @@ const COLLECTORS = ["Q21039459", "Q150248", "Q40160", "Q131917281", "Q117190337"
 /** Where a program of ours sends requests. A new place is a new source, or somebody's data that leaves. */
 const REQUESTS_FROM = new Set([
   "core/igdb/client.ts", "core/steam/client.ts", "core/wikidata/client.ts", "core/wikipedia/client.ts",
+  "core/pictures/client.ts",
   "app/taste/ask.ts", "app/components/feel/use-answer.ts",
   // It is asked, and asks nobody.
   "app/serve.ts",
