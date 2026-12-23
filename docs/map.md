@@ -8,7 +8,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 |---|---|---|
 | `core/igdb/`, `core/steam/`, `core/wikidata/`, `core/wikipedia/` | Asking a source, and storing what it said | asks a source |
 | `core/sources.ts` | What each source is, in one entry: its number at IGDB, whom it speaks for, its scale, what its votes weigh, how much of it may disappear at once, and its credit | writes one of these a second time |
-| `core/matching/`, `core/wikidata/match.ts` | Which id belongs to which game. A person can decide with `npm run match` | trusts an id |
+| `core/matching/` | Which id is which game (`matches.ts`), and whose ids, votes and names count for a game (`counts.ts`). A source only brings a judge, as in `core/wikidata/rebuild.ts`, and a person decides with `npm run match` | asks `external_ids`, or decides whether an edition or a port counts |
 | `core/critics/` | Which magazines we hear, what "8.4/10" or "B+" is worth, and one value for each game from its critics | reads a critic's score |
 | `core/scoring/` | The score, and the history of every value | calculates one |
 | `core/catalog/` | The list of games: rebuilding it, searching it, the address of a search | queries `catalog` for a page |

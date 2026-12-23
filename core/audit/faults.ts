@@ -3,7 +3,7 @@ import { normalizeName } from "../catalog/names.ts";
 import { mainNameIn } from "../catalog/same-game.ts";
 import type { Database, Fragment } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
-import { heldVotes } from "../scoring/votes.ts";
+import { heldVotes, sureIds } from "../matching/counts.ts";
 import type { Miss } from "./games.ts";
 import { readPlatformYears } from "./lists.ts";
 
@@ -56,7 +56,7 @@ export async function findFaults(sql: Database): Promise<Fault[]> {
         from websites w left join foldings f on f.game_id = w.game_id
         where w.url like '%store.steampowered.com/app/%'
         group by 1, 2
-      ) page join catalog c using (game_id) join external_ids e on e.source = 'steam' and e.external_id = page.app and e.decision = 'verified'
+      ) page join catalog c using (game_id) join ${sureIds(sql, "steam")} e on e.external_id = page.app
       left join foldings fe on fe.game_id = e.game_id
       where coalesce(fe.main_game_id, e.game_id) <> c.game_id`, sql`'app ' || page.app || ' is of game ' || e.game_id`),
     count("few-votes", sql`
@@ -73,8 +73,8 @@ export async function findFaults(sql: Database): Promise<Fault[]> {
       where c.popularity >= ${PROMINENT} and g.hypes + coalesce(v.votes, 0) < 10`),
     count("early-score", sql`catalog c where c.release_date > now() and c.score_rank is not null`, sql`'out ' || c.release_label`),
     count("wikidata", sql`
-      external_ids e join wikidata_items i on i.item = e.external_id join catalog c on c.game_id = e.game_id
-      where e.source = 'wikidata' and e.decision = 'verified' and abs(i.release_year - c.release_year) > 1
+      ${sureIds(sql, "wikidata")} e join wikidata_items i on i.item = e.external_id join catalog c on c.game_id = e.game_id
+      where abs(i.release_year - c.release_year) > 1
         and not exists (select from wikidata_names n where n.item = i.item and lower(n.name) = lower(c.name))`,
       sql`'like ' || i.label || ' (' || i.release_year || ', ' || i.item || ')'`),
   ]);

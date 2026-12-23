@@ -1,5 +1,6 @@
 import type { Transaction } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
+import { claimedIds } from "../matching/counts.ts";
 import { normalizeName } from "./names.ts";
 import { countVotes, popularityOf } from "./popularity.ts";
 
@@ -114,7 +115,7 @@ export async function foldBySteamPage(tx: Transaction): Promise<Folding[]> {
       select game_id, substring(url from 'store[.]steampowered[.]com/app/([0-9]+)') as app from websites
       where url like '%store.steampowered.com/app/%'
       union
-      select game_id, external_id from external_ids where source = 'steam'
+      select game_id, external_id from ${claimedIds(tx, "steam")} e
     )
     select distinct g.id as game, o.id as main, g.name, o.name as "nameOf"
     from games g join games o on o.igdb_id = g.parent_igdb_id

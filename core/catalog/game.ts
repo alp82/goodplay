@@ -10,11 +10,11 @@ import type { Scene } from "../igdb/scene.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
 import { linksToAdd, type NamedLink } from "../wikidata/links.ts";
 import { isProgramFile } from "./names.ts";
-import { heldVotes } from "../scoring/votes.ts";
+import { entriesOf, heldVotes, linkedIds, sureIds } from "../matching/counts.ts";
 import { type Awards, readAwards } from "../wikidata/awards.ts";
 import { readExtras, type SteamExtras } from "../steam/extras.ts";
 import { type Offered, readOffered } from "./reader.ts";
-import { firstRelease, portsOf, UNFINISHED } from "./releases.ts";
+import { firstRelease, UNFINISHED } from "./releases.ts";
 import { cardColumns, type GameCard } from "./search.ts";
 import { readWays, type WayToPlay } from "./ways.ts";
 
@@ -122,7 +122,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
         'imageId', g.scene_image_id, 'kind', g.scene_kind, 'width', g.scene_width, 'height', g.scene_height) end as scene,
       g.perspective_ids,
       g.series_ids, g.franchise_ids, g.genre_ids, g.theme_ids, c.platform_ids,
-      array(select g.id union all ${portsOf(sql, sql`g.id`)}) as entries,
+      array(${entriesOf(sql, sql`g.id`)}) as entries,
       type.name as type,
       -- IGDB dates a release more carefully than it keeps the game's status.
       case
@@ -171,13 +171,13 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       left join terms t on t.kind = 'website-type' and t.id = w.type_id
       where w.game_id = any(${game.entries}::int[]) order by w.type_id nulls last, w.url`,
     sql<NamedLink[]>`
-      select t.name, e.url from external_ids e
+      select t.name, e.url from ${linkedIds(sql)} e
       join terms t on t.kind = 'external-source' and t.slug = e.source
-      where e.game_id = any(${game.entries}::int[]) and e.url is not null and e.decision in ('unchecked', 'verified')
+      where e.game_id = any(${game.entries}::int[])
       order by t.name, e.external_id`,
     sql<{ kind: string; url: string }[]>`
-      select distinct w.kind, w.url from external_ids e join wikidata_links w on w.item = e.external_id
-      where e.game_id = any(${game.entries}::int[]) and e.source = 'wikidata' and e.decision = 'verified'`,
+      select distinct w.kind, w.url from ${sureIds(sql, "wikidata")} e join wikidata_links w on w.item = e.external_id
+      where e.game_id = any(${game.entries}::int[])`,
     readFolded(sql, id, today),
     readVersions(sql, id, game.entries),
     readMods(sql, game.entries),

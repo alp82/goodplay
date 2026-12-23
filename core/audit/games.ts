@@ -1,6 +1,7 @@
 import { normalizeName } from "../catalog/names.ts";
 import type { Database } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
+import { countsForMain, sureIds } from "../matching/counts.ts";
 import type { FamousGame, FamousKind } from "./lists.ts";
 
 /** The types of IGDB that fit each kind. What one source calls a remaster, another calls an expanded game. */
@@ -36,8 +37,8 @@ export async function missingGames(sql: Database, games: FamousGame[]): Promise<
       c.cover_image_id is not null as cover,
       array(
         select e.external_id from (
-          select c.game_id union all select f.game_id from foldings f where f.main_game_id = c.game_id and f.kind <> 'addon'
-        ) own join external_ids e on e.game_id = own.game_id and e.source = 'steam' and e.decision = 'verified') as "steamApps"
+          select c.game_id union all select f.game_id from foldings f where f.main_game_id = c.game_id and ${countsForMain(sql, sql`f.kind`, sql`'steam'`)}
+        ) own join ${sureIds(sql, "steam")} e using (game_id)) as "steamApps"
     from search_names s join catalog c using (game_id)
     where s.normalized = any(${wanted}::text[])`;
   const byName = Map.groupBy(named, (row) => row.normalized);
