@@ -19,6 +19,7 @@ export interface Site {
   /** Somebody at a browser of their own, in a network of their own. */
   browser(network?: string): Browser;
   handle(request: Request): Promise<Response>;
+  build: ServerBuild;
 }
 
 let networks = 0;
@@ -44,8 +45,9 @@ export async function openSite(sql: Database): Promise<Site> {
     await (globalThis as { goodplayDatabase?: { end(): Promise<void> } }).goodplayDatabase?.end();
     await Promise.all([vite.close(), ways.close(), box.close()]);
   });
-  const handle = createRequestHandler((await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild);
-  return { sql, ways, box, handle, browser: (network = nextNetwork()) => new Browser({ handle, ways, box }, network) };
+  const build = (await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild;
+  const handle = createRequestHandler(build);
+  return { sql, ways, box, handle, build, browser: (network = nextNetwork()) => new Browser({ handle, ways, box }, network) };
 }
 
 /** A browser with its cookies, which goes where it is sent. It does what a real one does, and nothing that only a script could. */

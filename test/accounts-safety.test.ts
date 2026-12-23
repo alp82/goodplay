@@ -1,4 +1,7 @@
-import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { serveSite } from "../app/serve.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
 import { HOME, newAddress, newNumber, openSite, type Site, tokenIn } from "./support/accounts.ts";
 import { testDatabase } from "./support/database.ts";
@@ -200,6 +203,52 @@ describe("cookies", () => {
       stranger.cookies.set(name, forged);
       expect(await stranger.account()).toBeNull();
     }
+  });
+});
+
+describe("the server of the finished site", () => {
+  const said: string[] = [];
+  let [server, address]: [Server | null, string] = [null, ""];
+  beforeAll(async () => {
+    server = serveSite(site.build, { assets: "nothing-here", isSecure: true, log: (line) => said.push(line) }).listen(0, "127.0.0.1");
+    await new Promise((resolve) => server!.once("listening", resolve));
+    address = `http://localhost:${(server.address() as AddressInfo).port}`;
+  });
+  afterAll(() => server?.close());
+
+  test("writes down which page was asked for, and nothing that stands behind it", async () => {
+    await fetch(`${address}/sign-in/callback/google?code=secret-code&state=secret-state`, { redirect: "manual" });
+    await (await fetch(`${address}/games?q=secret-search`)).text();
+    expect(said.map((line) => line.replace(/\d+ ms/, "x ms"))).toEqual(["GET /sign-in/callback/google 302 x ms", "GET /games 200 x ms"]);
+  });
+
+  test("believes nobody who says which network they come from", async () => {
+    await sql`truncate account_tries`;
+    const send = (number: number) =>
+      fetch(`${address}/sign-in`, { method: "POST", redirect: "manual", headers: { origin: address, "x-goodplay-network": `198.51.100.${number}`, "x-forwarded-for": `198.51.100.${number}` }, body: new URLSearchParams({ do: "link", email: newAddress() }) });
+    for (let number = 0; number < 20; number++) expect(await (await send(number)).text()).toContain("Check your mail");
+    expect(await (await send(20)).text()).toContain("That was a lot of tries");
+  });
+
+  test("goes by a proxy in front of it only when that was set up, and then by what the proxy itself has added", async () => {
+    await sql`truncate account_tries`;
+    const behind = serveSite(site.build, { assets: "nothing-here", proxyHeader: "X-Forwarded-For", log: () => {} }).listen(0, "127.0.0.1");
+    await new Promise((resolve) => behind.once("listening", resolve));
+    const there = `http://localhost:${(behind.address() as AddressInfo).port}`;
+    const send = (made: string, real: string) =>
+      fetch(`${there}/sign-in`, { method: "POST", redirect: "manual", headers: { origin: there, "x-forwarded-for": `${made}, ${real}` }, body: new URLSearchParams({ do: "link", email: newAddress() }) });
+    for (let number = 0; number < 20; number++) await (await send(`198.51.100.${number}`, "192.0.2.1")).text();
+    expect(await (await send("198.51.100.77", "192.0.2.1")).text()).toContain("That was a lot of tries");
+    expect(await (await send("198.51.100.77", "192.0.2.2")).text()).toContain("Check your mail");
+    behind.close();
+  });
+
+  test("lets nobody frame a page, and takes nothing that is far too big", async () => {
+    const { headers } = await fetch(`${address}/sign-in`);
+    expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(headers.get("strict-transport-security")).toContain("max-age");
+    expect(headers.get("vary")).toContain("Cookie");
+    expect((await fetch(`${address}/account/list`, { method: "POST", body: "x".repeat(1_100_000) })).status).toBe(413);
   });
 });
 

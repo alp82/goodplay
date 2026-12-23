@@ -1,0 +1,101 @@
+import { readdir, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { type BackupKind, readLines, writeLines } from "../db/backup.ts";
+import type { Database } from "../db/client.ts";
+
+const KIND: BackupKind = { kind: "goodplay-accounts", format: 1 };
+const BATCH = 200;
+/** Whoever deletes their account is still in the backups. They are thrown away after so many days. */
+export const KEEP_BACKUPS = 30;
+const NAME = /^accounts-(\d{4}-\d\d-\d\d)T[\d-]+\.jsonl\.gz$/;
+/** A device takes only a newer list than the one that it has, so a restored one has to be that. */
+const NEWER_BY = 10_000;
+
+/** One person. Their games have the number that they have at IGDB, because ours change when a catalog is built from nothing. */
+interface AccountLine {
+  is: "account";
+  id: string;
+  email: string;
+  created: string;
+  ways: { id: string; way: string; their: string; password: string | null; created: string }[];
+  revision: number;
+  forgotten: { at: string; in: number } | null;
+  games: { igdb: number; verdict: string | null; said: string; changed: string; revision: number }[];
+  traits: { trait: string; leaning: string | null; changed: string; revision: number }[];
+}
+
+/** Writes everybody with an account to one file, as it was at one moment. Only its owner can read the file. Nobody stays signed in through it. */
+export async function writeAccounts(sql: Database, path: string, now = new Date()): Promise<{ accounts: number }> {
+  let accounts = 0;
+  await sql.begin("isolation level repeatable read read only", async (tx) => {
+    const lines = async function* () {
+      const rows = tx<AccountLine[]>`
+        select 'account' as is, a.id, a.email, a.created_at::text as created,
+          coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'way', w.way, 'their', w.their_id, 'password', w.password, 'created', w.created_at) order by w.created_at)
+            from account_ways w where w.account_id = a.id), '[]') as ways,
+          coalesce(l.revision, 0) as revision,
+          case when l.forgotten_at is not null then jsonb_build_object('at', l.forgotten_at, 'in', l.forgotten_in) end as forgotten,
+          coalesce((select jsonb_agg(jsonb_build_object('igdb', g.igdb_id, 'verdict', v.verdict, 'said', v.said_at, 'changed', v.changed_at, 'revision', v.revision) order by v.said_at)
+            from account_verdicts v join games g on g.id = v.game_id where v.account_id = a.id), '[]') as games,
+          coalesce((select jsonb_agg(jsonb_build_object('trait', t.trait, 'leaning', t.leaning, 'changed', t.changed_at, 'revision', t.revision) order by t.trait)
+            from account_leanings t where t.account_id = a.id), '[]') as traits
+        from accounts a left join account_lists l on l.account_id = a.id order by a.created_at, a.id`.cursor(BATCH);
+      for await (const some of rows) {
+        accounts += some.length;
+        yield* some;
+      }
+    };
+    await writeLines(path, KIND, lines(), { now, mode: 0o600 });
+  });
+  return { accounts };
+}
+
+export interface RestoredAccounts {
+  accounts: number;
+  /** Accounts that are in the database already. Those stay as they are. */
+  alreadyThere: number;
+  /** Words about games that this catalog doesn't know. */
+  missing: number;
+}
+
+/** Puts the accounts of a backup back that aren't there. Either all of it goes in or, with a damaged file, nothing. */
+export function restoreAccounts(sql: Database, path: string): Promise<RestoredAccounts> {
+  return sql.begin(async (tx) => {
+    const restored: RestoredAccounts = { accounts: 0, alreadyThere: 0, missing: 0 };
+    for await (const line of readLines<AccountLine>(path, KIND)) {
+      const { count } = await tx`insert into accounts (id, email, email_verified, created_at) values (${line.id}, ${line.email}, true, ${line.created}) on conflict do nothing`;
+      if (count === 0) {
+        restored.alreadyThere += 1;
+        continue;
+      }
+      restored.accounts += 1;
+      await tx`
+        insert into account_ways (id, account_id, way, their_id, password, created_at)
+        select w.id, ${line.id}, w.way, w.their, w.password, w.created
+        from jsonb_to_recordset(${tx.json(line.ways as never)}) as w(id text, way text, their text, password text, created timestamptz) on conflict do nothing`;
+      await tx`
+        insert into account_lists (account_id, revision, forgotten_at, forgotten_in)
+        values (${line.id}, ${line.revision + NEWER_BY}, ${line.forgotten?.at ?? null}, ${line.forgotten?.in ?? null})`;
+      const games = await tx`
+        insert into account_verdicts (account_id, game_id, verdict, said_at, changed_at, revision)
+        select ${line.id}, g.id, v.verdict, v.said, v.changed, v.revision
+        from jsonb_to_recordset(${tx.json(line.games as never)}) as v(igdb int, verdict text, said timestamptz, changed timestamptz, revision int)
+        join games g on g.igdb_id = v.igdb`;
+      restored.missing += line.games.length - games.count;
+      await tx`
+        insert into account_leanings (account_id, trait, leaning, changed_at, revision)
+        select ${line.id}, t.trait, t.leaning, t.changed, t.revision
+        from jsonb_to_recordset(${tx.json(line.traits as never)}) as t(trait text, leaning text, changed timestamptz, revision int)`;
+    }
+    return restored;
+  });
+}
+
+/** Throws away our own backups that are too old. Gives their names. */
+export async function dropOldBackups(folder: string, now = new Date()): Promise<string[]> {
+  const oldest = new Date(now.getTime() - KEEP_BACKUPS * 86_400_000).toISOString().slice(0, 10);
+  const old = (await readdir(folder)).filter((name) => (NAME.exec(name)?.[1] ?? oldest) < oldest);
+  for (const name of old) await rm(join(folder, name));
+  return old;
+}
+export const backupName = (now = new Date()) => `accounts-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.jsonl.gz`;

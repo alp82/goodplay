@@ -3,12 +3,14 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
+import { useIsArriving } from "../account/keep.ts";
 import { coverAddress } from "../components/cover";
 import { EmptySpot } from "../components/empty-spot";
 import { AmongFilters } from "../components/feel/among";
 import { isByHand, watchTouch } from "../components/feel/flow";
 import { Icon } from "../components/icons";
 import { useSide } from "../components/side";
+import { SaveThem } from "../components/account/save-them";
 import { KeepIt, STAYS_YOURS } from "../components/taste/keep";
 import { OwnPortrait } from "../components/taste/portrait";
 import { FIRST_GAMES, Start } from "../components/taste/start";
@@ -43,14 +45,21 @@ type View = keyof typeof VIEWS;
  */
 const HIDE_START = `try{var f=JSON.parse(localStorage.getItem("goodplay.taste"));if(f.games.filter(function(g){return g.verdict==="loved"}).length>=${ENOUGH_LOVED})document.currentScript.parentElement.dataset.known=""}catch(e){}`;
 
-export default function ForYou({ loaderData }: Route.ComponentProps) {
+/** Somebody else's list, or one that has just arrived from an account, begins the page anew. */
+export default function ForYou(props: Route.ComponentProps) {
+  const { link } = useTaste();
+  return <Page key={link?.is === "in" ? link.account : (link?.is ?? "guest")} {...props} />;
+}
+
+function Page({ loaderData, matches }: Route.ComponentProps) {
   const { first, platforms, learns } = loaderData;
   const isHere = useIsHere();
+  const isArriving = useIsArriving(matches[0].loaderData);
   const { form } = useTaste();
   const loved = form.games.filter(({ verdict }) => verdict === "loved").length;
   /** The start stays until somebody has seen enough of it, also when three games are said. */
   const [rating, setRating] = useState<boolean | null>(null);
-  if (isHere && rating === null) setRating(loved < ENOUGH_LOVED);
+  if (isHere && !isArriving && rating === null) setRating(loved < ENOUGH_LOVED);
   const starts = rating ?? true;
   useEffect(watchTouch, []);
   const turn = (to: boolean) => {
@@ -70,6 +79,8 @@ export default function ForYou({ loaderData }: Route.ComponentProps) {
       {!isHere && <script dangerouslySetInnerHTML={{ __html: HIDE_START }} />}
       {!learns ? (
         <NothingToLearnFrom />
+      ) : isArriving ? (
+        <h1 className="headline">Getting your games …</h1>
       ) : starts ? (
         <Start first={first} onDone={() => goOn(false)}>
           <p className="stays-yours">{STAYS_YOURS}</p>
@@ -156,6 +167,7 @@ function Own({ form, platforms, onRate, onForgotten }: OwnProps) {
           </button>
         </p>
       )}
+      <SaveThem />
       {view === "games" && data && <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} enough={data.portrait.loved >= ENOUGH_LOVED} onRate={onRate} />}
       {view === "want" && <SaidList form={form} verdicts={["want"]} />}
       {view === "rated" && <SaidList form={form} verdicts={["loved", "fine", "no"]} />}

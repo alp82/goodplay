@@ -63,8 +63,9 @@ export function serveSite(build: ServerBuild, { assets, proxyHeader = null, isSe
 }
 
 if (import.meta.main) {
+  // The imports above have read it already, so it can't be set here.
+  if (process.env.NODE_ENV !== "production") throw new Error("Start the site with: npm start");
   loadEnv();
-  process.env.NODE_ENV ??= "production";
   const folder = resolve(process.argv[2] ?? "build");
   if (!existsSync(join(folder, "server/index.js"))) throw new Error("There is no build yet. Make one with: npm run build");
   const build = (await import(pathToFileURL(join(folder, "server/index.js")).href)) as ServerBuild;

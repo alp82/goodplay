@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { hasChanges } from "../../core/taste/changes.ts";
 import type { Link } from "../taste/list.ts";
 import { followList, ownList } from "../taste/store.ts";
@@ -51,6 +51,21 @@ export function useSync(page: { signedIn: boolean } | undefined) {
       document.removeEventListener("visibilitychange", hide);
     };
   }, []);
+}
+
+/** How long somebody waits for their list before the page goes on without it. */
+const PATIENCE = 5000;
+
+/** Somebody has just signed in here, and their list isn't here yet. A page for them would believe that they have said nothing. */
+export function useIsArriving(page: { signedIn: boolean } | undefined): boolean {
+  const isEmpty = useSyncExternalStore(followList, () => ownList.state.form.games.length === 0, () => true);
+  const is = useSyncExternalStore(followList, linkNow, () => undefined);
+  const [isOver, setIsOver] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsOver(true), PATIENCE);
+    return () => clearTimeout(timer);
+  }, []);
+  return !isOver && isEmpty && (is === "joining" || (is === undefined && (page?.signedIn ?? false)));
 }
 
 const linkNow = (): Link["is"] | null | undefined => (ownList.state.link ? ownList.state.link.is : hasStarted ? null : undefined);

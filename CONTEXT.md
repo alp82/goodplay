@@ -146,7 +146,7 @@ What somebody says about a game: _loved_, _fine_, _no_ (it isn't for them) or _w
 _Avoid_: rating (that is a number on IGDB)
 
 **Form**
-All verdicts and corrected traits of one person, as their browser keeps them. It is sent along with a question and never stored on the server.
+All verdicts and corrected traits of one person, as their browser keeps them. It is sent along with a question. The server stores it only in their account.
 
 **Taste**
 What follows from a form: how well every game fits. It lives as long as one request.

@@ -65,11 +65,22 @@ npm run fingerprint -- status
 
 ## Games for your own taste
 
-Say on the page "For you", or on any cover, what you think of games you have played. Goodplay learns from their fingerprints what you go for, says so in plain words that you can correct, and finds games for you. What you say stays in your browser. You can save it as a file, open it elsewhere and forget everything. [`docs/taste.md`](docs/taste.md) explains how it works.
+Say on the page "For you", or on any cover, what you think of games you have played. Goodplay learns from their fingerprints what you go for, says so in plain words that you can correct, and finds games for you. What you say stays in your browser, unless you have an account. [`docs/taste.md`](docs/taste.md) explains how it works.
 
 ```sh
 npm run taste    # measures with invented players how well a taste finds games that were hidden from it
 ```
+
+## Accounts
+
+Nobody needs one. Whoever has one finds their games on every device. People sign in with Google, Steam, Discord, a link by mail or a password, and each way shows once it is set up. Steam and mail work at once on your own computer, where mails are written to `.accounts/mails`.
+
+```sh
+npm run accounts -- status    # which ways are set up, and what the others need
+npm run accounts -- backup    # everybody with an account and their lists, in one file
+```
+
+[`docs/accounts.md`](docs/accounts.md) explains how it works, what is stored about somebody, and what a public site needs.
 
 ## How the score works
 
@@ -87,13 +98,14 @@ npm run build
 npm start
 ```
 
-The tests need the database from `npm run db:up`. They create databases of their own and never touch your catalog. They don't contact IGDB, Steam or Wikidata.
+The tests need the database from `npm run db:up`. They create databases of their own and never touch your catalog. They don't contact IGDB, Steam, Wikidata, Google or Discord.
 
 - [`CONTEXT.md`](CONTEXT.md) explains the terms used in the code and on the pages.
 - [`docs/research/game-data-sources.md`](docs/research/game-data-sources.md) explains why these sources were chosen, and their terms.
 - [`docs/look.md`](docs/look.md) explains the wall of covers, the motion and the pixel effects.
 - [`docs/fingerprints.md`](docs/fingerprints.md) explains how fingerprints are written, checked, settled and backed up.
 - [`docs/taste.md`](docs/taste.md) explains how somebody's own taste is learned, measured and kept private.
+- [`docs/accounts.md`](docs/accounts.md) explains signing in, the list on several devices, and how both are kept safe.
 - [`docs/performance.md`](docs/performance.md) shows how fast pages and searches are with 400,000 games.
 
 `npm run db:down` stops the database and keeps its data. `docker compose down --volumes` deletes the data too.

@@ -24,6 +24,7 @@
     "writers": "node cli/writers.ts",
     "feel": "node cli/feel.ts",
     "taste": "node cli/taste.ts",
+    "accounts": "node cli/accounts.ts",
     "demo": "node cli/demo.ts",
     "bench": "node cli/bench.ts",
     "lint": "oxlint --deny-warnings",
