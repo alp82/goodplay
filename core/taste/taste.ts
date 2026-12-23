@@ -82,11 +82,14 @@ export function tasteOf(feel: Feel, shelf: Shelf, known: Known[], leanings: Read
   };
 }
 
-/** The row of each game that has a fingerprint, or whose other edition has one. */
+/** The row of each game that has a fingerprint, or whose other edition has one, also when it became part of that one since. */
 export async function rowsOf(sql: Database, { prints }: Feel, ids: number[]): Promise<Map<number, number>> {
   if (ids.length === 0) return new Map();
   const families = await sql<{ id: number; judged: number }[]>`
-    select game_id as id, judged_game_id as judged from fingerprint_families where game_id = any(${ids}::int[])`;
+    select asked.id, coalesce(m.judged_game_id, f.main_game_id) as judged from unnest(${ids}::int[]) asked(id)
+    left join foldings f on f.game_id = asked.id and f.kind <> 'addon'
+    left join fingerprint_families m on m.game_id = coalesce(f.main_game_id, asked.id)
+    where coalesce(m.judged_game_id, f.main_game_id) is not null`;
   const judged = new Map(families.map((family) => [family.id, family.judged]));
   return new Map(ids.flatMap((id) => {
     const row = prints.row.get(judged.get(id) ?? id);

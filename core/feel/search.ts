@@ -305,8 +305,12 @@ async function readStartGames(sql: Database, feel: Feel | null, ids: number[]): 
   });
 }
 
+/** The cards of these games. One that became part of another since somebody saved it has that one's card, under its old id. */
 export async function readCards(sql: Database, ids: number[]): Promise<Map<number, GameCard>> {
   if (ids.length === 0) return new Map();
-  const cards = await sql<GameCard[]>`select ${cardColumns(sql)} from catalog c where c.game_id = any(${ids}::int[])`;
-  return new Map(cards.map((card) => [card.id, card]));
+  const cards = await sql<(GameCard & { asked: number })[]>`
+    select ${cardColumns(sql)}, asked.id as asked from unnest(${ids}::int[]) asked(id)
+    left join foldings f on f.game_id = asked.id and f.kind <> 'addon'
+    join catalog c on c.game_id = coalesce(f.main_game_id, asked.id)`;
+  return new Map(cards.map(({ asked, ...card }) => [asked, { ...card, id: asked }]));
 }

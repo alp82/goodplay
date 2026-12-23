@@ -8,8 +8,11 @@ import { getStartPage } from "../core/catalog/overview.ts";
 import { readCatalogQuery } from "../core/catalog/query.ts";
 import { chooseEntries, mainNameIn, type Port } from "../core/catalog/same-game.ts";
 import { findGames } from "../core/catalog/search.ts";
+import type { Feel } from "../core/feel/memory.ts";
+import { readCards } from "../core/feel/search.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { rescoreGames } from "../core/scoring/rebuild.ts";
+import { rowsOf } from "../core/taste/taste.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
 import { testDatabase } from "./support/database.ts";
 
@@ -187,6 +190,15 @@ test("the start page hangs one form of a game, and no more than two parts of a s
   expect(popular.filter(({ name }) => name.startsWith("Marsh Prince")).map(({ name }) => name)).toEqual([
     "Marsh Prince 910 Remastered", "Marsh Prince 911", "Marsh Prince 912",
   ]);
+});
+
+test("a game that became part of another one is still found by whoever saved it", async () => {
+  const [main, edition, addon] = await Promise.all([1, 3, 5].map(idOf)) as [number, number, number];
+  const cards = await readCards(sql, [main, edition, addon]);
+  expect(cards.get(edition)).toEqual({ ...cards.get(main)!, id: edition });
+  expect(cards.has(addon)).toBe(false);
+  const feel = { prints: { row: new Map([[main, 7]]) } } as Feel;
+  expect(await rowsOf(sql, feel, [main, edition, addon])).toEqual(new Map([[main, 7], [edition, 7]]));
 });
 
 test("a game that is gone from IGDB leaves the catalog, the search and the counts of the start page", async () => {
