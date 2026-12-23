@@ -1,6 +1,7 @@
 import type { Database, Transaction } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
 import { count, Doubt, tooMany } from "../doubt.ts";
+import { SOURCES } from "../sources.ts";
 import type { Page, WikipediaClient } from "./client.ts";
 import { readReviews, TEMPLATE } from "./reviews.ts";
 
@@ -9,8 +10,6 @@ const DAY = 24 * 60 * 60 * 1000;
 const LISTED_AT_ONCE = 500;
 /** As many texts as it sends in one answer. */
 const READ_AT_ONCE = 50;
-/** A list that lacks more of the known articles than this is more likely broken than right. */
-const MAX_REMOVED_SHARE = 0.05;
 
 export interface WikipediaImportOptions {
   sql: Database;
@@ -125,7 +124,7 @@ async function storeList(tx: Transaction, articles: Page[], at: Date, trust: boo
   const [{ missing, present }] = await tx<[{ missing: number; present: number }]>`
     select count(*) filter (where l.page_id is null)::int as missing, count(*)::int as present
     from wikipedia_articles a left join listed l using (page_id) where a.removed_at is null`;
-  if (!trust && tooMany(missing, present, MAX_REMOVED_SHARE)) {
+  if (!trust && tooMany(missing, present, SOURCES.wikipedia.mostMissing)) {
     throw new Doubt(`${count(missing)} of ${count(present)} known articles are missing in Wikipedia's list. That is too many to believe, so all are kept.`);
   }
   const gone = await tx<{ id: number }[]>`

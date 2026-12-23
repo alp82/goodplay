@@ -14,8 +14,8 @@ export async function rebuildCritics(tx: Transaction, at: Date): Promise<void> {
     if (!first) return [];
     const average = critics.reduce((sum, critic) => sum + critic.value, 0) / critics.length;
     return [{
-      gameId: first.gameId, source: "wikipedia", audience: "critics", subject: first.item, measure: "rating",
-      rawValue: Math.round(average * 100) / 100, scaleMax: 100, voteCount: critics.length, url: sourcePage(first),
+      gameId: first.gameId, audience: "critics", subject: first.item,
+      rawValue: Math.round(average * 100) / 100, voteCount: critics.length, url: sourcePage(first),
     }];
   });
   // Also the ones from before, so that a game that lost its critics loses their score.

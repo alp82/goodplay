@@ -1,4 +1,4 @@
-import type { Audience, Source } from "./observations.ts";
+import { type Audience, ruleOf, type Source, SOURCES, type VoteRule, votingSources } from "../sources.ts";
 
 /** One source's opinion of one game: what is known before any judgement about it. */
 export interface SourceValue {
@@ -11,32 +11,13 @@ export interface SourceValue {
 
 export type SourceKey = `${Source}:${Audience}`;
 
-interface SourceRule {
-  /** With fewer votes than this a source doesn't count. */
-  minimumVotes: number;
-  /** This many votes at the average are added to every game. More of them pull harder, and make the source count for less. */
-  averageVotes: number;
-  /** The average until enough games are known to measure it. */
-  assumedAverage: number;
-}
-
-/**
- * The knobs of the score. Changing one and running `npm run rebuild` recalculates every game.
- *
- * Steam's average weighs 2,000 votes, because whoever buys a small game knew
- * that they would like it: a share of 98 % from 3,000 reviews is a rating of 75
- * by those who rate games on IGDB, and one from 300,000 reviews is 88. Measured
- * in December 2026: with 2,000 the Steam reviews of a game are closest to what
- * IGDB's players and critics say, closer than with 50, 500 or 5,000.
- */
-export const SOURCE_RULES: Record<SourceKey, SourceRule | undefined> = {
-  "igdb:critics": { minimumVotes: 3, averageVotes: 5, assumedAverage: 70 },
-  "igdb:players": { minimumVotes: 10, averageVotes: 20, assumedAverage: 70 },
-  "steam:players": { minimumVotes: 10, averageVotes: 2000, assumedAverage: 78 },
-  "steam:critics": undefined,
-  "wikipedia:critics": { minimumVotes: 3, averageVotes: 5, assumedAverage: 70 },
-  "wikipedia:players": undefined,
-};
+/** Every side that a source speaks for, with what its votes are worth. The numbers are in core/sources.ts. */
+export const RULES = votingSources.flatMap((source) =>
+  (["critics", "players"] as const).flatMap((audience): ({ key: SourceKey; source: Source; audience: Audience } & VoteRule)[] => {
+    const rule = ruleOf({ source, audience });
+    return rule ? [{ key: `${source}:${audience}`, source, audience, ...rule }] : [];
+  }),
+);
 
 /** How much of what one side finds a game better than average the other does too. Measured on the games that both have scored. */
 const SHARED = 0.65;
@@ -63,6 +44,12 @@ export interface ScoreModel {
   steamCalibration: Calibration;
 }
 
+/** Sources that only say which of their votes are positive. */
+type ShareSource = { [Id in Source]: (typeof SOURCES)[Id]["votes"]["scale"] extends "share" ? Id : never }[Source];
+
+/** Where the model has the calibration of each. One more has to be measured like Steam's, or its games would beat their equals elsewhere. */
+const CALIBRATIONS: Record<ShareSource, "steamCalibration"> = { steam: "steamCalibration" };
+
 /** Measured on 5,000 well-known games in December 2026. Used until enough games are known to measure it. */
 const ASSUMED_CALIBRATION: Calibration = [
   [0, 0], [49, 47], [59, 55], [67, 61], [78, 68], [87, 74], [93, 80], [96, 84], [97, 87], [98, 90], [100, 100],
@@ -77,9 +64,9 @@ export interface ScoreStatistics {
 
 export function fitScoreModel(statistics: ScoreStatistics): ScoreModel {
   const averages: ScoreModel["averages"] = {};
-  for (const [key, rule] of ruleEntries()) {
+  for (const { key, assumedAverage } of RULES) {
     const measured = statistics.sources[key];
-    averages[key] = measured && measured.games >= ENOUGH_GAMES_FOR_AVERAGE ? measured.mean : rule.assumedAverage;
+    averages[key] = measured && measured.games >= ENOUGH_GAMES_FOR_AVERAGE ? measured.mean : assumedAverage;
   }
   const { matched } = statistics;
   if (!matched || matched.games < ENOUGH_GAMES_FOR_CALIBRATION) return { averages, steamCalibration: ASSUMED_CALIBRATION };
@@ -142,34 +129,31 @@ function rankOf(critics: number | null, players: number | null, sources: Counted
 
 /**
  * IGDB's critics and those in Wikipedia's table are mostly the same people, so
- * only the longer list is heard. It agrees better with what players think, and
+ * only the longest list is heard. It agrees better with what players think, and
  * a page that names twelve critics shouldn't count seven others.
  */
 function withOneListOfCritics(values: SourceValue[]): SourceValue[] {
-  const [igdb, wikipedia] = (["igdb", "wikipedia"] as const).map((source) =>
-    values.find((value) => value.source === source && value.audience === "critics"),
-  );
-  if (!igdb || !wikipedia) return values;
-  const unheard = wikipedia.votes > igdb.votes ? igdb : wikipedia;
-  return values.filter((value) => value !== unheard);
+  const lists = votingSources.flatMap((source) => values.filter((value) => value.source === source && value.audience === "critics"));
+  const [heard] = lists.toSorted((a, b) => b.votes - a.votes);
+  return values.filter((value) => value.audience !== "critics" || value === heard);
 }
 
 function countedValue(value: SourceValue, model: ScoreModel): number | null {
-  const key: SourceKey = `${value.source}:${value.audience}`;
-  const rule = SOURCE_RULES[key];
+  const rule = ruleOf(value);
   if (!rule || value.votes < rule.minimumVotes) return null;
-  const usual = model.averages[key] ?? rule.assumedAverage;
+  const usual = model.averages[`${value.source}:${value.audience}`] ?? rule.assumedAverage;
   const pulled =
     (value.value * value.votes + usual * rule.averageVotes) / (value.votes + rule.averageVotes);
-  return calibrate(key, pulled, model);
+  return hasShares(value.source) ? calibrate(pulled, model[CALIBRATIONS[value.source]]) : pulled;
 }
 
-function calibrate(key: SourceKey, value: number, model: ScoreModel): number {
-  if (key !== "steam:players") return value;
-  const upper = model.steamCalibration.findIndex(([share]) => share >= value);
+const hasShares = (source: Source): source is ShareSource => source in CALIBRATIONS;
+
+function calibrate(value: number, calibration: Calibration): number {
+  const upper = calibration.findIndex(([share]) => share >= value);
   if (upper <= 0) return upper === 0 ? 0 : 100;
-  const [lowShare, lowRating] = model.steamCalibration[upper - 1]!;
-  const [highShare, highRating] = model.steamCalibration[upper]!;
+  const [lowShare, lowRating] = calibration[upper - 1]!;
+  const [highShare, highRating] = calibration[upper]!;
   return lowRating + ((value - lowShare) / (highShare - lowShare)) * (highRating - lowRating);
 }
 
@@ -191,18 +175,15 @@ function scoreState(critics: Side, players: Side): ScoreState {
 
 function averageSide(audience: Audience, model: ScoreModel): number {
   // IGDB's players are the scale that Steam is brought to, so they stand for all players.
-  return model.averages[`igdb:${audience}`] ?? SOURCE_RULES[`igdb:${audience}`]!.assumedAverage;
-}
-
-export function ruleEntries(): [SourceKey, SourceRule][] {
-  return Object.entries(SOURCE_RULES).flatMap(([key, rule]) => (rule ? [[key as SourceKey, rule]] : []));
+  return model.averages[`igdb:${audience}`] ?? SOURCES.igdb.votes[audience].assumedAverage;
 }
 
 function votesOf(sources: SourceValue[]): number {
   return sources.reduce((sum, source) => sum + source.votes, 0);
 }
 
-const averageVotesOf = ({ source, audience }: SourceValue) => SOURCE_RULES[`${source}:${audience}`]!.averageVotes;
+/** A source that doesn't speak for a side would weigh nothing there. */
+const averageVotesOf = (value: SourceValue): number => ruleOf(value)?.averageVotes ?? Infinity;
 
 /** Of what each source counts as. The more votes a source has beside its average ones, the more it weighs. */
 function average(sources: CountedSource[]): number {

@@ -1,4 +1,7 @@
 import type { Fragment, Queryable, Transaction } from "../db/client.ts";
+import { entryOf, votingSources } from "../sources.ts";
+
+const OF_EDITIONS = votingSources.filter((source) => entryOf(source).votes?.ofEditions);
 
 /**
  * Whose votes count for a main game besides its own: all of a port that is the
@@ -8,7 +11,7 @@ import type { Fragment, Queryable, Transaction } from "../db/client.ts";
  * Critics review what comes out: a port of 2008 tells little about a game of 1995.
  */
 export const countsForMain = (sql: Queryable, folding: Fragment, source: Fragment): Fragment => sql`
-  (${folding} = 'port' or (${folding} = 'edition' and ${source} = 'steam'))`;
+  (${folding} = 'port' or (${folding} = 'edition' and ${source} = any(${OF_EDITIONS}::text[])))`;
 
 /** In days, with a few weeks for a release that slipped. */
 export const ONE_YEAR = 400;

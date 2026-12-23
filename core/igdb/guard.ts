@@ -1,6 +1,7 @@
 import type { Transaction } from "../db/client.ts";
 import { Doubt } from "../doubt.ts";
 import type { IgdbGame } from "./shapes.ts";
+import { UNKNOWN_TO_IGDB } from "./terms.ts";
 
 /** Games on one page that had something or lost it. With fewer, chance is enough to explain it. */
 const ENOUGH = 10;
@@ -45,7 +46,7 @@ export async function assertStillTheSame(
       exists (select from releases where game_id = g.id) as "release dates",
       exists (select from game_companies where game_id = g.id) as companies,
       exists (select from websites where game_id = g.id) as websites,
-      exists (select from external_ids where game_id = g.id and source <> 'wikidata' and decided_by is distinct from 'person') as "shop ids",
+      exists (select from external_ids where game_id = g.id and source <> all(${UNKNOWN_TO_IGDB}::text[]) and decided_by is distinct from 'person') as "shop ids",
       exists (select from alternative_names where game_id = g.id) as "other names",
       exists (select from observations where game_id = g.id and source = 'igdb' and ended_at is null) as ratings
     from games g where g.igdb_id = any(${games.map((game) => game.id)}::int[])`;

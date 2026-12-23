@@ -1,5 +1,6 @@
 import type { Queryable } from "../db/client.ts";
 import { readOrigin } from "../igdb/store.ts";
+import type { SourceId } from "../sources.ts";
 import { dueExtras } from "../steam/extras.ts";
 import { callsLeft, isDueApp, steamApps } from "../steam/sync.ts";
 
@@ -7,13 +8,9 @@ export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
-/**
- * In the order in which they are done. The backup comes before anything that
- * writes, the sources before the calculation, the audit right behind it, and
- * Steam after it, because it decides which app belongs to which game.
- */
-export const STEPS = ["backup", "full", "changes", "roll-call", "wikidata", "wikipedia", "rebuild", "audit", "steam", "tidy"] as const;
-export type StepName = (typeof STEPS)[number];
+/** Every source has a step of its own, and IGDB three. */
+type IgdbStep = "full" | "changes" | "roll-call";
+export type StepName = "backup" | IgdbStep | Exclude<SourceId, "igdb"> | "rebuild" | "audit" | "tidy";
 
 interface Plan {
   title: string;
@@ -28,6 +25,11 @@ interface Plan {
 /** These keep notes of their own, which also know what a person started by hand. */
 const WITH_NOTES: StepName[] = ["full", "changes", "roll-call", "wikidata", "wikipedia", "audit"];
 
+/**
+ * In the order in which they are done. The backup comes before anything that
+ * writes, the sources before the calculation, the audit right behind it, and
+ * Steam after it, because it decides which app belongs to which game.
+ */
 export const PLAN: Record<StepName, Plan> = {
   backup: { title: "Backup", every: DAY, late: 3 * DAY, longest: HOUR },
   full: { title: "IGDB, everything", every: 7 * DAY, late: 21 * DAY, longest: 3 * HOUR },
@@ -41,6 +43,8 @@ export const PLAN: Record<StepName, Plan> = {
   steam: { title: "Steam totals", every: 0, late: 3 * DAY, longest: 2 * HOUR },
   tidy: { title: "Tidying up", every: 7 * DAY, late: 60 * DAY, longest: HOUR },
 };
+
+export const STEPS = Object.keys(PLAN) as StepName[];
 
 const [FIRST_PAUSE, LONGEST_PAUSE] = [15 * MINUTE, 12 * HOUR];
 /** With fewer calls left to Steam today, it waits until more are free. */
@@ -74,7 +78,7 @@ export async function readSteps(sql: Queryable): Promise<StepState[]> {
     select w.step, d.started_at as done_at, d.counts, l.state, l.started_at, l.finished_at, l.error,
       (select count(*)::int from upkeep_steps f where f.step = w.step and f.state in ('failed', 'doubted') and f.id > coalesce(d.id, 0)) as failures,
       (select count(*)::int from upkeep_steps f where f.step = w.step and f.state = 'killed' and f.id > coalesce(d.id, 0)) as killed
-    from unnest(${[...STEPS]}::text[]) w(step)
+    from unnest(${STEPS}::text[]) w(step)
     left join lateral (select * from upkeep_steps where step = w.step and state = 'done' order by id desc limit 1) d on true
     left join lateral (select * from upkeep_steps where step = w.step order by id desc limit 1) l on true`;
   const [byHand] = await sql<[{ full: Date | null; changes: Date | null; "roll-call": Date | null; wikidata: Date | null; wikipedia: Date | null; audit: Date | null }]>`

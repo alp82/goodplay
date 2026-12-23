@@ -2,7 +2,7 @@ import { type Critics, readCritics } from "../critics/index.ts";
 import type { Database } from "../db/client.ts";
 import { feelSoFar } from "../feel/memory.ts";
 import { suggestGames, type SuggestedGame } from "../feel/similar.ts";
-import type { Audience, Source } from "../scoring/observations.ts";
+import type { Audience, Source } from "../sources.ts";
 import type { CountedSource, ScoreState } from "../scoring/score.ts";
 import { describeReasons, TERM_KIND } from "../similarity/reason.ts";
 import type { SimilarGame } from "../similarity/similar.ts";
