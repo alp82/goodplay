@@ -11,9 +11,13 @@ export interface Reading {
   cost: number;
 }
 
-/** For each typed word itself and the known words that a few slips of the finger could have turned into it. */
-export async function readingsOf(sql: Queryable, typed: string[]): Promise<Reading[][]> {
-  const known = await sql<{ word: string }[]>`
+/**
+ * For each typed word itself and the known words that a few slips of the finger
+ * could have turned into it. Common words are only doubted when all are.
+ */
+export async function readingsOf(sql: Queryable, typed: string[], doubted: "rare" | "all" = "rare"): Promise<Reading[][]> {
+  const slipsAllowed = (word: string) => slipsIn(word, doubted === "all" ? 3 : 4);
+  const known = doubted === "all" ? [] : await sql<{ word: string }[]>`
     select word from search_words where word = any(${typed}::text[]) and names >= ${COMMON}`;
   const common = new Set(known.map((row) => row.word));
   const doubtful = typed.filter((word) => !common.has(word) && slipsAllowed(word) > 0);
@@ -39,8 +43,8 @@ export async function readingsOf(sql: Queryable, typed: string[]): Promise<Readi
 }
 
 /** Short words turn into other words with a single change, and numbers mean what they say. */
-function slipsAllowed(word: string): number {
-  if (word.length < 4 || word.length > 30 || /^\d+$/.test(word)) return 0;
+function slipsIn(word: string, shortest: number): number {
+  if (word.length < shortest || word.length > 30 || /^\d+$/.test(word)) return 0;
   if (word.length < 6) return 1;
   return word.length < 10 ? 2 : 3;
 }

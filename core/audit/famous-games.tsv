@@ -222,7 +222,7 @@ year	kind	name	steam	from
 2003	game	WarioWare, Inc.: Mega Microgames!		best
 2004	game	Burnout 3: Takedown		best,award-gdc
 2004	game	Clannad	324160	wd:visualnovel
-2004	game	Counter-Strike: Source	240	sales-pc
+2004	remake	Counter-Strike: Source	240	sales-pc
 2004	game	Doom 3	9050	award-joystick
 2004	game	Dragon Quest VIII		best
 2004	game	Fable		sales-xbox
@@ -607,7 +607,6 @@ year	kind	name	steam	from
 2021	game	Resident Evil Village	1196590	award-joystick,award-tga
 2021	game	Royal Match		wd:turkey
 2021	game	Tower of Fantasy	2064650	wd:china
-2021	game	Valheim	892970	sales-pc
 2021	game	Wordle		wd:all,wd:browser
 2022	game	A Plague Tale: Requiem	1182900	award-tga
 2022	game	Diablo Immortal		wd:china
@@ -651,6 +650,7 @@ year	kind	name	steam	from
 2025	game	Hollow Knight: Silksong	1030300	award-tga
 2025	game	Kingdom Come: Deliverance II	1771300	award-tga
 2025	game	Peak	3527290	sales-pc
+2026	game	Valheim	892970	sales-pc
 2026	game	Control Resonant	3669870	award-tga
 2026	game	Crimson Desert	3321460	wd:korea
 2026	game	Grand Theft Auto VI		sales,award-tga,wd:all

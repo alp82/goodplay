@@ -4,6 +4,7 @@ import { LOCK, withLock } from "../db/locks.ts";
 import { type Clock, sleepUntil, systemClock } from "../limiter.ts";
 import { recordObservations } from "../scoring/observations.ts";
 import { rescoreGames } from "../scoring/rebuild.ts";
+import { countsForMain } from "../scoring/votes.ts";
 import { type SteamAnswer, type SteamClient, STEAM_REVIEW_FILTERS } from "./client.ts";
 
 const HOUR = 60 * 60 * 1000;
@@ -111,8 +112,8 @@ interface DueApp {
 /**
  * Apps this run hasn't asked about whose totals are missing or old. First come
  * the known games without an answer, so that short runs get further each time.
- * Then old answers, and last the games that hardly anyone knows, with editions
- * and add-ons.
+ * An edition is as known as its game, because its reviews count for it. Then
+ * old answers, and last the games that hardly anyone knows, with add-ons.
  */
 async function dueApps(sql: Database, now: Date, maxAge: number, startedAt: Date): Promise<DueApp[]> {
   return sql<DueApp[]>`
@@ -129,7 +130,8 @@ async function dueApps(sql: Database, now: Date, maxAge: number, startedAt: Date
       from external_ids e
       join games g on g.id = e.game_id and g.removed_at is null
       left join steam_checks s on s.app_id = e.external_id
-      left join catalog c on c.game_id = g.id
+      left join foldings f on f.game_id = g.id
+      left join catalog c on c.game_id = case when f.game_id is null or ${countsForMain(sql, sql`f.kind`, sql`e.source`)} then coalesce(f.main_game_id, g.id) end
       where e.source = 'steam' and e.decision = 'verified'
     )
     select external_id as "appId", game_id as "gameId" from apps
@@ -181,8 +183,7 @@ async function storeAnswer(
           : [],
         at,
       );
-      await rescoreGames(tx, [app.gameId], at);
-      await refreshCatalogScores(tx, [app.gameId]);
+      await refreshCatalogScores(tx, await rescoreGames(tx, [app.gameId], at));
     }
     const result = answer.kind === "totals" ? "reviews" : answer.kind;
     const error = answer.kind === "error" ? answer.reason : null;

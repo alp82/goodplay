@@ -36,6 +36,10 @@ export const readSearches = (): Search[] =>
     way: way!, text: text!, name: name!, year: Number(year), place: Number(place),
   }));
 
+/** The year each of IGDB's bigger platforms was first sold, or first ran something anyone could get. */
+export const readPlatformYears = (): { platform: number; year: number }[] =>
+  rows("platform-years.tsv").map(([platform, year]) => ({ platform: Number(platform), year: Number(year) }));
+
 /** One line for each entry, its columns apart by tabs. The first line names them. */
 function rows(file: string): string[][] {
   const [, ...lines] = readFileSync(join(import.meta.dirname, file), "utf8").trimEnd().split("\n");

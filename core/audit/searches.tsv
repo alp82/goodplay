@@ -157,7 +157,7 @@ short	wind waker	The Legend of Zelda: The Wind Waker	2002	1
 short	twilight princess	The Legend of Zelda: Twilight Princess	2006	1
 short	links awakening	The Legend of Zelda: Link's Awakening	1993	3
 short	snake eater	Metal Gear Solid 3: Snake Eater	2004	3
-short	blood money	Hitman: Blood Money	2006	1
+short	blood money	Hitman: Blood Money	2006	2
 short	black flag	Assassin's Creed IV: Black Flag	2013	1
 short	phantom pain	Metal Gear Solid V: The Phantom Pain	2015	1
 short	red alert 2	Command & Conquer: Red Alert 2	2000	1
@@ -301,7 +301,7 @@ accent	last of us	The Last of Us	2013	1
 accent	elder scrolls 5 skyrim	The Elder Scrolls V: Skyrim	2011	1
 accent	sims	The Sims	2000	3
 accent	sims 4	The Sims 4	2014	1
-accent	walking dead	The Walking Dead: Season One	2012	3
+accent	walking dead	The Walking Dead	2012	1
 accent	binding of isaac	The Binding of Isaac	2011	3
 accent	stanley parable	The Stanley Parable	2013	1
 accent	witness	The Witness	2016	1
@@ -342,7 +342,7 @@ language	biohazard	Resident Evil	1996	3
 language	龍が如く	Yakuza	2005	3
 language	ryu ga gotoku	Yakuza	2005	3
 language	クロノトリガー	Chrono Trigger	1995	1
-language	逆転裁判	Phoenix Wright: Ace Attorney	2001	3
+language	逆転裁判	Phoenix Wright: Ace Attorney	2005	3
 language	gyakuten saiban	Phoenix Wright: Ace Attorney	2001	3
 language	ドラゴンクエストviii	Dragon Quest VIII: Journey of the Cursed King	2004	1
 language	東方紅魔郷	Touhou Koumakyou: The Embodiment of Scarlet Devil	2002	1
@@ -350,7 +350,7 @@ language	艦隊これくしょん	Kantai Collection	2013	1
 language	黑神话悟空	Black Myth: Wukong	2024	1
 language	黑神话：悟空	Black Myth: Wukong	2024	1
 language	原神	Genshin Impact	2020	1
-language	王者荣耀	Honor of Kings	2015	1
+language	王者荣耀	Honor of Kings	2015	2
 language	崩坏：星穹铁道	Honkai: Star Rail	2023	1
 language	只狼	Sekiro: Shadows Die Twice	2019	1
 language	英雄联盟	League of Legends	2009	1
@@ -393,24 +393,24 @@ series	zelda	The Legend of Zelda: Breath of the Wild	2017	3
 series	mario	Super Mario 64	1996	3
 series	mario kart	Mario Kart 8	2014	3
 series	pokemon	Pokémon Red Version	1996	3
-series	final fantasy	Final Fantasy VII	1997	3
+series	final fantasy	Final Fantasy	1987	1
 series	call of duty	Call of Duty	2003	1
 series	assassins creed	Assassin's Creed	2007	1
 series	grand theft auto	Grand Theft Auto V	2013	3
 series	gta	Grand Theft Auto V	2013	3
-series	halo	Halo: Combat Evolved	2001	1
-series	resident evil	Resident Evil	1996	1
+series	halo	Halo: Combat Evolved	2001	3
+series	resident evil	Resident Evil	1996	2
 series	metal gear	Metal Gear	1987	3
-series	uncharted	Uncharted: Drake's Fortune	2007	3
+series	uncharted	Uncharted 4: A Thief's End	2016	3
 series	the witcher	The Witcher	2007	1
 series	witcher	The Witcher 3: Wild Hunt	2015	3
-series	fallout	Fallout	1997	1
+series	fallout	Fallout 4	2015	3
 series	elder scrolls	The Elder Scrolls V: Skyrim	2011	1
 series	dark souls	Dark Souls	2011	1
 series	souls	Dark Souls	2011	3
 series	tomb raider	Tomb Raider	2013	1
 series	civilization	Sid Meier's Civilization	1991	3
-series	total war	Total War: Rome II	2013	3
+series	total war	Total War: Warhammer III	2022	3
 series	persona	Persona 5	2016	3
 series	yakuza	Yakuza 0	2015	3
 series	dragon quest	Dragon Quest	1986	3
@@ -421,7 +421,7 @@ series	sonic	Sonic the Hedgehog	1991	3
 series	street fighter	Street Fighter	1987	3
 series	mortal kombat	Mortal Kombat	1992	3
 series	need for speed	The Need for Speed	1994	3
-series	battlefield	Battlefield 1942	2002	3
+series	battlefield	Battlefield 6	2025	3
 series	fifa	FIFA 23	2022	3
 series	far cry	Far Cry	2004	3
 series	borderlands	Borderlands	2009	3
@@ -436,13 +436,13 @@ series	hitman	Hitman	2016	1
 series	splinter cell chaos	Tom Clancy's Splinter Cell: Chaos Theory	2005	1
 series	silent hill	Silent Hill	1999	1
 series	monster hunter	Monster Hunter: World	2018	3
-series	monkey island	The Secret of Monkey Island	1990	1
+series	monkey island	The Secret of Monkey Island	1990	3
 series	professor layton	Professor Layton and the Curious Village	2007	3
-series	ace attorney	Phoenix Wright: Ace Attorney	2001	1
+series	ace attorney	Phoenix Wright: Ace Attorney	2005	3
 series	fire emblem	Fire Emblem: Three Houses	2019	3
 series	animal crossing	Animal Crossing	2002	3
 series	touhou	Touhou Koumakyou: The Embodiment of Scarlet Devil	2002	3
-series	hatsune miku	Hatsune Miku: Project DIVA Arcade	2010	3
+series	hatsune miku	Hatsune Miku: Project Diva Mega Mix+	2022	3
 series	anno	Anno 1800	2019	3
 series	gothic	Gothic	2001	1
 series	rayman	Rayman	1995	3
@@ -532,7 +532,7 @@ word	1080 snowboarding	1080° Snowboarding	1998	1
 word	ico	Ico	2001	1
 word	rez	Rez	2001	1
 word	elite	Elite	1984	3
-word	fable	Fable	2004	1
+word	fable	Fable	2004	2
 word	destiny	Destiny	2014	3
 word	peak	Peak	2025	1
 word	repo	R.E.P.O.	2025	1

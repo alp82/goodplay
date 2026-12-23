@@ -5,8 +5,12 @@ import { type CatalogQuery, COUNT_LIMIT, PAGE_SIZE, type Side, type Sort } from 
 import { lastDayOf } from "./releases.ts";
 import { type Reading, readingsOf } from "./spelling.ts";
 
-/** With at least this many games found, no further interpretation of the text is tried. */
+/** With at least this many games found, and one of them by the whole text, no further interpretation of it is tried. */
 const ENOUGH = 10;
+/** The least quality of a name that has the whole text in it. */
+const HAS_TEXT = 2.3;
+/** The least quality of a name that is the text, however it is written. */
+const IS_TEXT = 3.3;
 /** How much a name must look like the whole text to be found by that alone. 1 is the same, 0 has nothing in common. */
 const LOOKS_ALIKE = 0.5;
 const MAX_WORDS = 8;
@@ -77,7 +81,7 @@ const ORDER: Record<Exclude<Sort, "relevance">, (sql: Queryable, side: Side) => 
 const EMPTY: CatalogPage = { games: [], total: 0, hasMoreThanTotal: false, pageCount: 0 };
 
 export async function findGames(sql: Database, query: CatalogQuery, today = new Date()): Promise<CatalogPage> {
-  const filter = await readFilter(sql, query, today);
+  const filter = await readFilter(sql, query.text ? { ...query, erotic: true } : query, today);
   if (filter.mostGames === 0) return EMPTY;
   const offset = (query.page - 1) * PAGE_SIZE;
   const found = query.text
@@ -157,30 +161,34 @@ async function browse(
  * Finds games whose name, or another name of theirs, has a word beginning with
  * each word typed, or is the same without its spaces, so "halflife" finds
  * Half-Life. When few do, misspelled words are read as known ones, so "wicther"
- * finds The Witcher. When that finds few as well, names that look like the
- * whole text are added.
+ * finds The Witcher. When that finds few as well, even common words are doubted,
+ * so "hollow night" finds Hollow Knight, and names that look like the whole text
+ * are added. An erotic game that nobody asked for comes up only by its whole name.
  */
 async function findByText(sql: Database, query: CatalogQuery, where: Fragment, offset: number): Promise<Found> {
   const text = normalizeName(query.text);
   const words = [...new Set(text.split(" "))].filter(Boolean).slice(0, MAX_WORDS);
   if (words.length === 0) return { games: [], total: 0 };
-  // Being well known is worth as much as one step of match quality, at most two.
+  // Being known to a hundred people is worth one step of match quality, to thousands two.
   const order =
     query.sort === "relevance"
-      ? sql`c.quality + ln(1 + c.popularity) / 6 desc, c.popularity desc, c.game_id`
+      ? sql`c.quality + ln(1 + c.popularity) / 4 desc, c.popularity desc, c.game_id`
       : ORDER[query.sort](sql, query.side);
   return sql.begin("read only", async (tx) => {
     const run = async (hits: Fragment) => {
-      const rows = await tx<(CatalogResult & { total: number; hits: number })[]>`
+      const rows = await tx<(CatalogResult & { total: number; hits: number; closest: number | null })[]>`
         with found as (${hits}), best as materialized (
+          -- Another name says less about a game than its own, and a part of one says little.
           select distinct on (game_id) game_id, name, kind,
-            quality - case kind when 'name' then 0 when 'alternative' then 0.2 else 0.4 end as quality
+            quality - case kind when 'name' then 0 when 'alternative' then 0.2 else 0.4 end * case when whole then 1 else 4 end as quality
           from found order by game_id, 4 desc, kind <> 'name', name
         ), matching as materialized (
-          select c.game_id, c.popularity, c.score_rank, c.critics, c.players, c.release_date, c.sort_name, b.quality,
+          select c.game_id, c.popularity, c.score_rank, c.critics, c.players, c.release_date, c.sort_name,
+            -- Many games also go by the name of their series. That makes none of them "Call of Duty" itself.
+            case when b.kind <> 'name' and c.sort_name like ${`${text} %`} then least(b.quality, 3) else b.quality end as quality,
             case when b.kind <> 'name' then b.name end as matched_name
           from best b join catalog c using (game_id)
-          where ${where}
+          where ${where} ${query.erotic ? tx`` : tx`and (not c.erotic or b.quality >= ${IS_TEXT})`}
         ), places as (
           select c.game_id, c.matched_name, row_number() over (order by ${order}) as place
           from matching c order by place limit ${PAGE_SIZE} offset ${offset}
@@ -189,25 +197,34 @@ async function findByText(sql: Database, query: CatalogQuery, where: Fragment, o
           from places p join catalog c using (game_id)
         )
         select counted.*, page.*
-        from (select (select count(*)::int from matching) as total, (select count(*)::int from best) as hits) counted
+        from (
+          select (select count(*)::int from matching) as total, (select count(*)::int from best) as hits, (select max(quality)::float8 from best) as closest
+        ) counted
         left join page on true
         order by page.place`;
       return {
         // Before the filters, because few hits on one platform don't mean that the text was misspelled.
-        hits: rows[0]!.hits,
+        many: rows[0]!.hits >= ENOUGH,
+        named: (rows[0]!.closest ?? 0) >= HAS_TEXT,
         total: rows[0]!.total,
-        games: rows.filter((row) => row.id !== null).map(({ total: _, hits: __, ...game }) => game),
+        games: rows.filter((row) => row.id !== null).map(({ total: _, hits: __, closest: ___, ...game }) => game),
       };
     };
-    const typed = asTyped(tx, text, words);
-    let found = await run(typed);
-    if (found.hits >= ENOUGH) return found;
-    const readings = await readingsOf(tx, words);
-    const known = readings.some((list) => list.length > 1) ? sql`${typed} union all ${asRead(tx, readings)}` : typed;
-    if (known !== typed) found = await run(known);
-    if (found.hits >= ENOUGH) return found;
+    let hits = asTyped(tx, text, words);
+    const dated = /^(.+) ((?:19|20)\d\d)$/.exec(text);
+    if (dated) hits = sql`${hits} union all ${ofYear(tx, dated[1]!, Number(dated[2]))}`;
+    let found = await run(hits);
+    const doubt = async (which: "rare" | "all") => {
+      const readings = await readingsOf(tx, words, which);
+      if (!readings.some((list) => list.length > 1)) return;
+      hits = sql`${hits} union all ${asRead(tx, readings)}`;
+      found = await run(hits);
+    };
+    if (!found.many) await doubt("rare");
+    if (!found.named) await doubt("all");
+    if (found.many) return found;
     await tx`select set_config('pg_trgm.word_similarity_threshold', ${String(LOOKS_ALIKE)}, true)`;
-    return run(sql`${known} union all ${lookingAlike(tx, text)}`);
+    return run(sql`${hits} union all ${lookingAlike(tx, text)}`);
   });
 }
 
@@ -220,7 +237,7 @@ function asTyped(sql: Queryable, text: string, words: string[]): Fragment {
   const joined = text.replaceAll(" ", "");
   const withoutSpaces = sql`
     union all
-    select game_id, name, kind, case when replace(normalized, ' ', '') = ${joined} then 3.5 else 2 end
+    select game_id, name, kind, case when replace(normalized, ' ', '') = ${joined} then 3.5 else 2 end, replace(normalized, ' ', '') = ${joined}
     from search_names
     where replace(normalized, ' ', '') >= ${joined} and replace(normalized, ' ', '') < ${joined + AFTER_ALL_LETTERS}`;
   return sql`
@@ -228,14 +245,25 @@ function asTyped(sql: Queryable, text: string, words: string[]): Fragment {
       case
         when normalized = ${text} then 4
         when normalized like ${`${text} %`} then 3
-        when (' ' || normalized || ' ') like ${`% ${text} %`} then 2.5
+        when (' ' || normalized || ' ') like ${`% ${text} %`} then 2.75
+        when normalized like ${`${text}%`} then 2.5
         else 2
-      end as quality
+      end as quality, normalized = ${text} as whole
     from search_names where ${every(sql, words.map((word) => beginsWith(sql, word)))}
+      -- "E.T." is no game whose words begin with an E and a T.
+      ${words.length > 1 && words.every((word) => word.length === 1) ? sql`and (' ' || normalized || ' ') like ${`% ${text} %`}` : sql``}
     ${joined.length < SHORTEST_JOINED ? sql`` : withoutSpaces}`;
 }
 
-/** Names that have a reading of every typed word. The more letters had to change, the lower the quality. */
+/** "Prey 2006" is the Prey of that year, a little ahead of the others. */
+function ofYear(sql: Queryable, text: string, year: number): Fragment {
+  return sql`
+    select game_id, dated.name, dated.kind, quality + 0.25, whole
+    from (${asTyped(sql, text, text.split(" ").slice(0, MAX_WORDS))}) dated join catalog using (game_id)
+    where release_year = ${year}`;
+}
+
+/** Names that have a reading of every typed word. The more letters had to change, the lower the quality. A name with no other words is what was meant. */
 function asRead(sql: Queryable, readings: Reading[][]): Fragment {
   const anyReading = readings.map((list) => {
     const either = list
@@ -253,13 +281,14 @@ function asRead(sql: Queryable, readings: Reading[][]): Fragment {
     })
     .reduce((left, right) => sql`${left} + ${right}`);
   return sql`
-    select game_id, name, kind, 2 - 4 * (${totalCost}) / ${readings.length}::int as quality
-    from search_names where ${every(sql, anyReading)}`;
+    select game_id, name, kind, 2 - 4 * (${totalCost}) / ${readings.length}::int + case when no_more then 1 else 0 end as quality, no_more as whole
+    from search_names, lateral (
+      select array_length(string_to_array(regexp_replace(normalized, '^the ', ''), ' '), 1) = ${readings.length} as no_more) words where ${every(sql, anyReading)}`;
 }
 
 function lookingAlike(sql: Queryable, text: string): Fragment {
   return sql`
     select game_id, name, kind,
-      word_similarity(${text}, ' ' || normalized) + similarity(${text}, ' ' || normalized) - 1 as quality
+      word_similarity(${text}, ' ' || normalized) + similarity(${text}, ' ' || normalized) - 1 as quality, false as whole
     from search_names where ${text} <% (' ' || normalized)`;
 }

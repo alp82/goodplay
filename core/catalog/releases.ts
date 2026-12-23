@@ -13,6 +13,10 @@ export const lastDayOf = (sql: Queryable, date: Fragment, precision: Fragment): 
       else interval '0'
     end)::date`;
 
+/** The other entries of the same game. Their releases, platforms and links are the game's own. */
+export const portsOf = (sql: Queryable, gameId: Fragment): Fragment => sql`
+  select f.game_id from foldings f where f.main_game_id = ${gameId} and f.kind = 'port'`;
+
 /** What IGDB calls a release that isn't the finished game, and a game that has had no other. */
 export const UNFINISHED = {
   releases: ["Early Access", "Alpha", "Beta"],
@@ -42,7 +46,7 @@ export const firstRelease = (sql: Queryable, gameId: Fragment, today: Date): Fra
         coalesce(status.name, 'Full Release') = 'Full Release' as whole
       from releases r
       left join terms status on status.kind = 'release-status' and status.id = r.status_id
-      where r.game_id = ${gameId} and r.date is not null and coalesce(status.name, '') <> all(${NOT_RELEASES}::text[])
+      where r.game_id in (select ${gameId} union all ${portsOf(sql, gameId)}) and r.date is not null and coalesce(status.name, '') <> all(${NOT_RELEASES}::text[])
     ) dated
   ) r
   order by r.is_out desc, r.whole or r.status = 'Early Access' desc, r.last_day,

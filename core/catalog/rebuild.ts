@@ -1,15 +1,11 @@
 import type { Queryable, Transaction } from "../db/client.ts";
 import { EROTIC_THEME } from "../igdb/terms.ts";
+import { heldVotes } from "../scoring/votes.ts";
+import { countVotes, popularityOf } from "./popularity.ts";
 import { firstRelease } from "./releases.ts";
 import { isProgramFile, normalizeName, sortName } from "./names.ts";
 
 const BATCH = 10_000;
-/**
- * How many Steam reviews say as much about how well a game is known as one
- * vote or follower on IGDB. Among games with both, half have fewer than 70 per
- * vote and a quarter more than 190. The high end keeps console games in view.
- */
-const STEAM_REVIEWS_PER_IGDB_VOTE = 200;
 
 /**
  * Brings the catalog in line with the games, foldings and scores. Only rows that differ are written.
@@ -35,20 +31,20 @@ export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void
     insert into catalog
     select g.id, g.name, l.sort_name, g.slug, g.type_id, g.cover_image_id,
       r.date, coalesce(r.precision, 'unknown'), r.label, extract(year from r.date)::smallint,
-      g.genre_ids, g.theme_ids, g.platform_ids, ${EROTIC_THEME} = any(g.theme_ids),
-      greatest(g.hypes + coalesce(v.igdb, 0), coalesce(v.steam, 0) / ${STEAM_REVIEWS_PER_IGDB_VOTE}),
+      g.genre_ids, g.theme_ids, coalesce(ported.platform_ids, g.platform_ids), ${EROTIC_THEME} = any(g.theme_ids),
+      ${popularityOf(tx)},
       ${scoreColumns(tx)}
     from listed l
     join games g on g.id = l.game_id
     left join lateral (
       ${firstRelease(tx, tx`g.id`, today)}
     ) r on true
+    left join (${countVotes(tx, heldVotes(tx))}) v on v.game_id = g.id
     left join (
-      select game_id,
-        (sum(vote_count) filter (where source = 'igdb'))::int as igdb,
-        (sum(vote_count) filter (where source = 'steam'))::int as steam
-      from observations where ended_at is null group by game_id
-    ) v on v.game_id = g.id
+      select f.main_game_id, array_agg(distinct platform order by platform) as platform_ids
+      from foldings f join games form on form.id in (f.game_id, f.main_game_id), unnest(form.platform_ids) platform
+      where f.kind = 'port' group by f.main_game_id
+    ) ported on ported.main_game_id = g.id
     left join game_scores s on s.game_id = g.id
     on conflict (game_id) do update set
       name = excluded.name, sort_name = excluded.sort_name, slug = excluded.slug, type_id = excluded.type_id,
@@ -104,7 +100,8 @@ export async function rebuildSearchNames(tx: Transaction): Promise<void> {
   for (;;) {
     const names = await tx<{ source_game_id: number; game_id: number; kind: string; name: string }[]>`
       select g.id as source_game_id, coalesce(f.main_game_id, g.id) as game_id,
-        case when f.game_id is not null then 'folded' when n.main then 'name' else 'alternative' end as kind,
+        -- A port that is the same game has the same names. Those it was sold under elsewhere find the game too.
+        case when f.kind <> 'port' then 'folded' when f.game_id is null and n.main then 'name' else 'alternative' end as kind,
         n.name
       from (select id, name from games where id > ${after} and removed_at is null order by id limit ${BATCH}) g
       left join foldings f on f.game_id = g.id

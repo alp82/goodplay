@@ -46,8 +46,7 @@ await run(async ({ sql, log }) => {
       reason: words.join(" "),
       at,
     });
-    await rescoreGames(tx, affected, at);
-    await refreshCatalogScores(tx, affected);
+    await refreshCatalogScores(tx, await rescoreGames(tx, affected, at));
   });
   log(
     isItem

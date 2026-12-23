@@ -1,0 +1,27 @@
+import type { Fragment, Queryable, Transaction } from "../db/client.ts";
+
+/**
+ * Whose votes count for a main game besides its own: all of a port that is the
+ * same game, and the Steam reviews of an edition, because Steam often sells a
+ * game under nothing but its "Game of the Year Edition". An edition on IGDB is
+ * rated by the same people as its game, so those votes stay with the edition.
+ */
+export const countsForMain = (sql: Queryable, folding: Fragment, source: Fragment): Fragment => sql`
+  (${folding} = 'port' or (${folding} = 'edition' and ${source} = 'steam'))`;
+
+/** Every observation that holds right now, under the game it counts for. Steam's of an edition count for both. */
+export const heldVotes = (sql: Queryable): Fragment => sql`(
+  select o.game_id, o.source, o.audience, o.measure, o.raw_value, o.scale_max, o.vote_count, o.url, o.confirmed_at
+  from observations o
+  where o.ended_at is null and not exists (select from foldings f where f.game_id = o.game_id and f.kind = 'port')
+  union all
+  select f.main_game_id, o.source, o.audience, o.measure, o.raw_value, o.scale_max, o.vote_count, o.url, o.confirmed_at
+  from foldings f join observations o on o.game_id = f.game_id
+  where o.ended_at is null and ${countsForMain(sql, sql`f.kind`, sql`o.source`)})`;
+
+/** These games, and the main games that their votes may count for. */
+export async function withMainGames(tx: Transaction, gameIds: number[]): Promise<number[]> {
+  const mains = await tx<{ id: number }[]>`
+    select distinct main_game_id as id from foldings where game_id = any(${gameIds}::int[])`;
+  return [...new Set([...gameIds, ...mains.map(({ id }) => id)])];
+}
