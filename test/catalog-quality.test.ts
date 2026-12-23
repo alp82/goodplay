@@ -114,7 +114,7 @@ describe("editions", () => {
 
   test("bring their Steam reviews to the main game, and keep their IGDB votes", async () => {
     const [main, edition] = [await idOf(1), await idOf(3)];
-    const votes = async () => Object.fromEntries((await pageOf(1)).sources.map(({ source, audience, votes }) => [`${source} ${audience}`, votes]));
+    const votes = async () => Object.fromEntries((await pageOf(1)).sources.map((said) => [`${said.source} ${said.audience}`, said.votes]));
     const before = await votes();
     await addVotes(edition, "steam", "players", 50, 40_000, "4000000905");
     await addVotes(edition, "igdb", "critics", 10, 500);
@@ -155,7 +155,7 @@ describe("what the source doesn't know or has wrong", () => {
   });
 
   test("a correction wins over the source, and the other name still finds the game", async () => {
-    const [{ igdbId, name }] = CORRECTIONS.filter((correction) => correction.name) as [{ igdbId: number; name: string }];
+    const { igdbId, name } = CORRECTIONS.find((correction) => correction.name) as { igdbId: number; name: string };
     const witness = CORRECTIONS.find((correction) => correction.criticsElsewhere)!.igdbId;
     await sql`update catalog_origin set origin = 'igdb'`;
     onTestFinished(async () => void (await sql`update catalog_origin set origin = 'made-up'`));
@@ -172,10 +172,8 @@ describe("what the source doesn't know or has wrong", () => {
 
   test("each correction names its game once and says why", () => {
     expect(new Set(CORRECTIONS.map(({ igdbId }) => igdbId)).size).toBe(CORRECTIONS.length);
-    for (const { game, why, name, year, criticsElsewhere } of CORRECTIONS) {
-      expect(why.length, game).toBeGreaterThan(10);
-      expect(name ?? year ?? criticsElsewhere, game).toBeDefined();
-    }
+    const empty = CORRECTIONS.filter(({ why, name, year, criticsElsewhere }) => why.length < 10 || !(name ?? year ?? criticsElsewhere));
+    expect(empty).toEqual([]);
   });
 });
 
@@ -208,16 +206,11 @@ describe("the audit", () => {
     const [games, searches] = [readFamousGames(), readSearches()];
     expect(games.length).toBeGreaterThan(600);
     expect(searches.length).toBeGreaterThan(400);
-    for (const { name, year, kind, steamApp, from } of games) {
-      expect(year, name).toSatisfy((value: number) => value >= 1950 && value < 2030);
-      expect(["game", "remake", "remaster", "expanded", "bundle", "mod", "addon"], name).toContain(kind);
-      expect(steamApp ?? "1", name).toMatch(/^\d+$/);
-      expect(from.length, name).toBeGreaterThan(0);
-    }
-    for (const { text, name, year, place } of searches) {
-      expect(text.length * name.length * year, text).toBeGreaterThan(0);
-      expect([1, 2, 3], text).toContain(place);
-    }
+    const kinds = ["game", "remake", "remaster", "expanded", "bundle", "mod", "addon"];
+    const slips = games.filter(({ year, kind, steamApp, from }) =>
+      !(year >= 1950 && year < 2030) || !kinds.includes(kind) || !/^\d+$/.test(steamApp ?? "1") || from.length === 0);
+    expect(slips).toEqual([]);
+    expect(searches.filter(({ text, name, year, place }) => !text || !name || !(year > 0) || ![1, 2, 3].includes(place))).toEqual([]);
     // Two games of one name share a text.
     expect(new Set(searches.map(({ text, name, year }) => `${text} ${name} ${year}`)).size).toBe(searches.length);
     expect(readPlatformYears().every(({ platform, year }) => platform > 0 && year > 1950)).toBe(true);

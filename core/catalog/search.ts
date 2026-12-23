@@ -179,7 +179,7 @@ async function browse(
  */
 async function findByText(sql: Database, query: CatalogQuery, filter: Filter, offset: number): Promise<Found> {
   const text = normalizeName(query.text);
-  const words = [...new Set(text.split(" "))].filter(Boolean).slice(0, MAX_WORDS);
+  const words = wordsOf(text);
   if (words.length === 0) return { games: [], total: 0 };
   // Being known to a hundred people is worth one step of match quality, to thousands two.
   const order =
@@ -223,6 +223,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
         left join page on true
         order by page.place`;
       return {
+        hits: rows[0]!.hits,
         // Before the filters, because few hits on one platform don't mean that the text was misspelled.
         many: rows[0]!.hits >= ENOUGH,
         named: (rows[0]!.closest ?? 0) >= HAS_TEXT,
@@ -231,24 +232,33 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
         games: rows.filter((row) => row.id !== null).map(({ total: _, hits: __, closest: ___, uncounted: ____, ...game }) => game),
       };
     };
-    let hits = asTyped(tx, text, words);
-    if (common) return run(tx`select * from (${hits}) typed where whole or game_id in (select game_id from nearest)`);
+    let typed = asTyped(tx, text, words);
+    if (common) return run(tx`select * from (${typed}) typed where whole or game_id in (select game_id from nearest)`);
     const dated = /^(.+) ((?:19|20)\d\d)$/.exec(text);
-    if (dated) hits = sql`${hits} union all ${ofYear(tx, dated[1]!, Number(dated[2]))}`;
+    if (dated) typed = sql`${typed} union all ${ofYear(tx, dated[1]!, Number(dated[2]))}`;
+    let hits = typed;
     let found = await run(hits);
+    let readings: Reading[][] = [];
+    // A misspelled "portal2" is two words, or its number would be read as a slip.
+    const apart = text.replace(/(\p{L}{3,})(\d+)/gu, "$1 $2");
     const doubt = async (which: "rare" | "all") => {
-      const readings = await readingsOf(tx, words, which);
-      if (!readings.some((list) => list.length > 1)) return;
-      hits = sql`${hits} union all ${asRead(tx, readings)}`;
+      const before = readings;
+      readings = await readingsOf(tx, wordsOf(apart), which, before);
+      if (!readings.some((list, index) => list.length > (before[index]?.length ?? 1))) return;
+      hits = sql`${typed} union all ${asRead(tx, apart, readings)}`;
       found = await run(hits);
     };
+    const asIs = found.hits;
     if (!found.many) await doubt("rare");
-    if (!found.named) await doubt("all");
+    // A name that has all the words, with only the rare ones misspelled, is what was meant.
+    if (!found.named && found.hits === asIs) await doubt("all");
     if (found.many) return found;
     await tx`select set_config('pg_trgm.word_similarity_threshold', ${String(LOOKS_ALIKE)}, true)`;
     return run(sql`${hits} union all ${lookingAlike(tx, text)}`);
   });
 }
+
+const wordsOf = (text: string): string[] => [...new Set(text.split(" "))].filter(Boolean).slice(0, MAX_WORDS);
 
 /** Whether more names have the words than anybody would page through. */
 async function areCommon(sql: Queryable, words: string[]): Promise<boolean> {
@@ -294,7 +304,9 @@ function ofYear(sql: Queryable, text: string, year: number): Fragment {
 }
 
 /** Names that have a reading of every typed word. The more letters had to change, the lower the quality. A name with no other words is what was meant. */
-function asRead(sql: Queryable, readings: Reading[][]): Fragment {
+function asRead(sql: Queryable, text: string, readings: Reading[][]): Fragment {
+  const wordsIn = (name: string) => name.split(" ").length;
+  const lengths = [wordsIn(text), wordsIn(text.replace(/^the /, ""))];
   const anyReading = readings.map((list) => {
     const either = list
       .map(({ word }) => beginsWith(sql, word))
@@ -313,7 +325,8 @@ function asRead(sql: Queryable, readings: Reading[][]): Fragment {
   return sql`
     select game_id, name, kind, 2 - 4 * (${totalCost}) / ${readings.length}::int + case when no_more then 1 else 0 end as quality, no_more as whole
     from search_names, lateral (
-      select array_length(string_to_array(regexp_replace(normalized, '^the ', ''), ' '), 1) = ${readings.length} as no_more) words where ${every(sql, anyReading)}`;
+      select array[words, words - (normalized like 'the %')::int] && ${lengths}::int[] as no_more
+      from array_length(string_to_array(normalized, ' '), 1) words) length where ${every(sql, anyReading)}`;
 }
 
 function lookingAlike(sql: Queryable, text: string): Fragment {

@@ -133,18 +133,18 @@ function rankOf(critics: number | null, players: number | null, sources: Counted
   if (critics === null && players === null) return null;
   const [ofCritics, ofPlayers] = [averageSide("critics", model), averageSide("players", model)];
   const likely = (critics ?? ofCritics + SHARED * (players! - ofPlayers)) + (players ?? ofPlayers + SHARED * (critics! - ofCritics));
-  const average = ofCritics + ofPlayers;
+  const usual = ofCritics + ofPlayers;
   const heard = sources.reduce((sum, source) => sum + (source.counted === null ? 0 : source.votes / averageVotesOf(source)), 0);
-  return (average + (likely - average) * (heard / (heard + 1))) / 2;
+  return (usual + (likely - usual) * (heard / (heard + 1))) / 2;
 }
 
 function countedValue(value: SourceValue, model: ScoreModel): number | null {
   const key: SourceKey = `${value.source}:${value.audience}`;
   const rule = SOURCE_RULES[key];
   if (!rule || value.votes < rule.minimumVotes) return null;
-  const average = model.averages[key] ?? rule.assumedAverage;
+  const usual = model.averages[key] ?? rule.assumedAverage;
   const pulled =
-    (value.value * value.votes + average * rule.averageVotes) / (value.votes + rule.averageVotes);
+    (value.value * value.votes + usual * rule.averageVotes) / (value.votes + rule.averageVotes);
   return calibrate(key, pulled, model);
 }
 

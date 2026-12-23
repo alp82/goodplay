@@ -84,7 +84,7 @@ async function counted(sql: Database, key: string, from: Fragment, why: Fragment
   const rows = await sql<(Miss & { total: number })[]>`
     select c.name || ' (' || coalesce(c.release_year::text, '?') || ', ' || c.game_id || ')' as what, ${why} as why, count(*) over ()::int as total
     from ${from} order by c.popularity desc, c.game_id limit ${EXAMPLES}`;
-  return { key, count: rows[0]?.total ?? 0, examples: rows.map(({ what, why }) => ({ what, why })) };
+  return { key, count: rows[0]?.total ?? 0, examples: rows.map((row) => ({ what: row.what, why: row.why })) };
 }
 
 /** Editions and add-ons that have a page of their own, though their name says which game they belong to. */
