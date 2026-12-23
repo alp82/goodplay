@@ -31,9 +31,10 @@ function Halves({ side }: { side: Side }) {
  * Critics, both or players: the covers of every wall on the page follow. It
  * takes the place of the address before it, so going back leaves the page
  * instead of walking through every side that someone looked at. `onPick` is for
- * a page that knows sooner than its address what else was asked for.
+ * a page that knows sooner than its address what else was asked for, and a
+ * second switch on a page has a `label` of its own.
  */
-export function SideSwitch({ onPick }: { onPick?: (event: MouseEvent, side: Side) => void }) {
+export function SideSwitch({ onPick, label = "Whose scores count" }: { onPick?: (event: MouseEvent, side: Side) => void; label?: string }) {
   const here = useLocation();
   const next = useNavigation().location;
   // Whoever changes something else on the page at the same time gets both.
@@ -43,7 +44,7 @@ export function SideSwitch({ onPick }: { onPick?: (event: MouseEvent, side: Side
   // The click itself doesn't say it: in Firefox one made with Enter looks like one made with the mouse.
   const pressed = useRef(false);
   return (
-    <nav className="side-switch" aria-label="Whose scores count" data-side={side}>
+    <nav className="side-switch" aria-label={label} data-side={side}>
       {(Object.keys(SIDES) as Side[]).map((choice) => (
         <Link
           key={choice}

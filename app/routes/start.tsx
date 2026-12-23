@@ -91,7 +91,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
                   <Link to={withSide("/games?sort=newest", side)}>All new releases</Link>
                 </p>
               </header>
-              <SideSwitch />
+              <SideSwitch label="Whose scores count for new games" />
               <Wall games={newest} name="newest" />
             </section>
           )}
