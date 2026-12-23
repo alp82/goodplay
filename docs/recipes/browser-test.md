@@ -32,5 +32,5 @@ Give it an entry in `PAGES` for each way that it can look: with games, without a
 | A key was pressed before the page listened | `open(page, …)` waits for that, and `page.goto` doesn't | By running it twenty times |
 | "Back" came before the last step was in the history, because the words of a page answer before its address does | `await expect(page).toHaveURL(…)` first | By running it twenty times |
 | A press right after a cover flew to its page was lost in WebKit | `await still(page)` before the next press | By running it twenty times |
-| The page was pushed to a button that shows only while the mouse is on its cover, and it was gone | Push the page first, then `hover()` | By running it twenty times |
+| A button shows only while the mouse is on its cover. `click()` found it moving, pushed the page to try again, and it was gone | Push the page first, then `hover()`, then `await still(page)` | By running it twenty times |
 | Something is there for a second only, and a slow browser came too late | `page.clock` holds the time still: "lets a card be picked by whoever can't decide" | By running it twenty times |

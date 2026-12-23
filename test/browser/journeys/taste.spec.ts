@@ -77,10 +77,14 @@ journey("the numbers 1 to 4 say it on any cover, and Ctrl+Z takes it back", ["st
 journey("the mouse finds the same four buttons on a cover", ["start"], async ({ page }) => {
   await open(page, "/");
   const cover = covers(page).first();
-  // The buttons are at its lower edge. If the page had to be pushed for them, the cover would move away from below the mouse.
+  // The buttons are at its lower edge. If the page were pushed for them, the cover would leave the mouse and take them along.
   await cover.locator(".game-name").scrollIntoViewIfNeeded();
   await cover.hover();
-  await cover.getByRole("button", { name: /^Not for me/ }).click();
+  const button = cover.getByRole("button", { name: /^Not for me/ });
+  await expect(button).toBeVisible();
+  // A click that finds it moving tries again, and pushes the page each time.
+  await still(page);
+  await button.click();
   await expect(cover.locator(".say-corner")).toHaveAttribute("data-verdict", "no");
   expect(await taste(page)).toEqual(["no"]);
 });
