@@ -8,7 +8,7 @@ From its terms to its credit on the page.
 
 1. **Read the terms before you write code.** What may we keep, show and calculate, for how long, and with which credit? A robots.txt is no permission. Write it into [game-data-sources.md](../research/game-data-sources.md) with links and the date. *Done when* somebody can read there why we may.
 2. **Make the files:** `npm run new -- source <name> --title="…"`. It takes the ids that IGDB knows for its games: the source's name in `external_ids` is IGDB's own, in small letters. *Done when* its test passes.
-3. **Ask for no more than you keep.** Name every field in the question, and drop the rest in `client.ts`, before anything else sees it. Text and authors of reviews are personal data and never leave that function. *Done when* a test finds nothing else in any table.
+3. **Ask for no more than you keep.** A field that is missing means unknown, and not zero. Name every field in the question, and drop the rest in `client.ts`, before anything else sees it. Text and authors of reviews are personal data and never leave that function. *Done when* a test finds nothing else in any table.
 4. **Keep to the limits, and stop politely.** Name the program and nobody behind it. Wait as long as the source says. End the run after a few refusals. *Done when* the fake server in `made-up/` has refused, broken off and lagged behind, and the test still ends right.
 5. **Make a match, and doubt it.** An id counts for a game only when it is `verified` in `external_ids`. Two signs have to agree, such as the id and the name. Name and year alone only propose, and `npm run match` lets a person decide. A person's decision is never overwritten. See [`core/matching/`](../../core/matching/). *Done when* a test with a wrong id stays without a match.
 6. **Calculate from it in `rebuildAll`**, after the matches. Nothing is calculated while importing, except what a single answer changes.
@@ -36,4 +36,5 @@ The footer in [`app/root.tsx`](../../app/root.tsx), "Our sources" in [`about.tsx
 | An outage looked like "everything is gone" | An error changes nothing, and a list that lacks 5% is not believed | import, wikidata |
 | A server lagged behind and sent an older version | Keep the version, and ask again another day | wikidata |
 | Most links to one store were dead | Keep a link only if it works and adds something | By eye, on a sample |
+| IGDB leaves out empty fields, and its ids can point to games that don't exist | Neither is an error. Take what is there | import |
 | Asked again and again for the same broken item | Each item once a run, then a longer wait | steam |

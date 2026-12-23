@@ -18,7 +18,7 @@ First decide what the table is, because that decides everything else:
 
 ## A column in `catalog`
 
-Add it in a migration, then in [`core/catalog/rebuild.ts`](../../core/catalog/rebuild.ts) in **three** places: the `select`, whose order is that of the table's columns, the `on conflict` list, and `scoreColumns` if it follows from scores. *Done when* a test changes the value, rebuilds, and reads the new one.
+Add it in a migration, then in [`core/catalog/rebuild.ts`](../../core/catalog/rebuild.ts) in **three** places: the `select`, where a new column is the last one, so its value stands after `scoreColumns`; the `on conflict` list; and `refreshCatalogScores` if it follows from scores. *Done when* a test changes the value, rebuilds, and reads the new one.
 
 ## A stored table
 

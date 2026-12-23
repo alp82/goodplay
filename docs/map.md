@@ -23,7 +23,9 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `made-up/` | Invented games, and made-up versions of every service, for tests and the demo | |
 | `scaffold/` | What `npm run new` writes | |
 
-`core/`, `cli/` and `made-up/` never import from `app/`, and lint says so. Node runs their `.ts` files as they are, so imports end in `.ts` and there is no `enum`.
+- **`core/`, `cli/` and `made-up/` never import from `app/`**, and lint says so. Node runs their `.ts` files as they are, so imports end in `.ts` and there is no `enum`.
+- **Pages import from `core/feel/index.ts`**, and not from the files behind it.
+- **A database holds real games or made-up ones, never both.** `catalog_origin` says which, and imports refuse the other kind.
 
 ## From an address to the covers
 
