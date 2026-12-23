@@ -2,7 +2,8 @@ import { afterAll } from "vitest";
 import { databaseUrl } from "../../core/config.ts";
 import { connect, type Database, dropDatabase, recreateDatabase, withDatabase } from "../../core/db/client.ts";
 import { migrate } from "../../core/db/migrate.ts";
-import { copyMadeUpCatalog, newName, reach } from "./made-up.ts";
+import { newName } from "./leftovers.ts";
+import { copyMadeUpCatalog, reach } from "./made-up.ts";
 
 /** Opens a database that is dropped when the file is done. */
 function open(name: string): Database {
@@ -33,8 +34,8 @@ export async function madeUpDatabase(): Promise<Database> {
 /** Empties every table, so tests in a file don't depend on each other. */
 export async function emptyDatabase(sql: Database): Promise<void> {
   await sql`
-    truncate catalog_origin, terms, games, imports, steam_checks, score_models, wikidata_items, wikidata_lists,
+    truncate catalog_origin, terms, games, imports, steam_checks, steam_extras, score_models, wikidata_items, wikidata_lists,
       wikipedia_articles, wikipedia_lists,
-      fingerprint_lists, fingerprint_refusals, steam_calls, upkeep_runs
+      fingerprint_lists, fingerprint_refusals, steam_calls, upkeep_runs, audits
     restart identity cascade`;
 }

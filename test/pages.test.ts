@@ -57,7 +57,8 @@ describe("a game's page", () => {
     expect(text).toMatch(/Score \d\d made up/);
     expect(text).toContain("84.2 of 100 from 31 critic reviews");
     expect(text).toContain("86.5 of 100 from 912 ratings");
-    expect(text).toMatch(/\d\d% of 12,768 reviews are positive/);
+    expect(text).toMatch(/\d\d% of 12,768 reviews are positive \d\d% of 63\d in the last 90 days \d\d% of 3\d\d on Steam Deck/);
+    expect(text).toMatch(/Awards.* Game of the Year The Game Awards 2018 Best Game BAFTA Games Awards 2019 Best Narrative The Game Awards 2018 From Wikidata/);
     expect(text).toContain("not affiliated with or endorsed by Valve");
     const html = await (await request(path)).text();
     expect(html).toContain('href="https://store.steampowered.com/app/4000000001/"');
@@ -207,8 +208,16 @@ test("a monitor learns whether all is well, and nothing else", async () => {
     const now = Date.now();
     clock.mockReturnValue(now + 20_000);
     expect(await answer()).toEqual([503, "not ok\n", "no-store"]);
+    await sql`insert into upkeep_runs (state, started_at) values ('done', now())`;
+    clock.mockReturnValue(now + 40_000);
+    expect(await answer()).toEqual([200, "ok\n", "no-store"]);
+    // The audit found too many games missing.
+    await sql`insert into audits (ran_at, counts) values (now(), '{"games": 11}')`;
+    clock.mockReturnValue(now + 60_000);
+    expect(await answer()).toEqual([503, "not ok\n", "no-store"]);
   } finally {
     clock.mockRestore();
     await sql`update catalog_origin set origin = 'made-up'`;
+    await sql`truncate upkeep_runs, audits cascade`;
   }
 });

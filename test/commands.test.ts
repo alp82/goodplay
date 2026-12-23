@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +7,7 @@ import { databaseUrl } from "../core/config.ts";
 import { connect, dropDatabase, recreateDatabase } from "../core/db/client.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { testDatabase } from "./support/database.ts";
+import { newName } from "./support/leftovers.ts";
 import { importMadeUpCatalog } from "./support/world.ts";
 
 const sql = await testDatabase();
@@ -36,7 +36,7 @@ test("without a setting no command guesses a database", async () => {
 }, LONG);
 
 test("only a command that brings a catalog up to date migrates, and all others say what to do", async () => {
-  const name = `goodplay_test_${randomBytes(6).toString("hex")}`;
+  const name = newName();
   const env = { DATABASE_URL: await recreateDatabase(databaseUrl(), name) };
   const empty = connect(env.DATABASE_URL, { max: 1 });
   onTestFinished(async () => {

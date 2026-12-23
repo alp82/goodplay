@@ -82,6 +82,8 @@ A list holds up nobody else. Here eight strangers send lists of 200 different ga
 
 **Ten questions find a place at once:** two that are worked out and eight that wait. All others get a 503, 95% of them within 5 ms, and the page offers to try again. When 24 strangers asked, 2,055 were turned away in 15 seconds, and "All games" still took 14 ms.
 
+**One network has all places only while nobody else asks.** When 24 requests at once came from one, somebody from another network sent one list after the other. Before, 47 of their 53 were turned away. Now all 24 were answered, in 605 ms (median) and 1,059 ms at most. With nobody else there it was 435 ms.
+
 ## What keeps it fast
 
 - **`catalog` holds one flat row per listed game.** Every order, and the highest scores of each side, has an index that ends in `game_id`, so a page of results is read straight from it.
@@ -105,7 +107,7 @@ npm run bench             # measures only
 Do this after changing a query, an index or a table that the pages read. Real names spread differently than generated ones, so try the change on an imported catalog too.
 
 ```sh
-npm run build && npm run load          # how the built site holds up while eight strangers ask, half a minute
+npm run build && npm run load          # how the built site holds up while eight strangers ask, and somebody else from another network, half a minute
 npm run load -- --strangers=24         # more than the queue holds
 npm run load -- --fill=20800           # adds made-up fingerprints. Only on a copy
 ```

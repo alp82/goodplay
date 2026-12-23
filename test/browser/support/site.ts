@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { connect, dropDatabase, withDatabase } from "../../../core/db/client.ts";
 import { startFakeMailbox } from "../../../made-up/fake-mailbox.ts";
 import { describeCatalog } from "../../support/described.ts";
+import { clearLeftovers } from "../../support/leftovers.ts";
 import { copyMadeUpCatalog } from "../../support/made-up.ts";
 import { TEST_SERVER } from "../../support/server.ts";
 import { NETWORK, type Site } from "./start.ts";
@@ -41,6 +42,7 @@ function build(): Promise<void> {
 }
 
 async function fill(): Promise<string> {
+  await clearLeftovers(TEST_SERVER).catch(() => {});
   database = await copyMadeUpCatalog(TEST_SERVER);
   const url = withDatabase(TEST_SERVER, database);
   const sql = connect(url, { max: 1 });

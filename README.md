@@ -48,11 +48,11 @@ npm run dev
 | `npm run import` | Reads all games from IGDB, then calculates scores and similar games. | About 7 minutes of reading and 3 of calculating for 397,000 games |
 | `npm run import:pictures` | Reads only the wide pictures behind the games' pages. Needed once for a catalog that was imported before they existed. The other imports bring them along. | 4 minutes for 438,000 ids |
 | `npm run import:update` | Reads what changed since the last import, then calculates again. | Half a minute for a few hundred games, and 2 minutes of calculating |
-| `npm run steam` | Fetches how many Steam reviews are positive, for the best known games first, and again for totals that have probably changed. Without `--limit` it goes on through all 184,000 games with a Steam page, at most 100,000 a day. | About 110 games a minute |
-| `npm run wikidata` | Reads names in more languages and links to wikis, stores and Wikipedia from Wikidata. It needs no account. The first run reads 194,000 items, and later ones only those that changed. | About 30 minutes the first time, then 2 minutes when little changed |
+| `npm run steam` | Fetches how many Steam reviews are positive, for the best known games first, and again for totals that have probably changed. Of games with 200 reviews it also asks how many are positive in the last 90 days and from the Steam Deck. Without `--limit` it goes on through all 184,000 games with a Steam page, at most 100,000 a day. | About 110 games a minute |
+| `npm run wikidata` | Reads awards, names in more languages and links to wikis, stores and Wikipedia from Wikidata. It needs no account. The first run reads 194,000 items, and later ones only those that changed. | About 30 minutes the first time, then 2 minutes when little changed |
 | `npm run wikipedia` | Reads what single magazines and sites gave a game, from the review tables of English Wikipedia. Run it after `npm run wikidata`, which knows the article of each game. It needs no account, and asks 8 times a minute. The first run reads 16,800 articles, and later ones only those that changed. | About 45 minutes the first time, then 5 to 10 |
 | `npm run rebuild` | Calculates matches, scores, search and similar games again from what is stored. Run it after Steam totals, Wikidata's items or Wikipedia's reviews came in. | About 3 minutes |
-| `npm run audit` | Counts what is wrong in the catalog, against a list of games and searches that must be right, and says what got worse since the last time. Run it after every rebuild. [`docs/catalog-quality.md`](docs/catalog-quality.md) explains it. | Half a minute |
+| `npm run audit` | Counts what is wrong in the catalog, against a list of games and searches that must be right, and says what got worse since the last time. Upkeep runs it after each of its rebuilds. [`docs/catalog-quality.md`](docs/catalog-quality.md) explains it. | Half a minute |
 
 You can stop the first six at any time with Ctrl+C. The same command goes on where it stopped.
 
@@ -83,6 +83,14 @@ Say on the page "For you", or on any cover, what you think of games you have pla
 
 ```sh
 npm run taste    # measures with invented players how well a taste finds games that were hidden from it
+```
+
+## Whether the recommendations are good
+
+236 questions have judged answers: sentences, games and invented players. They say how good the first games are, and `npm run verify` fails when a change makes them worse. [`docs/judged.md`](docs/judged.md) has the results, and says how to have new questions judged.
+
+```sh
+npm run judged    # how good each kind of recommendation is, and what got better or worse
 ```
 
 ## Accounts
@@ -133,6 +141,6 @@ To add something, start with [`docs/recipes/`](docs/recipes/README.md). `npm run
 
 ## Data and credits
 
-Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. What single critics gave a game comes from [Wikipedia](https://en.wikipedia.org/) and [Wikidata](https://www.wikidata.org/), and some names and links from Wikidata. Its data is free for everyone to use. Goodplay is not affiliated with or endorsed by any of them. Goodplay is non-commercial, and IGDB's free terms depend on that. Before it goes public, read the open questions about Steam's permission in the research document.
+Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. What single critics gave a game comes from [Wikipedia](https://en.wikipedia.org/) and [Wikidata](https://www.wikidata.org/), and awards and some names and links from Wikidata. Its data is free for everyone to use. Goodplay is not affiliated with or endorsed by any of them. Goodplay is non-commercial, and IGDB's free terms depend on that. Before it goes public, read the open questions about Steam's permission in the research document.
 
 The typeface is [Mona Sans](https://github.com/github/mona-sans) under the [SIL Open Font License](app/fonts/OFL.txt). The pixel effects are drawn with [pixelfx](https://github.com/patch-gg/pixelfx) under the [MIT License](app/fx/NOTICE.md).

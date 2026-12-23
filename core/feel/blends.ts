@@ -4,7 +4,7 @@
  * subject. A blend has as much of it as the strongest of its parts. A part with
  * a factor counts less: a game with boats in it is not a game about ships. Nor
  * is one with a ship among its places, because the usual game has nine of
- * them, and a few subjects.
+ * them, and a few subjects. And a game can be called horror and hardly frighten.
  */
 export interface Blend {
   key: string;
@@ -59,7 +59,8 @@ export const BLENDS: Blend[] = [
   { key: "dancing", label: "Dancing", means: "Dancing, on a mat or on the screen.", of: "play.music_play.steps play.music_play.copy_dancer kind.names.dance_game theme.subjects.dance*0.8 play.pastimes.dancing*0.6" },
   { key: "singing", label: "Singing", means: "Singing into a microphone.", of: "play.music_play.singing kind.names.singing_game play.pastimes.karaoke*0.6" },
   { key: "chess", label: "Chess", means: "Chess, or something close to it.", of: "kind.names.chess_like play.table_games.chess*0.7" },
-  { key: "horror", label: "Horror", means: "Meant to frighten you.", of: "feel.fear kind.names.survival_horror kind.names.psychological_horror kind.names.hide_horror kind.names.asymmetric_horror kind.names.horror_co_op feel.unease*0.6" },
+  { key: "horror", label: "Horror", means: "Meant to frighten you.", of: "feel.fear kind.names.survival_horror*0.7 kind.names.psychological_horror*0.7 kind.names.hide_horror*0.7 kind.names.asymmetric_horror*0.7 kind.names.horror_co_op*0.7 feel.unease*0.6" },
+  { key: "fighting_game", label: "Fighting game", means: "Two on a stage, each with moves of their own.", of: "kind.names.fighting_2d kind.names.fighting_3d kind.names.platform_fighter fight.duels*0.5" },
   { key: "war", label: "War", means: "Soldiers, battles and what they leave behind.", of: "theme.war world.military*0.8 story.kind_of_story.war_story world.periods.world_war_1*0.8 world.periods.world_war_2*0.8 world.places.battlefield*0.5" },
   { key: "love", label: "Love and romance", means: "Falling in love, or a story about it.", of: "feel.romance people.dating kind.names.dating_sim kind.names.otome story.kind_of_story.love_story story.kind_of_story.romantic_comedy" },
   { key: "queer", label: "Queer stories", means: "Queer characters, love and lives.", of: "lead.who.queer lead.who.trans story.bonds.queer_love theme.sexuality_and_gender*0.8" },

@@ -1,4 +1,5 @@
 import type { IgdbGame } from "../core/igdb/shapes.ts";
+import type { MadeUpTotals } from "./fake-steam.ts";
 import { IgdbTables } from "./tables.ts";
 import { putVocabulary, slugOf } from "./vocabulary.ts";
 
@@ -284,13 +285,19 @@ function releaseDate(text: string) {
 }
 
 /** Steam totals for the made-up catalog, by app id. */
-export function madeUpSteamTotals(): Map<string, { positive: number; negative: number }> {
-  const totals = new Map<string, { positive: number; negative: number }>();
+export function madeUpSteamTotals(): Map<string, MadeUpTotals> {
+  const totals = new Map<string, MadeUpTotals>();
   for (const game of GAMES) {
     if (!game.steam) continue;
     const votes = (game.players?.[1] ?? 1) * 14;
     const share = Math.min((game.players?.[0] ?? 70) + 6, 99) / 100;
-    totals.set(madeUpAppId(game.id), { positive: Math.round(votes * share), negative: Math.round(votes * (1 - share)) });
+    const reviews = (many: number, liked: number) => ({ positive: Math.round(many * liked), negative: Math.round(many * (1 - liked)) });
+    // One in three has lost its players lately, and those on a Steam Deck are a little happier.
+    totals.set(madeUpAppId(game.id), {
+      ...reviews(votes, share),
+      recent: reviews(votes / 20, game.id % 3 === 0 ? share / 2 : share),
+      deck: reviews(votes / 40, Math.min(share + 0.03, 1)),
+    });
   }
   return totals;
 }

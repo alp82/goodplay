@@ -1,13 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { connect, type Database, dropDatabase, recreateDatabase } from "../../core/db/client.ts";
 import { migrate } from "../../core/db/migrate.ts";
 import { loadMadeUpCatalog } from "../../made-up/load.ts";
-
-/** With the time in it, so that what a stopped run left behind can be cleared away. */
-export const newName = () => `goodplay_test_${Date.now().toString(36)}_${randomBytes(4).toString("hex")}`;
-const LONGEST_RUN = 2 * 3600 * 1000;
+import { newName } from "./leftovers.ts";
 
 /** Without this a stopped server looks like a fault in the test. */
 export const reach = <T>(asked: Promise<T>): Promise<T> => asked.catch((error: { code?: string }) => {
@@ -38,7 +35,7 @@ export async function copyMadeUpCatalog(server: string): Promise<string> {
 }
 
 async function fill(server: string, admin: Database, ready: string): Promise<void> {
-  const making = `${ready}_making`;
+  const making = newName();
   const sql = connect(await recreateDatabase(server, making), { max: 4 });
   try {
     await migrate(sql);
@@ -51,10 +48,8 @@ async function fill(server: string, admin: Database, ready: string): Promise<voi
 }
 
 async function clearOld(server: string, admin: Database): Promise<void> {
-  const names = async (pattern: string) => (await admin<{ name: string }[]>`select datname as name from pg_database where datname ~ ${pattern} order by oid desc`).map(({ name }) => name);
-  const catalogs = (await names(`^${READY}[0-9a-f]+$`)).slice(KEPT);
-  const left = (await names("^goodplay_test_[0-9a-z]+_[0-9a-f]+$")).filter((name) => Number.parseInt(name.split("_")[2]!, 36) < Date.now() - LONGEST_RUN);
-  for (const name of [...catalogs, ...left]) await dropDatabase(server, name);
+  const catalogs = await admin<{ name: string }[]>`select datname as name from pg_database where datname ~ ${`^${READY}[0-9a-f]+$`} order by oid desc offset ${KEPT}`;
+  for (const { name } of catalogs) await dropDatabase(server, name);
 }
 
 /** Changes with the code, and with the day, because the newest games came out just now. */

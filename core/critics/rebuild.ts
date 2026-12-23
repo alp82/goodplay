@@ -1,6 +1,6 @@
 import type { Transaction } from "../db/client.ts";
 import { type Observation, recordObservations, type Subject } from "../scoring/observations.ts";
-import { type GameReview, longestList, reviewsOf, sourcePage } from "./critics.ts";
+import { type GameReview, heardList, reviewsOf, sourcePage } from "./critics.ts";
 
 /**
  * Turns what single critics said into one observation for each game: their
@@ -10,7 +10,7 @@ import { type GameReview, longestList, reviewsOf, sourcePage } from "./critics.t
 export async function rebuildCritics(tx: Transaction, at: Date): Promise<void> {
   const reviews = await tx<GameReview[]>`${reviewsOf(tx, tx`true`)}`;
   const observations = [...Map.groupBy(reviews, ({ gameId }) => gameId).values()].flatMap((own): Observation[] => {
-    const { critics, reviews: [first] } = longestList(own);
+    const { critics, reviews: [first] } = heardList(own);
     if (!first) return [];
     const average = critics.reduce((sum, critic) => sum + critic.value, 0) / critics.length;
     return [{

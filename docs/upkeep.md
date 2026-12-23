@@ -23,6 +23,7 @@ npm run upkeep -- restore              # puts the newest backups into a database
 | `wikidata` | 3 days | Items with a new version | 2 minutes, and 30 the first time |
 | `wikipedia` | week | Critics' scores from articles with a new version | 4 minutes and more, and 45 the first time |
 | `rebuild` | after news, at least daily | Matches, scores, search, catalog and similar games | 5 minutes |
+| `audit` | after each rebuild | Whether anything is wrong with more games than its limit allows ([the audit](catalog-quality.md#the-audit)) | 16 seconds |
 | `steam` | see below | Review totals | 100 games a minute |
 | `tidy` | week | Of old values the last of each month, once they are older than 90 days | 1 minute |
 
@@ -42,7 +43,9 @@ As often as they grow by two percent. That is measured from the last two answers
 
 Together that is about 8,800 calls a day, 80 minutes of work and a tenth of what Steam allows. The first round through all 184,000 games takes about two days, and the best known come first. After that no total is older than its limit, as long as upkeep runs.
 
-The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts).
+Once a week the same step asks two more questions about each of the 14,300 games with 200 reviews or more: how many of the last 90 days are positive, and how many from the Steam Deck. That is another 4,100 calls a day, and four hours of calls the first time, in turns with the totals. Only the last answer is kept, in `steam_extras`.
+
+The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts) and [`core/steam/extras.ts`](../core/steam/extras.ts).
 
 ## How old a value can be
 
@@ -50,9 +53,10 @@ The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts).
 |---|---|
 | What IGDB says about a game, with ratings and pictures | 6 hours, or 1 day when it changed without a new date |
 | A deleted or merged game | 1 day |
-| Names, links and critics' scores from Wikidata | 3 days |
+| Names, links, awards and critics' scores from Wikidata | 3 days |
 | Critics' scores from Wikipedia | 7 days |
 | Steam reviews | 3, 14 or 45 days, see above |
+| Steam reviews of the last 90 days and from the Steam Deck | 7 days |
 
 Add an hour for the timer and the time that the steps take.
 
@@ -63,10 +67,11 @@ Add an hour for the timer and the time that the steps take.
   - an answer lacks even a game that IGDB knew a moment ago
   - half the games on a page of IGDB lack something that they had, or a fifth have another name behind the same number
   - more than 1% of all games are gone from IGDB, 2% of Wikidata's items, or 5% of Wikipedia's articles
-  - Wikidata sends a fifth fewer critics' scores than we have
+  - Wikidata sends a fifth fewer critics' scores or awards than we have
   - a rebuild would lose more than 3% of the listed games, or 5% of the matches, scores or names
   - five known games in a row have lost half of their Steam reviews. When it is a single one, its old total stays for about a day
   - a backup has 5% less in it than the last one
+- **The audit counts too much of something**, such as famous games that are missing. That stops nothing: `status` names it and `/health` says `not ok`, until an audit finds less. `npm run audit` shows which games it is about.
 - **Look at the numbers, and when they are right**, say `--accept=` with the step. Otherwise the step tries again by itself, and goes on once the source is well again.
 
 Every run and step is kept for 400 days with its times, counts and error, in `upkeep_runs` and `upkeep_steps`.

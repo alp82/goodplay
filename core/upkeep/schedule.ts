@@ -1,4 +1,6 @@
 import type { Queryable } from "../db/client.ts";
+import { readOrigin } from "../igdb/store.ts";
+import { dueExtras } from "../steam/extras.ts";
 import { callsLeft, isDueApp, steamApps } from "../steam/sync.ts";
 
 export const MINUTE = 60_000;
@@ -7,15 +9,15 @@ export const DAY = 24 * HOUR;
 
 /**
  * In the order in which they are done. The backup comes before anything that
- * writes, the sources before the calculation, and Steam after it, because that
- * decides which app belongs to which game.
+ * writes, the sources before the calculation, the audit right behind it, and
+ * Steam after it, because it decides which app belongs to which game.
  */
-export const STEPS = ["backup", "full", "changes", "roll-call", "wikidata", "wikipedia", "rebuild", "steam", "tidy"] as const;
+export const STEPS = ["backup", "full", "changes", "roll-call", "wikidata", "wikipedia", "rebuild", "audit", "steam", "tidy"] as const;
 export type StepName = (typeof STEPS)[number];
 
 interface Plan {
   title: string;
-  /** How long it stays good. */
+  /** How long it stays good. The audit and Steam go by something else. */
   every: number;
   /** Older than this is a reason to look after it. */
   late: number;
@@ -23,7 +25,8 @@ interface Plan {
   longest: number;
 }
 
-const SOURCES: StepName[] = ["full", "changes", "roll-call", "wikidata", "wikipedia"];
+/** These keep notes of their own, which also know what a person started by hand. */
+const WITH_NOTES: StepName[] = ["full", "changes", "roll-call", "wikidata", "wikipedia", "audit"];
 
 export const PLAN: Record<StepName, Plan> = {
   backup: { title: "Backup", every: DAY, late: 3 * DAY, longest: HOUR },
@@ -33,6 +36,8 @@ export const PLAN: Record<StepName, Plan> = {
   wikidata: { title: "Wikidata", every: 3 * DAY, late: 14 * DAY, longest: 4 * HOUR },
   wikipedia: { title: "Wikipedia", every: 7 * DAY, late: 21 * DAY, longest: 3 * HOUR },
   rebuild: { title: "Rebuild", every: DAY, late: 3 * DAY, longest: 2 * HOUR },
+  // It follows the rebuild, and that one says so when nothing runs any more.
+  audit: { title: "Audit", every: 0, late: Infinity, longest: HOUR },
   steam: { title: "Steam totals", every: 0, late: 3 * DAY, longest: 2 * HOUR },
   tidy: { title: "Tidying up", every: 7 * DAY, late: 60 * DAY, longest: HOUR },
 };
@@ -72,7 +77,7 @@ export async function readSteps(sql: Queryable): Promise<StepState[]> {
     from unnest(${[...STEPS]}::text[]) w(step)
     left join lateral (select * from upkeep_steps where step = w.step and state = 'done' order by id desc limit 1) d on true
     left join lateral (select * from upkeep_steps where step = w.step order by id desc limit 1) l on true`;
-  const [byHand] = await sql<[{ full: Date | null; changes: Date | null; "roll-call": Date | null; wikidata: Date | null; wikipedia: Date | null }]>`
+  const [byHand] = await sql<[{ full: Date | null; changes: Date | null; "roll-call": Date | null; wikidata: Date | null; wikipedia: Date | null; audit: Date | null }]>`
     select max(started_at) filter (where kind = 'full') as "full", max(started_at) filter (where kind in ('full', 'update')) as changes,
       max(started_at) filter (where kind in ('full', 'roll-call')) as "roll-call",
       (select max(listed_at) from wikidata_lists l where not exists (
@@ -80,11 +85,11 @@ export async function readSteps(sql: Queryable): Promise<StepState[]> {
         where i.removed_at is null and i.read_version is distinct from i.listed_version and (i.read_at is null or i.read_at < l.listed_at))) as wikidata,
       (select max(listed_at) from wikipedia_lists l where not exists (
         select from wikipedia_articles a
-        where a.removed_at is null and a.read_revision is distinct from a.listed_revision and (a.read_at is null or a.read_at < l.listed_at))) as wikipedia
+        where a.removed_at is null and a.read_revision is distinct from a.listed_revision and (a.read_at is null or a.read_at < l.listed_at))) as wikipedia,
+      (select max(ran_at) from audits) as audit
     from imports where state = 'done'`;
   return rows.map((row) => {
-    // A source keeps notes of its own, which also know what a person started by hand.
-    const lastDone = SOURCES.includes(row.step) ? byHand[row.step as keyof typeof byHand] : row.done_at;
+    const lastDone = WITH_NOTES.includes(row.step) ? byHand[row.step as keyof typeof byHand] : row.done_at;
     const failures = lastDone && row.started_at && lastDone > row.started_at ? 0 : row.failures;
     const failedAt = row.finished_at ?? row.started_at;
     return {
@@ -103,6 +108,7 @@ export async function dueAt(sql: Queryable, state: StepState, now: Date): Promis
 
 async function wantedAt(sql: Queryable, { step, lastDone }: StepState, now: Date): Promise<Date | null> {
   if (step === "steam") return (await callsLeft(sql, now)) >= WORTH_STARTING && (await hasDueApp(sql, now)) ? now : null;
+  if (step === "audit") return (await hasNewCatalog(sql, lastDone)) ? now : null;
   // Without a first import there is nothing that could have changed.
   if (!lastDone) return step === "changes" || step === "roll-call" ? null : now;
   if (step === "rebuild" && (await hasNews(sql, lastDone))) return now;
@@ -119,7 +125,15 @@ async function hasNews(sql: Queryable, since: Date): Promise<boolean> {
   return row.news;
 }
 
+/** Whether a rebuild has ended since. The audit looks for real games, so a made-up catalog has nothing for it. */
+async function hasNewCatalog(sql: Queryable, since: Date | null): Promise<boolean> {
+  if ((await readOrigin(sql)) !== "igdb") return false;
+  const [row] = await sql<[{ rebuilt: boolean }]>`
+    select exists (select from upkeep_steps where step = 'rebuild' and state = 'done' and finished_at > coalesce(${since}, '-infinity'::timestamptz)) as rebuilt`;
+  return row.rebuilt;
+}
+
 async function hasDueApp(sql: Queryable, now: Date): Promise<boolean> {
   const [row] = await sql<[{ due: boolean }]>`select exists (select from (${steamApps(sql, now)}) apps where ${isDueApp(sql, now)}) as due`;
-  return row.due;
+  return row.due || (await dueExtras(sql, now)).length > 0;
 }

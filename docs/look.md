@@ -45,6 +45,13 @@ A game's page stands in front of its own wide picture. [`core/igdb/scene.ts`](..
 - **Without a picture** the page has the glow of its cover and a larger cover. That is a page of its own and not a hole where something is missing.
 - **IGDB serves widths of 1280, 1920 and 3840 pixels.** `sources` offers only those that the picture really has.
 
+## Awards
+
+Below the score stand at most six awards: what for in bold, then who gave it and when. Those for the whole game come first, such as "Game of the Year". The others are counted, and the credit leads to all of them.
+
+- **Only givers that a player may have heard of**, and only awards for finished games. The list is [`award-list.ts`](../core/wikidata/award-list.ts). When a giver invents a new one, add its item from Wikidata there.
+- **Say it as a reader would:** "Best Role-Playing Game" and not "Outstanding Achievement in Role Playing".
+
 ## Critics one by one
 
 Below the sources a game's page names every magazine whose score we know, each with its own words for it: "B+" and "7.5–8.5/10" say more than the number we make of them. A range means that several people or versions got a score.

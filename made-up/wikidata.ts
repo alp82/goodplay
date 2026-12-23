@@ -10,6 +10,8 @@ export interface MadeUpItem {
   claims: Record<string, (string | { value: string; number?: string; deprecated?: true })[]>;
   /** Scores that others gave, by the reviewer's item, and where somebody found them. */
   reviews?: { by: string; score: string; url?: string; statedIn?: string; deprecated?: true }[];
+  /** The item of each award, and when it was given. */
+  awards?: { award: string; date: string }[];
   /** Addresses of Wikipedia articles. */
   articles?: string[];
 }
@@ -36,6 +38,12 @@ export function madeUpItems(): MadeUpItem[] {
         // What must never get in: ids at OpenCritic and Metacritic.
         P2864: ["FORBIDDEN-1"], P1712: ["game/pc/FORBIDDEN-2"], P12054: ["FORBIDDEN-3"], P12078: ["FORBIDDEN-4"],
       },
+      awards: [
+        { award: "Q104117223", date: "2018-12-06T00:00:00Z" }, { award: "Q78762377", date: "2018-12-06T00:00:00Z" },
+        { award: "Q16969671", date: "2019-04-04T00:00:00Z" },
+        // What must never get in: a joke, and what another game of that name won long before.
+        { award: "Q141957981", date: "2018-01-01T00:00:00Z" }, { award: "Q132559257", date: "2009-03-10T00:00:00Z" },
+      ],
       articles: ["https://de.wikipedia.org/wiki/Made-up_Aschenfeste", "https://en.wikipedia.org/wiki/Made-up_Ashfall_Keep"],
     },
     {

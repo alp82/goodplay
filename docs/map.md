@@ -15,6 +15,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/fingerprint/` | Lists of traits, writers, their answers, and one fingerprint out of several answers. It knows no single trait | writes `fingerprint_…` tables |
 | `core/feel/` | Finding by feel, and how alike two games are. It keeps all fingerprints in memory | knows a trait by name |
 | `core/taste/` | What follows from what somebody said. It stores nothing | |
+| `core/judged/` | Questions with judged answers, and how close the recommendations come to them: `npm run judged` | |
 | `core/accounts/`, `app/account/` | Signing in, and somebody's list on the server | touches the tables `account…` |
 | `core/upkeep/`, `core/backup/` | What is due and when, and copies of what can't be fetched again | |
 | `core/audit/` | Counting what is wrong in the catalog: `npm run audit` | |
@@ -57,6 +58,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | About | The truth | Made from it |
 |---|---|---|
 | What IGDB says about a game | `games` and `releases`. The names of its genres, themes, modes and keywords are in `terms` | `catalog` |
+| What a game won | `wikidata_awards`, and which awards we name in `core/wikidata/award-list.ts` | nothing, a page reads it |
 | What a critic gave | `wikipedia_reviews` and `wikidata_reviews`, as written, and the reading of it in `core/critics/scores.ts` | `observations` of the source `wikipedia` |
 | What IGDB has wrong about a game | `core/catalog/corrections.ts`, with a reason for each | `corrections`, `catalog` |
 | A score | `observations`, and the rule in `core/scoring/score.ts` | `game_scores`, `catalog` |

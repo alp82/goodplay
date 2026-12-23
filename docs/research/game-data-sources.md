@@ -10,8 +10,6 @@ Checked on 23 December 2026, from each source's own terms on that day. Goodplay 
 
 | Source | What a reader gets | Our games | May we | Needs | Effort |
 |---|---|---|---|---|---|
-| [Steam: last 90 days, and Steam Deck](#steam) | "64% positive, but 11% lately", and what Deck players say | 8,275 known ones are on Steam. In a sample 83% had enough new reviews, 48% enough from the Deck | Allowed | Nothing | Small |
-| [Awards in Wikidata](#wikidata) | "BAFTA for Best Game, 2011" | 1,194, of them 952 known | Allowed | Nothing | Small |
 | [IGDB's unused facts](#igdb) | Languages, age ratings, playing together | 82%, 79% and 22% of the known games | Allowed as today | Nothing | Small |
 | [VNDB](#open-databases-with-a-condition) | Players' rating of visual novels | About 1,800, of them 1,400 without any score | Allowed, not in the combined score | A decision | Small |
 | [ZXDB](#open-databases-with-a-condition) | Scores of printed British magazines | 1,655 of 2,502 for the ZX Spectrum, 1,519 without any score | Allowed, not in the combined score | A decision | Medium |
@@ -49,9 +47,10 @@ Its popularity numbers are visits to IGDB and Steam's own counts, so they are no
 
 - **Terms.** The [Web API terms](https://steamcommunity.com/dev/apiterms) let us "distribute Steam Data to end users for their personal use via your Application", with 100,000 calls a day, Valve's disclaimers and links without `nofollow`. When Valve ends it, all copies go. Combining the share of positive reviews into another score isn't named. Ask Valve before Goodplay is public.
 - **Totals** come from [GetAppReviews](https://partner.steamgames.com/doc/webapi/IUserReviewsService), without a key. Set `languages=["all"]`, because the default is English.
-- **Not used yet.** The totals follow the filters of the call, so nobody's review has to be read:
-  - `date_range_start` and `date_range_end`: 24 of 29 known games had ten or more reviews in the last 90 days. One fell from 64% to 11%.
+- **Parts of the totals** are in use too. The totals follow the filters of the call, so nobody's review has to be read:
+  - `date_range_start` and `date_range_end`: 24 of 29 known games had ten or more reviews in the last 90 days. One fell from 64% to 11%. With only one of the two, Steam counts all reviews.
   - `primarily_steam_deck` counts people who played mostly on a Steam Deck. 14 of 29 had ten or more. Valve's own mark "Verified" is in no documented method.
+- **Not used:**
   - Hours played stand only beside a person, so we leave them.
   - The [number of players](https://partner.steamgames.com/doc/webapi/ISteamUserStats) is one moment, and 14 of 30 known games had ten or fewer.
 
@@ -60,7 +59,7 @@ Its popularity numbers are visits to IGDB and Steam's own counts, so they are no
 - **Terms.** "All structured data … is released into the public domain under Creative Commons Zero" ([licence](https://www.wikidata.org/wiki/Wikidata:Licensing)). The [query service](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual#Query_limits) allows 60 seconds of computing a minute.
 - **In use.** 156,526 of its 193,769 items are one of our games: 42% of the listed ones and 93% of the known ones. 49 of 50 matches were right. It adds some 121,000 names, and links for 58,909 games. Queries need `hint:Query hint:optimizer "None"`.
 - **Left out.** Main subjects (0.4% have one), series (IGDB lacks 1,174), copies sold (1,167 games, publishers' claims of different years), and age ratings, where IGDB has more. Shops, because IGDB has nearly all of those links: none would reach more than 1.9% of the games. 24,650 items are games that IGDB lacks, mostly small ones.
-- **Awards** (P166): 2,549 for 1,194 of our games, nearly all with the year. All 30 in a sample looked right. It isn't complete, and joke awards such as the "Vidya Gaem Awards" are in it, so the code must name the awards we show.
+- **Awards** (P166) are in use too: 1,546 for 746 of our games, 666 of them known ones, each with its year. The code names 202 awards of eleven givers. Left out are 1,000 others: joke awards such as the "Vidya Gaem Awards", awards for unfinished games, and small givers. It isn't complete, and for one evening in spring some people enter the year of the game and some that of the show.
 - **Review scores** (P444, by P447) are in use too, from twelve magazines that the code names, because OpenCritic has the most of them. They are 6,278 scores, 4,891 of them from Génération 4, which has 1,567 games that no table on Wikipedia has. Scores without a scale don't count.
   - CriticDB (3,158) and Kritikanstvo (2,272) are averages of critics that agree with IGDB's (correlation 0.88 and 0.80). Neither site states terms, and Wikipedia brings more.
 

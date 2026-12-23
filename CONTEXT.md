@@ -85,10 +85,13 @@ A page of Wikidata about one thing, with a number such as Q279446. An item can c
 ## The score
 
 **Critic score**
-What critics think, from 0 to 100: IGDB's critic average, or where IGDB has fewer than three critics the average of those on Wikipedia. Never both, because they are mostly the same critics.
+What critics think, from 0 to 100: IGDB's critic average or the average of the critics on Wikipedia, whichever has more critics. Never both, because they are mostly the same critics.
 
 **Player score**
 What players think, from 0 to 100: the average of IGDB's player rating and the share of positive Steam reviews, for those that have enough votes. The one with more votes, measured by the average ones it starts with, weighs more.
+
+**Lately, and on Steam Deck**
+How many of Steam's reviews are positive among those of the last 90 days, and among those of people who play the game mostly on a Steam Deck. Both stand beside Steam's total and never count for a score, because the total has them already.
 
 **Combined score**
 Half critic score, half player score. It exists only when both sides have enough votes. On pages it is just "score".
@@ -179,6 +182,12 @@ _Avoid_: score (that is what critics and players say)
 
 **Essence**
 The six scores that make a game what it is, compared with all others.
+
+**Judged list**
+A question with a _grade_ for every game that could answer it, from 0 (doesn't fit) to 3 (exactly this). Two _judges_ gave it without seeing each other or where a game came from. It has nothing to do with a _judged game_, which has a fingerprint.
+
+**Open and blind questions**
+Open ones may be looked at while something is mended. Blind ones are read by nobody, so only these say how good a recommendation is.
 
 ## Somebody's own taste
 

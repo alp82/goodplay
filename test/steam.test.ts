@@ -3,6 +3,7 @@ import { importAll, importChanges } from "../core/igdb/import.ts";
 import { decideSteamMatch } from "../core/matching/rebuild.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { createSteamClient } from "../core/steam/client.ts";
+import { readExtras } from "../core/steam/extras.ts";
 import { DAILY_CALLS, type SteamSyncOptions, syncSteamReviews } from "../core/steam/sync.ts";
 import { madeUpAppId, madeUpSteamTotals } from "../made-up/catalog.ts";
 import { startFakeSteam } from "../made-up/fake-steam.ts";
@@ -129,11 +130,85 @@ test("an app whose call failed goes before the next new one", async () => {
 });
 
 test("leaves totals alone for as long as it is told to", async () => {
-  const { sync, passDays } = await setup();
+  const { sync, steam, passDays } = await setup();
   await sync();
   passDays(50);
-  expect(await sync({ maxAgeDays: 60 })).toMatchObject({ calls: 0 });
-  expect(await sync()).toMatchObject({ calls: 17 });
+  await sync({ maxAgeDays: 60 });
+  expect(steam.asked).toHaveLength(17);
+  await sync();
+  expect(steam.asked).toHaveLength(34);
+});
+
+describe("lately and on the Steam Deck", () => {
+  const extrasOf = async (igdbId: number) => {
+    const [game] = await sql<{ id: number }[]>`select id from games where igdb_id = ${igdbId}`;
+    return readExtras(sql, game!.id);
+  };
+  const app = madeUpAppId(22);
+
+  test("asks once a week about games with 200 reviews, and leaves their score alone", async () => {
+    const { sync, steam, totals, passDays } = await setup();
+    await sync();
+    const enough = [...totals].filter(([, { positive, negative }]) => positive + negative >= 200).map(([appId]) => appId);
+    expect(steam.askedParts.toSorted()).toEqual(enough.flatMap((appId) => [`deck ${appId}`, `recent ${appId}`]).toSorted());
+    expect(steam.askedParts.slice(0, 2)).toEqual([`recent ${app}`, `deck ${app}`]);
+    const [row] = await sql`select * from steam_extras where app_id = ${app}`;
+    const { recent, deck } = totals.get(app)!;
+    expect(row).toMatchObject({
+      recent_positive: recent!.positive, recent_votes: recent!.positive + recent!.negative,
+      deck_positive: deck!.positive, deck_votes: deck!.positive + deck!.negative,
+    });
+    const score = await scoreOf(22);
+    totals.set(app, { ...totals.get(app)!, recent: { positive: 0, negative: 300 } });
+    steam.askedParts.length = 0;
+    passDays(6);
+    await sync();
+    expect(steam.askedParts).toEqual([]);
+    passDays(1);
+    await sync();
+    expect(steam.askedParts).toHaveLength(enough.length * 2);
+    expect(await sql`select recent_positive, recent_votes from steam_extras where app_id = ${app}`).toEqual([{ recent_positive: 0, recent_votes: 300 }]);
+    expect(await scoreOf(22)).toEqual(score);
+  });
+
+  test("doesn't take all reviews for a part of them, which is what Steam sends when it ignores the question", async () => {
+    const { sync, totals } = await setup();
+    const { positive, negative, deck } = totals.get(app)!;
+    totals.set(app, { positive, negative, deck, recent: { positive, negative } });
+    await sync();
+    expect(await sql`select recent_positive, recent_votes, deck_votes from steam_extras where app_id = ${app}`).toEqual([
+      { recent_positive: null, recent_votes: null, deck_votes: deck!.positive + deck!.negative },
+    ]);
+  });
+
+  test("an error keeps the last answer, and ends no run by itself", async () => {
+    const { sync, steam, passDays } = await setup();
+    await sync();
+    const before = await sql`select * from steam_extras where app_id = ${app}`;
+    passDays(8);
+    let asked = 0;
+    steam.interfere = (appId) => (appId === app && ++asked > 1 ? { status: 500 } : undefined);
+    expect(await sync()).toMatchObject({ ended: "nothing left" });
+    expect(await sql`select * from steam_extras where app_id = ${app}`).toEqual(before);
+    steam.interfere = null;
+    steam.askedParts.length = 0;
+    await sync();
+    expect(steam.askedParts).toEqual([`recent ${app}`, `deck ${app}`]);
+  });
+
+  test("shows a part with ten reviews or more, for a month", async () => {
+    const { sync } = await setup();
+    await sync();
+    const say = (recent: number, deck: number, daysAgo: number) => sql`
+      update steam_extras set recent_positive = 7, recent_votes = ${recent}, deck_positive = 9, deck_votes = ${deck}, asked_at = now() - ${daysAgo}::int * interval '1 day'
+      where app_id = ${app}`;
+    await say(10, 9, 29);
+    expect(await extrasOf(22)).toEqual({ recent: { positive: 7, votes: 10 }, deck: null });
+    await say(9, 10, 29);
+    expect(await extrasOf(22)).toEqual({ recent: null, deck: { positive: 9, votes: 10 } });
+    await say(10, 10, 31);
+    expect(await extrasOf(22)).toEqual({ recent: null, deck: null });
+  });
 });
 
 describe("when Steam refuses", () => {
