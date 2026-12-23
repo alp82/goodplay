@@ -86,7 +86,7 @@ Big words, as in finding by feel. **One line for each kind of game**, because th
 
 - **The bigger the cover, the better the fit**, not the score: one in size 3, thirteen in size 2, and all others in the smallest. The line above the wall says so, and the score is in the ring as everywhere.
 - **Below each cover stands why**, by games they loved. The biggest one also shows their covers.
-- **A long shot says that it is one.** The first hangs in seventh place, and then every ninth.
+- **A long shot says that it is one.** The first is the seventh in the list, and then every ninth. On a phone it often hangs beside the biggest cover, because it is small and fills the gap there.
 - **The wall stays as it is while they say something about its games.** Otherwise a cover would be gone from under the hand. "Hang new games" appears instead.
 
 ### On a game's page

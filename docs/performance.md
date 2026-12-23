@@ -68,7 +68,7 @@ Everything about a taste is worked out for each question, because nothing about 
 | Finding by feel, for somebody | 91 ms | 145 ms | 27 kB |
 
 - **Most of it is comparing games.** The server keeps the last 400 games it compared with all others, so for 60 games it calculates 160 ms the first time and 35 ms after that. New fingerprints make all comparisons necessary again.
-- **Memory:** 269 MB after the start, and 322 MB after 140 such questions. Each game with a fingerprint takes 5 kB more than for finding by feel. With 20,000 fingerprints (made from the real ones, as above) that is 100 MB, and the kept comparisons and all the rest took another 56 MB.
+- **Memory:** 269 MB after the start, and 322 MB after 140 such questions. In a minute with 1,175 of them, while new fingerprints arrived, it was 411 MB at most. Each game with a fingerprint takes 5 kB more than for finding by feel. With 20,000 fingerprints (made from the real ones, as above) that is 100 MB, and the kept comparisons and all the rest took another 56 MB.
 - **It takes turns with all other pages.** Somebody with 200 games keeps the server busy for 0.3 s, and with 20,000 fingerprints for 2.4 s. So it goes on with other answers after each game that is compared and each reason. A list that takes 11 ms alone took 63 ms while people with 200 games asked without a break. Before, it took 380 ms.
 
 ## What keeps it fast
