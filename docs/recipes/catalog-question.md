@@ -8,7 +8,9 @@ A filter, an order, or a list that a page needs.
 
 - **"2027" is stored as 1 January 2027.** `release_date` is the first day that a vague date can mean. `lastDayOf` in [`releases.ts`](../../core/catalog/releases.ts) gives the last one. A game is out when that day has passed: `readFilter` has the condition, for the order "newest".
 - **Cancelled games and rumors are in it.** Their status is in `games.status_id`. "Isn't out yet" is worked out as `upcoming` in [`core/similarity/rebuild.ts`](../../core/similarity/rebuild.ts).
-- **Who can play, whose eyes one sees through, and keywords** are only in `games`: `mode_ids`, `perspective_ids`, `keyword_ids`. `select id, name from terms where kind = 'mode'` says what an id means.
+- **How it can be played** is in `ways_to_play`: a row for each way and place, with the most that can play. "For two on one couch" is `way = 'together' and place = 'screen' and coalesce(players, 2) >= 2`. No number means that nobody says. IGDB names a place for 4 in 10 of the games that aren't only for one.
+- **Languages and age ratings** are only in `games`: `voice_language_ids`, `subtitle_language_ids`, `interface_language_ids`, `age_rating_ids`. A game without any says nothing about itself, and a missing language is only not known.
+- **Whose eyes one sees through, and keywords** are only in `games`: `perspective_ids`, `keyword_ids`. `select id, name from terms where kind = 'perspective'` says what an id means.
 - **A remake or a remaster is a row of its own**, beside the first game. `SAME_GAME` in [`core/similarity/rebuild.ts`](../../core/similarity/rebuild.ts) says which types count as the same game again.
 - **Most of its 340,000 games are hardly known.** A list that the page chooses asks for some `popularity`, as `KNOWN` does.
 

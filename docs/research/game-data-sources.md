@@ -10,7 +10,6 @@ Checked on 23 December 2026, from each source's own terms on that day. Goodplay 
 
 | Source | What a reader gets | Our games | May we | Needs | Effort |
 |---|---|---|---|---|---|
-| [IGDB's unused facts](#igdb) | Languages, age ratings, playing together | 82%, 79% and 22% of the known games | Allowed as today | Nothing | Small |
 | [VNDB](#open-databases-with-a-condition) | Players' rating of visual novels | About 1,800, of them 1,400 without any score | Allowed, not in the combined score | A decision | Small |
 | [ZXDB](#open-databases-with-a-condition) | Scores of printed British magazines | 1,655 of 2,502 for the ZX Spectrum, 1,519 without any score | Allowed, not in the combined score | A decision | Medium |
 | [IFDB](#smaller-ones) | Stars for text adventures | About 800, of them 700 without any score | Allowed | Nothing | Medium |
@@ -30,13 +29,15 @@ Checked on 23 December 2026, from each source's own terms on that day. Goodplay 
 - **Terms.** [Free for non-commercial use](https://api-docs.igdb.com/). Commercial use needs the partnership at partner@igdb.com. The [FAQ](https://api-docs.igdb.com/#faq) prefers that we "store and serve the data to your end users", and asks for a static, visible credit. So we do that with the pictures, too ([`core/pictures/`](../../core/pictures/)). Covers, artworks and screenshots are parts of one API under the same terms, and nothing is said about the publishers' rights. IGDB's own server drops a picture 30 days after it was removed or replaced ([Images](https://api-docs.igdb.com/#images)). Ours goes no later, and a page must look right without it.
 - **Limits.** 4 requests a second, 8 open, 500 rows each. None is named for the pictures, which come from a server of their own. We ask that one for 20 a second at most over time. Daily dumps and webhooks belong to the partnership.
 - **Scores.** `rating` is from its players, `aggregated_rating` from critics it doesn't name. `total_rating` mixes both, so it isn't used.
+- **Languages, age ratings and playing together** are in use. They come with the same request as the rest of a game, and add an eighth to its size:
+  - **Playing together:** of 253,500 games IGDB says that one can play alone, and of 57,600 that others can join. For 23,100 of those it names a place, and for 12,900 how many can play. Of the 13,744 known games it is 6,500, 4,000 and 2,850. A "no" or a 0 there mostly means that nobody filled it in, and "offline" can also mean several handhelds or a network.
+  - **Languages** have voices, subtitles and menus apart. Voices are often missing. Where at least five languages are named, nearly all are: only 23 of 1,084 known games with a German age rating lack German there.
+  - **Age ratings** of seven boards. 29% of the known games have a German one. The boards' logos are trademarks, so a page writes their names.
+  - What changes there: 2,000 rows of languages a day. The other two have no change date and come with their game or the weekly full import.
 - **Not used yet**, measured on 5,000 random listed and 5,000 random known games:
 
 | Field | Listed | Known | A sample of 30 |
 |---|---:|---:|---|
-| Languages, with voices and texts apart | 62% | 82% | Good. Voices are often missing |
-| Age ratings of seven boards | 20% | 79% | Good. 29% of the known ones have a German one |
-| Playing together: how many, on one sofa or online | 5% | 22% | Good where it is |
 | Hours to finish | 2% | 36% | Plausible, but 71% rest on one person. 1,490 games have three or more |
 | Engine | 28% | 54% | Right, and of little use to a player |
 | Videos | 28% | 88% | On YouTube |
