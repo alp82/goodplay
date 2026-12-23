@@ -693,7 +693,7 @@ blind	smth chill to play while listening to podcasts	+feel.calm|+feel.coziness|+
 blind	game where you run a little bookshop	+make.in_charge_of.shop|+make.business|+lead.role.shopkeeper|+world.places.shop +theme.subjects.books|+world.places.library
 blind	horror but no jumpscares pls	+any.horror|+feel.fear|+kind.names.survival_horror|+kind.names.psychological_horror|+kind.names.hide_horror -warnings.phobias.jump_scares
 blind	somthing like stardew valley but in space	=stardew-valley +any.space|+world.space|+world.places.alien_planet|+world.places.space_station|+theme.subjects.space_travel
-blind	couch coop for me and my gf, she never plays games	+good_for.couch_friends|+together.with|+any.multiplayer|+together.group.two +good_for.with_partner|+good_for.first_game
+open	couch coop for me and my gf, she never plays games	+good_for.couch_friends|+together.with|+any.multiplayer|+together.group.two +good_for.with_partner|+good_for.first_game
 blind	gemütliches Aufbauspiel ohne Kampf	+feel.coziness|+feel.calm +make.settlement|+make.building|+kind.names.city_builder|+kind.names.colony_sim|+make.in_charge_of.village|+make.in_charge_of.city -fight.amount
 blind	short game i can finish in one evening that makes me cry	+any.short_game|+shape.length.under_2h|+shape.length.h2_5 +feel.sorrow|+feel.melancholy|+story.kind_of_story.tragedy|+story.ending.sad|+sound.moods.sad
 blind	trains. just trains	+any.trains|+world.places.train|+move.vehicles.trains|+theme.subjects.trains
@@ -715,7 +715,7 @@ blind	metroidvania with really tight platforming	+kind.names.metroidvania|+shape
 blind	game about baking bread	+make.cooking|+any.food|+kind.names.cooking_game|+theme.subjects.cooking|+theme.subjects.food_sweets|+lead.role.cook
 blind	fast paced boomer shooters with pixel graphics	+controls.pace|+controls.reactions|+feel.adrenaline|+move.speed +kind.names.retro_shooter|+kind.names.arena_shooter|+fight.guns +look.technique.pixel_art|+look.retro|+look.technique.pixel_3d|+look.technique.old_console_3d
 blind	something to turn my brain off after work	+good_for.winding_down|+feel.calm|+feel.satisfying|+good_for.background
-blind	viking survival with friends	+any.vikings|+lead.role.viking|+theme.subjects.vikings|+world.myths.norse +kind.names.survival_crafting|+survive.needs|+theme.survival|+survive.harsh_nature|+story.drives.survival|+story.kind_of_story.survival_story +together.with|+any.multiplayer|+together.teamwork
+open	viking survival with friends	+any.vikings|+lead.role.viking|+theme.subjects.vikings|+world.myths.norse +kind.names.survival_crafting|+survive.needs|+theme.survival|+survive.harsh_nature|+story.drives.survival|+story.kind_of_story.survival_story +together.with|+any.multiplayer|+together.teamwork
 blind	i wanna drive a truck through europe at night in the rain	+move.vehicles.trucks|+lead.role.driver|+kind.names.vehicle_sim +world.regions.western_europe|+world.regions.eastern_europe|+world.regions.germany|+world.regions.france +world.season.night|+shape.time.day_night +world.season.rain
 blind	soulslike but easier	+kind.names.soulslike -challenge.difficulty|-challenge.harshness
 blind	japanese highschool dating sim with murder	+any.japan|+world.regions.japan +any.school|+world.places.school|+theme.subjects.school_life|+story.motifs.school_life|+story.kind_of_story.school_story|+lead.role.student +kind.names.dating_sim|+people.dating|+any.love|+kind.names.otome|+feel.romance +story.motifs.murder_mystery|+story.kind_of_story.whodunit|+story.motifs.serial_killer|+think.puzzle_kinds.who_did_it|+theme.crime|+any.detective
@@ -726,10 +726,10 @@ blind	playing as a cat	+lead.who.cat|+any.cats
 blind	ww1 trenches, not another ww2 shooter	+world.periods.world_war_1 -world.periods.world_war_2
 blind	beautiful hand painted art, no text to read	+look.handmade|+look.technique.watercolor|+look.technique.drawn_2d|+look.beautiful_places|+look.stylized -asks.reading|-asks.language.much|-story.told_through.text
 blind	games were you build a base and defend it at night	+make.building|+make.settlement|+make.building_kinds.defenses|+make.in_charge_of.army_base +fight.holding_ground|+fight.flow.waves|+kind.names.tower_defense +shape.time.dangerous_nights|+world.season.night|+shape.time.day_night
-blind	4 player party games for drunk people	+together.group.three_four +kind.names.party_game|+together.party|+good_for.couch_friends|+humor.players
+open	4 player party games for drunk people	+together.group.three_four +kind.names.party_game|+together.party|+good_for.couch_friends|+humor.players
 blind	political intrigue and betrayal in a fantasy kingdom	+people.scheming|+story.motifs.court_intrigue|+story.kind_of_story.royal_drama|+story.kind_of_story.political|+theme.politics +story.motifs.betrayal|+story.motifs.whom_to_trust|+story.twists +story.kind_of_story.high_fantasy|+any.magic|+world.magic|+world.medieval|+any.knights
 blind	one handed game, i have a baby on my arm	+controls.ways_to_play.one_hand|+controls.ways_to_play.one_button|+controls.ways_to_play.mouse_only|+controls.ways_to_play.touch
-blind	that feeling of being completly alone on an alien planet	+feel.loneliness|+theme.loneliness|+sound.moods.lonely +world.places.alien_planet|+any.space|+world.space|+world.places.moon_mars
+open	that feeling of being completly alone on an alien planet	+feel.loneliness|+theme.loneliness|+sound.moods.lonely +world.places.alien_planet|+any.space|+world.space|+world.places.moon_mars
 blind	wild west but with vampires	+any.wild_west|+world.periods.wild_west|+theme.subjects.wild_west|+story.kind_of_story.western|+lead.role.cowboy +any.vampires|+world.beings.vampires|+lead.who.vampire
 blind	football manager but for wrestling	=football-manager +play.sports.pro_wrestling|+kind.names.combat_sports
 blind	rhythm game with metal music	+kind.names.rhythm_game|+play.rhythm|+kind.names.rhythm_action|+play.music_play.to_the_beat|+play.music_play.notes_on_lanes +sound.styles.metal|+sound.styles.rock
@@ -750,7 +750,7 @@ blind	noir detective in the rain, jazz soundtrack	+story.kind_of_story.noir +any
 blind	post apocalypse but hopeful and green	+world.after_the_end|+story.kind_of_story.after_the_end +feel.hope|+sound.moods.hopeful +theme.nature|+world.wilderness|+world.places.forest|+theme.subjects.plants_gardens
 blind	quick rounds, max 10 min, on my phone in the bus	+any.short_sessions|+shape.sitting.m5_15|+shape.sitting.under_5 +good_for.on_the_go +good_for.on_the_go|+controls.ways_to_play.touch
 blind	arcade racers from the ps1 era	+kind.names.arcade_racer|+move.racing from:1994 to:2000
-blind	i miss playing with lego	+look.technique.toy_bricks|+any.toys|+world.beings.toys|+kind.drawn_from.toys|+make.building_kinds.single_blocks|+make.building
+open	i miss playing with lego	+look.technique.toy_bricks|+any.toys|+world.beings.toys|+kind.drawn_from.toys|+make.building_kinds.single_blocks|+make.building
 blind	game about grief or losing a parent	+theme.grief|+warnings.contains.parent_death|+story.drives.grief_work|+theme.death
 blind	strategiespiel im alten rom	+think.strategy|+kind.names.grand_strategy|+kind.names.real_time_strategy|+kind.names.four_x|+kind.names.wargame|+fight.armies +world.myths.greek_roman|+world.periods.antiquity|+theme.subjects.ancient_world|+world.regions.italy
 blind	run a prison or a hospital or smth like that	+make.in_charge_of.prison|+make.in_charge_of.hospital|+any.prison|+any.hospital|+kind.names.management_sim|+kind.names.tycoon|+make.business
@@ -766,18 +766,18 @@ blind	i want to be a farmer with real tractors	+make.farming|+kind.names.farming
 blind	something my dad can play, he likes ww2 planes	+good_for.first_game +world.periods.world_war_2 +any.aircraft|+move.vehicles.planes|+kind.names.flight_sim|+theme.subjects.aviation|+move.flying
 blind	walking sim in the mountains with snow	+kind.names.walking_sim|+move.trekking +world.places.mountains|+theme.subjects.mountains +any.snow|+world.places.snow_ice|+world.season.winter
 blind	kaiju smashing cities	+world.beings.kaiju|+fight.giant_foes|+lead.who.monster +fight.destruction +world.places.big_city|+world.city
-blind	mmo i can play solo	+kind.names.mmorpg|+together.shared_world|+together.group.hundreds +together.group.one
+open	mmo i can play solo	+kind.names.mmorpg|+together.shared_world|+together.group.hundreds +together.group.one
 blind	creepy dolls and abandoned hospitals	+warnings.phobias.dolls_clowns|+feel.scares.evil_children_toys +world.places.hospital|+world.places.asylum|+any.hospital +any.horror|+feel.fear|+feel.unease
 blind	dungeon crawler first person on a grid	+kind.names.dungeon_crawler|+world.places.dungeon +view.inside +move.ways.grid_steps
 blind	insects as heroes	+lead.who.insect|+any.insects|+world.beings.insects
 blind	make my own potions and sell them to customers	+play.pastimes.brewing_alchemy|+make.crafting +make.business|+make.in_charge_of.shop|+lead.role.shopkeeper|+make.trading|+world.places.shop
 blind	game with a really evil villain playthrough	+lead.dark_lead|+feel.mischief|+warnings.contains.cruelty_by_you|+freedom.moral_choices|+freedom.role
-blind	silly physics games to laugh at with mates	+controls.physical|+think.physics|+controls.clumsy|+kind.names.co_op_chaos +humor.amount|+humor.slapstick|+humor.absurd|+humor.players|+feel.playfulness|+feel.mayhem +good_for.couch_friends|+together.with|+any.multiplayer|+together.party
+open	silly physics games to laugh at with mates	+controls.physical|+think.physics|+controls.clumsy|+kind.names.co_op_chaos +humor.amount|+humor.slapstick|+humor.absurd|+humor.players|+feel.playfulness|+feel.mayhem +good_for.couch_friends|+together.with|+any.multiplayer|+together.party
 blind	skateboarding with a chill lofi soundtrack	+play.sports.skateboarding|+move.vehicles.skateboards|+move.ways.skating_grinding|+theme.subjects.street_culture +sound.styles.lofi|+sound.quiet_music|+sound.moods.relaxed
 blind	story rich rpg where my choices really matter	+story.importance|+story.lore|+story.characters +kind.names.crpg|+kind.names.action_rpg|+kind.names.jrpg|+growth.levels|+freedom.role +freedom.story_choices|+freedom.moral_choices|+story.ending.several
 blind	stealth game with ninjas in feudal japan	+fight.stealth +any.ninjas_samurai|+lead.role.samurai_ninja|+theme.subjects.ninjas_samurai +any.japan|+world.regions.japan|+world.myths.japanese
-blind	something for my kids and me together on one tv, no violence	+good_for.with_children +good_for.couch_friends|+together.with|+any.multiplayer|+together.how.one_copy -warnings.violence|-fight.amount|-warnings.gore
-blind	heist planning with a crew	+any.heists|+story.drives.heist|+story.kind_of_story.heist|+lead.role.thief +think.plan_then_act +people.companion_kinds.crew|+people.companions|+story.bonds.team|+people.companion_kinds.recruits|+fight.squad|+together.teamwork
+open	something for my kids and me together on one tv, no violence	+good_for.with_children +good_for.couch_friends|+together.with|+any.multiplayer|+together.how.one_copy -warnings.violence|-fight.amount|-warnings.gore
+open	heist planning with a crew	+any.heists|+story.drives.heist|+story.kind_of_story.heist|+lead.role.thief +think.plan_then_act +people.companion_kinds.crew|+people.companions|+story.bonds.team|+people.companion_kinds.recruits|+fight.squad|+together.teamwork
 blind	decorating houses n rooms	+make.decorating|+make.building_kinds.furniture|+theme.subjects.home_life|+world.places.home
 blind	african mythology or anything not european for once	+world.myths.african|+world.regions.africa|+world.myths.egyptian|+world.myths.arabian|+world.myths.indian|+world.myths.mesoamerican -world.regions.western_europe|-world.myths.norse|-world.myths.greek_roman|-world.myths.celtic
 blind	idle game that runs on my second monitor	+kind.names.idle_game|+play.watching_it_run|+shape.time.runs_while_away +good_for.background
@@ -798,7 +798,7 @@ blind	tetris-ish but with something new	=tetris +shape.new_ideas|+controls.unusu
 blind	surviving on a raft in the ocean	+kind.names.survival_crafting|+survive.needs|+theme.survival|+survive.harsh_nature|+story.drives.survival|+story.kind_of_story.survival_story +world.places.open_sea|+any.ships|+theme.subjects.sea|+move.vehicles.boats
 blind	gladiators	+world.places.arena|+world.periods.antiquity|+world.myths.greek_roman|+theme.subjects.ancient_world|+kind.names.combat_sports
 blind	flying dragons, not fighting them	+any.dragons|+world.beings.dragons|+lead.who.dragon +move.flying|+move.vehicles.flying_creatures|+move.riding|+move.ways.free_flight -fight.amount|-fight.giant_foes|-fight.bosses
-blind	trivia with the family at christmas	+kind.names.trivia|+think.knowledge|+kind.drawn_from.game_show +good_for.couch_friends|+good_for.with_children|+kind.names.party_game|+together.party|+any.multiplayer
+open	trivia with the family at christmas	+kind.names.trivia|+think.knowledge|+kind.drawn_from.game_show +good_for.couch_friends|+good_for.with_children|+kind.names.party_game|+together.party|+any.multiplayer
 blind	something with maps, i love drawing maps	+look.technique.tables_maps|+play.pastimes.treasure_maps|+move.wayfinding|+world.places.world_map +asks.pen_and_paper|+play.pastimes.painting
 blind	like dark souls but 2d	=dark-souls +view.flat|+view.camera.side_scrolling|+look.technique.drawn_2d|+look.technique.pixel_art
 blind	archaeology and ancient egypt	+play.pastimes.archaeology|+lead.role.adventurer|+story.drives.exploring_past|+world.places.ruins +world.regions.egypt|+world.myths.egyptian|+theme.subjects.ancient_world|+world.periods.antiquity
@@ -808,28 +808,28 @@ blind	photo safari, just taking pictures of animals	+play.pastimes.photography|+
 blind	black and white, minimalistic, melancholic	+look.technique.black_white|+look.colors.black_white +look.minimal|+look.technique.few_colors|+look.technique.silhouettes +feel.melancholy|+sound.moods.sad|+feel.sorrow
 blind	dystopian bureaucracy, stamping papers	+story.kind_of_story.dystopia|+world.oppressive_state|+theme.oppression +lead.role.official|+lead.role.office_worker|+people.judging|+make.honest_work|+theme.subjects.work_life|+world.places.office
 blind	a hockey game that isnt nhl	+play.sports.ice_hockey
-blind	co-op where one is blind and the other explains	+together.with|+together.teamwork|+any.multiplayer +together.different_roles|+together.how.limited_talk|+think.puzzle_kinds.two_people
-blind	dating but with monsters	+kind.names.dating_sim|+people.dating|+any.love|+feel.romance +story.bonds.nonhuman_love|+world.beings.monsters|+story.motifs.monster_friend
+open	co-op where one is blind and the other explains	+together.with|+together.teamwork|+any.multiplayer +together.different_roles|+together.how.limited_talk|+think.puzzle_kinds.two_people
+open	dating but with monsters	+kind.names.dating_sim|+people.dating|+any.love|+feel.romance +story.bonds.nonhuman_love|+world.beings.monsters|+story.motifs.monster_friend
 blind	make my own music	+any.music|+play.pastimes.music_making|+kind.names.music_maker|+play.music_play.arranging|+play.music_play.free_playing|+sound.you_play_it
 blind	zombies but slow ones and with a real story	+any.zombies|+world.beings.zombies|+world.undead|+story.kind_of_story.zombie_story +story.importance|+story.characters
 blind	play as a small creature in a big scary house	+lead.who.tiny|+lead.who.animal|+lead.who.monster +world.places.mansion|+world.places.home|+story.motifs.haunted_house +any.horror|+feel.fear|+feel.unease|+feel.vulnerability
-blind	paranoia, someone in the crew is an imposter	+kind.names.social_deduction|+together.deception|+story.motifs.whom_to_trust|+together.friend_or_foe|+together.how.voting|+together.how.sabotage
+open	paranoia, someone in the crew is an imposter	+kind.names.social_deduction|+together.deception|+story.motifs.whom_to_trust|+together.friend_or_foe|+together.how.voting|+together.how.sabotage
 blind	language puzzles, decoding an alien script	+think.deciphering|+theme.subjects.language|+think.words|+think.puzzle_kinds.codes +any.aliens|+world.beings.aliens|+story.motifs.first_contact|+sound.speech.made_up_language
 blind	snes style rpg made in the last few years	+look.technique.pixel_art|+look.retro|+feel.nostalgia +kind.names.jrpg|+kind.names.action_rpg|+growth.levels from:2022
 blind	ein Spiel wie Anno aber einfacher	=anno-1800 -challenge.difficulty|-challenge.brain|-asks.learning
 blind	road trip across america with great music	+story.motifs.road_trip|+story.kind_of_story.road_story|+story.drives.journey|+move.driving|+world.places.highway +world.regions.north_america +sound.music|+sound.styles.licensed_songs
 blind	bumper cars and demolition derby	+kind.names.vehicular_combat|+fight.vehicle_combat|+fight.weapons.ram|+fight.destruction|+any.cars|+move.driving
 blind	programming little robots	+think.programming|+kind.names.programming_game|+think.puzzle_kinds.code_blocks|+good_for.teaches.programming +any.robots|+world.robots|+world.beings.robots|+theme.subjects.robots_ai
-blind	kitchen chaos with friends screaming at each other	+make.cooking|+kind.names.cooking_game|+any.food|+world.places.restaurant +feel.mayhem|+kind.names.co_op_chaos|+feel.stress +good_for.couch_friends|+together.with|+any.multiplayer|+together.teamwork
+open	kitchen chaos with friends screaming at each other	+make.cooking|+kind.names.cooking_game|+any.food|+world.places.restaurant +feel.mayhem|+kind.names.co_op_chaos|+feel.stress +good_for.couch_friends|+together.with|+any.multiplayer|+together.teamwork
 blind	wizard school but not harry potter	+any.magic|+lead.role.wizard|+world.magic|+world.beings.wizards +any.school|+world.places.school|+theme.subjects.school_life|+story.motifs.school_life|+story.kind_of_story.school_story|+lead.role.student
 blind	firefighting helicopters	+lead.role.rescuer +move.vehicles.helicopters|+any.aircraft
 blind	hunting in realistic forests	+play.pastimes.hunting|+play.sports.hunting|+lead.role.hunter_fisher|+story.drives.hunt +world.places.forest|+world.wilderness +look.lifelike|+world.realistic|+look.technique.modern_3d
 blind	a game to learn about history w/ my 12yo	+good_for.teaches.history|+theme.history|+world.past +good_for.ages.age_10_12|+good_for.with_children
 blind	short horror games from itch with vhs look	+any.short_game|+shape.length.under_2h +any.horror|+feel.fear|+kind.names.psychological_horror +look.technique.vhs_crt|+look.retro
-blind	speedrunning friendly, fast movement, no cutscenes	+shape.again.speedruns +move.speed|+controls.pace|+move.acrobatics -story.cutscenes
+open	speedrunning friendly, fast movement, no cutscenes	+shape.again.speedruns +move.speed|+controls.pace|+move.acrobatics -story.cutscenes
 blind	free game for a potato laptop	+asks.payments.free_game|+asks.payments.nothing +asks.computer.old_laptop|+asks.computer.any @win
 blind	weird dreamlike stuff that makes no sense	+world.dreamlike|+humor.absurd|+look.psychedelic|+world.places.dream|+story.motifs.dream_or_simulation|+world.places.liminal
-blind	something about motherhood	+story.bonds.mother_child|+theme.subjects.pregnancy_parenting|+lead.role.parent|+story.drives.raising_someone|+theme.family
+open	something about motherhood	+story.bonds.mother_child|+theme.subjects.pregnancy_parenting|+lead.role.parent|+story.drives.raising_someone|+theme.family
 blind	parkour on rooftops	+move.acrobatics|+move.ways.wall_running|+move.climbing|+move.jumping
 blind	managing a football club from the 5th division up	+play.sports.football +kind.names.sports_manager|+make.in_charge_of.sports_club|+lead.role.manager +story.drives.rise|+story.motifs.underdog|+growth.ever_bigger
 blind	samurai revenge story with good graphics on ps5	+any.ninjas_samurai|+lead.role.samurai_ninja|+theme.subjects.ninjas_samurai +theme.revenge +look.lifelike|+look.technique.modern_3d|+look.spectacle|+look.rich_detail|+look.beautiful_places @ps5

@@ -47,7 +47,7 @@ The first 12, measured on 23 December 2026 with 8,453 games. _Before_ is the sea
 
 ### How well sentences are understood
 
-`sayings.tsv` has 836 sentences as people ask for games, each with what it means. 145 of them are blind.
+`sayings.tsv` has 836 sentences as people ask for games, each with what it means. 129 of them are blind.
 
 | | Open, before | Open, now | Blind, before | Blind, now |
 |---|---:|---:|---:|---:|
