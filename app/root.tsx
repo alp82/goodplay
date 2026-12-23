@@ -19,12 +19,12 @@ import type { Route } from "./+types/root";
 import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
 import { Arrival } from "./components/arrival";
-import { Controller } from "./components/controller";
 import { EmptySpot } from "./components/empty-spot";
 import { Icon, Mark } from "./components/icons";
 import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
+import { WaitForController } from "./components/wait-for-controller";
 import { inTurn } from "./crowd.server";
 import { isMadeUp } from "./database.server";
 import mark from "./mark.svg?url";
@@ -124,7 +124,7 @@ export function Layout({ children }: { children: ReactNode }) {
           )}
         </footer>
         <Arrival />
-        <Controller />
+        <WaitForController />
         <TasteLayer />
         <ScrollRestoration />
         <Scripts />
