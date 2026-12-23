@@ -11,5 +11,12 @@ export default [
   route("for-you", "routes/for-you.tsx"),
   route("taste/:what", "routes/taste.ts"),
   route("about", "routes/about.tsx"),
+  route("sign-in", "routes/sign-in.tsx"),
+  route("sign-up", "routes/sign-in.tsx", { id: "sign-up" }),
+  route("sign-in/mail", "routes/open-mail.tsx"),
+  route("sign-in/callback/:way", "routes/way-back.ts"),
+  route("account", "routes/account.tsx"),
+  route("account/list", "routes/account-list.ts"),
+  route("account/leave", "routes/account-leave.ts"),
   route("health", "routes/health.ts"),
 ] satisfies RouteConfig;

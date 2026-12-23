@@ -15,7 +15,14 @@ const PROPERTIES: Record<string, string> = {
 const COLLECTORS = ["Q21039459", "Q150248", "Q40160", "Q131917281", "Q117190337"];
 
 /** Where a program of ours sends requests. A new place is a new source, or somebody's data that leaves. */
-const REQUESTS_FROM = new Set(["core/igdb/client.ts", "core/steam/client.ts", "core/wikidata/client.ts", "core/wikipedia/client.ts", "app/taste/ask.ts", "app/components/feel/use-answer.ts"]);
+const REQUESTS_FROM = new Set([
+  "core/igdb/client.ts", "core/steam/client.ts", "core/wikidata/client.ts", "core/wikipedia/client.ts",
+  "app/taste/ask.ts", "app/components/feel/use-answer.ts",
+  // Asks Steam whether it has written what somebody came back with, and nothing about games.
+  "core/accounts/steam.ts",
+  // Both ask our own server, about the account that somebody is signed in to.
+  "app/account/sync.ts", "app/account/leave.ts",
+]);
 
 /** Every site that the code names: sources, credits and the links on a game's page. */
 const SITES = new Set([
@@ -24,6 +31,10 @@ const SITES = new Set([
   "query.wikidata.org", "www.wikidata.org", "en.wikipedia.org",
   "www.pcgamingwiki.com", "strategywiki.org", "www.humblebundle.com",
   "github.com", "www.w3.org",
+  // Signing in with Steam, and the names of its fields.
+  "steamcommunity.com", "specs.openid.net",
+  // Where somebody finds the mail that we have sent them.
+  "mail.google.com", "outlook.live.com", "mail.yahoo.com", "www.icloud.com", "mail.proton.me", "www.gmx.net", "web.de",
 ]);
 
 export const sources: Rule[] = [

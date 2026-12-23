@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
+import { useIsArriving } from "../account/keep.ts";
+import { SaveThem, SaveThemOnce } from "../components/account/save-them";
 import { coverAddress } from "../components/cover";
 import { EmptySpot } from "../components/empty-spot";
 import { AmongFilters } from "../components/feel/among";
@@ -43,14 +45,21 @@ type View = keyof typeof VIEWS;
  */
 const HIDE_START = `try{var f=JSON.parse(localStorage.getItem("goodplay.taste"));if(f.games.filter(function(g){return g.verdict==="loved"}).length>=${ENOUGH_LOVED})document.currentScript.parentElement.dataset.known=""}catch(e){}`;
 
-export default function ForYou({ loaderData }: Route.ComponentProps) {
+/** Somebody else's list, or one that has just arrived from an account, begins the page anew. */
+export default function ForYou(props: Route.ComponentProps) {
+  const { link } = useTaste();
+  return <Page key={link?.is === "in" ? link.account : (link?.is ?? "guest")} {...props} />;
+}
+
+function Page({ loaderData, matches }: Route.ComponentProps) {
   const { first, platforms, learns } = loaderData;
   const isHere = useIsHere();
+  const isArriving = useIsArriving(matches[0].loaderData);
   const { form } = useTaste();
   const loved = form.games.filter(({ verdict }) => verdict === "loved").length;
   /** The start stays until somebody has seen enough of it, also when three games are said. */
   const [rating, setRating] = useState<boolean | null>(null);
-  if (isHere && rating === null) setRating(loved < ENOUGH_LOVED);
+  if (isHere && !isArriving && rating === null) setRating(loved < ENOUGH_LOVED);
   const starts = rating ?? true;
   useEffect(watchTouch, []);
   const turn = (to: boolean) => {
@@ -70,6 +79,8 @@ export default function ForYou({ loaderData }: Route.ComponentProps) {
       {!isHere && <script dangerouslySetInnerHTML={{ __html: HIDE_START }} />}
       {!learns ? (
         <NothingToLearnFrom />
+      ) : isArriving ? (
+        <h1 className="headline">Getting your games …</h1>
       ) : starts ? (
         <Start first={first} onDone={() => goOn(false)}>
           {isHere && <Forget onForgotten={() => turn(true)} />}
@@ -223,22 +234,25 @@ function GamesForYou({ games, hungFor, waiting, missing, onRate, onWiden }: Game
     );
   }
   return (
-    <section className="results own-wall" aria-label="Games for you" aria-busy={waiting}>
-      {shown.length > 0 && <OwnWall games={shown} name="for-you" hungFor={hungFor} first />}
-      {sure.length > shown.length && (
-        <p className="more">
-          <button type="button" className="button" onClick={() => setMost((count) => count + MORE)} data-stop="">
-            More games
-          </button>
-        </p>
-      )}
-      {sure.length === shown.length && unsure.length > 0 && (
-        <>
-          <h2>{LEVEL_WORDS.open}</h2>
-          <OwnWall games={unsure} name="for-you-unsure" hungFor={hungFor} first={shown.length === 0} />
-        </>
-      )}
-    </section>
+    <>
+      <SaveThemOnce />
+      <section className="results own-wall" aria-label="Games for you" aria-busy={waiting}>
+        {shown.length > 0 && <OwnWall games={shown} name="for-you" hungFor={hungFor} first />}
+        {sure.length > shown.length && (
+          <p className="more">
+            <button type="button" className="button" onClick={() => setMost((count) => count + MORE)} data-stop="">
+              More games
+            </button>
+          </p>
+        )}
+        {sure.length === shown.length && unsure.length > 0 && (
+          <>
+            <h2>{LEVEL_WORDS.open}</h2>
+            <OwnWall games={unsure} name="for-you-unsure" hungFor={hungFor} first={shown.length === 0} />
+          </>
+        )}
+      </section>
+    </>
   );
 }
 
@@ -281,6 +295,7 @@ function YourGames({ form, portrait, onRate, onForgotten }: { form: TasteForm; p
         <Icon name="plus" />
         Rate more games
       </button>
+      <SaveThem />
       <SaidList form={form} verdict="loved" />
       <SaidList form={form} verdict="fine" />
       <SaidList form={form} verdict="no" words={portrait?.against} />

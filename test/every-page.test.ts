@@ -13,6 +13,10 @@ const PAGES: Record<string, string[]> = {
   "routes/draw.tsx": ["/draw"],
   "routes/for-you.tsx": ["/for-you"],
   "routes/about.tsx": ["/about"],
+  "routes/sign-in.tsx": ["/sign-in", "/sign-up"],
+  "routes/open-mail.tsx": ["/sign-in/mail"],
+  // Nobody is signed in here, so it leads to signing in. test/accounts.test.ts looks at the page itself.
+  "routes/account.tsx": ["/account"],
 };
 const addresses = Object.values(PAGES).flat();
 
@@ -29,7 +33,7 @@ const htmlOf = async (path: string) => {
 };
 
 test("every page of app/routes.ts is looked at here", () => {
-  const pages = routes.map(({ file }) => file).filter((file) => file.endsWith(".tsx"));
+  const pages = [...new Set(routes.map(({ file }) => file))].filter((file) => file.endsWith(".tsx"));
   expect(Object.keys(PAGES).toSorted(), "Give each new page an address in PAGES").toEqual(pages.toSorted());
 });
 

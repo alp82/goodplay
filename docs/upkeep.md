@@ -94,7 +94,7 @@ Use one of the two. Before you import something by hand, nothing has to be stopp
 
 ## Backups
 
-Every day each part goes into a file of its own in `backups/<database>/`: the fingerprints with their lists and queue, and what a person decided about matches. The file is read back and counted before an older one goes. One is kept for each of the last 7 days, 5 weeks and 12 months.
+Every day each part goes into a file of its own in `backups/<database>/`: the fingerprints with their lists and queue, what a person decided about matches, and the [accounts](accounts.md#backups). The file is read back and counted before an older one goes. One is kept for each of the last 7 days, 5 weeks and 12 months. Of the accounts none gets older than 30 days, so that somebody who has deleted theirs is gone from there as well.
 
 - **`GOODPLAY_BACKUPS` in `.env` names another folder**, and `GOODPLAY_BACKUPS_COPY` a second one, which gets a backup of its own. Put one of them on another disk than the database, or all of it is lost with that disk. The second folder has to exist: when its disk is missing, the step fails and `status` says so. `status` also says on how many disks the backups are.
 - **Something new that can't be fetched again** joins with an entry in `PARTS` in [`core/backup/parts.ts`](../core/backup/parts.ts). A test fails until every table has its place there.

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -26,7 +26,7 @@ let count = 0;
 
 beforeAll(() => importMadeUpCatalog(sql));
 beforeEach(async () => {
-  await sql`truncate fingerprint_lists, fingerprint_refusals restart identity cascade`;
+  await sql`truncate fingerprint_lists, fingerprint_refusals, accounts restart identity cascade`;
   await sql`update external_ids set decision = 'candidate', decided_by = null, decided_at = null where decided_by = 'person'`;
   await mkdir((folder = join(root, String((count += 1)))));
 });
@@ -40,6 +40,11 @@ async function judge(games: number): Promise<void> {
 async function reject(igdbId: number): Promise<void> {
   const gameId = await idOf(igdbId);
   await sql.begin((tx) => decideSteamMatch(tx, { appId: madeUpAppId(igdbId), gameId, decision: "rejected", reason: "Another game", at: NOW }));
+}
+async function signUp(id: string, igdbId: number): Promise<void> {
+  await sql`insert into accounts (id, email, email_verified) values (${id}, ${`${id}@example.com`}, true)`;
+  await sql`insert into account_lists (account_id, revision) values (${id}, 1)`;
+  await sql`insert into account_verdicts (account_id, game_id, verdict, said_at, changed_at, revision) values (${id}, ${await idOf(igdbId)}, 'loved', ${NOW}, ${NOW}, 1)`;
 }
 const back = (options: { now?: Date; trust?: boolean } = {}) => writeDailyBackup(sql, folder, { now: NOW, ...options });
 
@@ -76,12 +81,14 @@ describe("which backups are kept", () => {
 });
 
 describe("a daily backup", () => {
-  test("holds the answers and the decisions, was read back, and replaces no other", async () => {
+  test("holds the answers, the decisions and the accounts, was read back, and replaces no other", async () => {
     await judge(5);
     await reject(9);
-    expect(await back()).toEqual({ list: 1, answer: 5, decision: 1 });
+    await signUp("anna", 9);
+    expect(await back()).toEqual({ list: 1, answer: 5, decision: 1, account: 1 });
     await back({ now: new Date(NOW.getTime() + DAY) });
     expect((await readdir(folder)).toSorted()).toEqual([
+      "accounts-2026-12-23T03-00-00.jsonl.gz", "accounts-2026-12-24T03-00-00.jsonl.gz",
       "decisions-2026-12-23T03-00-00.jsonl.gz", "decisions-2026-12-24T03-00-00.jsonl.gz",
       "fingerprints-2026-12-23T03-00-00.jsonl.gz", "fingerprints-2026-12-24T03-00-00.jsonl.gz",
     ]);
@@ -114,6 +121,16 @@ describe("a daily backup", () => {
     expect(await readdir(folder)).toEqual(["fingerprints-2026-12-23T03-00-00.jsonl.gz"]);
   });
 
+  test("of the accounts can be read only by its owner, and is gone after a month, so whoever has deleted theirs is too", async () => {
+    await signUp("anna", 9);
+    await signUp("ben", 9);
+    await back();
+    expect((await stat(join(folder, "accounts-2026-12-23T03-00-00.jsonl.gz"))).mode & 0o077).toBe(0);
+    await sql`delete from accounts where id = 'ben'`;
+    await back({ now: new Date(NOW.getTime() + 31 * DAY) });
+    expect(await readdir(folder)).toEqual(["accounts-2027-01-23T03-00-00.jsonl.gz"]);
+  });
+
   test("clears up what a killed run has left", async () => {
     await judge(2);
     await writeFile(join(folder, "fingerprints-2026-12-22T03-00-00.jsonl.gz.unfinished"), "half");
@@ -126,6 +143,7 @@ test("a database that was lost comes back from an import, a rebuild and the back
   const other = await testDatabase();
   await judge(12);
   await reject(9);
+  await signUp("anna", 9);
   await rebuildAll(sql);
   await back();
   // The newest file broke on the disk, so the one before it has to do.
@@ -138,6 +156,7 @@ test("a database that was lost comes back from an import, a rebuild and the back
   expect(await restoreDailyBackup(other, folder, { now: NOW, log: (line) => log.push(line) })).toEqual([
     { part: "fingerprints", file: "fingerprints-2026-12-23T03-00-00.jsonl.gz", added: 12, alreadyThere: 0, missing: 0 },
     { part: "decisions", file: "decisions-2026-12-23T03-00-00.jsonl.gz", added: 1, alreadyThere: 0, missing: 0 },
+    { part: "accounts", file: "accounts-2026-12-23T03-00-00.jsonl.gz", added: 1, alreadyThere: 0, missing: 0 },
   ]);
   expect(log.join()).toContain("fingerprints-2026-12-23T04-00-00.jsonl.gz");
   await rebuildAll(other);
@@ -146,10 +165,11 @@ test("a database that was lost comes back from an import, a rebuild and the back
     database`select g.igdb_id, a.writer, a.knows, a.traits, a.unknown, a.written_at from fingerprint_answers a join games g on g.id = a.game_id order by 1, 2`,
     database`select g.igdb_id, f.traits, f.state from fingerprints f join games g on g.id = f.game_id order by 1`,
     database`select g.igdb_id, e.external_id, e.decision, e.reason, e.decided_at from external_ids e join games g on g.id = e.game_id where e.decided_by = 'person'`,
+    database`select g.igdb_id, a.email, v.verdict, v.said_at from account_verdicts v join accounts a on a.id = v.account_id join games g on g.id = v.game_id`,
     database`select g.igdb_id, c.name, c.combined from catalog c join games g on g.id = c.game_id order by 1`,
   ]);
   expect(await idOf(9, other)).not.toBe(await idOf(9));
   expect(await everything(other)).toEqual(await everything(sql));
   // Twice does no harm.
-  expect(await restoreDailyBackup(other, folder, { now: NOW })).toMatchObject([{ added: 0, alreadyThere: 12 }, { added: 0, alreadyThere: 1 }]);
+  expect(await restoreDailyBackup(other, folder, { now: NOW })).toMatchObject([{ added: 0, alreadyThere: 12 }, { added: 0, alreadyThere: 1 }, { added: 0, alreadyThere: 1 }]);
 }, 30_000);

@@ -42,8 +42,8 @@ What the data allows today is recorded in `docs/research/game-data-sources.md`. 
 - **Many games have few votes or none.** Most of a full catalog will be like this, so it is a normal state and not an error.
 - **Not every game is on Steam.** Console and mobile games have fewer sources.
 - **Goodplay is non-commercial.** The data is used on that basis. Showing a blended score still needs the go-ahead described in the research, and IGDB has to be credited and linked.
-- **The first version** is the catalog, the combined score, links to reviews, similar games, finding by feel, and games for somebody's own taste. No accounts and no prices: nothing may depend on signing in.
-- **A taste belongs to the person.** What they say about games stays in their browser, and Goodplay neither stores nor logs it. They can correct what was learned and forget everything. How well a game fits them is said in words, so that nobody takes it for the score.
+- **The first version** is the catalog, the combined score, links to reviews, similar games, finding by feel, and games for somebody's own taste. No prices. Accounts keep one's games on every device, and nothing else may depend on signing in.
+- **A taste belongs to the person.** What they say about games stays in their browser. Goodplay stores it only for somebody who has made an account, never logs it, and deletes it together with the account. They can correct what was learned and forget everything. How well a game fits them is said in words, so that nobody takes it for the score.
 
 Terms to use the same way everywhere:
 
@@ -90,4 +90,3 @@ Terms to use the same way everywhere:
 ## Still open
 
 - How many votes are enough for a score, and how exactly the sources are combined.
-- Whether and when accounts come. What a browser keeps today has a version and the time of each verdict, so that an account could take it over.

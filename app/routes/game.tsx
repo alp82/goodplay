@@ -314,6 +314,8 @@ function sideText(score: number | null, votes: number, one: string, more: string
 }
 
 const SOURCE_NAMES = { igdb: "IGDB", steam: "Steam", wikipedia: "Wikipedia" } as const;
+/** Critics that only Wikidata knows count as Wikipedia's, but a reader finds them there. */
+const siteOf = ({ source, urls: [url] }: SourceScore) => (url?.startsWith("https://www.wikidata.org/") ? "Wikidata" : SOURCE_NAMES[source]);
 
 function Sources({ sources, scored }: { sources: SourceScore[]; scored: boolean }) {
   if (sources.length === 0) return null;
@@ -336,14 +338,14 @@ function Sources({ sources, scored }: { sources: SourceScore[]; scored: boolean 
           {sources.map((source) => (
             <tr key={`${source.source} ${source.audience}`} data-source={source.source} data-audience={source.audience}>
               <th scope="row" className={source.audience}>
-                {SOURCE_NAMES[source.source]} {source.audience}
+                {siteOf(source)} {source.audience}
               </th>
               <td>{sourceText(source)}</td>
               {source.counted === null ? <td>Too few votes to count</td> : <td data-label="Counts as">{wholeScore(source.counted)}</td>}
               <td>
                 {source.urls.map((url, index) => (
                   <a key={url} href={url}>
-                    Read on {url.startsWith("https://www.wikidata.org/") ? "Wikidata" : SOURCE_NAMES[source.source]}
+                    Read on {siteOf(source)}
                     {source.urls.length > 1 && ` (${index + 1})`}
                     <Icon name="out" />
                   </a>

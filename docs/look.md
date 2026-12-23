@@ -154,6 +154,18 @@ The button "For me" stands with the filters, because it does what they do: other
 - **It has a person as its sign, and turns pink when it is on.** As a word in the sentence ("and for me") it needed another sentence that said what it does.
 - **Whoever hasn't said three games they loved** gets to `/for-you` with it, where a table of covers asks for them.
 
+## Signing in
+
+`/sign-in` and `/sign-up` are one page with two headlines, because Google, Steam, Discord and a link by mail don't care whether somebody is new. How it works is in [`accounts.md`](accounts.md).
+
+- **The covers beside the form are the ones an account is for.** Somebody who has said something about games sees their own, loved ones first and with a heart, and the headline is "Save your 12 games". Everybody else sees well-known games. On a phone they are one row above the form.
+- **What takes one press comes first.** Then the address with "Email me a link", and a password only for whoever asks for one. The way that was used last in this browser says "Last time".
+- **"Check your mail" is a state of the same page**, and offers to open the mailbox when the address tells which one it is. Opening the link in another tab brings this one along. Opened somewhere else, the link leads to a page of the same kind, with the address and one button.
+- **Being signed in is quiet:** the pill "Sign in" in the header becomes a round button with a person, and the note at the lower edge says that the games are in the account now.
+- **The account** lists every way with one button each. Signing out needs no question, because nothing is lost by it. Deleting asks once, in its place.
+
+**The invitation** says "Your 12 games are only in this browser." with "Save them", and only to somebody without an account. It stands in "Your games" beside the name of the first list, from ten games on. Above the first wall that hangs for somebody it is a line, from five games on, and after that visit it never comes back there. It is a part of the page and covers nothing.
+
 ## Names in every script
 
 [`app/wall/letters.ts`](../app/wall/letters.ts) knows how much room a name takes and where it may break: a Japanese letter is twice as wide as a Latin one, and Korean breaks between words only. `<Name>` sets every game name. It keeps the year out of an Arabic name, gives higher letters a higher line, and tells a screen reader that a name is Japanese or Korean.
@@ -198,6 +210,8 @@ Something moves when it answers a person or when the score lands. Only position,
 | Saying what one thinks of a game | The badge is stamped on its corner. For "Loved it", hearts burst | 0.25 s, and 0.7 s for the hearts |
 | Answering at the start | A loved game flies to the others at the lower edge, and any other one drops or rises away. The next one is dealt into its place | 0.44 s, or 0.26 s |
 | "Show new games", or another kind | Covers that stay move to their new places, as with a filter | 0.5 s |
+| The page for signing in opens | Its covers come up one after the other | 0.42 s, each 26 ms after the last |
+| A link by mail is on its way | The letter lands beside the headline | 0.46 s |
 | An answer takes longer than a quarter of a second | The mark turns, and the old results dim | until it is there |
 
 - A score lands once per visit. On a small screen it waits until someone can see it.

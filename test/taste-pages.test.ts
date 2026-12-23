@@ -225,7 +225,7 @@ describe("what somebody says about games is theirs", () => {
     await sql`alter table catalog_that_is_gone rename to catalog`;
     expect(answers.map(({ status }) => status)).toEqual([500, 500]);
     expect(await Promise.all(answers.map((answer) => answer.text()))).toEqual(["", ""]);
-    expect(said.toSorted()).toEqual(["cards", "feel"].map((what) => `Working out a taste failed (${what}): PostgresError`));
+    expect(said.toSorted()).toEqual(["cards", "feel"].map((what) => `Working out a taste (${what}) failed: PostgresError`));
   });
 
   test("nobody on the way may keep an answer", async () => {

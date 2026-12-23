@@ -1,3 +1,4 @@
+import { ACCOUNT_BACKUP, KEEP_BACKUPS, restoreAccounts, writeAccounts } from "../accounts/backup.ts";
 import type { BackupKind } from "../db/backup.ts";
 import type { Database } from "../db/client.ts";
 import { restoreBackup, writeBackup } from "../fingerprint/backup.ts";
@@ -41,12 +42,29 @@ export const PARTS: Part[] = [
     },
   },
   { name: "decisions", kind: DECISION_BACKUP, write: writeDecisions, restore: restoreDecisions },
+  {
+    name: "accounts",
+    kind: ACCOUNT_BACKUP,
+    write: async (sql, path, now) => {
+      const { accounts } = await writeAccounts(sql, path, now);
+      return { account: accounts };
+    },
+    restore: async (sql, path) => {
+      const { accounts, alreadyThere, missing } = await restoreAccounts(sql, path);
+      return { added: accounts, alreadyThere, missing };
+    },
+    // Whoever has deleted their account is gone from every file by then.
+    keepDays: KEEP_BACKUPS,
+  },
 ];
 
 /** Where the rows of every table come from after a database was lost. A test compares this with the real tables. */
 export const TABLES = {
   /** Only a backup has them. */
-  backup: ["fingerprint_lists", "fingerprint_queue", "fingerprint_handouts", "fingerprint_answers"],
+  backup: [
+    "fingerprint_lists", "fingerprint_queue", "fingerprint_handouts", "fingerprint_answers",
+    "accounts", "account_ways", "account_lists", "account_verdicts", "account_leanings",
+  ],
   /** The imports bring them. What a person decided in external_ids is in the backup too. */
   sources: [
     "catalog_origin", "terms", "games", "game_links", "alternative_names", "releases", "game_companies", "websites", "external_ids",
@@ -63,4 +81,6 @@ export const TABLES = {
     "migrations", "imports", "import_progress", "import_findings", "steam_calls", "fingerprint_refusals", "fingerprint_calls",
     "upkeep_runs", "upkeep_steps", "audits",
   ],
+  /** They live for minutes or weeks. Without them people sign in once more, and nobody is held to the tries that they have used up. */
+  passing: ["account_sessions", "account_proofs", "account_tries"],
 };
