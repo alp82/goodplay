@@ -5,7 +5,7 @@ open	need a game for the train without internet	+good_for.on_the_go +asks.works_
 open	sth to play while listening to a podcast	+good_for.listening|+good_for.background
 open	game with a good story but not much reading	+story.importance -asks.reading
 open	im bored of open worlds, want something tight and linear	-shape.open_world +shape.linear
-open	co-op for 2 on the couch, not too hard	+good_for.couch_friends|+together.with|+together.group.two -challenge.difficulty
+open	co-op for 2 on the couch, not too hard	+good_for.couch_friends|+together.with|+together.group.two -challenge.difficulty play:two-on-one-screen
 open	a game about grief that made you cry	+theme.grief|+feel.sorrow +feel.sorrow|+story.kind_of_story.tragedy|+feel.melancholy
 open	roguelikes with short runs	+shape.runs|+kind.names.roguelike +any.short_sessions|+shape.sitting.m15_30|+shape.sitting.m5_15
 open	citybuilder without combat	+kind.names.city_builder|+make.settlement|+make.in_charge_of.city -fight.amount
@@ -54,7 +54,7 @@ open	get better at geography	+good_for.teaches.geography
 open	something to play with my dad	+together.with|+good_for.couch_friends|+good_for.with_partner|+together.group.two
 open	date night games	+good_for.with_partner
 open	long distance relationship game	+together.with|+good_for.with_partner
-open	4 player couch party games	+together.group.three_four +good_for.couch_friends|+together.party
+open	4 player couch party games	+together.group.three_four +good_for.couch_friends|+together.party play:four-on-one-screen
 open	lan party games	+together.party|+together.against|+good_for.couch_friends
 open	game for 6 people with one controller	+together.group.five_eight +together.how.pass_around
 open	on the toilet	+any.short_sessions|+good_for.on_the_go
@@ -336,7 +336,7 @@ open	crpg with turn based combat and actual consequences, no voice acting needed
 open	boomer shooter with crunchy pixel guns and a metal soundtrack	+kind.names.retro_shooter|+kind.names.arena_shooter +look.technique.pixel_art|+look.retro|+look.technique.pixel_3d +sound.styles.metal|+sound.driving_music|+sound.moods.aggressive
 open	imm sim where i can stack crates and break the level	+kind.names.immersive_sim|+freedom.approach +freedom.experiments|+controls.physical|+fight.flow.environment_use|+freedom.foreseen
 open	cozy factory game without biters or any enemies	+kind.names.factory_game|+make.production|+make.in_charge_of.factory|+make.building_kinds.machines +feel.coziness|+feel.calm|+good_for.winding_down -fight.amount|-fight.holding_ground|-fight.flow.waves
-open	arpg with deep skill trees, couch coop for me and my gf	+kind.names.action_rpg|+kind.names.loot_rpg|+kind.names.hack_and_slash +growth.builds|+growth.synergies|+growth.levels +any.multiplayer|+together.with|+good_for.couch_friends|+together.group.two|+together.how.whole_story_coop
+open	arpg with deep skill trees, couch coop for me and my gf	+kind.names.action_rpg|+kind.names.loot_rpg|+kind.names.hack_and_slash +growth.builds|+growth.synergies|+growth.levels +any.multiplayer|+together.with|+good_for.couch_friends|+together.group.two|+together.how.whole_story_coop play:two-on-one-screen
 open	something like factorio but shorter	=factorio +any.short_game|+any.weekend_game|+shape.length.h5_10|+shape.length.h10_20
 open	4x in space, less micro pls	+kind.names.four_x|+think.strategy +any.space|+make.in_charge_of.space_empire|+world.places.galaxy_map|+world.space -controls.multitasking|-view.busy_screen
 open	jrpg under 30 hours, no random encounters	+kind.names.jrpg +shape.length.h10_20|+shape.length.h20_40|+any.weekend_game -fight.flow.random_encounters
@@ -497,7 +497,7 @@ open	burned out. no timer no enemies no points	+good_for.winding_down|+feel.calm
 open	for the evening with a glass of wine, beautiful pictures and a story	+good_for.winding_down|+feel.calm|+feel.coziness +look.beautiful_places|+look.spectacle|+look.rich_detail +story.importance|+kind.names.narrative_adventure|+kind.names.interactive_drama
 open	a love story for grown ups, not a teenager one	+any.love|+feel.romance|+story.kind_of_story.love_story|+people.dating|+story.bonds.couple +good_for.ages.adults -lead.who.teenager|-story.motifs.school_life|-story.kind_of_story.coming_of_age|-story.kind_of_story.school_story
 open	Dating but the people are over 40	+people.dating|+kind.names.dating_sim|+theme.subjects.love_life|+feel.romance|+any.love +good_for.ages.adults|+lead.who.old_person|+theme.growing_old
-open	two players on one sofa, she never plays, I play sometimes	+good_for.couch_friends|+together.group.two|+good_for.with_partner +good_for.first_game|+together.how.uneven_skill|+together.how.helper
+open	two players on one sofa, she never plays, I play sometimes	+good_for.couch_friends|+together.group.two|+good_for.with_partner +good_for.first_game|+together.how.uneven_skill|+together.how.helper play:two-on-one-screen
 open	family game for four people on christmas eve	+good_for.with_children|+together.party|+good_for.couch_friends|+kind.names.party_game +together.group.three_four +world.season.christmas|+theme.subjects.holidays
 open	party game where everybody uses the phone	+kind.names.party_game|+together.party +controls.ways_to_play.second_screen|+together.how.meet_in_person
 open	quiz for the whole family	+kind.names.trivia|+think.knowledge +good_for.with_children|+together.party|+good_for.couch_friends
@@ -693,7 +693,7 @@ blind	smth chill to play while listening to podcasts	+feel.calm|+feel.coziness|+
 blind	game where you run a little bookshop	+make.in_charge_of.shop|+make.business|+lead.role.shopkeeper|+world.places.shop +theme.subjects.books|+world.places.library
 blind	horror but no jumpscares pls	+any.horror|+feel.fear|+kind.names.survival_horror|+kind.names.psychological_horror|+kind.names.hide_horror -warnings.phobias.jump_scares
 blind	somthing like stardew valley but in space	=stardew-valley +any.space|+world.space|+world.places.alien_planet|+world.places.space_station|+theme.subjects.space_travel
-open	couch coop for me and my gf, she never plays games	+good_for.couch_friends|+together.with|+any.multiplayer|+together.group.two +good_for.with_partner|+good_for.first_game
+open	couch coop for me and my gf, she never plays games	+good_for.couch_friends|+together.with|+any.multiplayer|+together.group.two +good_for.with_partner|+good_for.first_game play:two-on-one-screen
 blind	gemütliches Aufbauspiel ohne Kampf	+feel.coziness|+feel.calm +make.settlement|+make.building|+kind.names.city_builder|+kind.names.colony_sim|+make.in_charge_of.village|+make.in_charge_of.city -fight.amount
 blind	short game i can finish in one evening that makes me cry	+any.short_game|+shape.length.under_2h|+shape.length.h2_5 +feel.sorrow|+feel.melancholy|+story.kind_of_story.tragedy|+story.ending.sad|+sound.moods.sad
 blind	trains. just trains	+any.trains|+world.places.train|+move.vehicles.trains|+theme.subjects.trains

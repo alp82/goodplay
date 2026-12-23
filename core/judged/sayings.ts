@@ -11,7 +11,7 @@ export interface Saying {
    * What has to be understood, each as one or more ways that are all right:
    * `+any.trains|move.trains` is wanted, `-fight.amount` is less of it or none,
    * `=portal` is a game or one of its series, and `@switch`, `from:1990` and
-   * `to:1999` say which games.
+   * `to:1999` say which games, as does `play:two-online`.
    */
   means: string[][];
 }
@@ -36,7 +36,7 @@ export async function hear(sql: Database, sayings: Saying[]): Promise<Heard[]> {
 }
 
 function compare(saying: Saying, { like, more, less, never, among, left }: Understood): Heard {
-  const said = [...more.map(({ address }) => `+${address}`), ...[...less, ...never].map(({ address }) => `-${address}`), ...like.map(({ slug }) => `=${slug}`)];
+  const said = [...more.map(({ address }) => `+${address}`), ...[...less, ...never].map(({ address }) => `-${address}`), ...like.map(({ slug }) => `=${slug}`), ...(among.play ? [`play:${among.play}`] : [])];
   const isSaid = (way: string, one: string) => way === one || (way[0] === "=" && one[0] === "=" && isRelated(way, one));
   const isAmong = (way: string) => way === `@${among.platform}` || isYear(way, "from:", among.from) || isYear(way, "to:", among.to);
   return {

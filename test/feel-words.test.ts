@@ -48,13 +48,13 @@ describe("the address of a search", () => {
 describe("which games can hang", () => {
   test("a typed sentence changes only what it says, and years go together", () => {
     const mac = read("more=feel.calm&play=two-online&platform=mac&from=1990&to=1999");
-    expect(withAmong(mac, { platform: "ps5", from: null, to: null })).toEqual({ ...mac, among: { play: "two-online", platform: "ps5", from: 1990, to: 1999 } });
-    expect(withAmong(mac, { platform: null, from: 2015, to: null })).toEqual({ ...mac, among: { play: "two-online", platform: "mac", from: 2015, to: null } });
+    expect(withAmong(mac, { play: null, platform: "ps5", from: null, to: null })).toEqual({ ...mac, among: { play: "two-online", platform: "ps5", from: 1990, to: 1999 } });
+    expect(withAmong(mac, { play: "four-on-one-screen", platform: null, from: 2015, to: null })).toEqual({ ...mac, among: { play: "four-on-one-screen", platform: "mac", from: 2015, to: null } });
   });
 
   test("is said in words", () => {
-    expect(amongText({ platform: "ps5", from: 1990, to: 1999 }, "PlayStation 5")).toBe("from 1990 to 1999, for PlayStation 5");
-    const years = ([[2015, null], [null, 1989], [2015, 2015], [null, null]] as const).map(([from, to]) => amongText({ platform: null, from, to }, null));
+    expect(amongText({ play: "two-on-one-screen", platform: "ps5", from: 1990, to: 1999 }, "PlayStation 5")).toBe("for two on one screen, from 1990 to 1999, for PlayStation 5");
+    const years = ([[2015, null], [null, 1989], [2015, 2015], [null, null]] as const).map(([from, to]) => amongText({ play: null, platform: null, from, to }, null));
     expect(years).toEqual(["since 2015", "until 1989", "of 2015", ""]);
   });
 });
