@@ -2,6 +2,7 @@ import { normalizeName } from "../catalog/names.ts";
 import { countSlips } from "../catalog/spelling.ts";
 import type { Aspect } from "./aspects.ts";
 import { OTHER_WORDS } from "./other-words.ts";
+import { ONLY_AFTER, saidAfter } from "./sayings.ts";
 
 /** An aspect that a text can mean. */
 export interface Meaning {
@@ -34,13 +35,15 @@ const EACH_SLIP = 0.15;
 /** Shorter beginnings fit too much. */
 const SHORTEST_PREFIX = 2;
 const LEAST_QUALITY = 0.25;
+/** So short a word stands for no other than its plural. */
+const SHORTEST_STEM = 3;
 const WORKS_WITHOUT = "asks.works_without.";
 
 /** Words that say nothing about a game. */
 export const EMPTY_WORDS = new Set(
   ("a an the of in on at to for with and or but is are be it its that this i im id me my we us our you your want wanted like looking look need some something anything game games play playing " +
     "very really quite pretty bit little lot lots much many more most so too also just only where which who what when can could would should have has had there as by from about feel feels feeling good nice great kind set takes place player players " +
-    "please recommend find give show set finish").split(" "),
+    "please recommend find give show set finish style").split(" "),
 );
 
 /** What more says nothing in a whole sentence. In a label it can: "Day and night" is about the day. */
@@ -53,10 +56,13 @@ export const SMALL_WORDS = new Set(
     "always ever often sometimes usually again already still yet now then here maybe perhaps actually basically literally honestly probably exactly almost even rather instead back away once etc way ways day days time times today tonight morning afternoon monday tuesday wednesday thursday friday saturday sunday real actual proper " +
     "smth sth somethin gimme lemme tryna finna cuz cos bc rly rlly def prolly bruh bro dude lmao haha omg fr lowkey highkey vibe vibes dope lit peak " +
     "video videogame videogames vidya title titles rec recs recommendation recommendations recommended suggestion suggestions suggest lookin hand hands room self order rules " +
+    "small old young tiny people normal regular how next tomorrow yesterday special certain single moment half later earlier matter matters empty lose loses losing against versus vs outside inside between life end side era land park request thanks already tho though without beeing uses buying need problem problems arm eye eyes boy girl touch hold holds held holding mix style next turn turns turned ich suche suchen ein eine einen einem spiel spiele mit und oder aber fur das der den dem ist etwas guter gute gutes gut wo wer man kann mir mich fuer " +
+    "n new boring fair gem gems indie indies because main tell tells mood anytime constant constantly played playable replayable simply bored guys guy folks peeps sorry searching craving currently recently lately finished beaten completed completely similar alternative alternatives equivalent type types genre genres experience experiences " +
+    "mechanic mechanics gameplay focus involves involving involve include includes including featuring features feature based lover lovers fan fans enjoyer addict nerd buff person looks lost job pick buy bought spend spent week weeks month months year years theme themed houses " +
     "best better bit ok okay hey hi hello thanks thank pls plz gonna wanna gotta kinda sorta ngl tbh imo lol idk btw ur u goated").split(" "),
 );
 
-export const saysNothing = (word: string): boolean => EMPTY_WORDS.has(word) || SMALL_WORDS.has(word);
+export const saysNothing = (word: string): boolean => EMPTY_WORDS.has(word) || SMALL_WORDS.has(word) || /^\d+$/.test(word);
 
 /** Finds the aspects that a word or two could mean. It knows labels, common other words and the meanings in the list. */
 export class Vocabulary {
@@ -64,8 +70,10 @@ export class Vocabulary {
   readonly #entries: Entry[] = [];
   readonly #byStem = new Map<string, number[]>();
   readonly #phrases = new Map<string, number[]>();
-  /** What a single word means, by how it is written. */
-  readonly #single = new Map<string, number[]>();
+  /** What counts only behind "run a" and the like. */
+  readonly #onlyAfter = new Map<string, number[]>();
+  /** Every word of a phrase, and whether it is one alone. */
+  readonly #words = new Map<string, boolean>([...EMPTY_WORDS, ...SMALL_WORDS, "without"].map((word) => [word, true]));
 
   constructor(aspects: Aspect[]) {
     this.#aspects = aspects;
@@ -129,23 +137,38 @@ export class Vocabulary {
   /** What exactly these words mean, without guessing. Null when they aren't a label or another word for one. */
   exactly(words: string[]): Meaning | null {
     const entries = this.#phrases.get(words.map(stemOf).join(" ")) ?? [];
-    // "Work" is work, and not "workers", which only has the same stem.
-    const same = entries.filter((index) => this.#entries[index]!.phrase === words.join(" "));
-    // And the "rules" of a game have nothing to do with "Ruling and diplomacy".
-    return this.#best(same.length > 0 ? same : entries.filter((index) => this.#entries[index]!.strength !== STRENGTH.part || isSameWord(this.#entries[index]!.phrase, words.join(" "))));
+    const typed = words.join(" ");
+    const phraseOf = (index: number) => this.#entries[index]!.phrase;
+    // "Work" is work, and not "workers", which only has the same stem. A "care" is no "car" either.
+    const closest = [(index: number) => phraseOf(index) === typed, (index: number) => isSameWord(phraseOf(index), typed)].map((isClose) => entries.filter(isClose)).find((some) => some.length > 0);
+    // And the "rules" of a game have nothing to do with "Ruling and diplomacy", or "cod" with codes.
+    return this.#best(closest ?? (typed.length > SHORTEST_STEM ? entries.filter((index) => this.#entries[index]!.strength !== STRENGTH.part) : [])) ?? this.#after(words);
   }
 
-  /** What a misspelled word was meant to be. Only one with a meaning of its own counts, not one out of a longer label. */
-  misspelled(word: string): Meaning | null {
-    let fewest = slipsAllowed(word);
-    let closest: number[] = [];
-    for (const [known, entries] of fewest === 0 ? [] : this.#single) {
-      const slips = Math.abs(known.length - word.length) > fewest ? Infinity : countSlips(asHeard(known), asHeard(word));
-      if (slips > fewest) continue;
-      closest = slips < fewest ? entries : [...closest, ...entries];
-      fewest = slips;
+  /** "Run a hotel" and "learn history" mean something that "hotel" and "history" don't. */
+  #after(words: string[]): Meaning | null {
+    const after = saidAfter(words);
+    const stems = after?.words.map(stemOf).join(" ") ?? "";
+    return after && this.#best([...(this.#phrases.get(stems) ?? []), ...(this.#onlyAfter.get(stems) ?? [])].filter((index) => this.#aspects[this.#entries[index]!.aspect]!.address.startsWith(after.within)));
+  }
+
+  /** Whether a word stands anywhere in the list, in this form or another. */
+  knows(word: string): boolean {
+    return this.#words.has(word) || this.#byStem.has(stemOf(word));
+  }
+
+  /** The word that a misspelled one was meant to be, if the list has one so close. A word that means something alone comes before one out of a longer phrase, which needs to be closer. */
+  corrected(word: string): string | null {
+    const allowed = slipsAllowed(word);
+    if (allowed === 0 || this.knows(word)) return null;
+    let fewest = allowed + 1;
+    let closest: string | null = null;
+    for (const [known, isAlone] of this.#words) {
+      if (Math.abs(known.length - word.length) > allowed) continue;
+      const slips = countSlips(asHeard(known), asHeard(word)) + (isAlone ? 0 : 0.5);
+      if (slips < fewest && slips <= Math.max(allowed, 1.5)) [fewest, closest] = [slips, known];
     }
-    return this.#best(closest);
+    return closest;
   }
 
   #best(entries: number[]): Meaning | null {
@@ -174,8 +197,8 @@ export class Vocabulary {
     // "Co-op" is also typed as "coop".
     if (all.length === 2) push(this.#byStem, stemOf(all.join("")), index);
     if (entry.strength < STRENGTH.part || entry.strength === STRENGTH.withContext) return;
-    push(this.#phrases, all.map(stemOf).join(" "), index);
-    if (all.length === 1) push(this.#single, all[0]!, index);
+    push(this.#aspects[entry.aspect]!.address.startsWith(ONLY_AFTER) ? this.#onlyAfter : this.#phrases, all.map(stemOf).join(" "), index);
+    for (const word of all) this.#words.set(word, all.length === 1 || this.#words.get(word) === true);
   }
 
   /** The known stems that a typed word can stand for, each with how sure that is. */
@@ -198,17 +221,17 @@ export class Vocabulary {
   }
 }
 
-/** "Fields and meadows" is about fields, and "Leading people" isn't about people. Soul, house and rock are music only among kinds of music. */
+/** "Fields and meadows" is about fields, and "Leading people" isn't about people. Soul, house and rock are music only among kinds of music, and "Run and gun" is one name. */
 function partsOf({ address, label }: Aspect): string[] {
-  const parts = address.startsWith("sound.styles.") ? [] : label.split(/,|\b(?:and|or)\b/).map((part) => wordsOf(part).filter((word) => !saysNothing(word)));
-  return parts.length > 1 && parts.every((words) => words.length === 1) ? parts.flat() : [];
+  const parts = /^(?:sound\.styles|kind\.names)\./.test(address) ? [] : label.split(/,|\b(?:and|or)\b/).map((part) => wordsOf(part).filter((word) => !/^(?:an?|the)$/.test(word)));
+  return parts.length > 1 && parts.every((words) => words.length === 1) ? parts.flat().filter((word) => !saysNothing(word)) : [];
 }
 
 export const wordsOf = (text: string): string[] => normalizeName(text).split(" ").filter(Boolean);
 
 /** But for one of them being the plural of the other. */
-const isSameWord = (a: string, b: string): boolean => singular(a) === singular(b);
-const singular = (word: string): string => word.replace(/ies$/, "y").replace(/s$/, "");
+const isSameWord = (a: string, b: string): boolean => a === b || pluralsOf(a).includes(b) || pluralsOf(b).includes(a);
+const pluralsOf = (word: string): string[] => [`${word}s`, `${word}es`, word.replace(/y$/, "ies")];
 
 /** "Mistery" is a mystery, and no mastery. */
 const asHeard = (word: string): string => word.replaceAll("y", "i");

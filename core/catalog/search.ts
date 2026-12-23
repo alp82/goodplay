@@ -271,11 +271,13 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
   });
 }
 
-/** Whether a game or a series is called exactly so. Hardly any part of a sentence is, and this is told a hundred times faster than what else it could be. */
-export async function isNameOfSome(sql: Database, normalized: string): Promise<boolean> {
-  if ((await knownWords(sql)).series.has(normalized)) return true;
-  const [name] = await sql`select from search_names where replace(normalized, ' ', '') = ${normalized.replaceAll(" ", "")} and normalized = ${normalized} limit 1`;
-  return name !== undefined;
+/** Which of these a game or a series is called exactly. Hardly any part of a sentence is, and this is told a hundred times faster than what else it could be. */
+export async function namesOfSome(sql: Database, normalized: string[]): Promise<Set<string>> {
+  const { series } = await knownWords(sql);
+  const names = await sql<{ name: string }[]>`
+    select distinct normalized as name from search_names
+    where replace(normalized, ' ', '') = any(${normalized.map((name) => name.replaceAll(" ", ""))}) and normalized = any(${normalized})`;
+  return new Set([...normalized.filter((name) => series.has(name)), ...names.map(({ name }) => name)]);
 }
 
 const wordsOf = (text: string): string[] => [...new Set(text.split(" "))].filter(Boolean).slice(0, MAX_WORDS);
