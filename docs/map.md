@@ -56,6 +56,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | About | The truth | Made from it |
 |---|---|---|
 | What IGDB says about a game | `games` and `releases`. The names of its genres, themes, modes and keywords are in `terms` | `catalog` |
+| What a game won | `wikidata_awards`, and which awards we name in `core/wikidata/award-list.ts` | nothing, a page reads it |
 | What a critic gave | `wikipedia_reviews` and `wikidata_reviews`, as written, and the reading of it in `core/critics/scores.ts` | `observations` of the source `wikipedia` |
 | What IGDB has wrong about a game | `core/catalog/corrections.ts`, with a reason for each | `corrections`, `catalog` |
 | A score | `observations`, and the rule in `core/scoring/score.ts` | `game_scores`, `catalog` |

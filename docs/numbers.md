@@ -432,6 +432,14 @@ More times are in the table [Motion](look.md#motion).
 |---|---|---|---|
 | `MAX_LOST_REVIEWS` | 0.2 | An answer that lacks more of the known scores is not believed | wikidata |
 
+### `core/wikidata/awards.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MAX_LOST_AWARDS` | 0.2 | An answer that lacks more of the known awards is not believed | wikidata |
+| `MOST_YEARS_EARLY` | 5 | Outer Wilds won four years before it came out. F1 2020 has an award of 2011 on Wikidata, which belongs to another game | wikidata |
+| `SHOWN` | 6 | One row on a desk and three on a phone. 41 of 746 games have more | wikidata |
+
 ### `core/wikipedia/client.ts`
 
 | Name | Value | Why | Held by |

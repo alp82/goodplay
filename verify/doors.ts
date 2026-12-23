@@ -25,7 +25,7 @@ const DOORS: Record<string, string[]> = {
   steam: ["client", "extras", "sync"],
   // `changes` is what a browser and somebody's account say to each other.
   taste: ["ask", "changes", "match", "proof", "strands", "taste", "verdicts", "wall"],
-  wikidata: ["client", "import", "links", "rebuild"],
+  wikidata: ["awards", "client", "import", "links", "rebuild"],
 };
 
 /** "feel" for core/feel/words.ts, and null for everything outside of a part. */

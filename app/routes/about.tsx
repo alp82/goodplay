@@ -137,7 +137,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           store the totals only, never a review or who wrote it.
         </p>
         <p>
-          Names in more languages, and years and links to Wikipedia, wikis, stores and official websites that IGDB doesn't have, come
+          Awards, names in more languages, and years and links to Wikipedia, wikis, stores and official websites that IGDB doesn't have, come
           from <a href="https://www.wikidata.org/">Wikidata</a>. Its data is free for everyone to use.
         </p>
         <p>
