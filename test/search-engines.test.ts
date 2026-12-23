@@ -34,7 +34,7 @@ const pathOf = async (hasScore: boolean) => {
 describe("a page that somebody may look for", () => {
   test.each([
     ["/", "/"], ["/?side=players", "/"], ["/games", "/games"], ["/games?side=critics", "/games"],
-    ["/games?genre=adventure", "/games?genre=adventure"], ["/feel", "/feel"], ["/for-you", "/for-you"], ["/about", "/about"],
+    ["/games?genre=adventure", "/games?genre=adventure"], ["/games?play=two-online&side=players", "/games?play=two-online"], ["/feel", "/feel"], ["/for-you", "/for-you"], ["/about", "/about"],
   ])("%s is known as %s", async (path, known) => {
     const head = await headOf(path);
     expect(head).toMatchObject({ canonical: HOME + known, robots: null });
@@ -60,6 +60,7 @@ describe("a page that somebody may look for", () => {
 
 test.each([
   "/games?q=ash", "/games?page=2", "/games?genre=adventure&platform=win", "/games?sort=best", "/games?genre=no-such-genre", "/games?score=80",
+  "/games?play=two-online&genre=adventure", "/games?play=two-online&perhaps=1",
   "/feel?more=weather.storm", "/sign-in", "/sign-up", "/sign-in/mail",
 ])("%s is one of endless ones, or nobody's business, and stays out", async (path) => {
   expect(await headOf(path)).toMatchObject({ canonical: null, robots: "noindex" });
@@ -71,12 +72,14 @@ test("a game without any score stays out, and still has its page", async () => {
 
 test("the sitemap names the lists and the games with a score, and none of the others", async () => {
   vi.stubEnv("GOODPLAY_URL", HOME);
+  // A list is named once it fills a page.
+  await sql`update catalog set plays = '{two-online}' where not erotic`;
   const answer = await open("/sitemap.xml");
   expect(answer.headers.get("content-type")).toContain("application/xml");
   const paths = [...(await answer.text()).matchAll(/<loc>https:\/\/goodplay\.example([^<]*)<\/loc>/g)].map((match) => match[1]!);
   const scored = await sql<{ id: number; slug: string }[]>`select game_id as id, slug from catalog where (critics is not null or players is not null) and not erotic`;
   expect(paths.filter((path) => path.startsWith("/game/")).toSorted()).toEqual(scored.map(({ id, slug }) => `/game/${id}-${slug}`).toSorted());
-  expect(paths).toContain("/games");
+  expect(paths).toEqual(expect.arrayContaining(["/games", "/games?play=two-online"]));
   // The made-up fingerprints have no riddles, and nobody has said who the owner is.
   for (const path of ["/which-game", "/privacy"]) expect(paths).not.toContain(path);
   expect(paths.filter((path) => /[?&](?:q|side|page)=|&/.test(path))).toEqual([]);

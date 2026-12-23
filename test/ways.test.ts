@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { forReader, type Offered, readOffered } from "../core/catalog/reader.ts";
-import { readWays, rebuildWays, waysToPlay } from "../core/catalog/ways.ts";
+import { playsOf, readWays, rebuildWays, type WayToPlay, waysToPlay } from "../core/catalog/ways.ts";
 import type { Multiplayer } from "../core/igdb/shapes.ts";
 import { GAME_MODE, GENRE, PLATFORM_TYPE } from "../core/igdb/terms.ts";
 import { rebuildAll } from "../core/rebuild.ts";
@@ -120,6 +120,39 @@ describe("for one reader", () => {
   });
 });
 
+describe("a wish for company", () => {
+  const plays = (...ways: [WayToPlay["way"], WayToPlay["place"], (number | null)?][]) => playsOf(ways.map(([way, place, players = null]) => ({ way, place, players })));
+
+  test("is fulfilled by the place and the number, whether people play as a team or not", () => {
+    expect(plays(["alone", "unknown"])).toEqual(["alone"]);
+    expect(plays(["together", "screen", 2])).toEqual(["two-on-one-screen"]);
+    expect(plays(["against", "screen", 4], ["together", "online", 3])).toEqual(["two-on-one-screen", "four-on-one-screen", "two-online"]);
+    expect(plays(["others", "online", 12])).toEqual(["two-online", "four-online"]);
+    // Two of us with a handheld each don't sit at one screen.
+    expect(plays(["together", "room", 4])).toEqual([]);
+  });
+
+  test("is only perhaps fulfilled where nobody says how many can play, or where", () => {
+    expect(plays(["together", "screen"])).toEqual(["two-on-one-screen", "perhaps-four-on-one-screen"]);
+    expect(plays(["alone", "unknown"], ["together", "unknown"])).toEqual([
+      "alone", "perhaps-two-on-one-screen", "perhaps-four-on-one-screen", "perhaps-two-online", "perhaps-four-online",
+    ]);
+    expect(plays()).toEqual(["perhaps-alone"]);
+    // Where IGDB names one place, the other isn't open.
+    expect(plays(["crowd", "online"], ["together", "unknown"])).not.toContain("perhaps-two-on-one-screen");
+    expect(plays(["against", "online"], ["together", "unknown"])).toEqual(["two-online", "perhaps-four-online"]);
+  });
+
+  test("many others online are enough for two and for four", () => {
+    expect(plays(["crowd", "online"])).toEqual(["many-online", "two-online", "four-online"]);
+  });
+
+  test("nothing is sure and open at once", () => {
+    const all = plays(["together", "screen", 2], ["against", "screen"], ["others", "unknown"], ["crowd", "online"]);
+    expect(all.filter((play) => all.includes(`perhaps-${play}`))).toEqual([]);
+  });
+});
+
 describe("with the catalog", () => {
   let sql: Awaited<ReturnType<typeof madeUpDatabase>>;
   beforeAll(async () => {
@@ -137,6 +170,7 @@ describe("with the catalog", () => {
     await sql`update games set multiplayer = '[{"offlinemax": 2}]', mode_ids = '{2}' where id = ${karts}`;
     await sql.begin((tx) => rebuildWays(tx));
     expect(await readWays(sql, karts)).toEqual([{ way: "against", place: "screen", players: 2 }]);
+    expect(await sql`select plays from catalog where game_id = ${karts}`).toEqual([{ plays: ["two-on-one-screen"] }]);
   });
 
   test("what a port can counts for its game", async () => {

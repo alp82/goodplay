@@ -34,9 +34,12 @@ export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void
       coalesce(said.year::text, r.label), coalesce(said.year, extract(year from r.date)::smallint),
       g.genre_ids, g.theme_ids, coalesce(ported.platform_ids, g.platform_ids), ${EROTIC_THEME} = any(g.theme_ids) or g.keyword_ids && ${EROTIC_KEYWORDS}::int[],
       ${popularityOf(tx)},
-      ${scoreColumns(tx)}
+      ${scoreColumns(tx)},
+      -- Whom one plays with is worked out from the new catalog, so until then it stays as it was.
+      coalesce(before.plays, '{}')
     from listed l
     join games g on g.id = l.game_id
+    left join catalog before on before.game_id = g.id
     left join corrections x on x.game_id = g.id
     left join lateral (
       ${firstRelease(tx, tx`g.id`, today)}

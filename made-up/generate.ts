@@ -76,6 +76,13 @@ const THEMES = vocabularyIds("themes").filter((id) => id !== EROTIC_THEME);
 const PERSPECTIVES = vocabularyIds("player_perspectives");
 const PLATFORMS = [6, 130, 48, 34, 39, 14, 167, 49, 3, 169, 7, 19, 33].filter((id) => platformIds().includes(id));
 
+/** As on IGDB: of a quarter nobody says anything, and of most that others can join nobody says how. */
+function company(id: number): Pick<IgdbGame, "game_modes" | "multiplayer_modes"> {
+  if (id % 4 === 0) return {};
+  if (id % 32 === 1) return { game_modes: [1, 2], multiplayer_modes: [{ id, offlinemax: (id >> 5) % 6, onlinecoop: true, onlinecoopmax: (id >> 5) % 9 }] };
+  return { game_modes: id % 8 === 1 ? [1, 2] : [1] };
+}
+
 /**
  * One generated game. How many games have keywords, ratings, editions and so
  * on is a guess at IGDB's proportions, not a measurement of them.
@@ -105,7 +112,7 @@ function generateGame(random: Random, id: number, count: number): IgdbGame {
     themes: random.chance(0.02) ? [42] : many(random, 0, 3, () => pickOften(random, THEMES)),
     keywords: random.chance(0.6) ? many(random, 1, 12, () => random.skewed(KEYWORDS) + 1) : [],
     player_perspectives: random.chance(0.5) ? [pickOften(random, PERSPECTIVES)] : [],
-    game_modes: [1],
+    ...company(id),
     platforms: many(random, 1, 4, () => pickOften(random, PLATFORMS)),
     hypes: Math.floor(fame * 200),
     first_release_date: date,

@@ -1,6 +1,6 @@
 import type { Database, Fragment } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
-import type { Side } from "./query.ts";
+import type { Play, Side } from "./query.ts";
 import { bestFirst, cardColumns, type GameCard, scoreOf } from "./search.ts";
 
 export interface FilterOption {
@@ -13,6 +13,8 @@ export interface FilterOptions {
   genres: FilterOption[];
   themes: FilterOption[];
   platforms: FilterOption[];
+  /** How many games each wish for company leaves. Only the catalog asks for it. */
+  plays?: Record<Play, number>;
 }
 
 export async function getFilterOptions(sql: Database): Promise<FilterOptions> {

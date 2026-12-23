@@ -153,6 +153,14 @@ describe("whose scores count", () => {
     const renamed = await request(`/game/${await idOf(1)}-old-name?side=players`);
     expect(renamed.headers.get("location")).toBe(`/game/${await idOf(1)}-ashfall-keep?side=players`);
   });
+
+  test("survives the way from a game that IGDB had twice to the one that it became", async () => {
+    const [into, gone] = [await idOf(1), 9_000_001];
+    await sql`insert into games (id, igdb_id, name, slug, type_id, imported_at, removed_at, became_igdb_id) overriding system value
+      values (${gone}, ${gone}, 'Ashfall Keep', 'ashfall-keep--1', 0, now(), now(), 1)`;
+    const merged = await request(`/game/${gone}-ashfall-keep--1?side=players`);
+    expect([merged.status, merged.headers.get("location")]).toEqual([301, `/game/${into}-ashfall-keep?side=players`]);
+  });
 });
 
 describe("the catalog", () => {
@@ -167,6 +175,29 @@ describe("the catalog", () => {
     const html = await (await request("/games?platform=pc-microsoft-windows&from=1990")).text();
     expect(html).toMatch(/<option value="pc-microsoft-windows" selected="">/);
     expect(html).toContain("20 games");
+  });
+
+  test("finds games for two on one screen, and says at its top that there may be more", async () => {
+    const html = await (await request("/games?play=two-on-one-screen")).text();
+    expect(html).toMatch(/<option value="two-on-one-screen" selected="">Two on one screen<\/option>/);
+    expect(html).toMatch(/<h1>For two on one screen<\/h1>/);
+    expect(html).toMatch(/<option value="four-online">Four online \(\d+\)<\/option>/);
+    expect(await textOf("/games?play=two-on-one-screen")).toMatch(/3 games and \d+ perhaps/);
+    expect(html).toContain('href="/games?play=two-on-one-screen&amp;perhaps=1"');
+  });
+
+  test("shows the games of which nobody knows as a list of their own, with a way back", async () => {
+    const html = await (await request("/games?play=two-on-one-screen&perhaps=1&side=critics")).text();
+    expect(html).toContain("<h1>Perhaps for two on one screen</h1>");
+    expect(html).toMatch(/<input[^>]* name="perhaps"[^>]* value="1"/);
+    expect(html).toMatch(/<a href="\/games\?play=two-on-one-screen&amp;side=critics"[^>]*>3(?:<!-- -->| )*for sure<\/a>/);
+  });
+
+  test("leads on where nothing is known for sure, and can give the wish back", async () => {
+    const html = await (await request("/games?play=four-on-one-screen&genre=adventure")).text();
+    expect(html).toContain("No game matches");
+    expect(html).toMatch(/<a class="button" href="\/games\?play=four-on-one-screen&amp;genre=adventure&amp;perhaps=1"[^>]*>\d+(?:<!-- -->| )*perhaps<\/a>/);
+    expect(html).toContain('href="/games?genre=adventure"');
   });
 
   test("lets a line end between a name and its year", async () => {

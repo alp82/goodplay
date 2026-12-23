@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, type ToggleEvent, useEffect, useRef, useState } from "react";
 import { Form, Link, useNavigate } from "react-router";
 import type { FilterOption, FilterOptions } from "../../core/catalog/overview.ts";
-import { type CatalogQuery, catalogPath, readCatalogQuery, type Side, SORTS } from "../../core/catalog/query.ts";
+import { type CatalogQuery, catalogPath, type Play, PLAYS, readCatalogQuery, type Side, SORTS } from "../../core/catalog/query.ts";
 import { GROWS_AT } from "../wall/cover-size.ts";
 import { Icon } from "./icons";
 
@@ -46,7 +46,8 @@ export function useChoices(show: (params: URLSearchParams, byHand: boolean) => v
 export function Filters({ query, options, children }: { query: CatalogQuery; options: FilterOptions; children?: ReactNode }) {
   const navigate = useNavigate();
   const { pill, onSubmit } = useChoices((params, moving) => {
-    const path = catalogPath(readCatalogQuery(params));
+    const next = readCatalogQuery(params);
+    const path = catalogPath(next.play === query.play ? next : { ...next, perhaps: false });
     // Covers that stay move to their new place, but not under someone's keys.
     const page = document.documentElement;
     page.toggleAttribute("data-rearranging", moving);
@@ -67,6 +68,8 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
       <Form action="/games" onSubmit={onSubmit}>
         {query.text && <input type="hidden" name="q" value={query.text} />}
         {query.side !== "both" && <input type="hidden" name="side" value={query.side} />}
+        {query.perhaps && <input type="hidden" name="perhaps" value="1" />}
+        {options.plays && <PlayPill chosen={query.play} games={options.plays} {...pill} />}
         <PlatformPill platforms={options.platforms} chosen={query.platform} counted {...pill} />
         <Pill name="genre" label="Genre" value={query.genre} shown={nameOf(options.genres, query.genre) || "Any genre"} {...pill}>
           <option value="">Any genre</option>
@@ -116,6 +119,26 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
         {children}
       </Form>
     </search>
+  );
+}
+
+interface PlayPillProps extends Pick<PillProps, "onChange" | "onKeyDown"> {
+  chosen: Play | null;
+  /** How many games each choice has, where all of them can be found. */
+  games?: Record<Play, number>;
+}
+
+export function PlayPill({ chosen, games, ...pill }: PlayPillProps) {
+  const anyhow = "Alone or together";
+  return (
+    <Pill name="play" label="With whom" value={chosen} shown={chosen ? PLAYS[chosen][0] : anyhow} {...pill}>
+      <option value="">{anyhow}</option>
+      <Options
+        options={Object.entries(PLAYS).map(([slug, [name]]) => ({ slug, name, games: games?.[slug as Play] ?? 0 }))}
+        chosen={chosen}
+        counted={games !== undefined}
+      />
+    </Pill>
   );
 }
 
@@ -241,6 +264,12 @@ function Panel({ id, title, active, children }: { id: string; title: string; act
   );
 }
 
+/** "For two on one screen", and "Perhaps for two on one screen" where nobody knows. */
+function playText(play: Play, perhaps: boolean): string {
+  const [, text] = PLAYS[play];
+  return perhaps ? `Perhaps ${text[0]!.toLowerCase()}${text.slice(1)}` : text;
+}
+
 const nameOf = (list: FilterOption[], slug: string | null) => list.find((option) => option.slug === slug)?.name ?? slug ?? "";
 
 /** What is filtered now, each with a way out. */
@@ -248,6 +277,7 @@ export function chosenFilters(query: CatalogQuery, options: FilterOptions): { la
   const without = (change: Partial<CatalogQuery>): CatalogQuery => ({ ...query, page: 1, ...change });
   const years = yearsText(query.from, query.to);
   return [
+    query.play && { label: playText(query.play, query.perhaps), without: without({ play: null, perhaps: false }) },
     query.platform && { label: nameOf(options.platforms, query.platform), without: without({ platform: null }) },
     query.genre && { label: nameOf(options.genres, query.genre), without: without({ genre: null }) },
     query.theme && { label: nameOf(options.themes, query.theme), without: without({ theme: null }) },

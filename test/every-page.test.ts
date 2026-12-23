@@ -7,7 +7,7 @@ import { openSite } from "./support/pages.ts";
 /** An address of every page, by its file in app/routes.ts. The best known made-up game has a score of both sides. */
 const PAGES: Record<string, string[]> = {
   "routes/start.tsx": ["/"],
-  "routes/games.tsx": ["/games", "/games?sort=score&side=critics", "/games?q=nothing-like-this"],
+  "routes/games.tsx": ["/games", "/games?sort=score&side=critics", "/games?q=nothing-like-this", "/games?play=two-on-one-screen"],
   "routes/game.tsx": ["/game/1-ashfall-keep"],
   "routes/feel.tsx": ["/feel", "/feel?more=weather.storm"],
   // The made-up games have no riddles. test/riddles.test.ts looks at the page itself.
