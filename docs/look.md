@@ -22,6 +22,7 @@ Above every wall someone can pick whose scores count. It is both until they do. 
 - **A game that this side hasn't scored** hangs with the smallest cover and says so: "No critics yet", or "Too few critics" when there were some. In "highest score first" it comes last. It never disappears, because picking a side isn't a filter.
 - **Nobody is punished for half a score** once one side was picked. That side is the whole question then.
 - **"Highest score first" and "At least … points" follow the side** too. Otherwise the biggest covers wouldn't come first. All other orders stay as they are, so covers grow and shrink where they hang and the browser needs no answer from the server. The start page keeps its games for every side as well, or a side would swap in games hardly anyone knows.
+- **A cover changes only when its score crosses a step.** The wall for one side has as many columns as the one for both (`layoutLike`), and opens with the same game unless that side thinks far less of it (`biggestFirst`). Before that, covers of the same size got narrower, and a phone swapped its first cover for one point. Of 47 walls, 43 stay without a gap that way. One with more than a single gap may choose its own columns.
 
 ## The scene behind a game's page
 

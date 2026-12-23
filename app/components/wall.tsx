@@ -5,7 +5,7 @@ import { type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { type CoverSize, coverSize } from "../wall/cover-size.ts";
 import { captionStrip, heldTogether, isLong } from "../wall/caption.ts";
-import { layoutWall, type Screen } from "../wall/layout.ts";
+import { layoutLike, layoutWall, type Screen } from "../wall/layout.ts";
 import { moveByKey } from "../wall/navigate.ts";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
 import { type HungBefore, hungBefore, regrow } from "../wall/regrow.ts";
@@ -32,10 +32,12 @@ interface WallProps<Game extends GameCard> {
   inOrder?: boolean;
   /** The wall is the first thing on the page. */
   first?: boolean;
+  /** The games that hang here for both sides, where a page chooses others for one side. */
+  forBoth?: Game[];
 }
 
 /** Games as covers on a wall. The better the score of the chosen side, the bigger the cover. */
-export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLines = 2, inOrder = false, first = false }: WallProps<Game>) {
+export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLines = 2, inOrder = false, first = false, forBoth = games }: WallProps<Game>) {
   const list = useRef<HTMLUListElement>(null);
   // The arrow keys are a shortcut. Every cover is a link that Tab reaches too.
   useEffect(() => {
@@ -56,7 +58,11 @@ export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLi
   const sizes = games.map((game) => coverSize(game, side));
   const words = games.map((game, index) => ({ name: heldTogether(game.name), size: sizes[index]!, note: note?.(game) ?? null }));
   const withNotes = words.some((game) => game.note);
-  const layouts = SCREENS.map((screen) => ({ screen, layout: layoutWall(sizes, screen, { withNotes, inOrder }) }));
+  const usual = forBoth.map((game) => coverSize(game, "both"));
+  const layouts = SCREENS.map((screen) => {
+    const wishes = { withNotes, inOrder };
+    return { screen, layout: side === "both" ? layoutWall(sizes, screen, wishes) : layoutLike(usual, sizes, screen, wishes) };
+  });
 
   const style: Record<string, string | number> = { "--note-lines": noteLines };
   for (const { screen, layout } of layouts) {
@@ -166,11 +172,4 @@ function pictureSizes(places: BrickPlace[]): string {
   const share = Object.fromEntries(places.map((place) => [place.screen, place.span / place.columns]));
   const width = (screen: Screen) => `${Math.round(share[screen]! * 100)}vw`;
   return `(max-width: 652px) ${width("phone")}, (max-width: 1164px) ${width("tablet")}, min(${width("desk")}, ${Math.round(share.desk! * WIDEST)}px)`;
-}
-
-/** Puts the first of the biggest covers in front, for a wall whose order nobody asked for. */
-export function biggestFirst<Game extends GameCard>(games: Game[], side: Side): Game[] {
-  const biggest = Math.max(...games.map((game) => coverSize(game, side)));
-  const lead = games.find((game) => coverSize(game, side) === biggest);
-  return lead ? [lead, ...games.filter((game) => game !== lead)] : games;
 }

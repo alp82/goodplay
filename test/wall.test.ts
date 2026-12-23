@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { captionStrip, heldTogether, wrap } from "../app/wall/caption.ts";
 import { newDeck, PASSING, refill, WAITING } from "../app/wall/deck.ts";
-import { type CoverSize, coverSize, sizeRuleText } from "../app/wall/cover-size.ts";
-import { emptyShare, fillWall, layoutWall, type Screen, type WallLayout } from "../app/wall/layout.ts";
+import { biggestFirst, type CoverSize, coverSize, sizeRuleText } from "../app/wall/cover-size.ts";
+import { emptyShare, fillWall, layoutLike, layoutWall, type Screen, type WallLayout } from "../app/wall/layout.ts";
 import { hasOtherLetters, languageOf, longestPiece, room } from "../app/wall/letters.ts";
 import { type Box, nextBox } from "../app/wall/move.ts";
 
@@ -50,7 +50,7 @@ describe("the size of a cover", () => {
 describe("the words for the rule", () => {
   test("name the points, and the half score only where one hangs", () => {
     expect(sizeRuleText([both(91), nothing], "both")).toBe("Covers grow at 80, 85 and 90 points.");
-    expect(sizeRuleText([both(91), onlyPlayers(70)], "both")).toContain("one step later with only critics or only players");
+    expect(sizeRuleText([both(91), onlyPlayers(70)], "both")).toContain("With only critics or only players, from 85.");
   });
 
   test("don't promise big covers where none hangs", () => {
@@ -74,6 +74,28 @@ describe("the words for one side", () => {
     const games = [onlyPlayers(97), onlyPlayers(60)];
     expect(sizeRuleText(games, "critics")).not.toBe(sizeRuleText([both(91)], "critics"));
     expect(games.map((game) => coverSize(game, "critics"))).toEqual([1, 1]);
+  });
+});
+
+describe("the cover that a wall opens with", () => {
+  const unknown = both(60);
+
+  test("is the first of the biggest", () => {
+    const games = [unknown, both(86), both(88)];
+    expect(biggestFirst(games, "both")).toEqual([games[1], unknown, games[2]]);
+  });
+
+  test("stays for each side, to grow or shrink in its place", () => {
+    const leads = { combined: 88, critics: 89, players: 87 };
+    const loved = { combined: 84, critics: 77, players: 91 };
+    for (const side of ["critics", "both", "players"] as const) expect(biggestFirst([unknown, loved, leads], side)[0]).toBe(leads);
+  });
+
+  test("gives way when that side thinks far less of it", () => {
+    const forCritics = { combined: 86, critics: 95, players: 77 };
+    const forPlayers = { combined: 82, critics: 70, players: 90 };
+    expect(biggestFirst([forCritics, forPlayers], "both")[0]).toBe(forCritics);
+    expect(biggestFirst([forCritics, forPlayers], "players")[0]).toBe(forPlayers);
   });
 });
 
@@ -183,6 +205,17 @@ describe("the wall", () => {
     expect(layout.holes).toBe(0);
     // Only the end may be ragged, as in any list.
     expect(cellsOf(layout).slice(0, -4).flat()).not.toContain(null);
+  });
+
+  test.each(["tablet", "desk"] as const)("on a %s keeps the width of covers whose size stays when another side is picked", (screen) => {
+    const forBoth = sizesOf("411131111211111121111111");
+    const forPlayers = sizesOf("311121111113111111111211");
+    const wall = layoutLike(forBoth, forPlayers, screen);
+    expect(wall.columns).toBe(layoutWall(forBoth, screen).columns);
+    expect(wall.holes).toBeLessThan(2);
+    cellsOf(wall);
+    // Even rows have cells of their own, so there is nothing to keep.
+    expect(layoutLike(sizesOf("1111"), forPlayers, screen)).toEqual(layoutWall(forPlayers, screen));
   });
 
   test("puts the words beside a big cover on a phone when no small ones are left to stand there", () => {

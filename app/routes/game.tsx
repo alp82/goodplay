@@ -19,7 +19,7 @@ import { Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { withItsNumber } from "../wall/caption.ts";
 import { coverSize } from "../wall/cover-size.ts";
-import { fillWall } from "../wall/layout.ts";
+import { columnsOf, fillWall } from "../wall/layout.ts";
 import { longestPiece, room } from "../wall/letters.ts";
 import type { Route } from "./+types/game";
 
@@ -41,8 +41,8 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 }
 
 /** The most similar always hang. Of the others, those that fill the wall. */
-function chooseWall<T extends GameCard>(similar: T[], side: Side): T[] {
-  return fillWall(similar.map((game) => coverSize(game, side)), { keep: 6, least: 8 }, { withNotes: true }).map((index) => similar[index]!);
+function chooseWall<T extends GameCard>(similar: T[], side: Side, columns?: number): T[] {
+  return fillWall(similar.map((game) => coverSize(game, side)), { keep: 6, least: 8 }, { withNotes: true, columns }).map((index) => similar[index]!);
 }
 
 export default function Game({ loaderData }: Route.ComponentProps) {
@@ -61,7 +61,11 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
   const score = useRef<HTMLSpanElement>(null);
   useWaitUntilSeen(score);
   const side = useSide();
-  const hung = useMemo(() => chooseWall(similar, side), [similar, side]);
+  const forBoth = useMemo(() => chooseWall(similar, "both"), [similar]);
+  const hung = useMemo(
+    () => (side === "both" ? forBoth : chooseWall(similar, side, columnsOf(forBoth.map((other) => coverSize(other, "both")), "desk", { withNotes: true }))),
+    [similar, side, forBoth],
+  );
   return (
     <main id="content">
       <title>{`${game.name}${game.releaseYear ? ` (${game.releaseYear})` : ""} - Goodplay`}</title>
@@ -122,7 +126,7 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
           {similar.length > 0 ? (
             <>
               <SizeRule games={hung} />
-              <Wall games={hung} noteLines={3} note={(other) => shortReason(other.reason)} />
+              <Wall games={hung} forBoth={forBoth} noteLines={3} note={(other) => shortReason(other.reason)} />
             </>
           ) : (
             <p>Too little is known about this game to compare it with others.</p>

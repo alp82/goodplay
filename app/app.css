@@ -444,6 +444,10 @@ a.pill:active {
   width: var(--ring, 56px);
   height: var(--ring, 56px);
 }
+/* A dark disc up to the outer edge: on a picture or a card the empty half would let it through and take on its color. */
+.ring {
+  background: radial-gradient(closest-side, var(--night) 92.5%, transparent 93.5%);
+}
 .ring svg {
   position: absolute;
   inset: 0;
@@ -503,6 +507,9 @@ a.pill:active {
 }
 .score-line .ring :is(circle, path) {
   stroke-width: 17;
+}
+.score-line .ring {
+  background: none;
 }
 .score-line .ring circle {
   fill: none;
@@ -1296,7 +1303,7 @@ body:has(.scene) {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(rgb(23 17 31 / 0.84), rgb(23 17 31 / 0.77) 58px, rgb(23 17 31 / 0.3) 104px, transparent 150px),
+    linear-gradient(rgb(23 17 31 / 0.84), rgb(23 17 31 / 0.77) 58px, rgb(23 17 31 / 0.5) 88px, rgb(23 17 31 / 0.24) 122px, rgb(23 17 31 / 0.08) 160px, transparent 200px),
     linear-gradient(transparent calc(var(--words) - 110px), rgb(23 17 31 / 0.56) var(--words), rgb(23 17 31 / 0.8) calc(var(--words) + 130px), rgb(23 17 31 / 0.88));
 }
 /* So much of the picture stays free above the words, and less in a low window, so that the score is in sight. */
@@ -1787,7 +1794,7 @@ summary {
     transform var(--flight, 400ms) var(--ease-out),
     translate var(--flight, 400ms) var(--ease-out),
     rotate var(--flight, 400ms) var(--ease-out),
-    opacity 160ms linear calc(var(--flight, 400ms) * 0.3),
+    opacity 160ms linear calc(var(--flight, 400ms) * 0.5),
     visibility 0s var(--flight, 400ms);
 }
 .card[data-depth="-1"][data-way="right"] {
@@ -1867,7 +1874,7 @@ summary {
   transform: translate(-20.9%, 10.8%);
 }
 .card-shine {
-  background: linear-gradient(112deg, transparent 40%, rgb(255 255 255 / 0.2) 48%, rgb(255 255 255 / 0.05) 51%, rgb(255 255 255 / 0.12) 54%, transparent 60%);
+  background: linear-gradient(112deg, transparent 38%, rgb(255 255 255 / 0.36) 48%, rgb(255 255 255 / 0.1) 51%, rgb(255 255 255 / 0.22) 54%, transparent 61%);
 }
 .card-glint {
   background: radial-gradient(closest-side, #fff 12%, rgb(255 255 255 / 0.6) 34%, transparent 68%);
@@ -1907,6 +1914,7 @@ summary {
 }
 .card-score .ring {
   border-radius: 50%;
+  background: var(--night);
   box-shadow: 0 0 0 5px var(--night), 0 18px 34px 2px rgb(0 0 0 / 0.55);
 }
 .card-score .pixels-impact {
@@ -2477,6 +2485,10 @@ summary {
     flex-direction: column;
     align-items: stretch;
     margin: 16px 0 20px;
+  }
+  /* The sentence is longer for one side than for another. The wall below keeps its place. */
+  .size-rule p {
+    min-height: 3lh;
   }
   .side-switch {
     width: 100%;

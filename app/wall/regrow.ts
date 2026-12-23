@@ -5,7 +5,8 @@
  */
 
 const MOVE = { duration: 460, easing: "cubic-bezier(0.77, 0, 0.175, 1)" };
-const WORDS_IN = { duration: 200, delay: 200, easing: "ease", fill: "backwards" } as const;
+/** The covers have all but arrived by then, so no words lie over another one. */
+const WORDS_IN = { duration: 180, delay: 330, easing: "ease", fill: "backwards" } as const;
 const COME = { duration: 260, delay: 220, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "backwards" } as const;
 const LEAVE = { duration: 130, easing: "ease", fill: "forwards" } as const;
 
@@ -21,6 +22,7 @@ interface Hung {
   /** Where the whole brick was, and where its cover was on the screen, on the way or at rest. */
   room: DOMRect;
   cover: DOMRect;
+  picture: string | undefined;
 }
 
 export type HungBefore = Map<string, Hung>;
@@ -32,7 +34,10 @@ const coverOf = (brick: HTMLElement) => brick.querySelector<HTMLElement>(".cover
 export function hungBefore(wall: HTMLElement): HungBefore | null {
   if (!byHand || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
   return new Map(
-    bricksOf(wall).map((brick) => [brick.dataset.game!, { brick, room: brick.getBoundingClientRect(), cover: coverOf(brick).getBoundingClientRect() }]),
+    bricksOf(wall).map((brick) => {
+      const cover = coverOf(brick);
+      return [brick.dataset.game!, { brick, room: brick.getBoundingClientRect(), cover: cover.getBoundingClientRect(), picture: cover.querySelector("img")?.currentSrc }];
+    }),
   );
 }
 
@@ -56,6 +61,8 @@ export function regrow(wall: HTMLElement, before: HungBefore) {
     const tile = brick.querySelector<HTMLElement>(".tile")!;
     tile.animate([{ transform: `translate(${old.cover.left - cover.left}px, ${old.cover.top - cover.top}px)` }, { transform: "none" }], MOVE);
     if (Math.abs(scale - 1) < 0.01) continue;
+    // A bigger cover loads a bigger picture. Until that is there, the one from before holds its place.
+    if (scale < 1 && old.picture) coverOf(brick).style.background = `url(${old.picture}) center / cover`;
     // The words keep their size and stay below the lower edge of the cover.
     coverOf(brick).animate([{ transform: `scale(${scale})` }, { transform: "none" }], MOVE);
     const words = brick.querySelector<HTMLElement>(".caption")!;

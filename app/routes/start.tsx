@@ -9,10 +9,10 @@ import { PickOne } from "../components/pick";
 import { SideSwitch, useSide } from "../components/side";
 import { SizeRule } from "../components/size-rule";
 import { Strip } from "../components/strip";
-import { biggestFirst, Wall } from "../components/wall";
+import { Wall } from "../components/wall";
 import { sql } from "../database.server";
-import { coverSize } from "../wall/cover-size.ts";
-import { fillWall } from "../wall/layout.ts";
+import { biggestFirst, coverSize } from "../wall/cover-size.ts";
+import { columnsOf, fillWall } from "../wall/layout.ts";
 import type { Route } from "./+types/start";
 
 /** How many of the best hang among the popular ones, so that the wall shows how big a cover can get. */
@@ -25,17 +25,21 @@ export async function loader({ url }: Route.LoaderArgs) {
   return { ...page, best: best.slice(0, BEST_ON_WALL), options };
 }
 
-/** The same games for every side, so that their covers grow and shrink when someone picks another one. */
-function chooseWall(popular: GameCard[], best: GameCard[], side: Side): GameCard[] {
+/** The same games for every side, so that their covers grow and shrink when someone picks another one. A few near the end may differ, to fill the last row. */
+function chooseWall(popular: GameCard[], best: GameCard[], side: Side, columns?: number): GameCard[] {
   const mixed = [...popular.slice(0, BEFORE_BEST), ...best, ...popular.slice(BEFORE_BEST)];
   const games = biggestFirst(mixed.filter((game, index) => mixed.findIndex((other) => other.id === game.id) === index), side);
-  return fillWall(games.map((game) => coverSize(game, side)), { keep: BEFORE_BEST + BEST_ON_WALL, least: LEAST_ON_WALL }).map((index) => games[index]!);
+  return fillWall(games.map((game) => coverSize(game, side)), { keep: BEFORE_BEST + BEST_ON_WALL, least: LEAST_ON_WALL }, { columns }).map((index) => games[index]!);
 }
 
 export default function Start({ loaderData }: Route.ComponentProps) {
   const { games, scored, highest, best, newest, popular, options } = loaderData;
   const side = useSide();
-  const wall = useMemo(() => chooseWall(popular, best, side), [popular, best, side]);
+  const forBoth = useMemo(() => chooseWall(popular, best, "both"), [popular, best]);
+  const wall = useMemo(
+    () => (side === "both" ? forBoth : chooseWall(popular, best, side, columnsOf(forBoth.map((game) => coverSize(game, "both")), "desk"))),
+    [popular, best, side, forBoth],
+  );
   return (
     <main id="content">
       <title>Goodplay: find a game worth playing</title>
@@ -57,7 +61,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
             <PickOne games={wall} />
           </Filters>
           <SizeRule games={wall} />
-          <Wall games={wall} first />
+          <Wall games={wall} forBoth={forBoth} first />
           <p className="more">
             <span>
               These are the most popular games

@@ -36,6 +36,19 @@ export function coverSize(game: Scored, side: Side): CoverSize {
 }
 
 /**
+ * Puts the first of the biggest covers in front, for a wall whose order nobody
+ * asked for. For one side the same game leads as for both, unless it hangs far
+ * behind the biggest there: it should grow or shrink in its place.
+ */
+export function biggestFirst<Game extends Scored>(games: Game[], side: Side): Game[] {
+  const biggest = (by: Side) => Math.max(...games.map((game) => coverSize(game, by)));
+  const usual = games.find((game) => coverSize(game, "both") === biggest("both"));
+  const stays = usual && coverSize(usual, side) >= biggest(side) - 1;
+  const lead = stays ? usual : games.find((game) => coverSize(game, side) === biggest(side));
+  return lead ? [lead, ...games.filter((game) => game !== lead)] : games;
+}
+
+/**
  * The rule in the words that fit the covers it stands above. A page where no
  * cover has grown must not talk about big ones.
  */
@@ -56,5 +69,5 @@ export function sizeRuleText(games: Scored[], side: Side): string {
     return `${start} None of these games is there yet, so all are the same size.`;
   }
   const rule = `Covers grow at ${first}, ${second} and ${third} points`;
-  return half ? `${rule}, and one step later with only critics or only players.` : `${rule}.`;
+  return half ? `${rule}. With only critics or only players, from ${second}.` : `${rule}.`;
 }

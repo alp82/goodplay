@@ -8,7 +8,8 @@ import { Icon } from "../components/icons";
 import { PickOne } from "../components/pick";
 import { useSide } from "../components/side";
 import { SizeRule } from "../components/size-rule";
-import { biggestFirst, Wall } from "../components/wall";
+import { Wall } from "../components/wall";
+import { biggestFirst } from "../wall/cover-size.ts";
 import { sql } from "../database.server";
 import type { Route } from "./+types/games";
 
