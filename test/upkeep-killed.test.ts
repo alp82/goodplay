@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import { expect, test } from "vitest";
 import { databaseUrl } from "../core/config.ts";
 import { withDatabase } from "../core/db/client.ts";
+import { LOCK } from "../core/db/locks.ts";
 import { STEPS, type StepName } from "../core/upkeep/schedule.ts";
 import { emptyDatabase, testDatabase } from "./support/database.ts";
 import { DAY, stepsOf, upkeepWorld } from "./support/upkeep.ts";
@@ -70,6 +71,14 @@ async function end(program: ChildProcess): Promise<void> {
   expect(program.signalCode).toBe("SIGKILL");
 }
 
+/** Postgres keeps a dead program's lock until it notices that nobody is there anymore. */
+async function lockIsFree(): Promise<void> {
+  const held = () => sql`
+    select from pg_locks l join pg_database d on d.oid = l.database
+    where d.datname = current_database() and l.locktype = 'advisory' and l.objid = ${LOCK.upkeep}`;
+  while ((await held()).length > 0) await sleep(10);
+}
+
 /** Kills the whole program without a word while it reads its source. */
 async function killReading(world: World, step: StepName): Promise<void> {
   const { igdb, steam, wikidata } = world;
@@ -81,6 +90,7 @@ async function killReading(world: World, step: StepName): Promise<void> {
   const program = start(world);
   await Promise.race([midway, once(program, "exit")]);
   await end(program);
+  await lockIsFree();
   igdb.interfere = steam.interfere = wikidata.interfere = null;
 }
 
@@ -97,6 +107,7 @@ async function killWriting(world: World, table: string, mode: string): Promise<v
     return held;
   });
   expect(program.killed).toBe(true);
+  await lockIsFree();
 }
 
 test("killed at every step, it goes on, never leaves half a catalog, and ends with the same data", async () => {
