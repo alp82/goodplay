@@ -3,9 +3,9 @@ import { Link, useNavigation } from "react-router";
 import { getStartPage } from "../../core/catalog/overview.ts";
 import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
-import { useChanges } from "../components/feel/changes.ts";
 import { watchTouch } from "../components/feel/flow";
 import { Seek } from "../components/feel/seek";
+import { useChanges } from "../components/feel/use-changes.ts";
 import { Icon } from "../components/icons";
 import { PageHead } from "../components/page-head";
 import { SideSwitch, useSide } from "../components/side";
@@ -97,7 +97,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
                   <Link to={withSide("/games?sort=newest", side)}>All new releases</Link>
                 </p>
               </header>
-              <SideSwitch />
+              <SideSwitch label="Whose scores count for new games" />
               <Wall games={newest} name="newest" />
             </section>
           )}

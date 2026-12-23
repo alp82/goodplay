@@ -4,9 +4,9 @@ import { readCatalogQuery, readSide, type Side, withSide } from "../../core/cata
 import type { FeelResult } from "../../core/feel/index.ts";
 import { ENOUGH_LOVED } from "../../core/taste/verdicts.ts";
 import { EmptySpot } from "../components/empty-spot";
-import { useChanges } from "../components/feel/changes.ts";
 import { watchTouch } from "../components/feel/flow";
 import { saysOf, Seek } from "../components/feel/seek";
+import { useChanges } from "../components/feel/use-changes.ts";
 import { Icon } from "../components/icons";
 import { PageHead } from "../components/page-head";
 import { Pages } from "../components/pages";

@@ -13,7 +13,8 @@ First ask [will they like this?](../liked.md) A page answers one question. If yo
 5. **Write the empty state** with `<EmptySpot>`: a few words, and a button to a place that has something. *Done when* a test opens the page without a result.
 6. **Lead to it** from where somebody has the question, right beside the games that raise it. The header is full on a phone: a name there has to take the place of another.
 7. **Say what search engines should know**, with `<PageHead>`: a title, a sentence about the page, and as `path` the one address for everything that shows the same. A page with endless mixes, or about one person, has `path={null}`. If its mixes are slow to make, `app/routes/robots.ts` keeps programs from them. A page that everybody should find goes into `PAGES` in `app/routes/sitemap.ts`. *Done when* `test/search-engines.test.ts` has a line for it.
-8. **Look at it** at 1366 by 700, at 1920 wide and at 390 by 664, with the keyboard alone, and with "reduce motion". *Done when* the answer is on the first screen of each, and nothing goes past the right edge. If the demo has too few games for that, change some rows in `goodplay_demo` and run `npm run rebuild`.
+8. **Give it an entry in [`test/pages.ts`](../../test/pages.ts)** for each way that it can look, also the empty one. Browsers open it then ([recipe](browser-test.md)). *Done when* `npm run test:browser -- --grep @<name>` passes.
+9. **Look at it** at 1366 by 700, at 1920 wide and at 390 by 664. *Done when* the answer is on the first screen of each. If the demo has too few games for that, change some rows in `goodplay_demo` and run `npm run rebuild`.
 
 ## A block
 
@@ -24,14 +25,14 @@ First ask [will they like this?](../liked.md) A page answers one question. If yo
 
 ## Check
 
-`npx vitest run test/<name>-page.test.ts test/pages.test.ts`, then your eyes. `npm run verify` wants every page in `PAGES` in `test/every-page.test.ts` and its weight in `verify/budget.json`, and says what to write there.
+`npx vitest run test/<name>-page.test.ts test/pages.test.ts`, then your eyes. `npm run verify` wants every page in `PAGES` in `test/pages.ts` and its weight in `verify/budget.json`, and says what to write there.
 
 ## What went wrong before
 
 | Mistake | Instead | Caught by |
 |---|---|---|
 | A sentence that explains how the page works | Change the page until it needs none | By eye. Show a picture of it to somebody new |
-| A small thing with a long word made a phone's page wider than the phone | `min-width: 0` on what stands in a row, and look at 390 points | By eye |
+| A small thing with a long word made a phone's page wider than the phone | `min-width: 0` on what stands in a row | browser, when the made-up catalog has such a word |
 | A picture behind every cover was loaded at the start, 42 of them on a phone | Load what is in sight. `<Cover>` does | By eye, in the network list |
 | Asking for a link's page ahead of time put somebody's own games into addresses | Leave `react-router.config.ts` as it is | taste-pages |
 | A score without "made up" beside it | `<Score>`, or `<MadeUp />` beside anything else that shows one | pages, for the pages it lists |

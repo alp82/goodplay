@@ -2700,6 +2700,7 @@ summary {
   /* The pills are one row to push sideways, and it runs to the edge so that this shows. */
   .filters form {
     flex-wrap: nowrap;
+    gap: 6px;
     margin-inline: calc(-1 * var(--gutter));
     padding-inline: var(--gutter);
     overflow-x: auto;
@@ -2708,6 +2709,13 @@ summary {
   .filters .pill,
   .pick-button {
     flex: none;
+  }
+  /* With whom one plays and what comes first. On most phones the second is cut at the edge, so that the row goes on. */
+  .filters:where(:not(.among)) .pill:not(:has([name="play"], [name="sort"])) {
+    order: 1;
+  }
+  .filters .pick-button {
+    padding-inline: 15px;
   }
   /* What is chosen shows without pushing. */
   .filters .pill[data-active] {
@@ -2840,6 +2848,10 @@ summary {
   .sources a {
     min-height: 40px;
   }
+  /* These are as high as their letters. A thumb gets more of them, and nothing moves. */
+  :is(.section-head, .facts, .source-credit, .take, .site-footer p + p) a {
+    padding-block: 6px;
+  }
   .facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
@@ -2896,6 +2908,9 @@ summary {
   }
   .site-footer {
     padding-block: 56px 32px;
+  }
+  .site-footer p + p {
+    margin-top: 12px;
   }
 }
 

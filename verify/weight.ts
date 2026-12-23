@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { read, SCRATCH } from "./files.ts";
@@ -27,10 +27,12 @@ interface Manifest {
   routes: Record<string, Part & { id: string; hasDefaultExport: boolean }>;
 }
 
-const FOLDER = join(SCRATCH, "build");
+/** Each run has its own, so that another one doesn't pull it away while browsers look at it. */
+export const FOLDER = join(SCRATCH, `build-${process.pid}`);
 
 /** Builds the site beside build/ and says what is wrong with it. */
 export async function build(): Promise<string[]> {
+  process.once("exit", () => rmSync(FOLDER, { recursive: true, force: true }));
   const { code, out, late } = await run(bin("react-router"), ["build"], { limit: 120, env: { GOODPLAY_BUILD: FOLDER, NODE_ENV: "production" } });
   if (code === 0) return overBudget();
   return late ? ["The build took longer than two minutes"] : out.trim().split("\n").slice(-20);

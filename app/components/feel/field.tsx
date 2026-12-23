@@ -127,7 +127,7 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
               </button>
             </li>
           ))}
-          {found.length === 0 && <li className="found-none">{data?.text === text.trim() ? "No game and no word for this. Try another." : "Looking …"}</li>}
+          {found.length === 0 && <li className="found-none">{data === null ? "The answer didn’t arrive." : data?.text === text.trim() ? "No game and no word for this. Try another." : "Looking …"}</li>}
         </ul>
       )}
     </li>

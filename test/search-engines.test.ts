@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { madeUpDatabase } from "./support/database.ts";
+import { OWNER } from "./support/owner.ts";
 import { openSite } from "./support/pages.ts";
 
 const sql = await madeUpDatabase();
@@ -98,11 +99,6 @@ test("a site that isn't public asks everybody to stay away", async () => {
 });
 
 describe("the page about privacy", () => {
-  const OWNER = {
-    GOODPLAY_OWNER_NAME: "Anna Example", GOODPLAY_OWNER_ADDRESS: "Some Street 1, 12345 Some Town, Germany", GOODPLAY_OWNER_MAIL: "anna@goodplay.example",
-    GOODPLAY_HOSTED_BY: "Some Servers, Germany", GOODPLAY_MAILED_BY: "Some Mails, France",
-  };
-
   test("is there once everything about the owner is, and every page leads to it", async () => {
     for (const [name, value] of Object.entries(OWNER)) vi.stubEnv(name, value);
     const [page, about] = await Promise.all([headOf("/privacy"), headOf("/about")]);

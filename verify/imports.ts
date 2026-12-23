@@ -12,12 +12,16 @@ export interface Import {
 const CODE = /\.(ts|tsx|mjs|js|css)$/;
 const TRIES = ["", ".ts", ".tsx", "/index.ts"];
 const IMPORT = /(?:^|\n)\s*(?:import|export)\s+(type\s+)?(?:[\w*{][^"';]*?\sfrom\s+)?"([^"\n]+)"|\bimport\("([^"\n]+)"\)/g;
-/** A program or a picture that is only named, as in `spawn(node, ["cli/fingerprint.ts"])` or `url("./fx/burst.webp")`. */
-const NAMED = /["'(]([\w@./+-]+\.(?:tsx?|mjs|js|css|webp|woff2|svg|json))(?:\?\w+)?["')]/g;
+/** Any file that is only named, as in `spawn(node, ["cli/fingerprint.ts"])`, `url("./fx/burst.webp")` or `read("ops/online/compose.yaml")`. */
+const NAMED = /["'(]([\w@./+-]*\.\w+|Dockerfile)(?:\?\w+)?["')]/g;
 /** What stands behind a name that is no file. */
 const BEHIND: Record<string, string[]> = { "virtual:react-router/server-build": ["app/root.tsx", "app/routes.ts", "react-router.config.ts", "vite.config.ts"] };
 /** The migrations are read as a folder, and so are the judged lists. */
 const FOLDERS: Record<string, string> = { "core/db/migrate.ts": "core/db/migrations/", "core/judged/lists.ts": "core/judged/lists/" };
+/** It names the programs that it starts without their folder. */
+const PROGRAMS: Record<string, string> = { "test/commands.test.ts": "cli" };
+/** It looks into every file that has a heading in this document. */
+const NUMBERS = { test: "test/numbers.test.ts", page: "docs/numbers.md" };
 
 let found: Map<string, Import[]> | undefined;
 
@@ -30,7 +34,8 @@ export function importsOf(): Map<string, Import[]> {
 function readAll(): Map<string, Import[]> {
   const known = new Set(allFiles());
   const find = (from: string, name: string) => {
-    const places = name.startsWith(".") ? [posix.join(posix.dirname(from), name)] : [posix.join(posix.dirname(from), name), name];
+    const beside = posix.join(posix.dirname(from), name);
+    const places = [beside, ...(/^\.\.?\//.test(name) ? [] : [name]), ...(PROGRAMS[from] ? [posix.join(PROGRAMS[from], name)] : [])];
     return places.flatMap((place) => TRIES.map((end) => place + end)).find((file) => known.has(file));
   };
   return new Map([...known].filter((file) => CODE.test(file)).map((from) => {
@@ -54,6 +59,7 @@ function readAll(): Map<string, Import[]> {
     for (const match of text.matchAll(/"(virtual:[^"]+)"/g)) add(match[1]!, match.index, false);
     const folder = FOLDERS[from];
     if (folder) for (const file of known) if (file.startsWith(folder)) imports.push({ file, line: 1, isType: false });
+    if (from === NUMBERS.test) for (const line of read(NUMBERS.page).split("\n")) for (const file of /^### `(.+)`/.exec(line)?.slice(1) ?? []) imports.push({ file, line: 1, isType: false });
     return [from, imports] as const;
   }));
 }

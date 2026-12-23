@@ -8,12 +8,12 @@ import { Icon } from "../icons";
 import { SideSwitch, useSide } from "../side";
 import { ForMe } from "../taste/for-me";
 import { AmongFilters } from "./among";
-import type { useChanges } from "./changes.ts";
 import { Field } from "./field";
 import { Flow } from "./flow";
 import { Ideas } from "./ideas";
 import { LineGame, LineWord } from "./line";
 import { staysHere } from "./press.ts";
+import type { useChanges } from "./use-changes.ts";
 
 interface SeekProps {
   changes: ReturnType<typeof useChanges>;

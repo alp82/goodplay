@@ -1,0 +1,34 @@
+import { randomBytes } from "node:crypto";
+import { availableParallelism } from "node:os";
+import { defineConfig } from "@playwright/test";
+import { WEBKIT } from "./test/browser/support/webkit.ts";
+
+// The browser tests. docs/verify.md says what they look at, and `npm run verify` runs those that a change can have broken.
+
+/** Set once by the run and handed on to its workers, so that two runs never write into the same folder. */
+const run = (process.env.GOODPLAY_RUN ??= `run-${Date.now().toString(36)}-${randomBytes(3).toString("hex")}`);
+/** Many more than cores for one place of the queue only make each test slower. */
+const WORKERS = Math.min(8, availableParallelism());
+
+export default defineConfig({
+  testDir: "test/browser",
+  outputDir: `node_modules/.cache/pages/${run}`,
+  globalSetup: "./test/browser/support/start.ts",
+  reporter: "./test/browser/support/reporter.ts",
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  // Only for whom the network changed: isWorthIt in test.ts ends all other tries at once.
+  retries: 3,
+  workers: WORKERS,
+  // For pages that hang. A test takes seconds, and ten times as long where the whole computer is busy.
+  timeout: 90_000,
+  expect: { timeout: 20_000 },
+  // More say the same again, and each of them waits.
+  maxFailures: 20,
+  use: { screenshot: "only-on-failure", locale: "en-US", timezoneId: "UTC" },
+  projects: [
+    { name: "chromium", use: { browserName: "chromium" } },
+    { name: "firefox", use: { browserName: "firefox" }, testDir: "test/browser/journeys" },
+    { name: "webkit", use: { browserName: "webkit", launchOptions: WEBKIT }, testDir: "test/browser/journeys" },
+  ],
+});
