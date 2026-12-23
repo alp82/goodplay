@@ -1,8 +1,9 @@
-import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
-import { data, Link, redirect } from "react-router";
+import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
-import { readSide, withSide } from "../../core/catalog/query.ts";
+import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
+import type { GameCard } from "../../core/catalog/search.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
 import { Cover, coverArt } from "../components/cover";
@@ -11,6 +12,7 @@ import { Name } from "../components/name";
 import { Pixels } from "../components/pixels";
 import { Scene } from "../components/scene";
 import { MadeUp, Score } from "../components/score";
+import { useSide } from "../components/side";
 import { SizeRule } from "../components/size-rule";
 import { Strip } from "../components/strip";
 import { Wall } from "../components/wall";
@@ -30,10 +32,17 @@ export async function loader({ params, url }: Route.LoaderArgs) {
   if (lookup.found === "folded") throw redirect(withSide(gamePath(lookup.main), side));
   const path = gamePath(lookup.page.game);
   if (`/game/${params.game}` !== path) throw redirect(withSide(path, side), 301);
-  // The most similar always hang. Of the others, those that fill the wall.
-  const { similar } = lookup.page;
-  const hung = fillWall(similar.map((game) => coverSize(game, side)), { keep: 6, least: 8 }, { withNotes: true });
-  return { ...lookup.page, similar: hung.map((index) => similar[index]!) };
+  return lookup.page;
+}
+
+/** Another side changes how big the covers hang, and the browser knows that by itself. */
+export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  return currentUrl.pathname === nextUrl.pathname && readSide(currentUrl.searchParams) !== readSide(nextUrl.searchParams) ? false : defaultShouldRevalidate;
+}
+
+/** The most similar always hang. Of the others, those that fill the wall. */
+function chooseWall<T extends GameCard>(similar: T[], side: Side): T[] {
+  return fillWall(similar.map((game) => coverSize(game, side)), { keep: 6, least: 8 }, { withNotes: true }).map((index) => similar[index]!);
 }
 
 export default function Game({ loaderData }: Route.ComponentProps) {
@@ -51,6 +60,8 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
   useEffect(() => void landed.add(game.id), [game.id]);
   const score = useRef<HTMLSpanElement>(null);
   useWaitUntilSeen(score);
+  const side = useSide();
+  const hung = useMemo(() => chooseWall(similar, side), [similar, side]);
   return (
     <main id="content">
       <title>{`${game.name}${game.releaseYear ? ` (${game.releaseYear})` : ""} - Goodplay`}</title>
@@ -110,8 +121,8 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
           </header>
           {similar.length > 0 ? (
             <>
-              <SizeRule games={similar} />
-              <Wall games={similar} noteLines={3} note={(other) => shortReason(other.reason)} />
+              <SizeRule games={hung} />
+              <Wall games={hung} noteLines={3} note={(other) => shortReason(other.reason)} />
             </>
           ) : (
             <p>Too little is known about this game to compare it with others.</p>

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Link } from "react-router";
 import { getFilterOptions, getStartPage } from "../../core/catalog/overview.ts";
 import { readCatalogQuery, readSide, type Side, withSide } from "../../core/catalog/query.ts";
@@ -20,11 +21,11 @@ const BEFORE_BEST = 6;
 const LEAST_ON_WALL = 19;
 
 export async function loader({ url }: Route.LoaderArgs) {
-  const side = readSide(url.searchParams);
-  const [{ popular, ...page }, options] = await Promise.all([getStartPage(sql, side), getFilterOptions(sql)]);
-  return { ...page, options, wall: chooseWall(popular, page.best.slice(0, BEST_ON_WALL), side) };
+  const [{ best, ...page }, options] = await Promise.all([getStartPage(sql, readSide(url.searchParams)), getFilterOptions(sql)]);
+  return { ...page, best: best.slice(0, BEST_ON_WALL), options };
 }
 
+/** The same games for every side, so that their covers grow and shrink when someone picks another one. */
 function chooseWall(popular: GameCard[], best: GameCard[], side: Side): GameCard[] {
   const mixed = [...popular.slice(0, BEFORE_BEST), ...best, ...popular.slice(BEFORE_BEST)];
   const games = biggestFirst(mixed.filter((game, index) => mixed.findIndex((other) => other.id === game.id) === index), side);
@@ -32,8 +33,9 @@ function chooseWall(popular: GameCard[], best: GameCard[], side: Side): GameCard
 }
 
 export default function Start({ loaderData }: Route.ComponentProps) {
-  const { games, scored, best, newest, wall, options } = loaderData;
+  const { games, scored, highest, best, newest, popular, options } = loaderData;
   const side = useSide();
+  const wall = useMemo(() => chooseWall(popular, best, side), [popular, best, side]);
   return (
     <main id="content">
       <title>Goodplay: find a game worth playing</title>
@@ -59,14 +61,14 @@ export default function Start({ loaderData }: Route.ComponentProps) {
           <p className="more">
             <span>
               These are the most popular games
-              {best.length >= BEST_ON_WALL && ` and the ${BEST_ON_WALL} with the highest scores${side === "both" ? "" : ` from ${side}`}`}.
+              {best.length >= BEST_ON_WALL && ` and the ${BEST_ON_WALL} with the highest scores`}.
             </span>
             <Link to={withSide("/games", side)} className="button">
               All {games.toLocaleString("en")} games
               <Icon name="next" />
             </Link>
           </p>
-          {best.length > 0 && (
+          {highest.length > 0 && (
             <section>
               <header className="section-head">
                 <h2>High scores</h2>
@@ -75,7 +77,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
                   {side === "both" ? "critics and players" : side}
                 </p>
               </header>
-              <Strip games={best} name="best" large />
+              <Strip games={highest} name="best" large />
             </section>
           )}
           {newest.length > 0 && (

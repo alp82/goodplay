@@ -28,6 +28,9 @@ export interface StartPage {
   games: number;
   /** Games that the chosen side has scored, or that have a score from both. */
   scored: number;
+  /** The highest scores of that side. */
+  highest: GameCard[];
+  /** The highest scores from critics and players together, whichever side was chosen. */
   best: GameCard[];
   newest: GameCard[];
   popular: GameCard[];
@@ -41,13 +44,15 @@ const KNOWN = 5;
 
 export async function getStartPage(sql: Database, side: Side = "both", today = new Date()): Promise<StartPage> {
   const day = today.toISOString().slice(0, 10);
-  const [[count], best, newest, popular] = await Promise.all([
+  const highest = (side: Side) => sql<GameCard[]>`
+    select ${cardColumns(sql)} from catalog c
+    where ${scoreOf(sql, side)} is not null and not c.erotic
+    order by ${bestFirst(sql, side)} limit ${PER_LIST}`;
+  const [[count], best, ofSide, newest, popular] = await Promise.all([
     sql<{ games: number; scored: number }[]>`
       select count(*)::int as games, count(${scoreOf(sql, side)})::int as scored from catalog c where not erotic`,
-    sql<GameCard[]>`
-      select ${cardColumns(sql)} from catalog c
-      where ${scoreOf(sql, side)} is not null and not c.erotic
-      order by ${bestFirst(sql, side)} limit ${PER_LIST}`,
+    highest("both"),
+    side === "both" ? null : highest(side),
     sql<GameCard[]>`
       select ${cardColumns(sql)} from catalog c
       where c.release_date <= ${day}::date and c.release_precision = 'day' and c.popularity >= ${KNOWN} and not c.erotic
@@ -56,5 +61,5 @@ export async function getStartPage(sql: Database, side: Side = "both", today = n
       select ${cardColumns(sql)} from catalog c where not c.erotic
       order by c.popularity desc, c.game_id limit ${POPULAR}`,
   ]);
-  return { ...count!, best: [...best], newest: [...newest], popular: [...popular] };
+  return { ...count!, best: [...best], highest: [...(ofSide ?? best)], newest: [...newest], popular: [...popular] };
 }

@@ -365,9 +365,12 @@ test("the start page counts the catalog and shows confident scores only", async 
 
 test("the start page shows the best for the side that was picked", async () => {
   const start = await getStartPage(sql, "critics", TODAY);
-  expect(start.best.every((game) => game.critics !== null)).toBe(true);
-  const scores = start.best.map((game) => game.critics!);
+  const scores = start.highest.map((game) => game.critics!);
   expect(scores).toEqual(scores.toSorted((a, b) => b - a));
+  // The wall shows the same games for every side, so that only their covers change.
+  const both = await getStartPage(sql, "both", TODAY);
+  expect(start.best).toEqual(both.best);
+  expect(both.highest).toEqual(both.best);
 });
 
 test("two remasters of one game are versions of each other, and a mod is one of its game only", async () => {
