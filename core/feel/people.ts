@@ -35,8 +35,12 @@ export function findPeople(text: string): People[] {
   return found;
 }
 
+/** "One of us never plays" doesn't say how many there are. */
+const ONE_OF_US = /\bone of us\b/gi;
+
 function groupIn(text: string): { count: number; words: string } | null {
-  const group = GROUP.exec(text) ?? FOR.exec(text);
+  const said = text.replace(ONE_OF_US, "some of us");
+  const group = GROUP.exec(said) ?? FOR.exec(said);
   if (!group) return null;
   // "With three friends" are four.
   const isBeside = group[2] !== undefined || /friends|buddies|mates/i.test(group[3] ?? "");
@@ -68,7 +72,7 @@ function playersIn(text: string): number | null {
   return counts.includes(null) ? null : counts.reduce<number>((all, count) => all + (count ?? 0), 1);
 }
 
-const SCREEN = /\b(?:split[\s-]*screen|couch|sofa|(?:one|same|single|shared)\s+(?:screen|tv|television|console|pc|computer)|local(?:ly)?(?=\s+(?:\w+\s+){0,2}(?:co-?op|multiplayer|versus|pvp|play)\b))\b/gi;
+const SCREEN = /\b(?:split[\s-]*screen|couch|sofa|(?:one|same|single|shared)\s+(?:screen|keyboard|tv|television|console|pc|computer)|local(?:ly)?(?=\s+(?:\w+\s+){0,2}(?:co-?op|multiplayer|versus|pvp|play)\b))\b/gi;
 /** Places that by their own word need two at least: "couch co-op", "co-op on the couch", "split screen" and "online co-op". */
 const COMPANY = "(?:co-?op|multiplayer|versus|pvp)";
 const NEEDS_TWO = new RegExp(String.raw`\b(?:split[\s-]*screen|(?:couch|sofa|same[\s-]screen|local|online)[\s-]+${COMPANY}|${COMPANY}[\s,]+(?:on\s+)?(?:(?:the|a|one|our|my|same)\s+)*(?:couch|sofa|screen|tv|online))\b`, "gi");

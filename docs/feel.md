@@ -52,6 +52,11 @@ With start games, a wish is also about the change from there. "A bit more tensio
 - **The words for company count as wishes too.** The filter says what two can play on one couch, and the wishes what is good there. With the filter alone, "two players on one sofa, she never plays" brought up Fruit Ninja and Angry Birds, and without the number Quiplash, which needs three.
 - **A port is as old as the game itself.** An old game on a new console isn't one from the last few years. For the platform the port counts.
 
+- **A whole label from the list always means itself**, however long it is. "Love with someone who isn't human" refuses nothing, and in "switching between two worlds" nobody names the game "Two Worlds".
+- **Who has it and who is it are two things.** "With a dragon" is a game that has one, and "as a dragon" is a game in which you are one. "I want to be a shark" is both, because the list has no trait for playing a shark.
+- **A verb can hide a trait that nobody means.** What "runs on an old laptop" has no runs, and who can "beat" a game wants no rhythm. "Paint as a weapon" is about paint, and "dating, monsters" about love with them. `plainly` in [`sayings.ts`](../core/feel/sayings.ts) says such things the way the rest knows them.
+- **After "no" stands a game only when it is famous:** "no mercy" is a wish, and "No Man's Sky" a game.
+
 **What nothing fits is named and not guessed at.** A wrong guess brings up twelve wrong games, and a word that is left out only a few. The rest of the sentence counts all the same.
 
 **A new word goes into `other-words.ts`**, beside the trait that it means. `npm run judged -- sayings` lists the sentences that are understood otherwise than they are meant, and `npm run judged` says how many. A word that already means something else there can break more than it mends, so run it before and after.

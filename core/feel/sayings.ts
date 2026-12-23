@@ -25,6 +25,26 @@ const MARKS = /\b\d{1,2}(?:\s*\/\s*|\s+out of\s+)10\b/gi;
 
 const [ONES, LYING] = ["kids?|children|baby|babies|toddlers?|sons?|daughters?|wife|husband|girlfriend|boyfriend|partner|gf|bf|family|everyone|everybody", "in bed|asleep|sleeping|napping|not home|gone|away"];
 const COUNT = String.raw`\d{1,3}|an?|one|two|three|four|five|six|seven|eight|nine|ten|a few|a couple of|several`;
+/** What a computer runs says nothing about runs, and what works on one nothing about work. */
+const RUNS_ON = /\b(?:runs?|running|works?|working|plays?|playable)\s+(?:(?:well|fine|great|smoothly|ok|okay|even|also)\s+)*(?=on\s+(?:[\w'-]+\s+){0,4}?(?:laptops?|notebooks?|netbooks?|chromebooks?|macbooks?|potato|potatoes|toasters?|pcs?|computers?|hardware|machine|gpu|graphics|fridge|calculator|anything|everything|phones?|tablets?|steam deck|deck)\b)/gi;
+/** Who runs through a city, or out of air, does no athletics. */
+const RUNS_THROUGH = /\b(?:run|runs|running)\s+(?=(?:through|across|over|along|out of)\b)/gi;
+/** "To the beat" is music, and "hard to beat" is not. */
+const BEATS = /\b(can|could|to|will|would|i|you|already|never)\s+beat\b(?!\s+(?:\w+\s+){0,2}up\b)|\bbeat(?=\s+(?:me|us|him|her|them|you|it|this|in|at)\b)(?!\s+\w+\s+up\b)/gi;
+/** Words as a weapon are about words. */
+const AS_A_WEAPON = /\b([\w']+)\s+(?:as|is|are)\s+(?:(?:an?|the|my|your|our|their)\s+)?weapons?\b/gi;
+/** "Like Zelda, but tiny and short": what is small here is the whole game, and no hero, room or child. */
+const SMALL = /(?<!\b(?:is|are|was|am|be|being|so|too|feel|how|their|our|my|the|a|for|with|not)\s+)\b(?:tiny|tinier|small|smaller)\b(?=\s*(?:$|[,.;!?]|and\b|but\b))/gi;
+
+const NO_HUMAN = "monsters?|robots?|androids?|ghosts?|aliens?|vampires?|demons?|dragons?|zombies?|skeletons?|werewol(?:f|ves)|mermaids?|gods?|goddess|machines?|ai|pigeons?|swords?|weapons?";
+/** Who dates monsters wants them for more than a fight. A love that only stands beside a monster says nothing of the kind. */
+const LOVED = new RegExp(String.raw`\b(?:(dat(?:e|es|ing)(?:\s+(?:sims?|games?))?|romanc(?:e|es|ing))[\s,]+(?:(?:but|with|and|for|an?|the|some|cute|hot|weird)\s+)*|(?:(?:fall|falls|falling|fell)\s+)?(?:in\s+)?love\s+with\s+(?:an?\s+|the\s+|my\s+)?)(${NO_HUMAN})\b(?!\s+(?:slaying|hunting|hunter|fights?|fighting|combat))`, "gi");
+/** Who is one of these plays it, and it has a trait of its own in the list. */
+const AS_ONE = /\b(?:(?:i|you)(?:\s+(?:am|are)|['’]?m|['’]?re)|(?:play|playing)(?:\s+as)?|be|being)\s+an?\s+(sharks?|birds?|pigeon|eagle|seagull|fish|frog|toad|lizard|snake|crocodile|monkey|ape|gorilla)\b/gi;
+
+/** "Instead of fighting you cook" turns fighting down, and not the cooking. */
+const INSTEAD = /\b((?:instead of|rather than)\s+[^,.;!?]+?)\s+(?=(?:you|i|we)\b)/gi;
+
 /** How somebody sits there and that they ask at all. A cup of tea is no food in a game, and who has a broken leg wants no game about it. */
 const SCENE = new RegExp(
   String.raw`\b(?:(?:i|we)(?:'m|'re|m| am| are)?\s+hop(?:e|ing)(?:\s+(?:you|that|this|it|somebody|someone))*|(?:can|could|please)\s+(?:(?:you|someone|somebody|anyone|anybody)\s+)?(?:please\s+)?help(?:\s+(?:me|us))?(?:\s+out)?|help\s+(?:me|us)(?:\s+(?:out|find|choose|decide|pick))?`
@@ -43,6 +63,14 @@ const ON_THE_COUCH = /\b(co-?op|\d|two|three|four|us|friends?|together|brothers?
 export const plainly = (text: string, isKnown: (words: string) => boolean): string =>
   text
     .replace(MARKS, " ")
+    .replace(RUNS_ON, " ")
+    .replace(RUNS_THROUGH, " ")
+    .replace(BEATS, "$1")
+    .replace(AS_A_WEAPON, (said, what: string) => (isKnown(said) ? said : what))
+    .replace(SMALL, "small world")
+    .replace(INSTEAD, "$1 , ")
+    .replace(LOVED, (_, dating: string | undefined, whom: string) => `${dating ? "romance , " : ""}love with someone who isn't human , ${whom} `)
+    .replace(AS_ONE, "play as an animal , $1 ")
     .replace(SCENE, " ")
     .replace(ON_THE_COUCH, "$1$2 , same couch , ")
     .replace(FREE, (said, what: string) => (isKnown(said) ? said : ` no ${what} , `))

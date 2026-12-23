@@ -47,14 +47,14 @@ The first 12, measured on 23 December 2026 with 8,453 games. _Before_ is the sea
 
 ### How well sentences are understood
 
-`sayings.tsv` has 836 sentences as people ask for games, each with what it means. 129 of them are blind. When the table was made it was 145.
+`sayings.tsv` has 888 sentences as people ask for games, each with what it means. 129 of them are blind. When the table was made it was 145.
 
 | | Open, before | Open, now | Blind, before | Blind, now |
 |---|---:|---:|---:|---:|
-| Of what they mean, understood | 71% | 88% | 78% | **82%** |
-| Sentences with nothing missed | 52% | 79% | 59% | **65%** |
-| Of what was understood, not meant | 31% | 12% | 25% | **19%** |
-| Sentences with a word that nothing fits | 40% | 4% | 40% | **17%** |
+| Of what they mean, understood | 71% | 89% | 78% | **84%** |
+| Sentences with nothing missed | 52% | 81% | 59% | **68%** |
+| Of what was understood, not meant | 31% | 11% | 25% | **17%** |
+| Sentences with a word that nothing fits | 40% | 4% | 40% | **16%** |
 
 The gap between the halves is what words were added for. Somebody new asks as in the blind column.
 

@@ -72,6 +72,22 @@ describe("a sentence, with the whole list and the names of real games,", () => {
     ["knows what one can do beside a game", "a game to play while listening to podcasts", { more: "good_for.listening" }],
     ["counts the rest where a word fits nothing", "sumthing scarry with a zubbelwutz", { more: "any.horror", left: "zubbelwutz" }],
     ["knows a word that English borrowed", "gemütlich", { more: "feel.coziness" }],
+    ["knows a trait by its whole label, even with a refusal in it", "love with someone who isn't human", { more: "story.bonds.nonhuman_love" }],
+    ["names no game inside of a longer trait", "switching between two worlds", { more: "play.power.switch_worlds" }],
+    ["names no game in what somebody refuses", "no tutorial, no mercy", { more: "challenge.opacity challenge.harshness" }],
+    ["still knows a famous game that begins with a refusal", "no man's sky but smaller", { like: "No Man's Sky", more: "shape.dense" }],
+    ["knows what runs on a computer from runs", "runs well on my old laptop", { more: "asks.computer.old_laptop" }],
+    ["still knows runs where nothing runs on a computer", "runs, and a dragon", { more: "shape.runs any.dragons" }],
+    ["knows a game with a dragon from playing one", "with a dragon", { more: "any.dragons" }],
+    ["and playing one from a game that has it", "play as a dragon", { more: "lead.who.dragon" }],
+    ["reads who somebody wants to be, and what it is", "i want to be a shark", { more: "lead.who.animal world.beings.sharks" }],
+    ["knows a small game from a small hero", "tiny and short", { more: "shape.dense any.short_game" }],
+    ["and leaves small what isn't the game", "my kids are small", { more: "good_for.with_children" }],
+    ["knows that who dates monsters loves them", "dating, monsters", { more: "people.dating story.bonds.nonhuman_love world.beings.monsters" }],
+    ["and that who slays dragons doesn't", "romance and dragon slaying", { more: "people.dating any.dragons fight.amount" }],
+    ["turns down only what stands before the comma that nobody typed", "instead of fighting you cook", { more: "make.cooking", less: "fight.amount" }],
+    ["knows the beat from beating somebody", "my grandma can beat me", { more: "good_for.first_game" }],
+    ["takes a weapon that is none for what it is", "words as weapons", { more: "think.words" }],
   ])("%s", async (_, text, understood) => {
     expect(await read(text)).toEqual(understood);
   });

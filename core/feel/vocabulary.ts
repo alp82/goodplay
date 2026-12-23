@@ -35,9 +35,13 @@ const EACH_SLIP = 0.15;
 /** Shorter beginnings fit too much. */
 const SHORTEST_PREFIX = 2;
 const LEAST_QUALITY = 0.25;
+/** From so many words on, a label means itself, whatever else is called so. */
+const SHORTEST_NAMED = 3;
 /** So short a word stands for no other than its plural. */
 const SHORTEST_STEM = 3;
 const WORKS_WITHOUT = "asks.works_without.";
+
+export const ARTICLES = new Set(["a", "an", "the"]);
 
 /** Words that say nothing about a game. */
 export const EMPTY_WORDS = new Set(
@@ -50,7 +54,7 @@ export const EMPTY_WORDS = new Set(
 export const SMALL_WORDS = new Set(
   ("he him his she her hers they them their theirs mine yours ours myself yourself himself herself itself ourselves themselves " +
     "these those someone somebody anyone anybody everyone everybody nobody everything whatever whichever whoever whose whom one ones other others another each every all both either any few several enough same such own else thing things stuff whole last big " +
-    "was were been being am do does did done doing dont doesnt didnt will wont wouldnt shall may might must cannot cant couldnt shouldnt hasnt havent hadnt arent isnt wasnt werent theres thats ill ive hes shes theyre youre lets let " +
+    "was were move moves been being am do does did done doing dont doesnt didnt will wont wouldnt shall may might must cannot cant couldnt shouldnt hasnt havent hadnt arent isnt wasnt werent theres thats ill ive hes shes theyre youre lets let " +
     "get gets getting got go goes going gone went come comes came make makes made put take taken took see sees seen saw know knows knew wants wanting needs needed seem seems call called say says said try tried use used using got keep " +
     "around through across along behind between during before after until since among into onto out over up down off near upon toward towards per than via if because unless whether nor however w " +
     "always ever often sometimes usually again already still yet now then here maybe perhaps actually basically literally honestly probably exactly almost even rather instead back away once etc way ways day days time times today tonight morning afternoon monday tuesday wednesday thursday friday saturday sunday real actual proper " +
@@ -72,6 +76,8 @@ export class Vocabulary {
   readonly #phrases = new Map<string, number[]>();
   /** What counts only behind "run a" and the like. */
   readonly #onlyAfter = new Map<string, number[]>();
+  /** The words of the longest phrase that means something. */
+  longest = 1;
   /** Every word of a phrase, and whether it is one alone. */
   readonly #words = new Map<string, boolean>([...EMPTY_WORDS, ...SMALL_WORDS, "without"].map((word) => [word, true]));
 
@@ -139,8 +145,14 @@ export class Vocabulary {
     const entries = this.#phrases.get(words.map(stemOf).join(" ")) ?? [];
     const typed = words.join(" ");
     const phraseOf = (index: number) => this.#entries[index]!.phrase;
+    const isTyped = (index: number) => phraseOf(index) === typed;
+    const isClose = (index: number) => isSameWord(phraseOf(index), typed);
+    // "Losing your mind" stands so in the list, and then no other trait is meant that has these words too.
+    const isWritten = (index: number) => isTyped(index) && this.#entries[index]!.strength === STRENGTH.label && words.filter((word) => !ARTICLES.has(word)).length >= SHORTEST_NAMED;
+    // A game "with a dragon" has one, and only who plays "as a dragon" is one.
+    const beside = words.length === 1 ? entries.filter((index) => isClose(index) && !this.#aspects[this.#entries[index]!.aspect]!.address.startsWith("lead.")) : [];
     // "Work" is work, and not "workers", which only has the same stem. A "care" is no "car" either.
-    const closest = [(index: number) => phraseOf(index) === typed, (index: number) => isSameWord(phraseOf(index), typed)].map((isClose) => entries.filter(isClose)).find((some) => some.length > 0);
+    const closest = [isWritten, isTyped, isClose].map((is) => (beside.length > 0 ? beside : entries).filter(is)).find((some) => some.length > 0);
     // And the "rules" of a game have nothing to do with "Ruling and diplomacy", or "cod" with codes.
     return this.#best(closest ?? (typed.length > SHORTEST_STEM ? entries.filter((index) => this.#entries[index]!.strength !== STRENGTH.part) : [])) ?? this.#after(words);
   }
@@ -198,6 +210,7 @@ export class Vocabulary {
     if (all.length === 2) push(this.#byStem, stemOf(all.join("")), index);
     if (entry.strength < STRENGTH.part || entry.strength === STRENGTH.withContext) return;
     push(this.#aspects[entry.aspect]!.address.startsWith(ONLY_AFTER) ? this.#onlyAfter : this.#phrases, all.map(stemOf).join(" "), index);
+    this.longest = Math.max(this.longest, all.length);
     for (const word of all) this.#words.set(word, all.length === 1 || this.#words.get(word) === true);
   }
 

@@ -1,7 +1,4 @@
-import { type Meaning, saysNothing, type Vocabulary, wordsOf } from "./vocabulary.ts";
-
-export const LONGEST_PHRASE = 5;
-const ARTICLES = new Set(["a", "an", "the"]);
+import { ARTICLES, type Meaning, saysNothing, type Vocabulary, wordsOf } from "./vocabulary.ts";
 
 /**
  * Cuts words into phrases that mean something, and single words that don't.
@@ -15,7 +12,7 @@ export function phrasesOf(vocabulary: Vocabulary, words: string[]): (Meaning | s
   for (let from = words.length - 1; from >= 0; from -= 1) {
     const rest = best[from + 1]!;
     let own = { score: rest.score, phrases: [words[from]!, ...rest.phrases] as (Meaning | string)[] };
-    for (let length = 1; length <= Math.min(LONGEST_PHRASE, words.length - from); length += 1) {
+    for (let length = 1; length <= Math.min(vocabulary.longest, words.length - from); length += 1) {
       const phrase = words.slice(from, from + length);
       // "A school" says no more than "school".
       const score = phrase.filter((word) => !ARTICLES.has(word)).length ** 2 + best[from + length]!.score;
@@ -39,8 +36,8 @@ export function sayingOf(vocabulary: Vocabulary, text: string): "one thing" | "s
 
 /** The meaning of something longer that the list knows and that these words are only a part of. */
 export function phraseAround(vocabulary: Vocabulary, words: string[], index: number, length: number, from = 0): { meaning: Meaning; start: number } | null {
-  for (let start = Math.max(from, index + length - LONGEST_PHRASE); start <= index; start += 1) {
-    for (let end = index + length; end <= Math.min(words.length, start + LONGEST_PHRASE); end += 1) {
+  for (let start = Math.max(from, index + length - vocabulary.longest); start <= index; start += 1) {
+    for (let end = index + length; end <= Math.min(words.length, start + vocabulary.longest); end += 1) {
       const meaning = end - start > length ? vocabulary.exactly(words.slice(start, end)) : null;
       if (meaning) return { meaning, start };
     }

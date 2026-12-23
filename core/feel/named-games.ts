@@ -3,7 +3,7 @@ import { readCatalogQuery } from "../catalog/query.ts";
 import { type CatalogResult, findGames, type GameCard, namesOfSome } from "../catalog/search.ts";
 import { countSlips } from "../catalog/spelling.ts";
 import type { Database } from "../db/client.ts";
-import { phraseAround, sayingOf } from "./phrases.ts";
+import { phraseAround, phrasesOf, sayingOf } from "./phrases.ts";
 import { saysNothing, type Vocabulary, wordsOf } from "./vocabulary.ts";
 
 /** The games that a piece of a sentence names, and the rest of it. */
@@ -28,6 +28,8 @@ const FAMOUS_BY_ONE_WORD = 10_000;
 const FAMOUS_AS_A_THING = 20_000;
 /** Two or three words that hold something strange are hardly anything else. */
 const KNOWN_BY_WORDS = 50;
+/** "No mercy" is a wish, and "No Man's Sky" a game. */
+const REFUSAL = /^(?:no|not|never|without)\s/i;
 /** "Skyrim" is only a part of the whole name. */
 const FAMOUS_BY_A_PART = 200_000;
 /** "Zelda" is also the first one from 1986. The best known of the series is meant when it is so many times better known. */
@@ -45,7 +47,7 @@ const SHORTEST_WORD = 4;
 export async function nameFirst(sql: Database, vocabulary: Vocabulary, part: string, isAll: boolean, isBeforeBut: boolean): Promise<Named> {
   const says = sayingOf(vocabulary, part);
   const isStart = isAll || isBeforeBut;
-  const needed = says === "one thing" ? FAMOUS_AS_A_THING : says === "nothing known" && isStart ? 0 : says === "nothing known" || isStart ? WELL_KNOWN : FAMOUS;
+  const needed = REFUSAL.test(part) ? FAMOUS : says === "one thing" ? FAMOUS_AS_A_THING : says === "nothing known" && isStart ? 0 : says === "nothing known" || isStart ? WELL_KNOWN : FAMOUS;
   const whole = says === "one thing" && !isBeforeBut ? null : await findGame(sql, part, true);
   if (whole && whole.playerVotes >= needed) return { games: [whole], after: "" };
   const [head] = splitOnce(part, AFTER_NAME);
@@ -55,13 +57,16 @@ export async function nameFirst(sql: Database, vocabulary: Vocabulary, part: str
     if (games.length === both.length) return { games, after: part.slice(head.length) };
   }
   for (const name of new Set([head, splitOnce(head, IN_NAMES)[0]])) {
-    // "A forest" is a place, and "The Forest" a game.
-    if (sayingOf(vocabulary, name) === "one thing" && !/^the\s/i.test(name)) continue;
+    if (isThing(vocabulary, name, part)) continue;
     const game = await findGame(sql, name, true);
     if (game && game.playerVotes >= FAMOUS) return { games: [game], after: part.slice(name.length) };
   }
   return { games: [], after: part };
 }
+
+/** "A forest" is a place, and "The Forest" a game. "Hatred of queer people" is one thing, and no game "Hatred". */
+const isThing = (vocabulary: Vocabulary, name: string, part: string): boolean =>
+  (sayingOf(vocabulary, name) === "one thing" && !/^the\s/i.test(name)) || (name.length < part.length && phraseAround(vocabulary, wordsOf(part), 0, wordsOf(name).length) !== null);
 
 /** After "like" stands a game, or something that a game can have: "like chess", "he likes trains". */
 export async function nameAfterLike(sql: Database, vocabulary: Vocabulary, named: string, isTaste: boolean): Promise<Named> {
@@ -78,7 +83,8 @@ export async function nameAfterLike(sql: Database, vocabulary: Vocabulary, named
 /** Well-known names anywhere in a text, when a word of theirs means nothing else, or "style" stands behind them: "something for mom, she only ever played Candy Crush". */
 export async function namesInside(sql: Database, vocabulary: Vocabulary, text: string): Promise<Named> {
   const words = wordsOf(text);
-  const strange = new Set(words.filter((word) => !saysNothing(word) && !vocabulary.exactly([word])));
+  // In "switching between two worlds" no word is strange, and nobody means the game "Two Worlds".
+  const strange = new Set(phrasesOf(vocabulary, words).filter((phrase) => typeof phrase === "string" && !saysNothing(phrase)));
   const isLikened = (end: number) => LIKE_THAT.has(words[end] ?? "") && !phraseAround(vocabulary, words, end, 1);
   const candidates: string[] = [];
   for (let length = Math.min(LONGEST_NAME, words.length); length > 0; length -= 1) {
@@ -101,7 +107,7 @@ export async function namesInside(sql: Database, vocabulary: Vocabulary, text: s
 
 function votesNeeded(game: GameCard, name: string, isStrange: boolean): number {
   if (!isStrange) return FAMOUS_AS_A_THING;
-  if (name.includes(" ")) return KNOWN_BY_WORDS;
+  if (name.includes(" ")) return REFUSAL.test(name) ? FAMOUS : KNOWN_BY_WORDS;
   const own = normalizeName(game.name);
   if (own === name) return FAMOUS_BY_ONE_WORD;
   return ` ${own} `.includes(` ${name} `) ? FAMOUS_BY_A_PART : Infinity;

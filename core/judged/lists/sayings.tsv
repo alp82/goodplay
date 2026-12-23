@@ -834,3 +834,55 @@ blind	parkour on rooftops	+move.acrobatics|+move.ways.wall_running|+move.climbin
 blind	managing a football club from the 5th division up	+play.sports.football +kind.names.sports_manager|+make.in_charge_of.sports_club|+lead.role.manager +story.drives.rise|+story.motifs.underdog|+growth.ever_bigger
 blind	samurai revenge story with good graphics on ps5	+any.ninjas_samurai|+lead.role.samurai_ninja|+theme.subjects.ninjas_samurai +theme.revenge +look.lifelike|+look.technique.modern_3d|+look.spectacle|+look.rich_detail|+look.beautiful_places @ps5
 blind	collect creatures and raise them but its not pokemon	+make.creatures|+kind.names.monster_collector|+world.beings.collectible_creatures|+people.companion_kinds.caught_creatures|+kind.names.raising_sim
+open	runs on an old laptop, no internet	+asks.computer.old_laptop +asks.works_without.internet
+open	switching between two worlds	+play.power.switch_worlds
+open	love with someone who isn't human	+story.bonds.nonhuman_love
+open	you turn out to be the villain	+story.motifs.you_are_the_villain
+open	paint as a weapon	+play.power.paint_ink
+open	raising a dragon	+make.creatures|+make.caring +any.dragons|+world.beings.dragons
+open	a hero who never speaks, ruins	+lead.who.silent +world.places.ruins
+open	losing your mind	+feel.scares.madness
+open	with children, no violence	+good_for.with_children -warnings.violence|-fight.amount
+open	dating, monsters	+people.dating|+any.love|+kind.names.dating_sim +story.bonds.nonhuman_love +world.beings.monsters|+story.bonds.nonhuman_love
+open	mechs, politics	+move.vehicles.mechs|+kind.names.mech_game +theme.politics
+open	capitalism, satire	+theme.money +humor.satire
+open	everything wants to kill you	+challenge.harshness|+survive.harsh_nature|+survive.pursuer|+feel.vulnerability
+open	like Zelda, but tiny and short	=the-legend-of-zelda-breath-of-the-wild +shape.dense +any.short_game
+open	no tutorial, no map, no mercy	+challenge.opacity +move.wayfinding +challenge.harshness
+open	a game my grandma would beat me at	+good_for.first_game
+open	works on a potato	+asks.computer.old_laptop
+open	fishing but something is wrong	+any.fishing +feel.unease
+open	delivering packages at the end of the world	+make.honest_work|+lead.role.driver +world.after_the_end
+open	playing god	+kind.names.god_game|+lead.who.god|+controls.indirect
+open	music is the weapon	+play.power.music_as_power
+open	words as weapons	+think.words
+open	everyone is lying	+think.catching_lies|+story.motifs.whom_to_trust|+together.deception
+open	falling in love with a ghost	+story.bonds.nonhuman_love|+any.love +any.ghosts
+open	raising chickens	+make.creatures|+make.farming +any.animals|+world.beings.farm_animals
+open	the floor is lava	+move.jumping
+open	two people, one keyboard	+together.group.two +good_for.couch_friends play:two-on-one-screen
+open	like Hades, but no dying	=hades +challenge.difficulty_options.no_fail
+open	i want to feel stupid	+challenge.brain
+open	being small in a big world	+lead.who.tiny
+open	hugging people	+theme.kindness
+open	running from the police	+survive.hiding +lead.role.police|+story.kind_of_story.police|+theme.crime
+open	running through a city at night	+world.places.night_street
+open	robbing a bank with friends	+any.heists +together.with
+open	for two, one of us is bad at games	+together.group.two +good_for.first_game
+open	like Papers, Please, but at an airport	=papers-please +world.places.airport
+open	pay once, play forever	+asks.payments.nothing +shape.endless
+open	i want to be a shark	+lead.who.animal +world.beings.sharks
+open	like The Last of Us, but nobody dies	=the-last-of-us -theme.death
+open	just let me water plants	+play.pastimes.gardening
+open	become the final boss	+lead.dark_lead
+open	endless hallways	+world.places.liminal
+open	a camera instead of a gun	+play.power.photo_camera|+play.pastimes.photography
+open	instead of fighting you cook	-fight.amount +make.cooking|+any.food
+open	time stops when i stand still	+play.power.time_moves_with_you
+open	delivering mail by bike	+make.honest_work +move.vehicles.bicycles
+open	fight your own shadow	+story.motifs.other_self
+open	the game lies to you	+story.unreliable
+open	a world made of paper	+look.technique.paper
+open	a serial killer in a small town	+story.motifs.serial_killer +world.places.small_town
+open	pretty, but it hurts	+look.beautiful_places +feel.sorrow
+open	nobody believes you	+story.motifs.conspiracy|+story.drives.clear_name
