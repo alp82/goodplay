@@ -26,7 +26,7 @@ jobs:
           POSTGRES_DB: goodplay
           POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8 --encoding=UTF8 -c fsync=off -c max_connections=300
         ports:
-          - 127.0.0.1:5432:5432
+          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U goodplay -d goodplay -h 127.0.0.1"
           --health-interval 2s
