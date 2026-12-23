@@ -295,3 +295,5 @@ On `/feel` the directions also reach the words and the ideas. The shoulder butto
 On `/which-game` they reach the cards, the covers and the buttons between them.
 
 On `/for-you` they reach the covers on the table, the four words above it, the tiles and their words. Anything else that the directions should reach gets `data-stop`.
+
+What the buttons do ([`controller-buttons.tsx`](../app/components/controller-buttons.tsx)) loads with the first controller, because few people have one.

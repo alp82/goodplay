@@ -49,8 +49,7 @@ function weigh(): Pick<Budget, "scripts" | "styles"> {
     sizes.set(path, size);
     return size;
   };
-  // React Router ends the name of a stylesheet with "#" when a part that loads later needs it too.
-  const weight = (files: string[]) => [...new Set(files.map((file) => file.replace(/#$/, "")))].reduce((sum, file) => sum + sizeOf(file), 0);
+  const weight = (files: string[]) => [...new Set(files)].reduce((sum, file) => sum + sizeOf(file), 0);
   const pages = Object.values(routes).filter(({ id, hasDefaultExport }) => id !== "root" && hasDefaultExport);
   const everywhere = [entry, ...Object.values(routes).filter(({ id }) => id === "root")];
   return {

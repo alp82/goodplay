@@ -1,6 +1,6 @@
-/* The games below the search in the header. The list itself is in found.css. */
+@import "./found.css";
 
-/* In the header it hangs from the right end of the field, where there is room for it. */
+/* In the header the list hangs from the right end of the field, where there is room for it. */
 .site-header:has(.found) {
   position: relative;
   z-index: 6;

@@ -8,7 +8,6 @@ import { useAnswer } from "./feel/use-answer.ts";
 import { Icon } from "./icons";
 import { Name } from "./name";
 import { Score } from "./score";
-import "../found.css";
 import "../games-named.css";
 
 /** So long somebody has to stop typing before the server is asked, in milliseconds. A search costs it as much as five pages. */
