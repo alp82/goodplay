@@ -32,6 +32,7 @@
     "/games": 11,
     "/games?sort=score&side=critics": 11,
     "/games?q=nothing-like-this": 6,
+    "/games?play=two-on-one-screen": 8,
     "/game/1-ashfall-keep": 11,
     "/feel": 12,
     "/feel?more=weather.storm": 8,

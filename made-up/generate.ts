@@ -105,7 +105,9 @@ function generateGame(random: Random, id: number, count: number): IgdbGame {
     themes: random.chance(0.02) ? [42] : many(random, 0, 3, () => pickOften(random, THEMES)),
     keywords: random.chance(0.6) ? many(random, 1, 12, () => random.skewed(KEYWORDS) + 1) : [],
     player_perspectives: random.chance(0.5) ? [pickOften(random, PERSPECTIVES)] : [],
-    game_modes: [1],
+    // As on IGDB: of a quarter nobody says anything, and of most that others can join nobody says how.
+    game_modes: id % 4 === 0 ? [] : id % 8 === 1 ? [1, 2] : [1],
+    multiplayer_modes: id % 32 === 1 ? [{ id, offlinemax: id % 5, onlinecoop: true, onlinecoopmax: id % 9 }] : [],
     platforms: many(random, 1, 4, () => pickOften(random, PLATFORMS)),
     hypes: Math.floor(fame * 200),
     first_release_date: date,

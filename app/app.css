@@ -1859,6 +1859,9 @@ summary {
 .empty-spot .button {
   margin-top: 8px;
 }
+.empty-spot .button + .button {
+  margin-left: 4px;
+}
 
 /* One for someone who can't decide: a deck of the wall's games, and the card that stays */
 

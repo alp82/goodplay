@@ -60,7 +60,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | About | The truth | Made from it |
 |---|---|---|
 | What IGDB says about a game | `games` and `releases`. The names of its genres, themes, modes and keywords are in `terms` | `catalog` |
-| Who can play with whom, in which languages and from what age | `multiplayer`, `mode_ids`, `…_language_ids` and `age_rating_ids` in `games`, as IGDB says it | `ways_to_play`, by the rule in `core/catalog/ways.ts`. The rest a page reads itself |
+| Who can play with whom, in which languages and from what age | `multiplayer`, `mode_ids`, `…_language_ids` and `age_rating_ids` in `games`, as IGDB says it | `ways_to_play`, and from that `plays` in `catalog` for the filter, both by the rules in `core/catalog/ways.ts`. The rest a page reads itself |
 | What a game won | `wikidata_awards`, and which awards we name in `core/wikidata/award-list.ts` | nothing, a page reads it |
 | What a critic gave | `wikipedia_reviews` and `wikidata_reviews`, as written, and the reading of it in `core/critics/scores.ts` | `observations` of the source `wikipedia` |
 | What IGDB has wrong about a game | `core/catalog/corrections.ts`, with a reason for each | `corrections`, `catalog` |

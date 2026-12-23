@@ -177,6 +177,29 @@ describe("the catalog", () => {
     expect(html).toContain("20 games");
   });
 
+  test("finds games for two on one screen, and says at its top that there may be more", async () => {
+    const html = await (await request("/games?play=two-on-one-screen")).text();
+    expect(html).toMatch(/<option value="two-on-one-screen" selected="">Two on one screen<\/option>/);
+    expect(html).toMatch(/<h1>For two on one screen<\/h1>/);
+    expect(html).toMatch(/<option value="four-online">Four online \(\d+\)<\/option>/);
+    expect(await textOf("/games?play=two-on-one-screen")).toMatch(/3 games and \d+ perhaps/);
+    expect(html).toContain('href="/games?play=two-on-one-screen&amp;perhaps=1"');
+  });
+
+  test("shows the games of which nobody knows as a list of their own, with a way back", async () => {
+    const html = await (await request("/games?play=two-on-one-screen&perhaps=1&side=critics")).text();
+    expect(html).toContain("<h1>Perhaps for two on one screen</h1>");
+    expect(html).toMatch(/<input[^>]* name="perhaps"[^>]* value="1"/);
+    expect(html).toMatch(/<a href="\/games\?play=two-on-one-screen&amp;side=critics"[^>]*>3(?:<!-- -->| )*for sure<\/a>/);
+  });
+
+  test("leads on where nothing is known for sure, and can give the wish back", async () => {
+    const html = await (await request("/games?play=four-on-one-screen&genre=adventure")).text();
+    expect(html).toContain("No game matches");
+    expect(html).toMatch(/<a class="button" href="\/games\?play=four-on-one-screen&amp;genre=adventure&amp;perhaps=1"[^>]*>\d+(?:<!-- -->| )*perhaps<\/a>/);
+    expect(html).toContain('href="/games?genre=adventure"');
+  });
+
   test("lets a line end between a name and its year", async () => {
     // With the space inside of the year, Firefox takes both for one word and breaks it anywhere.
     expect(await (await request("/games")).text()).toMatch(/<\/bdi> <small class="game-year">\d{4}<\/small>/);

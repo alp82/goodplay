@@ -3,6 +3,7 @@ import { findableGames } from "../../core/catalog/findable.ts";
 import { gamePath } from "../../core/catalog/names.ts";
 import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { PAGE_SIZE } from "../../core/catalog/query.ts";
+import { countPlays } from "../../core/catalog/ways.ts";
 import { homeAddress, readOwner } from "../../core/config.ts";
 import { keep } from "../calculating/kept.ts";
 import { sql } from "../database.server";
@@ -15,8 +16,9 @@ const EMPTY_THEME = "erotic";
 const GOOD_FOR = 6 * 60 * 60_000;
 
 const readMap = keep(async () => {
-  const [options, games, hasCards] = await Promise.all([getFilterOptions(sql), findableGames(sql), canDraw(sql)]);
-  const lists = Object.entries({ genre: options.genres, theme: options.themes, platform: options.platforms })
+  const [options, plays, games, hasCards] = await Promise.all([getFilterOptions(sql), countPlays(sql), findableGames(sql), canDraw(sql)]);
+  const company = Object.entries(plays).map(([slug, count]) => ({ slug, games: count }));
+  const lists = Object.entries({ play: company, genre: options.genres, theme: options.themes, platform: options.platforms })
     .flatMap(([kind, all]) => all.filter(({ slug, games: count }) => count >= PAGE_SIZE && slug !== EMPTY_THEME).map(({ slug }) => `/games?${kind}=${slug}`));
   const paths = [...PAGES, ...(hasCards ? ["/draw"] : []), ...(readOwner() ? ["/privacy"] : []), ...lists, ...games.map(gamePath)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((path) => `<url><loc>${new URL(path, homeAddress() ?? undefined).href.replaceAll("&", "&amp;")}</loc></url>`).join("\n")}\n</urlset>\n`;
