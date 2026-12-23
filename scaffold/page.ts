@@ -41,15 +41,13 @@ export default function ${pascal}Page({ loaderData }: Route.ComponentProps) {
 }
 `);
   plan.create(`test/${kebab}-page.test.ts`, `import { beforeAll, expect, test } from "vitest";
-import { loadMadeUpCatalog } from "../made-up/load.ts";
-import { testDatabase } from "./support/database.ts";
+import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 import { hungIn } from "./support/wall.ts";
 
-const sql = await testDatabase();
+const sql = await madeUpDatabase();
 let open: Awaited<ReturnType<typeof openSite>>;
 beforeAll(async () => {
-  await loadMadeUpCatalog(sql);
   open = await openSite(sql);
 }, 60_000);
 

@@ -10,6 +10,11 @@ const MADE_HERE = /^(build|backups|node_modules|\.env|\.react-router|\.accounts)
 /** In GoodWatch's repository, and the sentence says so. */
 const ELSEWHERE = new Set(["docs/critic-scores.md"]);
 
+/** What the guides name already and other branches bring. Each is looked at again as soon as it is here. */
+const ARRIVING = ["docs/accounts.md", "docs/upkeep.md", "core/accounts/", "app/account/", "core/upkeep/", "core/backup/", "core/audit/", "core/taste/changes.ts", "app/taste/list.ts"];
+const ARRIVING_COMMANDS = ["accounts", "audit"];
+const isArriving = (path: string) => ARRIVING.some((part) => `${path}/`.startsWith(part) && !exists(part));
+
 /** A heading as GitHub makes an address of it. */
 const anchorOf = (heading: string) => heading.toLowerCase().replace(/[`*]/g, "").replace(/[^\p{L}\p{N}\s_-]/gu, "").trim().replace(/\s/g, "-");
 const anchorsOf = (file: string) => new Set([...read(file).matchAll(/^#+ (.+)$/gm)].map((match) => anchorOf(match[1]!)));
@@ -41,7 +46,7 @@ export const guides: Rule[] = [
       const text = read(file);
       return [...text.matchAll(/\]\((?![a-z]+:)([^)#\s]*)(?:#([^)\s]*))?\)/gi)].flatMap((match) => {
         const target = match[1] ? posix.normalize(posix.join(posix.dirname(file), decodeURI(match[1]))).replace(/\/$/, "") : file;
-        if (!exists(target)) return [`${at(file, text, match.index)} leads nowhere: ${match[1]}`];
+        if (!exists(target)) return isArriving(target) ? [] : [`${at(file, text, match.index)} leads nowhere: ${match[1]}`];
         return match[2] && target.endsWith(".md") && !anchorsOf(target).has(match[2]) ? [`${at(file, text, match.index)}: ${target} has no heading for #${match[2]}`] : [];
       });
     }),
@@ -55,7 +60,7 @@ export const guides: Rule[] = [
       return docs().flatMap((file) => {
         const text = read(file);
         // Only what begins with a folder of this repository is a path. `pick.tsx` alone and `/for-you` aren't.
-        return [...text.matchAll(/`([\w.@-]+\/[\w./@+-]*)`/g)].filter((match) => top.has(match[1]!.split("/")[0]!) && !MADE_HERE.test(match[1]!) && !ELSEWHERE.has(match[1]!))
+        return [...text.matchAll(/`([\w.@-]+\/[\w./@+-]*)`/g)].filter((match) => top.has(match[1]!.split("/")[0]!) && !MADE_HERE.test(match[1]!) && !ELSEWHERE.has(match[1]!) && !isArriving(match[1]!))
           .filter((match) => !known.has(match[1]!.replace(/\/$/, "")) && !exists(match[1]!)).map((match) => `${at(file, text, match.index)} names ${match[1]}, which isn't there`);
       });
     },
@@ -73,7 +78,7 @@ export const guides: Rule[] = [
           const words = [...rest.matchAll(/(?:^|\s)((?:--)?[a-z][a-z-]+)(?==|\s|$)/g)].map((match) => match[1]!);
           return words.filter((word) => !knows(read(program), word)).map((word) => `${place}: ${name} doesn't know ${word}`);
         };
-        const ours = commandsOf(text, file, /\bnpm (?:run )?([a-z][a-z:]*)((?: -- [^`\n]*)?)/g).filter(({ name }) => !["ci", "install", "exec", "start", "test"].includes(name));
+        const ours = commandsOf(text, file, /\bnpm (?:run )?([a-z][a-z:]*)((?: -- [^`\n]*)?)/g).filter(({ name }) => !["ci", "install", "exec", "start", "test"].includes(name) && (scripts[name] || !ARRIVING_COMMANDS.includes(name)));
         const direct = commandsOf(text, file, /\bnode ((?:cli|verify)\/[\w-]+\.ts)([^`\n]*)/g);
         return [
           ...ours.flatMap((command) => (scripts[command.name] === undefined ? [`${command.at}: npm run ${command.name} doesn't exist`] : told({ ...command, rest: command.rest.replace(/^ -- /, "") }, /node ((?:cli|verify)\/[\w-]+\.ts)/.exec(scripts[command.name]!)?.[1]))),
@@ -81,6 +86,11 @@ export const guides: Rule[] = [
         ];
       });
     },
+  },
+  {
+    says: "Something named in the guides is still to arrive",
+    mend: "All of it is here now. Take ARRIVING and what uses it out of verify/guards/docs.ts.",
+    find: () => (ARRIVING.every(exists) ? ["Nothing is"] : []),
   },
   {
     says: "Every script in package.json runs a file that exists",
