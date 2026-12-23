@@ -73,10 +73,11 @@ Nothing on the wall moves when a cover arrives, because its place is known befor
 
 ## Browsers
 
-Checked in Chrome 140 and 161, Firefox 141 and 162, and the engine of Safari 26.0 and 27.2, on 23 December 2026. Four things to know before changing something:
+Checked in Chrome 140 and 161, Firefox 141 and 162, and the engine of Safari 26.0 and 27.2, on 23 December 2026. Five things to know before changing something:
 
 - **The menus of the filters are placed by script**, not with CSS anchor positioning. With it Safari 26.0 starts the opening animation anew without end, and the menu stays invisible. Safari 27 no longer does.
 - **Safari doesn't focus a button that is clicked**, and then frames whatever a script focuses next. `focusOn` in `pick.tsx` says whether the keyboard was used.
+- **Safari on a phone gives a tap to the nearest button** that is there when the finger leaves. So buttons that a tap brings up, like those of a word on `/feel`, have to wait for its `click`. With `pointerup` the first tap pressed one of them.
 - **Firefox before version 144 can't fly covers.** It shows the finished page at once.
 - **In Firefox a click on a link made with Enter looks like one made with the mouse.** `SideSwitch` listens to what was pressed instead, because covers move only for a mouse or a finger.
 

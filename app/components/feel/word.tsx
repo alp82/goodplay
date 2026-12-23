@@ -34,6 +34,7 @@ export function Word({ wish, compared, labels, goesOn, onTurn, onSet, onDrop }: 
   const grip = useRef<HTMLSpanElement>(null);
   const slider = useRef<HTMLInputElement>(null);
   const pull = useRef<{ from: number; first: number; amount: Amount; id: number; moved: boolean } | null>(null);
+  const pulled = useRef(false);
   const scale = scaleOf(wish.key);
   const at = scale.indexOf(wish.amount);
   const lead = leadIn(wish, compared);
@@ -71,9 +72,16 @@ export function Word({ wish, compared, labels, goesOn, onTurn, onSet, onDrop }: 
     const held = pull.current;
     if (!held || held.id !== event.pointerId) return;
     pull.current = null;
+    pulled.current = held.moved;
     grip.current!.style.scale = "";
-    // The buttons below a word come with the focus.
-    if (!held.moved) slider.current!.focus({ preventScroll: true });
+  };
+  /**
+   * The buttons below a word come with the focus, and not before the tap is
+   * over: Safari gives a tap to the nearest button there is when the finger
+   * leaves, and the first tap on a word would already change it.
+   */
+  const open = () => {
+    if (!pulled.current) slider.current!.focus({ preventScroll: true });
   };
   const press = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -103,6 +111,7 @@ export function Word({ wish, compared, labels, goesOn, onTurn, onSet, onDrop }: 
         onPointerUp={up}
         onPointerCancel={up}
         onMouseDown={keepFocus}
+        onClick={open}
       >
         <span aria-hidden="true">{word}</span>
         {goesOn && (

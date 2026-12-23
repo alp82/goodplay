@@ -198,15 +198,31 @@ interface Change {
   names?: Labels;
 }
 
+/** What a change leaves in the history. */
+type Step = Partial<typeof CHANGED & { step: number }> | null;
+
 /** Changes the search. Every change is a step that "back" and Ctrl+Z take back. */
 function useChanges(mix: Mix, answered: Mix, side: Side) {
   const navigate = useNavigate();
   const { state } = useLocation();
+  const navigation = useNavigation();
   const [learned, setLearned] = useState<Labels>({});
   // Whoever is faster than the page changes what they asked for last, and not what the page shows.
   const latest = useRef(mix);
+  const steps = useRef(0);
+  /** The last change, until the page shows it. */
+  const underway = useRef<number | null>(null);
+  const shownStep = ((navigation.location?.state ?? state) as Step)?.step;
   const focus = useRef<string | null | undefined>(undefined);
   useEffect(() => {
+    const goesBack = () => void (underway.current = null);
+    addEventListener("popstate", goesBack);
+    return () => removeEventListener("popstate", goesBack);
+  }, []);
+  useEffect(() => {
+    // The page shows one step while the next one is already asked for. Taking it for the newest would lose that one.
+    if (underway.current !== null && shownStep !== undefined && shownStep !== underway.current) return;
+    underway.current = null;
     latest.current = mix;
     const wanted = focus.current;
     focus.current = undefined;
@@ -214,7 +230,7 @@ function useChanges(mix: Mix, answered: Mix, side: Side) {
     if (wanted === undefined || document.activeElement !== document.body || isTouched()) return;
     const word = wanted && document.querySelector<HTMLElement>(`[data-word="${wanted}"] input`);
     (word || document.querySelector<HTMLElement>(".field input"))?.focus({ preventScroll: true });
-  }, [mix]);
+  }, [mix, shownStep]);
   const shown = useRef("");
   useEffect(() => void (shown.current = mixPath(answered)), [answered]);
   const turns = useRef<{ key: string; at: number; paths: Set<string> } | null>(null);
@@ -231,12 +247,14 @@ function useChanges(mix: Mix, answered: Mix, side: Side) {
       focus.current = focusOn;
       if (names) setLearned((known) => ({ ...known, ...names }));
       noteHand(isByHand());
-      void navigate(mixPath(to, { side }), { replace, preventScrollReset: true, state: CHANGED });
+      steps.current += 1;
+      underway.current = steps.current;
+      void navigate(mixPath(to, { side }), { replace, preventScrollReset: true, state: { ...CHANGED, step: steps.current } satisfies Step });
     },
     [navigate, side],
   );
 
-  const canUndo = (state as typeof CHANGED | null)?.changed === true;
+  const canUndo = (state as Step)?.changed === true;
   useEffect(() => {
     const undo = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || !canUndo) return;
