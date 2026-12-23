@@ -51,6 +51,8 @@ export const SMALL_WORDS = new Set(
     "get gets getting got go goes going gone went come comes came make makes made put take taken took see sees seen saw know knows knew wants wanting needs needed seem seems call called say says said try tried use used using got keep " +
     "around through across along behind between during before after until since among into onto out over up down off near upon toward towards per than via if because unless whether nor however w " +
     "always ever often sometimes usually again already still yet now then here maybe perhaps actually basically literally honestly probably exactly almost even rather instead back away once etc way ways day days time times today tonight morning afternoon monday tuesday wednesday thursday friday saturday sunday real actual proper " +
+    "smth sth somethin gimme lemme tryna finna cuz cos bc rly rlly def prolly bruh bro dude lmao haha omg fr lowkey highkey vibe vibes dope lit peak " +
+    "video videogame videogames vidya title titles rec recs recommendation recommendations recommended suggestion suggestions suggest lookin hand hands room self order rules " +
     "best better bit ok okay hey hi hello thanks thank pls plz gonna wanna gotta kinda sorta ngl tbh imo lol idk btw ur u goated").split(" "),
 );
 
@@ -78,7 +80,8 @@ export class Vocabulary {
       add(aspect.label, STRENGTH.label, "more", true);
       // "Fields and meadows" is about fields, and "Leading people" isn't about people.
       const parts = aspect.label.split(/,|\b(?:and|or)\b/).map((part) => wordsOf(part).filter((word) => !saysNothing(word)));
-      if (parts.length > 1 && parts.every((words) => words.length === 1)) for (const [word] of parts) add(word!, STRENGTH.part);
+      // Soul, house and rock are music only among kinds of music.
+      if (parts.length > 1 && parts.every((words) => words.length === 1) && !aspect.address.startsWith("sound.styles.")) for (const [word] of parts) add(word!, STRENGTH.part);
       const key = aspect.address.split(".").at(-1)!.replaceAll("_", " ");
       // The key of "1 player" is "one", and somebody who types that can mean anything.
       if (key !== aspect.label.toLowerCase() && !/^\d/.test(aspect.label) && !saysNothing(key)) add(key, STRENGTH.key, "more", true);
@@ -129,7 +132,8 @@ export class Vocabulary {
     const entries = this.#phrases.get(words.map(stemOf).join(" ")) ?? [];
     // "Work" is work, and not "workers", which only has the same stem.
     const same = entries.filter((index) => this.#entries[index]!.phrase === words.join(" "));
-    return this.#best(same.length > 0 ? same : entries);
+    // And the "rules" of a game have nothing to do with "Ruling and diplomacy".
+    return this.#best(same.length > 0 ? same : entries.filter((index) => this.#entries[index]!.strength !== STRENGTH.part || isSameWord(this.#entries[index]!.phrase, words.join(" "))));
   }
 
   /** What a misspelled word was meant to be. Only one with a meaning of its own counts, not one out of a longer label. */
@@ -196,6 +200,10 @@ export class Vocabulary {
 }
 
 export const wordsOf = (text: string): string[] => normalizeName(text).split(" ").filter(Boolean);
+
+/** But for one of them being the plural of the other. */
+const isSameWord = (a: string, b: string): boolean => singular(a) === singular(b);
+const singular = (word: string): string => word.replace(/ies$/, "y").replace(/s$/, "");
 
 /** "Mistery" is a mystery, and no mastery. */
 const asHeard = (word: string): string => word.replaceAll("y", "i");
