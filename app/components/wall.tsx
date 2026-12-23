@@ -154,7 +154,8 @@ interface BrickProps {
 
 function Brick({ game, list, size, places, note, sign, more, first, side }: BrickProps) {
   const path = withSide(gamePath(game), side);
-  const style: Record<string, string> = { "--name": `game-${game.id}` };
+  // A game can hang on two walls of a page, and a name that is there twice stops all covers from moving.
+  const style: Record<string, string> = { "--name": `${list}-${game.id}` };
   for (const { screen, columns, column, row, span, down, alone } of places) {
     style[`--at-${screen}`] = `${row} / ${column} / span ${down} / span ${alone ? columns : span}`;
   }
