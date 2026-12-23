@@ -1,5 +1,5 @@
 import { normalizeName } from "../catalog/names.ts";
-import type { Transaction } from "../db/client.ts";
+import type { Fragment, Transaction } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
 import type { Decision } from "../matching/steam.ts";
 import { type ItemClaim, settleItemClaims } from "./match.ts";
@@ -41,16 +41,7 @@ export async function rebuildWikidataMatches(tx: Transaction, at: Date): Promise
   await tx`analyze wikidata_items, wikidata_names, wikidata_links`;
   const rows = await tx<ClaimRow[]>`
     with ids as (
-      select i.item, g.id as game_id, true as by_igdb, false as by_steam
-      from wikidata_items i, unnest(i.igdb_ids) number join games g on g.igdb_id = number where i.removed_at is null
-      union all
-      select i.item, g.id, true, false
-      from wikidata_items i, unnest(i.igdb_slugs) word join games g on g.slug = word where i.removed_at is null
-      union all
-      select i.item, e.game_id, false, true
-      from wikidata_items i, unnest(i.steam_ids) app
-      join external_ids e on e.source = 'steam' and e.external_id = app and e.decision = 'verified'
-      where i.removed_at is null
+      ${sharedIds(tx)}
       union all
       select e.external_id, e.game_id, false, false from external_ids e
       where e.source = 'wikidata' and e.decided_by = 'person'
@@ -80,6 +71,22 @@ export async function rebuildWikidataMatches(tx: Transaction, at: Date): Promise
   await storeMatches(tx, matches, at);
 }
 
+/**
+ * Every id that an item and a game share. Each kind of id is a join of its own,
+ * because one join with "or" compares every item with every game, for minutes.
+ */
+const sharedIds = (tx: Transaction): Fragment => tx`
+  select i.item, g.id as game_id, true as by_igdb, false as by_steam
+  from wikidata_items i, unnest(i.igdb_ids) number join games g on g.igdb_id = number where i.removed_at is null
+  union all
+  select i.item, g.id, true, false
+  from wikidata_items i, unnest(i.igdb_slugs) word join games g on g.slug = word where i.removed_at is null
+  union all
+  select i.item, e.game_id, false, true
+  from wikidata_items i, unnest(i.steam_ids) app
+  join external_ids e on e.source = 'steam' and e.external_id = app and e.decision = 'verified'
+  where i.removed_at is null`;
+
 /** Of these, the ones where not even the item's names in other languages are among the game's. */
 async function withoutCommonName(tx: Transaction, rows: ClaimRow[]): Promise<Set<ClaimRow>> {
   if (rows.length === 0) return new Set();
@@ -102,11 +109,10 @@ async function withoutCommonName(tx: Transaction, rows: ClaimRow[]): Promise<Set
 /** Games with the name and year of an item that shares no id with any of ours. */
 async function proposals(tx: Transaction, settledGames: ReadonlySet<number>): Promise<Match[]> {
   const items = await tx<{ item: string; label: string; year: number }[]>`
+    with ids as (${sharedIds(tx)})
     select i.item, i.label, i.release_year as year from wikidata_items i
     where i.removed_at is null and i.kind = 'game' and i.label is not null and i.release_year is not null
-      and not exists (select from games g where g.igdb_id = any(i.igdb_ids) or g.slug = any(i.igdb_slugs))
-      and not exists (
-        select from external_ids e where e.source = 'steam' and e.external_id = any(i.steam_ids) and e.decision = 'verified')
+      and not exists (select from ids where ids.item = i.item)
       and not exists (
         select from external_ids e where e.source = 'wikidata' and e.external_id = i.item and e.decided_by = 'person'
           and e.decision = 'verified')`;

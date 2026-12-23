@@ -53,6 +53,7 @@ const SIGNS: ReadonlyMap<string, Sign> = new Map([
 ]);
 const LONGEST_SIGN = 4;
 const LONGEST_PHRASE = 5;
+const ARTICLES = new Set(["a", "an", "the"]);
 /** From so many votes on, a game is what people mean by its name. */
 const WELL_KNOWN = 20;
 /** A name may have one wrong letter in so many. */
@@ -126,7 +127,7 @@ function readWishes(feel: Feel, text: string, add: Add, left: string[]): void {
     }
   };
   for (let index = 0; index < words.length; ) {
-    const found = signAt(vocabulary, words, index);
+    const found = signAt(vocabulary, words, from, index);
     if (!found) {
       index += 1;
       continue;
@@ -140,17 +141,23 @@ function readWishes(feel: Feel, text: string, add: Add, left: string[]): void {
   if (unknown.length > 0) left.push(unknown.join(" "));
 }
 
-/** The longest sign that starts here. "No real end" and "a bit of everything" are no signs when the list knows them as they are. */
-function signAt(vocabulary: Vocabulary, words: string[], index: number): { sign: Sign; length: number } | null {
+/** The longest sign that starts here. "No real end" and "one more go" have none, because these are things that a game can have. */
+function signAt(vocabulary: Vocabulary, words: string[], from: number, index: number): { sign: Sign; length: number } | null {
   for (let length = Math.min(LONGEST_SIGN, words.length - index); length > 0; length -= 1) {
     const sign = SIGNS.get(words.slice(index, index + length).join(" "));
-    if (!sign) continue;
-    for (let longer = length + 1; longer <= Math.min(LONGEST_PHRASE, words.length - index); longer += 1) {
-      if (vocabulary.exactly(words.slice(index, index + longer))) return null;
-    }
-    return { sign, length };
+    if (sign) return isInPhrase(vocabulary, words, from, index, length) ? null : { sign, length };
   }
   return null;
+}
+
+/** Whether these words are only a part of something longer that the list knows. */
+function isInPhrase(vocabulary: Vocabulary, words: string[], from: number, index: number, length: number): boolean {
+  for (let start = Math.max(from, index + length - LONGEST_PHRASE); start <= index; start += 1) {
+    for (let end = index + length; end <= Math.min(words.length, start + LONGEST_PHRASE); end += 1) {
+      if (end - start > length && vocabulary.exactly(words.slice(start, end))?.turn === "more") return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -167,7 +174,8 @@ function phrasesOf(vocabulary: Vocabulary, words: string[]): (Meaning | string)[
     let own = { score: rest.score, phrases: [words[from]!, ...rest.phrases] as (Meaning | string)[] };
     for (let length = 1; length <= Math.min(LONGEST_PHRASE, words.length - from); length += 1) {
       const phrase = words.slice(from, from + length);
-      const score = length ** 2 + best[from + length]!.score;
+      // "A school" says no more than "school".
+      const score = phrase.filter((word) => !ARTICLES.has(word)).length ** 2 + best[from + length]!.score;
       if (score <= own.score || phrase.every((word) => EMPTY_WORDS.has(word))) continue;
       const meaning = vocabulary.exactly(phrase);
       if (meaning) own = { score, phrases: [meaning, ...best[from + length]!.phrases] };

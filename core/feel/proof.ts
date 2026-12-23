@@ -6,9 +6,9 @@ import { type Feel, readFeel } from "./memory.ts";
 export interface Proof {
   /** Games with a fingerprint. */
   games: number;
-  /** Games of one series, without saying that they are. */
+  /** Games of one series, without saying that they are. A franchise is no series: Zelda and Super Smash Bros. share one and feel nothing alike. */
   series: { asked: number; first: number; amongTen: number; order: number };
-  /** The games that IGDB calls similar, without those of the same series. */
+  /** The games that IGDB calls similar, without those of the same series or franchise. */
   neighbours: { asked: number; order: number };
   /** Comparisons that somebody wrote down beforehand. */
   sense: { asked: number; right: number; wrong: { game: string; near: string; far: string }[] };
@@ -24,21 +24,23 @@ export async function proveLikeness(sql: Database): Promise<Proof | null> {
   const feel = await readFeel(sql);
   if (!feel) return null;
   const { prints } = feel;
-  const facts = await sql<{ id: number; igdb: number; slug: string; name: string; series: string[]; neighbours: number[] }[]>`
+  const facts = await sql<{ id: number; igdb: number; slug: string; name: string; series: string[]; franchises: string[]; neighbours: number[] }[]>`
     select g.id, g.igdb_id as igdb, c.slug, c.name, g.similar_igdb_ids as neighbours,
-      array(select 's' || unnest(g.series_ids) union all select 'f' || unnest(g.franchise_ids)) as series
+      array(select 's' || unnest(g.series_ids)) as series, array(select 'f' || unnest(g.franchise_ids)) as franchises
     from games g join catalog c on c.game_id = g.id where g.id = any(${prints.gameIds}::int[])`;
   const rowOf = new Map(facts.map((fact) => [fact.igdb, prints.row.get(fact.id)!]));
-  const bySeries = new Map<string, number[]>();
-  for (const { id, series } of facts) {
-    for (const name of series) bySeries.set(name, [...(bySeries.get(name) ?? []), prints.row.get(id)!]);
+  const members = new Map<string, number[]>();
+  for (const { id, series, franchises } of facts) {
+    for (const name of [...series, ...franchises]) members.set(name, [...(members.get(name) ?? []), prints.row.get(id)!]);
   }
   const series: { best: number; order: number }[] = [];
   const neighbours: number[] = [];
   for (const fact of facts) {
     const row = prints.row.get(fact.id)!;
-    const same = new Set(fact.series.flatMap((name) => bySeries.get(name)!).filter((other) => other !== row));
-    const near = new Set(fact.neighbours.flatMap((igdb) => rowOf.get(igdb) ?? []).filter((other) => other !== row && !same.has(other)));
+    const others = (names: string[]) => new Set(names.flatMap((name) => members.get(name)!).filter((other) => other !== row));
+    const same = others(fact.series);
+    const related = others([...fact.series, ...fact.franchises]);
+    const near = new Set(fact.neighbours.flatMap((igdb) => rowOf.get(igdb) ?? []).filter((other) => other !== row && !related.has(other)));
     if (same.size + near.size === 0) continue;
     const all = feel.likeness.withAll(row);
     if (same.size > 0) series.push(placeOf(all, row, same));

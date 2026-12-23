@@ -38,7 +38,7 @@ const LEAST_QUALITY = 0.25;
 /** Words that say nothing about a game. */
 export const EMPTY_WORDS = new Set(
   ("a an the of in on at to for with and or but is are be it its that this i im id me my we us our you your want wanted like looking look need some something anything game games play playing " +
-    "very really quite pretty bit little lot lots much many more most so too also just only where which who what when can could would should have has had there as by from about feel feels feeling good nice great kind set takes place " +
+    "very really quite pretty bit little lot lots much many more most so too also just only where which who what when can could would should have has had there as by from about feel feels feeling good nice great kind set takes place player players " +
     "please recommend find give show set finish").split(" "),
 );
 
@@ -55,7 +55,8 @@ export class Vocabulary {
       const add = (phrase: string, strength: number, turn: Entry["turn"] = "more", isLabel = false) => this.#add({ aspect: index, phrase: normalizeName(phrase), strength, turn, isLabel });
       add(aspect.label, STRENGTH.label, "more", true);
       const key = aspect.address.split(".").at(-1)!.replaceAll("_", " ");
-      if (key !== aspect.label.toLowerCase()) add(key, STRENGTH.key, "more", true);
+      // The key of "1 player" is "one", and somebody who types that can mean anything.
+      if (key !== aspect.label.toLowerCase() && !/^\d/.test(aspect.label)) add(key, STRENGTH.key, "more", true);
       for (const word of OTHER_WORDS[aspect.address]?.split(", ") ?? []) {
         if (word.startsWith("-")) add(word.slice(1), STRENGTH.opposite, "less");
         else add(word, STRENGTH.word);
