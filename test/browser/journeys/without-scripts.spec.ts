@@ -36,16 +36,6 @@ journey("without scripts a shared sentence reads the same, and keeps to a platfo
   await shows(page, "Like Ashfall Keep, but less fear");
 });
 
-journey("without scripts the cards turn over", ["draw", "game"], async ({ page }) => {
-  await page.goto("/draw");
-  for (const pile of ["a feeling", "something to do", "a place"]) await page.getByRole("link", { name: `Turn over ${pile}` }).click();
-  await shows(page, "Play one of these games");
-  const game = page.locator(".drawn-games a").first();
-  const name = await game.locator("bdi").innerText();
-  await game.click();
-  await shows(page, name);
-});
-
 journey("without scripts the page about somebody's own games leads to one that works", ["for-you", "feel"], async ({ page }) => {
   await page.goto("/for-you");
   await shows(page, "Games for you need JavaScript");

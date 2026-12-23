@@ -78,8 +78,8 @@ test("the sitemap names the lists and the games with a score, and none of the ot
   const scored = await sql<{ id: number; slug: string }[]>`select game_id as id, slug from catalog where (critics is not null or players is not null) and not erotic`;
   expect(paths.filter((path) => path.startsWith("/game/")).toSorted()).toEqual(scored.map(({ id, slug }) => `/game/${id}-${slug}`).toSorted());
   expect(paths).toContain("/games");
-  // The made-up fingerprints have no cards to draw, and nobody has said who the owner is.
-  for (const path of ["/draw", "/privacy"]) expect(paths).not.toContain(path);
+  // The made-up fingerprints have no riddles, and nobody has said who the owner is.
+  for (const path of ["/which-game", "/privacy"]) expect(paths).not.toContain(path);
   expect(paths.filter((path) => /[?&](?:q|side|page)=|&/.test(path))).toEqual([]);
 });
 

@@ -5,7 +5,7 @@ import { homeAddress } from "../../core/config.ts";
  * and mixes without end, each of which has to be worked out. Covers aren't ours
  * to pass on, and whoever collects pictures would have us fetch all of them.
  */
-const NOT_FOR_PROGRAMS = ["/*.data", "/taste/", "/account", "/sign-", "/feel/", "/feel?", "/draw?", "/games?q=", "/games?*&", "/*side=", "/pictures/"];
+const NOT_FOR_PROGRAMS = ["/*.data", "/taste/", "/account", "/sign-", "/feel/", "/feel?", "/games?q=", "/games?*&", "/*side=", "/pictures/"];
 
 export function loader() {
   const home = homeAddress();

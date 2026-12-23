@@ -4,8 +4,8 @@ import { EVERYTHING, planFor } from "../verify/plan.ts";
 const looksFor = (...changed: string[]) => planFor(changed, "HEAD").looks.map(({ name }) => name).toSorted();
 
 test("a change to a page looks at that page", () => {
-  expect(looksFor("app/routes/draw.tsx")).toEqual(["draw"]);
-  expect(looksFor("app/draw.css")).toEqual(["draw"]);
+  expect(looksFor("app/routes/which-game.tsx")).toEqual(["which-game"]);
+  expect(looksFor("app/which-game.css")).toEqual(["which-game"]);
 });
 
 test("a change to a part looks at every page that has it", () => {
@@ -21,6 +21,6 @@ test("what every page has, and what the browsers look at, brings all of them", (
 });
 
 test("a browser test runs when it changes, and nothing is looked at for a command or a document", () => {
-  expect(looksFor("test/browser/journeys/draw.spec.ts")).toEqual(["test/browser/journeys/draw.spec.ts"]);
+  expect(looksFor("test/browser/journeys/sides.spec.ts")).toEqual(["test/browser/journeys/sides.spec.ts"]);
   expect(looksFor("cli/import.ts", "docs/look.md")).toEqual([]);
 });

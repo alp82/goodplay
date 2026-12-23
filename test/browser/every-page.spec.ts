@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import type axe from "axe-core";
 import { FORGOTTEN, NOWHERE, PAGES, type Visit } from "../pages.ts";
-import { anyMailbox, fail, nameOfPage, open, type Page, shows, signIn, tagOf, test } from "./support/test.ts";
+import { anyMailbox, fail, nameOfPage, open, type Page, shows, signIn, still, tagOf, test } from "./support/test.ts";
 
 /** Loved, disliked and wanted games of the made-up catalog. */
 const SOMEBODY = { loved: [1, 10, 12, 19], no: [16], want: [9] };
@@ -12,6 +12,8 @@ const THUMB = 40;
 const TARGET = 24;
 /** What Tab may pass by, because the keys 1 to 4 do the same on every cover. test/browser/journeys/taste.spec.ts presses them. */
 const KEYS_DO_IT = ".say-corner, .say-strip";
+/** The words of a game stand close, so that its score is on the first screen of a phone, as docs/look.md asks. Whoever hits the wrong one sees other games and presses again. */
+const TIGHT = ".own-areas";
 /** When something is too wide, nearly everything around it sticks out as well. */
 const MOST_NAMED = 3;
 /** Nobody has so many things on one page that can be pressed. */
@@ -59,7 +61,7 @@ async function byKeyboard(page: Page): Promise<string[]> {
 }
 
 /** Opens it and looks whether it is the right page. */
-async function visit(page: Page, { address, shows: words, status = 200, signedIn }: Visit): Promise<string[]> {
+async function visit(page: Page, { address, shows: words, status = 200, signedIn, after }: Visit): Promise<string[]> {
   if (signedIn) {
     await open(page, "/sign-in");
     await signIn(page, anyMailbox());
@@ -68,11 +70,15 @@ async function visit(page: Page, { address, shows: words, status = 200, signedIn
   await open(page, address);
   await shows(page, words);
   const given = (await answer).status();
+  if (after) {
+    await after.does(page);
+    await still(page);
+  }
   return given === status ? [] : [`${address} answers with ${given} and not with ${status}`];
 }
 
 function look(visited: Visit, name: string): void {
-  test.describe(`${visited.address}${visited.knows ? ", for somebody who has said something" : ""}`, { tag: tagOf(name) }, () => {
+  test.describe([visited.address, visited.knows && "for somebody who has said something", visited.after?.what].filter(Boolean).join(", "), { tag: tagOf(name) }, () => {
     if (visited.knows) test.use({ said: SOMEBODY });
 
     test("on a computer", async ({ page, trouble }) => {
@@ -89,7 +95,7 @@ function look(visited: Visit, name: string): void {
         if (visited.status) trouble.expect(new RegExp(`${visited.address} answers with ${visited.status}|status of ${visited.status}`));
         const faults = await visit(page, visited);
         faults.push(...(await broken(page)));
-        faults.push(...(await page.evaluate(([least, own, passed]) => window.eyes.small(least, own, passed), [THUMB, TARGET, KEYS_DO_IT] as const)));
+        faults.push(...(await page.evaluate(([sizes, not]) => window.eyes.small(sizes, not), [{ least: THUMB, own: TARGET }, { passedBy: KEYS_DO_IT, tight: TIGHT }] as const)));
         faults.push(...(await page.evaluate(() => window.eyes.moved())).map((what) => `${what} moves, although less motion was asked for`));
         faults.push(...(await sideways(page, 320, 768, 390)));
         fail(faults);

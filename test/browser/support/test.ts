@@ -208,8 +208,9 @@ export const anyMailbox = () => `${randomBytes(6).toString("hex")}@goodplay.exam
 
 /** Asks for a link by mail on the page that is open, and opens it. */
 export async function signIn(page: Page, email: string): Promise<void> {
-  await page.getByRole("textbox", { name: "Email" }).fill(email);
-  await page.getByRole("button", { name: "Email me a link" }).click();
+  const field = page.getByRole("textbox", { name: "Email" });
+  await field.fill(email);
+  await field.press("Enter");
   await shows(page, "Check your mail");
   const mail = await (await fetch(`${site().mails}/${encodeURIComponent(email)}`)).text();
   await page.goto(/http\S+\/sign-in\/mail#\S+/.exec(mail)![0]);

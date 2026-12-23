@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { ownWords } from "../app/feel/own-words.server.ts";
+import { ownAreas } from "../app/feel/own-areas.server.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 
@@ -21,9 +21,9 @@ describe("finding a game by feel", () => {
     expect(headingOf(html)).toBe("What do you feel like playing?");
     expect(hungIn(html).length).toBeGreaterThan(8);
     expect(html).toContain('aria-label="Ideas"');
-    // The list of the demo has none of the words that the cards have.
-    expect(html).not.toContain('href="/draw"');
-    expect((await request("/draw")).status).toBe(404);
+    // The list of the demo has few of the words that the riddles are made of.
+    expect(html).not.toContain('href="/which-game"');
+    expect((await request("/which-game")).status).toBe(404);
     expect(html).toMatch(/games can be found by feel so far/);
   });
 
@@ -124,7 +124,7 @@ describe("a game's own feel", () => {
 
   test("stands on its page, and each part leads to games that share it", async () => {
     const judged = await sql<{ id: number }[]>`select game_id as id from fingerprints order by game_id`;
-    const all = await Promise.all(judged.map(async ({ id }) => ({ id, words: await ownWords(sql, id) })));
+    const all = await Promise.all(judged.map(async ({ id }) => ({ id, words: (await ownAreas(sql, id)).flatMap((own) => own.words) })));
     const { id, words } = all.find((own) => own.words.length > 1)!;
     const html = await pageOf(id);
     // Below the name and before the score, because that is what the first screen shows.

@@ -5,6 +5,7 @@ import type { Fingerprints } from "../../core/feel/fingerprints.ts";
 import { type FeelPage, type FeelQuery, type FeelResult, findByFeel } from "../../core/feel/index.ts";
 import { type Feel, readFeel } from "../../core/feel/memory.ts";
 import type { OwnFit } from "../../core/feel/search.ts";
+import { chance } from "./chance.ts";
 import { judgedAs } from "./judged.server.ts";
 import type { Amount, Labels, Mix, Wish } from "./query.ts";
 import { FIRST_IDEAS, WORDS } from "./words.ts";
@@ -107,7 +108,7 @@ function oddIdeas({ prints }: Feel, hung: Hung[], mix: Mix): Wish[] {
       const column = prints.column.get(word.key);
       if (column === undefined || word.byDegree || !word.offered.more || asked.has(word.key)) return [];
       const here = rows.filter((row) => (prints.value(row, column) ?? 0) >= PLENTY).length;
-      return here > 0 && here < rows.length / 2 && shareWith(prints, column) <= RARE ? [{ key: word.key, worth: noise(word.key, mix) }] : [];
+      return here > 0 && here < rows.length / 2 && shareWith(prints, column) <= RARE ? [{ key: word.key, worth: chance(word.key, mix.like.join(), mix.wishes.map(({ key }) => key).join()) }] : [];
     })
     .toSorted((a, b) => b.worth - a.worth)
     .map(({ key }) => ({ key, amount: "more" }));
@@ -132,12 +133,4 @@ function shareWith(prints: Fingerprints, column: number): number {
 function haveIt({ prints }: Feel, hung: Hung[], key: string): number[] {
   const column = prints.column.get(key);
   return column === undefined ? [] : hung.flatMap(({ id, row }) => (row !== undefined && (prints.value(row, column) ?? 0) >= NOTICED ? [id] : []));
-}
-
-/** Between 0 and 1, and always the same for the same search, so that a shared link brings the same ideas. */
-function noise(key: string, { like, wishes }: Mix): number {
-  let hash = 2_166_136_261;
-  for (const letter of `${key}|${like.join()}|${wishes.map((wish) => wish.key).join()}`) hash = Math.imul(hash ^ letter.codePointAt(0)!, 16_777_619);
-  hash = Math.imul(hash ^ (hash >>> 15), 2_246_822_507);
-  return ((hash ^ (hash >>> 13)) >>> 0) / 4_294_967_296;
 }

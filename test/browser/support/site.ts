@@ -108,7 +108,7 @@ try {
   const address = (await serve(url)) ?? (await serve(url));
   if (!address) throw new Error("The server doesn't start.");
   // The first answer of all takes longer, because all fingerprints are read for it.
-  for (const path of ["/", "/feel", "/draw", "/for-you"]) await fetch(address + path);
+  for (const path of ["/", "/feel", "/which-game", "/for-you"]) await fetch(address + path);
   console.log(JSON.stringify({ address, mails: `http://127.0.0.1:${(mails.address() as AddressInfo).port}`, files: join(folder, "client") } satisfies Site));
 } catch (error) {
   console.error((error as Error).message);

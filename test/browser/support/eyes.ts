@@ -10,8 +10,8 @@ export interface Eyes {
   focused(): { name: string; isAgain: boolean; faults: string[] } | null;
   /** What the keyboard should have reached, and what can be pressed only with a mouse. */
   missed(passedBy: string): string[];
-  /** What a thumb can't hit well: it has fewer than `own` pixels itself in a direction, or fewer than `least` before the thumb presses something else. */
-  small(least: number, own: number, passedBy: string): string[];
+  /** What a thumb can't hit well: it has fewer than `own` pixels itself in a direction, or fewer than `least` before the thumb presses something else. The second doesn't count for what is `tight`. */
+  small(sizes: { least: number; own: number }, not: { passedBy: string; tight: string }): string[];
   /** What was moved across the page so far. */
   moved(): string[];
 }
@@ -163,6 +163,10 @@ export function openEyes(): void {
       looked.clear();
       reached.clear();
       for (const element of all) looked.set(element, framesOf(element));
+      // Something may have the focus already, and Tab would go on from there.
+      document.body.tabIndex = -1;
+      document.body.focus({ preventScroll: true });
+      document.body.removeAttribute("tabindex");
       return all.length;
     },
 
@@ -193,7 +197,7 @@ export function openEyes(): void {
       return [...never, ...presses.map((element) => `${nameOf(element)} can be pressed with a mouse and not with the keyboard`), ...passed.map((element) => `Tab passes ${nameOf(element)} by`)];
     },
 
-    small(least, own, passedBy) {
+    small({ least, own }, { passedBy, tight }) {
       const half = least / 2;
       const found: string[] = [];
       for (const element of document.querySelectorAll<HTMLElement>("a[href], button, input, select, summary")) {
@@ -213,7 +217,7 @@ export function openEyes(): void {
         const sizeOf = (isThere: (x: number, y: number) => boolean) => [Math.max(width, reach(-1, 0, isThere) + reach(1, 0, isThere)), Math.max(height, reach(0, -1, isThere) + reach(0, 1, isThere))] as const;
         const itself = sizeOf((across, down) => isPressed(element, across, down));
         const around = sizeOf((across, down) => !isOther(element, across, down));
-        const few = Math.min(...itself) < own - 1 ? itself : Math.min(...around) < least - 1 ? around : null;
+        const few = Math.min(...itself) < own - 1 ? itself : Math.min(...around) < least - 1 && !element.closest(tight) ? around : null;
         if (few) found.push(`${nameOf(element)} has only ${Math.round(few[0])} by ${Math.round(few[1])} pixels for a thumb`);
       }
       scrollTo({ top: 0, behavior: "instant" });

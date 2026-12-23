@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import routes from "../app/routes.ts";
 
 /** One page as a visitor meets it. */
@@ -11,7 +12,15 @@ export interface Visit {
   signedIn?: true;
   /** What the server answers, where that isn't 200. */
   status?: number;
+  /** What somebody does before it is looked at, when the page looks different then. */
+  after?: { what: string; does: (page: Page) => Promise<unknown> };
 }
+
+/** One cover after the other, until the right one is a link. */
+const everyGuess = async (page: Page) => {
+  const left = page.locator(".guess:not([data-found]) .guess-games button:not([aria-disabled])");
+  while ((await left.count()) > 0) await left.first().click();
+};
 
 /**
  * Every page of app/routes.ts by its file, with each way that it can look. The
@@ -38,10 +47,10 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/feel?like=1&more=feel.tension&less=fight.amount", shows: "Like Ashfall Keep, but more tension and less fighting" },
     { address: "/feel?lots=feel.coziness&lots=feel.fear&from=1950&to=1951", shows: "A lot of coziness and a lot of fear" },
   ],
-  "routes/draw.tsx": [
-    { address: "/draw", shows: "Turn over your next game" },
-    { address: "/draw?feeling=feel.tension&deed=move.exploring&place=world.places.farm", shows: "Play one of these games" },
-    { address: "/draw?feeling=feel.fear&deed=move.racing&place=world.places.ship", shows: "No game has all three" },
+  // One round of one deck. Without it, everybody gets another riddle.
+  "routes/which-game.tsx": [
+    { address: "/which-game?round=abc123-1", shows: "Which game is it?" },
+    { address: "/which-game?round=abc123-1", shows: "Which game is it?", after: { what: "once it is found", does: everyGuess } },
   ],
   "routes/for-you.tsx": [
     { address: "/for-you", shows: "What have you loved?" },

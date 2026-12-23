@@ -70,18 +70,18 @@ journey("whoever is faster than the search takes back their own steps, and never
 
 journey("a word on a game's page leads to more games like it", ["game", "feel"], async ({ page }) => {
   await open(page, "/game/1-ashfall-keep");
-  const brick = page.locator(".bricks:visible a").first();
-  const word = await brick.innerText();
-  await brick.click();
+  const word = page.locator(".own-areas a").first();
+  const words = await word.innerText();
+  await word.click();
   const shared = page.locator(".shared");
   await expect(shared.getByRole("img").first()).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(shared).toBeHidden();
-  await expect(brick).toBeFocused();
-  await brick.click();
+  await expect(word).toBeFocused();
+  await word.click();
   await shared.getByRole("link", { name: /^All games with a lot of/ }).click();
   await expect(page).toHaveURL(/\/feel\?lots=/);
-  await shows(page, new RegExp(word.trim(), "i"));
+  await shows(page, new RegExp(words.trim(), "i"));
 });
 
 journey("only what somebody can play at all hangs there", ["feel"], async ({ page }) => {
@@ -89,6 +89,7 @@ journey("only what somebody can play at all hangs there", ["feel"], async ({ pag
   await page.getByLabel("Platform").selectOption({ index: 1 });
   await expect(page).toHaveURL(/platform=/);
   await shows(page, "Tension");
+  await still(page);
   await page.getByRole("link", { name: "Start over" }).click();
   await shows(page, "What do you feel like playing?");
   await expect(page).toHaveURL(/platform=/);

@@ -42,6 +42,7 @@ journey("narrows the wall with a filter, and takes it back", ["start", "games"],
   await page.getByLabel("Genre").selectOption("puzzle");
   await expect(page).toHaveURL(/\/games\?genre=puzzle/);
   await shows(page, "Puzzle");
+  await still(page);
   const found = await covers(page).count();
   await page.getByRole("button", { name: "Any year" }).click();
   await page.getByLabel("From year").fill("2016");

@@ -19,6 +19,7 @@ journey("the covers follow whose scores count, on every page", ["start", "game",
   await still(page);
   await covers(page).first().getByRole("link").click();
   await expect(page).toHaveURL(/\/game\/.*side=players/);
+  await still(page);
   await expect(chosen(page)).toHaveText("Players");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
   await shows(page, "All games");

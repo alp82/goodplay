@@ -37,7 +37,7 @@ Whether `npm run new` still makes files that work shows with `--all`, and when `
 ```sh
 npm run test:browser                              # everything, in about a minute
 npm run test:browser -- --grep @feel              # one page, and the journeys through it
-npm run test:browser -- journeys/draw --headed    # to watch it
+npm run test:browser -- journeys/feel --headed    # to watch it
 ```
 
 Each page is opened in Chromium, on a computer and on a phone with "reduce motion". It fails when:

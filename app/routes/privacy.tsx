@@ -33,8 +33,9 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
           for you, the page sends it to our server. The server forgets it with the answer.
         </p>
         <p>
-          Your browser also remembers how you signed in last, and that it has offered you an account once. Until the tab is
-          closed it remembers how far you had scrolled. There are no cookies before you sign in, and none for anybody else.
+          Your browser also remembers how you signed in last, that it has offered you an account once, and the fewest cards you
+          needed in “Which game is it?”. Until the tab is closed it remembers how far you had scrolled, and the rounds you
+          played. There are no cookies before you sign in, and none for anybody else.
         </p>
       </section>
       <section>
