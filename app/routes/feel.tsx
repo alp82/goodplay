@@ -32,6 +32,7 @@ import { columnsOf, fillWall } from "../wall/layout.ts";
 import { noteHand } from "../wall/regrow.ts";
 import type { Route } from "./+types/feel";
 import "../feel.css";
+import "../found.css";
 
 /** The page before anybody asks for something. Everybody begins with the same one. */
 const beginning = keep(() => calculateForPage("feel", { mix: EMPTY_MIX, page: 1 }, { isForAll: true }));

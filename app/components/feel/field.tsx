@@ -7,7 +7,6 @@ import { Icon } from "../icons";
 import { Name } from "../name";
 import { keepInSight } from "./closing.ts";
 import { useAnswer } from "./use-answer.ts";
-import "../../found.css";
 
 interface FieldProps {
   mix: Mix;

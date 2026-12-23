@@ -1,0 +1,28 @@
+/* The games below the search in the header. The list itself is in found.css. */
+
+/* In the header it hangs from the right end of the field, where there is room for it. */
+.site-header:has(.found) {
+  position: relative;
+  z-index: 6;
+}
+.search-form .found {
+  left: auto;
+  right: 0;
+  width: 420px;
+}
+.search-form .found-text {
+  flex: 1;
+}
+.search-form .found .score {
+  flex: none;
+}
+.found-all .icon {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .search-form .found {
+    left: 0;
+    right: auto;
+    width: calc(100vw - 2 * var(--gutter));
+  }
+}

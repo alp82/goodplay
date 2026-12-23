@@ -211,7 +211,7 @@ describe("the catalog", () => {
   test("shows the first games with their scores while somebody types a name", async () => {
     const named = async (text: string) => (await request(`/games/named?q=${text}`)).json() as Promise<{ games: Record<string, unknown>[]; total: number }>;
     const { games, total } = await named("ashfall");
-    expect(games[0]).toMatchObject({ name: "Ashfall Keep", releaseYear: 2018, scoreState: "ready", combined: expect.any(Number) });
+    expect(games[0]).toMatchObject({ name: "Ashfall Keep", releaseYear: 2018, combined: expect.any(Number), scoreState: "complete" });
     expect(games[0]).not.toHaveProperty("rank");
     expect(total).toBeGreaterThanOrEqual(games.length);
     expect((await named("e")).games).toEqual([]);

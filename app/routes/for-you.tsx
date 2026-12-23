@@ -30,6 +30,7 @@ import { fillWall } from "../wall/layout.ts";
 import { noteHand } from "../wall/regrow.ts";
 import type { Route } from "./+types/for-you";
 import "../feel.css";
+import "../found.css";
 
 /** The same for everybody: who they are is only known in the browser, and what is for them comes from `taste.ts`. */
 export async function loader() {

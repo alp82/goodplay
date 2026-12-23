@@ -8,7 +8,6 @@ import { coverAddress } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import type { Sayable } from "./say";
-import "../../found.css";
 
 /** So long somebody has to stop typing before the server is asked, in milliseconds. */
 const PAUSE = 90;
