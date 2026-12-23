@@ -6,6 +6,7 @@ import { guides } from "./guards/docs.ts";
 import { lint } from "./lint.ts";
 import { look } from "./looks.ts";
 import { EVERYTHING, type Plan, planFor, planForAll } from "./plan.ts";
+import { ownSettings } from "./guards/own-settings.ts";
 import { privacy } from "./guards/privacy.ts";
 import { ratchet } from "./guards/ratchet.ts";
 import { bin, mustQueue, run, runBig } from "./run.ts";
@@ -26,7 +27,7 @@ import { build } from "./weight.ts";
  *   npm run verify -- --list            what would run and why
  *   npm run verify -- --all             everything, also the build
  */
-const GUARDS = { sources, privacy, secrets, migrations: databases, scores, texts, feel, docs: guides, steady, name: siteName, ratchet };
+const GUARDS = { sources, "own settings": ownSettings, privacy, secrets, migrations: databases, scores, texts, feel, docs: guides, steady, name: siteName, ratchet };
 /** So many test files, the nearest to the change, run at once. More are a big job, and those wait for their turn. */
 const NEAR = 12;
 

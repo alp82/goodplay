@@ -1,5 +1,4 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
 import { createServer as createAnswers } from "node:http";
 import { type AddressInfo, createServer } from "node:net";
@@ -10,7 +9,7 @@ import { describeCatalog } from "../../support/described.ts";
 import { clearLeftovers } from "../../support/leftovers.ts";
 import { addressOfSite, copyMadeUpCatalog } from "../../support/made-up.ts";
 import { OWNER } from "../../support/owner.ts";
-import { NO_PICTURES, TEST_SERVER } from "../../support/server.ts";
+import { TEST_SERVER } from "../../support/server.ts";
 import { NETWORK, type Site } from "./start.ts";
 
 /**
@@ -80,16 +79,13 @@ const mails = createAnswers((request, response) => {
   nextMail(decodeURIComponent(request.url!.slice(1))).then((text) => response.end(text), (error: Error) => response.writeHead(404).end(error.message));
 }).listen(0, "127.0.0.1");
 
-/** Everything that can be set up is, so that the pages show all of it. Google and Discord are never asked. */
-const ACCOUNTS = {
-  GOODPLAY_URL: "", GOODPLAY_SECRET: randomBytes(32).toString("hex"), GOODPLAY_PROXY_HEADER: NETWORK, SMTP_URL: mailbox.url, MAIL_FROM: "GoodPlay <hello@goodplay.example>",
-  GOOGLE_CLIENT_ID: "made-up", GOOGLE_CLIENT_SECRET: "made-up", DISCORD_CLIENT_ID: "made-up", DISCORD_CLIENT_SECRET: "made-up",
-};
+/** Beside what test/support/server.ts sets for all tests. Google and Discord are never asked. */
+const ACCOUNTS = { GOODPLAY_URL: "", GOODPLAY_PROXY_HEADER: NETWORK, SMTP_URL: mailbox.url };
 
 /** Gives the address, or null when somebody else took the port in between. */
 async function serve(url: string): Promise<string | null> {
   const port = await freePort();
-  const env = { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: url, GOODPLAY_DATABASE: "", GOODPLAY_CONNECTIONS: "6", ...NO_PICTURES, ...ACCOUNTS, ...OWNER };
+  const env = { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: url, GOODPLAY_DATABASE: "", GOODPLAY_CONNECTIONS: "6", ...ACCOUNTS, ...OWNER };
   const child = spawn(process.execPath, ["app/serve.ts", folder], { env, stdio: ["ignore", "pipe", "pipe"] });
   server = child;
   // What breaks on the server is worth reading. An address that leads nowhere is asked for on purpose.

@@ -96,7 +96,7 @@ interface Started {
 
 async function start(builds: string, port?: number): Promise<Started> {
   const on = port ?? (await freePort());
-  const keeper = spawn(process.execPath, ["cli/serve.ts"], { env: { PATH: process.env.PATH, PORT: String(on), GOODPLAY_BUILDS: builds, DATABASE_URL: "postgres://nobody@127.0.0.1:1/none" } });
+  const keeper = spawn(process.execPath, ["cli/serve.ts"], { env: { ...process.env, PORT: String(on), GOODPLAY_BUILDS: builds, DATABASE_URL: "postgres://nobody@127.0.0.1:1/none" } });
   let text = "";
   for (const stream of [keeper.stdout, keeper.stderr]) stream.on("data", (data) => (text += String(data)));
   const ended = new Promise<number | null>((resolve) => keeper.once("exit", resolve));

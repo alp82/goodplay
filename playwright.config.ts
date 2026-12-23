@@ -1,9 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { availableParallelism } from "node:os";
 import { defineConfig } from "@playwright/test";
+import { TEST_SETTINGS } from "./test/support/server.ts";
 import { WEBKIT } from "./test/browser/support/webkit.ts";
 
 // The browser tests. docs/verify.md says what they look at, and `npm run verify` runs those that a change can have broken.
+
+// The site and the workers get them from here, whatever .env says.
+Object.assign(process.env, TEST_SETTINGS);
 
 /** Set once by the run and handed on to its workers, so that two runs never write into the same folder. */
 const run = (process.env.GOODPLAY_RUN ??= `run-${Date.now().toString(36)}-${randomBytes(3).toString("hex")}`);

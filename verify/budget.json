@@ -45,10 +45,10 @@
     "/for-you?show=rated": 8,
     "/about": 6,
     "/privacy": 5,
-    "/sign-in": 6,
-    "/sign-up": 6,
-    "/sign-in?forgot": 6,
+    "/sign-in": 7,
+    "/sign-up": 7,
+    "/sign-in?forgot": 7,
     "/sign-in/mail": 4,
-    "/account": 6
+    "/account": 7
   }
 }

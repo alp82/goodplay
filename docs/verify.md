@@ -26,6 +26,8 @@ The quick rows and the twelve nearest test files come first. The other tests and
 
 The tests have a database server of their own in memory. `npm run verify` starts it, and `npm run db:test` does the same for `npx vitest run test/scoring.test.ts`. They never touch your catalog. Each run begins by dropping the databases that killed runs have left there.
 
+Nothing else of your own reaches them either. [`test/support/server.ts`](../test/support/server.ts) sets every name of `.env.example` and of your `.env` for all tests, the browsers too: made-up keys for Google, Discord and mail, and nothing for the sources. So pages are weighed with all buttons, as people get them online. Only `TEST_DATABASE_URL` counts.
+
 GitHub runs `--all` for every push and pull request, without secrets: [`.github/workflows/verify.yml`](../.github/workflows/verify.yml).
 
 Whether `npm run new` still makes files that work shows with `--all`, and when `scaffold/` changes.

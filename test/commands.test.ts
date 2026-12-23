@@ -21,7 +21,7 @@ const LONG = 60_000;
 function command(file: string, args: string[], env: NodeJS.ProcessEnv): Promise<{ code: number | null; text: string }> {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [join(import.meta.dirname, "../cli", file), ...args], {
-      cwd: folder, env: { PATH: process.env.PATH, ...env },
+      cwd: folder, env: { ...process.env, DATABASE_URL: "", ...env },
     });
     let text = "";
     for (const stream of [child.stdout, child.stderr]) stream.on("data", (data) => (text += String(data)));
@@ -37,7 +37,7 @@ test("without a setting no command guesses a database", async () => {
 
 test("only a command that brings a catalog up to date migrates, and all others say what to do", async () => {
   const name = newName();
-  const env = { DATABASE_URL: await recreateDatabase(databaseUrl(), name) };
+  const env = { ...process.env, DATABASE_URL: await recreateDatabase(databaseUrl(), name) };
   const empty = connect(env.DATABASE_URL, { max: 1 });
   onTestFinished(async () => {
     await empty.end();

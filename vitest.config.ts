@@ -1,12 +1,12 @@
 import { availableParallelism } from "node:os";
 import { defineConfig } from "vitest/config";
-import { NO_PICTURES, TEST_SERVER } from "./test/support/server.ts";
+import { TEST_SETTINGS } from "./test/support/server.ts";
 
 export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
-    // Set here, so that no test and no command that one starts can reach the real catalog or IGDB's pictures, whatever .env says.
-    env: { DATABASE_URL: TEST_SERVER, GOODPLAY_DATABASE: "", ...NO_PICTURES },
+    // So no test and no command that one starts reaches the real catalog or anybody outside, whatever .env says.
+    env: { ...TEST_SETTINGS, GOODPLAY_DATABASE: "" },
     globalSetup: "test/support/leftovers.ts",
     // Every file that needs a database makes its own on that server.
     maxWorkers: Math.min(6, availableParallelism()),
