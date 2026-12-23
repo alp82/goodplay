@@ -120,6 +120,11 @@ describe("what a search is about", () => {
     expect((await names("more=world.places.lighthouse&lots=feel.coziness&more=feel.calm")).slice(0, 2).toSorted()).toEqual(lighthouse);
   });
 
+  test("is the game that somebody names, and then no wish is a must", async () => {
+    // One puzzle is most like the other, and has no farm.
+    expect((await names("like=23&more=make.farming"))[0]).toBe("Hexagonal Bees");
+  });
+
   test("leaves the order to how the games feel", async () => {
     const [calm, tense] = await Promise.all([names("more=make.farming&more=feel.coziness"), names("more=make.farming&more=feel.tension")]);
     expect(calm.slice(0, 2).toSorted()).toEqual(tense.slice(0, 2).toSorted());

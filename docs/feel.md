@@ -31,6 +31,7 @@ With start games, a wish is also about the change from there. "A bit more tensio
 
 - **Things are musts, and how a game is decides the order.** Trains, football, farming and a school are what a game is about. Cozy, hard, short and pretty say which of those games come first. The groups of the list tell the two apart. Who can play at all is a must too: an age, a number of people, a game that works without sound.
 - **The rarer a thing, the more it is meant.** One game in fifty has trains, and one in eight has snow. Without the rarest thing a game loses 60% of its fit, and without the others less, as far as they are more common.
+- **Beside a start game no wish is one.** Whoever says "like XCOM, but with wizards" has said what it is about, and the wizards say how it should differ. As musts they made such sentences worse: the blind half fell from 47 to 37.
 - **No word is picked as the main one.** Every thing counts by its own rarity, whether somebody typed a sentence or added words one by one, and in whatever order. So no word suddenly takes the lead from another. From "more" to "a lot of" 83% of the first page stays, and it was 66% before.
 - **The page is never emptier than without this.** When fewer than 24 games fit, those that come closest follow. A cover says first which must it lacks, and the line below the wall says how many games really fit.
 

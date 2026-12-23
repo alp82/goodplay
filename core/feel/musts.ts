@@ -23,14 +23,15 @@ export interface Musts {
   keeps(row: number): number;
 }
 
-export function mustsOf(feel: Feel, wishes: Wish[]): Musts {
+export function mustsOf(feel: Feel, { starts, wishes }: { starts: number[]; wishes: Wish[] }): Musts {
   const { prints, common } = feel;
-  const things = wishes.filter(({ turn, degree, column }) => turn === "more" && degree !== "little" && isThing(prints.aspects[column]));
+  // A start game says what the search is about, and the wishes how it should differ.
+  const things = starts.length > 0 ? [] : wishes.filter(({ turn, degree, column }) => turn === "more" && degree !== "little" && isThing(prints.aspects[column]));
   const rarity = ({ column }: Wish) => Math.log((prints.size + 1) / ((common.games[column] ?? 0) + 1));
   const rarest = Math.max(...things.map(rarity));
   const needOf = (wish: Wish) => (rarest > 0 ? (MOST_LOST * rarity(wish)) / rarest : 0);
-  // Whether it is there has nothing to do with the start games, and how much of it is for the order.
-  const each = things.map((wish) => ({ need: needOf(wish), grant: grantsOf(feel, { ...wish, degree: null, before: null }) }));
+  // Whether it is there, and not how much of it: that is for the order.
+  const each = things.map((wish) => ({ need: needOf(wish), grant: grantsOf(feel, { ...wish, degree: null }) }));
   return { needs: new Map(things.map((wish) => [wish.column, needOf(wish)])), keeps: (row) => each.reduce((left, { need, grant }) => left * (1 - need * (1 - Math.min(1, grant(row) / GRANTED))), 1) };
 }
 

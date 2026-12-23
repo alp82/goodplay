@@ -118,7 +118,7 @@ export async function findByFeel(sql: Database, query: FeelQuery, own?: OwnFit):
   });
   const wishes = [...more.map(wish("more")), ...less.map(wish("less"))];
   const allowed = await readAllowed(sql, feel, query);
-  const musts = mustsOf(feel, wishes);
+  const musts = mustsOf(feel, { starts, wishes });
   const fitting = rank(feel, { allowed, starts, wishes, never, musts });
   const found = own ? forSomebody(fitting, own) : fitting;
   const listed = (await limitSeries(sql, found, like.map(({ id }) => id))).filter(({ fit }, place) => fit >= LEAST_FIT || place < PAGE_SIZE);
