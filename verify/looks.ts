@@ -27,10 +27,10 @@ export async function look(looks: Plan["looks"], isBuilt: boolean): Promise<Test
   const asked = Date.now();
   const { out, seconds, late } = await runBig(bin("playwright"), args, { limit: LIMIT, env: { GOODPLAY_REPORT: report, ...(isBuilt && { GOODPLAY_BUILT: FOLDER }) } });
   if (!existsSync(report)) return failed(late ? `No end after ${LIMIT} s: a page hangs` : out.trim().split("\n").slice(-MOST_FAULTS).join("\n    "), seconds);
-  const { faults, count, slow, started } = JSON.parse(readFileSync(report, "utf8")) as Seen;
+  const { faults, count, slow, leftOut, started } = JSON.parse(readFileSync(report, "utf8")) as Seen;
   rmSync(report);
   const waited = Math.max(0, started - asked) / 1000;
-  return { faults: faults.length > MOST_FAULTS ? [...faults.slice(0, MOST_FAULTS), `and ${faults.length - MOST_FAULTS} more`] : faults, count, slow, waited, seconds: seconds - waited };
+  return { faults: faults.length > MOST_FAULTS ? [...faults.slice(0, MOST_FAULTS), `and ${faults.length - MOST_FAULTS} more`] : faults, count, slow, leftOut, waited, seconds: seconds - waited };
 }
 
 async function missingBrowsers(): Promise<string | null> {

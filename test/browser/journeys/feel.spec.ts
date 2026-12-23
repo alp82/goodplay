@@ -33,7 +33,8 @@ journey("a sentence grows word by word, loses one, and opens the same for somebo
 journey("every step can be taken back, with the browser and with the keyboard", ["feel"], async ({ page }) => {
   await open(page, "/feel?more=feel.tension");
   await page.getByRole("list", { name: "Ideas" }).getByRole("button").first().click();
-  await expect(page.locator("[data-word]")).toHaveCount(2);
+  // The words answer before the step is in the history.
+  await expect(page).toHaveURL(/&/);
   await page.goBack();
   await shows(page, "Tension");
   const word = page.getByRole("button", { name: "tension", exact: true });

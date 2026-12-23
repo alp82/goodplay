@@ -1,5 +1,15 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { whyNoWebKit } from "./webkit.ts";
+
+/** Where a run finds its site. */
+export interface Site {
+  address: string;
+  /** Has the mails that the site sent. */
+  mails: string;
+}
+/** Says which network a visitor comes from, so that all tests together don't look like one person who tries too often. */
+export const NETWORK = "x-made-up-network";
 
 /** Starts one site for all tests of a run, and gives what ends it. Everything about it is in site.ts. */
 export default async function start(): Promise<() => Promise<void>> {
@@ -7,8 +17,10 @@ export default async function start(): Promise<() => Promise<void>> {
   const site = spawn(process.execPath, ["test/browser/support/site.ts"], { detached: true, stdio: ["pipe", "pipe", "inherit"] });
   const gone = new Promise<never>((_, reject) => site.once("exit", () => reject(new Error("There is no site to look at. Above stands why."))));
   gone.catch(() => {});
-  const [line] = await Promise.race([gone, new Promise<[string]>((resolve) => createInterface(site.stdout).once("line", (text) => resolve([text])))]);
-  process.env.GOODPLAY_SITE = (JSON.parse(line) as { address: string }).address;
+  const said = new Promise<string>((resolve) => createInterface(site.stdout).once("line", resolve));
+  const [line, trouble] = await Promise.all([Promise.race([gone, said]), whyNoWebKit()]);
+  if (trouble) process.env.GOODPLAY_NO_WEBKIT = trouble;
+  process.env.GOODPLAY_SITE = line;
   return () => new Promise((resolve) => {
     site.once("exit", () => resolve());
     site.stdin.end();

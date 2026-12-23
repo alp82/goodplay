@@ -8,6 +8,8 @@ export interface Seen {
   faults: string[];
   count: number;
   slow: string[];
+  /** Why some were left out here, or null. */
+  leftOut: string | null;
   /** When the first look began, in milliseconds since 1970: before that it waited for its turn. */
   started: number;
 }
@@ -21,8 +23,9 @@ const SLOW = 15_000;
 
 /** Says what somebody would have seen, and where the picture is. Nothing is said about tests that pass. */
 export default class SaysWhatIsSeen implements Reporter {
-  readonly #seen: Seen = { faults: [], count: 0, slow: [], started: Date.now() };
+  readonly #seen: Seen = { faults: [], count: 0, slow: [], leftOut: null, started: Date.now() };
   #started = 0;
+  #skipped = 0;
 
   onBegin(_config: FullConfig, suite: Suite): void {
     this.#started = performance.now();
@@ -32,17 +35,23 @@ export default class SaysWhatIsSeen implements Reporter {
   }
 
   onTestEnd(test: TestCase, result: TestResult): void {
-    const [, browser, , ...title] = test.titlePath();
-    const name = `${title.filter(Boolean).join(" ")} (${browser})`;
+    const [, browser, , ...titles] = test.titlePath();
+    const title = titles.filter(Boolean).join(" ");
+    const name = `${title} (${browser})`;
     if (result.duration > SLOW) this.#seen.slow.push(`${name} took ${Math.round(result.duration / 1000)} s`);
+    if (result.status === "skipped") {
+      this.#skipped += 1;
+      this.#seen.leftOut = `${this.#skipped} journeys were left out here. ${result.annotations.find(({ type }) => type === "skip")?.description ?? ""}`;
+    }
     if (result.status === "passed" || result.status === "skipped") return;
     const pictures = result.attachments.flatMap(({ path, contentType }) => (path && contentType.startsWith("image/") ? [`Picture: ${relative(process.cwd(), path)}`] : []));
-    const words = result.status === "interrupted" ? ["It was stopped"] : result.errors.flatMap(linesOf).slice(0, MOST_LINES);
-    this.#say([name, ...words, ...pictures, `Again: npx playwright test ${relative(process.cwd(), test.location.file)}:${test.location.line} --project=${browser}`]);
+    const words = result.status === "interrupted" ? ["It was stopped"] : result.errors.flatMap(linesOf);
+    // The line of a test would be the one of the loop or the helper that made it.
+    this.#say([name, ...words, ...pictures, `Again: npx playwright test --project=${browser} -g ${JSON.stringify(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))}`]);
   }
 
   onError(error: TestError): void {
-    this.#say(linesOf(error).slice(0, MOST_LINES));
+    this.#say(linesOf(error));
   }
 
   onEnd({ status }: FullResult): void {
@@ -51,7 +60,8 @@ export default class SaysWhatIsSeen implements Reporter {
       mkdirSync(dirname(report), { recursive: true });
       writeFileSync(report, JSON.stringify(this.#seen));
     }
-    const { count, faults } = this.#seen;
+    const { count, faults, leftOut } = this.#seen;
+    if (leftOut) console.log(leftOut);
     console.log(`${count} looks in ${((performance.now() - this.#started) / 1000).toFixed(1)} s: ${status === "passed" ? "all fine" : faults.length > 0 ? `${faults.length} not fine` : status}`);
   }
 
@@ -62,9 +72,10 @@ export default class SaysWhatIsSeen implements Reporter {
   }
 }
 
-const linesOf = ({ message = "", stack = "" }: TestError): string[] => {
+const linesOf = ({ message = "", stack = "", location }: TestError): string[] => {
   const lines = stripVTControlCharacters(message || stack).replaceAll(`${process.cwd()}/`, "").split("\n").map((line) => line.trimEnd()).filter(Boolean);
   // How often it was tried says nothing that the lines before don't.
   const log = lines.findIndex((line) => line.startsWith("Call log:"));
-  return log < 0 ? lines : lines.slice(0, log);
+  const at = location ? [`At: ${relative(process.cwd(), location.file)}:${location.line}`] : [];
+  return [...(log < 0 ? lines : lines.slice(0, log)).slice(0, MOST_LINES), ...at];
 };

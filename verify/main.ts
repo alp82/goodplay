@@ -65,9 +65,10 @@ function tell(row: Row): Row {
   return row;
 }
 
-const tellTests = ({ faults, count: tests, seconds, slow }: Tested, where: string, name = "tests"): Row => {
+const tellTests = ({ faults, count: tests, seconds, slow, leftOut }: Tested, where: string, name = "tests"): Row => {
   const row = tell({ name, what: `${tests} ${where}`, seconds, faults });
   for (const one of slow) console.log(`          slow: ${one}`);
+  if (leftOut) console.log(`          ${leftOut}`);
   return row;
 };
 

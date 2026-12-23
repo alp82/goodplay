@@ -7,6 +7,8 @@ export interface Visit {
   shows: string;
   /** They have said what they think of some games, so the page is about them. */
   knows?: true;
+  /** They have an account and are signed in. */
+  signedIn?: true;
   /** What the server answers, where that isn't 200. */
   status?: number;
 }
@@ -47,6 +49,13 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/for-you?show=rated", shows: "Your games", knows: true },
   ],
   "routes/about.tsx": [{ address: "/about", shows: "How the score works" }],
+  "routes/sign-in.tsx": [
+    { address: "/sign-in", shows: "Sign in" },
+    { address: "/sign-up", shows: "Save your 6 games", knows: true },
+    { address: "/sign-in?forgot", shows: "Sign in" },
+  ],
+  "routes/open-mail.tsx": [{ address: "/sign-in/mail", shows: "This link is used up" }],
+  "routes/account.tsx": [{ address: "/account", shows: "Your account", signedIn: true }],
 };
 
 /** Pages that nobody looks at yet, each with what to write here. Both tests fail as long as there is one. */

@@ -1,7 +1,9 @@
+import { randomBytes } from "node:crypto";
 import { type BrowserContext, expect, type Page, test as base } from "@playwright/test";
 import { PAGES } from "../../pages.ts";
 import { openEyes } from "./eyes.ts";
 import { pictureFor, PICTURES } from "./pictures.ts";
+import { NETWORK, type Site } from "./start.ts";
 
 export { expect } from "@playwright/test";
 export type { Page } from "@playwright/test";
@@ -21,6 +23,7 @@ export interface Trouble {
 }
 
 interface Tools {
+  isThere: void;
   trouble: Trouble;
   /** Somebody else with a browser of their own, who has never been here. */
   stranger: Page;
@@ -32,13 +35,16 @@ const [WINDOW, PHONE] = [{ width: 1366, height: 700 }, { width: 390, height: 664
 /** A browser stops a question itself when nobody needs the answer any more: the page goes on, or asks something newer. */
 const GIVEN_UP = /ERR_ABORTED|NS_BINDING_ABORTED|cancelled|canceled|Load request cancelled/i;
 
+/** Firefox says the first about being driven by a program. The second comes only where a page takes seconds, so it tells of a busy computer. */
+const NOT_OURS = /execution of microtasks on this page was reordered|was preloaded using link preload but not used within a few seconds/;
+
 function watch(context: BrowserContext, site: string): Trouble {
   const said: string[] = [];
   const expected: RegExp[] = [];
   const short = (address: string) => address.replace(site, "");
   context.on("weberror", (error) => said.push(`A script breaks: ${error.error().message}`));
   context.on("console", (message) => {
-    if (["error", "warning"].includes(message.type())) said.push(`The console says: ${message.text().slice(0, 300)} (${short(message.location().url)})`);
+    if (["error", "warning"].includes(message.type()) && !NOT_OURS.test(message.text())) said.push(`The console says: ${message.text().slice(0, 300)} (${short(message.location().url)})`);
   });
   context.on("requestfailed", (request) => {
     const why = request.failure()?.errorText ?? "";
@@ -59,12 +65,15 @@ function watch(context: BrowserContext, site: string): Trouble {
   };
 }
 
+const site = () => JSON.parse(process.env.GOODPLAY_SITE!) as Site;
+const anyNetwork = () => `2001:db8:${randomBytes(2).toString("hex")}::1`;
+
 export const test = base.extend<Options & Tools>({
   phone: [false, { option: true }],
   said: [{}, { option: true }],
   // Playwright reads from this pattern what a fixture needs, and this one needs nothing.
   // oxlint-disable-next-line no-empty-pattern
-  baseURL: async ({}, use) => use(process.env.GOODPLAY_SITE!),
+  baseURL: async ({}, use) => use(site().address),
   viewport: async ({ phone }, use) => use(phone ? PHONE : WINDOW),
   hasTouch: async ({ phone }, use) => use(phone),
   // Firefox has no phone to offer. There it is a narrow window with a finger.
@@ -81,6 +90,15 @@ export const test = base.extend<Options & Tools>({
     }
     await use(context);
   },
+  // It comes before anything that would start the browser.
+  isThere: [
+    async ({ browserName }, use, { skip }) => {
+      const { GOODPLAY_NO_WEBKIT: trouble } = process.env;
+      skip(browserName === "webkit" && Boolean(trouble), `WebKit doesn't start on this computer: ${trouble}`);
+      await use();
+    },
+    { auto: true },
+  ],
   // Every test fails when something goes wrong behind what it looks at.
   trouble: [
     async ({ context, baseURL }, use) => {
@@ -104,6 +122,7 @@ export const test = base.extend<Options & Tools>({
 async function prepare(context: BrowserContext): Promise<void> {
   await context.route(`${PICTURES}**`, (route) => route.fulfill({ contentType: "image/svg+xml", body: pictureFor(route.request().url()) }));
   await context.addInitScript(openEyes);
+  await context.setExtraHTTPHeaders({ [NETWORK]: anyNetwork() });
 }
 
 /** Fails with these faults as they are, so that whoever reads them sees nothing else. */
@@ -146,3 +165,17 @@ export async function open(page: Page, address: string): Promise<void> {
 export const covers = (page: Page) => page.locator(".wall .brick:not([inert])");
 export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 export const shows = (page: Page, words: string | RegExp) => expect(heading(page)).toHaveText(words);
+
+/** An address that no other test has. */
+export const anyMailbox = () => `${randomBytes(6).toString("hex")}@goodplay.example`;
+
+/** Asks for a link by mail on the page that is open, and opens it. */
+export async function signIn(page: Page, email: string): Promise<void> {
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByRole("button", { name: "Email me a link" }).click();
+  await shows(page, "Check your mail");
+  const mail = await (await fetch(`${site().mails}/${encodeURIComponent(email)}`)).text();
+  await page.goto(/http\S+\/sign-in\/mail#\S+/.exec(mail)![0]);
+  await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
+  await still(page);
+}

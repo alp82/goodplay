@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { availableParallelism } from "node:os";
 import { defineConfig } from "@playwright/test";
+import { WEBKIT } from "./test/browser/support/webkit.ts";
 
 // The browser tests. docs/verify.md says what they look at, and `npm run verify` runs those that a change can have broken.
 
@@ -25,6 +26,6 @@ export default defineConfig({
   projects: [
     { name: "chromium", use: { browserName: "chromium" } },
     { name: "firefox", use: { browserName: "firefox" }, testDir: "test/browser/journeys" },
-    { name: "webkit", use: { browserName: "webkit" }, testDir: "test/browser/journeys" },
+    { name: "webkit", use: { browserName: "webkit", launchOptions: WEBKIT }, testDir: "test/browser/journeys" },
   ],
 });

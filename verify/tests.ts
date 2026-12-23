@@ -17,6 +17,8 @@ export interface Tested {
   /** In the queue for one of the computer's few places. */
   waited: number;
   slow: string[];
+  /** What wasn't done here, and why. */
+  leftOut?: string | null;
 }
 
 /** A file this slow holds up everybody. The clock in test/support/world.ts often helps. */

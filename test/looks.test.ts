@@ -13,7 +13,7 @@ test("a change to a part looks at every page that has it", () => {
 });
 
 test("a change to an answer looks at the pages that ask for it while they are open", () => {
-  expect(looksFor("app/routes/feel-suggest.ts")).toEqual(["feel", "for-you"]);
+  expect(looksFor("app/routes/feel-suggest.ts")).toEqual(["account", "feel", "for-you"]);
 });
 
 test("what every page has, and what the browsers look at, brings all of them", () => {

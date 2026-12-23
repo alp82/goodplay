@@ -1,16 +1,20 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
+import { randomBytes } from "node:crypto";
+import { rmSync } from "node:fs";
+import { createServer as createAnswers } from "node:http";
+import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
 import { connect, dropDatabase, withDatabase } from "../../../core/db/client.ts";
+import { startFakeMailbox } from "../../../made-up/fake-mailbox.ts";
 import { describeCatalog } from "../../support/described.ts";
 import { copyMadeUpCatalog } from "../../support/made-up.ts";
 import { TEST_SERVER } from "../../support/server.ts";
+import { NETWORK, type Site } from "./start.ts";
 
 /**
  * The site for one run of the browser tests: the finished pages, a server on a
- * free port, and a copy of the made-up catalog. It says its address on a line of
- * its own. It is a program of its own, because it has to clear away what it made
+ * free port, a copy of the made-up catalog, and a mailbox that sends nothing on.
+ * It says its addresses on a line of its own. It is a program of its own, because it has to clear away what it made
  * in whatever way the run ends: it goes when the pipe from the run breaks.
  */
 const bin = (name: string) => join("node_modules/.bin", name);
@@ -52,14 +56,24 @@ const freePort = () => new Promise<number>((resolve) => {
   });
 });
 
-/** The way `npm start` serves a build. */
-const serves = existsSync("app/serve.ts") ? [process.execPath, "app/serve.ts", folder] : [bin("react-router-serve"), join(folder, "server/index.js")];
+const mailbox = await startFakeMailbox();
+/** Gives the newest mail to an address, as in `/somebody@goodplay.example`. */
+const mails = createAnswers((request, response) => {
+  const to = decodeURIComponent(request.url!.slice(1));
+  mailbox.newest(to).then(({ text }) => response.end(text), (error: Error) => response.writeHead(404).end(error.message));
+}).listen(0, "127.0.0.1");
+
+/** Everything that can be set up is, so that the pages show all of it. Google and Discord are never asked. */
+const ACCOUNTS = {
+  GOODPLAY_URL: "", GOODPLAY_SECRET: randomBytes(32).toString("hex"), GOODPLAY_PROXY_HEADER: NETWORK, SMTP_URL: mailbox.url, MAIL_FROM: "Goodplay <hello@goodplay.example>",
+  GOOGLE_CLIENT_ID: "made-up", GOOGLE_CLIENT_SECRET: "made-up", DISCORD_CLIENT_ID: "made-up", DISCORD_CLIENT_SECRET: "made-up",
+};
 
 /** Gives the address, or null when somebody else took the port in between. */
 async function serve(url: string): Promise<string | null> {
   const port = await freePort();
-  const env = { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: url, GOODPLAY_DATABASE: "", GOODPLAY_CONNECTIONS: "6" };
-  const child = spawn(serves[0]!, serves.slice(1), { env, stdio: ["ignore", "pipe", "pipe"] });
+  const env = { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: url, GOODPLAY_DATABASE: "", GOODPLAY_CONNECTIONS: "6", ...ACCOUNTS };
+  const child = spawn(process.execPath, ["app/serve.ts", folder], { env, stdio: ["ignore", "pipe", "pipe"] });
   server = child;
   // What breaks on the server is worth reading. An address that leads nowhere is asked for on purpose.
   child.stderr.setEncoding("utf8").on("data", (text: string) => text.includes("No route matches URL") || process.stderr.write(text));
@@ -78,7 +92,7 @@ try {
   if (!address) throw new Error("The server doesn't start.");
   // The first answer of all takes longer, because all fingerprints are read for it.
   for (const path of ["/", "/feel", "/draw", "/for-you"]) await fetch(address + path);
-  console.log(JSON.stringify({ address }));
+  console.log(JSON.stringify({ address, mails: `http://127.0.0.1:${(mails.address() as AddressInfo).port}` } satisfies Site));
 } catch (error) {
   console.error((error as Error).message);
   await end(1);

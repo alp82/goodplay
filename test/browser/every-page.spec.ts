@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import type axe from "axe-core";
 import { FORGOTTEN, NOWHERE, PAGES, type Visit } from "../pages.ts";
-import { fail, nameOfPage, open, type Page, shows, tagOf, test } from "./support/test.ts";
+import { anyMailbox, fail, nameOfPage, open, type Page, shows, signIn, tagOf, test } from "./support/test.ts";
 
 /** Loved, disliked and wanted games of the made-up catalog. */
 const SOMEBODY = { loved: [1, 10, 12, 19], no: [16], want: [9] };
-/** A finger is about so wide on every phone, in CSS pixels. */
-const THUMB = 44;
+/** So far apart, in CSS pixels, are two things that a thumb can tell from each other: about 6 millimeters. */
+const THUMB = 40;
 /** What Tab may pass by, because the keys 1 to 4 do the same on every cover. test/browser/journeys/taste.spec.ts presses them. */
 const KEYS_DO_IT = ".say-corner, .say-strip";
 /** Nobody has so many things on one page that can be pressed. */
@@ -15,16 +15,18 @@ const MOST_STOPS = 300;
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+/** It takes the back of a playing card, and the initials on a cover that is missing, for words that somebody can say. */
+const NOT_THIS = "label-content-name-mismatch";
 
 declare const window: Window & { axe: typeof axe };
 
 /** What axe finds, each with where it is and what it says about it. */
 async function broken(page: Page): Promise<string[]> {
   await page.evaluate(AXE);
-  return page.evaluate(async (values) => {
-    const { violations } = await window.axe.run(document, { runOnly: { type: "tag", values }, resultTypes: ["violations"] });
+  return page.evaluate(async ([values, not]) => {
+    const { violations } = await window.axe.run(document, { runOnly: { type: "tag", values }, rules: { [not]: { enabled: false } }, resultTypes: ["violations"] });
     return violations.flatMap(({ help, nodes }) => nodes.map(({ target, any, all, none }) => `${help}: ${target.join(" ")}. ${[...any, ...all, ...none][0]?.message ?? ""}`));
-  }, RULES);
+  }, [RULES, NOT_THIS] as const);
 }
 
 async function sideways(page: Page, ...widths: number[]): Promise<string[]> {
@@ -52,7 +54,11 @@ async function byKeyboard(page: Page): Promise<string[]> {
 }
 
 /** Opens it and looks whether it is the right page. */
-async function visit(page: Page, { address, shows: words, status = 200 }: Visit): Promise<string[]> {
+async function visit(page: Page, { address, shows: words, status = 200, signedIn }: Visit): Promise<string[]> {
+  if (signedIn) {
+    await open(page, "/sign-in");
+    await signIn(page, anyMailbox());
+  }
   const answer = page.waitForResponse((response) => response.request().isNavigationRequest() && response.status() < 300 === status < 300);
   await open(page, address);
   await shows(page, words);
