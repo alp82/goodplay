@@ -24,7 +24,7 @@ First decide what the table is, because that decides everything else:
 
 - Give each row the time when it was said, and the source. Keep the raw value.
 - A table without a reference to `games` has to be named in `emptyDatabase` in [`test/support/database.ts`](../../test/support/database.ts).
-- Every table has a place in `TABLES` in `core/backup/parts.ts`. If nothing could bring its rows back, it gets an entry in `PARTS` too, and that before it gets a page.
+- Every table has a place in `TABLES` in `core/backup/parts.ts`, a calculated one too. If nothing could bring its rows back, it gets an entry in `PARTS` too, and that before it gets a page.
 
 ## A command
 

@@ -291,6 +291,30 @@ More times are in the table [Motion](look.md#motion).
 |---|---|---|---|
 | `DAILY_CALLS` | 100_000 | Calls a day | terms, steam |
 | `MAX_REFUSALS` | 6 | Then the run ends, and the next one goes on | steam |
+| `ENOUGH_REVIEWS`, `MAX_DOUBTS` | 20 · 5 | When so many games with so many reviews lose half of them in a row, Steam is at fault | steam-pace |
+| `BELIEVED_AFTER` | 20 hours | A loss that Steam still reports then is real | steam-pace |
+| `NEW_FOR` | 90 days | Unknown games this new go before the older ones, because a hit is unknown at first | nobody |
+
+### `core/steam/pace.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `WORTH_ASKING` | 0.02 | Reviews are asked for again once they have probably grown by this share | steam-pace |
+| `SHARE_OF_AGE` | 0.3 | Reviews grow with a game's age to this power. Measured with 203 games | nobody |
+| `WAITS` | 100, 1 of 24 hours, 3 days · 5, 6 hours, 14 days · 0, 1 day, 45 days | How well a game is known, and its shortest and longest wait. Together 8,800 calls a day | steam-pace |
+
+### `core/igdb/findings.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MAX_REMOVED_SHARE` | 0.01 | With more of the catalog missing at once, IGDB is at fault | roll-call |
+
+### `core/igdb/guard.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ENOUGH`, `MOST_LOST` | 10 · 0.5 | A page on which so many games, and this share, lost the same thing is not stored | roll-call |
+| `MOST_RENAMED` | 0.2 | The same for games that have another name behind the same number | roll-call |
 
 ### `core/wikidata/client.ts`
 
@@ -303,6 +327,7 @@ More times are in the table [Motion](look.md#motion).
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `BATCH` | 500 | Twice as many take more than twice as long | nobody |
+| `MAX_REMOVED_SHARE` | 0.02 | A list that lacks more of the known items is not believed | wikidata |
 
 ### `core/igdb/scene.ts`
 
@@ -311,9 +336,52 @@ More times are in the table [Motion](look.md#motion).
 | `LEAST_WIDTH`, `NARROWEST` | 1280 · 1.5 | Fewer pixels are a blur, and narrower pictures are posters | import |
 | `LEAST_ARTWORKS` | 3 | With one or two of them, six in ten had a logo on it | import |
 
+## Upkeep
+
+What follows from them is in [upkeep.md](upkeep.md).
+
+### `core/upkeep/schedule.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PLAN` | full 7, 21 · changes 6 · Wikidata 3, 14 · backup 3 | How often each step is done, how late is a reason to look after it, and how long it may take | upkeep |
+| `FIRST_PAUSE`, `LONGEST_PAUSE` | 15 minutes · 12 hours | After a failure, twice as long each time | upkeep |
+| `WORTH_STARTING` | 500 | With fewer calls left to Steam today it waits | nobody |
+
+### `core/upkeep/steps.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `STEAM_TURN` | 30 minutes | Then the other steps get a turn | nobody |
+
+### `core/upkeep/status.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TOO_MANY_FAILURES` | 3 | One failure happens to every source now and then | upkeep |
+
+### `core/upkeep/tidy.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ALL_VALUES_FOR`, `NOTES_FOR` | 90 days · 400 days | After that, of a source's old values the last of each month stays, and notes about runs go | upkeep |
+
+### `core/rebuild.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MAX_LOST` | listed games 0.03 · everything else 0.05 | A rebuild that nobody watches changes nothing when it would lose more | upkeep |
+
+### `core/backup/daily.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEEP` | 7 days, 5 weeks, 12 months | One backup of each stays | backup |
+| `MOST_LOST` | 0.05 | A database that has less than the last backup by this share has lost something | backup |
+
 ## In two places, on purpose or not yet
 
-- **How much of a list may be missing** before an import doubts it stands in `core/igdb/` and in `core/wikidata/`, as `MAX_REMOVED_SHARE`.
+- **How much of a list may be missing** before an import doubts it stands in `core/igdb/` and in `core/wikidata/`, as `MAX_REMOVED_SHARE`. One is about games and the other about items, so they needn't agree.
 - **One more easing curve**, `0.32, 0.72, 0, 1` for sheets and cards, is written out in `app/components/feel/flow.tsx`, `draw.css` and `taste.css`.
 - **How wide a letter and the frame of a brick are** is in `app/wall/bricks.ts` and in `.bricks` of `feel.css`. The browser needs one and the server the other. Change both.
 - **The type sizes of a caption** are in `caption.ts` and in `.caption` of `app.css`. The browser needs one and the server the other. Change both.

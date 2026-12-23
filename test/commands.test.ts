@@ -6,7 +6,11 @@ import { join } from "node:path";
 import { afterAll, expect, onTestFinished, test } from "vitest";
 import { databaseUrl } from "../core/config.ts";
 import { connect, dropDatabase, recreateDatabase } from "../core/db/client.ts";
+import { rebuildAll } from "../core/rebuild.ts";
+import { testDatabase } from "./support/database.ts";
+import { importMadeUpCatalog } from "./support/world.ts";
 
+const sql = await testDatabase();
 /** A folder without a .env, as a second checkout of the project has it. */
 const folder = await mkdtemp(join(tmpdir(), "goodplay-commands-"));
 afterAll(() => rm(folder, { recursive: true }));
@@ -26,7 +30,7 @@ function command(file: string, args: string[], env: NodeJS.ProcessEnv): Promise<
 }
 
 test("without a setting no command guesses a database", async () => {
-  for (const [file, args] of [["match.ts", ["list"]], ["migrate.ts", []], ["rebuild.ts", []], ["fingerprint.ts", ["status"]]] as const) {
+  for (const [file, args] of [["match.ts", ["list"]], ["migrate.ts", []], ["rebuild.ts", []], ["upkeep.ts", []], ["fingerprint.ts", ["status"]]] as const) {
     expect(await command(file, [...args], {}), `${file}`).toMatchObject({ code: 1, text: expect.stringMatching(/^No database is named\. Copy \.env\.example to \.env/) });
   }
 }, LONG);
@@ -41,6 +45,7 @@ test("only a command that brings a catalog up to date migrates, and all others s
   });
   const others: [string, string[]][] = [
     ["match.ts", ["list"]], ["steam.ts", []], ["wikidata.ts", []], ["rebuild.ts", []], ["fingerprint.ts", ["status"]], ["feel.ts", []], ["taste.ts", []],
+    ["upkeep.ts", ["status"]], ["upkeep.ts", ["restore"]],
   ];
   for (const [file, args] of others) {
     expect(await command(file, args, env), `${file} ${args.join(" ")}`).toEqual({
@@ -49,6 +54,18 @@ test("only a command that brings a catalog up to date migrates, and all others s
   }
   expect(await empty`select from information_schema.tables where table_schema = 'public'`).toHaveLength(0);
 
-  expect(await command("migrate.ts", [], env)).toMatchObject({ code: 0, text: expect.stringContaining("Applied migration 007_sides_and_wide_art.sql") });
+  expect(await command("migrate.ts", [], env)).toMatchObject({ code: 0, text: expect.stringContaining("Applied migration 009_upkeep.sql") });
   expect(await command("match.ts", ["list"], env)).toMatchObject({ code: 0 });
 }, LONG);
+
+test("a rebuild that is asked to stop leaves the catalog as it was", async () => {
+  await importMadeUpCatalog(sql);
+  const before = await sql`select * from catalog order by game_id`;
+  await sql`update games set name = name || ' II'`;
+  const stop = new AbortController();
+  const steps: string[] = [];
+  const stopped = rebuildAll(sql, { signal: stop.signal, log: (line) => { steps.push(line); if (line.startsWith("catalog")) stop.abort(); } });
+  await expect(stopped).rejects.toMatchObject({ name: "AbortError" });
+  expect(steps.at(-1)).toMatch(/^catalog/);
+  expect(await sql`select * from catalog order by game_id`).toEqual(before);
+});

@@ -1,6 +1,6 @@
 import type { IgdbClient } from "./client.ts";
 import { assertGameShape, GAME_FIELDS, type IgdbGame } from "./shapes.ts";
-import { GAME_TYPE, TERM_ENDPOINTS, termFields } from "./terms.ts";
+import { GAME_TYPE, SHOP_WORDS, TERM_ENDPOINTS, termFields } from "./terms.ts";
 
 export interface CheckResult {
   name: string;
@@ -71,8 +71,8 @@ export async function checkIgdb(client: IgdbClient): Promise<CheckResult[]> {
 
   await check("Steam ids carry a source and a store link", async () => {
     const sources = await client.query<{ id: number; name?: string }>("external_game_sources", "fields name; limit 500;");
-    const steam = sources.find((source) => source.name?.toLowerCase() === "steam");
-    if (!steam) return { ok: false, detail: "No external game source is called Steam" };
+    const steam = sources.find((source) => SHOP_WORDS[source.id] === "steam");
+    if (!steam?.name?.toLowerCase().includes("steam")) return { ok: false, detail: `The source with Steam's number is called "${steam?.name ?? "nothing"}"` };
     const rows = await client.query<{ id: number; uid?: string; url?: string; platform?: number }>(
       "external_games",
       `fields uid,url,platform; where external_game_source = ${steam.id}; limit 500;`,

@@ -196,6 +196,20 @@ A game with a verdict and without a fingerprint. It counts as soon as it has one
 **Blind player**
 An invented player whom nobody looked at while the taste was tuned. Only these say how good it is.
 
+## Staying up to date
+
+**Upkeep**
+Everything that has to be done again and again: reading the sources, calculating, backups and tidying up. A _run_ of it does the _steps_ that are due.
+
+**Roll call**
+Asking IGDB for a few numbers of every game. It finds the games that are gone, which IGDB doesn't announce, and those that changed without a new change date.
+
+**Doubt**
+Numbers from a source that can't be right, such as half of all games gone. The step stops, what we had stays, and a person can accept them. In the database such a step is _doubted_, and one that ran into an error has _failed_.
+
+**Pace**
+How often a game's Steam reviews are asked about: the faster they grow and the better the game is known, the more often.
+
 ## Data that isn't real
 
 **Made-up**

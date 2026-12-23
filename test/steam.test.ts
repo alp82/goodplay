@@ -67,8 +67,7 @@ test("asks about the best known games first, and changes their score at once", a
 test("counts the calls of earlier runs toward Steam's daily limit", async () => {
   const { sync, steam, passDays } = await setup();
   await sql`
-    insert into steam_checks (app_id, result, checked_at, due_at)
-    select 'earlier ' || n, 'no-reviews', '2026-12-01T20:00:00Z', '2027-01-01' from generate_series(1, ${DAILY_CALLS - 2}) n`;
+    insert into steam_calls (hour, calls) values ('2026-12-01T20:00:00Z', ${DAILY_CALLS - 2})`;
   expect(await sync()).toMatchObject({ calls: 2, ended: "limit reached" });
   expect(await sync()).toMatchObject({ calls: 0, ended: "limit reached" });
   passDays(2);
@@ -94,7 +93,7 @@ test("asks again once the totals are old", async () => {
   const { sync, steam, passDays, totals } = await setup();
   await sync();
   totals.set(madeUpAppId(9), { positive: 5000, negative: 100 });
-  passDays(8);
+  passDays(50);
   steam.asked.length = 0;
   await sync();
   expect(steam.asked).toHaveLength(17);
@@ -132,8 +131,8 @@ test("an app whose call failed goes before the next new one", async () => {
 test("leaves totals alone for as long as it is told to", async () => {
   const { sync, passDays } = await setup();
   await sync();
-  passDays(10);
-  expect(await sync({ maxAgeDays: 30 })).toMatchObject({ calls: 0 });
+  passDays(50);
+  expect(await sync({ maxAgeDays: 60 })).toMatchObject({ calls: 0 });
   expect(await sync()).toMatchObject({ calls: 17 });
 });
 

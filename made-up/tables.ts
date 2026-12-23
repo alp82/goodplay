@@ -24,6 +24,7 @@ const WITHOUT_CHANGE_DATE = new Set(["alternative_names", "websites", "covers", 
 export class IgdbTables {
   readonly #tables = new Map<string, Map<number, Row>>();
   #now: number;
+  #changes = 0;
 
   /** `now` is the change date, in Unix seconds, of rows that are written from here on. */
   constructor(now: number) {
@@ -41,7 +42,7 @@ export class IgdbTables {
   }
 
   put(endpoint: string, row: Row): void {
-    const dated = WITHOUT_CHANGE_DATE.has(endpoint) ? row : { ...row, updated_at: this.#now };
+    const dated = WITHOUT_CHANGE_DATE.has(endpoint) ? row : { ...row, updated_at: this.#now, checksum: `made-up-${(this.#changes += 1)}` };
     this.table(endpoint).set(row.id, dated);
   }
 
