@@ -44,6 +44,9 @@ const KART: Judged["traits"] = { "move.racing": 10, "feel.adrenaline": 8, "humor
 const FARM: Judged["traits"] = { "make.farming": 9, "make.crafting": 7, "feel.calm": 8, "feel.coziness": 9, "world.nature": 5 };
 const CASE: Judged["traits"] = { "think.deduction": 9, "story.importance": 9, "feel.curiosity": 8, "humor.amount": 5, "feel.tension": 3 };
 
+/** Six kinds of games that have little to do with each other. */
+export const KINDS = { farm: FARM, horror: HORROR, siege: SIEGE, puzzle: PUZZLE, kart: KART, crime: CASE };
+
 /** Judgements for games of the made-up catalog, by their number there. */
 export const JUDGED: Record<number, Judged> = {
   1: { traits: { ...SIEGE, "world.places": ["castle"] } },

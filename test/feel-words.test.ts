@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  type Amount, EMPTY_MIX, isEmptyMix, leadOf, type Mix, mixPath, opposite, readMix, scaleOf, sentence, turned, withGame, withoutGame, withoutWish, withWish, wishText,
+  type Amount, EMPTY_MIX, forMe, isEmptyMix, leadOf, type Mix, mixPath, opposite, readMix, scaleOf, sentence, turned, withGame, withoutGame, withoutWish, withWish, wishText,
 } from "../app/feel/query.ts";
 import { FIRST_CARDS, WORDS } from "../app/feel/words.ts";
 
@@ -28,6 +28,15 @@ describe("the address of a search", () => {
 
   test("takes the amounts that the search knows and the sentence has no size for", () => {
     expect(read("bit=feel.calm&slightly=feel.fear&hardly=feel.stress").wishes).toEqual([wish("feel.calm"), wish("feel.fear", "less"), wish("feel.stress", "less")]);
+  });
+
+  test("can end with 'and for me', which goes with other words only and says nothing about who that is", () => {
+    const calm = mix([wish("feel.calm")]);
+    expect(mixPath(forMe(calm, true), { side: "players" })).toBe("/feel?more=feel.calm&me=1&side=players");
+    expect(read("more=feel.calm&me=1")).toEqual({ ...calm, me: true });
+    expect(forMe(forMe(calm, true), false)).toEqual(calm);
+    expect(read("me=1")).toEqual(EMPTY_MIX);
+    expect(mixPath(withoutWish(read("more=feel.calm&me=1"), "feel.calm"))).toBe("/feel");
   });
 
   test("says that nothing is asked for when only the platform is chosen", () => {

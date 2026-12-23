@@ -1,0 +1,230 @@
+import { createRequestHandler, type ServerBuild } from "react-router";
+import { createServer } from "vite";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { askOnce } from "../app/taste/ask.ts";
+import { databaseUrl } from "../core/config.ts";
+import { withDatabase } from "../core/db/client.ts";
+import { readTaste } from "../core/taste/taste.ts";
+import { EMPTY_FORM, type Leaning, type TasteForm, type Verdict } from "../core/taste/verdicts.ts";
+import { loadMadeUpCatalog } from "../made-up/load.ts";
+import { testDatabase } from "./support/database.ts";
+
+const sql = await testDatabase();
+let handle: (request: Request) => Promise<Response>;
+/** Games that have a fingerprint, the best known first. */
+let judged: number[];
+
+/** Runs the real routes on made-up games with made-up fingerprints, without opening a port. */
+beforeAll(async () => {
+  await loadMadeUpCatalog(sql);
+  judged = (await sql<{ id: number }[]>`select game_id as id from fingerprints join catalog using (game_id) order by popularity desc, game_id`).map(({ id }) => id);
+  const [{ name }] = await sql<[{ name: string }]>`select current_database() as name`;
+  process.env.DATABASE_URL = withDatabase(databaseUrl(), name);
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
+  afterAll(async () => {
+    await (globalThis as { goodplayDatabase?: { end(): Promise<void> } }).goodplayDatabase?.end();
+    await vite.close();
+  });
+  handle = createRequestHandler((await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild);
+}, 60_000);
+afterEach(() => vi.restoreAllMocks());
+
+const get = (path: string) => handle(new Request(new URL(path, "http://localhost")));
+const post = (what: string, body: unknown) =>
+  handle(new Request(`http://localhost/taste/${what}`, { method: "POST", headers: { "content-type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) }));
+const answerTo = async <T>(what: string, body: unknown) => (await post(what, body)).json() as Promise<T>;
+
+const formOf = (said: Partial<Record<Verdict, number[]>>, traits: Record<string, Leaning> = {}): TasteForm => ({
+  ...EMPTY_FORM, traits, games: (Object.entries(said) as [Verdict, number[]][]).flatMap(([verdict, ids]) => ids.map((id) => ({ id, verdict, at: 1 }))),
+});
+/** Five loved games, two that weren't for them and one to play. */
+const somebody = () => formOf({ loved: judged.slice(0, 5), no: judged.slice(5, 7), want: judged.slice(7, 8) });
+type OwnWall = { portrait: { loved: number; counted: number; waiting: number; kinds: unknown[] }; games: { id: number; why: { like: { id: number }[] }; size: number }[]; searched: number };
+
+describe("the page of games for somebody", () => {
+  test("is the same for everybody, because the server doesn't know who looks at it", async () => {
+    const html = await (await get("/for-you")).text();
+    expect(html).toContain("What have you loved?");
+    expect(html).toContain("What you say about games stays in this browser");
+    const table = [...html.matchAll(/data-game="(\d+)"/g)].map(([, id]) => Number(id));
+    expect(table).toHaveLength(16);
+    expect(table.filter((id) => !judged.includes(id))).toEqual([]);
+  });
+
+  test("stands in the header of every page", async () => {
+    for (const path of ["/", "/feel", "/how-the-score-works"]) expect(await (await get(path)).text()).toMatch(/href="\/for-you"/);
+  });
+});
+
+describe("the games for somebody", () => {
+  test("hang without those they know, and each says why", async () => {
+    const { portrait, games } = await answerTo<OwnWall>("games", { form: somebody() });
+    expect(portrait).toMatchObject({ loved: 5, counted: 8, waiting: 0 });
+    expect(games.length).toBeGreaterThan(8);
+    expect(games.filter(({ id }) => judged.slice(0, 8).includes(id))).toEqual([]);
+    expect(games.filter(({ size }) => size === 3).length).toBeLessThanOrEqual(1);
+    for (const { why } of games.slice(0, 5)) for (const { id } of why.like) expect(judged.slice(0, 5)).toContain(id);
+  });
+
+  test("keep to the platform and the years that were chosen", async () => {
+    const [{ from, to }] = await sql<[{ from: number; to: number }]>`
+      select percentile_disc(0.25) within group (order by release_year) as from, percentile_disc(0.75) within group (order by release_year) as to from catalog where game_id = any(${judged}::int[])`;
+    const { games } = await answerTo<OwnWall>("games", { form: somebody(), search: `?from=${from}&to=${to}` });
+    expect(games.length).toBeGreaterThan(0);
+    expect(await sql`select game_id from catalog where game_id = any(${games.map(({ id }) => id)}::int[]) and not (release_year between ${from} and ${to})`).toEqual([]);
+  });
+
+  test("need three loved games first", async () => {
+    expect((await answerTo<OwnWall>("games", { form: formOf({ loved: judged.slice(0, 2), no: judged.slice(5, 9) }) })).games).toEqual([]);
+  });
+
+  test("a game that nobody has described yet waits, and is counted as waiting", async () => {
+    const [{ id }] = await sql<[{ id: number }]>`
+      select game_id as id from catalog c where not exists (select from fingerprints f where f.game_id = c.game_id) and not exists (select from fingerprint_families f where f.game_id = c.game_id) order by game_id limit 1`;
+    expect((await answerTo<OwnWall>("games", { form: formOf({ loved: [...judged.slice(0, 3), id] }) })).portrait).toMatchObject({ loved: 3, waiting: 1 });
+    expect(await answerTo("match", { form: somebody(), id })).toMatchObject({ level: null, unknown: true });
+  });
+
+  test("a word about a port counts for the game itself, and the last one counts", async () => {
+    const [port] = await sql<{ id: number; judged: number }[]>`
+      select f.game_id as id, f.judged_game_id as judged from fingerprint_families f join fingerprints p on p.game_id = f.judged_game_id where f.game_id <> f.judged_game_id order by 1 limit 1`;
+    const family = port ?? { id: judged[1]!, judged: judged[0]! };
+    if (!port) await sql`insert into fingerprint_families (game_id, judged_game_id) values (${family.id}, ${family.judged}) on conflict (game_id) do update set judged_game_id = excluded.judged_game_id`;
+    const taste = await readTaste(sql, { ...EMPTY_FORM, games: [{ id: family.judged, verdict: "loved", at: 1 }, { id: family.id, verdict: "no", at: 2 }] });
+    expect(taste!.known).toEqual([{ row: taste!.feel.prints.row.get(family.judged), verdict: "no" }]);
+  });
+});
+
+describe("one game and somebody", () => {
+  test("says how well it fits, in a level and with reasons", async () => {
+    const { games } = await answerTo<OwnWall>("games", { form: somebody() });
+    const match = await answerTo<{ level: string; place: number; missing: number }>("match", { form: somebody(), id: games[0]!.id });
+    expect(match).toMatchObject({ unknown: false, missing: 0 });
+    expect(["made", "yours"]).toContain(match.level);
+    expect(match.place).toBeGreaterThan(0.9);
+  });
+
+  test("says how many loved games are still missing", async () => {
+    expect(await answerTo("match", { form: formOf({ loved: judged.slice(0, 1) }), id: judged[9] })).toMatchObject({ level: null, missing: 2 });
+  });
+
+  test("on the game's page there is nothing about anybody until the browser asks", async () => {
+    const response = await get(`/game/${judged[0]}-x`);
+    const html = await (await get(response.headers.get("location")!)).text();
+    expect(html).toContain("What do you think of it?");
+    expect(html).not.toMatch(/Made for you|Your kind of game|Probably not for you/);
+  });
+});
+
+describe("finding by feel, and for me", () => {
+  type Found = { games: { id: number }[]; total: number };
+
+  test("brings the games that fit both first, and leaves out those they have played", async () => {
+    const search = "?more=weather.storm&me=1";
+    const [forAll, forThem] = await Promise.all([answerTo<Found | null>("feel", { form: formOf({ loved: judged.slice(0, 2) }), search }), answerTo<Found>("feel", { form: somebody(), search })]);
+    // Too little is known about the first one, so the page keeps the wall for everybody.
+    expect(forAll).toBeNull();
+    expect(forThem.games.length).toBeGreaterThan(0);
+    expect(forThem.games.filter(({ id }) => judged.slice(0, 7).includes(id))).toEqual([]);
+  });
+
+  test("a link with it opens for everybody", async () => {
+    const response = await get("/feel?more=weather.storm&me=1");
+    expect(response.status).toBe(200);
+    expect(await response.text()).toMatch(/<h1[^>]*>.*Storm/s);
+  });
+});
+
+describe("asking about games at the start", () => {
+  test("brings new ones, and what is known so far", async () => {
+    const [table, passed] = [judged.slice(8, 12), judged.slice(12, 14)];
+    const { games, portrait } = await answerTo<{ games: { id: number }[]; portrait: { loved: number } }>("ask", { form: somebody(), table, passed, count: 5 });
+    expect(games).toHaveLength(5);
+    expect(games.filter(({ id }) => judged.slice(0, 14).includes(id))).toEqual([]);
+    expect(portrait.loved).toBe(5);
+  });
+
+  test("never brings more than a table holds, whatever is asked for", async () => {
+    expect((await answerTo<{ games: unknown[] }>("ask", { form: EMPTY_FORM, count: 100_000 })).games.length).toBeLessThanOrEqual(24);
+    expect((await answerTo<{ games: unknown[] }>("ask", { form: EMPTY_FORM, count: "many", table: "all" })).games).toEqual([]);
+  });
+});
+
+describe("what somebody says about games is theirs", () => {
+  const WHATS = ["games", "ask", "match", "cards", "feel"];
+  const bodyFor = () => ({ form: { ...somebody(), traits: { "weather.storm": "for" } }, id: judged[9], games: judged.slice(0, 8), search: "?more=weather.storm&me=1", table: judged.slice(9, 11), count: 4 });
+
+  /** Every table with all that is in it, in one short text for each. */
+  async function everything(): Promise<Record<string, string>> {
+    const tables = await sql<{ name: string }[]>`select table_name as name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' order by 1`;
+    const all: Record<string, string> = {};
+    for (const { name } of tables) all[name] = (await sql<[{ all: string }]>`select count(*) || ' ' || coalesce(md5(string_agg(t::text, '|' order by t::text)), '') as all from ${sql(name)} t`)[0].all;
+    return all;
+  }
+  /** Everything that a server could write to its log. */
+  function listen() {
+    const said: string[] = [];
+    for (const name of ["log", "info", "warn", "error", "debug"] as const) vi.spyOn(console, name).mockImplementation((...parts: unknown[]) => void said.push(parts.map((part) => (part instanceof Error ? `${part.stack} ${JSON.stringify(part, Object.getOwnPropertyNames(part))}` : String(part))).join(" ")));
+    for (const stream of [process.stdout, process.stderr]) vi.spyOn(stream, "write").mockImplementation((text) => (said.push(String(text)), true));
+    return said;
+  }
+
+  test("the server stores none of it", async () => {
+    const before = await everything();
+    expect(Object.keys(before).length).toBeGreaterThan(10);
+    for (const what of WHATS) expect((await post(what, bodyFor())).status).toBe(200);
+    expect(await everything()).toEqual(before);
+  });
+
+  test("the server writes none of it to its log", async () => {
+    const said = listen();
+    for (const what of WHATS) await post(what, bodyFor());
+    vi.restoreAllMocks();
+    expect(said).toEqual([]);
+  });
+
+  test("not even when something breaks, because an error of the database holds the games that were asked for", async () => {
+    await sql`alter table catalog rename to catalog_that_is_gone`;
+    const said = listen();
+    const answers = await Promise.all(["cards", "feel"].map((what) => post(what, bodyFor())));
+    vi.restoreAllMocks();
+    await sql`alter table catalog_that_is_gone rename to catalog`;
+    expect(answers.map(({ status }) => status)).toEqual([500, 500]);
+    expect(await Promise.all(answers.map((answer) => answer.text()))).toEqual(["", ""]);
+    expect(said.toSorted()).toEqual(["cards", "feel"].map((what) => `Working out a taste failed (${what}): PostgresError`));
+  });
+
+  test("nobody on the way may keep an answer", async () => {
+    for (const what of WHATS) expect((await post(what, bodyFor())).headers.get("cache-control")).toBe("no-store");
+  });
+
+  test("the browser sends it in the body and never in an address, and the names stay there", async () => {
+    const sent: { address: string; init: RequestInit }[] = [];
+    vi.stubGlobal("fetch", async (address: string, init: RequestInit) => (sent.push({ address, init }), Response.json(null)));
+    const form: TasteForm = { ...EMPTY_FORM, games: [{ id: 123_456, name: "Celeste", verdict: "loved", at: 1 }] };
+    await askOnce("feel", form, { search: "?more=feel.calm" }, new AbortController().signal);
+    vi.unstubAllGlobals();
+    expect(sent).toHaveLength(1);
+    const [{ address, init }] = sent as [(typeof sent)[0]];
+    expect(address).toBe("/taste/feel");
+    expect(init).toMatchObject({ method: "POST", cache: "no-store" });
+    expect(init.body).toContain("123456");
+    expect(init.body).not.toContain("Celeste");
+  });
+});
+
+describe("a request that makes no sense", () => {
+  test("is refused without a word", async () => {
+    for (const body of ["{", "[]", "null", { form: null }, { form: { ...EMPTY_FORM, version: 99 } }, {}]) {
+      const response = await post("games", body);
+      expect(response.status).toBe(400);
+      expect(await response.text()).toBe("");
+    }
+    expect((await post("everything", { form: EMPTY_FORM })).status).toBe(404);
+    expect((await get("/taste/games")).status).toBe(405);
+  });
+
+  test("is refused when it is far bigger than any list of games", async () => {
+    expect((await post("games", { form: EMPTY_FORM, more: "x".repeat(500_000) })).status).toBe(400);
+  });
+});
