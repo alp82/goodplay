@@ -32,20 +32,18 @@ export interface ForReader {
 }
 
 /** The letters that boards use in place of an age, with the age that each board explains them with. */
-const AGE_OF: Record<string, Record<string, number>> = {
-  ESRB: { EC: 0, E: 0, "E10+": 10, T: 13, M: 17, AO: 18 },
-  CERO: { A: 0, B: 12, C: 15, D: 17, Z: 18 },
-  GRAC: { ALL: 0 },
-  CLASS_IND: { L: 0 },
-  ACB: { G: 0, M: 15 },
-};
+const AGE_OF = new Map(Object.entries({
+  "ESRB EC": 0, "ESRB E": 0, "ESRB E10+": 10, "ESRB T": 13, "ESRB M": 17, "ESRB AO": 18,
+  "CERO A": 0, "CERO B": 12, "CERO C": 15, "CERO D": 17, "CERO Z": 18,
+  "GRAC ALL": 0, "CLASS_IND L": 0, "ACB G": 0, "ACB M": 15,
+}));
 /** Not rated yet, or not allowed to be sold in Australia. Neither says for whom a game is. */
 const NO_RATING = ["RP", "TESTING", "RC"];
 
 /** Who rates games where. Everywhere else it's PEGI, or nobody whom IGDB knows. */
-const BOARD_OF: Record<string, string> = {
+const BOARD_OF = new Map(Object.entries({
   US: "ESRB", CA: "ESRB", MX: "ESRB", DE: "USK", JP: "CERO", KR: "GRAC", BR: "CLASS_IND", AU: "ACB", NZ: "ACB",
-};
+}));
 /** Whose rating stands in where the reader's own board hasn't rated the game: those with the most games first. */
 const NEXT_BEST = ["PEGI", "ESRB", "USK", "ACB", "CLASS_IND", "GRAC", "CERO"];
 
@@ -73,14 +71,14 @@ export async function readOffered(sql: Queryable, entries: number[]): Promise<Of
 
 /** "MA 15+" is 15, and an American "M" is 17. */
 function ageOf(board: string, sign: string): number | null {
-  const age = AGE_OF[board]?.[sign] ?? /\d+/.exec(sign)?.[0];
+  const age = AGE_OF.get(`${board} ${sign}`) ?? /\d+/.exec(sign)?.[0];
   return age === undefined ? null : Number(age);
 }
 
 /** `accepts` is the header in which a browser says which languages its owner reads. */
 export function forReader({ languages, ratings }: Offered, accepts: string | null): ForReader {
   const locales = readLocales(accepts);
-  const board = BOARD_OF[regionOf(locales)] ?? "PEGI";
+  const board = BOARD_OF.get(regionOf(locales)) ?? "PEGI";
   return {
     language: languages.length === 0 ? null : findLanguage(languages, locales[0]!),
     rating: [board, ...NEXT_BEST].flatMap((name) => ratings.find((rating) => rating.board === name) ?? [])[0] ?? null,

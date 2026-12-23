@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, onTestFinished, test } from "vitest";
+import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { getGame } from "../core/catalog/game.ts";
 import { importAll } from "../core/igdb/import.ts";
 import { rebuildAll } from "../core/rebuild.ts";
@@ -10,10 +10,22 @@ import { startFakeWikipedia } from "../made-up/fake-wikipedia.ts";
 import { type MadeUpItem, madeUpItems } from "../made-up/wikidata.ts";
 import { HOOKLINE, type MadeUpArticle, madeUpArticleId, madeUpArticles } from "../made-up/wikipedia.ts";
 import { emptyDatabase, testDatabase } from "./support/database.ts";
+import { ODD_WORDS } from "./support/odd-words.ts";
 import { steppedClock, world } from "./support/world.ts";
 
 const sql = await testDatabase();
 beforeEach(() => emptyDatabase(sql));
+
+/** No article is known that breaks the reader, so one with these words in it does. */
+const BREAKS = "THIS BREAKS THE READER";
+vi.mock("../core/wikipedia/reviews.ts", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../core/wikipedia/reviews.ts")>();
+  const readReviews = (text: string) => {
+    if (text.includes(BREAKS)) throw new TypeError("made up");
+    return original.readReviews(text);
+  };
+  return { ...original, readReviews };
+});
 
 const DAY = 24 * 60 * 60 * 1000;
 const MINUTE = 60_000;
@@ -155,21 +167,21 @@ describe("a score from single critics", () => {
 describe("a later run", () => {
   test("lists all articles, and reads only what is new or changed", async () => {
     const { read, article, articles, texts, passDays, wikipedia } = await setup();
-    expect(await read()).toEqual({ listed: 4, read: 4, ended: "nothing left" });
+    expect(await read()).toEqual({ listed: 4, read: 4, unreadable: 0, ended: "nothing left" });
     article(1).revision = 101;
     article(1).text = "{{Video game reviews|IGN=9/10}}";
     articles.push({ id: madeUpArticleId(72), title: "New", revision: 7, text: "{{Video game reviews|IGN=6/10}}" });
     passDays(1);
     wikipedia.asked.length = 0;
-    expect(await read()).toEqual({ listed: 5, read: 2, ended: "nothing left" });
+    expect(await read()).toEqual({ listed: 5, read: 2, unreadable: 0, ended: "nothing left" });
     expect(texts()).toEqual([2]);
     expect([await stored(1), await stored(72)]).toEqual([["IGN 9/10"], ["IGN 6/10"]]);
   });
 
   test("goes on where a stopped one ended, with the same list", async () => {
     const { read, texts } = await setup();
-    expect(await read({ limit: 3 })).toEqual({ listed: 4, read: 3, ended: "limit reached" });
-    expect(await read()).toEqual({ listed: null, read: 1, ended: "nothing left" });
+    expect(await read({ limit: 3 })).toEqual({ listed: 4, read: 3, unreadable: 0, ended: "limit reached" });
+    expect(await read()).toEqual({ listed: null, read: 1, unreadable: 0, ended: "nothing left" });
     expect(texts()).toEqual([3, 1]);
   });
 
@@ -187,10 +199,10 @@ describe("a later run", () => {
       if (question.has("pageids")) stop.abort();
       return undefined;
     };
-    expect(await read({ signal: stop.signal })).toEqual({ listed: 120, read: 50, ended: "stopped" });
+    expect(await read({ signal: stop.signal })).toEqual({ listed: 120, read: 50, unreadable: 0, ended: "stopped" });
     wikipedia.interfere = null;
     passDays(0.5);
-    expect(await read()).toEqual({ listed: null, read: 70, ended: "nothing left" });
+    expect(await read()).toEqual({ listed: null, read: 70, unreadable: 0, ended: "nothing left" });
   });
 
   test("a list that lacks many articles hides none", async () => {
@@ -202,7 +214,7 @@ describe("a later run", () => {
     expect(await stored(1)).toHaveLength(3);
     // Nothing of that list counts, so the next run asks for a new one.
     passDays(0.1);
-    expect(await read({ trust: true })).toEqual({ listed: 9, read: 0, ended: "nothing left" });
+    expect(await read({ trust: true })).toEqual({ listed: 9, read: 0, unreadable: 0, ended: "nothing left" });
     expect(await stored(1)).toEqual([]);
   });
 
@@ -224,11 +236,56 @@ describe("a later run", () => {
   });
 });
 
+describe("a strange article", () => {
+  test("with fields and scores that JavaScript has a meaning for changes no score", async () => {
+    const { withGames, read, article, passDays } = await setup();
+    await withGames();
+    await read();
+    await rebuildAll(sql);
+    const before = await pageOf(30);
+    passDays(1);
+    const odd = ODD_WORDS.map((word) => `| ${word} = 1/10\n| ${word}_PS4 = ${word}\n| IGN_${word} = ${word}\n| rev1_${word} = {{${word}|1/10}}\n`).join("");
+    article(30).text = article(30).text.replace("| 1UP = B+\n", `| 1UP = B+\n${odd}`);
+    article(30).revision += 1;
+    expect(await read()).toMatchObject({ read: 1, unreadable: 0, ended: "nothing left" });
+    expect(await stored(30)).toContain("IGN constructor");
+    await rebuildAll(sql);
+    const { game, critics } = await pageOf(30);
+    expect([game.critics, game.criticVotes, critics.said]).toEqual([before.game.critics, before.game.criticVotes, before.critics.said]);
+  });
+
+  test("that can't be read keeps its reviews and stops none of the others", async () => {
+    const { read, articles, passDays } = await setup({ articles: filler(120) });
+    await read();
+    passDays(1);
+    for (const one of articles) [one.revision, one.text] = [2, "{{Video game reviews|IGN=8/10}}"];
+    articles[7]!.text += BREAKS;
+    const said: string[] = [];
+    expect(await read({ log: (message) => said.push(message) })).toMatchObject({ read: 120, unreadable: 1, ended: "nothing left" });
+    expect(said).toContain('"Filler 7" can\'t be read and keeps the reviews that it had: made up');
+    expect(await sql`select score, count(*)::int as articles from wikipedia_reviews group by score order by score`).toEqual([{ score: "7/10", articles: 1 }, { score: "8/10", articles: 119 }]);
+    // Every list asks for it again, until it can be read.
+    passDays(1);
+    expect(await read()).toMatchObject({ read: 1, unreadable: 1 });
+    passDays(1);
+    articles[7]!.text = "{{Video game reviews|IGN=9/10}}";
+    expect(await read()).toMatchObject({ read: 1, unreadable: 0 });
+    expect(await sql`select page_id from wikipedia_reviews where score = '9/10'`).toEqual([{ page_id: articles[7]!.id }]);
+  });
+
+  test("is a doubt when there are many of them, and still the others are stored", async () => {
+    const { read, articles } = await setup({ articles: filler(120) });
+    for (const one of articles.slice(40, 45)) one.text += BREAKS;
+    await expect(read()).rejects.toThrow("5 of 120 articles can't be read. They keep the reviews that they had, and all others are stored.");
+    expect(await sql`select count(*)::int as articles from wikipedia_reviews`).toEqual([{ articles: 115 }]);
+  });
+});
+
 describe("when Wikipedia has trouble", () => {
   test("puts an answer together that comes in parts", async () => {
     const { read, wikipedia } = await setup({ articles: [...madeUpArticles(), ...filler(9)] });
     wikipedia.most = { listed: 5, texts: 4 };
-    expect(await read()).toEqual({ listed: 13, read: 13, ended: "nothing left" });
+    expect(await read()).toEqual({ listed: 13, read: 13, unreadable: 0, ended: "nothing left" });
     expect(await stored(30)).toHaveLength(5);
     expect((await sql`select count(item)::int as items from wikipedia_articles`)[0]!.items).toBe(3);
     expect((await sql`select count(*)::int as n from wikipedia_reviews`)[0]!.n).toBe(3 + 5 + 1 + 9);

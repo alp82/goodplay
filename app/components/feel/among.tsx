@@ -1,8 +1,8 @@
 import { Form } from "react-router";
 import type { FilterOption } from "../../../core/catalog/overview.ts";
 import type { Side } from "../../../core/catalog/query.ts";
-import { type Among, type Mix, readMix } from "../../feel/query.ts";
-import { PlatformPill, useChoices, YearsPanel } from "../filters";
+import { type Among, type Mix, readAmong } from "../../feel/query.ts";
+import { PlatformPill, PlayPill, useChoices, YearsPanel } from "../filters";
 
 interface AmongFiltersProps {
   mix: Mix;
@@ -13,10 +13,10 @@ interface AmongFiltersProps {
   action?: string;
 }
 
-/** What somebody can play at all: on which platform, and from which years. */
+/** What somebody can play at all: with whom, on which platform, and from which years. */
 export function AmongFilters({ mix, side, platforms, onChange, action = "/feel" }: AmongFiltersProps) {
-  const { pill, onSubmit } = useChoices((params) => onChange(readMix(params).among));
-  const { platform, from, to } = mix.among;
+  const { pill, onSubmit } = useChoices((params) => onChange(readAmong(params)));
+  const { play, platform, from, to } = mix.among;
   return (
     <search className="filters among" aria-label="Which games">
       <Form action={action} onSubmit={onSubmit}>
@@ -29,6 +29,7 @@ export function AmongFilters({ mix, side, platforms, onChange, action = "/feel" 
         ))}
         {mix.me && <input type="hidden" name="me" value="1" />}
         {side !== "both" && <input type="hidden" name="side" value={side} />}
+        <PlayPill chosen={play} {...pill} />
         <PlatformPill platforms={platforms} chosen={platform} {...pill} />
         <YearsPanel from={from} to={to} />
         <noscript>

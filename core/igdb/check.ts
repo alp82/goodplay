@@ -44,7 +44,7 @@ export async function checkIgdb(client: IgdbClient): Promise<CheckResult[]> {
       );
       const named = rows.every((row) => typeof row[term.name] === "string");
       const sample = rows.slice(0, 15).map((row) => `${String(row.id)}=${String(row[term.name])}`).join(", ");
-      const expected = EXPECTED_NAMES[term.endpoint];
+      const expected = EXPECTED_NAMES.get(term.endpoint);
       const wrong = Object.entries(expected ?? {}).filter(
         ([id, pattern]) => !pattern.test(String(rows.find((row) => row.id === Number(id))?.[term.name] ?? "")),
       );
@@ -91,7 +91,7 @@ export async function checkIgdb(client: IgdbClient): Promise<CheckResult[]> {
 }
 
 /** Ids the code relies on, with what their name should look like. */
-const EXPECTED_NAMES: Record<string, Record<number, RegExp>> = {
+const EXPECTED_NAMES = new Map(Object.entries<Record<number, RegExp>>({
   game_types: {
     [GAME_TYPE.main]: /main/i,
     [GAME_TYPE.dlc]: /dlc/i,
@@ -140,4 +140,4 @@ const EXPECTED_NAMES: Record<string, Record<number, RegExp>> = {
     [GENRE.cardsAndBoards]: /card/i,
     [GENRE.moba]: /moba/i,
   },
-};
+}));
