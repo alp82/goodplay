@@ -6,7 +6,7 @@ Real browsers open every page and walk through what people do. A page needs an e
 
 ## A page
 
-Give it an entry in `PAGES` for each way that it can look: with games, without any, and with `knows: true` for somebody who has said what they love. `npm run new -- page` writes the first one. That is all: the console, the width, contrast, the keyboard, thumbs and "reduce motion" are looked at for every entry. *Done when* `npm run test:browser -- --grep @<name>` passes.
+Give it an entry in `PAGES` for each way that it can look: with games, without any, with `knows: true` for somebody who has said what they love, and with `signedIn: true` for somebody with an account. `npm run new -- page` writes the first one. That is all: the console, the width, contrast, the keyboard, thumbs and "reduce motion" are looked at for every entry. *Done when* `npm run test:browser -- --grep @<name>` passes.
 
 ## A journey
 
@@ -21,6 +21,7 @@ Give it an entry in `PAGES` for each way that it can look: with games, without a
 - `test.use({ phone: true })` is a phone with a finger: then `tap()`. `test.use({ said: { loved: [1, 2, 3] } })` is somebody who has said something.
 - `trouble.expect(/…/)` when a request should fail. Anything else in the console, or any other request that fails, fails the test.
 - `stranger` is a second person with a browser of their own.
+- `signIn(page, anyMailbox())` on `/sign-in` asks for a link by mail and opens it. Every test has an address and a network of its own.
 - `npm run test:browser -- --headed --project=chromium --workers=1` to watch it.
 
 ## What went wrong before

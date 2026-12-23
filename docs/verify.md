@@ -52,6 +52,8 @@ The journeys run in Chromium, Firefox and WebKit, which is what Safari is made o
 
 A run looks at the finished build, on a server and a database of its own with the made-up catalog, and clears both away in whatever way it ends. The covers are drawn by the test. The browsers come once with `npx playwright install chromium firefox webkit`, in the version of `package-lock.json`.
 
+WebKit comes ready for Ubuntu. Where it doesn't start, the run names the library that it lacks and leaves its journeys out, and GitHub still runs them. Put the library into `~/.cache/goodplay/webkit-libs` and they run here too, such as `libicudata.so.74`, `libicui18n.so.74` and `libicuuc.so.74` from Ubuntu 24.04.
+
 **What it can't show.** A phone here is a small window with a finger. There is no keyboard that covers half of the page, no notch, no swipe to go back, and WebKit on Linux isn't Safari on an iPhone. A made-up controller presses like a real one, and nobody knows whether yours has the same buttons. Nothing says whether a page is pretty, or moves well: that is for your eyes, and [look.md](look.md) says what to look for.
 
 ## When it fails
