@@ -1667,22 +1667,24 @@ summary {
   margin-top: 8px;
 }
 
-/* One for someone who can't decide */
+/* One for someone who can't decide: a deck of the wall's games, and the card that stays */
 
 .pick {
   position: fixed;
   inset: 0;
-  margin: auto;
-  width: min(400px, calc(100vw - 32px));
-  max-height: calc(100dvh - 24px);
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
   padding: 0;
   border: 0;
   background: none;
   color: var(--ink);
-  overflow: visible;
+  /* Cards fly out of sight without making it wider. */
+  overflow: hidden auto;
 }
 .pick::backdrop {
-  background: rgb(17 12 24 / 0.93);
+  background: rgb(17 12 24 / 0.94);
 }
 .pick[open],
 .pick[open]::backdrop {
@@ -1702,67 +1704,253 @@ summary {
       overlay 180ms allow-discrete;
   }
 }
-.pick-card {
+.pick-table {
+  --card: min(400px, 34vw, 58dvh);
   position: relative;
   display: grid;
-  justify-items: center;
-  gap: 18px;
-  text-align: center;
+  grid-template: 1fr auto 1fr / var(--card) minmax(0, 440px);
+  column-gap: clamp(72px, 9vw, 132px);
+  align-content: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 56px var(--gutter);
 }
-.reel {
-  --round: 20px;
+.deck {
   position: relative;
-  width: min(300px, 74vw, 44dvh);
+  grid-row: 1 / -1;
+  align-self: center;
   aspect-ratio: 3 / 4;
-  border-radius: 20px;
-  overflow: clip;
-  box-shadow: 0 0 0 1px var(--edge);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: deck-comes 320ms var(--ease-out);
 }
-/* The cover that stays lights up like the biggest one on a wall. */
+@keyframes deck-comes {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.96);
+  }
+}
+.card {
+  --round: 20px;
+  position: absolute;
+  inset: 0;
+  transition:
+    transform var(--flight, 380ms) var(--ease-out),
+    translate var(--flight, 380ms) var(--ease-out),
+    rotate var(--flight, 380ms) var(--ease-out),
+    opacity 200ms ease;
+}
+.card[data-depth="0"] {
+  transform: rotate(-3deg);
+}
+.card[data-depth="1"] {
+  transform: translate(8.5%, -2.5%) rotate(calc(4.5deg + var(--lean)));
+}
+.card[data-depth="2"] {
+  transform: translate(15%, -3%) rotate(calc(10deg + var(--lean)));
+}
+/* It waits here unseen, and comes into sight when the deck moves up. */
+.card[data-depth="3"] {
+  transform: translate(17%, -3%) rotate(12deg);
+  opacity: 0;
+}
+.card[data-depth="-1"] {
+  transform: translate(-150%, -7%) rotate(calc(-22deg + var(--lean)));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform var(--flight, 400ms) var(--ease-out),
+    translate var(--flight, 400ms) var(--ease-out),
+    rotate var(--flight, 400ms) var(--ease-out),
+    opacity 160ms linear calc(var(--flight, 400ms) * 0.3),
+    visibility 0s var(--flight, 400ms);
+}
+.card[data-depth="-1"][data-way="right"] {
+  transform: translate(150%, -7%) rotate(calc(22deg + var(--lean)));
+}
+.card[data-held] {
+  transition: none;
+}
+[data-dealing] .card {
+  --flight: 300ms;
+}
+.card-body {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+  transform: perspective(1400px) rotateX(8deg) rotateY(17deg);
+  transform-style: preserve-3d;
+}
+/* The edge: the colors of the cover's own border go on over it, and it shines like foil. */
+.card-body > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: translateZ(calc(var(--layer) * -3px));
+  background:
+    conic-gradient(
+      from 200deg,
+      rgb(255 255 255 / 0.2),
+      rgb(255 255 255 / 0.9) 5%,
+      rgb(255 255 255 / 0.25) 12%,
+      rgb(255 255 255 / 0.5) 17%,
+      rgb(255 255 255 / 0.95) 21%,
+      rgb(255 255 255 / 0.2) 30%,
+      rgb(255 255 255 / 0.65) 50%,
+      rgb(255 255 255 / 0.2) 70%,
+      rgb(255 255 255 / 0.8) 82%,
+      rgb(255 255 255 / 0.2)
+    ),
+    var(--art, none) center / 100% 100% var(--line);
+}
+.card-body > i:nth-of-type(9) {
+  box-shadow: -18px 44px 70px -6px rgb(0 0 0 / 0.7);
+}
+.card-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--raise);
+}
+.card-face .cover {
+  --round: 20px;
+  background: var(--art, none) center / cover var(--raise);
+}
+/* What waits lies in the shade of the cards on it. */
+.card-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--night);
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.card[data-depth="1"] .card-face::after {
+  opacity: 0.38;
+}
+.card[data-depth="2"] .card-face::after,
+.card[data-depth="3"] .card-face::after {
+  opacity: 0.62;
+}
+/* Light on the face, and more of it on the rim. Both are twice as large as the card and move below its frame. */
+.card-shine,
+.card-glint {
+  position: absolute;
+  inset: -50%;
+  transform: translate(-18.7%, 7.2%);
+}
+.card-shine {
+  background: linear-gradient(112deg, transparent 40%, rgb(255 255 255 / 0.2) 48%, rgb(255 255 255 / 0.05) 51%, rgb(255 255 255 / 0.12) 54%, transparent 60%);
+}
+.card-glint {
+  background: radial-gradient(closest-side, #fff 12%, rgb(255 255 255 / 0.6) 34%, transparent 68%);
+}
+.card-rim {
+  position: absolute;
+  inset: 0;
+  padding: 3px;
+  overflow: hidden;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.3);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* When a card comes to rest, light runs over it once. That needs no pointer, so a phone has it too. */
+.card[data-landed] .card-face::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -30% -60%;
+  background: linear-gradient(112deg, transparent 42%, rgb(255 255 255 / 0.42) 50%, transparent 58%);
+  transform: translateX(80%);
+  animation: sweep 900ms var(--ease-in-out) 120ms backwards;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-80%);
+  }
+}
+/* It lies on the corner, a little above the card. */
+.card-score {
+  --ring: clamp(92px, calc(var(--card) * 0.32), 128px);
+  position: absolute;
+  right: calc(var(--ring) * -0.36);
+  bottom: calc(var(--ring) * -0.24);
+  transform: translateZ(34px) rotate(3deg);
+  animation: score-lands 220ms var(--ease-out) 260ms backwards;
+}
+.card-score .ring {
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px var(--night), 0 18px 34px 2px rgb(0 0 0 / 0.55);
+}
+.card-score .pixels-burst {
+  --from: 340ms;
+}
+.card-score .made-up {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  translate: -50%;
+  white-space: nowrap;
+}
+@keyframes score-lands {
+  from {
+    opacity: 0;
+    transform: translateZ(150px) rotate(-10deg) scale(1.35);
+  }
+}
+/* The card that stays lights up like the biggest one on a wall. */
 .pick-light {
   position: absolute;
   z-index: -1;
-  top: -6px;
-  width: min(312px, 77vw, 46dvh);
+  grid-area: 1 / 1 / -1;
+  place-self: center;
+  width: 112%;
   aspect-ratio: 3 / 4;
   background: var(--art) center / cover;
-  filter: blur(44px) saturate(1.7);
-  opacity: 0.8;
+  filter: blur(60px) saturate(1.6);
+  opacity: 0.6;
   animation: appear 420ms ease backwards;
 }
-.reel-strip {
-  position: absolute;
-  inset: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  transform: translateY(calc(-100% * (var(--count) - 1) / var(--count)));
-}
-.reel-cover .cover {
-  border-radius: 0;
-  background: var(--art) center / cover var(--raise);
-}
+/* The buttons keep their place for the next click, whatever the name is. */
 .pick-words {
-  isolation: isolate;
-  min-height: 208px;
+  grid-area: 1 / 2;
+  align-self: end;
+  min-width: 0;
 }
-.pick-score {
-  --ring: 104px;
-  position: relative;
-  z-index: -1;
-  display: inline-grid;
+.pick-words > div > * {
+  animation: rise 260ms var(--ease-out) backwards;
+}
+.pick-words > div > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.pick-words > div > :nth-child(3) {
+  animation-delay: 80ms;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 .pick h2 {
-  margin-top: 12px;
-  font-size: 1.625rem;
+  margin-bottom: 14px;
+  font-size: clamp(2rem, 3.2vw, 3.25rem);
+  line-height: 1.04;
+  text-wrap: balance;
 }
-.pick .sides-line {
-  justify-content: center;
+.pick-date {
+  color: var(--ink-2);
 }
 .pick-actions {
+  grid-area: 2 / 2;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 10px;
+  margin-top: 32px;
 }
 .pick .close {
   position: fixed;
@@ -1776,6 +1964,48 @@ summary {
   border-radius: 50%;
   background: var(--glass);
   cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card[data-landed][data-depth="0"] {
+    cursor: pointer;
+  }
+}
+@media (max-width: 760px) {
+  .pick-table {
+    --card: min(66vw, 46dvh);
+    grid-template: auto auto auto / minmax(0, 1fr);
+    justify-items: center;
+    padding: 72px 20px 28px;
+    text-align: center;
+  }
+  .deck {
+    grid-row: 1;
+    width: var(--card);
+    /* The cards behind stick out to the right. */
+    translate: -4%;
+  }
+  .pick-light {
+    grid-area: 1 / 1;
+    width: calc(var(--card) * 1.1);
+  }
+  .pick-words {
+    grid-area: 2 / 1;
+    align-self: start;
+    min-height: 152px;
+    margin-top: 52px;
+  }
+  .pick .sides-line {
+    justify-content: center;
+  }
+  .pick h2 {
+    margin-bottom: 8px;
+    font-size: 1.75rem;
+  }
+  .pick-actions {
+    grid-area: 3 / 1;
+    justify-content: center;
+    margin-top: 16px;
+  }
 }
 
 .controller-note {
@@ -1903,12 +2133,6 @@ summary {
     opacity: 0;
     transform: scale(0.86);
   }
-}
-.pick-words > * {
-  animation: land 240ms var(--ease-out) backwards;
-}
-.pick-words .pixels-burst {
-  --from: 60ms;
 }
 
 /* The mark turns when an answer takes long enough to notice. */
@@ -2373,9 +2597,22 @@ summary {
     display: none;
   }
   .game-score[data-new] .ring .score-value,
-  .pick-words > * {
+  .deck,
+  .card-score,
+  .pick-words > div > * {
     animation-name: appear;
     animation-delay: 0s;
+  }
+  /* The next card is simply there, and the one before fades from above it. */
+  .card,
+  .card[data-depth="-1"] {
+    transition: opacity 200ms ease, visibility 0s 200ms;
+  }
+  .card[data-depth="-1"] {
+    transform: rotate(-3deg);
+  }
+  .card[data-landed] .card-face::before {
+    content: none;
   }
   .side-switch::before {
     transition: background-color 200ms ease;
