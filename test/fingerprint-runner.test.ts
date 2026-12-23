@@ -170,6 +170,38 @@ describe("limits and times", () => {
     expect(await callsOf(second)).toHaveLength(6);
   });
 
+  test("the second account pauses when most of its week is used: open calls finish, and new ones start at the given time", async () => {
+    await start(8);
+    await writeFile(join(second, "slow"), "400");
+    const [end, until] = [inMinutes(5), inSeconds(4)];
+    const run = writers({ end, accounts: [{ folder: first, from: new Date(0), until: new Date(1) }, { folder: second, from: new Date(1), until: end, pause: { at: 85, until } }] });
+    // The first call goes alone. Once the others are on their way, the share is reached.
+    await expect.poll(async () => (await callsOf(second)).length, { timeout: 10_000, interval: 20 }).toBe(4);
+    await writeFile(join(second, "week"), "0.85");
+    await expect.poll(async () => (await answers()).length, { timeout: 10_000 }).toBe(4);
+    while (new Date() < new Date(until.getTime() - 200)) await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(await callsOf(second)).toHaveLength(4);
+    expect(await inHands()).toBe(0);
+    expect(messages.filter((message) => message.includes("85% of the week. No new calls until"))).toHaveLength(1);
+    expect(await run).toMatchObject({ stored: 8, failed: 0, stopped: 0 });
+    expect(messages.at(-1)).toContain("Nothing is left.");
+  });
+
+  test("nobody pauses on the first account, below the share, or when the share can't be read", async () => {
+    const pause = { at: 85, until: inMinutes(4) };
+    const end = inMinutes(5);
+    for (const [week, accounts] of [
+      ["0.99", [{ folder: first, from: new Date(0), until: end }, { folder: second, from: inMinutes(4), until: end, pause }]],
+      ["0.84", [{ folder: first, from: new Date(0), until: end, pause }]],
+      ["hidden", [{ folder: first, from: new Date(0), until: end, pause }]],
+    ] satisfies [string, RunnerSettings["accounts"]][]) {
+      await sql`truncate fingerprint_lists cascade`;
+      await start(4);
+      await writeFile(join(first, "week"), week);
+      expect(await writers({ end, accounts })).toMatchObject({ stored: 4 });
+    }
+  });
+
   test("nothing starts after the last start, and what still runs at the end is stopped", async () => {
     await start(6);
     await writeFile(join(first, "slow"), "60000");
@@ -242,6 +274,12 @@ describe("its parts", () => {
     const again = gate.enter(at(310))!;
     expect(gate.limited(again, at(311), at(5000))).toEqual(at(5000));
     gate.worked(gate.enter(at(5000))!);
+    // A pause is longer than any break, and only the first to ask for it is told.
+    const [open, late] = [gate.enter(at(5500))!, gate.enter(at(5500))!];
+    expect([gate.pause(open, at(5900)), gate.pause(late, at(5900))]).toEqual([true, false]);
+    gate.limited({ first: false }, at(5600));
+    expect(gate.enter(at(5899))).toBeNull();
+    gate.worked(gate.enter(at(5900))!);
     // A few failures between calls that work stop nobody. Many in a row do.
     const failures = Array.from({ length: 5 }, () => gate.failed({ first: false }, at(6000)));
     expect(failures).toEqual([null, null, null, null, at(6150)]);

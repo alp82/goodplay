@@ -5,7 +5,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { Database } from "../db/client.ts";
 import { LOCK } from "../db/locks.ts";
 import { writeBackup } from "./backup.ts";
-import { type CallNote, describeLimits, noteCall } from "./calls.ts";
+import { type CallNote, describeLimits, noteCall, weekUsed } from "./calls.ts";
 import { askClaude, type Effort, EFFORTS, type Reply } from "./claude.ts";
 import { Gate, type Ticket } from "./gate.ts";
 import { handIn } from "./hand-in.ts";
@@ -30,6 +30,8 @@ export interface Account {
   from: Date;
   /** Calls that still run then are stopped. */
   until: Date;
+  /** With so many points of the week used, no call starts before that time. The rest is for others. */
+  pause?: { at: number; until: Date };
 }
 
 export interface Band extends Places {
@@ -192,6 +194,11 @@ export async function runWriters(sql: Database, settings: RunnerSettings, surrou
     }
   };
 
+  const shouldPause = ({ pause }: Account, used: Record<string, number> | undefined) => {
+    const points = weekUsed(used);
+    return pause !== undefined && points !== null && points >= pause.at && clock() < pause.until;
+  };
+
   const note = async (call: Omit<CallNote, "version" | "at">) => {
     // The answer is safe by then, and a missing number must not cost anything.
     await insist(() => noteCall(sql, { ...call, version, at: clock() })).catch((error: Error) => log(`A call wasn't noted: ${error.message}`));
@@ -227,6 +234,10 @@ export async function runWriters(sql: Database, settings: RunnerSettings, surrou
       summary.dollars += reply.usage.dollars;
       if (reply.limits?.paidExtra) {
         log(`The plan of this account is used up, and calls would be paid for on top. Next try at ${time(gate.limited(ticket, clock(), reply.limits.resetsAt))}`);
+      } else if (shouldPause(account, reply.limits?.used)) {
+        if (gate.pause(ticket, account.pause!.until)) {
+          log(`The account has used ${weekUsed(reply.limits!.used)}% of the week. No new calls until ${time(account.pause!.until)}, so that others can go on`);
+        }
       } else gate.worked(ticket);
 
       const results = await insist(() => handIn(sql, { writer, text: reply.text, now: clock() }));

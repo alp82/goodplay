@@ -100,6 +100,12 @@ function pointsPerToken(calls: CallRow[]): number | null {
   return points >= ENOUGH_POINTS && tokens > 0 ? points / tokens : null;
 }
 
+/** Points of the week's limit that are used, or null when the account doesn't say. */
+export function weekUsed(limits: Record<string, number> | undefined): number | null {
+  const share = limits?.[WEEK];
+  return share === undefined ? null : Math.round(share * 100);
+}
+
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
 export function describeLimits(limits: Record<string, number>): string {

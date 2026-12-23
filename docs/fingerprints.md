@@ -50,6 +50,7 @@ node cli/writers.ts --account=<folder> --claude=<program> --instructions=<writer
 - **The writer's name says how an answer was made:** `xhigh-3` wrote with much effort. Second answers come from another name.
 - **At the account's limit everybody waits.** One call tries again every five minutes, and the others follow once it has worked. A run also starts that way. It waits too when a call would be paid for on top of the plan.
 - **Another account can take over at a given time**, with `--next-account`, `--switch-at` and `--stop-old-at`.
+- **It can leave room for others.** With `--pause-at=85 --pause-until=2026-12-23T19:00`, no call starts on the next account once 85% of its week are used, and open ones finish. At the given time it goes on, until the limit or the end. When the account doesn't say how much is used, it goes on as well.
 - **It can be killed at any time.** The same games come up again at the next start. Only one run works on a database.
 - **A backup is written every 30 minutes** and at the end.
 

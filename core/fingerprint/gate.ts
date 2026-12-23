@@ -42,6 +42,15 @@ export class Gate {
     return this.#close(ticket, now, Math.max(this.#limitBreak, (until?.getTime() ?? 0) - now.getTime()));
   }
 
+  /** Others need what is left. Open calls finish, and nobody calls before then. Returns false when that was settled already. */
+  pause(ticket: Ticket, until: Date): boolean {
+    this.leave(ticket);
+    this.#failures = 0;
+    if (this.#opensAt !== null && this.#opensAt >= until.getTime()) return false;
+    this.#opensAt = until.getTime();
+    return true;
+  }
+
   /** Something else went wrong. Returns when to try again, or null when the others can go on. */
   failed(ticket: Ticket, now: Date): Date | null {
     this.#failures += 1;
