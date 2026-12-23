@@ -45,7 +45,7 @@ export function isFromHere(request: Request, { origin }: Accounts): boolean {
 }
 
 /** Whether the browser says that somebody is signed in. Only `who` knows whether that is true. */
-export const hasSession = (request: Request) => /(?:^|;\s*)(?:__Secure-)?goodplay\.session_token=[^;]/.test(request.headers.get("cookie") ?? "");
+export const hasSession = (request: Request) => /(?:^|;\s*)(?:__Host-)?goodplay\.session_token=[^;]/.test(request.headers.get("cookie") ?? "");
 
 /** For answers that are about one person. */
 export function own(headers = new Headers()): Headers {

@@ -3,7 +3,7 @@ import { generateGenericState, isAPIError, parseGenericState } from "better-auth
 import { deleteSessionCookie, setSessionCookie } from "better-auth/cookies";
 import * as z from "zod";
 import type { Database } from "../db/client.ts";
-import { type Auth, BASE_PATH, type Inside, isStandIn, LONGEST_PASSWORD, makeAuth, SHORTEST_PASSWORD, standIn, visit, type Visitor } from "./auth.ts";
+import { type Auth, BASE_PATH, FAILED_PATH, type Inside, isStandIn, LONGEST_PASSWORD, makeAuth, SHORTEST_PASSWORD, standIn, type Visit, visit, type Visitor } from "./auth.ts";
 import { joinAccounts } from "./join.ts";
 import { addressLetter, changedLetter, connectedLetter, linkLetter, passwordLetter } from "./letters.ts";
 import { type Limit, Limits } from "./limits.ts";
@@ -33,6 +33,8 @@ interface TooOften {
   is: "wait";
   /** Seconds until the next try. */
   wait: number;
+  /** It isn't their doing: everybody together has asked for as many mails as may go out. */
+  isFull?: boolean;
 }
 type SignedIn = WithCookies & { is: "in"; to: string };
 
@@ -111,18 +113,18 @@ export class Accounts {
   async leaveFor(way: OutsideWay, caller: Caller, { to, connect }: { to: string; connect: boolean }): Promise<(WithCookies & { is: "leave"; address: string }) | TooOften> {
     const wait = await this.#limits.take("ways from", caller.network);
     if (wait) return { is: "wait", wait };
-    const errorCallbackURL = connect ? "/account" : signInPath(to);
+    const back = connect ? "/account" : signInPath(to);
     if (way === "steam") {
       return this.#inside(caller.headers, async (ctx) => {
         const me = connect ? await this.#sessionOf(caller.headers) : null;
         const { state } = await generateGenericState(ctx, {
-          callbackURL: to, errorURL: errorCallbackURL, codeVerifier: "", expiresAt: Date.now() + 10 * MINUTE * 1000,
+          callbackURL: to, errorURL: back, codeVerifier: "", expiresAt: Date.now() + 10 * MINUTE * 1000,
           ...(me && { link: { userId: me.id, email: me.email ?? "" } }),
         });
         return { is: "leave", address: steamAddress(this.#steamReturn(state)) };
       });
     }
-    const wish = { headers: caller.headers, body: { provider: way, callbackURL: to, errorCallbackURL }, returnHeaders: true } as const;
+    const wish = { headers: caller.headers, body: { provider: way, callbackURL: to, errorCallbackURL: `${FAILED_PATH}?${new URLSearchParams({ back })}` }, returnHeaders: true } as const;
     const { response, headers } = connect ? await this.#auth.api.linkSocialAccount(wish) : await this.#auth.api.signInSocial(wish);
     return { is: "leave", address: response.url!, headers: cookiesOf(headers) };
   }
@@ -132,31 +134,34 @@ export class Accounts {
     if (!this.ways.outside.includes(way) || (await this.#limits.take("ways from", caller.network))) return { to: BASE_PATH, problem: "failed", headers: new Headers() };
     void tidy(this.#sql);
     if (way === "steam") return this.#comeBackFromSteam(search, caller);
-    const now: { visitor: Visitor | null; isNew: boolean } = { visitor: null, isNew: false };
+    const now: Visit = { visitor: null, isConnected: false, isFirst: false };
     const me = await this.#sessionOf(caller.headers);
     const request = new Request(new URL(`${BASE_PATH}/callback/${way}?${search}`, this.origin), { headers: caller.headers });
     const response = await visit.run(now, () => this.#auth.handler(request));
     const [headers, location] = [cookiesOf(response.headers), response.headers.get("location")];
     if (!location) return { to: BASE_PATH, problem: "failed", headers };
-    const to = new URL(location, this.origin);
-    const error = to.searchParams.get("error");
-    if (!error) return this.#connected(me, now, { to: `${to.pathname}${to.search}`, problem: null, headers }, caller);
-    for (const name of ["error", "error_description"]) to.searchParams.delete(name);
-    const back = `${to.pathname}${to.search}`;
+    const { pathname, search: said, searchParams } = new URL(location, this.origin);
+    // Any other address is the page that they wanted to go to. An "error" in that one says nothing.
+    if (pathname !== FAILED_PATH) return this.#connected(me, now, { to: `${pathname}${said}`, problem: null, headers }, caller);
+    const [error, back] = [searchParams.get("error"), searchParams.get("back") ?? BASE_PATH];
     if (error === "access_denied") return { to: back, problem: null, headers };
     if (error !== "account_already_linked_to_different_user" || !now.visitor) return { to: back, problem: "failed", headers };
     // They have just shown that the other account is theirs as well.
     return this.#inside(caller.headers, async (ctx) => ({ to: back, problem: me && (await this.#becomeOne(ctx, me, now.visitor!)) ? null : "taken" }), headers);
   }
 
-  /** Somebody who was signed in is back from Google or Discord. An address that is confirmed there is theirs, so an account without one gets it. */
-  async #connected(me: Somebody | null, { visitor, isNew }: { visitor: Visitor | null; isNew: boolean }, answer: Returned, caller: Caller): Promise<Returned> {
-    if (!me || !visitor || !isNew) return answer;
+  /**
+   * Google or Discord opens an account from now on that was there before,
+   * because its owner has connected it, or came back with the address that the
+   * account has. When an account without an address is signed in here, it gets
+   * the one that is confirmed there.
+   */
+  async #connected(me: Somebody | null, { visitor, isConnected, isFirst }: Visit, answer: Returned, caller: Caller): Promise<Returned> {
+    if (!visitor || !isConnected || isFirst) return answer;
     return this.#inside(caller.headers, async (ctx) => {
-      if ((await this.#ownerOf(ctx, visitor)) === me.id) {
-        this.#tellAbout(visitor.way, me);
-        if (me.email === null && visitor.email) await this.#addAddress(ctx, me, visitor.email);
-      }
+      const owner = await this.#ownerOf(ctx, visitor);
+      if (owner) this.#tellAbout(visitor.way, owner);
+      if (me && owner?.id === me.id && me.email === null && visitor.email) await this.#addAddress(ctx, me, visitor.email);
       return { to: answer.to, problem: answer.problem };
     }, answer.headers);
   }
@@ -183,31 +188,31 @@ export class Accounts {
       if (known.link) {
         const me = await this.#sessionOf(caller.headers);
         if (me?.id !== known.link.userId) return { to: back, problem: "failed" };
-        if (owner && owner !== me.id) return { to: back, problem: (await this.#becomeOne(ctx, me, visitor)) ? null : "taken" };
+        if (owner && owner.id !== me.id) return { to: back, problem: (await this.#becomeOne(ctx, me, visitor)) ? null : "taken" };
         if (!owner) {
           await internalAdapter.linkAccount({ userId: me.id, providerId: "steam", accountId: answer.steamId });
           this.#tellAbout("steam", me);
         }
         return { to: known.callbackURL, problem: null };
       }
-      await this.#signIn(ctx, owner ?? (await this.#newAccount(ctx, standIn(), visitor)));
+      await this.#signIn(ctx, owner?.id ?? (await this.#newAccount(ctx, standIn(), visitor)), "steam");
       return { to: known.callbackURL, problem: null };
     });
   }
 
   #steamReturn = (state: string) => `${this.origin}${BASE_PATH}/callback/steam?state=${state}`;
 
-  async #ownerOf(ctx: Inside, { way, theirId }: Visitor): Promise<string | null> {
+  async #ownerOf(ctx: Inside, { way, theirId }: Visitor): Promise<Somebody | null> {
     const owner = await ctx.context.internalAdapter.findAccountOwnerByKey({ providerId: way, accountId: theirId });
-    return owner?.kind === "owned" ? owner.user.id : null;
+    return owner?.kind === "owned" ? somebodyOf(owner.user) : null;
   }
 
   /** Joins the account that somebody is in with the one that they have just signed in to. */
   async #becomeOne(ctx: Inside, me: Somebody, visitor: Visitor): Promise<boolean> {
     const owner = await this.#ownerOf(ctx, visitor);
-    const stays = owner && (await joinAccounts(this.#sql, me.id, owner));
+    const stays = owner && (await joinAccounts(this.#sql, me.id, owner.id));
     if (!stays) return false;
-    if (stays !== me.id) await this.#signIn(ctx, stays);
+    if (stays !== me.id) await this.#signIn(ctx, stays, visitor.way);
     this.#tellAbout(visitor.way, me);
     return true;
   }
@@ -238,15 +243,18 @@ export class Accounts {
     if (!email || !post) return { is: "no" };
     const wait = await this.#limits.takeAll(["mails from", caller.network], ["mail to", email]);
     if (wait) return { is: "wait", wait };
+    // Only now, or somebody who has asked too often would use up what is there for everybody.
+    const full = await this.#limits.take("mails of all", "");
+    if (full) return { is: "wait", wait: full, isFull: true };
     void tidy(this.#sql);
     return this.#inside(caller.headers, async (ctx) => {
       const { what, to } = wish;
       const password = wish.what === "enter" && wish.password ? await ctx.context.password.hash(wish.password) : null;
-      const [token, browser] = [makeToken(), browserOf(ctx) ?? makeToken()];
+      const [token, browser] = [makeToken(), (await browserOf(ctx)) ?? makeToken()];
       const proof: Proof = { is: "mail", what, email, password, browser: hashOf(browser), account: wish.what === "address" ? wish.account : null, to };
       await ctx.context.internalAdapter.createVerificationValue({ identifier: identifierOf(token), value: JSON.stringify(proof), expiresAt: new Date(Date.now() + LINK_WORKS_FOR * 1000) });
       const cookie = ctx.context.createAuthCookie("asked", { maxAge: LINK_WORKS_FOR });
-      ctx.setCookie(cookie.name, browser, cookie.attributes);
+      await ctx.setSignedCookie(cookie.name, browser, ctx.context.secret, cookie.attributes);
       // After the "#", so that it is sent to no server, stands in no log and is used up by no program that only looks at links.
       const link = `${this.origin}${BASE_PATH}/mail#${token}`;
       post.add(async () => {
@@ -273,7 +281,7 @@ export class Accounts {
       const { internalAdapter } = ctx.context;
       const found = readProof(await internalAdapter.findVerificationValue(identifierOf(token)));
       if (!found) return { is: "gone" };
-      const [asked, me] = [browserOf(ctx), found.what === "address" ? await this.#sessionOf(caller.headers) : null];
+      const [asked, me] = [await browserOf(ctx), found.what === "address" ? await this.#sessionOf(caller.headers) : null];
       if (found.what === "address" && (!me || me.id !== found.account)) return { is: "elsewhere" };
       const isSame = asked !== null && hashOf(asked) === found.browser;
       const typed = password !== undefined && isPassword(password) ? password : null;
@@ -287,28 +295,30 @@ export class Accounts {
       const id = (await internalAdapter.findUserByEmail(proof.email))?.user.id ?? (await this.#newAccount(ctx, proof.email));
       const hash = needsPassword && typed ? await ctx.context.password.hash(typed) : proof.password;
       if (hash) await this.#setPassword(ctx, id, proof.email, hash);
-      await this.#signIn(ctx, id);
+      await this.#signIn(ctx, id, "mail");
       return { is: "in", to: proof.to };
     }) as Promise<Opened>;
   }
 
-  /** A new account, or the one that somebody else's click has just made for the same address. */
-  async #newAccount({ context: { internalAdapter } }: Inside, email: string, visitor?: Visitor): Promise<string> {
+  /** A new account, or the one that they have just got in another tab: with the same address, or from the same visitor. */
+  async #newAccount(ctx: Inside, email: string, visitor?: Visitor): Promise<string> {
+    const { internalAdapter } = ctx.context;
+    const somebody = { email, emailVerified: true, name: "" };
     try {
-      const { id } = await internalAdapter.createUser({ email, emailVerified: true, name: "" }, visitor ? { method: "oauth", oauth: { providerId: visitor.way } } : { method: "magic-link" });
-      if (visitor) await internalAdapter.linkAccount({ userId: id, providerId: visitor.way, accountId: visitor.theirId });
-      return id;
+      if (!visitor) return (await internalAdapter.createUser(somebody, { method: "magic-link" })).id;
+      // The account and the way into it are there together, or neither of them is.
+      return (await internalAdapter.createOAuthUser(somebody, { providerId: visitor.way, accountId: visitor.theirId })).user.id;
     } catch (error) {
-      const other = await internalAdapter.findUserByEmail(email);
+      const other = visitor ? await this.#ownerOf(ctx, visitor) : (await internalAdapter.findUserByEmail(email))?.user;
       if (!other) throw error;
-      return other.user.id;
+      return other.id;
     }
   }
 
-  async #signIn(ctx: Inside, id: string): Promise<void> {
+  async #signIn(ctx: Inside, id: string, way: string): Promise<void> {
     const user = await ctx.context.internalAdapter.findUserById(id);
     if (!user) throw new Error("The account is gone.");
-    await setSessionCookie(ctx, { user, session: await ctx.context.internalAdapter.createSession(id) });
+    await setSessionCookie(ctx, { user, session: await ctx.context.internalAdapter.createSession(id, false, { way }) });
   }
 
   /** Whoever knew the old password, or had a session, is out. */
@@ -326,7 +336,7 @@ export class Accounts {
     if (me.email) return false;
     if (!other) return (await ctx.context.internalAdapter.updateUser(me.id, { email, emailVerified: true })) !== null;
     const stays = await joinAccounts(this.#sql, me.id, other.user.id);
-    if (stays && stays !== me.id) await this.#signIn(ctx, stays);
+    if (stays && stays !== me.id) await this.#signIn(ctx, stays, "mail");
     return stays !== null;
   }
 
@@ -341,13 +351,15 @@ export class Accounts {
     return { email, hasPassword: ways.includes("credential"), outside: ways.filter((way): way is OutsideWay => way !== "credential"), ...counts };
   }
 
-  /** Takes a way away, but never the last one. */
-  async disconnect({ id, email }: Somebody, way: OutsideWay | "credential"): Promise<boolean> {
+  /** Takes a way away, but never the last one. Other browsers that came in that way are signed out. */
+  async disconnect({ id, email }: Somebody, way: OutsideWay | "credential", { headers }: Pick<Caller, "headers">): Promise<boolean> {
+    const here = await this.#auth.api.getSession({ headers, query: { disableRefresh: true } });
     return this.#sql.begin(async (tx) => {
       const ways = await tx<{ way: string }[]>`select way from account_ways where account_id = ${id} for update`;
       const hasMail = email !== null && this.#post !== null;
       if (!hasMail && !ways.some((other) => other.way !== way && other.way !== "credential")) return false;
       await tx`delete from account_ways where account_id = ${id} and way = ${way}`;
+      await tx`delete from account_sessions where account_id = ${id} and way = ${way} and id <> ${here?.session.id ?? ""}`;
       return true;
     });
   }
@@ -408,8 +420,9 @@ function readProof(row: { value: string; expiresAt: Date } | null): Proof | null
   return proof.is === "mail" ? proof : null;
 }
 
-function browserOf(ctx: Inside): string | null {
-  const asked = ctx.getCookie(ctx.context.createAuthCookie("asked").name);
+/** What we gave this browser when it asked for a link. Anything that we didn't sign counts as nothing. */
+async function browserOf(ctx: Inside): Promise<string | null> {
+  const asked = await ctx.getSignedCookie(ctx.context.createAuthCookie("asked").name, ctx.context.secret);
   return asked && TOKEN.test(asked) ? asked : null;
 }
 

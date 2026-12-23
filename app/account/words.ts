@@ -15,6 +15,10 @@ export function inMinutes(seconds: number): string {
   return minutes <= 1 ? "in a minute" : `in ${minutes} minutes`;
 }
 
+/** For somebody who can go on only later. When the site can't send any more mails, they have done nothing wrong. */
+export const toWait = ({ wait, isFull }: { wait: number; isFull?: boolean }) =>
+  isFull ? `Too many mails are going out right now. Try again ${inMinutes(wait)}.` : `That was a lot of tries. Go on ${inMinutes(wait)}.`;
+
 /** Where people with these addresses read their mail. */
 const MAILBOXES = [
   { name: "Gmail", address: "https://mail.google.com/", at: /@(gmail|googlemail)\.com$/ },

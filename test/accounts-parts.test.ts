@@ -111,13 +111,13 @@ describe("what is set up", () => {
 });
 
 describe("cookies on a public address", () => {
-  test("are only sent over https, and only to this very site", async () => {
+  test("are only sent over https, only to this very site, and only this very site can set them", async () => {
     const auth = makeAuth(sql, { ...SETTINGS, home: "https://goodplay.example" }, "https://goodplay.example");
     const { headers } = await auth.api.signInSocial({ headers: new Headers(), body: { provider: "google", callbackURL: "/" }, returnHeaders: true });
     expect(headers.getSetCookie()).toHaveLength(1);
     for (const cookie of headers.getSetCookie()) {
-      expect(cookie).toMatch(/^__Secure-goodplay\./);
-      for (const part of [/; Secure/i, /; HttpOnly/i, /; SameSite=Lax/i]) expect(cookie).toMatch(part);
+      expect(cookie).toMatch(/^__Host-goodplay\./);
+      for (const part of [/; Secure/i, /; Path=\/(;|$)/i, /; HttpOnly/i, /; SameSite=Lax/i]) expect(cookie).toMatch(part);
       expect(cookie).not.toMatch(/; Domain/i);
     }
   });
@@ -142,8 +142,10 @@ describe("counting tries", () => {
     expect(networkOf("203.0.113.7")).toBe("203.0.113.7");
     expect(networkOf("::ffff:203.0.113.7")).toBe("203.0.113.7");
     expect(networkOf("2001:db8:1:2:aaaa::1")).toBe(networkOf("2001:db8:1:2:bbbb:cccc:0:9"));
-    expect(networkOf("2001:db8:1:3::1")).not.toBe(networkOf("2001:db8:1:2::1"));
-    expect(networkOf("2001:DB8::1")).toBe("2001:db8:0:0");
+    // A customer can have as many networks as the fourth group has numbers.
+    expect(networkOf("2001:db8:1:3::1")).toBe(networkOf("2001:db8:1:2::1"));
+    expect(networkOf("2001:db8:2:2::1")).not.toBe(networkOf("2001:db8:1:2::1"));
+    expect(networkOf("2001:DB8::1")).toBe("2001:db8:0");
     for (const nothing of ["", null, undefined, "somewhere", "1.2.3"]) expect(networkOf(nothing)).toBe("unknown");
   });
 

@@ -20,6 +20,8 @@ create table account_sessions (
   id text primary key,
   account_id text not null references accounts on delete cascade,
   token text not null unique,
+  -- How somebody came in there. When they take that way away, this browser is signed out.
+  way text not null check (way in ('mail', 'credential', 'google', 'steam', 'discord')),
   expires_at timestamptz not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

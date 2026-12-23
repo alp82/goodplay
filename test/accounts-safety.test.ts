@@ -1,7 +1,8 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { serveSite } from "../app/serve.ts";
+import { Limits } from "../core/accounts/limits.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
 import { HOME, newAddress, newNumber, openSite, type Site, tokenIn } from "./support/accounts.ts";
 import { testDatabase } from "./support/database.ts";
@@ -15,6 +16,8 @@ beforeAll(async () => {
 afterEach(() => vi.restoreAllMocks());
 
 const PASSWORD = "a long and good password";
+/** What a cookie says, without what shows that it came from us. */
+const withoutSignature = (cookie: string) => decodeURIComponent(cookie).split(".")[0]!;
 const loved = (id: number, at = Date.now()) => ({ forget: null, games: [{ id, verdict: "loved" as const, at, changed: at, base: 0 }], traits: [] });
 
 describe("nobody finds out who has an account", () => {
@@ -71,6 +74,7 @@ describe("nobody finds out who has an account", () => {
 });
 
 describe("limits", () => {
+  beforeEach(() => sql`truncate account_tries`);
   const TOO_OFTEN = "That was a lot of tries";
 
   test("on mails to one address, from wherever, known or not", async () => {
@@ -89,6 +93,32 @@ describe("limits", () => {
     const network = "198.51.100.7";
     for (let count = 0; count < 20; count++) expect(await (await site.browser(network).press("/sign-in", { do: "link", email: newAddress() })).text()).toContain("Check your mail");
     expect(await (await site.browser(network).press("/sign-in", { do: "link", email: newAddress() })).text()).toContain(TOO_OFTEN);
+  });
+
+  test("on all mails together, known or not, and whoever is over a limit of their own takes nothing from the others", async () => {
+    const known = newAddress();
+    await site.browser().comeByMail(known);
+    const all = new Limits(sql, process.env.GOODPLAY_SECRET!).key("mails of all", "");
+    const count = async () => (await sql<[{ tries: number }]>`select tries from account_tries where key = ${all}`)[0].tries;
+    expect(await count()).toBe(1);
+    // Hardly anything is left for this hour, and one network has asked for a lot already.
+    await sql`update account_tries set tries = 298 where key = ${all}`;
+    const busy = "198.51.100.17";
+    await sql`insert into account_tries (key, tries, ends_at) values (${new Limits(sql, process.env.GOODPLAY_SECRET!).key("mails from", busy)}, 20, now() + interval '1 hour')`;
+    for (let tries = 0; tries < 5; tries++) expect(await (await site.browser(busy).press("/sign-in", { do: "link", email: newAddress() })).text()).toContain(TOO_OFTEN);
+    expect(await count()).toBe(298);
+    for (let last = 0; last < 2; last++) expect(await (await site.browser().press("/sign-in", { do: "link", email: newAddress() })).text()).toContain("Check your mail");
+    const [steam, texts, unknown, added] = [site.browser(), [] as string[], newAddress(), newAddress()];
+    await steam.comeWith("steam", { id: newNumber() });
+    for (const email of [known, unknown]) for (const wish of ["link", "forgot"]) texts.push(await (await site.browser().press("/sign-in", { do: wish, email })).text());
+    for (const text of texts) expect(text).toMatch(/Too many mails are going out right now\. Try again in \d+ minutes/);
+    // The page of the account asks with a script.
+    const sent = await steam.press("/account.data", { account: (await steam.account())!, do: "address", email: added });
+    expect(await sent.text()).toContain("isFull");
+    // In the next hour they go out again, and none of those has.
+    await sql`update account_tries set ends_at = now() - interval '1 second' where key = ${all}`;
+    await site.browser().comeByMail(newAddress());
+    expect(site.box.mails.filter(({ to }) => [known, unknown, added].includes(to))).toHaveLength(1);
   });
 
   test("on passwords for one address, known or not, also when the right one comes at last", async () => {
@@ -139,6 +169,67 @@ describe("a way into an account that somebody else has added", () => {
     await browser.connect("discord", discord);
     expect((await site.box.newest(email, 4)).subject).toBe("Discord was connected");
   });
+
+  test("is told as well when the browser that comes back isn't signed in any more", async () => {
+    const email = newAddress();
+    const browser = await site.browser().comeByMail(email);
+    const id = await browser.account();
+    const back = await browser.goTo("google", { id: newNumber(), email: newAddress(), isConfirmed: true }, { page: "/account", fields: { do: "connect", way: "google" } });
+    // Only the cookie that says who they are is gone. The visit to Google still belongs to this browser.
+    browser.cookies.delete("goodplay.session_token");
+    await browser.get(back);
+    expect(await sql`select way from account_ways where account_id = ${id}`).toEqual([{ way: "google" }]);
+    expect((await site.box.newest(email, 2)).subject).toBe("Google was connected");
+  });
+
+  test("is told as well when it opens the account because both have the same address", async () => {
+    const [email, person] = [newAddress(), { id: newNumber() }];
+    await site.browser().comeByMail(email);
+    await site.browser().comeWith("google", { ...person, email, isConfirmed: true });
+    expect((await site.box.newest(email, 2)).subject).toBe("Google was connected");
+    // Once, and not each time that they come that way. An account that has just begun tells nobody anything either.
+    await site.browser().comeWith("google", { ...person, email, isConfirmed: true });
+    const fresh = newAddress();
+    await site.browser().comeWith("discord", { id: newNumber(), email: fresh, isConfirmed: true });
+    await site.browser().comeWith("discord", { id: newNumber(), email, isConfirmed: true });
+    expect((await site.box.newest(email, 3)).subject).toBe("Discord was connected");
+    expect(site.box.mails.filter(({ to }) => to === fresh || to === email)).toHaveLength(3);
+  });
+});
+
+describe("somebody who sends their list again and again", () => {
+  test("takes no page from anybody: one account has one turn at a time, and all of them together a share of the connections", async () => {
+    const [one, other, reader] = [await site.browser().comeByMail(newAddress()), await site.browser().comeByMail(newAddress()), site.browser()];
+    const ids = [(await one.account())!, (await other.account())!];
+    for (const browser of [one, other]) await browser.ask({ changes: loved(1) });
+    let letGo = () => {};
+    const holds = new Promise<void>((resolve) => (letGo = resolve));
+    // Whatever writes to these two lists takes very long.
+    let isHeld = () => {};
+    const held = new Promise<void>((resolve) => (isHeld = resolve));
+    const holding = sql.begin(async (tx) => {
+      await tx`select from account_lists where account_id in ${tx(ids)} for update`;
+      isHeld();
+      await holds;
+    });
+    await held;
+    // More of them than the site has connections.
+    const sent = [one, other].flatMap((browser) => Array.from({ length: 6 }, (_, index) => browser.ask({ changes: loved(index + 2) })));
+    const first = await Promise.race([reader.get("/games").then(async (page) => (await page.text(), page.status)), new Promise((resolve) => setTimeout(resolve, 8000, "nobody answers"))]);
+    letGo();
+    await holding;
+    expect(first).toBe(200);
+    // And nothing of what they said is lost.
+    for (const answer of await Promise.all(sent)) expect(answer.status).toBe(200);
+    expect(await sql`select from account_verdicts where account_id in ${sql(ids)}`).toHaveLength(14);
+  }, 20_000);
+
+  test("gets no more than a long list in one go", async () => {
+    const browser = await site.browser().comeByMail(newAddress());
+    const words = (count: number) => ({ ...loved(1), games: Array.from({ length: count }, (_, index) => loved(index + 1).games[0]!) });
+    expect((await browser.ask({ changes: words(500) })).status).toBe(200);
+    expect((await browser.ask({ changes: words(501) })).status).toBe(400);
+  });
 });
 
 describe("another site", () => {
@@ -169,6 +260,23 @@ describe("another site", () => {
       const answer = await victim.get(back);
       expect(answer.headers.get("location")).toContain("problem=failed");
       expect(await victim.account()).toBeNull();
+    }
+  });
+
+  test("can't pretend that Google has said something", async () => {
+    // Somebody follows a link to the way in. What it says about an error comes from whoever wrote the link.
+    const [steam, onSteam] = [site.browser(), { id: newNumber() }];
+    await steam.comeWith("steam", onSteam);
+    const id = await steam.account();
+    for (const error of ["account_already_linked_to_different_user", "access_denied", "made_up"]) {
+      const person = { id: newNumber(), email: newAddress(), isConfirmed: true };
+      await site.browser().comeWith("google", person);
+      const to = `/feel?error=${error}&more=weather.storm`;
+      await steam.comeWith("steam", onSteam);
+      expect(await steam.comeWith("google", person, { page: `/sign-in?${new URLSearchParams({ to })}` })).toBe(to);
+      // They wanted to sign in with Google and have, and the account from Steam is still one of its own.
+      expect(await steam.account()).not.toBe(id);
+      expect(await sql`select id from accounts where id = ${id}`).toHaveLength(1);
     }
   });
 
@@ -217,37 +325,63 @@ describe("another site", () => {
 });
 
 describe("a public site", () => {
-  test("works behind a proxy that ends the encryption, from asking for a link to signing out", async () => {
+  const home = "https://goodplay.example";
+
+  /** The site as it runs behind a proxy that ends the encryption: the page came over https, and what gets here says http. */
+  async function atHome(visit: (newBrowser: () => { cookies: Map<string, string>; send: (path: string, fields: Record<string, string>, from?: string) => Promise<Response> }) => Promise<void>) {
     const world = globalThis as { goodplayAccounts?: unknown };
-    const [before, home] = [world.goodplayAccounts, "https://goodplay.example"];
+    const before = world.goodplayAccounts;
     Object.assign(process.env, { GOODPLAY_URL: home });
     delete world.goodplayAccounts;
     const server = serveSite(site.build, { assets: "nothing-here", home, log: () => {} }).listen(0, "127.0.0.1");
     try {
       await new Promise((resolve) => server.once("listening", resolve));
-      const cookies = new Map<string, string>();
-      /** What the proxy passes on: the page came over https, and this request says http. */
-      const send = async (path: string, fields: Record<string, string>, from = home) => {
-        const answer = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`, {
-          method: "POST", redirect: "manual", body: new URLSearchParams(fields), headers: { origin: from, cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join("; ") },
-        });
-        for (const cookie of answer.headers.getSetCookie()) cookies.set(cookie.slice(0, cookie.indexOf("=")), cookie.slice(cookie.indexOf("=") + 1, cookie.indexOf(";")));
-        return answer;
-      };
-      const email = newAddress();
-      expect(await (await send("/sign-in", { do: "link", email })).text()).toContain("Check your mail");
-      const { text } = await site.box.newest(email);
-      expect(text).toContain(`${home}/sign-in/mail#`);
-      expect((await send("/sign-in/mail", { token: tokenIn(text) })).headers.get("location")).toBe("/for-you");
-      expect([...cookies.keys()]).toContain("__Secure-goodplay.session_token");
-      expect(new URL((await send("/sign-in", { do: "google" })).headers.get("location")!).searchParams.get("redirect_uri")).toBe(`${home}/sign-in/callback/google`);
-      for (const elsewhere of ["https://elsewhere.example", "http://goodplay.example"]) expect((await send("/sign-in", { do: "link", email }, elsewhere)).status).toBeGreaterThanOrEqual(400);
+      await visit(() => {
+        const cookies = new Map<string, string>();
+        const send = async (path: string, fields: Record<string, string>, from = home) => {
+          const answer = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`, {
+            method: "POST", redirect: "manual", body: new URLSearchParams(fields), headers: { origin: from, cookie: [...cookies].map(([name, value]) => `${name}=${value}`).join("; ") },
+          });
+          for (const cookie of answer.headers.getSetCookie()) cookies.set(cookie.slice(0, cookie.indexOf("=")), cookie.slice(cookie.indexOf("=") + 1, cookie.indexOf(";")));
+          return answer;
+        };
+        return { cookies, send };
+      });
     } finally {
       server.close();
       process.env.GOODPLAY_URL = "";
       world.goodplayAccounts = before;
     }
-  });
+  }
+
+  test("works behind a proxy that ends the encryption, from asking for a link to signing out", () =>
+    atHome(async (newBrowser) => {
+      const [{ cookies, send }, email] = [newBrowser(), newAddress()];
+      expect(await (await send("/sign-in", { do: "link", email })).text()).toContain("Check your mail");
+      const { text } = await site.box.newest(email);
+      expect(text).toContain(`${home}/sign-in/mail#`);
+      expect((await send("/sign-in/mail", { token: tokenIn(text) })).headers.get("location")).toBe("/for-you");
+      expect([...cookies.keys()]).toContain("__Host-goodplay.session_token");
+      expect(new URL((await send("/sign-in", { do: "google" })).headers.get("location")!).searchParams.get("redirect_uri")).toBe(`${home}/sign-in/callback/google`);
+      for (const elsewhere of ["https://elsewhere.example", "http://goodplay.example"]) expect((await send("/sign-in", { do: "link", email }, elsewhere)).status).toBeGreaterThanOrEqual(400);
+    }));
+
+  test("knows the browser that asked for a link only by a cookie that it has signed, under a name that no other site can give one", () =>
+    atHome(async (newBrowser) => {
+      const [asked, other, email] = [newBrowser(), newBrowser(), newAddress()];
+      await asked.send("/sign-up", { do: "password", email, password: PASSWORD });
+      const token = tokenIn((await site.box.newest(email)).text);
+      const [name, signed] = [...asked.cookies].find(([key]) => key.endsWith("asked"))!;
+      expect(name).toBe("__Host-goodplay.asked");
+      const bare = withoutSignature(signed);
+      for (const [as, value] of [[name, bare], [name, `${bare}.made-up`], ["goodplay.asked", bare], ["goodplay.asked", signed], ["__Secure-goodplay.asked", signed]] as const) {
+        other.cookies.clear();
+        other.cookies.set(as, value);
+        // For Goodplay it is another browser, so the password that was typed in the first one doesn't count here.
+        expect(await (await other.send("/sign-in/mail", { token, sure: "" })).text()).toContain("Choose a password");
+      }
+      expect((await asked.send("/sign-in/mail", { token })).headers.get("location")).toBe("/for-you");
+    }));
 });
 
 describe("cookies", () => {
@@ -268,6 +402,18 @@ describe("cookies", () => {
 
   test("of somebody who isn't signed in are none", async () => {
     for (const path of ["/", "/for-you", "/sign-in", "/sign-up"]) expect((await site.browser().get(path)).headers.getSetCookie()).toEqual([]);
+  });
+
+  test("of ours are signed, so a made-up one makes no browser the one that asked for a link", async () => {
+    const [asked, other, email] = [site.browser(), site.browser(), newAddress()];
+    const token = await asked.tokenFor(email, { do: "password", password: PASSWORD }, "/sign-up");
+    other.cookies.set("goodplay.asked", withoutSignature(asked.cookies.get("goodplay.asked")!));
+    expect(await (await other.open(token, { sure: "" })).text()).toContain("Choose a password");
+    await other.open(token, { sure: "", password: "the password of the owner" });
+    expect(await other.account()).not.toBeNull();
+    // The one that was typed elsewhere never counted.
+    expect((await asked.press("/sign-in", { do: "password", email, password: PASSWORD })).status).toBe(200);
+    expect(await asked.account()).toBeNull();
   });
 
   test("that somebody has made up open nothing", async () => {
@@ -321,7 +467,7 @@ describe("the server of the finished site", () => {
   test("lets nobody frame a page, and takes nothing that is far too big", async () => {
     const { headers } = await fetch(`${address}/sign-in`);
     expect(headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
-    expect(headers.get("strict-transport-security")).toContain("max-age");
+    expect(headers.get("strict-transport-security")).toMatch(/^max-age=\d{8}; includeSubDomains$/);
     expect(headers.get("vary")).toContain("Cookie");
     expect((await fetch(`${address}/account/list`, { method: "POST", body: "x".repeat(1_100_000) })).status).toBe(413);
   });

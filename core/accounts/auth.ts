@@ -15,6 +15,8 @@ export const [SHORTEST_PASSWORD, LONGEST_PASSWORD] = [10, 128];
 
 /** All addresses of the library begin with this, such as the way back from Google. */
 export const BASE_PATH = "/sign-in";
+/** Where the library leads when it lets nobody in. No page has this address, and nobody can ask to come back to it. */
+export const FAILED_PATH = `${BASE_PATH}/failed`;
 
 /**
  * Every account needs an address for the library, and Steam gives none. A
@@ -32,8 +34,17 @@ export interface Visitor {
   /** Only one that is confirmed there. */
   email: string | null;
 }
-/** `isNew` says that this visit has added a way to an account. */
-export const visit = new AsyncLocalStorage<{ visitor: Visitor | null; isNew: boolean }>();
+/** What has happened while somebody came back from there. */
+export interface Visit {
+  visitor: Visitor | null;
+  /** An account has a way to sign in that it didn't have before. */
+  isConnected: boolean;
+  /** The account itself is new as well. */
+  isFirst: boolean;
+}
+export const visit = new AsyncLocalStorage<Visit>();
+
+const note = (what: Partial<Visit>) => void Object.assign(visit.getStore() ?? {}, what);
 
 /**
  * What the library gets to know about somebody from Google or Discord: the
@@ -41,9 +52,8 @@ export const visit = new AsyncLocalStorage<{ visitor: Visitor | null; isNew: boo
  * isn't must not open or join any account, so it counts as none.
  */
 const only = (way: string, theirId: string, email: string | null | undefined, isConfirmed: unknown) => {
-  const now = visit.getStore();
   const confirmed = email && isConfirmed === true && !isStandIn(email.toLowerCase()) ? email.toLowerCase() : null;
-  if (now) now.visitor = { way, theirId, email: confirmed };
+  note({ visitor: { way, theirId, email: confirmed } });
   return { name: "", image: undefined, email: confirmed ?? standIn(), emailVerified: true };
 };
 
@@ -79,6 +89,8 @@ export function makeAuth(sql: Database, settings: AccountSettings, origin: strin
       expiresIn: SIGNED_IN_FOR,
       updateAge: DAY,
       cookieCache: { enabled: false },
+      // How somebody came in there. When they take that way away, the browsers that used it are out.
+      additionalFields: { way: { type: "string", input: false } },
     },
     account: {
       modelName: "account_ways",
@@ -110,29 +122,38 @@ export function makeAuth(sql: Database, settings: AccountSettings, origin: strin
     },
     // The table has no room for anything else that a provider or a browser tells about somebody.
     databaseHooks: {
-      user: { create: { before: async (user) => ({ data: { ...user, name: undefined, image: undefined } }) } },
-      session: { create: { before: async (session) => ({ data: { ...session, ipAddress: undefined, userAgent: undefined } }) } },
+      user: {
+        create: {
+          before: async (user) => ({ data: { ...user, name: undefined, image: undefined } }),
+          after: async () => note({ isFirst: true }),
+        },
+      },
+      session: {
+        create: {
+          // The library lets in only whoever is back from Google or Discord, or has a password. For the others we say it.
+          before: async (session) => ({ data: { ...session, way: session.way ?? visit.getStore()?.visitor?.way ?? "credential", ipAddress: undefined, userAgent: undefined } }),
+        },
+      },
       account: {
         create: {
           before: async (way) => ({ data: { ...way, ...NO_TOKENS } }),
-          after: async () => {
-            const now = visit.getStore();
-            if (now) now.isNew = true;
-          },
+          after: async () => note({ isConnected: true }),
         },
         update: { before: async (way) => ({ data: { ...way, ...NO_TOKENS } }) },
       },
     },
     advanced: {
-      cookiePrefix: "goodplay",
-      useSecureCookies: isSecure,
+      // With this name a browser takes a cookie only from this very address, and never from one beside it, such as
+      // "blog.goodplay.example". The library would put a weaker prefix of its own in front.
+      cookiePrefix: isSecure ? "__Host-goodplay" : "goodplay",
+      useSecureCookies: false,
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: isSecure, path: "/" },
       // As long as the library waits for somebody to come back from Google. A second factor takes its time.
       cookies: { state: { attributes: { maxAge: 600 } } },
       ipAddress: { disableIpTracking: true },
       database: { validateSchema: false },
     },
-    onAPIError: { errorURL: `${origin}${BASE_PATH}` },
+    onAPIError: { errorURL: `${origin}${FAILED_PATH}` },
     // `limits.ts` counts, because this one doesn't know about addresses.
     rateLimit: { enabled: false },
     // Its messages can hold an address or a token.

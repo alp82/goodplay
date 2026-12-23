@@ -12,6 +12,8 @@ const LIMITS = {
   /** Mails to one address, whoever asks for them. No longer than a link works, or a stranger could use them up and leave nobody a way in. */
   "mail to": [4, 30 * MINUTE],
   "mails from": [20, HOUR],
+  /** All links that people ask for, from everywhere together. Goodplay is no use to somebody who wants to fill strangers' mailboxes. */
+  "mails of all": [300, HOUR],
   /** Passwords for one address. Somebody who gets shut out this way still has the link by mail and all other ways. */
   "password for": [10, 15 * MINUTE],
   "passwords from": [40, 15 * MINUTE],
@@ -59,9 +61,9 @@ export class Limits {
 }
 
 /**
- * Whom to count as one: an IPv4 address, or the first half of an IPv6 one,
- * because a single home has all of the other half. Visits whose address isn't
- * known share one count.
+ * Whom to count as one: an IPv4 address, or the first three groups of an IPv6
+ * one, because a single customer can have everything behind them. Visits whose
+ * address isn't known share one count.
  */
 export function networkOf(address: string | null | undefined): string {
   const ip = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address ?? "")?.[1] ?? address ?? "";
@@ -71,5 +73,5 @@ export function networkOf(address: string | null | undefined): string {
   const groups = (side: string | undefined) => (side ? side.split(":") : []);
   const [left, right] = [groups(before), groups(after)];
   const zeros = Array.from({ length: Math.max(0, 8 - left.length - right.length) }, () => "0");
-  return [...left, ...(after === undefined ? [] : zeros), ...right].slice(0, 4).map((group) => Number.parseInt(group, 16).toString(16)).join(":");
+  return [...left, ...(after === undefined ? [] : zeros), ...right].slice(0, 3).map((group) => Number.parseInt(group, 16).toString(16)).join(":");
 }

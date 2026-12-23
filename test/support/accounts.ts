@@ -81,14 +81,15 @@ export class Browser {
   json = (path: string, body: unknown, headers: Record<string, string> = {}) =>
     this.send(path, { method: "POST", body: JSON.stringify(body), headers: { origin: HOME, "content-type": "application/json", ...headers } });
 
-  /** Goes to Google, Steam or Discord as `person` and comes back. Gives the address that they end up at. */
-  async comeWith(way: "google" | "steam" | "discord", person: MadeUpPerson | null, { page = "/sign-in", fields = { do: way } as Record<string, string> } = {}): Promise<string> {
-    this.#site.ways.visitor = person;
+  /** Goes to Google, Steam or Discord as `person`. Gives the address that they are sent back to. */
+  async goTo(way: "google" | "steam" | "discord", person: MadeUpPerson | null, { page = "/sign-in", fields = { do: way } as Record<string, string> } = {}): Promise<string> {
     const left = await this.press(page, fields);
     if (left.status !== 302) throw new Error(`Nobody was sent anywhere (${left.status}).`);
-    const back = await this.get(this.#site.ways.visit(left.headers.get("location")!));
-    return back.headers.get("location")!;
+    this.#site.ways.visitor = person;
+    return this.#site.ways.visit(left.headers.get("location")!);
   }
+  /** Goes there and comes back. Gives the address that they end up at. */
+  comeWith = async (...there: Parameters<Browser["goTo"]>): Promise<string> => (await this.get(await this.goTo(...there))).headers.get("location")!;
   connect = (way: "google" | "steam" | "discord", person: MadeUpPerson | null) => this.comeWith(way, person, { page: "/account", fields: { do: "connect", way } });
 
   /** Asks for a link and gives its token, from the mail. */

@@ -8,7 +8,7 @@ import { coversFor } from "../account/covers.server.ts";
 import { useSignedIn } from "../account/keep.ts";
 import { pathWithin } from "../account/path.ts";
 import { lastWay, noteWay } from "../account/last-way.ts";
-import { games, inMinutes, mailboxOf, OUTSIDE_NAMES, PROBLEMS } from "../account/words.ts";
+import { games, mailboxOf, OUTSIDE_NAMES, PROBLEMS, toWait } from "../account/words.ts";
 import { Field, PasswordField } from "../components/account/field";
 import { Logo } from "../components/account/logos";
 import { OwnShelf } from "../components/account/shelf";
@@ -35,7 +35,7 @@ export const headers = () => ({ "cache-control": "no-store" });
 
 type Answer =
   | { is: "sent"; email: string; what: "enter" | "password" }
-  | { is: "wait"; wait: number }
+  | { is: "wait"; wait: number; isFull?: boolean }
   | { is: "no"; why: "email" | "password" | "short"; email: string }
   | { is: "failed" };
 
@@ -145,7 +145,7 @@ function Ways({ ways, shortest, longest, isNew, answer, onPassword }: WaysProps)
       )}
       {answer?.is === "wait" && (
         <p className="sign-problem" role="alert">
-          That was a lot of tries. Go on {inMinutes(answer.wait)}.
+          {toWait(answer)}
         </p>
       )}
       {answer?.is === "failed" && (

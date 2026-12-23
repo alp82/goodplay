@@ -3,7 +3,7 @@ import { data, Link, redirect, useFetcher, useLoaderData, useNavigate, useRevali
 import { OUTSIDE_WAYS, type OutsideWay } from "../../core/accounts/ways.ts";
 import { accountsFor, callerOf, isFromHere, own, report } from "../account/accounts.server";
 import { leaveHere, type Leaving } from "../account/leave.ts";
-import { games, inMinutes, mailboxOf, OUTSIDE_NAMES, PROBLEMS } from "../account/words.ts";
+import { games, mailboxOf, OUTSIDE_NAMES, PROBLEMS, toWait } from "../account/words.ts";
 import { Field } from "../components/account/field";
 import { Logo } from "../components/account/logos";
 import { OwnShelf } from "../components/account/shelf";
@@ -26,7 +26,7 @@ export const headers = () => ({ "cache-control": "no-store" });
 
 type Answer =
   | { is: "sent"; email: string; what: "address" | "password" }
-  | { is: "wait"; wait: number }
+  | { is: "wait"; wait: number; isFull?: boolean }
   | { is: "no"; why: "email"; email: string }
   | { is: "done" | "last" | "failed" };
 
@@ -50,7 +50,7 @@ export async function action({ request }: Route.ActionArgs) {
     }
     if (wish === "disconnect") {
       const taken = way ?? (text("way") === "credential" ? "credential" : null);
-      return answer({ is: taken && (await accounts.disconnect(somebody, taken)) ? "done" : "last" });
+      return answer({ is: taken && (await accounts.disconnect(somebody, taken, caller)) ? "done" : "last" });
     }
     if (wish === "address" && somebody.email === null) {
       const email = text("email").trim();
@@ -226,7 +226,7 @@ function SentTo({ email }: { email: string }) {
 }
 
 function troubleText(answer: Answer | undefined): string | null {
-  if (answer?.is === "wait") return `That was a lot of tries. Go on ${inMinutes(answer.wait)}.`;
+  if (answer?.is === "wait") return toWait(answer);
   if (answer?.is === "failed") return "That didn’t work. Try it again.";
   return answer?.is === "last" ? "It’s your only way in." : null;
 }

@@ -14,6 +14,7 @@ beforeAll(async () => {
 const PASSWORD = "a long and good password";
 const loved = (id: number, at = Date.now()) => ({ forget: null, games: [{ id, verdict: "loved" as const, at, changed: at, base: 0 }], traits: [] });
 const accountsWith = async (email: string) => (await sql<{ id: string }[]>`select id from accounts where email = ${email}`).map(({ id }) => id);
+const countAccounts = async () => (await sql`select from accounts`).length;
 const waysOf = async (id: string) => (await sql<{ way: string }[]>`select way from account_ways where account_id = ${id} order by way`).map(({ way }) => way);
 
 describe("every way in, from the first click to the page where somebody was", () => {
@@ -38,6 +39,32 @@ describe("every way in, from the first click to the page where somebody was", ()
     expect(await (await browser.get("/account")).text()).not.toContain(".invalid");
     await other.comeWith("steam", person);
     expect(await other.account()).toBe(id);
+  });
+
+  test("Steam in two tabs at once, for the first time: both are in the same account", async () => {
+    for (let round = 0; round < 8; round++) {
+      const [tabs, person] = [[site.browser(), site.browser(), site.browser()], { id: newNumber() }];
+      const before = await countAccounts();
+      const backs: string[] = [];
+      for (const tab of tabs) backs.push(await tab.goTo("steam", person));
+      const ends = await Promise.all(tabs.map((tab, index) => tab.get(backs[index]!)));
+      expect(ends.map((end) => end.headers.get("location"))).toEqual(["/for-you", "/for-you", "/for-you"]);
+      const ids = await Promise.all(tabs.map((tab) => tab.account()));
+      expect(new Set(ids).size).toBe(1);
+      expect(await waysOf(ids[0]!)).toEqual(["steam"]);
+      expect(await countAccounts()).toBe(before + 1);
+    }
+  });
+
+  test("Google or Discord in two tabs at once leaves no account without a way in", async () => {
+    for (const way of ["google", "discord"] as const) {
+      const [tabs, person] = [[site.browser(), site.browser()], { id: newNumber(), email: newAddress(), isConfirmed: way === "google" }];
+      const before = await countAccounts();
+      const backs: string[] = [];
+      for (const tab of tabs) backs.push(await tab.goTo(way, person));
+      await Promise.all(tabs.map((tab, index) => tab.get(backs[index]!)));
+      expect(await countAccounts()).toBe(before + 1);
+    }
   });
 
   test("a link by mail", async () => {
@@ -194,6 +221,39 @@ describe("one person has one account", () => {
   });
 });
 
+describe("taking a way away", () => {
+  test("signs out the other browsers that came in that way, and no more", async () => {
+    const [email, onDiscord] = [newAddress(), { id: newNumber(), email: newAddress(), isConfirmed: true }];
+    const [here, there, byMail, byPassword] = [site.browser(), site.browser(), site.browser(), site.browser()];
+    await byMail.open(await byMail.tokenFor(email, { do: "password", password: PASSWORD }, "/sign-up"));
+    await byMail.connect("discord", onDiscord);
+    await byPassword.press("/sign-in", { do: "password", email, password: PASSWORD });
+    const steam = { id: newNumber() };
+    await byMail.connect("steam", steam);
+    const onSteam = site.browser();
+    await onSteam.comeWith("steam", steam);
+    for (const browser of [here, there]) await browser.comeWith("discord", onDiscord);
+    const id = await here.account();
+    const all = [here, there, byMail, byPassword, onSteam];
+    const whoIsIn = () => Promise.all(all.map(async (browser) => (await browser.account()) === id));
+    expect(await whoIsIn()).toEqual([true, true, true, true, true]);
+    // Whoever does it stays, although they came in that way themselves.
+    await here.press("/account", { do: "disconnect", way: "discord" });
+    expect(await whoIsIn()).toEqual([true, false, true, true, true]);
+    await here.press("/account", { do: "disconnect", way: "credential" });
+    expect(await whoIsIn()).toEqual([true, false, true, false, true]);
+    await here.press("/account", { do: "disconnect", way: "steam" });
+    expect(await whoIsIn()).toEqual([true, false, true, false, false]);
+  });
+
+  test("that is the last one signs nobody out", async () => {
+    const [one, other, person] = [site.browser(), site.browser(), { id: newNumber() }];
+    for (const browser of [one, other]) await browser.comeWith("steam", person);
+    await one.press("/account", { do: "disconnect", way: "steam" });
+    expect(await other.account()).toBe(await one.account());
+  });
+});
+
 describe("an address that nobody has confirmed", () => {
   test.each(["google", "discord"] as const)("from %s never opens an account that is there", async (way) => {
     const [email, owner, thief] = [newAddress(), site.browser(), site.browser()];
@@ -272,7 +332,7 @@ describe("links from a mail", () => {
     expect(all).toContain(email);
     expect(all).not.toContain(token);
     expect(all).not.toContain(PASSWORD);
-    expect(all).not.toContain(browser.cookies.get("goodplay.asked")!);
+    expect(all).not.toContain(decodeURIComponent(browser.cookies.get("goodplay.asked")!).split(".")[0]!);
   });
 
   test("aren't used up by a program that looks at them ahead of the person", async () => {

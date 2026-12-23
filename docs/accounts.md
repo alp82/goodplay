@@ -18,6 +18,8 @@ Nobody needs an account. Whoever has one finds their games on every device. This
 
 **One address is one account.** Somebody who came with Google yesterday and asks for a link today ends up in the same account. That works because each side has confirmed the address: Google and Discord say so, or a mail to it was opened. Discord also gives addresses that nobody has confirmed. Such an address counts as none: it is not stored, it opens and joins nothing, and the account begins without an address, as with Steam.
 
+**Taking a way away** also signs out the other browsers that came in that way. The last way in stays.
+
 **Two accounts of one person become one** when somebody who is signed in connects a way, or adds an address, that belongs to another account of theirs. They have shown that both are theirs. When the two have different addresses, or different numbers for the same way, they stay apart and the page says so. An account without an address, as Steam makes one, gets the confirmed one that comes with Google or Discord.
 
 **The address gets a mail whenever a way in is added** or a new password is chosen, so that nobody else can do it unnoticed.
@@ -26,7 +28,7 @@ Nobody needs an account. Whoever has one finds their games on every device. This
 
 - **The token stands after the `#`.** A browser never sends that part, so it is in no log. The page takes it out of the address bar at once.
 - **In the browser that asked for it, a link signs in at once.** In any other one somebody has to press "Sign in" first. So a mail program that opens links ahead of its reader uses nothing up.
-- **A password that was chosen while signing up counts only in that same browser.** Otherwise somebody could type in your address with a password of their own, and wait for you to open the mail.
+- **A password that was chosen while signing up counts only in that same browser.** Otherwise somebody could type in your address with a password of their own, and wait for you to open the mail. The browser is known by a cookie that the server has signed.
 - **Each works once, for 30 minutes.** The database has only a hash.
 
 ### Steam
@@ -38,6 +40,8 @@ Steam speaks OpenID 2.0, which better-auth doesn't. [`steam.ts`](../core/account
 The browser's copy is the one that the pages use, with or without an account. [`app/taste/list.ts`](../app/taste/list.ts) keeps it and what the account hasn't heard yet. [`app/account/sync.ts`](../app/account/sync.ts) sends that and gets what is new. [`core/accounts/list.ts`](../core/accounts/list.ts) answers.
 
 - **Every word is a change of its own**, with its time. The later word about a game counts, whichever device it came from. Two devices can say something about different games at once, and both count.
+- **A long list goes in parts**, 500 words at a time. The browser sends the next part once the last one has arrived, and goes on from there after a break. The server takes no more than that in one question.
+- **Lists take turns.** One account has one turn at a time, and all of them together a quarter of the connections to the database. The others are for pages. Whoever has far too much waiting is asked to come back later. [`turns.ts`](../core/accounts/turns.ts) does it, for each running server.
 - **A page asks** when it opens, when somebody comes back to it, after each word, and every 20 seconds while it is in sight. The answer has only what is new since the revision that the device knows.
 - **Without a connection** the changes wait in the browser, also when the page is closed.
 - **A clock can be wrong.** Every question says what time it is on the device. A difference of more than 10 seconds is taken off.
@@ -58,7 +62,7 @@ The browser's copy is the one that the pages use, with or without an account. [`
 |---|---|
 | `accounts` | The address, when it began, and the numbers of accounts that have become this one. Somebody without an address has a stand-in that ends in `.invalid` |
 | `account_ways` | The number at Google, Steam or Discord, or a hash of the password (scrypt) |
-| `account_sessions` | One row for each browser that is signed in, until 90 days after the last visit |
+| `account_sessions` | One row for each browser that is signed in, until 90 days after the last visit, and which way it came in |
 | `account_proofs` | Hashes of links that were sent, for 30 minutes, and visits to Google and the others that aren't finished |
 | `account_tries` | How often something was tried, under a keyed hash. No address and no network can be read from it |
 | `account_lists`, `account_verdicts`, `account_leanings` | What they said about games, and what they corrected |
@@ -86,18 +90,19 @@ npm run accounts -- restore <file>      # adds the accounts that aren't there
 [`test/accounts.test.ts`](../test/accounts.test.ts) and [`test/accounts-safety.test.ts`](../test/accounts-safety.test.ts) check all of this through the site's real addresses, with made-up versions of Google, Discord, Steam and a mailbox ([`made-up/fake-ways.ts`](../made-up/fake-ways.ts), [`made-up/fake-mailbox.ts`](../made-up/fake-mailbox.ts)).
 
 - **Nobody can find out who has an account.** An address with one and an address without get the same text, the same status and the same work, so it takes as long. Only the mail differs.
-- **Tries are limited** for each address and each network, also for addresses that nobody has an account with. [`limits.ts`](../core/accounts/limits.ts) has the numbers. Somebody whose password is being guessed can't use it for a quarter of an hour, but all other ways stay open.
-- **Another site can't act for somebody.** Every change has to come from our own pages, cookies are `HttpOnly` and `SameSite=Lax`, and on a public address `Secure` with the `__Secure-` prefix.
+- **Tries are limited** for each address and each network, also for addresses that nobody has an account with. [`limits.ts`](../core/accounts/limits.ts) has the numbers. Somebody whose password is being guessed can't use it for a quarter of an hour, but all other ways stay open. A network is one IPv4 address, or everything behind the first three groups of an IPv6 one.
+- **The whole site sends 300 links an hour** and then no more, whoever asks. The page says so, and Google, Steam, Discord and passwords go on working. Mails that only tell somebody about their own account always go out.
+- **Another site can't act for somebody.** Every change has to come from our own pages, cookies are `HttpOnly` and `SameSite=Lax`, and on a public address `Secure` with the `__Host-` prefix, so a browser takes them from that very address alone.
 - **After signing in one only gets to a page of Goodplay**, see [`path.ts`](../app/account/path.ts).
-- **A new password ends all other sessions**, and the address gets a mail about it.
+- **A new password ends all other sessions**, and the address gets a mail about it. It also gets one when Google, Steam or Discord opens the account from now on, however that came about.
 - **One account can't reach another's list.** No address and no question names an account that is taken at its word: the session alone says whose list it is.
 - **The server's log has the path, the status and how long it took.** What comes after a `?` is left out, and an error logs no more than its name. [`app/serve.ts`](../app/serve.ts) is a server of our own for that reason.
 
 ## A public site
 
-1. Set `GOODPLAY_URL`, such as `https://goodplay.example`. Links in mails and the way back from Google lead there, whatever a request claims. Without it no form works behind a proxy that ends the encryption.
+1. Set `GOODPLAY_URL`, such as `https://goodplay.example`. Links in mails and the way back from Google lead there, whatever a request claims. Without it no form works behind a proxy that ends the encryption. Browsers then ask for https only, for a year and **for all names below this one too**, such as `blog.goodplay.example`. So each of them needs https as well.
 2. Set `GOODPLAY_SECRET` to at least 32 random characters. Without it there are no accounts. A new one signs everybody out.
-3. Set `SMTP_URL` and `MAIL_FROM`. Without them the ways that need mail stay hidden.
+3. Set `SMTP_URL` and `MAIL_FROM`. Without them the ways that need mail stay hidden. If your mail service sends fewer than 300 an hour, lower "mails of all" in `limits.ts`.
 4. Register `https://goodplay.example/sign-in/callback/google` with Google, and the same with `discord` at the end with Discord.
 5. Behind a proxy, set `GOODPLAY_PROXY_HEADER` to the header in which it adds the visitor's address, such as `CF-Connecting-IP`. Otherwise all visitors count as one network and share its limits.
 6. Make a backup every day.

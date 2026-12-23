@@ -38,7 +38,8 @@ export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home
       "Referrer-Policy": "strict-origin-when-cross-origin",
       // Nobody can lay the page under one of their own and have somebody press "Delete".
       "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
-      ...(home && { "Strict-Transport-Security": "max-age=31536000" }),
+      // For the names below ours as well, so that nobody can answer for one of them without encryption.
+      ...(home && { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" }),
     });
     next();
   });

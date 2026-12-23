@@ -18,7 +18,7 @@ beforeAll(async () => {
   [celeste, hades] = (await sql<{ id: number }[]>`select id from games order by id limit 2`).map(({ id }) => id) as [number, number];
   await sql`insert into accounts (id, email, email_verified) values ('one', 'one@example.com', true), ('two', 'x@no-address.invalid', true)`;
   await sql`insert into account_ways (id, account_id, way, their_id, password) values ('w1', 'one', 'credential', 'one', 'a hash'), ('w2', 'two', 'steam', '76561198000000001', null)`;
-  await sql`insert into account_sessions (id, account_id, token, expires_at) values ('s', 'one', 'a-session-token', now() + interval '1 day')`;
+  await sql`insert into account_sessions (id, account_id, token, way, expires_at) values ('s', 'one', 'a-session-token', 'mail', now() + interval '1 day')`;
   await sql`insert into account_proofs (id, identifier, value, expires_at) values ('p', 'a-hash', 'a-proof', now() + interval '1 day')`;
   const at = Date.now() - 1000;
   await syncList(sql, "one", {
