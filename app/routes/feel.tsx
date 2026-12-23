@@ -19,10 +19,11 @@ import { Wall } from "../components/wall";
 import { calculateForPage, visitorOf } from "../calculating/ask.server.ts";
 import { keep } from "../calculating/kept.ts";
 import { sql } from "../database.server";
-import { canDraw } from "../feel/draw.server.ts";
 import type { Idea } from "../feel/ideas.server.ts";
 import { readPlatforms } from "../feel/platforms.server.ts";
 import { allowed, type Amount, ANY_GAME, EMPTY_MIX, forMe, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
+import { canGuess } from "../feel/riddle.server.ts";
+import { guessPath } from "../feel/rounds.ts";
 import { WORDS } from "../feel/words.ts";
 import { askOnce } from "../taste/ask.ts";
 import { formNow } from "../taste/store.ts";
@@ -39,9 +40,9 @@ export async function loader({ url, request }: Route.LoaderArgs) {
   const mix = readMix(url.searchParams);
   const { page } = readCatalogQuery(url.searchParams);
   const begins = isEmptyMix(mix) && page === 1 && Object.values(mix.among).every((one) => one === null);
-  const [answer, platforms, draws] = await Promise.all([begins ? beginning() : calculateForPage("feel", { mix, page }, visitorOf(request)), readPlatforms(), canDraw(sql)]);
+  const [answer, platforms, guesses] = await Promise.all([begins ? beginning() : calculateForPage("feel", { mix, page }, visitorOf(request)), readPlatforms(), canGuess(sql)]);
   stillThere(url, mix, page, answer);
-  return { mix, page, platforms, draws, own: null, ...answer };
+  return { mix, page, platforms, guesses, own: null, ...answer };
 }
 
 /**
@@ -57,7 +58,7 @@ export async function clientLoader({ url, request, serverLoader }: Route.ClientL
   const answer = isKnown ? await askOnce("feel", form, { search: url.search }, request.signal).catch(() => "failed" as const) : null;
   if (!answer || answer === "failed") return { ...(await serverLoader()), own: answer ?? false };
   stillThere(url, mix, page, answer);
-  return { mix, page, draws: false, own: true, ...answer };
+  return { mix, page, guesses: false, own: true, ...answer };
 }
 clientLoader.hydrate = true as const;
 
@@ -84,7 +85,7 @@ const Head = ({ says }: { says: string }) => (
 );
 
 export default function Feel({ loaderData }: Route.ComponentProps) {
-  const { mix: answered, page, platforms, draws, ideas, like, total, pageCount, searched, own } = loaderData;
+  const { mix: answered, page, platforms, guesses, ideas, like, total, pageCount, searched, own } = loaderData;
   const side = useSide();
   const navigation = useNavigation();
   // The words answer at once. The wall follows when the search has.
@@ -173,10 +174,10 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
           <Field mix={mix} alone={empty} onChange={(to, names) => go(to, { names })} onBackspace={backspace} />
         </Flow>
         <div className="seek-below">
-          {empty && draws && (
-            <Link to={withSide("/draw", side)} className="pill" data-stop="">
+          {empty && guesses && (
+            <Link to={guessPath(side)} className="pill" data-stop="">
               <Icon name="cards" />
-              Draw three cards
+              Which game is it?
             </Link>
           )}
           <Ideas search={search} rows={ideas} compared={compared} labels={labels} onTake={(wish) => go(withWish(latest.current, wish))} onPoint={point} />

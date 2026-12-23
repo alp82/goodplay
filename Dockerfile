@@ -24,8 +24,8 @@ COPY core ./core
 COPY cli ./cli
 COPY ops/upkeep-hourly.sh ./ops/
 COPY --from=build /goodplay/builds ./builds
-# The volume that all versions share begins with these rights, so that no user has to be root to write to it.
-RUN install -d -m 1777 /files
+# The volumes that all versions share begin with these rights, so that no user has to be root to write to them.
+RUN install -d -m 1777 /files /pictures
 USER node
 CMD ["node", "cli/serve.ts"]
 

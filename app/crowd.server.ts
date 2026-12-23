@@ -1,5 +1,6 @@
 import { data } from "react-router";
 import { networkOf } from "../core/accounts/index.ts";
+import { PICTURES } from "../core/pictures/address.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 
 /** A page that isn't there by then is hardly coming, and trying again is quicker. */
@@ -26,6 +27,13 @@ const SEARCHES: Limits = { longest: LONGEST, atOnce: 60, atWork: 4, forOne: 12, 
 
 /** Lists of accounts and answers about a taste stand in lines of their own further on, which are fair to everybody (`turns.ts`, `crew.ts`). Here they only don't wait for ever. */
 const ELSEWHERE: Limits = { longest: LONGEST, atOnce: 200, atWork: 200, forOne: 200, forOneAtWork: 200 };
+
+/**
+ * Pictures that we don't have yet. A page can want a hundred at once, and its
+ * browser asks for all of them together. They wait for IGDB and cost us next to
+ * nothing, but nobody's flood of them may stand in front of the pages.
+ */
+const PICTURES_TO_COME: Limits = { longest: LONGEST, atOnce: 1_000, atWork: 16, forOne: 300, forOneAtWork: 8 };
 
 const LATER = { "Retry-After": String(TRY_AGAIN_AFTER), "Cache-Control": "no-store" };
 const turnedAway = (status: 429 | 503) => data(null, { status, headers: LATER });
@@ -137,11 +145,12 @@ export class Crowd {
   }
 }
 
-const [pages, searches, elsewhere] = [new Crowd(PAGES), new Crowd(SEARCHES), new Crowd(ELSEWHERE)];
+const [pages, searches, elsewhere, pictures] = [new Crowd(PAGES), new Crowd(SEARCHES), new Crowd(ELSEWHERE), new Crowd(PICTURES_TO_COME)];
 /** On this computer everybody has the same address, and nobody is a stranger. */
 const HERE = /^(127\.|unknown$|0:0:0$)/;
 
 function lineFor({ pathname, searchParams }: URL): Crowd {
+  if (pathname.startsWith(PICTURES)) return pictures;
   if (pathname === "/taste/named" || searchParams.get("q")) return searches;
   return pathname === "/account/list" || pathname.startsWith("/taste/") ? elsewhere : pages;
 }

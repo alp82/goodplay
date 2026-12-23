@@ -5,6 +5,7 @@
  */
 export { type Among, findAmong } from "./among.ts";
 export type { Aspect } from "./aspects.ts";
+export { pickTelling } from "./correlation.ts";
 export type { FeelIdea } from "./ideas.ts";
 export { type Degree, type FeelQuery, isEmptyFeelQuery, MOST_START_GAMES, MOST_WISHES, readFeelQuery, writeFeelQuery } from "./query.ts";
 export { type FeelPage, type FeelReason, type FeelResult, findByFeel, type WishedAspect } from "./search.ts";

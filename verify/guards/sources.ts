@@ -17,6 +17,7 @@ const COLLECTORS = ["Q21039459", "Q150248", "Q40160", "Q131917281", "Q117190337"
 /** Where a program of ours sends requests. A new place is a new source, or somebody's data that leaves. */
 const REQUESTS_FROM = new Set([
   "core/igdb/client.ts", "core/steam/client.ts", "core/wikidata/client.ts", "core/wikipedia/client.ts",
+  "core/pictures/client.ts",
   "app/taste/ask.ts", "app/components/feel/use-answer.ts",
   // It is asked, and asks nobody.
   "app/serve.ts",
@@ -35,8 +36,8 @@ const SITES = new Set([
   "query.wikidata.org", "www.wikidata.org", "en.wikipedia.org",
   "www.pcgamingwiki.com", "strategywiki.org", "www.humblebundle.com",
   "github.com", "www.w3.org",
-  // The rules of the pictures' owner, and the name of the format for search engines.
-  "www.twitch.tv", "www.sitemaps.org",
+  // The name of the format for search engines.
+  "www.sitemaps.org",
   // Signing in with Steam, and the names of its fields.
   "steamcommunity.com", "specs.openid.net",
   // Where a form may lead, for signing in with them.
@@ -76,6 +77,12 @@ export const sources: Rule[] = [
     mend: "Go through the client that keeps the source's limits. A new source needs its terms read first (docs/research/game-data-sources.md), a client of its own, and its name on the list in verify/guards/sources.ts.",
     find: () => atLeast(4, "requests", linesIn(/^(core|app|cli)\/.*\.(ts|tsx)$/).filter(({ text }) => /\bfetch\(|XMLHttpRequest|sendBeacon|new (WebSocket|EventSource)\b|from "node:https?"/.test(text)))
       .filter(({ file }) => !REQUESTS_FROM.has(file)).map(({ at }) => `${at} sends a request of its own`),
+  },
+  {
+    says: "Only our server asks IGDB for pictures, and never a browser",
+    mend: "Use pictureAddress() from core/pictures/address.ts. Otherwise IGDB learns who looks at what, and app/policy.ts lets no browser load it.",
+    find: () => atLeast(1, "address of IGDB's pictures", linesIn(/^(core|app|cli)\/.*\.(ts|tsx|css)$/).filter(({ text }) => text.includes("images.igdb.com")))
+      .filter(({ file }) => file !== "core/pictures/client.ts").map(({ at }) => `${at} names it`),
   },
   {
     says: "The code names only sites that we know",

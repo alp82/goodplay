@@ -80,6 +80,8 @@ services:
       GOODPLAY_URL: ${GOODPLAY_URL}
       GOODPLAY_SECRETS: /run/secrets
       GOODPLAY_SHARED_FILES: /files
+      GOODPLAY_PICTURES: /pictures
+      GOODPLAY_PICTURES_GB: ${GOODPLAY_PICTURES_GB:-}
       GOODPLAY_PROXY_HEADER: X-Forwarded-For
       MAIL_FROM: ${MAIL_FROM:-}
       GOODPLAY_OWNER_NAME: ${GOODPLAY_OWNER_NAME:-}
@@ -89,6 +91,8 @@ services:
       GOODPLAY_MAILED_BY: ${GOODPLAY_MAILED_BY:-}
     volumes:
       - files:/files
+      # Not in the backups: whatever is missing is fetched again.
+      - pictures:/pictures
       - ${GOODPLAY_HOME}/secrets/site:/run/secrets:ro
     # With a fingerprint for all 20,800 games in the queue it takes 960 MB.
     mem_limit: 1536m
@@ -149,5 +153,6 @@ networks:
 volumes:
   data:
   files:
+  pictures:
   certificates:
   proxy:

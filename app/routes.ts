@@ -7,7 +7,8 @@ export default [
   route("feel", "routes/feel.tsx"),
   route("feel/suggest", "routes/feel-suggest.ts"),
   route("feel/games", "routes/feel-games.ts"),
-  route("draw", "routes/draw.tsx"),
+  route("which-game", "routes/which-game.tsx"),
+  route("draw", "routes/draw.ts"),
   route("for-you", "routes/for-you.tsx"),
   route("taste/:what", "routes/taste.ts"),
   route("about", "routes/about.tsx"),
@@ -22,4 +23,5 @@ export default [
   route("robots.txt", "routes/robots.ts"),
   route("sitemap.xml", "routes/sitemap.ts"),
   route("health", "routes/health.ts"),
+  route("pictures/:size/:file", "routes/picture.ts"),
 ] satisfies RouteConfig;
