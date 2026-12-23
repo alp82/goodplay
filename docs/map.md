@@ -15,6 +15,8 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/feel/` | Finding by feel, and how alike two games are. It keeps all fingerprints in memory | knows a trait by name |
 | `core/taste/` | What follows from what somebody said. It stores nothing | |
 | `core/accounts/`, `app/account/` | Signing in, and somebody's list on the server | touches the tables `account…` |
+| `core/upkeep/`, `core/backup/` | What is due and when, and copies of what can't be fetched again | |
+| `core/audit/` | Counting what is wrong in the catalog: `npm run audit` | |
 | `core/db/` | Connections, migrations, locks | |
 | `app/routes/` | One file for each address. It asks `core/` and shows the answer | |
 | `app/wall/` | How big a cover is and where it hangs. The same on the server and in the browser | sizes a cover |
@@ -22,9 +24,10 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `cli/` | Commands. They read arguments and call `core/` | |
 | `made-up/` | Invented games, and made-up versions of every service, for tests and the demo | |
 | `scaffold/` | What `npm run new` writes | |
+| `verify/` | The guards behind `npm run verify`, and their lists | |
 
 - **`core/`, `cli/` and `made-up/` never import from `app/`**, and lint says so. Node runs their `.ts` files as they are, so imports end in `.ts` and there is no `enum`.
-- **Pages import from `core/feel/index.ts`**, and not from the files behind it.
+- **Every part of `core/` has a door.** A new part is entered through its `index.ts` only, and older ones through the files that `verify/doors.ts` names. So the rest of a part can change without anybody noticing.
 - **A database holds real games or made-up ones, never both.** `catalog_origin` says which, and imports refuse the other kind.
 
 ## From an address to the covers
