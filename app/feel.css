@@ -635,7 +635,8 @@
     row-gap: 8px;
   }
   .seek-asks {
-    font-size: 1.375rem;
+    /* One line on every phone. */
+    font-size: min(1.375rem, 5.8vw);
   }
   .field[data-alone] input {
     height: 48px;
