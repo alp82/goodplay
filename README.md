@@ -15,6 +15,8 @@ npm run db:up
 npm run demo
 ```
 
+`.env` names the database. Nothing is guessed without it, so a second checkout can't end up at your real catalog. After an update, `npm run db:migrate` brings the database up to date.
+
 `npm run demo` fills a separate database with 39 invented games and prints the command that shows them:
 
 ```sh

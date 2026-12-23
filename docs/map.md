@@ -65,7 +65,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 
 ## Five places where a newcomer breaks something
 
-1. **Running a command in a new worktree without a `.env`.** It applies the migrations of its folder to the real catalog, even if it only reads. [Name another database first](recipes/README.md#before-the-first-command).
+1. **Naming the real catalog in a new worktree.** `npm run db:migrate`, `import` and `upkeep` would put its unfinished migrations there for good. [Name another database first](recipes/README.md#before-the-first-command).
 2. **Changing a rule and forgetting the rebuild.** A new score rule or a new reason changes no page until `npm run rebuild` ran. Tests rebuild by themselves, so they stay green.
 3. **Putting something about a person where it stays:** in an address, a log, an error or a cache. `test/taste-pages.test.ts` guards the answers that it lists, so a new one has to go on its list.
 4. **Changing what is written in two worlds.** The type sizes of a cover's words are in `app.css` and in `caption.ts`, and the wall is worked out on the server and in the browser. Change one of them and words are cut, or covers jump.

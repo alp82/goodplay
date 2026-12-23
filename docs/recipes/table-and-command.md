@@ -39,7 +39,7 @@ First decide what the table is, because that decides everything else:
 
 | Mistake | Instead | Caught by |
 |---|---|---|
-| A command that only reads ran in a new worktree without `.env`, and would have put its migration into the real catalog | [Give the worktree a `.env`](README.md#before-the-first-command) first | By eye |
+| A command that only reads ran in a new worktree without `.env`, and would have put its migration into the real catalog | Only a command that brings a catalog up to date passes `migrates` to `run`. [Give the worktree a `.env`](README.md#before-the-first-command) all the same | commands |
 | An applied migration was edited, so databases differ | The next number | `npm run verify` |
 | Two branches took the same number | `npm run new` looks at all branches and worktrees | `npm run verify`, after merging |
 | A new column was added to the `insert` and not to `on conflict`, so it never changed again | All three places | A test that changes the value |
