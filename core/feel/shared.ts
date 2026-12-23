@@ -7,7 +7,7 @@ const WORTH_NAMING = 5;
 /** Of the many choices that two games share, one is a nice detail and more are trivia. Most traits have nothing but trivia. */
 const MOST_CHOICES = 1;
 const NAMED_CHOICES = new Set([
-  "kind.names", "world.places", "world.periods", "story.kind_of_story", "lead.role", "make.in_charge_of", "play.sports", "play.table_games", "theme.subjects",
+  "kind.names", "world.places", "world.periods", "story.kind_of_story", "lead.role", "make.in_charge_of", "play.sports", "theme.subjects",
 ]);
 const LOOKED_AT = 30;
 

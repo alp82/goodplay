@@ -220,8 +220,8 @@ const KEPT_FILTERS = 20;
 const KEPT_FOR = 60_000;
 
 async function readAllowed(sql: Database, { prints }: Feel, query: FeelQuery): Promise<Allowed> {
-  const { genre, theme, platform, from, to, score, erotic } = query;
-  const key = JSON.stringify([genre, theme, platform, from, to, score, erotic]);
+  const { like: _, more: __, less: ___, never: ____, page: _____, ...filter } = query;
+  const key = JSON.stringify(filter);
   let filters = lastAllowed.get(prints);
   if (!filters) lastAllowed.set(prints, (filters = new Map()));
   const last = filters.get(key);
