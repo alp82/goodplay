@@ -15,8 +15,8 @@ const TELLING = [
   /\b(this|the) (page|wall|list|button|icon|heart|color|size) (is|shows?|means?|has|will|lets)\b/i,
   /\bto (change|remove|add|open|close|see|start|show|hide|undo) (it|them|this|a|the)\b/i,
 ];
-/** "How the score works" is about the score, and that takes sentences. */
-const EXPLAINS = new Set(["app/routes/about.tsx"]);
+/** "How the score works" is about the score, and the law asks for the other one. Both take sentences. */
+const EXPLAINS = new Set(["app/routes/about.tsx", "app/routes/privacy.tsx"]);
 /** The sources' terms ask for these words. */
 const CREDIT = /not affiliated with or endorsed by/;
 

@@ -2,7 +2,7 @@
 
 Goodplay helps you find a video game worth playing. It has a page for every game that [IGDB](https://www.igdb.com/) knows, with one score from critics and players, the sources behind that score, and similar games with a reason for each. It is a sibling of [GoodWatch](https://goodwatch.app), which does the same for movies and shows.
 
-It runs on your own computer. There is no public version yet.
+It runs on your own computer. There is no public version yet, but [one command](docs/going-online.md) puts it on a server.
 
 ## Start it
 
@@ -49,7 +49,7 @@ npm run dev
 | `npm run import:pictures` | Reads only the wide pictures behind the games' pages. Needed once for a catalog that was imported before they existed. The other imports bring them along. | 4 minutes for 438,000 ids |
 | `npm run import:update` | Reads what changed since the last import, then calculates again. | Half a minute for a few hundred games, and 2 minutes of calculating |
 | `npm run steam` | Fetches how many Steam reviews are positive, for the best known games first, and again for totals that have probably changed. Of games with 200 reviews it also asks how many are positive in the last 90 days and from the Steam Deck. Without `--limit` it goes on through all 184,000 games with a Steam page, at most 100,000 a day. | About 110 games a minute |
-| `npm run wikidata` | Reads names in more languages and links to wikis, stores and Wikipedia from Wikidata. It needs no account. The first run reads 194,000 items, and later ones only those that changed. | About 30 minutes the first time, then 2 minutes when little changed |
+| `npm run wikidata` | Reads awards, names in more languages and links to wikis, stores and Wikipedia from Wikidata. It needs no account. The first run reads 194,000 items, and later ones only those that changed. | About 30 minutes the first time, then 2 minutes when little changed |
 | `npm run wikipedia` | Reads what single magazines and sites gave a game, from the review tables of English Wikipedia. Run it after `npm run wikidata`, which knows the article of each game. It needs no account, and asks 8 times a minute. The first run reads 16,800 articles, and later ones only those that changed. | About 45 minutes the first time, then 5 to 10 |
 | `npm run rebuild` | Calculates matches, scores, search and similar games again from what is stored. Run it after Steam totals, Wikidata's items or Wikipedia's reviews came in. | About 3 minutes |
 | `npm run audit` | Counts what is wrong in the catalog, against a list of games and searches that must be right, and says what got worse since the last time. Upkeep runs it after each of its rebuilds. [`docs/catalog-quality.md`](docs/catalog-quality.md) explains it. | Half a minute |
@@ -115,8 +115,9 @@ The app explains the details on its page "How the score works". The numbers behi
 ```sh
 npm run verify            # is this change fine? 5 to 20 seconds for a small one
 npm run verify -- --all   # everything, before a push
-npm run build
-npm start
+npm run build             # a new version, in a folder of its own. A site that runs goes on with the old one
+npm start                 # runs the newest one, and starts it again when it dies
+npm run build -- back     # makes the version before it the current one
 ```
 
 [`docs/verify.md`](docs/verify.md) explains what runs and how to mend each kind of failure. The tests have a database server of their own (`npm run db:test`), which `npm run verify` starts. They never touch your catalog, and they contact none of the sources, and neither Google nor Discord.
@@ -134,12 +135,13 @@ To add something, start with [`docs/recipes/`](docs/recipes/README.md). `npm run
 - [`docs/taste.md`](docs/taste.md) explains how somebody's own taste is learned, measured and kept private.
 - [`docs/accounts.md`](docs/accounts.md) explains signing in, the list on several devices, and how both are kept safe.
 - [`docs/upkeep.md`](docs/upkeep.md) explains how the catalog stays up to date, what is backed up, and what to do when something is wrong.
+- [`docs/going-online.md`](docs/going-online.md) has the steps to a public site, what it withstands, and what its owner has to decide.
 - [`docs/performance.md`](docs/performance.md) shows how fast pages and searches are with 400,000 games.
 
 `npm run db:down` stops the database and keeps its data. `docker compose down --volumes` deletes the data too.
 
 ## Data and credits
 
-Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. What single critics gave a game comes from [Wikipedia](https://en.wikipedia.org/) and [Wikidata](https://www.wikidata.org/), and some names and links from Wikidata. Its data is free for everyone to use. Goodplay is not affiliated with or endorsed by any of them. Goodplay is non-commercial, and IGDB's free terms depend on that. Before it goes public, read the open questions about Steam's permission in the research document.
+Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. What single critics gave a game comes from [Wikipedia](https://en.wikipedia.org/) and [Wikidata](https://www.wikidata.org/), and awards and some names and links from Wikidata. Its data is free for everyone to use. Goodplay is not affiliated with or endorsed by any of them. Goodplay is non-commercial, and IGDB's free terms depend on that. Before it goes public, read the open questions about Steam's permission in the research document.
 
 The typeface is [Mona Sans](https://github.com/github/mona-sans) under the [SIL Open Font License](app/fonts/OFL.txt). The pixel effects are drawn with [pixelfx](https://github.com/patch-gg/pixelfx) under the [MIT License](app/fx/NOTICE.md).

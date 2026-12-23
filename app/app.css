@@ -1561,6 +1561,36 @@ body:has(.scene) .search-form {
   width: 18px;
   height: 18px;
 }
+.awards {
+  margin-top: 26px;
+}
+.awards h3 {
+  font-size: 0.9375rem;
+  font-weight: 660;
+}
+.awards ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0 18px;
+  margin-top: 10px;
+}
+.awards li {
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  color: var(--ink-2);
+  /* So that no year stands alone on a line. */
+  text-wrap: balance;
+}
+.awards strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
 .source-credit {
   margin-top: 12px;
   font-size: 0.8125rem;
@@ -1649,6 +1679,23 @@ summary {
   max-width: 68ch;
   font-size: 1.0625rem;
   line-height: 1.6;
+}
+.about section > ul {
+  display: grid;
+  gap: 10px;
+  max-width: 68ch;
+  margin: 0;
+  padding-left: 1.2em;
+  list-style: disc;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.about address {
+  display: grid;
+  justify-items: start;
+  font-size: 1.1875rem;
+  font-style: normal;
+  line-height: 1.5;
 }
 .about-ring {
   --ring: 200px;

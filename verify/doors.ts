@@ -13,7 +13,7 @@ const DOORS: Record<string, string[]> = {
   // `ways` also runs in the browser, and `backup` every day. Neither needs the library for signing in.
   accounts: ["index", "ways", "backup"],
   // The pages' whole way into the catalog, and what a name or an address is.
-  catalog: ["game", "names", "overview", "query", "rebuild", "search", "releases", "spelling", "foldings", "same-game", "corrections"],
+  catalog: ["findable", "game", "names", "overview", "query", "rebuild", "search", "releases", "spelling", "foldings", "same-game", "corrections"],
   db: ["client", "locks", "migrate", "backup"],
   // `query` also runs in the browser, which must not load the rest. `memory` has the fingerprints for whoever compares by themselves.
   feel: ["index", "query", "similar", "memory"],
@@ -25,7 +25,7 @@ const DOORS: Record<string, string[]> = {
   steam: ["client", "extras", "sync"],
   // `changes` is what a browser and somebody's account say to each other. `players` and `blind-players` are the invented ones that `npm run taste` and the judged lists measure with.
   taste: ["ask", "blind-players", "changes", "match", "players", "proof", "strands", "taste", "verdicts", "wall"],
-  wikidata: ["client", "import", "links", "rebuild"],
+  wikidata: ["awards", "client", "import", "links", "rebuild"],
 };
 
 /** "feel" for core/feel/words.ts, and null for everything outside of a part. */

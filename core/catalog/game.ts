@@ -11,6 +11,7 @@ import { GAME_TYPE } from "../igdb/terms.ts";
 import { linksToAdd, type NamedLink } from "../wikidata/links.ts";
 import { isProgramFile } from "./names.ts";
 import { heldVotes } from "../scoring/votes.ts";
+import { type Awards, readAwards } from "../wikidata/awards.ts";
 import { readExtras, type SteamExtras } from "../steam/extras.ts";
 import { firstRelease, portsOf, UNFINISHED } from "./releases.ts";
 import { cardColumns, type GameCard } from "./search.ts";
@@ -62,6 +63,7 @@ export interface GamePage {
   sources: SourceScore[];
   /** What single critics said, also when the score takes its critics from elsewhere. */
   critics: Critics;
+  awards: Awards | null;
   facts: {
     platforms: Named[];
     genres: Named[];
@@ -126,9 +128,10 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     where c.game_id = ${id}`;
   if (!game) return null;
 
-  const [sources, critics, companies, releases, websites, stores, wikidata, folded, versions, mods, similar, terms] = await Promise.all([
+  const [sources, critics, awards, companies, releases, websites, stores, wikidata, folded, versions, mods, similar, terms] = await Promise.all([
     readSources(sql, id),
     readCritics(sql, id),
+    readAwards(sql, id, game.entries),
     sql<{ name: string; developer: boolean; publisher: boolean }[]>`
       select t.name, developer, publisher from game_companies gc
       join terms t on t.kind = 'company' and t.id = gc.company_id
@@ -155,17 +158,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     sql<{ kind: string; url: string }[]>`
       select distinct w.kind, w.url from external_ids e join wikidata_links w on w.item = e.external_id
       where e.game_id = any(${game.entries}::int[]) and e.source = 'wikidata' and e.decision = 'verified'`,
-    sql<FoldedGame[]>`
-      select g.id, g.name, f.kind, t.name as type, first.label as "releaseLabel",
-        coalesce(s.state, 'none') as "scoreState", s.combined
-      from foldings f join games g on g.id = f.game_id
-      left join game_scores s on s.game_id = g.id
-      left join terms t on t.kind = 'game-type' and t.id = g.type_id
-      left join lateral (
-        ${firstRelease(sql, sql`g.id`, today)}
-      ) first on true
-      where f.main_game_id = ${id} and f.kind <> 'port' and g.removed_at is null
-      order by first.date nulls last, g.name`,
+    readFolded(sql, id, today),
     readVersions(sql, id, game.entries),
     readMods(sql, game.entries),
     readSimilar(sql, id),
@@ -191,6 +184,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       game: shown,
       sources,
       critics,
+      awards,
       facts: {
         platforms: named("platform"),
         genres: named("genre"),
@@ -229,6 +223,21 @@ type GameRow = GamePage["game"] & {
 };
 
 const MODS_SHOWN = 12;
+
+/** The editions and add-ons that have no page of their own. */
+function readFolded(sql: Database, id: number, today: Date) {
+  return sql<FoldedGame[]>`
+    select g.id, g.name, f.kind, t.name as type, first.label as "releaseLabel",
+      coalesce(s.state, 'none') as "scoreState", s.combined
+    from foldings f join games g on g.id = f.game_id
+    left join game_scores s on s.game_id = g.id
+    left join terms t on t.kind = 'game-type' and t.id = g.type_id
+    left join lateral (
+      ${firstRelease(sql, sql`g.id`, today)}
+    ) first on true
+    where f.main_game_id = ${id} and f.kind <> 'port' and g.removed_at is null
+    order by first.date nulls last, g.name`;
+}
 
 /** Each source's own numbers beside what the score made of them. */
 async function readSources(sql: Database, id: number): Promise<SourceScore[]> {

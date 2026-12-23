@@ -8,8 +8,10 @@ import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
 import { RECENT_DAYS } from "../../core/steam/extras.ts";
 import { Cover, coverArt } from "../components/cover";
+import { Awards } from "../components/awards";
 import { Critics } from "../components/critics";
 import { OwnFeel } from "../components/feel/own-feel";
+import { GameHead } from "../components/game-head";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
 import { Pixels } from "../components/pixels";
@@ -62,7 +64,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, critics, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, words, why }: Route.ComponentProps["loaderData"]) {
+function Page({ game, sources, critics, awards, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, words, why }: Route.ComponentProps["loaderData"]) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
@@ -78,8 +80,7 @@ function Page({ game, sources, critics, facts, releases, websites, stores, wikid
   );
   return (
     <main id="content">
-      <title>{`${game.name}${game.releaseYear ? ` (${game.releaseYear})` : ""} - Goodplay`}</title>
-      {game.summary && <meta name="description" content={game.summary.slice(0, 160)} />}
+      <GameHead game={game} />
       {game.scene && <Scene picture={game.scene} />}
       <article className="game" data-scene={game.scene ? "" : undefined}>
         <header className="game-head">
@@ -118,6 +119,7 @@ function Page({ game, sources, critics, facts, releases, websites, stores, wikid
                 <SideNote game={game} />
               </div>
               <Verdict game={game} />
+              <Awards awards={awards} />
               <Sources sources={sources} scored={game.scoreState === "complete"} />
               <Critics critics={critics} />
             </section>

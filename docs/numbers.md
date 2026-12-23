@@ -20,7 +20,7 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 2000, 78 · Wikipedia's critics 3, 5, 70 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured. Steam's 2,000 were measured against IGDB's players and critics | scoring |
+| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 2000, 78 · Wikipedia's critics 3, 5, 70 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured. Steam's 2,000 were measured against IGDB's players and critics. Of the two lists of critics only the longer one counts: where IGDB has 3 or 4 and Wikipedia more, Wikipedia's agree with players at 0.61 and IGDB's at 0.51 | scoring |
 | `SHARED` | 0.65 | How much of what one side finds better than average the other does too. Only for the order | scoring |
 | `ENOUGH_GAMES_FOR_AVERAGE` | 50 | From so many games on, the measured average replaces the assumed one | scoring |
 | `ENOUGH_GAMES_FOR_CALIBRATION` | 500 | The same for turning a share of positive Steam reviews into a rating | scoring |
@@ -465,6 +465,14 @@ More times are in the table [Motion](look.md#motion).
 |---|---|---|---|
 | `MAX_LOST_REVIEWS` | 0.2 | An answer that lacks more of the known scores is not believed | wikidata |
 
+### `core/wikidata/awards.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MAX_LOST_AWARDS` | 0.2 | An answer that lacks more of the known awards is not believed | wikidata |
+| `MOST_YEARS_EARLY` | 5 | Outer Wilds won four years before it came out. F1 2020 has an award of 2011 on Wikidata, which belongs to another game | wikidata |
+| `SHOWN` | 6 | One row on a desk and three on a phone. 41 of 746 games have more | wikidata |
+
 ### `core/wikipedia/client.ts`
 
 | Name | Value | Why | Held by |
@@ -529,6 +537,61 @@ What follows from them is in [upkeep.md](upkeep.md).
 | `KEEP` | 7 days, 5 weeks, 12 months | One backup of each stays | backup |
 | `MOST_LOST` | 0.05 | A database that has less than the last backup by this share has lost something | backup |
 
+## The server
+
+What happens beyond these is in [going-online.md](going-online.md#what-it-withstands).
+
+### `core/db/client.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `FOR_PAGES` | query 5_000, lock 2_000, reach 3 | Milliseconds that a query of the site may take and wait for a lock, and seconds to reach the database. Its slowest query needs less than one. Commands have no limit | slow-database |
+
+### `app/crowd.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LONGEST` | 8_000 | Milliseconds until a page says "Try again". Who still waits then is hardly staying | slow-database |
+| `PAGES` | 200 here, 16 at work, 24 and 2 of one network | The last of 200 waits two seconds on two cores. Sixteen keep ten connections to the database busy, and more only take turns. With 4 of one network, a flood from there made others wait twice as long | nobody |
+| `SEARCHES` | 60 here, 4 at work, 12 and 2 of one network | A search costs the database as much as five pages. Before they had a line of their own, fifty at once made every page wait six seconds | nobody |
+| `ELSEWHERE` | 200 here, all at work | Lists of accounts and answers about a taste have lines of their own further on. Here they only don't wait for ever | busy, accounts-safety |
+| `TRY_AGAIN_AFTER` | 5 | Seconds, for programs that come again by themselves | crowd |
+
+### `app/remember.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PATIENCE` | 1_000 | Milliseconds that a page waits for something that it can do without | no-database |
+
+### `app/serve.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `CONNECTIONS` | headers 10_000, all of it 30_000, looked at every 2_000, headers of 16_384 | Milliseconds and bytes. Somebody who sends a letter a second holds a connection for good otherwise | nobody |
+| `MOST_CONNECTIONS` | 2_000 | Without a proxy in front. Each takes some 20 KB | nobody |
+| `KEPT_OPEN_FOR_PROXY` | 130_000 | Milliseconds, longer than the two minutes of `ops/online/Caddyfile` | nobody |
+| `LONGEST_PATH` | 200 | Letters of an address in the log | serve |
+
+### `cli/serve.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `FINISH_WITHIN` | 12_000 | Milliseconds for the pages that are under way when a server ends. More than `LONGEST`, and less than the 20 seconds of `ops/online/compose.yaml` | nobody |
+| `LONGEST_SILENCE` | 30_000 | Milliseconds until a server counts as hanging | nobody |
+| `FIRST_PAUSE`, `LONGEST_PAUSE` | 500 · 30_000 | Milliseconds before a dead server is started again, twice as long each time | serve |
+
+### `core/builds.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEPT` | 3 | Versions: the one that runs, the one to go back to, and one more for pages that are still open | serve |
+
+### `core/catalog/findable.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST` | 49_000 | Games in the sitemap. A file may name 50,000 addresses, and today it has 27,932 | terms |
+
 ## In two places, on purpose or not yet
 
 - **How much of a list may be missing** before an import doubts it stands in `core/igdb/`, `core/wikidata/` and `core/wikipedia/`, as `MAX_REMOVED_SHARE`. One is about games, one about items and one about articles, so they needn't agree.
@@ -563,3 +626,9 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `KEPT` | 20 | Filled catalogs that stay on the server for tests, 10 MB each, because every worktree has its own | nobody |
+
+### `test/support/leftovers.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LONGEST_RUN` | 2 hours | After that a test's database is dropped although nobody can tell whether its run is over. One that somebody is connected to stays | leftovers |

@@ -1,6 +1,7 @@
 import type { Database, Transaction } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
 import { count as inWords, Doubt, tooMany } from "../doubt.ts";
+import { AWARDS_QUERY, readItemAwards, storeItemAwards } from "./awards.ts";
 import { WikidataOverloadError, type WikidataClient } from "./client.ts";
 import { detailsQuery, GAME_CLASSES_QUERY, idOf, listQueries, readItems, type WikidataItem } from "./items.ts";
 import { readItemReviews, REVIEWS_QUERY, storeItemReviews } from "./reviews.ts";
@@ -65,14 +66,18 @@ async function work(options: WikidataImportOptions): Promise<WikidataImportResul
   } else {
     const versions = await askForVersions(client, classes, signal);
     const reviews = versions && (await client.ask(REVIEWS_QUERY, signal));
-    if (!reviews) return done("stopped");
+    const awards = reviews && (await client.ask(AWARDS_QUERY, signal));
+    if (!awards) return done("stopped");
     listed = versions.size;
-    // Together, so that a list never counts when its reviews are doubted.
+    // Together, so that a list never counts when its reviews or awards are doubted.
     const stored = await sql.begin(async (tx) => {
       await storeList(tx, versions, startedAt, options.trust ?? false);
-      return storeItemReviews(tx, readItemReviews(reviews), options.trust ?? false);
+      return {
+        reviews: await storeItemReviews(tx, readItemReviews(reviews), options.trust ?? false),
+        awards: await storeItemAwards(tx, readItemAwards(awards), options.trust ?? false),
+      };
     });
-    log(`${listed} items and ${stored} reviews by magazines listed.`);
+    log(`${listed} items, ${stored.reviews} reviews by magazines and ${stored.awards} awards listed.`);
   }
 
   const [due] = await sql<{ items: number }[]>`

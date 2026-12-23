@@ -22,11 +22,14 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/db/` | Connections, migrations, locks | |
 | `app/routes/` | One file for each address. It asks `core/` and shows the answer | |
 | `app/calculating/` | Two workers beside the thread that makes the pages. Whatever compares a game with all others runs there, by its name in `questions.ts` | starts a thread |
+| `app/serve.ts`, `cli/serve.ts`, `core/builds.ts` | The server, what starts it again and changes it over, and the versions in `builds/` | writes a line per request |
+| `app/crowd.server.ts` | Whose turn it is. No page waits for ever, and nobody can take all places | |
 | `app/wall/` | How big a cover is and where it hangs. The same on the server and in the browser | sizes a cover |
 | `app/feel/`, `app/taste/` | Words, addresses and state for those pages | |
 | `cli/` | Commands. They read arguments and call `core/` | |
 | `made-up/` | Invented games, and made-up versions of every service, for tests and the demo | |
 | `scaffold/` | What `npm run new` writes | |
+| `ops/online/` | Everything for a [public server](going-online.md) | |
 | `verify/` | The guards behind `npm run verify`, and their lists | |
 
 - **`core/`, `cli/` and `made-up/` never import from `app/`**, and lint says so. Node runs their `.ts` files as they are, so imports end in `.ts` and there is no `enum`.
@@ -57,6 +60,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | About | The truth | Made from it |
 |---|---|---|
 | What IGDB says about a game | `games` and `releases`. The names of its genres, themes, modes and keywords are in `terms` | `catalog` |
+| What a game won | `wikidata_awards`, and which awards we name in `core/wikidata/award-list.ts` | nothing, a page reads it |
 | What a critic gave | `wikipedia_reviews` and `wikidata_reviews`, as written, and the reading of it in `core/critics/scores.ts` | `observations` of the source `wikipedia` |
 | What IGDB has wrong about a game | `core/catalog/corrections.ts`, with a reason for each | `corrections`, `catalog` |
 | A score | `observations`, and the rule in `core/scoring/score.ts` | `game_scores`, `catalog` |

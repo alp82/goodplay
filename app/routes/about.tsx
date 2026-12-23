@@ -5,8 +5,10 @@ import { findGames, type GameCard } from "../../core/catalog/search.ts";
 import { ruleEntries } from "../../core/scoring/score.ts";
 import { Cover } from "../components/cover";
 import { Name } from "../components/name";
+import { PageHead } from "../components/page-head";
 import { Ring, Score } from "../components/score";
 import { sql } from "../database.server";
+import { remember } from "../remember.server";
 import { type CoverSize, coverSize, GROWS_AT } from "../wall/cover-size.ts";
 import type { Route } from "./+types/about";
 
@@ -26,18 +28,25 @@ const SIZES = [
   { size: 4, from: THIRD, points: `${THIRD} and up` },
 ] satisfies { size: CoverSize; from: number; points: string }[];
 
-/** A well-known game of every size, where the catalog has one. */
-export async function loader() {
-  const lists = await Promise.all(
-    SIZES.map(({ from }) => findGames(sql, readCatalogQuery(new URLSearchParams({ score: String(from), sort: "popular" })))),
-  );
-  return { examples: SIZES.map(({ size }, index) => lists[index]!.games.find((game) => game.coverImageId && coverSize(game, "both") === size) ?? null) };
-}
+const TEN_MINUTES = 600_000;
+
+/** A well-known game of every size, where the catalog has one. The page is about the score, so it is there without them, too. */
+const examples = remember(
+  async (): Promise<(GameCard | null)[]> => {
+    const lists = await Promise.all(
+      SIZES.map(({ from }) => findGames(sql, readCatalogQuery(new URLSearchParams({ score: String(from), sort: "popular" })))),
+    );
+    return SIZES.map(({ size }, index) => lists[index]!.games.find((game) => game.coverImageId && coverSize(game, "both") === size) ?? null);
+  },
+  { instead: SIZES.map(() => null), goodFor: () => TEN_MINUTES },
+);
+
+export const loader = async () => ({ examples: await examples() });
 
 export default function About({ loaderData }: Route.ComponentProps) {
   return (
     <main id="content" className="about">
-      <title>How the score works - Goodplay</title>
+      <PageHead title="How the score works" description="How Goodplay makes one score out of critics and players, which sources it takes, and when there is none." path="/about" />
       <h1>How the score works</h1>
       <section>
         <h2>One score from two sides</h2>
@@ -128,7 +137,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         </p>
         <p>
           What single magazines and sites gave a game comes from the articles on <a href="https://en.wikipedia.org/">Wikipedia</a> and
-          from <a href="https://www.wikidata.org/">Wikidata</a>. Where IGDB has fewer than three critics, they are the critics of our score.
+          from <a href="https://www.wikidata.org/">Wikidata</a>. Our score takes their critics or IGDB's, whichever are more.
         </p>
         <p>
           Steam review totals come from the Steam Web API by Valve. They count the reviews in every language
@@ -137,7 +146,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           store the totals only, never a review or who wrote it.
         </p>
         <p>
-          Names in more languages, and years and links to Wikipedia, wikis, stores and official websites that IGDB doesn't have, come
+          Awards, names in more languages, and years and links to Wikipedia, wikis, stores and official websites that IGDB doesn't have, come
           from <a href="https://www.wikidata.org/">Wikidata</a>. Its data is free for everyone to use.
         </p>
         <p>

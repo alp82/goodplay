@@ -12,7 +12,7 @@
     "db:migrate": "node cli/migrate.ts",
     "new": "node cli/new.ts",
     "dev": "react-router dev",
-    "build": "react-router build",
+    "build": "node cli/build.ts",
     "start": "node cli/serve.ts",
     "import": "node cli/import.ts full",
     "import:update": "node cli/import.ts update",
