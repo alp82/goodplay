@@ -1,13 +1,11 @@
 import type { Transaction } from "../db/client.ts";
 import { count, Doubt, tooMany } from "../doubt.ts";
+import { SOURCES } from "../sources.ts";
 import { IGDB_PAGE_SIZE } from "./client.ts";
 import { assertStillTheSame } from "./guard.ts";
 import { fetchGames, type Job, progressLog, type Window } from "./read.ts";
 import type { IgdbGame } from "./shapes.ts";
 import { storeGames } from "./store.ts";
-
-/** IGDB loses a few games a day to merges and cleaning. More of the catalog than this at once is more likely a fault. */
-const MAX_REMOVED_SHARE = 0.01;
 
 /** Stores a page of games, unless it looks as if IGDB had lost half of what it knows. */
 export async function keepGames(tx: Transaction, job: Job, games: IgdbGame[]): Promise<void> {
@@ -63,7 +61,7 @@ export async function hideGoneGames(job: Job): Promise<void> {
   const [{ gone, present }] = await job.sql<[{ gone: number; present: number }]>`
     select (select count(*)::int from import_findings where import_id = ${job.importId} and finding = 'gone') as gone,
       (select count(*)::int from games where removed_at is null) as present`;
-  if (!job.trust && tooMany(gone, present, MAX_REMOVED_SHARE)) {
+  if (!job.trust && tooMany(gone, present, SOURCES.igdb.mostMissing)) {
     throw new Doubt(`${count(gone)} of ${count(present)} games are missing at IGDB. That is too many to believe, so none is hidden.`);
   }
   // Asked for together with them. When even this one is missing, the answer is broken.

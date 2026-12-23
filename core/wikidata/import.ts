@@ -1,6 +1,7 @@
 import type { Database, Transaction } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
 import { count as inWords, Doubt, tooMany } from "../doubt.ts";
+import { SOURCES } from "../sources.ts";
 import { AWARDS_QUERY, readItemAwards, storeItemAwards } from "./awards.ts";
 import { WikidataOverloadError, type WikidataClient } from "./client.ts";
 import { detailsQuery, GAME_CLASSES_QUERY, idOf, listQueries, readItems, type WikidataItem } from "./items.ts";
@@ -10,8 +11,6 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Items read with one question. Twice as many take Wikidata more than twice as long. */
 const BATCH = 500;
 const SMALLEST_BATCH = 20;
-/** A list that lacks more of the known items than this is more likely broken than right. */
-const MAX_REMOVED_SHARE = 0.02;
 /** Items of one batch that lost their names. IGDB's numbers are lost less often still. */
 const [ENOUGH, MOST_LOST] = [20, 0.5];
 
@@ -166,7 +165,7 @@ async function storeList(tx: Transaction, versions: Map<string, number>, at: Dat
     select count(*) filter (where l.item is null)::int as missing, count(*)::int as present
     from wikidata_items i left join listed l using (item) where i.removed_at is null`;
   const { missing, present } = count!;
-  if (!trust && tooMany(missing, present, MAX_REMOVED_SHARE)) {
+  if (!trust && tooMany(missing, present, SOURCES.wikidata.mostMissing)) {
     throw new Doubt(`${inWords(missing)} of ${inWords(present)} known items are missing in Wikidata's list. That is too many to believe, so all are kept.`);
   }
   await tx`

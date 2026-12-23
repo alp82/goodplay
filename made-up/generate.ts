@@ -3,6 +3,7 @@ import type { IgdbGame } from "../core/igdb/shapes.ts";
 import { claimOrigin, storeGames, storeTerms } from "../core/igdb/store.ts";
 import { EROTIC_THEME, TERM_ENDPOINTS } from "../core/igdb/terms.ts";
 import { type Observation, recordObservations } from "../core/scoring/observations.ts";
+import { SOURCES } from "../core/sources.ts";
 import { madeUpAppId } from "./catalog.ts";
 import { IgdbTables } from "./tables.ts";
 import { platformIds, putVocabulary, slugOf, vocabularyIds } from "./vocabulary.ts";
@@ -193,9 +194,8 @@ export async function generateSteamTotals(sql: Database): Promise<number> {
       const votes = 1 + app.votes * 40 + Math.floor(random.next() ** 6 * 4000);
       const share = Math.min(Math.max((app.rating ?? random.bell(70, 12)) + 8 + random.bell(0, 6), 2), 99) / 100;
       return {
-        gameId: app.game_id, source: "steam", audience: "players", subject: app.external_id, measure: "positive-share",
-        rawValue: Math.round(votes * share), scaleMax: votes, voteCount: votes,
-        url: `https://store.steampowered.com/app/${app.external_id}/`,
+        gameId: app.game_id, audience: "players", subject: app.external_id,
+        rawValue: Math.round(votes * share), voteCount: votes, url: SOURCES.steam.matches.page(app.external_id),
       };
     });
   for (let start = 0; start < observations.length; start += 5000) {

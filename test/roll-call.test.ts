@@ -235,3 +235,14 @@ test("a shop that gets another name at IGDB stays the same one", async () => {
   expect(await ids()).toEqual(before);
   expect(await sql`select name, slug from terms where kind = 'external-source' and id = 1`).toEqual([{ name: "Steam Store", slug: "steam" }]);
 });
+
+test("a shop that becomes a source of ours goes by the source's id, whatever IGDB calls it", async () => {
+  const { options } = await setup();
+  const ids = () => sql`select game_id, source, external_id from external_ids order by 1, 2, 3`;
+  const before = await ids();
+  // As it was stored while it was a shop like any other.
+  await sql`update external_ids set source = 'steam powered' where source = 'steam'`;
+  await sql`update terms set slug = 'steam powered' where kind = 'external-source' and id = 1`;
+  await importAll(options());
+  expect(await ids()).toEqual(before);
+});

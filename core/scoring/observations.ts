@@ -1,17 +1,14 @@
 import type { Transaction } from "../db/client.ts";
+import { type Audience, type Source, SOURCES } from "../sources.ts";
 
-export type Source = "igdb" | "steam" | "wikipedia";
-export type Audience = "critics" | "players";
-
+/** What a source says about a game for one side. How to read its numbers stands in its entry. */
 export interface Observation {
   gameId: number;
-  source: Source;
   audience: Audience;
   /** What was rated at the source: an IGDB game id, a Steam app id or a Wikidata item. */
   subject: string;
-  measure: "rating" | "positive-share";
+  /** The rating, or how many votes are positive. */
   rawValue: number;
-  scaleMax: number;
   voteCount: number;
   url: string;
   details?: Record<string, unknown>;
@@ -35,13 +32,14 @@ export async function recordObservations(
   at: Date,
 ): Promise<void> {
   if (subjects.length === 0) return;
+  const { scale } = SOURCES[source].votes;
   const said = observations.map((entry) => ({
     game_id: entry.gameId,
     audience: entry.audience,
     subject: entry.subject,
-    measure: entry.measure,
+    measure: scale === "share" ? "positive-share" : "rating",
     raw_value: entry.rawValue,
-    scale_max: entry.scaleMax,
+    scale_max: scale === "share" ? entry.voteCount : scale,
     vote_count: entry.voteCount,
     url: entry.url,
     details: entry.details ?? {},

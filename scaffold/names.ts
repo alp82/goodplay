@@ -32,3 +32,6 @@ export function namesOf(name: string, title?: string): Names {
 function capital(word: string): string {
   return word[0]!.toUpperCase() + word.slice(1);
 }
+
+/** A name with a hyphen is a key only in quotes. */
+export const keyOf = (kebab: string): string => (kebab.includes("-") ? JSON.stringify(kebab) : kebab);

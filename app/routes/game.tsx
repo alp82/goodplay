@@ -7,6 +7,7 @@ import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
+import { entryOf, SOURCES } from "../../core/sources.ts";
 import { RECENT_DAYS } from "../../core/steam/extras.ts";
 import { Cover, coverArt } from "../components/cover";
 import { Awards } from "../components/awards";
@@ -322,9 +323,8 @@ function sideText(score: number | null, votes: number, one: string, more: string
   return score === null ? `Too few ${more} for a score (${count})` : `from ${count}`;
 }
 
-const SOURCE_NAMES = { igdb: "IGDB", steam: "Steam", wikipedia: "Wikipedia" } as const;
 /** Critics that only Wikidata knows count as Wikipedia's, but a reader finds them there. */
-const siteOf = ({ source, urls: [url] }: SourceScore) => (url?.startsWith("https://www.wikidata.org/") ? "Wikidata" : SOURCE_NAMES[source]);
+const siteOf = ({ source, urls: [url] }: SourceScore) => SOURCES[url?.startsWith(SOURCES.wikidata.url) ? "wikidata" : source].title;
 
 function Sources({ sources, scored }: { sources: SourceScore[]; scored: boolean }) {
   if (sources.length === 0) return null;
@@ -367,12 +367,7 @@ function Sources({ sources, scored }: { sources: SourceScore[]; scored: boolean 
           ))}
         </tbody>
       </table>
-      {sources.some((source) => source.source === "steam") && (
-        <p className="source-credit">
-          Steam review totals come from Valve's Steam Web API and are shown as they are, without any warranty. Goodplay is
-          not affiliated with or endorsed by Valve. Steam is a trademark of Valve Corporation.
-        </p>
-      )}
+      {[...new Set(sources.map(({ source }) => entryOf(source).notice))].map((notice) => notice && <p key={notice} className="source-credit">{notice}</p>)}
     </>
   );
 }

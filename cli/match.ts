@@ -4,6 +4,7 @@ import { LOCK } from "../core/db/locks.ts";
 import { decideSteamMatch } from "../core/matching/rebuild.ts";
 import { decideWikidataMatch } from "../core/wikidata/rebuild.ts";
 import { rescoreGames } from "../core/scoring/rebuild.ts";
+import { matchedSources } from "../core/sources.ts";
 import { run } from "./run.ts";
 
 const [action, id = "", game = "", ...words] = process.argv.slice(2);
@@ -17,7 +18,7 @@ The game id is the number in the address of the game's page.`;
 const isItem = /^Q[1-9]\d*$/.test(id);
 const canDecide = (action === "verify" || action === "reject") && (isItem || /^\d+$/.test(id)) && /^\d+$/.test(game) && words.length > 0;
 
-if (!canDecide && !(action === "list" && (id === "" || id === "wikidata"))) {
+if (!canDecide && !(action === "list" && (id === "" || matchedSources.some((source) => source === id)))) {
   console.error(usage);
   process.exit(2);
 }

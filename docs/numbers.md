@@ -14,13 +14,23 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 
 ## The score
 
+### `core/sources.ts`
+
+What is known about a source stands in its entry. `npm run rebuild` applies a change of the votes to every game.
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SOURCES`, the votes | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 2000, 78 · Wikipedia's critics 3, 5, 70 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured. Steam's 2,000 were measured against IGDB's players and critics. Of the two lists of critics only the longer one counts: where IGDB has 3 or 4 and Wikipedia more, Wikipedia's agree with players at 0.61 and IGDB's at 0.51 | scoring |
+| `SOURCES`, how well a game is known | Steam 200 | So many Steam reviews make a game as well known as one vote on IGDB | nobody |
+| `SOURCES`, what may be missing in a list | IGDB 0.01 · Wikidata 0.02 · Wikipedia 0.05 | With more of what we know missing at once, the list is broken. People take a table out of an article more often than an item off Wikidata | roll-call, wikidata, wikipedia |
+| `SOURCES`, what a rebuild may lose | 0.05 | More of the matches with Steam or Wikidata, and a rebuild that nobody watches changes nothing | upkeep |
+
 ### `core/scoring/score.ts`
 
 `npm run rebuild` applies a change to every game.
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 2000, 78 · Wikipedia's critics 3, 5, 70 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured. Steam's 2,000 were measured against IGDB's players and critics. Of the two lists of critics only the longer one counts: where IGDB has 3 or 4 and Wikipedia more, Wikipedia's agree with players at 0.61 and IGDB's at 0.51 | scoring |
 | `SHARED` | 0.65 | How much of what one side finds better than average the other does too. Only for the order | scoring |
 | `ENOUGH_GAMES_FOR_AVERAGE` | 50 | From so many games on, the measured average replaces the assumed one | scoring |
 | `ENOUGH_GAMES_FOR_CALIBRATION` | 500 | The same for turning a share of positive Steam reviews into a rating | scoring |
@@ -31,12 +41,6 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `ONE_YEAR` | 400 | Days. Critics of a port that came out later than that say little about the game | catalog-quality |
-
-### `core/catalog/popularity.ts`
-
-| Name | Value | Why | Held by |
-|---|---|---|---|
-| `STEAM_REVIEWS_PER_IGDB_VOTE` | 200 | So many Steam reviews make a game as well known as one vote on IGDB | nobody |
 
 ### `core/catalog/ways.ts`
 
@@ -430,12 +434,6 @@ More times are in the table [Motion](look.md#motion).
 | `FEWEST_SHOWN` | 10 | As many as Steam's total needs to count | steam |
 | `AT_ONCE` | 250 | Apps, with two calls each. The totals and these questions get half of the calls each while both have a first round to do | nobody |
 
-### `core/igdb/findings.ts`
-
-| Name | Value | Why | Held by |
-|---|---|---|---|
-| `MAX_REMOVED_SHARE` | 0.01 | With more of the catalog missing at once, IGDB is at fault | roll-call |
-
 ### `core/igdb/guard.ts`
 
 | Name | Value | Why | Held by |
@@ -454,7 +452,6 @@ More times are in the table [Motion](look.md#motion).
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `BATCH` | 500 | Twice as many take more than twice as long | nobody |
-| `MAX_REMOVED_SHARE` | 0.02 | A list that lacks more of the known items is not believed | wikidata |
 
 ### `core/wikidata/reviews.ts`
 
@@ -482,7 +479,6 @@ More times are in the table [Motion](look.md#motion).
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LISTED_AT_ONCE`, `READ_AT_ONCE` | 500 · 50 | The most that Wikipedia sends at once | terms |
-| `MAX_REMOVED_SHARE` | 0.05 | A list that lacks more of the known articles is not believed. People take a table out more often than an item | wikipedia |
 
 ### `core/igdb/scene.ts`
 
@@ -622,7 +618,6 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 
 ## In two places, on purpose or not yet
 
-- **How much of a list may be missing** before an import doubts it stands in `core/igdb/`, `core/wikidata/` and `core/wikipedia/`, as `MAX_REMOVED_SHARE`. One is about games, one about items and one about articles, so they needn't agree.
 - **One more easing curve**, `0.32, 0.72, 0, 1` for sheets and cards, is written out in `app/components/feel/flow.tsx`, `draw.css` and `taste.css`.
 - **How wide a letter and the frame of a brick are** is in `app/wall/bricks.ts` and in `.bricks` of `feel.css`. The browser needs one and the server the other. Change both.
 - **The type sizes of a caption** are in `caption.ts` and in `.caption` of `app.css`. The browser needs one and the server the other. Change both.
