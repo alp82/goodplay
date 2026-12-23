@@ -10,36 +10,35 @@ import { useSide } from "../side";
 const SIZES = [4, 3, 3, 2, 2, 2];
 
 /**
- * What makes a game what it is, to be read in three seconds: a few words, the
- * most telling one the biggest. Each of them leads to the games that share it.
+ * What makes a game what it is, right below its name, to be read in three
+ * seconds: a few words, the most telling one the biggest. Each of them leads
+ * to the games that share it.
  */
 export function OwnFeel({ game, feel }: { game: { id: number; name: string }; feel: GameFeel }) {
   const side = useSide();
   if (feel.essence.length === 0) return null;
   return (
     <section className="own-feel" aria-labelledby="feel-heading">
-      <h2 id="feel-heading" className="own-feel-head">
+      <h2 id="feel-heading" className="visually-hidden">
         What it feels like
       </h2>
       <ul>
         {feel.essence.map((aspect, index) => {
           const word = wordOf(aspect);
           return (
-            <li key={aspect.address} data-size={SIZES[index]} style={{ "--letters": word.length } as CSSProperties}>
+            <li key={aspect.address} data-size={SIZES[index]} style={{ "--letters": word.length + 1 } as CSSProperties}>
               <Link to={mixPath({ ...EMPTY_MIX, wishes: [{ key: aspect.address, amount: "lots" }] }, { side })} title={`Games with a lot of ${word}`}>
                 {word}
               </Link>
+              {index < feel.essence.length - 1 && <span className="comma">,</span>}{" "}
             </li>
           );
         })}
       </ul>
-      <p>
-        <Link to={mixPath({ ...EMPTY_MIX, like: [game.id] }, { side })} className="button">
-          Find games that feel like this
-          <Icon name="next" />
-        </Link>
-        <span>Then turn it: more of one thing, less of another.</span>
-      </p>
+      <Link to={mixPath({ ...EMPTY_MIX, like: [game.id] }, { side })} className="feel-alike">
+        Find games that feel like this
+        <Icon name="next" />
+      </Link>
     </section>
   );
 }

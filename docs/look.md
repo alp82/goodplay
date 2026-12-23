@@ -56,6 +56,8 @@ On `/feel` the search is a sentence of big words, and **the bigger a word, the m
 - **A cover says why it hangs there** in the same words, and "maybe guns" when nobody could tell about something that was crossed out.
 - **Only games with a fingerprint can be found.** The page says how many those are below the wall, once.
 
+A game's own page has the six words that make it what it is, right below its name and in front of its wide picture, with the score after them. All of that is on the first screen. The picture above the name (`--clear`), the ring and, on a phone, the cover are a little smaller there than on a page without the words. Look at a window of 1366 by 700 points, and at a phone of 390 by 664, which is what Safari's bars leave of an iPhone, before you change any of these sizes.
+
 ## Names in every script
 
 [`app/wall/letters.ts`](../app/wall/letters.ts) knows how much room a name takes and where it may break: a Japanese letter is twice as wide as a Latin one, and Korean breaks between words only. `<Name>` sets every game name. It keeps the year out of an Arabic name, gives higher letters a higher line, and tells a screen reader that a name is Japanese or Korean.

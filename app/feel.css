@@ -588,63 +588,77 @@ body:has(.hand) .controller-note {
   bottom: 178px;
 }
 
-/* A game's own feel, on its page */
+/*
+ * A game's own feel, on its page: below the name like a subtitle, inside the
+ * game's wide art, with the score right after it.
+ */
 
-.own-feel > h2 {
-  margin-bottom: 10px;
-  font-size: 1.125rem;
-  font-stretch: 104%;
-  font-weight: 640;
-  letter-spacing: -0.01em;
-  color: var(--ink-2);
+.own-feel {
+  /* All of it has to be in sight at once, and the score too. So a low window gets smaller words. */
+  --big: clamp(1.625rem, min(4.4cqw, 6dvh), 2.875rem);
+  position: relative;
+  margin-top: 22px;
+  line-height: 1.2;
 }
 .own-feel ul {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 clamp(18px, 2.6vw, 42px);
+  display: inline;
 }
 .own-feel li {
-  /* Never wider than the page, however long the word is. */
-  --most: calc((100vw - 2 * var(--gutter)) / (var(--letters) * 0.68));
-  font-size: min(clamp(1.375rem, 2.5vw, 2.375rem), var(--most));
-  font-stretch: 112%;
-  font-weight: 740;
-  letter-spacing: -0.03em;
-  line-height: 1.12;
+  display: inline-block;
+  margin-inline-end: 0.35em;
+  /* Never wider than its column, however long the word is. */
+  font-size: min(max(1.0625rem, var(--big) * 0.56), 100cqw / (var(--letters) * 0.62));
+  font-stretch: 108%;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  word-spacing: 0.05em;
+}
+.own-feel li:last-child {
+  /* The link stands apart from the words. */
+  margin-inline-end: 0.75em;
 }
 .own-feel li[data-size="3"] {
-  font-size: min(clamp(1.875rem, 4.2vw, 4rem), var(--most));
-  font-stretch: 116%;
-  font-weight: 820;
+  font-size: min(var(--big) * 0.74, 100cqw / (var(--letters) * 0.66));
+  font-stretch: 114%;
+  font-weight: 790;
+  letter-spacing: -0.03em;
 }
 .own-feel li[data-size="4"] {
-  font-size: min(clamp(2.75rem, 7.6vw, 7.25rem), var(--most));
-  font-stretch: 122%;
-  font-weight: 880;
-  letter-spacing: -0.045em;
-  line-height: 0.98;
-}
-.own-feel li[data-size="2"] {
-  color: #d8cfe4;
+  font-size: min(var(--big), 100cqw / (var(--letters) * 0.7));
+  font-stretch: 120%;
+  font-weight: 860;
+  letter-spacing: -0.04em;
 }
 .own-feel li a {
   text-decoration: none;
   background: linear-gradient(currentColor, currentColor) 0 96% / 0 0.05em no-repeat;
   transition: background-size 240ms var(--ease-out);
 }
+.feel-alike {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 1.0625rem;
+  white-space: nowrap;
+}
+.feel-alike .icon {
+  width: 20px;
+  height: 20px;
+}
 @media (hover: hover) and (pointer: fine) {
   .own-feel li a:hover {
     background-size: 100% 0.05em;
   }
 }
-.own-feel p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 20px;
-  margin-top: 24px;
-  color: var(--ink-2);
+/* The words need room on the first screen. The art above the name and the ring give some of theirs. */
+:root:has(.own-feel) {
+  --clear: clamp(84px, 34dvh - 90px, 250px);
+}
+.own-feel + .game-score {
+  margin-top: 26px;
+}
+.own-feel + .game-score .score-big {
+  --ring: clamp(132px, min(16vw, 23dvh), 236px);
 }
 
 @media (max-width: 1240px) {
@@ -669,8 +683,39 @@ body:has(.hand) .controller-note {
 }
 
 @media (max-width: 760px) {
-  .own-feel p span {
-    display: none;
+  .own-feel {
+    --big: 1.75rem;
+    margin-top: 16px;
+  }
+  .own-feel li {
+    /* Far enough apart for a finger. */
+    padding-block: 3px;
+  }
+  .feel-alike {
+    min-height: 32px;
+  }
+  .own-feel + .game-score .score-row {
+    margin-top: 16px;
+  }
+  .own-feel + .game-score .score-big {
+    --ring: 132px;
+  }
+  /*
+   * Cover and name leave room for the words, more of it on a low screen. In
+   * svh, because the other heights change while Safari's bars go away, and the
+   * page would jump under the finger.
+   */
+  .game-head:has(.own-feel) .game-cover {
+    width: clamp(100px, 28svh - 72px, 46%);
+  }
+  [data-scene] .game-head:has(.own-feel) {
+    padding-top: clamp(16px, 13.5svh - 70px, 44px);
+  }
+  [data-scene] .game-head:has(.own-feel) .game-cover {
+    width: clamp(92px, 15.5svh, 36%);
+  }
+  .game-words:has(.own-feel) h1[data-long] {
+    font-size: min(9.2cqw, var(--most), 100cqw / (var(--letters) * 0.66));
   }
   .feel {
     --word: clamp(1.875rem, 9.4vw, 2.75rem);

@@ -135,7 +135,10 @@ describe("a game's own feel", () => {
     const feels = await Promise.all(judged.map(async ({ id }) => ({ id, essence: (await getFeel(sql, id))!.essence })));
     const { id, essence } = feels.find((feel) => feel.essence.length > 1)!;
     const html = await pageOf(id);
-    expect(html).toContain("What it feels like");
+    // Below the name and before the score, because that is what the first screen shows.
+    const places = ["<h1", "What it feels like", 'id="score-heading"', "Facts</h2>"].map((part) => html.indexOf(part));
+    expect(places).toEqual(places.toSorted((a, b) => a - b));
+    expect(places).not.toContain(-1);
     expect(linksIn(html)).toEqual(expect.arrayContaining([`/feel?like=${id}&side=critics`, ...essence.map(({ address }) => `/feel?lots=${address}&side=critics`)]));
   });
 

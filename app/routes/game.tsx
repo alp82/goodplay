@@ -83,7 +83,7 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
             <Cover imageId={game.coverImageId} name={game.name} sizes={game.scene ? "(max-width: 760px) 36vw, 400px" : "(max-width: 760px) 66vw, 540px"} first />
           </div>
           <div className="game-words">
-            <h1 style={titleSize(game.name)}>
+            <h1 style={titleSize(game.name)} data-long={room(game.name) > LONG_NAME || undefined}>
               <Name title>{game.name}</Name>
             </h1>
             <p className="game-line">
@@ -97,6 +97,7 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
                 .join(", ")}
             </p>
             {facts.platforms.length > 0 && <p className="runs-on">On {listed(facts.platforms.map((platform) => shortPlatform(platform.name)))}</p>}
+            {feel && <OwnFeel game={game} feel={feel} />}
             <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
               <h2 id="score-heading" className="visually-hidden">
                 Score
@@ -114,8 +115,6 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
             </section>
           </div>
         </header>
-
-        {feel && <OwnFeel game={game} feel={feel} />}
 
         <div className="game-about">
           {game.summary && (
@@ -222,6 +221,9 @@ function titleSize(name: string): CSSProperties {
   const most = TITLE_STEPS.find(({ letters }) => room(name) <= letters)!;
   return { "--most": `min(${most.rem}rem, ${most.share}cqw)`, "--letters": Math.max(longest, 4).toFixed(1) } as CSSProperties;
 }
+
+/** From here on a name takes three lines or more on a phone, and is set smaller where the game's own words follow it. */
+const LONG_NAME = 22;
 
 /** Up to how many letters, the largest size, and on a phone the share of the column's width. */
 const TITLE_STEPS = [
