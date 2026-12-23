@@ -1,8 +1,7 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import routes from "../app/routes.ts";
-import { loadMadeUpCatalog } from "../made-up/load.ts";
 import { kilobytes, readBudget } from "../verify/weight.ts";
-import { testDatabase } from "./support/database.ts";
+import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 
 /** An address of every page, by its file in app/routes.ts. The best known made-up game has a score of both sides. */
@@ -16,10 +15,9 @@ const PAGES: Record<string, string[]> = {
 };
 const addresses = Object.values(PAGES).flat();
 
-const sql = await testDatabase();
+const sql = await madeUpDatabase();
 let open: Awaited<ReturnType<typeof openSite>>;
 beforeAll(async () => {
-  await loadMadeUpCatalog(sql);
   open = await openSite(sql);
 }, 60_000);
 

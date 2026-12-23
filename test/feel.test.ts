@@ -6,12 +6,10 @@ import { lookForNew, readFeel } from "../core/feel/memory.ts";
 import { proveLikeness } from "../core/feel/proof.ts";
 import { EMPTY_FORM, type TasteForm } from "../core/taste/verdicts.ts";
 import { describeReasons } from "../core/similarity/reason.ts";
-import { loadMadeUpCatalog } from "../made-up/load.ts";
-import { testDatabase } from "./support/database.ts";
+import { madeUpDatabase } from "./support/database.ts";
 import { FEEL_DEFINITION, JUDGED, writeFeel } from "./support/feel.ts";
 
-const sql = await testDatabase();
-await loadMadeUpCatalog(sql);
+const sql = await madeUpDatabase();
 const ids = new Map((await sql<{ id: number; igdb: number }[]>`select id, igdb_id as igdb from games`).map(({ id, igdb }) => [igdb, id]));
 const idOf = (igdb: number) => ids.get(igdb)!;
 await writeFeel(sql, JUDGED);

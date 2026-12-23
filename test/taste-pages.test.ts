@@ -6,17 +6,15 @@ import { databaseUrl } from "../core/config.ts";
 import { withDatabase } from "../core/db/client.ts";
 import { readTaste } from "../core/taste/taste.ts";
 import { EMPTY_FORM, type Leaning, type TasteForm, type Verdict } from "../core/taste/verdicts.ts";
-import { loadMadeUpCatalog } from "../made-up/load.ts";
-import { testDatabase } from "./support/database.ts";
+import { madeUpDatabase } from "./support/database.ts";
 
-const sql = await testDatabase();
+const sql = await madeUpDatabase();
 let handle: (request: Request) => Promise<Response>;
 /** Games that have a fingerprint, the best known first. */
 let judged: number[];
 
 /** Runs the real routes on made-up games with made-up fingerprints, without opening a port. */
 beforeAll(async () => {
-  await loadMadeUpCatalog(sql);
   judged = (await sql<{ id: number }[]>`select game_id as id from fingerprints join catalog using (game_id) order by popularity desc, game_id`).map(({ id }) => id);
   const [{ name }] = await sql<[{ name: string }]>`select current_database() as name`;
   process.env.DATABASE_URL = withDatabase(databaseUrl(), name);
