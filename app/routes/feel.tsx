@@ -11,6 +11,7 @@ import { Ideas } from "../components/feel/ideas";
 import { LineGame, LineWord } from "../components/feel/line";
 import { staysHere } from "../components/feel/press.ts";
 import { Icon } from "../components/icons";
+import { PageHead } from "../components/page-head";
 import { Pages } from "../components/pages";
 import { SideSwitch, useNextSide, useSide } from "../components/side";
 import { ForMe } from "../components/taste/for-me";
@@ -76,6 +77,11 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 const ONE_TURN = 1500;
 /** Marks an entry of the history that came from a change on this page, so that taking it back stays here. */
 const CHANGED = { changed: true };
+
+/** Every sentence is another page, and there is no end of them. So search engines know only the one without. */
+const Head = ({ says }: { says: string }) => (
+  <PageHead title={says || "Find a game by feel"} description="Start with a game you love, a feeling or a word, and turn it until the right games hang on the wall." path={says ? null : "/feel"} />
+);
 
 export default function Feel({ loaderData }: Route.ComponentProps) {
   const { mix: answered, page, platforms, draws, ideas, like, total, pageCount, searched, own } = loaderData;
@@ -147,8 +153,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   );
   return (
     <main id="content" className="feel">
-      <title>{`${says || "Find a game by feel"} - Goodplay`}</title>
-      <meta name="description" content="Start with a game you love, a feeling or a word, and turn it until the right games hang on the wall." />
+      <Head says={says} />
       <header className="seek" data-empty={empty || undefined}>
         <h1 className={empty ? "seek-asks" : "visually-hidden"}>{empty ? "What do you feel like playing?" : says}</h1>
         <Flow className="line" says={says}>

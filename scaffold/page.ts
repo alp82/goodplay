@@ -7,6 +7,7 @@ export function addPage(plan: Plan, { kebab, pascal, title }: Names): string[] {
   plan.create(`app/routes/${kebab}.tsx`, `import { readCatalogQuery } from "../../core/catalog/query.ts";
 import { findGames } from "../../core/catalog/search.ts";
 import { EmptySpot } from "../components/empty-spot";
+import { PageHead } from "../components/page-head";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
 import type { Route } from "./+types/${kebab}";
@@ -23,7 +24,8 @@ export default function ${pascal}Page({ loaderData }: Route.ComponentProps) {
   const { games } = loaderData;
   return (
     <main id="content">
-      <title>{\`\${TITLE} - Goodplay\`}</title>
+      {/* SCAFFOLD: a description of 60 to 160 letters, for search engines and shared links. */}
+      <PageHead title={TITLE} path="/${kebab}" />
       <div className="title-line">
         <h1>{TITLE}</h1>
       </div>

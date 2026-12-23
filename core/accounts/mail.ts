@@ -2,9 +2,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { createTransport } from "nodemailer";
-import type { Letter } from "./letters.ts";
+import { isLocal } from "../config.ts";
 import { logLine } from "../log.ts";
-import { type AccountSettings, isLocal } from "./settings.ts";
+import type { Letter } from "./letters.ts";
+import type { AccountSettings } from "./settings.ts";
 
 type Send = (letter: Letter) => Promise<void>;
 

@@ -10,6 +10,7 @@ import { Field } from "../components/account/field";
 import { Logo } from "../components/account/logos";
 import { OwnShelf } from "../components/account/shelf";
 import { Icon } from "../components/icons";
+import { PageHead } from "../components/page-head";
 import { useIsHere, useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/account";
 import "../account.css";
@@ -111,7 +112,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   const count = isHere ? form.games.length : loaderData.games;
   return (
     <main id="content" className="account" data-shelf={count > 0 || undefined}>
-      <title>Your account - Goodplay</title>
+      <PageHead title="Your account" path={null} />
       <meta name="robots" content="noindex" />
       {count > 0 && <OwnShelf form={form} others={[]} />}
       <div className="account-desk">

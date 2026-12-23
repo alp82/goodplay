@@ -1722,6 +1722,23 @@ summary {
   font-size: 1.0625rem;
   line-height: 1.6;
 }
+.about section > ul {
+  display: grid;
+  gap: 10px;
+  max-width: 68ch;
+  margin: 0;
+  padding-left: 1.2em;
+  list-style: disc;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.about address {
+  display: grid;
+  justify-items: start;
+  font-size: 1.1875rem;
+  font-style: normal;
+  line-height: 1.5;
+}
 .about-ring {
   --ring: 200px;
   display: flex;

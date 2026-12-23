@@ -12,6 +12,7 @@ import { Cover, coverArt } from "../components/cover";
 import { Awards } from "../components/awards";
 import { Critics } from "../components/critics";
 import { OwnFeel } from "../components/feel/own-feel";
+import { GameHead } from "../components/game-head";
 import { HowToPlay } from "../components/how-to-play";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
@@ -84,8 +85,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
   );
   return (
     <main id="content">
-      <title>{`${game.name}${game.releaseYear ? ` (${game.releaseYear})` : ""} - Goodplay`}</title>
-      {game.summary && <meta name="description" content={game.summary.slice(0, 160)} />}
+      <GameHead game={game} />
       {game.scene && <Scene picture={game.scene} />}
       <article className="game" data-scene={game.scene ? "" : undefined}>
         <header className="game-head">

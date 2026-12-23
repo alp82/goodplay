@@ -1,0 +1,13 @@
+# Only what the site needs comes in, so no key, no backup and nobody's mails can end up in an image.
+*
+!app
+!core
+!cli
+!ops/upkeep-hourly.sh
+!ops/online/Caddyfile
+!ops/online/away.html
+!package.json
+!package-lock.json
+!react-router.config.ts
+!vite.config.ts
+!tsconfig.json

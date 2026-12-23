@@ -534,6 +534,61 @@ What follows from them is in [upkeep.md](upkeep.md).
 | `KEEP` | 7 days, 5 weeks, 12 months | One backup of each stays | backup |
 | `MOST_LOST` | 0.05 | A database that has less than the last backup by this share has lost something | backup |
 
+## The server
+
+What happens beyond these is in [going-online.md](going-online.md#what-it-withstands).
+
+### `core/db/client.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `FOR_PAGES` | query 5_000, lock 2_000, reach 3 | Milliseconds that a query of the site may take and wait for a lock, and seconds to reach the database. Its slowest query needs less than one. Commands have no limit | slow-database |
+
+### `app/crowd.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LONGEST` | 8_000 | Milliseconds until a page says "Try again". Who still waits then is hardly staying | slow-database |
+| `PAGES` | 200 here, 16 at work, 24 and 2 of one network | The last of 200 waits two seconds on two cores. Sixteen keep ten connections to the database busy, and more only take turns. With 4 of one network, a flood from there made others wait twice as long | nobody |
+| `SEARCHES` | 60 here, 4 at work, 12 and 2 of one network | A search costs the database as much as five pages. Before they had a line of their own, fifty at once made every page wait six seconds | nobody |
+| `ELSEWHERE` | 200 here, all at work | Lists of accounts and answers about a taste have lines of their own further on. Here they only don't wait for ever | busy, accounts-safety |
+| `TRY_AGAIN_AFTER` | 5 | Seconds, for programs that come again by themselves | crowd |
+
+### `app/remember.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PATIENCE` | 1_000 | Milliseconds that a page waits for something that it can do without | no-database |
+
+### `app/serve.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `CONNECTIONS` | headers 10_000, all of it 30_000, looked at every 2_000, headers of 16_384 | Milliseconds and bytes. Somebody who sends a letter a second holds a connection for good otherwise | nobody |
+| `MOST_CONNECTIONS` | 2_000 | Without a proxy in front. Each takes some 20 KB | nobody |
+| `KEPT_OPEN_FOR_PROXY` | 130_000 | Milliseconds, longer than the two minutes of `ops/online/Caddyfile` | nobody |
+| `LONGEST_PATH` | 200 | Letters of an address in the log | serve |
+
+### `cli/serve.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `FINISH_WITHIN` | 12_000 | Milliseconds for the pages that are under way when a server ends. More than `LONGEST`, and less than the 20 seconds of `ops/online/compose.yaml` | nobody |
+| `LONGEST_SILENCE` | 30_000 | Milliseconds until a server counts as hanging | nobody |
+| `FIRST_PAUSE`, `LONGEST_PAUSE` | 500 · 30_000 | Milliseconds before a dead server is started again, twice as long each time | serve |
+
+### `core/builds.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEPT` | 3 | Versions: the one that runs, the one to go back to, and one more for pages that are still open | serve |
+
+### `core/catalog/findable.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST` | 49_000 | Games in the sitemap. A file may name 50,000 addresses, and today it has 27,932 | terms |
+
 ## In two places, on purpose or not yet
 
 - **How much of a list may be missing** before an import doubts it stands in `core/igdb/`, `core/wikidata/` and `core/wikipedia/`, as `MAX_REMOVED_SHARE`. One is about games, one about items and one about articles, so they needn't agree.

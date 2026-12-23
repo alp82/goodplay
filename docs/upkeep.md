@@ -7,6 +7,7 @@ npm run upkeep                         # does what is due
 npm run upkeep -- status               # whether all is well. Ends with 1 when it isn't
 npm run upkeep -- --now=roll-call      # does a step although it isn't due
 npm run upkeep -- --accept=full        # does a step and takes what comes out, however it looks
+npm run upkeep -- backup               # makes a backup now, and nothing else
 npm run upkeep -- restore              # puts the newest backups into a database that has a catalog
 ```
 
@@ -96,6 +97,32 @@ docker compose -f compose.yaml -f compose.upkeep.yaml up -d upkeep
 ```
 
 Use one of the two. Before you import something by hand, nothing has to be stopped: a step that is already being done is left out until the next run.
+
+## The site, too
+
+It starts with the computer, and again whenever it dies or hangs:
+
+```sh
+npm run build
+cp ops/goodplay-site.service ~/.config/systemd/user/   # then put the project's folder and the whole path of node into it
+systemctl --user daemon-reload
+systemctl --user enable --now goodplay-site
+loginctl enable-linger                                 # also without you being logged in
+journalctl --user -u goodplay-site                     # one line for each request
+```
+
+A new version comes on with nobody turned away, and goes again the same way. The last three are kept.
+
+```sh
+npm run build
+systemctl --user reload goodplay-site
+
+npm run build -- back                                  # and the same reload
+```
+
+A build changes nothing about a site that runs. The new server answers before the old one ends, and when the new one doesn't start, the old one goes on. A page that is still open from the old version finds its files.
+
+On a public server [another command](going-online.md) does all of this, with the database and a proxy.
 
 ## Backups
 

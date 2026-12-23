@@ -10,6 +10,7 @@ import { inMinutes } from "../account/words.ts";
 import { PasswordField } from "../components/account/field";
 import { OwnShelf } from "../components/account/shelf";
 import { Mark } from "../components/icons";
+import { PageHead } from "../components/page-head";
 import type { loader as rootLoader } from "../root";
 import { useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/open-mail";
@@ -73,7 +74,7 @@ export default function OpenMail({ loaderData, actionData }: Route.ComponentProp
   const isBusy = state !== "idle" || !answer;
   return (
     <main id="content" className={answer ? "sign" : "sign sign-alone"}>
-      <title>Signing in - Goodplay</title>
+      <PageHead title="Signing in" path={null} />
       <meta name="robots" content="noindex" />
       <meta name="referrer" content="no-referrer" />
       {/* In the browser that asked for the link this page is gone at once, so nothing begins to hang before the answer. */}

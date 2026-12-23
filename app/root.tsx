@@ -13,7 +13,7 @@ import {
   useRouteLoaderData,
 } from "react-router";
 import { withSide } from "../core/catalog/query.ts";
-import { readOrigin } from "../core/igdb/store.ts";
+import { homeAddress, readOwner } from "../core/config.ts";
 import type { Route } from "./+types/root";
 import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
@@ -24,8 +24,10 @@ import { Icon, Mark } from "./components/icons";
 import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
-import { sql } from "./database.server";
+import { inTurn } from "./crowd.server";
+import { isMadeUp } from "./database.server";
 import mark from "./mark.svg?url";
+import share from "./share.png?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
 import "./app.css";
 import "./taste.css";
@@ -36,10 +38,12 @@ export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://images.igdb.com" },
 ];
 
+export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => inTurn(request, next)];
+
 /** Whether somebody is signed in follows from their cookie alone here, so that no page waits for it. What is theirs is checked where it is asked for. */
 export async function loader({ request }: Route.LoaderArgs) {
   const hasAccounts = accountsFor(request) !== null;
-  return { madeUp: (await readOrigin(sql)) === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request) };
+  return { madeUp: (await isMadeUp()) === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null };
 }
 
 /** Whether everything on the page is invented. Scores say so wherever they appear. */
@@ -49,6 +53,7 @@ export function useMadeUp(): boolean {
 
 export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
+  const page = useRouteLoaderData<typeof loader>("root");
   const loading = useNavigation().state !== "idle";
   const side = useSide();
   return (
@@ -57,6 +62,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#17111f" />
+        <meta property="og:site_name" content="Goodplay" />
+        <meta property="og:type" content="website" />
+        {/* One picture of our own for all pages. Covers aren't ours to pass on. */}
+        {page?.home && <meta property="og:image" content={page.home + share} />}
+        <meta name="twitter:card" content="summary_large_image" />
         <Meta />
         <Links />
       </head>
@@ -102,6 +112,11 @@ export function Layout({ children }: { children: ReactNode }) {
             <a href="https://en.wikipedia.org/">Wikipedia</a>. Awards, some critics, names and links from <a href="https://www.wikidata.org/">Wikidata</a>. Goodplay is not affiliated with or endorsed by any of them.{" "}
             <Link to="/about">How the score works</Link> and <Link to="/about#sources">where it comes from</Link>
           </p>
+          {page?.hasOwner && (
+            <p>
+              <Link to="/privacy">Contact and privacy</Link>
+            </p>
+          )}
         </footer>
         <Arrival />
         <Controller />
@@ -142,13 +157,13 @@ export default function App({ loaderData }: Route.ComponentProps) {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const missing = isRouteErrorResponse(error) && error.status === 404;
-  const busy = isRouteErrorResponse(error) && error.status === 503;
+  const busy = isRouteErrorResponse(error) && [429, 503].includes(error.status);
   const { pathname, search } = useLocation();
   return (
     <main id="content">
-      <title>{missing ? "Not found - Goodplay" : busy ? "Too many at once - Goodplay" : "Something went wrong - Goodplay"}</title>
+      <title>{missing ? "Not found - Goodplay" : busy ? "Too busy right now - Goodplay" : "Something went wrong - Goodplay"}</title>
       <EmptySpot>
-        <h1>{missing ? "We don't know this page" : busy ? "Too many people are searching" : "Something went wrong"}</h1>
+        <h1>{missing ? "We don't know this page" : busy ? "Goodplay is too busy right now" : "Something went wrong"}</h1>
         <p>
           {missing
             ? "The game may have been removed, or the address has a typo."

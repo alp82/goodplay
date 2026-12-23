@@ -1,21 +1,32 @@
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { createServer, type Server } from "node:http";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequestHandler } from "@react-router/express";
 import compression from "compression";
-import express, { type Express } from "express";
+import express, { type ErrorRequestHandler, type Express, type Request, type RequestHandler, type Response } from "express";
 import type { ServerBuild } from "react-router";
 import type { Post } from "../core/accounts/index.ts";
-import { loadEnv } from "../core/config.ts";
-import { logLine } from "../core/log.ts";
+import { clientFolders, shareFiles } from "../core/builds.ts";
+import { homeAddress, loadEnv } from "../core/config.ts";
+import { logFailure, logLine } from "../core/log.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 
 /** No form and no list is bigger. */
 const MOST_BYTES = 1_000_000;
+/** The longest address that a page of ours makes has far less than this, and a log line stays a line. */
+const LONGEST_PATH = 200;
+
+/** What a connection may take before it is closed. Somebody who sends a letter a second holds one for good otherwise. */
+const CONNECTIONS = { headersTimeout: 10_000, requestTimeout: 30_000, connectionsCheckingInterval: 2_000, maxHeaderSize: 16_384 };
+/** Of those that ask us directly. A proxy in front of us keeps a few and uses them for everybody. */
+const MOST_CONNECTIONS = 2_000;
+/** Longer than the proxy keeps an unused connection, or it sends somebody's request into one that we are just closing. */
+const KEPT_OPEN_FOR_PROXY = 130_000;
 
 export interface ServeOptions {
-  /** Where the browser's files are. */
-  assets: string;
+  /** Where the browser's files are: of this version first, and then of those before, whose pages may still be open. */
+  assets: string | string[];
   /** The header in which a proxy in front of us says who asks. Without one, nobody else is believed. */
   proxyHeader?: string | null;
   /** The https address that people know. A proxy in front of us ends the encryption, so a request itself says "http". */
@@ -37,51 +48,99 @@ export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home
     response.set({
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin",
-      // Nobody can lay the page under one of their own and have somebody press "Delete".
-      "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
       // For the names below ours as well, so that nobody can answer for one of them without encryption.
       ...(home && { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" }),
     });
     next();
   });
-  app.use("/assets", express.static(join(assets, "assets"), { immutable: true, maxAge: "1y" }));
-  app.use(express.static(assets));
+  const folders = [assets].flat();
+  for (const folder of folders) app.use("/assets", express.static(join(folder, "assets"), { immutable: true, maxAge: "1y", index: false, redirect: false }));
+  app.use(express.static(folders[0]!, { index: false, redirect: false }));
 
+  app.use(oneLineEach(log));
+  // A file that no version has. Making a whole page for that would be a waste.
+  app.use("/assets", (_request, response) => void response.sendStatus(404));
   app.use((request, response, next) => {
-    const start = performance.now();
-    // Only the path. What somebody searches for, and what Google sends them back with, stands behind it.
-    const { method, path } = request;
-    response.on("finish", () => log(`${method} ${path} ${response.statusCode} ${Math.round(performance.now() - start)} ms`));
     const said = proxyHeader ? request.headers[proxyHeader.toLowerCase()] : null;
     request.headers[NETWORK_HEADER] = (typeof said === "string" ? said.split(",").at(-1)!.trim() : request.socket.remoteAddress) ?? "";
     // The same address shows another page to somebody who is signed in.
     response.vary("Cookie");
+    const { method } = request;
     if (method === "GET" || method === "HEAD") return next();
     if (request.headers["content-length"] === undefined) return void response.sendStatus(411);
     if (Number(request.headers["content-length"]) > MOST_BYTES) return void response.sendStatus(413);
     next();
   });
   app.all("/{*splat}", createRequestHandler({ build: { ...build, ...(home && { allowedActionOrigins: [new URL(home).host] }) }, mode: "production" }));
+  app.use(answerFailure);
   return app;
 }
 
-if (import.meta.main) {
+/**
+ * Only the path. What somebody searches for, and what Google sends them back
+ * with, stands behind it. "left" means that somebody didn't wait for the answer.
+ */
+const oneLineEach = (log: (line: string) => void): RequestHandler => (request, response, next) => {
+  const start = performance.now();
+  const { method, path } = request;
+  response.on("close", () => log(`${method} ${path.slice(0, LONGEST_PATH)} ${response.writableFinished ? response.statusCode : "left"} ${Math.round(performance.now() - start)} ms`));
+  next();
+};
+
+/** Express would write the whole error into the log, with the address and what stands behind it. */
+const answerFailure: ErrorRequestHandler = (error: unknown, _request: Request, response: Response, _next) => {
+  const status = (error as { status?: number }).status ?? 500;
+  if (status >= 500) logFailure("An answer", error);
+  if (response.headersSent) response.destroy();
+  else response.sendStatus(status);
+};
+
+function listen(app: Express, { host, port, isBehindProxy }: { host: string; port: number; isBehindProxy: boolean }): Promise<Server> {
+  const server = createServer({ ...CONNECTIONS, ...(isBehindProxy && { keepAliveTimeout: KEPT_OPEN_FOR_PROXY }) }, app);
+  if (!isBehindProxy) server.maxConnections = MOST_CONNECTIONS;
+  return new Promise((done, fail) => {
+    server.once("error", fail);
+    server.listen({ host, port }, () => done(server));
+  });
+}
+
+/** How often the server says that it is still well, in milliseconds. `cli/serve.ts` listens. */
+const BEAT = 2_000;
+
+async function run(): Promise<void> {
   // The imports above have read it already, so it can't be set here.
   if (process.env.NODE_ENV !== "production") throw new Error("Start the site with: npm start");
   loadEnv();
-  const folder = resolve(process.argv[2] ?? "build");
+  const { env } = process;
+  const folder = resolve(process.argv[2] ?? "");
   if (!existsSync(join(folder, "server/index.js"))) throw new Error("There is no build yet. Make one with: npm run build");
+  const shared = env.GOODPLAY_SHARED_FILES || null;
+  if (shared) shareFiles(shared, folder);
   const build = (await import(pathToFileURL(join(folder, "server/index.js")).href)) as ServerBuild;
-  const [host, port] = [process.env.HOST ?? "127.0.0.1", Number(process.env.PORT ?? 15470)];
-  const app = serveSite(build, { assets: join(folder, "client"), proxyHeader: process.env.GOODPLAY_PROXY_HEADER?.trim() || null, home: process.env.GOODPLAY_URL?.trim().startsWith("https://") ? process.env.GOODPLAY_URL.trim() : null });
-  const server = app.listen(port, host, (error) => {
-    if (error) throw error;
-    logLine(`Goodplay is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
-  });
+  const [host, port] = [env.HOST ?? "127.0.0.1", Number(env.PORT ?? 15470)];
+  const proxyHeader = env.GOODPLAY_PROXY_HEADER?.trim() || null;
+  const home = homeAddress();
+  const app = serveSite(build, { assets: clientFolders(folder, shared), proxyHeader, home });
+  const server = await listen(app, { host, port, isBehindProxy: proxyHeader !== null });
+  logLine(`Goodplay ${basename(folder)} is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
+  process.send?.("ready");
+  // Without whoever started it, nobody would ever tell it to stop.
+  process.once("disconnect", () => process.exit(1));
+  if (process.connected) setInterval(() => process.connected && process.send?.("beat"), BEAT);
+
   // Somebody may be waiting for a mail that hasn't gone out yet. The database connections would keep the process for good.
   const finish = async () => {
     await (globalThis as { goodplayAccounts?: { post: Post | null } }).goodplayAccounts?.post?.done();
     process.exit();
   };
-  for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => server.close(finish));
+  let isEnding = false;
+  for (const signal of ["SIGINT", "SIGTERM"] as const) {
+    process.on(signal, () => {
+      if (isEnding) return;
+      isEnding = true;
+      server.close(() => void finish());
+    });
+  }
 }
+
+if (import.meta.main) await run();
