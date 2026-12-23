@@ -10,9 +10,7 @@ Checked on 23 December 2026, from each source's own terms on that day. Goodplay 
 
 | Source | What a reader gets | Our games | May we | Needs | Effort |
 |---|---|---|---|---|---|
-| [Wikipedia's review tables](#wikipedia) | Single critics' scores with links to the reviews, from about 1980 on | 15,893, of them 11,675 without a critic score. About 8,700 of those would get one | Allowed | Nothing. An address for contact makes it 20 times faster | Medium |
 | [Steam: last 90 days, and Steam Deck](#steam) | "64% positive, but 11% lately", and what Deck players say | 8,275 known ones are on Steam. In a sample 83% had enough new reviews, 48% enough from the Deck | Allowed | Nothing | Small |
-| [Magazine scores in Wikidata](#wikidata) | Génération 4, Canard PC, Gameblog and others | Génération 4 alone: 3,520, of them 2,300 without any score | Allowed | Nothing | Small, after Wikipedia |
 | [Awards in Wikidata](#wikidata) | "BAFTA for Best Game, 2011" | 1,194, of them 952 known | Allowed | Nothing | Small |
 | [IGDB's unused facts](#igdb) | Languages, age ratings, playing together | 82%, 79% and 22% of the known games | Allowed as today | Nothing | Small |
 | [VNDB](#open-databases-with-a-condition) | Players' rating of visual novels | About 1,800, of them 1,400 without any score | Allowed, not in the combined score | A decision | Small |
@@ -63,22 +61,20 @@ Its popularity numbers are visits to IGDB and Steam's own counts, so they are no
 - **In use.** 156,526 of its 193,769 items are one of our games: 42% of the listed ones and 93% of the known ones. 49 of 50 matches were right. It adds some 121,000 names, and links for 58,909 games. Queries need `hint:Query hint:optimizer "None"`.
 - **Left out.** Main subjects (0.4% have one), series (IGDB lacks 1,174), copies sold (1,167 games, publishers' claims of different years), and age ratings, where IGDB has more. Shops, because IGDB has nearly all of those links: none would reach more than 1.9% of the games. 24,650 items are games that IGDB lacks, mostly small ones.
 - **Awards** (P166): 2,549 for 1,194 of our games, nearly all with the year. All 30 in a sample looked right. It isn't complete, and joke awards such as the "Vidya Gaem Awards" are in it, so the code must name the awards we show.
-- **Review scores** (P444, by P447). OpenCritic has the most of them. It, Metacritic and GameRankings never leave Wikidata: ask only for reviewers named in the code.
-  - Magazines and sites, mostly with the platform and some with a link: Génération 4 (3,520 of our games, 3,433 without a critic score), Gameblog (310), Canard PC (301), GameSpot (168), Jeuxvideo.com (137), Gamekult (100), IGN (93).
-  - CriticDB (3,158) and Kritikanstvo (2,272) are averages of critics that agree with IGDB's (correlation 0.88 and 0.80). They have 847 and 571 games without a critic score. Neither site states terms, and Wikipedia brings more.
-
-## Allowed and not used yet
+- **Review scores** (P444, by P447) are in use too, from twelve magazines that the code names, because OpenCritic has the most of them. @WIKIDATA@
+  - CriticDB (3,158) and Kritikanstvo (2,272) are averages of critics that agree with IGDB's (correlation 0.88 and 0.80). Neither site states terms, and Wikipedia brings more.
 
 ### Wikipedia
 
-16,836 English articles have a [table of reviews](https://en.wikipedia.org/wiki/Template:Video_game_reviews), such as "IGN 8.4/10, Famitsu 32/40, Crash 81%", with a footnote that usually links to the review. It is strongest where we are weakest, with old and console games. Wikidata leads from the article to our game.
+English articles have a [table of reviews](https://en.wikipedia.org/wiki/Template:Video_game_reviews), such as "IGN 8.4/10, Famitsu 32/40, Crash 81%", with a footnote that usually links to the review. It is strongest where we are weakest, with old and console games. Wikidata leads from the article to our game.
 
 - **Terms.** The text is under CC BY-SA 4.0. For facts the [terms of use](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use) go further: "Where you own Sui Generis Database Rights covered by CC BY-SA 4.0, you waive these rights. As an example, this means facts you contribute to the projects may be reused freely without attribution." We credit the article anyway.
-- **A random sample of 600 articles** has 4,497 scores. 95% can be read as numbers, most others are letters such as "B+". 86% have a link. 77% of the articles have three critics or more, and half have six. Where IGDB has critics too, the averages agree: 75.2 against 75.0, correlation 0.76, 139 games.
-- **What it changes.** 4,109 known games with a table have no critic score, and 79% of them would get one (give or take 7). Of 7,566 others it is 72% (give or take 5). About 3,700 games would go from players only to a combined score.
-- **Never taken:** the rows of Metacritic, GameRankings and OpenCritic, and scores whose footnote leads there (9 in the sample). They are dropped in memory, before anything is stored.
-- **Limits.** [10 requests a minute](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits) for a program without contact details, 200 with them, counted for everything at one address. A request brings 50 articles, so all of it takes about 40 minutes.
-- **Other languages** have tables too, and many repeat the English one: Russian 6,321, Spanish 3,578, German 3,569, French 2,979, Japanese 2,257, Polish 1,411, Italian 1,172.
+- **In use.** @WIKI@
+- **Never taken:** the rows of Metacritic, GameRankings and OpenCritic, and scores whose footnote leads there. They are dropped in memory, before anything is stored.
+- **Limits.** [10 requests a minute](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits) for a program without contact details, 200 with them, counted for everything at one address. A request brings 50 articles, so all of it takes about 45 minutes.
+- **Not used yet:** tables in other languages. Many repeat the English one: Russian 6,321, Spanish 3,578, German 3,569, French 2,979, Japanese 2,257, Polish 1,411, Italian 1,172.
+
+## Allowed and not used yet
 
 ### Open databases with a condition
 

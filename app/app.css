@@ -1495,29 +1495,23 @@ body:has(.scene) .search-form {
 .magazines li > :is(a, span) {
   color: var(--ink-2);
 }
-.magazines li,
-.magazines a {
+.magazines li > a {
   position: relative;
   display: block;
-  color: var(--ink-2);
   text-decoration: none;
 }
 .magazines li:not(:has(a)),
-.magazines a {
+.magazines li > a {
   padding: 10px 0 12px;
-}
-.magazines li:has(a) {
-  padding: 0;
 }
 .magazines strong {
   display: block;
   margin-bottom: 2px;
   font-size: 1.3125rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
   color: var(--critics);
 }
-.magazines a:hover :is(strong, span) {
+.magazines li > a:hover :is(strong, span) {
   text-decoration: underline;
 }
 .magazines .icon {

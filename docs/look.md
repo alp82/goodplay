@@ -45,6 +45,13 @@ A game's page stands in front of its own wide picture. [`core/igdb/scene.ts`](..
 - **Without a picture** the page has the glow of its cover and a larger cover. That is a page of its own and not a hole where something is missing.
 - **IGDB serves widths of 1280, 1920 and 3840 pixels.** `sources` offers only those that the picture really has.
 
+## Critics one by one
+
+Below the sources a game's page names every magazine whose score we know, each with its own words for it: "B+" and "7.5–8.5/10" say more than the number we make of them. A range means that several people or versions got a score.
+
+- **Reviews that can be read come first**, and their whole cell is the link. The others stay, because a paper magazine of 1993 is a critic too.
+- **Twelve are there at once.** They fill three rows on a desk and six on a phone. The others open below them.
+
 ## How the covers fit together
 
 [`app/wall/layout.ts`](../app/wall/layout.ts) works out three walls, for a phone, a tablet and a computer, and CSS picks one by the wall's own width. The server and the browser get the same result from the same sizes, so nothing jumps when the page wakes up.

@@ -108,7 +108,7 @@ npm run upkeep -- restore
 npm run upkeep
 ```
 
-Tried from an empty database on 23 December 2026, with everything but Steam back after **42 minutes**: IGDB 7, Wikidata 32, the rebuild 3, and the fingerprints 8 seconds. All 356,078 games were listed again, and all 7,662 answers of the writers were the same as before. Steam's reviews take two days more, and the best known games have theirs within the first hours.
+Tried from an empty database on 23 December 2026, with everything but Steam back after **42 minutes**: IGDB 7, Wikidata 32, the rebuild 3, and the fingerprints 8 seconds. All 356,078 games were listed again, and all 7,662 answers of the writers were the same as before. That was before Wikipedia, which adds about 45 minutes. Steam's reviews take two days more, and the best known games have theirs within the first hours.
 
 What doesn't come back are the older values of ratings, and which writers have been refused.
 

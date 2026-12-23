@@ -38,6 +38,12 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 | `SMALLEST_SCALE` | 4 | "2/3" is a fraction or somebody's own stars | critics |
 | `GRADES` | GRADES_HERE | GRADES_WHY | critics |
 
+### `app/components/critics.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `FIRST` | 12 | So many critics fill three rows beside the cover and stay below one screen of a phone | nobody |
+
 ### `app/wall/cover-size.ts`
 
 | Name | Value | Why | Held by |
