@@ -4,7 +4,7 @@
  * puzzles", "less talk", "no gore". Every word stands after "more", and one
  * that starts with "a" or "the" after "more of".
  *
- * A sign in front says how a trait is dealt as a card: `+` as more of it, `-`
+ * A sign in front says how a trait is offered as an idea: `+` as more of it, `-`
  * as less of it, `x` as none of it. After the bar come other words for it.
  */
 const AMOUNTS: Record<string, Record<string, string>> = {
@@ -525,19 +525,19 @@ const GOOD_FOR: Record<string, string> = {
   winding_down: "for winding down", listening: "with a podcast on the side", couch_friends: "for the couch with friends", with_partner: "with somebody who rarely plays",
   with_children: "with children", first_game: "as a first game", watching: "to watch together", on_the_go: "for the train", letting_off_steam: "for letting off steam", background: "beside something else",
 };
-const SETS: Record<string, { words: Record<string, string>; dealt: boolean }> = {
-  "world.places": { words: PLACES, dealt: true },
-  good_for: { words: GOOD_FOR, dealt: true },
-  any: { words: { short_sessions: "for a short break", short_game: "done in an evening or two", weekend_game: "done in a weekend", long_game: "for a long time", animals_hurt: "with animals in pain" }, dealt: false },
-  "shape.sitting": { words: SITTINGS, dealt: true },
-  "shape.length": { words: LENGTHS, dealt: true },
-  "lead.who": { words: LEADS, dealt: true },
-  "story.motifs": { words: MOTIFS, dealt: true },
-  "world.periods": { words: TIMES, dealt: true },
-  "world.season": { words: WEATHER, dealt: true },
-  "play.power": { words: POWERS, dealt: true },
-  "sound.styles": { words: STYLES, dealt: true },
-  "look.technique": { words: MAKES, dealt: true },
+const SETS: Record<string, { words: Record<string, string>; offered: boolean }> = {
+  "world.places": { words: PLACES, offered: true },
+  good_for: { words: GOOD_FOR, offered: true },
+  any: { words: { short_sessions: "for a short break", short_game: "done in an evening or two", weekend_game: "done in a weekend", long_game: "for a long time", animals_hurt: "with animals in pain" }, offered: false },
+  "shape.sitting": { words: SITTINGS, offered: true },
+  "shape.length": { words: LENGTHS, offered: true },
+  "lead.who": { words: LEADS, offered: true },
+  "story.motifs": { words: MOTIFS, offered: true },
+  "world.periods": { words: TIMES, offered: true },
+  "world.season": { words: WEATHER, offered: true },
+  "play.power": { words: POWERS, offered: true },
+  "sound.styles": { words: STYLES, offered: true },
+  "look.technique": { words: MAKES, offered: true },
 };
 const BEINGS = ["dogs", "cats", "horses", "birds", "sharks", "insects", "spiders", "dinosaurs", "dragons", "vampires", "werewolves", "ghosts", "demons", "gods", "witches", "fairies", "mermaids", "skeletons", "giants", "slimes", "aliens", "mutants", "robots", "zombies", "monkeys", "cyborgs"];
 const NEVER_BEINGS = new Set(["spiders", "insects"]);
@@ -549,7 +549,7 @@ export interface Word {
   text: string;
   /** There can be more or less of it. Otherwise a game has it or not. */
   byDegree: boolean;
-  dealt: { more: boolean; less: boolean; never: boolean };
+  offered: { more: boolean; less: boolean; never: boolean };
   also: string;
 }
 
@@ -557,22 +557,22 @@ function readAmounts(): Word[] {
   return Object.entries(AMOUNTS).flatMap(([group, traits]) =>
     Object.entries(traits).map(([name, line]) => {
       const [, signs, text, also = ""] = /^([+\-x]*)([^|]+?)(?: \| (.*))?$/.exec(line)!;
-      return { key: `${group}.${name}`, group, text: text!, byDegree: true, dealt: { more: signs!.includes("+"), less: signs!.includes("-"), never: signs!.includes("x") }, also };
+      return { key: `${group}.${name}`, group, text: text!, byDegree: true, offered: { more: signs!.includes("+"), less: signs!.includes("-"), never: signs!.includes("x") }, also };
     }),
   );
 }
 
 function readSets(): Word[] {
-  const words = Object.entries(SETS).flatMap(([address, { words: phrases, dealt }]) =>
-    Object.entries(phrases).map(([choice, text]) => ({ key: `${address}.${choice}`, group: address, text, byDegree: false, dealt: { more: dealt, less: false, never: false }, also: choice.replaceAll("_", " ") })),
+  const words = Object.entries(SETS).flatMap(([address, { words: phrases, offered }]) =>
+    Object.entries(phrases).map(([choice, text]) => ({ key: `${address}.${choice}`, group: address, text, byDegree: false, offered: { more: offered, less: false, never: false }, also: choice.replaceAll("_", " ") })),
   );
   const beings = BEINGS.map((being) => ({
-    key: `world.beings.${being}`, group: "world.beings", text: `with ${being}`, byDegree: false, dealt: { more: !NEVER_BEINGS.has(being), less: false, never: NEVER_BEINGS.has(being) }, also: being,
+    key: `world.beings.${being}`, group: "world.beings", text: `with ${being}`, byDegree: false, offered: { more: !NEVER_BEINGS.has(being), less: false, never: NEVER_BEINGS.has(being) }, also: being,
   }));
   return [...words, ...beings];
 }
 
 export const WORDS: ReadonlyMap<string, Word> = new Map([...readAmounts(), ...readSets()].map((word) => [word.key, word]));
 
-/** The first cards for somebody who has not said anything yet: feelings that lie far apart, so that every one leads to another wall. */
-export const FIRST_CARDS = ["feel.calm", "feel.tension", "feel.aha", "feel.mayhem", "feel.melancholy", "humor.amount", "story.mystery", "feel.adrenaline", "feel.coziness", "feel.fear", "feel.wonder", "feel.triumph"];
+/** The first ideas for somebody who has not said anything yet: feelings that lie far apart, so that every one leads to another wall. */
+export const FIRST_IDEAS = ["feel.calm", "feel.tension", "feel.aha", "feel.mayhem", "feel.melancholy", "humor.amount", "story.mystery", "feel.adrenaline", "feel.coziness", "feel.fear", "feel.wonder", "feel.triumph"];

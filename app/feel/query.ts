@@ -121,7 +121,7 @@ export function leadIn({ key, amount }: Wish, compared: boolean): string {
   return { never: "no", less: "little", more: "", lots: "a lot of" }[amount];
 }
 
-/** The same where a word stands for itself, as on a card. */
+/** The same where a word stands for itself, as in a list. */
 export function leadOf(wish: Wish, compared: boolean): string {
   return leadIn(wish, compared) || (byDegree(wish.key) ? "with" : "");
 }
@@ -136,7 +136,7 @@ export type Labels = Record<string, string>;
 
 export const wordFor = (key: string, labels: Labels) => WORDS.get(key)?.text ?? labels[key] ?? key;
 
-/** A wish in plain words, for a title, a screen reader and a card. */
+/** A wish in plain words, for a title and a screen reader. */
 export function wishText(wish: Wish, compared: boolean, labels: Labels): string {
   return [leadIn(wish, compared), wordFor(wish.key, labels)].filter(Boolean).join(" ");
 }

@@ -182,7 +182,9 @@ function findAll(typed: string, mix: Mix, data: Suggestions): Found[] {
       return { kind: "word", key: address, text: own?.text ?? label.toLowerCase(), within: own ? null : within, amount: turn === "less" ? opposite(amount) : amount };
     });
   const games = (data?.games ?? []).map(({ id, name, releaseYear, coverImageId, known }) => ({ kind: "game" as const, id, name, year: releaseYear, cover: coverImageId, known }));
-  const isGame = /^(?:games? )?like /i.test(typed) || (words.length < 2 && games.some(({ known, name }) => known && name.toLowerCase().startsWith(text)));
+  // Whoever types "guns" means guns, although a game is called "Guns up".
+  const isWord = words[0]?.text.toLowerCase() === text;
+  const isGame = /^(?:games? )?like /i.test(typed) || (!isWord && words.length < 2 && games.some(({ known, name }) => known && name.toLowerCase().startsWith(text)));
   const whole = isCurrent ? data.sentence : null;
   const inOne: Found[] = [];
   if (whole) {

@@ -23,6 +23,8 @@ export function MadeUp() {
 const HALVES = { critics: "M50 92A42 42 0 0 1 50 8", players: "M50 92A42 42 0 0 0 50 8" } as const;
 /** The round ends of a full half would touch the other one, so each starts and ends a little early. */
 const [START, FULL] = [4, 92];
+/** Half a ring beside "Players 85" would look like 50 of 100. So a side that stands alone has all of it, from the top around. */
+const WHOLE = "M50 8A42 42 0 0 1 50 92A42 42 0 0 1 50 8";
 
 interface RingProps {
   critics: number | null;
@@ -34,15 +36,20 @@ interface RingProps {
 
 /** The score as a picture. It adds nothing to the words, so it is hidden from screen readers. */
 export function Ring({ critics, players, side: chosen = "both", children }: RingProps) {
-  const side = (name: keyof typeof HALVES, score: number | null) =>
-    score !== null && (
+  const isAlone = critics === null || players === null;
+  const side = (name: keyof typeof HALVES, score: number | null) => {
+    // What only the other side says is no answer for the one that counts.
+    if (score === null || (isAlone && chosen !== "both" && chosen !== name)) return null;
+    const [start, full] = isAlone ? [0, 100] : [START, FULL];
+    return (
       <path
         className={name}
-        d={HALVES[name]}
+        d={isAlone ? WHOLE : HALVES[name]}
         pathLength={100}
-        style={{ strokeDasharray: `${((score * FULL) / 100).toFixed(1)} 200`, strokeDashoffset: -START }}
+        style={{ strokeDasharray: `${((score * full) / 100).toFixed(1)} 200`, strokeDashoffset: -start }}
       />
     );
+  };
   return (
     <span className="ring" data-side={chosen === "both" ? undefined : chosen}>
       <svg viewBox="0 0 100 100" aria-hidden="true">

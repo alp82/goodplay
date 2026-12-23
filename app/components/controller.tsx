@@ -5,17 +5,21 @@ import { move, moveOnPage, STOPS } from "../wall/navigate.ts";
 
 /** The buttons of the standard layout that every browser maps controllers to. */
 const BUTTON = {
-  open: 0, back: 1, away: 2, pick: 3, earlierCard: 4, laterCard: 5, less: 6, more: 7, up: 12, down: 13, left: 14, right: 15,
+  open: 0, back: 1, away: 2, pick: 3, earlier: 4, later: 5, less: 6, more: 7, up: 12, down: 13, left: 14, right: 15,
 } as const;
 type Press = keyof typeof BUTTON;
 const STICK = 0.55;
+const LEGEND = {
+  wall: [["A", "Open"], ["B", "Back"], ["Y", "Pick one for me"]],
+  feel: [["A", "Open"], ["B", "Back"], ["LB RB", "Ideas"], ["LT RT", "Less, more"], ["X", "Remove"]],
+} as const;
 /** Holding a direction repeats it, after a moment that lets a single press be single. */
 const [FIRST_REPEAT, NEXT_REPEAT] = [380, 150];
 
 /**
- * Walks over the wall with a game controller, and over the words and cards of
- * a search by feel. It does nothing until one is connected, and says so when
- * that happens.
+ * Walks over the wall with a game controller, and over the words and ideas of
+ * a search by feel. It does nothing until one is connected, and then shows for
+ * a moment which button does what.
  */
 export function Controller() {
   const [connected, setConnected] = useState(false);
@@ -52,13 +56,14 @@ export function Controller() {
       if (isDirection(what)) go(what);
       else if (what === "open") (document.activeElement as HTMLElement | null)?.click();
       else if (what === "pick") (document.querySelector<HTMLElement>("dialog[open] .quiet") ?? document.querySelector<HTMLElement>(".pick-button"))?.click();
-      else if (what === "earlierCard" || what === "laterCard") holdCard(what === "laterCard" ? 1 : -1);
+      else if (what === "earlier" || what === "later") goToIdea(what === "later" ? 1 : -1);
       else if (what === "less" || what === "more" || what === "away") turnWord(what);
       else if (document.querySelector("dialog[open]")) document.querySelector<HTMLDialogElement>("dialog[open]")!.close();
+      else if (document.querySelector("[data-closes]")) press("Escape");
       else navigate(-1);
     };
     frame = requestAnimationFrame(read);
-    const other = () => delete document.documentElement.dataset.input;
+    const other = (event: Event) => event.isTrusted && delete document.documentElement.dataset.input;
     addEventListener("pointermove", other);
     addEventListener("keydown", other);
     return () => {
@@ -72,16 +77,11 @@ export function Controller() {
     <output className="controller-note">
       {connected && (
         <span key={String(byFeel)}>
-          {byFeel ? (
-            <>
-              The shoulder buttons go through the cards and <b>A</b> plays one. The triggers make a word smaller or bigger, <b>X</b> takes it away, and <b>B</b> takes back
-              the last step.
-            </>
-          ) : (
-            <>
-              Controller connected. Move over the wall with the directions, <b>A</b> opens, <b>B</b> goes back, <b>Y</b> picks one for you.
-            </>
-          )}
+          {(byFeel ? LEGEND.feel : LEGEND.wall).map(([button, does]) => (
+            <span key={button}>
+              <b>{button}</b> {does}
+            </span>
+          ))}
         </span>
       )}
     </output>
@@ -115,17 +115,21 @@ function go(direction: Direction) {
   else scrollBy({ top: { up: -300, down: 300, left: 0, right: 0 }[direction] });
 }
 
-/** Goes to the next card of the hand. From elsewhere it begins at the near end. */
-function holdCard(step: 1 | -1) {
-  const cards = [...document.querySelectorAll<HTMLElement>(".hand [data-stop]")];
-  const at = cards.indexOf(document.activeElement as HTMLElement);
-  const next = at < 0 ? (step > 0 ? 0 : cards.length - 1) : at + step;
-  cards[next]?.focus();
+/** Presses a key where the focus is, for what the keyboard can do already. */
+function press(key: string) {
+  document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+}
+
+/** Goes to the next idea. From elsewhere it begins at the near end. */
+function goToIdea(step: 1 | -1) {
+  const ideas = [...document.querySelectorAll<HTMLElement>(".ideas button")];
+  const at = ideas.indexOf(document.activeElement as HTMLElement);
+  const next = at < 0 ? (step > 0 ? 0 : ideas.length - 1) : at + step;
+  ideas[next]?.focus();
 }
 
 /** Turns the word that has the focus. From elsewhere the first press goes to the last word, so that nobody turns one unseen. */
 function turnWord(how: "less" | "more" | "away") {
-  const word = document.activeElement?.closest(".word");
-  if (word) word.querySelector<HTMLElement>(`[data-turn="${how}"]`)?.click();
-  else [...document.querySelectorAll<HTMLElement>(".word input")].at(-1)?.focus();
+  if (document.activeElement?.matches("[data-word] > button")) press({ less: "-", more: "+", away: "Delete" }[how]);
+  else [...document.querySelectorAll<HTMLElement>("[data-word] > button")].at(-1)?.focus();
 }

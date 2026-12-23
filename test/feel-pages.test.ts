@@ -3,7 +3,7 @@ import { createServer } from "vite";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { databaseUrl } from "../core/config.ts";
 import { withDatabase } from "../core/db/client.ts";
-import { getFeel } from "../core/feel/index.ts";
+import { ownWords } from "../app/feel/own-words.server.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
 import { testDatabase } from "./support/database.ts";
 
@@ -31,19 +31,21 @@ const hungIn = (html: string) => [...html.matchAll(/data-game="(\d+)"/g)].map(([
 const linksIn = (html: string) => [...html.matchAll(/href="(\/feel[^"]*)"/g)].map(([, path]) => path!.replaceAll("&amp;", "&"));
 
 describe("finding a game by feel", () => {
-  test("starts with a question, a full wall and a hand of cards", async () => {
+  test("starts with a question, a full wall and a few ideas", async () => {
     const html = await htmlOf("/feel");
     expect(headingOf(html)).toBe("What do you feel like playing?");
     expect(hungIn(html).length).toBeGreaterThan(8);
-    expect(html).toContain('aria-label="What next?"');
+    expect(html).toContain('aria-label="Ideas"');
+    // The list of the demo has none of the words that the cards have.
+    expect(html).not.toContain('href="/draw"');
+    expect((await request("/draw")).status).toBe(404);
     expect(html).toMatch(/games can be found by feel so far/);
   });
 
-  test("says the search as a sentence, with a slider for every word", async () => {
+  test("says the search as a sentence, and every word in it opens a menu", async () => {
     const html = await htmlOf("/feel?more=weather.storm&never=creatures.bees");
     expect(headingOf(html)).toBe("Storm and no bees");
-    expect(html).toMatch(/type="range"[^>]*aria-label="storm"[^>]*aria-valuetext="storm"/);
-    expect(html).toMatch(/type="range"[^>]*aria-label="bees"[^>]*aria-valuetext="no bees"/);
+    for (const word of ["storm", "no bees"]) expect(html).toMatch(new RegExp(`aria-haspopup="menu"[^>]*aria-label="${word}"`));
   });
 
   test("a bigger word is another search", async () => {
@@ -132,14 +134,16 @@ describe("a game's own feel", () => {
 
   test("stands on its page, and each part leads to games that share it", async () => {
     const judged = await sql<{ id: number }[]>`select game_id as id from fingerprints order by game_id`;
-    const feels = await Promise.all(judged.map(async ({ id }) => ({ id, essence: (await getFeel(sql, id))!.essence })));
-    const { id, essence } = feels.find((feel) => feel.essence.length > 1)!;
+    const all = await Promise.all(judged.map(async ({ id }) => ({ id, words: await ownWords(sql, id) })));
+    const { id, words } = all.find((own) => own.words.length > 1)!;
     const html = await pageOf(id);
     // Below the name and before the score, because that is what the first screen shows.
     const places = ["<h1", "What it feels like", 'id="score-heading"', "Facts</h2>"].map((part) => html.indexOf(part));
     expect(places).toEqual(places.toSorted((a, b) => a - b));
     expect(places).not.toContain(-1);
-    expect(linksIn(html)).toEqual(expect.arrayContaining([`/feel?like=${id}&side=critics`, ...essence.map(({ address }) => `/feel?lots=${address}&side=critics`)]));
+    expect(linksIn(html)).toEqual(expect.arrayContaining([`/feel?like=${id}&side=critics`, ...words.slice(0, 1).map(({ key }) => `/feel?lots=${key}&side=critics`)]));
+    const { games } = (await (await request(`/feel/games?key=${words[0]!.key}&without=${id}`)).json()) as { games: { id: number }[] };
+    expect(games.map((game) => game.id)).not.toContain(id);
   });
 
   test("is left out where nobody has judged the game yet", async () => {

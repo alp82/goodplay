@@ -2,7 +2,7 @@ import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { readCatalogQuery } from "../../core/catalog/query.ts";
 import { MOST_GAMES, readForm, type TasteForm } from "../../core/taste/verdicts.ts";
 import { sql } from "../database.server";
-import { askByFeel } from "../feel/cards.server.ts";
+import { askByFeel } from "../feel/ideas.server.ts";
 import { ANY_GAME, readMix } from "../feel/query.ts";
 import { cardsOf, describeTaste, gamesFor, gamesToAsk, matchFor, ownFit } from "../taste/answers.server.ts";
 import type { Route } from "./+types/taste";

@@ -1,49 +1,111 @@
-import type { CSSProperties } from "react";
-import { Link } from "react-router";
-import type { FeltAspect, GameFeel } from "../../../core/feel/index.ts";
+import { type CSSProperties, type MouseEvent, type RefObject, useEffect, useState } from "react";
+import { Link, useFetcher } from "react-router";
+import { gamePath } from "../../../core/catalog/names.ts";
+import { type Side, withSide } from "../../../core/catalog/query.ts";
+import type { OwnWord } from "../../feel/own-words.server.ts";
 import { EMPTY_MIX, mixPath } from "../../feel/query.ts";
-import { WORDS } from "../../feel/words.ts";
+import type { loader } from "../../routes/feel-games";
+import { BRICK_SCREENS, rowsOf } from "../../wall/bricks.ts";
+import { coverAddress } from "../cover";
 import { Icon } from "../icons";
 import { useSide } from "../side";
+import { colorOf, Sign } from "./area";
+import { useClosing } from "./closing.ts";
 
-/** How big a word stands, by its place among the most telling ones. */
-const SIZES = [4, 3, 3, 2, 2, 2];
+interface OwnFeelProps {
+  game: { id: number };
+  words: OwnWord[];
+  /** What somebody goes for, and what puts them off, by its address. */
+  yours?: string[];
+  off?: string[];
+}
 
 /**
  * What makes a game what it is, right below its name, to be read in three
- * seconds: a few words, the most telling one the biggest. Each of them leads
- * to the games that share it. Those that somebody goes for, and those that put
- * them off, wear the colors of their taste.
+ * seconds: a few words as bricks, the most telling one the biggest. A press on
+ * one shows other games that have a lot of it.
  */
-export function OwnFeel({ game, feel, yours = [], off = [] }: { game: { id: number; name: string }; feel: GameFeel; yours?: string[]; off?: string[] }) {
+export function OwnFeel({ game, words, yours = [], off = [] }: OwnFeelProps) {
   const side = useSide();
-  if (feel.essence.length === 0) return null;
+  const [open, setOpen] = useState<OwnWord | null>(null);
+  const section = useClosing(open !== null, () => setOpen(null));
+  if (words.length === 0) return null;
+  /** Without a script, and in a new tab, a word leads to all games that have a lot of it. */
+  const press = (event: MouseEvent, word: OwnWord) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setOpen(open?.key === word.key ? null : word);
+  };
   return (
-    <section className="own-feel" aria-labelledby="feel-heading">
+    <section ref={section as RefObject<HTMLElement>} className="own-feel" aria-labelledby="feel-heading">
       <h2 id="feel-heading" className="visually-hidden">
         What it feels like
       </h2>
-      <ul>
-        {feel.essence.map((aspect, index) => {
-          const word = wordOf(aspect);
-          const taste = off.includes(aspect.address) ? "off" : yours.includes(aspect.address) ? "yours" : undefined;
-          return (
-            <li key={aspect.address} data-size={SIZES[index]} data-taste={taste} style={{ "--letters": word.length + 1 } as CSSProperties}>
-              <Link to={mixPath({ ...EMPTY_MIX, wishes: [{ key: aspect.address, amount: "lots" }] }, { side })} title={`Games with a lot of ${word}`}>
-                {word}
-                {taste && <span className="visually-hidden">{taste === "off" ? " (puts you off)" : " (you go for it)"}</span>}
-              </Link>
-              {index < feel.essence.length - 1 && <span className="comma">,</span>}{" "}
-            </li>
-          );
-        })}
-      </ul>
-      <Link to={mixPath({ ...EMPTY_MIX, like: [game.id] }, { side })} className="feel-alike">
-        Find games that feel like this
-        <Icon name="next" />
-      </Link>
+      {BRICK_SCREENS.map((screen) => (
+        <div key={screen} className="bricks" data-screen={screen}>
+          {rowsOf(words, screen).map((row) => (
+            <ul key={row[0]!.key}>
+              {row.map((word) => (
+                <li key={word.key} data-first={word === words[0] || undefined} style={colorOf(word.area)}>
+                  <Link to={allWith(word, side)} aria-expanded={open?.key === word.key} onClick={(event) => press(event, word)} data-stop="">
+                    {word.area && <Sign area={word.area} />}
+                    <span>{word.text}</span>
+                    {off.includes(word.key) ? <Mark kind="off" /> : yours.includes(word.key) && <Mark kind="yours" />}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      ))}
+      {open && <Shared key={open.key} word={open} without={game.id} side={side} />}
     </section>
   );
 }
 
-const wordOf = ({ address, label }: FeltAspect) => WORDS.get(address)?.text ?? label.toLowerCase();
+const allWith = ({ key }: OwnWord, side: Side) => mixPath({ ...EMPTY_MIX, wishes: [{ key, amount: "lots" }] }, { side });
+
+/** The badge that a cover gets for the same: a heart, or a cross. */
+function Mark({ kind }: { kind: "yours" | "off" }) {
+  return (
+    <span className="brick-mark" data-kind={kind}>
+      <Icon name={kind === "off" ? "close" : "heart"} />
+      <span className="visually-hidden">{kind === "off" ? " (puts you off)" : " (you go for it)"}</span>
+    </span>
+  );
+}
+
+const PLACES = [0, 1, 2, 3, 4];
+
+/** The best known games that have a lot of the same, right below the words. */
+function Shared({ word, without, side }: { word: OwnWord; without: number; side: Side }) {
+  const { data, load } = useFetcher<typeof loader>();
+  useEffect(() => void load(`/feel/games?${new URLSearchParams({ key: word.key, without: String(without) })}`), [load, word.key, without]);
+  return (
+    <div className="shared" style={colorOf(word.area)} data-closes="">
+      <p>
+        {word.area && <Sign area={word.area} />}
+        <b>{word.text}</b>
+        <Link to={allWith(word, side)} aria-label={`All games with a lot of ${word.text}`} data-stop="">
+          More
+          <Icon name="next" />
+        </Link>
+      </p>
+      <ul aria-busy={!data}>
+        {/* Before the games are there, their places are. */}
+        {PLACES.slice(0, data?.games.length).map((place) => {
+          const game = data?.games[place];
+          return (
+            <li key={place} style={{ "--index": place } as CSSProperties}>
+              {game && (
+                <Link to={withSide(gamePath(game), side)} title={game.name} data-stop="">
+                  <img src={coverAddress(game.coverImageId)} alt={game.name} width={132} height={176} />
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
