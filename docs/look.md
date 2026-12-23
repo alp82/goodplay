@@ -21,7 +21,7 @@ Above every wall someone can pick whose scores count. It is both until they do. 
 - **Players have steps of their own: 82, 88 and 94.** They score higher than critics. Of 25,959 games with a player score 2,855 reach 80 and 101 reach 90, and on "highest score first" every cover would be a giant at 80, 85 and 90. Critics spread like both together (829, 120 and 8 of 5,700), so they keep those steps. Tried on 61 real lists on 23 December 2026: with these steps, 56 of the critics' walls and 58 of the players' have a few big covers among small ones.
 - **A game that this side hasn't scored** hangs with the smallest cover and says so: "No critics yet", or "Too few critics" when there were some. In "highest score first" it comes last. It never disappears, because picking a side isn't a filter.
 - **Nobody is punished for half a score** once one side was picked. That side is the whole question then.
-- **"Highest score first" and "At least … points" follow the side** too. Otherwise the biggest covers wouldn't come first. All other orders stay as they are, so covers grow and shrink where they hang and the browser needs no answer from the server.
+- **"Highest score first" and "At least … points" follow the side** too. Otherwise the biggest covers wouldn't come first. All other orders stay as they are, so covers grow and shrink where they hang and the browser needs no answer from the server. The start page keeps its games for every side as well, or a side would swap in games hardly anyone knows.
 
 ## The scene behind a game's page
 
