@@ -838,15 +838,16 @@ html:has(.dock) {
   border-radius: 16px;
   background: var(--raise);
   box-shadow: 0 0 0 1px var(--edge);
-  transition: opacity 200ms ease;
   animation: appear 240ms ease backwards;
 }
-.taste[data-away] {
+.taste[data-away] .taste-covers {
   opacity: 0.45;
 }
 .taste-tile {
   position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   width: 100%;
   height: 100%;
   padding: 0;
@@ -873,9 +874,11 @@ button.taste-tile:active {
   --high: 62px;
   position: relative;
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   height: var(--high);
   overflow: hidden;
+  transition: opacity 200ms ease;
 }
 .taste-covers img {
   flex: 1 0 25%;
@@ -883,32 +886,26 @@ button.taste-tile:active {
   height: var(--high);
   object-fit: cover;
 }
-.taste-loved {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 9px 0 6px;
-  border-radius: 12px;
-  background: var(--you);
-  color: var(--you-ink);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.taste-loved .icon {
-  width: 15px;
-  height: 15px;
-  fill: currentColor;
-}
 .taste-name {
-  display: block;
-  padding: 9px 13px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px 11px 13px;
   line-height: 1.3;
+}
+.taste-name > span {
+  min-width: 0;
+}
+.taste-name > .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-2);
+  transition: rotate 200ms var(--ease-out);
+}
+.taste[data-open] .taste-name > .icon {
+  rotate: 180deg;
 }
 .taste-name b {
   display: block;
@@ -919,11 +916,24 @@ button.taste-tile:active {
   line-height: 1.15;
   text-wrap: balance;
 }
+.taste-name b .icon {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.3em;
+  vertical-align: -0.12em;
+  color: var(--you);
+  fill: currentColor;
+}
 .taste-name small {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* An open one shows all of its words below. */
+.taste[data-open] .taste-name small {
+  display: none;
 }
 /* Whoever has only one taste sees all of its words, and the first of them is its name. */
 .portrait:is([data-kinds="0"], [data-kinds="1"]) .taste {
@@ -932,7 +942,7 @@ button.taste-tile:active {
 .portrait[data-kinds="1"] .taste-name {
   display: none;
 }
-/* The words of a taste, each with a cross. */
+/* Words with the sign of what somebody said about games: a heart or a cross, which a press empties. */
 .taste-words,
 .traits {
   display: flex;
@@ -950,7 +960,7 @@ button.taste-tile:active {
   align-items: center;
   gap: 7px;
   min-height: 40px;
-  padding: 0 11px 0 15px;
+  padding: 0 15px 0 11px;
   border: 0;
   border-radius: 20px;
   background: var(--glass);
@@ -969,16 +979,28 @@ button.taste-tile:active {
   transform: scale(0.96);
 }
 .trait .icon {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  opacity: 1;
+  color: var(--you);
+  fill: currentColor;
+  transition: fill 150ms ease;
+}
+.trait[data-of="no"] .icon {
+  color: var(--off);
+}
+.trait[aria-pressed="false"] {
+  background: none;
   color: var(--ink-2);
+}
+.trait[aria-pressed="false"] .icon {
+  color: inherit;
+  fill: transparent;
 }
 .taste-words .pill {
   min-height: 40px;
-  padding: 0 16px;
+  padding: 0 15px;
   border-radius: 20px;
-  background: var(--ink);
-  color: var(--night);
   font-size: 0.9375rem;
 }
 .taste-add {
@@ -1031,12 +1053,13 @@ button.taste-tile:active {
   .portrait .taste {
     min-height: 0;
   }
-  /* The words of an open one take the place of its name. */
-  .taste[data-open] .taste-name {
-    display: none;
-  }
   .taste-words {
-    margin-top: -2px;
+    margin-top: -3px;
+    gap: 6px;
+  }
+  .taste-words > * {
+    min-height: 34px;
+    font-size: 0.875rem;
   }
   .taste-add .pill {
     width: 100%;
@@ -1055,8 +1078,15 @@ button.taste-tile:active {
   .trait:hover {
     background: rgb(255 255 255 / 0.2);
   }
-  .trait:hover .icon {
+  .taste-tile:hover .taste-name > .icon {
     color: var(--ink);
+  }
+  /* What a press would do. */
+  .trait[aria-pressed="true"]:hover .icon {
+    fill: transparent;
+  }
+  .trait[aria-pressed="false"]:hover .icon {
+    fill: currentColor;
   }
 }
 .views {
@@ -1280,9 +1310,7 @@ fieldset {
   animation: appear 260ms ease;
 }
 .take > b {
-  display: flex;
-  align-items: center;
-  gap: 5px;
+  display: block;
   margin-bottom: 4px;
   font-size: 1.5rem;
   font-stretch: 116%;
@@ -1292,15 +1320,11 @@ fieldset {
   line-height: 1.1;
   color: var(--ink);
 }
-.take > b .icon {
-  width: 1.15em;
-  height: 1.15em;
-  margin-left: -0.28em;
-  fill: var(--you);
-  stroke: var(--you);
+.take [data-taste="yours"] {
+  color: var(--you);
 }
-.take:is([data-level="open"], [data-level="hardly"]) > b .icon {
-  fill: none;
+.take [data-taste="off"] {
+  color: var(--off);
 }
 .take:is([data-level="made"], [data-level="yours"]) > b {
   color: var(--you);
@@ -1609,7 +1633,16 @@ fieldset {
     width: 33.3%;
   }
   .taste-name {
+    position: relative;
+    flex: 1;
+    align-items: start;
     padding: 7px 10px 9px;
+  }
+  /* Below the name, which needs the whole width. */
+  .taste-name > .icon {
+    position: absolute;
+    right: 7px;
+    bottom: 7px;
   }
   .taste-name b {
     font-size: 1rem;

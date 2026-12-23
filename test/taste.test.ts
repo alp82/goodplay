@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { askNext } from "../core/taste/ask.ts";
 import { levelOf, placeOf, reasonsFor } from "../core/taste/match.ts";
 import { TasteSpace } from "../core/taste/space.ts";
-import { againstOf, strandsOf } from "../core/taste/strands.ts";
+import { againstOf, placesOf, strandsOf } from "../core/taste/strands.ts";
 import type { Shelf, Taste } from "../core/taste/taste.ts";
 import { strandOf, wallFor } from "../core/taste/wall.ts";
 import { type Kind, kindOf, makeFeel, makeShelf, OF_A_KIND, rowOf, rowsOf, tasteFor } from "./support/taste.ts";
@@ -129,6 +129,15 @@ describe("the kinds of games that somebody loves", () => {
     expect(words({ "feel.fear": "either" })).not.toContain("feel.fear");
     expect(words({ "feel.fear": "against" })).not.toContain("feel.fear");
     expect(words({ "feel.fear": "for" })).toContain("feel.fear");
+  });
+});
+
+describe("a word that somebody took out", () => {
+  test("stays with the games that it came from", () => {
+    const one = taste({ loved: [...rowsOf("farm", 0, 5), ...rowsOf("horror", 0, 3)], no: rowsOf("kart", 0, 3) }, { "feel.fear": "either", "move.racing": "either", "make.farming": "either" });
+    const places = placesOf(one, strandsOf(one), [...one.leanings.keys()]);
+    expect(places.kinds.map(addresses)).toEqual([["make.farming"], ["feel.fear"]]);
+    expect(addresses(places.against)).toEqual(["move.racing"]);
   });
 });
 

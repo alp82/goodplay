@@ -32,7 +32,10 @@ export function whyText({ like, shared, but }: Why, short = false): string {
 
 /** "fear and secrets, but also coziness and one day at a time": what it has understood so far, in one breath. */
 export function togetherText({ kinds }: Portrait): string | null {
-  const said = kinds.flatMap(({ words }) => (words.length > 0 ? [and.format(words.slice(0, kinds.length > 1 ? 2 : 3).map(({ text }) => text))] : []));
+  const said = kinds.flatMap(({ words }) => {
+    const some = words.filter(({ out }) => !out).slice(0, kinds.length > 1 ? 2 : 3);
+    return some.length > 0 ? [and.format(some.map(({ text }) => text))] : [];
+  });
   return said.length > 0 ? said.slice(0, 2).join(", but also ") : null;
 }
 

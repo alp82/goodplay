@@ -1,6 +1,6 @@
-import { type CSSProperties, Fragment } from "react";
+import { type CSSProperties, Fragment, useState } from "react";
 import type { Portrait, SmallGame, TasteWord } from "../../taste/answers.server.ts";
-import { takeOut } from "../../taste/store.ts";
+import { turnWord, useTaste } from "../../taste/store.ts";
 import { tasteName } from "../../taste/words.ts";
 import { coverAddress } from "../cover";
 import { Icon } from "../icons";
@@ -22,30 +22,28 @@ interface PortraitProps {
 /**
  * What somebody goes for, as a tile of the covers that they loved for each kind
  * of game. Covers say it at a glance, and a few words name it. A press on a
- * tile keeps the wall to that kind, and its words can be taken out one by one.
+ * tile keeps the wall to that kind and shows its words.
  */
 export function OwnPortrait({ portrait: { kinds, alone }, kind, onKind, onRate }: PortraitProps) {
   const several = kinds.length > 1;
   return (
     <section className="portrait" aria-label="What you love" data-kinds={Math.min(3, kinds.length)}>
       <ul style={{ "--tiles": Math.max(1, kinds.length) } as CSSProperties}>
-        {kinds.map(({ words, games, loved }, index) => {
+        {kinds.map((one, index) => {
           const isOpen = !several || kind === index;
           return (
-            <Fragment key={games[0]?.id ?? index}>
-              <li className="taste" data-open={isOpen || undefined} data-away={(kind !== null && kind !== index) || undefined} style={{ "--line": index } as CSSProperties}>
-                <Tile words={words} games={games} loved={loved} rows={MOST_ROWS[kinds.length - 1] ?? 1} pressed={several ? kind === index : undefined} onPress={() => onKind(kind === index ? null : index)} />
+            <Fragment key={one.games[0]?.id ?? index}>
+              <li className="taste" data-open={isOpen || undefined} data-away={(kind !== null && kind !== index) || undefined}>
+                <Tile {...one} rows={MOST_ROWS[kinds.length - 1] ?? 1} pressed={several ? kind === index : undefined} onPress={() => onKind(kind === index ? null : index)} />
               </li>
-              {isOpen && words.length > 0 && (
-                <li className="taste-words" style={{ "--line": index } as CSSProperties}>
+              {isOpen && one.words.length > 0 && (
+                <li className="taste-words">
                   {several && (
                     <button type="button" className="pill" onClick={() => onKind(null)} data-stop="">
                       Show all
                     </button>
                   )}
-                  {words.map((word) => (
-                    <TraitWord key={word.key} word={word} />
-                  ))}
+                  <Words words={one.words} of="loved" />
                 </li>
               )}
             </Fragment>
@@ -83,28 +81,31 @@ function Tile({ words, games, loved, rows, pressed, onPress }: TileProps) {
   const covers = games.filter(({ coverImageId }) => coverImageId).slice(0, IN_A_ROW * 3);
   // Only whole rows, so that no gap looks like a missing game.
   const full = Math.max(1, Math.min(rows, Math.floor(covers.length / IN_A_ROW)));
-  const [first, ...others] = words;
+  const [first, ...others] = words.filter(({ out }) => !out);
   const more = others.slice(0, MORE_WORDS);
   const short = others.find(({ text }) => text.length <= SHORT) ?? others[0];
+  if (short && !more.includes(short)) more.splice(-1, 1, short);
   const inside = (
     <>
       <span className="taste-covers" style={{ "--rows": full } as CSSProperties}>
         {covers.map(({ id, coverImageId }) => (
           <img key={id} src={coverAddress(coverImageId!)} alt="" />
         ))}
-        <span className="taste-loved">
-          <Icon name="heart" />
-          {loved.toLocaleString("en")}
-        </span>
       </span>
-      {first && (
+      {(first || pressed !== undefined) && (
         <span className="taste-name">
-          <b>{tasteName(first.text)}</b>
-          {(more.includes(short!) || !short ? more : [...more.slice(0, -1), short]).map((word) => (
-            <small key={word.key} data-short={word === short || undefined}>
-              {word.text}
-            </small>
-          ))}
+          <span>
+            <b>
+              <Icon name="heart" />
+              {first ? tasteName(first.text) : loved}
+            </b>
+            {more.map((word) => (
+              <small key={word.key} data-short={word === short || undefined}>
+                {word.text}
+              </small>
+            ))}
+          </span>
+          {pressed !== undefined && <Icon name="down" />}
         </span>
       )}
     </>
@@ -117,12 +118,24 @@ function Tile({ words, games, loved, rows, pressed, onPress }: TileProps) {
   );
 }
 
-/** A word that is true of them, or isn't: then the cross takes it out. */
-export function TraitWord({ word }: { word: TasteWord }) {
-  return (
-    <button type="button" className="trait" onClick={() => takeOut(word)} aria-label={`Take out: ${word.text}`} data-stop="">
-      {word.text}
-      <Icon name="close" />
-    </button>
-  );
+/**
+ * Words with the sign that a game gets for the same: a heart for what somebody
+ * loves, and a cross for what isn't for them. A press takes it back, as it does
+ * for a game. A word keeps its place then, and with it the focus.
+ */
+export function Words({ words, of }: { words: TasteWord[]; of: "loved" | "no" }) {
+  const { form } = useTaste();
+  const [order, setOrder] = useState<string[]>([]);
+  const keys = words.map(({ key }) => key);
+  const next = [...order.filter((key) => keys.includes(key)), ...keys.filter((key) => !order.includes(key))];
+  if (next.join() !== order.join()) setOrder(next);
+  return next.map((key) => {
+    const word = words.find((one) => one.key === key)!;
+    return (
+      <button key={key} type="button" className="trait" data-of={of} aria-pressed={form.traits[key] !== "either"} onClick={() => turnWord(word)} data-stop="">
+        <Icon name={of === "loved" ? "heart" : "close"} />
+        {word.text}
+      </button>
+    );
+  });
 }

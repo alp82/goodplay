@@ -99,14 +99,11 @@ export function sayOf(game: { id: number; name: string }, verdict: Verdict | nul
   step(say(form, game, next, Date.now()), { game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next });
 }
 
-/** A word that the page has wrong about them, for or against, no longer counts. */
-export function takeOut(word: { key: string; text: string }) {
-  step(lean(current().form, word.key, "either"), { game: null, says: "Taken out", about: word.text, verdict: null });
-}
-
-/** Leaves it to their games again whether a word is true. */
-export function putBack(word: { key: string; text: string }) {
-  step(lean(current().form, word.key, null), { game: null, says: "Back in", about: word.text, verdict: null });
+/** A word that the page has wrong about them no longer counts. Once more, and their games decide again whether it is true. */
+export function turnWord(word: { key: string; text: string }) {
+  const { form } = current();
+  const isOut = form.traits[word.key] === "either";
+  step(lean(form, word.key, isOut ? null : "either"), { game: null, says: isOut ? "Counts again" : "No longer counts", about: word.text, verdict: null });
 }
 
 export function forgetAll() {

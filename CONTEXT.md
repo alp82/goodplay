@@ -155,7 +155,7 @@ What follows from a form: how well every game fits. It lives as long as one requ
 A group of loved games that have something in common, such as cozy farms. Somebody can have up to four, and each gets its share of the wall. In the code it is a _strand_.
 
 **Leaning**
-What somebody corrected about a fingerprint trait: they go for it, it says nothing about them, or it puts them off. It counts before what the games say. Pages ask only for the second one, with a cross on the word.
+What somebody corrected about a fingerprint trait: they go for it, it says nothing about them, or it puts them off. It counts before what the games say. Pages ask only for the second one: a press empties the heart of the word.
 
 **Portrait**
 What Goodplay has understood: a tile of loved covers for each kind, with the words that they have in common. Every word can be taken out.

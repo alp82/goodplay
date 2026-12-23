@@ -87,6 +87,22 @@ describe("the games for somebody", () => {
     expect(await sql`select game_id from catalog where game_id = any(${games.map(({ id }) => id)}::int[]) and not (release_year between ${from} and ${to})`).toEqual([]);
   });
 
+  test("a word that somebody took out is still there, so that it can come back", async () => {
+    const said = { loved: judged.slice(0, 5), no: judged.slice(5, 9) };
+    type Words = { portrait: { kinds: { words: { key: string; out: boolean }[] }[]; against: { key: string; out: boolean }[] } };
+    const all = ({ portrait: { kinds, against } }: Words) => [...kinds.flatMap(({ words }) => words), ...against];
+    const [first] = all(await answerTo<Words>("games", { form: formOf(said) })).filter(({ out }) => !out);
+    const after = all(await answerTo<Words>("games", { form: formOf(said, { [first!.key]: "either" }) }));
+    expect(after.filter(({ key }) => key === first!.key)).toEqual([{ ...first, out: true }]);
+  });
+
+  test("a surprise hangs only among enough games that fit", async () => {
+    const { games } = await answerTo<OwnWall>("games", { form: somebody() });
+    const surprises = games.flatMap(({ longShot }, index) => (longShot ? [index] : []));
+    const fitting = surprises.map((at) => games.slice(0, at).filter(({ unsure, longShot }) => !unsure && !longShot).length);
+    expect(fitting.filter((count, index) => count < 5 * (index + 1))).toEqual([]);
+  });
+
   test("need three loved games first", async () => {
     expect((await answerTo<OwnWall>("games", { form: formOf({ loved: judged.slice(0, 2), no: judged.slice(5, 9) }) })).games).toEqual([]);
   });

@@ -45,7 +45,7 @@ describe("what may not please", () => {
 
 describe("a taste in words", () => {
   const portrait = (...kinds: string[][]): Portrait => ({
-    kinds: kinds.map((texts) => ({ words: texts.map((text) => ({ key: text, text })), games: [], loved: 3 })), against: [], alone: [], corrected: [], loved: 5,
+    kinds: kinds.map((texts) => ({ words: texts.map((text) => ({ key: text, text: text.replace("not ", ""), out: text.startsWith("not ") })), games: [], loved: 3 })), against: [], alone: [], loved: 5,
   });
 
   test("says two loves one after the other", () => {
@@ -58,7 +58,10 @@ describe("a taste in words", () => {
 
   test("says nothing when the games have little in common", () => {
     expect(togetherText(portrait([]))).toBeNull();
-    expect(togetherText(portrait([]))).toBeNull();
+  });
+
+  test("leaves out a word that they took out", () => {
+    expect(togetherText(portrait(["not fear", "sneaking", "loneliness"]))).toBe("sneaking and loneliness");
   });
 
   test("is named after the word that says the most", () => {

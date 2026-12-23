@@ -204,7 +204,7 @@ function Dock({ ref, loved, no, portrait, canUndo, onNo, onDone }: DockProps) {
       <output className="dock-says">
         {missing > 0 ? (
           <span key={missing}>
-            <b>{loved.length === 0 ? `${COUNTS[ENOUGH_LOVED]} games you loved` : `${COUNTS[missing]} more`}</b> and your wall begins.
+            <b>{loved.length === 0 ? `${COUNTS[ENOUGH_LOVED]} games you loved` : `${COUNTS[missing]} more`}</b> and Goodplay finds games for you.
           </span>
         ) : (
           <span key={says ?? "more"}>
@@ -229,7 +229,7 @@ function Dock({ ref, loved, no, portrait, canUndo, onNo, onDone }: DockProps) {
         </button>
       )}
       <button type="button" className="button dock-go" disabled={missing > 0} onClick={onDone} data-stop="">
-        Show my games
+        Games for me
       </button>
     </div>
   );

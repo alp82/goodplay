@@ -58,6 +58,23 @@ function groupsOf(space: TasteSpace, rows: number[]): number[][] {
   return groups;
 }
 
+/**
+ * Where a word stands that somebody had a say about: with the kind of game that
+ * has the most of it, or with the games that weren't for them. So a word that
+ * was taken out is still there to be put back.
+ */
+export function placesOf({ feel: { prints }, no }: Taste, strands: Strand[], columns: number[]): { kinds: number[][]; against: number[] } {
+  const places: { kinds: number[][]; against: number[] } = { kinds: strands.map(() => []), against: [] };
+  const much = (rows: number[], column: number) => rows.reduce((sum, row) => sum + (prints.value(row, column) ?? 0), 0) / Math.max(1, rows.length);
+  const groups = [...strands.map(({ rows }) => rows), no];
+  for (const column of columns) {
+    const shares = groups.map((rows) => much(rows, column));
+    const best = shares.indexOf(Math.max(...shares));
+    (places.kinds[best] ?? places.against).push(column);
+  }
+  return places;
+}
+
 const typical = (space: TasteSpace, group: number[], row: number) => group.reduce((sum, other) => sum + (other === row ? 0 : space.between(row, other)), 0);
 
 function traitsOf({ prints, likeness }: Taste["feel"], rows: number[], without: number[]): number[] {

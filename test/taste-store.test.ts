@@ -67,7 +67,7 @@ describe("taking it back", () => {
   test("goes step by step, also over a word that was taken out", () => {
     const fear = { key: "feel.fear", text: "fear" };
     store.sayOf(celeste, "loved");
-    store.takeOut(fear);
+    store.turnWord(fear);
     expect(store.formNow().traits).toEqual({ "feel.fear": "either" });
     store.sayOf(rust, "no");
     store.undo();
@@ -81,9 +81,9 @@ describe("taking it back", () => {
 
   test("a word that was taken out can come back later, too", () => {
     const fear = { key: "feel.fear", text: "fear" };
-    store.takeOut(fear);
+    store.turnWord(fear);
     store.sayOf(celeste, "loved");
-    store.putBack(fear);
+    store.turnWord(fear);
     expect(store.formNow().traits).toEqual({});
     expect(said(store.formNow())).toEqual([[7, "loved"]]);
   });

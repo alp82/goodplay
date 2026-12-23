@@ -10,15 +10,15 @@ import { isByHand, watchTouch } from "../components/feel/flow";
 import { Icon } from "../components/icons";
 import { useSide } from "../components/side";
 import { Forget } from "../components/taste/forget";
-import { OwnPortrait, TraitWord } from "../components/taste/portrait";
+import { OwnPortrait, Words } from "../components/taste/portrait";
 import { FIRST_GAMES, Start } from "../components/taste/start";
 import { BESIDE, Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { ANY_GAME, EMPTY_MIX } from "../feel/query.ts";
 import { canLearn, firstTable, type OwnGame, type Portrait } from "../taste/answers.server.ts";
 import { useAnswer } from "../taste/ask.ts";
-import { clearStep, putBack, useIsHere, useTaste } from "../taste/store.ts";
-import { LEVEL_WORDS, moreLovedText, whyText } from "../taste/words.ts";
+import { clearStep, useIsHere, useTaste } from "../taste/store.ts";
+import { LEVEL_WORDS, moreLovedText, SAYS, whyText } from "../taste/words.ts";
 import { type CoverSize, coverSize } from "../wall/cover-size.ts";
 import { fillWall } from "../wall/layout.ts";
 import { noteHand } from "../wall/regrow.ts";
@@ -173,6 +173,8 @@ function PortraitToCome() {
 
 /** So many covers hang at first, and so many more come at a time. */
 const [AT_FIRST, MORE] = [48, 48];
+/** More games that could go either way than these are no help. */
+const MOST_UNSURE = 24;
 
 interface GamesForYouProps {
   games: OwnGame[];
@@ -187,7 +189,7 @@ interface GamesForYouProps {
 
 function GamesForYou({ games, hungFor, waiting, missing, onRate, onWiden }: GamesForYouProps) {
   const [most, setMost] = useState(AT_FIRST);
-  const [sure, unsure] = useMemo(() => [games.filter((game) => !game.unsure), games.filter((game) => game.unsure)], [games]);
+  const [sure, unsure] = useMemo(() => [games.filter((game) => !game.unsure), games.filter((game) => game.unsure).slice(0, MOST_UNSURE)], [games]);
   const shown = useMemo(() => {
     const some = sure.slice(0, most);
     const sizes = some.map((game) => coverSize(game, "both"));
@@ -198,7 +200,7 @@ function GamesForYou({ games, hungFor, waiting, missing, onRate, onWiden }: Game
       <EmptySpot>
         {missing > 0 ? (
           <>
-            <h2>{moreLovedText(missing)}, and your wall begins</h2>
+            <h2>{moreLovedText(missing)}, and Goodplay finds games for you</h2>
             <p>
               <button type="button" className="button" onClick={onRate}>
                 Pick games
@@ -250,9 +252,10 @@ function OwnWall({ games, name, hungFor, first }: { games: OwnGame[]; name: stri
       beside
       noteLines={3}
       chosenBy={hungFor}
-      note={(game) => whyText(game.why, coverSize(game, side) === 1)}
+      // A game that is unlike all others isn't like one of them either.
+      note={(game) => (game.longShot ? whyText({ like: [], shared: game.why.shared.slice(0, 2), but: [] }) : whyText(game.why, coverSize(game, side) === 1))}
       more={(game) =>
-        coverSize(game, side) > 2 && (
+        coverSize(game, side) > 2 && !game.longShot && (
           <span className="because" aria-hidden="true">
             {game.why.like.map(({ id, coverImageId }) => coverImageId && <img key={id} src={coverAddress(coverImageId)} alt="" />)}
           </span>
@@ -272,52 +275,30 @@ function OwnWall({ games, name, hungFor, first }: { games: OwnGame[]; name: stri
 
 /** Everything that somebody has said, beside the words that came from it, to look through and to change. */
 function YourGames({ form, portrait, onRate, onForgotten }: { form: TasteForm; portrait: Portrait | undefined; onRate: () => void; onForgotten: () => void }) {
-  const corrected = (leaning: string) => portrait?.corrected.filter((word) => word.leaning === leaning) ?? [];
-  const takenOut = corrected("either");
-  const against = [...corrected("against"), ...(portrait?.against ?? [])];
   return (
     <>
       <button type="button" className="pill rate-more" onClick={onRate} data-stop="">
         <Icon name="plus" />
         Rate more games
       </button>
-      <SaidList form={form} verdict="loved" words={corrected("for")} />
+      <SaidList form={form} verdict="loved" />
       <SaidList form={form} verdict="fine" />
-      <SaidList form={form} verdict="no" words={against} />
-      {takenOut.length > 0 && (
-        <section className="said-list">
-          <h2>Taken out</h2>
-          <p className="traits">
-            {takenOut.map((word) => (
-              <button key={word.key} type="button" className="trait" onClick={() => putBack(word)} aria-label={`Put back: ${word.text}`} data-stop="">
-                {word.text}
-                <Icon name="undo" />
-              </button>
-            ))}
-          </p>
-        </section>
-      )}
+      <SaidList form={form} verdict="no" words={portrait?.against} />
       <Forget onForgotten={onForgotten} />
     </>
   );
 }
 
-const LISTS: Record<Verdict, { title: string; size: CoverSize }> = {
-  loved: { title: "Loved", size: 2 },
-  fine: { title: "Just fine", size: 1 },
-  no: { title: "Not for you", size: 1 },
-  want: { title: "Want to play", size: 2 },
-};
+const SIZE_IN_A_LIST: Record<Verdict, CoverSize> = { loved: 2, fine: 1, no: 1, want: 2 };
 const MOST_IN_A_LIST = 60;
 
-/** The games that somebody has said this about, the newest first. */
-function SaidList({ form, verdict, words = [] }: { form: TasteForm; verdict: Verdict; words?: Portrait["against"] }) {
+/** The games that somebody has said this about, the newest first. It has the name of the button that said it. */
+function SaidList({ form, verdict, words = [] }: { form: TasteForm; verdict: Verdict; words?: Portrait["against"] | undefined }) {
   const ids = useMemo(() => form.games.map(({ id }) => id), [form]);
   // The order doesn't matter here, so taking something back asks for nothing new.
   const answer = useAnswer("cards", form, { games: ids.toSorted((a, b) => a - b) });
   const cards = useMemo(() => new Map(answer.data?.map((card) => [card.id, card])), [answer.data]);
   const [all, setAll] = useState(false);
-  const { title, size } = LISTS[verdict];
   const said = form.games.filter((one) => one.verdict === verdict).toReversed();
   const games = said.slice(0, all ? undefined : MOST_IN_A_LIST).flatMap(({ id }) => cards.get(id) ?? []);
   if (said.length === 0) return null;
@@ -326,17 +307,15 @@ function SaidList({ form, verdict, words = [] }: { form: TasteForm; verdict: Ver
       {/* With only one list on the page, its name stands above it already. */}
       {verdict !== "want" && (
         <h2>
-          {title} <small>{said.length.toLocaleString("en")}</small>
+          {SAYS[verdict].text} <small>{said.length.toLocaleString("en")}</small>
         </h2>
       )}
       {words.length > 0 && (
         <p className="traits">
-          {words.map((word) => (
-            <TraitWord key={word.key} word={word} />
-          ))}
+          <Words words={words} of="no" />
         </p>
       )}
-      {games.length > 0 && <Wall games={games} name={verdict} inOrder sizeOf={() => size} />}
+      {games.length > 0 && <Wall games={games} name={verdict} inOrder sizeOf={() => SIZE_IN_A_LIST[verdict]} />}
       {said.length > MOST_IN_A_LIST && !all && (
         <p className="more">
           <button type="button" className="button quiet" onClick={() => setAll(true)}>

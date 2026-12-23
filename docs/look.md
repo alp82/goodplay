@@ -7,7 +7,7 @@ The better a game's score, the bigger its cover. Cover art is the color of every
 **A page never explains how it works.** A sentence such as "Press a word when it's wrong" or "The bigger the cover, the more it's you" is a sign that the page has to change. Taking the sentence away is not enough, because then the thing is just unexplained.
 
 - **What may stand there:** something about a game ("Melancholy, like Silent Hill 2"), the name of a thing ("Your games"), and what a button does ("Show all").
-- **Instead of a sentence:** a sign that everybody knows, such as a cross on whatever can be taken away. The thing itself, such as the covers somebody loved in place of a description of them. Or one meaning for one look: a big cover means a high score everywhere.
+- **Instead of a sentence:** a sign that everybody knows and that means the same everywhere, such as a heart that a press fills or empties. The thing itself, such as the covers somebody loved in place of a description of them. Or one meaning for one look: a big cover means a high score everywhere.
 - **How to find out:** give pictures of the page to somebody who has never seen it, or to a fresh agent, without a word about it. Ask what each thing means, what can be pressed and what happens then. Change what they get wrong, and ask somebody else.
 
 `/for-you` follows this. Older pages still have sentences that don't.
@@ -70,7 +70,7 @@ A game's own page has the six words that make it what it is, right below its nam
 
 ## Games for you
 
-What somebody says about games, and what Goodplay learns from it. How it learns is in [`taste.md`](taste.md). The ring stays with critics and players everywhere. Whatever is about the person has a color of its own, the pink `--you`, and the play sign from the middle of the mark.
+What somebody says about games, and what Goodplay learns from it. How it learns is in [`taste.md`](taste.md). The ring stays with critics and players everywhere. Whatever is about the person has a color of its own, the pink `--you`.
 
 ### Saying what one thinks
 
@@ -86,30 +86,32 @@ On `/for-you`, for whoever hasn't said three games they loved. A table of covers
 
 - **The next question is the one that tells the most** and that somebody can probably answer. Every other one follows what they love, because those are fun.
 - **A game that was answered makes room at once**, because the browser already has the next eight. Nothing else on the table moves.
-- **What it has understood so far stands at the lower edge**, from the third loved game on. "Show my games" goes on, but nobody has to: the table never ends by itself.
+- **What it has understood so far stands at the lower edge**, from the third loved game on. "Games for me" goes on, but nobody has to: the table never ends by itself.
 
 ### What it has understood
 
 **One tile for each kind of game**, because the middle of cozy farms and horror is nothing that anybody wants. A tile is made of the covers that somebody loved, since those are what people recognize, and one word names it.
 
 - **The games are the point of the page.** From 1300 pixels on, the tiles stand in a column beside the wall and stay there while it scrolls. The wall begins right below the header, at 154 pixels in a window of 1366 by 700. On a phone the tiles are one row, and the first covers begin at about 355 of 664.
-- **A press on a tile keeps the wall to that kind.** The tile then shows all its words, each with a cross that takes it out. Whoever has only one taste sees its words at once.
+- **A press on a tile keeps the wall to that kind** and shows all its words. Whoever has only one taste sees its words at once.
+- **A word has the sign that a game gets for the same:** a pink heart for what they love, a red cross for what isn't for them. A press takes it back, as on a game: the heart is empty, the word keeps its place, and the wall follows. A cross for "take this away" was tried first. Beside "Not for me" it meant two things at once.
 - **A tile has only full rows of covers.** A gap would look like a game that didn't load.
-- **What puts them off** stands in "Your games", as words with a cross beside the games that weren't for them. It is a detail, so it doesn't stand above the wall.
+- **What puts them off** stands in "Your games", above the games that weren't for them. It is a detail, so it doesn't stand above the wall.
+- **The six colored areas of finding by feel** don't color the tiles. "Coziness" and "Fear" are both moods, so two tastes would get the same color.
 
 ### The wall for somebody
 
 - **A cover is as big as its score, as on every other wall.** What fits best comes first. A size of its own would have needed a sentence.
 - **Below each cover stands why**, by games they loved. A big one also shows their covers.
 - **Games that could go either way** hang below all others, under a heading that says so. This happens when a filter leaves few games. Games whose own page would say "Probably not for you" don't hang at all.
-- **A long shot carries the word "Surprise".** The first is the seventh in the list, and then every ninth.
+- **A long shot carries the word "Surprise".** The first is the seventh in the list, and then every ninth. Each needs five games before it that fit. Otherwise a filter for the eighties would leave a wall of surprises.
 - **The wall stays as it is while they say something about its games.** Otherwise a cover would be gone from under the hand. "Show new games" appears instead.
 - **On a wide screen the wall has the eight columns of a computer**, although it is narrower than one beside the tiles (`beside` in [`wall.tsx`](../app/components/wall.tsx)).
 - **The address has the kind only as a number** (`?kind=2`), so "back" shows all of them again and nothing in it says what somebody loves.
 
 ### On a game's page
 
-The four words stand by the cover, and below them how well the game fits, in words such as "Your kind of game", with the reason. It has no number and no ring, and it is far from the score. Without three loved games it says what is missing. Its own words for what the game is like light up in pink where somebody goes for them.
+The four words stand by the cover, and below them how well the game fits, in words such as "Your kind of game", with the reason. It has no number and no ring, and it is far from the score. Without three loved games it says what is missing. Its own words for what the game is like light up in pink where somebody goes for them, and in red where it puts them off. The same words have the same color in the reason, so that one shows what the other means.
 
 ### In a search by feel
 

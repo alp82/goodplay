@@ -6,7 +6,7 @@ import { readFeel } from "../../core/feel/memory.ts";
 import { type OwnFit, readAllowed, readCards } from "../../core/feel/search.ts";
 import { askNext } from "../../core/taste/ask.ts";
 import { type Level, levelOf, placeOf, reasonsFor } from "../../core/taste/match.ts";
-import { againstOf, type Strand, strandsOf } from "../../core/taste/strands.ts";
+import { againstOf, placesOf, type Strand, strandsOf } from "../../core/taste/strands.ts";
 import { readTaste, rowsOf, type Taste } from "../../core/taste/taste.ts";
 import { EMPTY_FORM, ENOUGH_LOVED, type Leaning, type TasteForm } from "../../core/taste/verdicts.ts";
 import { type Place, strandOf, wallFor } from "../../core/taste/wall.ts";
@@ -22,6 +22,8 @@ import { WORDS } from "../feel/words.ts";
 export interface TasteWord {
   key: string;
   text: string;
+  /** They said that this word is not about them. It is still there, so that they can change their mind. */
+  out: boolean;
 }
 
 export type SmallGame = Pick<GameCard, "id" | "name" | "slug" | "coverImageId">;
@@ -33,8 +35,6 @@ export interface Portrait {
   alone: SmallGame[];
   /** What seems to put them off. */
   against: TasteWord[];
-  /** What they said about a trait themselves. */
-  corrected: (TasteWord & { leaning: Leaning })[];
   /** So many loved games count. One that nobody has described yet doesn't. */
   loved: number;
 }
@@ -69,6 +69,8 @@ export interface OwnMatch {
 
 const WORDS_FOR_A_KIND = 5;
 const [MOST_ON_A_WALL, MOST_SHOWN_FOR_A_KIND] = [144, 24];
+/** So many games that fit hang for each that is a surprise. */
+const SURE_FOR_A_SURPRISE = 5;
 
 export async function describeTaste(sql: Database, form: TasteForm): Promise<Portrait | null> {
   const taste = await readTaste(sql, form);
@@ -91,19 +93,25 @@ export async function gamesFor(sql: Database, form: TasteForm, { among, kind }: 
 async function dress(sql: Database, taste: Taste, places: Place[], shown: (row: number) => number): Promise<OwnGame[]> {
   const against = againstOf(taste);
   const unnamed = withoutWord(taste);
-  const dressed: (Place & { level: Level | null; reasons: ReturnType<typeof reasonsFor> })[] = [];
+  const dressed: { row: number; longShot: boolean; unsure: boolean; reasons: ReturnType<typeof reasonsFor> }[] = [];
+  let [sure, surprises] = [0, 0];
   for (const place of places) {
     const level = levelOf(taste, place.row);
-    if (level !== "hardly") dressed.push({ ...place, level, reasons: reasonsFor(taste, against, place.row, unnamed) });
+    // Among games that all could go either way, one that is unlike the others is no surprise.
+    const longShot = place.longShot && sure >= (surprises + 1) * SURE_FOR_A_SURPRISE;
+    const unsure = !longShot && (level === "open" || level === "unknown");
+    if (longShot) surprises += 1;
+    else if (!unsure && level !== "hardly") sure += 1;
+    if (longShot || level !== "hardly") dressed.push({ row: place.row, longShot, unsure, reasons: reasonsFor(taste, against, place.row, unnamed) });
     // All of them together take a while, so the server goes on with other answers in between.
     await setImmediate();
   }
   const { gameIds } = taste.feel.prints;
   const named = dressed.flatMap(({ reasons: { like, but } }) => [...like, ...but.flatMap((one) => one.like ?? [])]).map((row) => gameIds[row]!);
   const cards = await readCards(sql, [...new Set([...dressed.map(({ row }) => shown(row)), ...named])]);
-  return dressed.flatMap(({ row, level, longShot, reasons }) => {
+  return dressed.flatMap(({ row, longShot, unsure, reasons }) => {
     const card = cards.get(shown(row));
-    return card ? [{ ...card, unsure: !longShot && (level === "open" || level === "unknown"), longShot, why: whyOf(taste, reasons, cards) }] : [];
+    return card ? [{ ...card, unsure, longShot, why: whyOf(taste, reasons, cards) }] : [];
   });
 }
 
@@ -157,8 +165,11 @@ export async function ownFit(sql: Database, form: TasteForm): Promise<OwnFit | n
 
 async function portraitOf(sql: Database, taste: Taste, strands: Strand[]): Promise<Portrait> {
   const { feel: { prints }, loved, leanings } = taste;
-  const kinds = strands.map(({ rows, traits }) => ({
-    loved: rows.length, rows: rows.slice(0, MOST_SHOWN_FOR_A_KIND), words: traits.flatMap((column) => wordFor(taste, column)).slice(0, WORDS_FOR_A_KIND),
+  const having = (...some: Leaning[]) => [...leanings].flatMap(([column, leaning]) => (some.includes(leaning) ? [column] : []));
+  const [out, love] = [placesOf(taste, strands, having("either")), placesOf(taste, strands, having("for"))];
+  const wordsFor = (columns: number[]) => [...new Set(columns)].flatMap((column) => wordFor(taste, column));
+  const kinds = strands.map(({ rows, traits }, index) => ({
+    loved: rows.length, rows: rows.slice(0, MOST_SHOWN_FOR_A_KIND), words: [...wordsFor([...love.kinds[index]!, ...traits]).slice(0, WORDS_FOR_A_KIND), ...wordsFor(out.kinds[index]!)],
   }));
   const together = new Set(strands.flatMap(({ rows }) => rows));
   const alone = loved.filter((row) => !together.has(row)).slice(-MOST_SHOWN_FOR_A_KIND);
@@ -166,8 +177,7 @@ async function portraitOf(sql: Database, taste: Taste, strands: Strand[]): Promi
   const small = (rows: number[]) => rows.flatMap((row) => smallOf(cards.get(prints.gameIds[row]!)));
   return {
     kinds: kinds.map(({ rows, ...kind }) => ({ ...kind, games: small(rows) })), alone: small(alone),
-    against: againstOf(taste).flatMap((column) => wordFor(taste, column)),
-    corrected: [...leanings].flatMap(([column, leaning]) => wordFor(taste, column).map((word) => ({ ...word, leaning }))),
+    against: wordsFor([...having("against"), ...againstOf(taste), ...out.against]),
     loved: loved.length,
   };
 }
@@ -175,10 +185,10 @@ async function portraitOf(sql: Database, taste: Taste, strands: Strand[]): Promi
 const smallOf = (card: GameCard | undefined): SmallGame[] => (card ? [{ id: card.id, name: card.name, slug: card.slug, coverImageId: card.coverImageId }] : []);
 
 /** Scores always have a word, if only their label. A choice without one would read like a label from a form. */
-function wordFor({ feel: { prints } }: Taste, column: number): TasteWord[] {
+function wordFor({ feel: { prints }, leanings }: Taste, column: number): TasteWord[] {
   const { address, label, kind } = prints.aspects[column]!;
   const text = WORDS.get(address)?.text ?? (kind === "score" ? label.toLowerCase() : null);
-  return text === null ? [] : [{ key: address, text }];
+  return text === null ? [] : [{ key: address, text, out: leanings.get(column) === "either" }];
 }
 
 const withoutWord = (taste: Taste) => taste.feel.prints.aspects.flatMap((_, column) => (wordFor(taste, column).length === 0 ? [column] : []));
