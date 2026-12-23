@@ -7,36 +7,45 @@ export interface Among {
 }
 
 type Years = [from: number | null, to: number | null];
+type Span = [first: number, last: number];
 
 const DECADES: Record<string, number> = { seventies: 1970, eighties: 1980, nineties: 1990, noughties: 2000 };
 /** A year or a decade. Before the 70s nobody made games, so "the 40s" are the war. */
 const TIME = String.raw`((?:(?:early|mid|late)[\s-]+)?['’]?(?:(?:19[789]|20[0-4])\d(?:['’]?s)?|[0789]0['’]?s|${Object.keys(DECADES).join("|")}))`;
-const PARTS: Record<string, [first: number, last: number]> = { early: [0, 3], mid: [4, 6], late: [7, 9] };
+const PARTS: Record<string, Span> = { early: [0, 3], mid: [4, 6], late: [7, 9] };
 const MADE = "made|released|published|came out|come out|out";
 /** A game from the 90s and one that plays in the 90s are not the same. A decade alone means where it plays, unless one of these follows. */
 const KIND = String.raw`(?=\s+(?:(?:pc|dos|console|arcade|action|racing|fighting|puzzle|strategy)\s+)?(?:games?|titles?|classics?|shooters?|fps|platformers?|j?rpgs?|racers?|fighters?|strategy|rts|shmups?|beat em ups?)\b)`;
 /** So many years back "new" and "recent" go. */
 const [NEW, RECENT] = [2, 5];
-const COUNTS: Record<string, number> = { "": 1, few: RECENT, "couple of": 2, two: 2, three: 3, four: 4, five: 5, ten: 10 };
+const COUNTS: Record<string, number> = { few: RECENT, "couple of": 2, two: 2, three: 3, four: 4, five: 5, ten: 10 };
 
-type Reader = [pattern: RegExp, read: (found: string[], now: number) => Years];
+/** What stands in the words that were found: one time, the later one of two, or a number of years. */
+interface Said {
+  one: Span;
+  other: Span;
+  count: number;
+  now: number;
+}
+
+type Reader = [pattern: RegExp, read: (said: Said) => Years];
 const reader = (pattern: string, read: Reader[1]): Reader => [new RegExp(String.raw`(?<![\w-])(?:${pattern})(?![\w-])`, "gi"), read];
 
 /** The first one that fits says it. */
 const READERS: Reader[] = [
-  reader(String.raw`(?:(?:(?:${MADE})\s+)?(?:from|between|in|of)\s+)(?:the\s+)?${TIME}\s*(?:-|–|to|and|or|until)\s*(?:the\s+)?${TIME}`, ([one, other]) => [spanOf(one!)[0], spanOf(other!)[1]]),
-  reader(String.raw`(?:(?:${MADE})\s+)?(?:since\s+(?:the\s+)?${TIME}|(?:from\s+)?(?:the\s+)?${TIME}\s+(?:on|onwards?|(?:and|or)\s+(?:up|later|newer|after)))`, ([since, on]) => [spanOf(since ?? on!)[0], null]),
-  reader(String.raw`(?:(?:${MADE}|from)\s+)?(?:after|post|newer than|later than)[\s-]+(?:the\s+)?${TIME}`, ([time]) => [spanOf(time!)[1] + 1, null]),
-  reader(String.raw`(?:(?:${MADE}|from)\s+)?(?:before|pre|older than|prior to)[\s-]+(?:the\s+)?${TIME}`, ([time]) => [null, spanOf(time!)[0] - 1]),
-  reader(String.raw`(?:(?:${MADE}|from)\s+)?(?:until|till|up to)\s+(?:the\s+)?${TIME}`, ([time]) => [null, spanOf(time!)[1]]),
-  reader(String.raw`(?:(?:${MADE})\s+(?:(?:in|around|during)\s+)?|(?:from|of)\s+(?:around\s+)?)(?:the\s+)?${TIME}`, ([time]) => spanOf(time!)),
-  reader(String.raw`${TIME}${KIND}`, ([time]) => spanOf(time!)),
-  reader(String.raw`(?:(?:${MADE})\s+(?:(?:in|within|during)\s+)?|(?:from|of)\s+)(?:the\s+)?(?:last|past)\s+(few|couple of|\d{1,2}|two|three|four|five|ten)\s+years?`, ([count], now) => [now - (COUNTS[count!.toLowerCase()] ?? Number(count)), null]),
-  reader(String.raw`(?:(?:${MADE})\s+)?(?:from\s+)?this year`, (_, now) => [now, null]),
-  reader(String.raw`(?:${MADE}|from)\s+last year`, (_, now) => [now - 1, now - 1]),
-  reader(String.raw`(?:${MADE})\s+(?:recently|lately)|(?:recently|newly)\s+(?:${MADE})|(?:from\s+)?recent years|(?:something|anything)\s+recent|(?:more\s+)?recent${KIND}|newer${KIND}`, (_, now) => [now - RECENT, null]),
+  reader(String.raw`(?:(?:(?:${MADE})\s+)?(?:from|between|in|of)\s+)(?:the\s+)?${TIME}\s*(?:-|–|to|and|or|until)\s*(?:the\s+)?${TIME}`, ({ one, other }) => [one[0], other[1]]),
+  reader(String.raw`(?:(?:${MADE})\s+)?(?:since\s+(?:the\s+)?${TIME}|(?:from\s+)?(?:the\s+)?${TIME}\s+(?:on|onwards?|(?:and|or)\s+(?:up|later|newer|after)))`, ({ one }) => [one[0], null]),
+  reader(String.raw`(?:(?:${MADE}|from)\s+)?(?:after|post|newer than|later than)[\s-]+(?:the\s+)?${TIME}`, ({ one }) => [one[1] + 1, null]),
+  reader(String.raw`(?:(?:${MADE}|from)\s+)?(?:before|pre|older than|prior to)[\s-]+(?:the\s+)?${TIME}`, ({ one }) => [null, one[0] - 1]),
+  reader(String.raw`(?:(?:${MADE}|from)\s+)?(?:until|till|up to)\s+(?:the\s+)?${TIME}`, ({ one }) => [null, one[1]]),
+  reader(String.raw`(?:(?:${MADE})\s+(?:(?:in|around|during)\s+)?|(?:from|of)\s+(?:around\s+)?)(?:the\s+)?${TIME}`, ({ one }) => one),
+  reader(`${TIME}${KIND}`, ({ one }) => one),
+  reader(String.raw`(?:(?:${MADE})\s+(?:(?:in|within|during)\s+)?|(?:from|of)\s+)(?:the\s+)?(?:last|past)\s+(few|couple of|\d{1,2}|two|three|four|five|ten)\s+years?`, ({ count, now }) => [now - count, null]),
+  reader(String.raw`(?:(?:${MADE})\s+)?(?:from\s+)?this year`, ({ now }) => [now, null]),
+  reader(String.raw`(?:${MADE}|from)\s+last year`, ({ now }) => [now - 1, now - 1]),
+  reader(String.raw`(?:${MADE})\s+(?:recently|lately)|(?:recently|newly)\s+(?:${MADE})|(?:from\s+)?recent years|(?:something|anything)\s+recent|(?:more\s+)?recent${KIND}|newer${KIND}`, ({ now }) => [now - RECENT, null]),
   // "New game plus" is something that a game has.
-  reader(String.raw`(?:brand\s+)?new(?!\s+games?\s*(?:plus|\+))${KIND}`, (_, now) => [now - NEW, null]),
+  reader(String.raw`(?:brand\s+)?new(?!\s+games?\s*(?:plus|\+))${KIND}`, ({ now }) => [now - NEW, null]),
 ];
 
 /** "Set in the 80s", "music from the 80s" and "feels like a game from the 90s" say nothing about when a game was made. */
@@ -81,7 +90,7 @@ export function findAmong(text: string, now = new Date().getFullYear()): Among &
 /** The search knows one platform. Who names two would miss half of the games, so then none counts. */
 function platformIn(text: string): { platform: string | null; rest: string } {
   const found = [...text.matchAll(PLATFORM)].filter(({ index }) => !REFUSED.test(text.slice(0, index)));
-  const named = new Set(found.map(([, ...names]) => slugs.get(bare(names.find(Boolean)!))));
+  const named = new Set(found.map(([, ...names]) => slugs.get(bare(names.find(Boolean) ?? ""))));
   const [platform] = named;
   return platform && named.size === 1 ? { platform, rest: found.reduce((rest, [words]) => rest.replace(words, " , "), text) } : { platform: null, rest: text };
 }
@@ -91,8 +100,10 @@ function yearsIn(text: string, now: number): { years: Years; rest: string } {
     for (const match of text.matchAll(pattern)) {
       const before = text.slice(0, match.index);
       if (OTHERWISE.test(before)) continue;
+      const [one = "", other = one] = match.slice(1).filter(Boolean);
       const refusal = REFUSED.exec(before);
-      const years = refusal ? otherThan(read(match.slice(1), now)) : read(match.slice(1), now);
+      const said = read({ one: spanOf(one), other: spanOf(other), count: COUNTS[one.toLowerCase()] ?? Number(one), now });
+      const years = refusal ? otherThan(said) : said;
       if (years) return { years, rest: `${before.slice(0, refusal?.index)} , ${text.slice(match.index + match[0].length)}` };
     }
   }
@@ -101,15 +112,17 @@ function yearsIn(text: string, now: number): { years: Years; rest: string } {
 
 /** "Nothing before 2010" is everything since. All but the 90s are no years from one to another. */
 function otherThan([from, to]: Years): Years | null {
-  if (from !== null && to !== null) return null;
-  return to === null ? [null, from! - 1] : [to + 1, null];
+  if (from === null) return to === null ? null : [to + 1, null];
+  return to === null ? [null, from - 1] : null;
 }
 
-function spanOf(time: string): [first: number, last: number] {
-  const [, part, said] = /^(?:(early|mid|late)[\s-]+)?['’]?(.+)$/i.exec(time.toLowerCase())!;
-  const digits = /^\d+/.exec(said!)?.[0];
-  if (digits?.length === 4 && !/s$/.test(said!)) return [Number(digits), Number(digits)];
-  const decade = digits === undefined ? DECADES[said!]! : digits.length === 4 ? Number(digits) : Number(digits) + (Number(digits) < 70 ? 2000 : 1900);
-  const [first, last] = (part && PARTS[part]) || [0, 9];
+function spanOf(time: string): Span {
+  const words = time.toLowerCase();
+  const [digits = ""] = /\d+/.exec(words) ?? [];
+  const year = Number(digits);
+  if (digits.length === 4 && !words.endsWith("s")) return [year, year];
+  const named = Object.keys(DECADES).find((name) => words.endsWith(name));
+  const decade = named === undefined ? year + (digits.length === 4 ? 0 : year < 70 ? 2000 : 1900) : (DECADES[named] ?? 0);
+  const [first, last] = PARTS[/^(?:early|mid|late)/.exec(words)?.[0] ?? ""] ?? [0, 9];
   return [decade + first, decade + last];
 }
