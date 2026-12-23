@@ -30,7 +30,7 @@ const ROOM = 1.05;
  * there whenever its page runs. Both are everywhere in good code here, because
  * the types can't know it.
  */
-const KNOWN_TO_BE_THERE = /(\]|\.at\([^()]*\)|\.current)!$/;
+const KNOWN_TO_BE_THERE = /(\]|\.(at|pop|shift)\([^()]*\)|\.current)!$/;
 
 export async function findAll(files: string[]): Promise<Finding[]> {
   if (files.length === 0) return [];

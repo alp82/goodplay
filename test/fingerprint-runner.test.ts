@@ -87,7 +87,7 @@ describe("a run", () => {
     expect(call!.variables).not.toContain("DATABASE_URL");
   });
 
-  test("hands a refused answer back once with the reasons, and leaves the game for later", async () => {
+  test("hands a refused answer back once with the reasons, and gives the game up in the end", async () => {
     await start(4);
     await writeFile(join(first, "wrong"), "");
     const stubborn = (await sql<{ game_id: number }[]>`select game_id from fingerprint_queue where position = 1`)[0]!.game_id;
@@ -98,11 +98,17 @@ describe("a run", () => {
     const correction = calls.find((call) => call.isCorrection)!;
     expect(correction.prompt).toContain('"dragons":5');
     expect(correction.prompt).toMatch(/- .*creatures\.dragons/);
-    // Tried again once the others were done, and given up in the end.
-    const itsCalls = calls.flatMap((call, index) => (call.game === stubborn ? [index] : []));
-    expect(itsCalls.length).toBe(8);
-    expect(itsCalls[2]).toBeGreaterThan(4);
+    // Four tries of two calls each, however many writers are at it.
+    expect(calls.filter((call) => call.game === stubborn)).toHaveLength(8);
     expect(await inHands()).toBe(0);
+  });
+
+  test("a refused game comes up again when all others are done", async () => {
+    await start(3);
+    const [stubborn, ...others] = (await sql<{ game_id: number }[]>`select game_id from fingerprint_queue order by position`).map((row) => row.game_id);
+    await writeFile(join(first, "stubborn"), String(stubborn));
+    await writers({ calls: 1 });
+    expect((await callsOf(first)).slice(0, 5).map((call) => call.game)).toEqual([stubborn, stubborn, ...others, stubborn]);
   });
 
   test("goes on with another effort, and asks for nothing again that has its answer", async () => {

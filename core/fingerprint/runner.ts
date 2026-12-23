@@ -163,16 +163,20 @@ export async function runWriters(sql: Database, settings: RunnerSettings, surrou
 
   const take = async (slot: number): Promise<Work | "later" | "nothing"> => {
     const now = clock();
-    const left = (which: (one: { tries: number; until: Date }) => boolean) => [...aside].filter(([, one]) => which(one)).map(([game]) => game);
+    type Aside = { tries: number; until: Date };
     let othersAtWork = false;
     // When nothing else is left, the games that were put aside don't have to wait any longer.
-    for (const leave of [left((one) => one.until > now), left((one) => one.tries >= MOST_TRIES)]) {
+    for (const isLeft of [(one: Aside) => one.until > now, (one: Aside) => one.tries >= MOST_TRIES]) {
       for (const band of bands) {
         // The name says how an answer was made, so that it can be told later.
         const writer = `${band.effort}-${slot}`;
+        const leave = [...aside].filter(([, one]) => isLeft(one)).map(([game]) => game);
         const { games: [game], next } = await takeGames(sql, { writer, count: 1, version, places: band, leave, now });
-        if (game) return { game, writer, effort: band.effort };
-        othersAtWork ||= next !== null;
+        const since = game && aside.get(game.id);
+        if (game && !(since && isLeft(since))) return { game, writer, effort: band.effort };
+        // Somebody else put it aside while the database was asked.
+        if (game) await giveBack(sql, { writer, version, game: game.id, now });
+        othersAtWork ||= next !== null || game !== undefined;
       }
     }
     return othersAtWork ? "later" : "nothing";
