@@ -44,7 +44,8 @@ export function useChanges(answered: Mix, named: Labels) {
   // Whoever is faster than the page changes what they asked for last, and not what the page shows.
   const latest = useRef(mix);
   // It counts on from a step of an earlier visit.
-  const steps = useRef((state as Step)?.step ?? 0);
+  const came = (state as Step)?.step ?? 0;
+  const steps = useRef(came);
   /** The last change, until the page shows it. */
   const underway = useRef<number | null>(null);
   /** The side that was picked last. The page may still show the one before it. */
@@ -54,7 +55,7 @@ export function useChanges(answered: Mix, named: Labels) {
   // Whoever began on another page goes on in the field here.
   const hasBegun = useNavigationType() === "PUSH" && (state as Step)?.changed === true;
   /** Where the keyboard goes once this step shows. */
-  const focus = useRef<{ step: number; on: string | null } | null>(hasBegun ? { step: steps.current, on: null } : null);
+  const focus = useRef<{ step: number; on: string | null } | null>(hasBegun ? { step: came, on: null } : null);
   useEffect(() => {
     // The page shows one step while the next one is already asked for. Taking it for the newest would lose that one.
     if (underway.current !== null && shownStep !== undefined && shownStep !== underway.current) return;
