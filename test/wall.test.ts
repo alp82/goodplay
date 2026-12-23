@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { captionStrip, heldTogether, wrap } from "../app/wall/caption.ts";
 import { type CoverSize, coverSize, sizeRuleText } from "../app/wall/cover-size.ts";
+import { drawCovers } from "../app/wall/draw.ts";
 import { emptyShare, fillWall, layoutWall, type Screen, type WallLayout } from "../app/wall/layout.ts";
 import { hasOtherLetters, languageOf, longestPiece, room } from "../app/wall/letters.ts";
 import { type Box, nextBox } from "../app/wall/move.ts";
@@ -278,5 +279,30 @@ describe("a name in any script", () => {
   test("is set in other letters only when it has some", () => {
     expect(["Тетрис", "三國志", "لعبة", "NieR ニーア"].every(hasOtherLetters)).toBe(true);
     expect(["Pokémon", "Ōkami", "Half-Life 2: Episode 1", "★ 100%"].some(hasOtherLetters)).toBe(false);
+  });
+});
+
+describe("the covers that run past before one stays", () => {
+  const games = Array.from({ length: 30 }, (_, id) => ({ id }));
+  const often = <T>(draw: () => T) => Array.from({ length: 300 }, draw);
+
+  test("only pass when there is a picture to see, but any game can stay", () => {
+    const drawn = often(() => drawCovers(games, ({ id }) => id < 5));
+    expect(drawn.every((covers) => covers.length > 10 && covers.slice(0, -1).every(({ id }) => id < 5))).toBe(true);
+    expect(drawn.some((covers) => covers.at(-1)!.id >= 5)).toBe(true);
+  });
+
+  test("don't run at all while a slow line has brought too few", () => {
+    expect(often(() => drawCovers(games, ({ id }) => id < 2)).every((covers) => covers.length === 1)).toBe(true);
+    expect(drawCovers(games.slice(0, 2), () => true).length).toBeGreaterThan(10);
+  });
+
+  test("never show the same game twice in a row, and never pick the last one again", () => {
+    for (const some of [games, games.slice(0, 3), games.slice(0, 2)])
+      for (const covers of often(() => drawCovers(some, () => true, games[1]))) {
+        expect(covers.every(({ id }, index) => id !== covers[index - 1]?.id)).toBe(true);
+        expect(covers[0]!.id === 1 || some.length === 2).toBe(true);
+        if (some.length > 2) expect(covers.at(-1)!.id).not.toBe(1);
+      }
   });
 });

@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { Link } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
+import { drawCovers } from "../wall/draw.ts";
 import { markOpened } from "../wall/opening.ts";
 import { Cover, coverArt, hasArrived } from "./cover";
 import { Icon } from "./icons";
@@ -10,9 +11,7 @@ import { Name } from "./name";
 import { Pixels } from "./pixels";
 import { Score, Sides } from "./score";
 
-/** How many covers run past before one stays. */
-const PASSING = 14;
-const ENOUGH_READY = 6;
+/** How long the covers run. */
 const RUN = 1_500;
 /** Fast off, long out: the last covers pass slowly enough to hope for each. */
 const EASE_REEL = "cubic-bezier(0.22, 0.72, 0.3, 1)";
@@ -46,14 +45,15 @@ export function PickOne({ games }: { games: GameCard[] }) {
   const run = (event: Click<HTMLElement>) => {
     byKeyboard.current = event.detail === 0;
     const last = round?.covers.at(-1);
-    const covers = draw(games, last);
+    // One without a cover shows its letters at once.
+    const covers = drawCovers(games, (game) => !game.coverImageId || hasArrived(game.coverImageId), last);
     const number = (round?.number ?? 0) + 1;
     // Now and not later: an empty dialog would take the focus itself, and there would be nothing to stop.
     flushSync(() => setRound({ number, covers, landed: false }));
     if (!dialog.current!.open) dialog.current!.showModal();
     focusOn(stop.current, byKeyboard.current);
     const land = () => setRound((now) => (now?.number === number ? { ...now, landed: true } : now));
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return land();
+    if (covers.length === 1 || matchMedia("(prefers-reduced-motion: reduce)").matches) return land();
     const passing = reel.current!.animate(
       [{ transform: "translateY(0)" }, { transform: `translateY(${(-100 * (covers.length - 1)) / covers.length}%)` }],
       { duration: RUN, easing: EASE_REEL, fill: "backwards" },
@@ -157,22 +157,4 @@ function PickCover({ game, passes }: { game: GameCard; passes: boolean }) {
       )}
     </div>
   );
-}
-
-/**
- * Random covers to run past, never the same twice in a row, and never the last
- * pick again. Those that only pass are ones whose picture is there already:
- * on a slow line the others would run past empty. Any game can be the one that stays.
- */
-function draw(games: GameCard[], last: GameCard | undefined): GameCard[] {
-  const ready = games.filter((game) => hasArrived(game.coverImageId));
-  const covers: GameCard[] = last ? [last] : [];
-  while (covers.length < PASSING) {
-    const from = covers.length < PASSING - 1 && ready.length >= ENOUGH_READY ? ready : games;
-    const next = from[Math.floor(Math.random() * from.length)]!;
-    if (next.id === covers.at(-1)?.id) continue;
-    if (covers.length === PASSING - 1 && next.id === last?.id && games.length > 2) continue;
-    covers.push(next);
-  }
-  return covers;
 }

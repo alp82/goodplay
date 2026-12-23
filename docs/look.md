@@ -39,6 +39,7 @@ Nothing on the wall moves when a cover arrives, because its place is known befor
 
 - **The wall loads what is in sight.** The light behind a cover has a picture only while it is on. With `background` on every cover, phones loaded 42 covers at the start instead of 15.
 - **The best picture that is there already holds the place** until the right one arrives. `coverArt` knows which one that is. So the biggest cover, a cover that flies to its page and the reel of "Pick one for me" are never empty when a smaller picture is there.
+- **Only covers that have arrived run past in "Pick one for me".** While there are fewer than three, the pick shows at once ([`app/wall/draw.ts`](../app/wall/draw.ts)).
 - **A stand-in for the typeface**, a system font made as wide as Mona Sans, keeps lines breaking in the same places. The widths are in the `@font-face` rules of `app.css`. Measure them again when the typeface or its widths change.
 
 ## Browsers
