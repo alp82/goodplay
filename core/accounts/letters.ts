@@ -27,7 +27,7 @@ export function linkLetter(to: string, address: string, { ways, withPassword }: 
     return write(to, {
       subject: "Welcome to Goodplay",
       title: "Welcome to Goodplay",
-      lines: ["One click, and your games are on every device where you sign in."],
+      lines: ["One click, and your games are on every device."],
       button: { label: "Create my account", address },
       small: `${ONCE} If you didn’t ask for an account, do nothing: without the click there is none.`,
     });
