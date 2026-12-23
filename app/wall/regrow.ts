@@ -11,9 +11,9 @@ const LEAVE = { duration: 130, easing: "ease", fill: "forwards" } as const;
 
 let byHand = false;
 
-/** Whether the next change came from a mouse or a finger. What the keyboard does happens at once. */
-export function noteHand(event: { detail: number }) {
-  byHand = event.detail > 0;
+/** Says whether the next change comes from a mouse or a finger. What the keyboard does happens at once. */
+export function noteHand(used: boolean) {
+  byHand = used;
 }
 
 interface Hung {

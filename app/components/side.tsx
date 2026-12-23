@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Link, useLocation, useNavigation, useSearchParams } from "react-router";
 import { readSide, type Side, SIDES, withSide } from "../../core/catalog/query.ts";
 import { noteHand } from "../wall/regrow.ts";
@@ -29,6 +30,8 @@ export function SideSwitch() {
   // The choice shows at once, also when the page takes a moment to follow.
   const next = useNavigation().location;
   const side = next?.pathname === pathname ? readSide(new URLSearchParams(next.search)) : shown;
+  // The click itself doesn't say it: in Firefox one made with Enter looks like one made with the mouse.
+  const pressed = useRef(false);
   return (
     <nav className="side-switch" aria-label="Whose scores count" data-side={side}>
       {(Object.keys(SIDES) as Side[]).map((choice) => (
@@ -38,7 +41,9 @@ export function SideSwitch() {
           replace
           preventScrollReset
           aria-current={choice === side ? "true" : undefined}
-          onClick={noteHand}
+          onPointerDown={() => (pressed.current = true)}
+          onKeyDown={() => (pressed.current = false)}
+          onClick={() => noteHand(pressed.current && choice !== side)}
         >
           <Halves side={choice} />
           {SIDES[choice]}
