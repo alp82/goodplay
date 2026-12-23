@@ -34,6 +34,7 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/games", shows: "All games" },
     { address: "/games?sort=best&side=critics", shows: "The highest scores from critics" },
     { address: "/games?q=nothing-like-this", shows: 'Games for "nothing-like-this"' },
+    { address: "/games?play=two-on-one-screen", shows: "For two on one screen" },
   ],
   "routes/game.tsx": [
     { address: "/game/1-ashfall-keep", shows: "Ashfall Keep" },

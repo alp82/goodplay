@@ -1,7 +1,9 @@
 import { Link, type ShouldRevalidateFunctionArgs, useNavigation } from "react-router";
 import { getFilterOptions } from "../../core/catalog/overview.ts";
-import { type CatalogQuery, catalogPath, readCatalogQuery, withSide } from "../../core/catalog/query.ts";
+import { canBeUnknown, type CatalogQuery, catalogPath, readCatalogQuery, withSide } from "../../core/catalog/query.ts";
 import { findGames } from "../../core/catalog/search.ts";
+import { countPlays } from "../../core/catalog/ways.ts";
+import { keep } from "../calculating/kept.ts";
 import { EmptySpot } from "../components/empty-spot";
 import { chosenFilters, Filters, WithoutFilters } from "../components/filters";
 import { PageHead } from "../components/page-head";
@@ -13,10 +15,17 @@ import { biggestFirst } from "../wall/cover-size.ts";
 import { sql } from "../database.server";
 import type { Route } from "./+types/games";
 
+const readPlays = keep(() => countPlays(sql));
+
 export async function loader({ url }: Route.LoaderArgs) {
   const query = readCatalogQuery(url.searchParams);
-  const [result, options] = await Promise.all([findGames(sql, query), getFilterOptions(sql)]);
-  return { query, result, options };
+  const [result, options, plays, others] = await Promise.all([
+    findGames(sql, query),
+    getFilterOptions(sql),
+    readPlays(),
+    canBeUnknown(query.play) ? findGames(sql, { ...query, perhaps: !query.perhaps, page: 1 }) : null,
+  ]);
+  return { query, result, options: { ...options, plays }, others: others && { total: others.total, hasMoreThanTotal: others.hasMoreThanTotal } };
 }
 
 /** Another side needs other games only where scores choose or sort them. Otherwise the wall changes without asking the server. */
@@ -29,7 +38,7 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 }
 
 export default function Games({ loaderData }: Route.ComponentProps) {
-  const { result, options } = loaderData;
+  const { result, options, others } = loaderData;
   const side = useSide();
   const query = { ...loaderData.query, side };
   const busy = useNavigation().state === "loading";
@@ -43,6 +52,8 @@ export default function Games({ loaderData }: Route.ComponentProps) {
         <h1>{title}</h1>
         <p>
           <output>{countText(result)}</output>
+          {result.total > 0 && others?.total ? " and " : " "}
+          <Others query={query} others={others} />
         </p>
       </div>
       <Filters query={query} options={options}>
@@ -59,7 +70,8 @@ export default function Games({ loaderData }: Route.ComponentProps) {
             <h2>Nobody here but a ghost</h2>
             <WithoutFilters query={query} options={options} />
             <p>
-              <Link to={withSide("/games", side)} className="button">
+              <Others query={query} others={others} className="button" />{" "}
+              <Link to={withSide("/games", side)} className={others?.total ? "button quiet" : "button"}>
                 Show all games
               </Link>
             </p>
@@ -71,6 +83,26 @@ export default function Games({ loaderData }: Route.ComponentProps) {
   );
 }
 
+interface OthersProps {
+  query: CatalogQuery;
+  others: Route.ComponentProps["loaderData"]["others"];
+  className?: string;
+}
+
+/**
+ * For most games nobody says how many can play, or where. Such a list says at
+ * its top that there may be more, and leads to them. Those have the way back.
+ */
+function Others({ query, others, className }: OthersProps) {
+  if (!others?.total) return null;
+  return (
+    <Link to={catalogPath({ ...query, perhaps: !query.perhaps, page: 1 })} className={className}>
+      {others.total.toLocaleString("en")}
+      {others.hasMoreThanTotal && "+"} {query.perhaps ? "for sure" : "perhaps"}
+    </Link>
+  );
+}
+
 const ALL_BY: Record<CatalogQuery["sort"], string> = {
   popular: "All games",
   relevance: "All games",
@@ -79,14 +111,14 @@ const ALL_BY: Record<CatalogQuery["sort"], string> = {
   name: "All games from A to Z",
 };
 
-/** What someone is looking at, in the words of their own choices. */
-/** One genre, theme or platform is a list that somebody may look for. A search, an order or two filters at once are endless. */
-function plainListPath({ genre, theme, platform, ...rest }: CatalogQuery): string | null {
-  const one = [{ genre }, { theme }, { platform }].filter((filter) => Object.values(filter)[0] !== null);
-  const isPlain = catalogPath({ ...rest, genre: null, theme: null, platform: null, side: "both" }) === "/games";
-  return isPlain && one.length <= 1 ? catalogPath({ ...rest, genre, theme, platform, side: "both" }) : null;
+/** One genre, theme, platform or wish for company is a list that somebody may look for. A search, an order or two filters at once are endless. */
+function plainListPath({ genre, theme, platform, play, ...rest }: CatalogQuery): string | null {
+  const chosen = [genre, theme, platform, play].filter((filter) => filter !== null);
+  const isPlain = catalogPath({ ...rest, genre: null, theme: null, platform: null, play: null, side: "both" }) === "/games";
+  return isPlain && chosen.length <= 1 ? catalogPath({ ...rest, genre, theme, platform, play, side: "both" }) : null;
 }
 
+/** What someone is looking at, in the words of their own choices. */
 function titleOf({ text, sort, side }: CatalogQuery, chosen: string[]): string {
   if (text) return `Games for "${text}"`;
   if (chosen.length === 0 && sort === "best" && side !== "both") return `${ALL_BY.best} from ${side}`;

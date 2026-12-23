@@ -56,6 +56,18 @@ journey("narrows the wall with a filter, and takes it back", ["start", "games"],
   await shows(page, /The bigger the cover/);
 });
 
+journey("finds a game for two, and those that perhaps are", ["games"], async ({ page }) => {
+  await open(page, "/games");
+  await page.getByLabel("With whom").selectOption("two-on-one-screen");
+  await shows(page, "For two on one screen");
+  await still(page);
+  await page.getByRole("link", { name: /perhaps$/ }).click();
+  await shows(page, "Perhaps for two on one screen");
+  await expect(covers(page).first()).toBeVisible();
+  await page.getByRole("link", { name: /for sure$/ }).click();
+  await shows(page, "For two on one screen");
+});
+
 journey("says when nothing is found, and leads on", ["games"], async ({ page }) => {
   await open(page, "/games?genre=puzzle&from=1950&to=1951");
   await expect(page.getByRole("heading", { name: "Nobody here but a ghost" })).toBeVisible();

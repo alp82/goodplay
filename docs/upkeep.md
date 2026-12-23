@@ -30,7 +30,7 @@ npm run upkeep -- restore              # puts the newest backups into a database
 
 The numbers are in [`core/upkeep/schedule.ts`](../core/upkeep/schedule.ts).
 
-**Why a roll call.** IGDB doesn't say which games it has deleted or merged into another one. And not every change gets a new change date: after 17 hours, 10,300 games had one, and 325 had changed without. Reading everything finds them too, but writes 400,000 games again.
+**Why a roll call.** IGDB sends no list of the games that are gone. Which game a merged one became stands in its reports of duplicates, about six a month at the end of 2026. The roll call reads those too, and the old address then leads to that game. And not every change gets a new change date: after 17 hours, 10,300 games had one, and 325 had changed without. Reading everything finds them too, but writes 400,000 games again.
 
 ## How often a game's Steam reviews are asked about
 

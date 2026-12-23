@@ -17,6 +17,8 @@ const EXPANDABLE: Record<string, string> = {
   multiplayer_modes: "multiplayer_modes",
   language_supports: "language_supports",
   age_ratings: "age_ratings",
+  entity_type: "entity_types",
+  report_type: "report_types",
 };
 
 export interface FakeIgdb {
