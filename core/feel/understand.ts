@@ -5,16 +5,19 @@ import { countSlips } from "../catalog/spelling.ts";
 import type { Database } from "../db/client.ts";
 import { addressesFor, findDuration } from "./durations.ts";
 import { type Feel, readFeel } from "./memory.ts";
-import { MOST_START_GAMES, MOST_WISHES } from "./query.ts";
+import { type Degree, MOST_START_GAMES, MOST_WISHES } from "./query.ts";
 import { EMPTY_WORDS, type Meaning, type Vocabulary, wordsOf } from "./vocabulary.ts";
 import { aspectAt, foundAs, type FoundAspect, vocabularyOf } from "./words.ts";
+
+export type WishedFor = FoundAspect & { degree: Degree | null };
 
 /** What a sentence such as "like Oxenfree, but with more puzzles and no fighting" asks for. */
 export interface Understood {
   /** Games to start from. */
   like: GameCard[];
-  more: FoundAspect[];
-  less: FoundAspect[];
+  /** The degree says how far to go: "very tense" is lots of it, and "a bit of puzzling" is a little. */
+  more: WishedFor[];
+  less: WishedFor[];
   never: FoundAspect[];
   /** The words that nothing fits, as they were typed. */
   left: string[];
@@ -26,10 +29,29 @@ const BREAK = /[,;.!?\n]+|\b(?:but|although|though|while|plus)\b/i;
 /** After "like", a name goes on until one of these. */
 const AFTER_NAME = /\s+(?:with|without|only|just|except|minus|where|that|which|set in)\s+/i;
 const LIKE = /\b(?:like|similar to|reminds me of|in the style of|such as|as in)\s+/i;
-const NEVER = new Set(["no", "without", "never", "dont", "nothing", "avoid", "zero", "except", "minus", "isnt", "none", "hate"]);
-const LESS = new Set(["less", "fewer", "little", "hardly", "barely"]);
-/** "Not too hard" and "not so sad" leave some of it. */
-const SOFTENS = new Set(["too", "so", "very", "much", "many", "as", "overly", "really", "that"]);
+type Direction = "more" | "less" | "never";
+const OPPOSITE: Record<Direction, Direction> = { more: "less", less: "more", never: "more" };
+
+/** What the small words before a wish say about it. */
+interface Sign {
+  direction: Direction;
+  degree: Degree | null;
+  /** "Not stressful" leaves a little of it, and "not in space" leaves nothing. */
+  isMild?: boolean;
+}
+
+const signs = (sign: Sign, phrases: string) => phrases.split(", ").map((phrase) => [phrase, sign] as const);
+const SIGNS: ReadonlyMap<string, Sign> = new Map([
+  ...signs({ direction: "more", degree: null }, "more, with"),
+  ...signs({ direction: "more", degree: "lots" }, "very, really, extremely, super, incredibly, insanely, totally, a lot of, lots of, lot of, tons of, loads of, plenty of, full of, much more, a lot more, lots more, far more, way more, all about, mostly"),
+  ...signs({ direction: "more", degree: "little" }, "a bit of, a bit, a bit more, a little, a little bit, a little bit of, a little more, slightly, slightly more, somewhat, a touch of, a dash of, a pinch of, a hint of, mildly, a few"),
+  ...signs({ direction: "less", degree: null }, "less, fewer, little, not very, not much, not many, not really, not a lot of, without much, without many, without a lot of, no big"),
+  ...signs({ direction: "less", degree: "little" }, "a bit less, a little less, a little bit less, slightly less, slightly fewer, somewhat less, not too, not so, not as, not that, not overly, not too much, not too many, not so much, not so many, without too much, without too many"),
+  ...signs({ direction: "less", degree: "lots" }, "hardly, hardly any, barely, barely any, almost no, next to no, very little, very few, much less, a lot less, far less, way less, lots less"),
+  ...signs({ direction: "never", degree: null }, "no, without, without any, never, dont, dont want, nothing, avoid, zero, except, minus, isnt, none, hate"),
+  ...signs({ direction: "never", degree: null, isMild: true }, "not"),
+]);
+const LONGEST_SIGN = 4;
 const LONGEST_PHRASE = 5;
 /** From so many votes on, a game is what people mean by its name. */
 const WELL_KNOWN = 20;
@@ -38,19 +60,17 @@ const LETTERS_PER_SLIP = 5;
 /** A guess at a misspelled word has to be this good to count as a wish. */
 const SURE_ENOUGH = 0.6;
 
-type Direction = "more" | "less" | "never";
-const OPPOSITE: Record<Direction, Direction> = { more: "less", less: "more", never: "more" };
-
 /** Reads a whole sentence. Every part of it is a game to start from or a wish, and what isn't is named. */
 export async function understand(sql: Database, text: string): Promise<Understood> {
   const understood: Understood = { like: [], more: [], less: [], never: [], left: [] };
   const feel = await readFeel(sql);
   let rest = text.slice(0, MOST_TEXT);
   if (!feel) return rest.trim() ? { ...understood, left: [rest.trim()] } : understood;
-  const add = (direction: Direction, aspect: FoundAspect | null) => {
+  const add: Add = (direction, aspect, degree = null) => {
     if (!aspect || understood[direction].length >= MOST_WISHES) return;
     if ([...understood.more, ...understood.less, ...understood.never].some(({ address }) => address === aspect.address)) return;
-    understood[direction].push(aspect);
+    if (direction === "never") understood.never.push(aspect);
+    else understood[direction].push({ ...aspect, degree });
   };
 
   const duration = findDuration(rest);
@@ -81,17 +101,19 @@ export async function understand(sql: Database, text: string): Promise<Understoo
   return { ...understood, like: like.slice(0, MOST_START_GAMES) };
 }
 
-function readWishes(feel: Feel, text: string, add: (direction: Direction, aspect: FoundAspect) => void, left: string[]): void {
+type Add = (direction: Direction, aspect: FoundAspect | null, degree?: Degree | null) => void;
+
+function readWishes(feel: Feel, text: string, add: Add, left: string[]): void {
   const vocabulary = vocabularyOf(feel);
   const words = wordsOf(text);
   const unknown: string[] = [];
-  let direction: Direction = "more";
-  let isMild = false;
+  let sign: Sign = { direction: "more", degree: null };
   let from = 0;
   const wish = (meaning: Meaning) => {
-    // "Not stressful" leaves a little of it. "Not in space" leaves nothing.
-    const wanted = direction === "never" && isMild && meaning.aspect.kind === "score" ? "less" : direction;
-    add(meaning.turn === "less" ? OPPOSITE[wanted] : wanted, foundAs(feel, meaning));
+    const direction = sign.isMild && meaning.aspect.kind === "score" ? "less" : sign.direction;
+    add(meaning.turn === "less" ? OPPOSITE[direction] : direction, foundAs(feel, meaning), sign.degree);
+    // "Very tense, scary fights" are very tense. How scary they are, it doesn't say.
+    sign = { ...sign, degree: null };
   };
   const readUntil = (end: number) => {
     for (const phrase of phrasesOf(vocabulary, words.slice(from, end))) {
@@ -103,19 +125,32 @@ function readWishes(feel: Feel, text: string, add: (direction: Direction, aspect
       }
     }
   };
-  for (let index = 0; index < words.length; index += 1) {
-    const word = words[index]!;
-    const next = NEVER.has(word) || word === "not" ? "never" : LESS.has(word) ? "less" : word === "more" || word === "with" ? "more" : null;
-    if (next === null) continue;
+  for (let index = 0; index < words.length; ) {
+    const found = signAt(vocabulary, words, index);
+    if (!found) {
+      index += 1;
+      continue;
+    }
     readUntil(index);
-    const isSoftened = word === "not" && SOFTENS.has(words[index + 1] ?? "");
-    direction = isSoftened ? "less" : next;
-    isMild = word === "not";
-    if (isSoftened) index += 1;
-    from = index + 1;
+    sign = found.sign;
+    index += found.length;
+    from = index;
   }
   readUntil(words.length);
   if (unknown.length > 0) left.push(unknown.join(" "));
+}
+
+/** The longest sign that starts here. "No real end" and "a bit of everything" are no signs when the list knows them as they are. */
+function signAt(vocabulary: Vocabulary, words: string[], index: number): { sign: Sign; length: number } | null {
+  for (let length = Math.min(LONGEST_SIGN, words.length - index); length > 0; length -= 1) {
+    const sign = SIGNS.get(words.slice(index, index + length).join(" "));
+    if (!sign) continue;
+    for (let longer = length + 1; longer <= Math.min(LONGEST_PHRASE, words.length - index); longer += 1) {
+      if (vocabulary.exactly(words.slice(index, index + longer))) return null;
+    }
+    return { sign, length };
+  }
+  return null;
 }
 
 /**

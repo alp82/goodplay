@@ -23,6 +23,21 @@ test("of two wishes about one thing the stricter one counts", () => {
   expect(read("more=house.doors&less=house.doors")).toMatchObject({ more: [], less: ["house.doors"] });
 });
 
+test("how far to go with a wish is in its name", () => {
+  const link = "like=12&bit=house.lamps&more=house.doors&lots=weather.storm&slightly=weather.warmth&less=creatures.birds&hardly=creatures.bees&never=house.cellar";
+  expect(read(link)).toMatchObject({
+    more: ["house.lamps", "house.doors", "weather.storm"], less: ["weather.warmth", "creatures.birds", "creatures.bees"], never: ["house.cellar"],
+    degrees: { "house.lamps": "little", "weather.storm": "lots", "weather.warmth": "little", "creatures.bees": "lots" },
+  });
+  expect(writeFeelQuery(read(link)).toString()).toBe(link);
+  expect(read("more=house.doors&lots=house.doors&slightly=house.lamps&hardly=house.lamps").degrees).toEqual({ "house.doors": "lots", "house.lamps": "lots" });
+});
+
+test("a search without degrees is written as before", () => {
+  const { degrees: _, ...query } = read("more=house.doors&less=house.lamps");
+  expect(writeFeelQuery(query).toString()).toBe("more=house.doors&less=house.lamps");
+});
+
 test("filters alone ask for no feeling", () => {
   expect(isEmptyFeelQuery(read("platform=mac&score=80"))).toBe(true);
   expect(isEmptyFeelQuery(read("never=house.doors"))).toBe(false);
