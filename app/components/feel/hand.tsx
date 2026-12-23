@@ -1,5 +1,5 @@
 import { type CSSProperties, useState } from "react";
-import type { Idea } from "../../feel/ideas.server.ts";
+import type { FeelCard } from "../../feel/cards.server.ts";
 import { type Labels, leadIn, type Wish, wishText, wordFor } from "../../feel/query.ts";
 import { coverAddress } from "../cover";
 import { Icon } from "../icons";
@@ -9,52 +9,52 @@ const HAND = 5;
 const SIGN = { lots: "plus", more: "plus", less: "minus", never: "never" } as const;
 
 interface HandProps {
-  ideas: Idea[];
+  cards: FeelCard[];
   compared: boolean;
   labels: Labels;
   onPlay: (wish: Wish) => void;
   /** Somebody looks at a card. The wall shows what it would do. */
-  onPoint: (idea: Idea | null) => void;
+  onPoint: (card: FeelCard | null) => void;
 }
 
 /** A few turns that make sense now, as cards. The last one is wild: it leads somewhere odd. */
-export function Hand({ ideas, compared, labels, onPlay, onPoint }: HandProps) {
+export function Hand({ cards, compared, labels, onPlay, onPoint }: HandProps) {
   const [dealt, setDealt] = useState(0);
-  const hands = Math.max(1, Math.floor(ideas.length / HAND));
+  const hands = Math.max(1, Math.floor(cards.length / HAND));
   const from = (dealt % hands) * HAND;
-  const cards = ideas.slice(from, from + HAND);
-  if (cards.length === 0) return null;
-  const middle = (cards.length - 1) / 2;
+  const hand = cards.slice(from, from + HAND);
+  if (hand.length === 0) return null;
+  const middle = (hand.length - 1) / 2;
   return (
     <section className="hand" aria-label="What next?">
       <ul onPointerLeave={() => onPoint(null)}>
-        {cards.map((idea, index) => (
-          <li key={idea.key} style={{ "--from-middle": index - middle, "--index": index } as CSSProperties}>
+        {hand.map((card, index) => (
+          <li key={card.key} style={{ "--from-middle": index - middle, "--index": index } as CSSProperties}>
             <button
               type="button"
               className="card"
-              data-amount={idea.amount}
-              data-wild={idea.wild || undefined}
+              data-amount={card.amount}
+              data-wild={card.wild || undefined}
               data-stop=""
-              style={idea.game ? ({ "--art": `url(${coverAddress(idea.game.coverImageId!)})` } as CSSProperties) : undefined}
-              aria-label={wishText(idea, compared, labels)}
-              onPointerEnter={(event) => event.pointerType === "mouse" && onPoint(idea)}
-              onFocus={() => onPoint(idea)}
+              style={card.game ? ({ "--art": `url(${coverAddress(card.game.coverImageId)})` } as CSSProperties) : undefined}
+              aria-label={wishText(card, compared, labels)}
+              onPointerEnter={(event) => event.pointerType === "mouse" && onPoint(card)}
+              onFocus={() => onPoint(card)}
               onBlur={() => onPoint(null)}
               onClick={(event) => {
                 noteTouch(event.detail > 0);
-                flyFrom(idea.key, event.currentTarget);
+                flyFrom(card.key, event.currentTarget);
                 onPoint(null);
-                onPlay({ key: idea.key, amount: idea.amount });
+                onPlay({ key: card.key, amount: card.amount });
               }}
             >
               <span className="card-sign">
-                <Icon name={idea.wild ? "wild" : SIGN[idea.amount]} />
+                <Icon name={card.wild ? "wild" : SIGN[card.amount]} />
               </span>
               <span className="card-words">
-                <span className="card-lead">{leadIn(idea, compared) || (idea.wild ? "what if" : "")}</span>
-                <span className="card-word" data-long={wordFor(idea.key, labels).length > 14 || undefined}>
-                  {wordFor(idea.key, labels)}
+                <span className="card-lead">{leadIn(card, compared) || (card.wild ? "what if" : "")}</span>
+                <span className="card-word" data-long={wordFor(card.key, labels).length > 14 || undefined}>
+                  {wordFor(card.key, labels)}
                 </span>
               </span>
             </button>

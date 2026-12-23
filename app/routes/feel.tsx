@@ -12,7 +12,7 @@ import { Name } from "../components/name";
 import { SizeRule } from "../components/size-rule";
 import { biggestFirst, Wall } from "../components/wall";
 import { sql } from "../database.server";
-import { answer, type Idea } from "../feel/ideas.server.ts";
+import { askByFeel, type FeelCard } from "../feel/cards.server.ts";
 import { type Amount, EMPTY_MIX, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, withoutGame, withoutWish, withWish } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
 import { coverSize } from "../wall/cover-size.ts";
@@ -23,7 +23,7 @@ import "../feel.css";
 
 export async function loader({ url }: Route.LoaderArgs) {
   const mix = readMix(url.searchParams);
-  return { mix, ...(await answer(sql, mix, url.searchParams)) };
+  return { mix, ...(await askByFeel(sql, mix, url.searchParams)) };
 }
 
 const EXAMPLES: { says: string; mix: Mix }[] = [
@@ -33,7 +33,7 @@ const EXAMPLES: { says: string; mix: Mix }[] = [
 ];
 
 export default function Feel({ loaderData }: Route.ComponentProps) {
-  const { mix: answered, ideas, labels, like, searched } = loaderData;
+  const { mix: answered, cards, labels, like, searched } = loaderData;
   const navigation = useNavigation();
   const navigate = useNavigate();
   // The words answer at once. The wall follows when the search has.
@@ -59,11 +59,11 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
     else if (latest.current.like.length > 0) go(withoutGame(latest.current, latest.current.like.at(-1)!));
   };
   /** What a card would bring stays bright. Plain DOM, because the wall itself doesn't change. */
-  const point = useCallback((idea: Idea | null) => {
-    const has = new Set(idea?.has);
+  const point = useCallback((card: FeelCard | null) => {
+    const has = new Set(card?.has);
     for (const brick of wall.current?.querySelectorAll<HTMLElement>(".brick[data-game]") ?? []) {
-      const fits = idea !== null && has.has(Number(brick.dataset.game)) === (idea.amount === "more" || idea.amount === "lots");
-      brick.toggleAttribute("data-away", idea !== null && !fits);
+      const fits = card !== null && has.has(Number(brick.dataset.game)) === (card.amount === "more" || card.amount === "lots");
+      brick.toggleAttribute("data-away", card !== null && !fits);
     }
   }, []);
 
@@ -146,7 +146,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
           {searched.toLocaleString("en")} games can be found by feel so far, the best known first. More join every hour.
         </p>
       </section>
-      <Hand key={mixPath(answered)} ideas={ideas} compared={compared} labels={labels} onPlay={(wish) => go(withWish(latest.current, wish))} onPoint={point} />
+      <Hand key={mixPath(answered)} cards={cards} compared={compared} labels={labels} onPlay={(wish) => go(withWish(latest.current, wish))} onPoint={point} />
     </main>
   );
 }
