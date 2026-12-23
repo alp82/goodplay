@@ -3,6 +3,8 @@ import type { Queryable } from "../db/client.ts";
 /** A word in this many names is taken as spelled right, even when a better known word is close to it. */
 const COMMON = 30;
 const MOST_READINGS = 8;
+/** In a sentence more is at stake than a list of names, so a word in fewer names is one as well. Slips are in up to seven. */
+const A_WORD = 10;
 
 /** What a typed word may have been meant as. */
 export interface Reading {
@@ -36,6 +38,13 @@ export async function readingsOf(sql: Queryable, typed: string[]): Promise<Readi
       .map((row) => ({ word: row.word, cost: row.slips / word.length }));
     return [{ word, cost: 0 }, ...corrections];
   });
+}
+
+/** Tells whether a word is one, and no slip of the finger. Names of games are full of them. */
+export async function spelledRight(sql: Queryable, words: string[]): Promise<(word: string) => boolean> {
+  const known = await sql<{ word: string }[]>`select word from search_words where word = any(${words}::text[]) and names >= ${A_WORD}`;
+  const right = new Set(known.map(({ word }) => word));
+  return (word) => right.has(word);
 }
 
 /** Short words turn into other words with a single change, and numbers mean what they say. */
