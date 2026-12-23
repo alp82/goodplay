@@ -35,9 +35,9 @@ test("every page of app/routes.ts is looked at here", () => {
 describe.each(addresses)("%s", (path) => {
   test("credits IGDB with a link that counts, and says that the data is made up", async () => {
     const html = await htmlOf(path);
-    const credits = html.match(/<a [^>]*href="https:\/\/www\.igdb\.com\/"[^>]*>/g) ?? [];
-    expect(credits.length, "Every page credits IGDB with a link").toBeGreaterThan(0);
-    expect(html).not.toContain("nofollow");
+    const credits = html.match(/<a [^>]*href="https:\/\/(www\.igdb\.com|store\.steampowered\.com)\/[^>]*>/g) ?? [];
+    expect(credits.some((link) => link.includes('href="https://www.igdb.com/"')), "Every page credits IGDB with a link").toBe(true);
+    expect(credits.filter((link) => link.includes("nofollow")), "Links to IGDB and Steam stay without nofollow").toEqual([]);
     expect(html).toContain("None of these games or scores are real");
   });
 

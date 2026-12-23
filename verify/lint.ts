@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { allFiles, exists, git, read, ROOT } from "./files.ts";
 import { findWindows } from "./doors.ts";
+import { forgetGone } from "./guards/texts.ts";
 import { bin, run } from "./run.ts";
 
 /**
@@ -125,6 +126,7 @@ async function main(args: string[]): Promise<number> {
     const [before, now] = [withMoves(readBaseline()), count(await findAll(allFiles().filter((file) => CODE.test(file))))];
     const next = args.includes("--accept-new") ? now : lowered(before, now);
     writeBaseline(next);
+    forgetGone();
     console.log(`${BASELINE}: ${sum(before)} before, ${sum(next)} now`);
   }
   const faults = await lint(files);

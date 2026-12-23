@@ -11,6 +11,22 @@ const READERS = new Set([ROUTE, "app/taste/store.ts", "core/taste/verdicts.ts"])
 /** Everything that also runs in the browser. */
 const SCREENS = allFiles().filter((file) => /^app\/.*\.tsx?$/.test(file));
 
+/** Requests that say nothing about anybody, so they may have an address and be kept. */
+const OPEN_QUESTIONS = new Set<string>([]);
+
+interface Definition {
+  file: string;
+  name: string;
+  text: string;
+}
+/** What the pages' files define at the top level. */
+const definitions = (): Definition[] => SCREENS.flatMap((file) =>
+  read(file).split(/\n(?=(?:export |const |async |function ))/).flatMap((text) => {
+    const name = /^(?:export )?(?:default )?(?:async )?(?:const|function) (\w+)/.exec(text)?.[1];
+    return name ? [{ file, name, text }] : [];
+  }),
+);
+
 /** The names of the answers in `const ANSWERS = { … }`. */
 function answers(): string[] {
   const body = /const ANSWERS = \{\n([\s\S]*?)\n\};/.exec(read(ROUTE))?.[1] ?? "";
@@ -44,21 +60,27 @@ export const privacy: Rule[] = [
   },
   {
     says: "The browser sends what somebody said as a POST, and nobody keeps the answer",
-    mend: 'Ask through app/taste/ask.ts, with `method: "POST"`, the form in `body` and `cache: "no-store"`.',
+    mend: 'Ask through app/taste/ask.ts, with `method: "POST"`, the form in `body` and `cache: "no-store"`. A file that asks for nothing about anybody goes on the list OPEN_QUESTIONS in verify/guards/privacy.ts.',
     find: () => atLeast(1, "requests of the browser", callsOf(/\bfetch\(/g))
-      .filter(({ call }) => !call.includes('method: "POST"') || !call.includes('cache: "no-store"')).map(({ at }) => `${at} asks without a POST or without no-store`),
+      .filter(({ at }) => !OPEN_QUESTIONS.has(at.split(":")[0]!)).filter(({ call }) => !call.includes('method: "POST"') || !call.includes('cache: "no-store"')).map(({ at }) => `${at} asks without a POST or without no-store`),
   },
   {
     says: "The server's answers about somebody are no-store, on success and on failure",
-    mend: 'Send `headers: { "cache-control": "no-store" }` with every answer of an action that has something in it.',
-    find: () => allFiles().filter((file) => /^app\/routes\/.*\.tsx?$/.test(file) && /export (async )?(function|const) action\b/.test(read(file)))
-      .flatMap((file) => callsOf(/\bResponse\.json\(|\bdata\(/g, [file])).filter(({ call }) => !call.includes("no-store")).map(({ at }) => `${at} answers without no-store`),
+    mend: 'Send `headers: { "cache-control": "no-store" }` with every answer of a route that has an action, through a function that adds it, or as the `headers` of the route.',
+    find: () => {
+      const adding = definitions().filter(({ text }) => text.includes("no-store"));
+      const adds = (call: string) => call.includes("no-store") || adding.some(({ name }) => new RegExp(`\\b${name}\\(`).test(call));
+      const actions = definitions().filter(({ file, name }) => name === "action" && file.startsWith("app/routes/")).map(({ file }) => file);
+      return atLeast(1, "routes with an action", actions).filter((file) => !adding.some((one) => one.file === file && one.name === "headers"))
+        .flatMap((file) => callsOf(/\bResponse\.json\(|\bdata\(/g, [file])).filter(({ call }) => !adds(call)).map(({ at }) => `${at} answers without no-store`);
+    },
   },
   {
     says: "What somebody said never stands in an address",
     mend: "Send it in the body with app/taste/ask.ts. Addresses end up in logs and in the history.",
     find: () => atLeast(20, "addresses", callsOf(/\b(?:URLSearchParams|navigate|load|submit|encodeURIComponent|pushState|replaceState|withSide|mixPath|catalogPath|gamePath|fetch)\(/g))
-      .filter(({ call }) => SAID.test(call.replace(/body: [^,}]+|"[^"]*"|`\/taste\/\$\{what\}`|FormData\(form\)/g, ""))).map(({ at, call }) => `${at} puts it into one: ${call.replace(/\s+/g, " ").slice(0, 100)}`),
+      // A form that is sent as a POST is in no address.
+      .filter(({ call }) => !/^submit\([\s\S]*method: "post"/i.test(call)).filter(({ call }) => SAID.test(call.replace(/body: [^,}]+|"[^"]*"|`\/taste\/\$\{what\}`|FormData\(form\)/g, ""))).map(({ at, call }) => `${at} puts it into one: ${call.replace(/\s+/g, " ").slice(0, 100)}`),
   },
   {
     says: "Only the answers and the browser's own store read what somebody said",

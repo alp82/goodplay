@@ -57,7 +57,7 @@ Older code breaks some of the rules. How often is written down, and may only fal
 - `verify/budget.json`: the most that a page may weigh, in kB as it travels. `answers` are measured on the made-up catalog.
 - `verify/texts-from-before.json`: older texts that explain the interface.
 
-After you cleaned something up or moved a file, run `npm run lint -- --update-baseline`. It can only lower a count. The other two are edited by hand.
+After you cleaned something up or moved a file, run `npm run lint -- --update-baseline`. It only lowers counts and takes out texts that are gone. The budget is edited by hand.
 
 Sometimes a limit has to rise: a page got something that is worth its weight, or a branch from before these rules is merged. Then a commit says why in a line of its own, `Limit-Raised: the map on the start page`, and `npm run lint -- --accept-new` writes down what the code has now.
 

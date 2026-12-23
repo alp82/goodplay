@@ -46,6 +46,6 @@ export const sources: Rule[] = [
     says: "The code names only sites that we know",
     mend: "A new source needs its terms read first (docs/research/game-data-sources.md). Then the site goes on the list in verify/guards/sources.ts.",
     find: () => atLeast(10, "addresses", linesIn(/^(core|app|cli)\/.*\.(ts|tsx|css|js)$/).flatMap((line) => [...line.text.matchAll(/https?:\/\/([\w-]+(?:\.[\w-]+)+)/g)].map((match) => ({ at: line.at, site: match[1]! }))))
-      .filter(({ site }) => !SITES.has(site) && !/^127\.0\.0\.1$/.test(site)).map(({ at, site }) => `${at} names ${site}`),
+      .filter(({ site }) => !SITES.has(site) && !/^127\.0\.0\.1$|\.(invalid|test|example)$/.test(site)).map(({ at, site }) => `${at} names ${site}`),
   },
 ];

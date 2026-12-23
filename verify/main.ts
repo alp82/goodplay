@@ -1,4 +1,4 @@
-import { baseOf, changedSince, exists, git } from "./files.ts";
+import { baseOf, changedSince, exists, git, read } from "./files.ts";
 import { check } from "./guard.ts";
 import { databases } from "./guards/migrations.ts";
 import { feel } from "./guards/feel.ts";
@@ -106,7 +106,9 @@ function show({ lint: files, types: hasTypes, build: hasBuild, tests }: Plan): v
 function whyNot(args: string[]): string | null {
   const unknown = args.find((argument) => !/^--(all|list|base=.+)$/.test(argument));
   if (unknown) return `verify doesn't know ${unknown}. It knows --all, --list and --base=<commit>.`;
-  return exists("node_modules/.bin/tsc") ? null : "verify: nothing is installed here yet. Run `npm ci` first.";
+  const { dependencies, devDependencies } = JSON.parse(read("package.json")) as Record<string, Record<string, string>>;
+  const missing = Object.keys({ ...dependencies, ...devDependencies }).find((name) => !exists(`node_modules/${name}`));
+  return missing ? `verify: ${missing} isn't installed here. Run \`npm ci\` first.` : null;
 }
 
 async function main(args: string[]): Promise<number> {

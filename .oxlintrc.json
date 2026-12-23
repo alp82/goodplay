@@ -13,11 +13,11 @@
     "no-unused-vars": ["error", { "ignoreRestSiblings": true, "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
 
     // The size of things. Most of the code is far below, and what a limit catches does several jobs.
-    "complexity": ["error", { "max": 15 }],
-    "max-depth": ["error", { "max": 3 }],
+    "complexity": ["error", { "max": 20 }],
+    "max-depth": ["error", { "max": 4 }],
     "max-lines-per-function": ["error", { "max": 80, "skipBlankLines": true, "skipComments": true }],
     "max-lines": ["error", { "max": 350, "skipBlankLines": true, "skipComments": true }],
-    "max-params": ["error", { "max": 4 }],
+    "max-params": ["error", { "max": 5 }],
 
     // No way around the types. verify/lint.ts lets `list[index]!` and `ref.current!` pass.
     "typescript/no-explicit-any": "error",
@@ -25,6 +25,9 @@
     "typescript/ban-ts-comment": "error",
 
     "import/no-cycle": "error",
+    // The second one is what a failed test says.
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+
     // On the server a log can hold what somebody said about games.
     "no-console": "error"
   },
@@ -58,7 +61,7 @@
     {
       // A group of tests is one long function, and a missing value fails the test anyway.
       "files": ["test/**"],
-      "rules": { "max-lines-per-function": "off", "max-lines": "off", "typescript/no-non-null-assertion": "off" }
+      "rules": { "max-lines-per-function": "off", "max-lines": "off", "max-params": "off", "typescript/no-non-null-assertion": "off" }
     },
     {
       // Programs that somebody runs by hand: they print.

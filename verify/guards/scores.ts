@@ -15,7 +15,7 @@ export const scores: Rule[] = [
   {
     says: "`rank` is for sorting and never reaches a page",
     mend: "Show `combined`, or what is there of both sides. A rank fills a missing side with the average, so as a score it would be a lie.",
-    find: () => linesIn(/^app\/.*\.tsx?$/).filter(({ file, text }) => file !== "app/feel/words.ts" && /\b(rank|scoreRank|score_rank)\b/.test(text)).map(({ at }) => `${at} uses the rank`),
+    find: () => linesIn(/^app\/.*\.tsx?$/).filter(({ file, text }) => file !== "app/feel/words.ts" && /\.rank\b|\bscore_?rank\b|\brank\b(?!\(| = )/i.test(text)).map(({ at }) => `${at} uses the rank`),
   },
   {
     says: "How well a game fits somebody is said in words",
@@ -25,6 +25,11 @@ export const scores: Rule[] = [
   {
     says: "Links to IGDB and Steam are open to search engines",
     mend: "Take `nofollow` out: the terms of both ask for links that count.",
-    find: () => linesIn(/^app\/.*\.tsx?$/).filter(({ text }) => /nofollow/.test(text)).map(({ at }) => `${at} has nofollow`),
+    // A link inside of the site is a `<Link>`, and that one may have it.
+    find: () => allFiles().filter((file) => /^app\/.*\.tsx$/.test(file)).flatMap((file) => {
+      const text = read(file);
+      return [...text.matchAll(/nofollow/g)].map(({ index }) => text.slice(0, index))
+        .filter((before) => !/<(Nav)?Link\b(?![\s\S]*<[A-Za-z])/.test(before)).map((before) => `${file}:${before.split("\n").length} has nofollow`);
+    }),
   },
 ];

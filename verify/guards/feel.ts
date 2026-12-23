@@ -13,9 +13,6 @@ export interface Traits {
 
 /** "feel.tension" or "world.places.ship" in quotes. */
 const ADDRESS = /"([a-z][a-z0-9_]*(?:\.[a-z0-9_]+){1,2})"/g;
-/** Looks like an address and is none: the browser's storage. */
-const OTHER = new Set(["goodplay.taste"]);
-
 function known(): Set<string> {
   const { traits } = JSON.parse(read(TRAITS)) as Traits;
   const addresses = Object.entries(traits).flatMap(([address, choices]) => [address, ...choices.split(" ").filter(Boolean).map((choice) => `${address}.${choice}`)]);
@@ -37,11 +34,12 @@ export const feel: Rule[] = [
     find: () => {
       const list = known();
       const groups = new Set([...list].map((address) => address.split(".")[0]!));
+      // What begins with our name is a key of the browser's storage.
       const named = [
         ...BLENDS.flatMap((blend) => partsOf(blend).map(({ address }) => ({ at: `core/feel/blends.ts, ${blend.key}`, address }))),
         ...[...WORDS.keys()].map((address) => ({ at: "app/feel/words.ts", address })),
         ...linesIn(/^(core\/(feel|taste)|app\/(feel|taste|components|routes))\/.*\.tsx?$/).flatMap(({ at, text }) => [...text.matchAll(ADDRESS)].map((match) => ({ at, address: match[1]! }))),
-      ].filter(({ address }) => !OTHER.has(address));
+      ].filter(({ address }) => !address.startsWith("goodplay."));
       const lost = atLeast(1500, "names of traits", named).filter(({ address }) => !list.has(address));
       const lostGroups = [...groupsIn("core/feel/weights.ts", "GROUPS"), ...groupsIn("core/feel/ideas.ts", "READINESS")].filter(({ address }) => !groups.has(address));
       return [...new Set([...lost, ...lostGroups].map(({ at, address }) => `${at} names ${address}, which the list doesn't have`))];
