@@ -2,10 +2,10 @@ import { type CSSProperties, type MouseEvent, type RefObject, useState } from "r
 import { Link } from "react-router";
 import { gamePath } from "../../../core/catalog/names.ts";
 import { type Side, withSide } from "../../../core/catalog/query.ts";
-import type { OwnWord } from "../../feel/own-words.server.ts";
+import { AREA } from "../../feel/areas.ts";
+import type { OwnArea, OwnWord } from "../../feel/own-areas.server.ts";
 import { EMPTY_MIX, mixPath } from "../../feel/query.ts";
 import type { loader } from "../../routes/feel-games";
-import { BRICK_SCREENS, rowsOf } from "../../wall/bricks.ts";
 import { coverAddress } from "../cover";
 import { Icon } from "../icons";
 import { useSide } from "../side";
@@ -16,7 +16,7 @@ import { useAnswer } from "./use-answer.ts";
 
 interface OwnFeelProps {
   game: { id: number };
-  words: OwnWord[];
+  areas: OwnArea[];
   /** What somebody goes for, and what puts them off, by its address. */
   yours?: string[];
   off?: string[];
@@ -24,14 +24,14 @@ interface OwnFeelProps {
 
 /**
  * What makes a game what it is, right below its name, to be read in three
- * seconds: a few words as bricks, the most telling one the biggest. A press on
- * one shows other games that have a lot of it.
+ * seconds: its strongest areas beside each other, each with a few words. A
+ * press on a word shows other games that have a lot of it.
  */
-export function OwnFeel({ game, words, yours = [], off = [] }: OwnFeelProps) {
+export function OwnFeel({ game, areas, yours = [], off = [] }: OwnFeelProps) {
   const side = useSide();
   const [open, setOpen] = useState<OwnWord | null>(null);
   const section = useClosing(open !== null, () => setOpen(null));
-  if (words.length === 0) return null;
+  if (areas.length === 0) return null;
   /** Without a script, and in a new tab, a word leads to all games that have a lot of it. */
   const press = (event: MouseEvent, word: OwnWord) => {
     if (!staysHere(event)) return;
@@ -43,23 +43,28 @@ export function OwnFeel({ game, words, yours = [], off = [] }: OwnFeelProps) {
       <h2 id="feel-heading" className="visually-hidden">
         What it feels like
       </h2>
-      {BRICK_SCREENS.map((screen) => (
-        <div key={screen} className="bricks" data-screen={screen}>
-          {rowsOf(words, screen).map((row) => (
-            <ul key={row[0]!.key}>
-              {row.map((word) => (
-                <li key={word.key} data-first={word === words[0] || undefined} style={colorOf(word.area)}>
+      <ul className="own-areas">
+        {areas.map(({ area, words }) => (
+          <li key={area} style={colorOf(area)}>
+            {area && (
+              <h3>
+                <Sign area={area} />
+                {AREA[area].name}
+              </h3>
+            )}
+            <ul>
+              {words.map((word) => (
+                <li key={word.key}>
                   <Link to={allWith(word, side)} aria-expanded={open?.key === word.key} onClick={(event) => press(event, word)} data-stop="">
-                    {word.area && <Sign area={word.area} />}
                     <span>{word.text}</span>
                     {off.includes(word.key) ? <Mark kind="off" /> : yours.includes(word.key) && <Mark kind="yours" />}
                   </Link>
                 </li>
               ))}
             </ul>
-          ))}
-        </div>
-      ))}
+          </li>
+        ))}
+      </ul>
       {open && <Shared key={open.key} word={open} without={game.id} side={side} />}
     </section>
   );
@@ -70,7 +75,7 @@ const allWith = ({ key }: OwnWord, side: Side) => mixPath({ ...EMPTY_MIX, wishes
 /** The badge that a cover gets for the same: a heart, or a cross. */
 function Mark({ kind }: { kind: "yours" | "off" }) {
   return (
-    <span className="brick-mark" data-kind={kind}>
+    <span className="own-mark" data-kind={kind}>
       <Icon name={kind === "off" ? "close" : "heart"} />
       <span className="visually-hidden">{kind === "off" ? " (puts you off)" : " (you go for it)"}</span>
     </span>

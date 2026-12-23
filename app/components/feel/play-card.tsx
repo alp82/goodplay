@@ -1,34 +1,27 @@
-import type { CSSProperties, MouseEvent } from "react";
-import { Link } from "react-router";
+import type { CSSProperties } from "react";
 import { AREA, AREAS } from "../../feel/areas.ts";
-import type { OwnWord } from "../../feel/own-words.server.ts";
-import { Icon } from "../icons";
+import type { OwnWord } from "../../feel/own-areas.server.ts";
 import { colorOf, Sign } from "./area";
-import { staysHere } from "./press.ts";
 
 interface PlayCardProps {
   /** What is on it, once it lies face up. */
   word: OwnWord | null;
-  /** What its back says: the pile that it comes from. */
-  back: string;
-  index: number;
+  /** Where it lies in its row. */
+  place: number;
+  /** How many others turn over before it. */
+  after?: number;
   /** It lay there when the page opened, after "back" for example, and is no news. */
   still: boolean;
-  /** The address with the next card of its pile. */
-  to: string;
   onTurn: () => void;
 }
 
 /** A playing card. Its area gives it a color and a sign, like the suit of a real one, and the word is its value. */
-export function PlayCard({ word, back, index, still, to, onTurn }: PlayCardProps) {
-  const press = (event: MouseEvent) => {
-    if (!staysHere(event)) return;
-    event.preventDefault();
-    onTurn();
-  };
+export function PlayCard({ word, place, after = 0, still, onTurn }: PlayCardProps) {
+  const text = word?.text.replace(/^with /, "") ?? "";
   return (
-    <li className="play-card" style={{ ...colorOf(word?.area ?? null), "--index": index } as CSSProperties}>
-      <Link to={to} onClick={press} rel="nofollow" aria-label={word ? `${word.text}. Draw another card` : `Turn over ${back}`} data-stop="">
+    <li className="play-card" style={{ ...colorOf(word?.area ?? null), "--index": place, "--after": after } as CSSProperties}>
+      {/* It stays a button when it lies face up, so that the keyboard doesn't lose its place. */}
+      <button type="button" onClick={onTurn} aria-disabled={word !== null || undefined} aria-label={word ? text : "Turn over a card"} data-stop="">
         <span className="play-body" key={word?.key} data-up={word !== null || undefined} data-still={still || undefined} aria-hidden="true">
           <span className="play-back">
             <span className="play-ring">
@@ -36,7 +29,6 @@ export function PlayCard({ word, back, index, still, to, onTurn }: PlayCardProps
                 <Sign key={area} area={area} />
               ))}
             </span>
-            <b>{back}</b>
           </span>
           {word?.area && (
             <span className="play-face">
@@ -44,15 +36,12 @@ export function PlayCard({ word, back, index, still, to, onTurn }: PlayCardProps
                 <Sign area={word.area} />
                 {AREA[word.area].name}
               </span>
-              <b data-long={word.text.length > 11 || undefined}>{word.text.replace(/^with /, "")}</b>
+              <b data-long={text.length > 11 || undefined}>{text}</b>
               <Sign area={word.area} />
-              <span className="play-again">
-                <Icon name="again" />
-              </span>
             </span>
           )}
         </span>
-      </Link>
+      </button>
     </li>
   );
 }
