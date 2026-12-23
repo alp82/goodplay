@@ -40,9 +40,11 @@ export default class SaysWhatIsSeen implements Reporter {
     const title = titles.filter(Boolean).join(" ");
     const name = `${title} (${browser})`;
     if (result.duration > SLOW) this.#seen.slow.push(`${name} took ${Math.round(result.duration / 1000)} s`);
-    if (result.status === "skipped") {
+    // Without a reason it never began, because too much had failed already.
+    const why = result.status === "skipped" && result.annotations.find(({ type }) => type === "skip")?.description;
+    if (why) {
       this.#skipped += 1;
-      this.#seen.leftOut = `${this.#skipped} journeys were left out here. ${result.annotations.find(({ type }) => type === "skip")?.description ?? ""}`;
+      this.#seen.leftOut = `${this.#skipped} journeys were left out here. ${why}`;
     }
     if (["passed", "skipped", "interrupted"].includes(result.status)) return;
     // It gets another try, or what is wrong with it was said after the first one.
