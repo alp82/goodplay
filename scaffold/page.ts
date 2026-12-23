@@ -4,6 +4,7 @@ import type { Plan } from "./plan.ts";
 export function addPage(plan: Plan, { kebab, pascal, title }: Names): string[] {
   const text = JSON.stringify(title);
   plan.above("app/routes.ts", '  route("about", ', `  route("${kebab}", "routes/${kebab}.tsx"),`);
+  plan.above("test/pages.ts", '  "routes/about.tsx": [', `  "routes/${kebab}.tsx": [{ address: "/${kebab}", shows: ${text} }],`);
   plan.create(`app/routes/${kebab}.tsx`, `import { readCatalogQuery } from "../../core/catalog/query.ts";
 import { findGames } from "../../core/catalog/search.ts";
 import { EmptySpot } from "../components/empty-spot";
@@ -61,7 +62,7 @@ test("hangs its games", async () => {
   return [
     `Open it: npm run demo, then GOODPLAY_DATABASE=goodplay_demo npm run dev -- --port 15480, and http://127.0.0.1:15480/${kebab}`,
     "Lead to it from the page where somebody has the question.",
-    "npm run verify asks for its address in test/every-page.test.ts, and for its weight.",
+    "npm run verify opens it in browsers, by its entry in test/pages.ts, and asks for its weight.",
     "Go on with docs/recipes/page.md.",
   ];
 }

@@ -1,0 +1,75 @@
+import { covers, expect, journey, open, type Page, shows, still } from "../support/test.ts";
+
+const field = (page: Page) => page.getByRole("textbox", { name: /a feeling/i });
+const games = (page: Page) => covers(page).evaluateAll((bricks) => bricks.map((brick) => (brick as HTMLElement).dataset.game));
+
+journey("a sentence grows word by word, loses one, and opens the same for somebody else", ["feel"], async ({ page, stranger }) => {
+  await open(page, "/feel");
+  await field(page).fill("skerry");
+  await page.getByRole("list", { name: "What this could be" }).getByRole("button", { name: /Skerry Light/ }).click();
+  await shows(page, "Like Skerry Light");
+  await field(page).pressSequentially("less fear");
+  await page.keyboard.press("Enter");
+  await shows(page, "Like Skerry Light, but less fear");
+  await field(page).pressSequentially("tension");
+  await page.keyboard.press("Enter");
+  await shows(page, "Like Skerry Light, but less fear and more tension");
+
+  await page.getByRole("button", { name: "less fear" }).click();
+  const menu = page.getByRole("menu", { name: "fear" });
+  await expect(menu.getByRole("menuitemradio", { checked: true })).toHaveText(/less fear/);
+  await menu.getByRole("menuitemradio", { name: "no fear" }).click();
+  await shows(page, "Like Skerry Light, but no fear and more tension");
+  await page.getByRole("button", { name: "no fear" }).click();
+  await menu.getByRole("menuitem", { name: "Remove" }).click();
+  await shows(page, "Like Skerry Light, but more tension");
+  await still(page);
+
+  await open(stranger, page.url());
+  await shows(stranger, "Like Skerry Light, but more tension");
+  expect(await games(stranger), "A shared link hangs the same games").toEqual(await games(page));
+});
+
+journey("every step can be taken back, with the browser and with the keyboard", ["feel"], async ({ page }) => {
+  await open(page, "/feel?more=feel.tension");
+  await page.getByRole("list", { name: "Ideas" }).getByRole("button").first().click();
+  await expect(page.locator("[data-word]")).toHaveCount(2);
+  await page.goBack();
+  await shows(page, "Tension");
+  const word = page.getByRole("button", { name: "tension", exact: true });
+  await word.focus();
+  await page.keyboard.press("ArrowRight");
+  await shows(page, "A lot of tension");
+  await page.keyboard.press("Control+z");
+  await shows(page, "Tension");
+  await word.focus();
+  await page.keyboard.press("Delete");
+  await shows(page, "What do you feel like playing?");
+  await expect(field(page)).toBeFocused();
+});
+
+journey("a word on a game's page leads to more games like it", ["game", "feel"], async ({ page }) => {
+  await open(page, "/game/1-ashfall-keep");
+  const brick = page.locator(".bricks:visible a").first();
+  const word = await brick.innerText();
+  await brick.click();
+  const shared = page.locator(".shared");
+  await expect(shared.getByRole("img").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(shared).toBeHidden();
+  await expect(brick).toBeFocused();
+  await brick.click();
+  await shared.getByRole("link", { name: /^All games with a lot of/ }).click();
+  await expect(page).toHaveURL(/\/feel\?lots=/);
+  await shows(page, new RegExp(word.trim(), "i"));
+});
+
+journey("only what somebody can play at all hangs there", ["feel"], async ({ page }) => {
+  await open(page, "/feel?more=feel.tension");
+  await page.getByLabel("Platform").selectOption({ index: 1 });
+  await expect(page).toHaveURL(/platform=/);
+  await shows(page, "Tension");
+  await page.getByRole("link", { name: "Start over" }).click();
+  await shows(page, "What do you feel like playing?");
+  await expect(page).toHaveURL(/platform=/);
+});

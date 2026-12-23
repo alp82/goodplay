@@ -95,6 +95,7 @@ The app explains the details on its page "How the score works". The numbers behi
 ```sh
 npm run verify            # is this change fine? 5 to 20 seconds for a small one
 npm run verify -- --all   # everything, before a push
+npm run test:browser      # opens every page in Chromium, Firefox and WebKit
 npm run build
 npm start
 ```

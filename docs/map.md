@@ -25,6 +25,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `made-up/` | Invented games, and made-up versions of every service, for tests and the demo | |
 | `scaffold/` | What `npm run new` writes | |
 | `verify/` | The guards behind `npm run verify`, and their lists | |
+| `test/browser/` | Opening every page in browsers, and walking through what people do | |
 
 - **`core/`, `cli/` and `made-up/` never import from `app/`**, and lint says so. Node runs their `.ts` files as they are, so imports end in `.ts` and there is no `enum`.
 - **Every part of `core/` has a door.** A new part is entered through its `index.ts` only, and older ones through the files that `verify/doors.ts` names. So the rest of a part can change without anybody noticing.

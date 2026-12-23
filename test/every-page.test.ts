@@ -1,24 +1,17 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import routes from "../app/routes.ts";
 import { kilobytes, readBudget } from "../verify/weight.ts";
+import { FORGOTTEN, PAGES } from "./pages.ts";
 import { madeUpDatabase } from "./support/database.ts";
+import { describeCatalog } from "./support/described.ts";
 import { openSite } from "./support/pages.ts";
 
-/** An address of every page, by its file in app/routes.ts. The best known made-up game has a score of both sides. */
-const PAGES: Record<string, string[]> = {
-  "routes/start.tsx": ["/"],
-  "routes/games.tsx": ["/games", "/games?sort=score&side=critics", "/games?q=nothing-like-this"],
-  "routes/game.tsx": ["/game/1-ashfall-keep"],
-  "routes/feel.tsx": ["/feel", "/feel?more=weather.storm"],
-  "routes/draw.tsx": ["/draw"],
-  "routes/for-you.tsx": ["/for-you"],
-  "routes/about.tsx": ["/about"],
-};
-const addresses = Object.values(PAGES).flat();
+// What is about somebody only comes with a browser, so the server says the same to everybody.
+const addresses = [...new Set(Object.values(PAGES).flat().map(({ address }) => address))];
 
 const sql = await madeUpDatabase();
 let open: Awaited<ReturnType<typeof openSite>>;
 beforeAll(async () => {
+  await describeCatalog(sql);
   open = await openSite(sql);
 }, 60_000);
 
@@ -29,8 +22,7 @@ const htmlOf = async (path: string) => {
 };
 
 test("every page of app/routes.ts is looked at here", () => {
-  const pages = routes.map(({ file }) => file).filter((file) => file.endsWith(".tsx"));
-  expect(Object.keys(PAGES).toSorted(), "Give each new page an address in PAGES").toEqual(pages.toSorted());
+  expect([...FORGOTTEN.values()]).toEqual([]);
 });
 
 describe.each(addresses)("%s", (path) => {

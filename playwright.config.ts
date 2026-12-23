@@ -1,0 +1,30 @@
+import { randomBytes } from "node:crypto";
+import { availableParallelism } from "node:os";
+import { defineConfig } from "@playwright/test";
+
+// The browser tests. docs/verify.md says what they look at, and `npm run verify` runs those that a change can have broken.
+
+/** Set once by the run and handed on to its workers, so that two runs never write into the same folder. */
+const run = (process.env.GOODPLAY_RUN ??= `run-${Date.now().toString(36)}-${randomBytes(3).toString("hex")}`);
+/** Many more than cores for one place of the queue only make each test slower. */
+const WORKERS = Math.min(8, availableParallelism());
+
+export default defineConfig({
+  testDir: "test/browser",
+  outputDir: `node_modules/.cache/pages/${run}`,
+  globalSetup: "./test/browser/support/start.ts",
+  reporter: "./test/browser/support/reporter.ts",
+  fullyParallel: true,
+  forbidOnly: Boolean(process.env.CI),
+  // One that fails only sometimes has to be mended, and a second try would hide it.
+  retries: 0,
+  workers: WORKERS,
+  timeout: 30_000,
+  expect: { timeout: 10_000 },
+  use: { screenshot: "only-on-failure", locale: "en-US", timezoneId: "UTC" },
+  projects: [
+    { name: "chromium", use: { browserName: "chromium" } },
+    { name: "firefox", use: { browserName: "firefox" }, testDir: "test/browser/journeys" },
+    { name: "webkit", use: { browserName: "webkit" }, testDir: "test/browser/journeys" },
+  ],
+});

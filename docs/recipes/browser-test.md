@@ -1,0 +1,31 @@
+# A browser test
+
+Real browsers open every page and walk through what people do. A page needs an entry in a table, and a journey is a file.
+
+**Copy from:** [`test/pages.ts`](../../test/pages.ts) for a page, [`test/browser/journeys/sides.spec.ts`](../../test/browser/journeys/sides.spec.ts) for a journey.
+
+## A page
+
+Give it an entry in `PAGES` for each way that it can look: with games, without any, and with `knows: true` for somebody who has said what they love. `npm run new -- page` writes the first one. That is all: the console, the width, contrast, the keyboard, thumbs and "reduce motion" are looked at for every entry. *Done when* `npm run test:browser -- --grep @<name>` passes.
+
+## A journey
+
+1. **Name what somebody wants**, in one sentence: "comes back from a game to the same place on the wall".
+2. **Write it with `journey(…)`**, with the pages that it goes through. A change to one of those runs it.
+3. **Find things as a person does**, by what is written on them: `getByRole("button", { name: "Undo" })`. A class only where nothing is written.
+4. **Wait for what the page shows**, never for a time: `await shows(page, "All games")` for the heading, `await expect(…)` for anything else, `await still(page)` until nothing moves or is on its way.
+5. **Break it on purpose** and see it fail with words that say what somebody would have seen. *Done when* it does, and passes ten times in all three browsers: `npm run test:browser -- journeys/<file> --repeat-each=10`.
+
+## What helps
+
+- `test.use({ phone: true })` is a phone with a finger: then `tap()`. `test.use({ said: { loved: [1, 2, 3] } })` is somebody who has said something.
+- `trouble.expect(/…/)` when a request should fail. Anything else in the console, or any other request that fails, fails the test.
+- `stranger` is a second person with a browser of their own.
+- `npm run test:browser -- --headed --project=chromium --workers=1` to watch it.
+
+## What went wrong before
+
+| Mistake | Instead | Caught by |
+|---|---|---|
+| A test waited for a time | Wait for what the page shows | guards |
+| A key was pressed before the page listened | `open(page, …)` waits for that, and `page.goto` doesn't | By running it twenty times |

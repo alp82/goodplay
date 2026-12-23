@@ -424,7 +424,7 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 |---|---|---|---|
 | `ROOM` | 1.05 | What was too large already may grow by this much, so that a fix in it isn't blocked | nobody |
 
-### `test/support/database.ts`
+### `test/support/made-up.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|

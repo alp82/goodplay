@@ -9,7 +9,7 @@ npm run verify -- --list          # what would run and why, without running it
 npm run verify -- --all           # everything. Run it on main before a push
 ```
 
-A small change takes 5 to 20 seconds. More than twelve test files are a big job. Where the computer has a queue for those (a program called `heavy`), they wait for their turn, and that time is told apart.
+A small change takes 5 to 20 seconds. More than twelve test files and all browsers are a big job. Where the computer has a queue for those (a program called `heavy`), they wait for their turn, and that time is told apart.
 
 ## What runs
 
@@ -20,8 +20,9 @@ A small change takes 5 to 20 seconds. More than twelve test files are a big job.
 | types | The whole project, when code changed |
 | build | How much each page weighs, when a page builds on the change. It builds into a folder of its own, so a site that runs from `build/` goes on |
 | tests | Every test that imports what you changed, over any number of steps, the nearest first |
+| browser | Every page that builds on the change, opened in a browser, and the journeys that go through it |
 
-The quick rows and the twelve nearest test files come first. The other tests wait until those are fine.
+The quick rows and the twelve nearest test files come first. The other tests and the browsers wait until those are fine.
 
 The tests have a database server of their own in memory. `npm run verify` starts it, and `npm run db:test` does the same for `npx vitest run test/scoring.test.ts`. They never touch your catalog.
 
@@ -29,7 +30,29 @@ GitHub runs `--all` for every push and pull request, without secrets: [`.github/
 
 Whether `npm run new` still makes files that work shows with `--all`, and when `scaffold/` changes.
 
-It doesn't look at pages. How something looks and moves is for your eyes, and [look.md](look.md) says what to look for.
+## In a browser
+
+[`test/pages.ts`](../test/pages.ts) lists every page with each way that it can look, and [`test/browser/journeys/`](../test/browser/journeys/) has what people do on them. [A recipe](recipes/browser-test.md) says how to add one.
+
+```sh
+npm run test:browser                              # everything, in less than a minute
+npm run test:browser -- --grep @feel              # one page, and the journeys through it
+npm run test:browser -- journeys/draw --headed    # to watch it
+```
+
+Each page is opened in Chromium, on a computer and on a phone with "reduce motion". It fails when:
+
+- the console has an error or a warning, a request fails, or the page asks anybody but us and IGDB's pictures
+- something sticks out sideways at 320, 390, 768, 1280 or 2560 pixels
+- [axe](https://github.com/dequelabs/axe-core) finds something, such as words with too little contrast or a button without a name
+- Tab doesn't reach something that can be pressed, or the focus can't be seen, or lies below something else
+- something is too small for a thumb, or moves although less motion was asked for
+
+The journeys run in Chromium, Firefox and WebKit, which is what Safari is made of. They also cut the server off, hold answers back, and fill up or block the storage.
+
+A run looks at the finished build, on a server and a database of its own with the made-up catalog, and clears both away in whatever way it ends. The covers are drawn by the test. The browsers come once with `npx playwright install chromium firefox webkit`, in the version of `package-lock.json`.
+
+**What it can't show.** A phone here is a small window with a finger. There is no keyboard that covers half of the page, no notch, no swipe to go back, and WebKit on Linux isn't Safari on an iPhone. A made-up controller presses like a real one, and nobody knows whether yours has the same buttons. Nothing says whether a page is pretty, or moves well: that is for your eyes, and [look.md](look.md) says what to look for.
 
 ## When it fails
 
@@ -49,6 +72,9 @@ Below a failed row stands every place, and how to mend it. More about some:
 | `The scripts of … weigh …` | Look at what came along. Often one import brings a whole part |
 | `The guard looks in the wrong place` | What it guards was renamed. Teach the guard the new name |
 | `The database for tests can't be started` | Start Docker, or name another server in `TEST_DATABASE_URL` |
+| `Picture: …` below `browser` | That is what stood on the screen. The line after it runs that test alone |
+| `Tab never comes to …`, `… doesn't show that it has the focus` | Look at it with the keyboard alone. `:focus-visible` in `app/app.css` draws the frame, so something takes it away or covers it |
+| `The browsers that look at the pages aren't on this computer` | `npx playwright install chromium firefox webkit` |
 | A test that fails only sometimes | Find what it waits for. A test never sleeps: `steppedClock` in `test/support/world.ts` is a clock that it moves itself |
 
 ## Limits that only get better
@@ -80,7 +106,7 @@ A rule that a program can check belongs into `verify/guards/`, as an entry with 
 - `mend`: what to do about it.
 - `find`: every place where it doesn't hold, each with the name of its file.
 
-A rule about what a page shows is a test instead: `test/every-page.test.ts` opens each page of `app/routes.ts`.
+A rule about what a page shows is a test instead: `test/every-page.test.ts` reads what the server sends for each page, and `test/browser/every-page.spec.ts` looks at it.
 
 Wrap what the guard looks at in `atLeast(…)`. Otherwise it goes silent when a name changes. Then prove it: break the rule, see it fail with words that would help you, and put it back.
 

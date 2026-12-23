@@ -1,0 +1,92 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import type axe from "axe-core";
+import { FORGOTTEN, NOWHERE, PAGES, type Visit } from "../pages.ts";
+import { fail, nameOfPage, open, type Page, shows, tagOf, test } from "./support/test.ts";
+
+/** Loved, disliked and wanted games of the made-up catalog. */
+const SOMEBODY = { loved: [1, 10, 12, 19], no: [16], want: [9] };
+/** A finger is about so wide on every phone, in CSS pixels. */
+const THUMB = 44;
+/** What Tab may pass by, because the keys 1 to 4 do the same on every cover. test/browser/journeys/taste.spec.ts presses them. */
+const KEYS_DO_IT = ".say-corner, .say-strip";
+/** Nobody has so many things on one page that can be pressed. */
+const MOST_STOPS = 300;
+
+const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
+
+declare const window: Window & { axe: typeof axe };
+
+/** What axe finds, each with where it is and what it says about it. */
+async function broken(page: Page): Promise<string[]> {
+  await page.evaluate(AXE);
+  return page.evaluate(async (values) => {
+    const { violations } = await window.axe.run(document, { runOnly: { type: "tag", values }, resultTypes: ["violations"] });
+    return violations.flatMap(({ help, nodes }) => nodes.map(({ target, any, all, none }) => `${help}: ${target.join(" ")}. ${[...any, ...all, ...none][0]?.message ?? ""}`));
+  }, RULES);
+}
+
+async function sideways(page: Page, ...widths: number[]): Promise<string[]> {
+  const faults: string[] = [];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: page.viewportSize()!.height });
+    // A menu that is placed by script follows in the next frame.
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    faults.push(...(await page.evaluate(() => window.eyes.sideways())).map((fault) => `At ${width} pixels ${fault}`));
+  }
+  return faults;
+}
+
+/** Walks through the page with Tab, from its beginning until it comes back there. */
+async function byKeyboard(page: Page): Promise<string[]> {
+  const faults: string[] = [];
+  await page.evaluate(() => window.eyes.beforeFocus());
+  for (let step = 0; step < MOST_STOPS; step++) {
+    await page.keyboard.press("Tab");
+    const at = await page.evaluate(() => window.eyes.focused());
+    if (at === null || at.isAgain) return [...faults, ...(await page.evaluate((passed) => window.eyes.missed(passed), KEYS_DO_IT))];
+    faults.push(...at.faults);
+  }
+  return [...faults, `Tab doesn't come to an end after ${MOST_STOPS} steps`];
+}
+
+/** Opens it and looks whether it is the right page. */
+async function visit(page: Page, { address, shows: words, status = 200 }: Visit): Promise<string[]> {
+  const answer = page.waitForResponse((response) => response.request().isNavigationRequest() && response.status() < 300 === status < 300);
+  await open(page, address);
+  await shows(page, words);
+  const given = (await answer).status();
+  return given === status ? [] : [`${address} answers with ${given} and not with ${status}`];
+}
+
+function look(visited: Visit, name: string): void {
+  test.describe(`${visited.address}${visited.knows ? ", for somebody who has said something" : ""}`, { tag: tagOf(name) }, () => {
+    if (visited.knows) test.use({ said: SOMEBODY });
+
+    test("on a computer", async ({ page, trouble }) => {
+      if (visited.status) trouble.expect(new RegExp(`${visited.address} answers with ${visited.status}|status of ${visited.status}`));
+      const faults = await visit(page, visited);
+      faults.push(...(await broken(page)), ...(await byKeyboard(page)), ...(await sideways(page, 2560, 1280)));
+      fail(faults);
+    });
+
+    test.describe(() => {
+      test.use({ phone: true, contextOptions: { reducedMotion: "reduce" } });
+
+      test("on a phone, with less motion", async ({ page, trouble }) => {
+        if (visited.status) trouble.expect(new RegExp(`${visited.address} answers with ${visited.status}|status of ${visited.status}`));
+        const faults = await visit(page, visited);
+        faults.push(...(await broken(page)));
+        faults.push(...(await page.evaluate(([least, passed]) => window.eyes.small(least, passed), [THUMB, KEYS_DO_IT] as const)));
+        faults.push(...(await page.evaluate(() => window.eyes.moved())).map((what) => `${what} moves, although less motion was asked for`));
+        faults.push(...(await sideways(page, 320, 768, 390)));
+        fail(faults);
+      });
+    });
+  });
+}
+
+for (const [file, visits] of Object.entries(PAGES)) for (const one of visits) look(one, nameOfPage(file));
+look(NOWHERE, "root");
+for (const [file, says] of FORGOTTEN) test(`app/${file}`, { tag: tagOf(nameOfPage(file)) }, () => fail([says]));

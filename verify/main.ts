@@ -4,13 +4,15 @@ import { databases } from "./guards/migrations.ts";
 import { feel } from "./guards/feel.ts";
 import { guides } from "./guards/docs.ts";
 import { lint } from "./lint.ts";
-import { type Plan, planFor, planForAll } from "./plan.ts";
+import { look } from "./looks.ts";
+import { EVERYTHING, type Plan, planFor, planForAll } from "./plan.ts";
 import { privacy } from "./guards/privacy.ts";
 import { ratchet } from "./guards/ratchet.ts";
 import { bin, mustQueue, run, runBig } from "./run.ts";
 import { scores } from "./guards/scores.ts";
 import { secrets } from "./guards/secrets.ts";
 import { sources } from "./guards/sources.ts";
+import { steady } from "./guards/steady.ts";
 import { startDatabase, test, type Tested } from "./tests.ts";
 import { texts } from "./guards/texts.ts";
 import { build } from "./weight.ts";
@@ -23,7 +25,7 @@ import { build } from "./weight.ts";
  *   npm run verify -- --list            what would run and why
  *   npm run verify -- --all             everything, also the build
  */
-const GUARDS = { sources, privacy, secrets, migrations: databases, scores, texts, feel, docs: guides, ratchet };
+const GUARDS = { sources, privacy, secrets, migrations: databases, scores, texts, feel, docs: guides, steady, ratchet };
 /** So many test files, the nearest to the change, run at once. More are a big job, and those wait for their turn. */
 const NEAR = 12;
 
@@ -63,14 +65,14 @@ function tell(row: Row): Row {
   return row;
 }
 
-const tellTests = ({ faults, count: tests, seconds, slow }: Tested, files: number): Row => {
-  const row = tell({ name: "tests", what: `${tests} in ${count(files, "file", "files")}`, seconds, faults });
+const tellTests = ({ faults, count: tests, seconds, slow }: Tested, where: string, name = "tests"): Row => {
+  const row = tell({ name, what: `${tests} ${where}`, seconds, faults });
   for (const one of slow) console.log(`          slow: ${one}`);
   return row;
 };
 
 /** The quick part first, and the big one only when that was fine. */
-async function runAll({ lint: files, types: hasTypes, build: hasBuild, tests }: Plan, base: string): Promise<{ rows: Row[]; waited: number }> {
+async function runAll({ lint: files, types: hasTypes, build: hasBuild, tests, looks }: Plan, base: string): Promise<{ rows: Row[]; waited: number }> {
   const near = tests.slice(0, tests.length <= NEAR ? undefined : NEAR).map(({ file }) => file);
   const rest = tests.slice(near.length).map(({ file }) => file);
   const quick = [
@@ -79,27 +81,38 @@ async function runAll({ lint: files, types: hasTypes, build: hasBuild, tests }: 
     ...(hasTypes ? [timed("types", "the whole project", types).then(tell)] : []),
     ...(hasBuild ? [timed("build", "and the weight of each page", build).then(tell)] : []),
   ];
-  const missing = tests.length > 0 ? await startDatabase() : null;
+  const missing = tests.length + looks.length > 0 ? await startDatabase() : null;
   const rows = [...(await Promise.all(quick))];
   if (missing) return { rows: [...rows, tell({ name: "tests", what: "didn't run", seconds: 0, faults: [missing] })], waited: 0 };
-  if (near.length > 0) rows.push(tellTests(await test("near", near), near.length));
-  if (rest.length === 0) return { rows, waited: 0 };
+  if (near.length > 0) rows.push(tellTests(await test("near", near), `in ${count(near.length, "file", "files")}`));
+  const big = [...(looks.length > 0 ? [whatIsLookedAt(looks)] : []), ...(rest.length > 0 ? [`${rest.length} more test files`] : [])].join(" and ");
+  if (!big) return { rows, waited: 0 };
   if (rows.some(({ faults }) => faults.length > 0)) {
-    console.log(`  ...     ${rest.length} more test files wait until this is mended`);
+    console.log(`  ...     ${big} wait until this is mended`);
     return { rows, waited: 0 };
   }
-  if (mustQueue) console.log(`  ...     ${rest.length} more test files, once one of the computer's places for big jobs is free`);
-  const tested = await test("rest", rest, { isBig: true });
-  rows.push(tellTests(tested, rest.length));
-  return { rows, waited: tested.waited };
+  if (mustQueue) console.log(`  ...     ${big}, once one of the computer's places for big jobs is free`);
+  const start = performance.now();
+  const jobs = [
+    ...(looks.length > 0 ? [() => look(looks, hasBuild).then((seen) => ({ seen, row: tellTests(seen, `looks at ${whatIsLookedAt(looks)}`, "browser") }))] : []),
+    ...(rest.length > 0 ? [() => test("rest", rest, { isBig: true }).then((seen) => ({ seen, row: tellTests(seen, `in ${rest.length} files`) }))] : []),
+  ];
+  // In the queue each has a place of its own. Without one they would take the computer away from each other.
+  const done = mustQueue ? await Promise.all(jobs.map((job) => job())) : [];
+  if (!mustQueue) for (const job of jobs) done.push(await job());
+  const waited = mustQueue ? (performance.now() - start) / 1000 - Math.max(...done.map(({ seen }) => seen.seconds)) : 0;
+  return { rows: [...rows, ...done.map(({ row }) => row)], waited };
 }
 
-function show({ lint: files, types: hasTypes, build: hasBuild, tests }: Plan): void {
+const whatIsLookedAt = (looks: Plan["looks"]) => (looks[0]!.name === EVERYTHING ? "every page" : looks.length > 4 ? `${looks.length} pages and journeys` : looks.map(({ name }) => name.replace(/^test\/browser\//, "")).join(", "));
+
+function show({ lint: files, types: hasTypes, build: hasBuild, tests, looks }: Plan): void {
   console.log(`  guards  ${Object.keys(GUARDS).join(", ")}: always, for the whole repository`);
   console.log(`  lint    ${count(files.length, "file", "files")}`);
   if (hasTypes) console.log("  types   the whole project, because code changed");
   if (hasBuild) console.log("  build   a page builds on the change, so its weight is measured");
   for (const { file, why } of tests) console.log(`  tests   ${file}  because of ${why}`);
+  for (const { name, why } of looks) console.log(`  browser ${name}  because of ${why}`);
 }
 
 /** Why nothing can run at all, or null. */

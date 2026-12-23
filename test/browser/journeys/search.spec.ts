@@ -1,0 +1,96 @@
+import { covers, expect, heading, journey, open, shows, still } from "../support/test.ts";
+
+journey("finds a game by its name from any page and opens it", ["about", "games", "game"], async ({ page }) => {
+  await open(page, "/about");
+  await page.keyboard.press("/");
+  await expect(page.getByRole("searchbox", { name: "Search for a game" })).toBeFocused();
+  await page.keyboard.type("skerry");
+  await page.keyboard.press("Enter");
+  await shows(page, 'Games for "skerry"');
+  await expect(covers(page)).toHaveCount(1);
+  await covers(page).getByRole("link", { name: /Skerry Light/ }).click();
+  await shows(page, "Skerry Light");
+  await expect(page.getByText("Keep the lamp burning.")).toBeVisible();
+});
+
+journey("comes back from a game to the same place on the wall", ["games", "game"], async ({ page }) => {
+  await open(page, "/games");
+  const cover = covers(page).nth(20).locator(".tile");
+  await cover.scrollIntoViewIfNeeded();
+  await still(page);
+  const [before, name] = [await cover.boundingBox(), await cover.locator(".game-name").getAttribute("title")];
+  await cover.click();
+  await shows(page, name!);
+  await page.goBack();
+  await shows(page, "All games");
+  await expect(cover).toBeFocused();
+  await expect.poll(async () => Math.round((await cover.boundingBox())!.y - before!.y), { message: "The wall stands where it stood" }).toBe(0);
+});
+
+journey("goes to the next games and back with the page in the address", ["games"], async ({ page }) => {
+  await open(page, "/games");
+  const first = await covers(page).first().getAttribute("data-game");
+  await page.getByRole("link", { name: "Next page" }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.locator(`.brick[data-game="${first}"]`)).toHaveCount(0);
+  await page.getByRole("link", { name: "Previous page" }).click();
+  await expect(page.locator(`.brick[data-game="${first}"]`)).toBeVisible();
+});
+
+journey("narrows the wall with a filter, and takes it back", ["start", "games"], async ({ page }) => {
+  await open(page, "/");
+  await page.getByLabel("Genre").selectOption("puzzle");
+  await expect(page).toHaveURL(/\/games\?genre=puzzle/);
+  await shows(page, "Puzzle");
+  const found = await covers(page).count();
+  await page.getByRole("button", { name: "Any year" }).click();
+  await page.getByLabel("From year").fill("2016");
+  await page.getByLabel("From year").press("Enter");
+  await expect(page).toHaveURL(/from=2016/);
+  await expect(page.getByLabel("From year")).toBeHidden();
+  await expect.poll(() => covers(page).count()).toBeLessThan(found);
+  await page.goBack();
+  await expect(covers(page)).toHaveCount(found);
+  await page.goBack();
+  await shows(page, /The bigger the cover/);
+});
+
+journey("says when nothing is found, and leads on", ["games"], async ({ page }) => {
+  await open(page, "/games?genre=puzzle&from=1950&to=1951");
+  await expect(page.getByRole("heading", { name: "Nobody here but a ghost" })).toBeVisible();
+  await page.getByRole("link", { name: "Without 1950 to 1951" }).click();
+  await shows(page, "Puzzle");
+  await expect(covers(page).first()).toBeVisible();
+});
+
+journey("lets a card be picked by whoever can't decide", ["start", "game"], async ({ page }) => {
+  await open(page, "/");
+  const opener = page.getByRole("button", { name: "Pick one for me" });
+  await opener.click();
+  const table = page.getByRole("dialog", { name: "A game for you" });
+  await table.getByRole("button", { name: "Stop" }).click();
+  const name = table.getByRole("heading");
+  await expect(name).toBeVisible();
+  const first = await name.innerText();
+  await table.getByRole("button", { name: "Something else" }).click();
+  await expect(name).not.toHaveText(first);
+  await page.keyboard.press("Escape");
+  await expect(table).toBeHidden();
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  await expect(table.getByRole("button", { name: "Stop" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(table.getByRole("link", { name: "See this game" })).toBeFocused();
+  const picked = await name.innerText();
+  await page.keyboard.press("Enter");
+  await shows(page, picked);
+});
+
+journey("an address that leads nowhere has a way on", ["games"], async ({ page, trouble }) => {
+  trouble.expect(/404/);
+  await open(page, "/game/999999");
+  await shows(page, "We don't know this page");
+  await page.getByRole("link", { name: "Search all games" }).click();
+  await shows(page, "All games");
+  await expect(heading(page)).toHaveCount(1);
+});
