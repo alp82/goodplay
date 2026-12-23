@@ -1,6 +1,6 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { VERDICTS } from "../../../core/taste/verdicts.ts";
 import { clearStep, sayOf, undo, useTaste } from "../../taste/store.ts";
 import { SAYS } from "../../taste/words.ts";
@@ -261,6 +261,11 @@ function Note() {
           <Icon name="undo" />
           Undo
         </button>
+      )}
+      {shown?.signIn && (
+        <Link to="/sign-in" onClick={clearStep}>
+          Sign in
+        </Link>
       )}
     </div>
   );

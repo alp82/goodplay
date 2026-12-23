@@ -1,0 +1,24 @@
+import { forgetAnswers } from "../taste/ask.ts";
+import { ownList } from "../taste/store.ts";
+import { sync } from "./keep.ts";
+
+export type Leaving = "out" | "delete";
+
+/**
+ * Signs somebody out here, or deletes their account. Either way nothing of
+ * theirs stays in this browser, because the next person at it may be somebody
+ * else. What the account doesn't know yet has to reach it first. Gives what
+ * went wrong, or null.
+ */
+export async function leaveHere(how: Leaving): Promise<string | null> {
+  if (how === "out" && !(await sync.now())) return "There’s no connection, and your last changes aren’t saved yet. Try again in a moment.";
+  try {
+    const response = await fetch("/account/leave", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: how }) });
+    if (!response.ok) return "That didn’t work. Try it again.";
+  } catch {
+    return "There’s no connection. Try again in a moment.";
+  }
+  ownList.leave(how === "out" ? "You’re signed out. Your games are in your account." : "Your account is deleted, and everything in it.");
+  forgetAnswers();
+  return null;
+}

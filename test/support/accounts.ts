@@ -1,0 +1,114 @@
+import { randomBytes } from "node:crypto";
+import { createRequestHandler, type ServerBuild } from "react-router";
+import { createServer } from "vite";
+import { afterAll } from "vitest";
+import { databaseUrl } from "../../core/config.ts";
+import { type Database, withDatabase } from "../../core/db/client.ts";
+import { NO_CHANGES } from "../../core/taste/changes.ts";
+import type { ListAnswer, ListQuestion } from "../../core/taste/changes.ts";
+import { type FakeMailbox, startFakeMailbox } from "../../made-up/fake-mailbox.ts";
+import { type FakeWays, type MadeUpPerson, startFakeWays } from "../../made-up/fake-ways.ts";
+
+export const HOME = "http://localhost:15470";
+const CLIENT = { clientId: "made-up-client", clientSecret: "made-up-client-secret" };
+
+export interface Site {
+  sql: Database;
+  ways: FakeWays;
+  box: FakeMailbox;
+  /** Somebody at a browser of their own, in a network of their own. */
+  browser(network?: string): Browser;
+  handle(request: Request): Promise<Response>;
+}
+
+let networks = 0;
+const nextNetwork = () => `203.0.${113 + (networks >> 8)}.${networks++ & 255}`;
+let people = 0;
+/** An address that nobody else in the tests has. */
+export const newAddress = (name = "somebody") => `${name}-${++people}@example.com`;
+export const newNumber = () => `7656119${String(++people).padStart(10, "0")}`;
+
+/** The real routes, with a made-up Google, Discord, Steam and mailbox around them. */
+export async function openSite(sql: Database): Promise<Site> {
+  const [ways, box] = await Promise.all([startFakeWays(CLIENT), startFakeMailbox()]);
+  const giveBack = ways.takeOver();
+  const [{ name }] = await sql<[{ name: string }]>`select current_database() as name`;
+  Object.assign(process.env, {
+    DATABASE_URL: withDatabase(databaseUrl(), name), GOODPLAY_CONNECTIONS: "4", GOODPLAY_SECRET: randomBytes(32).toString("hex"),
+    GOOGLE_CLIENT_ID: CLIENT.clientId, GOOGLE_CLIENT_SECRET: CLIENT.clientSecret, DISCORD_CLIENT_ID: CLIENT.clientId, DISCORD_CLIENT_SECRET: CLIENT.clientSecret,
+    SMTP_URL: box.url, MAIL_FROM: "Goodplay <hello@goodplay.example>", GOODPLAY_URL: "",
+  });
+  const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
+  afterAll(async () => {
+    giveBack();
+    await (globalThis as { goodplayDatabase?: { end(): Promise<void> } }).goodplayDatabase?.end();
+    await Promise.all([vite.close(), ways.close(), box.close()]);
+  });
+  const handle = createRequestHandler((await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild);
+  return { sql, ways, box, handle, browser: (network = nextNetwork()) => new Browser({ handle, ways, box }, network) };
+}
+
+/** A browser with its cookies, which goes where it is sent. It does what a real one does, and nothing that only a script could. */
+export class Browser {
+  readonly cookies = new Map<string, string>();
+  readonly network: string;
+  readonly #site: Pick<Site, "handle" | "ways" | "box">;
+
+  constructor(site: Pick<Site, "handle" | "ways" | "box">, network: string) {
+    [this.#site, this.network] = [site, network];
+  }
+
+  async send(path: string, init: RequestInit = {}): Promise<Response> {
+    const headers = new Headers({ host: new URL(HOME).host, "x-goodplay-network": this.network, ...Object.fromEntries(new Headers(init.headers)) });
+    if (this.cookies.size > 0 && !headers.has("cookie")) headers.set("cookie", [...this.cookies].map(([name, value]) => `${name}=${value}`).join("; "));
+    const response = await this.#site.handle(new Request(new URL(path, HOME), { ...init, headers }));
+    for (const cookie of response.headers.getSetCookie()) {
+      const [, name, value] = /^([^=]+)=([^;]*)/.exec(cookie)!;
+      if (/max-age=0/i.test(cookie) || value === "") this.cookies.delete(name!);
+      else this.cookies.set(name!, value!);
+    }
+    return response;
+  }
+
+  get = (path: string) => this.send(path);
+  /** Sends a form, as somebody does who presses a button on the page. */
+  press = (path: string, fields: Record<string, string>, headers: Record<string, string> = {}) =>
+    this.send(path, { method: "POST", body: new URLSearchParams(fields), headers: { origin: HOME, "sec-fetch-site": "same-origin", ...headers } });
+  json = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+    this.send(path, { method: "POST", body: JSON.stringify(body), headers: { origin: HOME, "content-type": "application/json", ...headers } });
+
+  /** Goes to Google, Steam or Discord as `person` and comes back. Gives the address that they end up at. */
+  async comeWith(way: "google" | "steam" | "discord", person: MadeUpPerson | null, { page = "/sign-in", fields = { do: way } as Record<string, string> } = {}): Promise<string> {
+    this.#site.ways.visitor = person;
+    const left = await this.press(page, fields);
+    if (left.status !== 302) throw new Error(`Nobody was sent anywhere (${left.status}).`);
+    const back = await this.get(this.#site.ways.visit(left.headers.get("location")!));
+    return back.headers.get("location")!;
+  }
+  connect = (way: "google" | "steam" | "discord", person: MadeUpPerson | null) => this.comeWith(way, person, { page: "/account", fields: { do: "connect", way } });
+
+  /** Asks for a link and gives its token, from the mail. */
+  async tokenFor(email: string, fields: Record<string, string> = { do: "link" }, page = "/sign-in"): Promise<string> {
+    const count = this.#site.box.mails.filter(({ to }) => to === email).length;
+    const answer = await this.press(page, { email, ...fields });
+    if (answer.status !== 200) throw new Error(`No link was sent (${answer.status}).`);
+    return tokenIn((await this.#site.box.newest(email, count + 1)).text);
+  }
+  /** What the page does that a link from a mail leads to. */
+  open = (token: string, fields: Record<string, string> = {}) => this.press("/sign-in/mail", { token, ...fields });
+  /** Signs in with a link, or makes an account. */
+  async comeByMail(email: string): Promise<this> {
+    const answer = await this.open(await this.tokenFor(email));
+    if (answer.status !== 302) throw new Error(`The link didn't work (${answer.status}).`);
+    return this;
+  }
+
+  /** Whose account this browser is in. */
+  async account(): Promise<string | null> {
+    const response = await this.ask();
+    return response.status === 200 ? ((await response.json()) as ListAnswer).account : null;
+  }
+  ask = (question: Partial<ListQuestion> = {}) => this.json("/account/list", { account: null, since: 0, changes: NO_CHANGES, now: Date.now(), ...question });
+}
+
+export const tokenIn = (text: string) => /\/sign-in\/mail#([\w-]{43})/.exec(text)![1]!;

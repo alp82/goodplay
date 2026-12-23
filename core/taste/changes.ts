@@ -50,9 +50,16 @@ export interface ListQuestion {
 export interface ListAnswer {
   account: string;
   revision: number;
+  /** What the server's clock says, so that a device with a wrong one still knows which of two words is newer. */
+  now: number;
   /** The whole list, only when the device has missed something. */
   form?: Pick<TasteForm, "games" | "traits" | "leant">;
 }
+
+/** A question takes its time on the way, which isn't the clock's fault. */
+const ON_THE_WAY = 10_000;
+/** So far one clock is behind another, or 0 when they say about the same. */
+export const clockIsBehind = (theirs: number, ours: number) => (Math.abs(ours - theirs) < ON_THE_WAY ? 0 : ours - theirs);
 
 /** What is different between two lists, as changes that somebody has just made. */
 export function changesBetween(before: TasteForm, after: TasteForm, now: number, base: number): Changes {
@@ -157,4 +164,5 @@ const LAST = 8.64e15;
 const isTime = (value: unknown): value is number => Number.isInteger(value) && (value as number) > 0 && (value as number) <= LAST;
 const byId = (form: TasteForm) => new Map(form.games.map((said) => [said.id, said]));
 const inOrder = (games: Said[]) => games.toSorted((a, b) => a.at - b.at);
-const isSameWord = (one: Said | undefined, other: Said | undefined) => one?.verdict === other?.verdict && one?.at === other?.at;
+/** The time can differ, because the server corrects what a wrong clock said. */
+const isSameWord = (one: Said | undefined, other: Said | undefined) => one?.verdict === other?.verdict;

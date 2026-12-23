@@ -3,9 +3,8 @@ import { networkOf } from "../../core/accounts/limits.ts";
 import { Post, sendWith } from "../../core/accounts/mail.ts";
 import { type AccountSettings, originFor, readAccountSettings } from "../../core/accounts/settings.ts";
 import { sql } from "../database.server";
+import { NETWORK_HEADER } from "./network.ts";
 
-/** The server writes the address of whoever asks into this header, and drops one that comes from outside. See `server.ts`. */
-export const NETWORK_HEADER = "x-goodplay-network";
 /** A computer has few names of its own, and somebody could make up any number of them. */
 const MOST_ORIGINS = 8;
 

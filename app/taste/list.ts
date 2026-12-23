@@ -1,4 +1,4 @@
-import { addChanges, applyChanges, type Changes, changesBetween, changesOf, hasChanges, type ListAnswer, NO_CHANGES, readChanges, stepBetween, takeBack, type Taken, withoutChanges } from "../../core/taste/changes.ts";
+import { addChanges, applyChanges, type Changes, changesBetween, changesOf, clockIsBehind, hasChanges, type ListAnswer, NO_CHANGES, readChanges, stepBetween, takeBack, type Taken, withoutChanges } from "../../core/taste/changes.ts";
 import { EMPTY_FORM, joinForms, lean, type Leaning, readForm, say, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
 import { SAYS } from "./words.ts";
 
@@ -140,10 +140,10 @@ export class OwnList {
    * top of it. `asked` is the link that the question was asked with: when
    * somebody has signed out in between, the answer is no longer for them.
    */
-  receive({ account, revision, form }: ListAnswer, asked: Link, sent: Changes) {
+  receive({ account, revision, form, now: theirNow }: ListAnswer, asked: Link, sent: Changes) {
     const now = this.#now();
     const { link } = now;
-    if (link?.is === "joining" && asked.is === "joining") return this.#move(now.form, link.left, { account, revision, form });
+    if (link?.is === "joining" && asked.is === "joining") return this.#move(now.form, link.left, { account, revision, form, now: theirNow });
     if (link?.is !== "in" || asked.is !== "in" || link.account !== asked.account || account !== link.account || revision < link.revision) return;
     // Nothing new on either side, which is what most answers say.
     if (!form && revision === link.revision && !hasChanges(sent)) return;
@@ -152,19 +152,20 @@ export class OwnList {
   }
 
   /** The list of this browser moves into the account. Of two words about one game the newer one counts. */
-  #move(here: TasteForm, left: Waiting | null, { account, revision, form }: ListAnswer) {
+  #move(here: TasteForm, left: Waiting | null, { account, revision, form, now }: ListAnswer) {
     const there = withNames(form ?? {}, here);
+    const behind = clockIsBehind(Date.now(), now);
     const known = new Map(there.games.map(({ id, at }) => [id, at]));
     const all = changesOf(here);
     const newer: Changes = {
       ...all,
-      games: all.games.filter(({ id, at }) => (known.get(id) ?? 0) < at),
-      traits: all.traits.filter(({ trait, changed }) => !(trait in there.traits) || (there.leant?.[trait] ?? 0) < changed),
+      games: all.games.filter(({ id, at }) => (known.get(id) ?? 0) < at + behind),
+      traits: all.traits.filter(({ trait, changed }) => !(trait in there.traits) || (there.leant?.[trait] ?? 0) < changed + behind),
     };
     // What they did here before their time was over, unless this is another account.
     const old = left?.account === account ? left.waiting : NO_CHANGES;
     const before = applyChanges(there, old);
-    const joined = applyChanges(before, newer);
+    const joined = withNames(applyChanges(before, newer), here);
     const step = stepBetween(before, joined);
     const link: Link = { is: "in", account, revision, waiting: addChanges(old, newer) };
     const hadNone = before.games.length === 0 && Object.keys(before.traits).length === 0;

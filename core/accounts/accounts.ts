@@ -8,9 +8,10 @@ import { joinAccounts } from "./join.ts";
 import { addressLetter, changedLetter, linkLetter, passwordLetter } from "./letters.ts";
 import { type Limit, Limits } from "./limits.ts";
 import type { Post } from "./mail.ts";
-import type { AccountSettings, OutsideWay } from "./settings.ts";
+import type { AccountSettings } from "./settings.ts";
 import { FRESH_FOR, readSteamAnswer, steamAddress } from "./steam.ts";
 import { tidy } from "./tidy.ts";
+import { OUTSIDE_WAYS, type OutsideWay } from "./ways.ts";
 
 /** Whoever asks: their cookies, and the network they come from. */
 export interface Caller {
@@ -95,7 +96,7 @@ export class Accounts {
 
   /** What there is to sign in with. The others don't show. */
   get ways(): { outside: OutsideWay[]; mail: boolean } {
-    return { outside: (["google", "steam", "discord"] as const).filter((way) => way === "steam" || this.settings[way] !== null), mail: this.#post !== null };
+    return { outside: OUTSIDE_WAYS.filter((way) => way === "steam" || this.settings[way] !== null), mail: this.#post !== null };
   }
 
   /** Who is signed in. The cookies that come back keep somebody signed in who is here often. */

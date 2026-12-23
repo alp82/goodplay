@@ -3,10 +3,6 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { loadEnv, readSecret } from "../config.ts";
 
-/** The ways in that somebody else vouches for. */
-export const OUTSIDE_WAYS = ["google", "steam", "discord"] as const;
-export type OutsideWay = (typeof OUTSIDE_WAYS)[number];
-
 /** Where development keeps its secret and its mails. Git ignores the folder. */
 const LOCAL = ".accounts";
 export const LOCAL_MAILS = `${LOCAL}/mails`;

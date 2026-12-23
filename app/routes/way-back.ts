@@ -1,5 +1,5 @@
 import { redirect } from "react-router";
-import { OUTSIDE_WAYS } from "../../core/accounts/settings.ts";
+import { OUTSIDE_WAYS } from "../../core/accounts/ways.ts";
 import { accountsFor, callerOf, own, report } from "../account/accounts.server";
 import type { Route } from "./+types/way-back";
 

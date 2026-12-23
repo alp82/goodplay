@@ -15,8 +15,8 @@ async function ask<What extends keyof Answers>(what: What, question: string, sig
 /** Asks once, for whatever happens outside of a component. */
 export const askOnce = <What extends keyof Answers>(what: What, form: TasteForm, more: Record<string, unknown>, signal: AbortSignal) => ask(what, questionOf(form, more), signal);
 
-/** The question as it is sent. The names of the games stay here: the server knows them by their ids. */
-function questionOf(form: TasteForm, more: Record<string, unknown>): string {
+/** The question as it is sent. The names of the games stay here, because the server knows them by their ids, and so does the time of a correction. */
+function questionOf({ leant: _, ...form }: TasteForm, more: Record<string, unknown>): string {
   return JSON.stringify({ ...more, form: { ...form, games: form.games.map(({ id, verdict, at }) => ({ id, verdict, at })) } });
 }
 

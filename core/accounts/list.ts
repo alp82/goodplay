@@ -1,4 +1,4 @@
-import { applyChanges, type GameChange, type ListAnswer, type ListQuestion, readChanges, type TraitChange } from "../taste/changes.ts";
+import { applyChanges, clockIsBehind, type GameChange, type ListAnswer, type ListQuestion, readChanges, type TraitChange } from "../taste/changes.ts";
 import type { Database, Transaction } from "../db/client.ts";
 import { EMPTY_FORM, isRecord, type Leaning, MOST_GAMES, MOST_TRAITS, type TasteForm, type Verdict } from "../taste/verdicts.ts";
 
@@ -23,15 +23,16 @@ export async function syncList(sql: Database, account: string, { since, changes,
   if (isQuiet) {
     // Most questions are this one: is there anything new?
     const [list] = await sql<{ revision: number }[]>`select revision from account_lists where account_id = ${account}`;
-    if ((list?.revision ?? 0) === since) return { account, revision: since };
+    if ((list?.revision ?? 0) === since) return { account, revision: since, now: Date.now() };
   }
   return sql.begin(async (tx) => {
     await tx`insert into account_lists (account_id) values (${account}) on conflict do nothing`;
     const [list] = await tx<[{ revision: number; forgotten: Date | null; forgottenIn: number | null; now: Date }]>`
       select revision, forgotten_at as forgotten, forgotten_in as "forgottenIn", now() as now from account_lists where account_id = ${account} for update`;
     const revision = list.revision + 1;
+    const behind = clockIsBehind(now, list.now.getTime());
     /** Their time as our clock would have said it, and never later than now. */
-    const ours = (theirs: number) => Math.max(1, Math.min(list.now.getTime(), Math.round(theirs + (list.now.getTime() - now))));
+    const ours = (theirs: number) => Math.max(1, Math.min(list.now.getTime(), Math.round(theirs + behind)));
     let hasChanged = false;
     let forgotten = { at: list.forgotten?.getTime() ?? 0, in: list.forgottenIn ?? 0 };
 
@@ -78,7 +79,7 @@ export async function syncList(sql: Database, account: string, { since, changes,
       await tx`update account_lists set revision = ${revision}, forgotten_at = ${at}, forgotten_in = ${inRevision} where account_id = ${account}`;
     }
 
-    const answer = { account, revision: hasChanged ? revision : list.revision };
+    const answer = { account, revision: hasChanged ? revision : list.revision, now: list.now.getTime() };
     const hasAll = list.revision === since && games.length === changes.games.length && traits.length === changes.traits.length;
     return hasAll ? answer : { ...answer, form: await readList(tx, account) };
   });
