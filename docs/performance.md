@@ -39,6 +39,20 @@ Measured on 22 December 2026 against `npm start` with 355,991 real games, on the
 | Nothing found | 42 ms | 52 ms | 55 ms |
 | Game page | 8 ms | 22 ms | 32 ms |
 
+## Search with the names from Wikidata
+
+Wikidata brings the names to search from 535,445 to about 657,000. Measured on 23 December 2026 on two copies of the real catalog, one without and one with these names, database queries only.
+
+| Search | Runs | Median before | Median after | 95% under before | 95% under after |
+|---|---:|---:|---:|---:|---:|
+| Full name | 60 | 29 ms | 27 ms | 102 ms | 122 ms |
+| First letters | 60 | 5 ms | 6 ms | 57 ms | 48 ms |
+| Words run together | 60 | 47 ms | 65 ms | 96 ms | 155 ms |
+| A letter missing | 60 | 55 ms | 66 ms | 126 ms | 139 ms |
+| Common words | 10 | 48 ms | 50 ms | 300 ms | 293 ms |
+
+The first game found stayed the same for all full names, and for 57 of 60 first letters and misspelled names.
+
 ## What keeps it fast
 
 - **`catalog` holds one flat row per listed game.** Every order has an index that ends in `game_id`, so a page of results is read straight from it.

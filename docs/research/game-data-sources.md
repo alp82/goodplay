@@ -74,6 +74,37 @@ SELECT (COUNT(?g) AS ?n) WHERE { ?g wdt:P31 wd:Q7889 }
 
 [Data access](https://www.wikidata.org/wiki/Wikidata:Data_access) describes structured data as CC0, “No rights reserved”. Free commercial and non-commercial storage, display and linking are possible. Keep provenance voluntarily. Linked review text and images have separate rights. Use [entity dumps](https://dumps.wikimedia.org/wikidatawiki/entities/) for bulk work. The directory listed `latest-all.json.bz2` at 104,412,760,500 bytes dated 15 December 2026. Transfer seconds ≈ bytes × 8 / effective bits per second. No fixed transfer rate verified. Stream-filter locally and consume Recent Changes, including redirects and deletions. [Query limits](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual#Query_limits) include 60 seconds/query, 60 processing seconds per client per minute and 30 errors/minute. Send a descriptive user agent and honor Retry-After.
 
+**What Wikidata adds to the catalog.** Measured on 23 December 2026 against all 193,769 items that are a video game or carry an IGDB id, and 355,991 listed games. "Known" games are the 13,857 with ten or more votes.
+
+| Part | What it adds | Taken |
+|---|---|---|
+| Matches by id | 156,526 items are one of our games: 121,365 by the IGDB and the Steam id, 34,259 by the IGDB id, 902 by the Steam id. That covers 42% of the listed games and 93% of the known ones | Yes |
+| Names | About 122,000 names to search, for 38,900 games, 10,200 of them known. Most are Hindi, English, Chinese, Japanese and Arabic | Yes |
+| Links | 58,909 listed games get at least one, 10,300 of them known | Yes |
+| Main subject | Stated for 696 items, 0.4% | No |
+| Series | 12,627 games have one, and IGDB lacks it for 1,174 of them, 105 known | No |
+| Games IGDB doesn't have | 24,650 items share no id with us and have a name we don't know | Counted only |
+
+Links are only added when the page has none to that site. The number of games counts all listed ones. The shares in the last two rows come from the first 30,600 matched games. "Still there" says how many of 60 added links opened for a program, or of 15 in the last two rows.
+
+| Site | Games that gain it | Still there | Taken |
+|---|---:|---|---|
+| PCGamingWiki | 44,067 | Refuses programs. A smaller sample opened | Yes |
+| Wikipedia, 14 languages | 15,413 | 60 | Yes |
+| Humble Store | 3,956 | 58 | Yes |
+| Official website | 3,090 | 39, and 4 more refused or failed | Yes |
+| StrategyWiki | 3,083 | Refuses programs. A smaller sample opened | Yes |
+| itch.io | 2,595 | 25 of the 31 it answered for | Yes |
+| Fandom | 2,428 | Refuses programs | Yes, without its general wikis |
+| Google Play | 1,161 | 27 | No |
+| App Store, PlayStation, Microsoft, Nintendo | 0.2% to 1.9% of games each | 6, 6, 6 and 10 of 15 | No |
+| GOG, Epic | 0.1% of games each | GOG 15 of 15, Epic refuses programs | No |
+
+- **The ids are reliable when both agree.** Of 50 random matches, 49 were right and one was the re-release of the game. The mistakes gather where only one id leads to a game, no name is shared and the years are more than one apart. Those 107 stay proposals.
+- **Name and year alone** would propose 3,305 more items. They wait for a person.
+- **The missing games** are mostly small. 8,809 have a Steam page we don't know, 7,753 have an article in one of the 14 Wikipedias, and 1,590 have one in English. 5,346 came out in the 2020s, and 13,413 have no year. In a sample of 500, 88% were plain video games and 5% were pachinko or pachislot machines. Examples are Da Capo (2002), Grow a Garden (2025) and Tokimeki Memorial Online (2006).
+- **The query service is enough, no dump is needed.** Listing the versions of all items takes about two minutes, reading 500 items 1 to 3 seconds. It needs `hint:Query hint:optimizer "None"`, without which the same question runs into the time limit. Its servers don't all have the same state: 14 of 194,000 items came in an older version than listed.
+
 ### OpenCritic
 
 **Exclude under standard terms, including for a free prototype.** [OpenCritic’s API terms §2 and plans on RapidAPI](https://rapidapi.com/opencritic-opencritic-default/api/opencritic-api/pricing) say “Do not use OpenCritic's data to build another game or review aggregator.” They also prohibit serving the data through our own API. A combined Goodplay score would need a separate written deal. [Owner Valnet describes a free API](https://insights.valnetinc.com/en/building-for-the-future-of-gaming-media/) and partners showing scores and snippets. Those examples establish a partnership route but give Goodplay no excerpt rights.
