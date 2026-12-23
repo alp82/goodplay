@@ -54,7 +54,8 @@ export interface FeelQuery extends Omit<CatalogQuery, "text" | "sort"> {
   degrees?: Record<string, Degree>;
 }
 
-const ADDRESS = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/;
+/** How an aspect is named in a link and in what a browser keeps: `feel.tension`, or `world.places.castle`. */
+export const ASPECT_ADDRESS = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/;
 
 /** Reads a search from the URL. Whatever makes no sense is left out rather than refused. */
 export function readFeelQuery(params: URLSearchParams): FeelQuery {
@@ -62,7 +63,7 @@ export function readFeelQuery(params: URLSearchParams): FeelQuery {
   const several = (name: string) => [...new Set(params.getAll(name).flatMap((value) => value.split(",")))];
   // Who asks for a thing in two ways gets the stricter one.
   const chosen = new Map<string, (typeof AMOUNTS)[number]>();
-  for (const amount of AMOUNTS) for (const address of several(amount.name)) if (ADDRESS.test(address) && !chosen.has(address)) chosen.set(address, amount);
+  for (const amount of AMOUNTS) for (const address of several(amount.name)) if (ASPECT_ADDRESS.test(address) && !chosen.has(address)) chosen.set(address, amount);
   // The order of the link is the order in which somebody asked.
   const asked = [...new Set([...params].flatMap(([name, value]) => value.split(",").filter((address) => chosen.get(address)?.name === name)))];
   const wishes = (side: Side) => asked.filter((address) => chosen.get(address)!.side === side).slice(0, MOST_WISHES);

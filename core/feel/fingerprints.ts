@@ -17,6 +17,8 @@ export const STEPS = 2;
 export const FULL = HIGHEST_SCORE * STEPS;
 /** From this score on a game has an aspect: one notices it now and then. */
 export const NOTICED = 3;
+/** From here on it has a good deal of it. */
+export const PLENTY = 6;
 
 /**
  * All fingerprints of one list as one table of small numbers: a row per game,
