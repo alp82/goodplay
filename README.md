@@ -15,6 +15,8 @@ npm run db:up
 npm run demo
 ```
 
+`.env` names the database. Nothing is guessed without it, so a second checkout can't end up at your real catalog. After an update, `npm run db:migrate` brings the database up to date.
+
 `npm run demo` fills a separate database with 39 invented games and prints the command that shows them:
 
 ```sh
@@ -46,11 +48,13 @@ npm run dev
 | `npm run import` | Reads all games from IGDB, then calculates scores and similar games. | About 7 minutes of reading and 3 of calculating for 397,000 games |
 | `npm run import:pictures` | Reads only the wide pictures behind the games' pages. Needed once for a catalog that was imported before they existed. The other imports bring them along. | 4 minutes for 438,000 ids |
 | `npm run import:update` | Reads what changed since the last import, then calculates again. | Half a minute for a few hundred games, and 2 minutes of calculating |
-| `npm run steam` | Fetches how many Steam reviews are positive, for the best known games first, and again for totals older than a week. Without `--limit` it goes on through all 184,000 games with a Steam page, at most 100,000 a day. | About 110 games a minute |
+| `npm run steam` | Fetches how many Steam reviews are positive, for the best known games first, and again for totals that have probably changed. Without `--limit` it goes on through all 184,000 games with a Steam page, at most 100,000 a day. | About 110 games a minute |
 | `npm run wikidata` | Reads names in more languages and links to wikis, stores and Wikipedia from Wikidata. It needs no account. The first run reads 194,000 items, and later ones only those that changed. | About 30 minutes the first time, then 2 minutes when little changed |
 | `npm run rebuild` | Calculates matches, scores, search and similar games again from what is stored. Run it after Steam totals or Wikidata's items came in. | About 3 minutes |
 
 You can stop the first five at any time with Ctrl+C. The same command goes on where it stopped.
+
+From then on, `npm run upkeep` does whatever is due, and `npm run upkeep -- status` says whether all is well. [`docs/upkeep.md`](docs/upkeep.md) explains how it runs by itself, and how to get everything back after a loss.
 
 A few Steam pages and Wikidata items can't be matched to a game with certainty. `npm run match -- list` and `npm run match -- list wikidata` show them, and `npm run match` explains how to decide.
 
@@ -119,6 +123,7 @@ To add something, start with [`docs/recipes/`](docs/recipes/README.md). `npm run
 - [`docs/feel.md`](docs/feel.md) explains how games are found by feel, and how we know that it works.
 - [`docs/taste.md`](docs/taste.md) explains how somebody's own taste is learned, measured and kept private.
 - [`docs/accounts.md`](docs/accounts.md) explains signing in, the list on several devices, and how both are kept safe.
+- [`docs/upkeep.md`](docs/upkeep.md) explains how the catalog stays up to date, what is backed up, and what to do when something is wrong.
 - [`docs/performance.md`](docs/performance.md) shows how fast pages and searches are with 400,000 games.
 
 `npm run db:down` stops the database and keeps its data. `docker compose down --volumes` deletes the data too.

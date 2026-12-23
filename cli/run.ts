@@ -1,6 +1,6 @@
 import { databaseUrl } from "../core/config.ts";
 import { connect, type Database } from "../core/db/client.ts";
-import { migrate } from "../core/db/migrate.ts";
+import { assertMigrated, migrate } from "../core/db/migrate.ts";
 
 export interface CommandContext {
   sql: Database;
@@ -13,11 +13,22 @@ export function log(message: string): void {
   console.log(`${new Date().toTimeString().slice(0, 8)} ${message}`);
 }
 
+interface CommandOptions {
+  /** Another database than the one that the settings name. */
+  url?: string;
+  /**
+   * Applies new migrations first. Only commands that bring a catalog up to date
+   * do that. All others stop, because an unfinished migration of some branch
+   * could never be taken out of the real database again.
+   */
+  migrates?: boolean;
+}
+
 /**
  * Runs a command on an up-to-date database and ends the process when it is
  * done. A command that scripts wait for can return an exit code of its own.
  */
-export async function run(work: (context: CommandContext) => Promise<number | void>, url = databaseUrl()): Promise<never> {
+export async function run(work: (context: CommandContext) => Promise<number | void>, options: CommandOptions = {}): Promise<never> {
   const stop = new AbortController();
   let stoppedAt = 0;
   process.on("SIGINT", () => {
@@ -29,16 +40,18 @@ export async function run(work: (context: CommandContext) => Promise<number | vo
     stop.abort();
   });
   process.on("SIGTERM", () => stop.abort());
-  const sql = connect(url);
+  let sql: Database | undefined;
   let code = 0;
   try {
-    for (const name of await migrate(sql)) log(`Applied migration ${name}`);
+    sql = connect(options.url ?? databaseUrl());
+    if (options.migrates) for (const name of await migrate(sql)) log(`Applied migration ${name}`);
+    else await assertMigrated(sql);
     code = (await work({ sql, signal: stop.signal, log })) ?? 0;
   } catch (error) {
-    console.error(explain(error));
+    console.error(stop.signal.aborted && (error as Error).name === "AbortError" ? "Stopped before the end." : explain(error));
     code = 1;
   }
-  await sql.end({ timeout: 5 });
+  await sql?.end({ timeout: 5 });
   // Requests that were given up may still be open, and nobody waits for them.
   process.exit(code);
 }

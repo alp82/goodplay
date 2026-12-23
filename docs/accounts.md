@@ -76,7 +76,7 @@ Names, pictures, network addresses, the name of the browser and the keys that Go
 None of this can be fetched again.
 
 ```sh
-npm run accounts -- backup              # writes to backups/
+npm run accounts -- backup              # writes to backups/. `npm run upkeep` does it every day, too
 npm run accounts -- restore <file>      # adds the accounts that aren't there
 ```
 
@@ -105,6 +105,6 @@ npm run accounts -- restore <file>      # adds the accounts that aren't there
 3. Set `SMTP_URL` and `MAIL_FROM`. Without them the ways that need mail stay hidden. If your mail service sends fewer than 300 an hour, lower "mails of all" in `limits.ts`.
 4. Register `https://goodplay.example/sign-in/callback/google` with Google, and the same with `discord` at the end with Discord.
 5. Behind a proxy, set `GOODPLAY_PROXY_HEADER` to the header in which it adds the visitor's address, such as `CF-Connecting-IP`. Otherwise all visitors count as one network and share its limits.
-6. Make a backup every day.
+6. Let `npm run upkeep` run every hour, or make a backup every day in another way ([upkeep.md](upkeep.md#let-it-run-by-itself)).
 
 `npm run accounts -- status` says what is still missing.

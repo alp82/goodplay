@@ -19,7 +19,7 @@ Store what somebody said on purpose. Never store what you worked out about them,
    - what was taken back is gone after 90 days: `tidy.ts`
    - signing out empties the browser
    - deleting the account
-5. **Put it into the backup** in `core/accounts/backup.ts`, for writing and for restoring. Games go in with their number at IGDB, because ours change when a catalog is built anew. *Done when* the test "brings everybody back" has it.
+5. **Put it into the backup** in `core/accounts/backup.ts`, for writing and for restoring. Games go in with their number at IGDB, because ours change when a catalog is built anew. Its table goes into `TABLES` in `core/backup/parts.ts`. *Done when* the test "brings everybody back" has it.
 6. **Limit it.** A list has a most, and a question from one account has a rate: `limits.ts`.
 
 ## The rules that never bend

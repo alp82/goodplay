@@ -12,6 +12,7 @@ export function addSource(plan: Plan, names: Names, number: string): string[] {
   const locks = [...plan.read("core/db/locks.ts").matchAll(/471_(\d{3})/g)].map(([, last]) => Number(last));
   plan.above("core/db/locks.ts", "} as const;", `  ${camel}: 471_${String(Math.max(...locks) + 1).padStart(3, "0")},`);
   plan.replace("test/support/database.ts", "    truncate catalog_origin,", `    truncate ${snake}_items, catalog_origin,`);
+  plan.replace("core/backup/parts.ts", `    "catalog_origin", "terms",`, `    "${snake}_items", "catalog_origin", "terms",`);
 
   plan.create(`core/db/migrations/${number}_${snake}.sql`, migration(names));
   plan.create(`core/${kebab}/index.ts`, index(names));

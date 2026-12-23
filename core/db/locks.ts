@@ -12,7 +12,12 @@ export const LOCK = {
   fingerprints: 471_105,
   /** Held by the program that keeps the writers going. */
   writers: 471_106,
+  /** Held by the program that keeps the catalog fresh, from its first step to its last. */
+  upkeep: 471_107,
 } as const;
+
+/** Somebody else is at work. Nothing is wrong, and later it works. */
+export class LockTaken extends Error {}
 
 /** Holds a lock for as long as the work takes, and fails at once when someone else has it. */
 export async function withLock<T>(
@@ -25,7 +30,7 @@ export async function withLock<T>(
   const connection = await sql.reserve();
   try {
     const [row] = await connection<{ held: boolean }[]>`select pg_try_advisory_lock(${lock}) as held`;
-    if (!row?.held) throw new Error(whenTaken);
+    if (!row?.held) throw new LockTaken(whenTaken);
     try {
       return await work();
     } finally {

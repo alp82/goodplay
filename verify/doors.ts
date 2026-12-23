@@ -10,8 +10,8 @@ import { importsOf } from "./imports.ts";
  * whole part and make circles. Their doors are the files named here.
  */
 const DOORS: Record<string, string[]> = {
-  // `ways` also runs in the browser, which must not load the library for signing in.
-  accounts: ["index", "ways"],
+  // `ways` also runs in the browser, and `backup` every day. Neither needs the library for signing in.
+  accounts: ["index", "ways", "backup"],
   // The pages' whole way into the catalog, and what a name or an address is.
   catalog: ["game", "names", "overview", "query", "rebuild", "search", "releases", "spelling", "foldings"],
   db: ["client", "locks", "migrate", "backup"],
@@ -27,9 +27,6 @@ const DOORS: Record<string, string[]> = {
   taste: ["ask", "changes", "match", "proof", "strands", "taste", "verdicts", "wall"],
   wikidata: ["client", "import", "links", "rebuild"],
 };
-
-/** Doors that feat/upkeep brings. */
-const ARRIVING = new Set(["core/db/backup.ts", "core/fingerprint/missing.ts"]);
 
 /** "feel" for core/feel/words.ts, and null for everything outside of a part. */
 const partOf = (file: string): string | null => /^core\/([^/]+)\//.exec(file)?.[1] ?? null;
@@ -49,5 +46,5 @@ export function findWindows(files: string[]): Finding[] {
 /** Doors that are gone, so that the list above stays true. */
 export function lostDoors(): string[] {
   const listed = Object.entries(DOORS).flatMap(([part, doors]) => doors.map((door) => `core/${part}/${door}.ts`));
-  return listed.filter((file) => !ARRIVING.has(file) && (!exists(file) || read(file) === ""));
+  return listed.filter((file) => !exists(file) || read(file) === "");
 }

@@ -151,13 +151,15 @@ describe("full import", () => {
   });
 
   test("does not believe that a large part of the catalog disappeared", async () => {
-    const { options, tables, setTime, logged } = await world(sql);
+    const { options, tables, setTime } = await world(sql);
     await importAll(options());
     for (let id = 10; id < 30; id += 1) tables.removeGame(id);
     setTime(LATER);
-    await importAll(options());
+    await expect(importAll(options())).rejects.toThrow("20 of 39 games are missing at IGDB. That is too many to believe, so none is hidden.");
     expect(await sql`select from games where removed_at is not null`).toHaveLength(0);
-    expect(logged.join("\n")).toContain("too many to believe");
+    // A person can say that it is right.
+    expect(await importAll(options({ trust: true }))).toMatchObject({ importId: 3, state: "done", gone: 20 });
+    expect(await sql`select from games where removed_at is not null`).toHaveLength(20);
   });
 
   test("asks for smaller windows when IGDB can't answer a full one", async () => {

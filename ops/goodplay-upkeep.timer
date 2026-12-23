@@ -1,0 +1,11 @@
+[Unit]
+Description=Looks every hour whether Goodplay's catalog needs upkeep
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=5min
+# After the computer was off, it runs at once.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

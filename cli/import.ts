@@ -30,5 +30,5 @@ await run(async ({ sql, signal, log }) => {
   }
   if (flags["no-rebuild"] !== undefined) return;
   log("The import is complete. Now everything that follows from it is calculated. If this is cut short, use: npm run rebuild");
-  await rebuildAll(sql, { log });
-});
+  await rebuildAll(sql, { log, signal });
+}, { migrates: true });

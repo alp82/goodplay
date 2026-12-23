@@ -1,13 +1,30 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { Database } from "./client.ts";
+import type { Database, Queryable } from "./client.ts";
 import { LOCK } from "./locks.ts";
 
 const MIGRATIONS = join(import.meta.dirname, "migrations");
 
+const files = async () => (await readdir(MIGRATIONS)).filter((file) => file.endsWith(".sql")).toSorted();
+
+/** The SQL files that this database hasn't seen. It changes nothing. A site that was built brings its own list. */
+export async function pendingMigrations(sql: Queryable, names?: string[]): Promise<string[]> {
+  const [table] = await sql`select where to_regclass('migrations') is not null`;
+  const applied = new Set(table ? (await sql<{ name: string }[]>`select name from migrations`).map((row) => row.name) : []);
+  return (names ?? (await files())).filter((file) => !applied.has(file));
+}
+
+/** Stops a program that doesn't fit its database, before it does anything. */
+export async function assertMigrated(sql: Database): Promise<void> {
+  const pending = await pendingMigrations(sql);
+  if (pending.length > 0) throw new Error(lacks(sql, pending));
+}
+
+export const lacks = (sql: Database, pending: string[]): string =>
+  `The database ${sql.options.database ?? ""} lacks ${pending.join(", ")}. If it is the right one, bring it up to date with: npm run db:migrate`;
+
 /** Applies the SQL files that this database hasn't seen, in name order. Returns their names. */
 export async function migrate(sql: Database): Promise<string[]> {
-  const files = (await readdir(MIGRATIONS)).filter((file) => file.endsWith(".sql")).toSorted();
   return sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(${LOCK.migration})`;
     await tx`
@@ -15,8 +32,7 @@ export async function migrate(sql: Database): Promise<string[]> {
         name text primary key,
         applied_at timestamptz not null default now()
       )`;
-    const applied = new Set((await tx<{ name: string }[]>`select name from migrations`).map((row) => row.name));
-    const pending = files.filter((file) => !applied.has(file));
+    const pending = await pendingMigrations(tx);
     for (const file of pending) {
       await tx.unsafe(await readFile(join(MIGRATIONS, file), "utf8"));
       await tx`insert into migrations (name) values (${file})`;

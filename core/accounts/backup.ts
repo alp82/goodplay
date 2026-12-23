@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { type BackupKind, readLines, writeLines } from "../db/backup.ts";
 import type { Database } from "../db/client.ts";
 
-const KIND: BackupKind = { kind: "goodplay-accounts", format: 1 };
+export const ACCOUNT_BACKUP: BackupKind = { kind: "goodplay-accounts", format: 1 };
 const BATCH = 200;
 /** Whoever deletes their account is still in the backups. They are thrown away after so many days. */
 export const KEEP_BACKUPS = 30;
@@ -47,7 +47,7 @@ export async function writeAccounts(sql: Database, path: string, now = new Date(
         yield* some;
       }
     };
-    await writeLines(path, KIND, lines(), { now, mode: 0o600 });
+    await writeLines(path, ACCOUNT_BACKUP, lines(), { now, mode: 0o600 });
   });
   return { accounts };
 }
@@ -64,7 +64,7 @@ export interface RestoredAccounts {
 export function restoreAccounts(sql: Database, path: string): Promise<RestoredAccounts> {
   return sql.begin(async (tx) => {
     const restored: RestoredAccounts = { accounts: 0, alreadyThere: 0, missing: 0 };
-    for await (const line of readLines<AccountLine>(path, KIND)) {
+    for await (const line of readLines<AccountLine>(path, ACCOUNT_BACKUP)) {
       const { count } = await tx`insert into accounts (id, email, email_verified, created_at, joined) values (${line.id}, ${line.email}, true, ${line.created}, ${line.joined}) on conflict do nothing`;
       if (count === 0) {
         restored.alreadyThere += 1;
