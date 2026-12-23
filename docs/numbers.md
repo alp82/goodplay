@@ -20,7 +20,7 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 2000, 78 · Wikipedia's critics 3, 5, 70 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured. Steam's 2,000 were measured against IGDB's players and critics | scoring |
+| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 2000, 78 · Wikipedia's critics 3, 5, 70 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured. Steam's 2,000 were measured against IGDB's players and critics. Of the two lists of critics only the longer one counts: where IGDB has 3 or 4 and Wikipedia more, Wikipedia's agree with players at 0.61 and IGDB's at 0.51 | scoring |
 | `SHARED` | 0.65 | How much of what one side finds better than average the other does too. Only for the order | scoring |
 | `ENOUGH_GAMES_FOR_AVERAGE` | 50 | From so many games on, the measured average replaces the assumed one | scoring |
 | `ENOUGH_GAMES_FOR_CALIBRATION` | 500 | The same for turning a share of positive Steam reviews into a rating | scoring |
@@ -449,6 +449,14 @@ More times are in the table [Motion](look.md#motion).
 |---|---|---|---|
 | `MAX_LOST_REVIEWS` | 0.2 | An answer that lacks more of the known scores is not believed | wikidata |
 
+### `core/wikidata/awards.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MAX_LOST_AWARDS` | 0.2 | An answer that lacks more of the known awards is not believed | wikidata |
+| `MOST_YEARS_EARLY` | 5 | Outer Wilds won four years before it came out. F1 2020 has an award of 2011 on Wikidata, which belongs to another game | wikidata |
+| `SHOWN` | 6 | One row on a desk and three on a phone. 41 of 746 games have more | wikidata |
+
 ### `core/wikipedia/client.ts`
 
 | Name | Value | Why | Held by |
@@ -546,3 +554,9 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `KEPT` | 20 | Filled catalogs that stay on the server for tests, 10 MB each, because every worktree has its own | nobody |
+
+### `test/support/leftovers.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LONGEST_RUN` | 2 hours | After that a test's database is dropped although nobody can tell whether its run is over. One that somebody is connected to stays | leftovers |

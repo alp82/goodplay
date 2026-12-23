@@ -142,15 +142,15 @@ function rankOf(critics: number | null, players: number | null, sources: Counted
 
 /**
  * IGDB's critics and those in Wikipedia's table are mostly the same people, so
- * only one of the two lists is heard: IGDB's, unless it is too short to count.
+ * only the longer list is heard. It agrees better with what players think, and
+ * a page that names twelve critics shouldn't count seven others.
  */
 function withOneListOfCritics(values: SourceValue[]): SourceValue[] {
   const [igdb, wikipedia] = (["igdb", "wikipedia"] as const).map((source) =>
     values.find((value) => value.source === source && value.audience === "critics"),
   );
   if (!igdb || !wikipedia) return values;
-  const enough = SOURCE_RULES["igdb:critics"]!.minimumVotes;
-  const unheard = igdb.votes >= enough || igdb.votes >= wikipedia.votes ? wikipedia : igdb;
+  const unheard = wikipedia.votes > igdb.votes ? igdb : wikipedia;
   return values.filter((value) => value !== unheard);
 }
 

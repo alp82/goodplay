@@ -58,14 +58,15 @@ describe("the combined score", () => {
     expect(score.sources.map((source) => source.counted !== null)).toEqual([true, false]);
   });
 
-  test("hears the critics in Wikipedia's table only where IGDB has too few", () => {
+  test("hears the longer of the two lists of critics, and IGDB's when they are as long", () => {
     const table = (value: number, votes: number): SourceValue => ({ source: "wikipedia", audience: "critics", value, votes });
     const heard = (...values: SourceValue[]) => {
       const { critics: side, sources } = scoreGame(values, AVERAGE_70)!;
       return { state: side.state, votes: side.votes, from: sources.map(({ source }) => source) };
     };
-    expect(heard(critics(90, 3), table(50, 20))).toEqual({ state: "scored", votes: 3, from: ["igdb"] });
-    expect(heard(critics(90, 2), table(50, 3))).toEqual({ state: "scored", votes: 3, from: ["wikipedia"] });
+    expect(heard(critics(90, 7), table(50, 6))).toEqual({ state: "scored", votes: 7, from: ["igdb"] });
+    expect(heard(critics(90, 7), table(50, 7))).toEqual({ state: "scored", votes: 7, from: ["igdb"] });
+    expect(heard(critics(90, 7), table(50, 8))).toEqual({ state: "scored", votes: 8, from: ["wikipedia"] });
     // Two and two may be the same two people, so they don't make four.
     expect(heard(critics(90, 2), table(50, 2))).toEqual({ state: "too-few-votes", votes: 2, from: ["igdb"] });
     expect(heard(table(50, 2), steam(80, 500))).toEqual({ state: "too-few-votes", votes: 2, from: ["wikipedia", "steam"] });

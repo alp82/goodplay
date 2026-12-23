@@ -53,7 +53,7 @@ The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts) and [`core/stea
 |---|---|
 | What IGDB says about a game, with ratings and pictures | 6 hours, or 1 day when it changed without a new date |
 | A deleted or merged game | 1 day |
-| Names, links and critics' scores from Wikidata | 3 days |
+| Names, links, awards and critics' scores from Wikidata | 3 days |
 | Critics' scores from Wikipedia | 7 days |
 | Steam reviews | 3, 14 or 45 days, see above |
 | Steam reviews of the last 90 days and from the Steam Deck | 7 days |
@@ -67,7 +67,7 @@ Add an hour for the timer and the time that the steps take.
   - an answer lacks even a game that IGDB knew a moment ago
   - half the games on a page of IGDB lack something that they had, or a fifth have another name behind the same number
   - more than 1% of all games are gone from IGDB, 2% of Wikidata's items, or 5% of Wikipedia's articles
-  - Wikidata sends a fifth fewer critics' scores than we have
+  - Wikidata sends a fifth fewer critics' scores or awards than we have
   - a rebuild would lose more than 3% of the listed games, or 5% of the matches, scores or names
   - five known games in a row have lost half of their Steam reviews. When it is a single one, its old total stays for about a day
   - a backup has 5% less in it than the last one
