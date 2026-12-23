@@ -79,4 +79,4 @@ function heardTexts({ voices, texts }: { voices: boolean; texts: boolean }, offe
   return heard.length === 0 ? ["texts"] : ["texts", `voices in ${heard.find((name) => name === "English") ?? heard[0]}`];
 }
 
-const ageText = (from: number | null) => (from === null ? "With a parent" : from <= 3 ? "For everyone" : `From ${from}`);
+const ageText = (from: number | null) => (from === null ? "With a parent" : from <= 3 ? "For everyone" : `Ages ${from}+`);

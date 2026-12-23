@@ -119,8 +119,9 @@ function plainListPath({ genre, theme, platform, play, ...rest }: CatalogQuery):
 }
 
 /** What someone is looking at, in the words of their own choices. */
-function titleOf({ text, sort, side }: CatalogQuery, chosen: string[]): string {
+function titleOf({ text, sort, side, from, to }: CatalogQuery, chosen: string[]): string {
   if (text) return `Games for "${text}"`;
+  if (chosen.length === 1 && from !== null && from === to) return `Games of ${from}`;
   if (chosen.length === 0 && sort === "best" && side !== "both") return `${ALL_BY.best} from ${side}`;
   return chosen.length > 0 ? chosen.join(", ") : ALL_BY[sort];
 }

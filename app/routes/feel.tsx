@@ -46,7 +46,7 @@ export async function loader({ url, request }: Route.LoaderArgs) {
 }
 
 /**
- * With "For me" the browser asks for the wall itself, because only there
+ * With "Your taste" the browser asks for the wall itself, because only there
  * somebody's own games are known. The server renders the page for everybody,
  * and where too little is known about them, that wall stays.
  */
@@ -135,10 +135,10 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
 
   const empty = isEmptyMix(mix);
   const compared = mix.like.length > 0;
-  // Of somebody whose taste isn't known, "for me" says nothing.
+  // Of somebody whose taste isn't known, "your taste" says nothing.
   const isStranger = answered.me === true && own === false;
   const suits = mix.me === true && !isStranger;
-  const says = sentence(mix, like.map(({ name }) => name), labels) + (suits ? ", and for me" : "");
+  const says = sentence(mix, like.map(({ name }) => name), labels) + (suits ? ", for your taste" : "");
   const from = mix.like.flatMap((id) => like.find((game) => game.id === id) ?? []);
   const search = mixPath(answered);
   const free = isEmptyMix(answered);
@@ -172,7 +172,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
           {empty && guesses && (
             <Link to={guessPath(side)} className="pill" data-stop="">
               <Icon name="cards" />
-              Which game is it?
+              Guess the game
             </Link>
           )}
           <Ideas search={search} rows={ideas} compared={compared} labels={labels} onTake={(wish) => go(withWish(latest.current, wish))} onPoint={point} />
@@ -188,13 +188,12 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
                 }}
                 data-stop=""
               >
-                <Icon name="again" />
                 Start over
               </Link>
             )}
             <SideSwitch onPick={pickSide} />
             <AmongFilters mix={mix} side={side} platforms={platforms} onChange={(among) => go({ ...latest.current, among })} />
-            {!empty && <ForMe on={suits} isStranger={isStranger} side={side} onChange={(on) => go(forMe(latest.current, on))} />}
+            {!empty && <ForMe on={suits} isStranger={isStranger} side={side} wish={mixPath(forMe(mix, true), { side })} onChange={(on) => go(forMe(latest.current, on))} />}
           </div>
         </div>
       </header>

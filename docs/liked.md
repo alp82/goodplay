@@ -48,6 +48,7 @@ Cover art is the color of a page. Where there are no covers and much to choose f
 
 - **Kept:** six areas for hundreds of traits, each with a name, a color and a sign: mood, action, brains, building, story and world.
 - **Dropped:** the same six colors on the tiles of somebody's tastes. "Cozy" and "Fear" are both moods, so two tastes looked the same.
+- **Dropped:** a filled box in one of these colors with a word in it, on a game's page. Beside a cover it was ugly. Now the sign, the name of the area and the line below a word have the color, and the word itself stands plain. The row below the score, with whom one plays and in which language, has the same columns in white.
 - **So:** a color means one thing. Blue is critics, amber is players, pink is the person. Take no fourth meaning for these.
 
 ## 6. Modern, with soul, and never retro
