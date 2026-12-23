@@ -92,4 +92,6 @@ npm run judged -- save
 - `take` checks that no game was forgotten, stores the grades, and writes a sheet for a third judge where two are more than one step apart. **Take a folder only once**, or its grades count twice.
 - "I don't know this game" is a grade of its own, `?`. When both say so, the game counts neither way.
 
+Without `--real` the command fills a small database of its own from the extract, once for each extract: `goodplay_extract_…`. Older ones can be dropped at any time.
+
 The extract holds names, years, series and fingerprints of games. It has no covers, no texts and no votes of a source, and nothing about a person.

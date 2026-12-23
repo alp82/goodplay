@@ -13,9 +13,10 @@ const questions = readQuestions();
 const judgements = readJudgements();
 const limit = readSaved("limit")!;
 
+const sql = await testDatabase();
+await loadExtract(sql);
+
 describe("the recommendations", async () => {
-  const sql = await testDatabase();
-  await loadExtract(sql);
   const measured = await measure(sql, questions, judgements);
 
   test.each(Object.keys(SURFACES) as Surface[])("of %s are as good as they were", (surface) => {
@@ -34,9 +35,7 @@ describe("the recommendations", async () => {
   });
 });
 
-describe("a sentence, with the whole list and the names of real games,", async () => {
-  const sql = await testDatabase();
-  await loadExtract(sql);
+describe("a sentence, with the whole list and the names of real games,", () => {
   const read = async (text: string) => {
     const { like, more, less, never, left } = await understand(sql, text);
     const said = (aspects: { address: string }[]) => aspects.map(({ address }) => address).join(" ");

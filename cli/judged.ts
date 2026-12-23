@@ -116,14 +116,21 @@ const percent = (share: number) => `${Math.round(100 * share)}%`;
 async function openExtract(): Promise<string> {
   const name = extractDatabase();
   const admin = connect(databaseServer(), { max: 1 });
-  const [has] = await admin`select from pg_database where datname = ${name}`.finally(() => admin.end());
-  if (has) return withDatabase(databaseServer(), name);
-  const url = await recreateDatabase(databaseServer(), name);
-  const sql = connect(url);
-  await migrate(sql);
-  await loadExtract(sql);
-  await sql.end();
-  return url;
+  try {
+    const [has] = await admin`select from pg_database where datname = ${name}`;
+    if (!has) {
+      // It gets its name when it is full, so that nobody measures with half of it.
+      const filling = `${name}_filling`;
+      const sql = connect(await recreateDatabase(databaseServer(), filling));
+      await migrate(sql);
+      await loadExtract(sql);
+      await sql.end();
+      await admin`alter database ${admin(filling)} rename to ${admin(name)}`;
+    }
+  } finally {
+    await admin.end();
+  }
+  return withDatabase(databaseServer(), name);
 }
 
 const command = COMMANDS[what];
