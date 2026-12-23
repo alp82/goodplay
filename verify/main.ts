@@ -135,7 +135,7 @@ async function main(args: string[]): Promise<number> {
   }
   const { rows, waited } = await runAll(plan, base);
   const failed = rows.filter(({ faults }) => faults.length > 0).map(({ name }) => name);
-  const time = `${Math.round((performance.now() - start) / 1000 - waited)} s${waited > 2 ? `, and ${Math.round(waited)} s of waiting` : ""}`;
+  const time = `${Math.max(1, Math.round((performance.now() - start) / 1000 - waited))} s${waited > 2 ? `, and ${Math.round(waited)} s of waiting` : ""}`;
   console.log(failed.length > 0 ? `verify: FAILED (${failed.join(", ")}) in ${time}. How to mend each: docs/verify.md` : `verify: ok in ${time}`);
   return failed.length > 0 ? 1 : 0;
 }

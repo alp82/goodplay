@@ -37,8 +37,8 @@ export const textFiles = (): string[] => allFiles().filter((file) => !/\.(webp|p
  */
 export function baseOf(asked: string | undefined): string {
   if (asked !== undefined) {
-    const commit = git("rev-parse", "--verify", "--quiet", `${asked}^{commit}`);
-    // After a push of a new branch, GitHub names a commit that doesn't exist.
+    const commit = git("merge-base", asked, "HEAD");
+    // For the first push of all, GitHub names a commit that doesn't exist.
     if (commit) return commit;
   }
   const isMain = git("rev-parse", "--abbrev-ref", "HEAD") === "main";

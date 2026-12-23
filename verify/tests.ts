@@ -23,6 +23,7 @@ export interface Tested {
 const SLOW = 15;
 const LIMIT = 300;
 const MOST_LINES = 12;
+const MOST_FAULTS = 20;
 
 /** Runs these test files. A big run waits for its turn. */
 export async function test(name: string, files: string[], { isBig = false } = {}): Promise<Tested> {
@@ -36,10 +37,13 @@ export async function test(name: string, files: string[], { isBig = false } = {}
   const { startTime, numTotalTests, testResults } = JSON.parse(readFileSync(report, "utf8")) as Report;
   const waited = isBig ? Math.max(0, startTime - asked) / 1000 : 0;
   return {
-    faults: testResults.flatMap(faultsOf), count: numTotalTests, seconds: seconds - waited, waited,
+    faults: shortened(testResults.flatMap(faultsOf)), count: numTotalTests, seconds: seconds - waited, waited,
     slow: testResults.filter((one) => one.endTime - one.startTime > SLOW * 1000).map((one) => `${relative(ROOT, one.name)} took ${Math.round((one.endTime - one.startTime) / 1000)} s`),
   };
 }
+
+/** When the first twenty are mended, the others are often gone as well. */
+const shortened = (faults: string[]) => (faults.length > MOST_FAULTS ? [...faults.slice(0, MOST_FAULTS), `and ${faults.length - MOST_FAULTS} more`] : faults);
 
 function faultsOf({ name, message, status, assertionResults }: Report["testResults"][number]): string[] {
   const file = relative(ROOT, name);
