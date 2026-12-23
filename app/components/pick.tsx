@@ -20,7 +20,7 @@ const PAUSES = [320, 70, 80, 100, 130, 170, 230];
 const IMPACT = 400;
 /** A card is thrown when it was dragged this part of its width, or let go this fast in pixels per millisecond. */
 const [FAR, FAST] = [0.32, 0.25];
-const EDGE_LAYERS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const EDGE_LAYERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
 interface Deal {
   number: number;

@@ -1289,7 +1289,7 @@ body:has(.scene) {
   inset: 0;
   background:
     linear-gradient(rgb(23 17 31 / 0.84), rgb(23 17 31 / 0.77) 58px, rgb(23 17 31 / 0.3) 104px, transparent 150px),
-    linear-gradient(transparent calc(var(--words) - 110px), rgb(23 17 31 / 0.52) var(--words), rgb(23 17 31 / 0.8) calc(var(--words) + 130px), rgb(23 17 31 / 0.88));
+    linear-gradient(transparent calc(var(--words) - 110px), rgb(23 17 31 / 0.56) var(--words), rgb(23 17 31 / 0.8) calc(var(--words) + 130px), rgb(23 17 31 / 0.88));
 }
 /* So much of the picture stays free above the words, and less in a low window, so that the score is in sight. */
 :root {
@@ -1697,7 +1697,7 @@ summary {
   overflow: hidden auto;
 }
 .pick::backdrop {
-  background: rgb(17 12 24 / 0.94);
+  background: rgb(17 12 24 / 0.97);
 }
 .pick[open],
 .pick[open]::backdrop {
@@ -1718,10 +1718,10 @@ summary {
   }
 }
 .pick-table {
-  --card: min(400px, 34vw, 58dvh);
+  --card: min(430px, 34vw, 60dvh);
   position: relative;
   display: grid;
-  grid-template: 1fr auto 1fr / var(--card) minmax(0, 440px);
+  grid-template: 1.35fr auto 1fr / var(--card) minmax(0, 480px);
   column-gap: clamp(72px, 9vw, 132px);
   align-content: center;
   justify-content: center;
@@ -1794,7 +1794,8 @@ summary {
   position: absolute;
   inset: 0;
   border-radius: var(--round);
-  transform: perspective(1400px) rotateX(8deg) rotateY(17deg);
+  /* Seen from far enough away that the edge isn't hidden behind the face. `tilt.ts` goes on from here. */
+  transform: perspective(calc(var(--card) * 6.5)) rotateX(12deg) rotateY(19deg);
   transform-style: preserve-3d;
 }
 /* The edge: the colors of the cover's own border go on over it, and it shines like foil. */
@@ -1802,7 +1803,7 @@ summary {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  transform: translateZ(calc(var(--layer) * -3px));
+  transform: translateZ(calc(var(--layer) * var(--card) * -0.0085));
   background:
     conic-gradient(
       from 200deg,
@@ -1819,7 +1820,7 @@ summary {
     ),
     var(--art, none) center / 100% 100% var(--line);
 }
-.card-body > i:nth-of-type(9) {
+.card-body > i:last-of-type {
   box-shadow: -18px 44px 70px -6px rgb(0 0 0 / 0.7);
 }
 .card-face {
@@ -1854,7 +1855,7 @@ summary {
 .card-glint {
   position: absolute;
   inset: -50%;
-  transform: translate(-18.7%, 7.2%);
+  transform: translate(-20.9%, 10.8%);
 }
 .card-shine {
   background: linear-gradient(112deg, transparent 40%, rgb(255 255 255 / 0.2) 48%, rgb(255 255 255 / 0.05) 51%, rgb(255 255 255 / 0.12) 54%, transparent 60%);
@@ -1919,17 +1920,20 @@ summary {
 .pick-light {
   position: absolute;
   z-index: -1;
-  grid-area: 1 / 1 / -1;
+  grid-area: 1 / 1 / -1 / 2;
   place-self: center;
-  width: 112%;
+  width: 116%;
   aspect-ratio: 3 / 4;
   background: var(--art) center / cover;
-  filter: blur(60px) saturate(1.6);
-  opacity: 0.6;
+  filter: blur(70px) saturate(1.6);
+  opacity: 0.62;
   animation: appear 420ms ease backwards;
 }
 /* The buttons keep their place for the next click, whatever the name is. */
 .pick-words {
+  /* Above the shadow of the card. */
+  position: relative;
+  z-index: 1;
   grid-area: 1 / 2;
   align-self: end;
   min-width: 0;
@@ -1955,14 +1959,20 @@ summary {
   line-height: 1.04;
   text-wrap: balance;
 }
+.pick .sides-line {
+  font-size: 1.125rem;
+}
 .pick-date {
+  margin-top: 4px;
   color: var(--ink-2);
 }
 .pick-actions {
+  position: relative;
+  z-index: 1;
   grid-area: 2 / 2;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
   margin-top: 32px;
 }
 .pick .close {
@@ -1988,7 +1998,7 @@ summary {
     --card: min(66vw, 46dvh);
     grid-template: auto auto auto / minmax(0, 1fr);
     justify-items: center;
-    padding: 72px 20px 28px;
+    padding: 72px 12px 28px;
     text-align: center;
   }
   .deck {

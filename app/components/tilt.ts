@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
 /** How a card lies when nobody touches it, in degrees. Its thick edge shows on the left and below. */
-const REST = { x: 8, y: 17 };
+const REST = { x: 12, y: 19 };
 /** How far it turns after a pointer. */
 const REACH = { x: 15, y: 21 };
 /** A light card on a soft spring: it follows quickly and settles after one small swing. */
@@ -26,8 +26,8 @@ export function useTilt(find: () => HTMLElement | null, top: number): Tilt {
   const tilt = useRef<Tilt>({
     toward(place) {
       const now = state.current;
-      now.toX = place ? REST.x * 0.4 - place.y * REACH.x : REST.x;
-      now.toY = place ? REST.y * 0.4 + place.x * REACH.y : REST.y;
+      now.toX = place ? REST.x * 0.55 - place.y * REACH.x : REST.x;
+      now.toY = place ? REST.y * 0.55 + place.x * REACH.y : REST.y;
       wake();
     },
     push(speed) {
@@ -79,7 +79,7 @@ export function useTilt(find: () => HTMLElement | null, top: number): Tilt {
 
 function paint(card: HTMLElement, { x, y }: { x: number; y: number }) {
   const [body, shine, glint] = [".card-body", ".card-shine", ".card-glint"].map((part) => card.querySelector<HTMLElement>(part));
-  if (body) body.style.transform = `perspective(1400px) rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
+  if (body) body.style.transform = `perspective(calc(var(--card) * 6.5)) rotateX(${x.toFixed(2)}deg) rotateY(${y.toFixed(2)}deg)`;
   // In percent of the light itself, which is twice as wide and high as the card.
   if (shine) shine.style.transform = `translate(${(-y * 1.1).toFixed(2)}%, ${(x * 0.9).toFixed(2)}%)`;
   if (glint) glint.style.transform = `translate(${(-y * 1.3).toFixed(2)}%, ${(x * 1.5).toFixed(2)}%)`;

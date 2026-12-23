@@ -91,7 +91,7 @@ Something moves when it answers a person or when the score lands. Only position,
 
 [`pick.tsx`](../app/components/pick.tsx) deals from a deck of the page's games, and [`deck.ts`](../app/wall/deck.ts) shuffles it: every game comes once before one comes again.
 
-- **Its edge is real.** Nine layers lie below the face, each a little further back, in the colors of the cover's own border. So the edge is there from every direction, and costs no script. Only the card on top and its neighbors have them.
+- **Its edge is real.** Eleven layers lie below the face, each a little further back, in the colors of the cover's own border. So the edge is there from every direction, and costs no script. Only the card on top and its neighbors have them.
 - **With a mouse** it turns to the pointer on a spring, and the light on its face and rim moves against it.
 - **With a finger** there is no pointer to follow, so the card itself moves. It stays under the finger, a flick in either direction deals the next one as fast as it was thrown, and a short pull lets it come back. When a card comes to rest, light runs over it once.
 - **By keyboard** the focus is on "Stop", then on "See this game", with "Something else" beside it. Both keep their place, however long a name is.
