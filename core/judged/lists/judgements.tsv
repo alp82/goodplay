@@ -756,9 +756,12 @@ feel-017	the-elder-scrolls-v-skyrim	00	dragon-slaying role-playing game
 feel-017	valheim	00	viking survival, no romance
 feel-018	adventurequest	00	online role-playing game
 feel-018	battle-stadium-don	22	simple brawling, manga heroes
+feel-018	bopl-battle	22	easy blob battles with silly abilities
 feel-018	brawlhalla	22	easy platform fighting, lively cast
+feel-018	celebrity-deathmatch	32	clay celebrities brawl, simple controls
 feel-018	clayfighter	33	goofy clay characters
 feel-018	cobalt-core	00	spaceship card game
+feel-018	commander-keen-in-keen-dreams	00	platformer, not a fighting game
 feel-018	crab-game	00	party minigames, not a fighter
 feel-018	date-everything	00	dating household objects, no fighting
 feel-018	deltarune	00	funny role-playing game, not a fighter
@@ -782,17 +785,22 @@ feel-018	naraka-bladepoint	00	battle royale
 feel-018	naruto-the-broken-bond	11	mostly adventure, fighting in part
 feel-018	naruto-ultimate-ninja-3	22	easy inputs, over-the-top ninjas
 feel-018	nexomon-extinction	00	monster-catching game
+feel-018	oh-dot-dot-dot-sir-the-insult-simulator	21	funny characters, fights with insults only
 feel-018	pocket-fighter	33	simple, chibi and very funny
 feel-018	power-stone-2	23	easy arena brawls, colourful cast
 feel-018	punch-out	22	hilarious boxers, simple but hard
 feel-018	rakugakids	32	simple, funny doodle fighters
 feel-018	ready-2-rumble-boxing	33	simple boxing with goofy characters
+feel-018	ready-2-rumble-boxing-round-2	33	cartoonish boxers, easy arcade boxing
 feel-018	sam-and-max-the-devils-playhouse	00	funny point and click, no fighting
 feel-018	shrek-superslam	33	easy brawling with Shrek's cast
 feel-018	sonic-battle	22	simple arena fights, cartoon cast
 feel-018	south-park-phone-destroyer	00	card battler
+feel-018	spiderheck	22	silly spider brawls, slightly tricky swinging
+feel-018	sportsfriends	00	party sports games, no real fighting
 feel-018	star-control-ii	00	space adventure
 feel-018	star-control-origins	00	space adventure
+feel-018	stick-fight-the-game	22	simple funny brawls, but plain stickmen
 feel-018	super-mario-galaxy	00	platformer, no fighting game
 feel-018	super-smash-bros	33	easy to play, playful cast
 feel-018	super-smash-bros-brawl	33	easy to play, playful cast
@@ -806,6 +814,7 @@ feel-018	the-dark-queen-of-mortholme	00	short story game
 feel-018	the-great-ace-attorney-chronicles	00	courtroom mystery, all reading
 feel-018	the-secret-of-monkey-island	00	point-and-click adventure
 feel-018	the-secret-of-monkey-island-special-edition	00	point-and-click adventure
+feel-018	the-simpsons-wrestling	32	Simpsons cast wrestling, simple button mashing
 feel-018	totally-accurate-battle-simulator	11	funny battles, no direct fighting
 feel-018	undertale	00	role-playing game
 feel-018	undertale-yellow	00	role-playing game
@@ -1919,6 +1928,7 @@ feel-044	trove	00	online block world, no matching
 feel-044	you-must-build-a-boat	22	matching tiles while running, paid
 feel-044	zoo-keeper--2	33	simple match three with animals
 feel-045	american-truck-simulator	00	truck driving
+feel-045	ape-escape	00	monkey-catching platformer, no management
 feel-045	big-ambitions	00	city business life
 feel-045	cities-skylines	11	building, but a city
 feel-045	cities-skylines-ii	00	city building, no resort
@@ -1953,7 +1963,9 @@ feel-045	snow	00	ride the slopes, manage nothing
 feel-045	snowboard-kids	00	snowboard racing, nothing to build
 feel-045	snowtopia-ski-resort-builder	33	build lifts and slopes
 feel-045	software-inc	00	software company
+feel-045	ssx	00	snowboard racing, no resort building
 feel-045	ssx-3	00	snowboard racing, no resort building
+feel-045	ssx-on-tour	00	snowboarding and skiing, no management
 feel-045	stardew-valley	00	calm farming life
 feel-045	startup-company	00	software company
 feel-045	steep	00	ride the slopes, manage nothing
@@ -2054,6 +2066,7 @@ feel-047	humankind	11	very similar, but long
 feel-047	islanders	11	short building puzzle, no empire
 feel-047	kings-bounty	11	short turn-based quest, no empire
 feel-047	l-a-noire	00	detective story
+feel-047	long-live-the-queen	00	short, but story-driven stat raising
 feel-047	mashinky	00	train company
 feel-047	master-of-orion	21	leaner space empire, shorter
 feel-047	master-of-orion--1	11	space empire, takes long
@@ -2697,6 +2710,7 @@ feel-059	the-legend-of-zelda-breath-of-the-wild	00	open-world adventure alone
 feel-059	trine-4-the-nightmare-prince	00	co-op platform puzzles
 feel-059	unrailed	11	hectic co-op track laying, no Tetris
 feel-059	unravel-two	00	co-op platformer
+feel-059	void-crew	00	co-op spaceship crew, no falling blocks
 feel-059	we-were-here	00	co-op escape rooms, no blocks
 feel-059	wilmots-warehouse	21	arranging blocks together in time
 feel-059	wizard-of-wor	00	maze shooter, no blocks
@@ -2707,6 +2721,7 @@ feel-060	animal-crossing-new-leaf	00	the thing they find empty
 feel-060	animal-crossing-pocket-camp	00	even less to do
 feel-060	animal-crossing-wild-world	00	the thing they find empty
 feel-060	aska	00	Viking survival
+feel-060	coral-island	33	cozy island life with plenty to do
 feel-060	dinkum	33	same feel, much more to do
 feel-060	disney-dreamlight-valley	33	village life full of quests
 feel-060	dragon-quest-builders-2	23	building villages with real goals
@@ -7216,6 +7231,7 @@ like-002	deadfall-adventures	12	treasure hunt, plain first-person shooter
 like-002	echoes-of-the-end	11	cinematic, but fantasy melee
 like-002	enslaved-odyssey-to-the-west	22	cinematic climbing and fighting
 like-002	gears-of-war	11	cover shooting, no adventure
+like-002	gears-of-war-4	11	cover shooting, but no climbing adventure
 like-002	gears-of-war-e-day	11	cover shooting, grim war
 like-002	grand-theft-auto-v	00	open world crime
 like-002	helldivers-2	00	co-op horde shooter
@@ -7850,6 +7866,7 @@ like-022	bioshock	00	linear shooter, no survival
 like-022	darkwood	22	forest survival horror, but top-down
 like-022	desolate	22	co-op survival horror, little building
 like-022	dysmantle	11	crafting survival, but top-down action
+like-022	enshrouded	22	co-op survival building, but no horror
 like-022	escape-the-backrooms	11	co-op horror, but no survival building
 like-022	green-hell	33	jungle survival, building, hostile tribes
 like-022	grounded	22	co-op survival building, giant insects
@@ -7920,6 +7937,7 @@ like-024	grand-theft-auto-vi	33	next big one, same formula
 like-024	grand-theft-auto-vice-city	33	same series feel, eighties
 like-024	grand-theft-auto-vice-city-stories	33	same era of the series
 like-024	helldivers-2	00	co-op horde shooter
+like-024	just-cause-2	22	open-world chaos, less city and story
 like-024	just-cause-3	11	open world mayhem, no crime life
 like-024	mafia-ii	22	crime story, but city is backdrop
 like-024	mafia-iii	22	crime open world, district takeovers
@@ -8589,6 +8607,7 @@ like-044	prince-of-persia-the-forgotten-sands	33	same acrobatics and time powers
 like-044	prince-of-persia-the-lost-crown	22	acrobatics and time, but 2D
 like-044	prince-of-persia-the-two-thrones	33	same trilogy, acrobatics and time
 like-044	prince-of-persia-warrior-within	33	direct sequel, darker, more combat
+like-044	shadow-of-the-tomb-raider	22	climbing, traps and ancient tombs
 like-044	star-wars-jedi-survivor	22	wall runs, puzzles and melee
 like-044	terraria	00	crafting sandbox
 like-044	the-legend-of-zelda-ocarina-of-time	11	adventure with puzzles, no acrobatics
@@ -8694,6 +8713,7 @@ like-047	test-drive-unlimited-2	33	open island, car collecting
 like-047	the-crew-2	32	open world, many vehicles
 like-047	the-crew-motorfest	33	open island car festival
 like-048	ardem	??	don't know it well enough
+like-048	ark-survival-evolved	22	co-op survival and building, no pirates
 like-048	assassins-creed-iv-black-flag	22	pirate ships and islands, no survival
 like-048	atlas	33	pirate survival, ships, building
 like-048	atlyss	00	online-style dungeon role-playing
@@ -8767,6 +8787,7 @@ like-050	blossom-tales-the-sleeping-king	33	close homage to this Zelda
 like-050	deaths-door	23	top-down dungeons, harder combat
 like-050	drova-forsaken-kin	11	top-down, but gritty RPG
 like-050	half-life	00	science fiction shooter
+like-050	hob	22	top-down exploring and puzzles, wordless
 like-050	ittle-dew	23	small puzzle-heavy Zelda-like
 like-050	ittle-dew-2	33	cute Zelda-like with dungeons
 like-050	kingdom-hearts	11	action adventure, 3D and JRPG
@@ -9120,6 +9141,7 @@ like-060	portal	00	puzzles, not horror
 like-060	portal-2	00	funny puzzles
 like-060	resident-evil-7-teaser-beginning-hour	33	creepy house, first person
 like-060	scratches	12	haunted house, slow point and click
+like-060	silent-hill-4-the-room	11	haunted apartment, but third-person combat
 like-060	the-dark-occult	22	haunted mansion, first person
 like-060	the-exorcist-legion-vr	33	VR demonic haunting
 like-060	the-forest	01	survival crafting with cannibals
@@ -9166,6 +9188,7 @@ like-062	ea-sports-fc-24	01	soccer, not American football
 like-062	ea-sports-fc-25	01	soccer, not American football
 like-062	ea-sports-fc-26	01	soccer, not American football
 like-062	efootball-2022	00	soccer, not American football
+like-062	efootball-pes-2020	11	yearly sports simulation, but soccer
 like-062	efootball-pes-2021-season-update	00	soccer, not American football
 like-062	espn-nfl-2k5	33	beloved NFL simulation
 like-062	fifa-18	01	soccer, not American football

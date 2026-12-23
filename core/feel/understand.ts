@@ -188,7 +188,8 @@ function readWishes(feel: Feel, text: string, isSpelledRight: (word: string) => 
     sign = { ...sign, degree: null };
   };
   const readUntil = (end: number) => {
-    for (const phrase of phrasesOf(vocabulary, words.slice(from, end))) {
+    const phrases = phrasesOf(vocabulary, words.slice(from, end));
+    for (const phrase of phrases.filter((one, index) => !isDescribed(one, phrases[index - 1]))) {
       if (typeof phrase !== "string") wish(phrase);
       else if (!saysNothing(phrase)) {
         // A word that names of games are full of isn't a slip of the finger. Then nothing here fits it.
@@ -212,6 +213,10 @@ function readWishes(feel: Feel, text: string, isSpelledRight: (word: string) => 
   readUntil(words.length);
   if (unknown.length > 0) left.push(unknown.join(" "));
 }
+
+/** "Funny characters" says what they are like, and not that the story lives from them. */
+const isDescribed = (phrase: Meaning | string, before: Meaning | string | undefined): boolean =>
+  typeof before === "object" && typeof phrase === "object" && phrase.aspect.address === "story.characters";
 
 /** The longest sign that starts here. "No real end" and "one more go" have none, because these are things that a game can have. */
 function signAt(vocabulary: Vocabulary, words: string[], from: number, index: number): { sign: Sign; length: number } | null {

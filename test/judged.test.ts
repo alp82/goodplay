@@ -30,7 +30,7 @@ describe("the recommendations", async () => {
 
   test("answer every question that they answered before", () => {
     const silent = measured.filter(({ question, first12 }) => first12 === null && limit.questions[question.id]?.[1] != null);
-    expect(silent.map(({ question }) => question.id), HELP).toEqual([]);
+    expect(silent.map(({ question }) => question.id), "They bring up nothing any more, or mostly games that nobody has judged. docs/judged.md says how to have them judged.").toEqual([]);
   });
 });
 
@@ -40,7 +40,7 @@ describe("a sentence, with the whole list and the names of real games,", async (
   const read = async (text: string) => {
     const { like, more, less, never, left } = await understand(sql, text);
     const said = (aspects: { address: string }[]) => aspects.map(({ address }) => address).join(" ");
-    return Object.fromEntries(Object.entries({ like: like.map(({ name }) => name).join(", "), more: said(more), less: said(less), never: said(never), left: left.join(" ") }).filter(([, text]) => text !== ""));
+    return Object.fromEntries(Object.entries({ like: like.map(({ name }) => name).join(", "), more: said(more), less: said(less), never: said(never), left: left.join(" ") }).filter(([, value]) => value !== ""));
   };
 
   test.each([
@@ -56,6 +56,7 @@ describe("a sentence, with the whole list and the names of real games,", async (
     ["takes a word as it is when it is one", "a career in curling", { more: "shape.again.new_career play.sport" }],
     ["guesses at a slip of the finger", "a mistery with puzzels", { more: "story.mystery any.puzzles" }],
     ["doesn't take a word for the label it stands in", "my whole family is broke", { more: "story.bonds.whole_family", left: "broke" }],
+    ["knows what characters are like from how much they matter", "racing with funny characters", { more: "move.racing humor.amount" }],
     ["wants a game that works without sound", "no sound", { more: "asks.works_without.sound" }],
   ])("%s", async (_, text, understood) => {
     expect(await read(text)).toEqual(understood);
