@@ -13,6 +13,7 @@ import { Cover, coverArt } from "./cover";
 import { Name } from "./name";
 import { Score, Sides } from "./score";
 import { useSide } from "./side";
+import { SayCorner } from "./taste/say";
 
 const SCREENS: Screen[] = ["desk", "tablet", "phone"];
 /** How wide the wall gets, for choosing a picture that is sharp but not larger than needed. */
@@ -36,10 +37,17 @@ interface WallProps<Game extends GameCard> {
   forBoth?: Game[];
   /** What the games were chosen by. When it changes, the covers that stay move to their new places. */
   chosenBy?: string;
+  /** For a wall where something else than the score makes a cover big. */
+  sizeOf?: (game: Game) => CoverSize;
+  /** Something that sets a game apart from the others here, as a sign on its cover. */
+  sign?: (game: Game) => ReactNode;
+  /** What stands below the note. Only the biggest covers have room for it. */
+  more?: (game: Game) => ReactNode;
 }
 
 /** Games as covers on a wall. The better the score of the chosen side, the bigger the cover. */
-export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLines = 2, inOrder = false, first = false, forBoth = games, chosenBy = "" }: WallProps<Game>) {
+export function Wall<Game extends GameCard>(props: WallProps<Game>) {
+  const { games, name = "wall", note, noteLines = 2, inOrder = false, first = false, forBoth = games, chosenBy = "", sizeOf, sign, more } = props;
   const list = useRef<HTMLUListElement>(null);
   // The arrow keys are a shortcut. Every cover is a link that Tab reaches too.
   useEffect(() => {
@@ -57,10 +65,10 @@ export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLi
   }, [cameBack]);
 
   const side = useSide();
-  const sizes = games.map((game) => coverSize(game, side));
+  const sizes = games.map((game) => sizeOf?.(game) ?? coverSize(game, side));
   const words = games.map((game, index) => ({ name: heldTogether(game.name), size: sizes[index]!, note: note?.(game) ?? null }));
   const withNotes = words.some((game) => game.note);
-  const usual = forBoth.map((game) => coverSize(game, "both"));
+  const usual = forBoth.map((game) => sizeOf?.(game) ?? coverSize(game, "both"));
   const layouts = SCREENS.map((screen) => {
     const wishes = { withNotes, inOrder };
     return { screen, layout: side === "both" ? layoutWall(sizes, screen, wishes) : layoutLike(usual, sizes, screen, wishes) };
@@ -87,6 +95,8 @@ export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLi
               size={sizes[index]!}
               places={places}
               note={words[index]!.note}
+              sign={sign?.(game)}
+              more={more?.(game)}
               side={side}
               first={first && index < FIRST_SCREEN}
             />
@@ -132,11 +142,13 @@ interface BrickProps {
   size: CoverSize;
   places: BrickPlace[];
   note: string | null;
+  sign: ReactNode;
+  more: ReactNode;
   first: boolean;
   side: Side;
 }
 
-function Brick({ game, list, size, places, note, first, side }: BrickProps) {
+function Brick({ game, list, size, places, note, sign, more, first, side }: BrickProps) {
   const path = withSide(gamePath(game), side);
   const style: Record<string, string> = { "--name": `game-${game.id}` };
   for (const { screen, columns, column, row, span, down, alone } of places) {
@@ -163,10 +175,13 @@ function Brick({ game, list, size, places, note, first, side }: BrickProps) {
             </span>
             {size > 1 && <Sides game={game} side={side} />}
             {note && <span className="note" title={note}><bdi>{note}</bdi></span>}
+            {more}
           </span>
           <Score game={game} side={side} look={size === 1 ? "line" : "ring"} />
         </span>
       </Link>
+      {sign}
+      <SayCorner game={game} />
     </li>
   );
 }

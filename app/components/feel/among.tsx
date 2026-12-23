@@ -9,15 +9,17 @@ interface AmongFiltersProps {
   side: Side;
   platforms: FilterOption[];
   onChange: (among: Among) => void;
+  /** The page that it stands on. */
+  action?: string;
 }
 
 /** What somebody can play at all: on which platform, and from which years. */
-export function AmongFilters({ mix, side, platforms, onChange }: AmongFiltersProps) {
+export function AmongFilters({ mix, side, platforms, onChange, action = "/feel" }: AmongFiltersProps) {
   const { pill, onSubmit } = useChoices((params) => onChange(readMix(params).among));
   const { platform, from, to } = mix.among;
   return (
     <search className="filters among" aria-label="Which games">
-      <Form action="/feel" onSubmit={onSubmit}>
+      <Form action={action} onSubmit={onSubmit}>
         {/* The sentence goes along where no script runs. */}
         {mix.like.map((id) => (
           <input key={id} type="hidden" name="like" value={id} />

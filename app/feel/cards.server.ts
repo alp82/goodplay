@@ -3,7 +3,7 @@ import { cardColumns, type GameCard, readFilter } from "../../core/catalog/searc
 import type { Database } from "../../core/db/client.ts";
 import { type FeelPage, type FeelQuery, type FeelResult, findByFeel } from "../../core/feel/index.ts";
 import { type Feel, readFeel } from "../../core/feel/memory.ts";
-import { readCards } from "../../core/feel/search.ts";
+import { type OwnFit, readCards } from "../../core/feel/search.ts";
 import { judgedAs } from "./judged.server.ts";
 import type { Amount, Labels, Mix, Wish } from "./query.ts";
 import { FIRST_CARDS, WORDS } from "./words.ts";
@@ -48,10 +48,10 @@ const EXAMPLES: Example[] = [
   { says: "Glorious chaos, but no gore", wishes: [{ key: "feel.mayhem", amount: "lots" }, { key: "warnings.gore", amount: "never" }] },
 ];
 
-/** One page of the wall for a sentence, and the cards that could change it next. */
-export async function askByFeel(sql: Database, mix: Mix, page: number): Promise<FeelAnswer> {
+/** One page of the wall for a sentence, and the cards that could change it next. `own` puts the games first that also fit somebody's taste. */
+export async function askByFeel(sql: Database, mix: Mix, page: number, own?: OwnFit): Promise<FeelAnswer> {
   const query = queryFor(mix, page);
-  const [{ ideas, ...answer }, feel] = await Promise.all([findByFeel(sql, query), readFeel(sql)]);
+  const [{ ideas, ...answer }, feel] = await Promise.all([findByFeel(sql, query, own), readFeel(sql)]);
   const labels = Object.fromEntries([...answer.more, ...answer.less, ...answer.never, ...ideas].map(({ address, label }) => [address, label.toLowerCase()]));
   if (!feel) return { ...answer, cards: [], examples: [], labels };
   // The demo has a list of its own, without any of these.

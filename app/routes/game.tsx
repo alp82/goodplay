@@ -17,6 +17,7 @@ import { MadeUp, Score } from "../components/score";
 import { useSide } from "../components/side";
 import { SizeRule } from "../components/size-rule";
 import { Strip } from "../components/strip";
+import { OwnTake, useOwnMatch } from "../components/taste/own-take";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { type Alike, alike } from "../feel/alike.server.ts";
@@ -66,6 +67,7 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
   useEffect(() => void landed.add(game.id), [game.id]);
   const score = useRef<HTMLSpanElement>(null);
   useWaitUntilSeen(score);
+  const own = useOwnMatch(game.id);
   const side = useSide();
   const forBoth = useMemo(() => chooseWall(similar, "both"), [similar]);
   const hung = useMemo(
@@ -79,8 +81,11 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
       {game.scene && <Scene picture={game.scene} />}
       <article className="game" data-scene={game.scene ? "" : undefined}>
         <header className="game-head">
-          <div className="game-cover" style={coverArt(game.coverImageId)}>
-            <Cover imageId={game.coverImageId} name={game.name} sizes={game.scene ? "(max-width: 760px) 36vw, 400px" : "(max-width: 760px) 66vw, 540px"} first />
+          <div className="game-side">
+            <div className="game-cover" style={coverArt(game.coverImageId)}>
+              <Cover imageId={game.coverImageId} name={game.name} sizes={game.scene ? "(max-width: 760px) 36vw, 400px" : "(max-width: 760px) 66vw, 540px"} first />
+            </div>
+            <OwnTake game={game} own={own} />
           </div>
           <div className="game-words">
             <h1 style={titleSize(game.name)} data-long={room(game.name) > LONG_NAME || undefined}>
@@ -97,7 +102,7 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
                 .join(", ")}
             </p>
             {facts.platforms.length > 0 && <p className="runs-on">On {listed(facts.platforms.map((platform) => shortPlatform(platform.name)))}</p>}
-            {feel && <OwnFeel game={game} feel={feel} />}
+            {feel && <OwnFeel game={game} feel={feel} yours={own.data?.yours} off={own.data?.off} />}
             <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
               <h2 id="score-heading" className="visually-hidden">
                 Score

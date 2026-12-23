@@ -13,8 +13,6 @@ import type { Leaning, TasteForm } from "./verdicts.ts";
 const QUALITY = 0.08;
 /** The rank of a game without any, a little below the average. */
 const NO_RANK = 65;
-/** With fewer loved games than this, nobody can say what somebody likes. */
-export const ENOUGH_LOVED = 3;
 
 /** What the catalog knows about the games with a fingerprint, by row. */
 export interface Shelf {

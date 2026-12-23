@@ -4,6 +4,8 @@ import type { Taste } from "./taste.ts";
 /** One place on somebody's wall. */
 export interface Place {
   row: number;
+  /** How many games fit better. A wall is mixed, so this isn't where it hangs. */
+  better: number;
   /** The kind of games it stands for, by its number. Null when it stands for none in particular. */
   strand: number | null;
   /** Unlike anything they named, and still it could be for them. */
@@ -40,6 +42,7 @@ export function wallFor(taste: Taste, strands: Strand[], allowed: (row: number) 
   const best = [...value.keys()]
     .filter((row) => !said.has(row) && !shelf.editions[row]!.some((name) => played.has(name)) && allowed(row))
     .toSorted((a, b) => value[b]! - value[a]! || a - b);
+  const better = new Map(best.map((row, place) => [row, place]));
   const shots = longShots(taste, best);
   const isShot = new Set(shots);
   const lines = strands.map(() => [] as number[]);
@@ -59,7 +62,7 @@ export function wallFor(taste: Taste, strands: Strand[], allowed: (row: number) 
   const hang = (line: number[], strand: number | null, longShot = false) => {
     const row = line.shift()!;
     for (const name of [...shelf.series[row]!, ...shelf.editions[row]!]) counts.set(name, (counts.get(name) ?? 0) + 1);
-    places.push({ row, strand, longShot });
+    places.push({ row, better: better.get(row)!, strand, longShot });
   };
   while (places.length < MOST_PLACES) {
     if (places.length >= FIRST_SHOT && (places.length - FIRST_SHOT) % SHOT_EVERY === 0 && next(shots) !== undefined) {

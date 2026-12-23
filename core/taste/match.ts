@@ -1,6 +1,7 @@
 import { tellShared } from "../feel/shared.ts";
 import { canPutOff } from "./strands.ts";
-import { ENOUGH_LOVED, type Taste } from "./taste.ts";
+import type { Taste } from "./taste.ts";
+import { ENOUGH_LOVED } from "./verdicts.ts";
 
 /**
  * How well one game fits, in words and never as a number: a number beside the
@@ -64,13 +65,13 @@ const [PLENTY, ABOUT, HARDLY] = [6, 7.5, 3.5];
 /** So far a game that wasn't for somebody has to pull another one down to be worth a warning. */
 const WARNS = -0.1;
 
-/** `against` is what puts somebody off, by column. */
-export function reasonsFor(taste: Taste, against: number[], row: number): Reasons {
+/** `against` is what puts somebody off, and `unnamed` are traits that a page has no word for. Both by column. */
+export function reasonsFor(taste: Taste, against: number[], row: number, unnamed: number[] = []): Reasons {
   const { feel, fit, leanings } = taste;
   const pulls = fit.pulls(row).filter((one) => one.row !== row);
   const loved = pulls.filter(({ verdict, by }) => verdict === "loved" && by > LEAST_PULL);
   const like = loved.filter(({ by }) => by >= SPEAKS * loved[0]!.by).slice(0, MOST_LIKE).map((one) => one.row);
-  const without = [...leanings].flatMap(([column, leaning]) => (leaning === "for" ? [] : [column]));
+  const without = [...unnamed, ...[...leanings].flatMap(([column, leaning]) => (leaning === "for" ? [] : [column]))];
   return { like, shared: tellShared(feel, like, row, { count: MOST_SHARED, without }), but: warnings(taste, against, row, pulls, like) };
 }
 

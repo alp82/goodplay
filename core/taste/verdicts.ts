@@ -21,8 +21,10 @@ export const LEANINGS = ["for", "either", "against"] as const;
 export type Leaning = (typeof LEANINGS)[number];
 
 export interface Said {
-  /** The game's number in the catalog. */
+  /** The game's number in the catalog, as in the address of its page. */
   id: number;
+  /** So that somebody who opens their own file can read it. The server never gets it. */
+  name?: string;
   verdict: Verdict;
   /** When, in milliseconds since 1970, so that the newer of two wins. */
   at: number;
@@ -41,8 +43,11 @@ export interface TasteForm {
 
 export const EMPTY_FORM: TasteForm = { goodplay: "taste", version: FORM_VERSION, games: [], traits: {} };
 
+/** Fewer loved games than this say nothing about a taste. */
+export const ENOUGH_LOVED = 3;
 /** More than anybody has played, and few enough that a page can send them. */
 export const MOST_GAMES = 3000;
+const LONGEST_NAME = 300;
 const MOST_TRAITS = 200;
 const ADDRESS = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/;
 
@@ -58,7 +63,9 @@ export function readForm(from: unknown): TasteForm | null {
     if (!isRecord(one) || !isId(one.id) || !isOneOf(VERDICTS, one.verdict)) continue;
     const at = typeof one.at === "number" && Number.isFinite(one.at) && one.at > 0 ? Math.round(one.at) : 1;
     const before = games.get(one.id);
-    if (!before || before.at <= at) games.set(one.id, { id: one.id, verdict: one.verdict, at });
+    if (before && before.at > at) continue;
+    games.delete(one.id);
+    games.set(one.id, { id: one.id, ...(typeof one.name === "string" && { name: one.name.slice(0, LONGEST_NAME) }), verdict: one.verdict, at });
   }
   const traits = Object.entries(isRecord(from.traits) ? from.traits : {})
     .filter((entry): entry is [string, Leaning] => ADDRESS.test(entry[0]) && isOneOf(LEANINGS, entry[1]))
@@ -77,9 +84,9 @@ export function joinForms(one: TasteForm, other: TasteForm): TasteForm {
 }
 
 /** The same form with another word about one game, or without any. */
-export function say(form: TasteForm, id: number, verdict: Verdict | null, at: number): TasteForm {
+export function say(form: TasteForm, { id, name }: { id: number; name: string }, verdict: Verdict | null, at: number): TasteForm {
   const others = form.games.filter((said) => said.id !== id);
-  return { ...form, games: verdict === null ? others : [...others, { id, verdict, at }] };
+  return { ...form, games: verdict === null ? others : [...others, { id, name, verdict, at }].slice(-MOST_GAMES) };
 }
 
 /** The same form with another word about a trait. Null leaves it to what the games say. */

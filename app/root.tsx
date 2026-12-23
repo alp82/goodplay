@@ -21,6 +21,7 @@ import { EmptySpot } from "./components/empty-spot";
 import { Mark } from "./components/icons";
 import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
+import { TasteLayer } from "./components/taste/layer";
 import { sql } from "./database.server";
 import mark from "./mark.svg?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
@@ -69,6 +70,9 @@ export function Layout({ children }: { children: ReactNode }) {
             Goodplay
           </Link>
           <nav aria-label="Main">
+            <NavLink to={withSide("/for-you", side)} className="nav-you">
+              For you
+            </NavLink>
             <NavLink to={withSide("/feel", side)}>
               <span className="long">Find by feel</span>
               <span className="short">By feel</span>
@@ -77,9 +81,9 @@ export function Layout({ children }: { children: ReactNode }) {
               <span className="long">All games</span>
               <span className="short">Games</span>
             </NavLink>
-            <NavLink to="/about">
-              <span className="long">How the score works</span>
-              <span className="short">Score</span>
+            {/* On a phone there is no room for it. The footer has it too. */}
+            <NavLink to="/about" className="long">
+              How the score works
             </NavLink>
           </nav>
           <SearchForm />
@@ -90,11 +94,12 @@ export function Layout({ children }: { children: ReactNode }) {
             Game data from <a href="https://www.igdb.com/">IGDB.com</a>. Steam review totals from{" "}
             <a href="https://store.steampowered.com/">Steam</a>. Some names and links from{" "}
             <a href="https://www.wikidata.org/">Wikidata</a>. Goodplay is not affiliated with or endorsed by any of them.{" "}
-            <Link to="/about#sources">About our sources</Link>
+            <Link to="/about">How the score works</Link> and <Link to="/about#sources">where it comes from</Link>
           </p>
         </footer>
         <Arrival />
         <Controller />
+        <TasteLayer />
         <ScrollRestoration />
         <Scripts />
       </body>
