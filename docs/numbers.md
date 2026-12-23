@@ -531,3 +531,9 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `KEPT` | 20 | Filled catalogs that stay on the server for tests, 10 MB each, because every worktree has its own | nobody |
+
+### `test/support/leftovers.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LONGEST_RUN` | 2 hours | After that a test's database is dropped although nobody can tell whether its run is over. One that somebody is connected to stays | leftovers |

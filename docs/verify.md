@@ -23,7 +23,7 @@ A small change takes 5 to 20 seconds. More than twelve test files are a big job.
 
 The quick rows and the twelve nearest test files come first. The other tests wait until those are fine.
 
-The tests have a database server of their own in memory. `npm run verify` starts it, and `npm run db:test` does the same for `npx vitest run test/scoring.test.ts`. They never touch your catalog.
+The tests have a database server of their own in memory. `npm run verify` starts it, and `npm run db:test` does the same for `npx vitest run test/scoring.test.ts`. They never touch your catalog. Each run begins by dropping the databases that killed runs have left there.
 
 GitHub runs `--all` for every push and pull request, without secrets: [`.github/workflows/verify.yml`](../.github/workflows/verify.yml).
 

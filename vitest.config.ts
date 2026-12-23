@@ -9,6 +9,7 @@ export default defineConfig({
     include: ["test/**/*.test.ts"],
     // Set here, so that no test and no command that one starts can reach the real catalog, whatever .env says.
     env: { DATABASE_URL: TEST_DATABASE_URL, GOODPLAY_DATABASE: "" },
+    globalSetup: "test/support/leftovers.ts",
     // Every file that needs a database makes its own on that server.
     maxWorkers: Math.min(6, availableParallelism()),
     testTimeout: 20_000,
