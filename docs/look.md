@@ -45,6 +45,16 @@ A game's page stands in front of its own wide picture. [`core/igdb/scene.ts`](..
 - **Without a picture** the page has the glow of its cover and a larger cover. That is a page of its own and not a hole where something is missing.
 - **IGDB serves widths of 1280, 1920 and 3840 pixels.** `sources` offers only those that the picture really has.
 
+## How to play it
+
+Right below the score stands a row of signs, each with a word: with whom one plays, in which language, and from what age ([`how-to-play.tsx`](../app/components/how-to-play.tsx)). It answers "can we play this tonight?" before anybody reads the rest.
+
+- **A sign only for what is so.** Nobody wants to read a table of yes and no, and IGDB's "no" mostly means that nobody filled it in.
+- **The number belongs to the place:** "2 on one screen, up to 4 online", and "2 on one screen or online" where it is the same.
+- **One language, the reader's own**, as their browser names it. Voices in another one are named only to those who don't get their own. The rest is a link away, among the facts.
+- **"No German known"** and never "Not in German", because of 43 well-known games like that about four have it. Where IGDB names one or two languages only, its list is unfinished, and the sign names what is known: "In English".
+- **One age rating**, with the sign that stands on the box. The reader's region decides, then what most games have.
+
 ## Awards
 
 Below the score stand at most six awards: what for in bold, then who gave it and when. Those for the whole game come first, such as "Game of the Year". The others are counted, and the credit leads to all of them.

@@ -51,7 +51,7 @@ const VOCABULARY: Record<string, { field: string; names: Record<number, string> 
   },
   game_modes: {
     field: "name",
-    names: { 1: "Single player", 2: "Multiplayer", 3: "Co-operative", 4: "Split screen", 5: "Massively Multiplayer Online (MMO)" },
+    names: { 1: "Single player", 2: "Multiplayer", 3: "Co-operative", 4: "Split screen", 5: "Massively Multiplayer Online (MMO)", 6: "Battle Royale" },
   },
   player_perspectives: {
     field: "name",
@@ -60,7 +60,20 @@ const VOCABULARY: Record<string, { field: string; names: Record<number, string> 
       7: "Virtual Reality",
     },
   },
+  language_support_types: { field: "name", names: { 1: "Audio", 2: "Subtitles", 3: "Interface" } },
+  age_rating_organizations: { field: "name", names: { 1: "ESRB", 2: "PEGI", 3: "CERO", 4: "USK", 5: "GRAC", 6: "CLASS_IND", 7: "ACB" } },
 };
+
+const LANGUAGES: [id: number, name: string, locale: string][] = [
+  [7, "English", "en-US"], [8, "English (UK)", "en-GB"], [12, "French", "fr-FR"], [16, "Japanese", "ja-JP"],
+  [2, "Chinese (Simplified)", "zh-CN"], [18, "Norwegian", "nb-NO"], [21, "Portuguese (Brazil)", "pt-BR"], [27, "German", "de-DE"],
+];
+
+/** Some of what the boards say, under IGDB's own ids. */
+const AGE_RATINGS: [id: number, rating: string, organization: number][] = [
+  [1, "RP", 1], [3, "E", 1], [5, "T", 1], [6, "M", 1], [8, "3", 2], [10, "12", 2], [12, "18", 2], [16, "D", 3], [18, "0", 4],
+  [20, "12", 4], [28, "L", 6], [35, "PG", 7], [37, "MA 15+", 7], [39, "RC", 7],
+];
 
 const PLATFORMS: [id: number, name: string, abbreviation: string, type: number, family?: number][] = [
   [3, "Linux", "Linux", 4],
@@ -73,7 +86,7 @@ const PLATFORMS: [id: number, name: string, abbreviation: string, type: number, 
   [39, "iOS", "iOS", 4],
   [48, "PlayStation 4", "PS4", 1, 1],
   [49, "Xbox One", "XONE", 1, 2],
-  [130, "Nintendo Switch", "Switch", 5, 5],
+  [130, "Nintendo Switch", "Switch", 1, 5],
   [167, "PlayStation 5", "PS5", 1, 1],
   [169, "Xbox Series X|S", "Series X|S", 1, 2],
 ];
@@ -87,6 +100,8 @@ export function putVocabulary(tables: IgdbTables): void {
       tables.put(endpoint, { id: Number(id), [field]: name, ...page });
     }
   }
+  for (const [id, name, locale] of LANGUAGES) tables.put("languages", { id, name, native_name: name, locale });
+  for (const [id, rating, organization] of AGE_RATINGS) tables.put("age_rating_categories", { id, rating, organization });
   for (const [id, name, abbreviation, type, family] of PLATFORMS) {
     tables.put("platforms", {
       id,

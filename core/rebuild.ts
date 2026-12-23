@@ -1,6 +1,7 @@
 import { rebuildCatalog, rebuildSearchNames } from "./catalog/rebuild.ts";
 import { storeCorrections } from "./catalog/corrections.ts";
 import { rebuildFoldings } from "./catalog/foldings.ts";
+import { rebuildWays } from "./catalog/ways.ts";
 import { rebuildCritics } from "./critics/index.ts";
 import type { Database, Queryable } from "./db/client.ts";
 import { LOCK } from "./db/locks.ts";
@@ -65,6 +66,7 @@ export async function rebuildAll(
     await timed("critics", () => rebuildCritics(tx, now()));
     await timed("scores", () => rebuildScores(tx, now()));
     await timed("catalog", () => rebuildCatalog(tx, now()));
+    await timed("ways to play", () => rebuildWays(tx));
     await timed("search names", () => rebuildSearchNames(tx));
     const after = await takeStock(tx);
     if (options.doubt) assertLittleLost(before, after);

@@ -1,6 +1,6 @@
 import type { IgdbClient } from "./client.ts";
 import { assertGameShape, GAME_FIELDS, type IgdbGame } from "./shapes.ts";
-import { GAME_TYPE, SHOP_WORDS, TERM_ENDPOINTS, termFields } from "./terms.ts";
+import { GAME_MODE, GAME_TYPE, GENRE, LANGUAGE_SUPPORT, PLATFORM_TYPE, SHOP_WORDS, TERM_ENDPOINTS, termFields, WII_U } from "./terms.ts";
 
 export interface CheckResult {
   name: string;
@@ -82,7 +82,7 @@ export async function checkIgdb(client: IgdbClient): Promise<CheckResult[]> {
   });
 
   const yesterday = Math.floor(Date.now() / 1000) - 86_400;
-  for (const endpoint of ["games", "release_dates", "external_games", "involved_companies", "game_localizations", "collection_memberships", "keywords"]) {
+  for (const endpoint of ["games", "release_dates", "external_games", "involved_companies", "game_localizations", "collection_memberships", "language_supports", "keywords"]) {
     await check(`Changes by updated_at: ${endpoint}`, async () => {
       const count = await client.count(endpoint, `updated_at >= ${yesterday}`);
       return { ok: true, detail: `${count} changed in the last day` };
@@ -109,4 +109,35 @@ const EXPECTED_NAMES: Record<string, Record<number, RegExp>> = {
   game_statuses: { 6: /cancel/i, 7: /rumou?r/i },
   date_formats: { 0: /D/, 1: /^YYYY-?M+$/, 2: /^YYYY$/, 3: /Q1/, 6: /Q4/, 7: /TBD/ },
   themes: { 42: /erotic/i },
+  game_modes: {
+    [GAME_MODE.alone]: /single/i,
+    [GAME_MODE.multiplayer]: /^multiplayer/i,
+    [GAME_MODE.coop]: /co-?op/i,
+    [GAME_MODE.splitScreen]: /split/i,
+    [GAME_MODE.mmo]: /mmo/i,
+    [GAME_MODE.battleRoyale]: /royale/i,
+  },
+  language_support_types: {
+    [LANGUAGE_SUPPORT.voices]: /audio/i,
+    [LANGUAGE_SUPPORT.subtitles]: /subtitle/i,
+    [LANGUAGE_SUPPORT.interface]: /interface/i,
+  },
+  age_rating_organizations: { 1: /esrb/i, 2: /pegi/i, 3: /cero/i, 4: /usk/i, 5: /grac/i, 6: /class/i, 7: /acb/i },
+  platform_types: { [PLATFORM_TYPE.console]: /console/i, [PLATFORM_TYPE.arcade]: /arcade/i, [PLATFORM_TYPE.portable]: /portable/i },
+  platforms: { [WII_U]: /wii u/i },
+  genres: {
+    [GENRE.fighting]: /fighting/i,
+    [GENRE.shooter]: /shooter/i,
+    [GENRE.platform]: /platform/i,
+    [GENRE.puzzle]: /puzzle/i,
+    [GENRE.racing]: /racing/i,
+    [GENRE.realTimeStrategy]: /real time/i,
+    [GENRE.sport]: /sport/i,
+    [GENRE.strategy]: /^strategy/i,
+    [GENRE.turnBasedStrategy]: /turn-based/i,
+    [GENRE.tactical]: /tactical/i,
+    [GENRE.quiz]: /quiz/i,
+    [GENRE.cardsAndBoards]: /card/i,
+    [GENRE.moba]: /moba/i,
+  },
 };
