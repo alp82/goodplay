@@ -3,9 +3,9 @@ import type { Database, Fragment, Queryable } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
 import { Doubt } from "../doubt.ts";
 import { type Clock, sleepUntil, systemClock } from "../limiter.ts";
+import { countsForMain, sureIds } from "../matching/counts.ts";
 import { recordObservations } from "../scoring/observations.ts";
 import { rescoreGames } from "../scoring/rebuild.ts";
-import { countsForMain } from "../scoring/votes.ts";
 import { SOURCES } from "../sources.ts";
 import { type ReviewPart, type SteamAnswer, type SteamClient, STEAM_REVIEW_FILTERS } from "./client.ts";
 import { type AppWithExtras, dueExtras, lastDays, storeExtras } from "./extras.ts";
@@ -184,13 +184,12 @@ export const steamApps = (sql: Queryable, now: Date): Fragment => sql`
         when s.result = 'reviews' and o.id is null then 'given to another game'
         else s.result
       end as state
-    from external_ids e
+    from ${sureIds(sql, "steam")} e
     join games g on g.id = e.game_id and g.removed_at is null
     left join steam_checks s on s.app_id = e.external_id
     left join observations o on o.game_id = e.game_id and o.source = 'steam' and o.subject = e.external_id and o.ended_at is null
     left join foldings f on f.game_id = g.id
-    left join catalog c on c.game_id = case when f.game_id is null or ${countsForMain(sql, sql`f.kind`, sql`e.source`)} then coalesce(f.main_game_id, g.id) end
-    where e.source = 'steam' and e.decision = 'verified'
+    left join catalog c on c.game_id = case when f.game_id is null or ${countsForMain(sql, sql`f.kind`, sql`'steam'`)} then coalesce(f.main_game_id, g.id) end
   ) app`;
 
 /** Whether an app of `steamApps` is to be asked about now. */
@@ -236,8 +235,7 @@ async function storeAnswer(
   return sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(${LOCK.calculation})`;
     const [match] = await tx`
-      select from external_ids
-      where game_id = ${app.gameId} and source = 'steam' and external_id = ${app.appId} and decision = 'verified'`;
+      select from ${sureIds(tx, "steam")} e where game_id = ${app.gameId} and external_id = ${app.appId}`;
     if (!match) return "taken";
     const votes = answer.kind === "totals" ? answer.positive + answer.negative : 0;
     if (answer.kind !== "error" && !trust && app.votes >= ENOUGH_REVIEWS && votes < app.votes / 2 && !(await isBelieved(tx, app, at))) {
