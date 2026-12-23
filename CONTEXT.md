@@ -174,6 +174,12 @@ _Avoid_: score (that is what critics and players say)
 **Essence**
 The six scores that make a game what it is, compared with all others.
 
+**Judged list**
+A question with a _grade_ for every game that could answer it, from 0 (doesn't fit) to 3 (exactly this). Two _judges_ gave it without seeing each other or where a game came from. It has nothing to do with a _judged game_, which has a fingerprint.
+
+**Open and blind questions**
+Open ones may be looked at while something is mended. Blind ones are read by nobody, so only these say how good a recommendation is.
+
 ## Somebody's own taste
 
 **Verdict**

@@ -31,28 +31,29 @@ No code there knows a particular trait, and a game counts as soon as it has a fi
 
 ## How we know that it works
 
-There are no real ratings to measure with. So 33 invented players in [`players.ts`](../core/taste/players.ts) say what they love, find fine and don't want. `npm run taste` hides a quarter of what each of them said, four times, and looks where the loved games turn up among all the others. It takes a few seconds, reads the catalog and changes nothing.
+There are no real ratings to measure with. So 55 invented players in [`players.ts`](../core/taste/players.ts) and [`blind-players.ts`](../core/taste/blind-players.ts) say what they love, find fine and don't want. `npm run taste` hides a quarter of what each of them said, four times, and looks where the loved games turn up among all the others. It takes a few seconds, reads the catalog and changes nothing.
 
-Measured on 23 December 2026 with 5,502 games, for the 14 players whom nobody had looked at while the numbers were tuned:
+Measured on 23 December 2026 with 8,453 games, for 34 of the 36 players whom nobody had looked at while the numbers were tuned. Hardly any games of the other two have a fingerprint yet:
 
 | What picks the games | Hidden games among the first 24 | Among the first 100 | How often before a game that wasn't for them |
 |---|---:|---:|---:|
-| Their taste | 19% | 46% | 79% |
-| Their taste, mixed for the wall | 22% | 44% | 80% |
-| Games most like the loved ones | 15% | 35% | 69% |
-| The best known games | 5% | 14% | 20% |
-| The best scored games | 3% | 12% | 34% |
+| Their taste | 27% | 51% | 76% |
+| Their taste, mixed for the wall | 31% | 47% | 75% |
+| Games most like the loved ones | 24% | 45% | 67% |
+| The best known games | 3% | 9% | 22% |
+| The best scored games | 2% | 9% | 37% |
 
-- **The more games, the lower the first two columns.** With 2,328 games they said 32% and 62%, because fewer games competed for the same places. So compare only numbers from the same day. The last column stays about the same.
-- **It learns fast.** With one loved game, and nothing else said, 25% of the others are among the first 100. With three it is 37%, with eight 50%.
-- **Several tastes stay apart.** For players with more than one, every kind that was found hangs among the first 24.
-- **The words on a game's page hold.** Over all 33 players, they liked 96% of the hidden games that got "Made for you", 81% of "Your kind of game", 52% of "Worth a look", 38% of "Could go either way" and 24% of "Probably not for you".
+- **The more games, the lower the first two columns.** For the first 14 blind players they said 32% and 62% with 2,328 games and 17% and 41% with 8,453, because more games compete for the same places. The newer players have narrower tastes, and more of theirs is found. So compare only numbers from the same day. The last column stays about the same.
+- **It learns fast.** With one loved game, and nothing else said, 25% of the others are among the first 100. With three it is 38%, with eight 49%.
+- **Several tastes stay apart.** For players with more than one, 98% of the kinds that were found hang among the first 24.
+- **The words on a game's page hold.** Over the first 33 players, they liked 96% of the hidden games that got "Made for you", 81% of "Your kind of game", 52% of "Worth a look", 38% of "Could go either way" and 24% of "Probably not for you".
 
 ### Before you change a number
 
-- **Only the blind players count.** The other 19 were used for tuning, and the taste does better with them (65% among the first 100).
+- **Only the blind players count.** The other 19 were used for tuning, and the taste does better with them (63% among the first 100).
 - **Whoever tunes with a blind player has used them up.** Move them to `KNOWN` and have new ones written by somebody who doesn't know the method. This has happened once.
 - **Look at each player, and not only at the average.** `npm run taste` lists them all.
+- **`npm run judged` asks something else:** whether a judge who reads what a player said finds the wall fitting. Run both, see [`judged.md`](judged.md).
 - **Measure the words again** when `value` or `doubt` changes. Their limits are in `match.ts`.
 
 ### What it can't do

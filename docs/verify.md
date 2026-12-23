@@ -58,6 +58,7 @@ Older code breaks some of the rules. How often is written down, and may only fal
 - `verify/lint-baseline.json`: by file and rule. A file that isn't in it breaks none. What was too large already may grow by a twentieth.
 - `verify/budget.json`: the most that a page may weigh, in kB as it travels. `answers` are measured on the made-up catalog.
 - `verify/texts-from-before.json`: older texts that explain the interface.
+- `core/judged/lists/limit.json`: how good the recommendations are, by question. This one is the other way round, and must not fall by more than a point. `npm run judged -- save` writes it, see [judged.md](judged.md).
 
 After you cleaned something up or moved a file, run `npm run lint -- --update-baseline`. It only lowers counts and takes out texts that are gone. The budget is edited by hand.
 

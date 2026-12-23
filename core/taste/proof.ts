@@ -21,7 +21,9 @@ export interface Found {
 export interface TasteProof {
   games: number;
   players: { invented: "blind" | "known"; ways: Record<Way, Found>; each: { key: string; who: string; taste: Found; bestScored: Found }[] }[];
-  /** After so many loved games, and nothing else said, for the blind players. */
+  /** Players with too few games that have a fingerprint. Hiding a quarter of three games says nothing. */
+  leftOut: string[];
+  /** After so many loved games, and nothing else said, for the blind players with enough of them. */
   learning: { loved: number; found: Found }[];
   /** Of the kinds of games that somebody loves, how many hang among the first 24. */
   kinds: { with: number; share: number };
@@ -33,6 +35,10 @@ type Way = (typeof WAYS)[number];
 
 const FOLDS = 4;
 const LEARNING = [1, 3, 5, 8, 12];
+/** So many loved games need a fingerprint, or a player has hardly any that could be hidden. */
+const ENOUGH = 8;
+/** So many stay hidden when most is known. */
+const STAY_HIDDEN = 4;
 
 interface Said {
   loved: number[];
@@ -50,7 +56,9 @@ export async function proveTaste(sql: Database): Promise<TasteProof | null> {
   const rows = (list: string) => list.split(" ").flatMap((slug) => rowOf.get(slug) ?? []);
   const said = (player: Player): Said => ({ loved: rows(player.loved), fine: rows(player.fine), no: rows(player.notForMe) });
   const measure = (players: Player[], way: Way) => players.map((player) => hideAndSeek(feel, shelf, said(player), way));
-  const both = [["blind", BLIND], ["known", KNOWN]] as const;
+  const hasEnough = (player: Player, most = ENOUGH) => said(player).loved.length >= most;
+  const blind = BLIND.filter((player) => hasEnough(player));
+  const both = [["blind", blind], ["known", KNOWN]] as const;
   return {
     games: feel.prints.size,
     players: both.map(([invented, players]) => {
@@ -61,8 +69,10 @@ export async function proveTaste(sql: Database): Promise<TasteProof | null> {
         each: players.map(({ key, who }, index) => ({ key, who, taste: found.taste[index]!, bestScored: found.bestScored[index]! })),
       };
     }),
-    learning: LEARNING.map((loved) => ({ loved, found: average(BLIND.map((player) => learnFrom(feel, shelf, said(player), loved))) })),
-    kinds: kindsShown(feel, shelf, BLIND.filter(({ tastes }) => tastes > 1).map(said)),
+    leftOut: BLIND.filter((player) => !hasEnough(player)).map(({ key }) => key),
+    // The same players in every line, or more games would seem to teach less.
+    learning: LEARNING.map((loved) => ({ loved, found: average(blind.filter((player) => hasEnough(player, Math.max(...LEARNING) + STAY_HIDDEN)).map((player) => learnFrom(feel, shelf, said(player), loved))) })),
+    kinds: kindsShown(feel, shelf, blind.filter(({ tastes }) => tastes > 1).map(said)),
   };
 }
 
