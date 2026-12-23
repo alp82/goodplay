@@ -43,6 +43,34 @@ Measured on 23 December 2026 against `npm start` with 355,991 real games, on the
 
 Picking a side on a page that is open takes no answer from the server, except for the highest scores first and for "At least … points". There the list itself changes.
 
+## Finding by feel
+
+The server keeps all fingerprints in memory, because a search compares every one of them. Measured on 23 December 2026 with the built server on the same busy computer. The 20,000 were made from the real ones, with the scores changed a little.
+
+| Fingerprints | First search after the start | Memory | At most | A search, median | Slowest of 42 |
+|---:|---:|---:|---:|---:|---:|
+| none | 0.3 s | 105 MB | 139 MB | 8 ms | 20 ms |
+| 1,400 | 0.8 s | 199 MB | 269 MB | 32 ms | 118 ms |
+| 20,000 | 3.9 s | 396 MB | 443 MB | 104 ms | 197 ms |
+
+- **All other pages answer before the fingerprints are there.** They share the server with the reading, so with 20,000 a list took 0.8 s in the first seconds. Until then similar games go by genre and keywords only.
+- **New fingerprints are taken in every ten seconds** while pages are served. With 20,000 and a new one every two seconds, 95% of the searches took less than 185 ms, the slowest took 358 ms, and memory reached 536 MB.
+
+## Somebody's own taste
+
+Everything about a taste is worked out for each question, because nothing about a person is kept. Measured on 23 December 2026 with 2,400 real fingerprints and the built server, on the same busy computer: 24 invented lists of 10 to 100 games, none of them asked before.
+
+| Question | Median | Slowest of 24 | Answer |
+|---|---:|---:|---:|
+| Games for you: portrait, wall and reasons | 126 ms | 206 ms | 98 kB |
+| The next games at the start | 94 ms | 160 ms | 14 kB |
+| How well one game fits | 68 ms | 117 ms | 1 kB |
+| Finding by feel, for somebody | 91 ms | 145 ms | 27 kB |
+
+- **Most of it is comparing games.** The server keeps the last 400 games it compared with all others, so for 60 games it calculates 160 ms the first time and 35 ms after that. New fingerprints make all comparisons necessary again.
+- **Memory:** 269 MB after the start, and 322 MB after 140 such questions. In a minute with 1,175 of them, while new fingerprints arrived, it was 411 MB at most. Each game with a fingerprint takes 5 kB more than for finding by feel. With 20,000 fingerprints (made from the real ones, as above) that is 100 MB, and the kept comparisons and all the rest took another 56 MB.
+- **It takes turns with all other pages.** Somebody with 200 games keeps the server busy for 0.3 s, and with 20,000 fingerprints for 2.4 s. So it goes on with other answers after each game that is compared and each reason. A list that takes 11 ms alone took 63 ms while people with 200 games asked without a break. Before, it took 380 ms.
+
 ## What keeps it fast
 
 - **`catalog` holds one flat row per listed game.** Every order, and the highest scores of each side, has an index that ends in `game_id`, so a page of results is read straight from it.

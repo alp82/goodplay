@@ -163,7 +163,8 @@ b {
   color: #000;
 }
 
-:focus-visible {
+:focus-visible,
+[data-input="controller"] :focus {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
   border-radius: 8px;
@@ -2436,7 +2437,7 @@ summary {
     height: 28px;
   }
   .site-header nav {
-    gap: 18px;
+    gap: 16px;
     font-size: 0.9375rem;
   }
   .site-header nav .short {

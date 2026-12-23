@@ -1,7 +1,7 @@
 // Draws the pixel effects as sprite sheets with one row, so that CSS alone can play them.
-// node app/fx/draw.mjs <checkout of github.com/patch-gg/pixelfx>   (needs ImageMagick for WebP)
+// node app/fx/draw.mjs <checkout of github.com/patch-gg/pixelfx> [name ...]   (needs ImageMagick for WebP)
 import { spawnSync } from "node:child_process";
-import { rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -20,10 +20,15 @@ const sheets = {
   // For a score that lands on a card: a hard hit, whose ring breaks into arcs. The halves have the same colors.
   impact: { id: "impacts/parry", fps: 30, span: [0.05, 0.85], options: { palette: CRITICS, light: 0.35 }, right: { palette: PLAYERS, light: 0.35 } },
   ghost: { id: "critters/ghost", fps: 15, options: { palette: ROOM, light: 0 } },
+  // Somebody loves a game. pixelfx has no such effect, so this one is ours and lies beside this file.
+  love: { id: "pickups/heart-burst", own: "heart-burst.js", fps: 30, span: [0.02, 0.76], options: { light: 0.4 } },
 };
+for (const { id, own } of Object.values(sheets)) if (own) copyFileSync(join(out, own), join(root, "src/fx", `${id}.js`));
 
 const draw = (effect, options) => renderFrames(effect, { fps: 120, bg: "none", actor: false, options });
+const only = process.argv.slice(3);
 for (const [name, sheet] of Object.entries(sheets)) {
+  if (only.length > 0 && !only.includes(name)) continue;
   const effect = await loadEffect(sheet.id);
   const run = draw(effect, sheet.options);
   const right = sheet.right && draw(effect, sheet.right);

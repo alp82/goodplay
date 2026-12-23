@@ -4,7 +4,7 @@ import { type CatalogQuery, catalogPath, COUNT_LIMIT, readCatalogQuery, withSide
 import { findGames } from "../../core/catalog/search.ts";
 import { EmptySpot } from "../components/empty-spot";
 import { chosenFilters, Filters, WithoutFilters } from "../components/filters";
-import { Icon } from "../components/icons";
+import { Pages } from "../components/pages";
 import { PickOne } from "../components/pick";
 import { useSide } from "../components/side";
 import { SizeRule } from "../components/size-rule";
@@ -66,7 +66,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
             </p>
           </EmptySpot>
         )}
-        <Pages query={query} count={result.pageCount} more={result.hasMoreThanTotal} />
+        <Pages page={query.page} count={result.pageCount} more={result.hasMoreThanTotal} to={(page) => catalogPath({ ...query, page })} />
       </section>
     </main>
   );
@@ -106,29 +106,4 @@ function countText({ games, total, hasMoreThanTotal }: Route.ComponentProps["loa
   if (games.length === 0) return "There is nothing on this page.";
   if (hasMoreThanTotal) return `More than ${COUNT_LIMIT.toLocaleString("en")} games`;
   return `${total.toLocaleString("en")} ${total === 1 ? "game" : "games"}`;
-}
-
-function Pages({ query, count, more }: { query: CatalogQuery; count: number; more: boolean }) {
-  if (count < 2) return null;
-  const to = (page: number) => catalogPath({ ...query, page });
-  return (
-    <nav aria-label="Pages" className="pages">
-      {query.page > 1 && (
-        <Link to={to(Math.min(query.page - 1, count))} rel="prev" className="button quiet">
-          <Icon name="previous" />
-          Previous page
-        </Link>
-      )}
-      <span>
-        Page {query.page.toLocaleString("en")}
-        {!more && ` of ${count.toLocaleString("en")}`}
-      </span>
-      {query.page < count && (
-        <Link to={to(query.page + 1)} rel="next" className="button">
-          Next page
-          <Icon name="next" />
-        </Link>
-      )}
-    </nav>
-  );
 }

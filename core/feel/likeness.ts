@@ -122,6 +122,11 @@ export class Likeness {
       .toSorted((one, other) => other.weight - one.weight);
   }
 
+  /** What an aspect counts at its strongest. The rarer, the more, and nothing when it says little about how alike two games are. */
+  weight(column: number): number {
+    return this.#weights[column]!;
+  }
+
   /** How far a game stands out in an aspect, compared with the average game. */
   standsOut(row: number, column: number): number {
     const value = this.#prints.values[row * this.#prints.aspects.length + column]!;

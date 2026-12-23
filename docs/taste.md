@@ -1,0 +1,64 @@
+# Somebody's own taste
+
+Somebody says what they think of games they have played, and Goodplay finds games for them. There is no account. This explains where their list lives, how a taste is learned from it, and how we know that it works. How the pages look and move is in [`look.md`](look.md#games-for-you).
+
+## Where the list lives
+
+In the storage of their browser, under `goodplay.taste`, and nowhere else. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with a verdict and a time each, and the traits they corrected.
+
+- **The server works everything out anew for each question.** A page sends the list along in the body of a `POST` to `/taste/games`, `/taste/ask`, `/taste/match`, `/taste/cards` or `/taste/feel`. The names of the games stay in the browser.
+- **Nothing of it stays there.** No table, no log, no copy in between. An error logs only its name, because one from the database can hold the games that were asked for. What the server keeps in memory is how alike games are, which says nothing about a person.
+- **`test/taste-pages.test.ts` compares every table** before and after all these questions, and searches everything that was logged, also when the database breaks.
+- **The file they can save is the same list**, with the names, so that they can read it. Opening one adds to what is there, and of two verdicts about one game the newer one counts.
+
+The form has a version, and each verdict has its time, so that an account could take all of it over one day.
+
+## How a taste is learned
+
+[`core/taste/learn.ts`](../core/taste/learn.ts) needs only the fingerprints and the year of each game. It is a Gaussian process, a common way of guessing a whole landscape from a few points.
+
+1. **Every game is an arrow from the middle of all games** ([`space.ts`](../core/taste/space.ts)). So "has fighting, like nearly every game" says nothing, and "no fighting at all" says a lot.
+2. **Every verdict pulls the games around it up or down**, and only those near it. Somebody who loves cozy farms and horror gets both, and not what lies between them. Several verdicts about much the same game count together little more than one.
+3. **Games of the same time say more about each other.** Half of what one says about another fades with the years between them.
+4. **"Not for me" weighs less and reaches less far than "loved it".** People drop a game for one small reason, and that says little about the games around it.
+5. **How good a game is counts a little.** It decides between games that fit the same. How well a game is known doesn't count, or the wall would show what everybody knows.
+6. **A trait that somebody corrected** no longer makes two games alike. It counts for itself.
+
+From the same numbers come the kinds of games they love ([`strands.ts`](../core/taste/strands.ts)), the wall with a fair share for each kind and a long shot now and then ([`wall.ts`](../core/taste/wall.ts)), the words on a game's page ([`match.ts`](../core/taste/match.ts)) and the next question at the start ([`ask.ts`](../core/taste/ask.ts)).
+
+No code there knows a particular trait, and a game counts as soon as it has a fingerprint. Until then a verdict about it waits, and the page says how many do.
+
+## How we know that it works
+
+There are no real ratings to measure with. So 33 invented players in [`players.ts`](../core/taste/players.ts) say what they love, find fine and don't want. `npm run taste` hides a quarter of what each of them said, four times, and looks where the loved games turn up among all the others. It takes a few seconds, reads the catalog and changes nothing.
+
+Measured on 23 December 2026 with 2,328 games, for the 14 players whom nobody had looked at while the numbers were tuned:
+
+| What picks the games | Hidden games among the first 24 | Among the first 100 | How often before a game that wasn't for them |
+|---|---:|---:|---:|
+| Their taste | 32% | 62% | 81% |
+| Their taste, mixed for the wall | 32% | 59% | 79% |
+| Games most like the loved ones | 21% | 43% | 69% |
+| The best known games | 5% | 14% | 20% |
+| The best scored games | 3% | 12% | 34% |
+
+- **It learns fast.** With one loved game, and nothing else said, 29% of the others are among the first 100. With three it is 45%, with eight 58%.
+- **Several tastes stay apart.** For players with more than one, every kind that was found hangs among the first 24.
+- **The words on a game's page hold.** Over all 33 players, they liked 98% of the hidden games that got "Made for you", 83% of "Your kind of game", 61% of "Worth a look", 41% of "Could go either way" and 23% of "Probably not for you". "Hard to say" stands on a quarter of all pages.
+
+### Before you change a number
+
+- **Only the blind players count.** The other 19 were used for tuning, and the taste does better with them (74% among the first 100).
+- **Whoever tunes with a blind player has used them up.** Move them to `KNOWN` and have new ones written by somebody who doesn't know the method. This has happened once.
+- **Look at each player, and not only at the average.** `npm run taste` lists them all.
+- **Measure the words again** when `value` or `doubt` changes. Their limits are in `match.ts`.
+
+### What it can't do
+
+- **A taste without a pattern stays hard.** The invented ninth-grader loves Fortnite, Roblox, Undertale, Geometry Dash and Five Nights at Freddy's: what friends play, and what one hears about at school. These games have less in common than those of anybody else, and about 29 others are nearer to each of them than the next one they love. Among the first 100 are 38% of the hidden ones. All their games have a fingerprint, so more fingerprints don't change that.
+- **It knows a game and not the evening.** For that there is `/feel`, where "and for me" puts both together.
+
+### Tried and left out
+
+- **How famous the loved games are**, as a trait of the person. It helped the ninth-grader (43%) and did nothing for the players nobody had looked at.
+- **How well a game is known**, for everybody. Invented players mostly name famous games, so it looks good in the numbers and makes the wall worse.

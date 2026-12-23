@@ -18,7 +18,16 @@ const PATHS = {
   close: "M6 6l12 12M18 6 6 18",
   next: "m9.5 6 6 6-6 6",
   previous: "m14.5 6-6 6 6 6",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
+  never: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M6.6 6.6l10.8 10.8",
+  wild: "M12 3.5l2.2 6.3 6.3 2.2-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.2z",
   again: "M19 12a7 7 0 1 1-2.2-5.1M19 4v4.5h-4.5",
+  heart: "M12 19.6 4.9 12.4a4.6 4.6 0 0 1 6.5-6.5l.6.6.6-.6a4.6 4.6 0 0 1 6.5 6.5z",
+  check: "m5 12.6 4.6 4.6L19 7.4",
+  bookmark: "M7 4.5h10a.5.5 0 0 1 .5.5v14.6L12 15.8l-5.500 3.800V5a.5.5 0 0 1 .5-.5z",
+  undo: "M8.500 5 4.500 9l4 4M5 9h8.500a5 5 0 0 1 0 10H9",
+  play: "M8 5.500v13L18.500 12z",
 } as const;
 
 export function Icon({ name }: { name: keyof typeof PATHS }) {

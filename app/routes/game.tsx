@@ -4,9 +4,11 @@ import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore }
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
 import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
+import { getFeel } from "../../core/feel/index.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
 import { Cover, coverArt } from "../components/cover";
+import { OwnFeel } from "../components/feel/own-feel";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
 import { Pixels } from "../components/pixels";
@@ -15,13 +17,16 @@ import { MadeUp, Score } from "../components/score";
 import { useSide } from "../components/side";
 import { SizeRule } from "../components/size-rule";
 import { Strip } from "../components/strip";
+import { OwnTake, useOwnMatch } from "../components/taste/own-take";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
+import { type Alike, alike } from "../feel/alike.server.ts";
 import { withItsNumber } from "../wall/caption.ts";
 import { coverSize } from "../wall/cover-size.ts";
 import { columnsOf, fillWall } from "../wall/layout.ts";
 import { longestPiece, room } from "../wall/letters.ts";
 import type { Route } from "./+types/game";
+import "../feel.css";
 
 export async function loader({ params, url }: Route.LoaderArgs) {
   const side = readSide(url.searchParams);
@@ -32,7 +37,9 @@ export async function loader({ params, url }: Route.LoaderArgs) {
   if (lookup.found === "folded") throw redirect(withSide(gamePath(lookup.main), side));
   const path = gamePath(lookup.page.game);
   if (`/game/${params.game}` !== path) throw redirect(withSide(path, side), 301);
-  return lookup.page;
+  const { game, similar } = lookup.page;
+  const [feel, why] = await Promise.all([getFeel(sql, game.id), alike(sql, game.id, similar.map((other) => other.id))]);
+  return { ...lookup.page, feel, why };
 }
 
 /** Another side changes how big the covers hang, and the browser knows that by itself. */
@@ -53,13 +60,14 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar }: GamePage) {
+function Page({ game, sources, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, feel, why }: Route.ComponentProps["loaderData"]) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
   useEffect(() => void landed.add(game.id), [game.id]);
   const score = useRef<HTMLSpanElement>(null);
   useWaitUntilSeen(score);
+  const own = useOwnMatch(game.id);
   const side = useSide();
   const forBoth = useMemo(() => chooseWall(similar, "both"), [similar]);
   const hung = useMemo(
@@ -73,11 +81,14 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
       {game.scene && <Scene picture={game.scene} />}
       <article className="game" data-scene={game.scene ? "" : undefined}>
         <header className="game-head">
-          <div className="game-cover" style={coverArt(game.coverImageId)}>
-            <Cover imageId={game.coverImageId} name={game.name} sizes={game.scene ? "(max-width: 760px) 36vw, 400px" : "(max-width: 760px) 66vw, 540px"} first />
+          <div className="game-side">
+            <div className="game-cover" style={coverArt(game.coverImageId)}>
+              <Cover imageId={game.coverImageId} name={game.name} sizes={game.scene ? "(max-width: 760px) 36vw, 400px" : "(max-width: 760px) 66vw, 540px"} first />
+            </div>
+            <OwnTake game={game} own={own} />
           </div>
           <div className="game-words">
-            <h1 style={titleSize(game.name)}>
+            <h1 style={titleSize(game.name)} data-long={room(game.name) > LONG_NAME || undefined}>
               <Name title>{game.name}</Name>
             </h1>
             <p className="game-line">
@@ -91,6 +102,7 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
                 .join(", ")}
             </p>
             {facts.platforms.length > 0 && <p className="runs-on">On {listed(facts.platforms.map((platform) => shortPlatform(platform.name)))}</p>}
+            {feel && <OwnFeel game={game} feel={feel} yours={own.data?.yours} off={own.data?.off} />}
             <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
               <h2 id="score-heading" className="visually-hidden">
                 Score
@@ -126,7 +138,7 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
           {similar.length > 0 ? (
             <>
               <SizeRule games={hung} />
-              <Wall games={hung} forBoth={forBoth} noteLines={3} note={(other) => shortReason(other.reason)} />
+              <Wall games={hung} forBoth={forBoth} noteLines={3} note={(other) => (why[other.id] ? whyAlike(why[other.id]!) : shortReason(other.reason))} />
             </>
           ) : (
             <p>Too little is known about this game to compare it with others.</p>
@@ -159,6 +171,12 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
       </article>
     </main>
   );
+}
+
+/** "Sudden insight and humor, too. More fighting." */
+function whyAlike({ both, more }: Alike): string {
+  const asSentence = (words: string) => `${words[0]!.toUpperCase()}${words.slice(1)}.`;
+  return [`${both.join(" and ")}, too`, more].flatMap((words) => (words ? asSentence(words) : [])).join(" ");
 }
 
 /** Which series or developer it is stands in the facts right above. */
@@ -208,6 +226,9 @@ function titleSize(name: string): CSSProperties {
   const most = TITLE_STEPS.find(({ letters }) => room(name) <= letters)!;
   return { "--most": `min(${most.rem}rem, ${most.share}cqw)`, "--letters": Math.max(longest, 4).toFixed(1) } as CSSProperties;
 }
+
+/** From here on a name takes three lines or more on a phone, and is set smaller where the game's own words follow it. */
+const LONG_NAME = 22;
 
 /** Up to how many letters, the largest size, and on a phone the share of the column's width. */
 const TITLE_STEPS = [

@@ -45,6 +45,58 @@ Rows on a computer are equally high, so the room for the words must be known bef
 
 - **A long name on a small cover** gets a fourth line where three would cut it. Large covers, and rows with only short names, keep fewer.
 
+## Finding a game by feel
+
+On `/feel` the search is a sentence of big words, and **the bigger a word, the more of it**. Four sizes: crossed out, small, big and huge. There are no sliders, tags or lists of traits, because a form with 475 of them is no fun.
+
+- **Every word is a real slider** (`<input type="range">` in [`word.tsx`](../app/components/feel/word.tsx)), so arrow keys and screen readers know what to do. A place or a season is there or not, so it has two sizes.
+- **The hand of cards says what could come next.** Four come from the search, and the fifth is something that at most 15% of all games have. The same address always deals the same cards ([`cards.server.ts`](../app/feel/cards.server.ts)). Pointing at a card dims the covers that it wouldn't keep.
+- **The address holds the whole search**, and every change is a step that "back" and Ctrl+Z take back. Several turns of one word within a second and a half are one step.
+- **[`words.ts`](../app/feel/words.ts) has a short word for every trait**, because the labels of the list are made for writers. A new word has to fit after "more" and has no comma. A trait without a word shows its label.
+- **A cover says why it hangs there** in the same words, and "maybe guns" when nobody could tell about something that was crossed out.
+- **Only games with a fingerprint can be found.** The page says how many those are below the wall, once.
+
+A game's own page has the six words that make it what it is, right below its name and in front of its wide picture, with the score after them. All of that is on the first screen. The picture above the name (`--clear`), the ring and, on a phone, the cover are a little smaller there than on a page without the words. Look at a window of 1366 by 700 points, and at a phone of 390 by 664, which is what Safari's bars leave of an iPhone, before you change any of these sizes.
+
+## Games for you
+
+What somebody says about games, and what Goodplay learns from it. How it learns is in [`taste.md`](taste.md). The ring stays with critics and players everywhere. Whatever is about the person has a color of its own, the pink `--you`, and the play sign from the middle of the mark.
+
+### Saying what one thinks
+
+**Four words and no number:** "Loved it", "It was fine", "Not for me" and "Want to play". They say in one tap what five stars don't: whether somebody wants more of it.
+
+- **On every cover, everywhere.** With a mouse they come up along its lower edge after 60 ms of rest. With the keyboard on a cover the keys 1 to 4 do the same. On a phone the heart on a cover's corner opens a sheet with four large buttons, down where the thumb is.
+- **There is one strip for all covers**, and it goes to the one that somebody points at ([`layer.tsx`](../app/components/taste/layer.tsx)). It sticks to the lower edge of the window while a tall cover goes on below it.
+- **Every word can be taken back**, with "Undo" in the note at the lower edge, with Ctrl+Z, or by pressing it again. So nothing asks "are you sure" except "Forget everything", and that can be taken back as well.
+
+### The start
+
+On `/for-you`, for whoever hasn't said three games they loved. A table of covers asks "What have you loved?", and a tap answers. 16 covers lie on it on a computer, 12 on a tablet and 9 on a phone, all of them on the first screen.
+
+- **The next question is the one that tells the most** and that somebody can probably answer. Every other one follows what they love, because those are fun.
+- **A game that was answered makes room at once**, because the browser already has the next eight. Nothing else on the table moves.
+- **What it has understood so far stands at the lower edge**, from the third loved game on. "Show my games" goes on, but nobody has to: the table never ends by itself.
+
+### What it has understood
+
+Big words, as in finding by feel. **One line for each kind of game**, because the middle of cozy farms and horror is nothing that anybody wants, and a red line with what puts them off. A press on a word asks whether it is right. "Only this kind" keeps the wall to one line.
+
+### The wall for somebody
+
+- **The bigger the cover, the better the fit**, not the score: one in size 3, thirteen in size 2, and all others in the smallest. The line above the wall says so, and the score is in the ring as everywhere.
+- **Below each cover stands why**, by games they loved. The biggest one also shows their covers.
+- **A long shot says that it is one.** The first is the seventh in the list, and then every ninth. On a phone it often hangs beside the biggest cover, because it is small and fills the gap there.
+- **The wall stays as it is while they say something about its games.** Otherwise a cover would be gone from under the hand. "Hang new games" appears instead.
+
+### On a game's page
+
+The four words stand by the cover, and below them how well the game fits, in words such as "Your kind of game", with the reason. It has no number and no ring, and it is far from the score. Without three loved games it says what is missing. Its own words for what the game is like light up in pink where somebody goes for them.
+
+### In a search by feel
+
+"For me" ends the sentence with "and for me". What suits them comes first and games they know stay out. The address says only `me=1`. So a link that somebody shares shows everybody a wall of their own.
+
 ## Names in every script
 
 [`app/wall/letters.ts`](../app/wall/letters.ts) knows how much room a name takes and where it may break: a Japanese letter is twice as wide as a Latin one, and Korean breaks between words only. `<Name>` sets every game name. It keeps the year out of an Arabic name, gives higher letters a higher line, and tells a screen reader that a name is Japanese or Korean.
@@ -62,10 +114,11 @@ Nothing on the wall moves when a cover arrives, because its place is known befor
 
 ## Browsers
 
-Checked in Chrome 140 and 161, Firefox 141 and 162, and the engine of Safari 26.0 and 27.2, on 23 December 2026. Four things to know before changing something:
+Checked in Chrome 140 and 161, Firefox 141 and 162, and the engine of Safari 26.0 and 27.2, on 23 December 2026. Five things to know before changing something:
 
 - **The menus of the filters are placed by script**, not with CSS anchor positioning. With it Safari 26.0 starts the opening animation anew without end, and the menu stays invisible. Safari 27 no longer does.
 - **Safari doesn't focus a button that is clicked**, and then frames whatever a script focuses next. `focusOn` in `pick.tsx` says whether the keyboard was used.
+- **Safari on a phone gives a tap to the nearest button** that is there when the finger leaves. So buttons that a tap brings up, like those of a word on `/feel`, have to wait for its `click`. With `pointerup` the first tap pressed one of them.
 - **Firefox before version 144 can't fly covers.** It shows the finished page at once.
 - **In Firefox a click on a link made with Enter looks like one made with the mouse.** `SideSwitch` listens to what was pressed instead, because covers move only for a mouse or a finger.
 
@@ -81,6 +134,11 @@ Something moves when it answers a person or when the score lands. Only position,
 | Picking critics, both or players | Covers grow, shrink and move to their new places from wherever they are, so it can be changed again on the way | 0.5 s |
 | "Pick one for me" | Seven cards fly off the deck, slower and slower, and one stays. A tap or "Stop" keeps the one that lies on top. Then its score lands on the corner, and the card gives way | 1.5 s |
 | "Something else" | The card flies off and the next one comes up from the stack | 0.4 s |
+| Turning a word | It grows or shrinks at once, and the words after it make room. The wall follows when the answer is there | 0.3 s |
+| Playing a card | Its word flies from the card into the sentence, and the next hand is dealt card by card | 0.4 s, and 0.5 s for five cards |
+| Saying what one thinks of a game | The badge is stamped on its corner. For "Loved it", hearts burst | 0.25 s, and 0.7 s for the hearts |
+| Answering at the start | A loved game flies to the others at the lower edge, and any other one drops or rises away. The next one is dealt into its place | 0.44 s, or 0.26 s |
+| "Hang new games", or another kind | Covers that stay move to their new places, as with a filter | 0.5 s |
 | An answer takes longer than a quarter of a second | The mark turns, and the old results dim | until it is there |
 
 - A score lands once per visit. On a small screen it waits until someone can see it.
@@ -100,10 +158,14 @@ Something moves when it answers a person or when the score lands. Only position,
 
 ## Pixels
 
-Pixel effects are the one thing on the site with visible pixels, and there are three: the burst when a score lands on a game's page, the blow when it lands on a card, and the ghost where nothing was found or a game has no score. In a score's ring it looks around three times and then rests. They use the colors of the ring. Text, controls and frames are never pixelated.
+Pixel effects are the one thing on the site with visible pixels, and there are four: the burst when a score lands on a game's page, the blow when it lands on a card, the ghost where nothing was found or a game has no score, and the hearts when somebody loves a game. In a score's ring the ghost looks around three times and then rests. They use the colors of the ring, and the hearts are pink like everything about the person. Text, controls and frames are never pixelated.
 
 [`app/fx/draw.mjs`](../app/fx/draw.mjs) draws them from pixelfx, and says how to run it.
 
 ## Controllers
 
 With a game controller the directions move over the wall, A opens, B goes back and Y picks a game. The arrow keys move over the wall as well.
+
+On `/feel` the directions also reach the words and the cards. The shoulder buttons go through the cards, the triggers make a word smaller or bigger, and X takes it away. The first press of a trigger goes to the last word.
+
+On `/for-you` they reach the covers on the table, the four words above it and the words of the portrait. Anything else that the directions should reach gets `data-stop`.
