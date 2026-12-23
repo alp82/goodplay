@@ -238,6 +238,19 @@ test("a game that only Steam knows is as popular as one with a vote on IGDB for 
 });
 
 describe("what the source doesn't know or has wrong", () => {
+  test("a release that says it is the full one and one that says nothing are one line", async () => {
+    const id = await idOf(2);
+    await sql`
+      insert into releases (igdb_id, game_id, platform_id, status_id, date, precision, label)
+      select 910 + place, ${id}, p.id, case when place = 1 then (select id from terms where kind = 'release-status' and name = 'Full Release') end, '1999-04-01', 'day', '1 April 1999'
+      from (select id, row_number() over (order by id)::int as place from terms where kind = 'platform' order by id limit 2) p`;
+    onTestFinished(async () => void (await sql`delete from releases where igdb_id in (911, 912)`));
+    const { releases } = await pageOf(2);
+    const lines = releases.filter(({ label }) => label === "1 April 1999");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]!.platforms).toHaveLength(2);
+  });
+
   test("a game without a date gets the year from Wikidata, unless somebody still waits for it", async () => {
     const [old, awaited] = [await addGame(903, { name: "Lost Lantern" }), await addGame(904, { name: "Found Lantern", hypes: 9 })];
     for (const [id, item] of [[old, "Q800001"], [awaited, "Q800002"]] as const) {

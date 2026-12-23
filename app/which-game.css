@@ -1,0 +1,390 @@
+/*
+ * Which game is it? A card has the color and the sign of its area, like the
+ * suit of a playing card. All of it stays on one screen, however low.
+ */
+.guess {
+  --card: clamp(88px, min(21dvh, 11.5vw), 190px);
+  --cover: clamp(96px, min(22dvh, 13vw), 220px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 2.4dvh, 26px);
+  padding-bottom: 28px;
+  /* Sparks fly past the edge without making it wider. */
+  overflow-x: clip;
+}
+.guess h1 {
+  /* A long name takes a second line only on a phone. */
+  min-height: 1.05em;
+  font-size: clamp(1.625rem, 3vw, 2.5rem);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  text-align: center;
+}
+.guess[data-found="now"] h1 {
+  animation: named 260ms var(--ease-out);
+}
+@keyframes named {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* A card and a cover are pressed alike. */
+.guess li :is(a, button) {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 180ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.guess li [aria-disabled] {
+  cursor: default;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .guess li :is(a, button:not([aria-disabled])):active {
+    transform: scale(0.97);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .play-card button:not([aria-disabled]):hover:not(:active) {
+    transform: translateY(-9px) rotate(-1.2deg);
+  }
+  .guess-games :is(a, button:not([aria-disabled])):hover:not(:active) {
+    transform: translateY(-5px);
+  }
+}
+
+/* The cards */
+
+.play-cards {
+  display: flex;
+  justify-content: center;
+  gap: clamp(9px, 1.2vw, 18px);
+}
+.play-card {
+  flex: none;
+  width: var(--card);
+  aspect-ratio: 5 / 7;
+  perspective: 1100px;
+  animation: laid 420ms var(--ease-out) calc(var(--index) * 50ms) backwards;
+}
+@keyframes laid {
+  from {
+    opacity: 0;
+    transform: translateY(60px) rotate(6deg);
+  }
+}
+.play-card button {
+  height: 100%;
+  border-radius: calc(var(--card) * 0.085);
+  transform-style: preserve-3d;
+}
+.play-card button:focus-visible {
+  outline-offset: 4px;
+}
+.play-body {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-style: preserve-3d;
+}
+.play-body[data-up] {
+  /* Safari keeps the back in front without its own layer. */
+  will-change: transform;
+  animation: turned-over 520ms cubic-bezier(0.32, 0.72, 0, 1) calc(var(--after) * 90ms) backwards;
+}
+@keyframes turned-over {
+  from {
+    transform: translateY(0) rotateY(-180deg);
+  }
+  45% {
+    transform: translateY(-14px) rotateY(-80deg) scale(1.05);
+  }
+}
+.play-back,
+.play-face {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 16px 36px -14px rgb(0 0 0 / 0.8);
+}
+.play-back {
+  display: grid;
+  place-content: center;
+  background:
+    radial-gradient(circle at 50% 50%, #6a4c93, transparent 62%),
+    #352646;
+  box-shadow:
+    0 16px 36px -14px rgb(0 0 0 / 0.8),
+    inset 0 0 0 calc(var(--card) * 0.035) rgb(255 255 255 / 0.92),
+    inset 0 0 0 calc(var(--card) * 0.07) #352646,
+    inset 0 0 0 calc(var(--card) * 0.077) rgb(255 255 255 / 0.28);
+}
+[data-up] .play-back {
+  transform: rotateY(180deg);
+}
+/* The six signs in a ring, as many as there are kinds of cards. */
+.play-ring {
+  position: relative;
+  width: calc(var(--card) * 0.6);
+  height: calc(var(--card) * 0.6);
+}
+.play-ring .sign {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--card) * 0.17);
+  height: calc(var(--card) * 0.17);
+  margin: calc(var(--card) * -0.085);
+  color: rgb(255 255 255 / 0.82);
+  transform: rotate(var(--at)) translateY(calc(var(--card) * -0.225)) rotate(calc(var(--at) * -1));
+}
+.play-ring :nth-child(1) {
+  --at: 0deg;
+}
+.play-ring :nth-child(2) {
+  --at: 60deg;
+}
+.play-ring :nth-child(3) {
+  --at: 120deg;
+}
+.play-ring :nth-child(4) {
+  --at: 180deg;
+}
+.play-ring :nth-child(5) {
+  --at: 240deg;
+}
+.play-ring :nth-child(6) {
+  --at: 300deg;
+}
+.play-face {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: calc(var(--card) * 0.085);
+  overflow: hidden;
+  background: var(--area);
+  color: var(--night);
+}
+.play-corner {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: max(0.75rem, var(--card) * 0.078);
+  font-weight: 700;
+}
+.play-corner .sign {
+  width: 1.5em;
+  height: 1.5em;
+  stroke-width: 2.4;
+}
+.play-face b {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  font-size: calc(var(--card) * 0.142);
+  font-stretch: 112%;
+  font-weight: 860;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.play-face b[data-long] {
+  font-size: calc(var(--card) * 0.117);
+  letter-spacing: -0.035em;
+}
+/* The sign of its suit, large and quiet behind the word. */
+.play-face > .sign {
+  position: absolute;
+  right: calc(var(--card) * -0.13);
+  top: 17%;
+  width: calc(var(--card) * 0.8);
+  height: calc(var(--card) * 0.8);
+  stroke-width: 1.5;
+  opacity: 0.17;
+}
+
+/* What somebody can do next. It keeps its room, so that the covers stay where they are. */
+
+.guess-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  min-height: 46px;
+}
+/* Above the shadows of cards and covers. */
+.guess-next > * {
+  z-index: 3;
+}
+.guess-next p {
+  margin-inline-end: 6px;
+  font-weight: 620;
+}
+.guess-next .icon {
+  width: 19px;
+  height: 19px;
+}
+
+/* The games */
+
+.guess-games {
+  display: flex;
+  justify-content: center;
+  gap: clamp(10px, 1.6vw, 24px);
+}
+.guess-games li {
+  position: relative;
+  width: var(--cover);
+  transition: opacity 260ms ease;
+  animation: laid 420ms var(--ease-out) calc(var(--index) * 50ms + 200ms) backwards;
+}
+.guess-games .cover {
+  --round: 12px;
+  transition: filter 260ms ease;
+}
+.guess-name {
+  /* Above the shadow of its cover. */
+  position: relative;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.4em;
+  margin-top: 8px;
+  font-size: 0.9375rem;
+  font-weight: 620;
+  line-height: 1.2;
+}
+/* A wrong one says no, and is out of the game. */
+.guess-games [data-wrong] .cover {
+  filter: grayscale(1) brightness(0.36);
+}
+.guess-games [data-wrong] .guess-name {
+  opacity: 0.55;
+}
+.guess-games [data-wrong]:not([data-still]) button {
+  animation: says-no 340ms ease-out;
+}
+@keyframes says-no {
+  20% {
+    transform: translateX(-9px) rotate(-1.4deg);
+  }
+  45% {
+    transform: translateX(7px) rotate(1.1deg);
+  }
+  70% {
+    transform: translateX(-4px) rotate(-0.5deg);
+  }
+}
+/* The right one comes forward, and the others step back. */
+.guess[data-found] .guess-games li:not([data-right]) {
+  opacity: 0.26;
+}
+.guess-games [data-right] {
+  z-index: 2;
+}
+.guess-games [data-right] .cover {
+  box-shadow: 0 0 0 4px var(--night), 0 0 0 7px var(--ink), 0 26px 60px -12px rgb(0 0 0 / 0.8);
+}
+.guess[data-found="now"] [data-right] a {
+  animation: comes-forward 460ms var(--ease-out);
+}
+@keyframes comes-forward {
+  40% {
+    transform: scale(1.12);
+  }
+}
+.guess-games .pixels-burst {
+  --size: 4px;
+  top: calc(var(--cover) * 2 / 3 - 46 * var(--size));
+}
+.guess-games [data-strength="3"] {
+  --size: 5px;
+}
+.guess-games [data-strength="4"] {
+  --size: 6px;
+}
+
+/* After "back" everything lies there already. */
+.guess[data-still] :is(.play-card, .guess-games li),
+.play-body[data-up][data-still] {
+  animation: none;
+}
+
+@media (max-width: 760px) {
+  .guess {
+    /* Two rows of three cards, and the five covers in one. */
+    --card: min(26vw, 118px, 14.2svh);
+    --cover: calc((100vw - 2 * var(--gutter) - 28px) / 5);
+    position: relative;
+    gap: 12px;
+    padding-block: 4px 8px;
+  }
+  .play-cards {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 9px;
+  }
+  .play-corner {
+    gap: 3px;
+  }
+  .play-face b {
+    word-spacing: 0.06em;
+  }
+  .play-corner .sign {
+    width: 15px;
+    height: 15px;
+  }
+  .guess-games {
+    gap: 7px;
+  }
+  .guess-games .cover {
+    --round: 8px;
+  }
+  .guess-name {
+    /* A little wider than its cover, and small enough for the longest word. */
+    min-height: 3.6em;
+    margin: 6px -4px 0 0;
+    font-size: clamp(0.5625rem, (var(--cover) + 4px) / (var(--letters) * 0.54), 0.75rem);
+    letter-spacing: -0.02em;
+    -webkit-line-clamp: 3;
+  }
+  .guess-name .game-year {
+    font-size: inherit;
+  }
+  /* Beside two buttons is no room for it, so it takes the place of the names. */
+  .guess[data-found] .guess-name {
+    opacity: 0;
+  }
+  .guess-next p {
+    position: absolute;
+    inset: auto 0 calc(8px + 1.1rem);
+    margin: 0;
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guess[data-found="now"] h1,
+  .play-card,
+  .play-body[data-up],
+  .guess-games li,
+  .guess-games [data-wrong]:not([data-still]) button,
+  .guess[data-found="now"] [data-right] a {
+    animation: none;
+  }
+}

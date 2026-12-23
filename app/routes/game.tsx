@@ -26,7 +26,7 @@ import { OwnTake, useOwnMatch } from "../components/taste/own-take";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { type Alike, alike } from "../feel/alike.server.ts";
-import { ownWords } from "../feel/own-words.server.ts";
+import { ownAreas } from "../feel/own-areas.server.ts";
 import { EMPTY_MIX, mixPath } from "../feel/query.ts";
 import { withItsNumber } from "../wall/caption.ts";
 import { coverSize } from "../wall/cover-size.ts";
@@ -45,8 +45,8 @@ export async function loader({ params, url, request }: Route.LoaderArgs) {
   const path = gamePath(lookup.page.game);
   if (`/game/${params.game}` !== path) throw redirect(withSide(path, side), 301);
   const { game, similar } = lookup.page;
-  const [words, why] = await Promise.all([ownWords(sql, game.id), alike(sql, game.id, similar.map((other) => other.id))]);
-  return { ...lookup.page, words, why, reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
+  const [areas, why] = await Promise.all([ownAreas(sql, game.id), alike(sql, game.id, similar.map((other) => other.id))]);
+  return { ...lookup.page, areas, why, reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }
 
 /** The page names the reader's own language and age rating, so nobody else may be sent the same copy. */
@@ -70,7 +70,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, critics, awards, ways, offered, reader, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, words, why }: Route.ComponentProps["loaderData"]) {
+function Page({ game, sources, critics, awards, ways, offered, reader, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, areas, why }: Route.ComponentProps["loaderData"]) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
@@ -111,7 +111,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
                 .join(", ")}
             </p>
             {facts.platforms.length > 0 && <p className="runs-on">On {listed(facts.platforms.map((platform) => shortPlatform(platform.name)))}</p>}
-            <OwnFeel game={game} words={words} yours={own.data?.yours} off={own.data?.off} />
+            <OwnFeel game={game} areas={areas} yours={own.data?.yours} off={own.data?.off} />
             <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
               <h2 id="score-heading" className="visually-hidden">
                 Score
@@ -124,8 +124,8 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
                 </span>
                 <SideNote game={game} />
               </div>
-              <HowToPlay ways={ways} offered={offered} forReader={reader} />
               <Verdict game={game} />
+              <HowToPlay ways={ways} offered={offered} forReader={reader} />
               <Awards awards={awards} />
               <Sources sources={sources} scored={game.scoreState === "complete"} />
               <Critics critics={critics} />
@@ -146,7 +146,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
         <section>
           <header className="section-head">
             <h2>Similar games</h2>
-            {words.length > 0 && (
+            {areas.length > 0 && (
               <p>
                 <Link to={mixPath({ ...EMPTY_MIX, like: [game.id] }, { side })}>All games that feel like this</Link>
               </p>

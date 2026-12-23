@@ -30,7 +30,7 @@ A sentence about how something works means that it doesn't work yet.
 
 On the first screen one thing is much larger than all others, and it is the one that people came for.
 
-- **Kept:** a game's page opens with its name, its picture and a few words that make it what it is, as bricks: the most telling one is the biggest. The score comes right after, and everything else is below.
+- **Kept:** a game's page opens with its name, its picture and a few words that make it what it is, in columns: the strongest areas beside each other, the most telling word on top. The score comes right after, and everything else is below.
 - **Dropped:** anything that stood above the games on "For you". The wall now begins right below the header.
 - **So:** if two things want to be first, one of them is another page.
 

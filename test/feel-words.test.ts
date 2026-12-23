@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  allowed, type Amount, EMPTY_MIX, forMe, isEmptyMix, leadOf, type Mix, mixPath, opposite, readMix, scaleOf, sentence, turned, withGame, withoutGame, withoutWish, withWish, wishText,
+  allowed, type Amount, amongText, EMPTY_MIX, forMe, isEmptyMix, leadOf, type Mix, mixPath, opposite, readMix, scaleOf, sentence, turned, withAmong, withGame, withoutGame, withoutWish, withWish, wishText,
 } from "../app/feel/query.ts";
 import { FIRST_IDEAS, WORDS } from "../app/feel/words.ts";
 
@@ -42,6 +42,20 @@ describe("the address of a search", () => {
   test("says that nothing is asked for when only the platform is chosen", () => {
     expect(isEmptyMix(read("platform=mac&from=2005"))).toBe(true);
     expect(isEmptyMix(read("never=feel.fear"))).toBe(false);
+  });
+});
+
+describe("which games can hang", () => {
+  test("a typed sentence changes only what it says, and years go together", () => {
+    const mac = read("more=feel.calm&platform=mac&from=1990&to=1999");
+    expect(withAmong(mac, { platform: "ps5", from: null, to: null })).toEqual({ ...mac, among: { platform: "ps5", from: 1990, to: 1999 } });
+    expect(withAmong(mac, { platform: null, from: 2015, to: null })).toEqual({ ...mac, among: { platform: "mac", from: 2015, to: null } });
+  });
+
+  test("is said in words", () => {
+    expect(amongText({ platform: "ps5", from: 1990, to: 1999 }, "PlayStation 5")).toBe("from 1990 to 1999, for PlayStation 5");
+    const years = ([[2015, null], [null, 1989], [2015, 2015], [null, null]] as const).map(([from, to]) => amongText({ platform: null, from, to }, null));
+    expect(years).toEqual(["since 2015", "until 1989", "of 2015", ""]);
   });
 });
 

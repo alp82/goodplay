@@ -3,6 +3,7 @@ import { readCatalogQuery } from "../catalog/query.ts";
 import { type CatalogResult, findGames, type GameCard } from "../catalog/search.ts";
 import { countSlips, spelledRight } from "../catalog/spelling.ts";
 import type { Database } from "../db/client.ts";
+import { type Among, findAmong } from "./among.ts";
 import { addressesFor, findDuration } from "./durations.ts";
 import { type Feel, readFeel } from "./memory.ts";
 import { findPeople } from "./people.ts";
@@ -20,6 +21,8 @@ export interface Understood {
   more: WishedFor[];
   less: WishedFor[];
   never: FoundAspect[];
+  /** Which games it means at all. */
+  among: Among;
   /** The words that nothing fits, as they were typed. */
   left: string[];
 }
@@ -81,7 +84,7 @@ const LETTERS_PER_SLIP = 5;
 
 /** Reads a whole sentence. Every part of it is a game to start from or a wish, and what isn't is named. */
 export async function understand(sql: Database, text: string): Promise<Understood> {
-  const understood: Understood = { like: [], more: [], less: [], never: [], left: [] };
+  const understood: Understood = { like: [], more: [], less: [], never: [], among: { platform: null, from: null, to: null }, left: [] };
   const feel = await readFeel(sql);
   let rest = text.slice(0, MOST_TEXT);
   if (!feel) return rest.trim() ? { ...understood, left: [rest.trim()] } : understood;
@@ -96,7 +99,7 @@ export async function understand(sql: Database, text: string): Promise<Understoo
   const isSpelledRight = await spelledRight(sql, wordsOf(rest));
   const read = (wishes: string) => readWishes(feel, wishes, isSpelledRight, add, understood.left);
 
-  rest = rest.replace(ASKING, " ").replace(SWEARING, " ");
+  ({ rest, ...understood.among } = findAmong(rest.replace(ASKING, " ").replace(SWEARING, " ")));
   const duration = findDuration(rest);
   if (duration) {
     rest = rest.replace(duration.words, " , ");

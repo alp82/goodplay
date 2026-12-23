@@ -176,6 +176,18 @@ By IGDB's terms. Rebuild after a change.
 | `TERMS_BONUS`, `NOTICEABLE` | 6 · 5 | What a shared series or studio adds, and the smallest difference that anybody feels | feel |
 | `USUALLY` | 82 down to 48 | What a suggestion by terms turns out to be once it is judged. Count again when many games were judged | feel |
 
+### `core/feel/musts.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_LOST` | 0.6 | How much of its fit a game loses without the rarest thing that was asked for. Between 0.4 and 0.8 nothing changes much | judged |
+
+### `core/feel/among.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `NEW`, `RECENT` | 2 · 5 | So many years back go "a new game" and "the last few years" | nobody |
+
 ### `core/feel/understand.ts`
 
 | Name | Value | Why | Held by |
@@ -196,41 +208,49 @@ By IGDB's terms. Rebuild after a change.
 | `LEAST_FIT`, `CLOSEST_FIT` | 45 · 20 | Below the first a game doesn't fit. When hardly any does, those above the second fill a page | feel |
 | `PER_SERIES`, `PER_OWN_SERIES` | 3 · 2 | Of one series, and of the series that somebody started from | feel |
 | `OWN_SHARE` | 0.4 | What a taste counts beside what was asked for | nobody |
-| `GRANTED`, `IGNORED` | 0.6 · 0.3 | From when on a wish counts as granted, and as ignored | feel |
+| `IGNORED` | 0.3 | Below that a wish counts as ignored, and the cover says so | feel |
 
-## The pages for finding by feel
-
-### `app/feel/own-words.server.ts`
+### `core/feel/wishes.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `MOST` | 6 | Bricks on a game's page. They are read in three seconds, and the score stays on the first screen | eye |
+| `GRANTED` | 0.6 | From when on a wish counts as granted | feel |
+
+## The pages for finding by feel
+
+### `app/feel/own-areas.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_AREAS`, `MOST_WORDS` | 4 · 3 | Columns on a game's page, and words in each. They are read in three seconds, and the score stays on the first screen | eye |
+| `ALWAYS`, `STRONG` | 2 · 0.4 | So many areas always stand there, and any other one only when this share of all games has less of it | eye |
 | `CLEARLY_THERE` | 6 | Below it, a game has something without being about it | eye |
 | `POWER` | 2.5 | One thing done fully beats five that are only there | eye |
-| `LEAST_SHARE` | 0.4 | What a word from an area counts that hardly matters in the game. Without it, a rare word from there would come first | eye |
 
 ### `app/feel/ideas.server.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `IN_ROW` | 4 | Ideas from the search in one row, which stays one row on a computer | eye |
-| `PLENTY`, `NOTICED` | 7 · 5 | From the first on a game is about something, and from the second on one notices it. The three cards use the first one too | eye |
+| `PLENTY`, `NOTICED` | 7 · 5 | From the first on a game is about something, and from the second on one notices it. | eye |
 | `RARE` | 0.15 | The share of all games that has an odd idea at most. It leads where nobody would have looked | eye |
 | `FULL_WALL` | 40 | From so many covers on, a wall is full | nobody |
 
-### `app/feel/draw.server.ts`
+### `app/feel/riddle.server.ts`
+
+Thirty riddles that somebody plays without knowing the answers hold these, see [look.md](look.md#which-game-is-it).
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `HEARD_OF` | 2500 | A card leads to games that one has heard of, and can find | eye |
-| `LEFT` | 40, 14, 3 | Games that are left after the first, the second and the third card, so that three cards always have a game | eye |
-| `MOST` | 5 | Games below the cards, all on the first screen | eye |
-
-### `app/wall/bricks.ts`
-
-| Name | Value | Why | Held by |
-|---|---|---|---|
-| `SECOND` | 0.76 | How big the second brick's letters are beside the first one's | bricks |
+| `FAMOUS` | 500 | A riddle about a game that nobody has heard of is no fun. Three of four of these games make a fair one | eye |
+| `OUT_FOR` | 365 | Hardly anybody knows yet how a newer game feels | eye |
+| `CARDS` | 6 | Few enough for one row, and somebody who knows the games needs three or four | eye |
+| `TELLING` | 16 | The cards come from so many of a game's most telling words. With fewer, the first cards give it away | eye |
+| `ABOUT_IT`, `HAS_IT`, `LACKS_IT` | 7 · 6 · 2 | From the first on a card can't be doubted, from the second on a wrong game has it too, and up to the third it clearly doesn't | eye |
+| `FIT_WRONG_ONES` | 4, 3, 3, 2 | So many cards also fit each wrong game, so that they fall away one after the other | eye |
+| `AGAINST` | 2 | Cards that speak clearly against each wrong game. With one, somebody who sees that game differently would be cheated | riddles |
+| `FEW` | 0.08 | A place or a creature helps only when hardly any other game has it | eye |
+| `MOST_PLACES` | 2 | Nobody can say of a game that it has no harbor | riddles |
 
 ## Somebody's taste
 
@@ -618,8 +638,7 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 
 ## In two places, on purpose or not yet
 
-- **One more easing curve**, `0.32, 0.72, 0, 1` for sheets and cards, is written out in `app/components/feel/flow.tsx`, `draw.css` and `taste.css`.
-- **How wide a letter and the frame of a brick are** is in `app/wall/bricks.ts` and in `.bricks` of `feel.css`. The browser needs one and the server the other. Change both.
+- **One more easing curve**, `0.32, 0.72, 0, 1` for sheets and cards, is written out in `app/components/feel/flow.tsx`, `which-game.css` and `taste.css`.
 - **The type sizes of a caption** are in `caption.ts` and in `.caption` of `app.css`. The browser needs one and the server the other. Change both.
 
 ## The checks

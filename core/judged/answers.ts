@@ -43,10 +43,10 @@ async function byFeel(sql: Database, sentence: string): Promise<Answer> {
 }
 
 /** The page has no words for "a bit" and "hardly any" yet, so it searches with four amounts: `app/routes/feel-suggest.ts`. */
-export function queryOf({ like, more, less, never }: Understood): FeelQuery {
+export function queryOf({ like, more, less, never, among }: Understood): FeelQuery {
   const addresses = (wishes: { address: string }[]) => wishes.map(({ address }) => address);
   return {
-    ...ANY, like: like.map(({ id }) => id), more: addresses(more), less: addresses(less), never: addresses(never),
+    ...ANY, ...among, like: like.map(({ id }) => id), more: addresses(more), less: addresses(less), never: addresses(never),
     degrees: Object.fromEntries(more.flatMap(({ address, degree }) => (degree === "lots" ? [[address, degree] as const] : []))),
   };
 }

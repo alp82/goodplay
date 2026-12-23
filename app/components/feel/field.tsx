@@ -1,6 +1,6 @@
 import { type FocusEvent, type KeyboardEvent, useCallback, useId, useMemo, useRef, useState } from "react";
 import type { loader } from "../../routes/feel-suggest";
-import { type Amount, type Labels, leadOf, type Mix, opposite, sentence, withGame, withWish } from "../../feel/query.ts";
+import { type Amount, amongText, type Labels, leadOf, type Mix, opposite, sentence, withAmong, withGame, withWish } from "../../feel/query.ts";
 import { WORDS } from "../../feel/words.ts";
 import { coverAddress } from "../cover";
 import { Icon } from "../icons";
@@ -20,7 +20,7 @@ interface FieldProps {
 type Found =
   | { kind: "game"; id: number; name: string; year: number | null; cover: string | null; known: boolean }
   | { kind: "word"; key: string; text: string; within: string | null; amount: Amount }
-  | { kind: "sentence"; text: string; mix: Mix; labels: Labels };
+  | { kind: "sentence"; text: string; lead: string; mix: Mix; labels: Labels };
 type Suggestions = Awaited<ReturnType<typeof loader>> | null | undefined;
 
 /** So long somebody has to stop typing before the server is asked, in milliseconds. */
@@ -140,7 +140,7 @@ function FoundRow({ one, compared }: { one: Found; compared: boolean }) {
       </>
     );
   }
-  const small = one.kind === "sentence" ? ["all of it"] : [leadOf(one, compared), one.within?.toLowerCase()].filter(Boolean);
+  const small = one.kind === "sentence" ? [one.lead] : [leadOf(one, compared), one.within?.toLowerCase()].filter(Boolean);
   return (
     <>
       <span className="found-sign">
@@ -156,7 +156,7 @@ function FoundRow({ one, compared }: { one: Found; compared: boolean }) {
 
 function textOf(one: Found, compared: boolean): string {
   if (one.kind === "game") return `like ${one.name}`;
-  return one.kind === "sentence" ? one.text : `${leadOf(one, compared)} ${one.text}`.trim();
+  return one.kind === "sentence" ? `${one.lead}: ${one.text}` : `${leadOf(one, compared)} ${one.text}`.trim();
 }
 
 const AGAINST = /^(no|not|never|without|less|fewer|little)\s+/i;
@@ -193,7 +193,9 @@ function findAll(typed: string, mix: Mix, data: Suggestions): Found[] {
   if (whole) {
     const labels = Object.fromEntries(whole.wishes.map(({ key, label }) => [key, label]));
     const add = (to: Mix) => whole.wishes.reduce((sum, { key, amount: wanted }) => withWish(sum, { key, amount: wanted }), whole.like.reduce((sum, { id }) => withGame(sum, id), to));
-    inOne.push({ kind: "sentence", text: sentence(add({ ...mix, like: [], wishes: [] }), whole.like.map(({ name }) => name), labels), mix: add(mix), labels });
+    const says = sentence(add({ ...mix, like: [], wishes: [] }), whole.like.map(({ name }) => name), labels);
+    const among = amongText(whole.among, whole.platform);
+    inOne.push({ kind: "sentence", lead: says ? "all of it" : "only games", text: [says, among].filter(Boolean).join(", "), mix: withAmong(add(mix), whole.among), labels });
   }
   return [...inOne, ...(isGame ? [...games, ...words, ...others] : [...words.slice(0, 4), ...others.slice(0, words.length > 2 ? 1 : 3), ...games.slice(0, 4), ...others])]
     // Two traits can have the same word. The broader one comes first.
