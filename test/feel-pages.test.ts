@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { ownAreas } from "../app/feel/own-areas.server.ts";
+import { PLAYS } from "../core/catalog/query.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 
@@ -67,7 +68,7 @@ describe("finding a game by feel", () => {
     expect([response.status, response.headers.get("location")]).toEqual([302, "/feel?more=weather.storm&side=critics"]);
   });
 
-  test("hangs only games for the platform and from the years that were chosen", async () => {
+  test("hangs only games for the platform that was chosen, and says so of one from other years", async () => {
     // The platform that most of the judged games are for, and the years around the middle of them.
     const [common] = await sql<{ id: number; slug: string; from: number; to: number }[]>`
       select t.id, t.slug, percentile_disc(0.25) within group (order by c.release_year) as from, percentile_disc(0.75) within group (order by c.release_year) as to
@@ -75,12 +76,20 @@ describe("finding a game by feel", () => {
       where c.release_year is not null group by t.id, t.slug order by count(*) desc, t.id limit 1`;
     const { id, slug, from, to } = common!;
     for (const search of ["never=creatures.bees&", ""]) {
-      const hung = hungIn(await htmlOf(`/feel?${search}platform=${slug}&from=${from}&to=${to}`));
+      const html = await htmlOf(`/feel?${search}platform=${slug}&from=${from}&to=${to}`);
+      const hung = hungIn(html);
       expect(hung.length).toBeGreaterThan(0);
-      const wrong = await sql`
-        select game_id from catalog where game_id = any(${hung}::int[]) and not (platform_ids @> array[${id}]::int[] and release_year between ${from} and ${to})`;
-      expect(wrong).toEqual([]);
+      const wrong = await sql<{ platform: boolean; year: number | null }[]>`
+        select platform_ids @> array[${id}]::int[] as platform, release_year as year from catalog where game_id = any(${hung}::int[]) and not (platform_ids @> array[${id}]::int[] and release_year between ${from} and ${to})`;
+      expect(wrong.filter(({ platform, year }) => !platform || !html.includes(`ut from ${year}`) && !html.includes(`From ${year}`))).toEqual([]);
     }
+  });
+
+  test("when nothing from the chosen years fits, the closest are about the same thing and say from when they are", async () => {
+    const html = await htmlOf("/feel?more=weather.storm&from=1950&to=1951");
+    expect(hungIn(html).length).toBeGreaterThan(0);
+    expect(html).toMatch(/Storm, but from \d{4}/);
+    expect(html).toMatch(/None of \d+ games has all of it/);
   });
 
   test("hangs only games for those whom one plays with", async () => {
@@ -98,7 +107,9 @@ describe("finding a game by feel", () => {
   });
 
   test("when nothing fits, the filters can be taken away and the words stay", async () => {
-    const html = await htmlOf("/feel?more=weather.storm&play=alone&from=1950&to=1951");
+    const played = await sql<{ play: string }[]>`select distinct unnest(plays) as play from fingerprints join catalog using (game_id)`;
+    const nobody = Object.keys(PLAYS).find((play) => played.every((one) => one.play !== play))!;
+    const html = await htmlOf(`/feel?more=weather.storm&play=${nobody}`);
     expect(hungIn(html)).toEqual([]);
     expect(html).toContain("Nobody here but a ghost");
     expect(linksIn(html)).toContain("/feel?more=weather.storm");
@@ -138,6 +149,11 @@ describe("typing", () => {
     expect(await suggest("made in the 90s")).toMatchObject({ sentence: { wishes: [], among: { platform: null, from: 1990, to: 1999 } } });
     // A single word is offered as one, and this catalog has nothing for a Dreamcast.
     expect(await Promise.all(["storm", "storm on the dreamcast"].map(suggest))).toMatchObject([{ sentence: null }, { sentence: null }]);
+  });
+
+  test("offers what it understood where a word fits nothing, and says which word that is", async () => {
+    expect(await suggest("storm with a zubbelwutz")).toMatchObject({ sentence: { wishes: [{ key: "weather.storm" }], left: ["zubbelwutz"] } });
+    expect(await suggest("zubbelwutz quorfle")).toMatchObject({ sentence: null });
   });
 
   test("a single letter asks nobody", async () => {

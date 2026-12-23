@@ -1,4 +1,4 @@
-import type { Queryable } from "../db/client.ts";
+import type { KnownWords } from "./known-words.ts";
 
 /** A word in this many names is taken as spelled right, even when a better known word is close to it. */
 const COMMON = 30;
@@ -18,43 +18,25 @@ export interface Reading {
  * could have turned into it. Common words are only doubted when all are. What
  * was read before is not looked up again.
  */
-export async function readingsOf(
-  sql: Queryable, typed: string[], doubted: "rare" | "all" = "rare", before: Reading[][] = [],
-): Promise<Reading[][]> {
-  const slipsAllowed = (word: string) => slipsIn(word, doubted === "all" ? 3 : 4);
-  const known = doubted === "all" ? [] : await sql<{ word: string }[]>`
-    select word from search_words where word = any(${typed}::text[]) and names >= ${COMMON}`;
-  const common = new Set(known.map((row) => row.word));
-  const isRead = (index: number) => (before[index]?.length ?? 0) > 1;
-  const doubtful = typed.filter((word, index) => !isRead(index) && !common.has(word) && slipsAllowed(word) > 0);
-  const close = doubtful.length === 0 ? [] : await sql<{ typed: string; word: string; names: number; popularity: number }[]>`
-    select t.typed, w.word, w.names, w.popularity
-    from unnest(${doubtful}::text[], ${doubtful.map(slipsAllowed)}::int[]) as t(typed, slips)
-    -- Two swapped letters count as two changes here, so the search goes one step further.
-    join search_words w on length(w.word) between length(t.typed) - t.slips and length(t.typed) + t.slips
-      and levenshtein_less_equal(w.word, t.typed, t.slips + 1) <= t.slips + 1`;
+export function readingsOf(known: KnownWords, typed: string[], doubted: "rare" | "all" = "rare", before: Reading[][] = []): Reading[][] {
   return typed.map((word, index) => {
-    if (isRead(index)) return before[index]!;
-    const corrections = close
-      .filter((row) => row.typed === word && row.word !== word && digitsOf(row.word) === digitsOf(word))
-      .map((row) => ({ ...row, slips: countSlips(word, row.word) }))
-      .filter((row) => row.slips <= slipsAllowed(word))
+    if ((before[index]?.length ?? 0) > 1) return before[index]!;
+    const slips = slipsIn(word, doubted === "all" ? 3 : 4);
+    const isDoubted = slips > 0 && (doubted === "all" || (known.find(word)?.names ?? 0) < COMMON);
+    const corrections = (isDoubted ? known.near(word, slips) : [])
+      .filter((one) => one.word !== word && digitsOf(one.word) === digitsOf(word))
       // Dozens of words can be equally close and equally unknown. The order must not depend on how they were read,
       // or the same search finds something else each time.
       .toSorted((a, b) =>
         a.slips - b.slips || b.popularity - a.popularity || b.names - a.names || (a.word < b.word ? -1 : 1))
       .slice(0, MOST_READINGS)
-      .map((row) => ({ word: row.word, cost: row.slips / word.length }));
+      .map((one) => ({ word: one.word, cost: one.slips / word.length }));
     return [{ word, cost: 0 }, ...corrections];
   });
 }
 
 /** Tells whether a word is one, and no slip of the finger. Names of games are full of them. */
-export async function spelledRight(sql: Queryable, words: string[]): Promise<(word: string) => boolean> {
-  const known = await sql<{ word: string }[]>`select word from search_words where word = any(${words}::text[]) and names >= ${A_WORD}`;
-  const right = new Set(known.map(({ word }) => word));
-  return (word) => right.has(word);
-}
+export const isSpelledRight = (known: KnownWords, word: string): boolean => (known.find(word)?.names ?? 0) >= A_WORD;
 
 /** Numbers mean what they say, so "underground2" is no slip for "underground". */
 const digitsOf = (word: string) => word.replace(/\D/g, "");
