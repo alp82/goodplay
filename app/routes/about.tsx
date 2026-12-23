@@ -128,7 +128,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         </p>
         <p>
           What single magazines and sites gave a game comes from the articles on <a href="https://en.wikipedia.org/">Wikipedia</a> and
-          from <a href="https://www.wikidata.org/">Wikidata</a>. Where IGDB has fewer than three critics, they are the critics of our score.
+          from <a href="https://www.wikidata.org/">Wikidata</a>. Our score takes their critics or IGDB's, whichever are more.
         </p>
         <p>
           Steam review totals come from the Steam Web API by Valve. They count the reviews in every language
