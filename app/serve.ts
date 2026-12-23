@@ -8,8 +8,10 @@ import express, { type ErrorRequestHandler, type Express, type Request, type Req
 import type { ServerBuild } from "react-router";
 import type { Post } from "../core/accounts/index.ts";
 import { clientFolders, shareFiles } from "../core/builds.ts";
-import { homeAddress, loadEnv } from "../core/config.ts";
+import { homeAddress, loadEnv, picturesFolder } from "../core/config.ts";
 import { logFailure, logLine } from "../core/log.ts";
+import { PICTURES } from "../core/pictures/address.ts";
+import { noteAsked, PICTURE_HEADERS } from "../core/pictures/index.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 
 /** No form and no list is bigger. */
@@ -31,6 +33,8 @@ export interface ServeOptions {
   proxyHeader?: string | null;
   /** The https address that people know. A proxy in front of us ends the encryption, so a request itself says "http". */
   home?: string | null;
+  /** The folder with the pictures that we have already. */
+  pictures?: string;
   log?: (line: string) => void;
 }
 
@@ -40,7 +44,7 @@ export interface ServeOptions {
  * Google in it, and the pages learn which network a request comes from, so that
  * tries can be counted.
  */
-export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home = null, log = logLine }: ServeOptions): Express {
+export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home = null, pictures = picturesFolder(), log = logLine }: ServeOptions): Express {
   const app = express();
   app.disable("x-powered-by");
   app.use(compression());
@@ -56,6 +60,7 @@ export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home
   const folders = [assets].flat();
   for (const folder of folders) app.use("/assets", express.static(join(folder, "assets"), { immutable: true, maxAge: "1y", index: false, redirect: false }));
   app.use(express.static(folders[0]!, { index: false, redirect: false }));
+  app.use(PICTURES, picturesFrom(pictures));
 
   app.use(oneLineEach(log));
   // A file that no version has. Making a whole page for that would be a waste.
@@ -63,8 +68,8 @@ export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home
   app.use((request, response, next) => {
     const said = proxyHeader ? request.headers[proxyHeader.toLowerCase()] : null;
     request.headers[NETWORK_HEADER] = (typeof said === "string" ? said.split(",").at(-1)!.trim() : request.socket.remoteAddress) ?? "";
-    // The same address shows another page to somebody who is signed in.
-    response.vary("Cookie");
+    // The same address shows another page to somebody who is signed in, and always the same picture.
+    if (!isPicture(request)) response.vary("Cookie");
     const { method } = request;
     if (method === "GET" || method === "HEAD") return next();
     if (request.headers["content-length"] === undefined) return void response.sendStatus(411);
@@ -76,6 +81,17 @@ export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home
   return app;
 }
 
+const isPicture = ({ path }: Request) => path.startsWith(`${PICTURES}/`);
+
+/** Most pictures go out here, without a page, a database or a place in a line. The others go on to `routes/picture.ts`, which fetches them. */
+const picturesFrom = (folder: string): RequestHandler => express.static(folder, {
+  index: false, redirect: false, cacheControl: false,
+  setHeaders: (response, file, stats) => {
+    response.set(PICTURE_HEADERS);
+    noteAsked(file, stats);
+  },
+});
+
 /**
  * Only the path. What somebody searches for, and what Google sends them back
  * with, stands behind it. "left" means that somebody didn't wait for the answer.
@@ -83,6 +99,8 @@ export function serveSite(build: ServerBuild, { assets, proxyHeader = null, home
 const oneLineEach = (log: (line: string) => void): RequestHandler => (request, response, next) => {
   const start = performance.now();
   const { method, path } = request;
+  // A page brings a hundred of them along. What is wrong with them says `core/pictures/`.
+  if (isPicture(request)) return next();
   response.on("close", () => log(`${method} ${path.slice(0, LONGEST_PATH)} ${response.writableFinished ? response.statusCode : "left"} ${Math.round(performance.now() - start)} ms`));
   next();
 };
