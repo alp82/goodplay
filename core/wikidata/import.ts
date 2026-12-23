@@ -2,6 +2,7 @@ import type { Database, Transaction } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
 import { WikidataOverloadError, type WikidataClient } from "./client.ts";
 import { detailsQuery, GAME_CLASSES_QUERY, idOf, listQueries, readItems, type WikidataItem } from "./items.ts";
+import { readItemReviews, REVIEWS_QUERY, storeItemReviews } from "./reviews.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Items read with one question. Twice as many take Wikidata more than twice as long. */
@@ -86,7 +87,12 @@ async function work(options: WikidataImportOptions): Promise<WikidataImportResul
       select item from wikidata_items
       where removed_at is null and read_version is distinct from listed_version and (read_at is null or read_at < ${startedAt})
       order by item limit ${Math.min(batch, limit - read)}`;
-    if (queue.length === 0) return done("nothing left");
+    if (queue.length === 0) {
+      const reviews = await client.ask(REVIEWS_QUERY, signal);
+      if (!reviews) return done("stopped");
+      await sql.begin((tx) => storeItemReviews(tx, readItemReviews(reviews), log));
+      return done("nothing left");
+    }
     const asked = queue.map((row) => row.item);
     let rows;
     try {

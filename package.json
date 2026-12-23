@@ -19,6 +19,7 @@
     "igdb:check": "node cli/igdb-check.ts",
     "steam": "node cli/steam.ts",
     "wikidata": "node cli/wikidata.ts",
+    "wikipedia": "node cli/wikipedia.ts",
     "match": "node cli/match.ts",
     "rebuild": "node cli/rebuild.ts",
     "fingerprint": "node cli/fingerprint.ts",

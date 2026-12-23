@@ -21,6 +21,7 @@ export async function testDatabase(): Promise<Database> {
 export async function emptyDatabase(sql: Database): Promise<void> {
   await sql`
     truncate catalog_origin, terms, games, imports, steam_checks, score_models, wikidata_items, wikidata_lists,
+      wikipedia_articles, wikipedia_lists,
       fingerprint_lists, fingerprint_refusals
     restart identity cascade`;
 }

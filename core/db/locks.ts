@@ -12,6 +12,7 @@ export const LOCK = {
   fingerprints: 471_105,
   /** Held by the program that keeps the writers going. */
   writers: 471_106,
+  wikipedia: 471_111,
 } as const;
 
 /** Holds a lock for as long as the work takes, and fails at once when someone else has it. */

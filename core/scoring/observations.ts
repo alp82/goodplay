@@ -1,13 +1,13 @@
 import type { Transaction } from "../db/client.ts";
 
-export type Source = "igdb" | "steam";
+export type Source = "igdb" | "steam" | "wikipedia";
 export type Audience = "critics" | "players";
 
 export interface Observation {
   gameId: number;
   source: Source;
   audience: Audience;
-  /** What was rated at the source: an IGDB game id or a Steam app id. */
+  /** What was rated at the source: an IGDB game id, a Steam app id or a Wikidata item. */
   subject: string;
   measure: "rating" | "positive-share";
   rawValue: number;
