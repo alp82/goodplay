@@ -4,7 +4,7 @@ import { type FeelPage, type FeelResult, findByFeel, readFeelQuery } from "../..
 import { type Feel, readFeel } from "../../core/feel/memory.ts";
 import { readCards } from "../../core/feel/search.ts";
 import type { Amount, Labels, Mix, Wish } from "./query.ts";
-import { WORDS } from "./words.ts";
+import { FIRST_CARDS, WORDS } from "./words.ts";
 
 /** One card of the hand: a turn that makes sense now. */
 export interface FeelCard extends Wish {
@@ -40,9 +40,10 @@ export async function askByFeel(sql: Database, mix: Mix, params: URLSearchParams
   const [{ ideas, ...page }, feel] = await Promise.all([findByFeel(sql, query), readFeel(sql)]);
   const labels = Object.fromEntries([...page.more, ...page.less, ...page.never, ...ideas].map(({ address, label }) => [address, label.toLowerCase()]));
   if (!feel) return { ...page, cards: [], labels };
-  const games = mix.like.length + mix.wishes.length > 0 ? page.games : await bestKnown(sql, feel);
+  const asked = mix.like.length + mix.wishes.length > 0;
+  const games = asked ? page.games : await bestKnown(sql, feel);
 
-  const turns = ideas.map(({ address, turn }): Turn => ({ key: address, amount: turn === "more" ? "more" : WORDS.get(address)?.dealt.never ? "never" : "less", wild: false }));
+  const turns = !asked ? FIRST_CARDS.map((key): Turn => ({ key, amount: "more", wild: false })) : ideas.filter(({ address }) => WORDS.get(address)?.byDegree).map(({ address, turn }): Turn => ({ key: address, amount: turn === "more" ? "more" : WORDS.get(address)?.dealt.never ? "never" : "less", wild: false }));
   const wild = wildTurns(feel, games, mix);
   const hands: Turn[] = [];
   for (let from = 0; from + IN_HAND <= turns.length; from += IN_HAND) {

@@ -123,8 +123,9 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
           </p>
         ) : (
           <p className="mix-hint">
-            The bigger the word, the more of it. Pull it wider or smaller.{" "}
-            <Link to={mixPath(EMPTY_MIX)} preventScrollReset>
+            <span>The bigger the word, the more of it. Pull a word to change it.</span>
+            <Link to={mixPath(EMPTY_MIX)} preventScrollReset data-stop="">
+              <Icon name="again" />
               Start over
             </Link>
           </p>

@@ -2,9 +2,11 @@ import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 
 import { data, Link, redirect } from "react-router";
 import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
+import { getFeel } from "../../core/feel/index.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
 import { Cover, coverArt } from "../components/cover";
+import { OwnFeel } from "../components/feel/own-feel";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
 import { Pixels } from "../components/pixels";
@@ -17,6 +19,7 @@ import { coverSize } from "../wall/cover-size.ts";
 import { fillWall } from "../wall/layout.ts";
 import { longestPiece, room } from "../wall/letters.ts";
 import type { Route } from "./+types/game";
+import "../feel.css";
 
 export async function loader({ params }: Route.LoaderArgs) {
   const id = gameIdFromPath(params.game);
@@ -40,7 +43,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar }: GamePage) {
+function Page({ game, sources, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, feel }: Route.ComponentProps["loaderData"]) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
@@ -88,6 +91,8 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
             </section>
           </div>
         </header>
+
+        {feel && <OwnFeel game={game} feel={feel} />}
 
         <div className="game-about">
           {game.summary && (

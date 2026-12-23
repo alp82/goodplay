@@ -435,3 +435,6 @@ function readSets(): Word[] {
 }
 
 export const WORDS: ReadonlyMap<string, Word> = new Map([...readAmounts(), ...readSets()].map((word) => [word.key, word]));
+
+/** The first cards for somebody who has not said anything yet: feelings that lie far apart, so that every one leads to another wall. */
+export const FIRST_CARDS = ["feel.calm", "feel.tension", "feel.aha", "feel.mayhem", "feel.melancholy", "humor.amount", "story.mystery", "feel.adrenaline", "feel.coziness", "feel.fear", "feel.wonder", "feel.triumph"];

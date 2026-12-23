@@ -103,11 +103,12 @@
 }
 .start-game {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 0.22em;
 }
 .start-game img {
   flex: none;
+  align-self: center;
   width: 0.92em;
   aspect-ratio: 3 / 4;
   border-radius: 0.11em;
@@ -192,13 +193,25 @@
 
 .mix-hint,
 .examples {
-  margin-top: 16px;
-  color: var(--ink-2);
-}
-.examples {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 22px;
+  align-items: baseline;
+  gap: 2px 22px;
+  margin-top: 14px;
+  color: var(--ink-2);
+}
+.mix-hint a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  color: var(--ink);
+  font-weight: 560;
+  text-decoration: none;
+}
+.mix-hint .icon {
+  width: 17px;
+  height: 17px;
 }
 .examples a {
   padding: 4px 0;
@@ -364,7 +377,7 @@
 .hand li {
   width: 210px;
   margin-inline: -7px;
-  transform: rotate(calc(var(--from-middle) * 2.2deg)) translateY(calc(var(--from-middle) * var(--from-middle) * 5px + 16px));
+  transform: rotate(calc(var(--from-middle) * 2.2deg)) translateY(calc(var(--from-middle) * var(--from-middle) * 5px + 14px));
   animation: dealt 340ms var(--ease-out) calc(var(--index) * 38ms) backwards;
 }
 @keyframes dealt {
@@ -377,11 +390,11 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   align-items: flex-start;
+  gap: 9px;
   width: 100%;
-  height: 142px;
-  padding: 12px 16px 26px;
+  height: 158px;
+  padding: 13px 15px;
   border: 0;
   border-radius: 18px;
   overflow: hidden;
@@ -389,13 +402,9 @@
   background: #3b2d50;
   color: var(--ink);
   text-align: start;
-  box-shadow:
-    0 -10px 34px -8px rgb(0 0 0 / 0.7),
-    inset 0 0 0 1.5px rgb(255 255 255 / 0.22);
+  box-shadow: 0 -10px 34px -8px rgb(0 0 0 / 0.7);
   cursor: pointer;
-  transition:
-    transform 200ms var(--ease-out),
-    box-shadow 200ms ease;
+  transition: transform 200ms var(--ease-out);
 }
 /* The colors of a game that is all about it. */
 .card::before {
@@ -404,7 +413,7 @@
   z-index: -2;
   inset: -30px;
   background: var(--art) center 30% / cover;
-  filter: blur(13px) saturate(1.5);
+  filter: blur(16px) saturate(1.7) brightness(1.1);
 }
 .card::after {
   content: "";
@@ -412,8 +421,21 @@
   z-index: -1;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(rgb(23 17 31 / 0.34), rgb(23 17 31 / 0.72));
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.22);
+  background: linear-gradient(100deg, rgb(23 17 31 / 0.6), rgb(23 17 31 / 0.38) 70%);
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.24);
+}
+/* That game itself looks out from behind the words. */
+.card img {
+  position: absolute;
+  z-index: -1;
+  right: -10px;
+  top: 12px;
+  width: 78px;
+  height: auto;
+  border-radius: 9px;
+  rotate: 9deg;
+  box-shadow: 0 8px 20px -4px rgb(0 0 0 / 0.7);
+  transition: transform 240ms var(--ease-out);
 }
 .card-sign {
   display: grid;
@@ -437,6 +459,9 @@
 }
 .card[data-wild] .card-sign .icon {
   fill: currentColor;
+}
+.card-words {
+  text-shadow: 0 1px 10px rgb(23 17 31 / 0.9), 0 0 3px rgb(23 17 31 / 0.6);
 }
 .card-lead {
   display: block;
@@ -463,11 +488,14 @@
 }
 .card:focus-visible,
 [data-input="controller"] .card:focus {
-  transform: translateY(-26px) scale(1.05);
+  transform: translateY(-22px) scale(1.05);
 }
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
-    transform: translateY(-26px) scale(1.05);
+    transform: translateY(-22px) scale(1.05);
+  }
+  .card:hover img {
+    transform: translate(-10px, 2px) rotate(-5deg);
   }
 }
 .card:active {
@@ -492,6 +520,65 @@
   transform: scale(0.96);
 }
 
+/* A game's own feel, on its page */
+
+.own-feel > h2 {
+  margin-bottom: 10px;
+  font-size: 1.125rem;
+  font-stretch: 104%;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  color: var(--ink-2);
+}
+.own-feel ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 clamp(18px, 2.6vw, 42px);
+}
+.own-feel li {
+  /* Never wider than the page, however long the word is. */
+  --most: calc((100vw - 2 * var(--gutter)) / (var(--letters) * 0.68));
+  font-size: min(clamp(1.375rem, 2.5vw, 2.375rem), var(--most));
+  font-stretch: 112%;
+  font-weight: 740;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+.own-feel li[data-size="3"] {
+  font-size: min(clamp(1.875rem, 4.2vw, 4rem), var(--most));
+  font-stretch: 116%;
+  font-weight: 820;
+}
+.own-feel li[data-size="4"] {
+  font-size: min(clamp(2.75rem, 7.6vw, 7.25rem), var(--most));
+  font-stretch: 122%;
+  font-weight: 880;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+.own-feel li[data-size="2"] {
+  color: #d8cfe4;
+}
+.own-feel li a {
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 0 96% / 0 0.05em no-repeat;
+  transition: background-size 240ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .own-feel li a:hover {
+    background-size: 100% 0.05em;
+  }
+}
+.own-feel p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin-top: 24px;
+  color: var(--ink-2);
+}
+
 @media (max-width: 1240px) {
   .hand li {
     width: 176px;
@@ -502,12 +589,41 @@
 }
 
 @media (max-width: 760px) {
+  .own-feel p span {
+    display: none;
+  }
   .feel {
     --word: clamp(1.875rem, 9.4vw, 2.75rem);
     padding-bottom: 170px;
   }
+  /* A long word gets smaller letters, and its small words go above it when both don't fit. */
+  .word {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .word .grip {
+    font-size: min(1em, (100vw - 2 * var(--gutter)) / (var(--letters) * 0.62));
+  }
   .word[data-amount="lots"] .grip {
-    font-size: 1.4em;
+    font-size: min(1.5em, (100vw - 2 * var(--gutter)) / (var(--letters) * 0.68));
+  }
+  .start {
+    flex-wrap: nowrap;
+  }
+  .feel-wall {
+    display: flex;
+    flex-direction: column;
+  }
+  .feel-wall .size-rule {
+    order: 1;
+    margin: 28px 0 0;
+  }
+  .feel-wall .wall {
+    margin-top: 18px;
+  }
+  .feel-wall .searched {
+    order: 2;
+    margin-top: 18px;
   }
   .grip,
   .start-game {
@@ -537,8 +653,9 @@
     transform: none;
   }
   .card {
-    height: 104px;
-    padding: 10px 12px 11px;
+    height: 108px;
+    gap: 6px;
+    padding: 10px 12px;
     border-radius: 16px;
   }
   .card-sign {
@@ -561,6 +678,11 @@
   }
   .card:active {
     transform: scale(0.97);
+  }
+  .card img {
+    width: 54px;
+    top: 9px;
+    right: -8px;
   }
   .deal {
     position: absolute;

@@ -48,11 +48,12 @@ export function Hand({ cards, compared, labels, onPlay, onPoint }: HandProps) {
                 onPlay({ key: card.key, amount: card.amount });
               }}
             >
+              {card.game && <img src={coverAddress(card.game.coverImageId)} alt="" width={264} height={352} />}
               <span className="card-sign">
                 <Icon name={card.wild ? "wild" : SIGN[card.amount]} />
               </span>
               <span className="card-words">
-                <span className="card-lead">{leadIn(card, compared) || (card.wild ? "what if" : "")}</span>
+                <span className="card-lead">{card.wild ? "why not" : leadIn(card, compared) || "with"}</span>
                 <span className="card-word" data-long={wordFor(card.key, labels).length > 14 || undefined}>
                   {wordFor(card.key, labels)}
                 </span>

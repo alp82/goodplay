@@ -70,10 +70,13 @@ export function Layout({ children }: { children: ReactNode }) {
               <span className="long">Find by feel</span>
               <span className="short">By feel</span>
             </NavLink>
-            <NavLink to="/games">All games</NavLink>
+            <NavLink to="/games">
+              <span className="long">All games</span>
+              <span className="short">Games</span>
+            </NavLink>
             <NavLink to="/about">
               <span className="long">How the score works</span>
-              <span className="short">The score</span>
+              <span className="short">Score</span>
             </NavLink>
           </nav>
           <SearchForm />
