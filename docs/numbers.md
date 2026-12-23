@@ -20,16 +20,29 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 50, 78 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured | scoring |
+| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 2000, 78 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured. Steam's 2,000 were measured against IGDB's players and critics | scoring |
+| `SHARED` | 0.65 | How much of what one side finds better than average the other does too. Only for the order | scoring |
 | `ENOUGH_GAMES_FOR_AVERAGE` | 50 | From so many games on, the measured average replaces the assumed one | scoring |
 | `ENOUGH_GAMES_FOR_CALIBRATION` | 500 | The same for turning a share of positive Steam reviews into a rating | scoring |
 | `ASSUMED_CALIBRATION` | 87 is 74, 93 is 80, 98 is 90 | Steam's shares run higher than ratings. Measured on 5,000 well-known games | scoring |
+
+### `core/scoring/votes.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ONE_YEAR` | 400 | Days. Critics of a port that came out later than that say little about the game | catalog-quality |
+
+### `core/catalog/popularity.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `STEAM_REVIEWS_PER_IGDB_VOTE` | 200 | So many Steam reviews make a game as well known as one vote on IGDB | nobody |
 
 ### `app/wall/cover-size.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `GROWS_AT` | 80, 85, 90 · players 82, 88, 94 | Where a cover grows. Counted in the real catalog, see [look.md](look.md#how-big-a-cover-is) | wall |
+| `GROWS_AT` | 80, 85, 90 · players 80, 86, 92 | Where a cover grows. Counted in the real catalog, see [look.md](look.md#how-big-a-cover-is) | wall |
 
 ## Lists and search
 
@@ -49,6 +62,8 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 | `LOOKS_ALIKE` | 0.5 | How much a name must look like the text to be found by that alone | nobody |
 | `MAX_WORDS`, `SHORTEST_JOINED` | 8 · 4 | Keep a search quick | bench |
 | `FEW_GAMES` | 10_000 | A filter that leaves fewer is applied before sorting | bench |
+| `SHORT`, `NEAREST` | 3 · 20_000 | Words like "the" are looked for in so many games only | bench |
+| `HAS_TEXT`, `IS_TEXT` | 2.3 · 3.3 | From this quality on a name has the whole text in it, and from this one on it is the text | catalog-quality |
 
 ### `core/catalog/spelling.ts`
 
@@ -62,6 +77,7 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 |---|---|---|---|
 | `POPULAR`, `PER_LIST` | 24 · 12 | A wall and a strip on the start page | eye |
 | `KNOWN` | 5 | A new game needs some interest, or the list is whatever came into IGDB this morning | nobody |
+| `OF_ONE_SERIES`, `TO_CHOOSE_FROM` | 2 · 4 | Parts of one series on the start page, and how many times as many games they are chosen from | catalog-quality |
 
 ### `app/routes/start.tsx`
 

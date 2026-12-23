@@ -5,6 +5,7 @@ import { Doubt } from "../doubt.ts";
 import { type Clock, sleepUntil, systemClock } from "../limiter.ts";
 import { recordObservations } from "../scoring/observations.ts";
 import { rescoreGames } from "../scoring/rebuild.ts";
+import { countsForMain } from "../scoring/votes.ts";
 import { type SteamAnswer, type SteamClient, STEAM_REVIEW_FILTERS } from "./client.ts";
 import { growthPerDay, waitInDays } from "./pace.ts";
 
@@ -149,6 +150,7 @@ interface DueApp {
 /**
  * Every app that is verified for a game, with what decides when it is asked
  * about: what came of the last call, and in how many days the next one is due.
+ * An edition is as known as its game, because its reviews count for it.
  */
 export const steamApps = (sql: Queryable, now: Date): Fragment => sql`
   select *, ${waitInDays(sql, { known: sql`known`, growth: sql`growth`, released: sql`release_date`, now })} as wait
@@ -164,7 +166,8 @@ export const steamApps = (sql: Queryable, now: Date): Fragment => sql`
     join games g on g.id = e.game_id and g.removed_at is null
     left join steam_checks s on s.app_id = e.external_id
     left join observations o on o.game_id = e.game_id and o.source = 'steam' and o.subject = e.external_id and o.ended_at is null
-    left join catalog c on c.game_id = g.id
+    left join foldings f on f.game_id = g.id
+    left join catalog c on c.game_id = case when f.game_id is null or ${countsForMain(sql, sql`f.kind`, sql`e.source`)} then coalesce(f.main_game_id, g.id) end
     where e.source = 'steam' and e.decision = 'verified'
   ) app`;
 
@@ -181,7 +184,7 @@ export const isDueApp = (sql: Queryable, now: Date): Fragment => sql`
  * Apps that are due and that this run hasn't asked about. First come the known
  * games without an answer, so that short runs get further each time. Then the
  * old answers about known games, then what came out lately, and last the games
- * that hardly anyone knows, with editions and add-ons.
+ * that hardly anyone knows, with add-ons.
  */
 async function dueApps(sql: Database, now: Date, startedAt: Date, maxAgeDays?: number): Promise<DueApp[]> {
   return sql<DueApp[]>`
@@ -246,8 +249,7 @@ async function storeAnswer(
         : [],
       at,
     );
-    await rescoreGames(tx, [app.gameId], at);
-    await refreshCatalogScores(tx, [app.gameId]);
+    await refreshCatalogScores(tx, await rescoreGames(tx, [app.gameId], at));
     const growth = app.votesAt ? growthPerDay({ votes: app.votes, at: app.votesAt }, votes, at) : null;
     await tx`
       insert into steam_checks (app_id, result, failures, checked_at, due_at, growth)

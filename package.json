@@ -29,6 +29,7 @@
     "taste": "node cli/taste.ts",
     "judged": "node cli/judged.ts",
     "demo": "node cli/demo.ts",
+    "audit": "node cli/audit.ts",
     "bench": "node cli/bench.ts",
     "verify": "node verify/main.ts",
     "holes": "node verify/holes.ts",

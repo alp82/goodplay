@@ -1,0 +1,657 @@
+year	kind	name	steam	from
+1950	game	Bertie the Brain		wd:board
+1962	game	Spacewar!		hall-of-fame
+1971	game	Computer Space		hall-of-fame
+1971	game	The Oregon Trail		best,hall-of-fame
+1972	game	Pong		best,hall-of-fame,wd:all,wd:arcade
+1976	game	Colossal Cave Adventure		hall-of-fame
+1978	game	Space Invaders		best,hall-of-fame,sales-atari-2600,wd:all,wd:japan,wd:arcade
+1979	game	Asteroids		best,hall-of-fame,sales-atari-2600,wd:arcade
+1980	game	Pac-Man		best,hall-of-fame,wd:all,wd:japan,wd:arcade,wd:android
+1981	game	Centipede		best,hall-of-fame
+1981	game	Defender		best,hall-of-fame
+1981	game	Donkey Kong		best,hall-of-fame,wd:all,wd:japan,wd:arcade
+1981	game	Frogger		best,hall-of-fame
+1981	game	Galaga		best
+1981	game	Ultima		hall-of-fame
+1982	game	E.T. the Extra-Terrestrial		sales-atari-2600
+1982	game	Microsoft Flight Simulator 1.0		hall-of-fame
+1982	game	Ms. Pac-Man		best,hall-of-fame,sales-atari-2600,wd:arcade
+1982	game	Pac-Man		sales-atari-2600
+1982	game	Pitfall!		best,sales-atari-2600
+1983	game	Jetpac		award-joystick
+1983	game	Lode Runner		best
+1983	game	Mario Bros.		wd:arcade
+1984	game	1942		wd:arcade
+1984	game	Duck Hunt		sales,sales-nintendo-entertainment-system,wd:arcade
+1984	game	Elite		best
+1984	game	Excitebike		wd:arcade
+1984	game	King's Quest: Quest for the Crown		hall-of-fame
+1984	game	Knight Lore		award-joystick
+1985	game	Gauntlet		best,award-joystick
+1985	game	Ice Climber		wd:arcade
+1985	game	Super Mario Bros.		sales,sales-nintendo-entertainment-system,best,hall-of-fame,wd:all,wd:japan
+1985	game	Where in the World Is Carmen Sandiego?		hall-of-fame
+1986	game	Bubble Bobble		best,wd:arcade
+1986	game	Castlevania		best
+1986	game	Dragon Quest		hall-of-fame
+1986	game	Metroid		best
+1986	game	Out Run		best,award-joystick
+1986	game	The Legend of Zelda		sales-nintendo-entertainment-system,best,hall-of-fame,wd:japan
+1987	game	Contra		best,wd:arcade
+1987	game	Double Dragon		best
+1987	game	Operation Wolf		award-joystick
+1987	game	Thunder Blade		award-joystick
+1988	game	Battle Chess		wd:board
+1988	game	Speedball		award-joystick
+1988	game	Super Mario Bros. 2		sales-nintendo-entertainment-system
+1988	game	Super Mario Bros. 3		sales-nintendo-entertainment-system,best
+1989	game	Final Fight		best
+1989	game	SimCity		best,hall-of-fame,wd:browser
+1989	game	Super Mario Land		sales-game-boy
+1989	remake	Tetris		sales-nintendo-entertainment-system
+1989	game	Tetris		sales-game-boy
+1990	game	John Madden Football		hall-of-fame,award-joystick
+1990	game	Microsoft Solitaire		hall-of-fame,wd:digitalcard
+1990	game	Rick Dangerous 2		award-joystick
+1990	game	Super Mario World		sales-super-nintendo-entertainment-system,best,wd:japan
+1991	game	Civilization		best,hall-of-fame
+1991	game	Final Fantasy IV		best
+1991	game	Sonic the Hedgehog		sales,best,hall-of-fame,award-joystick,sales-sega-genesis,wd:arcade
+1991	game	Street Fighter II		sales-super-nintendo-entertainment-system,best,hall-of-fame,award-joystick,wd:arcade
+1991	game	The Legend of Zelda: A Link to the Past		sales-super-nintendo-entertainment-system,best
+1992	game	John Madden Football '93		sales-sega-genesis
+1992	game	Mortal Kombat		best,hall-of-fame,sales-sega-genesis,wd:arcade
+1992	game	Sonic the Hedgehog 2		best,sales-sega-genesis,wd:arcade
+1992	game	Super Mario Kart		sales-super-nintendo-entertainment-system,best,hall-of-fame
+1992	game	Super Mario Land 2: 6 Golden Coins		sales-game-boy
+1993	game	Disney's Aladdin		sales-sega-genesis
+1993	game	Doom		best,hall-of-fame,wd:all,wd:android
+1993	game	FIFA International Soccer		hall-of-fame
+1993	game	Mortal Kombat II		best,wd:arcade
+1993	game	Myst		best,hall-of-fame
+1993	game	Ridge Racer		sales-playstation,best
+1993	bundle	Super Mario All-Stars		sales-super-nintendo-entertainment-system,award-joystick
+1993	game	The Legend of Zelda: Link's Awakening		best,award-joystick
+1993	game	Virtua Fighter		sales-sega-saturn
+1994	game	Daytona USA		best,sales-sega-saturn
+1994	game	Donkey Kong Country		sales-super-nintendo-entertainment-system,best
+1994	game	Final Fantasy VI		best
+1994	game	NBA Jam		best
+1994	game	Pelé II: World Tournament Soccer		wd:brazil
+1994	game	Sega Rally Championship		best,sales-sega-saturn
+1994	game	Sonic & Knuckles		sales-sega-genesis
+1994	game	Sonic the Hedgehog 3		sales-sega-genesis
+1994	game	Tekken		wd:arcade
+1994	game	Virtua Cop		sales-sega-saturn
+1994	game	Virtua Fighter 2		best,sales-sega-saturn
+1995	game	Chrono Trigger		best
+1995	game	Donkey Kong Country 2: Diddy's Kong Quest		sales-super-nintendo-entertainment-system
+1995	game	Tekken 2		award-japan
+1995	game	Warcraft II: Tides of Darkness		best
+1996	game	Barbie Fashion Designer		hall-of-fame
+1996	game	Civilization II		best
+1996	game	Command & Conquer: Red Alert		best
+1996	game	Diablo		best
+1996	game	Duke Nukem 3D		best
+1996	game	Fighters Megamix		sales-sega-saturn
+1996	game	Mario Kart 64		sales-nintendo-64,award-japan,best
+1996	game	PaRappa the Rapper		award-japan,best,award-dice
+1996	game	Quake		best,hall-of-fame
+1996	game	Resident Evil		award-japan,best,hall-of-fame
+1996	game	Super Mario 64		sales-nintendo-64,award-japan,best,award-joystick,wd:all,wd:japan
+1996	game	Tamagotchi		hall-of-fame,wd:japan
+1996	game	Tomb Raider		best,hall-of-fame
+1997	game	Age of Empires		best,award-dice
+1997	game	Diddy Kong Racing		sales-nintendo-64
+1997	game	Final Fantasy Tactics		best
+1997	game	Final Fantasy VII		sales-playstation,award-japan,best,hall-of-fame,wd:japan
+1997	game	GoldenEye 007		hall-of-fame
+1997	game	Gran Turismo		sales-playstation,best
+1997	game	Grand Theft Auto		best,wd:all
+1997	game	Grandia		sales-sega-saturn
+1997	game	Hattrick		wd:browser
+1997	game	Quake II		best
+1997	game	Tekken 3		sales-playstation,best,wd:arcade
+1997	game	Total Annihilation		best
+1998	game	Baldur's Gate		best
+1998	game	Banjo-Kazooie		best
+1998	game	Crash Bandicoot: Warped		best
+1998	game	Dance Dance Revolution		best,hall-of-fame
+1998	game	Grim Fandango		best
+1998	game	Half-Life		best,wd:all
+1998	game	Lineage		sales-pc,award-korea,wd:korea
+1998	game	Metal Gear Solid		wd:japan
+1998	game	Pokémon Yellow		sales,sales-game-boy,award-dice
+1998	game	Resident Evil 2		best
+1998	game	Snake		sales
+1998	game	Soulcalibur		award-dice
+1998	game	StarCraft		best,wd:all
+1998	addon	StarCraft: Brood War		expansions
+1998	game	The Legend of Zelda: Ocarina of Time		sales-nintendo-64,best,hall-of-fame
+1998	game	Xenogears		best
+1999	game	Age of Empires II: The Age of Kings		best,award-dice,wd:all
+1999	game	Crazy Taxi		best,wd:arcade
+1999	game	Donkey Kong 64		sales-nintendo-64
+1999	game	EverQuest		best
+1999	game	EZ2DJ		award-korea
+1999	game	Final Fantasy VIII		sales-playstation,best
+1999	game	Gran Turismo 2		sales-playstation,best
+1999	game	Grand Theft Auto 2		wd:all
+1999	game	Kanon		wd:visualnovel
+1999	game	Neopets		wd:browser
+1999	game	Pokémon Gold Version		sales-game-boy
+1999	game	Pokémon Stadium		sales-nintendo-64
+1999	game	Shenmue		best,award-gdc
+1999	game	Silent Hill		best
+1999	game	Super Smash Bros.		sales-nintendo-64
+1999	game	Tekken Tag Tournament		award-dice,sales-playstation-2
+1999	game	Tony Hawk's Pro Skater		best
+1999	game	Unreal Tournament		best
+2000	addon	Age of Empires II: The Conquerors		expansions
+2000	game	Air		wd:visualnovel
+2000	game	Baldur's Gate II: Shadows of Amn		best
+2000	game	Command & Conquer: Red Alert 2		award-dice
+2000	game	Counter-Strike		best,sales-xbox,wd:all
+2000	game	Deus Ex		best,award-gdc
+2000	game	Diablo II		best
+2000	game	Final Fantasy IX		best
+2000	game	Habbo		wd:browser
+2000	game	Need for Speed: Porsche Unleashed		wd:france
+2000	game	Pokémon Crystal		sales,sales-game-boy
+2000	game	The Legend of Zelda: Majora's Mask		best
+2000	game	The Sims		best,award-gdc,award-dice,wd:all
+2000	game	Tony Hawk's Pro Skater 2		best,award-dice
+2000	game	Tsukihime		wd:visualnovel
+2000	game	Tux Racer		wd:arcade
+2001	game	Dead or Alive 3		sales-xbox
+2001	addon	Diablo II: Lord of Destruction		expansions
+2001	game	Final Fantasy X		best
+2001	game	Gothic		wd:germany
+2001	game	Gran Turismo 3: A-Spec		best,sales-playstation-2
+2001	game	Grand Theft Auto III		best,award-gdc,award-joystick,sales-playstation-2,wd:all,wd:android
+2001	game	Halo: Combat Evolved		best,award-gdc,sales-xbox
+2001	game	Ico		best,award-gdc
+2001	game	Kimi ga Nozomu Eien		wd:visualnovel
+2001	game	Luigi's Mansion		sales-gamecube
+2001	game	Mario Kart: Super Circuit		sales-game-boy-advance
+2001	game	Max Payne		best,award-gdc,wd:android
+2001	game	Metal Gear Solid 2: Sons of Liberty		best
+2001	bundle	Pac-Man Collection		sales-game-boy-advance
+2001	game	Phoenix Wright: Ace Attorney		best,wd:visualnovel
+2001	game	Silent Hill 2		best
+2001	game	Super Smash Bros. Melee		sales-gamecube,best
+2001	game	Tony Hawk's Pro Skater 3		best
+2002	game	Animal Crossing		sales-gamecube,best,award-dice
+2002	game	Battlefield 1942		best,award-gdc
+2002	game	Dancing Stage Party Edition		sales-playstation
+2002	game	Dual Blades		wd:turkey
+2002	game	Gothic II		wd:germany
+2002	game	Grand Theft Auto: Vice City		best,award-gdc,award-joystick,sales-playstation-2,wd:all,wd:android
+2002	game	Kingdom Hearts		best
+2002	game	Mafia		wd:all
+2002	game	Metroid Prime		sales-gamecube,best,award-gdc
+2002	game	OGame		wd:germany,wd:browser
+2002	game	Phoenix Wright: Ace Attorney - Justice for All		wd:visualnovel
+2002	game	Ragnarok Online		wd:korea
+2002	game	Soldat		wd:poland
+2002	game	Soulcalibur II		best
+2002	game	Super Mario Sunshine		sales-gamecube
+2002	game	Syberia		wd:france
+2002	game	The Elder Scrolls III: Morrowind		best
+2002	bundle	The Legend of Zelda: A Link to the Past and Four Swords		sales-game-boy-advance
+2002	game	The Legend of Zelda: The Wind Waker		sales-gamecube,best,award-gdc
+2002	game	Tom Clancy's Splinter Cell		best,award-gdc,sales-xbox
+2002	game	Utawarerumono		wd:visualnovel
+2002	game	Warcraft III: Reign of Chaos		best,wd:all
+2002	bundle	Yoshi's Island: Super Mario Advance 3		sales-game-boy-advance
+2003	game	Call of Duty		award-bafta,award-gdc
+2003	game	Lineage II		award-korea,wd:korea
+2003	game	MapleStory		wd:korea
+2003	game	Mario Kart: Double Dash		sales-gamecube
+2003	game	Max Payne 2: The Fall of Max Payne		best
+2003	game	Need for Speed: Underground		wd:arcade
+2003	game	Prince of Persia: The Sands of Time		best,award-gdc
+2003	game	Second Life		wd:all
+2003	game	Star Wars: Knights of the Old Republic		best,award-gdc,sales-xbox
+2003	bundle	Super Mario Advance 4: Super Mario Bros. 3		sales-game-boy-advance
+2003	game	The Song of Saya		wd:visualnovel
+2003	game	Tribal Wars		wd:germany
+2003	addon	Warcraft III: The Frozen Throne		expansions
+2003	game	WarioWare, Inc.: Mega Microgames!		best
+2004	game	Burnout 3: Takedown		best,award-gdc
+2004	game	Clannad	324160	wd:visualnovel
+2004	remake	Counter-Strike: Source	240	sales-pc
+2004	game	Doom 3	9050	award-joystick
+2004	game	Dragon Quest VIII		best
+2004	game	Fable		sales-xbox
+2004	game	Far Cry	13520	wd:germany
+2004	game	Fate/stay night		wd:visualnovel
+2004	game	Garry's Mod	4000	sales,sales-pc
+2004	game	Gran Turismo 4		best,sales-playstation-2
+2004	game	Grand Theft Auto: San Andreas	12120	sales,award-bafta,best,award-gdc,award-joystick,sales-playstation-2,wd:all,wd:android
+2004	game	Half-Life 2	220	sales-pc,award-bafta,best,award-gdc,award-dice,wd:all,wd:android
+2004	game	Halo 2		award-bafta,best,sales-xbox
+2004	game	Katamari Damacy		best,award-gdc
+2004	game	Kingdom Hearts: Chain of Memories		wd:digitalcard
+2004	game	Kingdom Under Fire: The Crusaders	1121420	award-korea
+2004	game	Mabinogi	212200	award-korea
+2004	game	Metal Gear Solid 3: Snake Eater		best
+2004	game	Metin2	550900	wd:korea
+2004	game	Phoenix Wright: Ace Attorney - Trials and Tribulations		wd:visualnovel
+2004	game	Pokémon Emerald		sales-game-boy-advance
+2004	game	Pro Evolution Soccer 4		award-bafta
+2004	game	RollerCoaster Tycoon 3	2700	sales-pc
+2004	game	Rome: Total War	4760	best
+2004	game	Shuffle!	537100	wd:visualnovel
+2004	game	Tekken 5		sales-playstation-2,wd:arcade
+2004	game	The Sims 2		sales-pc,best,wd:all
+2004	game	Travian		wd:all,wd:germany,wd:browser
+2004	game	War Rock	880850	wd:korea
+2004	game	World of Warcraft		sales-pc,best,award-gdc,wd:all
+2005	game	Animal Crossing: Wild World		sales-nintendo-ds,award-gdc
+2005	game	Battlefield 2		best
+2005	game	Brain Age 2: More Training in Minutes a Day!		sales-nintendo-ds
+2005	game	Brain Age: Train Your Brain in Minutes a Day!		sales-nintendo-ds,award-bafta
+2005	game	Cabal Online	253490	wd:korea
+2005	game	Call of Duty 2	2630	best
+2005	game	Civilization IV	3900	best
+2005	game	Club Penguin		wd:browser
+2005	game	Clubhouse Games		wd:board
+2005	game	Dinosaur King		wd:digitalcard
+2005	game	Fahrenheit		wd:france
+2005	game	God of War		best,award-gdc
+2005	game	Grand Theft Auto: Liberty City Stories		sales-playstation-portable,wd:all,wd:android
+2005	game	Guitar Hero		award-bafta,best,hall-of-fame,award-gdc,award-dice
+2005	game	Kingdom Hearts II		best
+2005	game	Mario Kart DS		sales-nintendo-ds
+2005	game	Nintendogs: Lab & Friends		sales-nintendo-ds,award-dice
+2005	game	Pokémon Mystery Dungeon: Blue Rescue Team		sales-game-boy-advance
+2005	game	Psychonauts	3830	best
+2005	game	Resident Evil 4		best,wd:japan,wd:android
+2005	game	School Days		wd:visualnovel
+2005	game	Shadow of the Colossus		best,award-gdc
+2005	addon	The Sims 2: Nightlife		expansions
+2005	game	Tom Clancy's Splinter Cell: Chaos Theory	13570	best,wd:france
+2006	game	Chess Titans		wd:board
+2006	game	Gears of War		award-bafta,best,award-gdc,award-joystick
+2006	game	Gothic 3	39500	wd:germany
+2006	game	Granado Espada	319730	award-korea
+2006	game	Guitar Hero II		award-bafta,award-dice
+2006	game	Hitman: Blood Money	6860	award-bafta,best
+2006	game	Kabus 22		wd:turkey
+2006	game	New Super Mario Bros.		sales,sales-nintendo-ds
+2006	game	Roblox		wd:all,wd:android
+2006	game	Star Wars: Empire at War	32470	sales-pc
+2006	game	The Elder Scrolls IV: Oblivion	22330	best,award-gdc,award-joystick
+2006	game	The Legend of Zelda: Twilight Princess		best,award-gdc
+2006	game	Tom Clancy's Ghost Recon Advanced Warfighter	13640	award-bafta
+2006	game	Wii Play		sales,sales-wii
+2006	game	Wii Sports		sales,sales-wii,award-bafta,best,award-gdc,award-dice
+2006	game	Ōkami		best,award-gdc
+2007	game	Akinator		wd:france,wd:browser
+2007	game	Alliance of Valiant Arms		award-korea
+2007	game	Apollo Justice: Ace Attorney		wd:visualnovel
+2007	game	Assassin's Creed		wd:all
+2007	game	BioShock	7670	award-bafta,best,award-gdc,wd:all
+2007	game	Call of Duty 4: Modern Warfare	7940	award-bafta,best,award-gdc,award-joystick,wd:all
+2007	game	Crisis Core: Final Fantasy VII		sales-playstation-portable
+2007	game	Crossfire		wd:korea
+2007	game	Crysis	17300	wd:germany
+2007	game	Culpa Innata	12310	wd:turkey
+2007	game	God of War II		best
+2007	game	Halo 3	1064271	best,sales-xbox-360
+2007	game	Hotel Dusk: Room 215		wd:visualnovel
+2007	game	Little Busters!		wd:visualnovel
+2007	game	Mass Effect	17460	best
+2007	game	Portal	400	best,award-gdc,award-dice,wd:all,wd:android
+2007	game	Ratchet & Clank: Size Matters		sales-playstation-portable
+2007	game	Rock Band		award-bafta,best,award-gdc,award-dice
+2007	game	Super Mario Galaxy		award-bafta,best,award-gdc
+2007	game	Team Fortress 2	440	best,award-dice,wd:all
+2007	bundle	The Orange Box		award-dice
+2007	game	The Witcher		wd:poland
+2007	game	Wii Fit		sales,sales-wii,award-germany
+2008	game	Aion		award-korea,wd:korea
+2008	game	Call of Duty: World at War	10090	wd:all
+2008	game	Drakensang: The Dark Eye	12640	award-germany
+2008	game	eRepublik		wd:browser
+2008	game	Fable II		award-bafta,best,award-gdc
+2008	game	Fallout 3	22300	award-bafta,best,award-gdc,award-joystick
+2008	game	Gears of War 2		best
+2008	game	God of War: Chains of Olympus		sales-playstation-portable
+2008	game	Grand Theft Auto IV	12210	award-bafta,best,award-gdc,sales-playstation-3,wd:all
+2008	game	Ikariam		award-germany,wd:germany,wd:browser
+2008	game	Left 4 Dead	500	best,award-gdc
+2008	game	LittleBigPlanet		best,award-gdc
+2008	game	Mario Kart Wii		sales,sales-wii
+2008	game	Metal Gear Solid 4: Guns of the Patriots		best,sales-playstation-3
+2008	game	Monster Hunter Freedom Unite		sales-playstation-portable
+2008	game	Mount & Blade	22100	wd:turkey
+2008	game	Pokémon Platinum		sales-nintendo-ds
+2008	game	Spelunky		best
+2008	game	Street Fighter IV	21660	best
+2008	game	Super Smash Bros. Brawl		best
+2008	game	Tom Clancy's EndWar	21800	wd:germany
+2008	addon	World of Warcraft: Wrath of the Lich King		expansions
+2009	game	Angry Birds		best,hall-of-fame,wd:browser
+2009	game	Anno 1404		award-germany
+2009	game	ARMA 2		sales-pc
+2009	game	Assassin's Creed II	33230	award-bafta,best,award-gdc
+2009	game	Bad Rats	34900	wd:brazil
+2009	game	Batman: Arkham Asylum	35140	award-bafta,best,award-gdc
+2009	game	Bayonetta	460790	best
+2009	game	Call of Duty: Modern Warfare 2	10180	award-bafta,wd:all
+2009	game	Demon's Souls		best,award-gdc
+2009	game	Dragon Age: Origins	47810	award-germany,best,award-gdc
+2009	game	FarmVille		wd:browser
+2009	game	Galaxy on Fire 2		award-germany
+2009	game	Giana Sisters DS		award-germany
+2009	game	Gran Turismo		sales-playstation-portable
+2009	addon	Grand Theft Auto IV: The Lost and Damned		expansions
+2009	game	League of Legends		best,wd:all,wd:android
+2009	game	Left 4 Dead 2	550	award-bafta,best
+2009	game	New Super Mario Bros. Wii		sales,sales-wii
+2009	game	Plants vs. Zombies	3590	best,wd:android
+2009	game	Steins;Gate	412830	wd:visualnovel
+2009	game	The Sims 3	47890	sales-pc,best,wd:all,wd:android
+2009	game	The Whispered World		award-germany
+2009	game	Uncharted 2: Among Thieves		award-germany,award-bafta,best,award-gdc,sales-playstation-3
+2009	game	Wii Fit Plus		sales
+2009	game	Wii Sports Resort		sales,sales-wii
+2010	game	ARMA 2: Operation Arrowhead	33930	sales-pc
+2010	game	Assassin's Creed: Brotherhood	48190	award-bafta,best,award-gdc
+2010	game	BioShock 2	8850	wd:france
+2010	game	Call of Duty: Black Ops	42700	sales,award-gdc,sales-xbox-360
+2010	game	Civilization V	8930	sales-pc,best
+2010	game	Danganronpa: Trigger Happy Havoc	413410	wd:visualnovel
+2010	game	Enslaved: Odyssey to the West	245280	wd:china
+2010	game	Fallout: New Vegas	22380	best
+2010	game	FIFA 11		award-bafta
+2010	game	God of War III		best
+2010	game	Gran Turismo 5		sales-playstation-3
+2010	game	Happy Wheels	4705510	wd:browser
+2010	game	Heavy Rain	960910	award-bafta,best,wd:france
+2010	game	Kinect Adventures!		sales-xbox-360
+2010	game	Limbo	48000	award-bafta,best
+2010	game	Mass Effect 2		award-bafta,best,award-joystick
+2010	game	Monster Hunter Portable 3rd		sales-playstation-portable
+2010	game	Mount & Blade: Warband	48700	wd:turkey
+2010	game	Red Dead Redemption	2668510	best,award-gdc,wd:android
+2010	game	StarCraft II: Wings of Liberty		best
+2010	game	Super Mario Galaxy 2		award-bafta,best
+2010	game	Super Meat Boy	40800	best
+2010	game	The Kore Gang		award-germany
+2010	game	Vindictus	212160	award-korea
+2011	game	Alice: Madness Returns	19680	wd:china
+2011	game	Batman: Arkham City		award-bafta,best
+2011	game	Bulletstorm	99810	wd:poland
+2011	game	Call of Duty: Modern Warfare 3	115300	sales,sales-xbox-360
+2011	game	Crysis 2	108800	award-germany
+2011	game	Dark Souls	211420	best
+2011	game	Dead Island	91310	wd:poland
+2011	game	FIFA 12		award-bafta
+2011	game	L.A. Noire	110800	award-bafta
+2011	game	Mario Kart 7		sales-nintendo-3ds
+2011	game	Minecraft		sales,sales-pc,best,hall-of-fame,wd:all,wd:android
+2011	game	Portal 2	620	award-bafta,best,award-joystick,award-steam
+2011	game	Super Mario 3D Land		sales-nintendo-3ds
+2011	game	TERA	212740	award-korea
+2011	game	Terraria	105600	sales,sales-pc,wd:android
+2011	game	The Elder Scrolls V: Skyrim	72850	sales,award-bafta,best,award-gdc,award-joystick,sales-xbox-360,wd:all
+2011	game	The Great Jitters: Pudding Panic	296650	award-germany
+2011	game	The Legend of Zelda: Skyward Sword		award-bafta
+2011	game	The Settlers Online	354640	award-germany
+2011	game	The Witcher 2: Assassins of Kings	20920	wd:poland
+2011	game	Uncharted 3: Drake's Deception		sales-playstation-3
+2012	game	Animal Crossing: New Leaf		sales-nintendo-3ds
+2012	game	Blade & Soul		award-korea
+2012	game	Borderlands 2	49520	sales,best,award-steam
+2012	mod	Brutal Doom		wd:brazil
+2012	game	Call of Duty: Black Ops II	202970	sales-xbox-360
+2012	game	Clash of Clans		wd:all,wd:android
+2012	game	Counter-Strike: Global Offensive	4465480	wd:all
+2012	game	Diablo III		sales-pc
+2012	game	Dishonored	205100	award-bafta,best,wd:france
+2012	game	Euro Truck Simulator 2	227300	sales-pc,award-steam
+2012	game	Far Cry 3	220240	award-bafta,best,award-steam,wd:all
+2012	game	Fez	224760	award-igf
+2012	game	FIFA 13		award-bafta
+2012	game	Hotline Miami	219150	best
+2012	game	Journey	638230	award-bafta,best,award-gdc,award-dice
+2012	game	Katawa Shoujo	3068300	wd:visualnovel
+2012	game	Knights of Pen & Paper		wd:brazil
+2012	game	Mass Effect 3	1238020	award-bafta,best
+2012	game	New Super Mario Bros. 2		sales-nintendo-3ds
+2012	game	Oniken	252010	wd:brazil
+2012	game	Subway Surfers		mobile-players,wd:browser
+2012	addon	The Elder Scrolls V: Skyrim - Dragonborn		expansions
+2012	game	The Walking Dead: Season One	207610	award-bafta,best,award-dice
+2012	game	Tiny and Big: Grandpa's Leftovers	205910	award-germany
+2012	game	XCOM: Enemy Unknown	200510	best,award-dice
+2013	game	ArcheAge	304030	award-korea
+2013	game	ARMA 3	107410	sales-pc
+2013	game	Assassin's Creed IV: Black Flag	242050	award-bafta,best
+2013	game	Beyond: Two Souls	960990	wd:france
+2013	game	BioShock Infinite	8870	best
+2013	game	Dead Island: Riptide	216250	wd:poland
+2013	game	Dota 2	570	best,wd:all
+2013	game	Dungeonland	218130	wd:brazil
+2013	game	GeoGuessr		wd:browser
+2013	game	Grand Theft Auto V	271590	sales,sales-pc,award-bafta,best,award-joystick,sales-xbox-360,sales-playstation-3,sales-playstation-4,wd:all
+2013	game	Kantai Collection		wd:browser,wd:digitalcard
+2013	game	Papers, Please	239030	award-bafta,best,award-igf
+2013	game	Payday 2	218620	sales
+2013	game	Rayman Legends	242550	wd:france
+2013	mod	Sonic After the Sequel		wd:brazil
+2013	game	Sonic Dash		mobile-players
+2013	game	Super Mario 3D World		award-bafta
+2013	game	The Last of Us		award-bafta,best,hall-of-fame,award-gdc,sales-playstation-3,wd:all
+2013	game	The Legend of Zelda: A Link Between Worlds		award-dice
+2013	game	The Stanley Parable	221910	best,award-igf
+2013	game	Tomodachi Life		sales-nintendo-3ds
+2014	game	2048	942050	wd:browser
+2014	game	Alien: Isolation	214490	award-bafta,best
+2014	game	Angry Birds Epic		wd:germany
+2014	game	Bayonetta 2		award-tga
+2014	game	Black Desert	582660	wd:korea
+2014	game	Dark Souls II	236430	award-joystick,award-tga
+2014	game	Destiny		award-bafta,best
+2014	game	Dinosaur Game		wd:browser
+2014	game	Dragon Age: Inquisition	1222690	award-bafta,award-tga
+2014	game	Far Cry 4	298110	award-steam
+2014	game	Hearthstone		best,award-tga,award-dice,wd:digitalcard
+2014	game	Mario Kart 8		sales,award-bafta,best
+2014	game	Middle-earth: Shadow of Mordor	241930	award-bafta,award-tga
+2014	game	One Piece Treasure Cruise		mobile-players
+2014	game	Super Smash Bros. for Nintendo 3DS and Wii U		sales-nintendo-3ds
+2014	remaster	The Last of Us Remastered		sales-playstation-4
+2014	game	The Sims 4	1222670	wd:all
+2014	game	This War of Mine	282070	wd:poland
+2014	game	War Robots	767560	mobile-players
+2014	game	White Cat Project		mobile-players
+2014	game	Yo-Kai Watch 2: Bony Spirits		sales-nintendo-3ds
+2015	game	Agar.io		wd:browser
+2015	game	Angry Birds 2		mobile-players
+2015	game	BeamNG.drive	284160	wd:germany
+2015	game	Bloodborne		best,award-tga
+2015	addon	Bloodborne: The Old Hunters		expansions
+2015	game	Call of Duty: Black Ops III	311210	sales,sales-playstation-4
+2015	game	Cities: Skylines	255710	sales-pc
+2015	game	Dragon Ball Z: Dokkan Battle		mobile-players,wd:board
+2015	game	Dying Light	239140	wd:poland
+2015	game	Fallout 4	377160	sales,award-tga
+2015	game	Honor of Kings		mobile-players,wd:china
+2015	game	Horizon Chase		wd:brazil
+2015	game	Life Is Strange	319630	best,wd:france
+2015	game	Metal Gear Solid V: The Phantom Pain	287700	best,award-tga
+2015	game	Rocket League	252950	best
+2015	game	Super Mario Maker		award-tga
+2015	game	Tabletop Simulator	286160	wd:board
+2015	game	Tekken 7		wd:arcade
+2015	game	The Witcher 3: Wild Hunt	292030	sales,sales-pc,best,award-joystick,award-tga,wd:all,wd:poland
+2015	game	Toren	320820	wd:brazil
+2015	game	Undertale	391540	best,wd:all
+2015	game	Zula		wd:turkey
+2016	game	American Truck Simulator	270880	sales-pc
+2016	game	Clash Royale		wd:all,wd:android
+2016	game	Dark Souls III	374320	award-joystick
+2016	game	Dishonored 2	403640	best
+2016	game	Doom	379720	award-tga
+2016	game	Gardenscapes		mobile-players
+2016	game	Human: Fall Flat	477160	sales
+2016	game	INSIDE	304430	best,award-tga,award-dice
+2016	game	Ludo King		mobile-players
+2016	game	Overwatch		sales,best,award-tga
+2016	game	Persona 5		best,award-tga
+2016	game	Pokémon Go		award-dice,mobile-players,wd:all,wd:android
+2016	game	Starbound	211820	award-steam
+2016	game	Stardew Valley	413150	sales,sales-pc,best,award-steam
+2016	game	Super Mario Run		mobile-players
+2016	addon	The Witcher 3: Wild Hunt - Blood and Wine		expansions
+2016	game	Titanfall 2	1237970	best,award-tga
+2016	game	Uncharted 4: A Thief's End		best,award-tga,sales-playstation-4
+2017	game	Azur Lane		wd:china
+2017	game	Conarium	313780	wd:turkey
+2017	game	Cuphead	268910	award-dice
+2017	game	Divinity: Original Sin 2	435150	best
+2017	game	Doki Doki Literature Club!	698780	wd:visualnovel
+2017	game	For Honor	304390	wd:germany
+2017	game	Free Fire		mobile-players
+2017	game	Hollow Knight	367520	best
+2017	game	Homescapes		mobile-players
+2017	game	Horizon Zero Dawn		award-tga,sales-playstation-4
+2017	addon	Horizon Zero Dawn: The Frozen Wilds		expansions
+2017	expanded	Mario Kart 8 Deluxe		sales,sales-wii,sales-nintendo-switch
+2017	game	Mr Love: Queen's Choice		mobile-players
+2017	game	NieR: Automata	524220	best
+2017	game	Pro Evolution Soccer 2018	592580	mobile-players
+2017	game	PUBG: Battlegrounds	578080	sales,sales-pc,wd:all,wd:korea,wd:android
+2017	game	Super Mario Odyssey		sales,best,sales-nintendo-switch,award-tga
+2017	game	The Legend of Zelda: Breath of the Wild		sales,best,award-joystick,sales-nintendo-switch,award-tga,wd:all,wd:japan
+2018	game	Among Us	945360	award-tga,wd:all,wd:android
+2018	game	Assassin's Creed Odyssey	812140	award-tga
+2018	game	Celeste	504230	best,award-tga
+2018	game	Dandara	612390	wd:brazil
+2018	game	Dead Cells	588650	award-france
+2018	game	Detroit: Become Human	1222140	wd:france
+2018	game	Frostpunk	323190	wd:poland
+2018	game	God of War	1593500	best,award-tga,sales-playstation-4
+2018	game	Gwent: The Witcher Card Game	1284410	wd:poland,wd:digitalcard
+2018	game	Into the Breach	590380	award-dice
+2018	game	Kingdom Come: Deliverance	379430	sales-pc
+2018	game	Life Is Strange 2	532210	award-france
+2018	game	Monster Boy and the Cursed Kingdom	449610	award-france
+2018	game	Monster Hunter: World	582010	sales,award-tga
+2018	game	PUBG Mobile		mobile-players
+2018	game	Red Dead Redemption 2	1174180	best,award-tga,wd:all
+2018	game	Return of the Obra Dinn	653530	best,award-dice,award-igf
+2018	game	Scions of Fate	747970	award-korea
+2018	game	Spider-Man		award-tga,sales-playstation-4
+2018	game	Super Mario Party		sales-nintendo-switch
+2018	game	Super Smash Bros. Ultimate		sales,best,sales-nintendo-switch,award-tga
+2018	game	Thronebreaker: The Witcher Tales	973760	wd:digitalcard
+2019	game	A Plague Tale: Innocence	752590	award-france
+2019	game	Call of Duty: Mobile		mobile-players
+2019	game	Call of Duty: Modern Warfare	2000950	sales
+2019	game	Control	870780	award-tga
+2019	game	Crying Suns	873940	award-france
+2019	game	Death Stranding	1190460	award-tga
+2019	game	Disco Elysium		best,award-dice
+2019	game	Lost Ark	1599340	award-korea
+2019	game	Mario Kart Tour		mobile-players
+2019	game	Night Call	680380	award-france
+2019	game	Outer Wilds	753640	best,award-dice
+2019	game	Rayman Mini		award-france
+2019	remake	Resident Evil 2	883710	award-joystick,award-tga
+2019	game	Sekiro: Shadows Die Twice	814380	award-tga
+2019	game	Slay the Spire	646570	wd:digitalcard
+2019	game	Star Wars Jedi: Fallen Order	1172380	award-tga
+2019	game	The Outer Worlds	578650	award-tga
+2019	game	Un Pas Fragile	1093520	award-france
+2019	game	Unruly Heroes	780350	award-france
+2019	game	Untitled Goose Game	837470	award-gdc,award-dice
+2019	game	WRC 8 FIA World Rally Championship	1004750	award-france
+2020	game	5D Chess With Multiverse Time Travel	1349230	wd:board
+2020	game	Animal Crossing: New Horizons		sales,best,sales-nintendo-switch,award-tga,award-dice
+2020	game	Call of Duty: Black Ops Cold War	1985810	sales
+2020	game	Clubhouse Games: 51 Worldwide Classics		wd:board
+2020	game	Cyberpunk 2077	1091500	sales,sales-pc,wd:all,wd:poland
+2020	game	Deep Rock Galactic	548430	sales-pc
+2020	game	Fall Guys	1097150	sales-pc
+2020	remake	Final Fantasy VII Remake		award-tga
+2020	game	Fortnite		best,wd:all,wd:android
+2020	game	Genshin Impact		wd:all,wd:china,wd:android
+2020	game	Ghost of Tsushima		award-tga
+2020	game	Hades	1145360	best,award-gdc,award-tga,award-dice
+2020	game	Hatsune Miku: Colorful Stage!		wd:visualnovel
+2020	game	Legends of Runeterra		wd:digitalcard
+2020	game	Mount & Blade II: Bannerlord	261550	wd:turkey
+2020	game	Phasmophobia	739630	sales
+2020	game	Spider-Man: Miles Morales	1817190	award-tga
+2020	game	The Last of Us Part II		best,award-joystick,award-tga
+2020	game	Valorant		wd:all
+2021	game	Blue Archive	3557620	wd:korea
+2021	game	Cookie Run: Kingdom		wd:korea
+2021	game	Deathloop	1252330	award-tga
+2021	game	Far Cry 6	2369390	wd:france
+2021	game	Hitman 3	1659040	award-year
+2021	game	Inscryption	1092790	award-gdc,award-dice
+2021	game	It Takes Two	1426210	sales,award-tga
+2021	game	Metroid Dread		award-tga
+2021	game	Naraka: Bladepoint	1203220	wd:china
+2021	game	Pokémon Unite		wd:china
+2021	game	Psychonauts 2	607080	award-tga
+2021	game	Ratchet & Clank: Rift Apart	1895880	award-tga
+2021	game	Resident Evil Village	1196590	award-joystick,award-tga
+2021	game	Royal Match		wd:turkey
+2021	game	Tower of Fantasy	2064650	wd:china
+2021	game	Wordle		wd:all,wd:browser
+2022	game	A Plague Tale: Requiem	1182900	award-tga
+2022	game	Diablo Immortal		wd:china
+2022	game	Dying Light 2 Stay Human	534380	wd:poland
+2022	game	Elden Ring	1245620	sales,best,award-joystick,award-tga
+2022	game	God of War Ragnarök	2322010	award-tga
+2022	game	Horizon Forbidden West	2420110	award-tga
+2022	game	Stray	1332010	award-tga,award-dice
+2022	game	Vampire Survivors	1794680	award-dice
+2022	game	Xenoblade Chronicles 3		award-tga
+2023	game	Alan Wake 2		award-tga
+2023	game	Baldur's Gate 3	1086940	sales-pc,best,award-joystick,award-tga
+2023	game	Buckshot Roulette	2835570	sales-pc
+2023	game	Cocoon	1497440	award-dice
+2023	addon	Cyberpunk 2077: Phantom Liberty		expansions
+2023	game	Hogwarts Legacy	990080	sales
+2023	game	Honkai: Star Rail		wd:china
+2023	game	Ready or Not	1144200	sales-pc
+2023	remake	Resident Evil 4	2050650	award-tga
+2023	game	Super Mario Bros. Wonder		award-tga
+2023	game	The Coffin of Andy and Leyley	2378900	wd:visualnovel
+2023	game	The Legend of Zelda: Tears of the Kingdom		sales-nintendo-switch,award-tga
+2024	game	Astro Bot		award-tga
+2024	game	Balatro	2379780	award-gdc,wd:digitalcard
+2024	game	Black Myth: Wukong	2358720	sales,award-joystick,award-tga,wd:china
+2024	addon	Elden Ring: Shadow of the Erdtree		award-tga
+2024	remake	Final Fantasy VII Rebirth	2909400	award-tga
+2024	game	Helldivers 2	553850	sales-pc
+2024	game	Marvel Rivals	2767030	wd:china
+2024	game	Metaphor: ReFantazio	2679460	award-tga
+2024	remake	Silent Hill 2	2124490	wd:poland
+2024	game	Wuthering Waves	3513350	wd:china
+2024	game	Zenless Zone Zero	4162040	wd:china
+2025	game	Absolum	1904480	award-france
+2025	game	Blue Prince	1569580	award-dice
+2025	game	Clair Obscur: Expedition 33	1903340	award-bafta,award-joystick,award-tga,award-dice,award-france,wd:france
+2025	game	Death Stranding 2: On the Beach	3280350	award-tga
+2025	game	Dispatch	2592160	award-dice
+2025	game	Donkey Kong Bananza		award-tga
+2025	game	Hades II	1145350	award-tga
+2025	game	Hollow Knight: Silksong	1030300	award-tga
+2025	game	Kingdom Come: Deliverance II	1771300	award-tga
+2025	game	Peak	3527290	sales-pc
+2026	game	Control Resonant	3669870	award-tga
+2026	game	Crimson Desert	3321460	wd:korea
+2026	game	Grand Theft Auto VI		sales,award-tga,wd:all
+2026	game	Meccha Chameleon	4704690	sales-pc
+2026	game	Resident Evil Requiem	3764200	award-tga
+2026	game	Valheim	892970	sales-pc

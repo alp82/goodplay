@@ -18,9 +18,9 @@ Two sentences that don't follow this are left: the headline of the start page, w
 
 [`app/wall/cover-size.ts`](../app/wall/cover-size.ts) has the rule: a cover grows at 80, 85 and 90 points.
 
-The steps come from the real catalog. On 22 December 2026 it had 355,991 games, 4,601 of them with a combined score. 663 reached 80, 101 reached 85 and 7 reached 90, and the highest was 93. When these numbers change a lot, look at the steps again.
+The steps come from the real catalog. On 23 December 2026 it had 350,067 games, 4,795 of them with a combined score. 555 reached 80, 89 reached 85 and 7 reached 90, and the highest was 93. When these numbers change a lot, look at the steps again.
 
-- **Only critics or only players:** one step smaller, because half of the score is missing. 65 such games reach 90, against 7 with both sides, so they would take over the wall.
+- **Only critics or only players:** one step smaller, because half of the score is missing. 19 such games reach 90, against 7 with both sides, so they would take over the wall.
 - **No score, or fewer than 80 points:** the smallest size. An unknown game must not look better than a known one.
 - **Nothing on the page reaches a step:** all covers are equally big and hang in even rows, larger than small covers in a mix.
 
@@ -30,7 +30,7 @@ No page puts this rule into words, except the headline of the start page.
 
 Above every wall someone can pick whose scores count. It is both until they do. The choice is in the address as `side`, and `withSide` keeps it in every link to another list or game.
 
-- **Players have steps of their own: 82, 88 and 94.** They score higher than critics. Of 25,959 games with a player score 2,855 reach 80 and 101 reach 90, and on "highest score first" every cover would be a giant at 80, 85 and 90. Critics spread like both together (829, 120 and 8 of 5,700), so they keep those steps. Tried on 61 real lists on 23 December 2026: with these steps, 56 of the critics' walls and 58 of the players' have a few big covers among small ones.
+- **Players have steps of their own: 80, 86 and 92.** Their best games score higher than those of critics. Of 26,509 games with a player score 210 reach 86, 40 reach 90 and 14 reach 92, and on "highest score first" every cover would be a giant at 80, 85 and 90. Critics spread like both together (812, 114 and 8 of 5,678), so they keep those steps. Until Steam's votes were pulled harder to the average, the steps of players were 82, 88 and 94: as many games reach the new ones. With the old steps, 56 of the critics' walls and 58 of the players' had a few big covers among small ones, on 61 real lists.
 - **A game that this side hasn't scored** hangs with the smallest cover and says so: "No critics yet", or "Too few critics" when there were some. In "highest score first" it comes last. It never disappears, because picking a side isn't a filter.
 - **Nobody is punished for half a score** once one side was picked. That side is the whole question then.
 - **"Highest score first" and "At least … points" follow the side** too. Otherwise the biggest covers wouldn't come first. All other orders stay as they are, so covers grow and shrink where they hang and the browser needs no answer from the server. The start page keeps its games for every side as well, or a side would swap in games hardly anyone knows.
