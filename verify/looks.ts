@@ -8,7 +8,7 @@ import { bin, run, runBig } from "./run.ts";
 import type { Tested } from "./tests.ts";
 import { FOLDER } from "./weight.ts";
 
-/** Each look ends by itself after half a minute. GitHub has fewer cores and needs a few minutes for all of them. */
+/** Each look ends by itself after a minute and a half. GitHub has fewer cores and needs a few minutes for all of them. */
 const LIMIT = 600;
 const BROWSERS = ["chromium", "firefox", "webkit"];
 const MOST_FAULTS = 15;

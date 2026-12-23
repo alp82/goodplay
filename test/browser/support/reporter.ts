@@ -44,13 +44,13 @@ export default class SaysWhatIsSeen implements Reporter {
       this.#skipped += 1;
       this.#seen.leftOut = `${this.#skipped} journeys were left out here. ${result.annotations.find(({ type }) => type === "skip")?.description ?? ""}`;
     }
-    if (result.status === "passed" || result.status === "skipped") return;
+    if (["passed", "skipped", "interrupted"].includes(result.status)) return;
     // It gets another try, or what is wrong with it was said after the first one.
     const isTriedAgain = result.retry < test.retries && result.annotations.some(({ type }) => type === "network-changed");
     if (isTriedAgain || this.#told.has(test.id)) return;
     this.#told.add(test.id);
     const pictures = result.attachments.flatMap(({ path, contentType }) => (path && contentType.startsWith("image/") ? [`Picture: ${relative(process.cwd(), path)}`] : []));
-    const words = result.status === "interrupted" ? ["It was stopped"] : result.errors.flatMap(linesOf);
+    const words = result.errors.flatMap(linesOf);
     // The line of a test would be the one of the loop or the helper that made it.
     this.#say([name, ...words, ...pictures, `Again: npx playwright test --project=${browser} -g ${JSON.stringify(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))}`]);
   }

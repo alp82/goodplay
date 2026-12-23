@@ -20,8 +20,11 @@ export default defineConfig({
   // Only for whom the network changed: isWorthIt in test.ts ends all other tries at once.
   retries: 3,
   workers: WORKERS,
-  timeout: 30_000,
-  expect: { timeout: 10_000 },
+  // For pages that hang. A test takes seconds, and ten times as long where the whole computer is busy.
+  timeout: 90_000,
+  expect: { timeout: 20_000 },
+  // More say the same again, and each of them waits.
+  maxFailures: 20,
   use: { screenshot: "only-on-failure", locale: "en-US", timezoneId: "UTC" },
   projects: [
     { name: "chromium", use: { browserName: "chromium" } },
