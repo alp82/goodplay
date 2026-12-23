@@ -56,14 +56,14 @@ journey("the server is away while somebody types a feeling", ["feel"], async ({ 
 });
 
 journey("the server is away while somebody names a game that they loved", ["for-you"], async ({ page, trouble }) => {
-  trouble.expect(/\/feel\/suggest/, /Failed to load resource|Failed to fetch|NetworkError|Load failed|access control/i);
+  trouble.expect(/\/taste\/named/, /Failed to load resource|Failed to fetch|NetworkError|Load failed|access control/i);
   await open(page, "/for-you");
-  await page.route(/\/feel\/suggest/, (route) => route.abort("connectionrefused"));
+  await page.route(/\/taste\/named/, (route) => route.abort("connectionrefused"));
   const name = page.getByRole("textbox", { name: "The name of a game" });
   await name.fill("skerry");
-  await expect(page.locator(".found-none")).toHaveText("The answer didn’t arrive.");
+  await expect(page.locator(".found-none")).toHaveText("The games didn’t arrive.");
   await shows(page, "What have you loved?");
-  await page.unroute(/\/feel\/suggest/);
+  await page.unroute(/\/taste\/named/);
   await name.fill("skerry l");
   await page.getByRole("list", { name: "Games with this name" }).getByRole("button", { name: /Skerry Light/ }).click();
   await expect(page.locator(".taste-note output")).toContainText("Loved it: Skerry Light");

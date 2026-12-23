@@ -47,6 +47,22 @@ async function addVotes(gameId: number, source: "igdb" | "steam", audience: "cri
       ${positive ? votes : 100}, ${votes}, 'https://example.com/', now(), now())`;
 }
 
+/** What magazines gave a game, in an article of its own. */
+async function addCritics(gameId: number, item: string, scores: string[]): Promise<void> {
+  await sql`insert into wikidata_items (item, kind, label, listed_version) values (${item}, 'game', 'Made up', 1)`;
+  await sql`
+    insert into external_ids (game_id, source, external_id, decision, decided_by, reason, decided_at)
+    values (${gameId}, 'wikidata', ${item}, 'verified', 'person', 'Looked at both', now())`;
+  await sql`insert into wikipedia_articles (page_id, title, item, listed_revision) values (${gameId}, ${`Made up ${gameId}`}, ${item}, 1)`;
+  await sql`
+    insert into wikipedia_reviews (page_id, position, reviewer, score)
+    select ${gameId}, n, 'Magazine ' || n, score from unnest(${scores}::text[]) with ordinality said(score, n)`;
+  onTestFinished(async () => {
+    await sql`delete from wikipedia_articles where page_id = ${gameId}`;
+    await sql`delete from wikidata_items where item = ${item}`;
+  });
+}
+
 describe("a port under the name of its game", () => {
   const port = (game: number, of: number, changes: Partial<Port> = {}): Port => ({
     game, name: "Ashfall Keep", known: 0, of, nameOf: "Ashfall Keep", knownOf: 0, folded: false, ...changes,
@@ -171,6 +187,19 @@ describe("editions", () => {
     expect(await votes()).toBe(before + 7);
   });
 
+  test("of a game and its port the longer list of single critics is heard, and named on the page", async () => {
+    const port = await addGame(950, { name: "Hookline", type: 11, parent: 30 });
+    await addCritics(port, "Q800003", Array(6).fill("5/10") as string[]);
+    const after = async (days: number) => {
+      await sql`update games g set first_release_date = main.first_release_date + ${days}::int from games main where main.igdb_id = 30 and g.id = ${port}`;
+      await rebuildAll(sql);
+      const { game, critics } = await pageOf(30);
+      return { votes: game.criticVotes, named: critics.said.length, from: critics.from[0]!.url };
+    };
+    expect(await after(100)).toEqual({ votes: 6, named: 6, from: `https://en.wikipedia.org/wiki/Made_up_${port}` });
+    expect(await after(3000)).toEqual({ votes: 5, named: 5, from: "https://en.wikipedia.org/wiki/Made-up_Hookline%3F" });
+  });
+
   test("bring their Steam reviews to the main game, and keep their IGDB votes", async () => {
     const [main, edition] = [await idOf(1), await idOf(3)];
     const votes = async () => Object.fromEntries((await pageOf(1)).sources.map((said) => [`${said.source} ${said.audience}`, said.votes]));
@@ -230,11 +259,12 @@ describe("what the source doesn't know or has wrong", () => {
     onTestFinished(async () => void (await sql`update catalog_origin set origin = 'made-up'`));
     const [wrong, other] = [await addGame(igdbId, { name: "Its Other Name" }), await addGame(witness, { name: "Made Up Twice" })];
     await addVotes(other, "igdb", "critics", 95, 50);
+    await addCritics(other, "Q800004", ["8/10", "7/10", "9/10"]);
     await addVotes(wrong, "igdb", "critics", 95, 50);
     await rebuildAll(sql);
     expect((await pageOf(igdbId)).game).toMatchObject({ name, alternativeNames: ["Its Other Name"], criticVotes: 50 });
     expect((await find({ q: "its other name" }))[0]).toMatchObject({ name, matchedName: "Its Other Name" });
-    expect((await pageOf(witness)).game).toMatchObject({ criticVotes: 0, scoreState: "none" });
+    expect((await pageOf(witness)).game).toMatchObject({ criticVotes: 3, scoreState: "critics-only" });
     // Everything a page shows leads to its one address.
     expect((await find({ q: name }))[0]!.slug).toBe((await pageOf(igdbId)).game.slug);
   });

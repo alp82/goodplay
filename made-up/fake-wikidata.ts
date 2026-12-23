@@ -62,6 +62,7 @@ export async function startFakeWikidata(items: MadeUpItem[]): Promise<FakeWikida
 /** Null for a question it doesn't know. */
 function answer(items: MadeUpItem[], query: string): Row[] | null {
   if (/wdt:P279\* wd:Q7889/.test(query)) return GAME_KINDS.map((kind) => ({ class: uri(full(`wd:${kind}`)) }));
+  if (query.includes("ps:P444")) return reviews(items, query);
   const wanted = valuesOf(query, "item");
   if (wanted) return items.filter((item) => wanted.includes(`wd:${item.item}`)).flatMap((item) => details(item, query));
 
@@ -73,6 +74,15 @@ function answer(items: MadeUpItem[], query: string): Row[] | null {
     .filter((item) => !unless || !item.claims[unless])
     .filter((item) => (value === "[]" ? item.claims[property] : item.claims[property]?.some((kind) => kinds.includes(`wd:${String(kind)}`))))
     .map((item) => ({ item: uri(full(`wd:${item.item}`)), version: text(String(item.version)) }));
+}
+
+/** Only what the question lets through, so that a question for too much is noticed. */
+function reviews(items: MadeUpItem[], query: string): Row[] {
+  const reviewers = valuesOf(query, "by") ?? [];
+  const collectors = /FILTER NOT EXISTS \{ VALUES \?collector/.test(query) ? (valuesOf(query, "collector") ?? []) : [];
+  return items.flatMap((item) => (item.reviews ?? [])
+    .filter(({ by, statedIn, deprecated }) => reviewers.includes(`wd:${by}`) && !collectors.includes(`wd:${statedIn}`) && !deprecated)
+    .map(({ by, score, url }) => ({ item: uri(full(`wd:${item.item}`)), by: uri(full(`wd:${by}`)), score: text(score), ...(url ? { url: uri(url) } : {}) })));
 }
 
 function details(item: MadeUpItem, query: string): Row[] {

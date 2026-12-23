@@ -1,0 +1,169 @@
+import { threadId } from "node:worker_threads";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { type Asking, Crew, type CrewOptions, type NoAnswer } from "../app/calculating/crew.ts";
+import type { Told } from "./support/made-up-worker.ts";
+
+const FILE = new URL("support/made-up-worker.ts", import.meta.url);
+const crews: Crew[] = [];
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await Promise.all(crews.splice(0).map((crew) => crew.close()));
+});
+
+/** One worker that is ready, unless a test says otherwise. */
+async function crewOf(options: Partial<CrewOptions> = {}, file = FILE) {
+  const crew = new Crew(file, { workers: 1, waiting: 8, patience: 60_000, ...options });
+  crews.push(crew);
+  const ask = (told: Told, asking?: Asking) => crew.ask(told, asking);
+  if (file === FILE) await ask({ do: "tell where" });
+  return { crew, ask, where: (asking?: Asking) => ask({ do: "tell where" }, asking) };
+}
+const reasonOf = (asked: Promise<unknown>) => asked.then(() => "It was answered", (error: NoAnswer) => error.name);
+
+/** Keeps a worker busy until the test lets go. */
+async function occupy(ask: (told: Told, asking?: Asking) => Promise<unknown>, asking?: Asking) {
+  const until = new Int32Array(new SharedArrayBuffer(8));
+  const answer = ask({ do: "work", until }, asking);
+  answer.catch(() => {});
+  await vi.waitFor(() => expect(Atomics.load(until, 1)).toBe(1), { timeout: 10_000, interval: 1 });
+  return { answer, letGo: () => void (Atomics.store(until, 0, 1), Atomics.notify(until, 0)) };
+}
+
+describe("a question", () => {
+  test("is worked out in another thread, and this one goes on meanwhile", async () => {
+    const { ask, where } = await crewOf();
+    expect(await where()).not.toBe(threadId);
+    // The worker hears nothing until this thread lets it go. In one thread, neither would ever go on.
+    const { answer, letGo } = await occupy(ask);
+    letGo();
+    expect(await answer).toBe("done");
+  });
+
+  test("that takes long holds up one worker, and the other answers", async () => {
+    const { ask, where } = await crewOf({ workers: 2 });
+    const { answer, letGo } = await occupy(ask);
+    for (let count = 0; count < 5; count += 1) expect(await where()).toEqual(expect.any(Number));
+    letGo();
+    await answer;
+  });
+
+  test("is turned away at once when the queue is full, and the others are answered in their turn", async () => {
+    const { crew, ask, where } = await crewOf({ waiting: 2 });
+    const { answer, letGo } = await occupy(ask);
+    const waiting = [where(), where()];
+    expect(crew.isFull).toBe(true);
+    // Nobody has let go yet, so this doesn't wait for anybody.
+    expect(await reasonOf(where())).toBe("Busy");
+    letGo();
+    expect(await Promise.all([answer, ...waiting])).toHaveLength(3);
+    expect(crew.isFull).toBe(false);
+  });
+
+  test("whose answer is for all visitors goes first, also when the queue is full", async () => {
+    const { ask, where } = await crewOf({ waiting: 2 });
+    const { answer, letGo } = await occupy(ask);
+    const order: string[] = [];
+    const waiting = [where().then(() => order.push("one")), where().then(() => order.push("two")), where({ isForAll: true }).then(() => order.push("for all"))];
+    letGo();
+    await Promise.all([answer, ...waiting]);
+    expect(order).toEqual(["for all", "one", "two"]);
+  });
+
+  test("that fails says why with one word, and never what it was about", async () => {
+    const { ask, where } = await crewOf();
+    const before = await where();
+    const error = await ask({ do: "fail" }).catch((reason: NoAnswer) => reason) as NoAnswer;
+    expect(error).toMatchObject({ name: "TypeError", isPassing: false });
+    expect(`${error.stack} ${JSON.stringify(error, Object.getOwnPropertyNames(error))}`).not.toMatch(/4711|query/);
+    expect(await where()).toBe(before);
+  });
+});
+
+describe("a visitor who leaves", () => {
+  test("frees the place where they waited", async () => {
+    const { crew, ask, where } = await crewOf({ waiting: 1 });
+    const { answer, letGo } = await occupy(ask);
+    const visitor = new AbortController();
+    const theirs = reasonOf(where({ signal: visitor.signal }));
+    expect(crew.isFull).toBe(true);
+    visitor.abort();
+    expect(await theirs).toBe("Left");
+    expect(crew.isFull).toBe(false);
+    const next = where();
+    letGo();
+    await answer;
+    expect(await next).toEqual(expect.any(Number));
+  });
+
+  test("frees the worker that was at their question", async () => {
+    const { ask, where } = await crewOf();
+    const before = await where();
+    const visitor = new AbortController();
+    const theirs = reasonOf(ask({ do: "wait to be stopped" }, { signal: visitor.signal }));
+    const next = where();
+    visitor.abort();
+    expect(await theirs).toBe("Left");
+    expect(await next).toBe(before);
+  });
+
+  test("who is gone already takes no place", async () => {
+    const { where } = await crewOf();
+    expect(await reasonOf(where({ signal: AbortSignal.abort() }))).toBe("Left");
+    expect(await where()).toEqual(expect.any(Number));
+  });
+});
+
+describe("a worker that is gone", () => {
+  test.for([["end", "ended by itself"], ["crash", "RangeError"]] as const)("is replaced, and its question is answered: %s", async ([way, why]) => {
+    const onDeath = vi.fn<(why: string) => void>();
+    const { ask, where } = await crewOf({ onDeath });
+    const before = await where();
+    const printed = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    const [theirs, next] = [reasonOf(ask({ do: way })), where()];
+    expect(await theirs).toBe("WorkerDied");
+    // Whoever waited behind it notices nothing.
+    expect(await next).not.toBe(before);
+    expect(onDeath.mock.calls).toEqual([[why]]);
+    expect(printed).not.toHaveBeenCalled();
+  });
+
+  test("because it took too long is replaced", async () => {
+    const onDeath = vi.fn<(why: string) => void>();
+    const { ask, where } = await crewOf({ patience: 400, onDeath });
+    const before = await where();
+    const { answer } = await occupy(ask);
+    await expect(answer).rejects.toMatchObject({ name: "TookTooLong", isPassing: true });
+    expect(await where()).not.toBe(before);
+    expect(onDeath.mock.calls).toEqual([["TookTooLong"]]);
+  });
+
+  test("is replaced also when nobody waits for it any more", async () => {
+    const onDeath = vi.fn<(why: string) => void>();
+    const { ask, where } = await crewOf({ patience: 400, onDeath });
+    const visitor = new AbortController();
+    const { answer } = await occupy(ask, { signal: visitor.signal });
+    visitor.abort();
+    expect(await reasonOf(answer)).toBe("Left");
+    await vi.waitFor(() => expect(onDeath).toHaveBeenCalledWith("TookTooLong"), { timeout: 10_000 });
+    expect(await where()).toEqual(expect.any(Number));
+  });
+
+  test("before it was ever ready isn't replaced again and again", async () => {
+    const onDeath = vi.fn<(why: string) => void>();
+    const { ask } = await crewOf({ patience: 400, onDeath }, new URL("data:text/javascript,throw new SyntaxError('no')"));
+    expect(await reasonOf(ask({ do: "tell where" }))).toBe("TookTooLong");
+    expect(onDeath.mock.calls).toEqual([["SyntaxError"]]);
+  });
+
+  test("because its code has changed finishes first what it does", async () => {
+    const onDeath = vi.fn<(why: string) => void>();
+    const { crew, ask, where } = await crewOf({ onDeath });
+    const before = await where();
+    const { answer, letGo } = await occupy(ask);
+    crew.renew();
+    letGo();
+    expect(await answer).toBe("done");
+    expect(await where()).not.toBe(before);
+    expect(onDeath).not.toHaveBeenCalled();
+  });
+});

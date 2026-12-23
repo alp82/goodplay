@@ -8,6 +8,7 @@ import { NO_CHANGES } from "../../core/taste/changes.ts";
 import type { ListAnswer, ListQuestion } from "../../core/taste/changes.ts";
 import { type FakeMailbox, startFakeMailbox } from "../../made-up/fake-mailbox.ts";
 import { type FakeWays, type MadeUpPerson, startFakeWays } from "../../made-up/fake-ways.ts";
+import { letGo } from "./pages.ts";
 
 export const HOME = "http://localhost:15470";
 const CLIENT = { clientId: "made-up-client", clientSecret: "made-up-client-secret" };
@@ -42,7 +43,7 @@ export async function openSite(sql: Database): Promise<Site> {
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
   afterAll(async () => {
     giveBack();
-    await (globalThis as { goodplayDatabase?: { end(): Promise<void> } }).goodplayDatabase?.end();
+    await letGo();
     await Promise.all([vite.close(), ways.close(), box.close()]);
   });
   const build = (await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild;

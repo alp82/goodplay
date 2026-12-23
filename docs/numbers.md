@@ -5,7 +5,7 @@ Look here before you change a number, and change it in the code. `test/numbers.t
 **Held by** says what notices a wrong number:
 
 - a test, by its file in `test/`
-- **feel**, **taste** or **bench**: measured. Run `npm run feel`, `npm run taste` or `npm run bench` before and after, and write the new result down
+- **feel**, **taste**, **bench** or **load**: measured. Run `npm run feel`, `npm run taste`, `npm run bench` or `npm run load` before and after, and write the new result down
 - **terms**: a source's terms or limits. Not ours to change
 - **eye**: somebody looked at it on a real page. Look again, on a phone too
 - **nobody**: a sensible guess. Change it when you know better
@@ -20,7 +20,7 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 2000, 78 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured. Steam's 2,000 were measured against IGDB's players and critics | scoring |
+| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 2000, 78 · Wikipedia's critics 3, 5, 70 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured. Steam's 2,000 were measured against IGDB's players and critics | scoring |
 | `SHARED` | 0.65 | How much of what one side finds better than average the other does too. Only for the order | scoring |
 | `ENOUGH_GAMES_FOR_AVERAGE` | 50 | From so many games on, the measured average replaces the assumed one | scoring |
 | `ENOUGH_GAMES_FOR_CALIBRATION` | 500 | The same for turning a share of positive Steam reviews into a rating | scoring |
@@ -37,6 +37,25 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `STEAM_REVIEWS_PER_IGDB_VOTE` | 200 | So many Steam reviews make a game as well known as one vote on IGDB | nobody |
+
+### `core/critics/critics.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_YEARS_LATER` | 2 | A game that came out longer after what critics wrote about is another one of the same name | wikipedia |
+
+### `core/critics/scores.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SMALLEST_SCALE` | 4 | "2/3" is a fraction or somebody's own stars | critics |
+| `GRADES` | A+ 100 · B+ 86 · B 80 · C 60 · D 38 · F 20 | What magazines with numbers give to games that are liked as much. Measured on 4,558 grades in 15,919 articles, give or take 2, and 6 at the ends | critics |
+
+### `app/components/critics.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `FIRST` | 12 | So many critics fill three rows beside the cover and stay below one screen of a phone | nobody |
 
 ### `app/wall/cover-size.ts`
 
@@ -120,6 +139,15 @@ By IGDB's terms. Rebuild after a change.
 |---|---|---|---|
 | `NOTICED`, `PLENTY` | 3 · 6 | From here on one notices something, and from here on there is a good deal of it | feel, taste |
 
+### `core/feel/memory.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LOOK_AGAIN_AFTER` | 60_000 | Milliseconds until new fingerprints are looked for. After each look everything has to be compared again | feel-memory |
+| `ENOUGH_TO_TAKE_OVER` | 0.5 | The share of the old list's fingerprints from which a new list answers | feel-memory |
+| `BATCH` | 100 | Fingerprints that are read at a time. With 1,000 every copy of them takes 100 MB more | load |
+| `CATALOG_KEPT_FOR` | 60_000 | So long goes what was read from the catalog for everybody. After a rebuild pages are a minute behind at most | kept |
+
 ### `core/feel/similar.ts`
 
 | Name | Value | Why | Held by |
@@ -185,6 +213,12 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `FADES` | 0.5, 8 | Half of what a game says about another goes away over the years between them | taste |
 | `LEANS` | 0.3, 0, -0.6 | What a corrected word does | taste |
 
+### `core/taste/space.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEPT`, `AT_ONCE` | 400 · 40 | Games whose comparisons are kept, because most people name the same ones, and games that are compared before a worker hears that nobody waits any more | load |
+
 ### `core/taste/match.ts`
 
 | Name | Value | Why | Held by |
@@ -226,6 +260,23 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `MOST_BYTES` | 400_000 | A form with thousands of games is smaller | taste-pages |
+
+### `app/calculating/ask.server.ts`
+
+`npm run load` measures all of them.
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `WORKERS` | 2 | One goes on while the other has a long list. Each has its own copy of all fingerprints | load |
+| `WAITING` | 8 | Questions that wait at most. The last one waits about two seconds, and the next is told to come again | load |
+| `PATIENCE` | 10_000 | Milliseconds that a question waits, and that a worker may take. The slowest answer needs a third of it | load |
+| `TRY_AGAIN_AFTER` | 2 | Seconds, for programs that come again by themselves | nobody |
+
+### `app/calculating/crew.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ROOM_FOR_PASSING_THINGS` | 12 | Megabytes of a worker's memory for what it needs only for a moment. With what Node gives by itself, it takes 100 MB more and is no faster | load |
 
 ## Accounts
 
@@ -365,6 +416,26 @@ More times are in the table [Motion](look.md#motion).
 | `BATCH` | 500 | Twice as many take more than twice as long | nobody |
 | `MAX_REMOVED_SHARE` | 0.02 | A list that lacks more of the known items is not believed | wikidata |
 
+### `core/wikidata/reviews.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MAX_LOST_REVIEWS` | 0.2 | An answer that lacks more of the known scores is not believed | wikidata |
+
+### `core/wikipedia/client.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SPACING` | 7_500 | 8 requests a minute. 10 are allowed to a program without an address for contact | terms, wikipedia |
+| `FIRST_WAIT` | 60_000 | A refusal lasts until the minute is over | wikipedia |
+
+### `core/wikipedia/import.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LISTED_AT_ONCE`, `READ_AT_ONCE` | 500 · 50 | The most that Wikipedia sends at once | terms |
+| `MAX_REMOVED_SHARE` | 0.05 | A list that lacks more of the known articles is not believed. People take a table out more often than an item | wikipedia |
+
 ### `core/igdb/scene.ts`
 
 | Name | Value | Why | Held by |
@@ -380,7 +451,7 @@ What follows from them is in [upkeep.md](upkeep.md).
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `PLAN` | full 7, 21 · changes 6 · Wikidata 3, 14 · backup 3 | How often each step is done, how late is a reason to look after it, and how long it may take | upkeep |
+| `PLAN` | full 7, 21 · changes 6 · Wikidata 3, 14 · Wikipedia 7, 21 · backup 3 | How often each step is done, how late is a reason to look after it, and how long it may take | upkeep |
 | `FIRST_PAUSE`, `LONGEST_PAUSE` | 15 minutes · 12 hours | After a failure, twice as long each time | upkeep |
 | `WORTH_STARTING` | 500 | With fewer calls left to Steam today it waits | nobody |
 
@@ -417,7 +488,7 @@ What follows from them is in [upkeep.md](upkeep.md).
 
 ## In two places, on purpose or not yet
 
-- **How much of a list may be missing** before an import doubts it stands in `core/igdb/` and in `core/wikidata/`, as `MAX_REMOVED_SHARE`. One is about games and the other about items, so they needn't agree.
+- **How much of a list may be missing** before an import doubts it stands in `core/igdb/`, `core/wikidata/` and `core/wikipedia/`, as `MAX_REMOVED_SHARE`. One is about games, one about items and one about articles, so they needn't agree.
 - **One more easing curve**, `0.32, 0.72, 0, 1` for sheets and cards, is written out in `app/components/feel/flow.tsx`, `draw.css` and `taste.css`.
 - **How wide a letter and the frame of a brick are** is in `app/wall/bricks.ts` and in `.bricks` of `feel.css`. The browser needs one and the server the other. Change both.
 - **The type sizes of a caption** are in `caption.ts` and in `.caption` of `app.css`. The browser needs one and the server the other. Change both.

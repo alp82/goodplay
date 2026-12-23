@@ -12,7 +12,7 @@ Mostly not. A word, a blend of traits that exist, or another weight needs no wri
 
 - **An answer belongs to one version of the list, for good.** A changed list needs a new version, and the program refuses anything else.
 - **The new version starts empty.** Old answers stay beside it and don't move over by themselves.
-- **The version that was started last is the one for writers and for all pages.** So `start` on the real database empties `/feel`, "For you" and the words on every game's page at that moment. Starting the old list again brings them back, and no answer is lost.
+- **The version that was started last is the one for writers.** The pages stay with the one before until the new one has half as many fingerprints. Then `/feel`, "For you" and the words on every game's page know only the games that the new one has. Starting the old list again brings the others back, and no answer is lost.
 
 ## Steps
 
@@ -21,7 +21,7 @@ Mostly not. A word, a blend of traits that exist, or another weight needs no wri
 3. **Describe the trait for a writer:** what 0, 3, 7 and 10 mean, with a game for each. *Done when* two writers who judge the same 20 games are less than one step of the rubric apart on nearly all of them.
 4. **Try all of it on a copy** of the database, made with `pg_dump` under a name of your own that begins with `goodplay_`. *Done when* `npm run feel` there names no lost address.
 5. **Decide what happens to the old answers.** Nothing in the code carries them over yet. Whoever builds that copies each answer to the new version and names the new traits as unknown, which every calculation understands. The originals stay as they are. *Done when* a test starts a second version, carries answers over, and gets the same fingerprints as before for all old traits.
-6. **Only then start it on the real database.** Fill the new version before any page can see it, or do both in one step. *Done when* `/feel` finds as many games as before.
+6. **Only then start it on the real database.** Pages take it when it has half as many fingerprints as the old one, so carry the old answers over at once. *Done when* `/feel` finds as many games as before.
 7. **Give the trait its words:** `app/feel/words.ts`, `core/feel/other-words.ts`, and the group's weight in `core/feel/weights.ts`. A group without a weight counts 1.
 
 ## Check

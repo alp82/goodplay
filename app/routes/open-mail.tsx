@@ -10,7 +10,6 @@ import { inMinutes } from "../account/words.ts";
 import { PasswordField } from "../components/account/field";
 import { OwnShelf } from "../components/account/shelf";
 import { Mark } from "../components/icons";
-import { sql } from "../database.server";
 import type { loader as rootLoader } from "../root";
 import { useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/open-mail";
@@ -23,7 +22,7 @@ import "../account.css";
  */
 export async function loader({ request }: Route.LoaderArgs) {
   if (!accountsFor(request)) throw data(null, { status: 404 });
-  return { covers: await coversFor(sql), shortest: SHORTEST_PASSWORD, longest: LONGEST_PASSWORD };
+  return { covers: await coversFor(), shortest: SHORTEST_PASSWORD, longest: LONGEST_PASSWORD };
 }
 
 /** What is here is about one person, or about a link that only they have. */

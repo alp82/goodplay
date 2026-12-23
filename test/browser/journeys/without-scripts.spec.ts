@@ -45,3 +45,10 @@ journey("without scripts the cards turn over", ["draw", "game"], async ({ page }
   await game.click();
   await shows(page, name);
 });
+
+journey("without scripts the page about somebody's own games leads to one that works", ["for-you", "feel"], async ({ page }) => {
+  await page.goto("/for-you");
+  await shows(page, "Games for you need JavaScript");
+  await page.getByRole("link", { name: "Find by feel" }).last().click();
+  await shows(page, "What do you feel like playing?");
+});

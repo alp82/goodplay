@@ -10,7 +10,7 @@ export const DAY = 24 * HOUR;
  * writes, the sources before the calculation, and Steam after it, because that
  * decides which app belongs to which game.
  */
-export const STEPS = ["backup", "full", "changes", "roll-call", "wikidata", "rebuild", "steam", "tidy"] as const;
+export const STEPS = ["backup", "full", "changes", "roll-call", "wikidata", "wikipedia", "rebuild", "steam", "tidy"] as const;
 export type StepName = (typeof STEPS)[number];
 
 interface Plan {
@@ -23,7 +23,7 @@ interface Plan {
   longest: number;
 }
 
-const SOURCES: StepName[] = ["full", "changes", "roll-call", "wikidata"];
+const SOURCES: StepName[] = ["full", "changes", "roll-call", "wikidata", "wikipedia"];
 
 export const PLAN: Record<StepName, Plan> = {
   backup: { title: "Backup", every: DAY, late: 3 * DAY, longest: HOUR },
@@ -31,6 +31,7 @@ export const PLAN: Record<StepName, Plan> = {
   changes: { title: "IGDB, changes", every: 6 * HOUR, late: 2 * DAY, longest: 3 * HOUR },
   "roll-call": { title: "IGDB, roll call", every: DAY, late: 4 * DAY, longest: 2 * HOUR },
   wikidata: { title: "Wikidata", every: 3 * DAY, late: 14 * DAY, longest: 4 * HOUR },
+  wikipedia: { title: "Wikipedia", every: 7 * DAY, late: 21 * DAY, longest: 3 * HOUR },
   rebuild: { title: "Rebuild", every: DAY, late: 3 * DAY, longest: 2 * HOUR },
   steam: { title: "Steam totals", every: 0, late: 3 * DAY, longest: 2 * HOUR },
   tidy: { title: "Tidying up", every: 7 * DAY, late: 60 * DAY, longest: HOUR },
@@ -71,12 +72,15 @@ export async function readSteps(sql: Queryable): Promise<StepState[]> {
     from unnest(${[...STEPS]}::text[]) w(step)
     left join lateral (select * from upkeep_steps where step = w.step and state = 'done' order by id desc limit 1) d on true
     left join lateral (select * from upkeep_steps where step = w.step order by id desc limit 1) l on true`;
-  const [byHand] = await sql<[{ full: Date | null; changes: Date | null; "roll-call": Date | null; wikidata: Date | null }]>`
+  const [byHand] = await sql<[{ full: Date | null; changes: Date | null; "roll-call": Date | null; wikidata: Date | null; wikipedia: Date | null }]>`
     select max(started_at) filter (where kind = 'full') as "full", max(started_at) filter (where kind in ('full', 'update')) as changes,
       max(started_at) filter (where kind in ('full', 'roll-call')) as "roll-call",
       (select max(listed_at) from wikidata_lists l where not exists (
         select from wikidata_items i
-        where i.removed_at is null and i.read_version is distinct from i.listed_version and (i.read_at is null or i.read_at < l.listed_at))) as wikidata
+        where i.removed_at is null and i.read_version is distinct from i.listed_version and (i.read_at is null or i.read_at < l.listed_at))) as wikidata,
+      (select max(listed_at) from wikipedia_lists l where not exists (
+        select from wikipedia_articles a
+        where a.removed_at is null and a.read_revision is distinct from a.listed_revision and (a.read_at is null or a.read_at < l.listed_at))) as wikipedia
     from imports where state = 'done'`;
   return rows.map((row) => {
     // A source keeps notes of its own, which also know what a person started by hand.
@@ -110,7 +114,8 @@ async function hasNews(sql: Queryable, since: Date): Promise<boolean> {
   const [row] = await sql<[{ news: boolean }]>`
     select exists (select from imports where state = 'done' and finished_at > ${since})
       or exists (select from games where imported_at > ${since})
-      or exists (select from wikidata_items where read_at > ${since} or removed_at > ${since}) as news`;
+      or exists (select from wikidata_items where read_at > ${since} or removed_at > ${since})
+      or exists (select from wikipedia_articles where read_at > ${since} or removed_at > ${since}) as news`;
   return row.news;
 }
 

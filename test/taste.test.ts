@@ -1,11 +1,13 @@
 import { describe, expect, test } from "vitest";
+import { feelOf } from "../core/feel/memory.ts";
 import { askNext } from "../core/taste/ask.ts";
 import { levelOf, placeOf, reasonsFor } from "../core/taste/match.ts";
 import { TasteSpace } from "../core/taste/space.ts";
 import { againstOf, placesOf, strandsOf } from "../core/taste/strands.ts";
 import type { Shelf, Taste } from "../core/taste/taste.ts";
 import { strandOf, wallFor } from "../core/taste/wall.ts";
-import { type Kind, kindOf, makeFeel, makeShelf, OF_A_KIND, rowOf, rowsOf, tasteFor } from "./support/taste.ts";
+import { JUDGED } from "./support/feel.ts";
+import { feelOfGames, type Kind, kindOf, makeFeel, makeShelf, OF_A_KIND, rowOf, rowsOf, tasteFor } from "./support/taste.ts";
 
 const feel = await makeFeel();
 const shelf = makeShelf(feel);
@@ -30,19 +32,19 @@ describe("comparing a game with all others", () => {
     }
   });
 
-  test("lets others have their turn after each game, and only for what is new", async () => {
-    const space = new TasteSpace(feel);
-    const turnsFor = async (rows: number[]) => {
-      let turns = 0;
-      let done = false;
-      const other = () => void (done || ((turns += 1), setImmediate(other)));
-      setImmediate(other);
-      await space.compareAhead(rows);
-      done = true;
-      return turns;
-    };
-    expect(await turnsFor(rowsOf("farm", 0, 10))).toBeGreaterThanOrEqual(9);
-    expect(await turnsFor(rowsOf("farm", 0, 10))).toBe(0);
+  test("says the same of choices, and of what nobody could tell", async () => {
+    const some = await feelOfGames(Object.entries(JUDGED).map(([id, { traits, unknown = [] }]) => ({ gameId: Number(id), traits, unknown })));
+    const [atOnce, oneByOne] = [new TasteSpace(some), new TasteSpace(some)];
+    for (let row = 0; row < some.prints.size; row += 1) {
+      for (const [other, alike] of atOnce.withAll(row).entries()) expect(alike).toBeCloseTo(oneByOne.between(row, other), 5);
+    }
+  });
+
+  test("ends as soon as nobody waits for it any more", async () => {
+    const [space, visitor] = [new TasteSpace(feel), new AbortController()];
+    const compared = space.compareAhead([...feel.prints.gameIds.keys()], visitor.signal);
+    setImmediate(() => visitor.abort());
+    await expect(compared).rejects.toThrow("aborted");
   });
 });
 
@@ -220,19 +222,20 @@ describe("the wall", () => {
     expect(hung(taste({ loved: rowsOf("farm", 0, 3) }), (row) => allowed.has(row)).map(({ row }) => row)).toEqual([...allowed]);
   });
 
-  test("has a long shot early on: a good game unlike all that they named, with something of what they love", () => {
+  test("has a long shot early on: a good game unlike all that they named, with something of what they love", async () => {
     // A quiet case on a farm: a detective game to look at, with some of the calm that they love.
     const shot = rowOf("crime", 11);
-    const shotsWith = (traits: Record<string, number>, quality: number) => {
-      const prints = feel.prints.with([{ gameId: feel.prints.gameIds[shot]!, unknown: [], traits }]);
-      const one = tasteFor({ ...feel, prints }, makeShelf(feel, (all) => (all.quality[shot] = quality)), { loved: rowsOf("farm", 0, 6) });
+    const shotsWith = async (traits: Record<string, number>, quality: number) => {
+      const gameId = feel.prints.gameIds[shot]!;
+      const other = await feelOf(await feel.prints.with([gameId], [[{ gameId, unknown: [], traits }]]));
+      const one = tasteFor(other, makeShelf(feel, (all) => (all.quality[shot] = quality)), { loved: rowsOf("farm", 0, 6) });
       return hung(one).flatMap(({ row, longShot }, place) => (longShot ? [{ row, place }] : []));
     };
     const quiet = { "think.deduction": 9, "story.importance": 9, "feel.curiosity": 8, "feel.coziness": 7, "feel.calm": 7 };
-    expect(shotsWith(quiet, 2)).toEqual([{ row: shot, place: 6 }]);
+    expect(await shotsWith(quiet, 2)).toEqual([{ row: shot, place: 6 }]);
     // Not when it is an average game, and not when it is a farm already.
-    expect(shotsWith(quiet, 0)).toEqual([]);
-    expect(shotsWith({ ...quiet, "make.farming": 9 }, 2)).toEqual([]);
+    expect(await shotsWith(quiet, 0)).toEqual([]);
+    expect(await shotsWith({ ...quiet, "make.farming": 9 }, 2)).toEqual([]);
   });
 });
 

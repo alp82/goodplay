@@ -1,0 +1,46 @@
+import type { Database } from "../../core/db/client.ts";
+import type { TasteForm } from "../../core/taste/verdicts.ts";
+import { askByFeel, type FeelAnswer } from "../feel/ideas.server.ts";
+import type { Among, Mix } from "../feel/query.ts";
+import { describeTaste, gamesFor, gamesToAsk, matchFor, ownFit } from "../taste/answers.server.ts";
+
+/** Which games to ask about: those on the table stay there, and those that were passed over don't come back. */
+interface Asking {
+  form: TasteForm;
+  table: number[];
+  passed: number[];
+  count: number;
+}
+
+interface Search {
+  mix: Mix;
+  page: number;
+}
+
+/**
+ * Everything that is compared with all games, and so runs in a worker. What
+ * goes in and comes out is plain data. Tests and commands can call the same
+ * functions without one.
+ */
+export const QUESTIONS = {
+  games: (sql: Database, { form, among, kind }: { form: TasteForm; among: Among; kind: number | null }, signal?: AbortSignal) => gamesFor(sql, form, { among, kind, signal }),
+  ask: async (sql: Database, { form, ...asking }: Asking, signal?: AbortSignal) => {
+    const games = await gamesToAsk(sql, form, asking, signal);
+    return { games, portrait: await describeTaste(sql, form, signal) };
+  },
+  match: (sql: Database, { form, id }: { form: TasteForm; id: number }, signal?: AbortSignal) => matchFor(sql, form, id, signal),
+  /** The wall of a search. */
+  feel: (sql: Database, { mix, page }: Search) => askByFeel(sql, mix, page),
+  /** The same for somebody. Null while too little is known about them. */
+  feelForMe: async (sql: Database, { mix, page, form }: Search & { form: TasteForm }, signal?: AbortSignal): Promise<FeelAnswer | null> => {
+    const own = await ownFit(sql, form, signal);
+    return own && askByFeel(sql, mix, page, own);
+  },
+};
+
+export type Questions = typeof QUESTIONS;
+export type What = keyof Questions;
+export type AskedWith<Name extends What> = Parameters<Questions[Name]>[1];
+export type AnswerTo<Name extends What> = Awaited<ReturnType<Questions[Name]>>;
+/** A question on its way to a worker. */
+export type Question = { [Name in What]: { what: Name; with: AskedWith<Name> } }[What];

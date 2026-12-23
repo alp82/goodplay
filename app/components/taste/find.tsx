@@ -1,9 +1,10 @@
-import { type FocusEvent, type KeyboardEvent, useId, useRef, useState } from "react";
-import type { loader } from "../../routes/feel-suggest";
+import { type FocusEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { EMPTY_FORM } from "../../../core/taste/verdicts.ts";
+import type { Answers } from "../../routes/taste";
+import { askOnce } from "../../taste/ask.ts";
 import { useTaste } from "../../taste/store.ts";
 import { SAYS } from "../../taste/words.ts";
 import { coverAddress } from "../cover";
-import { useAnswer } from "../feel/use-answer.ts";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import type { Sayable } from "./say";
@@ -20,8 +21,20 @@ export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hi
   const list = useRef<HTMLUListElement>(null);
   const status = useId();
   const { verdicts } = useTaste();
+  const [data, setData] = useState<Answers["named"] | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const typed = text.trim();
-  const data = useAnswer<Awaited<ReturnType<typeof loader>>>(typed.length < 2 ? null : `/feel/suggest?q=${encodeURIComponent(text)}`, PAUSE);
+  // A name that somebody types here is one that they are about to say something about, so it stands in no address.
+  useEffect(() => {
+    if (typed.length < 2) return;
+    const stop = new AbortController();
+    const wait = setTimeout(() => askOnce("named", EMPTY_FORM, { text: typed }, stop.signal).then(setData, () => stop.signal.aborted || setFailed(typed)), PAUSE);
+    return () => {
+      clearTimeout(wait);
+      stop.abort();
+    };
+  }, [typed]);
+
   const games = typed.length < 2 ? [] : (data?.games ?? []);
   const shown = open && typed.length >= 2;
   const take = (game: (typeof games)[number] | undefined) => {
@@ -100,7 +113,7 @@ export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hi
               </li>
             );
           })}
-          {games.length === 0 && <li className="found-none">{data === null ? "The answer didn’t arrive." : data?.text === typed ? "No game with this name." : "Looking …"}</li>}
+          {games.length === 0 && <li className="found-none">{data?.text === typed ? "No game with this name." : failed === typed ? "The games didn’t arrive." : "Looking …"}</li>}
         </ul>
       )}
     </div>

@@ -219,6 +219,13 @@ describe("mails", () => {
   });
 });
 
+test("the covers beside the way in only decorate: when there are none just now, somebody can still sign in", async () => {
+  vi.doMock("../app/taste/first-table.server.ts", () => ({ firstTable: () => Promise.reject(new Error("Busy")) }));
+  const { coversFor } = await import("../app/account/covers.server.ts");
+  vi.doUnmock("../app/taste/first-table.server.ts");
+  expect(await coversFor()).toEqual([]);
+});
+
 describe("where somebody goes after signing in", () => {
   test("is a page of Goodplay", () => {
     for (const [to, end] of [["/feel?more=weather.storm", "/feel?more=weather.storm"], ["/account", "/account"], ["/", "/"], ["/for-you#x", "/for-you"]]) expect(pathWithin(to)).toBe(end);

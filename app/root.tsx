@@ -96,8 +96,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <footer className="site-footer">
           <p>
             Game data from <a href="https://www.igdb.com/">IGDB.com</a>. Steam review totals from{" "}
-            <a href="https://store.steampowered.com/">Steam</a>. Some names and links from{" "}
-            <a href="https://www.wikidata.org/">Wikidata</a>. Goodplay is not affiliated with or endorsed by any of them.{" "}
+            <a href="https://store.steampowered.com/">Steam</a>. Some critics from{" "}
+            <a href="https://en.wikipedia.org/">Wikipedia</a>. Some critics, names and links from <a href="https://www.wikidata.org/">Wikidata</a>. Goodplay is not affiliated with or endorsed by any of them.{" "}
             <Link to="/about">How the score works</Link> and <Link to="/about#sources">where it comes from</Link>
           </p>
         </footer>
@@ -140,12 +140,13 @@ export default function App({ loaderData }: Route.ComponentProps) {
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const missing = isRouteErrorResponse(error) && error.status === 404;
+  const busy = isRouteErrorResponse(error) && error.status === 503;
   const { pathname, search } = useLocation();
   return (
     <main id="content">
-      <title>{missing ? "Not found - Goodplay" : "Something went wrong - Goodplay"}</title>
+      <title>{missing ? "Not found - Goodplay" : busy ? "Too many at once - Goodplay" : "Something went wrong - Goodplay"}</title>
       <EmptySpot>
-        <h1>{missing ? "We don't know this page" : "Something went wrong"}</h1>
+        <h1>{missing ? "We don't know this page" : busy ? "Too many people are searching" : "Something went wrong"}</h1>
         <p>
           {missing
             ? "The game may have been removed, or the address has a typo."
