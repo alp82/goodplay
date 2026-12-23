@@ -1,81 +1,65 @@
-import { normalizeName } from "../catalog/names.ts";
-import { countSlips } from "../catalog/spelling.ts";
 import type { Database } from "../db/client.ts";
-import { readCards } from "./search.ts";
-import type { GameCard } from "../catalog/search.ts";
 import type { Aspect } from "./aspects.ts";
-import { readFeel } from "./memory.ts";
+import { addressesFor, findDuration } from "./durations.ts";
+import { type Feel, readFeel } from "./memory.ts";
+import { type Meaning, Vocabulary } from "./vocabulary.ts";
 
 /** An aspect with what a list of suggestions needs. */
 export interface FoundAspect extends Aspect {
   /** How many games have it. */
   games: number;
-  /** The word that led to it when its label doesn't show why, such as "boat" for "Ship". */
+  /** The word that led to it when its label doesn't show why, such as "woods" for "Forest". */
   matched: string | null;
+  /** Less when the typed word means the opposite: "easy" finds "How hard it is", and wants less of it. */
+  turn: "more" | "less";
 }
 
-/** The whole list by group, for choosing without typing. */
+const MOST_TEXT = 100;
+const SUGGESTIONS = 8;
+
+/** The whole list by group, for choosing without typing. The first group has the plainest words. */
 export async function getAspects(sql: Database): Promise<{ key: string; label: string; aspects: FoundAspect[] }[]> {
-  const all = await countedAspects(sql);
+  const feel = await readFeel(sql);
+  if (!feel) return [];
+  const all = feel.prints.aspects.map((aspect) => withCount(feel, aspect));
   return [...Map.groupBy(all, ({ group }) => group.key).values()].map((aspects) => ({ ...aspects[0]!.group, aspects }));
 }
 
-/** The aspects that a word or two could mean, the best match first. Misspellings are forgiven. */
+/**
+ * The aspects that a few typed letters or words could mean, the best match
+ * first. Misspellings are forgiven, and "ten minutes" finds how long one
+ * sitting takes.
+ */
 export async function findAspects(sql: Database, text: string, options: { count?: number } = {}): Promise<FoundAspect[]> {
-  const typed = normalizeName(text.slice(0, 100));
-  if (!typed) return [];
-  const all = await countedAspects(sql);
-  return all
-    .map((aspect) => ({ aspect, quality: matchQuality(typed, aspect) }))
-    .filter(({ quality }) => quality > 0)
-    .toSorted((a, b) => b.quality - a.quality || b.aspect.games - a.aspect.games)
-    .slice(0, options.count ?? 8)
-    .map(({ aspect }) => aspect);
-}
-
-/** What a sentence such as "like Oxenfree, but with more puzzles and no fighting" asks for. */
-export interface Understood {
-  like: GameCard[];
-  more: FoundAspect[];
-  less: FoundAspect[];
-  /** The parts that nothing fits, as they were typed. */
-  left: string[];
-}
-
-/** Reads a whole sentence. Every part of it is a game to start from, a wish for more or a wish for less. */
-export async function understand(sql: Database, text: string): Promise<Understood> {
-  const understood: Understood = { like: [], more: [], less: [], left: [] };
-  const parts = text.slice(0, 300).split(/[,;.]|\b(?:but|and|with)\b/i).map((part) => part.trim()).filter(Boolean);
-  for (const part of parts) {
-    const game = /^(?:something |games? )?like (.+)$/i.exec(part)?.[1];
-    if (game) {
-      const [row] = await sql<{ id: number }[]>`
-        select c.game_id as id from search_names s join catalog c using (game_id)
-        where s.normalized = ${normalizeName(game)} order by c.popularity desc limit 1`;
-      if (row) understood.like.push(...(await readCards(sql, [row.id])).values());
-      else understood.left.push(part);
-      continue;
-    }
-    const less = /^(?:no|not|without|less|fewer|never)\b/i.test(part);
-    const words = part.replace(/^(?:no|not|without|less|fewer|never|more|a lot of|lots of|something|in|on|a|an|the)\b/gi, "").replace(/^\s*(?:a|an|the|too)\b/i, "").trim();
-    const [best] = await findAspects(sql, words, { count: 1 });
-    if (best) understood[less ? "less" : "more"].push(best);
-    else understood.left.push(part);
-  }
-  return understood;
-}
-
-async function countedAspects(sql: Database): Promise<FoundAspect[]> {
   const feel = await readFeel(sql);
   if (!feel) return [];
-  return feel.prints.aspects.map((aspect, column) => ({ ...aspect, games: feel.games[column]!, matched: null }));
+  const { count = SUGGESTIONS } = options;
+  const asked = text.slice(0, MOST_TEXT);
+  const duration = findDuration(asked);
+  const timed = duration ? addressesFor(duration).flatMap((address) => aspectAt(feel, address) ?? []) : [];
+  const rest = duration ? asked.replace(duration.words, " ") : asked;
+  const found = vocabularyOf(feel).find(rest, count).map((meaning) => foundAs(feel, meaning));
+  return [...timed, ...found.filter(({ address }) => !timed.some((one) => one.address === address))].slice(0, count);
 }
 
-function matchQuality(typed: string, { label, address }: Aspect): number {
-  const names = [normalizeName(label), normalizeName(address.split(".").at(-1)!)];
-  if (names.includes(typed)) return 4;
-  if (names.some((name) => ` ${name}`.includes(` ${typed}`))) return 3;
-  const words = names.flatMap((name) => name.split(" ")).filter((word) => word.length >= 4);
-  if (typed.length >= 4 && words.some((word) => typed.startsWith(word) || countSlips(word, typed) <= (typed.length < 6 ? 1 : 2))) return 2;
-  return 0;
+/** The words depend on the list alone, and fingerprints come in all the time. */
+const vocabularies = new WeakMap<Feel["prints"]["list"], Vocabulary>();
+
+export function vocabularyOf({ prints }: Feel): Vocabulary {
+  let vocabulary = vocabularies.get(prints.list);
+  if (!vocabulary) vocabularies.set(prints.list, (vocabulary = new Vocabulary(prints.aspects)));
+  return vocabulary;
 }
+
+export function foundAs(feel: Feel, { aspect, matched, turn }: Meaning): FoundAspect {
+  return { ...withCount(feel, aspect), matched, turn };
+}
+
+export function aspectAt(feel: Feel, address: string): FoundAspect | null {
+  const column = feel.prints.column.get(address);
+  return column === undefined ? null : withCount(feel, feel.prints.aspects[column]!);
+}
+
+const withCount = (feel: Feel, aspect: Aspect): FoundAspect => ({
+  ...aspect, games: feel.games[feel.prints.column.get(aspect.address)!]!, matched: null, turn: "more",
+});

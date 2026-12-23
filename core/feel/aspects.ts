@@ -1,8 +1,15 @@
 import type { TraitList } from "../fingerprint/definition.ts";
+import { BLEND_GROUP, BLENDS, partsOf } from "./blends.ts";
 
-/** The smallest thing one can search by: a score or a flag of the list, or a single choice of a trait that has several. */
+/**
+ * The smallest thing one can search by: a score or a flag of the list, a
+ * single choice of a trait that has several, or a blend of some of these.
+ */
 export interface Aspect {
-  /** `group.trait` such as "feel.tension", or `group.trait.choice` such as "world.places.ship". Links are made of it. */
+  /**
+   * `group.trait` such as "feel.tension", `group.trait.choice` such as
+   * "world.places.ship", or "any.ships" for a blend. Links are made of it.
+   */
   address: string;
   kind: "score" | "flag" | "choice";
   /** Such as "Tension" or "Ship". */
@@ -14,7 +21,16 @@ export interface Aspect {
   means: string;
 }
 
+/** The blends first, then everything else in the order of the list. A blend that the list has no part of is left out. */
 export function aspectsOf(list: TraitList): Map<string, Aspect> {
+  const own = ownAspects(list);
+  const blends = BLENDS.filter((blend) => partsOf(blend).some(({ address }) => own.has(address))).map(({ key, label, means }): Aspect => ({
+    address: `${BLEND_GROUP.key}.${key}`, kind: "score", label, within: BLEND_GROUP.label, group: BLEND_GROUP, means,
+  }));
+  return new Map([...blends.map((blend) => [blend.address, blend] as const), ...own]);
+}
+
+function ownAspects(list: TraitList): Map<string, Aspect> {
   const aspects = new Map<string, Aspect>();
   for (const { key, label, traits } of list.groups) {
     const group = { key, label };
