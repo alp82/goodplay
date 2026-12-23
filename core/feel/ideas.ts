@@ -1,5 +1,7 @@
-import type { FoundAspect } from "./words.ts";
+import { correlation } from "./correlation.ts";
 import type { Feel } from "./memory.ts";
+import { traitOf } from "./weights.ts";
+import type { FoundAspect } from "./words.ts";
 
 /** An aspect that is worth asking for next. */
 export interface FeelIdea extends FoundAspect {
@@ -33,13 +35,13 @@ const LOOKED_AT = 100;
  * of can also be turned down.
  */
 export function ideasFor(feel: Feel, rows: number[], options: { starts: number[]; asked: number[]; count: number }): FeelIdea[] {
-  const { prints, games } = feel;
+  const { prints, common } = feel;
   const { starts, asked, count } = options;
   const looked = rows.slice(0, LOOKED_AT);
   if (looked.length === 0) return [];
   const columnOf = (column: number) => looked.map((row) => prints.value(row, column) ?? 0);
   const candidates = prints.aspects.flatMap((aspect, column) => {
-    if (asked.includes(column) || NOT_OFFERED.has(aspect.address) || (aspect.kind === "choice" && !OFFERED_CHOICES.has(aspect.address.replace(/\.[^.]+$/, "")))) return [];
+    if (asked.includes(column) || NOT_OFFERED.has(aspect.address) || (aspect.kind === "choice" && !OFFERED_CHOICES.has(traitOf(aspect.address)))) return [];
     const values = columnOf(column);
     const many = values.filter((value) => value >= CLEARLY_THERE).length / values.length;
     const few = values.filter((value) => value <= HARDLY_THERE).length / values.length;
@@ -67,21 +69,5 @@ export function ideasFor(feel: Feel, rows: number[], options: { starts: number[]
       for (const values of said) candidate.quality *= 1 - Math.abs(correlation(values, candidate.values));
     }
   }
-  return chosen.map(({ aspect, column, turn }) => ({ ...aspect, games: games[column]!, matched: null, turn }));
-}
-
-/** From -1 to 1. 0 when one of them is the same everywhere. */
-function correlation(a: number[], b: number[]): number {
-  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
-  const [meanA, meanB] = [mean(a), mean(b)];
-  let both = 0;
-  let onlyA = 0;
-  let onlyB = 0;
-  for (let index = 0; index < a.length; index += 1) {
-    const [x, y] = [a[index]! - meanA, b[index]! - meanB];
-    both += x * y;
-    onlyA += x * x;
-    onlyB += y * y;
-  }
-  return onlyA > 0 && onlyB > 0 ? both / Math.sqrt(onlyA * onlyB) : 0;
+  return chosen.map(({ aspect, column, turn }) => ({ ...aspect, games: common.games[column]!, matched: null, turn }));
 }

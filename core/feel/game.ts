@@ -32,7 +32,7 @@ export async function getFeel(sql: Database, gameId: number): Promise<GameFeel |
   const felt = prints.aspects.flatMap((aspect, column) => {
     const value = prints.value(row, column);
     if (!value) return [];
-    return [{ aspect: { ...aspect, score: aspect.kind === "score" ? value : null }, value, telling: likeness.weights[column]! * value ** 2 }];
+    return [{ aspect: { ...aspect, score: aspect.kind === "score" ? value : null }, value, telling: likeness.standsOut(row, column) }];
   });
   const essence = felt.filter(({ telling }) => telling > 0).toSorted((a, b) => b.telling - a.telling).slice(0, ESSENCE);
   const rest = felt.filter((one) => !essence.includes(one)).toSorted((a, b) => b.value - a.value);
