@@ -85,7 +85,7 @@ A page of Wikidata about one thing, with a number such as Q279446. An item can c
 ## The score
 
 **Critic score**
-What critics think, from 0 to 100: IGDB's critic average or the average of the critics on Wikipedia, whichever has more critics. Never both, because they are mostly the same critics.
+What critics think, from 0 to 100: IGDB's critic average, or where IGDB has fewer than three critics the average of those on Wikipedia. Never both, because they are mostly the same critics.
 
 **Player score**
 What players think, from 0 to 100: the average of IGDB's player rating and the share of positive Steam reviews, for those that have enough votes. The one with more votes, measured by the average ones it starts with, weighs more.
