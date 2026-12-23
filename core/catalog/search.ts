@@ -227,13 +227,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
         select counted.*, page.*
         from (
           select (select count(*)::int from matching) as total, (select count(*)::int from best) as hits, (select max(quality)::float8 from best) as closest,
-            -- Only few hits are ever doubted, and of many it would take long.
-            (select count(*) < ${ENOUGH} from best) and exists (
-              select from best b join catalog c using (game_id)
-              where b.quality >= ${HAS_TEXT} and c.popularity >= ${KNOWN} and (b.kind = 'name' or not exists (
-                select from search_names own where own.game_id = b.game_id and own.kind = 'name'
-                  and levenshtein_less_equal(left(own.normalized, 200), left(${text}, 200), ${A_SLIP}) <= ${A_SLIP}))
-            ) as known,
+            ${standsInKnownName(tx, text)} as known,
             ${common ? tx`(select count(*) = ${NEAREST} from nearest)` : tx`false`} as uncounted
         ) counted
         left join page on true
@@ -257,10 +251,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
     let found = await run(hits);
     // A misspelled "portal2" is two words, or its number would be read as a slip.
     const apart = text.replace(/(\p{L}{3,})(\d+)/gu, "$1 $2");
-    if (found.known) {
-      const series = /^(.+) (?:\d\d?|[ivx]+)$/.exec(apart)?.[1];
-      return series ? run(sql`${typed} union all ${otherParts(tx, series)}`) : found;
-    }
+    if (found.known) return PART.test(apart) ? run(sql`${typed} union all ${otherParts(tx, apart.replace(PART, ""))}`) : found;
     let readings: Reading[][] = [];
     const doubt = async (which: "rare" | "all") => {
       const before = readings;
@@ -324,6 +315,16 @@ function ofYear(sql: Queryable, text: string, year: number): Fragment {
     where release_year = ${year}`;
 }
 
+/** Whether a known game among the `best` has the text in its name. Only few hits are ever doubted, and of many it would take long. */
+const standsInKnownName = (sql: Queryable, text: string): Fragment => sql`
+  (select count(*) < ${ENOUGH} from best) and exists (
+    select from best b join catalog c using (game_id)
+    where b.quality >= ${HAS_TEXT} and c.popularity >= ${KNOWN} and (b.kind = 'name' or not exists (
+      select from search_names own where own.game_id = b.game_id and own.kind = 'name'
+        and levenshtein_less_equal(left(own.normalized, 200), left(${text}, 200), ${A_SLIP}) <= ${A_SLIP})))`;
+
+/** Which part of a series a name says at its end. */
+const PART = / (?:\d\d?|[ivx]+)$/;
 /** Who asks for "Witcher 3" may like to see the others as well, behind it. */
 const otherParts = (sql: Queryable, series: string): Fragment =>
   sql`select game_id, name, kind, quality - ${OTHER_PART}, false from (${asTyped(sql, series, wordsOf(series))}) parts`;
