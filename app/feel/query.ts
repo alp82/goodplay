@@ -46,7 +46,7 @@ export function readMix(params: URLSearchParams): Mix {
   return forMe({ like: like.slice(0, MOST_GAMES), wishes: wishes.slice(0, MOST_WISHES), among: { platform, from, to } }, params.get("me") === "1");
 }
 
-/** Adds "and for me", or takes it away. It goes with other words: the games for somebody have a page of their own. */
+/** Adds the taste of whoever looks, or takes it away. It goes with other words: the games for somebody have a page of their own. */
 export function forMe({ me: _, ...mix }: Mix, on: boolean): Mix {
   return on && !isEmptyMix(mix) ? { ...mix, me: true } : mix;
 }

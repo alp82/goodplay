@@ -1,9 +1,4 @@
-export type Decision = "candidate" | "verified" | "rejected";
-
-export interface Judgement {
-  decision: Decision;
-  reason: string;
-}
+import type { Decision, Judgement } from "./matches.ts";
 
 /** IGDB's statement that a game is a certain app on Steam, with what we need to check it. */
 export interface SteamClaim {
@@ -65,7 +60,7 @@ export function settleSteamClaims(claims: SteamClaim[]): Map<number, Judgement> 
   const chosen = claims.find((claim) => claim.decidedByPerson === "verified");
   if (chosen) {
     for (const claim of claims) {
-      if (claim !== chosen && judged.get(claim.id)!.decision === "verified") {
+      if (claim !== chosen && judged.get(claim.id)!.decision !== "rejected") {
         judged.set(claim.id, { decision: "rejected", reason: "A person gave this app to another game" });
       }
     }

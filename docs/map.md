@@ -7,7 +7,8 @@ What lives where, how things flow, and where newcomers break something. How to a
 | Part | What it owns | Nobody else |
 |---|---|---|
 | `core/igdb/`, `core/steam/`, `core/wikidata/`, `core/wikipedia/` | Asking a source, and storing what it said | asks a source |
-| `core/matching/`, `core/wikidata/match.ts` | Which id belongs to which game. A person can decide with `npm run match` | trusts an id |
+| `core/sources.ts` | What each source is, in one entry: its number at IGDB, whom it speaks for, its scale, what its votes weigh, how much of it may disappear at once, and its credit | writes one of these a second time |
+| `core/matching/` | Which id is which game (`matches.ts`), and whose ids, votes and names count for a game (`counts.ts`). A source only brings a judge, as in `core/wikidata/rebuild.ts`, and a person decides with `npm run match` | asks `external_ids`, or decides whether an edition or a port counts |
 | `core/critics/` | Which magazines we hear, what "8.4/10" or "B+" is worth, and one value for each game from its critics | reads a critic's score |
 | `core/scoring/` | The score, and the history of every value | calculates one |
 | `core/catalog/` | The list of games: rebuilding it, searching it, the address of a search | queries `catalog` for a page |
@@ -61,7 +62,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | About | The truth | Made from it |
 |---|---|---|
 | What IGDB says about a game | `games` and `releases`. The names of its genres, themes, modes and keywords are in `terms` | `catalog` |
-| Who can play with whom, in which languages and from what age | `multiplayer`, `mode_ids`, `…_language_ids` and `age_rating_ids` in `games`, as IGDB says it | `ways_to_play`, by the rule in `core/catalog/ways.ts`. The rest a page reads itself |
+| Who can play with whom, in which languages and from what age | `multiplayer`, `mode_ids`, `…_language_ids` and `age_rating_ids` in `games`, as IGDB says it | `ways_to_play`, and from that `plays` in `catalog` for the filter, both by the rules in `core/catalog/ways.ts`. The rest a page reads itself |
 | What a game won | `wikidata_awards`, and which awards we name in `core/wikidata/award-list.ts` | nothing, a page reads it |
 | What a critic gave | `wikipedia_reviews` and `wikidata_reviews`, as written, and the reading of it in `core/critics/scores.ts` | `observations` of the source `wikipedia` |
 | What IGDB has wrong about a game | `core/catalog/corrections.ts`, with a reason for each | `corrections`, `catalog` |
@@ -69,6 +70,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | Which game an id is | a person's decision in `external_ids`, then the rules | the rest of `external_ids` |
 | What a game feels like | `fingerprint_answers` | `fingerprints` |
 | What somebody loves | their browser, and their account if they have one | nothing that stays |
+| Which sources there are | `core/sources.ts` | the score, the matches, upkeep and the credits |
 | A term | [CONTEXT.md](../CONTEXT.md) | |
 | A number | the code, listed in [numbers.md](numbers.md) | |
 

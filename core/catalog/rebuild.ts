@@ -1,10 +1,10 @@
 import type { Queryable, Transaction } from "../db/client.ts";
 import { EROTIC_KEYWORDS, EROTIC_THEME, GAME_STATUS } from "../igdb/terms.ts";
-import { heldVotes } from "../scoring/votes.ts";
+import { heldNames, heldVotes, sureIds } from "../matching/counts.ts";
 import { forgetWords } from "./known-words.ts";
 import { countVotes, popularityOf } from "./popularity.ts";
 import { firstRelease } from "./releases.ts";
-import { isProgramFile, normalizeName, sortName } from "./names.ts";
+import { normalizeName, sortName } from "./names.ts";
 
 const BATCH = 10_000;
 
@@ -35,9 +35,12 @@ export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void
       coalesce(said.year::text, r.label), coalesce(said.year, extract(year from r.date)::smallint),
       g.genre_ids, g.theme_ids, coalesce(ported.platform_ids, g.platform_ids), ${EROTIC_THEME} = any(g.theme_ids) or g.keyword_ids && ${EROTIC_KEYWORDS}::int[],
       ${popularityOf(tx)},
-      ${scoreColumns(tx)}
+      ${scoreColumns(tx)},
+      -- Whom one plays with is worked out from the new catalog, so until then it stays as it was.
+      coalesce(before.plays, '{}')
     from listed l
     join games g on g.id = l.game_id
+    left join catalog before on before.game_id = g.id
     left join corrections x on x.game_id = g.id
     left join lateral (
       ${firstRelease(tx, tx`g.id`, today)}
@@ -72,8 +75,8 @@ export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void
  * its year was a plan.
  */
 const yearFromWikidata = (sql: Queryable, today: Date) => sql`
-  select i.release_year from external_ids e join wikidata_items i on i.item = e.external_id
-  where e.game_id = g.id and e.source = 'wikidata' and e.decision = 'verified' and i.release_year < ${today.getUTCFullYear()}
+  select i.release_year from ${sureIds(sql, "wikidata")} e join wikidata_items i on i.item = e.external_id
+  where e.game_id = g.id and i.release_year < ${today.getUTCFullYear()}
     and g.hypes = 0 and coalesce(g.status_id not in (${GAME_STATUS.cancelled}, ${GAME_STATUS.rumored}), true)
   limit 1`;
 
@@ -124,23 +127,7 @@ export async function rebuildSearchNames(tx: Transaction): Promise<void> {
   let after = 0;
   for (;;) {
     const names = await tx<{ source_game_id: number; game_id: number; kind: string; name: string }[]>`
-      select g.id as source_game_id, coalesce(f.main_game_id, g.id) as game_id,
-        -- A port that is the same game has the same names. Those it was sold under elsewhere find the game too.
-        case when f.kind <> 'port' then 'folded' when f.game_id is null and n.main then 'name' else 'alternative' end as kind,
-        n.name
-      from (select id, name from games where id > ${after} and removed_at is null order by id limit ${BATCH}) g
-      left join foldings f on f.game_id = g.id
-      left join corrections x on x.game_id = g.id
-      cross join lateral (
-        select coalesce(x.name, g.name) as name, true as main
-        union all
-        select g.name, false where x.name is not null
-        union all
-        select a.name, false from alternative_names a where a.game_id = g.id and ${isProgramFile(tx)} is not true
-        union all
-        select w.name, false from external_ids e join wikidata_names w on w.item = e.external_id
-        where e.game_id = g.id and e.source = 'wikidata' and e.decision = 'verified'
-      ) n`;
+      ${heldNames(tx, tx`select id from games where id > ${after} and removed_at is null order by id limit ${BATCH}`)}`;
     if (names.length === 0) break;
     after = names.reduce((highest, row) => Math.max(highest, row.source_game_id), after);
     const rows = names.map((row) => ({ ...row, normalized: normalizeName(row.name) })).filter((row) => row.normalized);

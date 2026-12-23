@@ -2,9 +2,10 @@ import { describe, expect, onTestFinished, test } from "vitest";
 import { getGame } from "../core/catalog/game.ts";
 import { getFilterOptions, getStartPage } from "../core/catalog/overview.ts";
 import { forgetWords } from "../core/catalog/known-words.ts";
-import { catalogPath, readCatalogQuery, withSide } from "../core/catalog/query.ts";
+import { canBeUnknown, catalogPath, type Play, PLAYS, readCatalogQuery, withSide } from "../core/catalog/query.ts";
 import { firstRelease } from "../core/catalog/releases.ts";
 import { findGames } from "../core/catalog/search.ts";
+import { countPlays } from "../core/catalog/ways.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { loadSimilarityGames } from "../core/similarity/rebuild.ts";
 import { madeUpDatabase } from "./support/database.ts";
@@ -245,6 +246,24 @@ describe("the catalog", () => {
     expect(await find("q=ashfall&page=9")).toMatchObject({ games: [] });
   });
 
+  test("finds games by whom one plays with, and keeps apart those of which nobody knows", async () => {
+    expect(await names("play=two-on-one-screen&sort=name")).toEqual(["Kart Kobolds", "Kart Kobolds 2", "Two Doors Down"]);
+    expect(await names("play=four-on-one-screen")).toEqual(["Kart Kobolds"]);
+    expect(await names("play=four-on-one-screen&perhaps=1&sort=name")).toEqual(["Ashfall Keep II: The Thaw", "Kart Kobolds 2", "Tidelock"]);
+    expect(await names("play=four-online&platform=nintendo-switch")).toEqual(["Kart Kobolds"]);
+    expect(await names("play=many-online")).toEqual([]);
+    for (const play of Object.keys(PLAYS).filter((one) => canBeUnknown(one as Play))) {
+      const [sure, perhaps] = await Promise.all([names(`play=${play}`), names(`play=${play}&perhaps=1`)]);
+      expect(sure.filter((name) => perhaps.includes(name))).toEqual([]);
+    }
+  });
+
+  test("says how many games each wish for company leaves, as the lists do", async () => {
+    const counts = await countPlays(sql);
+    for (const [play, games] of Object.entries(counts)) expect([play, (await find(`play=${play}`)).total]).toEqual([play, games]);
+    expect(counts).toMatchObject({ alone: 8, "two-on-one-screen": 3, "many-online": 0 });
+  });
+
   test("filters offer only what some game has", async () => {
     const { platforms, genres } = await getFilterOptions(sql);
     expect(platforms.find((platform) => platform.slug === "game-boy")).toMatchObject({ games: 3 });
@@ -254,7 +273,7 @@ describe("the catalog", () => {
 
 describe("the URL", () => {
   test("holds the whole query and leaves out defaults", () => {
-    const path = "/games?q=keep&genre=puzzle&platform=mac&from=1990&to=2020&score=80&sort=best&page=3";
+    const path = "/games?q=keep&play=two-online&genre=puzzle&platform=mac&from=1990&to=2020&score=80&perhaps=1&sort=best&page=3";
     expect(catalogPath(readCatalogQuery(new URL(path, "http://localhost").searchParams))).toBe(path);
     expect(catalogPath(readCatalogQuery(new URLSearchParams("q=&genre=&sort=popular&page=1")))).toBe("/games");
   });
@@ -277,6 +296,9 @@ describe("the URL", () => {
       page: 1, score: null, from: null, sort: "popular",
     });
     expect(readCatalogQuery(new URLSearchParams("sort=relevance")).sort).toBe("popular");
+    expect(readCatalogQuery(new URLSearchParams("play=toString&perhaps=1"))).toMatchObject({ play: null, perhaps: false });
+    // Whether many others are online is always known.
+    expect(readCatalogQuery(new URLSearchParams("play=many-online&perhaps=1"))).toMatchObject({ play: "many-online", perhaps: false });
   });
 });
 

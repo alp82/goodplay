@@ -1,5 +1,5 @@
 import type { Database, Queryable } from "../db/client.ts";
-import { heldVotes } from "../scoring/votes.ts";
+import { heldVotes, sureIds } from "../matching/counts.ts";
 import type { ReviewPart, SteamAnswer } from "./client.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -24,7 +24,7 @@ export interface AppWithExtras {
 export const dueExtras = (sql: Queryable, now: Date, except: string[] = []): Promise<AppWithExtras[]> => sql<AppWithExtras[]>`
   select o.subject as "appId", o.vote_count as votes
   from observations o
-  join external_ids e on e.game_id = o.game_id and e.source = 'steam' and e.external_id = o.subject and e.decision = 'verified'
+  join ${sureIds(sql, "steam")} e on e.game_id = o.game_id and e.external_id = o.subject
   join games g on g.id = o.game_id and g.removed_at is null
   left join steam_extras x on x.app_id = o.subject
   where o.source = 'steam' and o.ended_at is null and o.vote_count >= ${WORTH_ASKING_FROM}

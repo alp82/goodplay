@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import {
   isRouteErrorResponse,
   Link,
@@ -14,16 +14,17 @@ import {
 } from "react-router";
 import { withSide } from "../core/catalog/query.ts";
 import { homeAddress, readOwner } from "../core/config.ts";
+import { entryOf, sourceIds } from "../core/sources.ts";
 import type { Route } from "./+types/root";
 import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
 import { Arrival } from "./components/arrival";
-import { Controller } from "./components/controller";
 import { EmptySpot } from "./components/empty-spot";
 import { Icon, Mark } from "./components/icons";
 import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
+import { WaitForController } from "./components/wait-for-controller";
 import { inTurn } from "./crowd.server";
 import { isMadeUp } from "./database.server";
 import mark from "./mark.svg?url";
@@ -53,6 +54,8 @@ export function useMadeUp(): boolean {
 export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
   const page = useRouteLoaderData<typeof loader>("root");
+  /** The riddle is a part of finding by feel, and its way back. */
+  const guesses = useLocation().pathname === "/which-game";
   const loading = useNavigation().state !== "idle";
   const side = useSide();
   return (
@@ -87,7 +90,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink to={withSide("/for-you", side)} className="nav-you">
               For you
             </NavLink>
-            <NavLink to={withSide("/feel", side)}>
+            <NavLink to={withSide("/feel", side)} className={guesses ? "here" : ""}>
               <span className="long">Find by feel</span>
               <span className="short">By feel</span>
             </NavLink>
@@ -106,9 +109,12 @@ export function Layout({ children }: { children: ReactNode }) {
         {children}
         <footer className="site-footer">
           <p>
-            Game data from <a href="https://www.igdb.com/">IGDB.com</a>. Steam review totals from{" "}
-            <a href="https://store.steampowered.com/">Steam</a>. Some critics from{" "}
-            <a href="https://en.wikipedia.org/">Wikipedia</a>. Awards, some critics, names and links from <a href="https://www.wikidata.org/">Wikidata</a>. Goodplay is not affiliated with or endorsed by any of them.{" "}
+            {sourceIds.map(entryOf).map(({ title, creditedAs = title, url, gives }) => (
+              <Fragment key={url}>
+                {gives} from <a href={url}>{creditedAs}</a>.{" "}
+              </Fragment>
+            ))}
+            Goodplay is not affiliated with or endorsed by any of them.{" "}
             <Link to="/about">How the score works</Link> and <Link to="/about#sources">where it comes from</Link>
           </p>
           {page?.hasOwner && (
@@ -118,7 +124,7 @@ export function Layout({ children }: { children: ReactNode }) {
           )}
         </footer>
         <Arrival />
-        <Controller />
+        <WaitForController />
         <TasteLayer />
         <ScrollRestoration />
         <Scripts />

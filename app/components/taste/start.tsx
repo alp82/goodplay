@@ -46,6 +46,8 @@ const coversSeen = new Map<number, string | null>();
 interface StartProps {
   /** The games to begin with, which are the same for everybody. */
   first: GameCard[];
+  /** What the button says that leads on. */
+  onward: string;
   onDone: () => void;
   children?: ReactNode;
 }
@@ -55,7 +57,7 @@ interface StartProps {
  * Each answer brings the game that tells the most next, and what Goodplay has
  * understood so far stands at the lower edge.
  */
-export function Start({ first, onDone, children }: StartProps) {
+export function Start({ first, onward, onDone, children }: StartProps) {
   const isHere = useIsHere();
   const { form, verdicts, canUndo } = useTaste();
   const seats = useSyncExternalStore(followSeats, seatsNow, () => SEATS.wide);
@@ -133,7 +135,7 @@ export function Start({ first, onDone, children }: StartProps) {
             </button>
           ))}
         </fieldset>
-        <FindGame onPick={name} hint={question === "want" ? "Or name a game" : "Or name one yourself"} />
+        <FindGame onPick={name} />
         <button type="button" className="pill others" onClick={others} data-stop="">
           <Icon name="again" />
           <span>Other games</span>
@@ -167,7 +169,7 @@ export function Start({ first, onDone, children }: StartProps) {
         </p>
       )}
       {children}
-      <Dock ref={dock} loved={loved.map(({ id }) => id)} no={form.games.some(({ verdict }) => verdict === "no")} portrait={portrait ?? null} canUndo={canUndo} onNo={() => setQuestion("no")} onDone={onDone} />
+      <Dock ref={dock} loved={loved.map(({ id }) => id)} no={form.games.some(({ verdict }) => verdict === "no")} portrait={portrait ?? null} canUndo={canUndo} onNo={() => setQuestion("no")} onward={onward} onDone={onDone} />
     </div>
   );
 }
@@ -180,6 +182,7 @@ interface DockProps {
   portrait: Portrait | null;
   canUndo: boolean;
   onNo: () => void;
+  onward: string;
   onDone: () => void;
 }
 
@@ -188,7 +191,7 @@ const ON_THE_DOCK = 5;
 const COUNTS = ["No", "One", "Two", "Three", "Four", "Five"];
 
 /** What it has understood so far, always in sight and right where the thumb is. */
-function Dock({ ref, loved, no, portrait, canUndo, onNo, onDone }: DockProps) {
+function Dock({ ref, loved, no, portrait, canUndo, onNo, onward, onDone }: DockProps) {
   const missing = ENOUGH_LOVED - loved.length;
   for (const { id, coverImageId } of [...(portrait?.kinds.flatMap(({ games }) => games) ?? []), ...(portrait?.alone ?? [])]) coversSeen.set(id, coverImageId);
   const says = portrait ? togetherText(portrait) : null;
@@ -230,7 +233,7 @@ function Dock({ ref, loved, no, portrait, canUndo, onNo, onDone }: DockProps) {
         </button>
       )}
       <button type="button" className="button dock-go" disabled={missing > 0} onClick={onDone} data-stop="">
-        Games for me
+        {onward}
       </button>
     </div>
   );

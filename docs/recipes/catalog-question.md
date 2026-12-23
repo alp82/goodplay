@@ -8,7 +8,7 @@ A filter, an order, or a list that a page needs.
 
 - **"2027" is stored as 1 January 2027.** `release_date` is the first day that a vague date can mean. `lastDayOf` in [`releases.ts`](../../core/catalog/releases.ts) gives the last one. A game is out when that day has passed: `readFilter` has the condition, for the order "newest".
 - **Cancelled games and rumors are in it.** Their status is in `games.status_id`. "Isn't out yet" is worked out as `upcoming` in [`core/similarity/rebuild.ts`](../../core/similarity/rebuild.ts).
-- **How it can be played** is in `ways_to_play`: a row for each way and place, with the most that can play. "For two on one couch" is `way = 'together' and place = 'screen' and coalesce(players, 2) >= 2`. No number means that nobody says. IGDB names a place for 4 in 10 of the games that aren't only for one.
+- **How it can be played** is in `ways_to_play`: a row for each way and place, with the most that can play. No number means that nobody says. IGDB names a place for 4 in 10 of the games that aren't only for one. **For a list, use `plays` in `catalog`**: it has the wishes of `PLAYS`, such as `two-on-one-screen`, and `perhaps-two-on-one-screen` where nobody knows. `canPlay` in [`ways.ts`](../../core/catalog/ways.ts) is the condition. `ways_to_play` in a list took 100 to 200 ms, and the column takes 10.
 - **Languages and age ratings** are only in `games`: `voice_language_ids`, `subtitle_language_ids`, `interface_language_ids`, `age_rating_ids`. A game without any says nothing about itself, and a missing language is only not known.
 - **Whose eyes one sees through, and keywords** are only in `games`: `perspective_ids`, `keyword_ids`. `select id, name from terms where kind = 'perspective'` says what an id means.
 - **A remake or a remaster is a row of its own**, beside the first game. `SAME_GAME` in [`core/similarity/rebuild.ts`](../../core/similarity/rebuild.ts) says which types count as the same game again.
@@ -18,10 +18,12 @@ A filter, an order, or a list that a page needs.
 
 1. **Does `catalog` have the column?** It is one flat row per listed game. If not, add it: [table-and-command.md](table-and-command.md#a-column-in-catalog). Joining another table for every row makes a list slow. If it relies on one of IGDB's ids, name the id in [`terms.ts`](../../core/igdb/terms.ts), and put it into `EXPECTED_NAMES` in [`check.ts`](../../core/igdb/check.ts).
 2. **Name it in the address.** `readCatalogQuery` and `writeCatalogQuery` both have to know the field, and nonsense is left out rather than refused. *Done when* the test "holds the whole query and leaves out defaults" has it.
-3. **Write the condition in `readFilter`**, or the order in `ORDER`. An order ends in `c.popularity desc, c.game_id`. `/feel` and `/for-you` offer a shorter list of their own, `Among` in [`app/feel/query.ts`](../../app/feel/query.ts).
+3. **Write the condition in `readFilter`**, or the order in `ORDER`. An order ends in `c.popularity desc, c.game_id`. `/feel` and `/for-you` offer a shorter list of their own, `Among` in [`app/feel/query.ts`](../../app/feel/query.ts). They ask `readFilter` too, so a filter that `Among` names works there without another condition. Its control is the same pill, as `PlatformPill` is in [`among.tsx`](../../app/components/feel/among.tsx).
 4. **Say how many games can match**, as `terms.game_count` does for genres. Then a rare filter is applied before sorting. A yes or no has no such count and needs none.
 5. **Add the control** in `Filters`, and its words in `chosenFilters`. The words also make the page's title. What people look for by itself is a `<Pill>`. What only narrows further goes into the panel "Any score", because on a phone the pills are one row and each hides the next. *Done when* it can be taken away again on a page without results.
 6. **Give it an index** if it sorts, or if it often leaves few games. An index ends in `game_id`. *Done when* the bench has the first page in 20 ms. A slower one reads the whole catalog, and `explain` says so with `Seq Scan`.
+
+**Does a gap in the data say something else than "no"?** Then the list is not complete, and has to say so by its look. The games of which nobody knows are a list of their own, and the number beside the title leads there: `perhaps` in `query.ts`, `Others` in [`games.tsx`](../../app/routes/games.tsx).
 
 ## A list for one page
 

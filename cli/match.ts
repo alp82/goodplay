@@ -1,15 +1,14 @@
 import { refreshCatalogScores } from "../core/catalog/rebuild.ts";
 import type { Database } from "../core/db/client.ts";
 import { LOCK } from "../core/db/locks.ts";
-import { decideSteamMatch } from "../core/matching/rebuild.ts";
-import { decideWikidataMatch } from "../core/wikidata/rebuild.ts";
+import { decideMatch, readWaiting } from "../core/matching/matches.ts";
 import { rescoreGames } from "../core/scoring/rebuild.ts";
+import { type MatchedSource, matchedSources, SOURCES } from "../core/sources.ts";
 import { run } from "./run.ts";
 
 const [action, id = "", game = "", ...words] = process.argv.slice(2);
 const usage = `Use:
-  npm run match -- list                             Steam ids that wait for a decision
-  npm run match -- list wikidata                    Wikidata items that wait for a decision
+${matchedSources.map((source) => `  npm run match -- list ${source.padEnd(28)}${SOURCES[source].title} ${SOURCES[source].matches.each}s that wait for a decision`).join("\n")}
   npm run match -- verify <id> <game id> <reason>   This Steam app or Wikidata item is this game
   npm run match -- reject <id> <game id> <reason>   It is not this game
 The id is a Steam app such as 620 or a Wikidata item such as Q279446.
@@ -17,19 +16,15 @@ The game id is the number in the address of the game's page.`;
 const isItem = /^Q[1-9]\d*$/.test(id);
 const canDecide = (action === "verify" || action === "reject") && (isItem || /^\d+$/.test(id)) && /^\d+$/.test(game) && words.length > 0;
 
-if (!canDecide && !(action === "list" && (id === "" || id === "wikidata"))) {
+if (!canDecide && !(action === "list" && (id === "" || (matchedSources as string[]).includes(id)))) {
   console.error(usage);
   process.exit(2);
 }
 
 await run(async ({ sql, log }) => {
   if (action === "list") {
-    const source = id || "steam";
-    const waiting = await sql<{ id: string; game: number; name: string; reason: string; all: number }[]>`
-      select e.external_id as id, g.id as game, g.name, e.reason, count(*) over ()::int as all from external_ids e
-      join games g on g.id = e.game_id
-      where e.source = ${source} and e.decision = 'candidate'
-      order by g.hypes desc, e.external_id limit 100`;
+    const source = (id || "steam") as MatchedSource;
+    const waiting = await readWaiting(sql, source);
     for (const row of waiting) log(`${source === "steam" ? "app " : ""}${row.id} | game ${row.game} ${row.name} | ${row.reason}`);
     log(`${waiting.length} of ${(waiting[0]?.all ?? 0).toLocaleString("en")} shown.`);
     return;
@@ -41,14 +36,7 @@ await run(async ({ sql, log }) => {
   await sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(${LOCK.calculation})`;
     const decision = action === "verify" ? "verified" : "rejected";
-    if (isItem) return decideWikidataMatch(tx, { item: id, gameId, decision, reason: words.join(" "), at });
-    const affected = await decideSteamMatch(tx, {
-      appId: id,
-      gameId,
-      decision,
-      reason: words.join(" "),
-      at,
-    });
+    const affected = await decideMatch(tx, { source: isItem ? "wikidata" : "steam", id, gameId, decision, reason: words.join(" "), at });
     await refreshCatalogScores(tx, await rescoreGames(tx, affected, at));
   });
   if (chosen.main) log(`${chosen.name} is part of game ${chosen.mainId} ${chosen.main}, so this counts there.`);

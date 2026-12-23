@@ -6,16 +6,29 @@ import { rebuildCritics } from "./critics/index.ts";
 import type { Database, Queryable } from "./db/client.ts";
 import { LOCK } from "./db/locks.ts";
 import { count, Doubt, tooMany } from "./doubt.ts";
-import { rebuildSteamMatches } from "./matching/rebuild.ts";
+import { sureIds } from "./matching/counts.ts";
+import { type Judge, settleMatches } from "./matching/matches.ts";
+import { judgeSteamApps } from "./matching/rebuild.ts";
 import { rebuildScores } from "./scoring/rebuild.ts";
 import { rebuildSimilarGames } from "./similarity/rebuild.ts";
-import { rebuildWikidataMatches } from "./wikidata/rebuild.ts";
+import { type MatchedSource, matchedSources, SOURCES } from "./sources.ts";
+import { judgeItems } from "./wikidata/rebuild.ts";
+
+/** Who judges the ids of a source, in the order of core/sources.ts: Wikidata's go by Steam's. */
+const JUDGES: Record<MatchedSource, Judge> = {
+  steam: judgeSteamApps,
+  wikidata: judgeItems,
+};
+
+type Matches = `${(typeof SOURCES)[MatchedSource]["title"]} matches`;
+const matchesOf = (id: MatchedSource): Matches => `${SOURCES[id].title} matches`;
+const forEachSource = (numberOf: (id: MatchedSource) => number) =>
+  Object.fromEntries(matchedSources.map((id) => [matchesOf(id), numberOf(id)])) as Record<Matches, number>;
 
 /** What a rebuild makes, and which share of it may be gone afterwards. With more, a rule or a source is broken. */
 const MAX_LOST = {
   "listed games": 0.03,
-  "Steam matches": 0.05,
-  "Wikidata matches": 0.05,
+  ...forEachSource((id) => SOURCES[id].matches.mostLost),
   scores: 0.05,
   "combined scores": 0.05,
   "names to search": 0.05,
@@ -23,19 +36,19 @@ const MAX_LOST = {
 export type Stock = Record<keyof typeof MAX_LOST, number>;
 
 export async function takeStock(sql: Queryable): Promise<Stock> {
-  const [stock] = await sql<[Stock]>`
+  const matches = new Map<MatchedSource, number>();
+  for (const id of matchedSources) matches.set(id, (await sql<[{ sure: number }]>`select count(*)::int as sure from ${sureIds(sql, id)} e`)[0].sure);
+  const [stock] = await sql<[Omit<Stock, Matches>]>`
     select (select count(*)::int from catalog) as "listed games",
-      (select count(*)::int from external_ids where source = 'steam' and decision = 'verified') as "Steam matches",
-      (select count(*)::int from external_ids where source = 'wikidata' and decision = 'verified') as "Wikidata matches",
       (select count(*)::int from game_scores) as scores,
       (select count(*)::int from game_scores where combined is not null) as "combined scores",
       (select count(*)::int from search_names) as "names to search"`;
-  return stock;
+  return { ...stock, ...forEachSource((id) => matches.get(id) ?? 0) };
 }
 
 /**
  * Calculates everything that follows from what the sources said: foldings,
- * Steam and Wikidata matches, scores, the catalog, search names and similar games.
+ * matches, scores, the catalog, search names and similar games.
  */
 export async function rebuildAll(
   sql: Database,
@@ -61,8 +74,7 @@ export async function rebuildAll(
     const before = await takeStock(tx);
     await storeCorrections(tx);
     await timed("editions, add-ons and ports", () => rebuildFoldings(tx));
-    await timed("Steam matches", () => rebuildSteamMatches(tx, now()));
-    await timed("Wikidata matches", () => rebuildWikidataMatches(tx, now()));
+    for (const id of matchedSources) await timed(matchesOf(id), () => settleMatches(tx, id, JUDGES[id], now()));
     await timed("critics", () => rebuildCritics(tx, now()));
     await timed("scores", () => rebuildScores(tx, now()));
     await timed("catalog", () => rebuildCatalog(tx, now()));

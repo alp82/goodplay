@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { Direction } from "../wall/move.ts";
 import { move, moveOnPage, STOPS } from "../wall/navigate.ts";
@@ -18,27 +18,13 @@ const [FIRST_REPEAT, NEXT_REPEAT] = [380, 150];
 
 /**
  * Walks over the wall with a game controller, and over the words and ideas of
- * a search by feel. It does nothing until one is connected, and then shows for
- * a moment which button does what.
+ * a search by feel. For a moment it shows which button does what.
  */
-export function Controller() {
-  const [connected, setConnected] = useState(false);
+export default function Controller() {
   const navigate = useNavigate();
   const byFeel = useLocation().pathname === "/feel";
 
   useEffect(() => {
-    const count = () => setConnected(navigator.getGamepads?.().some((pad) => pad?.mapping === "standard") ?? false);
-    count();
-    addEventListener("gamepadconnected", count);
-    addEventListener("gamepaddisconnected", count);
-    return () => {
-      removeEventListener("gamepadconnected", count);
-      removeEventListener("gamepaddisconnected", count);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!connected) return;
     let frame = 0;
     let held: { what: string; next: number } | null = null;
     const read = (now: number) => {
@@ -71,20 +57,16 @@ export function Controller() {
       removeEventListener("pointermove", other);
       removeEventListener("keydown", other);
     };
-  }, [connected, navigate]);
+  }, [navigate]);
 
   return (
-    <output className="controller-note">
-      {connected && (
-        <span key={String(byFeel)}>
-          {(byFeel ? LEGEND.feel : LEGEND.wall).map(([button, does]) => (
-            <span key={button}>
-              <b>{button}</b> {does}
-            </span>
-          ))}
+    <span key={String(byFeel)}>
+      {(byFeel ? LEGEND.feel : LEGEND.wall).map(([button, does]) => (
+        <span key={button}>
+          <b>{button}</b> {does}
         </span>
-      )}
-    </output>
+      ))}
+    </span>
   );
 }
 

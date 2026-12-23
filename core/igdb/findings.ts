@@ -1,13 +1,11 @@
 import type { Transaction } from "../db/client.ts";
 import { count, Doubt, tooMany } from "../doubt.ts";
+import { SOURCES } from "../sources.ts";
 import { IGDB_PAGE_SIZE } from "./client.ts";
 import { assertStillTheSame } from "./guard.ts";
-import { fetchGames, type Job, progressLog, type Window } from "./read.ts";
+import { fetchGames, type Job, progressLog, readWindows, type Window } from "./read.ts";
 import type { IgdbGame } from "./shapes.ts";
 import { storeGames } from "./store.ts";
-
-/** IGDB loses a few games a day to merges and cleaning. More of the catalog than this at once is more likely a fault. */
-const MAX_REMOVED_SHARE = 0.01;
 
 /** Stores a page of games, unless it looks as if IGDB had lost half of what it knows. */
 export async function keepGames(tx: Transaction, job: Job, games: IgdbGame[]): Promise<void> {
@@ -63,7 +61,7 @@ export async function hideGoneGames(job: Job): Promise<void> {
   const [{ gone, present }] = await job.sql<[{ gone: number; present: number }]>`
     select (select count(*)::int from import_findings where import_id = ${job.importId} and finding = 'gone') as gone,
       (select count(*)::int from games where removed_at is null) as present`;
-  if (!job.trust && tooMany(gone, present, MAX_REMOVED_SHARE)) {
+  if (!job.trust && tooMany(gone, present, SOURCES.igdb.mostMissing)) {
     throw new Doubt(`${count(gone)} of ${count(present)} games are missing at IGDB. That is too many to believe, so none is hidden.`);
   }
   // Asked for together with them. When even this one is missing, the answer is broken.
@@ -90,4 +88,34 @@ export async function hideGoneGames(job: Job): Promise<void> {
     });
   }
   if (job.gone > 0) job.log(`${job.gone} games are gone from IGDB and are now hidden.`);
+}
+
+interface Report {
+  id: number;
+  entity_type?: { name?: string };
+  report_type?: { name?: string };
+  source_item_id?: number;
+  target_item_id?: number;
+}
+
+/**
+ * Notes which game a merged one became. IGDB has said so in reports since
+ * December 2025. Of 500 games with one, 9 were still there, so a report alone
+ * hides nothing.
+ */
+export async function noteMergers(job: Job): Promise<void> {
+  await readWindows<Report>(job, {
+    step: "reports",
+    endpoint: "reports",
+    fields: "entity_type.name,report_type.name,source_item_id,target_item_id",
+    store: async (tx, reports) => {
+      // The last word about a game counts.
+      const became = new Map(reports.flatMap(({ entity_type: entity, report_type: type, source_item_id: from, target_item_id: to }) =>
+        entity?.name === "Game" && type?.name === "Duplicate" && from && to && from !== to ? [[from, to] as const] : []));
+      const rows = [...became].map(([from, to]) => ({ igdb_id: from, became: to }));
+      await tx`
+        update games g set became_igdb_id = r.became from jsonb_to_recordset(${tx.json(rows)}) as r(igdb_id int, became int)
+        where g.igdb_id = r.igdb_id and g.became_igdb_id is distinct from r.became`;
+    },
+  });
 }

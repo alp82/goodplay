@@ -1,11 +1,11 @@
 import { normalizeName } from "../catalog/names.ts";
 import type { Fragment, Transaction } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
-import type { Decision } from "../matching/steam.ts";
+import { decidedIds, sureIds } from "../matching/counts.ts";
+import { decideMatch, type Decision, type Judge, type Match, type PersonsDecision } from "../matching/matches.ts";
 import { type ItemClaim, settleItemClaims } from "./match.ts";
 
 const REASON_SAME_NAME = "Only the name and the year are the same";
-const GONE = "The game is gone from IGDB";
 /** Re-releases of a game that has an entry of its own. */
 const VERSIONS = [GAME_TYPE.bundle, GAME_TYPE.remake, GAME_TYPE.remaster, GAME_TYPE.expandedGame, GAME_TYPE.port];
 
@@ -31,40 +31,30 @@ type DatedGame = Pick<ClaimRow, "gameId" | "mainGameId" | "name" | "isOriginal" 
 /** Our games by name and year. */
 type DatedGames = Map<string, DatedGame[]>;
 
-interface Match {
-  game_id: number;
-  item: string;
-  decision: Decision;
-  reason: string;
-}
-
 /**
- * Decides again which of our games each Wikidata item is, from the ids that
- * both know. Items without one are only proposed, by name and year. What a
- * person decided stays.
+ * Judges which of our games each Wikidata item is, from the ids that both know.
+ * Items without one are only proposed, by name and year.
  */
-export async function rebuildWikidataMatches(tx: Transaction, at: Date): Promise<void> {
-  await keepPersonsDecisions(tx, at);
+export const judgeItems: Judge = async (tx) => {
   // Right after an import Postgres still plans for small tables, and needs minutes instead of seconds.
   await tx`analyze wikidata_items, wikidata_names, wikidata_links`;
   const found = await tx<ClaimRow[]>`
     with ids as (
       ${sharedIds(tx)}
       union all
-      select e.external_id, e.game_id, false, false from external_ids e
-      where e.source = 'wikidata' and e.decided_by = 'person'
+      select e.external_id, e.game_id, false, false from ${decidedIds(tx, "wikidata")} e
     ), claims as (
       select item, game_id, bool_or(by_igdb) as by_igdb, bool_or(by_steam) as by_steam from ids group by item, game_id
     )
     select c.item, c.game_id as "gameId", coalesce(f.main_game_id, c.game_id) as "mainGameId", i.kind = 'game' as "isGame",
       c.by_igdb as "byIgdb", c.by_steam as "bySteam", false as "byVersion", ${isOriginal(tx)} as "isOriginal",
-      case when e.decided_by = 'person' then e.decision end as "decidedByPerson", i.label, i.release_year as "itemYear", g.name,
+      e.decision as "decidedByPerson", i.label, i.release_year as "itemYear", g.name,
       abs(i.release_year - extract(year from g.first_release_date)::int) as "yearsApart", ${family(tx)} as family
     from claims c
     join wikidata_items i using (item)
     join games g on g.id = c.game_id and g.removed_at is null
     left join foldings f on f.game_id = c.game_id
-    left join external_ids e on e.game_id = c.game_id and e.source = 'wikidata' and e.external_id = c.item`;
+    left join ${decidedIds(tx, "wikidata")} e on e.game_id = c.game_id and e.external_id = c.item`;
   const dated = await readDatedGames(tx);
   const rows = [...Map.groupBy(found, (row) => row.item).values()].flatMap((own) => toOriginal(own, dated));
   const different = await withoutCommonName(tx, rows.filter((row) => (row.yearsApart ?? 0) > 1 && !sameName(row)));
@@ -72,15 +62,14 @@ export async function rebuildWikidataMatches(tx: Transaction, at: Date): Promise
     ...row, sameName: sameName(row), looksDifferent: different.has(row), hasNamesake: hasNamesake(row, dated),
   }));
   const matches: Match[] = [...settleItemClaims(claims)].map(([claim, judgement]) => ({
-    game_id: claim.gameId, item: claim.item, ...judgement,
+    id: claim.item, gameId: claim.gameId, ...judgement,
   }));
   const settledGames = new Set([
-    ...matches.filter((match) => match.decision === "verified").map((match) => match.game_id),
+    ...matches.filter((match) => match.decision === "verified").map((match) => match.gameId),
     ...claims.filter((claim) => claim.decidedByPerson === "verified").map((claim) => claim.gameId),
   ]);
-  matches.push(...(await proposals(tx, settledGames, dated)));
-  await storeMatches(tx, matches, at);
-}
+  return [...matches, ...(await proposals(tx, settledGames, dated))];
+};
 
 const isOriginal = (tx: Transaction): Fragment => tx`g.type_id <> all(${VERSIONS}::int[])`;
 const family = (tx: Transaction): Fragment => tx`coalesce(g.parent_igdb_id, g.igdb_id)`;
@@ -135,7 +124,7 @@ const sharedIds = (tx: Transaction): Fragment => tx`
   union all
   select i.item, e.game_id, false, true
   from wikidata_items i, unnest(i.steam_ids) app
-  join external_ids e on e.source = 'steam' and e.external_id = app and e.decision = 'verified'
+  join ${sureIds(tx, "steam")} e on e.external_id = app
   where i.removed_at is null`;
 
 /** Of these, the ones where not even the item's names in other languages are among the game's. */
@@ -165,71 +154,14 @@ async function proposals(tx: Transaction, settledGames: ReadonlySet<number>, dat
     where i.removed_at is null and i.kind = 'game' and i.label is not null and i.release_year is not null
       and not exists (select from ids where ids.item = i.item)
       and not exists (
-        select from external_ids e where e.source = 'wikidata' and e.external_id = i.item and e.decided_by = 'person'
-          and e.decision = 'verified')`;
+        select from ${decidedIds(tx, "wikidata")} e where e.external_id = i.item and e.decision = 'verified')`;
   return items.flatMap(({ item, label, year }) =>
     (dated.get(keyOf(label, year)) ?? [])
       .filter((game) => !settledGames.has(game.gameId))
-      .map((game) => ({ game_id: game.gameId, item, decision: "candidate" as const, reason: REASON_SAME_NAME })),
+      .map((game) => ({ id: item, gameId: game.gameId, decision: "candidate" as const, reason: REASON_SAME_NAME })),
   );
 }
 
-/** A game that is gone must not keep an item. The decision holds again when the game returns. */
-async function keepPersonsDecisions(tx: Transaction, at: Date): Promise<void> {
-  await tx`
-    update external_ids e set
-      decision = case when g.removed_at is null then 'verified' else 'candidate' end,
-      reason = case when g.removed_at is null then 'The game is back on IGDB' else ${GONE} end,
-      decided_at = ${at}
-    from games g
-    where g.id = e.game_id and e.source = 'wikidata' and e.decided_by = 'person'
-      and e.decision = case when g.removed_at is null then 'candidate' else 'verified' end`;
-}
-
-async function storeMatches(tx: Transaction, matches: Match[], at: Date): Promise<void> {
-  await tx`
-    create temp table new_matches (game_id int, item text, decision text, reason text, primary key (game_id, item)) on commit drop`;
-  for (let start = 0; start < matches.length; start += 20_000) {
-    await tx`
-      insert into new_matches
-      select * from jsonb_to_recordset(${tx.json(matches.slice(start, start + 20_000) as never)})
-        as r(game_id int, item text, decision text, reason text)`;
-  }
-  await tx`analyze new_matches`;
-  // First everything that stops being verified: an item can be verified for one game at a time.
-  await tx`
-    delete from external_ids e
-    where e.source = 'wikidata' and e.decided_by = 'rule' and not exists (
-      select from new_matches m
-      where m.game_id = e.game_id and m.item = e.external_id and (m.decision = 'verified' or e.decision <> 'verified'))`;
-  await tx`
-    insert into external_ids (game_id, source, external_id, url, decision, decided_by, reason, decided_at)
-    select game_id, 'wikidata', item, 'https://www.wikidata.org/wiki/' || item, decision, 'rule', reason, ${at}
-    from new_matches
-    on conflict (game_id, source, external_id) do update set
-      decision = excluded.decision, reason = excluded.reason, decided_at = excluded.decided_at
-    where external_ids.decided_by = 'rule'
-      and (external_ids.decision, external_ids.reason) is distinct from (excluded.decision, excluded.reason)`;
-  // The search names are collected next, through these rows.
-  await tx`analyze external_ids`;
-}
-
-/** Records a person's decision about an item and a game. The rules keep to it from then on. */
-export async function decideWikidataMatch(
-  tx: Transaction,
-  options: { item: string; gameId: number; decision: "verified" | "rejected"; reason: string; at: Date },
-): Promise<void> {
-  const { item, gameId, decision, reason, at } = options;
-  if (decision === "verified") {
-    await tx`
-      update external_ids set decision = 'rejected', reason = 'A person gave this item to another game',
-        decided_by = 'rule', decided_at = ${at}
-      where source = 'wikidata' and external_id = ${item} and game_id <> ${gameId} and decision = 'verified'`;
-  }
-  await tx`
-    insert into external_ids (game_id, source, external_id, url, decision, decided_by, reason, decided_at)
-    values (${gameId}, 'wikidata', ${item}, ${`https://www.wikidata.org/wiki/${item}`}, ${decision}, 'person', ${reason}, ${at})
-    on conflict (game_id, source, external_id) do update set
-      decision = excluded.decision, decided_by = excluded.decided_by,
-      reason = excluded.reason, decided_at = excluded.decided_at`;
-}
+/** `decideMatch` for an item. */
+export const decideWikidataMatch = (tx: Transaction, { item, ...decided }: Omit<PersonsDecision, "source" | "id"> & { item: string }): Promise<number[]> =>
+  decideMatch(tx, { source: "wikidata", id: item, ...decided });

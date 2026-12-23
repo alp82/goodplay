@@ -2,7 +2,9 @@ import type { Database } from "../core/db/client.ts";
 import type { IgdbGame } from "../core/igdb/shapes.ts";
 import { claimOrigin, storeGames, storeTerms } from "../core/igdb/store.ts";
 import { EROTIC_THEME, TERM_ENDPOINTS } from "../core/igdb/terms.ts";
+import { sureIds } from "../core/matching/counts.ts";
 import { type Observation, recordObservations } from "../core/scoring/observations.ts";
+import { SOURCES } from "../core/sources.ts";
 import { madeUpAppId } from "./catalog.ts";
 import { IgdbTables } from "./tables.ts";
 import { platformIds, putVocabulary, slugOf, vocabularyIds } from "./vocabulary.ts";
@@ -76,6 +78,13 @@ const THEMES = vocabularyIds("themes").filter((id) => id !== EROTIC_THEME);
 const PERSPECTIVES = vocabularyIds("player_perspectives");
 const PLATFORMS = [6, 130, 48, 34, 39, 14, 167, 49, 3, 169, 7, 19, 33].filter((id) => platformIds().includes(id));
 
+/** As on IGDB: of a quarter nobody says anything, and of most that others can join nobody says how. */
+function company(id: number): Pick<IgdbGame, "game_modes" | "multiplayer_modes"> {
+  if (id % 4 === 0) return {};
+  if (id % 32 === 1) return { game_modes: [1, 2], multiplayer_modes: [{ id, offlinemax: (id >> 5) % 6, onlinecoop: true, onlinecoopmax: (id >> 5) % 9 }] };
+  return { game_modes: id % 8 === 1 ? [1, 2] : [1] };
+}
+
 /**
  * One generated game. How many games have keywords, ratings, editions and so
  * on is a guess at IGDB's proportions, not a measurement of them.
@@ -105,7 +114,7 @@ function generateGame(random: Random, id: number, count: number): IgdbGame {
     themes: random.chance(0.02) ? [42] : many(random, 0, 3, () => pickOften(random, THEMES)),
     keywords: random.chance(0.6) ? many(random, 1, 12, () => random.skewed(KEYWORDS) + 1) : [],
     player_perspectives: random.chance(0.5) ? [pickOften(random, PERSPECTIVES)] : [],
-    game_modes: [1],
+    ...company(id),
     platforms: many(random, 1, 4, () => pickOften(random, PLATFORMS)),
     hypes: Math.floor(fame * 200),
     first_release_date: date,
@@ -184,18 +193,17 @@ export async function generateSteamTotals(sql: Database): Promise<number> {
   const random = randomness(7);
   const apps = await sql<{ game_id: number; external_id: string; rating: number | null; votes: number }[]>`
     select e.game_id, e.external_id, o.raw_value as rating, coalesce(o.vote_count, 0) as votes
-    from external_ids e
+    from ${sureIds(sql, "steam")} e
     left join observations o on o.game_id = e.game_id and o.source = 'igdb' and o.audience = 'players'
-    where e.source = 'steam' and e.decision = 'verified' order by e.game_id`;
+    order by e.game_id`;
   const observations = apps
     .filter((app) => app.votes > 0 || random.chance(0.6))
     .map((app): Observation => {
       const votes = 1 + app.votes * 40 + Math.floor(random.next() ** 6 * 4000);
       const share = Math.min(Math.max((app.rating ?? random.bell(70, 12)) + 8 + random.bell(0, 6), 2), 99) / 100;
       return {
-        gameId: app.game_id, source: "steam", audience: "players", subject: app.external_id, measure: "positive-share",
-        rawValue: Math.round(votes * share), scaleMax: votes, voteCount: votes,
-        url: `https://store.steampowered.com/app/${app.external_id}/`,
+        gameId: app.game_id, audience: "players", subject: app.external_id,
+        rawValue: Math.round(votes * share), voteCount: votes, url: SOURCES.steam.matches.page(app.external_id),
       };
     });
   for (let start = 0; start < observations.length; start += 5000) {

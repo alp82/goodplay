@@ -19,10 +19,10 @@ const DOORS: Record<string, string[]> = {
   feel: ["index", "query", "similar", "memory"],
   fingerprint: ["answer", "backup", "calls", "definition", "hand-in", "lists", "progress", "runner", "settle", "start", "work", "games", "missing"],
   igdb: ["check", "client", "import", "scene", "shapes", "store", "terms"],
-  matching: ["rebuild", "steam"],
+  matching: ["counts", "matches", "rebuild"],
   // The pages make addresses in the browser, which must not load the rest.
   pictures: ["index", "address"],
-  scoring: ["observations", "rebuild", "score", "votes", "words"],
+  scoring: ["observations", "rebuild", "score", "words"],
   similarity: ["noise", "reason", "rebuild", "similar"],
   steam: ["client", "extras", "sync"],
   // `changes` is what a browser and somebody's account say to each other. `players` and `blind-players` are the invented ones that `npm run taste` and the judged lists measure with.

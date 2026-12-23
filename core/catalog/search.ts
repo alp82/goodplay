@@ -5,6 +5,7 @@ import { type CatalogQuery, COUNT_LIMIT, PAGE_SIZE, type Side, type Sort } from 
 import { knownWords } from "./known-words.ts";
 import { lastDayOf } from "./releases.ts";
 import { type Reading, readingsOf } from "./spelling.ts";
+import { canPlay } from "./ways.ts";
 
 /** With at least this many games found, and one of them by the whole text, no further interpretation of it is tried. */
 const ENOUGH = 10;
@@ -127,6 +128,7 @@ export async function readFilter(sql: Database, query: CatalogQuery, today: Date
   }
   if (query.from !== null) conditions.push(sql`c.release_year >= ${query.from}`);
   if (query.to !== null) conditions.push(sql`c.release_year <= ${query.to}`);
+  if (query.play !== null) conditions.push(canPlay(sql, query.play, query.perhaps));
   // Half a point less, because scores are shown rounded.
   if (query.score !== null) conditions.push(sql`${scoreOf(sql, query.side)} >= ${query.score - 0.5}::real`);
   if (query.sort === "newest") {

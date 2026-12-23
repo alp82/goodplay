@@ -1,6 +1,7 @@
-import type { Queryable, Transaction } from "../db/client.ts";
+import type { Fragment, Queryable, Transaction } from "../db/client.ts";
 import type { Multiplayer } from "../igdb/shapes.ts";
 import { GAME_MODE, GENRE, PLATFORM_TYPE, WII_U } from "../igdb/terms.ts";
+import { type Play, PLAYS } from "./query.ts";
 
 /** Alone, as one team, as opponents, with others when nobody says which of the two, or with a crowd in one online world. */
 export const WAYS = ["alone", "together", "against", "others", "crowd"] as const;
@@ -133,6 +134,7 @@ export async function rebuildWays(tx: Transaction): Promise<void> {
     select f.main_game_id as id, g.mode_ids as modes, g.multiplayer from foldings f join games g on g.id = f.game_id
     where f.kind = 'port' and g.removed_at is null and (g.mode_ids <> '{}' or g.multiplayer <> '[]')`, ({ id }) => id);
   await tx`create temp table new_ways (like ways_to_play) on commit drop`;
+  await tx`create temp table new_plays (game_id int primary key, plays text[] not null) on commit drop`;
   let after = 0;
   for (;;) {
     const games = await tx<(Playable & { id: number })[]>`
@@ -141,12 +143,15 @@ export async function rebuildWays(tx: Transaction): Promise<void> {
       where c.game_id > ${after} order by c.game_id limit ${BATCH}`;
     if (games.length === 0) break;
     after = games.at(-1)!.id;
-    const rows = games.flatMap(({ id, ...game }) => {
+    const known = games.map(({ id, ...game }) => {
       const forms = [game, ...(ports.get(id) ?? [])];
       const all = { ...game, modes: forms.flatMap(({ modes }) => modes), multiplayer: forms.flatMap(({ multiplayer }) => multiplayer) };
-      return waysToPlay(all, (platform) => platforms.get(platform)).map((way) => ({ game_id: id, ...way }));
+      return { id, ways: waysToPlay(all, (platform) => platforms.get(platform)) };
     });
+    const rows = known.flatMap(({ id, ways }) => ways.map((way) => ({ game_id: id, ...way })));
+    const plays = known.map(({ id, ways }) => ({ game_id: id, plays: playsOf(ways) }));
     await tx`insert into new_ways select * from jsonb_to_recordset(${tx.json(rows)}) as r(game_id int, way text, place text, players int)`;
+    await tx`insert into new_plays select * from jsonb_to_recordset(${tx.json(plays)}) as r(game_id int, plays text[])`;
   }
   await tx`create unique index on new_ways (game_id, way, place)`;
   await tx`analyze new_ways`;
@@ -157,6 +162,8 @@ export async function rebuildWays(tx: Transaction): Promise<void> {
     insert into ways_to_play select * from new_ways
     on conflict (game_id, way, place) do update set players = excluded.players
     where ways_to_play.players is distinct from excluded.players`;
+  await tx`analyze new_plays`;
+  await tx`update catalog c set plays = n.plays from new_plays n where n.game_id = c.game_id and n.plays <> c.plays`;
 }
 
 /** Alone first, and on one screen before online. */
@@ -164,4 +171,45 @@ export async function readWays(sql: Queryable, gameId: number): Promise<WayToPla
   return [...(await sql<WayToPlay[]>`
     select way, place, players from ways_to_play where game_id = ${gameId}
     order by array_position(${[...WAYS]}::text[], way), array_position(${[...PLACES]}::text[], place)`)];
+}
+
+const ASKED = {
+  "two-on-one-screen": { place: "screen", least: 2 },
+  "four-on-one-screen": { place: "screen", least: 4 },
+  "two-online": { place: "online", least: 2 },
+  "four-online": { place: "online", least: 4 },
+} as const;
+
+const PERHAPS = "perhaps-";
+
+/**
+ * Which wishes for company a game fulfils, and which it may: others can join,
+ * and nobody says where, or how many. A page never shows both as one list.
+ */
+export function playsOf(ways: WayToPlay[]): string[] {
+  const plays: string[] = ways.length === 0 ? [`${PERHAPS}alone`] : [];
+  if (ways.some(({ way }) => way === "alone")) plays.push("alone");
+  if (ways.some(({ way }) => way === "crowd")) plays.push("many-online");
+  const withOthers = ways.filter(({ way }) => way !== "alone");
+  // Rust is online, and nobody says where its teams play. That doesn't make it a game that may be for one screen.
+  const isPlaced = withOthers.some(({ place }) => place !== "unknown");
+  for (const [play, { place, least }] of Object.entries(ASKED)) {
+    // Without a number it is at least two, or it would be a game for one. Many others are enough for everybody.
+    const isSaid = withOthers.some((said) => said.place === place && (said.way === "crowd" || (said.players ?? 2) >= least));
+    const isOpen = withOthers.some((said) => said.players === null && (said.place === place || !isPlaced));
+    if (isSaid) plays.push(play);
+    else if (isOpen) plays.push(PERHAPS + play);
+  }
+  return plays;
+}
+
+/** The games `c` that somebody can play as they wish, or those that nobody knows it of. */
+export const canPlay = (sql: Queryable, play: Play, perhaps: boolean): Fragment => sql`c.plays && ${[perhaps ? PERHAPS + play : play]}::text[]`;
+
+/** How many games each wish leaves, without the erotic ones, as in the lists. It reads the whole catalog, which is too slow for every visitor. */
+export async function countPlays(sql: Queryable): Promise<Record<Play, number>> {
+  const counts = await sql<{ play: string; games: number }[]>`
+    select play, count(*)::int as games from catalog, unnest(plays) play where not erotic group by play`;
+  const games = new Map(counts.map((count) => [count.play, count.games]));
+  return Object.fromEntries(Object.keys(PLAYS).map((play) => [play, games.get(play) ?? 0])) as Record<Play, number>;
 }

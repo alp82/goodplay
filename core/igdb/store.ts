@@ -1,9 +1,10 @@
 import type { Queryable, Transaction } from "../db/client.ts";
 import { type Observation, recordObservations } from "../scoring/observations.ts";
+import { SOURCES } from "../sources.ts";
 import { readReleaseDate } from "./dates.ts";
 import { chooseScene } from "./scene.ts";
 import { assertGameShape, type IgdbGame, LINK_FIELDS, type Multiplayer } from "./shapes.ts";
-import { LANGUAGE_SUPPORT, SHOP_WORDS, type TermEndpoint } from "./terms.ts";
+import { LANGUAGE_SUPPORT, SHOP_WORDS, type TermEndpoint, UNKNOWN_TO_IGDB } from "./terms.ts";
 
 export type Origin = "igdb" | "made-up";
 
@@ -30,17 +31,27 @@ export async function storeTerms(tx: Transaction, term: TermEndpoint, rows: Reco
   const values = rows.map((row) => ({
     id: row.id,
     name: typeof row[term.name] === "string" ? row[term.name] : `${term.kind} ${String(row.id)}`,
-    slug: isShop ? (SHOP_WORDS[row.id as number] ?? String(row[term.name] ?? `igdb source ${String(row.id)}`).toLowerCase()) : (row.slug ?? null),
+    slug: isShop ? (SHOP_WORDS.get(row.id as number) ?? String(row[term.name] ?? `igdb source ${String(row.id)}`).toLowerCase()) : (row.slug ?? null),
     url: row.url ?? null,
     details: Object.fromEntries((term.details ?? []).map((field) => [field, row[field] ?? null])),
   }));
+  if (isShop) await renameShops(tx);
   await tx`
     insert into terms (kind, id, name, slug, url, details)
     select ${term.kind}, id, name, slug, url, details
     from jsonb_to_recordset(${tx.json(values as never)}) as t(id int, name text, slug text, url text, details jsonb)
     on conflict (kind, id) do update set
-      name = excluded.name, slug = case when ${isShop} then coalesce(terms.slug, excluded.slug) else excluded.slug end,
-      url = excluded.url, details = excluded.details`;
+      name = excluded.name, url = excluded.url, details = excluded.details,
+      slug = case when ${isShop} and excluded.id <> all(${[...SHOP_WORDS.keys()]}::int[]) then coalesce(terms.slug, excluded.slug) else excluded.slug end`;
+}
+
+/** A shop that became a source of ours goes by the source's id from then on, and what we have of it follows. */
+async function renameShops(tx: Transaction): Promise<void> {
+  await tx`
+    update external_ids e set source = ours.word
+    from jsonb_to_recordset(${tx.json([...SHOP_WORDS].map(([id, word]) => ({ id, word })))}) as ours(id int, word text)
+    join terms t on t.kind = 'external-source' and t.id = ours.id and t.slug <> ours.word
+    where e.source = t.slug`;
 }
 
 /** Stores a page of games with everything that belongs to them, replacing what was there. */
@@ -212,11 +223,8 @@ function languages(game: IgdbGame, support: number): number[] {
 function igdbObservations(game: IgdbGame, gameId: number): Observation[] {
   const shared = {
     gameId,
-    source: "igdb",
     subject: String(game.id),
-    measure: "rating",
-    scaleMax: 100,
-    url: game.url ?? "https://www.igdb.com/",
+    url: game.url ?? SOURCES.igdb.url,
   } as const;
   const observations: Observation[] = [];
   if (game.aggregated_rating !== undefined && game.aggregated_rating_count) {
@@ -313,8 +321,8 @@ async function storeWebsites(tx: Transaction, ids: number[], games: StoredGame[]
 }
 
 /**
- * Keeps the rows a person has decided on, whatever IGDB sends, and Wikidata's,
- * which IGDB knows nothing about. The rest is replaced, and a new link starts
+ * Keeps the rows a person has decided on, whatever IGDB sends, and those of
+ * sources that IGDB doesn't know. The rest is replaced, and a new link starts
  * without a decision.
  */
 async function storeExternalIds(tx: Transaction, ids: number[], games: StoredGame[]): Promise<void> {
@@ -339,7 +347,7 @@ async function storeExternalIds(tx: Transaction, ids: number[], games: StoredGam
       order by r.game_id, source, r.external_id, r.url nulls last
     ), gone as (
       delete from external_ids e
-      where e.game_id = any(${ids}::int[]) and e.decided_by is distinct from 'person' and e.source <> 'wikidata'
+      where e.game_id = any(${ids}::int[]) and e.decided_by is distinct from 'person' and e.source <> all(${UNKNOWN_TO_IGDB}::text[])
         and not exists (
           select from sent s
           where s.game_id = e.game_id and s.source = e.source and s.external_id = e.external_id)

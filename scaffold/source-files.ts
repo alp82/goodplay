@@ -1,4 +1,14 @@
-import type { Names } from "./names.ts";
+import { keyOf, type Names } from "./names.ts";
+
+/** Its place in core/sources.ts */
+export const entry = ({ kebab, title }: Names): string => `  ${keyOf(kebab)}: {
+    title: ${JSON.stringify(title)},
+    // SCAFFOLD: where its credit leads, and what we have from it, for the foot of every page: "Some critics".
+    url: "https://${kebab}.example/",
+    gives: "Names",
+    // SCAFFOLD: IGDB's number for it: select id, name from terms where kind = 'external-source'
+    numberAtIgdb: 0,
+  },`;
 
 /** core/db/migrations/ */
 export const migration = ({ snake, title }: Names): string => `-- What ${title} says about games. Which game an id is gets decided in external_ids.
@@ -13,7 +23,7 @@ comment on column ${snake}_items.name is 'Null when ${title.replaceAll("'", "''"
 
 /** core/<name>/index.ts */
 export const index = ({ pascal }: Names): string => `/** The way into this source. Whatever else is in this folder can change without anybody noticing. */
-export { create${pascal}Client } from "./client.ts";
+export { create${pascal}Client, type ${pascal}Client } from "./client.ts";
 export { import${pascal}, type ${pascal}ImportOptions } from "./import.ts";
 `;
 
@@ -154,17 +164,18 @@ async function work(options: ${pascal}ImportOptions): Promise<${pascal}ImportRes
 
 /** core/<name>/items.ts */
 export const items = ({ kebab, snake, pascal }: Names): string => `import type { Database } from "../db/client.ts";
+import { claimedIds } from "../matching/counts.ts";
 import type { ${pascal}Item } from "./client.ts";
 
 /** Asking about an id doesn't mean that we rely on it. What comes back counts for a game once the id is verified. */
 export async function dueIds(sql: Database, before: Date): Promise<string[]> {
   const rows = await sql<{ id: string }[]>\`
     select e.external_id as id
-    from external_ids e
+    from \${claimedIds(sql, "${kebab}")} e
     join games g on g.id = e.game_id and g.removed_at is null
     left join catalog c on c.game_id = g.id
     left join ${snake}_items i on i.id = e.external_id
-    where e.source = '${kebab}' and e.decision <> 'rejected' and (i.id is null or i.checked_at <= \${before})
+    where e.decision <> 'rejected' and (i.id is null or i.checked_at <= \${before})
     group by e.external_id
     order by max(c.popularity) desc nulls last, e.external_id\`;
   return rows.map((row) => row.id);
