@@ -1,12 +1,15 @@
-import { type FocusEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
-import { useFetcher } from "react-router";
+import { type FocusEvent, type KeyboardEvent, useId, useRef, useState } from "react";
 import type { loader } from "../../routes/feel-suggest";
 import { useTaste } from "../../taste/store.ts";
 import { SAYS } from "../../taste/words.ts";
 import { coverAddress } from "../cover";
+import { useAnswer } from "../feel/use-answer.ts";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import type { Sayable } from "./say";
+
+/** So long somebody has to stop typing before the server is asked, in milliseconds. */
+const PAUSE = 90;
 
 /** For a game that doesn't lie on the table: somebody types a few letters of its name and takes it. */
 export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hint: string }) {
@@ -17,14 +20,8 @@ export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hi
   const list = useRef<HTMLUListElement>(null);
   const status = useId();
   const { verdicts } = useTaste();
-  const { data, load } = useFetcher<typeof loader>();
-  useEffect(() => {
-    if (text.trim().length < 2) return;
-    const wait = setTimeout(() => load(`/feel/suggest?q=${encodeURIComponent(text)}`), 90);
-    return () => clearTimeout(wait);
-  }, [text, load]);
-
   const typed = text.trim();
+  const data = useAnswer<Awaited<ReturnType<typeof loader>>>(typed.length < 2 ? null : `/feel/suggest?q=${encodeURIComponent(text)}`, PAUSE);
   const games = typed.length < 2 ? [] : (data?.games ?? []);
   const shown = open && typed.length >= 2;
   const take = (game: (typeof games)[number] | undefined) => {
@@ -103,7 +100,7 @@ export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hi
               </li>
             );
           })}
-          {games.length === 0 && <li className="found-none">{data?.text === typed ? "No game with this name." : "Looking …"}</li>}
+          {games.length === 0 && <li className="found-none">{data === null ? "The answer didn’t arrive." : data?.text === typed ? "No game with this name." : "Looking …"}</li>}
         </ul>
       )}
     </div>
