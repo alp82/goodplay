@@ -3,6 +3,7 @@ import type { Audience, Source } from "../scoring/observations.ts";
 import type { CountedSource, ScoreState } from "../scoring/score.ts";
 import { describeReasons, TERM_KIND } from "../similarity/reason.ts";
 import type { Reason, SimilarGame } from "../similarity/similar.ts";
+import type { Scene } from "../igdb/scene.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
 import { linksToAdd, type NamedLink } from "../wikidata/links.ts";
 import { isProgramFile } from "./names.ts";
@@ -48,6 +49,8 @@ export interface GamePage {
     type: string | null;
     status: string | null;
     alternativeNames: string[];
+    /** The wide picture that its page stands in front of. About four listed games in ten have none, mostly ones that nobody rated. */
+    scene: Scene | null;
   };
   sources: SourceScore[];
   facts: {
@@ -85,7 +88,10 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     select g.id, g.slug from foldings f join games g on g.id = f.main_game_id where f.game_id = ${id}`;
   if (folding) return { found: "folded", main: folding };
   const [game] = await sql<GameRow[]>`
-    select ${cardColumns(sql)}, g.igdb_id, g.summary, g.url as "igdbUrl", g.mode_ids, g.perspective_ids,
+    select ${cardColumns(sql)}, g.igdb_id, g.summary, g.url as "igdbUrl",
+      case when g.scene_image_id is not null then jsonb_build_object(
+        'imageId', g.scene_image_id, 'kind', g.scene_kind, 'width', g.scene_width, 'height', g.scene_height) end as scene,
+      g.mode_ids, g.perspective_ids,
       g.series_ids, g.franchise_ids, g.genre_ids, g.theme_ids, g.platform_ids,
       type.name as type,
       -- IGDB dates a release more carefully than it keeps the game's status.

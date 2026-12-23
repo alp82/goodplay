@@ -1,5 +1,8 @@
-import type { FoundAspect } from "./words.ts";
+import type { Aspect } from "./aspects.ts";
+import { pickTelling } from "./correlation.ts";
 import type { Feel } from "./memory.ts";
+import { traitOf } from "./weights.ts";
+import type { FoundAspect } from "./words.ts";
 
 /** An aspect that is worth asking for next. */
 export interface FeelIdea extends FoundAspect {
@@ -9,7 +12,7 @@ export interface FeelIdea extends FoundAspect {
 
 /** How readily people ask for something of this group, from 0 to 1. Other groups count in full. */
 const READINESS: Record<string, number> = {
-  any: 0.8,
+  any: 0.7,
   fight: 0.8, move: 0.8, think: 0.9, make: 0.8, people: 0.8, play: 0.6, survive: 0.6, controls: 0.4, challenge: 0.9,
   growth: 0.4, shape: 0.5, freedom: 0.5, together: 0.8, view: 0.3, asks: 0.4, warnings: 0, story: 0.8, lead: 0.4,
   theme: 0.6, world: 0.7, look: 0.6, sound: 0.4,
@@ -23,6 +26,8 @@ const CHOICE = 0.5;
 const PER_GROUP = 2;
 const CLEARLY_THERE = 6;
 const HARDLY_THERE = 2;
+/** At most this share of the ideas turns something down. Whoever starts from a game they like mostly wants something added. */
+const MOST_LESS = 0.375;
 /** Of the results only the best are looked at. */
 const LOOKED_AT = 100;
 
@@ -33,55 +38,40 @@ const LOOKED_AT = 100;
  * of can also be turned down.
  */
 export function ideasFor(feel: Feel, rows: number[], options: { starts: number[]; asked: number[]; count: number }): FeelIdea[] {
-  const { prints, games } = feel;
+  const { prints, common, likeness } = feel;
   const { starts, asked, count } = options;
   const looked = rows.slice(0, LOOKED_AT);
   if (looked.length === 0) return [];
-  const columnOf = (column: number) => looked.map((row) => prints.value(row, column) ?? 0);
-  const candidates = prints.aspects.flatMap((aspect, column) => {
-    if (asked.includes(column) || NOT_OFFERED.has(aspect.address) || (aspect.kind === "choice" && !OFFERED_CHOICES.has(aspect.address.replace(/\.[^.]+$/, "")))) return [];
-    const values = columnOf(column);
-    const many = values.filter((value) => value >= CLEARLY_THERE).length / values.length;
-    const few = values.filter((value) => value <= HARDLY_THERE).length / values.length;
-    const own = starts.length === 0 ? 0 : starts.reduce((sum, row) => sum + (prints.value(row, column) ?? 0), 0) / starts.length;
-    const readiness = (READINESS[aspect.group.key] ?? 1) * (aspect.kind === "score" ? 1 : CHOICE);
-    const quality = Math.max(2 * Math.min(many, few), own >= CLEARLY_THERE ? own / 20 : 0) * readiness;
-    return quality > 0 ? [{ aspect, column, values, quality, turn: own >= CLEARLY_THERE || (rows.length < prints.size && many > 0.5) ? "less" as const : "more" as const }] : [];
+  const readiness = ({ group, kind }: Aspect) => (READINESS[group.key] ?? 1) * (kind === "score" ? 1 : CHOICE);
+  const dividing: Candidate[] = [];
+  const defining: Candidate[] = [];
+  prints.aspects.forEach((aspect, column) => {
+    if (asked.includes(column) || NOT_OFFERED.has(aspect.address) || (aspect.kind === "choice" && !OFFERED_CHOICES.has(traitOf(aspect.address)))) return;
+    const own = starts.map((row) => prints.value(row, column) ?? 0);
+    if (own.some((value) => value >= CLEARLY_THERE)) {
+      const weight = own.reduce((sum, _, index) => sum + likeness.standsOut(starts[index]!, column), 0) * readiness(aspect);
+      if (aspect.kind === "score") defining.push({ column, weight, turn: "less" });
+      return;
+    }
+    let many = 0;
+    let few = 0;
+    for (const row of looked) {
+      const value = prints.value(row, column) ?? 0;
+      if (value >= CLEARLY_THERE) many += 1;
+      else if (value <= HARDLY_THERE) few += 1;
+    }
+    // When most of them have it anyway, only the way down leads somewhere new. The start itself has no such way.
+    const isUsual = many > few && asked.length + starts.length > 0;
+    if (isUsual && aspect.kind === "choice") return;
+    dividing.push({ column, weight: Math.min(many, few) * readiness(aspect), turn: isUsual ? "less" : "more" });
   });
-  const chosen: typeof candidates = [];
-  const before = asked.map(columnOf);
-  while (chosen.length < count) {
-    let best: (typeof candidates)[number] | null = null;
-    for (const candidate of candidates) {
-      if (chosen.filter(({ aspect }) => aspect.group.key === candidate.aspect.group.key).length >= PER_GROUP) candidate.quality = 0;
-      // Somebody who starts from a game they like mostly wants something added.
-      if (candidate.turn === "less" && chosen.filter(({ turn }) => turn === "less").length >= count / 2) candidate.quality = 0;
-      if (candidate.quality > (best?.quality ?? 0)) best = candidate;
-    }
-    if (!best) break;
-    const taken = best;
-    chosen.push(taken);
-    taken.quality = 0;
-    const said = chosen.length === 1 ? [...before, taken.values] : [taken.values];
-    for (const candidate of candidates) {
-      for (const values of said) candidate.quality *= 1 - Math.abs(correlation(values, candidate.values));
-    }
-  }
-  return chosen.map(({ aspect, column, turn }) => ({ ...aspect, games: games[column]!, matched: null, turn }));
+  const down = pickTelling(prints, defining, { count: Math.floor(count * MOST_LESS), perGroup: 1, said: asked });
+  const others = pickTelling(prints, dividing, { count: count - down.length, perGroup: PER_GROUP, said: [...asked, ...down.map(({ column }) => column)] });
+  return [...others, ...down].map(({ column, turn }) => ({ ...prints.aspects[column]!, games: common.games[column]!, matched: null, turn }));
 }
 
-/** From -1 to 1. 0 when one of them is the same everywhere. */
-function correlation(a: number[], b: number[]): number {
-  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
-  const [meanA, meanB] = [mean(a), mean(b)];
-  let both = 0;
-  let onlyA = 0;
-  let onlyB = 0;
-  for (let index = 0; index < a.length; index += 1) {
-    const [x, y] = [a[index]! - meanA, b[index]! - meanB];
-    both += x * y;
-    onlyA += x * x;
-    onlyB += y * y;
-  }
-  return onlyA > 0 && onlyB > 0 ? both / Math.sqrt(onlyA * onlyB) : 0;
+interface Candidate {
+  column: number;
+  weight: number;
+  turn: FeelIdea["turn"];
 }

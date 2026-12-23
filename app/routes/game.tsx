@@ -1,7 +1,9 @@
-import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
-import { data, Link, redirect } from "react-router";
-import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
+import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
+import { type FoldedGame, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
+import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
+import type { GameCard } from "../../core/catalog/search.ts";
 import { getFeel } from "../../core/feel/index.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
@@ -10,31 +12,43 @@ import { OwnFeel } from "../components/feel/own-feel";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
 import { Pixels } from "../components/pixels";
+import { Scene } from "../components/scene";
 import { MadeUp, Score } from "../components/score";
+import { useSide } from "../components/side";
+import { SizeRule } from "../components/size-rule";
 import { Strip } from "../components/strip";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
+import { type Alike, alike } from "../feel/alike.server.ts";
 import { withItsNumber } from "../wall/caption.ts";
 import { coverSize } from "../wall/cover-size.ts";
-import { fillWall } from "../wall/layout.ts";
+import { columnsOf, fillWall } from "../wall/layout.ts";
 import { longestPiece, room } from "../wall/letters.ts";
-import { type Alike, alike } from "../feel/alike.server.ts";
 import type { Route } from "./+types/game";
 import "../feel.css";
 
-export async function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params, url }: Route.LoaderArgs) {
+  const side = readSide(url.searchParams);
   const id = gameIdFromPath(params.game);
   const lookup = id === null ? null : await getGame(sql, id);
   if (!lookup) throw data(null, { status: 404 });
   // An edition's address leads to its main game, which may change with the next import.
-  if (lookup.found === "folded") throw redirect(gamePath(lookup.main));
+  if (lookup.found === "folded") throw redirect(withSide(gamePath(lookup.main), side));
   const path = gamePath(lookup.page.game);
-  if (`/game/${params.game}` !== path) throw redirect(path, 301);
-  // The most similar always hang. Of the others, those that fill the wall.
-  const { similar } = lookup.page;
-  const hung = fillWall(similar.map(coverSize), { keep: 6, least: 8 }, { withNotes: true });
-  const [feel, why] = await Promise.all([getFeel(sql, lookup.page.game.id), alike(sql, lookup.page.game.id, similar.map((game) => game.id))]);
-  return { ...lookup.page, similar: hung.map((index) => similar[index]!), feel, why };
+  if (`/game/${params.game}` !== path) throw redirect(withSide(path, side), 301);
+  const { game, similar } = lookup.page;
+  const [feel, why] = await Promise.all([getFeel(sql, game.id), alike(sql, game.id, similar.map((other) => other.id))]);
+  return { ...lookup.page, feel, why };
+}
+
+/** Another side changes how big the covers hang, and the browser knows that by itself. */
+export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  return currentUrl.pathname === nextUrl.pathname && readSide(currentUrl.searchParams) !== readSide(nextUrl.searchParams) ? false : defaultShouldRevalidate;
+}
+
+/** The most similar always hang. Of the others, those that fill the wall. */
+function chooseWall<T extends GameCard>(similar: T[], side: Side, columns?: number): T[] {
+  return fillWall(similar.map((game) => coverSize(game, side)), { keep: 6, least: 8 }, { withNotes: true, columns }).map((index) => similar[index]!);
 }
 
 export default function Game({ loaderData }: Route.ComponentProps) {
@@ -52,14 +66,21 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
   useEffect(() => void landed.add(game.id), [game.id]);
   const score = useRef<HTMLSpanElement>(null);
   useWaitUntilSeen(score);
+  const side = useSide();
+  const forBoth = useMemo(() => chooseWall(similar, "both"), [similar]);
+  const hung = useMemo(
+    () => (side === "both" ? forBoth : chooseWall(similar, side, columnsOf(forBoth.map((other) => coverSize(other, "both")), "desk", { withNotes: true }))),
+    [similar, side, forBoth],
+  );
   return (
     <main id="content">
       <title>{`${game.name}${game.releaseYear ? ` (${game.releaseYear})` : ""} - Goodplay`}</title>
       {game.summary && <meta name="description" content={game.summary.slice(0, 160)} />}
-      <article className="game">
+      {game.scene && <Scene picture={game.scene} />}
+      <article className="game" data-scene={game.scene ? "" : undefined}>
         <header className="game-head">
           <div className="game-cover" style={coverArt(game.coverImageId)}>
-            <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 66vw, 540px" first />
+            <Cover imageId={game.coverImageId} name={game.name} sizes={game.scene ? "(max-width: 760px) 36vw, 400px" : "(max-width: 760px) 66vw, 540px"} first />
           </div>
           <div className="game-words">
             <h1 style={titleSize(game.name)}>
@@ -83,7 +104,7 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
               <div className="score-row">
                 <span ref={score} className="score-big">
                   <Score game={game} look="ring" />
-                  {isNew && game.scoreState === "complete" && <Pixels effect="burst" strength={coverSize(game)} />}
+                  {isNew && game.scoreState === "complete" && <Pixels effect="burst" strength={coverSize(game, "both")} />}
                   {game.critics === null && game.players === null && missingScoreText(game.scoreState) && <Pixels effect="ghost" />}
                 </span>
                 <SideNote game={game} />
@@ -111,7 +132,10 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
             <h2>Similar games</h2>
           </header>
           {similar.length > 0 ? (
-            <Wall games={similar} noteLines={3} note={(other) => (why[other.id] ? whyAlike(why[other.id]!) : shortReason(other.reason))} />
+            <>
+              <SizeRule games={hung} />
+              <Wall games={hung} forBoth={forBoth} noteLines={3} note={(other) => (why[other.id] ? whyAlike(why[other.id]!) : shortReason(other.reason))} />
+            </>
           ) : (
             <p>Too little is known about this game to compare it with others.</p>
           )}

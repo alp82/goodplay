@@ -12,6 +12,7 @@ import {
   useNavigation,
   useRouteLoaderData,
 } from "react-router";
+import { withSide } from "../core/catalog/query.ts";
 import { readOrigin } from "../core/igdb/store.ts";
 import type { Route } from "./+types/root";
 import { Arrival } from "./components/arrival";
@@ -19,6 +20,7 @@ import { Controller } from "./components/controller";
 import { EmptySpot } from "./components/empty-spot";
 import { Mark } from "./components/icons";
 import { SearchForm } from "./components/search-form";
+import { useSide } from "./components/side";
 import { sql } from "./database.server";
 import mark from "./mark.svg?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
@@ -42,6 +44,7 @@ export function useMadeUp(): boolean {
 export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
   const loading = useNavigation().state !== "idle";
+  const side = useSide();
   return (
     <html lang="en">
       <head>
@@ -61,16 +64,16 @@ export function Layout({ children }: { children: ReactNode }) {
           </p>
         )}
         <header className="site-header">
-          <Link to="/" className="site-name">
+          <Link to={withSide("/", side)} className="site-name">
             <Mark />
             Goodplay
           </Link>
           <nav aria-label="Main">
-            <NavLink to="/feel">
+            <NavLink to={withSide("/feel", side)}>
               <span className="long">Find by feel</span>
               <span className="short">By feel</span>
             </NavLink>
-            <NavLink to="/games">
+            <NavLink to={withSide("/games", side)}>
               <span className="long">All games</span>
               <span className="short">Games</span>
             </NavLink>

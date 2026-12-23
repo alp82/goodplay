@@ -12,30 +12,32 @@ export interface Fingerprint {
 /** In the tables below. An unknown value is never taken for 0. */
 export const UNKNOWN = 255;
 /** Two answers can meet halfway, so the tables count in halves. */
-const STEPS = 2;
+export const STEPS = 2;
 /** What a flag or a choice that is there counts in the tables, the same as the highest score. */
 export const FULL = HIGHEST_SCORE * STEPS;
 /** From this score on a game has an aspect: one notices it now and then. */
 export const NOTICED = 3;
 
-/** All fingerprints of one list as one table of small numbers: a row per game, a column per aspect. */
+/**
+ * All fingerprints of one list as one table of small numbers: a row per game,
+ * a column per aspect. It doesn't change. New fingerprints make a new table,
+ * so a search that is under way keeps the one it began with.
+ */
 export class Fingerprints {
   readonly list: TraitList;
   readonly aspects: Aspect[];
-  readonly column = new Map<string, number>();
+  readonly column: Map<string, number>;
   readonly gameIds: number[];
-  readonly row = new Map<number, number>();
+  readonly row: Map<number, number>;
   /** From 0 to `FULL`, or `UNKNOWN`. */
   readonly values: Uint8Array;
   readonly #blends: { column: number; parts: { column: number; factor: number }[] }[];
 
-  constructor(list: TraitList, fingerprints: Fingerprint[]) {
+  constructor(list: TraitList, fingerprints: Fingerprint[] = [], before?: Fingerprints) {
     this.list = list;
-    this.aspects = [...aspectsOf(list).values()];
-    this.aspects.forEach(({ address }, index) => this.column.set(address, index));
-    this.gameIds = fingerprints.map(({ gameId }) => gameId);
-    this.gameIds.forEach((id, index) => this.row.set(id, index));
-    this.#blends = BLENDS.flatMap((blend) => {
+    this.aspects = before?.aspects ?? [...aspectsOf(list).values()];
+    this.column = before?.column ?? new Map(this.aspects.map(({ address }, index) => [address, index]));
+    this.#blends = before ? before.#blends : BLENDS.flatMap((blend) => {
       const column = this.column.get(`${BLEND_GROUP.key}.${blend.key}`);
       const parts = partsOf(blend).flatMap(({ address, factor }) => {
         const part = this.column.get(address);
@@ -43,12 +45,21 @@ export class Fingerprints {
       });
       return column === undefined ? [] : [{ column, parts }];
     });
-    this.values = new Uint8Array(fingerprints.length * this.aspects.length);
-    fingerprints.forEach((fingerprint, row) => this.#fill(row, fingerprint));
+    this.row = new Map(before?.row);
+    for (const { gameId } of fingerprints) if (!this.row.has(gameId)) this.row.set(gameId, this.row.size);
+    this.gameIds = [...this.row.keys()];
+    this.values = new Uint8Array(this.gameIds.length * this.aspects.length);
+    if (before) this.values.set(before.values);
+    for (const fingerprint of fingerprints) this.#fill(this.row.get(fingerprint.gameId)!, fingerprint);
   }
 
   get size(): number {
     return this.gameIds.length;
+  }
+
+  /** The same with more games, or with other values for some of them. */
+  with(fingerprints: Fingerprint[]): Fingerprints {
+    return new Fingerprints(this.list, fingerprints, this);
   }
 
   /** From 0 to 10, or null when nobody could judge it. A flag or choice that is there is a 10. */
@@ -59,6 +70,7 @@ export class Fingerprints {
 
   #fill(row: number, { traits, unknown }: Fingerprint): void {
     const start = row * this.aspects.length;
+    this.values.fill(0, start, start + this.aspects.length);
     const set = (address: string, value: number) => {
       const column = this.column.get(address);
       if (column !== undefined) this.values[start + column] = value;

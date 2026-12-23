@@ -1,16 +1,18 @@
 import { Component, type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { Link, useNavigationType } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
+import { type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { type CoverSize, coverSize } from "../wall/cover-size.ts";
 import { captionStrip, heldTogether, isLong } from "../wall/caption.ts";
-import { layoutWall, type Screen } from "../wall/layout.ts";
+import { layoutLike, layoutWall, type Screen } from "../wall/layout.ts";
 import { moveByKey } from "../wall/navigate.ts";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
 import { type HungBefore, hungBefore, regrow } from "../wall/regrow.ts";
 import { Cover, coverArt } from "./cover";
 import { Name } from "./name";
 import { Score, Sides } from "./score";
+import { useSide } from "./side";
 
 const SCREENS: Screen[] = ["desk", "tablet", "phone"];
 /** How wide the wall gets, for choosing a picture that is sharp but not larger than needed. */
@@ -30,12 +32,14 @@ interface WallProps<Game extends GameCard> {
   inOrder?: boolean;
   /** The wall is the first thing on the page. */
   first?: boolean;
+  /** The games that hang here for both sides, where a page chooses others for one side. */
+  forBoth?: Game[];
   /** What the games were chosen by. When it changes, the covers that stay move to their new places. */
   chosenBy?: string;
 }
 
-/** Games as covers on a wall. The better the score, the bigger the cover. */
-export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLines = 2, inOrder = false, first = false, chosenBy = "" }: WallProps<Game>) {
+/** Games as covers on a wall. The better the score of the chosen side, the bigger the cover. */
+export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLines = 2, inOrder = false, first = false, forBoth = games, chosenBy = "" }: WallProps<Game>) {
   const list = useRef<HTMLUListElement>(null);
   // The arrow keys are a shortcut. Every cover is a link that Tab reaches too.
   useEffect(() => {
@@ -52,10 +56,15 @@ export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLi
     }
   }, [cameBack]);
 
-  const sizes = games.map(coverSize);
+  const side = useSide();
+  const sizes = games.map((game) => coverSize(game, side));
   const words = games.map((game, index) => ({ name: heldTogether(game.name), size: sizes[index]!, note: note?.(game) ?? null }));
   const withNotes = words.some((game) => game.note);
-  const layouts = SCREENS.map((screen) => ({ screen, layout: layoutWall(sizes, screen, { withNotes, inOrder }) }));
+  const usual = forBoth.map((game) => coverSize(game, "both"));
+  const layouts = SCREENS.map((screen) => {
+    const wishes = { withNotes, inOrder };
+    return { screen, layout: side === "both" ? layoutWall(sizes, screen, wishes) : layoutLike(usual, sizes, screen, wishes) };
+  });
 
   const style: Record<string, string | number> = { "--note-lines": noteLines };
   for (const { screen, layout } of layouts) {
@@ -67,7 +76,7 @@ export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLi
   }
   return (
     <div className="wall">
-      <Hanging list={list} chosenBy={chosenBy} style={style as CSSProperties}>
+      <Hanging list={list} hungFor={`${side} ${chosenBy}`} style={style as CSSProperties}>
         {games.map((game, index) => {
           const places = layouts.map(({ screen, layout }) => ({ screen, columns: layout.columns, ...layout.places[index]! }));
           return (
@@ -78,6 +87,7 @@ export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLi
               size={sizes[index]!}
               places={places}
               note={words[index]!.note}
+              side={side}
               first={first && index < FIRST_SCREEN}
             />
           );
@@ -89,15 +99,16 @@ export function Wall<Game extends GameCard>({ games, name = "wall", note, noteLi
 
 interface HangingProps {
   list: RefObject<HTMLUListElement | null>;
-  chosenBy: string;
+  /** The side and the search. A wall for another one hangs anew. */
+  hungFor: string;
   style: CSSProperties;
   children: ReactNode;
 }
 
-/** The list itself. When it changes, its covers go to their new places. Only a class sees the wall right before it changes. */
+/** The list itself. When another side or other games are picked, its covers go to their new places and sizes. Only a class sees the wall right before it changes. */
 class Hanging extends Component<HangingProps> {
   override getSnapshotBeforeUpdate(before: HangingProps): HungBefore | null {
-    return before.chosenBy === this.props.chosenBy ? null : hungBefore(this.props.list.current!);
+    return before.hungFor === this.props.hungFor ? null : hungBefore(this.props.list.current!);
   }
 
   override componentDidUpdate(_props: HangingProps, _state: unknown, before: HungBefore | null) {
@@ -122,10 +133,11 @@ interface BrickProps {
   places: BrickPlace[];
   note: string | null;
   first: boolean;
+  side: Side;
 }
 
-function Brick({ game, list, size, places, note, first }: BrickProps) {
-  const path = gamePath(game);
+function Brick({ game, list, size, places, note, first, side }: BrickProps) {
+  const path = withSide(gamePath(game), side);
   const style: Record<string, string> = { "--name": `game-${game.id}` };
   for (const { screen, columns, column, row, span, down, alone } of places) {
     style[`--at-${screen}`] = `${row} / ${column} / span ${down} / span ${alone ? columns : span}`;
@@ -149,10 +161,10 @@ function Brick({ game, list, size, places, note, first }: BrickProps) {
               {game.releaseYear && " "}
               {game.releaseYear && <small className="game-year">{game.releaseYear}</small>}
             </span>
-            {size > 1 && <Sides game={game} />}
+            {size > 1 && <Sides game={game} side={side} />}
             {note && <span className="note" title={note}><bdi>{note}</bdi></span>}
           </span>
-          <Score game={game} look={size === 1 ? "line" : "ring"} />
+          <Score game={game} side={side} look={size === 1 ? "line" : "ring"} />
         </span>
       </Link>
     </li>
@@ -163,11 +175,4 @@ function pictureSizes(places: BrickPlace[]): string {
   const share = Object.fromEntries(places.map((place) => [place.screen, place.span / place.columns]));
   const width = (screen: Screen) => `${Math.round(share[screen]! * 100)}vw`;
   return `(max-width: 652px) ${width("phone")}, (max-width: 1164px) ${width("tablet")}, min(${width("desk")}, ${Math.round(share.desk! * WIDEST)}px)`;
-}
-
-/** Puts the first of the biggest covers in front, for a wall whose order nobody asked for. */
-export function biggestFirst<Game extends GameCard>(games: Game[]): Game[] {
-  const biggest = Math.max(...games.map(coverSize));
-  const lead = games.find((game) => coverSize(game) === biggest);
-  return lead ? [lead, ...games.filter((game) => game !== lead)] : games;
 }

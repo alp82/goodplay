@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, type ToggleEvent, useEffect, useRef, useState } from "react";
 import { Form, Link, useNavigate } from "react-router";
 import type { FilterOption, FilterOptions } from "../../core/catalog/overview.ts";
-import { type CatalogQuery, catalogPath, readCatalogQuery, SORTS } from "../../core/catalog/query.ts";
+import { type CatalogQuery, catalogPath, readCatalogQuery, type Side, SORTS } from "../../core/catalog/query.ts";
 import { GROWS_AT } from "../wall/cover-size.ts";
 import { Icon } from "./icons";
 
@@ -48,7 +48,7 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
 
   const platforms = [...options.platforms].sort((a, b) => b.games - a.games).slice(0, MAIN_PLATFORMS);
   const years = query.from || query.to ? [query.from ?? "…", query.to ?? "now"].filter((year, i, all) => i === 0 || year !== all[0]).join(" to ") : null;
-  const more = [query.score !== null && `${query.score} points and up`, query.erotic && "With erotic games"].filter(Boolean).join(", ");
+  const more = [query.score !== null && scoreText(query.score, query.side), query.erotic && "With erotic games"].filter(Boolean).join(", ");
   return (
     <search className="filters">
       <Form
@@ -61,6 +61,7 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
         }}
       >
         {query.text && <input type="hidden" name="q" value={query.text} />}
+        {query.side !== "both" && <input type="hidden" name="side" value={query.side} />}
         <Pill name="platform" label="Platform" value={query.platform} shown={nameOf(options.platforms, query.platform) || "Any platform"} {...pill}>
           <option value="">Any platform</option>
           <optgroup label="With the most games">
@@ -97,12 +98,12 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
               min={1}
               max={100}
               defaultValue={query.score ?? ""}
-              placeholder={String(GROWS_AT[0])}
+              placeholder={String(GROWS_AT[query.side][0])}
               aria-describedby="score-note"
             />
           </p>
           <p id="score-note" className="hint">
-            Only games that both critics and players have scored
+            Only games that {query.side === "both" ? "both critics and players" : query.side} have scored
           </p>
           <label className="check">
             <input key={`erotic ${query.erotic}`} type="checkbox" name="erotic" value="1" defaultChecked={query.erotic} /> Include erotic games
@@ -126,6 +127,11 @@ export function Filters({ query, options, children }: { query: CatalogQuery; opt
       </Form>
     </search>
   );
+}
+
+/** "80 points and up", and whose points when a side is picked. */
+function scoreText(score: number, side: Side): string {
+  return `${score} points and up${side === "both" ? "" : ` from ${side}`}`;
 }
 
 /** How many games each choice has. The chosen one goes without, because the page says how many it found. */
@@ -215,7 +221,7 @@ export function chosenFilters(query: CatalogQuery, options: FilterOptions): { la
       label: query.from && query.to ? `${query.from} to ${query.to}` : query.from ? `From ${query.from}` : `Up to ${query.to}`,
       without: without({ from: null, to: null }),
     },
-    query.score !== null && { label: `${query.score} points and up`, without: without({ score: null }) },
+    query.score !== null && { label: scoreText(query.score, query.side), without: without({ score: null }) },
   ].filter((entry) => Boolean(entry)) as { label: string; without: CatalogQuery }[];
 }
 

@@ -13,6 +13,11 @@ export const SORTS = {
 
 export type Sort = keyof typeof SORTS;
 
+/** Whose scores decide how big a cover is, what "highest" means and which games reach a lowest score. */
+export const SIDES = { critics: "Critics", both: "Both", players: "Players" } as const;
+
+export type Side = keyof typeof SIDES;
+
 /** What the catalog page shows. Every part of it lives in the URL. */
 export interface CatalogQuery {
   text: string;
@@ -27,6 +32,7 @@ export interface CatalogQuery {
   sort: Sort;
   page: number;
   erotic: boolean;
+  side: Side;
 }
 
 /** Reads a query from the URL. Whatever makes no sense is left out rather than refused. */
@@ -46,7 +52,23 @@ export function readCatalogQuery(params: URLSearchParams): CatalogQuery {
     sort: isSort(sort) && (sort !== "relevance" || text !== "") ? sort : defaultSort(text),
     page: whole(params.get("page"), 1, Math.ceil(COUNT_LIMIT / PAGE_SIZE)) ?? 1,
     erotic: params.get("erotic") === "1",
+    side: readSide(params),
   };
+}
+
+/** The side someone picked. It stands in the address of every page with a wall. */
+export function readSide(params: URLSearchParams): Side {
+  const side = params.get("side");
+  return side !== null && Object.hasOwn(SIDES, side) ? (side as Side) : "both";
+}
+
+/** The same address with another side. "Both" is the usual one, so it isn't written. */
+export function withSide(address: string, side: Side): string {
+  const [path, search] = address.split("?", 2) as [string, string?];
+  const params = new URLSearchParams(search);
+  if (side === "both") params.delete("side");
+  else params.set("side", side);
+  return params.size > 0 ? `${path}?${params}` : path;
 }
 
 /** Writes a query as URL parameters, leaving out what is the default anyway. */
@@ -58,6 +80,7 @@ export function writeCatalogQuery(query: CatalogQuery): URLSearchParams {
   }
   if (query.sort !== defaultSort(query.text)) params.set("sort", query.sort);
   if (query.erotic) params.set("erotic", "1");
+  if (query.side !== "both") params.set("side", query.side);
   if (query.page > 1) params.set("page", String(query.page));
   return params;
 }

@@ -1,6 +1,7 @@
 import type { Queryable, Transaction } from "../db/client.ts";
 import { type Observation, recordObservations } from "../scoring/observations.ts";
 import { readReleaseDate } from "./dates.ts";
+import { chooseScene } from "./scene.ts";
 import { assertGameShape, type IgdbGame, LINK_FIELDS } from "./shapes.ts";
 import type { TermEndpoint } from "./terms.ts";
 
@@ -49,7 +50,8 @@ export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date): 
       igdb_id, name, slug, summary, type_id, status_id, version_parent_igdb_id, version_title, parent_igdb_id,
       first_release_date, cover_image_id, cover_width, cover_height, url, hypes,
       genre_ids, theme_ids, keyword_ids, mode_ids, perspective_ids, series_ids, franchise_ids, platform_ids,
-      similar_igdb_ids, source_updated_at, source_checksum, imported_at, removed_at)
+      similar_igdb_ids, source_updated_at, source_checksum, scene_image_id, scene_kind, scene_width, scene_height,
+      imported_at, removed_at)
     select g.*, ${at}::timestamptz, null::timestamptz
     from jsonb_to_recordset(${tx.json(games.map(gameRow))}) as g(
       igdb_id int, name text, slug text, summary text, type_id smallint, status_id smallint,
@@ -57,7 +59,8 @@ export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date): 
       first_release_date date, cover_image_id text, cover_width int, cover_height int, url text, hypes int,
       genre_ids int[], theme_ids int[], keyword_ids int[], mode_ids int[], perspective_ids int[],
       series_ids int[], franchise_ids int[], platform_ids int[],
-      similar_igdb_ids int[], source_updated_at timestamptz, source_checksum text)
+      similar_igdb_ids int[], source_updated_at timestamptz, source_checksum text,
+      scene_image_id text, scene_kind text, scene_width int, scene_height int)
     on conflict (igdb_id) do update set
       name = excluded.name, slug = excluded.slug, summary = excluded.summary,
       type_id = excluded.type_id, status_id = excluded.status_id,
@@ -70,6 +73,8 @@ export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date): 
       series_ids = excluded.series_ids, franchise_ids = excluded.franchise_ids, platform_ids = excluded.platform_ids,
       similar_igdb_ids = excluded.similar_igdb_ids,
       source_updated_at = excluded.source_updated_at, source_checksum = excluded.source_checksum,
+      scene_image_id = excluded.scene_image_id, scene_kind = excluded.scene_kind,
+      scene_width = excluded.scene_width, scene_height = excluded.scene_height,
       imported_at = excluded.imported_at,
       removed_at = null
     returning id, igdb_id`;
@@ -97,6 +102,31 @@ export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date): 
 interface StoredGame {
   game: IgdbGame;
   id: number;
+}
+
+/** Gives stored games their wide picture and touches nothing else about them. Returns how many have one now. */
+export async function storeScenes(sql: Queryable, games: IgdbGame[]): Promise<number> {
+  games.forEach(assertGameShape);
+  const rows = games.map((game) => ({ igdb_id: game.id, ...sceneRow(game) }));
+  await sql`
+    update games g set
+      scene_image_id = s.scene_image_id, scene_kind = s.scene_kind, scene_width = s.scene_width, scene_height = s.scene_height
+    from jsonb_to_recordset(${sql.json(rows)}) as s(
+      igdb_id int, scene_image_id text, scene_kind text, scene_width int, scene_height int)
+    where g.igdb_id = s.igdb_id
+      and (g.scene_image_id, g.scene_kind, g.scene_width, g.scene_height)
+        is distinct from (s.scene_image_id, s.scene_kind, s.scene_width, s.scene_height)`;
+  return rows.filter((row) => row.scene_image_id !== null).length;
+}
+
+function sceneRow(game: IgdbGame) {
+  const scene = chooseScene(game);
+  return {
+    scene_image_id: scene?.imageId ?? null,
+    scene_kind: scene?.kind ?? null,
+    scene_width: scene?.width ?? null,
+    scene_height: scene?.height ?? null,
+  };
 }
 
 function gameRow(game: IgdbGame) {
@@ -127,6 +157,7 @@ function gameRow(game: IgdbGame) {
     similar_igdb_ids: unique(game.similar_games),
     source_updated_at: game.updated_at === undefined ? null : new Date(game.updated_at * 1000).toISOString(),
     source_checksum: game.checksum ?? null,
+    ...sceneRow(game),
   };
 }
 

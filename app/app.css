@@ -416,6 +416,14 @@ section {
   background: #e9e2f2;
   color: var(--night);
 }
+.button,
+.pill,
+.tile,
+.side-switch a,
+.card {
+  /* They shrink when pressed, so a phone needs no blue box over them. */
+  -webkit-tap-highlight-color: transparent;
+}
 .button:active,
 button.pill:active,
 a.pill:active {
@@ -436,6 +444,10 @@ a.pill:active {
   width: var(--ring, 56px);
   height: var(--ring, 56px);
 }
+/* A dark disc up to the outer edge: on a picture or a card the empty half would let it through and take on its color. */
+.ring {
+  background: radial-gradient(closest-side, var(--night) 92.5%, transparent 93.5%);
+}
 .ring svg {
   position: absolute;
   inset: 0;
@@ -451,6 +463,16 @@ a.pill:active {
 .ring path {
   stroke-width: 9;
   stroke-linecap: round;
+}
+/* When one side counts, its half is thick and the other one thin and dim: the shape says it as well as the color. */
+.ring[data-side="critics"] path.critics,
+.ring[data-side="players"] path.players {
+  stroke-width: 13;
+}
+.ring[data-side="critics"] path.players,
+.ring[data-side="players"] path.critics {
+  stroke-width: 5;
+  opacity: 0.5;
 }
 .score-value {
   position: relative;
@@ -486,8 +508,15 @@ a.pill:active {
 .score-line .ring :is(circle, path) {
   stroke-width: 17;
 }
+.score-line .ring {
+  background: none;
+}
 .score-line .ring circle {
   fill: none;
+}
+.score-line .ring[data-side="critics"] path.players,
+.score-line .ring[data-side="players"] path.critics {
+  stroke-width: 9;
 }
 .score-missing {
   font-size: 0.8125rem;
@@ -561,6 +590,7 @@ a.pill:active {
   --most-lines: 3;
   --most-lines-small: 4;
   --gap: 14px;
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: var(--gap);
@@ -601,6 +631,9 @@ a.pill:active {
 }
 .brick[data-size="4"] {
   --round: 20px;
+}
+.tile .cover {
+  transform-origin: 0 0;
 }
 /* The words stay close to their own cover, and what is left over parts them from the next one. */
 .caption {
@@ -654,6 +687,10 @@ a.pill:active {
 }
 .sides-line:not(:has(*)) {
   color: var(--ink-2);
+}
+.sides-line [data-aside] {
+  color: var(--ink-2);
+  font-weight: 460;
 }
 .sides-line {
   display: flex;
@@ -819,22 +856,102 @@ a.pill:active {
   opacity: 0.85;
 }
 
-.size-rule {
-  --ring: 40px;
+/* Whose scores count. The thumb takes the color of the side it lies on. */
+.side-switch {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 354px;
+  max-width: 100%;
+  height: 50px;
+  padding: 4px;
+  border-radius: 25px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.side-switch::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 21px;
+  background: var(--ink);
+  transition:
+    transform 240ms var(--ease-out),
+    background-color 240ms ease;
+}
+.side-switch[data-side="both"]::before {
+  transform: translateX(100%);
+}
+.side-switch[data-side="players"]::before {
+  transform: translateX(200%);
+  background: var(--players);
+}
+.side-switch[data-side="critics"]::before {
+  background: var(--critics);
+}
+.side-switch a {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 21px;
+  font-weight: 620;
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform 140ms var(--ease-out),
+    color 160ms ease;
+}
+.side-switch a:active {
+  transform: scale(0.97);
+}
+.side-switch [aria-current] {
+  color: var(--night);
+}
+.halves {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+.halves path {
+  stroke: currentColor;
+  transition: stroke 160ms ease;
+}
+.halves [data-off] {
+  opacity: 0.3;
+  stroke-width: 9;
+}
+.side-switch a:not([aria-current]) :is(.critics, .players):not([data-off]) {
+  stroke: currentColor;
+}
+.side-switch a:not([aria-current]) .critics:not([data-off]) {
+  color: var(--critics);
+}
+.side-switch a:not([aria-current]) .players:not([data-off]) {
+  color: var(--players);
+}
+.side-switch [aria-current] path {
+  color: var(--night);
+}
+
+.size-rule {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
   margin: 18px 0 24px;
   font-size: 0.9375rem;
   line-height: 1.45;
   color: var(--ink-2);
 }
 .size-rule p {
-  max-width: 110ch;
+  max-width: 100ch;
   text-wrap: pretty;
-}
-.size-rule .ring :is(circle, path) {
-  stroke-width: 13;
 }
 
 .headline {
@@ -872,6 +989,9 @@ a.pill:active {
 }
 .section-head,
 section > h2 {
+  margin-bottom: 24px;
+}
+section > .side-switch {
   margin-bottom: 24px;
 }
 .section-head p {
@@ -1125,6 +1245,94 @@ section > p + .strip {
 .game-cover .cover-missing {
   background: linear-gradient(160deg, #4a3a63, #2b203c);
 }
+
+/*
+ * The game's own wide art. The page begins inside it: bright below the header
+ * and around the cover, and darker where words stand. How dark that is was
+ * measured on a white picture, so words can be read on every other one too.
+ */
+body:has(.scene) {
+  background: none;
+}
+.scene {
+  --height: clamp(480px, 41vw, 760px);
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: calc(var(--height) * 1.5);
+  overflow: clip;
+}
+/* Its light falls into the room below. */
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: 0 -6%;
+  background: var(--art) center / cover;
+  filter: blur(70px) saturate(1.4);
+  opacity: 0.2;
+  mask-image: linear-gradient(#000 60%, transparent 92%);
+}
+.scene-picture {
+  /* Here the name begins. */
+  --words: calc(86px + var(--clear));
+  position: relative;
+  height: var(--height);
+  overflow: clip;
+  mask-image: linear-gradient(#000 40%, rgb(0 0 0 / 0.5) 74%, transparent);
+}
+.scene-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The middle of a high picture belongs into the bright part, above the words. */
+  object-position: 50% 78%;
+  transition: opacity 400ms ease;
+}
+.scene-picture img[data-state="waiting"] {
+  opacity: 0;
+}
+.scene[data-kind="banner"] {
+  --height: clamp(460px, 37vw, 700px);
+}
+.scene[data-kind="banner"] img {
+  object-position: 50% 50%;
+}
+.scene-picture::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(23 17 31 / 0.84), rgb(23 17 31 / 0.77) 58px, rgb(23 17 31 / 0.5) 88px, rgb(23 17 31 / 0.24) 122px, rgb(23 17 31 / 0.08) 160px, transparent 200px),
+    linear-gradient(transparent calc(var(--words) - 110px), rgb(23 17 31 / 0.56) var(--words), rgb(23 17 31 / 0.8) calc(var(--words) + 130px), rgb(23 17 31 / 0.88));
+}
+/* So much of the picture stays free above the words, and less in a low window, so that the score is in sight. */
+:root {
+  --clear: clamp(96px, 25dvh, 250px);
+}
+[data-scene] .game-head {
+  grid-template-columns: clamp(220px, 29vw, 400px) minmax(0, 1fr);
+  align-items: start;
+  padding-top: calc(var(--clear) * 0.42);
+}
+[data-scene] .game-words {
+  padding-top: calc(var(--clear) * 0.58);
+}
+/* The field brings its own shade, because it reaches further down than that of the header. */
+body:has(.scene) .search-form {
+  background: rgb(23 17 31 / 0.7);
+}
+[data-scene] .game-cover .cover {
+  box-shadow: 0 30px 70px -14px rgb(0 0 0 / 0.75);
+}
+/* The scene has the light now. */
+[data-scene] .game-cover::before {
+  content: none;
+}
+[data-scene] .game-about:has(.summary) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
 .game-words {
   container-type: inline-size;
   position: relative;
@@ -1487,22 +1695,23 @@ summary {
   margin-top: 8px;
 }
 
-/* One for someone who can't decide */
+/* One for someone who can't decide: a deck of the wall's games, and the card that stays */
 
 .pick {
   position: fixed;
   inset: 0;
-  margin: auto;
-  width: min(400px, calc(100vw - 32px));
-  max-height: calc(100dvh - 24px);
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
   padding: 0;
   border: 0;
   background: none;
   color: var(--ink);
-  overflow: visible;
+  overflow: hidden auto;
 }
 .pick::backdrop {
-  background: rgb(17 12 24 / 0.93);
+  background: rgb(17 12 24 / 0.97);
 }
 .pick[open],
 .pick[open]::backdrop {
@@ -1522,67 +1731,266 @@ summary {
       overlay 180ms allow-discrete;
   }
 }
-.pick-card {
+.pick-table {
+  --card: min(430px, 34vw, 60dvh);
   position: relative;
   display: grid;
-  justify-items: center;
-  gap: 18px;
-  text-align: center;
+  grid-template: 1.35fr auto 1fr / var(--card) minmax(0, 480px);
+  column-gap: clamp(72px, 9vw, 132px);
+  align-content: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 56px var(--gutter);
+  /* Cards fly out of sight without making it wider. */
+  overflow-x: clip;
 }
-.reel {
-  --round: 20px;
+.deck {
   position: relative;
-  width: min(300px, 74vw, 44dvh);
+  grid-row: 1 / -1;
+  align-self: center;
   aspect-ratio: 3 / 4;
-  border-radius: 20px;
-  overflow: clip;
-  box-shadow: 0 0 0 1px var(--edge);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: deck-comes 320ms var(--ease-out);
 }
-/* The cover that stays lights up like the biggest one on a wall. */
+@keyframes deck-comes {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.96);
+  }
+}
+.card {
+  --round: 20px;
+  position: absolute;
+  inset: 0;
+  transition:
+    transform var(--flight, 380ms) var(--ease-out),
+    translate var(--flight, 380ms) var(--ease-out),
+    rotate var(--flight, 380ms) var(--ease-out),
+    opacity 200ms ease;
+}
+.card[data-depth="0"] {
+  transform: rotate(-3deg);
+}
+.card[data-depth="1"] {
+  transform: translate(8.5%, -2.5%) rotate(calc(4.5deg + var(--lean)));
+}
+.card[data-depth="2"] {
+  transform: translate(15%, -3%) rotate(calc(10deg + var(--lean)));
+}
+/* It waits here unseen, and comes into sight when the deck moves up. */
+.card[data-depth="3"] {
+  transform: translate(17%, -3%) rotate(12deg);
+  opacity: 0;
+}
+.card[data-depth="-1"] {
+  transform: translate(-150%, -7%) rotate(calc(-22deg + var(--lean)));
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform var(--flight, 400ms) var(--ease-out),
+    translate var(--flight, 400ms) var(--ease-out),
+    rotate var(--flight, 400ms) var(--ease-out),
+    opacity 160ms linear calc(var(--flight, 400ms) * 0.5),
+    visibility 0s var(--flight, 400ms);
+}
+.card[data-depth="-1"][data-way="right"] {
+  transform: translate(150%, -7%) rotate(calc(22deg + var(--lean)));
+}
+.card[data-held] {
+  transition: none;
+}
+[data-dealing] .card {
+  --flight: 300ms;
+}
+.card-body {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+  /* Seen from far enough away that the edge isn't hidden behind the face. `tilt.ts` goes on from here. */
+  transform: perspective(calc(var(--card) * 6.5)) rotateX(12deg) rotateY(19deg);
+  transform-style: preserve-3d;
+}
+/* The edge: the colors of the cover's own border go on over it, and it shines like foil. */
+.card-body > i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: translateZ(calc(var(--layer) * var(--card) * -0.0085));
+  background:
+    conic-gradient(
+      from 200deg,
+      rgb(255 255 255 / 0.2),
+      rgb(255 255 255 / 0.9) 5%,
+      rgb(255 255 255 / 0.25) 12%,
+      rgb(255 255 255 / 0.5) 17%,
+      rgb(255 255 255 / 0.95) 21%,
+      rgb(255 255 255 / 0.2) 30%,
+      rgb(255 255 255 / 0.65) 50%,
+      rgb(255 255 255 / 0.2) 70%,
+      rgb(255 255 255 / 0.8) 82%,
+      rgb(255 255 255 / 0.2)
+    ),
+    var(--art, none) center / 100% 100% var(--line);
+}
+.card-body > i:last-of-type {
+  box-shadow: -18px 44px 70px -6px rgb(0 0 0 / 0.7);
+}
+.card-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--raise);
+}
+.card-face .cover {
+  --round: 20px;
+  background: var(--art, none) center / cover var(--raise);
+}
+/* What waits lies in the shade of the cards on it. */
+.card-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--night);
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.card[data-depth="1"] .card-face::after {
+  opacity: 0.38;
+}
+.card[data-depth="2"] .card-face::after,
+.card[data-depth="3"] .card-face::after {
+  opacity: 0.62;
+}
+/* Light on the face, and more of it on the rim. Both are twice as large as the card and move below its frame. */
+.card-shine,
+.card-glint {
+  position: absolute;
+  inset: -50%;
+  transform: translate(-20.9%, 10.8%);
+}
+.card-shine {
+  background: linear-gradient(112deg, transparent 38%, rgb(255 255 255 / 0.36) 48%, rgb(255 255 255 / 0.1) 51%, rgb(255 255 255 / 0.22) 54%, transparent 61%);
+}
+.card-glint {
+  background: radial-gradient(closest-side, #fff 12%, rgb(255 255 255 / 0.6) 34%, transparent 68%);
+}
+.card-rim {
+  position: absolute;
+  inset: 0;
+  padding: 3px;
+  overflow: hidden;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.3);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* When a card comes to rest, light runs over it once. That needs no pointer, so a phone has it too. */
+.card[data-landed] .card-face::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -30% -60%;
+  background: linear-gradient(112deg, transparent 42%, rgb(255 255 255 / 0.42) 50%, transparent 58%);
+  transform: translateX(80%);
+  animation: sweep 900ms var(--ease-in-out) 120ms backwards;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-80%);
+  }
+}
+/* It lies on the corner, a little above the card. */
+.card-score {
+  --ring: clamp(92px, calc(var(--card) * 0.32), 128px);
+  position: absolute;
+  right: calc(var(--ring) * -0.36);
+  bottom: calc(var(--ring) * -0.24);
+  transform: translateZ(34px) rotate(3deg);
+  animation: score-lands 220ms var(--ease-out) 260ms backwards;
+}
+.card-score .ring {
+  border-radius: 50%;
+  background: var(--night);
+  box-shadow: 0 0 0 5px var(--night), 0 18px 34px 2px rgb(0 0 0 / 0.55);
+}
+.card-score .pixels-impact {
+  --from: 360ms;
+}
+.card-score .made-up {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  translate: -50%;
+  white-space: nowrap;
+}
+@keyframes score-lands {
+  from {
+    opacity: 0;
+    transform: translateZ(150px) rotate(-10deg) scale(1.35);
+  }
+}
+/* The card that stays lights up like the biggest one on a wall. */
 .pick-light {
   position: absolute;
   z-index: -1;
-  top: -6px;
-  width: min(312px, 77vw, 46dvh);
+  grid-area: 1 / 1 / -1 / 2;
+  place-self: center;
+  width: 116%;
   aspect-ratio: 3 / 4;
   background: var(--art) center / cover;
-  filter: blur(44px) saturate(1.7);
-  opacity: 0.8;
+  filter: blur(70px) saturate(1.6);
+  opacity: 0.62;
   animation: appear 420ms ease backwards;
 }
-.reel-strip {
-  position: absolute;
-  inset: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  transform: translateY(calc(-100% * (var(--count) - 1) / var(--count)));
-}
-.reel-cover .cover {
-  border-radius: 0;
-  background: var(--art) center / cover var(--raise);
-}
+/* The buttons keep their place for the next click, whatever the name is. */
 .pick-words {
-  isolation: isolate;
-  min-height: 208px;
-}
-.pick-score {
-  --ring: 104px;
+  /* Above the shadow of the card. */
   position: relative;
-  z-index: -1;
-  display: inline-grid;
+  z-index: 1;
+  grid-area: 1 / 2;
+  align-self: end;
+  min-width: 0;
+}
+.pick-words > div > * {
+  animation: rise 260ms var(--ease-out) backwards;
+}
+.pick-words > div > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.pick-words > div > :nth-child(3) {
+  animation-delay: 80ms;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 .pick h2 {
-  margin-top: 12px;
-  font-size: 1.625rem;
+  margin-bottom: 14px;
+  font-size: clamp(2rem, 3.2vw, 3.25rem);
+  line-height: 1.04;
+  text-wrap: balance;
 }
 .pick .sides-line {
-  justify-content: center;
+  font-size: 1.125rem;
+}
+.pick-date {
+  margin-top: 4px;
+  color: var(--ink-2);
 }
 .pick-actions {
+  position: relative;
+  z-index: 1;
+  grid-area: 2 / 2;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+  gap: 8px;
+  margin-top: 32px;
 }
 .pick .close {
   position: fixed;
@@ -1596,6 +2004,48 @@ summary {
   border-radius: 50%;
   background: var(--glass);
   cursor: pointer;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card[data-landed][data-depth="0"] {
+    cursor: pointer;
+  }
+}
+@media (max-width: 760px) {
+  .pick-table {
+    --card: min(66vw, 46dvh);
+    grid-template: auto auto auto / minmax(0, 1fr);
+    justify-items: center;
+    padding: 72px 12px 28px;
+    text-align: center;
+  }
+  .deck {
+    grid-row: 1;
+    width: var(--card);
+    /* The cards behind stick out to the right. */
+    translate: -4%;
+  }
+  .pick-light {
+    grid-area: 1 / 1;
+    width: calc(var(--card) * 1.1);
+  }
+  .pick-words {
+    grid-area: 2 / 1;
+    align-self: start;
+    min-height: 152px;
+    margin-top: 52px;
+  }
+  .pick .sides-line {
+    justify-content: center;
+  }
+  .pick h2 {
+    margin-bottom: 8px;
+    font-size: 1.75rem;
+  }
+  .pick-actions {
+    grid-area: 3 / 1;
+    justify-content: center;
+    margin-top: 16px;
+  }
 }
 
 .controller-note {
@@ -1667,8 +2117,22 @@ summary {
   left: calc(50% - 33 * var(--size));
   top: calc(var(--ring) / 2 - 46 * var(--size));
 }
-/* It is there only while it plays. */
-.pixels-burst i {
+/* A score lands on a card, and the blow runs out from under its ring. */
+.pixels-impact {
+  z-index: -1;
+  --size: calc(var(--ring) / 30);
+  --sheet: url("./fx/impact.webp");
+  --width: 171;
+  --height: 75;
+  --frames: 24;
+  --speed: 30;
+  /* Its middle lies at 82, 43. */
+  left: calc(var(--ring) / 2 - 82 * var(--size));
+  top: calc(var(--ring) / 2 - 43 * var(--size));
+}
+/* They are there only while they play. */
+.pixels-burst i,
+.pixels-impact i {
   visibility: hidden;
 }
 .pixels-ghost {
@@ -1724,12 +2188,6 @@ summary {
     transform: scale(0.86);
   }
 }
-.pick-words > * {
-  animation: land 240ms var(--ease-out) backwards;
-}
-.pick-words .pixels-burst {
-  --from: 60ms;
-}
 
 /* The mark turns when an answer takes long enough to notice. */
 [data-loading] .mark-halves {
@@ -1760,6 +2218,11 @@ summary {
 }
 [data-rearranging] [data-opened] .cover {
   view-transition-name: none;
+}
+/* The light behind a flying cover would be a blurred box where it is about to land. It comes on afterwards. */
+:root:active-view-transition .brick [data-opened]::before,
+:root:active-view-transition .game-cover::before {
+  opacity: 0;
 }
 ::view-transition {
   pointer-events: none;
@@ -2019,10 +2482,16 @@ summary {
     transform-origin: bottom;
   }
   .size-rule {
-    --ring: 34px;
-    align-items: flex-start;
-    gap: 12px;
+    flex-direction: column;
+    align-items: stretch;
     margin: 16px 0 20px;
+  }
+  /* The sentence is longer for one side than for another. The wall below keeps its place. */
+  .size-rule p {
+    min-height: 3lh;
+  }
+  .side-switch {
+    width: 100%;
   }
   .game-head {
     grid-template-columns: minmax(0, 1fr);
@@ -2034,6 +2503,32 @@ summary {
   }
   .game-cover .cover {
     --round: 18px;
+  }
+  .scene {
+    --height: 440px;
+  }
+  .scene-picture::after {
+    background:
+      linear-gradient(rgb(23 17 31 / 0.84), rgb(23 17 31 / 0.76) 58px, rgb(23 17 31 / 0.3) 112px, transparent 164px),
+      linear-gradient(transparent 50%, rgb(23 17 31 / 0.54) 68%, rgb(23 17 31 / 0.85) 82%);
+  }
+  [data-scene] .game-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-top: 56px;
+  }
+  [data-scene] .game-cover {
+    width: 36%;
+    margin-inline: 0;
+  }
+  [data-scene] .game-cover .cover {
+    --round: 12px;
+  }
+  [data-scene] .game-words {
+    padding-top: 0;
+  }
+  [data-scene] .game-about:has(.summary) {
+    grid-template-columns: minmax(0, 1fr);
   }
   /* The score comes right after the name, so that the first screen shows it. */
   .game-words {
@@ -2161,14 +2656,32 @@ summary {
   .pixels i {
     animation: none;
   }
-  .pixels-burst {
+  .pixels-burst,
+  .pixels-impact {
     display: none;
   }
   .game-score[data-new] .ring .score-value,
-  .pick-words > * {
+  .deck,
+  .card-score,
+  .pick-words > div > * {
     animation-name: appear;
     animation-delay: 0s;
   }
+  /* The next card is simply there, and the one before fades from above it. */
+  .card,
+  .card[data-depth="-1"] {
+    transition: opacity 200ms ease, visibility 0s 200ms;
+  }
+  .card[data-depth="-1"] {
+    transform: rotate(-3deg);
+  }
+  .card[data-landed] .card-face::before {
+    content: none;
+  }
+  .side-switch::before {
+    transition: background-color 200ms ease;
+  }
+  .side-switch a:active,
   .tile:active,
   .button:active,
   .pill:active {

@@ -1,24 +1,26 @@
 import type { Database } from "../db/client.ts";
 import type { TraitList } from "../fingerprint/definition.ts";
 import { readList } from "../fingerprint/lists.ts";
-import { type Fingerprint, Fingerprints, NOTICED } from "./fingerprints.ts";
+import { type Commonness, countAspects } from "./commonness.ts";
+import { type Fingerprint, Fingerprints } from "./fingerprints.ts";
 import { Likeness } from "./likeness.ts";
 
 /** All fingerprints, ready to compare. */
 export interface Feel {
   prints: Fingerprints;
+  common: Commonness;
   likeness: Likeness;
-  /** How many games have each aspect. */
-  games: number[];
 }
 
 /** New fingerprints show up after this time, in milliseconds. */
 const LOOK_AGAIN_AFTER = 10_000;
+const BATCH = 1000;
 
 interface Kept {
   feel: Feel | null;
-  known: Map<number, Fingerprint & { at: number }>;
   list: TraitList | null;
+  /** When each fingerprint was calculated, to notice those that changed. */
+  stamps: Map<number, number>;
   lookedAt: number;
   looking: Promise<void> | null;
 }
@@ -33,7 +35,7 @@ const kept = new WeakMap<Database, Kept>();
  */
 export async function readFeel(sql: Database): Promise<Feel | null> {
   let own = kept.get(sql);
-  if (!own) kept.set(sql, (own = { feel: null, known: new Map(), list: null, lookedAt: -Infinity, looking: null }));
+  if (!own) kept.set(sql, (own = { feel: null, list: null, stamps: new Map(), lookedAt: -Infinity, looking: null }));
   if (!own.looking && performance.now() - own.lookedAt > LOOK_AGAIN_AFTER) {
     own.looking = look(sql, own).finally(() => {
       own.lookedAt = performance.now();
@@ -57,33 +59,29 @@ export async function lookForNew(sql: Database): Promise<void> {
 async function look(sql: Database, own: Kept): Promise<void> {
   const [latest] = await sql<{ version: string }[]>`select version from fingerprint_lists order by started_at desc, version limit 1`;
   if (!latest) {
-    Object.assign(own, { feel: null, list: null, known: new Map() });
+    Object.assign(own, { feel: null, list: null, stamps: new Map() });
     return;
   }
-  if (own.list?.version !== latest.version) {
-    own.list = await readList(sql, latest.version);
-    own.known = new Map();
-  }
   const { version } = latest;
-  const stamps = await sql<{ id: number; at: number }[]>`
-    select game_id as id, extract(epoch from calculated_at)::float8 as at from fingerprints where version = ${version}`;
-  const current = new Set(stamps.map(({ id }) => id));
-  const gone = [...own.known.keys()].filter((id) => !current.has(id));
-  const changed = stamps.filter(({ id, at }) => own.known.get(id)?.at !== at).map(({ id }) => id);
-  if (own.feel && gone.length + changed.length === 0) return;
-  for (const id of gone) own.known.delete(id);
-  const rows = await sql<(Fingerprint & { at: number })[]>`
-    select game_id as "gameId", traits, unknown, extract(epoch from calculated_at)::float8 as at
-    from fingerprints where version = ${version} and game_id = any(${changed}::int[])`;
-  for (const row of rows) own.known.set(row.gameId, row);
-  const prints = new Fingerprints(own.list, [...own.known.values()]);
-  own.feel = prints.size > 0 ? feelOf(prints) : null;
+  const list = own.list?.version === version ? own.list : await readList(sql, version);
+  const rows = await sql<{ id: number; at: number }[]>`
+    select game_id as id, extract(epoch from calculated_at)::float8 as at from fingerprints where version = ${version} order by game_id`;
+  const stamps = new Map(rows.map(({ id, at }) => [id, at]));
+  // A fingerprint hardly ever goes away. Then all of them are read again.
+  const isSame = own.feel !== null && own.list === list && [...own.stamps.keys()].every((id) => stamps.has(id));
+  const wanted = isSame ? rows.filter(({ id, at }) => own.stamps.get(id) !== at).map(({ id }) => id) : [...stamps.keys()];
+  if (isSame && wanted.length === 0) return;
+  let prints = isSame ? own.feel!.prints : new Fingerprints(list);
+  // In parts, because all of them at once would take a lot of memory and stop everything else for seconds.
+  for (let start = 0; start < wanted.length; start += BATCH) {
+    prints = prints.with(await sql<Fingerprint[]>`
+      select game_id as "gameId", traits, unknown from fingerprints
+      where version = ${version} and game_id = any(${wanted.slice(start, start + BATCH)}::int[])`);
+  }
+  Object.assign(own, { list, stamps, feel: prints.size > 0 ? await feelOf(prints) : null });
 }
 
-export function feelOf(prints: Fingerprints): Feel {
-  const games = prints.aspects.map(() => 0);
-  for (let row = 0; row < prints.size; row += 1) {
-    for (let column = 0; column < games.length; column += 1) if ((prints.value(row, column) ?? 0) >= NOTICED) games[column]! += 1;
-  }
-  return { prints, likeness: new Likeness(prints), games };
+export async function feelOf(prints: Fingerprints): Promise<Feel> {
+  const common = await countAspects(prints);
+  return { prints, common, likeness: await Likeness.of(prints, common) };
 }

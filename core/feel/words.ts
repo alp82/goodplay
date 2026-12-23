@@ -61,5 +61,5 @@ export function aspectAt(feel: Feel, address: string): FoundAspect | null {
 }
 
 const withCount = (feel: Feel, aspect: Aspect): FoundAspect => ({
-  ...aspect, games: feel.games[feel.prints.column.get(aspect.address)!]!, matched: null, turn: "more",
+  ...aspect, games: feel.common.games[feel.prints.column.get(aspect.address)!]!, matched: null, turn: "more",
 });

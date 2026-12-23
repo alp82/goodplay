@@ -1,5 +1,6 @@
 import type { Database } from "../db/client.ts";
 import type { Aspect } from "./aspects.ts";
+import { pickTelling } from "./correlation.ts";
 import { readFeel } from "./memory.ts";
 
 /** One aspect that a game has. */
@@ -12,13 +13,14 @@ export interface FeltAspect extends Aspect {
 export interface GameFeel {
   /** The game that was judged, when this is another form of it, such as a port. */
   judged: { id: number; name: string; slug: string } | null;
-  /** The handful of aspects that make this game what it is, compared with all others. The most telling first. */
+  /** The handful of scores that make this game what it is, compared with all others. The most telling first. */
   essence: FeltAspect[];
   /** Everything else that it has, in the order of the list. Within a group the strongest first. Groups without anything are left out. */
   groups: { key: string; label: string; aspects: FeltAspect[] }[];
 }
 
 const ESSENCE = 6;
+const CLEARLY_THERE = 6;
 
 /** Null when the game has no fingerprint yet. */
 export async function getFeel(sql: Database, gameId: number): Promise<GameFeel | null> {
@@ -31,10 +33,9 @@ export async function getFeel(sql: Database, gameId: number): Promise<GameFeel |
   if (row === undefined) return null;
   const felt = prints.aspects.flatMap((aspect, column) => {
     const value = prints.value(row, column);
-    if (!value) return [];
-    return [{ aspect: { ...aspect, score: aspect.kind === "score" ? value : null }, value, telling: likeness.weights[column]! * value ** 2 }];
+    return value ? [{ aspect: { ...aspect, score: aspect.kind === "score" ? value : null }, column, value, weight: aspect.kind === "score" && value >= CLEARLY_THERE ? likeness.standsOut(row, column) : 0 }] : [];
   });
-  const essence = felt.filter(({ telling }) => telling > 0).toSorted((a, b) => b.telling - a.telling).slice(0, ESSENCE);
+  const essence = pickTelling(prints, felt, { count: ESSENCE, perGroup: 2 });
   const rest = felt.filter((one) => !essence.includes(one)).toSorted((a, b) => b.value - a.value);
   return {
     judged: judged ?? null,

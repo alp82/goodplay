@@ -149,11 +149,24 @@ Invented games for tests, the demo and speed measurements. They live in database
 **Wall**
 Games shown as covers of different sizes that fit together with as few gaps as possible. The order stays close to the list's, but a cover may move a few places to fill a gap.
 
+**Side**
+Critics or players: one half of a score. Above a wall someone picks whose scores count: critics, both or players. It is both until they do. The word on pages is always the side's own name, never "side".
+
 **Cover size**
-How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points. A game with only one side stays one step smaller, and a game without a score has the smallest. The page above a wall says so.
+How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points, and at 82, 88 and 94 when only players count. When both count, a game with only one side stays one step smaller. A game without a score that counts has the smallest. The page above a wall says so.
 
 **Ring**
-The score as a picture: critics fill the left half, players the right half. A missing side stays dark.
+The score as a picture: critics fill the left half, players the right half. A missing side stays dark. When one side was picked, its half is thick and the other one thin.
+
+**Scene**
+The game's own wide picture that its page stands in front of. It is one of IGDB's artworks or screenshots without a logo on it. A game without one has the glow of its cover instead.
+
+**Banner**
+A picture of 1920 by 620 points, as Steam's library shows it above a game. Steam allows no words on it, so it makes a good scene.
+
+**Deck**
+The games of a wall as cards, in a random order. "Pick one for me" deals from it until one card stays, and that is the pick.
+_Avoid_: reel
 
 **Note**
 A line below a cover that says why the game is there: what it shares with another game, or the other name that a search found it by.

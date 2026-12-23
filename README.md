@@ -44,12 +44,13 @@ npm run dev
 | Command | What it does | How long it takes |
 |---|---|---|
 | `npm run import` | Reads all games from IGDB, then calculates scores and similar games. | About 7 minutes of reading and 3 of calculating for 397,000 games |
+| `npm run import:pictures` | Reads only the wide pictures behind the games' pages. Needed once for a catalog that was imported before they existed. The other imports bring them along. | 4 minutes for 438,000 ids |
 | `npm run import:update` | Reads what changed since the last import, then calculates again. | Half a minute for a few hundred games, and 2 minutes of calculating |
 | `npm run steam` | Fetches how many Steam reviews are positive, for the best known games first, and again for totals older than a week. Without `--limit` it goes on through all 184,000 games with a Steam page, at most 100,000 a day. | About 110 games a minute |
 | `npm run wikidata` | Reads names in more languages and links to wikis, stores and Wikipedia from Wikidata. It needs no account. The first run reads 194,000 items, and later ones only those that changed. | About 30 minutes the first time, then 2 minutes when little changed |
 | `npm run rebuild` | Calculates matches, scores, search and similar games again from what is stored. Run it after Steam totals or Wikidata's items came in. | About 3 minutes |
 
-You can stop the first four at any time with Ctrl+C. The same command goes on where it stopped.
+You can stop the first five at any time with Ctrl+C. The same command goes on where it stopped.
 
 A few Steam pages and Wikidata items can't be matched to a game with certainty. `npm run match -- list` and `npm run match -- list wikidata` show them, and `npm run match` explains how to decide.
 

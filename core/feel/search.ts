@@ -1,12 +1,13 @@
-import { cardColumns, type GameCard, readFilter } from "../catalog/search.ts";
 import { PAGE_SIZE } from "../catalog/query.ts";
+import { cardColumns, type GameCard, readFilter } from "../catalog/search.ts";
 import type { Database } from "../db/client.ts";
-import { HIGHEST_SCORE } from "../fingerprint/definition.ts";
 import type { Aspect } from "./aspects.ts";
+import { type Fingerprints, NOTICED } from "./fingerprints.ts";
 import { type FeelIdea, ideasFor } from "./ideas.ts";
-import { NOTICED } from "./fingerprints.ts";
 import { type Feel, readFeel } from "./memory.ts";
 import type { FeelQuery } from "./query.ts";
+import { tellShared } from "./shared.ts";
+import { granted, type Wish } from "./wishes.ts";
 
 /** Why a game was found: one aspect of it, and what it has to do with the search. */
 export interface FeelReason extends Aspect {
@@ -33,7 +34,7 @@ export interface FeelResult extends GameCard {
 
 export interface FeelPage {
   games: FeelResult[];
-  /** How many games fit well enough to be listed at all. */
+  /** How many games fit well enough to be listed at all. Of one series only the best few are. */
   total: number;
   pageCount: number;
   /** The start games in the order of the query, for showing them. Without a fingerprint, a game can't be searched by. */
@@ -55,90 +56,202 @@ export interface FeelPage {
 const MOST_RESULTS = 240;
 const MOST_REASONS = 3;
 const MOST_IDEAS = 8;
-const LEAST_FIT = 30;
-/** A wish is granted from this score on. */
-const PLENTY = 7;
+/** Games below this don't fit. When hardly any game does, those that come closest fill the first page. */
+const LEAST_FIT = 45;
+const CLOSEST_FIT = 20;
+/** Results from one series, and from the series of a start game, which somebody who names it already knows. */
+const PER_SERIES = 3;
+const PER_OWN_SERIES = 2;
+/** So many of the best are looked at to fill the results, because some are left out for their series. */
+const LONGLIST = 3 * MOST_RESULTS;
+/** What being like the start games counts beside a single wish, and how much more for each further one. */
+const LIKENESS_SHARE = { alone: 1, perWish: 0.35 };
+/** A game that is like only one of two start games fits less than one between them. */
+const LEAST_ALIKE_SHARE = 0.6;
+/** From here on a wish is granted, and below that it is as good as ignored. */
+const GRANTED = 0.6;
+const IGNORED = 0.3;
 
-/** Finds the games that feel as wished. The best fit comes first. */
+/** Finds the games that feel as wished. The best fit comes first, and of two that fit the same the better known one. */
 export async function findByFeel(sql: Database, query: FeelQuery): Promise<FeelPage> {
   const feel = await readFeel(sql);
   const like = await readStartGames(sql, feel, query.like);
-  const empty: FeelPage = { games: [], total: 0, pageCount: 0, like: like.map(({ row: _, ...game }) => game), more: [], less: [], never: [], ideas: [], searched: feel?.prints.size ?? 0 };
+  const empty: FeelPage = {
+    games: [], total: 0, pageCount: 0, like: like.map(({ row: _, ...game }) => game), more: [], less: [], never: [], ideas: [], searched: feel?.prints.size ?? 0,
+  };
   if (!feel) return empty;
-  const { prints, likeness } = feel;
+  const { prints } = feel;
   const columns = (addresses: string[]) => addresses.flatMap((address) => prints.column.get(address) ?? []);
-  const [more, less, never] = [columns(query.more), columns(query.less), columns(query.never)];
-  const asked = [...more, ...less, ...never];
   const named = (list: number[]) => list.map((column) => prints.aspects[column]!);
-  const wishes = { more: named(more), less: named(less), never: named(never) };
-  const starts = like.flatMap(({ row }) => (row === null ? [] : [row]));
-  if (starts.length + asked.length === 0) {
-    return { ...empty, ideas: ideasFor(feel, prints.gameIds.map((_, row) => row), { starts, asked, count: MOST_IDEAS }) };
-  }
+  const [more, less, never] = [columns(query.more), columns(query.less), columns(query.never)];
+  const page = { ...empty, more: named(more), less: named(less), never: named(never) };
+  const starts = [...new Set(like.flatMap(({ row }) => row ?? []))];
+  const asked = [...more, ...less, ...never];
+  const ideas = (rows: number[]) => ideasFor(feel, rows, { starts, asked, count: MOST_IDEAS });
+  if (starts.length + asked.length === 0) return { ...page, ideas: ideas([...prints.row.values()]) };
 
+  const wish = (turn: Wish["turn"]) => (column: number): Wish => ({ column, turn, before: beforeOf(prints, starts, column) });
+  const wishes = [...more.map(wish("more")), ...less.map(wish("less"))];
   const allowed = await readAllowed(sql, feel, query);
-  const own = new Set(starts);
-  const found: { row: number; fit: number }[] = [];
-  for (const row of allowed.keys()) {
-    if (own.has(row) || never.some((column) => (prints.value(row, column) ?? 0) >= NOTICED)) continue;
-    const parts: number[] = starts.map((start) => likeness.between(start, row));
-    for (const column of more) {
-      const value = prints.value(row, column) ?? HIGHEST_SCORE / 4;
-      const base = Math.max(0, ...starts.map((start) => prints.value(start, column) ?? 0));
-      parts.push(Math.min(1, value / Math.min(HIGHEST_SCORE, Math.max(PLENTY, base + 2))));
-    }
-    for (const column of less) {
-      const value = prints.value(row, column);
-      parts.push(1 - (value ?? HIGHEST_SCORE / 4) / HIGHEST_SCORE);
-    }
-    const fit = parts.length === 0 ? 100 : 100 * (parts.reduce((sum, part) => sum + part, 0) / parts.length);
-    if (fit >= LEAST_FIT) found.push({ row, fit });
-  }
-  found.sort((a, b) => b.fit - a.fit || a.row - b.row);
-  const total = Math.min(found.length, MOST_RESULTS);
-  const shown = found.slice(0, total).slice((query.page - 1) * PAGE_SIZE, query.page * PAGE_SIZE);
-  const cards = await readCards(sql, shown.map(({ row }) => allowed.get(row)!));
+  const found = rank(feel, { allowed, starts, wishes, never });
+  const listed = await limitSeries(sql, found, like.map(({ id }) => id));
+  const shown = listed.slice((query.page - 1) * PAGE_SIZE, query.page * PAGE_SIZE);
+  const cards = await readCards(sql, shown.map(({ id }) => id));
   return {
-    ...empty, ...wishes, ideas: ideasFor(feel, found.map(({ row }) => row), { starts, asked, count: MOST_IDEAS }), total, pageCount: Math.ceil(total / PAGE_SIZE),
-    games: shown.flatMap(({ row, fit }) => {
-      const card = cards.get(allowed.get(row)!);
+    ...page, ideas: ideas(found.map(({ row }) => row)), total: listed.length, pageCount: Math.ceil(listed.length / PAGE_SIZE),
+    games: shown.flatMap(({ row, id, fit }) => {
+      const card = cards.get(id);
       if (!card) return [];
-      const reason = (column: number, because: FeelReason["because"]): FeelReason => {
-        const aspect = prints.aspects[column]!;
-        return { ...aspect, because, score: aspect.kind === "score" ? prints.value(row, column) : null };
-      };
-      const granted = [
-        ...more.filter((column) => (prints.value(row, column) ?? 0) >= PLENTY - 2).map((column) => reason(column, "more")),
-        ...less.filter((column) => (prints.value(row, column) ?? HIGHEST_SCORE) <= 2).map((column) => reason(column, "less")),
-      ];
-      const shared = starts.flatMap((start) => likeness.shared(start, row).slice(0, MOST_REASONS))
-        .filter(({ column }) => !more.includes(column) && !less.includes(column))
-        .toSorted((a, b) => b.weight - a.weight)
-        .map(({ column }) => reason(column, "shared"));
-      const reasons = [...new Map([...granted, ...shared].map((one) => [one.address, one])).values()].slice(0, MOST_REASONS);
-      const lacks = named(more.filter((column) => (prints.value(row, column) ?? HIGHEST_SCORE) < NOTICED));
-      const unsure = named(asked.filter((column) => prints.value(row, column) === null));
-      return [{ ...card, fit: Math.round(fit), reasons, lacks, unsure }];
+      const lacks = wishes.filter((one) => one.turn === "more" && prints.value(row, one.column) !== null && granted({ ...one, before: null }, prints.value(row, one.column)!) < IGNORED);
+      return [{
+        ...card, fit,
+        reasons: explain(feel, row, starts, wishes),
+        lacks: named(lacks.map(({ column }) => column)),
+        unsure: named(asked.filter((column) => prints.value(row, column) === null)),
+      }];
     }),
   };
 }
 
-/** The rows that pass the filters, each with the game to show for it. A port can pass where the game that was judged doesn't. */
-async function readAllowed(sql: Database, { prints }: Feel, query: FeelQuery): Promise<Map<number, number>> {
-  const { where } = await readFilter(sql, { ...query, text: "", sort: "popular" }, new Date());
-  const rows = await sql<{ judged: number; id: number }[]>`
-    select distinct on (judged) judged, c.game_id as id
+interface Found {
+  row: number;
+  /** The game to show. */
+  id: number;
+  fit: number;
+}
+
+interface Asked {
+  allowed: Allowed;
+  starts: number[];
+  wishes: Wish[];
+  never: number[];
+}
+
+/** The games that pass, by fit. A wish that nobody could judge counts as granted as far as the average game grants it. */
+function rank({ prints, common, likeness }: Feel, { allowed, starts, wishes, never }: Asked): Found[] {
+  const alike = starts.map((start) => likeness.withAll(start));
+  const share = starts.length === 0 ? 0 : LIKENESS_SHARE.alone + LIKENESS_SHARE.perWish * Math.max(0, wishes.length - 1);
+  // A score has few different values, so each is worked out once.
+  const grants = wishes.map((one) => {
+    const known = new Map<number, number>();
+    return (row: number) => {
+      const score = prints.value(row, one.column) ?? common.average[one.column]!;
+      let grant = known.get(score);
+      if (grant === undefined) known.set(score, (grant = granted(one, score)));
+      return grant;
+    };
+  });
+  const found: (Found & { popularity: number })[] = [];
+  for (const [row, { id, popularity }] of allowed) {
+    if (starts.includes(row) || never.some((column) => (prints.value(row, column) ?? 0) >= NOTICED)) continue;
+    let sum = grants.reduce((total, grant) => total + grant(row), 0);
+    if (alike.length > 0) {
+      const points = alike.map((all) => likeness.points(all[row]!) / 100);
+      const mean = points.reduce((total, one) => total + one, 0) / points.length;
+      sum += share * (LEAST_ALIKE_SHARE * Math.min(...points) + (1 - LEAST_ALIKE_SHARE) * mean);
+    }
+    const parts = share + wishes.length;
+    const fit = parts === 0 ? 100 : Math.round((100 * sum) / parts);
+    if (fit >= CLOSEST_FIT) found.push({ row, id, fit, popularity });
+  }
+  return found
+    .toSorted((a, b) => b.fit - a.fit || b.popularity - a.popularity || a.id - b.id)
+    .filter(({ fit }, place) => fit >= LEAST_FIT || place < PAGE_SIZE);
+}
+
+/** How much of it the start games have. Of several, the one with the most counts. */
+function beforeOf(prints: Fingerprints, starts: number[], column: number): number | null {
+  const scores = starts.flatMap((start) => prints.value(start, column) ?? []);
+  return scores.length > 0 ? Math.max(...scores) : null;
+}
+
+/**
+ * What made the difference: the wishes that this game grants better than the
+ * average game, and what it shares with the start games more than others do.
+ * With start games at least one reason is about them.
+ */
+function explain(feel: Feel, row: number, starts: number[], wishes: Wish[]): FeelReason[] {
+  const { prints, common } = feel;
+  const grants = wishes
+    .flatMap((wish) => {
+      const score = prints.value(row, wish.column);
+      if (score === null || granted(wish, score) < GRANTED) return [];
+      return [{ column: wish.column, because: wish.turn, weight: granted(wish, score) - granted(wish, common.average[wish.column]!) }];
+    })
+    .toSorted((a, b) => b.weight - a.weight)
+    .slice(0, starts.length > 0 ? MOST_REASONS - 1 : MOST_REASONS);
+  const telling = starts.length === 0 ? [] : tellShared(feel, starts, row, {
+    count: MOST_REASONS - grants.length, said: grants.map(({ column }) => column), without: wishes.map(({ column }) => column),
+  });
+  return [...grants, ...telling.map((column) => ({ column, because: "shared" as const }))].map(({ column, because }) => {
+    const aspect = prints.aspects[column]!;
+    return { ...aspect, because, score: aspect.kind === "score" ? prints.value(row, column) : null };
+  });
+}
+
+/** Keeps a big series from filling the page with itself. */
+async function limitSeries(sql: Database, found: Found[], startIds: number[]): Promise<Found[]> {
+  const best = found.slice(0, LONGLIST);
+  if (best.length === 0) return [];
+  const rows = await sql<{ id: number; series: string[] }[]>`
+    select g.id, array(select 's' || unnest(g.series_ids) union all select 'f' || unnest(g.franchise_ids)) as series
+    from games g where g.id = any(${[...startIds, ...best.map(({ id }) => id)]}::int[])`;
+  const seriesOf = new Map(rows.map(({ id, series }) => [id, series]));
+  const own = new Set(startIds.flatMap((id) => seriesOf.get(id) ?? []));
+  const counts = new Map<string, number>();
+  const listed: Found[] = [];
+  for (const one of best) {
+    if (listed.length === MOST_RESULTS) break;
+    const series = seriesOf.get(one.id) ?? [];
+    if (series.some((name) => (counts.get(name) ?? 0) >= (own.has(name) ? PER_OWN_SERIES : PER_SERIES))) continue;
+    for (const name of series) counts.set(name, (counts.get(name) ?? 0) + 1);
+    listed.push(one);
+  }
+  return listed;
+}
+
+/** By row, the game to show for it. */
+type Allowed = Map<number, { id: number; popularity: number }>;
+
+/** The last few filters, as long as there are no new fingerprints. */
+const lastAllowed = new WeakMap<Fingerprints, Map<string, { at: number; rows: Promise<Allowed> }>>();
+const KEPT_FILTERS = 20;
+/** The catalog changes in a rebuild, and nobody tells. */
+const KEPT_FOR = 60_000;
+
+async function readAllowed(sql: Database, { prints }: Feel, query: FeelQuery): Promise<Allowed> {
+  const { genre, theme, platform, from, to, score, erotic } = query;
+  const key = JSON.stringify([genre, theme, platform, from, to, score, erotic]);
+  let filters = lastAllowed.get(prints);
+  if (!filters) lastAllowed.set(prints, (filters = new Map()));
+  const last = filters.get(key);
+  if (last && performance.now() - last.at < KEPT_FOR) return last.rows;
+  const rows = findAllowed(sql, prints, query);
+  filters.delete(key);
+  filters.set(key, { at: performance.now(), rows });
+  if (filters.size > KEPT_FILTERS) filters.delete(filters.keys().next().value!);
+  rows.catch(() => filters.delete(key));
+  return rows;
+}
+
+/** The games that pass the catalog's filters. A port can pass where the game that was judged for it doesn't. */
+async function findAllowed(sql: Database, prints: Fingerprints, query: FeelQuery): Promise<Allowed> {
+  const { where, mostGames } = await readFilter(sql, { ...query, text: "", sort: "popular" }, new Date());
+  if (mostGames === 0) return new Map();
+  const { version } = prints.list;
+  const rows = await sql<{ judged: number; id: number; popularity: number }[]>`
+    select distinct on (judged) judged, c.game_id as id, c.popularity
     from (
-      select game_id, game_id as judged from fingerprints where version = ${prints.list.version}
+      select game_id, game_id as judged from fingerprints where version = ${version}
       union all
       select f.game_id, f.judged_game_id from fingerprint_families f
-      join fingerprints p on p.version = ${prints.list.version} and p.game_id = f.judged_game_id
+      join fingerprints p on p.version = ${version} and p.game_id = f.judged_game_id
     ) forms join catalog c using (game_id)
     where ${where}
     order by judged, c.game_id <> judged, c.popularity desc, c.game_id`;
-  return new Map(rows.flatMap(({ judged, id }) => {
+  return new Map(rows.flatMap(({ judged, id, popularity }) => {
     const row = prints.row.get(judged);
-    return row === undefined ? [] : [[row, id] as const];
+    return row === undefined ? [] : [[row, { id, popularity }] as const];
   }));
 }
 

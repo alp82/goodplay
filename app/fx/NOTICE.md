@@ -1,6 +1,6 @@
 # Pixel effects
 
-`burst.webp` and `ghost.webp` are drawn by `draw.mjs` from [pixelfx](https://github.com/patch-gg/pixelfx), recolored for Goodplay. pixelfx is used under this license:
+`burst.webp`, `impact.webp` and `ghost.webp` are drawn by `draw.mjs` from [pixelfx](https://github.com/patch-gg/pixelfx), recolored for Goodplay. pixelfx is used under this license:
 
 ```
 MIT License

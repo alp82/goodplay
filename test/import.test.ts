@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { importAll, importChanges } from "../core/igdb/import.ts";
+import { importAll, importChanges, importScenes } from "../core/igdb/import.ts";
+import { chooseScene } from "../core/igdb/scene.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { madeUpAppId } from "../made-up/catalog.ts";
 import { emptyDatabase, testDatabase } from "./support/database.ts";
@@ -303,5 +304,59 @@ describe("incremental update", () => {
       { audience: "players", raw_value: 86.5, ended_at: LATER, ended_reason: "changed" },
       { audience: "players", raw_value: 87.1, ended_at: null, ended_reason: null },
     ]);
+  });
+});
+
+describe("the wide picture behind a game's page", () => {
+  const picture = (id: string, width: number, height: number, type?: number) => ({ id: 1, image_id: id, width, height, ...(type && { image_type: type }) });
+  const KEY_ART = 2;
+  const ARTWORK = 1;
+  const LOGO = 3;
+
+  test("is key art without a logo before anything else, and never a logo", () => {
+    const screenshots = [picture("shot", 3840, 2160)];
+    const artworks = [picture("banner", 1920, 620, ARTWORK), picture("key", 1920, 1080, KEY_ART), picture("logo", 3840, 1240, LOGO)];
+    expect(chooseScene({ artworks, screenshots })).toEqual({ imageId: "key", kind: "key-art", width: 1920, height: 1080 });
+    expect(chooseScene({ artworks: artworks.filter(({ image_id: id }) => id !== "key"), screenshots })?.imageId).toBe("banner");
+    expect(chooseScene({ artworks: [picture("logo", 3840, 1240, LOGO)] })).toBeNull();
+  });
+
+  test("trusts other artworks only when there are several, because a single one mostly has the logo on it", () => {
+    const three = ["a", "b", "c"].map((id) => picture(id, 1920, 1080, ARTWORK));
+    const screenshots = [picture("shot", 1920, 1080)];
+    expect(chooseScene({ artworks: three.slice(0, 2), screenshots })?.imageId).toBe("shot");
+    expect(chooseScene({ artworks: three, screenshots })?.imageId).toBe("a");
+  });
+
+  test("is wide and has enough pixels, or there is none", () => {
+    expect(chooseScene({ screenshots: [picture("small", 1024, 576), picture("tall", 1440, 1920), picture("strip", 4000, 500)] })).toBeNull();
+    expect(chooseScene({ screenshots: [{ id: 1, image_id: "unknown" }] })).toBeNull();
+    expect(chooseScene({})).toBeNull();
+  });
+
+  test("takes the sharpest of a kind", () => {
+    expect(chooseScene({ screenshots: [picture("a", 1280, 720), picture("b", 1920, 1080), picture("c", 3840, 2160)] })?.imageId).toBe("b");
+  });
+
+  test("comes with a full import, and later alone without anything else", async () => {
+    const { options, tables, igdb } = await world(sql);
+    const show = (id: number, imageId: string) => {
+      tables.put("artworks", { ...picture(imageId, 1920, 620, ARTWORK), id: id * 10, game: id });
+      tables.put("games", { ...tables.table("games").get(id)!, artworks: [id * 10] });
+    };
+    const scenes = () => sql`select igdb_id, scene_image_id, scene_kind from games where scene_image_id is not null order by igdb_id`;
+    show(1, "one");
+    await importAll(options());
+    expect(await scenes()).toEqual([{ igdb_id: 1, scene_image_id: "one", scene_kind: "banner" }]);
+
+    show(2, "two");
+    tables.put("games", { ...tables.table("games").get(1)!, name: "Another name", artworks: undefined });
+    igdb.seen.requests.length = 0;
+    expect(await importScenes(options())).toBe("done");
+    expect(await scenes()).toEqual([{ igdb_id: 2, scene_image_id: "two", scene_kind: "banner" }]);
+    expect(await sql`select name from games where igdb_id = 1`, "only the picture is new").toEqual([{ name: "Ashfall Keep" }]);
+    expect(igdb.seen.requests.every((request) => request.startsWith("games"))).toBe(true);
+    // The next update asks for what changed since the last import, and this wasn't one.
+    expect(await sql`select kind from imports`).toEqual([{ kind: "full" }]);
   });
 });

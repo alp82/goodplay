@@ -1,0 +1,92 @@
+import type { Database } from "../db/client.ts";
+import { COMMON_SENSE } from "./common-sense.ts";
+import { type Feel, readFeel } from "./memory.ts";
+
+/** How well likeness finds what it was never told. */
+export interface Proof {
+  /** Games with a fingerprint. */
+  games: number;
+  /** Games of one series, without saying that they are. */
+  series: { asked: number; first: number; amongTen: number; order: number };
+  /** The games that IGDB calls similar, without those of the same series. */
+  neighbours: { asked: number; order: number };
+  /** Comparisons that somebody wrote down beforehand. */
+  sense: { asked: number; right: number; wrong: { game: string; near: string; far: string }[] };
+}
+
+/**
+ * Checks likeness against three things that it doesn't know. `order` is how
+ * often a game that belongs is placed before one that doesn't, picked at
+ * random: 0.5 is a coin toss and 1 is perfect. It doesn't depend on how many
+ * games there are.
+ */
+export async function proveLikeness(sql: Database): Promise<Proof | null> {
+  const feel = await readFeel(sql);
+  if (!feel) return null;
+  const { prints } = feel;
+  const facts = await sql<{ id: number; igdb: number; slug: string; name: string; series: string[]; neighbours: number[] }[]>`
+    select g.id, g.igdb_id as igdb, c.slug, c.name, g.similar_igdb_ids as neighbours,
+      array(select 's' || unnest(g.series_ids) union all select 'f' || unnest(g.franchise_ids)) as series
+    from games g join catalog c on c.game_id = g.id where g.id = any(${prints.gameIds}::int[])`;
+  const rowOf = new Map(facts.map((fact) => [fact.igdb, prints.row.get(fact.id)!]));
+  const bySeries = new Map<string, number[]>();
+  for (const { id, series } of facts) {
+    for (const name of series) bySeries.set(name, [...(bySeries.get(name) ?? []), prints.row.get(id)!]);
+  }
+  const series: { best: number; order: number }[] = [];
+  const neighbours: number[] = [];
+  for (const fact of facts) {
+    const row = prints.row.get(fact.id)!;
+    const same = new Set(fact.series.flatMap((name) => bySeries.get(name)!).filter((other) => other !== row));
+    const near = new Set(fact.neighbours.flatMap((igdb) => rowOf.get(igdb) ?? []).filter((other) => other !== row && !same.has(other)));
+    if (same.size + near.size === 0) continue;
+    const all = feel.likeness.withAll(row);
+    if (same.size > 0) series.push(placeOf(all, row, same));
+    if (near.size > 0) neighbours.push(placeOf(all, row, near).order);
+  }
+  return {
+    games: prints.size,
+    series: {
+      asked: series.length, first: share(series, ({ best }) => best === 1), amongTen: share(series, ({ best }) => best <= 10),
+      order: average(series.map(({ order }) => order)),
+    },
+    neighbours: { asked: neighbours.length, order: average(neighbours) },
+    sense: compareSense(feel, new Map(facts.map(({ slug, id, name }) => [slug, { row: prints.row.get(id)!, name }]))),
+  };
+}
+
+function compareSense({ likeness }: Feel, games: Map<string, { row: number; name: string }>): Proof["sense"] {
+  const wrong: Proof["sense"]["wrong"] = [];
+  let asked = 0;
+  for (const [slug, near, far] of COMMON_SENSE) {
+    const game = games.get(slug);
+    if (!game) continue;
+    const known = (slugs: string) => slugs.split(" ").flatMap((one) => games.get(one) ?? []);
+    for (const one of known(near)) {
+      for (const other of known(far)) {
+        asked += 1;
+        if (likeness.between(game.row, one.row) <= likeness.between(game.row, other.row)) wrong.push({ game: game.name, near: one.name, far: other.name });
+      }
+    }
+  }
+  return { asked, right: asked === 0 ? 0 : 1 - wrong.length / asked, wrong };
+}
+
+/** The place of the best of the wanted games, and how often a wanted one comes before one that isn't. */
+function placeOf(all: Float32Array, own: number, wanted: Set<number>): { best: number; order: number } {
+  const order = [...all.keys()].filter((row) => row !== own).toSorted((a, b) => all[b]! - all[a]!);
+  let best = 0;
+  let found = 0;
+  let othersBefore = 0;
+  for (const [place, row] of order.entries()) {
+    if (!wanted.has(row)) continue;
+    if (best === 0) best = place + 1;
+    othersBefore += place - found;
+    found += 1;
+  }
+  const others = order.length - wanted.size;
+  return { best, order: others === 0 ? 1 : 1 - othersBefore / (wanted.size * others) };
+}
+
+const share = <T>(items: T[], is: (item: T) => boolean): number => (items.length === 0 ? 0 : items.filter(is).length / items.length);
+const average = (values: number[]): number => (values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length);

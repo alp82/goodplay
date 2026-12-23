@@ -65,6 +65,8 @@ export interface WallWishes {
   withNotes?: boolean;
   /** Someone asked for this order, so a gap is better than a game that stands far from its place. */
   inOrder?: boolean;
+  /** So many columns and no other number, so that a cover that keeps its size is as wide as on another wall. */
+  columns?: number;
 }
 
 /** What an empty cell inside the wall costs, against covers that hang far from their place. */
@@ -88,14 +90,28 @@ const remembered = new Map<string, WallLayout>();
  * A phone is too narrow for that. There the covers go into bands, and every
  * band is only as high as it needs to be.
  */
-export function layoutWall(sizes: CoverSize[], screen: Screen, { withNotes = false, inOrder = false }: WallWishes = {}): WallLayout {
-  const key = `${screen} ${withNotes} ${inOrder} ${sizes.join("")}`;
+export function layoutWall(sizes: CoverSize[], screen: Screen, { withNotes = false, inOrder = false, columns }: WallWishes = {}): WallLayout {
+  const key = `${screen} ${withNotes} ${inOrder} ${columns} ${sizes.join("")}`;
   const known = remembered.get(key);
   if (known) return known;
   if (remembered.size >= REMEMBER) remembered.clear();
-  const layout = findLayout(sizes, screen, { withNotes, inOrder });
+  const layout = findLayout(sizes, screen, { withNotes, inOrder, columns });
   remembered.set(key, layout);
   return layout;
+}
+
+/** How many columns a wall of these covers gets, for another wall to have as many. None when all are of one size, because even rows have cells of their own. */
+export function columnsOf(sizes: CoverSize[], screen: Screen, wishes?: WallWishes): number | undefined {
+  return new Set(sizes).size > 1 ? layoutWall(sizes, screen, wishes).columns : undefined;
+}
+
+/** With more gaps than this a wall looks broken, and then its covers may rather change their width. */
+const FEW_HOLES = 1;
+
+/** The wall for one side, with as many columns as the one for both. So only a cover whose size changes gets wider or narrower. */
+export function layoutLike(usual: CoverSize[], sizes: CoverSize[], screen: Screen, wishes?: WallWishes): WallLayout {
+  const like = layoutWall(sizes, screen, { ...wishes, columns: columnsOf(usual, screen, wishes) });
+  return like.holes > FEW_HOLES ? layoutWall(sizes, screen, wishes) : like;
 }
 
 /** Which games a page may leave out for a wall without gaps. */
@@ -128,7 +144,7 @@ export function fillWall(sizes: CoverSize[], { keep, least }: Choice, wishes: Wa
       const games = all.filter((game) => !without.includes(game));
       const left = games.map((game) => sizes[game]!);
       // The first question is quick to answer and mostly has the answer no.
-      if (fillsExactly(left, limits) && emptyShare(layoutWall(left, "desk", wishes)) === 0) return games;
+      if (fillsExactly(left, limits, wishes.columns) && emptyShare(layoutWall(left, "desk", wishes)) === 0) return games;
     }
   }
   return best.games;
@@ -139,12 +155,12 @@ function combinations<Item>(items: Item[], count: number): Item[][] {
   return items.flatMap((item, index) => combinations(items.slice(index + 1), count - 1).map((rest) => [item, ...rest]));
 }
 
-function fillsExactly(sizes: CoverSize[], limits: Limits): boolean {
-  const { spans, cells, from, to } = measure(sizes, limits);
-  for (let columns = from; columns <= to; columns++) {
-    if (cells % columns !== 0) continue;
+function fillsExactly(sizes: CoverSize[], limits: Limits, columns?: number): boolean {
+  const { spans, cells, from, to } = measure(sizes, limits, columns);
+  for (let count = from; count <= to; count++) {
+    if (cells % count !== 0) continue;
     for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-      if (hang(spans, columns, choices(attempt, columns))?.below === 0) return true;
+      if (hang(spans, count, choices(attempt, count))?.below === 0) return true;
     }
   }
   return false;
@@ -161,9 +177,10 @@ function limitsOf(screen: keyof typeof LIMITS, { withNotes }: WallWishes): Limit
 }
 
 /** How much room these covers take, and with how many columns to try. */
-function measure(sizes: CoverSize[], limits: Limits) {
+function measure(sizes: CoverSize[], limits: Limits, columns?: number) {
   const spans = sizes.map((size) => SPANS[size]);
   const cells = spans.reduce((sum, span) => sum + span * span, 0);
+  if (columns) return { spans, cells, wanted: columns, from: columns, to: columns };
   const fewest = Math.max(limits.fewest, ...spans);
   const most = Math.max(limits.most[Math.min(...sizes) as CoverSize], fewest);
   const wanted = Math.min(most, Math.max(fewest, Math.round(Math.sqrt(cells / limits.height))));
@@ -176,7 +193,7 @@ function findLayout(sizes: CoverSize[], screen: Screen, wishes: WallWishes): Wal
   const phone = screen === "phone";
   if (sizes.every((size) => size === first)) return evenRows(sizes.length, SPANS[first], IN_A_ROW[screen][first], !phone);
   if (phone) return bands(sizes);
-  const { spans, cells, wanted, from, to } = measure(sizes, limitsOf(screen, wishes));
+  const { spans, cells, wanted, from, to } = measure(sizes, limitsOf(screen, wishes), wishes.columns);
 
   let best: { layout: WallLayout; cost: number } | null = null;
   for (let round = 0; round < ROUNDS && (!best || best.layout.holes > 0); round++) {
