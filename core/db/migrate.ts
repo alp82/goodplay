@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Database, Queryable } from "./client.ts";
 import { LOCK } from "./locks.ts";
+import { giveRights } from "./rights.ts";
 
 const MIGRATIONS = join(import.meta.dirname, "migrations");
 
@@ -23,7 +24,7 @@ export async function assertMigrated(sql: Database): Promise<void> {
 export const lacks = (sql: Database, pending: string[]): string =>
   `The database ${sql.options.database ?? ""} lacks ${pending.join(", ")}. If it is the right one, bring it up to date with: npm run db:migrate`;
 
-/** Applies the SQL files that this database hasn't seen, in name order. Returns their names. */
+/** Applies the SQL files that this database hasn't seen, in name order, and gives the public site its rights to new tables. Returns the names of the files. */
 export async function migrate(sql: Database): Promise<string[]> {
   return sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(${LOCK.migration})`;
@@ -37,6 +38,7 @@ export async function migrate(sql: Database): Promise<string[]> {
       await tx.unsafe(await readFile(join(MIGRATIONS, file), "utf8"));
       await tx`insert into migrations (name) values (${file})`;
     }
+    await giveRights(tx);
     return pending;
   });
 }

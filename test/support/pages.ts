@@ -1,8 +1,8 @@
 import { createRequestHandler, type ServerBuild } from "react-router";
 import { createServer } from "vite";
 import { afterAll } from "vitest";
-import { databaseUrl } from "../../core/config.ts";
-import { type Database, withDatabase } from "../../core/db/client.ts";
+import type { Database } from "../../core/db/client.ts";
+import { addressOfSite } from "./database.ts";
 
 /** Ends the workers and the connections that the site has opened for itself. */
 export async function letGo(): Promise<void> {
@@ -13,7 +13,7 @@ export async function letGo(): Promise<void> {
 
 /** The real routes on a test database, with their workers, without opening a port. */
 export async function openSite(sql: Database): Promise<(path: string, init?: RequestInit) => Promise<Response>> {
-  process.env.DATABASE_URL = withDatabase(databaseUrl(), sql.options.database!);
+  process.env.DATABASE_URL = await addressOfSite(sql);
   const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
   afterAll(async () => {
     await letGo();
