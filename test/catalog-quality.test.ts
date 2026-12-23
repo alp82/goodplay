@@ -144,16 +144,18 @@ describe("editions", () => {
     ]);
   });
 
-  test("a better version on the same page of Steam is an edition, and a new game there isn't", async () => {
-    const [cut, sequel] = [
+  test("a better version on the same page of Steam is an edition, and a new game there or one with its own page isn't", async () => {
+    const [cut, sequel, apart] = [
       await addGame(945, { name: "Ashfall Keep: Definitive Cut", type: 10, parent: 1 }), await addGame(946, { name: "Ashfall Keep: Next Winter", type: 10, parent: 1 }),
+      await addGame(949, { name: "Ashfall Keep: Extended Cut", type: 10, parent: 1 }),
     ];
     await sql`
       insert into external_ids (game_id, source, external_id, decision, decided_by, reason, decided_at)
       select game.id, 'steam', e.external_id, 'candidate', 'rule', 'Made up', now()
-      from external_ids e, unnest(${[cut, sequel]}::int[]) game(id) where e.source = 'steam' and e.game_id = ${await idOf(1)}`;
+      from external_ids e, unnest(${[cut, sequel]}::int[]) game(id) where e.source = 'steam' and e.game_id = ${await idOf(1)}
+      union all select ${apart}, 'steam', '4000000949', 'candidate', 'rule', 'Made up', now()`;
     await rebuildAll(sql);
-    expect(await sql`select game_id, kind from foldings where game_id = any(${[cut, sequel]}::int[])`).toEqual([{ game_id: cut, kind: "edition" }]);
+    expect(await sql`select game_id, kind from foldings where game_id = any(${[cut, sequel, apart]}::int[])`).toEqual([{ game_id: cut, kind: "edition" }]);
   });
 
   test("critics of a port that came out years later say nothing about the game", async () => {
