@@ -16,6 +16,8 @@ export interface FeelCard extends Wish {
   has: number[];
 }
 
+type Turn = Pick<FeelCard, "key" | "amount" | "wild">;
+
 export interface FeelAnswer extends Omit<FeelPage, "ideas"> {
   cards: FeelCard[];
   /** What to call the aspects that `words.ts` doesn't know. */
@@ -40,9 +42,9 @@ export async function askByFeel(sql: Database, mix: Mix, params: URLSearchParams
   if (!feel) return { ...page, cards: [], labels };
   const games = mix.like.length + mix.wishes.length > 0 ? page.games : await bestKnown(sql, feel);
 
-  const turns = ideas.map(({ address, turn }) => ({ key: address, amount: turn === "more" ? "more" as const : WORDS.get(address)?.dealt.never ? "never" as const : "less" as const, wild: false }));
+  const turns = ideas.map(({ address, turn }): Turn => ({ key: address, amount: turn === "more" ? "more" : WORDS.get(address)?.dealt.never ? "never" : "less", wild: false }));
   const wild = wildTurns(feel, games, mix);
-  const hands: typeof turns = [];
+  const hands: Turn[] = [];
   for (let from = 0; from + IN_HAND <= turns.length; from += IN_HAND) {
     hands.push(...turns.slice(from, from + IN_HAND));
     const odd = wild.shift();
@@ -59,7 +61,7 @@ async function bestKnown(sql: Database, { prints }: Feel): Promise<FeelResult[]>
 }
 
 /** Rare things that some of these games have: a talking cat, a time loop, a ship. */
-function wildTurns({ prints }: Feel, games: FeelResult[], mix: Mix): { key: string; amount: Amount; wild: boolean }[] {
+function wildTurns({ prints }: Feel, games: FeelResult[], mix: Mix): Turn[] {
   const asked = new Set(mix.wishes.map(({ key }) => key));
   const rows = games.map(({ id }) => prints.row.get(id)).filter((row) => row !== undefined);
   return [...WORDS.values()]
@@ -75,7 +77,7 @@ function wildTurns({ prints }: Feel, games: FeelResult[], mix: Mix): { key: stri
 }
 
 /** Gives every card a picture of its own, and says which covers on the wall it is about. */
-async function dress(sql: Database, { prints }: Feel, games: FeelResult[], turns: { key: string; amount: Amount; wild: boolean }[]): Promise<FeelCard[]> {
+async function dress(sql: Database, { prints }: Feel, games: FeelResult[], turns: Turn[]): Promise<FeelCard[]> {
   const value = (id: number, key: string) => {
     const [row, column] = [prints.row.get(id), prints.column.get(key)];
     return row === undefined || column === undefined ? 0 : (prints.value(row, column) ?? 0);
