@@ -209,6 +209,15 @@ describe("the audit", () => {
     expect(await audits()).toBe(2);
   });
 
+  test("that never came to its end is done in the next run", async () => {
+    const { run, pass } = await realWorld();
+    await run();
+    // It notes what it has counted as the last thing.
+    await sql`delete from audits`;
+    pass(HOUR);
+    expect(stepsOf(await run())).toEqual(["audit"]);
+  });
+
   test("that counts too many of something says so, stops nothing, and is content once there are fewer", async () => {
     const { run, now } = await realWorld();
     const report = await run();
