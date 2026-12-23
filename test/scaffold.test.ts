@@ -13,7 +13,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 cpSync(".", root, { recursive: true, filter: (path) => !NOT_COPIED.has(relative(".", path)) });
 symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"));
 
-const make = (kind: string, name: string, more: { title?: string; number?: number; dry?: boolean } = {}) => scaffold({ root, kind, name, migrations: [900], ...more });
+const make = (kind: string, name: string, more: { title?: string; number?: number; alter?: string; dry?: boolean } = {}) => scaffold({ root, kind, name, migrations: [900], ...more });
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 const run = async (command: string, ...args: string[]) => {
   const env = { ...process.env, DATABASE_URL: databaseUrl(), GOODPLAY_DATABASE: "" };
@@ -40,6 +40,12 @@ describe("a scaffold", () => {
     expect(() => make("page", "Coming Soon")).toThrow("is no name");
     expect(() => make("widget", "clock")).toThrow("These can: page, source, migration, command");
     expect(() => make("migration", "clock", { number: 900 })).toThrow("Migration 900 is there already");
+  });
+
+  test("makes a migration for a new column, with a name spelled as in the table", () => {
+    const [migration] = make("migration", "play_together", { alter: "catalog", dry: true }).changes;
+    expect(migration).toMatchObject({ path: "core/db/migrations/901_play_together.sql", text: expect.stringContaining("alter table catalog add column play_together") });
+    expect(() => make("migration", "play_together", { alter: "catalog; drop" })).toThrow("Name the table");
   });
 
   // The only way to know that a template is right is to use it. A name with two words finds more mistakes than one.

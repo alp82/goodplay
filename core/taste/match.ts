@@ -1,5 +1,5 @@
-import { PLENTY } from "../feel/fingerprints.ts";
 import { tellShared } from "../feel/shared.ts";
+import { PLENTY } from "./space.ts";
 import { canPutOff } from "./strands.ts";
 import type { Taste } from "./taste.ts";
 import { ENOUGH_LOVED } from "./verdicts.ts";

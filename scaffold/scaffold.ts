@@ -15,6 +15,8 @@ export interface ScaffoldOptions {
   name: string;
   /** What people read, where the name alone doesn't say it, such as "GOG" for gog. */
   title?: string | undefined;
+  /** A migration for a column in this table, instead of one for a new table. */
+  alter?: string | undefined;
   /** The numbers of all migrations, on other branches too. */
   migrations: number[];
   /** A number for the migration that was agreed on, instead of the next free one. */
@@ -24,13 +26,13 @@ export interface ScaffoldOptions {
 }
 
 /** Makes the files that are always the same. What has to be thought about is marked with SCAFFOLD. */
-export function scaffold({ root, kind, name, title, migrations, number, dry = false }: ScaffoldOptions): { changes: Change[]; next: string[] } {
+export function scaffold({ root, kind, name, title, alter, migrations, number, dry = false }: ScaffoldOptions): { changes: Change[]; next: string[] } {
   const plan = new Plan(root);
   const names = namesOf(name, title);
   const makes: Record<Kind, () => string[]> = {
     page: () => addPage(plan, names),
     source: () => addSource(plan, names, nextMigration(migrations, number)),
-    migration: () => addMigration(plan, names, nextMigration(migrations, number)),
+    migration: () => addMigration(plan, names, nextMigration(migrations, number), alter),
     command: () => addCommand(plan, names),
   };
   if (!Object.hasOwn(makes, kind)) throw new ScaffoldError(`"${kind}" can't be made. These can: ${KINDS.join(", ")}.`);

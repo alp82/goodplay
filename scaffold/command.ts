@@ -36,7 +36,7 @@ export interface ${pascal}Options {
 export async function run${pascal}({ sql, limit = Infinity, signal }: ${pascal}Options): Promise<{ games: number }> {
   if (signal?.aborted) return { games: 0 };
   const [row] = await sql<{ games: number }[]>\`select count(*)::int as games from catalog\`;
-  return { games: Math.min(row!.games, limit) };
+  return { games: Math.min(row?.games ?? 0, limit) };
 }
 `);
   plan.create(`test/${kebab}.test.ts`, `import { beforeAll, expect, test } from "vitest";

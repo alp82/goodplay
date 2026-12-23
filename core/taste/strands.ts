@@ -1,7 +1,7 @@
 import { BLEND_GROUP } from "../feel/blends.ts";
 import { pickTelling } from "../feel/correlation.ts";
-import { type Fingerprints, PLENTY } from "../feel/fingerprints.ts";
-import type { TasteSpace } from "./space.ts";
+import type { Fingerprints } from "../feel/fingerprints.ts";
+import { PLENTY, type TasteSpace } from "./space.ts";
 import type { Taste } from "./taste.ts";
 
 /**

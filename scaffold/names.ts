@@ -14,8 +14,10 @@ export interface Names {
   title: string;
 }
 
-export function namesOf(kebab: string, title?: string): Names {
-  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(kebab)) throw new ScaffoldError(`"${kebab}" is no name. Use small letters with hyphens, such as coming-soon.`);
+export function namesOf(name: string, title?: string): Names {
+  // Tables are spelled with underscores, so people type them.
+  const kebab = name.replaceAll("_", "-");
+  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(kebab)) throw new ScaffoldError(`"${name}" is no name. Use small letters with hyphens, such as coming-soon.`);
   const words = kebab.split("-");
   const pascal = words.map(capital).join("");
   return {
