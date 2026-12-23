@@ -18,7 +18,7 @@ const READINESS: Record<string, number> = {
   theme: 0.6, world: 0.7, look: 0.6, sound: 0.4,
 };
 /** Most choices are too special to be offered to somebody who didn't type them. These traits have some that aren't. */
-const OFFERED_CHOICES = new Set(["world.places", "world.periods", "world.beings", "kind.names", "look.technique", "shape.sitting"]);
+export const OFFERED_CHOICES = new Set(["world.places", "world.periods", "world.beings", "kind.names", "look.technique", "shape.sitting"]);
 /** Whoever cares about these looks for them, mostly to avoid them. */
 const NOT_OFFERED = new Set(["any.animals_hurt", "any.self_harm", "any.paid_luck", "any.spiders", "any.mental_health", "any.insects"]);
 /** A choice has to divide the games better than a score does. */

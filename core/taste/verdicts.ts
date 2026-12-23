@@ -23,7 +23,7 @@ export type Leaning = (typeof LEANINGS)[number];
 export interface Said {
   /** The game's number in the catalog, as in the address of its page. */
   id: number;
-  /** So that somebody who opens their own file can read it. The server never gets it. */
+  /** So that the list still says something where the numbers of a catalog are others. The server never gets it. */
   name?: string;
   verdict: Verdict;
   /** When, in milliseconds since 1970, so that the newer of two wins. */
@@ -54,9 +54,9 @@ export const MOST_TRAITS = 200;
 const ADDRESS = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/;
 
 /**
- * Reads a form that comes from outside: from the browser's storage, a file or a
- * request. Entries that make no sense are left out, and null means that this
- * isn't such a form at all, or one from a later Goodplay.
+ * Reads a form that comes from outside: from the browser's storage or a request.
+ * Entries that make no sense are left out, and null means that this isn't such
+ * a form at all, or one from a later Goodplay.
  */
 export function readForm(from: unknown): TasteForm | null {
   if (!isRecord(from) || from.goodplay !== "taste" || from.version !== FORM_VERSION) return null;
@@ -75,16 +75,6 @@ export function readForm(from: unknown): TasteForm | null {
   const times = isRecord(from.leant) ? from.leant : {};
   const leant = traits.flatMap(([address]) => (isTime(times[address]) ? [[address, times[address]] as const] : []));
   return { ...EMPTY_FORM, games: [...games.values()].slice(-MOST_GAMES), traits: Object.fromEntries(traits), ...(leant.length > 0 && { leant: Object.fromEntries(leant) }) };
-}
-
-/** Both together. Of two verdicts about one game the newer one counts. */
-export function joinForms(one: TasteForm, other: TasteForm): TasteForm {
-  const games = new Map<number, Said>();
-  for (const said of [...one.games, ...other.games].toSorted((a, b) => a.at - b.at)) {
-    games.delete(said.id);
-    games.set(said.id, said);
-  }
-  return { ...EMPTY_FORM, games: [...games.values()].slice(-MOST_GAMES), traits: { ...one.traits, ...other.traits } };
 }
 
 /** The same form with another word about one game, or without any. */

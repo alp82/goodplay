@@ -12,7 +12,7 @@ export interface Strand {
   /** The loved games, the most typical first. */
   rows: number[];
   /** What these games have more of than others, by column, the most telling first. */
-  traits: { column: number; /** From 0 to 1. */ much: number }[];
+  traits: number[];
 }
 
 /** Two groups of games become one while they are at least so much alike, from -1 to 1. */
@@ -58,18 +58,34 @@ function groupsOf(space: TasteSpace, rows: number[]): number[][] {
   return groups;
 }
 
+/**
+ * Where a word stands that somebody had a say about: with the kind of game that
+ * has the most of it, or with the games that weren't for them. So a word that
+ * was taken out is still there to be put back.
+ */
+export function placesOf({ feel: { prints }, no }: Taste, strands: Strand[], columns: number[]): { kinds: number[][]; against: number[] } {
+  const places: { kinds: number[][]; against: number[] } = { kinds: strands.map(() => []), against: [] };
+  const much = (rows: number[], column: number) => rows.reduce((sum, row) => sum + (prints.value(row, column) ?? 0), 0) / Math.max(1, rows.length);
+  const groups = [...strands.map(({ rows }) => rows), no];
+  for (const column of columns) {
+    const shares = groups.map((rows) => much(rows, column));
+    const best = shares.indexOf(Math.max(...shares));
+    (places.kinds[best] ?? places.against).push(column);
+  }
+  return places;
+}
+
 const typical = (space: TasteSpace, group: number[], row: number) => group.reduce((sum, other) => sum + (other === row ? 0 : space.between(row, other)), 0);
 
-function traitsOf({ prints, likeness }: Taste["feel"], rows: number[], without: number[]): Strand["traits"] {
+function traitsOf({ prints, likeness }: Taste["feel"], rows: number[], without: number[]): number[] {
   const candidates = prints.aspects.flatMap(({ kind }, column) => {
     if (kind !== "score" || without.includes(column)) return [];
     const share = rows.filter((row) => (prints.value(row, column) ?? 0) >= PLENTY).length / rows.length;
     if (share <= SHARED) return [];
     const out = rows.reduce((sum, row) => sum + likeness.standsOut(row, column), 0) / rows.length;
-    return out > 0 ? [{ column, weight: out * share, much: 0 }] : [];
+    return out > 0 ? [{ column, weight: out * share }] : [];
   });
-  const most = Math.max(...candidates.map(({ weight }) => weight));
-  return pickTelling(prints, candidates, { count: MOST_TRAITS, perGroup: 3 }).map(({ column, weight }) => ({ column, much: weight / most }));
+  return pickTelling(prints, candidates, { count: MOST_TRAITS, perGroup: 3 }).map(({ column }) => column);
 }
 
 /** So many games that weren't for somebody have it, before anybody says that it puts them off. */

@@ -56,16 +56,18 @@ function largeCaption(width: number, { name, note }: CaptionGame, noteLines: num
  * How high the strip for words below a cover has to be. All rows of a wall are
  * equally high, so this must be known before the browser lays out a word. It
  * is an estimate on the safe side. The numbers mirror `.caption` in the styles.
+ * `narrowest` is for a wall that gets narrower than others on such a screen.
  */
 export function captionStrip(
   games: CaptionGame[],
   screen: EqualRows,
   { columns, places }: WallLayout,
   noteLines: number,
+  narrowest = WALL_WIDTHS[screen][0]!,
 ): { height: number; lines: number } {
   let height = 0;
   let lines = 1;
-  for (const wall of WALL_WIDTHS[screen]) {
+  for (const wall of [narrowest, ...WALL_WIDTHS[screen].slice(1)]) {
     const cell = (wall - (columns - 1) * GAP[screen]) / columns;
     const small = games.map((game, index) => {
       const { span } = places[index]!;

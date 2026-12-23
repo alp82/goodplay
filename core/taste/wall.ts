@@ -4,8 +4,6 @@ import type { Taste } from "./taste.ts";
 /** One place on somebody's wall. */
 export interface Place {
   row: number;
-  /** How many games fit better. A wall is mixed, so this isn't where it hangs. */
-  better: number;
   /** The kind of games it stands for, by its number. Null when it stands for none in particular. */
   strand: number | null;
   /** Unlike anything they named, and still it could be for them. */
@@ -32,17 +30,18 @@ const KEEPS_UP = 0.6;
 /**
  * The games that fit somebody, the best first. Each kind of games that they
  * love gets its share, so that four farms and twelve horror games don't end in
- * a wall full of horror. In between hang a few long shots.
+ * a wall full of horror. Where the loved games have nothing in common, each of
+ * them gets one. In between hang a few long shots.
  */
-export function wallFor(taste: Taste, strands: Strand[], allowed: (row: number) => boolean = () => true): Place[] {
-  const { value, known, shelf } = taste;
+export function wallFor(taste: Taste, found: Strand[], allowed: (row: number) => boolean = () => true): Place[] {
+  const { value, known, loved, shelf } = taste;
+  const strands: Strand[] = found.length > 0 ? found : loved.map((row) => ({ rows: [row], traits: [] }));
   // A remake of a game they played isn't news either.
   const said = new Set(known.map(({ row }) => row));
   const played = new Set(known.flatMap(({ row }) => shelf.editions[row]!));
   const best = [...value.keys()]
     .filter((row) => !said.has(row) && !shelf.editions[row]!.some((name) => played.has(name)) && allowed(row))
     .toSorted((a, b) => value[b]! - value[a]! || a - b);
-  const better = new Map(best.map((row, place) => [row, place]));
   const shots = longShots(taste, best);
   const isShot = new Set(shots);
   const lines = strands.map(() => [] as number[]);
@@ -62,7 +61,7 @@ export function wallFor(taste: Taste, strands: Strand[], allowed: (row: number) 
   const hang = (line: number[], strand: number | null, longShot = false) => {
     const row = line.shift()!;
     for (const name of [...shelf.series[row]!, ...shelf.editions[row]!]) counts.set(name, (counts.get(name) ?? 0) + 1);
-    places.push({ row, better: better.get(row)!, strand, longShot });
+    places.push({ row, strand: found.length > 0 ? strand : null, longShot });
   };
   while (places.length < MOST_PLACES) {
     if (places.length >= FIRST_SHOT && (places.length - FIRST_SHOT) % SHOT_EVERY === 0 && next(shots) !== undefined) {

@@ -1,5 +1,5 @@
 import { addChanges, applyChanges, type Changes, changesBetween, changesOf, clockIsBehind, hasChanges, type ListAnswer, NO_CHANGES, readChanges, stepBetween, takeBack, type Taken, withoutChanges } from "../../core/taste/changes.ts";
-import { EMPTY_FORM, joinForms, lean, type Leaning, readForm, say, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
+import { EMPTY_FORM, lean, readForm, say, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
 import { SAYS } from "./words.ts";
 
 /**
@@ -85,18 +85,13 @@ export class OwnList {
     const before = this.#now().form.games.find(({ id }) => id === game.id)?.verdict;
     const next = before === verdict ? null : verdict;
     if (next === null && before === undefined) return;
-    this.#step((form) => say(form, game, next, this.#tick()), { game: game.id, says: next ? SAYS[next].text : "Nothing said about it any more", about: game.name, verdict: next });
+    this.#step((form) => say(form, game, next, this.#tick()), { game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next });
   }
 
-  /** Corrects what the page believes about a trait. */
-  lean(word: { key: string; text: string }, leaning: Leaning | null) {
-    const says = leaning === null ? "Back to what your games say" : { for: "You go for it", either: "You don’t mind it either way", against: "It puts you off" }[leaning];
-    this.#step((form) => lean(form, word.key, leaning, this.#tick()), { says, about: word.text });
-  }
-
-  /** Adds the games of a file to those that are here. */
-  add(form: TasteForm) {
-    this.#step((before) => joinForms(before, form), { says: `Added ${games(form.games.length)} from your file` });
+  /** A word that the page has wrong about them no longer counts. Once more, and their games decide again whether it is true. */
+  turn(word: { key: string; text: string }) {
+    const isOut = this.#now().form.traits[word.key] === "either";
+    this.#step((form) => lean(form, word.key, isOut ? null : "either", this.#tick()), { says: isOut ? "Counts again" : "No longer counts", about: word.text });
   }
 
   forget() {

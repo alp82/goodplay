@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { EMPTY_FORM, FORM_VERSION, joinForms, lean, MOST_GAMES, readForm, say, type TasteForm } from "../core/taste/verdicts.ts";
+import { EMPTY_FORM, FORM_VERSION, lean, MOST_GAMES, readForm, say, type TasteForm } from "../core/taste/verdicts.ts";
 
 const form = (games: unknown[], traits: unknown = {}) => readForm({ goodplay: "taste", version: FORM_VERSION, games, traits });
 const said = ({ games }: TasteForm) => games.map(({ id, verdict }) => [id, verdict]);
@@ -62,22 +62,5 @@ describe("saying something", () => {
     say(start, { id: 1, name: "One" }, "no", 3);
     lean(start, "feel.fear", "for");
     expect(start).toEqual(before);
-  });
-});
-
-describe("a file that is opened where something was said already", () => {
-  const here: TasteForm = { ...EMPTY_FORM, games: [{ id: 1, verdict: "loved", at: 10 }, { id: 2, verdict: "fine", at: 20 }], traits: { "feel.fear": "for" } };
-  const file: TasteForm = { ...EMPTY_FORM, games: [{ id: 1, verdict: "no", at: 5 }, { id: 2, verdict: "loved", at: 30 }, { id: 3, verdict: "want", at: 15 }], traits: { "feel.calm": "for", "feel.fear": "against" } };
-
-  test("adds its games, and of two words about one game the newer counts", () => {
-    expect(said(joinForms(here, file))).toEqual([[1, "loved"], [3, "want"], [2, "loved"]]);
-  });
-
-  test("brings its corrected traits along", () => {
-    expect(joinForms(here, file).traits).toEqual({ "feel.calm": "for", "feel.fear": "against" });
-  });
-
-  test("changes nothing when it holds the same", () => {
-    expect(joinForms(here, here)).toEqual(here);
   });
 });

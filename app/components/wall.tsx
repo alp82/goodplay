@@ -20,6 +20,10 @@ const SCREENS: Screen[] = ["desk", "tablet", "phone"];
 const WIDEST = 1500;
 /** Roughly what the first screen of a computer holds. */
 const FIRST_SCREEN = 10;
+/** On a computer, a wall with something beside it is narrower. With more columns its small covers would be smaller than on a phone. */
+export const BESIDE = { columns: 8 };
+/** As narrow as such a wall gets. */
+const NARROWEST_BESIDE = 1000;
 
 interface WallProps<Game extends GameCard> {
   games: Game[];
@@ -37,8 +41,10 @@ interface WallProps<Game extends GameCard> {
   forBoth?: Game[];
   /** What the games were chosen by. When it changes, the covers that stay move to their new places. */
   chosenBy?: string;
-  /** For a wall where something else than the score makes a cover big. */
+  /** For a list where all covers are as big. Wherever sizes differ, they stand for the score. */
   sizeOf?: (game: Game) => CoverSize;
+  /** On a computer something stands beside this wall. */
+  beside?: boolean;
   /** Something that sets a game apart from the others here, as a sign on its cover. */
   sign?: (game: Game) => ReactNode;
   /** What stands below the note. Only the biggest covers have room for it. */
@@ -47,7 +53,7 @@ interface WallProps<Game extends GameCard> {
 
 /** Games as covers on a wall. The better the score of the chosen side, the bigger the cover. */
 export function Wall<Game extends GameCard>(props: WallProps<Game>) {
-  const { games, name = "wall", note, noteLines = 2, inOrder = false, first = false, forBoth = games, chosenBy = "", sizeOf, sign, more } = props;
+  const { games, name = "wall", note, noteLines = 2, inOrder = false, first = false, forBoth = games, chosenBy = "", sizeOf, beside = false, sign, more } = props;
   const list = useRef<HTMLUListElement>(null);
   // The arrow keys are a shortcut. Every cover is a link that Tab reaches too.
   useEffect(() => {
@@ -70,7 +76,7 @@ export function Wall<Game extends GameCard>(props: WallProps<Game>) {
   const withNotes = words.some((game) => game.note);
   const usual = forBoth.map((game) => sizeOf?.(game) ?? coverSize(game, "both"));
   const layouts = SCREENS.map((screen) => {
-    const wishes = { withNotes, inOrder };
+    const wishes = { withNotes, inOrder, ...(beside && screen === "desk" && BESIDE) };
     return { screen, layout: side === "both" ? layoutWall(sizes, screen, wishes) : layoutLike(usual, sizes, screen, wishes) };
   });
 
@@ -78,12 +84,12 @@ export function Wall<Game extends GameCard>(props: WallProps<Game>) {
   for (const { screen, layout } of layouts) {
     style[`--columns-${screen}`] = layout.columns;
     if (screen === "phone") continue;
-    const { height, lines } = captionStrip(words, screen, layout, noteLines);
+    const { height, lines } = captionStrip(words, screen, layout, noteLines, beside && screen === "desk" ? NARROWEST_BESIDE : undefined);
     style[`--lines-${screen}`] = lines;
     style[`--caption-${screen}`] = `${height}px`;
   }
   return (
-    <div className="wall">
+    <div className="wall" data-beside={beside || undefined}>
       <Hanging list={list} hungFor={`${side} ${chosenBy}`} style={style as CSSProperties}>
         {games.map((game, index) => {
           const places = layouts.map(({ screen, layout }) => ({ screen, columns: layout.columns, ...layout.places[index]! }));

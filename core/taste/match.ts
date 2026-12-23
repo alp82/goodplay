@@ -19,8 +19,8 @@ export type Level = "made" | "yours" | "worth" | "open" | "hardly" | "unknown";
 /**
  * From which share of all games on a level begins. Measured with games that
  * were hidden from the invented players: of those that were made for them they
- * liked 98%, of their kind 83%, of those worth a look 61%, of the open ones
- * 41%, and of the last ones 23%.
+ * liked 96%, of their kind 81%, of those worth a look 52%, of the open ones
+ * 38%, and of the last ones 24%.
  */
 const LEVELS: [Level, from: number][] = [["made", 0.98], ["yours", 0.9], ["worth", 0.8], ["open", 0.5], ["hardly", 0]];
 /** Above this doubt, the order of a loved game and one that wasn't for them is a coin toss. */

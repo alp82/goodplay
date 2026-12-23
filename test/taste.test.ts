@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { askNext } from "../core/taste/ask.ts";
 import { levelOf, placeOf, reasonsFor } from "../core/taste/match.ts";
 import { TasteSpace } from "../core/taste/space.ts";
-import { againstOf, strandsOf } from "../core/taste/strands.ts";
+import { againstOf, placesOf, strandsOf } from "../core/taste/strands.ts";
 import type { Shelf, Taste } from "../core/taste/taste.ts";
 import { strandOf, wallFor } from "../core/taste/wall.ts";
 import { type Kind, kindOf, makeFeel, makeShelf, OF_A_KIND, rowOf, rowsOf, tasteFor } from "./support/taste.ts";
@@ -110,7 +110,7 @@ describe("the kinds of games that somebody loves", () => {
   test("are found, the biggest first, each with words of its own", () => {
     const strands = strandsOf(taste({ loved: [...rowsOf("horror", 0, 3), ...rowsOf("farm", 0, 5)] }));
     expect(strands.map(({ rows }) => [...new Set(kinds(rows))])).toEqual([["farm"], ["horror"]]);
-    const words = strands.map(({ traits }) => addresses(traits.map((trait) => trait.column)));
+    const words = strands.map(({ traits }) => addresses(traits));
     expect(words[0]!.some((word) => ["make.farming", "feel.coziness", "feel.calm"].includes(word))).toBe(true);
     expect(words[1]).toContain("feel.fear");
     expect(words[0]!.filter((word) => words[1]!.includes(word))).toEqual([]);
@@ -124,11 +124,20 @@ describe("the kinds of games that somebody loves", () => {
 
   test("don't say a word any more that was corrected", () => {
     const loved = rowsOf("horror", 0, 4);
-    const words = (corrected: Parameters<typeof tasteFor>[3]) => strandsOf(taste({ loved }, corrected)).flatMap(({ traits }) => addresses(traits.map((trait) => trait.column)));
+    const words = (corrected: Parameters<typeof tasteFor>[3]) => strandsOf(taste({ loved }, corrected)).flatMap(({ traits }) => addresses(traits));
     expect(words({})).toContain("feel.fear");
     expect(words({ "feel.fear": "either" })).not.toContain("feel.fear");
     expect(words({ "feel.fear": "against" })).not.toContain("feel.fear");
     expect(words({ "feel.fear": "for" })).toContain("feel.fear");
+  });
+});
+
+describe("a word that somebody took out", () => {
+  test("stays with the games that it came from", () => {
+    const one = taste({ loved: [...rowsOf("farm", 0, 5), ...rowsOf("horror", 0, 3)], no: rowsOf("kart", 0, 3) }, { "feel.fear": "either", "move.racing": "either", "make.farming": "either" });
+    const places = placesOf(one, strandsOf(one), [...one.leanings.keys()]);
+    expect(places.kinds.map(addresses)).toEqual([["make.farming"], ["feel.fear"]]);
+    expect(addresses(places.against)).toEqual(["move.racing"]);
   });
 });
 

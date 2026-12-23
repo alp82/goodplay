@@ -31,7 +31,7 @@ const [celeste, rust] = [{ id: 7, name: "Celeste" }, { id: 9, name: "Rust" }];
 const said = ({ games }: TasteForm) => games.map(({ id, verdict }) => [id, verdict]);
 
 describe("what somebody says", () => {
-  test("is kept in this browser, with the name, for whoever opens the file", async () => {
+  test("is kept in this browser, with the name", async () => {
     store.sayOf(celeste, "loved");
     expect(JSON.parse(kept.get(KEY)!)).toMatchObject({ goodplay: "taste", version: FORM_VERSION, games: [{ id: 7, name: "Celeste", verdict: "loved" }] });
     expect([...kept.keys()]).toEqual([KEY]);
@@ -64,11 +64,12 @@ describe("what somebody says", () => {
 });
 
 describe("taking it back", () => {
-  test("goes step by step, also over a corrected trait and an opened file", () => {
+  test("goes step by step, also over a word that was taken out", () => {
+    const fear = { key: "feel.fear", text: "fear" };
     store.sayOf(celeste, "loved");
-    store.leanOn({ key: "feel.fear", text: "fear" }, "against");
-    store.addForm({ ...EMPTY_FORM, games: [{ ...rust, verdict: "no", at: 1 }] });
-    expect(said(store.formNow())).toEqual([[9, "no"], [7, "loved"]]);
+    store.turnWord(fear);
+    expect(store.formNow().traits).toEqual({ "feel.fear": "either" });
+    store.sayOf(rust, "no");
     store.undo();
     expect(said(store.formNow())).toEqual([[7, "loved"]]);
     store.undo();
@@ -76,6 +77,15 @@ describe("taking it back", () => {
     store.undo();
     store.undo();
     expect(store.formNow()).toEqual(EMPTY_FORM);
+  });
+
+  test("a word that was taken out can come back later, too", () => {
+    const fear = { key: "feel.fear", text: "fear" };
+    store.turnWord(fear);
+    store.sayOf(celeste, "loved");
+    store.turnWord(fear);
+    expect(store.formNow().traits).toEqual({});
+    expect(said(store.formNow())).toEqual([[7, "loved"]]);
   });
 
   test("also brings back everything that was forgotten", () => {

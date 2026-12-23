@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { GameCard } from "../core/catalog/search.ts";
 import type { Portrait, SmallGame, Why } from "../app/taste/answers.server.ts";
 import { dealAnew, EMPTY_TABLE, isSame, settle, type Table, tableOf } from "../app/taste/table.ts";
-import { butText, portraitText, togetherText, whyText } from "../app/taste/words.ts";
+import { butText, moreLovedText, tasteName, togetherText, whyText } from "../app/taste/words.ts";
 
 const game = (name: string): SmallGame => ({ id: name.length, name, slug: name.toLowerCase(), coverImageId: null });
 const why = (more: Partial<Why>): Why => ({ like: [], shared: [], but: [], ...more });
@@ -43,25 +43,34 @@ describe("what may not please", () => {
   });
 });
 
-describe("a taste as a sentence", () => {
-  const words = (...texts: string[]) => texts.map((text) => ({ key: text, text, much: 1 }));
-  const portrait = (kinds: string[][], against: string[] = []): Portrait => ({
-    kinds: kinds.map((texts) => ({ words: words(...texts), games: [] })), against: words(...against), alone: [], corrected: [], loved: 5, counted: 5, waiting: 0,
+describe("a taste in words", () => {
+  const portrait = (...kinds: string[][]): Portrait => ({
+    kinds: kinds.map((texts) => ({ words: texts.map((text) => ({ key: text, text: text.replace("not ", ""), out: text.startsWith("not ") })), games: [], loved: 3 })), against: [], alone: [], loved: 5,
   });
 
   test("says two loves one after the other", () => {
-    const two = portrait([["coziness", "gathering", "farming"], ["fear", "loneliness", "a hunter after you"]], ["matches"]);
-    expect(portraitText(two)).toBe("You go for coziness, gathering, farming, but also for fear, loneliness, a hunter after you. What puts you off: matches.");
-    expect(togetherText(two)).toBe("coziness and gathering, but also fear and loneliness");
+    expect(togetherText(portrait(["coziness", "gathering", "farming"], ["fear", "loneliness", "a hunter after you"]))).toBe("coziness and gathering, but also fear and loneliness");
   });
 
   test("has more words for a single love", () => {
-    expect(togetherText(portrait([["runs", "triumph", "jumping", "pressure"]]))).toBe("runs, triumph, and jumping");
+    expect(togetherText(portrait(["runs", "triumph", "jumping", "pressure"]))).toBe("runs, triumph, and jumping");
   });
 
-  test("is honest when the games have little in common", () => {
-    expect(portraitText(portrait([[]]))).toBe("The games you loved have little in common yet.");
+  test("says nothing when the games have little in common", () => {
     expect(togetherText(portrait([]))).toBeNull();
+  });
+
+  test("leaves out a word that they took out", () => {
+    expect(togetherText(portrait(["not fear", "sneaking", "loneliness"]))).toBe("sneaking and loneliness");
+  });
+
+  test("is named after the word that says the most", () => {
+    expect(tasteName("a hero with a personality")).toBe("A hero with a personality");
+    expect(tasteName("“one more go”")).toBe("One more go");
+  });
+
+  test("says how many loved games are still missing", () => {
+    expect([1, 2, 3].map(moreLovedText)).toEqual(["One more game you loved", "Two more games you loved", "Three games you loved"]);
   });
 });
 

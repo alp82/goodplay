@@ -112,13 +112,13 @@ describe("signing up", () => {
     const device = new Device();
     device.list.say(CELESTE, "loved");
     device.list.say(HADES, "no");
-    device.list.lean({ key: "weather.storm", text: "storms" }, "for");
+    device.list.turn({ key: "weather.storm", text: "storms" });
     const before = device.list.state.form;
     expect(await device.signIn(me)).toBe(true);
     expect(device.list.state.step).toMatchObject({ says: "Your 2 games are in your account now", undone: true });
     const kept = await readList(sql, me);
     expect(kept.games).toEqual(before.games.map(({ id, verdict, at }) => ({ id, verdict, at })));
-    expect(kept.traits).toEqual({ "weather.storm": "for" });
+    expect(kept.traits).toEqual({ "weather.storm": "either" });
     expect(device.list.state.form.games.map(({ name }) => name)).toEqual(["Celeste", "Hades"]);
     expect(device.list.state.link).toMatchObject({ is: "in", account: me });
   });

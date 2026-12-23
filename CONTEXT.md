@@ -101,7 +101,7 @@ A keyword that isn't a trait, such as "british accent". It helps a little to put
 A game that IGDB itself calls similar. It gets ahead a little in the order, and is never a reason: for a game it knows little about, IGDB names the same few games again and again.
 
 **Reason**
-The short line that says why a game is suggested, made from the traits that weigh most. It names the most specific traits and each only once. A common trait alone, such as "role-playing", is a weak reason: such a game comes last and only when there are few others. Without a reason a game isn't suggested, so a game nobody has described has no similar games.
+The short line that says why a game is suggested, made from the traits that weigh most. It names the most specific traits and each only once. A common trait alone, such as "role-playing", is a weak reason: such a game comes last and only when there are few others. Without a reason a game isn't suggested, so a game nobody has described has no similar games. Where both games have a fingerprint, the reason names what they have in common by it.
 
 ## Fingerprints
 
@@ -139,6 +139,30 @@ A fingerprint that has all the answers it needs.
 **Judged game**
 The best known form of a game. Its fingerprint also stands for the ports, remasters and expanded versions, and for bundles in which it is the best known game.
 
+## Finding by feel
+
+**Aspect**
+The smallest thing one can ask for: a score, a flag, one choice of a fingerprint trait, or a blend. Its _address_, such as `feel.tension` or `world.places.ship`, stands in links.
+
+**Blend**
+One word for what the list has in several places. "Ships" is the place, the vehicle and the sailing. It has as much of it as the strongest of its parts.
+
+**Start game**
+A game that a search begins with: "like Oxenfree".
+
+**Wish**
+An aspect that somebody wants more of, less of or never. Its _degree_ says how far to go: a little or a lot.
+
+**Likeness**
+How alike two games are by their fingerprints. Its _points_ go from 0 to 100, and 15 is a game picked at random.
+
+**Fit**
+How well a game suits a whole search, from 0 to 100: its likeness to the start games together with the wishes.
+_Avoid_: score (that is what critics and players say)
+
+**Essence**
+The six scores that make a game what it is, compared with all others.
+
 ## Somebody's own taste
 
 **Verdict**
@@ -155,16 +179,16 @@ What follows from a form: how well every game fits. It lives as long as one requ
 A group of loved games that have something in common, such as cozy farms. Somebody can have up to four, and each gets its share of the wall. In the code it is a _strand_.
 
 **Leaning**
-What somebody corrected about a fingerprint trait: they go for it, they don't mind it, or it puts them off. It counts before what the games say.
+What somebody corrected about a fingerprint trait: they go for it, it says nothing about them, or it puts them off. It counts before what the games say. Pages ask only for the second one: a press empties the heart of the word.
 
 **Portrait**
-What Goodplay has understood, in big words: one line for each kind, and one for what puts them off. Every word can be corrected.
+What Goodplay has understood: a tile of loved covers for each kind, with the words that they have in common. Every word can be taken out.
 
 **Own match**
 How well one game fits somebody, as one of six _levels_ in words, from "Made for you" to "Probably not for you", or "Hard to say". It is never a number, so that nobody takes it for the score. It has nothing to do with the _match_ of a Steam app.
 
 **Long shot**
-A good game that is unlike everything somebody named, and still has a lot of what they love. One hangs on their wall now and then, and says so.
+A good game that is unlike everything somebody named, and still has a lot of what they love. One hangs on their wall now and then. Pages call it "Surprise".
 
 **Waiting**
 A game with a verdict and without a fingerprint. It counts as soon as it has one.

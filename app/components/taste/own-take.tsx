@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "react-router";
 import { withSide } from "../../../core/catalog/query.ts";
 import type { Verdict } from "../../../core/taste/verdicts.ts";
@@ -6,7 +6,6 @@ import type { OwnMatch } from "../../taste/answers.server.ts";
 import { type Answered, useAnswer } from "../../taste/ask.ts";
 import { useIsHere, useTaste, useVerdict } from "../../taste/store.ts";
 import { butText, LEVEL_WORDS, whyText } from "../../taste/words.ts";
-import { Icon } from "../icons";
 import { useSide } from "../side";
 import { type Sayable, SayButtons } from "./say";
 
@@ -33,37 +32,42 @@ export function OwnTake({ game, own }: { game: Sayable; own: Answered<OwnMatch |
         <SayButtons game={game} keys />
       </fieldset>
       <output className="take-words">
-        <Words match={own.data ?? null} waiting={own.waiting} failed={own.failed} verdict={verdict} />
+        <Words match={own.data ?? null} waiting={own.waiting} failed={own.failed} again={own.again} verdict={verdict} />
       </output>
     </section>
   );
 }
 
-function Words({ match, waiting, failed, verdict }: { match: OwnMatch | null; waiting: boolean; failed: boolean; verdict: Verdict | undefined }) {
+function Words({ match, waiting, failed, again, verdict }: { match: OwnMatch | null; waiting: boolean; failed: boolean; again: () => void; verdict: Verdict | undefined }) {
   const side = useSide();
   const home = (text: string) => <Link to={withSide("/for-you", side)}>{text}</Link>;
-  if (verdict && verdict !== "want") {
-    return <Take title={SAID[verdict]}>{verdict === "loved" ? <>It shapes the {home("games for you")}.</> : <>That helps, too: it shapes the {home("games for you")}.</>}</Take>;
-  }
+  if (verdict && verdict !== "want") return <Take title={SAID[verdict]}>{home("Games for you")}</Take>;
   // While the answer is on its way the place is kept, so that nothing jumps.
   if (!match && waiting) return null;
-  if (failed) return <Take title="Is it for you?">The answer didn’t arrive. Load the page again to ask once more.</Take>;
-  if (!match || match.missing > 0) {
+  if (failed) {
     return (
       <Take title="Is it for you?">
-        {match ? `${["", "One more game", "Two more games"][match.missing] ?? "Three games"} you loved, and Goodplay can tell.` : "Say what you loved, and Goodplay can tell."} {home("Start here")}
+        The answer didn’t arrive.{" "}
+        <button type="button" className="link" onClick={again}>
+          Try again
+        </button>
       </Take>
     );
   }
-  if (match.unknown || match.level === null) return <Take title="Is it for you?">Nobody has described this game yet, so there is nothing to compare.</Take>;
+  if (!match || match.missing > 0) return <Take title="Is it for you?">{home(`Pick ${["", "one more game", "two more games"][match?.missing ?? 3] ?? "three games"} you loved`)}</Take>;
+  if (match.unknown || match.level === null) return <Take title={LEVEL_WORDS.unknown}>Nobody has described this game yet.</Take>;
   const { like, shared, but } = match.why;
   const why = whyText({ like, shared, but: [] });
   return (
     <Take title={LEVEL_WORDS[match.level]} level={match.level}>
-      {match.level === "hardly" && but.length > 0 ? null : why && <>{why}. </>}
+      {why && !(match.level === "hardly" && but.length > 0) && (
+        <>
+          <Lit text={why} words={shared} as="yours" />.{" "}
+        </>
+      )}
       {but.length > 0 && (
         <span className="take-but">
-          {match.level === "hardly" ? "It has" : "But also"} {butText(but)}.
+          {match.level === "hardly" ? "It has" : "But also"} <Lit text={butText(but)} words={but.map(({ word }) => word)} as="off" />.
         </span>
       )}
       {!why && but.length === 0 && "It has little to do with the games you know."}
@@ -71,14 +75,28 @@ function Words({ match, waiting, failed, verdict }: { match: OwnMatch | null; wa
   );
 }
 
-/** The play sign from the middle of the mark is whoever plays. */
+/** Words have the color here that they have among the game's own words beside the cover, so that one shows what the other means. */
+function Lit({ text, words, as }: { text: string; words: string[]; as: "yours" | "off" }) {
+  const at = (word: string) => text.toLowerCase().indexOf(word.toLowerCase());
+  const found = words.filter((word) => at(word) >= 0).toSorted((a, b) => at(a) - at(b));
+  const ends = found.map((word) => at(word) + word.length);
+  return (
+    <>
+      {found.map((word, index) => (
+        <Fragment key={word}>
+          {text.slice(ends[index - 1] ?? 0, at(word))}
+          <span data-taste={as}>{text.slice(at(word), ends[index])}</span>
+        </Fragment>
+      ))}
+      {text.slice(ends.at(-1) ?? 0)}
+    </>
+  );
+}
+
 function Take({ title, level, children }: { title: string; level?: string; children: ReactNode }) {
   return (
     <span className="take" data-level={level} key={title}>
-      <b>
-        <Icon name="play" />
-        {title}
-      </b>
+      <b>{title}</b>
       <span>{children}</span>
     </span>
   );

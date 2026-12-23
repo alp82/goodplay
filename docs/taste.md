@@ -4,13 +4,14 @@ Somebody says what they think of games they have played, and Goodplay finds game
 
 ## Where the list lives
 
-In the storage of their browser, under `goodplay.taste`. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with a verdict and a time each, and the traits they corrected.
+In the storage of their browser, under `goodplay.taste`. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with a verdict and a time each, and the words they took out.
 
 **Without an account it is nowhere else.** Somebody with an account has a copy there, so that all their devices show the same, see [`accounts.md`](accounts.md#one-list-on-every-device). How a taste is learned is the same for both:
 
 - **The server works everything out anew for each question.** A page sends the list along in the body of a `POST` to `/taste/games`, `/taste/ask`, `/taste/match`, `/taste/cards` or `/taste/feel`, also for somebody with an account. The names of the games stay in the browser.
 - **Nothing of that stays there.** No table, no log, no copy in between. An error logs only its name, because one from the database can hold the games that were asked for. What the server keeps in memory is how alike games are, which says nothing about a person.
 - **`test/taste-pages.test.ts` compares every table** before and after all these questions, and searches everything that was logged, also when the database breaks.
+- **"Forget everything" empties it**, in the account as well, and "Undo" brings it back until the page is closed.
 
 ## How a taste is learned
 
@@ -21,40 +22,41 @@ In the storage of their browser, under `goodplay.taste`. [`core/taste/verdicts.t
 3. **Games of the same time say more about each other.** Half of what one says about another fades with the years between them.
 4. **"Not for me" weighs less and reaches less far than "loved it".** People drop a game for one small reason, and that says little about the games around it.
 5. **How good a game is counts a little.** It decides between games that fit the same. How well a game is known doesn't count, or the wall would show what everybody knows.
-6. **A trait that somebody corrected** no longer makes two games alike. It counts for itself.
+6. **A word that somebody took out** no longer makes two games alike. The form can also say that they go for a trait or that it puts them off, and then it counts for itself. No page asks for that at the moment.
 
 From the same numbers come the kinds of games they love ([`strands.ts`](../core/taste/strands.ts)), the wall with a fair share for each kind and a long shot now and then ([`wall.ts`](../core/taste/wall.ts)), the words on a game's page ([`match.ts`](../core/taste/match.ts)) and the next question at the start ([`ask.ts`](../core/taste/ask.ts)).
 
-No code there knows a particular trait, and a game counts as soon as it has a fingerprint. Until then a verdict about it waits, and the page says how many do.
+No code there knows a particular trait, and a game counts as soon as it has a fingerprint. Until then a verdict about it waits.
 
 ## How we know that it works
 
 There are no real ratings to measure with. So 33 invented players in [`players.ts`](../core/taste/players.ts) say what they love, find fine and don't want. `npm run taste` hides a quarter of what each of them said, four times, and looks where the loved games turn up among all the others. It takes a few seconds, reads the catalog and changes nothing.
 
-Measured on 23 December 2026 with 2,328 games, for the 14 players whom nobody had looked at while the numbers were tuned:
+Measured on 23 December 2026 with 5,502 games, for the 14 players whom nobody had looked at while the numbers were tuned:
 
 | What picks the games | Hidden games among the first 24 | Among the first 100 | How often before a game that wasn't for them |
 |---|---:|---:|---:|
-| Their taste | 32% | 62% | 81% |
-| Their taste, mixed for the wall | 32% | 59% | 79% |
-| Games most like the loved ones | 21% | 43% | 69% |
+| Their taste | 19% | 46% | 79% |
+| Their taste, mixed for the wall | 22% | 44% | 80% |
+| Games most like the loved ones | 15% | 35% | 69% |
 | The best known games | 5% | 14% | 20% |
 | The best scored games | 3% | 12% | 34% |
 
-- **It learns fast.** With one loved game, and nothing else said, 29% of the others are among the first 100. With three it is 45%, with eight 58%.
+- **The more games, the lower the first two columns.** With 2,328 games they said 32% and 62%, because fewer games competed for the same places. So compare only numbers from the same day. The last column stays about the same.
+- **It learns fast.** With one loved game, and nothing else said, 25% of the others are among the first 100. With three it is 37%, with eight 50%.
 - **Several tastes stay apart.** For players with more than one, every kind that was found hangs among the first 24.
-- **The words on a game's page hold.** Over all 33 players, they liked 98% of the hidden games that got "Made for you", 83% of "Your kind of game", 61% of "Worth a look", 41% of "Could go either way" and 23% of "Probably not for you". "Hard to say" stands on a quarter of all pages.
+- **The words on a game's page hold.** Over all 33 players, they liked 96% of the hidden games that got "Made for you", 81% of "Your kind of game", 52% of "Worth a look", 38% of "Could go either way" and 24% of "Probably not for you".
 
 ### Before you change a number
 
-- **Only the blind players count.** The other 19 were used for tuning, and the taste does better with them (74% among the first 100).
+- **Only the blind players count.** The other 19 were used for tuning, and the taste does better with them (65% among the first 100).
 - **Whoever tunes with a blind player has used them up.** Move them to `KNOWN` and have new ones written by somebody who doesn't know the method. This has happened once.
 - **Look at each player, and not only at the average.** `npm run taste` lists them all.
 - **Measure the words again** when `value` or `doubt` changes. Their limits are in `match.ts`.
 
 ### What it can't do
 
-- **A taste without a pattern stays hard.** The invented ninth-grader loves Fortnite, Roblox, Undertale, Geometry Dash and Five Nights at Freddy's: what friends play, and what one hears about at school. These games have less in common than those of anybody else, and about 29 others are nearer to each of them than the next one they love. Among the first 100 are 38% of the hidden ones. All their games have a fingerprint, so more fingerprints don't change that.
+- **A taste without a pattern stays hard.** The invented ninth-grader loves Fortnite, Roblox, Undertale, Geometry Dash and Five Nights at Freddy's: what friends play, and what one hears about at school. These games have less in common than those of anybody else, and among 2,328 games about 29 others were nearer to each of them than the next one they love. Among the first 100 are 38% of the hidden ones. All their games have a fingerprint, so more fingerprints don't change that.
 - **It knows a game and not the evening.** For that there is `/feel`, where "and for me" puts both together.
 
 ### Tried and left out

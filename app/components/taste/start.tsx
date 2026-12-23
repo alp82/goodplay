@@ -122,7 +122,6 @@ export function Start({ first, onDone, children }: StartProps) {
         <h1 className="headline" key={question}>
           {QUESTIONS[question]}
         </h1>
-        <p>Take the games you know. Each one tells Goodplay what to ask next.</p>
       </header>
       <div className="start-tools">
         <fieldset className="stamps" aria-label="What a tap on a cover says" data-stamp={question}>
@@ -205,7 +204,7 @@ function Dock({ ref, loved, no, portrait, canUndo, onNo, onDone }: DockProps) {
       <output className="dock-says">
         {missing > 0 ? (
           <span key={missing}>
-            <b>{loved.length === 0 ? `${COUNTS[ENOUGH_LOVED]} games you loved` : `${COUNTS[missing]} more`}</b> and your wall begins.
+            <b>{loved.length === 0 ? `${COUNTS[ENOUGH_LOVED]} games you loved` : `${COUNTS[missing]} more`}</b> and Goodplay finds games for you.
           </span>
         ) : (
           <span key={says ?? "more"}>
@@ -214,7 +213,7 @@ function Dock({ ref, loved, no, portrait, canUndo, onNo, onDone }: DockProps) {
                 You seem to go for <b>{says}</b>.
               </>
             ) : (
-              <b>That is enough to begin.</b>
+              <b>{loved.length} games you loved</b>
             )}{" "}
             {!no && loved.length > ENOUGH_LOVED && (
               <button type="button" className="link" onClick={onNo}>
@@ -230,7 +229,7 @@ function Dock({ ref, loved, no, portrait, canUndo, onNo, onDone }: DockProps) {
         </button>
       )}
       <button type="button" className="button dock-go" disabled={missing > 0} onClick={onDone} data-stop="">
-        Show my games
+        Games for me
       </button>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Leaning, TasteForm, Verdict } from "../../core/taste/verdicts.ts";
+import type { Verdict } from "../../core/taste/verdicts.ts";
 import { type ListState, NOTHING, OwnList } from "./list.ts";
 
 /** The one list of this page. Every tab reads and writes the same entries of the browser's storage, see `list.ts`. */
@@ -23,10 +23,8 @@ export const followList = subscribe;
 
 /** Says what somebody thinks of a game. The same word again takes it back. */
 export const sayOf = (game: { id: number; name: string }, verdict: Verdict | null) => ownList.say(game, verdict);
-/** Corrects what the page believes about a trait. */
-export const leanOn = (word: { key: string; text: string }, leaning: Leaning | null) => ownList.lean(word, leaning);
-/** Adds the games of a file to those that are here. */
-export const addForm = (form: TasteForm) => ownList.add(form);
+/** A word that the page has wrong about them no longer counts. Once more, and their games decide again whether it is true. */
+export const turnWord = (word: { key: string; text: string }) => ownList.turn(word);
 export const forgetAll = () => ownList.forget();
 export const undo = () => ownList.undo();
 export const clearStep = () => ownList.clearStep();
