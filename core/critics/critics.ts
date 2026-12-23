@@ -1,5 +1,5 @@
 import type { Fragment, Queryable } from "../db/client.ts";
-import { readScores } from "./scores.ts";
+import { inShort, readScores } from "./scores.ts";
 
 /** One review as a source has it. */
 export interface StoredReview {
@@ -11,10 +11,11 @@ export interface StoredReview {
 /** What one magazine thinks of a game. */
 export interface Critic {
   name: string;
-  /** As the magazine gave them. More than one when several people or versions got a score of their own. */
-  scores: string[];
-  /** All of them together, from 0 to 100. */
+  /** As the magazine gave it, on its own scale: "8.4/10". */
+  score: string;
+  /** From 0 to 100. The average when it gave several. */
   value: number;
+  /** Where its review can be read. */
   url: string | null;
 }
 
@@ -33,13 +34,8 @@ export function criticsOf(sources: StoredReview[][]): Critic[] {
         known.url ??= url;
         continue;
       }
-      const values = said.flatMap(({ score }) => readScores(score));
-      critics.set(key, {
-        name: said[0]!.reviewer,
-        scores: [...new Set(said.map(({ score }) => score))],
-        value: values.reduce((sum, value) => sum + value, 0) / values.length,
-        url,
-      });
+      const scores = said.flatMap(({ score }) => readScores(score));
+      critics.set(key, { name: said[0]!.reviewer, score: inShort(scores), value: scores.reduce((sum, { value }) => sum + value, 0) / scores.length, url });
     }
   }
   return [...critics.values()];
@@ -80,8 +76,25 @@ export const reviewsOf = (sql: Queryable, which: Fragment): Fragment => sql`
 export const bySource = (reviews: GameReview[]): StoredReview[][] =>
   (["wikipedia", "wikidata"] as const).map((origin) => reviews.filter((review) => review.origin === origin));
 
-/** What single critics said about a game, those with a review to read first. */
-export async function readCritics(sql: Queryable, gameId: number): Promise<Critic[]> {
+/** Where a reader finds the table or the statement itself. */
+export const sourcePage = ({ title, item }: Pick<GameReview, "title" | "item">): string =>
+  title === null
+    ? `https://www.wikidata.org/wiki/${item}`
+    : `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(" ", "_")).replaceAll("%2F", "/").replaceAll("%3A", ":")}`;
+
+export interface Critics {
+  /** Those with a review to read come first. */
+  said: Critic[];
+  /** Who collected them, for the credit. */
+  from: { name: string; url: string }[];
+}
+
+/** What single critics said about a game. */
+export async function readCritics(sql: Queryable, gameId: number): Promise<Critics> {
   const reviews = await sql<GameReview[]>`${reviewsOf(sql, sql`e.game_id = ${gameId}`)}`;
-  return criticsOf(bySource([...reviews])).toSorted((a, b) => Number(b.url !== null) - Number(a.url !== null) || a.name.localeCompare(b.name));
+  const pages = new Map(reviews.map((review) => [review.title === null ? "Wikidata" : "Wikipedia", sourcePage(review)]));
+  return {
+    said: criticsOf(bySource([...reviews])).toSorted((a, b) => Number(b.url !== null) - Number(a.url !== null) || a.name.localeCompare(b.name)),
+    from: [...pages].map(([name, url]) => ({ name, url })),
+  };
 }

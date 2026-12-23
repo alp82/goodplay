@@ -1,4 +1,4 @@
-import { isFromCollector, MAGAZINES } from "../critics/magazines.ts";
+import { isFromCollector, MAGAZINES } from "../critics/index.ts";
 import { isAllowedUrl } from "../wikidata/links.ts";
 import { linkIn, namedFootnotes, plainText, splitFootnotes, templatesIn } from "./markup.ts";
 

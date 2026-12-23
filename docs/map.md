@@ -6,8 +6,9 @@ What lives where, how things flow, and where newcomers break something. How to a
 
 | Part | What it owns | Nobody else |
 |---|---|---|
-| `core/igdb/`, `core/steam/`, `core/wikidata/` | Asking a source, and storing what it said | asks a source |
+| `core/igdb/`, `core/steam/`, `core/wikidata/`, `core/wikipedia/` | Asking a source, and storing what it said | asks a source |
 | `core/matching/`, `core/wikidata/match.ts` | Which id belongs to which game. A person can decide with `npm run match` | trusts an id |
+| `core/critics/` | Which magazines we hear, what "8.4/10" or "B+" is worth, and one value for each game from its critics | reads a critic's score |
 | `core/scoring/` | The score, and the history of every value | calculates one |
 | `core/catalog/` | The list of games: rebuilding it, searching it, the address of a search | queries `catalog` for a page |
 | `core/similarity/` | Games alike by IGDB's terms, and the words for that | |
@@ -43,8 +44,8 @@ What lives where, how things flow, and where newcomers break something. How to a
 
 ## From a source to a page
 
-1. `npm run import`, `steam` and `wikidata` store what was said: `games`, `external_ids`, `observations`, `wikidata_…`. A new value ends the old row and adds one.
-2. `rebuildAll` calculates the rest in one transaction: `foldings`, the decisions in `external_ids`, `game_scores`, `catalog`, `search_names`, `search_words`. After that come `similar_games`.
+1. `npm run import`, `steam`, `wikidata` and `wikipedia` store what was said: `games`, `external_ids`, `observations`, `wikidata_…`, `wikipedia_…`. A new value ends the old row and adds one.
+2. `rebuildAll` calculates the rest in one transaction: `foldings`, the decisions in `external_ids`, the `observations` that come from single critics, `game_scores`, `catalog`, `search_names`, `search_words`. After that come `similar_games`.
 3. Pages read what was calculated, and nothing else.
 
 Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts` calculates `fingerprints`, and `core/feel/memory.ts` takes in new ones every ten seconds.
@@ -54,6 +55,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | About | The truth | Made from it |
 |---|---|---|
 | What IGDB says about a game | `games` and `releases`. The names of its genres, themes, modes and keywords are in `terms` | `catalog` |
+| What a critic gave | `wikipedia_reviews` and `wikidata_reviews`, as written, and the reading of it in `core/critics/scores.ts` | `observations` of the source `wikipedia` |
 | A score | `observations`, and the rule in `core/scoring/score.ts` | `game_scores`, `catalog` |
 | Which game an id is | a person's decision in `external_ids`, then the rules | the rest of `external_ids` |
 | What a game feels like | `fingerprint_answers` | `fingerprints` |

@@ -7,6 +7,7 @@ import type { GameCard } from "../../core/catalog/search.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
 import { Cover, coverArt } from "../components/cover";
+import { Critics } from "../components/critics";
 import { OwnFeel } from "../components/feel/own-feel";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
@@ -60,7 +61,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, words, why }: Route.ComponentProps["loaderData"]) {
+function Page({ game, sources, critics, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, words, why }: Route.ComponentProps["loaderData"]) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
@@ -117,6 +118,7 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
               </div>
               <Verdict game={game} />
               <Sources sources={sources} scored={game.scoreState === "complete"} />
+              <Critics critics={critics} />
             </section>
           </div>
         </header>
@@ -311,7 +313,7 @@ function sideText(score: number | null, votes: number, one: string, more: string
   return score === null ? `Too few ${more} for a score (${count})` : `from ${count}`;
 }
 
-const SOURCE_NAMES = { igdb: "IGDB", steam: "Steam" } as const;
+const SOURCE_NAMES = { igdb: "IGDB", steam: "Steam", wikipedia: "Wikipedia" } as const;
 
 function Sources({ sources, scored }: { sources: SourceScore[]; scored: boolean }) {
   if (sources.length === 0) return null;
@@ -341,7 +343,7 @@ function Sources({ sources, scored }: { sources: SourceScore[]; scored: boolean 
               <td>
                 {source.urls.map((url, index) => (
                   <a key={url} href={url}>
-                    Read on {SOURCE_NAMES[source.source]}
+                    Read on {url.startsWith("https://www.wikidata.org/") ? "Wikidata" : SOURCE_NAMES[source.source]}
                     {source.urls.length > 1 && ` (${index + 1})`}
                     <Icon name="out" />
                   </a>

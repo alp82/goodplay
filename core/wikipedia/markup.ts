@@ -57,7 +57,7 @@ const nameIn = (attributes: string) => /\bname\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\
 export function namedFootnotes(text: string): Map<string, string> {
   const notes = new Map<string, string>();
   for (const [, attributes, content] of text.matchAll(FOOTNOTE)) {
-    const name = nameIn(attributes!);
+    const name = nameIn(attributes ?? "");
     if (name && content && !notes.has(name)) notes.set(name, content);
   }
   return notes;

@@ -22,7 +22,7 @@ create table wikipedia_reviews (
   url text,
   primary key (page_id, position)
 );
-comment on table wikipedia_reviews is 'One row for each magazine. Never one that collects reviews, such as Metacritic, GameRankings or OpenCritic';
+comment on table wikipedia_reviews is 'One row for each score of a magazine. Never one of a site that only collects the scores of others';
 comment on column wikipedia_reviews.score is 'As written: "8.4/10", "32/40" or "B+". What it is worth is decided in a rebuild';
 
 -- When all articles were listed, so that a stopped run goes on instead of listing again.

@@ -1,3 +1,12 @@
+export interface Score {
+  /** From 0 to 100. */
+  value: number;
+  /** As the magazine wrote it, without its scale: "8.4" or "B+". */
+  amount: string;
+  /** "/10" or "%", and nothing for a grade. */
+  scale: string;
+}
+
 /** "8.4/10", "4 of 5" and "32 out of 40", but not a date and not "7/8/9". */
 const OF_SCALE = /(?<![\d/.,])(\d+(?:[.,]\d+)?)\s*(?:\/|(?:out )?of)\s*(\d+(?:\.\d+)?)(?![\d/]|\.\d|\s*%)/g;
 const PERCENT = /(?<![\d/.,])(\d+(?:[.,]\d+)?)\s*%/g;
@@ -5,25 +14,39 @@ const PERCENT = /(?<![\d/.,])(\d+(?:[.,]\d+)?)\s*%/g;
 const SMALLEST_SCALE = 4;
 
 /**
- * Every score in what a magazine said, from 0 to 100. A number without its
- * scale could be anything, and "Recommended" is no number, so both are left out.
+ * Every score in what a magazine said. A number without its scale could be
+ * anything, and "Recommended" is no number, so both are left out.
  */
-export function readScores(text: string): number[] {
-  const number = (digits: string) => Number(digits.replace(",", "."));
-  const scores = [
-    ...[...text.matchAll(OF_SCALE)].flatMap(([, value, scale]) => (Number(scale) >= SMALLEST_SCALE ? (100 * number(value!)) / Number(scale) : [])),
-    ...[...text.matchAll(PERCENT)].map(([, value]) => number(value!)),
-  ].filter((score) => score <= 100);
-  return scores.length > 0 ? scores : text.split(/[,;]/).flatMap((part) => gradeIn(part) ?? []);
+export function readScores(text: string): Score[] {
+  const numbers = [
+    ...[...text.matchAll(OF_SCALE)].map(([, amount = "", scale]) => scoreOf(amount, Number(scale), `/${Number(scale)}`)),
+    ...[...text.matchAll(PERCENT)].map(([, amount = ""]) => scoreOf(amount, 100, "%")),
+  ].filter(({ value, scale }) => value <= 100 && (scale === "%" || Number(scale.slice(1)) >= SMALLEST_SCALE));
+  return numbers.length > 0 ? numbers : text.split(/[,;]/).flatMap((part) => gradeIn(part) ?? []);
+}
+
+function scoreOf(written: string, most: number, scale: string): Score {
+  const amount = written.replace(",", ".");
+  return { value: (100 * Number(amount)) / most, amount, scale };
 }
 
 /** "B+", also with a platform beside it: "PSP: B+" or "B+ (Wii)". */
-function gradeIn(text: string): number | undefined {
-  const grade = text.replace(/\([^)]*\)/g, "").replace(/^[^:]*:/, "").trim().replace(/[−–]/, "-");
-  return GRADES[grade];
+function gradeIn(text: string): Score | undefined {
+  const amount = text.replace(/\([^)]*\)/g, "").replace(/^[^:]*:/, "").trim().replace(/[-–]$/, "−");
+  const value = GRADES[amount];
+  return value === undefined ? undefined : { value, amount, scale: "" };
 }
 
 /** What a grade is worth, from an A+ in steps down to an F. */
 const GRADES: Readonly<Record<string, number>> = {
-  "A+": 100, A: 95, "A-": 91, "B+": 87, B: 83, "B-": 78, "C+": 73, C: 68, "C-": 62, "D+": 56, D: 50, "D-": 43, F: 25,
+  "A+": 100, A: 95, "A−": 91, "B+": 87, B: 83, "B−": 78, "C+": 73, C: 68, "C−": 62, "D+": 56, D: 50, "D−": 43, F: 25,
 };
+
+/** All scores of one magazine in one: "8/10", or "7–9/10" when its people or the versions of a game got different ones. */
+export function inShort(scores: Score[]): string {
+  const [first] = scores as [Score];
+  const alike = scores.filter(({ scale }) => scale === first.scale).toSorted((a, b) => a.value - b.value);
+  const [lowest, highest] = [alike[0]!, alike.at(-1)!];
+  if (first.scale === "" || lowest.value === highest.value) return `${first.amount}${first.scale}`;
+  return `${lowest.amount}–${highest.amount}${first.scale}`;
+}

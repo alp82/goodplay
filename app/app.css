@@ -1475,6 +1475,58 @@ body:has(.scene) .search-form {
   width: 18px;
   height: 18px;
 }
+.magazines {
+  margin-top: 26px;
+}
+.magazines h3 {
+  font-size: 0.9375rem;
+  font-weight: 660;
+}
+.magazines ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 0 18px;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+.magazines li {
+  border-top: 1px solid var(--line);
+}
+.magazines li > :is(a, span) {
+  color: var(--ink-2);
+}
+.magazines li,
+.magazines a {
+  position: relative;
+  display: block;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.magazines li:not(:has(a)),
+.magazines a {
+  padding: 10px 0 12px;
+}
+.magazines li:has(a) {
+  padding: 0;
+}
+.magazines strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 1.3125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--critics);
+}
+.magazines a:hover :is(strong, span) {
+  text-decoration: underline;
+}
+.magazines .icon {
+  position: absolute;
+  top: 14px;
+  right: 0;
+  width: 18px;
+  height: 18px;
+}
 .source-credit {
   margin-top: 12px;
   font-size: 0.8125rem;

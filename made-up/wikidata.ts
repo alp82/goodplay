@@ -8,6 +8,8 @@ export interface MadeUpItem {
   aliases?: Record<string, string[]>;
   /** The values of each property. The ones that lead to other items or to websites are written out. */
   claims: Record<string, (string | { value: string; number?: string; deprecated?: true })[]>;
+  /** Scores that others gave, by the reviewer's item, and where somebody found them. */
+  reviews?: { by: string; score: string; url?: string; statedIn?: string; deprecated?: true }[];
   /** Addresses of Wikipedia articles. */
   articles?: string[];
 }
@@ -31,8 +33,8 @@ export function madeUpItems(): MadeUpItem[] {
       claims: {
         P31: [GAME], P577: ["2018-10-04T00:00:00Z"], P5794: [igdb("ashfall-keep", 1)], P1733: [madeUpAppId(1)],
         P6337: ["Made-up:Ashfall_Keep"], P6262: ["gamicus:Ashfall_Keep", "made-up:Ashfall_Keep"], P4477: ["made-up-ashfall-keep"],
-        // What must never get in: a review score, and ids at OpenCritic and Metacritic.
-        P444: ["FORBIDDEN 84/100"], P2864: ["FORBIDDEN-1"], P1712: ["game/pc/FORBIDDEN-2"], P12054: ["FORBIDDEN-3"], P12078: ["FORBIDDEN-4"],
+        // What must never get in: ids at OpenCritic and Metacritic.
+        P2864: ["FORBIDDEN-1"], P1712: ["game/pc/FORBIDDEN-2"], P12054: ["FORBIDDEN-3"], P12078: ["FORBIDDEN-4"],
       },
       articles: ["https://de.wikipedia.org/wiki/Made-up_Aschenfeste", "https://en.wikipedia.org/wiki/Made-up_Ashfall_Keep"],
     },

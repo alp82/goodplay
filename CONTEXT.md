@@ -48,7 +48,7 @@ How well a game is known: its followers and votes on IGDB, or its Steam reviews 
 ## Where scores come from
 
 **Source**
-Who said it: IGDB or Steam. Wikidata is a source of names and links, and never of scores.
+Who said it: IGDB, Steam or Wikipedia. What Wikidata knows about critics counts as Wikipedia's, because both name them one by one. Its names and links are no part of a score.
 
 **Audience**
 Whom a source speaks for: critics or players. IGDB speaks for both, and each is kept apart.
@@ -59,6 +59,12 @@ What one source said about one game for one audience at one time: the raw value,
 **Vote**
 One critic review, player rating or Steam review, as counted by its source.
 
+**Critic**
+One magazine or site that wrote a review itself, with the score it gave on its own scale. It is one critic, however many of its people, or versions of the game, got a score.
+
+**Collector**
+Somebody who only gathers the reviews of others, such as Metacritic. Its numbers never get in, and neither does a critic's score that was found there.
+
 **Match**
 The decision that a Steam app or a Wikidata item is a certain game. Only a _verified_ match brings Steam totals, or names and links, to a game. A _candidate_ waits for a person, and a _rejected_ one is not used.
 
@@ -68,7 +74,7 @@ A page of Wikidata about one thing, with a number such as Q279446. An item can c
 ## The score
 
 **Critic score**
-What critics think, from 0 to 100. Today that is IGDB's critic average.
+What critics think, from 0 to 100: IGDB's critic average, or where IGDB has fewer than three critics the average of those on Wikipedia. Never both, because they are mostly the same critics.
 
 **Player score**
 What players think, from 0 to 100: the average of IGDB's player rating and the share of positive Steam reviews, for those that have enough votes.

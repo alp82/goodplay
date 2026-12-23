@@ -60,13 +60,18 @@ const pageOf = async (igdbId: number) => {
 const search = async (text: string) =>
   (await findGames(sql, readCatalogQuery(new URLSearchParams({ q: text })))).games.map((game) => [game.name, game.matchedName]);
 
-describe("review scores, OpenCritic and Metacritic", () => {
+describe("OpenCritic and Metacritic", () => {
   test("are never asked for", async () => {
     const { read, wikidata } = await setup();
     await read();
     expect(wikidata.asked.filter(({ query }) => isDetails(query))).toHaveLength(1);
-    // Review score, OpenCritic, and Metacritic's old path, new path and number.
-    for (const { query } of wikidata.asked) expect(query).not.toMatch(/P(?:444|2864|1712|12054|12078)\b/);
+    // OpenCritic, and Metacritic's old path, new path and number.
+    for (const { query } of wikidata.asked) expect(query).not.toMatch(/P(?:2864|1712|12054|12078)\b/);
+    // Scores are asked for by the magazine that gave them, and those who collect scores are none.
+    const [reviews, ...more] = wikidata.asked.filter(({ query }) => query.includes("P444"));
+    expect(more).toEqual([]);
+    expect(reviews!.query).toMatch(/VALUES \?by \{ (?:wd:Q\d+ )+\}\s+\?statement pq:P447 \?by/);
+    expect(/VALUES \?by \{([^}]*)\}/.exec(reviews!.query)![1]).not.toMatch(/Q(?:21039459|150248|40160|131917281|117190337)\b/);
   });
 
   test("don't get into any table, not even as somebody's official website", async () => {

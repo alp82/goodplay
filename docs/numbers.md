@@ -20,10 +20,23 @@ A new number gets a name, a sentence that says why, and a row here if somebody e
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 50, 78 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured | scoring |
+| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 50, 78 · Wikipedia's critics 3, 5, 70 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured | scoring |
 | `ENOUGH_GAMES_FOR_AVERAGE` | 50 | From so many games on, the measured average replaces the assumed one | scoring |
 | `ENOUGH_GAMES_FOR_CALIBRATION` | 500 | The same for turning a share of positive Steam reviews into a rating | scoring |
 | `ASSUMED_CALIBRATION` | 87 is 74, 93 is 80, 98 is 90 | Steam's shares run higher than ratings. Measured on 5,000 well-known games | scoring |
+
+### `core/critics/critics.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_YEARS_LATER` | 2 | A game that came out longer after what critics wrote about is another one of the same name | wikipedia |
+
+### `core/critics/scores.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SMALLEST_SCALE` | 4 | "2/3" is a fraction or somebody's own stars | critics |
+| `GRADES` | GRADES_HERE | GRADES_WHY | critics |
 
 ### `app/wall/cover-size.ts`
 
@@ -304,6 +317,19 @@ More times are in the table [Motion](look.md#motion).
 |---|---|---|---|
 | `BATCH` | 500 | Twice as many take more than twice as long | nobody |
 
+### `core/wikipedia/client.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SPACING` | 7_500 | 8 requests a minute. 10 are allowed to a program without an address for contact | terms, wikipedia |
+| `FIRST_WAIT` | 60_000 | A refusal lasts until the minute is over | wikipedia |
+
+### `core/wikipedia/import.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LISTED_AT_ONCE`, `READ_AT_ONCE` | 500 · 50 | The most that Wikipedia sends at once | terms |
+
 ### `core/igdb/scene.ts`
 
 | Name | Value | Why | Held by |
@@ -313,7 +339,7 @@ More times are in the table [Motion](look.md#motion).
 
 ## In two places, on purpose or not yet
 
-- **How much of a list may be missing** before an import doubts it stands in `core/igdb/` and in `core/wikidata/`, as `MAX_REMOVED_SHARE`.
+- **How much of a list may be missing** before an import doubts it stands in `core/igdb/`, `core/wikidata/` and `core/wikipedia/`, as `MAX_REMOVED_SHARE`.
 - **One more easing curve**, `0.32, 0.72, 0, 1` for sheets and cards, is written out in `app/components/feel/flow.tsx`, `draw.css` and `taste.css`.
 - **How wide a letter and the frame of a brick are** is in `app/wall/bricks.ts` and in `.bricks` of `feel.css`. The browser needs one and the server the other. Change both.
 - **The type sizes of a caption** are in `caption.ts` and in `.caption` of `app.css`. The browser needs one and the server the other. Change both.

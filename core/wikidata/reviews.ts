@@ -1,4 +1,4 @@
-import { isFromCollector, MAGAZINE_ITEMS } from "../critics/magazines.ts";
+import { isFromCollector, MAGAZINE_ITEMS } from "../critics/index.ts";
 import type { Transaction } from "../db/client.ts";
 import type { Row } from "./client.ts";
 import { idOf } from "./items.ts";

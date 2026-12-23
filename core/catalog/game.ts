@@ -1,4 +1,4 @@
-import { type Critic, readCritics } from "../critics/index.ts";
+import { type Critics, readCritics } from "../critics/index.ts";
 import type { Database } from "../db/client.ts";
 import { feelSoFar } from "../feel/memory.ts";
 import { suggestGames, type SuggestedGame } from "../feel/similar.ts";
@@ -57,7 +57,7 @@ export interface GamePage {
   };
   sources: SourceScore[];
   /** What single critics said, also when the score takes its critics from elsewhere. */
-  critics: Critic[];
+  critics: Critics;
   facts: {
     platforms: Named[];
     genres: Named[];
