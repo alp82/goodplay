@@ -24,3 +24,10 @@ test("a browser test runs when it changes, and nothing is looked at for a comman
   expect(looksFor("test/browser/journeys/sides.spec.ts")).toEqual(["test/browser/journeys/sides.spec.ts"]);
   expect(looksFor("cli/import.ts", "docs/look.md")).toEqual([]);
 });
+
+test.each([
+  ["docs/numbers.md", "numbers"], ["core/feel/outside.ts", "numbers"], ["ops/online/compose.yaml", "online"], ["ops/online/roles.sql", "online"], ["Dockerfile", "online"],
+  ["cli/steam.ts", "commands"], ["core/audit/searches.tsv", "catalog-quality"], ["core/db/migrations/001_foundation.sql", "rights"],
+])("a change to %s runs the test that reads or starts it: %s", (file, name) => {
+  expect(planFor([file], "HEAD").tests.map((one) => one.file)).toContain(`test/${name}.test.ts`);
+});

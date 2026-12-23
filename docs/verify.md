@@ -19,7 +19,7 @@ A small change takes 5 to 20 seconds. More than twelve test files and all browse
 | lint | The files that you changed |
 | types | The whole project, when code changed |
 | build | How much each page weighs, when a page builds on the change. It builds into a folder of its own, so a site that runs from `builds/` goes on |
-| tests | Every test that imports what you changed, over any number of steps, the nearest first |
+| tests | Every test that imports or reads what you changed, over any number of steps, the nearest first |
 | browser | Every page that builds on the change, opened in a browser, and the journeys that go through it |
 
 The quick rows and the twelve nearest test files come first. The other tests and the browsers wait until those are fine.
