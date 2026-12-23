@@ -1,15 +1,18 @@
 import type { Database, Transaction } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
 import { count, Doubt, tooMany } from "../doubt.ts";
+import { describeError } from "../http.ts";
 import { SOURCES } from "../sources.ts";
 import type { Page, WikipediaClient } from "./client.ts";
-import { readReviews, TEMPLATE } from "./reviews.ts";
+import { readReviews, type Review, TEMPLATE } from "./reviews.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** As many as Wikipedia lists in one answer. */
 const LISTED_AT_ONCE = 500;
 /** As many texts as it sends in one answer. */
 const READ_AT_ONCE = 50;
+/** When more than this share of the articles in a run can't be read, it is us and not them. */
+const MOST_UNREADABLE = 0.01;
 
 export interface WikipediaImportOptions {
   sql: Database;
@@ -29,6 +32,8 @@ export interface WikipediaImportOptions {
 export interface WikipediaImportResult {
   listed: number | null;
   read: number;
+  /** Those of them that broke our reader. They keep the reviews that they had, and the next list asks for them again. */
+  unreadable: number;
   ended: "nothing left" | "limit reached" | "stopped";
 }
 
@@ -46,7 +51,13 @@ async function work(options: WikipediaImportOptions): Promise<WikipediaImportRes
   const startedAt = now();
   let listed: number | null = null;
   let read = 0;
-  const done = (ended: WikipediaImportResult["ended"]): WikipediaImportResult => ({ listed, read, ended });
+  let unreadable = 0;
+  const done = (ended: WikipediaImportResult["ended"]): WikipediaImportResult => {
+    if (!options.trust && tooMany(unreadable, read, MOST_UNREADABLE)) {
+      throw new Doubt(`${count(unreadable)} of ${count(read)} articles can't be read. They keep the reviews that they had, and all others are stored.`);
+    }
+    return { listed, read, unreadable, ended };
+  };
 
   if (options.restart) await sql`update wikipedia_articles set read_revision = null`;
   if (await hasUnfinishedList(sql, startedAt)) {
@@ -81,7 +92,11 @@ async function work(options: WikipediaImportOptions): Promise<WikipediaImportRes
     const asked = queue.map(({ id }) => id);
     const pages = await client.pages({ pageids: asked.join("|"), prop: "revisions", rvprop: "ids|content", rvslots: "main" }, signal);
     if (!pages) return done("stopped");
-    await sql.begin((tx) => storeArticles(tx, asked, pages, now()));
+    const articles = readArticles(pages, (title, error) => {
+      unreadable += 1;
+      log(`"${title}" can't be read and keeps the reviews that it had: ${describeError(error)}`);
+    });
+    await sql.begin((tx) => storeArticles(tx, asked, pages, articles, now()));
     read += asked.length;
     if (now().getTime() - lastLog >= 60_000) {
       lastLog = now().getTime();
@@ -140,14 +155,30 @@ async function remove(tx: Transaction, articles: number[], at: Date): Promise<vo
   await tx`delete from wikipedia_reviews where page_id = any(${articles}::int[])`;
 }
 
-/** Stores what the tables say, replacing what was there. The text of an article goes no further than this. */
-async function storeArticles(tx: Transaction, asked: number[], pages: Page[], at: Date): Promise<void> {
-  await remove(tx, pages.filter((page) => page.missing).map((page) => page.pageid), at);
-  const articles = pages.flatMap(({ pageid, revisions }) => {
+interface Article {
+  page_id: number;
+  revision: number;
+  reviews: Review[];
+}
+
+/** What the tables say. The text of an article goes no further than this. Anybody can write one, so one that breaks our reader must not keep us from the others. */
+function readArticles(pages: Page[], skip: (title: string, error: unknown) => void): Article[] {
+  return pages.flatMap(({ pageid, title, revisions }) => {
     const [latest] = revisions ?? [];
     const text = latest?.slots?.main?.content;
-    return latest && text !== undefined ? [{ page_id: pageid, revision: latest.revid, reviews: readReviews(text) }] : [];
+    if (!latest || text === undefined) return [];
+    try {
+      return [{ page_id: pageid, revision: latest.revid, reviews: readReviews(text) }];
+    } catch (error) {
+      skip(title ?? String(pageid), error);
+      return [];
+    }
   });
+}
+
+/** Stores what was read, replacing what was there. */
+async function storeArticles(tx: Transaction, asked: number[], pages: Page[], articles: Article[], at: Date): Promise<void> {
+  await remove(tx, pages.filter((page) => page.missing).map((page) => page.pageid), at);
   await tx`update wikipedia_articles set read_at = ${at} where page_id = any(${asked}::int[])`;
   await tx`
     update wikipedia_articles a set read_revision = r.revision, listed_revision = greatest(a.listed_revision, r.revision)

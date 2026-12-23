@@ -84,8 +84,8 @@ export const WORK: Record<StepName, (context: StepContext) => Promise<StepResult
 
   async wikipedia({ sql, sources, signal, now, log, trust }) {
     const client = sources.wikipedia();
-    const { listed, read, ended } = await importWikipedia({ sql, client, signal, now, log, trust });
-    return { counts: { requests: client.requests, ...(listed === null ? {} : { listed }), read }, stopped: ended === "stopped" };
+    const { listed, read, unreadable, ended } = await importWikipedia({ sql, client, signal, now, log, trust });
+    return { counts: { requests: client.requests, ...(listed === null ? {} : { listed }), read, ...(unreadable > 0 && { unreadable }) }, stopped: ended === "stopped" };
   },
 
   async rebuild({ sql, signal, now, log, trust }) {

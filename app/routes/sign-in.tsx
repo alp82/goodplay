@@ -161,7 +161,7 @@ function textOf(answer: Problem): string | null {
 /** What went wrong at Google, Steam or Discord. */
 function problemIn(params: URLSearchParams): string | null {
   const way = OUTSIDE_WAYS.find((one) => one === params.get("way"));
-  return PROBLEMS[params.get("problem") as keyof typeof PROBLEMS]?.(way ? OUTSIDE_NAMES[way] : "that") ?? null;
+  return PROBLEMS.get(params.get("problem") ?? "")?.(way ? OUTSIDE_NAMES[way] : "that") ?? null;
 }
 
 function OutsideWays({ ways, doing }: { ways: OutsideWay[]; doing: string | null }) {

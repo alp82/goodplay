@@ -497,11 +497,18 @@ More times are in the table [Motion](look.md#motion).
 | `SPACING` | 7_500 | 8 requests a minute. 10 are allowed to a program without an address for contact | terms, wikipedia |
 | `FIRST_WAIT` | 60_000 | A refusal lasts until the minute is over | wikipedia |
 
+### `core/wikipedia/reviews.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_REVIEWS` | 500 | In December 2026 the longest table had 79 reviews | `test/critics.test.ts` |
+
 ### `core/wikipedia/import.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LISTED_AT_ONCE`, `READ_AT_ONCE` | 500 · 50 | The most that Wikipedia sends at once | terms |
+| `MOST_UNREADABLE` | 0.01 | One strange article is somebody's. One in a hundred, and more than four, is a fault of ours | `test/wikipedia.test.ts` |
 
 ### `core/igdb/scene.ts`
 

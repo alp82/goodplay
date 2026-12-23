@@ -1,7 +1,7 @@
 import { detailsQuery, listQueries } from "../../core/wikidata/items.ts";
 import { entryOf, sourceIds } from "../../core/sources.ts";
 import { REVIEWS_QUERY } from "../../core/wikidata/reviews.ts";
-import { read } from "../files.ts";
+import { allFiles, read } from "../files.ts";
 import { atLeast, linesIn, type Rule } from "../guard.ts";
 
 /** Their terms forbid it, so nothing of theirs may be named in code that runs. Tests and made-up data have it to see it kept out. */
@@ -30,6 +30,9 @@ const REQUESTS_FROM = new Set([
   // Asks a site that it has started itself.
   "cli/load.ts",
 ]);
+
+/** What reads the texts of a source or an address. What somebody types is cut into words that we know first, in core/feel/. */
+const READS_OTHERS = /^(core\/(?!accounts|audit|feel|fingerprint|judged|taste|upkeep)|app\/(account|routes)\/).*\.tsx?$/;
 
 /** Every site that the code names: sources, credits and the links on a game's page. */
 const SITES = new Set([
@@ -101,6 +104,20 @@ export const sources: Rule[] = [
         ...(magazines.includes(item) ? [`core/critics/magazines.ts names ${item}, which only collects scores`] : []),
         ...(refused.includes(`wd:${item}`) ? [] : [`core/wikidata/reviews.ts lets a score through that was found at ${item}`]),
       ]);
+    },
+  },
+  {
+    says: "A word from outside is looked up in a Map",
+    mend: "Make the table a Map, `new Map(Object.entries({ … }))`, and ask it with `.get(word)`. An object also has words that nobody wrote into it, such as `constructor`.",
+    find: () => {
+      const files = atLeast(80, "files that read what others write", allFiles().filter((file) => READS_OTHERS.test(file))).map((file) => ({ file, text: read(file) }));
+      const tablesIn = (text: string, start: string) => [...text.matchAll(new RegExp(String.raw`^${start}const (\w+): (?:Readonly<)?Record<string,`, "gm"))].map(([, name = ""]) => name);
+      const shared = files.flatMap(({ text }) => tablesIn(text, "export "));
+      return files.flatMap(({ file, text }) => {
+        const tables = [...tablesIn(text, "(?:export )?"), ...shared.filter((name) => new RegExp(String.raw`^import [^;]*\b${name}\b`, "m").test(text))];
+        const isAsked = new RegExp(String.raw`(?<![.\w])(?:${["(?!)", ...tables].join("|")})\[(?!["'\]])|\.get\([^)]*\) as keyof typeof`);
+        return linesIn(new RegExp(`^${file.replaceAll(".", String.raw`\.`)}$`)).filter((line) => isAsked.test(line.text)).map(({ at, text: line }) => `${at} asks an object: ${line.trim().slice(0, 100)}`);
+      });
     },
   },
   {

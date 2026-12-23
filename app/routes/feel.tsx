@@ -21,7 +21,7 @@ import { keep } from "../calculating/kept.ts";
 import { sql } from "../database.server";
 import type { Idea } from "../feel/ideas.server.ts";
 import { readPlatforms } from "../feel/platforms.server.ts";
-import { allowed, type Amount, ANY_GAME, EMPTY_MIX, forMe, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
+import { allowed, type Amount, amongParams, ANY_GAME, EMPTY_MIX, forMe, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
 import { canGuess } from "../feel/riddle.server.ts";
 import { guessPath } from "../feel/rounds.ts";
 import { WORDS } from "../feel/words.ts";
@@ -39,7 +39,7 @@ const beginning = keep(() => calculateForPage("feel", { mix: EMPTY_MIX, page: 1 
 export async function loader({ url, request }: Route.LoaderArgs) {
   const mix = readMix(url.searchParams);
   const { page } = readCatalogQuery(url.searchParams);
-  const begins = isEmptyMix(mix) && page === 1 && Object.values(mix.among).every((one) => one === null);
+  const begins = isEmptyMix(mix) && page === 1 && amongParams(mix.among).length === 0;
   const [answer, platforms, guesses] = await Promise.all([begins ? beginning() : calculateForPage("feel", { mix, page }, visitorOf(request)), readPlatforms(), canGuess(sql)]);
   stillThere(url, mix, page, answer);
   return { mix, page, platforms, guesses, own: null, ...answer };
@@ -343,8 +343,6 @@ function fullWall(games: FeelResult[], side: Side, columns?: number): FeelResult
 
 /** Everything that was asked for, each a press away from being gone. */
 function NothingFits({ mix, side, from: games, labels, onChange }: { mix: Mix; side: Side; from: { id: number; name: string }[]; labels: Labels; onChange: (to: Mix) => void }) {
-  const { platform, from, to } = mix.among;
-  const filtered = platform !== null || from !== null || to !== null;
   const asked = [
     ...games.map(({ id, name }) => ({ key: String(id), text: name, without: withoutGame(mix, id) })),
     ...mix.wishes.map((wish) => ({ key: wish.key, text: wishText(wish, games.length > 0, labels), without: withoutWish(mix, wish.key) })),
@@ -363,10 +361,10 @@ function NothingFits({ mix, side, from: games, labels, onChange }: { mix: Mix; s
           </li>
         ))}
       </ul>
-      {filtered && (
+      {amongParams(mix.among).length > 0 && (
         <p>
           <Link to={mixPath({ ...mix, among: ANY_GAME }, { side })} className="button" data-stop="">
-            On any platform, from any year
+            Among all games
           </Link>
         </p>
       )}

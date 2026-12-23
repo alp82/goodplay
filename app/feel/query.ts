@@ -1,9 +1,12 @@
-import { readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
-import type { Among } from "../../core/feel/index.ts";
+import { type Play, readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
+import type { Among as Said } from "../../core/feel/index.ts";
 import { ASPECT_ADDRESS } from "../../core/feel/query.ts";
 import { WORDS } from "./words.ts";
 
-export type { Among };
+/** Which games somebody can play at all. A sentence says only a part of it. */
+export interface Among extends Said {
+  play: Play | null;
+}
 
 /** How much of something: the bigger the word on the page, the more of it. */
 export const AMOUNTS = ["never", "less", "more", "lots"] as const;
@@ -27,23 +30,32 @@ export interface Mix {
   me?: true;
 }
 
-export const ANY_GAME: Among = { platform: null, from: null, to: null };
+export const ANY_GAME: Among = { play: null, platform: null, from: null, to: null };
 export const EMPTY_MIX: Mix = { like: [], wishes: [], among: ANY_GAME };
 const [MOST_WISHES, MOST_GAMES] = [12, 3];
 
 /** Amounts that the search knows and the sentence has no size for. A link with one of them gets the next size. */
-const BETWEEN: Record<string, Amount> = { bit: "more", slightly: "less", hardly: "less" };
+const BETWEEN = new Map<string, Amount>([["bit", "more"], ["slightly", "less"], ["hardly", "less"]]);
 
 export function readMix(params: URLSearchParams): Mix {
   const wishes: Wish[] = [];
   for (const [name, key] of params) {
-    const amount = isAmount(name) ? name : Object.hasOwn(BETWEEN, name) ? BETWEEN[name]! : null;
+    const amount = isAmount(name) ? name : BETWEEN.get(name);
     if (!amount || !ASPECT_ADDRESS.test(key) || wishes.some((wish) => wish.key === key)) continue;
     wishes.push({ key, amount: allowed(key, amount) });
   }
   const like = [...new Set(params.getAll("like").filter((id) => /^[1-9]\d{0,8}$/.test(id)).map(Number))];
-  const { platform, from, to } = readCatalogQuery(params);
-  return forMe({ like: like.slice(0, MOST_GAMES), wishes: wishes.slice(0, MOST_WISHES), among: { platform, from, to } }, params.get("me") === "1");
+  return forMe({ like: like.slice(0, MOST_GAMES), wishes: wishes.slice(0, MOST_WISHES), among: readAmong(params) }, params.get("me") === "1");
+}
+
+export function readAmong(params: URLSearchParams): Among {
+  const { play, platform, from, to } = readCatalogQuery(params);
+  return { play, platform, from, to };
+}
+
+/** The part of an address that says it. Empty when any game will do. */
+export function amongParams(among: Among): [name: string, value: string][] {
+  return (["play", "platform", "from", "to"] as const).flatMap((name) => (among[name] === null ? [] : [[name, String(among[name])]]));
 }
 
 /** Adds the taste of whoever looks, or takes it away. It goes with other words: the games for somebody have a page of their own. */
@@ -55,7 +67,7 @@ export function forMe({ me: _, ...mix }: Mix, on: boolean): Mix {
 export function mixPath({ like, wishes, among, me }: Mix, { side = "both", page = 1 }: { side?: Side; page?: number } = {}): string {
   const params = new URLSearchParams([...like.map((id) => ["like", String(id)]), ...wishes.map(({ key, amount }) => [amount, key])]);
   if (me && params.size > 0) params.set("me", "1");
-  for (const name of ["platform", "from", "to"] as const) if (among[name] !== null) params.set(name, String(among[name]));
+  for (const [name, value] of amongParams(among)) params.set(name, value);
   if (page > 1) params.set("page", String(page));
   return withSide(params.size > 0 ? `/feel?${params}` : "/feel", side);
 }
@@ -83,9 +95,9 @@ export function withoutGame(mix: Mix, id: number): Mix {
 }
 
 /** What somebody says takes the place of what the filters say. Years go together: since 2015 is not until 1999. */
-export function withAmong(mix: Mix, { platform, from, to }: Among): Mix {
-  const years = from === null && to === null ? mix.among : { from, to };
-  return { ...mix, among: { ...years, platform: platform ?? mix.among.platform } };
+export function withAmong(mix: Mix, { platform, from, to }: Said): Mix {
+  const years = from === null && to === null ? {} : { from, to };
+  return { ...mix, among: { ...mix.among, ...years, platform: platform ?? mix.among.platform } };
 }
 
 /** One size bigger or smaller. At the end of the scale it stays as it is. */
@@ -156,7 +168,7 @@ export function sentence({ wishes }: Mix, like: string[], labels: Labels): strin
 }
 
 /** Which games can hang, in words. Empty when all can. */
-export function amongText({ from, to }: Among, platform: string | null): string {
+export function amongText({ from, to }: Said, platform: string | null): string {
   const years = from === null ? to !== null && `until ${to}` : to === null ? `since ${from}` : from === to ? `of ${from}` : `from ${from} to ${to}`;
   return [years, platform && `for ${platform}`].filter(Boolean).join(", ");
 }
