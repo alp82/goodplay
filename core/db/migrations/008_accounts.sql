@@ -9,6 +9,8 @@ create table accounts (
   email text not null unique check (email = lower(email)),
   -- Nobody gets an account with an address that isn't theirs, so there is no other value.
   email_verified boolean not null check (email_verified),
+  -- Accounts of the same person that have become this one. A device that was signed in to one of them finds its way here.
+  joined text[] not null default '{}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

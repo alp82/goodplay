@@ -6,8 +6,9 @@ import { leaveHere, type Leaving } from "../account/leave.ts";
 import { games, inMinutes, mailboxOf, OUTSIDE_NAMES, PROBLEMS } from "../account/words.ts";
 import { Field } from "../components/account/field";
 import { Logo } from "../components/account/logos";
+import { OwnShelf } from "../components/account/shelf";
 import { Icon } from "../components/icons";
-import { useTaste } from "../taste/store.ts";
+import { useIsHere, useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/account";
 import "../account.css";
 
@@ -71,6 +72,7 @@ export async function action({ request }: Route.ActionArgs) {
 
 export default function Account({ loaderData }: Route.ComponentProps) {
   const { email, hasPassword, outside, devices, ways } = loaderData;
+  const isHere = useIsHere();
   const { form } = useTaste();
   const [params] = useSearchParams();
   const problem = PROBLEMS[params.get("problem") as keyof typeof PROBLEMS];
@@ -78,41 +80,46 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   const shown = OUTSIDE_WAYS.filter((one) => ways.outside.includes(one) || outside.includes(one));
   /** Without another way in, the last one can't be taken away. */
   const isLast = (one: OutsideWay) => (email === null || !ways.mail) && outside.every((other) => other === one);
+  // The server counts them until the browser has its own list open, so that nothing changes its place.
+  const count = isHere ? form.games.length : loaderData.games;
   return (
-    <main id="content" className="account">
+    <main id="content" className="account" data-shelf={count > 0 || undefined}>
       <title>Your account - Goodplay</title>
       <meta name="robots" content="noindex" />
-      <h1>Your account</h1>
-      <p className="account-games">
-        <Icon name="check" />
-        <span>
-          {form.games.length > 0 ? (
+      {count > 0 && <OwnShelf form={form} others={[]} />}
+      <div className="account-desk">
+        <h1>Your account</h1>
+        <p className="account-games">
+          {count > 0 ? (
             <>
-              <Link to="/for-you?show=rated">{games(form.games.length)}</Link> saved
+              <Icon name="check" />
+              <span>
+                <Link to="/for-you?show=rated">{games(count)}</Link> saved
+              </span>
             </>
           ) : (
-            <>
+            <span>
               No games saved yet. <Link to="/for-you">Rate a few</Link>
-            </>
+            </span>
           )}
-        </span>
-      </p>
-      {problem && (
-        <p className="sign-problem" role="alert">
-          {problem(way ? OUTSIDE_NAMES[way] : "that")}
         </p>
-      )}
-      <section>
-        <h2>Ways to sign in</h2>
-        <ul className="ways">
-          <MailWay email={email} canMail={ways.mail} />
-          {email !== null && ways.mail && <PasswordWay hasPassword={hasPassword} />}
-          {shown.map((one) => (
-            <OutsideOne key={one} way={one} isConnected={outside.includes(one)} canConnect={ways.outside.includes(one)} isLast={isLast(one)} />
-          ))}
-        </ul>
-      </section>
-      <Leave count={form.games.length} devices={devices} />
+        {problem && (
+          <p className="sign-problem" role="alert">
+            {problem(way ? OUTSIDE_NAMES[way] : "that")}
+          </p>
+        )}
+        <section>
+          <h2>Ways to sign in</h2>
+          <ul className="ways">
+            <MailWay email={email} canMail={ways.mail} />
+            {email !== null && ways.mail && <PasswordWay hasPassword={hasPassword} />}
+            {shown.map((one) => (
+              <OutsideOne key={one} way={one} isConnected={outside.includes(one)} canConnect={ways.outside.includes(one)} isLast={isLast(one)} />
+            ))}
+          </ul>
+        </section>
+        <Leave count={count} devices={devices} />
+      </div>
     </main>
   );
 }

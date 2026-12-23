@@ -18,7 +18,14 @@ export function readListQuestion(from: unknown): ListQuestion | null {
  * their clock says. When two devices changed the same thing without knowing of
  * each other, the later change counts.
  */
-export async function syncList(sql: Database, account: string, { since, changes, now }: ListQuestion): Promise<ListAnswer> {
+export async function syncList(sql: Database, account: string, question: ListQuestion): Promise<ListAnswer> {
+  const answer = await answerList(sql, account, question);
+  if (question.account !== null) return answer;
+  const [row] = await sql<{ joined: string[] }[]>`select joined from accounts where id = ${account} and joined <> '{}'`;
+  return { ...answer, ...row };
+}
+
+async function answerList(sql: Database, account: string, { since, changes, now }: ListQuestion): Promise<ListAnswer> {
   const isQuiet = !changes.forget && changes.games.length === 0 && changes.traits.length === 0;
   if (isQuiet) {
     // Most questions are this one: is there anything new?

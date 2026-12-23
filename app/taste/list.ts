@@ -140,10 +140,11 @@ export class OwnList {
    * top of it. `asked` is the link that the question was asked with: when
    * somebody has signed out in between, the answer is no longer for them.
    */
-  receive({ account, revision, form, now: theirNow }: ListAnswer, asked: Link, sent: Changes) {
+  receive(answer: ListAnswer, asked: Link, sent: Changes) {
+    const { account, revision, form } = answer;
     const now = this.#now();
     const { link } = now;
-    if (link?.is === "joining" && asked.is === "joining") return this.#move(now.form, link.left, { account, revision, form, now: theirNow });
+    if (link?.is === "joining" && asked.is === "joining") return this.#move(now.form, link.left, answer);
     if (link?.is !== "in" || asked.is !== "in" || link.account !== asked.account || account !== link.account || revision < link.revision) return;
     // Nothing new on either side, which is what most answers say.
     if (!form && revision === link.revision && !hasChanges(sent)) return;
@@ -152,7 +153,7 @@ export class OwnList {
   }
 
   /** The list of this browser moves into the account. Of two words about one game the newer one counts. */
-  #move(here: TasteForm, left: Waiting | null, { account, revision, form, now }: ListAnswer) {
+  #move(here: TasteForm, left: Waiting | null, { account, revision, form, now, joined: formerly = [] }: ListAnswer) {
     const there = withNames(form ?? {}, here);
     const behind = clockIsBehind(Date.now(), now);
     const known = new Map(there.games.map(({ id, at }) => [id, at]));
@@ -163,7 +164,7 @@ export class OwnList {
       traits: all.traits.filter(({ trait, changed }) => !(trait in there.traits) || (there.leant?.[trait] ?? 0) < changed + behind),
     };
     // What they did here before their time was over, unless this is another account.
-    const old = left?.account === account ? left.waiting : NO_CHANGES;
+    const old = left?.account === account ? left.waiting : left && formerly.includes(left.account) ? inOtherList(left.waiting) : NO_CHANGES;
     const before = applyChanges(there, old);
     const joined = withNames(applyChanges(before, newer), here);
     const step = stepBetween(before, joined);
@@ -179,10 +180,15 @@ export class OwnList {
     this.#keep({ form: joined, link }, { says: added > 0 ? `Added ${games(added)} from this browser` : "Added what you said in this browser" });
   }
 
-  /** Somebody else is signed in here now than the one whose list this is. The two must not mix. */
+  /**
+   * Another account is signed in here now than the one whose list this is. The
+   * two must not mix. When it is the same person, because two accounts of
+   * theirs have become one, what wasn't sent yet still counts.
+   */
   swap() {
+    const { link } = this.#now();
     this.#taken = [];
-    this.#keep({ form: EMPTY_FORM, link: { is: "joining", left: null } });
+    this.#keep({ form: EMPTY_FORM, link: { is: "joining", left: link?.is === "in" ? { account: link.account, waiting: link.waiting } : null } });
   }
 
   /** The account doesn't know this browser any more. Without an account the list here was never part of one, so it stays. */
@@ -264,6 +270,16 @@ export class OwnList {
 }
 
 const stateOf = ({ form, link }: Pick<ListState, "form" | "link">): ListState => ({ ...NOTHING, form, link, verdicts: new Map(form.games.map(({ id, verdict }) => [id, verdict])) });
+
+/** Changes to a list that has become part of another one. Its revisions mean nothing there, so only the time decides. */
+function inOtherList(changes: Changes): Changes {
+  const base = 0;
+  return {
+    forget: changes.forget && { ...changes.forget, base },
+    games: changes.games.map((change) => ({ ...change, base })),
+    traits: changes.traits.map((change) => ({ ...change, base })),
+  };
+}
 
 /** The account doesn't keep the names of the games. This browser may know them. */
 function withNames(form: Partial<TasteForm>, here: TasteForm): TasteForm {

@@ -20,3 +20,12 @@ export function noteWay(way: string): void {
     // This browser keeps nothing, so there is no last time either.
   }
 }
+
+/** For somebody whose account is gone. */
+export function forgetWay(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Nothing was kept.
+  }
+}

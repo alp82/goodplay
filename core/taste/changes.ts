@@ -52,6 +52,8 @@ export interface ListAnswer {
   revision: number;
   /** What the server's clock says, so that a device with a wrong one still knows which of two words is newer. */
   now: number;
+  /** Accounts that have become this one, for a device that has only just signed in and may still have changes for one of them. */
+  joined?: string[];
   /** The whole list, only when the device has missed something. */
   form?: Pick<TasteForm, "games" | "traits" | "leant">;
 }

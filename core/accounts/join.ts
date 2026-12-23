@@ -11,13 +11,14 @@ import { isStandIn } from "./auth.ts";
  */
 export async function joinAccounts(sql: Database, one: string, other: string): Promise<string | null> {
   return sql.begin(async (tx) => {
-    const both = await tx<{ id: string; email: string; ways: string[] }[]>`
-      select id, email, coalesce((select array_agg(way) from account_ways w where w.account_id = a.id), '{}') as ways
+    const both = await tx<{ id: string; email: string; joined: string[]; ways: string[] }[]>`
+      select id, email, joined, coalesce((select array_agg(way) from account_ways w where w.account_id = a.id), '{}') as ways
       from accounts a where id in (${one}, ${other}) order by created_at, id for update`;
     const [into, from] = both.toSorted((a, b) => Number(isStandIn(a.email)) - Number(isStandIn(b.email)));
     if (!into || !from || !isStandIn(from.email) || from.ways.some((way) => into.ways.includes(way))) return null;
     await joinLists(tx, from.id, into.id);
     await tx`update account_ways set account_id = ${into.id}, updated_at = now() where account_id = ${from.id}`;
+    await tx`update accounts set joined = joined || ${[from.id, ...from.joined]}::text[] where id = ${into.id}`;
     await tx`delete from accounts where id = ${from.id}`;
     return into.id;
   });

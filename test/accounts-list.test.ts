@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { Sync } from "../app/account/sync.ts";
 import { type Keeper, OwnList } from "../app/taste/list.ts";
 import { rebuildAll } from "../core/rebuild.ts";
+import { joinAccounts } from "../core/accounts/join.ts";
 import { readList, readListQuestion, syncList } from "../core/accounts/list.ts";
 import { hasChanges } from "../core/taste/changes.ts";
 import { EMPTY_FORM, MOST_GAMES, type Verdict } from "../core/taste/verdicts.ts";
@@ -10,9 +11,9 @@ import { testDatabase } from "./support/database.ts";
 
 const sql = await testDatabase();
 let accounts = 0;
-const newAccount = async () => {
+const newAccount = async (at = "@example.com") => {
   const id = `person-${++accounts}`;
-  await sql`insert into accounts (id, email, email_verified) values (${id}, ${`${id}@example.com`}, true)`;
+  await sql`insert into accounts (id, email, email_verified) values (${id}, ${id + at}, true)`;
   return id;
 };
 let me: string;
@@ -421,6 +422,50 @@ describe("a session that ended somewhere else", () => {
     await device.sync();
     expect([device.says(), await stored(other)]).toEqual([{}, {}]);
     expect(await stored()).toEqual({ 1: "loved" });
+  });
+});
+
+describe("two accounts of one person that became one", () => {
+  /** A device that is signed in to an account without an address, and has said something that the account doesn't know. */
+  async function withUnsent() {
+    const [device, steam] = [new Device(), await newAccount("@no-address.invalid")];
+    await device.signIn(steam);
+    device.isOnline = false;
+    device.list.say(HADES, "loved");
+    await device.sync();
+    device.isOnline = true;
+    return { device, steam };
+  }
+
+  test("keep what a device had said before that and couldn't send", async () => {
+    const { device, steam } = await withUnsent();
+    expect(await joinAccounts(sql, steam, me)).toBe(me);
+    device.account = null;
+    await device.sync();
+    expect(device.says()).toEqual({});
+    await device.signIn(me);
+    expect([device.says(), await stored()]).toEqual([{ 2: "loved" }, { 2: "loved" }]);
+  });
+
+  test("also in the browser where it happens", async () => {
+    const { device, steam } = await withUnsent();
+    await joinAccounts(sql, me, steam);
+    device.account = me;
+    await device.sync();
+    expect([device.says(), await stored()]).toEqual([{ 2: "loved" }, { 2: "loved" }]);
+  });
+
+  test("and the later word counts, whatever number the list had before", async () => {
+    const [{ device, steam }, other] = [await withUnsent(), new Device()];
+    await sql`update account_lists set revision = 50 where account_id = ${steam}`;
+    await later();
+    await other.signIn(me);
+    other.list.say(HADES, "no");
+    await other.sync();
+    await joinAccounts(sql, steam, me);
+    device.account = me;
+    await settle(device, other);
+    expect([device.says(), other.says(), await stored()]).toEqual([{ 2: "no" }, { 2: "no" }, { 2: "no" }]);
   });
 });
 

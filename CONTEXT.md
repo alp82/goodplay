@@ -172,6 +172,27 @@ A game with a verdict and without a fingerprint. It counts as soon as it has one
 **Blind player**
 An invented player whom nobody looked at while the taste was tuned. Only these say how good it is.
 
+## Accounts
+
+**Account**
+One person's list on the server, and their ways to sign in. It has an address or none, and no name. Nobody needs one.
+_Avoid_: user, profile (there is nothing to look at)
+
+**Way**
+How somebody signs in: a link by mail, a password, Google, Steam or Discord. An account can have several. _Outside_ ways are the last three.
+
+**Proof**
+Something that was started and isn't finished: a link in a mail, or a visit to Google. It works once and for a short time.
+
+**Stand-in**
+The made-up address of an account that has none, because Steam gives none. It is never shown and never gets a mail.
+
+**Link**
+In a mail, the address that signs somebody in. In the code of the list, also what ties the browser's copy to an account: _joining_, _in_ or _ended_.
+
+**Revision**
+Counts the changes of one account's list. A device names the last one it has seen and gets what came after it.
+
 ## Data that isn't real
 
 **Made-up**

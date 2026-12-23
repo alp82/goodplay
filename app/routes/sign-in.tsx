@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { data, Form, Link, redirect, useLocation, useNavigate, useNavigation, useSearchParams } from "react-router";
 import { isPassword } from "../../core/accounts/accounts.ts";
 import { LONGEST_PASSWORD, SHORTEST_PASSWORD } from "../../core/accounts/auth.ts";
@@ -126,7 +126,8 @@ function Ways({ ways, shortest, longest, isNew, answer }: WaysProps) {
   const [withPassword, setWithPassword] = useState(false);
   const isWrong = answer?.is === "no" ? answer : null;
   // The page may have come back without any script, and what was wrong must still be there to correct.
-  const showsPassword = withPassword || isWrong?.why === "password" || isWrong?.why === "short";
+  // "It wasn't me" in the mail about a changed password leads here, to a new one.
+  const showsPassword = withPassword || params.has("forgot") || isWrong?.why === "password" || isWrong?.why === "short";
   const query = params.toString() ? `?${params}` : "";
   const problem = PROBLEMS[params.get("problem") as keyof typeof PROBLEMS];
   const way = OUTSIDE_WAYS.find((one) => one === params.get("way"));
@@ -183,8 +184,9 @@ function Ways({ ways, shortest, longest, isNew, answer }: WaysProps) {
             problem={isWrong?.why === "password" ? "Email and password don’t go together." : isWrong?.why === "short" ? `Use at least ${shortest} characters.` : null}
           />
         )}
+        {/* The keys keep them apart. Without them the button "Use a password" would turn into the one that sends a link while it is being pressed, and send it. */}
         {showsPassword ? (
-          <>
+          <Fragment key="password">
             <button type="submit" name="do" value="password" className="button" data-doing={doing === "password" || undefined}>
               {isNew ? "Sign up" : "Sign in"}
             </button>
@@ -201,9 +203,9 @@ function Ways({ ways, shortest, longest, isNew, answer }: WaysProps) {
                 )}
               </p>
             )}
-          </>
+          </Fragment>
         ) : (
-          <>
+          <Fragment key="link">
             {ways.mail && (
               <button type="submit" name="do" value="link" className="button" data-doing={doing === "link" || undefined}>
                 <Icon name="mail" />
@@ -215,7 +217,7 @@ function Ways({ ways, shortest, longest, isNew, answer }: WaysProps) {
                 {isNew ? "Choose a password" : "Use a password"}
               </button>
             </p>
-          </>
+          </Fragment>
         )}
       </Form>
       <p className="sign-swap">

@@ -117,6 +117,8 @@ export function makeAuth(sql: Database, settings: AccountSettings, origin: strin
       cookiePrefix: "goodplay",
       useSecureCookies: isSecure,
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: isSecure, path: "/" },
+      // As long as the library waits for somebody to come back from Google. A second factor takes its time.
+      cookies: { state: { attributes: { maxAge: 600 } } },
       ipAddress: { disableIpTracking: true },
       database: { validateSchema: false },
     },

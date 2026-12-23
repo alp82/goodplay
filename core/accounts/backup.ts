@@ -17,6 +17,8 @@ interface AccountLine {
   id: string;
   email: string;
   created: string;
+  /** Accounts that have become this one. */
+  joined: string[];
   ways: { id: string; way: string; their: string; password: string | null; created: string }[];
   revision: number;
   forgotten: { at: string; in: number } | null;
@@ -30,7 +32,7 @@ export async function writeAccounts(sql: Database, path: string, now = new Date(
   await sql.begin("isolation level repeatable read read only", async (tx) => {
     const lines = async function* () {
       const rows = tx<AccountLine[]>`
-        select 'account' as is, a.id, a.email, a.created_at::text as created,
+        select 'account' as is, a.id, a.email, a.created_at::text as created, a.joined,
           coalesce((select jsonb_agg(jsonb_build_object('id', w.id, 'way', w.way, 'their', w.their_id, 'password', w.password, 'created', w.created_at) order by w.created_at)
             from account_ways w where w.account_id = a.id), '[]') as ways,
           coalesce(l.revision, 0) as revision,
@@ -63,7 +65,7 @@ export function restoreAccounts(sql: Database, path: string): Promise<RestoredAc
   return sql.begin(async (tx) => {
     const restored: RestoredAccounts = { accounts: 0, alreadyThere: 0, missing: 0 };
     for await (const line of readLines<AccountLine>(path, KIND)) {
-      const { count } = await tx`insert into accounts (id, email, email_verified, created_at) values (${line.id}, ${line.email}, true, ${line.created}) on conflict do nothing`;
+      const { count } = await tx`insert into accounts (id, email, email_verified, created_at, joined) values (${line.id}, ${line.email}, true, ${line.created}, ${line.joined}) on conflict do nothing`;
       if (count === 0) {
         restored.alreadyThere += 1;
         continue;
