@@ -48,6 +48,13 @@ export async function readFeel(sql: Database): Promise<Feel | null> {
   return own.feel;
 }
 
+/** The same without waiting. Right after the start there is nothing yet, and it begins to read. */
+export function feelSoFar(sql: Database): Feel | null {
+  // Whoever can do without fingerprints can also do without the reason why there are none.
+  readFeel(sql).catch(() => {});
+  return kept.get(sql)?.feel ?? null;
+}
+
 /** Reads what was added or changed since the last time. */
 export async function lookForNew(sql: Database): Promise<void> {
   await readFeel(sql);

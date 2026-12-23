@@ -5,9 +5,9 @@ import type { Aspect } from "./aspects.ts";
 import { type Fingerprints, NOTICED } from "./fingerprints.ts";
 import { type FeelIdea, ideasFor } from "./ideas.ts";
 import { type Feel, readFeel } from "./memory.ts";
-import type { FeelQuery } from "./query.ts";
+import type { Degree, FeelQuery } from "./query.ts";
 import { tellShared } from "./shared.ts";
-import { granted, type Wish } from "./wishes.ts";
+import { granted, weightAt, type Wish } from "./wishes.ts";
 
 /** Why a game was found: one aspect of it, and what it has to do with the search. */
 export interface FeelReason extends Aspect {
@@ -32,6 +32,9 @@ export interface FeelResult extends GameCard {
   unsure: Aspect[];
 }
 
+/** A wish as words, with how far to go. */
+export type WishedAspect = Aspect & { degree: Degree | null };
+
 export interface FeelPage {
   games: FeelResult[];
   /** How many games fit well enough to be listed at all. Of one series only the best few are. */
@@ -40,8 +43,8 @@ export interface FeelPage {
   /** The start games in the order of the query, for showing them. Without a fingerprint, a game can't be searched by. */
   like: (GameCard & { hasFingerprint: boolean })[];
   /** The wishes as words. An address that the list doesn't have is left out. */
-  more: Aspect[];
-  less: Aspect[];
+  more: WishedAspect[];
+  less: WishedAspect[];
   never: Aspect[];
   /**
    * What to ask for next, the best idea first: aspects that divide these
@@ -84,13 +87,19 @@ export async function findByFeel(sql: Database, query: FeelQuery): Promise<FeelP
   const columns = (addresses: string[]) => addresses.flatMap((address) => prints.column.get(address) ?? []);
   const named = (list: number[]) => list.map((column) => prints.aspects[column]!);
   const [more, less, never] = [columns(query.more), columns(query.less), columns(query.never)];
-  const page = { ...empty, more: named(more), less: named(less), never: named(never) };
+  const degreeOf = (column: number) => query.degrees?.[prints.aspects[column]!.address] ?? null;
+  const wished = (list: number[]) => list.map((column) => ({ ...prints.aspects[column]!, degree: degreeOf(column) }));
+  const page = { ...empty, more: wished(more), less: wished(less), never: named(never) };
   const starts = [...new Set(like.flatMap(({ row }) => row ?? []))];
   const asked = [...more, ...less, ...never];
   const ideas = (rows: number[]) => ideasFor(feel, rows, { starts, asked, count: MOST_IDEAS });
   if (starts.length + asked.length === 0) return { ...page, ideas: ideas([...prints.row.values()]) };
 
-  const wish = (turn: Wish["turn"]) => (column: number): Wish => ({ column, turn, before: beforeOf(prints, starts, column) });
+  const wish = (turn: Wish["turn"]) => (column: number): Wish => ({
+    column, turn, weight: weightAt(degreeOf(column)),
+    degree: prints.aspects[column]!.kind === "score" ? degreeOf(column) : null,
+    before: beforeOf(prints, starts, column),
+  });
   const wishes = [...more.map(wish("more")), ...less.map(wish("less"))];
   const allowed = await readAllowed(sql, feel, query);
   const found = rank(feel, { allowed, starts, wishes, never });
@@ -141,16 +150,16 @@ function rank({ prints, common, likeness }: Feel, { allowed, starts, wishes, nev
       return grant;
     };
   });
+  const parts = share + wishes.reduce((total, { weight }) => total + weight, 0);
   const found: (Found & { popularity: number })[] = [];
   for (const [row, { id, popularity }] of allowed) {
     if (starts.includes(row) || never.some((column) => (prints.value(row, column) ?? 0) >= NOTICED)) continue;
-    let sum = grants.reduce((total, grant) => total + grant(row), 0);
+    let sum = grants.reduce((total, grant, index) => total + wishes[index]!.weight * grant(row), 0);
     if (alike.length > 0) {
       const points = alike.map((all) => likeness.points(all[row]!) / 100);
       const mean = points.reduce((total, one) => total + one, 0) / points.length;
       sum += share * (LEAST_ALIKE_SHARE * Math.min(...points) + (1 - LEAST_ALIKE_SHARE) * mean);
     }
-    const parts = share + wishes.length;
     const fit = parts === 0 ? 100 : Math.round((100 * sum) / parts);
     if (fit >= CLOSEST_FIT) found.push({ row, id, fit, popularity });
   }
@@ -176,7 +185,7 @@ function explain(feel: Feel, row: number, starts: number[], wishes: Wish[]): Fee
     .flatMap((wish) => {
       const score = prints.value(row, wish.column);
       if (score === null || granted(wish, score) < GRANTED) return [];
-      return [{ column: wish.column, because: wish.turn, weight: granted(wish, score) - granted(wish, common.average[wish.column]!) }];
+      return [{ column: wish.column, because: wish.turn, weight: wish.weight * (granted(wish, score) - granted(wish, common.average[wish.column]!)) }];
     })
     .toSorted((a, b) => b.weight - a.weight)
     .slice(0, starts.length > 0 ? MOST_REASONS - 1 : MOST_REASONS);
@@ -220,8 +229,8 @@ const KEPT_FILTERS = 20;
 const KEPT_FOR = 60_000;
 
 async function readAllowed(sql: Database, { prints }: Feel, query: FeelQuery): Promise<Allowed> {
-  const { genre, theme, platform, from, to, score, erotic } = query;
-  const key = JSON.stringify([genre, theme, platform, from, to, score, erotic]);
+  const { like: _, more: __, less: ___, never: ____, degrees: _____, page: ______, ...filter } = query;
+  const key = JSON.stringify(filter);
   let filters = lastAllowed.get(prints);
   if (!filters) lastAllowed.set(prints, (filters = new Map()));
   const last = filters.get(key);

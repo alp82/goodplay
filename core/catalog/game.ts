@@ -1,8 +1,10 @@
 import type { Database } from "../db/client.ts";
+import { feelSoFar } from "../feel/memory.ts";
+import { suggestGames, type SuggestedGame } from "../feel/similar.ts";
 import type { Audience, Source } from "../scoring/observations.ts";
 import type { CountedSource, ScoreState } from "../scoring/score.ts";
 import { describeReasons, TERM_KIND } from "../similarity/reason.ts";
-import type { Reason, SimilarGame } from "../similarity/similar.ts";
+import type { SimilarGame } from "../similarity/similar.ts";
 import type { Scene } from "../igdb/scene.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
 import { linksToAdd, type NamedLink } from "../wikidata/links.ts";
@@ -266,9 +268,10 @@ async function readMods(sql: Database, igdbId: number): Promise<GamePage["mods"]
 
 async function readSimilar(sql: Database, id: number): Promise<(GameCard & { reason: string })[]> {
   const [row] = await sql<{ items: SimilarGame[] }[]>`select items from similar_games where game_id = ${id}`;
-  if (!row || row.items.length === 0) return [];
-  const ids = row.items.map((item) => item.id);
-  const wanted = row.items.flatMap((item) =>
+  const items = await suggestGames(sql, feelSoFar(sql), id, row?.items ?? []);
+  if (items.length === 0) return [];
+  const ids = items.map((item) => item.id);
+  const wanted = items.flatMap((item) =>
     item.reasons.map((reason) => ({ kind: TERM_KIND[reason.kind], id: reason.id })),
   );
   const [cards, terms] = await Promise.all([
@@ -278,9 +281,9 @@ async function readSimilar(sql: Database, id: number): Promise<(GameCard & { rea
       join jsonb_to_recordset(${sql.json(wanted)}) as w(kind text, id int) on w.kind = t.kind and w.id = t.id`,
   ]);
   const names = new Map(terms.map((term) => [`${term.kind}:${term.id}`, term.name]));
-  const explain = (reasons: Reason[]) => describeReasons(reasons, (kind, term) => names.get(`${kind}:${term}`));
-  return row.items.flatMap((item) => {
+  const explain = ({ reasons, inCommon }: SuggestedGame) => describeReasons(reasons, (kind, term) => names.get(`${kind}:${term}`), inCommon);
+  return items.flatMap((item) => {
     const card = cards.find((candidate) => candidate.id === item.id);
-    return card ? [{ ...card, reason: explain(item.reasons) }] : [];
+    return card ? [{ ...card, reason: explain(item) }] : [];
   });
 }
