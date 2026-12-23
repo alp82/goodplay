@@ -138,6 +138,8 @@ Covers and wide pictures come from the site itself. It fetches each one from IGD
 
 Every day each part goes into a file of its own in `backups/<database>/`: the fingerprints with their lists and queue, what a person decided about matches, and the [accounts](accounts.md#backups). The file is read back and counted before an older one goes. One is kept for each of the last 7 days, 5 weeks and 12 months. Of the accounts none gets older than 30 days, so that somebody who has deleted theirs is gone from there as well.
 
+**Before a new version migrates**, the old one makes a backup. When that has less in it than the last one, it is kept as `….doubtful.jsonl.gz` for 30 days, no older one goes, and `status` and `/health` say so until you accept it. When nobody made one, the new version copies the tables that can't come again into a schema `before_…`, and removes it after a week. It makes no backup itself, because it may not know the old tables.
+
 - **`GOODPLAY_BACKUPS` in `.env` names another folder**, and `GOODPLAY_BACKUPS_COPY` a second one, which gets a backup of its own. Put one of them on another disk than the database, or all of it is lost with that disk. The second folder has to exist: when its disk is missing, the step fails and `status` says so. `status` also says on how many disks the backups are.
 - **Something new that can't be fetched again** joins with an entry in `PARTS` in [`core/backup/parts.ts`](../core/backup/parts.ts). A test fails until every table has its place there.
 

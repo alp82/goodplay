@@ -583,6 +583,13 @@ What follows from them is in [upkeep.md](upkeep.md).
 |---|---|---|---|
 | `KEEP` | 7 days, 5 weeks, 12 months | One backup of each stays | backup |
 | `MOST_LOST` | 0.05 | A database that has less than the last backup by this share has lost something | backup |
+| `DOUBTFUL_DAYS` | 30 | Days until a backup that nobody accepted goes, because `/privacy` promises that a deleted account is gone by then | backup |
+
+### `core/backup/aside.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `STAYS` | 7 days | For tables that were copied before a migration, and for a catalog that another one replaced. With the 21 days of Coolify's backups less than the 30 that `/privacy` promises | begin |
 
 ## The server
 
@@ -610,6 +617,12 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `PATIENCE` | 1_000 | Milliseconds that a page waits for something that it can do without | no-database |
+
+### `app/account/visitor.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SHORTEST_KEY` | 32 | Letters of the key that Cloudflare adds. A shorter one could be guessed, and the site doesn't start with it | visitor |
 
 ### `app/serve.ts`
 

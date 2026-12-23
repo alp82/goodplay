@@ -81,7 +81,7 @@ npm run accounts -- restore <file>      # adds the accounts that aren't there
 ```
 
 - **The file has addresses and hashes of passwords.** Only its owner can read it. Keep it like a password.
-- **Backups older than 30 days are thrown away** with the next one, so that somebody who has deleted their account is gone from there as well.
+- **Backups older than 30 days are thrown away** with the next one, so that somebody who has deleted their account is gone from there as well. On the server the tables also stay for a week after a migration that came without a backup, and after another catalog was put in. So backups of the whole database may stay for 21 days, and all of it is gone after 30.
 - **Restoring brings back whoever has deleted their account since.** Restore only what was lost, and delete those people again.
 - **Nobody stays signed in through a backup**, and links that were on their way no longer work.
 
@@ -108,7 +108,7 @@ npm run accounts -- restore <file>      # adds the accounts that aren't there
 2. Set `GOODPLAY_SECRET` to at least 32 random characters. Without it there are no accounts. A new one signs everybody out.
 3. Set `SMTP_URL` and `MAIL_FROM`. Without them the ways that need mail stay hidden. If your mail service sends fewer than 300 an hour, lower "mails of all" in `limits.ts`.
 4. Register `https://goodplay.example/sign-in/callback/google` with Google, and the same with `discord` at the end with Discord.
-5. Behind a proxy, set `GOODPLAY_PROXY_HEADER` to the header to which it adds the visitor's address, such as `X-Forwarded-For`. The last address in it counts, and when that is one of Cloudflare's, the one that Cloudflare names. Otherwise all visitors count as one network and share its limits, and one of them can take every place in the queue for finding by feel.
+5. Behind a proxy, set `GOODPLAY_PROXY_HEADER` to the header to which it adds the visitor's address, such as `X-Forwarded-For`. The last address in it counts. The one that Cloudflare names counts only with `GOODPLAY_CLOUDFLARE_KEY` ([going-online.md](going-online.md#rarely)). Without the header all visitors count as one network and share its limits, and one of them can take every place in the queue for finding by feel.
 6. Let `npm run upkeep` run every hour, or make a backup every day in another way ([upkeep.md](upkeep.md#let-it-run-by-itself)).
 
 `npm run accounts -- status` says what is still missing.
