@@ -1,5 +1,6 @@
 import type { Queryable, Transaction } from "../db/client.ts";
 import { count, Doubt, tooMany } from "../doubt.ts";
+import { sureIds } from "../matching/counts.ts";
 import { AWARDS } from "./award-list.ts";
 import type { Row } from "./client.ts";
 import { idOf } from "./items.ts";
@@ -62,10 +63,10 @@ export interface Awards {
 /** What a game won, under any of its entries. Null when we know of nothing. */
 export async function readAwards(sql: Queryable, gameId: number, entries: number[]): Promise<Awards | null> {
   const rows = await sql<ItemAward[]>`
-    select distinct a.item, a.award, a.year from external_ids e
+    select distinct a.item, a.award, a.year from ${sureIds(sql, "wikidata")} e
     join wikidata_awards a on a.item = e.external_id
     join catalog c on c.game_id = ${gameId}
-    where e.game_id = any(${entries}::int[]) and e.source = 'wikidata' and e.decision = 'verified'
+    where e.game_id = any(${entries}::int[])
       and (extract(year from c.release_date) - a.year > ${MOST_YEARS_EARLY}) is not true
     order by a.year desc`;
   const won = rows.flatMap(({ award, year }) => {

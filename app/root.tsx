@@ -19,12 +19,12 @@ import type { Route } from "./+types/root";
 import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
 import { Arrival } from "./components/arrival";
-import { Controller } from "./components/controller";
 import { EmptySpot } from "./components/empty-spot";
 import { Icon, Mark } from "./components/icons";
 import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
+import { WaitForController } from "./components/wait-for-controller";
 import { inTurn } from "./crowd.server";
 import { isMadeUp } from "./database.server";
 import mark from "./mark.svg?url";
@@ -54,6 +54,8 @@ export function useMadeUp(): boolean {
 export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
   const page = useRouteLoaderData<typeof loader>("root");
+  /** The riddle is a part of finding by feel, and its way back. */
+  const guesses = useLocation().pathname === "/which-game";
   const loading = useNavigation().state !== "idle";
   const side = useSide();
   return (
@@ -88,7 +90,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink to={withSide("/for-you", side)} className="nav-you">
               For you
             </NavLink>
-            <NavLink to={withSide("/feel", side)}>
+            <NavLink to={withSide("/feel", side)} className={guesses ? "here" : ""}>
               <span className="long">Find by feel</span>
               <span className="short">By feel</span>
             </NavLink>
@@ -122,7 +124,7 @@ export function Layout({ children }: { children: ReactNode }) {
           )}
         </footer>
         <Arrival />
-        <Controller />
+        <WaitForController />
         <TasteLayer />
         <ScrollRestoration />
         <Scripts />

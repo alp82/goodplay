@@ -35,6 +35,8 @@ export interface SourceEntry {
   mostMissing?: number;
   /** For one whose ids are matched with games. Whether an id is a game is decided in every rebuild. */
   matches?: {
+    /** What it calls one of them. */
+    each: string;
     page: (id: string) => string;
     /** A rebuild that nobody watches changes nothing when a larger share of them would be gone. */
     mostLost: number;
@@ -75,7 +77,7 @@ export const SOURCES = {
     notice:
       "Steam review totals come from Valve's Steam Web API and are shown as they are, without any warranty. Goodplay is not affiliated with or endorsed by Valve. Steam is a trademark of Valve Corporation.",
     numberAtIgdb: 1,
-    matches: { page: (id) => `https://store.steampowered.com/app/${id}/`, mostLost: 0.05 },
+    matches: { each: "app", page: (id) => `https://store.steampowered.com/app/${id}/`, mostLost: 0.05 },
     votes: {
       scale: "share",
       // Among games with both, half have fewer than 70 reviews per vote and a quarter more than 190. The high end keeps console games in view.
@@ -104,7 +106,7 @@ export const SOURCES = {
     url: "https://www.wikidata.org/",
     gives: "Awards, some critics, names and links",
     mostMissing: 0.02,
-    matches: { page: (id) => `https://www.wikidata.org/wiki/${id}`, mostLost: 0.05 },
+    matches: { each: "item", page: (id) => `https://www.wikidata.org/wiki/${id}`, mostLost: 0.05 },
   },
 } as const satisfies Record<string, SourceEntry>;
 

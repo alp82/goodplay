@@ -36,7 +36,7 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 | `ENOUGH_GAMES_FOR_CALIBRATION` | 500 | The same for turning a share of positive Steam reviews into a rating | scoring |
 | `ASSUMED_CALIBRATION` | 87 is 74, 93 is 80, 98 is 90 | Steam's shares run higher than ratings. Measured on 5,000 well-known games | scoring |
 
-### `core/scoring/votes.ts`
+### `core/matching/counts.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|

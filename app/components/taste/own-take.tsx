@@ -1,10 +1,11 @@
 import { Fragment, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { withSide } from "../../../core/catalog/query.ts";
 import type { Verdict } from "../../../core/taste/verdicts.ts";
 import type { OwnMatch } from "../../taste/answers.server.ts";
 import { type Answered, useAnswer } from "../../taste/ask.ts";
 import { useIsHere, useTaste, useVerdict } from "../../taste/store.ts";
+import type { CameFrom } from "../../taste/way-back.ts";
 import { butText, LEVEL_WORDS, whyText } from "../../taste/words.ts";
 import { useSide } from "../side";
 import { type Sayable, SayButtons } from "./say";
@@ -40,7 +41,8 @@ export function OwnTake({ game, own }: { game: Sayable; own: Answered<OwnMatch |
 
 function Words({ match, waiting, failed, again, verdict }: { match: OwnMatch | null; waiting: boolean; failed: boolean; again: () => void; verdict: Verdict | undefined }) {
   const side = useSide();
-  const home = (text: string) => <Link to={withSide("/for-you", side)}>{text}</Link>;
+  const { pathname, search } = useLocation();
+  const home = (text: string, state?: CameFrom) => <Link to={withSide("/for-you", side)} state={state}>{text}</Link>;
   if (verdict && verdict !== "want") return <Take title={SAID[verdict]}>{home("Games for you")}</Take>;
   // While the answer is on its way the place is kept, so that nothing jumps.
   if (!match && waiting) return null;
@@ -54,7 +56,7 @@ function Words({ match, waiting, failed, again, verdict }: { match: OwnMatch | n
       </Take>
     );
   }
-  if (!match || match.missing > 0) return <Take title="Is it for you?">{home(`Pick ${["", "one more game", "two more games"][match?.missing ?? 3] ?? "three games"} you loved`)}</Take>;
+  if (!match || match.missing > 0) return <Take title="Is it for you?">{home(`Pick ${["", "one more game", "two more games"][match?.missing ?? 3] ?? "three games"} you loved`, { back: { to: `${pathname}${search}`, says: "Back to the game" } })}</Take>;
   if (match.unknown || match.level === null) return <Take title={LEVEL_WORDS.unknown}>Nobody has described this game yet.</Take>;
   const { like, shared, but } = match.why;
   const why = whyText({ like, shared, but: [] });

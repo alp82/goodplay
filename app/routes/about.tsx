@@ -56,13 +56,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </figcaption>
         </figure>
         <p>
-          The score goes from 0 to 100. Critics count half and players count half, no matter how many sources each side has.
-          When players speak through two sources, the one with more votes weighs more.
-        </p>
-        <p>
-          A few votes say little. So every source starts with some votes at the average of all games, and a game has to win
-          them over. With many votes this makes no difference, with few it keeps the number careful. Steam starts with the most:
-          whoever buys a small game there mostly knew that they would like it.
+          A few votes say little. So every source starts with some votes at the average of all games, and a game has to win them over.
         </p>
         <table>
           <caption>Votes each source needs</caption>
@@ -84,8 +78,8 @@ export default function About({ loaderData }: Route.ComponentProps) {
           </tbody>
         </table>
         <p>
-          Steam doesn't collect ratings, only whether a review is positive. Many good games reach 95 percent there, and few
-          reach a rating of 95. So a share counts as the rating that as many games reach, measured on the games that have both.
+          On Steam a review is positive or negative, and most are positive. So 95 percent there don't count as a rating of 95, but as one
+          that as many games reach.
         </p>
       </section>
       <section id="sizes">
@@ -98,50 +92,36 @@ export default function About({ loaderData }: Route.ComponentProps) {
           ))}
         </ol>
         <p>
-          On every wall the size of a cover is the score. It grows at {FIRST}, {SECOND} and {THIRD} points. If only critics or only players have
-          spoken, that is half a score, and the cover is one size smaller than their number would make it. A game without a
-          score has the smallest cover. That says nothing about the game, only that we don't know yet.
+          With only critics or only players a cover is one size smaller. Without a score it is the smallest, and that says nothing about the game.
         </p>
         <p>
-          Above every wall you choose whose scores count: critics, players or both. For critics alone the points are{" "}
-          {GROWS_AT.critics.slice(0, 2).join(", ")} and {GROWS_AT.critics[2]}. Players hand out very high scores more often, so for them
-          alone a cover grows at {GROWS_AT.players.slice(0, 2).join(", ")} and {GROWS_AT.players[2]}. A game the chosen side hasn't scored keeps the smallest
-          cover, and comes last among the highest scores.
-        </p>
-        <p>
-          How large a size is on your screen depends on what else hangs there. Compare covers on one wall, not between two.
+          Players give very high scores more often. For them alone covers grow at {GROWS_AT.players.slice(0, 2).join(", ")} and {GROWS_AT.players[2]} points.
         </p>
       </section>
       <section id="no-score">
         <h2>When there is no score</h2>
+        <p>Most games have too few votes for one. If only critics or only players have spoken, we show their number and say whose it is.</p>
         <p>
-          Most games have too few votes for a score. If only critics or only players have spoken, we show their number and say whose it is, but no combined score. If
-          there are too few votes on both sides, we say so and only list what each source has.
-        </p>
-        <p>
-          When games are ordered by score, a game with one side is placed as if the other side mostly agreed, and a score from few
-          votes stands a little further back. The filter for a lowest score only lets games through that have both sides.
+          Among the highest scores such a game stands where it would if the other side mostly agreed. Few votes put it a little further back.
         </p>
       </section>
       <section id="sources">
         <h2>Our sources</h2>
         <p>
-          Games, covers, critic averages and player ratings come from <a href="https://www.igdb.com/">IGDB.com</a>. IGDB
-          doesn't say which critics are behind its average. Critics of a port that came more than a year after the game don't count for it.
+          Games, covers, critic averages and player ratings come from <a href="https://www.igdb.com/">IGDB.com</a>. Critics of a port that came
+          more than a year after the game don't count.
         </p>
         <p>
-          What single magazines and sites gave a game comes from the articles on <a href="https://en.wikipedia.org/">Wikipedia</a> and
-          from <a href="https://www.wikidata.org/">Wikidata</a>. Our score takes their critics or IGDB's, whichever are more.
+          What single magazines and sites gave a game comes from <a href="https://en.wikipedia.org/">Wikipedia</a> and{" "}
+          <a href="https://www.wikidata.org/">Wikidata</a>. Our score takes their critics or IGDB's, whichever are more.
         </p>
         <p>
-          Steam review totals come from the Steam Web API by Valve. They count the reviews in every language
-          on <a href="https://store.steampowered.com/">Steam</a>, for all editions of a game together, without the periods Steam marks as off-topic. Steam's own
-          score only counts people who bought the game there. We count everyone, because hardly anyone buys a free game. We
-          store the totals only, never a review or who wrote it.
+          Review totals come from the Steam Web API by Valve: all languages and editions, without the periods
+          that <a href="https://store.steampowered.com/">Steam</a> marks as off-topic, and also from people who didn't buy the game there. We never store a
+          review or who wrote it.
         </p>
         <p>
-          Awards, names in more languages, and years and links to Wikipedia, wikis, stores and official websites that IGDB doesn't have, come
-          from <a href="https://www.wikidata.org/">Wikidata</a>. Its data is free for everyone to use.
+          Awards, and names, years and links that IGDB doesn't have, come from <a href="https://www.wikidata.org/">Wikidata</a>.
         </p>
         <p>
           Steam data is provided as is and as available, with all faults and without warranties of any kind, and Valve is not

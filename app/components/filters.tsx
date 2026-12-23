@@ -167,7 +167,7 @@ export function PlatformPill({ platforms, chosen, counted = false, ...pill }: Pl
 }
 
 export function YearsPanel({ from, to }: Pick<CatalogQuery, "from" | "to">) {
-  const years = from || to ? [from ?? "…", to ?? "now"].filter((year, i, all) => i === 0 || year !== all[0]).join(" to ") : null;
+  const years = yearsText(from, to);
   return (
     <Panel id="years" title={years ?? "Any year"} active={years !== null}>
       <p className="fields">
@@ -178,6 +178,13 @@ export function YearsPanel({ from, to }: Pick<CatalogQuery, "from" | "to">) {
       </p>
     </Panel>
   );
+}
+
+/** "1998", "1990 to 1999", "Since 1998" or "Until 1998", and null when any year will do. */
+function yearsText(from: number | null, to: number | null): string | null {
+  if (from === null) return to === null ? null : `Until ${to}`;
+  if (to === null) return `Since ${from}`;
+  return from === to ? `${from}` : `${from} to ${to}`;
 }
 
 /** "80 points and up", and whose points when a side is picked. */
@@ -271,15 +278,13 @@ const nameOf = (list: FilterOption[], slug: string | null) => list.find((option)
 /** What is filtered now, each with a way out. */
 export function chosenFilters(query: CatalogQuery, options: FilterOptions): { label: string; without: CatalogQuery }[] {
   const without = (change: Partial<CatalogQuery>): CatalogQuery => ({ ...query, page: 1, ...change });
+  const years = yearsText(query.from, query.to);
   return [
     query.play && { label: playText(query.play, query.perhaps), without: without({ play: null, perhaps: false }) },
     query.platform && { label: nameOf(options.platforms, query.platform), without: without({ platform: null }) },
     query.genre && { label: nameOf(options.genres, query.genre), without: without({ genre: null }) },
     query.theme && { label: nameOf(options.themes, query.theme), without: without({ theme: null }) },
-    (query.from || query.to) && {
-      label: query.from && query.to ? `${query.from} to ${query.to}` : query.from ? `From ${query.from}` : `Up to ${query.to}`,
-      without: without({ from: null, to: null }),
-    },
+    years && { label: years, without: without({ from: null, to: null }) },
     query.score !== null && { label: scoreText(query.score, query.side), without: without({ score: null }) },
   ].filter((entry) => Boolean(entry)) as { label: string; without: CatalogQuery }[];
 }

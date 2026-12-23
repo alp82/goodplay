@@ -72,8 +72,14 @@ export const sources: Rule[] = [
   {
     says: "A source that a query names is one of ours",
     mend: "Write its id as in core/sources.ts. A query with a name that isn't there finds nothing, and nobody notices.",
-    find: () => atLeast(20, "queries", linesIn(/^(core|app|cli|made-up)\/.*\.tsx?$/).flatMap(({ at, text }) => [...text.matchAll(/\bsource (?:=|<>) '([^']+)'/g)].map((match) => ({ at, id: match[1]! }))))
+    find: () => atLeast(8, "queries", linesIn(/^(core|app|cli|made-up)\/.*\.tsx?$/).flatMap(({ at, text }) => [...text.matchAll(/\bsource (?:=|<>) '([^']+)'/g)].map((match) => ({ at, id: match[1]! }))))
       .filter(({ id }) => !(sourceIds as string[]).includes(id)).map(({ at, id }) => `${at} names ${id}`),
+  },
+  {
+    says: "Only core/matching says which id is which game",
+    mend: "Take the ids from core/matching/counts.ts, such as sureIds, and leave decisions to core/matching/matches.ts. core/igdb only brings what IGDB says, without a decision.",
+    find: () => atLeast(5, "queries", linesIn(/^(core|app|cli|made-up)\/.*\.tsx?$/).filter(({ text }) => /\b(from|join|into|update) external_ids\b/.test(text)))
+      .filter(({ file }) => !/^core\/(matching|igdb)\//.test(file)).map(({ at }) => `${at} asks the table itself`),
   },
   {
     says: "Nothing from OpenCritic or Metacritic is asked for, stored or shown",

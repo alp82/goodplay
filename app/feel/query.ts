@@ -58,7 +58,7 @@ export function amongParams(among: Among): [name: string, value: string][] {
   return (["play", "platform", "from", "to"] as const).flatMap((name) => (among[name] === null ? [] : [[name, String(among[name])]]));
 }
 
-/** Adds "and for me", or takes it away. It goes with other words: the games for somebody have a page of their own. */
+/** Adds the taste of whoever looks, or takes it away. It goes with other words: the games for somebody have a page of their own. */
 export function forMe({ me: _, ...mix }: Mix, on: boolean): Mix {
   return on && !isEmptyMix(mix) ? { ...mix, me: true } : mix;
 }

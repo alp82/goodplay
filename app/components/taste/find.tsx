@@ -13,7 +13,7 @@ import type { Sayable } from "./say";
 const PAUSE = 90;
 
 /** For a game that doesn't lie on the table: somebody types a few letters of its name and takes it. */
-export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hint: string }) {
+export function FindGame({ onPick }: { onPick: (game: Sayable) => void }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const around = useRef<HTMLDivElement>(null);
@@ -63,7 +63,7 @@ export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hi
 
   return (
     <div className="find-game" ref={around}>
-      <Icon name="search" />
+      <Icon name="plus" />
       <input
         ref={input}
         value={text}
@@ -74,7 +74,7 @@ export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hi
         onKeyDown={press}
         onFocus={() => setOpen(true)}
         onBlur={leave}
-        placeholder={hint}
+        placeholder="Add another game"
         aria-label="The name of a game"
         aria-describedby={status}
         autoComplete="off"
