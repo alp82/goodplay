@@ -98,6 +98,7 @@ On `/feel` the search is one line that reads as a sentence: "Like Portal 2, but 
 - **A sentence with a word that nothing fits is offered all the same**, and the suggestion names the word: "all but zubbelwutz".
 - **Enter takes what was typed**, also before the suggestions are there: it asks at once and takes the first one of the right answer. Typing on calls that off.
 - **Where hardly anything fits**, the closest games follow, each with what it lacks, and the line below the wall says so: "3 of 8,453 games fit. The others come closest."
+- **Where a filter leaves hardly anything**, games from other years follow, the nearest first, and each says so: "Football, but from 1990". Games for another platform follow only when nothing at all fits, because a platform is what somebody owns.
 - **Where nothing comes close**, everything that was asked for hangs there with a cross, one press away from being gone.
 - **Only games with a fingerprint can be found.** The page says how many those are below the wall, once.
 

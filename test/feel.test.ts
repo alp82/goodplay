@@ -179,8 +179,24 @@ describe("degrees", () => {
 describe("filters and pages", () => {
   test("the catalog's filters hold here too", async () => {
     const page = await search("more=feel.calm&from=2020");
+    expect(page.total).toBeGreaterThan(0);
+    expect(page.games.every(({ releaseYear, outside }) => (releaseYear !== null && releaseYear >= 2020) === (outside.length === 0))).toBe(true);
+  });
+
+  test("where hardly anything passes them, games from other years follow, the nearest first", async () => {
+    const [old, ...others] = (await search("more=make.farming")).games.filter(({ fit }) => fit >= 45).toSorted((a, b) => a.releaseYear! - b.releaseYear!);
+    const page = await search(`more=make.farming&to=${old!.releaseYear}`);
+    expect(page).toMatchObject({ total: 1, games: [{ name: old!.name, outside: [] }, { name: others[0]!.name, outside: ["years"] }] });
+    expect(page.games.slice(1).every(({ fit, outside }) => fit < 45 && outside.length > 0)).toBe(true);
+  });
+
+  test("a platform is what somebody owns, so games for others follow only where nothing fits", async () => {
+    const outside = async (link: string) => (await search(link)).games.filter((game) => game.outside.includes("platform")).length;
+    expect(await outside("more=feel.calm&platform=mac")).toBe(0);
+    const page = await search("more=world.places.lighthouse&platform=dc");
+    expect(page.total).toBe(0);
+    expect(page.games.every((game) => game.outside.includes("platform"))).toBe(true);
     expect(page.games.length).toBeGreaterThan(0);
-    expect(page.games.every(({ releaseYear }) => releaseYear !== null && releaseYear >= 2020)).toBe(true);
   });
 
   test("a port that passes a filter stands for the game that was judged", async () => {
@@ -194,8 +210,8 @@ describe("filters and pages", () => {
     await sql`insert into fingerprint_families (game_id, judged_game_id) values (${idOf(13)}, ${idOf(12)}) on conflict (game_id) do update set judged_game_id = excluded.judged_game_id`;
     await sql`update catalog set release_year = ${first!.year + 9} where game_id = ${idOf(13)}`;
     expect(await names(`more=feel.tension&from=${first!.year}&to=${first!.year}`)).toContain("Tidelock");
-    const later = await names(`more=feel.tension&from=${first!.year + 5}`);
-    expect(later.filter((name) => name.startsWith("Tidelock"))).toEqual([]);
+    const later = (await search(`more=feel.tension&from=${first!.year + 5}`)).games.filter(({ name }) => name.startsWith("Tidelock"));
+    expect(later.every(({ outside }) => outside.includes("years"))).toBe(true);
   });
 
   test("an empty search has ideas and no games", async () => {

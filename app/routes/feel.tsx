@@ -206,7 +206,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
       <section aria-label="Games" aria-busy={navigation.state === "loading"} className="results feel-wall" data-waits={(answered.me && own === null) || undefined} ref={wall}>
         <OwnWallMissing isMissing={own === "failed"} />
         {games.length > 0 ? (
-          <Wall games={games} forBoth={forBoth} chosenBy={`${search} ${page}`} first noteLines={3} note={(game) => noteFor(game, answered, labels)} />
+          <Wall games={games} forBoth={forBoth} chosenBy={`${search} ${page}`} first noteLines={3} note={(game) => noteFor(game, answered, labels, platforms)} />
         ) : (
           <NothingFits mix={answered} side={side} from={like} labels={labels} onChange={(to) => go(to, { focus: null })} />
         )}
@@ -376,14 +376,18 @@ function NothingFits({ mix, side, from: games, labels, onChange }: { mix: Mix; s
 }
 
 /** Why it hangs here, in the words of the sentence. What nobody could tell about it is said too. */
-function noteFor({ reasons, lacks, unsure }: FeelResult, { wishes }: Mix, labels: Labels): string | null {
+function noteFor({ reasons, lacks, unsure, outside, releaseYear }: FeelResult, { wishes, among }: Mix, labels: Labels, platforms: { slug: string; name: string }[]): string | null {
   const word = ({ address, label }: { address: string; label: string }) => WORDS.get(address)?.text ?? labels[address] ?? label.toLowerCase();
   const has = reasons
     .filter(({ because }) => because !== "less")
     .map((reason) => (reason.because === "more" && reason.score !== null && reason.score >= 9 && WORDS.get(reason.address)?.byDegree ? wishText({ key: reason.address, amount: "lots" }, false, labels) : word(reason)))
     .join(", ");
   const [lack] = lacks;
-  const but = lack ? (has && ", but ") + wishText({ key: lack.address, amount: allowed(lack.address, "less") }, false, { [lack.address]: word(lack) }) : "";
+  const missing = [
+    ...outside.map((filter) => (filter === "years" ? `from ${releaseYear}` : `not for ${platforms.find(({ slug }) => slug === among.platform)?.name ?? "it"}`)),
+    ...(lack ? [wishText({ key: lack.address, amount: allowed(lack.address, "less") }, false, { [lack.address]: word(lack) })] : []),
+  ].join(", ");
+  const but = missing && (has && ", but ") + missing;
   const unwanted = unsure.find(({ address }) => wishes.some(({ key, amount }) => key === address && amount === "never"));
   const maybe = unwanted ? `${has || but ? ", " : ""}maybe ${word(unwanted)}` : "";
   const all = has + but + maybe;
