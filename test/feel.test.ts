@@ -107,6 +107,40 @@ describe("wishes", () => {
   });
 });
 
+describe("what a search is about", () => {
+  const lighthouse = ["Lamp Black", "Skerry Light"];
+
+  test("is a must, however many other wishes a game grants", async () => {
+    const found = await names("more=feel.calm&more=feel.coziness&more=world.places.lighthouse");
+    expect(found.slice(0, 2).toSorted()).toEqual(lighthouse);
+    // The place in the line doesn't matter, and neither does a word that says how much.
+    expect(await names("more=world.places.lighthouse&more=feel.coziness&more=feel.calm")).toEqual(found);
+    expect((await names("more=world.places.lighthouse&lots=feel.coziness&more=feel.calm")).slice(0, 2).toSorted()).toEqual(lighthouse);
+  });
+
+  test("is the game that somebody names, and then no wish is a must", async () => {
+    // One puzzle is most like the other, and has no farm.
+    expect((await names("like=23&more=make.farming"))[0]).toBe("Hexagonal Bees");
+  });
+
+  test("leaves the order to how the games feel", async () => {
+    const [calm, tense] = await Promise.all([names("more=make.farming&more=feel.coziness"), names("more=make.farming&more=feel.tension")]);
+    expect(calm.slice(0, 2).toSorted()).toEqual(tense.slice(0, 2).toSorted());
+  });
+
+  test("doesn't empty the page when hardly any game has it, and only those that do are counted", async () => {
+    const page = await search("more=world.places.lighthouse&more=make.farming");
+    expect(page.games.length).toBeGreaterThan(page.total);
+    const [last] = page.games.slice(page.total);
+    expect(last!.lacks.length).toBeGreaterThan(0);
+  });
+
+  test("is named first where it is missing", async () => {
+    const found = await resultOf("more=feel.coziness&more=feel.tension&more=make.farming", "Skerry Light");
+    expect(addresses(found!.lacks)).toEqual(["make.farming", "feel.coziness"]);
+  });
+});
+
 describe("degrees", () => {
   test("a bit of it finds those where it isn't the main thing", async () => {
     const [bit, lots] = await Promise.all([names("bit=feel.tension"), names("lots=feel.tension")]);
@@ -153,6 +187,15 @@ describe("filters and pages", () => {
     await sql`insert into fingerprint_families (game_id, judged_game_id) values (${idOf(13)}, ${idOf(12)}) on conflict (game_id) do update set judged_game_id = excluded.judged_game_id`;
     expect((await search("like=13")).like).toMatchObject([{ name: "Tidelock: Below Zero Hour", hasFingerprint: true }]);
     expect(await ownAreas(sql, idOf(13))).toEqual(await ownAreas(sql, idOf(12)));
+  });
+
+  test("a port is as old as the game itself", async () => {
+    const [first] = await sql<{ year: number }[]>`select release_year as year from catalog where game_id = ${idOf(12)}`;
+    await sql`insert into fingerprint_families (game_id, judged_game_id) values (${idOf(13)}, ${idOf(12)}) on conflict (game_id) do update set judged_game_id = excluded.judged_game_id`;
+    await sql`update catalog set release_year = ${first!.year + 9} where game_id = ${idOf(13)}`;
+    expect(await names(`more=feel.tension&from=${first!.year}&to=${first!.year}`)).toContain("Tidelock");
+    const later = await names(`more=feel.tension&from=${first!.year + 5}`);
+    expect(later.filter((name) => name.startsWith("Tidelock"))).toEqual([]);
   });
 
   test("an empty search has ideas and no games", async () => {

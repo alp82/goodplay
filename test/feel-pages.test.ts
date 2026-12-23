@@ -13,6 +13,7 @@ const htmlOf = async (path: string) => (await request(path)).text();
 const headingOf = (html: string) => /<h1[^>]*>(.*?)<\/h1>/s.exec(html)![1]!.replace(/<!-- -->/g, "");
 /** The games on the wall, by their number. */
 const hungIn = (html: string) => [...html.matchAll(/data-game="(\d+)"/g)].map(([, id]) => Number(id));
+const countIn = (html: string) => /class="searched">([^/]*)<\/p>/.exec(html)?.[1];
 const linksIn = (html: string) => [...html.matchAll(/href="(\/feel[^"]*)"/g)].map(([, path]) => path!.replaceAll("&amp;", "&"));
 
 describe("finding a game by feel", () => {
@@ -24,7 +25,12 @@ describe("finding a game by feel", () => {
     // The list of the demo has few of the words that the riddles are made of.
     expect(html).not.toContain('href="/which-game"');
     expect((await request("/which-game")).status).toBe(404);
-    expect(html).toMatch(/games can be found by feel so far/);
+    expect(countIn(html)).toMatch(/^\d+ games$/);
+  });
+
+  test("says how many games fit, and when the others only come closest", async () => {
+    expect(countIn(await htmlOf("/feel?more=weather.storm"))).toMatch(/^\d+ of \d+ games fits?\./);
+    expect(countIn(await htmlOf("/feel?more=weather.storm&more=creatures.bees&more=make.farming&more=world.places.space"))).toMatch(/come closest\.$/);
   });
 
   test("says the search as a sentence, and every word in it opens a menu", async () => {
@@ -109,6 +115,15 @@ describe("typing", () => {
   test("understands a whole sentence, with how much of each", async () => {
     const { sentence } = (await suggest("a lot of storm, no bees")) as { sentence: { wishes: unknown[] } };
     expect(sentence.wishes).toEqual([{ key: "weather.storm", label: "storm", amount: "lots" }, { key: "creatures.bees", label: "bees", amount: "never" }]);
+  });
+
+  test("understands from when and for what a game should be, also when that is all", async () => {
+    const among = { platform: "mac", from: null, to: null };
+    expect(await suggest("storm on my mac")).toMatchObject({ sentence: { wishes: [{ key: "weather.storm" }], among, platform: "Mac" } });
+    expect(await suggest("mac")).toMatchObject({ sentence: { wishes: [], among } });
+    expect(await suggest("made in the 90s")).toMatchObject({ sentence: { wishes: [], among: { platform: null, from: 1990, to: 1999 } } });
+    // A single word is offered as one, and this catalog has nothing for a Dreamcast.
+    expect(await Promise.all(["storm", "storm on the dreamcast"].map(suggest))).toMatchObject([{ sentence: null }, { sentence: null }]);
   });
 
   test("a single letter asks nobody", async () => {

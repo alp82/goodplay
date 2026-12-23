@@ -206,13 +206,18 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
           <NothingFits mix={answered} side={side} from={like} labels={labels} onChange={(to) => go(to, { focus: null })} />
         )}
         <Pages page={page} count={pageCount} to={(number) => mixPath(answered, { side, page: number })} />
-        <p className="searched">
-          {!free && total > 0 && `${total.toLocaleString("en")} ${total === 1 ? "game fits" : "games fit"}. `}
-          {searched.toLocaleString("en")} games can be found by feel so far, the best known first. More join every hour.
-        </p>
+        {games.length > 0 && <p className="searched">{howMany({ fit: free ? null : total, shown: games.length, searched })}</p>}
       </section>
     </main>
   );
+}
+
+/** With hardly any that fit, the wall also has those that come closest, and nobody should take them for more. */
+function howMany({ fit, shown, searched }: { fit: number | null; shown: number; searched: number }): string {
+  const all = `${searched.toLocaleString("en")} games`;
+  if (fit === null) return all;
+  if (fit === 0) return `None of ${all} has all of it. These come closest.`;
+  return `${fit.toLocaleString("en")} of ${all} ${fit === 1 ? "fits" : "fit"}.${fit < shown ? " The others come closest." : ""}`;
 }
 
 /** The wall for somebody didn't come, and the one for everybody hangs in its place. */

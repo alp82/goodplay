@@ -94,7 +94,9 @@ On `/feel` the search is one line that reads as a sentence: "Like Portal 2, but 
 - **The address holds the whole search**, and every change is a step that "back" and Ctrl+Z take back. Several turns of one word within a second and a half are one step.
 - **[`words.ts`](../app/feel/words.ts) has a short word for every trait**, because the labels of the list are made for writers. A new word has to fit after "more", has no comma, and says something to whoever has never seen the list: "a connected map" and not "places that fold back". A trait without a word shows its label.
 - **A cover says why it hangs there** in the same words, and "maybe guns" when nobody could tell about something that was crossed out.
-- **Where nothing fits**, everything that was asked for hangs there with a cross, one press away from being gone.
+- **Years and a console in a sentence go into the filters below it.** So they can be seen and changed there, and the line keeps to what a game feels like. The suggestion says them in words: "Horror, since 2021, for Nintendo Switch".
+- **Where hardly anything fits**, the closest games follow, each with what it lacks, and the line below the wall says so: "3 of 8,453 games fit. The others come closest."
+- **Where nothing comes close**, everything that was asked for hangs there with a cross, one press away from being gone.
 - **Only games with a fingerprint can be found.** The page says how many those are below the wall, once.
 
 ### Six areas

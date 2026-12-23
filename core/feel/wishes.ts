@@ -1,4 +1,5 @@
 import { HIGHEST_SCORE } from "../fingerprint/definition.ts";
+import type { Feel } from "./memory.ts";
 import type { Degree } from "./query.ts";
 
 /** One thing that was asked for. */
@@ -14,6 +15,9 @@ export interface Wish {
 
 /** What a wish weighs beside the others. "A lot of tension" matters more to somebody than "a bit of humor". */
 const WEIGHT = { little: 0.7, usual: 1, lots: 1.6 };
+
+/** From here on a wish is granted. */
+export const GRANTED = 0.6;
 
 /** Points of a curve: at so many points of a score, a wish is granted so far. Between two of them it is a straight line. */
 type Curve = readonly (readonly [at: number, granted: number])[];
@@ -61,6 +65,18 @@ export function granted({ turn, degree, before }: Wish, score: number): number {
   const changed = curve(change > 0 && room < full ? (change / room) * full : room === 0 && change === 0 ? full : change);
   // "A bit more" says nothing about how much there is in the end.
   return degree === "little" ? changed : (itself + changed) / 2;
+}
+
+/** How far each game grants a wish. What nobody could judge counts as in the average game. */
+export function grantsOf({ prints, common }: Feel, wish: Wish): (row: number) => number {
+  // A score has few different values, so each is worked out once.
+  const known = new Map<number, number>();
+  return (row) => {
+    const score = prints.value(row, wish.column) ?? common.average[wish.column]!;
+    let grant = known.get(score);
+    if (grant === undefined) known.set(score, (grant = granted(wish, score)));
+    return grant;
+  };
 }
 
 function along(curve: Curve): (at: number) => number {
