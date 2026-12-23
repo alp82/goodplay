@@ -2,7 +2,7 @@ import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { data, Form, Link, redirect, useLocation, useNavigate, useNavigation, useSearchParams, useSubmit } from "react-router";
 import { isPassword, LONGEST_PASSWORD, SHORTEST_PASSWORD } from "../../core/accounts/index.ts";
 import { OUTSIDE_WAYS, type OutsideWay } from "../../core/accounts/ways.ts";
-import { sayFailed } from "../../core/log.ts";
+import { logFailure } from "../../core/log.ts";
 import { accountsFor, callerOf, hasSession, isFromHere, own } from "../account/accounts.server";
 import { coversFor } from "../account/covers.server.ts";
 import { useSignedIn } from "../account/keep.ts";
@@ -68,7 +68,7 @@ export async function action({ request, url }: Route.ActionArgs) {
     if (sent.is === "wait") return answer(sent);
     return sent.is === "no" ? answer({ is: "no", why: "email", email }) : answer({ is: "sent", email, what }, sent.headers);
   } catch (error) {
-    sayFailed("Signing in", error);
+    logFailure("Signing in", error);
     return answer({ is: "failed" });
   }
 }

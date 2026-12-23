@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { createTransport } from "nodemailer";
 import type { Letter } from "./letters.ts";
-import { say } from "../log.ts";
+import { logLine } from "../log.ts";
 import { type AccountSettings, isLocal } from "./settings.ts";
 
 type Send = (letter: Letter) => Promise<void>;
@@ -69,7 +69,7 @@ export class Post {
 }
 
 /** Without the error itself, because it holds the address. */
-const report = (why: string) => say(`A mail could not be sent: ${why}`);
+const report = (why: string) => logLine(`A mail could not be sent: ${why}`);
 
 /** The mail service of a public site, or a folder on the computer of somebody who develops. */
 export function sendWith(mail: NonNullable<AccountSettings["mail"]>): Send {
@@ -90,6 +90,6 @@ function keepIn(folder: string): Send {
     const name = join(folder, `${new Date().toISOString().replace(/[:.]/g, "-")}-${count}`);
     await writeFile(`${name}.txt`, `To: ${to}\nSubject: ${subject}\n\n${text}\n`, { mode: 0o600 });
     await writeFile(`${name}.html`, html, { mode: 0o600 });
-    say(`A mail is waiting: ${name}.html`);
+    logLine(`A mail is waiting: ${name}.html`);
   };
 }

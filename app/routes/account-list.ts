@@ -1,5 +1,5 @@
 import { readListQuestion, syncList, Turns } from "../../core/accounts/index.ts";
-import { sayFailed } from "../../core/log.ts";
+import { logFailure } from "../../core/log.ts";
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
 import { sql } from "../database.server";
 import type { Route } from "./+types/account-list";
@@ -28,7 +28,7 @@ export async function action({ request }: Route.ActionArgs) {
     const answer = await turns.take(somebody.id, () => syncList(sql, somebody.id, question));
     return answer ? Response.json(answer, { headers: own(headers) }) : refuse(429, headers);
   } catch (error) {
-    sayFailed("Keeping a list", error);
+    logFailure("Keeping a list", error);
     return refuse(500);
   }
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { data, Link, redirect, useFetcher, useRouteLoaderData } from "react-router";
 import { LONGEST_PASSWORD, type Opened, SHORTEST_PASSWORD } from "../../core/accounts/index.ts";
-import { sayFailed } from "../../core/log.ts";
+import { logFailure } from "../../core/log.ts";
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
 import { coversFor } from "../account/covers.server.ts";
 import { useSignedIn } from "../account/keep.ts";
@@ -43,7 +43,7 @@ export async function action({ request }: Route.ActionArgs): Promise<Answer | Re
     const { is, what, email, wait } = opened as { is: Answer["is"]; what?: string; email?: string; wait?: number };
     return { is, what, email, wait } as Answer;
   } catch (error) {
-    sayFailed("Opening a link", error);
+    logFailure("Opening a link", error);
     return { is: "failed" } satisfies Answer;
   }
 }

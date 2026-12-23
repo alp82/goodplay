@@ -1,5 +1,5 @@
 import type { Database } from "../db/client.ts";
-import { sayFailed } from "../log.ts";
+import { logFailure } from "../log.ts";
 
 const [EVERY, KEEP_TAKEN_BACK] = [10 * 60_000, 90];
 let next = 0;
@@ -16,6 +16,6 @@ export async function tidy(sql: Database, now = Date.now()): Promise<void> {
     await sql`delete from account_verdicts where verdict is null and changed_at < now() - ${KEEP_TAKEN_BACK} * interval '1 day'`;
     await sql`delete from account_leanings where leaning is null and changed_at < now() - ${KEEP_TAKEN_BACK} * interval '1 day'`;
   } catch (error) {
-    sayFailed("Tidying up accounts", error);
+    logFailure("Tidying up accounts", error);
   }
 }

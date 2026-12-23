@@ -89,8 +89,8 @@ export const privacy: Rule[] = [
   },
   {
     says: "A log line about an error says no more than its name",
-    mend: "Use `sayFailed` of core/log.ts, which logs `error.name`. The error itself, its message and its stack can hold the games that somebody asked for.",
-    find: () => linesIn(/^(app|core)\/.*\.tsx?$/).filter(({ text }) => /(console\.\w+|\bsay)\(/.test(text) && /\b(error|reason|cause|request|body|form)\b(?!\.name| instanceof)/.test(text.replace(/"[^"]*"|console\.error/g, "").replace(/`([^`]*)`/g, (_, inside: string) => (inside.match(/\$\{[^}]*\}/g) ?? []).join(" "))))
+    mend: "Use `logFailure` of core/log.ts, which logs `error.name`. The error itself, its message and its stack can hold the games that somebody asked for.",
+    find: () => linesIn(/^(app|core)\/.*\.tsx?$/).filter(({ text }) => /(console\.\w+|\blogLine)\(/.test(text) && /\b(error|reason|cause|request|body|form)\b(?!\.name| instanceof)/.test(text.replace(/"[^"]*"|console\.error/g, "").replace(/`([^`]*)`/g, (_, inside: string) => (inside.match(/\$\{[^}]*\}/g) ?? []).join(" "))))
       .map(({ at }) => `${at} logs more than the name of an error`),
   },
 ];

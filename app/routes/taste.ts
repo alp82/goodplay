@@ -1,6 +1,6 @@
 import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { readCatalogQuery } from "../../core/catalog/query.ts";
-import { sayFailed } from "../../core/log.ts";
+import { logFailure } from "../../core/log.ts";
 import { MOST_GAMES, readForm, type TasteForm } from "../../core/taste/verdicts.ts";
 import { sql } from "../database.server";
 import { askByFeel } from "../feel/ideas.server.ts";
@@ -30,7 +30,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   try {
     return Response.json(await answer(form, body), { headers: { "cache-control": "no-store" } });
   } catch (error) {
-    sayFailed(`Working out a taste (${params.what})`, error);
+    logFailure(`Working out a taste (${params.what})`, error);
     return refuse(500);
   }
 }
