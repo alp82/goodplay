@@ -150,8 +150,8 @@ interface Found {
  * to find the few of a rare platform. "offset 0" makes it collect those first
  * and then sort them.
  */
-const filtered = (sql: Queryable, { where, mostGames }: Filter): Fragment =>
-  mostGames < FEW_GAMES ? sql`(select * from catalog c where ${where} offset 0) c` : sql`catalog c where ${where}`;
+const filtered = (sql: Queryable, { where, mostGames }: Filter, few = FEW_GAMES): Fragment =>
+  mostGames < few ? sql`(select * from catalog c where ${where} offset 0) c` : sql`catalog c where ${where}`;
 
 async function browse(
   sql: Database,
@@ -190,7 +190,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
     const common = words.every((word) => word.length <= SHORT) && (await areCommon(tx, words));
     const nearest = common
       ? tx`nearest as materialized (
-          select c.game_id from ${filtered(tx, filter)}
+          select c.game_id from ${filtered(tx, filter, 5 * NEAREST)}
           order by ${ORDER[query.sort === "relevance" ? "popular" : query.sort](tx, query.side)} limit ${NEAREST}
         ), `
       : tx``;
