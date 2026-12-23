@@ -1,0 +1,32 @@
+import { parentPort } from "node:worker_threads";
+import { databaseUrl } from "../../core/config.ts";
+import { connect, type Database } from "../../core/db/client.ts";
+import { readFeel } from "../../core/feel/memory.ts";
+import type { FromWorker, ToWorker } from "./crew.ts";
+import { type Question, QUESTIONS } from "./questions.ts";
+
+/**
+ * One worker of the crew. It has fingerprints and connections of its own, and
+ * answers one question after the other. It logs nothing: whatever it says
+ * comes out of the server, and it knows what somebody said about games.
+ */
+const CONNECTIONS = 2;
+const sql = connect(databaseUrl(), { max: CONNECTIONS });
+const say = (message: FromWorker) => parentPort?.postMessage(message);
+let stop = new AbortController();
+
+parentPort?.on("message", async (message: ToWorker) => {
+  if (message === "stop") return stop.abort();
+  stop = new AbortController();
+  const { what, with: details } = message.question as Question;
+  try {
+    const answer = QUESTIONS[what] as (sql: Database, details: unknown, signal: AbortSignal) => Promise<unknown>;
+    say({ answer: await answer(sql, details, stop.signal) });
+  } catch (error) {
+    say({ failed: error instanceof Error ? error.name : "unknown error" });
+  }
+});
+
+// Without the database there is nothing to be ready for, and the first question says so.
+await readFeel(sql).catch(() => null);
+say("ready");

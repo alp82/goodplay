@@ -46,8 +46,8 @@ export interface Taste {
   waiting: number[];
 }
 
-/** Null when there are no fingerprints at all. */
-export async function readTaste(sql: Database, form: TasteForm): Promise<Taste | null> {
+/** Null when there are no fingerprints at all. It stops with an error once nobody waits for it any more. */
+export async function readTaste(sql: Database, form: TasteForm, signal?: AbortSignal): Promise<Taste | null> {
   const feel = await readFeel(sql);
   if (!feel) return null;
   const [shelf, rows] = await Promise.all([readShelf(sql, feel), rowsOf(sql, feel, form.games.map(({ id }) => id))]);
@@ -67,7 +67,7 @@ export async function readTaste(sql: Database, form: TasteForm): Promise<Taste |
     const column = feel.prints.column.get(address);
     return column === undefined ? [] : [[column, leaning] as const];
   }));
-  await spaceOf(feel).compareAhead([...known.keys()].slice(-MOST_LOOKED_AT));
+  await spaceOf(feel).compareAhead([...known.keys()].slice(-MOST_LOOKED_AT), signal);
   return { ...tasteOf(feel, shelf, [...known.values()], leanings), waiting };
 }
 

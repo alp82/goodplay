@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
-import { ENOUGH_LOVED, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
+import { EMPTY_FORM, ENOUGH_LOVED, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
 import { coverAddress } from "../components/cover";
 import { EmptySpot } from "../components/empty-spot";
 import { AmongFilters } from "../components/feel/among";
@@ -13,9 +12,12 @@ import { Forget } from "../components/taste/forget";
 import { OwnPortrait, Words } from "../components/taste/portrait";
 import { FIRST_GAMES, Start } from "../components/taste/start";
 import { BESIDE, Wall } from "../components/wall";
+import { calculateForPage } from "../calculating/ask.server.ts";
+import { keep } from "../calculating/kept.ts";
 import { sql } from "../database.server";
+import { readPlatforms } from "../feel/platforms.server.ts";
 import { ANY_GAME, EMPTY_MIX } from "../feel/query.ts";
-import { canLearn, firstTable, type OwnGame, type Portrait } from "../taste/answers.server.ts";
+import { canLearn, type OwnGame, type Portrait } from "../taste/answers.server.ts";
 import { useAnswer } from "../taste/ask.ts";
 import { clearStep, useIsHere, useTaste } from "../taste/store.ts";
 import { LEVEL_WORDS, moreLovedText, SAYS, whyText } from "../taste/words.ts";
@@ -25,9 +27,12 @@ import { noteHand } from "../wall/regrow.ts";
 import type { Route } from "./+types/for-you";
 import "../feel.css";
 
+/** The first table, for somebody who hasn't said anything yet. */
+const firstTable = keep(async () => (await calculateForPage("ask", { form: EMPTY_FORM, table: [], passed: [], count: FIRST_GAMES })).games);
+
 /** The same for everybody: who they are is only known in the browser, and what is for them comes from `taste.ts`. */
 export async function loader() {
-  const [first, { platforms }, learns] = await Promise.all([firstTable(sql, FIRST_GAMES), getFilterOptions(sql), canLearn(sql)]);
+  const [first, platforms, learns] = await Promise.all([firstTable(), readPlatforms(), canLearn(sql)]);
   return { first, platforms, learns };
 }
 

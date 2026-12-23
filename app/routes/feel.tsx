@@ -1,6 +1,5 @@
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, redirect, type ShouldRevalidateFunctionArgs, useLocation, useNavigate, useNavigation } from "react-router";
-import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { readCatalogQuery, readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import type { FeelResult } from "../../core/feel/index.ts";
 import { ENOUGH_LOVED } from "../../core/taste/verdicts.ts";
@@ -16,10 +15,13 @@ import { Pages } from "../components/pages";
 import { SideSwitch, useNextSide, useSide } from "../components/side";
 import { ForMe } from "../components/taste/for-me";
 import { Wall } from "../components/wall";
+import { calculateForPage } from "../calculating/ask.server.ts";
+import { keep } from "../calculating/kept.ts";
 import { sql } from "../database.server";
 import { canDraw } from "../feel/draw.server.ts";
-import { askByFeel, type Idea } from "../feel/ideas.server.ts";
-import { allowed, type Amount, ANY_GAME, forMe, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
+import type { Idea } from "../feel/ideas.server.ts";
+import { readPlatforms } from "../feel/platforms.server.ts";
+import { allowed, type Amount, ANY_GAME, EMPTY_MIX, forMe, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
 import { askOnce } from "../taste/ask.ts";
 import { formNow } from "../taste/store.ts";
@@ -29,10 +31,14 @@ import { noteHand } from "../wall/regrow.ts";
 import type { Route } from "./+types/feel";
 import "../feel.css";
 
-export async function loader({ url }: Route.LoaderArgs) {
+/** The page before anybody asks for something. Everybody begins with the same one. */
+const beginning = keep(() => calculateForPage("feel", { mix: EMPTY_MIX, page: 1 }));
+
+export async function loader({ url, request }: Route.LoaderArgs) {
   const mix = readMix(url.searchParams);
   const { page } = readCatalogQuery(url.searchParams);
-  const [answer, { platforms }, draws] = await Promise.all([askByFeel(sql, mix, page), getFilterOptions(sql), canDraw(sql)]);
+  const begins = isEmptyMix(mix) && page === 1 && Object.values(mix.among).every((one) => one === null);
+  const [answer, platforms, draws] = await Promise.all([begins ? beginning() : calculateForPage("feel", { mix, page }, request.signal), readPlatforms(), canDraw(sql)]);
   stillThere(url, mix, page, answer);
   return { mix, page, platforms, draws, own: null, ...answer };
 }
