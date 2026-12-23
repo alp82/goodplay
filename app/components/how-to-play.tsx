@@ -32,10 +32,11 @@ function Sign({ icon, name, more }: { icon: ReactNode; name: string; more: React
     <li>
       {icon}
       <span>
-        <strong>{name}</strong>
-        {more.map((part, index) => (
+        <strong>{name}</strong>{" "}
+        {more.map((line, index) => (
           <Fragment key={index}>
-            {index > 0 && ","} <span className="whole">{part}</span>
+            {index > 0 && <br />}
+            {line}
           </Fragment>
         ))}
       </span>

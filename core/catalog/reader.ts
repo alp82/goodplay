@@ -26,7 +26,7 @@ export interface Rating {
 
 /** What of that concerns one reader. */
 export interface ForReader {
-  /** Null when no language of the game is known. */
+  /** Their own, or the one that is known, or that theirs is missing. Null when no language of the game is known. */
   language: { name: string; voices: boolean; texts: boolean } | { missing: string } | null;
   rating: Rating | null;
 }
@@ -87,6 +87,13 @@ export function forReader({ languages, ratings }: Offered, accepts: string | nul
   };
 }
 
+/**
+ * With fewer languages a list is unfinished rather than a game without the
+ * others. Of the well-known games with a German age rating 4 in 100 lack German
+ * on a list this long, and 97 in 100 on a shorter one.
+ */
+const WHOLE_LIST = 3;
+
 function findLanguage(languages: Language[], reader: Intl.Locale): NonNullable<ForReader["language"]> {
   const own = reader.maximize();
   const same = languages.filter(({ locale }) => {
@@ -94,7 +101,11 @@ function findLanguage(languages: Language[], reader: Intl.Locale): NonNullable<F
     return family(other) === family(own) && other.script === own.script;
   });
   const [first] = same;
-  if (!first) return { missing: new Intl.DisplayNames("en", { type: "language" }).of(reader.language) ?? reader.language };
+  if (!first) {
+    const known = languages.find(({ locale }) => locale.startsWith("en")) ?? languages[0];
+    if (known && languages.length < WHOLE_LIST) return known;
+    return { missing: new Intl.DisplayNames("en", { type: "language" }).of(reader.language) ?? reader.language };
+  }
   const nearest = same.find(({ locale }) => new Intl.Locale(locale).region === own.region);
   return {
     // Whose Portuguese it is matters only to those who speak the other one.

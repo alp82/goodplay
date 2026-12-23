@@ -108,6 +108,13 @@ describe("for one reader", () => {
     expect(forReader(offered, accepts).rating?.board).toBe(board);
   });
 
+  test("a list of one or two languages is unfinished, so it names what it has", () => {
+    const only = (...locales: string[]) => forReader({ ...offered, languages: offered.languages.filter(({ locale }) => locales.includes(locale)) }, "fr").language;
+    expect(only("en-US", "de-DE")).toMatchObject({ name: "English", voices: true });
+    expect(only("de-DE")).toMatchObject({ name: "German", voices: false });
+    expect(only("en-US", "de-DE", "pt-BR")).toEqual({ missing: "French" });
+  });
+
   test("says nothing where nothing is known", () => {
     expect(forReader({ languages: [], ratings: [] }, "de")).toEqual({ language: null, rating: null });
   });

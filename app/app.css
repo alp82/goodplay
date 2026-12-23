@@ -1574,13 +1574,9 @@ body:has(.scene) .search-form {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 12px;
   align-items: center;
-  max-width: 250px;
   font-size: 0.875rem;
   line-height: 1.3;
   color: var(--ink-2);
-}
-.signs .whole {
-  white-space: nowrap;
 }
 .signs strong {
   display: block;
@@ -2794,6 +2790,24 @@ summary {
   }
   .sources a {
     min-height: 40px;
+  }
+  .signs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 8px;
+  }
+  .signs li {
+    gap: 8px;
+    font-size: 0.8125rem;
+  }
+  .signs .icon {
+    width: 28px;
+    height: 28px;
+  }
+  .signs .rating {
+    min-width: 28px;
+    height: 28px;
+    font-size: 0.875rem;
   }
   .facts {
     grid-template-columns: minmax(0, 1fr);
