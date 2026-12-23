@@ -14,6 +14,23 @@ The steps come from the real catalog. On 22 December 2026 it had 355,991 games, 
 
 `sizeRuleText` puts the rule into words for exactly the games on the page. Change both together.
 
+### Critics, both or players
+
+Above every wall someone can pick whose scores count. It is both until they do. The choice is in the address as `side`, and `withSide` keeps it in every link to another list or game.
+
+- **Players have steps of their own: 82, 88 and 94.** They score higher than critics. Of 25,959 games with a player score 2,855 reach 80 and 101 reach 90, and on "highest score first" every cover would be a giant at 80, 85 and 90. Critics spread like both together (829, 120 and 8 of 5,700), so they keep those steps. Tried on 61 real lists on 23 December 2026: with these steps, 56 of the critics' walls and 58 of the players' have a few big covers among small ones.
+- **A game that this side hasn't scored** hangs with the smallest cover and says so: "No critics yet", or "Too few critics" when there were some. In "highest score first" it comes last. It never disappears, because picking a side isn't a filter.
+- **Nobody is punished for half a score** once one side was picked. That side is the whole question then.
+- **"Highest score first" and "At least … points" follow the side** too. Otherwise the biggest covers wouldn't come first. All other orders stay as they are, so covers grow and shrink where they hang and the browser needs no answer from the server.
+
+## The scene behind a game's page
+
+A game's page stands in front of its own wide picture. [`core/igdb/scene.ts`](../core/igdb/scene.ts) picks it: key art without a logo, then a banner of Steam's library, then one of several artworks, then a screenshot. It explains why, with numbers from looking at 180 pictures. On 23 December 2026, 203,977 of the 355,991 listed games had one, and nearly every known game did.
+
+- **The picture is bright where nothing stands on it**: above and around the cover. Below the words lies a shade that was measured on a white picture, so that text has at least 4.5 to 1 there, and more on every other one. Measure again when you change the shade or move words.
+- **Without a picture** the page has the glow of its cover and a larger cover. That is a page of its own and not a hole where something is missing.
+- **IGDB serves widths of 1280, 1920 and 3840 pixels.** `sources` offers only those that the picture really has.
+
 ## How the covers fit together
 
 [`app/wall/layout.ts`](../app/wall/layout.ts) works out three walls, for a phone, a tablet and a computer, and CSS picks one by the wall's own width. The server and the browser get the same result from the same sizes, so nothing jumps when the page wakes up.
@@ -38,8 +55,8 @@ The typeface has Latin letters only. For all others the system's own typeface st
 Nothing on the wall moves when a cover arrives, because its place is known before.
 
 - **The wall loads what is in sight.** The light behind a cover has a picture only while it is on. With `background` on every cover, phones loaded 42 covers at the start instead of 15.
-- **The best picture that is there already holds the place** until the right one arrives. `coverArt` knows which one that is. So the biggest cover, a cover that flies to its page and the reel of "Pick one for me" are never empty when a smaller picture is there.
-- **Only covers that have arrived run past in "Pick one for me".** While there are fewer than three, the pick shows at once ([`app/wall/draw.ts`](../app/wall/draw.ts)).
+- **The best picture that is there already holds the place** until the right one arrives. `coverArt` knows which one that is. So the biggest cover, a cover that flies to its page and the cards that fly past in "Pick one for me" are never empty when a smaller picture is there.
+- **Only covers that have arrived fly past in "Pick one for me".** While there are fewer than three, the pick is dealt at once ([`app/wall/deck.ts`](../app/wall/deck.ts)).
 - **A stand-in for the typeface**, a system font made as wide as Mona Sans, keeps lines breaking in the same places. The widths are in the `@font-face` rules of `app.css`. Measure them again when the typeface or its widths change.
 
 ## Browsers
@@ -59,20 +76,31 @@ Something moves when it answers a person or when the score lands. Only position,
 | Opening a game, and going back | Its cover flies to its place on the other page | 420 ms |
 | A game's page appears | Critics and players climb their halves of the ring, then the number lands with a burst, larger for a better score | 0.9 s, and the sparks fade for another 0.6 s |
 | Changing a filter with the mouse or a finger | Covers that leave fade, the others move, new ones come into the gaps | 0.5 s |
-| "Pick one for me" | Covers run past and one stays. A tap or the button ends the wait | 1.5 s |
+| Picking critics, both or players | Covers grow, shrink and move to their new places from wherever they are, so it can be changed again on the way | 0.5 s |
+| "Pick one for me" | Seven cards fly off the deck, slower and slower, and one stays. A tap or "Stop" keeps the one that lies on top. Then its score lands on the corner, and the card gives way | 1.5 s |
+| "Something else" | The card flies off and the next one comes up from the stack | 0.4 s |
 | An answer takes longer than a quarter of a second | The mark turns, and the old results dim | until it is there |
 
 - A score lands once per visit. On a small screen it waits until someone can see it.
 - Changes made with the keyboard don't move.
 - Between two pages the header stays, and the old page is gone before the new one comes. Two texts are never readable on top of each other.
 - A page that opens without a reload says its title to a screen reader, see `app/components/arrival.tsx`.
-- With "reduce motion" switched on, one page fades into the next, the reel is skipped and the pixels stay still or away.
+- With "reduce motion" switched on, one page fades into the next, cards don't fly or turn, and the pixels stay still or away.
+
+## The card
+
+[`pick.tsx`](../app/components/pick.tsx) deals from a deck of the page's games, and [`deck.ts`](../app/wall/deck.ts) shuffles it: every game comes once before one comes again.
+
+- **Its edge is real.** Nine layers lie below the face, each a little further back, in the colors of the cover's own border. So the edge is there from every direction, and costs no script. Only the card on top and its neighbors have them.
+- **With a mouse** it turns to the pointer on a spring, and the light on its face and rim moves against it.
+- **With a finger** there is no pointer to follow, so the card itself moves. It stays under the finger, a flick in either direction deals the next one as fast as it was thrown, and a short pull lets it come back. When a card comes to rest, light runs over it once.
+- **By keyboard** the focus is on "Stop", then on "See this game", with "Something else" beside it. Both keep their place, however long a name is.
 
 ## Pixels
 
-Pixel effects are the one thing on the site with visible pixels, and there are two: the burst when a score or a pick lands, and the ghost where nothing was found or a game has no score. In a score's ring it looks around three times and then rests. They use the colors of the ring. Text, controls and frames are never pixelated.
+Pixel effects are the one thing on the site with visible pixels, and there are three: the burst when a score lands on a game's page, the blow when it lands on a card, and the ghost where nothing was found or a game has no score. In a score's ring it looks around three times and then rests. They use the colors of the ring. Text, controls and frames are never pixelated.
 
-[`app/fx/draw.mjs`](../app/fx/draw.mjs) draws both from pixelfx, and says how to run it.
+[`app/fx/draw.mjs`](../app/fx/draw.mjs) draws them from pixelfx, and says how to run it.
 
 ## Controllers
 
