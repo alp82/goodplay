@@ -9,7 +9,7 @@ const NUMBERS = ["one", "two", "three", "four", "five", "six", "seven", "eight",
 const NUMBER = String.raw`(\d{1,3}|${NUMBERS.join("|")})`;
 const AGE = new RegExp(String.raw`\b(?:aged?\s+${NUMBER}|${NUMBER}[\s-]*(?:years?|yrs?)[\s-]*olds?|${NUMBER}\s?(?:yo|y\/o))\b`, "i");
 /** "My son who is 8", "for a girl (8)" and "kids 4 and 7". What fits the youngest fits all. */
-const CHILD = new RegExp(String.raw`\b(?:kids?|child|children|sons?|daughters?|nephews?|nieces?|grand(?:son|daughter|child|kid)s?|boys?|girls?|brother|sister|(?<=\b(?:he|she)))[\s,(]*(?:(?:who|that)\s*)?(?:['’]?s\s+|is\s+|are\s+|(?:just\s+)?turn(?:s|ed|ing)\s+)?(?:only\s+|just\s+|aged?\s+|of\s+)?${NUMBER}(?=\s*(?:$|[,.;:!?)]|and\b|&|who\b|that\b|to\b))(?:\s*(?:and|&|,)\s*\d{1,2}\b)*\)?`, "i");
+const CHILD = new RegExp(String.raw`\b(?:kids?|child|children|sons?|daughters?|nephews?|nieces?|grand(?:son|daughter|child|kid)s?|boys?|girls?|brother|sister|(?<=\b(?:he|she)))[\s,(]*(?:(?:who|that)\s*)?(?:['’]?s\s+|is\s+|are\s+|(?:just\s+)?turn(?:s|ed|ing)\s+)?(?:only\s+|just\s+|aged?\s+|of\s+)?${NUMBER}(?=\s*(?:$|[,.;:!?)]|and\b|&|who\b|that\b|to\b|now\b|soon\b|next\b|this\b|today\b|tomorrow\b))(?:\s*(?:and|&|,)\s*\d{1,2}\b)*\)?`, "i");
 /** "Co-op for 2" are two, and "for 2 hours" is a time. */
 const FOR = new RegExp(String.raw`\bfor\s+(\d{1,2}|${NUMBERS.slice(1).join("|")})(?=\s*(?:$|[,.;:!?)]|on\b|in\b|to\b|with\b|at\b|who\b|and\b))`, "i");
 const GROUP = new RegExp(String.raw`\b${NUMBER}[\s-]+(?:(other|more)\s+)?(people|persons|players?|adults|of us|friends|buddies|mates)\b`, "i");

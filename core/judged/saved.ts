@@ -1,11 +1,14 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { Measured } from "./measure.ts";
+import { type Heard, hearing } from "./sayings.ts";
 
 /** The first five and the first twelve of each question, as they were when somebody saved them. */
 export interface Saved {
   /** The day, because more fingerprints mean more games that compete. */
   day: string;
   games: number;
+  /** Of what the open and the blind sentences mean, how much was understood, in percent. Not in older ones. */
+  understood?: [open: number, blind: number];
   questions: Record<string, [first5: number | null, first12: number | null]>;
 }
 
@@ -15,10 +18,11 @@ export function readSaved(name: string): Saved | null {
   return existsSync(at(name)) ? (JSON.parse(readFileSync(at(name), "utf8")) as Saved) : null;
 }
 
-export function save(name: string, measured: Measured[], games: number): void {
+export function save(name: string, measured: Measured[], heard: Heard[], games: number): void {
   const round = (value: number | null) => (value === null ? null : Math.round(10 * value) / 10);
   const lines = measured.map(({ question, first5, first12 }) => `    ${JSON.stringify(question.id)}: ${JSON.stringify([round(first5), round(first12)])}`);
-  writeFileSync(at(name), `{\n  "day": "${new Date().toISOString().slice(0, 10)}",\n  "games": ${games},\n  "questions": {\n${lines.join(",\n")}\n  }\n}\n`);
+  const understood = (["open", "blind"] as const).map((part) => round(hearing(heard.filter(({ saying }) => saying.part === part)).understood));
+  writeFileSync(at(name), `{\n  "day": "${new Date().toISOString().slice(0, 10)}",\n  "games": ${games},\n  "understood": ${JSON.stringify(understood)},\n  "questions": {\n${lines.join(",\n")}\n  }\n}\n`);
 }
 
 export interface Change {

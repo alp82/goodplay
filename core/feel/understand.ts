@@ -38,7 +38,7 @@ const LIKE = new RegExp(
   "i",
 );
 /** Who loves trains wants trains, and no game that is called so. */
-const TASTE = /love|enjoy|like[sd]/i;
+const TASTE = /love|enjoy|like[sd]|fans?/i;
 /** "I would like" asks for something, and names no game. */
 const ASKING = /\b(?:id|i'd|we'd|(?:i|we|he|she|they) would|would)\s+(?:really\s+)?(?:like|love)\b/gi;
 /** What stands before "like" when it is meant the other way round. */

@@ -23,9 +23,27 @@ const FREE = /\b(?!(?:is|are|for|completely|totally|really|and|or|the|a|be|play|
 /** "A 9/10 story" and "9 out of 10" are praise. */
 const MARKS = /\b\d{1,2}(?:\s*\/\s*|\s+out of\s+)10\b/gi;
 
+const [ONES, LYING] = ["kids?|children|baby|babies|toddlers?|sons?|daughters?|wife|husband|girlfriend|boyfriend|partner|gf|bf|family|everyone|everybody", "in bed|asleep|sleeping|napping|not home|gone|away"];
+const COUNT = String.raw`\d{1,3}|an?|one|two|three|four|five|six|seven|eight|nine|ten|a few|a couple of|several`;
+/** How somebody sits there and that they ask at all. A cup of tea is no food in a game, and who has a broken leg wants no game about it. */
+const SCENE = new RegExp(
+  String.raw`\b(?:(?:i|we)(?:'m|'re|m| am| are)?\s+hop(?:e|ing)(?:\s+(?:you|that|this|it|somebody|someone))*|(?:can|could|please)\s+(?:(?:you|someone|somebody|anyone|anybody)\s+)?(?:please\s+)?help(?:\s+(?:me|us))?(?:\s+out)?|help\s+(?:me|us)(?:\s+(?:out|find|choose|decide|pick))?`
+    + String.raw`|right (?:now|away)|between jobs|(?:lying|laying) (?=on|in|around|down)|stuck (?=at|in|on|with|home|inside)|able to|(?:want|wants|curious)\s+to\s+see\s+what\s+(?:it|this|he|she|they)\s+can\s+do`
+    + String.raw`|(?:the\s+|my\s+|our\s+)?(?:${ONES})(?:\s+(?:is|are|s))?(?:\s+(?:finally|already|now|all))*\s+(?:${LYING})`
+    + String.raw`|(?:(?:a|an|one|two|some|my|with)\s+)*(?:cups?|mugs?|glass(?:es)?|bottles?|pints?|cans?|slices?|pots?)\s+of\s+\w+(?=\s*(?:$|[,.;!?]|and\b|or\b|beside|next|by|in|on|with))`
+    + String.raw`|bro(?:ke|ken)\s+(?:my\s+|his\s+|her\s+|an?\s+)?(?:legs?|foot|ankle|hip|ribs?|knee)`
+    + String.raw`|(?:${COUNT})\s+(?=(?:weeks?|months?)\b)|free\s+(?=(?:time|evenings?|nights?|days?|mornings?|afternoons?|weekends?|hours?|minutes?)\b)|(?:huge|big|massive|great)\s+(?=fans?\b))`,
+  "gi",
+);
+
+/** On the couch one can also lie alone. */
+const ON_THE_COUCH = /\b(co-?op|\d|two|three|four|us|friends?|together|brothers?|sisters?|wife|husband|girlfriend|boyfriend|gf|bf|kids?|sons?|daughters?)\b([^,.;!?]*?)\s+on\s+(?:the|a|one|our|my)\s+(?:couch|sofa)\b/gi;
+
 /** Says a few things the way the rest of the reading knows them: "violence-free" has no violence, and "kid friendly" is for kids. */
 export const plainly = (text: string, isKnown: (words: string) => boolean): string =>
   text
     .replace(MARKS, " ")
+    .replace(SCENE, " ")
+    .replace(ON_THE_COUCH, "$1$2 , couch co-op , ")
     .replace(FREE, (said, what: string) => (isKnown(said) ? said : ` no ${what} , `))
     .replace(/\b([\w']+)[\s-]+friendly\b/gi, (said, whom: string) => (isKnown(said) ? said : `${whom} , `));

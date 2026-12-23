@@ -4,13 +4,14 @@ import { databaseServer, databaseUrl } from "../core/config.ts";
 import { connect, type Database, recreateDatabase, withDatabase } from "../core/db/client.ts";
 import { migrate } from "../core/db/migrate.ts";
 import {
-  agreement, answer, disputed, extractDatabase, findNamed, loadExtract, LOOKED_AT, measure, NAMING_TASK, type Open, pool, readAnswers, readJudgements, readNamed, readQuestions, readSaved, report,
-  save, slugsOf, takeAnswers, TASK, tell, THIRD, writeExtract, writeJudgements, writeQuestions, writeSheets,
+  agreement, answer, disputed, extractDatabase, findNamed, hear, loadExtract, LOOKED_AT, measure, misheard, NAMING_TASK, type Open, pool, readAnswers, readJudgements, readNamed, readQuestions, readSaved,
+  readSayings, report, reportHeard, save, slugsOf, takeAnswers, TASK, tell, THIRD, writeExtract, writeJudgements, writeQuestions, writeSheets,
 } from "../core/judged/index.ts";
 import { type CommandContext, readFlags, run } from "./run.ts";
 
 const USAGE = `npm run judged                         how good the recommendations are, and what got better or worse
 npm run judged -- show <question>      one question with all its games
+npm run judged -- sayings              the open sentences that are understood otherwise than they are meant
 npm run judged -- save                 makes these numbers the ones to compare with, and the limit of npm run verify
 npm run judged -- names <folder>       writes down new questions, for somebody to name games for
 npm run judged -- sheets <folder>      writes sheets for judges: games for new questions, and results that nobody has judged yet
@@ -27,7 +28,9 @@ const SAVED = isReal ? "real" : "limit";
 
 const COMMANDS: Record<string, (context: CommandContext) => Promise<void>> = {
   measure: async ({ sql, log }) => {
-    for (const line of report(await measure(sql, readQuestions(), readJudgements()), readSaved(SAVED))) log(line);
+    const saved = readSaved(SAVED);
+    for (const line of report(await measure(sql, readQuestions(), readJudgements()), saved)) log(line);
+    for (const line of reportHeard(await hear(sql, readSayings()), saved)) log(line);
   },
   show: async ({ sql, log }) => {
     const question = readQuestions().find(({ id }) => id === named);
@@ -35,9 +38,12 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<void>> = {
     const [measured] = await measure(sql, [question], readJudgements());
     if (measured) for (const line of tell(measured)) log(line);
   },
+  sayings: async ({ sql, log }) => {
+    for (const line of misheard(await hear(sql, readSayings()))) log(line);
+  },
   save: async ({ sql, log }) => {
     const [{ games }] = await sql<[{ games: number }]>`select count(*)::int as games from fingerprints`;
-    save(SAVED, await measure(sql, readQuestions(), readJudgements()), games);
+    save(SAVED, await measure(sql, readQuestions(), readJudgements()), await hear(sql, readSayings()), games);
     log(`Saved in core/judged/lists/${SAVED}.json`);
   },
   names: async ({ sql, log }) => {
@@ -71,7 +77,7 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<void>> = {
   },
 };
 /** These need nothing more to be told. */
-const ALONE = new Set(["measure", "save", "extract"]);
+const ALONE = new Set(["measure", "sayings", "save", "extract"]);
 
 function writeTask(folder: string, task: string): void {
   mkdirSync(folder, { recursive: true });
