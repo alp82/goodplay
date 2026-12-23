@@ -34,6 +34,8 @@ export const SOURCE_RULES: Record<SourceKey, SourceRule | undefined> = {
   "igdb:players": { minimumVotes: 10, averageVotes: 20, assumedAverage: 70 },
   "steam:players": { minimumVotes: 10, averageVotes: 2000, assumedAverage: 78 },
   "steam:critics": undefined,
+  "wikipedia:critics": { minimumVotes: 3, averageVotes: 5, assumedAverage: 70 },
+  "wikipedia:players": undefined,
 };
 
 /** How much of what one side finds a game better than average the other does too. Measured on the games that both have scored. */
@@ -121,7 +123,7 @@ export interface GameScore {
 /** Critics count half and players half, however many sources each side has. */
 export function scoreGame(values: SourceValue[], model: ScoreModel): GameScore | null {
   if (values.length === 0) return null;
-  const sources = values.map((value) => ({ ...value, counted: countedValue(value, model) }));
+  const sources = withOneListOfCritics(values).map((value) => ({ ...value, counted: countedValue(value, model) }));
   const critics = scoreSide(sources, "critics");
   const players = scoreSide(sources, "players");
   const combined =
@@ -136,6 +138,20 @@ function rankOf(critics: number | null, players: number | null, sources: Counted
   const usual = ofCritics + ofPlayers;
   const heard = sources.reduce((sum, source) => sum + (source.counted === null ? 0 : source.votes / averageVotesOf(source)), 0);
   return (usual + (likely - usual) * (heard / (heard + 1))) / 2;
+}
+
+/**
+ * IGDB's critics and those in Wikipedia's table are mostly the same people, so
+ * only one of the two lists is heard: IGDB's, unless it is too short to count.
+ */
+function withOneListOfCritics(values: SourceValue[]): SourceValue[] {
+  const [igdb, wikipedia] = (["igdb", "wikipedia"] as const).map((source) =>
+    values.find((value) => value.source === source && value.audience === "critics"),
+  );
+  if (!igdb || !wikipedia) return values;
+  const enough = SOURCE_RULES["igdb:critics"]!.minimumVotes;
+  const unheard = igdb.votes >= enough || igdb.votes >= wikipedia.votes ? wikipedia : igdb;
+  return values.filter((value) => value !== unheard);
 }
 
 function countedValue(value: SourceValue, model: ScoreModel): number | null {

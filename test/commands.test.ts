@@ -44,7 +44,7 @@ test("only a command that brings a catalog up to date migrates, and all others s
     await dropDatabase(databaseUrl(), name);
   });
   const others: [string, string[]][] = [
-    ["match.ts", ["list"]], ["steam.ts", []], ["wikidata.ts", []], ["rebuild.ts", []], ["fingerprint.ts", ["status"]], ["feel.ts", []], ["taste.ts", []],
+    ["match.ts", ["list"]], ["steam.ts", []], ["wikidata.ts", []], ["wikipedia.ts", []], ["rebuild.ts", []], ["fingerprint.ts", ["status"]], ["feel.ts", []], ["taste.ts", []],
     ["upkeep.ts", ["status"]], ["upkeep.ts", ["restore"]],
   ];
   for (const [file, args] of others) {

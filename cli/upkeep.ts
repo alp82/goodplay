@@ -9,6 +9,7 @@ import { rebuildAll } from "../core/rebuild.ts";
 import { createSteamClient } from "../core/steam/client.ts";
 import { describeStatus, isStep, runUpkeep, STEPS, type StepName } from "../core/upkeep/index.ts";
 import { WikidataClient } from "../core/wikidata/client.ts";
+import { WikipediaClient } from "../core/wikipedia/index.ts";
 import { readFlags, run } from "./run.ts";
 
 /** The server allows 40 for all programs together, and the steps come one after the other. */
@@ -57,6 +58,7 @@ await run(async ({ signal, log }) => {
         igdb: () => new IgdbClient({ credentials: igdbCredentials(), log }),
         steam: () => createSteamClient(),
         wikidata: () => new WikidataClient({ log }),
+        wikipedia: () => new WikipediaClient({ log }),
       },
     });
     log(report.steps.length === 0 ? "Nothing is due." : `${report.steps.length} steps, ${report.state}.${report.state === "stopped" ? " The next run goes on from here." : ""}`);

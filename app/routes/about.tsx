@@ -15,6 +15,7 @@ const SOURCE_NAMES: Record<string, string> = {
   "igdb:critics": "IGDB critics",
   "igdb:players": "IGDB players",
   "steam:players": "Steam players",
+  "wikipedia:critics": "Wikipedia critics",
 };
 
 /** Every size, with the points it stands for. */
@@ -134,6 +135,10 @@ export default function About({ loaderData }: Route.ComponentProps) {
           doesn't say which critics are behind its average. Critics of a port that came more than a year after the game don't count for it.
         </p>
         <p>
+          What single magazines and sites gave a game comes from the articles on <a href="https://en.wikipedia.org/">Wikipedia</a> and
+          from <a href="https://www.wikidata.org/">Wikidata</a>. Where IGDB has fewer than three critics, they are the critics of our score.
+        </p>
+        <p>
           Steam review totals come from the Steam Web API by Valve. They count the reviews in every language
           on <a href="https://store.steampowered.com/">Steam</a>, for all editions of a game together, without the periods Steam marks as off-topic. Steam's own
           score only counts people who bought the game there. We count everyone, because hardly anyone buys a free game. We
@@ -141,7 +146,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         </p>
         <p>
           Names in more languages, and years and links to Wikipedia, wikis, stores and official websites that IGDB doesn't have, come
-          from <a href="https://www.wikidata.org/">Wikidata</a>. Its data is free for everyone to use. It adds nothing to the score.
+          from <a href="https://www.wikidata.org/">Wikidata</a>. Its data is free for everyone to use.
         </p>
         <p>
           Steam data is provided as is and as available, with all faults and without warranties of any kind, and Valve is not

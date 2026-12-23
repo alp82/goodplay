@@ -3,6 +3,7 @@ import { LOCK, withLock } from "../db/locks.ts";
 import { count as inWords, Doubt, tooMany } from "../doubt.ts";
 import { WikidataOverloadError, type WikidataClient } from "./client.ts";
 import { detailsQuery, GAME_CLASSES_QUERY, idOf, listQueries, readItems, type WikidataItem } from "./items.ts";
+import { readItemReviews, REVIEWS_QUERY, storeItemReviews } from "./reviews.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** Items read with one question. Twice as many take Wikidata more than twice as long. */
@@ -62,20 +63,16 @@ async function work(options: WikidataImportOptions): Promise<WikidataImportResul
   if (await hasUnfinishedList(sql, startedAt)) {
     log("Going on with the last list.");
   } else {
-    const versions = new Map<string, number>();
-    for (const query of listQueries(classes)) {
-      const rows = await client.ask(query, signal);
-      if (!rows) return done("stopped");
-      for (const row of rows) {
-        const item = idOf(row.item?.value);
-        const version = Number(row.version?.value);
-        if (!item || !Number.isSafeInteger(version)) throw new Error("Wikidata sent a list that doesn't look as documented.");
-        versions.set(item, version);
-      }
-    }
+    const versions = await askForVersions(client, classes, signal);
+    const reviews = versions && (await client.ask(REVIEWS_QUERY, signal));
+    if (!reviews) return done("stopped");
     listed = versions.size;
-    await sql.begin((tx) => storeList(tx, versions, startedAt, options.trust ?? false));
-    log(`${listed} items listed.`);
+    // Together, so that a list never counts when its reviews are doubted.
+    const stored = await sql.begin(async (tx) => {
+      await storeList(tx, versions, startedAt, options.trust ?? false);
+      return storeItemReviews(tx, readItemReviews(reviews), options.trust ?? false);
+    });
+    log(`${listed} items and ${stored} reviews by magazines listed.`);
   }
 
   const [due] = await sql<{ items: number }[]>`
@@ -111,6 +108,22 @@ async function work(options: WikidataImportOptions): Promise<WikidataImportResul
       log(`${read} of ${due!.items} items read`);
     }
   }
+}
+
+/** The version of every video game that Wikidata has. Null when the import was stopped. */
+async function askForVersions(client: WikidataClient, classes: string[], signal?: AbortSignal): Promise<Map<string, number> | null> {
+  const versions = new Map<string, number>();
+  for (const query of listQueries(classes)) {
+    const rows = await client.ask(query, signal);
+    if (!rows) return null;
+    for (const row of rows) {
+      const item = idOf(row.item?.value);
+      const version = Number(row.version?.value);
+      if (!item || !Number.isSafeInteger(version)) throw new Error("Wikidata sent a list that doesn't look as documented.");
+      versions.set(item, version);
+    }
+  }
+  return versions;
 }
 
 /**

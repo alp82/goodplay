@@ -60,13 +60,18 @@ const pageOf = async (igdbId: number) => {
 const search = async (text: string) =>
   (await findGames(sql, readCatalogQuery(new URLSearchParams({ q: text })))).games.map((game) => [game.name, game.matchedName]);
 
-describe("review scores, OpenCritic and Metacritic", () => {
+describe("OpenCritic and Metacritic", () => {
   test("are never asked for", async () => {
     const { read, wikidata } = await setup();
     await read();
     expect(wikidata.asked.filter(({ query }) => isDetails(query))).toHaveLength(1);
-    // Review score, OpenCritic, and Metacritic's old path, new path and number.
-    for (const { query } of wikidata.asked) expect(query).not.toMatch(/P(?:444|2864|1712|12054|12078)\b/);
+    // OpenCritic, and Metacritic's old path, new path and number.
+    for (const { query } of wikidata.asked) expect(query).not.toMatch(/P(?:2864|1712|12054|12078)\b/);
+    // Scores are asked for by the magazine that gave them, and those who collect scores are none.
+    const [reviews, ...more] = wikidata.asked.filter(({ query }) => query.includes("P444"));
+    expect(more).toEqual([]);
+    expect(reviews!.query).toMatch(/VALUES \?by \{ (?:wd:Q\d+ )+\}\s+\?statement pq:P447 \?by/);
+    expect(/VALUES \?by \{([^}]*)\}/.exec(reviews!.query)![1]).not.toMatch(/Q(?:21039459|150248|40160|131917281|117190337)\b/);
   });
 
   test("don't get into any table, not even as somebody's official website", async () => {
@@ -294,6 +299,20 @@ describe("a later run", () => {
     expect((await sql`select count(*)::int as n from wikidata_items where removed_at is null`)[0]!.n).toBe(8);
     expect(await read({ trust: true })).toMatchObject({ listed: 3 });
     expect((await sql`select count(*)::int as n from wikidata_items where removed_at is null`)[0]!.n).toBe(3);
+  });
+
+  test("an answer that lacks many critics' scores takes none away, and its list doesn't count", async () => {
+    const { read, item, passDays } = await setup();
+    item(1).reviews = Array.from({ length: 9 }, (_, index) => ({ by: "Q207708", score: `${index + 1}/10` }));
+    const [scores, lists] = [async () => (await sql`select from wikidata_reviews`).length, async () => (await sql`select from wikidata_lists`).length];
+    await read();
+    expect([await scores(), await lists()]).toEqual([9, 1]);
+    item(1).reviews!.length = 4;
+    passDays(1);
+    await expect(read()).rejects.toThrow("Of 9 reviews by magazines Wikidata sent only 4.");
+    expect([await scores(), await lists()]).toEqual([9, 1]);
+    await read({ trust: true });
+    expect([await scores(), await lists()]).toEqual([4, 2]);
   });
 });
 

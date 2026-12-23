@@ -92,8 +92,9 @@ function warnings({ feel: { prints, likeness }, leanings }: Taste, against: numb
   for (const { row: other, by } of disliked) {
     if (by > WARNS) break;
     const [most] = prints.aspects
-      .flatMap((_, column) => (canPutOff(prints, column) && !leanings.has(column) && !but.some((one) => one.column === column)
-        && Math.min(much(row, column), much(other, column)) >= ABOUT && like.every((one) => much(one, column) <= HARDLY) ? [column] : []))
+      // Few traits get past the first question, which is also the quickest.
+      .flatMap((_, column) => (much(row, column) >= ABOUT && much(other, column) >= ABOUT && canPutOff(prints, column) && !leanings.has(column)
+        && !but.some((one) => one.column === column) && like.every((one) => much(one, column) <= HARDLY) ? [column] : []))
       .toSorted((a, b) => likeness.standsOut(row, b) - likeness.standsOut(row, a));
     if (most !== undefined) but.push({ column: most, like: other });
   }

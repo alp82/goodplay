@@ -3,11 +3,13 @@ import type { Clock } from "../../core/limiter.ts";
 import { createSteamClient } from "../../core/steam/client.ts";
 import type { Sources } from "../../core/upkeep/steps.ts";
 import { WikidataClient } from "../../core/wikidata/client.ts";
+import { WikipediaClient } from "../../core/wikipedia/index.ts";
 
 export interface SourceUrls {
   igdb: Pick<IgdbClientOptions, "apiUrl" | "tokenUrl" | "credentials">;
   steam: string;
   wikidata: string;
+  wikipedia: string;
 }
 
 /** Runs a thousand times faster than real time, so that waiting for a source that is down takes no time. */
@@ -23,4 +25,5 @@ export const madeUpSources = (urls: SourceUrls): Sources => ({
   steam: () => createSteamClient({ apiUrl: urls.steam }),
   steamPace: { clock: hurried, spacing: 1 },
   wikidata: () => new WikidataClient({ apiUrl: urls.wikidata, clock: hurried }),
+  wikipedia: () => new WikipediaClient({ apiUrl: urls.wikipedia, clock: hurried }),
 });

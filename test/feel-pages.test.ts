@@ -1,25 +1,12 @@
-import { createRequestHandler, type ServerBuild } from "react-router";
-import { createServer } from "vite";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { databaseUrl } from "../core/config.ts";
-import { withDatabase } from "../core/db/client.ts";
+import { beforeAll, describe, expect, test } from "vitest";
 import { ownWords } from "../app/feel/own-words.server.ts";
 import { madeUpDatabase } from "./support/database.ts";
+import { openSite } from "./support/pages.ts";
 
 const sql = await madeUpDatabase();
-let request: (path: string) => Promise<Response>;
-
-/** Runs the real routes on made-up games with made-up fingerprints, without opening a port. */
+let request: Awaited<ReturnType<typeof openSite>>;
 beforeAll(async () => {
-  const [{ name }] = await sql<[{ name: string }]>`select current_database() as name`;
-  process.env.DATABASE_URL = withDatabase(databaseUrl(), name);
-  const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom", logLevel: "error" });
-  afterAll(async () => {
-    await (globalThis as { goodplayDatabase?: { end(): Promise<void> } }).goodplayDatabase?.end();
-    await vite.close();
-  });
-  const handle = createRequestHandler((await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild);
-  request = (path) => handle(new Request(new URL(path, "http://localhost")));
+  request = await openSite(sql);
 }, 60_000);
 
 const htmlOf = async (path: string) => (await request(path)).text();

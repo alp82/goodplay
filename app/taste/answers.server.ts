@@ -8,7 +8,7 @@ import { askNext } from "../../core/taste/ask.ts";
 import { type Level, levelOf, placeOf, reasonsFor } from "../../core/taste/match.ts";
 import { againstOf, placesOf, type Strand, strandsOf } from "../../core/taste/strands.ts";
 import { readTaste, rowsOf, type Taste } from "../../core/taste/taste.ts";
-import { EMPTY_FORM, ENOUGH_LOVED, type Leaning, type TasteForm } from "../../core/taste/verdicts.ts";
+import { ENOUGH_LOVED, type Leaning, type TasteForm } from "../../core/taste/verdicts.ts";
 import { type Place, strandOf, wallFor } from "../../core/taste/wall.ts";
 import type { Among } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
@@ -72,25 +72,32 @@ const [MOST_ON_A_WALL, MOST_SHOWN_FOR_A_KIND] = [144, 24];
 /** So many games that fit hang for each that is a surprise. */
 const SURE_FOR_A_SURPRISE = 5;
 
-export async function describeTaste(sql: Database, form: TasteForm): Promise<Portrait | null> {
-  const taste = await readTaste(sql, form);
+export async function describeTaste(sql: Database, form: TasteForm, signal?: AbortSignal): Promise<Portrait | null> {
+  const taste = await readTaste(sql, form, signal);
   return taste && portraitOf(sql, taste, strandsOf(taste));
 }
 
-/** Somebody's portrait and the games for them. `kind` keeps the wall to one kind of the games they love. */
-export async function gamesFor(sql: Database, form: TasteForm, { among, kind }: { among: Among; kind: number | null }): Promise<{ portrait: Portrait; games: OwnGame[]; searched: number } | null> {
-  const taste = await readTaste(sql, form);
+interface Wanted {
+  among: Among;
+  /** Keeps the wall to one kind of the games they love. */
+  kind: number | null;
+  signal?: AbortSignal;
+}
+
+/** Somebody's portrait and the games for them. */
+export async function gamesFor(sql: Database, form: TasteForm, { among, kind, signal }: Wanted): Promise<{ portrait: Portrait; games: OwnGame[]; searched: number } | null> {
+  const taste = await readTaste(sql, form, signal);
   if (!taste) return null;
   const strands = strandsOf(taste);
   const allowed = await readAllowed(sql, taste.feel, { ...readCatalogQuery(new URLSearchParams()), ...among, page: 1, like: [], more: [], less: [], never: [] });
   const only = kind === null ? undefined : strands[kind];
   const places = taste.loved.length < ENOUGH_LOVED ? [] : wallFor(taste, only ? [only] : strands, (row) => allowed.has(row) && (!only || strandOf(taste, strands, row) === kind)).slice(0, MOST_ON_A_WALL);
-  const [portrait, games] = await Promise.all([portraitOf(sql, taste, strands), dress(sql, taste, places, (row) => allowed.get(row)!.id)]);
+  const [portrait, games] = await Promise.all([portraitOf(sql, taste, strands), dress(sql, taste, places, { shown: (row) => allowed.get(row)!.id, signal })]);
   return { portrait, games, searched: allowed.size };
 }
 
 /** The cards of these games and why each fits. Without those whose own page would say that it is probably not for them. */
-async function dress(sql: Database, taste: Taste, places: Place[], shown: (row: number) => number): Promise<OwnGame[]> {
+async function dress(sql: Database, taste: Taste, places: Place[], { shown, signal }: { shown: (row: number) => number; signal?: AbortSignal | undefined }): Promise<OwnGame[]> {
   const against = againstOf(taste);
   const unnamed = withoutWord(taste);
   const dressed: { row: number; longShot: boolean; unsure: boolean; reasons: ReturnType<typeof reasonsFor> }[] = [];
@@ -103,8 +110,9 @@ async function dress(sql: Database, taste: Taste, places: Place[], shown: (row: 
     if (longShot) surprises += 1;
     else if (!unsure && level !== "hardly") sure += 1;
     if (longShot || level !== "hardly") dressed.push({ row: place.row, longShot, unsure, reasons: reasonsFor(taste, against, place.row, unnamed) });
-    // All of them together take a while, so the server goes on with other answers in between.
+    // All of them together take a while, and whoever asked may have left.
     await setImmediate();
+    signal?.throwIfAborted();
   }
   const { gameIds } = taste.feel.prints;
   const named = dressed.flatMap(({ reasons: { like, but } }) => [...like, ...but.flatMap((one) => one.like ?? [])]).map((row) => gameIds[row]!);
@@ -116,8 +124,8 @@ async function dress(sql: Database, taste: Taste, places: Place[], shown: (row: 
 }
 
 /** Which games to ask about next. */
-export async function gamesToAsk(sql: Database, form: TasteForm, { table, passed, count }: { table: number[]; passed: number[]; count: number }): Promise<GameCard[]> {
-  const taste = await readTaste(sql, form);
+export async function gamesToAsk(sql: Database, form: TasteForm, { table, passed, count }: { table: number[]; passed: number[]; count: number }, signal?: AbortSignal): Promise<GameCard[]> {
+  const taste = await readTaste(sql, form, signal);
   if (!taste) return [];
   const rows = await rowsOf(sql, taste.feel, [...table, ...passed]);
   const known = (ids: number[]) => ids.flatMap((id) => rows.get(id) ?? []);
@@ -126,12 +134,9 @@ export async function gamesToAsk(sql: Database, form: TasteForm, { table, passed
   return next.flatMap((id) => cards.get(id) ?? []);
 }
 
-/** The first table, for somebody who hasn't said anything yet. */
-export const firstTable = (sql: Database, count: number) => gamesToAsk(sql, EMPTY_FORM, { table: [], passed: [], count });
-
 /** How well one game fits, for its own page. */
-export async function matchFor(sql: Database, form: TasteForm, id: number): Promise<OwnMatch | null> {
-  const taste = await readTaste(sql, form);
+export async function matchFor(sql: Database, form: TasteForm, id: number, signal?: AbortSignal): Promise<OwnMatch | null> {
+  const taste = await readTaste(sql, form, signal);
   if (!taste) return null;
   const row = (await rowsOf(sql, taste.feel, [id])).get(id);
   const missing = Math.max(0, ENOUGH_LOVED - taste.loved.length);
@@ -152,8 +157,8 @@ export async function matchFor(sql: Database, form: TasteForm, id: number): Prom
 }
 
 /** For finding by feel: how well each game fits, and which ones they know already. Null while too little is known. */
-export async function ownFit(sql: Database, form: TasteForm): Promise<OwnFit | null> {
-  const taste = await readTaste(sql, form);
+export async function ownFit(sql: Database, form: TasteForm, signal?: AbortSignal): Promise<OwnFit | null> {
+  const taste = await readTaste(sql, form, signal);
   if (!taste || taste.loved.length < ENOUGH_LOVED) return null;
   const { value, known, shelf } = taste;
   const order = [...value.keys()].toSorted((a, b) => value[a]! - value[b]!);

@@ -1,3 +1,4 @@
+import { type Critics, readCritics } from "../critics/index.ts";
 import type { Database } from "../db/client.ts";
 import { feelSoFar } from "../feel/memory.ts";
 import { suggestGames, type SuggestedGame } from "../feel/similar.ts";
@@ -56,6 +57,8 @@ export interface GamePage {
     scene: Scene | null;
   };
   sources: SourceScore[];
+  /** What single critics said, also when the score takes its critics from elsewhere. */
+  critics: Critics;
   facts: {
     platforms: Named[];
     genres: Named[];
@@ -120,8 +123,9 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     where c.game_id = ${id}`;
   if (!game) return null;
 
-  const [sources, companies, releases, websites, stores, wikidata, folded, versions, mods, similar, terms] = await Promise.all([
+  const [sources, critics, companies, releases, websites, stores, wikidata, folded, versions, mods, similar, terms] = await Promise.all([
     readSources(sql, id),
+    readCritics(sql, id),
     sql<{ name: string; developer: boolean; publisher: boolean }[]>`
       select t.name, developer, publisher from game_companies gc
       join terms t on t.kind = 'company' and t.id = gc.company_id
@@ -183,6 +187,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     page: {
       game: shown,
       sources,
+      critics,
       facts: {
         platforms: named("platform"),
         genres: named("genre"),
@@ -236,11 +241,11 @@ async function readSources(sql: Database, id: number): Promise<SourceScore[]> {
       group by source, audience, measure order by audience, source`,
     sql<{ breakdown: CountedSource[] }[]>`select breakdown from game_scores where game_id = ${id}`,
   ]);
-  return observed.map((row) => ({
-    ...row,
-    counted:
-      score?.breakdown.find((entry) => entry.source === row.source && entry.audience === row.audience)?.counted ?? null,
-  }));
+  return observed.flatMap((row) => {
+    const heard = score?.breakdown.find((entry) => entry.source === row.source && entry.audience === row.audience);
+    // The score heard its critics somewhere else.
+    return score && !heard ? [] : [{ ...row, counted: heard?.counted ?? null }];
+  });
 }
 
 /** Remakes, remasters, bundles and the like: related, but games of their own. */
