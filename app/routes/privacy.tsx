@@ -1,17 +1,18 @@
 import { data } from "react-router";
-import { readOwner } from "../../core/config.ts";
+import { homeAddress, readOwner } from "../../core/config.ts";
 import { PageHead } from "../components/page-head";
+import { countsVisits } from "../visits.tsx";
 import type { Route } from "./+types/privacy";
 
 /** Only where somebody has said who they are. A page with gaps would be worse than none. */
 export function loader() {
   const owner = readOwner();
   if (!owner) throw data(null, { status: 404 });
-  return { owner };
+  return { owner, isCounted: countsVisits(homeAddress()) };
 }
 
 /** What the law asks of a public site. It says what the code does, so a change to what is stored changes it too. docs/accounts.md has the tables. */
-export default function Privacy({ loaderData: { owner } }: Route.ComponentProps) {
+export default function Privacy({ loaderData: { owner, isCounted } }: Route.ComponentProps) {
   return (
     <main id="content" className="about">
       <PageHead title="Contact and privacy" description="Who runs GoodPlay, and what it stores about you." path="/privacy" />
@@ -24,7 +25,7 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
           ))}
           <a href={`mailto:${owner.mail}`}>{owner.mail}</a>
         </address>
-        <p>They are responsible for everything on this page. GoodPlay shows no ads, sells nothing, and doesn't follow anybody around.</p>
+        <p>They are responsible for everything on this page. GoodPlay shows no ads, sells nothing, and doesn't follow anybody to other sites.</p>
       </section>
       <section>
         <h2>Without an account</h2>
@@ -50,7 +51,7 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
           <li>Links that we sent you, in a form that nobody can read. They end after 30 minutes.</li>
         </ul>
         <p>
-          We don't store your name, your picture, your network address or which browser you use. A cookie keeps you signed in for
+          With the account we don't store your name, your picture, your network address or which browser you use. A cookie keeps you signed in for
           90 days. Two others last for minutes, while you sign in.
         </p>
         <p>
@@ -70,9 +71,11 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
           deleted the next time that somebody signs in. We do that to keep the site running and your account yours (article 6(1)(f) of the GDPR).
         </p>
       </section>
+      {isCounted && <Counting />}
       <section>
         <h2>Who else learns something</h2>
         <ul>
+          {isCounted && <li>a.alperortac.com: our own second server, which counts visits.</li>}
           <li>{owner.hostedBy}: our server is there.</li>
           <li>{owner.mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.</li>
           <li>Google, Discord or Steam, all in the USA: only when you sign in with them. They learn that you use GoodPlay, and never what you say about games.</li>
@@ -88,5 +91,30 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
         </p>
       </section>
     </main>
+  );
+}
+
+/** What app/visits.tsx lets out, and what Rybbit does with it. */
+function Counting() {
+  return (
+    <section>
+      <h2>How we count visits</h2>
+      <p>
+        We want to know which pages people open. So for each page your browser tells a second server of our own, which runs a
+        program called Rybbit:
+      </p>
+      <ul>
+        <li>The page and its title, and the site or page that led you to GoodPlay. If that link had a note in it about where it stood, that too.</li>
+        <li>A link to another site, when you follow it.</li>
+        <li>Your language, the size of your screen, and signs that a program is visiting and not a person.</li>
+      </ul>
+      <p>
+        What you search for or wish for is cut off before anything is sent, and what you say about games is never in it. Nothing is stored in your browser for this.
+      </p>
+      <p>
+        That server also sees your network address and which browser and system you use. From the address it works out roughly where you are. From
+        the address and the browser it makes a number, so that several visits count as one visitor. We do that to see what is used (article 6(1)(f) of the GDPR).
+      </p>
+    </section>
   );
 }

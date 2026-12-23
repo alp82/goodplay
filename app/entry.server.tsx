@@ -4,10 +4,12 @@ import { createReadableStreamFromReadable } from "@react-router/node";
 import { isbot } from "isbot";
 import { type RenderToPipeableStreamOptions, renderToPipeableStream } from "react-dom/server";
 import { createContext, type EntryContext, type HandleErrorFunction, isRouteErrorResponse, type RouterContextProvider, ServerRouter } from "react-router";
+import { homeAddress } from "../core/config.ts";
 import { isPassing } from "../core/db/client.ts";
 import { logFailure } from "../core/log.ts";
 import { TRY_AGAIN_AFTER } from "./crowd.server";
 import { Nonce, policyFor } from "./policy.ts";
+import { Counted, countsVisits, VISITS } from "./visits.tsx";
 
 /** Milliseconds for what a page sends after its first part. */
 export const streamTimeout = 5_000;
@@ -25,8 +27,9 @@ export const handleError: HandleErrorFunction = (error, { request, context }) =>
 /** As React Router does it by itself, with a word for the scripts, and 503 for what passes. */
 export default function handleRequest(request: Request, asked: number, headers: Headers, page: EntryContext, context: RouterContextProvider): Response | Promise<Response> {
   const nonce = randomBytes(16).toString("base64");
+  const isCounted = countsVisits(homeAddress());
   headers.set("Content-Type", "text/html; charset=utf-8");
-  headers.set("Content-Security-Policy", policyFor(nonce, { isDev: import.meta.env.DEV }));
+  headers.set("Content-Security-Policy", policyFor(nonce, { isDev: import.meta.env.DEV, visits: isCounted ? VISITS : null }));
   const status = asked === 500 && context.get(isAway) ? 503 : asked;
   if (status === 503 && !headers.has("Retry-After")) headers.set("Retry-After", String(TRY_AGAIN_AFTER));
   if (request.method === "HEAD") return new Response(null, { status, headers });
@@ -56,7 +59,9 @@ export default function handleRequest(request: Request, asked: number, headers: 
     };
     const { pipe, abort } = renderToPipeableStream(
       <Nonce value={nonce}>
-        <ServerRouter context={page} url={request.url} nonce={nonce} />
+        <Counted value={isCounted}>
+          <ServerRouter context={page} url={request.url} nonce={nonce} />
+        </Counted>
       </Nonce>,
       options,
     );

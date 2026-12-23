@@ -27,6 +27,7 @@ import { TasteLayer } from "./components/taste/layer";
 import { WaitForController } from "./components/wait-for-controller";
 import { inTurn } from "./crowd.server";
 import { isMadeUp } from "./database.server";
+import { Visits } from "./visits.tsx";
 import mark from "./mark.svg?url";
 import share from "./share.png?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
@@ -55,11 +56,13 @@ export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
   const page = useRouteLoaderData<typeof loader>("root");
   /** The riddle is a part of finding by feel, and its way back. */
-  const guesses = useLocation().pathname === "/which-game";
+  const { pathname, search } = useLocation();
+  const guesses = pathname === "/which-game";
   const loading = useNavigation().state !== "idle";
   const side = useSide();
   return (
-    <html lang="en">
+    // Marks a title that can hold nothing that somebody typed. visits.tsx sends no other.
+    <html lang="en" data-plain={search === "" ? "" : undefined}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -69,6 +72,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {/* One picture of our own for all pages. Covers aren't ours to pass on. */}
         {page?.home && <meta property="og:image" content={page.home + share} />}
         <meta name="twitter:card" content="summary_large_image" />
+        <Visits />
         <Meta />
         <Links />
       </head>

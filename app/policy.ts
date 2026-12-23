@@ -9,16 +9,17 @@ const FORMS = ["'self'", "https://accounts.google.com", "https://discord.com", "
 /**
  * What a page may load and run. A script that somebody has smuggled into a page
  * lacks the word, so no browser runs it. Styles may stand in the page, because
- * every wall says there how big its covers are.
+ * every wall says there how big its covers are. Only where visits are counted
+ * may one more script run, by its full address, and talk to its own server.
  */
-export const policyFor = (nonce: string, { isDev }: { isDev: boolean }): string => [
+export const policyFor = (nonce: string, { isDev, visits }: { isDev: boolean; visits: { script: string; answers: string } | null }): string => [
   "default-src 'none'",
-  `script-src 'self' 'nonce-${nonce}'`,
+  `script-src 'self' 'nonce-${nonce}'${visits ? ` ${visits.script}` : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
   // The development server tells the page over a socket that something has changed.
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  `connect-src 'self'${isDev ? " ws:" : ""}${visits ? ` ${visits.answers}` : ""}`,
   `form-action ${FORMS.join(" ")}`,
   "manifest-src 'self'",
   "base-uri 'self'",

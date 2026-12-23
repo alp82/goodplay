@@ -114,7 +114,7 @@ npm run accounts -- restore <file>      # adds the accounts that aren't there
 - **One account can't reach another's list.** No address and no question names an account that is taken at its word: the session alone says whose list it is.
 - **The server's log has the time, the path, the status and how long it took.** What comes after a `?` is left out. An error logs its name, its code and the place in our own code, and never what it says. [`app/serve.ts`](../app/serve.ts) is a server of our own for that reason.
 
-- **A page runs only our own scripts.** Each answer has a policy with a new word that every script on the page has to carry ([`policy.ts`](../app/policy.ts)), so nobody can smuggle one in.
+- **A page runs only our own scripts.** Each answer has a policy with a new word that every script on the page has to carry ([`policy.ts`](../app/policy.ts)), so nobody can smuggle one in. On the real site the one that counts visits runs too ([`visits.tsx`](../app/visits.tsx)).
 
 ## A public site
 

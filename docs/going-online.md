@@ -185,7 +185,7 @@ The limits are in [`app/crowd.server.ts`](../app/crowd.server.ts), [`app/calcula
 - **The site and upkeep never run as root**, can't change themselves or gain a right, and each has a limit for its memory. Postgres starts as root and gives that up at once.
 - **Each part has only its own secrets**, and none is in an image.
 - **Logs have no names of games that somebody typed, and no addresses of people.**
-- **Pages run only their own scripts and show only our own pictures**, by the policy in [`app/policy.ts`](../app/policy.ts).
+- **Pages run only their own scripts and show only our own pictures**, by the policy in [`app/policy.ts`](../app/policy.ts). At `https://goodplay.gg` one more runs, which counts visits. [`app/visits.tsx`](../app/visits.tsx) allows it by its full address, and decides what it sends: no search, no title that could hold one, and nothing that stays in the browser. That holds for the script as it was in December 2026. After an update of Rybbit look at what a page sends.
 - **The server fetches only pictures that the catalog names**, and only from IGDB ([more](upkeep.md#its-pictures)).
 
 ## What only you can decide
@@ -198,7 +198,8 @@ Nothing here is legal advice. Let somebody who knows the law where you live read
 - [ ] **The company that keeps the backups.** The same contract. It gets the mail addresses and lists of everybody, so the place has to be private.
 - [ ] **Google and Discord**, or without. Google wants to see the domain and the address of the privacy page before strangers may use it.
 - [ ] **Your name and address in public.** Many countries ask for it, Germany in § 5 DDG, and it has to be an address where post reaches you. The lines in `online/site.env` fill `/privacy`, and every page leads to it as "Contact and privacy". Until all of them are there, neither the page nor the link exists.
-- [ ] **What the page says.** It is written from what the code stores ([accounts.md](accounts.md#what-is-stored)). Whatever you turn on beyond that, such as numbers about visitors, it has to say.
+- [ ] **What the page says.** It is written from what the code stores ([accounts.md](accounts.md#what-is-stored)). Whatever you turn on beyond that, it has to say.
+- [ ] **Counting visits.** `/privacy` says what is sent. What Rybbit's server keeps is set there, for this site: leave storing network addresses off, as it is by default, and turn on the salt for user IDs, which is off by default. Without it the same person is known again on other days. Also decide how long visits are kept, and whether counting needs a consent where you live.
 - [ ] **IGDB's terms.** Free only while the site is non-commercial: no ads, no paid accounts, no links that pay. When in doubt, write to partner@igdb.com.
 - [ ] **Steam's terms.** Ask Valve before the first visitor comes, whether the share of positive reviews may count in a combined score on a public page. This is [still open](research/game-data-sources.md#steam).
 - [ ] **Games for adults.** Their pages and covers are in the catalog, and lists show them only when somebody asks. Some countries want more than that.
