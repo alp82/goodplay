@@ -1,0 +1,119 @@
+/* What a field offers while somebody types: games with their covers, or words with a sign. */
+
+.found {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 8px);
+  left: 0;
+  width: max(100%, min(420px, 100vw - 2 * var(--gutter)));
+  max-width: 620px;
+  padding: 8px;
+  border-radius: 20px;
+  background: #32273f;
+  box-shadow:
+    0 24px 60px -12px rgb(0 0 0 / 0.8),
+    inset 0 0 0 1px var(--edge);
+  font-size: 1rem;
+  line-height: 1.2;
+}
+.found :is(a, button),
+.found-none {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 4px 12px 4px 8px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  text-align: start;
+}
+.found :is(a, button) {
+  cursor: pointer;
+  text-decoration: none;
+}
+/* What Enter takes. */
+.field input:focus ~ .found li:first-child button,
+.found :is(a, button):focus {
+  background: rgb(255 255 255 / 0.13);
+}
+@media (hover: hover) and (pointer: fine) {
+  .found :is(a, button:not(:disabled)):hover {
+    background: rgb(255 255 255 / 0.18);
+  }
+}
+.found :is(a, button):focus-visible {
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+.found button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.found-none {
+  color: var(--ink-2);
+}
+.found-cover,
+.found-sign {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 48px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.found-cover {
+  background: var(--raise);
+}
+.found-cover img {
+  object-fit: cover;
+}
+.found-text {
+  min-width: 0;
+}
+.found-text small {
+  display: block;
+  font-size: 0.8125rem;
+}
+.found-text b {
+  font-size: 1.125rem;
+  font-stretch: 108%;
+  letter-spacing: -0.02em;
+}
+.found-text i {
+  font-style: normal;
+  font-weight: 430;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+/* In the header it hangs from the right end of the field, where there is room for it. */
+.site-header:has(.found) {
+  position: relative;
+  z-index: 6;
+}
+.search-form .found {
+  left: auto;
+  right: 0;
+  width: 420px;
+}
+.search-form .found-text {
+  flex: 1;
+}
+.search-form .found .score {
+  flex: none;
+}
+.found-all .icon {
+  margin-left: auto;
+}
+@media (max-width: 760px) {
+  .found,
+  .search-form .found {
+    left: 0;
+    right: auto;
+    max-width: none;
+    width: calc(100vw - 2 * var(--gutter));
+  }
+}

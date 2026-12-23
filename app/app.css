@@ -331,6 +331,7 @@ section {
 }
 
 .search-form {
+  position: relative;
   display: flex;
   align-items: center;
   width: 268px;
