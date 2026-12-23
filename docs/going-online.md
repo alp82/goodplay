@@ -2,7 +2,7 @@
 
 GoodPlay runs on a server with [Coolify](https://coolify.io/docs), as three things: **Postgres**, **upkeep**, which keeps the catalog fresh, and **the site**. After the steps below every push to `main` goes online by itself once GitHub's check is green. [What only you can decide](#what-only-you-can-decide) stands at the end, and is best read first.
 
-Words in **bold** are Coolify's own, in version 4.7. `goodplay.example` stands for your domain, and `you@server` for how you reach the server with ssh.
+Words in **bold** are Coolify's own, in version 4.7. `you@server` is how you reach the server with ssh, as somebody who may use Docker there. Another domain than `goodplay.gg` works the same way: it stands only in the settings.
 
 ## The server
 
@@ -12,9 +12,9 @@ Words in **bold** are Coolify's own, in version 4.7. `goodplay.example` stands f
 
 ### 1. The domain
 
-At your domain's DNS, add an `A` record for `goodplay.example` with the server's IPv4 address. At Cloudflare set it to **DNS only**. Add no `AAAA` record: on most Coolify servers all visitors with IPv6 would look like one, and share one limit.
+At your domain's DNS, add an `A` record for `goodplay.gg` with the server's IPv4 address. At Cloudflare set it to **DNS only**. Add no `AAAA` record: on most Coolify servers all visitors with IPv6 would look like one, and share one limit.
 
-*Check:* `ping goodplay.example` shows that address.
+*Check:* `ping goodplay.gg` shows that address.
 
 ### 2. The database
 
@@ -35,7 +35,7 @@ In your project: **New resource**, then **PostgreSQL**, version 18. Under **Gene
 At home, in this project:
 
 ```sh
-npm run online -- you@server goodplay.example
+npm run online -- you@server goodplay.gg
 ```
 
 It copies your catalog there with the fingerprints and accounts, gives the site and upkeep a login each, and writes `online/upkeep.env` and `online/site.env`. That takes a few minutes. Fill in what is empty in both files. Each line says where its value comes from, and what you leave empty stays off.
@@ -65,16 +65,16 @@ The same as step 4, with these differences:
 
 | Where | What |
 |---|---|
-| **Domains**, **Add domain** | `https://goodplay.example`, in the place of the one that Coolify made up |
+| **Domains**, **Add domain** | `https://goodplay.gg`, in the place of the one that Coolify made up |
 | **Environment Variables**, **Developer view** | All of `online/site.env` |
 | **Resource Limits**, **Memory limit** | `1536m` |
 
-*Check:* `https://goodplay.example` opens with a lock beside it and a start page full of covers. Then delete `online/` at home.
+*Check:* `https://goodplay.gg` opens with a lock beside it and a start page full of covers. Then delete `online/` at home.
 
 ### 6. Ways to sign in
 
-- **Google:** add `https://goodplay.example/sign-in/callback/google` to [your client](https://console.cloud.google.com/auth/clients), under "Authorized redirect URIs".
-- **Discord:** add `https://goodplay.example/sign-in/callback/discord` to [your application](https://discord.com/developers/applications), under "OAuth2", "Redirects".
+- **Google:** add `https://goodplay.gg/sign-in/callback/google` to [your client](https://console.cloud.google.com/auth/clients), under "Authorized redirect URIs".
+- **Discord:** add `https://goodplay.gg/sign-in/callback/discord` to [your application](https://discord.com/developers/applications), under "OAuth2", "Redirects".
 - **Mail:** at your mail service, add the domain, and at your DNS the records for SPF and DKIM that it names. Without them the mails end up as spam.
 
 Steam needs nothing. A value that you add later goes into the site's **Environment Variables**, followed by **Redeploy**.
@@ -105,10 +105,10 @@ Coolify can't wait for GitHub's check, so GitHub tells Coolify when it is green.
 
 ### 9. The rest
 
-- **Let somebody watch.** Any service that asks for an address every few minutes will do: `https://goodplay.example/health` says `ok` with 200, or 503 when the site, the catalog, upkeep or the backups need you.
+- **Let somebody watch.** Any service that asks for an address every few minutes will do: `https://goodplay.gg/health` says `ok` with 200, or 503 when the site, the catalog, upkeep or the backups need you.
 - **Stop upkeep at home**, or give each its own pair of keys from Twitch. Two programs with one pair share its limit.
 - **Restart the server once.** *Check:* a few minutes later the site is back without you.
-- **Tell search engines**, if you want them: give `https://goodplay.example/sitemap.xml` to [Google](https://search.google.com/search-console) and [Bing](https://www.bing.com/webmasters).
+- **Tell search engines**, if you want them: give `https://goodplay.gg/sitemap.xml` to [Google](https://search.google.com/search-console) and [Bing](https://www.bing.com/webmasters).
 
 ## Afterwards
 
@@ -117,9 +117,9 @@ Coolify can't wait for GitHub's check, so GitHub tells Coolify when it is green.
 | A new version | Push to `main`. By hand: **Deploy** at upkeep, then at the site |
 | Back to the one before | **Rollback** at the site, and at upkeep. The database stays as it is, so a migration has to work with the version before it |
 | What is wrong? | `/health`, then **Runtime Logs** at upkeep and at the site. A version that didn't start says why under **Deployment Logs** |
-| The catalog from a backup | Download the file from the storage, then at home `npm run online -- you@server goodplay.example --from=<file> --replace`. The accounts are in it. Everything that came after it is lost |
+| The catalog from a backup | Download the file from the storage, then at home `npm run online -- you@server goodplay.gg --from=<file> --replace`. The accounts are in it. Everything that came after it is lost |
 | The server is lost | Steps 1 and 2 on a new one, step 3 with `--from=<file>`, and then on from step 4 |
-| A password got out | `npm run online -- you@server goodplay.example --empty --new-passwords`, which leaves the catalog alone. Paste the two lines `DATABASE_URL` anew, and **Redeploy** both |
+| A password got out | `npm run online -- you@server goodplay.gg --empty --new-passwords`, which leaves the catalog alone. Paste the two lines `DATABASE_URL` anew, and **Redeploy** both |
 | Mended versions of Node | Once a month **Redeploy (without cache)** both, and **Restart** the database |
 
 **What a new version does:** upkeep's new container waits until the old one has ended its step and made a backup. Then it migrates, and the site's new container answers visitors once that is done. The old containers go only after that. When the migration fails or a new version doesn't start, both old ones stay. Pages that are still open find the files of the last three versions.
@@ -156,7 +156,7 @@ The limits are in [`app/crowd.server.ts`](../app/crowd.server.ts), [`app/calcula
 **What Coolify's proxy doesn't do:**
 
 - **It takes any number of connections**, and holds a slow one for a minute. Thousands at once can fill it up, for all sites on that server. Cloudflare's proxy helps against that.
-- **It has no page for when the site is away.** Visitors then see its own "no available server". That is only so when both versions are gone, or for the second in which a dead site starts again.
+- **It has no page for when the site is away.** Visitors then see Coolify's own. That is only so when no version runs. While a site that died starts again, for a second or two, they get a bare error.
 - **It shares its network.** Everything that Coolify runs on that server can reach the database, though not without a password. So put nothing beside it that you don't trust.
 
 ### Later: Cloudflare's proxy
@@ -167,7 +167,7 @@ Set the DNS record to **Proxied**, and under **SSL/TLS** choose **Full (strict)*
 
 ## How it is locked up
 
-- **Postgres has no port to the outside.** The two logins get their passwords through ssh, never as an argument, and Coolify keeps them encrypted.
+- **Postgres has no port to the outside.** The two logins get their passwords through ssh, and never as an argument that others on the server could read.
 - **Each part may do only its own work in the database.** The site reads all tables, and writes only to those of the accounts. Upkeep owns the database, and a copy is put in with no more rights than that. The superuser is only used for making the logins and the database ([`server.sql`](../ops/coolify/server.sql)), and no program has its password.
 - **The site and upkeep never run as root**, can't change themselves or gain a right, and each has a limit for its memory. Postgres starts as root and gives that up at once. Coolify can't do it otherwise.
 - **Each part has only its own secrets**, and none is in an image.
