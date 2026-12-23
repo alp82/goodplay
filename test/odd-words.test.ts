@@ -52,7 +52,7 @@ describe("the site", () => {
     const paths = [
       `/games?q=${text}`, `/games?platform=${text}&genre=${text}&theme=${text}&play=${text}&sort=${text}&side=${text}&score=${text}`,
       `/feel?${text}=feel.calm&more=${text}&like=${text}&platform=${text}&play=${text}`, `/feel?more=weather.storm&never=feel.${key}`,
-      `/feel/suggest?q=${text}`, `/feel/suggest?q=${encodeURIComponent(`like ${word}, but more ${word} and no ${word}`)}`, `/for-you?show=${text}&kind=${text}`,
+      `/games/named?q=${text}`, `/feel/suggest?q=${text}`, `/feel/suggest?q=${encodeURIComponent(`like ${word}, but more ${word} and no ${word}`)}`, `/for-you?show=${text}&kind=${text}`,
     ];
     for (const path of paths) {
       const response = await request(path);
