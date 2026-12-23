@@ -8,7 +8,8 @@
 .search-form .found {
   left: auto;
   right: 0;
-  width: 420px;
+  width: max(100%, 420px);
+  max-width: none;
 }
 .search-form .found-text {
   flex: 1;
