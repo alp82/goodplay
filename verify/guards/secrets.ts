@@ -7,7 +7,7 @@ const KEYS: [what: string, pattern: RegExp][] = [
   ["a key or a token", /\b(AKIA[0-9A-Z]{16}|sk-(?:ant|proj|live)-[\w-]{16,}|sk_live_\w{16,}|re_[A-Za-z0-9]{8}_\w{16,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|xox[abp]-[\w-]{20,}|AIza[\w-]{35}|eyJ[\w-]{20,}\.eyJ[\w-]{20,}\.[\w-]{20,})/],
   // IGDB's and Steam's look like any other hexadecimal or short text, so the name before them has to tell.
   ["the value of a secret", /\b\w*(?:SECRET|TOKEN|PASSWORD|API_?KEY|CLIENT_ID)\w*["']?\s*[:=]\s*["']?(?=[\w-]*\d)(?=[\w-]*[a-z])[\w-]{16,}/i],
-  ["a password in an address", /\b\w+:\/\/[^\s/:@"'`$]+:(?!goodplay@|few@|\$|…|<)[^\s/@"'`]+@/],
+  ["a password in an address", /\b\w+:\/\/[^\s/:@"'`$]+:(?!goodplay@|few@|\$|…|<)[^\s/@"'`]{4,}@/],
 ];
 const PLACES: [what: string, pattern: RegExp][] = [
   // Not after a dot or a word, which makes it a path on a website.
