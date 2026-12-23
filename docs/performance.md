@@ -31,8 +31,8 @@ Measured on 23 December 2026 against `npm start` with 355,991 real games, on the
 
 | Page | Median | 95% under | Slowest |
 |---|---:|---:|---:|
-| Start page | 46 ms | 60 ms | 63 ms |
-| Start page, critics or players picked | 50 ms | 71 ms | 81 ms |
+| Start page | 9 ms | 12 ms | 12 ms |
+| Start page, critics or players picked | 10 ms | 15 ms | 36 ms |
 | All games | 11 ms | 14 ms | 15 ms |
 | All games, best first | 10 ms | 13 ms | 14 ms |
 | All games, best first for critics or players | 10 ms | 16 ms | 19 ms |
