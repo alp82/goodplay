@@ -1,0 +1,284 @@
+# The numbers somebody chose
+
+Look here before you change a number, and change it in the code. `test/numbers.test.ts` fails when a row and the code no longer agree.
+
+**Held by** says what notices a wrong number:
+
+- a test, by its file in `test/`
+- **feel**, **taste** or **bench**: measured. Run `npm run feel`, `npm run taste` or `npm run bench` before and after, and write the new result down
+- **terms**: a source's terms or limits. Not ours to change
+- **eye**: somebody looked at it on a real page. Look again, on a phone too
+- **nobody**: a sensible guess. Change it when you know better
+
+A new number gets a name, a sentence that says why, and a row here if somebody else might want to change it. A number that is needed in a second place is imported and never written again.
+
+## The score
+
+### `core/scoring/score.ts`
+
+`npm run rebuild` applies a change to every game.
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SOURCE_RULES` | IGDB critics 3, 5, 70 · IGDB players 10, 20, 70 · Steam 10, 50, 78 | The fewest votes that count, how many votes at the average every game starts with, and the average until it can be measured | scoring |
+| `ENOUGH_GAMES_FOR_AVERAGE` | 50 | From so many games on, the measured average replaces the assumed one | scoring |
+| `ENOUGH_GAMES_FOR_CALIBRATION` | 500 | The same for turning a share of positive Steam reviews into a rating | scoring |
+| `ASSUMED_CALIBRATION` | 87 is 74, 93 is 80, 98 is 90 | Steam's shares run higher than ratings. Measured on 5,000 well-known games | scoring |
+
+### `app/wall/cover-size.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `GROWS_AT` | 80, 85, 90 · players 82, 88, 94 | Where a cover grows. Counted in the real catalog, see [look.md](look.md#how-big-a-cover-is) | wall |
+
+## Lists and search
+
+### `core/catalog/query.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PAGE_SIZE` | 24 | Fills a wall, and pages stay quick | catalog |
+| `COUNT_LIMIT` | 10_000 | Nobody pages further, and a filter gets there faster | bench |
+| `MAX_TEXT` | 100 | Longer than any name that somebody types | nobody |
+
+### `core/catalog/search.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ENOUGH` | 10 | With so many games found, no other reading of the text is tried | catalog |
+| `LOOKS_ALIKE` | 0.5 | How much a name must look like the text to be found by that alone | nobody |
+| `MAX_WORDS`, `SHORTEST_JOINED` | 8 · 4 | Keep a search quick | bench |
+| `FEW_GAMES` | 10_000 | A filter that leaves fewer is applied before sorting | bench |
+
+### `core/catalog/spelling.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `COMMON` | 30 | A word in so many names is spelled right | spelling |
+
+### `core/catalog/overview.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `POPULAR`, `PER_LIST` | 24 · 12 | A wall and a strip on the start page | eye |
+| `KNOWN` | 5 | A new game needs some interest, or the list is whatever came into IGDB this morning | nobody |
+
+### `app/routes/start.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `BEST_ON_WALL`, `BEFORE_BEST`, `LEAST_ON_WALL` | 3 · 6 · 19 | A few of the best among the popular ones, so that the wall shows how big a cover can get | eye |
+
+## Which games are alike
+
+### `core/similarity/similar.ts`
+
+By IGDB's terms. Rebuild after a change.
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SUGGESTED` | 12, 2 | Games on a page, and how many of one series. Finding by feel uses it too | similarity |
+| `RAREST`, `RAREST_COUNT` | 1 / 10_000 · 5 | From here on a trait is as telling as it gets | nobody |
+| `NEIGHBOUR_BONUS`, `REVERSE_NEIGHBOUR_BONUS`, `POPULARITY_BONUS` | 0.1 · 0.05 · 0.3 | What helps a game ahead without being a reason | similarity |
+| `GOOD_REASON`, `ENOUGH_RESULTS` | 0.4 · 6 | Below that a reason is weak and only fills a short list | similarity |
+| `LARGEST_PLATFORM` | 5000 | Sharing a larger one says nothing | similarity |
+| `LONGEST_LIST`, `SHORTLIST` | 1000 · 150 | Keep a rebuild at 3 minutes. `--fill` says how long it takes | bench |
+
+### `core/feel/weights.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `GROUPS` | 0.3 to 1.3 | What a group counts. Plain opinions with a small effect: without them common sense drops from 98.4% to 96.4% | feel, taste |
+| `CHOICE` | 0.3 | A game has far more choices than scores | feel |
+
+### `core/feel/likeness.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `POINTS` | 0, 15, 40, 65, 80, 90 | What a likeness is in points, by how far it is above two games picked at random | feel |
+| `RAREST` | 0.02 | Rarer aspects count no more than this | feel |
+
+### `core/feel/fingerprints.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `NOTICED`, `PLENTY` | 3 · 6 | From here on one notices something, and from here on there is a good deal of it | feel, taste |
+
+### `core/feel/similar.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ALIKE`, `DIFFERENT` | 60 · 35 | Points from which feeling alike is enough, and below which terms don't help | feel |
+| `TERMS_BONUS`, `NOTICEABLE` | 6 · 5 | What a shared series or studio adds, and the smallest difference that anybody feels | feel |
+| `USUALLY` | 82 down to 48 | What a suggestion by terms turns out to be once it is judged. Count again when many games were judged | feel |
+
+### `core/feel/search.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LEAST_FIT`, `CLOSEST_FIT` | 45 · 20 | Below the first a game doesn't fit. When hardly any does, those above the second fill a page | feel |
+| `PER_SERIES`, `PER_OWN_SERIES` | 3 · 2 | Of one series, and of the series that somebody started from | feel |
+| `OWN_SHARE` | 0.4 | What a taste counts beside what was asked for | nobody |
+| `GRANTED`, `IGNORED` | 0.6 · 0.3 | From when on a wish counts as granted, and as ignored | feel |
+
+## Somebody's taste
+
+### `core/taste/learn.ts`
+
+Only the blind players count, see [taste.md](taste.md#before-you-change-a-number).
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `WORTH` | 1, 0.5, 0.4, -0.8 | Loved, want to play, fine, not for me | taste |
+| `NOT_SURE` | 0.4, 0.8, 0.7, 1.2 | One small reason is enough for "not for me", so it says less | taste |
+| `REACH` | 0.4 | How far a verdict reaches. Farther mixes two loves | taste |
+| `FADES` | 0.5, 8 | Half of what a game says about another goes away over the years between them | taste |
+| `LEANS` | 0.3, 0, -0.6 | What a corrected word does | taste |
+
+### `core/taste/match.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LEVELS` | 0.98, 0.9, 0.8, 0.5 | From which share of all games each word begins. Of "Made for you" people liked 96% | taste |
+| `LOVED_FOR_MADE` | 5 | With fewer nobody can be sure | taste |
+
+### `core/taste/verdicts.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ENOUGH_LOVED` | 3 | With three loved games 37% of the others are among the first 100, with one it is 25% | taste |
+| `MOST_GAMES` | 3000 | More than anybody has played | taste-form |
+
+### `core/taste/wall.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PER_SERIES` | 2 | A wall isn't a series | taste |
+| `FIRST_SHOT`, `MOST_SHOTS` | 6, 9 · 10 | The first surprise is seen at once, and then every ninth | taste |
+| `UNLIKE`, `SHOT_PULL` | 0.25 · 0.12 | A surprise is unlike all they named, and something still speaks for it | taste |
+
+### `core/taste/ask.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `BEST_KNOWN` | 450 | Somebody can only judge a game they know | taste |
+| `AT_FIRST` | 100, 4 | The first table has only what nearly everybody has heard of | taste |
+
+### `app/routes/for-you.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `AT_FIRST` | 48, 48 | Covers at first, and with each "More games" | eye |
+| `MOST_UNSURE` | 24 | More games that could go either way are no help | eye |
+
+### `app/routes/taste.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_BYTES` | 400_000 | A form with thousands of games is smaller | taste-pages |
+
+## What moves, and how covers hang
+
+More times are in the table [Motion](look.md#motion).
+
+### `app/wall/motion.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `EASE_OUT` | 0.23, 1, 0.32, 1 | For what comes. The same as `--ease-out` in `app.css` | numbers |
+| `EASE_IN_OUT` | 0.77, 0, 0.175, 1 | For what moves from place to place. `--ease-in-out` | numbers |
+
+### `app/wall/regrow.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOVE` | 460 | One can follow a cover, and nobody waits for it | eye |
+
+### `app/wall/caption.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `WIDEST` | 1500 | As wide as a wall gets: `--widest` without `--gutter` on both sides | numbers |
+| `MOST_LINES` | 3, 4 | Lines of a name on a cover. The same as `--most-lines` in `app.css` | wall |
+
+### `app/wall/layout.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LIMITS` | 8, 12, 9 · tablet 5, 7, 6 | The fewest and the most columns, and the most with a note below each cover. Small covers have to stay readable | wall |
+| `MOST_SKIPPED` | 3 | With more left out it would be another list | wall |
+
+### `app/wall/deck.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PASSING` | 7 | Cards that fly past before one stays, in 1.5 s | wall |
+
+### `app/components/taste/layer.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `RESTS` | 60 | Milliseconds before the words come up. Whoever only crosses a cover wants to see it | eye |
+| `NOTE_STAYS` | 6000 | Time to read the note and to press "Undo" | eye |
+
+## Fingerprints
+
+### `core/fingerprint/settle.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `CLASH_FROM` | 5 | Two steps of a rubric are three or four points apart | fingerprint-opinions |
+| `DISPUTED_FROM` | 0.05 | In trials two writers clashed on one trait in a hundred, and answers about different games on thirty | fingerprint-opinions |
+
+### `core/fingerprint/work.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEEP_MINUTES` | 60 | A writer that dies gives its games back after that | fingerprint-work |
+
+### `core/fingerprint/answer.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_LEFT_OUT` | 5 | Whoever invents more choices didn't work with the list | fingerprint-answers |
+
+## Sources
+
+### `core/igdb/client.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `RateLimiter` | 4, 8 | Requests a second and open ones, for all programs together | terms, igdb-client |
+| `IGDB_PAGE_SIZE` | 500 | The most that IGDB sends at once | terms |
+
+### `core/steam/sync.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `DAILY_CALLS` | 100_000 | Calls a day | terms, steam |
+| `MAX_REFUSALS` | 6 | Then the run ends, and the next one goes on | steam |
+
+### `core/wikidata/client.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SHORTEST_PAUSE` | 500 | After each answer it rests as long as the answer took, and at least this | terms |
+
+### `core/wikidata/import.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `BATCH` | 500 | Twice as many take more than twice as long | nobody |
+
+### `core/igdb/scene.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LEAST_WIDTH`, `NARROWEST` | 1280 · 1.5 | Fewer pixels are a blur, and narrower pictures are posters | import |
+| `LEAST_ARTWORKS` | 3 | With one or two of them, six in ten had a logo on it | import |
+
+## In two places, on purpose or not yet
+
+- **How much of a list may be missing** before an import doubts it stands in `core/igdb/` and in `core/wikidata/`, as `MAX_REMOVED_SHARE`.
+- **The two easing curves** are still written out in `app/components/feel/`, and one more, `0.32, 0.72, 0, 1`, is there and in `taste.css`.
+- **The type sizes of a caption** are in `caption.ts` and in `.caption` of `app.css`. The browser needs one and the server the other. Change both.

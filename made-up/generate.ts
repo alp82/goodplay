@@ -1,7 +1,7 @@
 import type { Database } from "../core/db/client.ts";
 import type { IgdbGame } from "../core/igdb/shapes.ts";
 import { claimOrigin, storeGames, storeTerms } from "../core/igdb/store.ts";
-import { TERM_ENDPOINTS } from "../core/igdb/terms.ts";
+import { EROTIC_THEME, TERM_ENDPOINTS } from "../core/igdb/terms.ts";
 import { type Observation, recordObservations } from "../core/scoring/observations.ts";
 import { madeUpAppId } from "./catalog.ts";
 import { IgdbTables } from "./tables.ts";
@@ -39,7 +39,7 @@ function randomness(seed: number) {
     chance: (share: number) => next() < share,
     whole: (low: number, high: number) => low + Math.floor(next() * (high - low + 1)),
     /** Few low numbers come up often and many high ones rarely, like words or keywords do. */
-    skewed: (count: number) => Math.min(Math.floor(count ** next()) , count) - 1,
+    skewed: (count: number) => Math.min(Math.floor((count + 1) ** next()), count) - 1,
     bell: (mean: number, deviation: number) =>
       mean + deviation * Math.sqrt(-2 * Math.log(next() || 1e-9)) * Math.cos(2 * Math.PI * next()),
   };
@@ -72,7 +72,7 @@ function many(random: Random, low: number, high: number, choose: () => number): 
 
 const GENRES = vocabularyIds("genres");
 // The erotic theme is left to its own small share below.
-const THEMES = vocabularyIds("themes").filter((id) => id !== 42);
+const THEMES = vocabularyIds("themes").filter((id) => id !== EROTIC_THEME);
 const PERSPECTIVES = vocabularyIds("player_perspectives");
 const PLATFORMS = [6, 130, 48, 34, 39, 14, 167, 49, 3, 169, 7, 19, 33].filter((id) => platformIds().includes(id));
 

@@ -1,58 +1,38 @@
 # Goodplay
 
-A catalog of all video games with one score from critics and players. [README.md](README.md) has the setup and every command.
+A catalog of all video games with one score from critics and players, found by name, by feel or by somebody's own taste. [README.md](README.md) has the setup and every command.
 
-Read before you change:
+| Before you | Read |
+|---|---|
+| add something | its page in [docs/recipes/](docs/recipes/README.md). `npm run new -- page <name>` makes the usual files |
+| look for something | [docs/map.md](docs/map.md): the parts, the flow, and what newcomers break |
+| build what people see | [docs/liked.md](docs/liked.md), then the part of [docs/look.md](docs/look.md) that you change |
+| change a number | [docs/numbers.md](docs/numbers.md) |
+| use a term, or write a word on a page | [CONTEXT.md](CONTEXT.md) |
+| change how games are found or compared | [docs/feel.md](docs/feel.md), [docs/taste.md](docs/taste.md) or [docs/fingerprints.md](docs/fingerprints.md) |
+| touch signing in or an `account…` table | [docs/accounts.md](docs/accounts.md) |
+| change how often a source is asked, or what is backed up | [docs/upkeep.md](docs/upkeep.md) |
+| show something from a source | [docs/research/game-data-sources.md](docs/research/game-data-sources.md) |
 
-- the meaning of a term, or a word on a page: [CONTEXT.md](CONTEXT.md)
-- a source, or what we may show from it: [docs/research/game-data-sources.md](docs/research/game-data-sources.md)
-- a page's look, its motion, or the size of a cover: [docs/look.md](docs/look.md)
-- fingerprints: [docs/fingerprints.md](docs/fingerprints.md)
-- finding by feel, how alike two games are, or a number in `core/feel/`: [docs/feel.md](docs/feel.md)
-- how a taste is learned, or a number in `core/taste/`: [docs/taste.md](docs/taste.md)
-- a query on `catalog` or `search_names`: [docs/performance.md](docs/performance.md)
+## Check
 
-## Checks
+`npm run verify` says whether a change is fine: it runs what the change can have broken, and says how to mend it. Run it before you hand over. A new rule that a program can check goes there too ([docs/verify.md](docs/verify.md)). One test: `npx vitest run test/scoring.test.ts`, after `npm run db:test`.
 
-`npm run verify` says whether a change is fine: it runs what the change can have broken, and says how to mend it. Run it before you hand over. [docs/verify.md](docs/verify.md) has the rest. One test: `npx vitest run test/scoring.test.ts`, after `npm run db:test`.
+**In a new worktree, first write a `.env` whose `DATABASE_URL` names `goodplay_demo`.** Every command applies the migrations of its folder before it does anything else, and without that line to `goodplay`, the real catalog. `fingerprint_answers` and the `account…` tables in it can't be fetched again: before anything that could touch them, make a backup from the checkout of `main`, with `npm run fingerprint -- backup` and `npm run accounts -- backup`.
 
-## Structure
+## Rules that a program can't check for you
 
-- `core/`: import, matching, scoring, similarity and catalog queries. Plain TypeScript on Postgres.
-- `cli/`: the commands. They only read arguments and call `core/`.
-- `app/`: the pages, on React Router. Loaders call `core/catalog/`.
-- `app/wall/`: how big a cover is and where it hangs. Plain TypeScript, the same on the server and in the browser.
-- `core/feel/`: finding games by how they feel, and how alike two games are. Pages import from its `index.ts`.
-- `core/taste/`: what follows from what somebody said about games. `app/taste/store.ts` keeps what they said, in their browser.
-- `verify/`: the checks, one rule in one place. Limits there only get better, and a new rule that a program can check goes there too.
-- `made-up/`: invented games, and fake IGDB, Steam and Wikidata servers for tests and the demo.
-
-`core/`, `cli/` and `made-up/` stay free of the web framework. Lint enforces it. Node runs their `.ts` files directly, so imports end in `.ts` and syntax that needs compiling, such as enums, doesn't work.
-
-## Data flows one way
-
-1. `core/igdb/`, `core/steam/` and `core/wikidata/` store what a source said: `games`, `external_ids`, `observations`, `wikidata_items`, `wikidata_names`, `wikidata_links`.
-2. `core/rebuild.ts` calculates the rest: the decisions in `external_ids`, `foldings`, `game_scores`, `catalog`, `search_names`, `search_words`, `similar_games`.
-
-Fingerprints have a flow of their own: writers' answers are kept in `fingerprint_answers`, and `core/fingerprint/settle.ts` calculates `fingerprints` from them. No code there knows a particular trait. `core/feel/` does: its words, blends and weights name traits, and `npm run feel` lists those that a new list no longer has.
-
-Pages read the calculated tables. To change a score, change the rule in `core/scoring/score.ts` and run `npm run rebuild`. To change which reasons a similar game can have, change `core/similarity/vocabulary.ts` and rebuild too. An observation keeps the raw value: a new value ends the old row and adds one.
-
-## Rules
-
-- **OpenCritic and Metacritic data never enters**, not even through another source. Their terms forbid it. Wikidata has their ids and scores, so `core/wikidata/items.ts` names every property it asks for, and theirs are not among them.
-- **From a Steam review answer only the totals are kept.** Its text and author are personal data, and `core/steam/client.ts` drops them before anything else sees them.
-- **What somebody says about games is never stored or logged on the server.** Their browser keeps it and sends it in the body of a `POST` to `/taste/…`. It never stands in an address, because addresses end up in logs. That is also why `react-router.config.ts` sends all routes at once: otherwise the browser asks for them with the address of every link on the page. The answer is `no-store`, an error logs no more than its name, and nothing learned about somebody outlives the request. `test/taste-pages.test.ts` checks this, so a new answer about somebody's own games goes into `app/routes/taste.ts` and into that test.
-- **A page never explains how it works.** If it needs a sentence for that, change the page. See [docs/look.md](docs/look.md#nothing-needs-explaining).
+- **OpenCritic and Metacritic data never enters**, not even through another source. Their terms forbid it.
+- **Of a Steam review only the totals are kept.** Text and author are personal data.
+- **What somebody says about games is stored only in their account, and never logged.** It never stands in an address, because addresses end up in logs. Without an account the server forgets it with the answer.
+- **Of a person only a number and an address are stored.** An address that nobody has confirmed opens, joins and makes no account.
+- **A page never explains how it works.** If it needs a sentence for that, change the page.
 - **How well a game fits somebody is said in words**, never as a number or in the ring. Those belong to critics and players.
-- **A combined score needs both sides.** `combined` is null otherwise. `rank` is for sorting only and is never shown.
-- **A made-up score always says so.** A database holds either real or made-up games (`catalog_origin`), and `<Score>` adds the label. Put `<MadeUp />` beside any score shown without it.
-- **Every page credits IGDB with a link**, and Steam's numbers stand beside Steam's credit and link. Links to both stay without `nofollow`.
-- **IGDB allows 4 requests a second and 8 open ones, for all programs together.** Go through `IgdbClient`, and run one import at a time. Steam allows 100,000 calls a day.
-- **Wikidata gets one question at a time**, and a rest after each. Go through `WikidataClient`. It names the program and no person.
-- **IGDB leaves out empty fields**, so a missing field means empty or unknown, not an error. Its ids can point to games that don't exist.
-- **`fingerprint_answers` can't be fetched again.** Make a backup with `npm run fingerprint -- backup` before anything that could touch it.
-- **An applied migration is never edited.** Add the next number in `core/db/migrations/`.
-- **The repository is public.** Credentials belong in `.env` or in files outside the project.
-
-A real catalog takes an hour or more to rebuild from nothing. Work on `npm run demo` data or in a test, and leave the `goodplay` database in place.
+- **A combined score needs both sides**, and is null otherwise. `rank` only sorts and is never shown.
+- **A made-up score says so.** `<Score>` does it. Put `<MadeUp />` beside any score shown without it.
+- **Every page credits IGDB with a link**, and Steam's numbers stand beside Steam's credit. No `nofollow`.
+- **Sources have limits for all programs together.** Go through their clients in `core/`, one import at a time. They name the program and no person.
+- **An applied migration is never edited.** Add the next number.
+- **After a change to a rule, `npm run rebuild` applies it.** Until then pages show what the old one gave.
+- **The repository is public.** No keys, names, mail addresses, local paths or cover art.
+- **A recipe that is wrong gets mended** in the commit that shows it.

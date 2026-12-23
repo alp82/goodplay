@@ -96,6 +96,11 @@ npm start
 
 [`docs/verify.md`](docs/verify.md) explains what runs and how to mend each kind of failure. The tests have a database server of their own (`npm run db:test`), which `npm run verify` starts. They never touch your catalog, and they don't contact IGDB, Steam or Wikidata.
 
+To add something, start with [`docs/recipes/`](docs/recipes/README.md). `npm run new` makes the files that are always the same, with their test: a page, a source, a command or a table.
+
+- [`docs/map.md`](docs/map.md) shows the parts, and how data and requests flow through them.
+- [`docs/liked.md`](docs/liked.md) says what people like here, with pictures.
+- [`docs/numbers.md`](docs/numbers.md) lists every number that somebody chose, and why.
 - [`CONTEXT.md`](CONTEXT.md) explains the terms used in the code and on the pages.
 - [`docs/research/game-data-sources.md`](docs/research/game-data-sources.md) explains why these sources were chosen, and their terms.
 - [`docs/look.md`](docs/look.md) explains the wall of covers, the motion and the pixel effects.

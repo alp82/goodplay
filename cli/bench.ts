@@ -8,8 +8,9 @@ import { rebuildAll } from "../core/rebuild.ts";
 import { generateCatalog, generateSteamTotals } from "../made-up/generate.ts";
 import { log, readFlags, run, wholeNumber } from "./run.ts";
 
-const NAME = "goodplay_bench";
-const flags = readFlags(["fill", "games"]);
+const flags = readFlags(["fill", "games", "name"]);
+/** One for everybody on this computer, or one of your own beside it. */
+const NAME = flags.name ? `goodplay_bench_${flags.name}` : "goodplay_bench";
 const games = wholeNumber("games", flags.games) ?? 400_000;
 
 const url =

@@ -10,6 +10,7 @@
     "db:test": "docker compose up -d --wait test-db",
     "db:down": "docker compose down",
     "db:migrate": "node cli/migrate.ts",
+    "new": "node cli/new.ts",
     "dev": "react-router dev",
     "build": "react-router build",
     "start": "node cli/serve.ts",

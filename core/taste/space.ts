@@ -1,7 +1,9 @@
 import { setImmediate } from "node:timers/promises";
 import { STRENGTH } from "../feel/commonness.ts";
-import { UNKNOWN } from "../feel/fingerprints.ts";
+import { PLENTY, UNKNOWN } from "../feel/fingerprints.ts";
 import type { Feel } from "../feel/memory.ts";
+
+export { PLENTY };
 
 /** Rows of `withAll` that are kept. The same well-known games are what most people talk about. */
 const KEPT = 400;

@@ -1,0 +1,77 @@
+# Will they like this?
+
+Ask this before you build anything that people see. Every rule comes from something that was built here and kept, or built and dropped. The details of what exists are in [look.md](look.md).
+
+**In one sentence:** a dark, quiet, modern room full of large cover art, made by people who play, where you see at once what to do.
+
+## 1. The wall of covers is who we are
+
+![Left: covers of different sizes fill a wall. Right: the same games as equal cards with small pictures and gray lines.](pictures/wall.svg)
+
+Large covers that fill the width, and the better the game, the bigger its cover. Nobody else looks like that.
+
+- **Kept:** the start page as one wall, with three of the best among the popular ones, so that sizes differ at first sight.
+- **Dropped:** two other directions, drawn at the same time. They were good pages, and they could have belonged to any shop.
+- **So:** games are shown by their covers, and large. If your idea begins with cards, a table or small pictures, begin again.
+
+## 2. No page explains itself
+
+![Left: three large words with a full or an empty heart. Right: a paragraph about pressing words, above three small tags.](pictures/signs.svg)
+
+A sentence about how something works means that it doesn't work yet.
+
+- **Kept:** a heart beside a word that somebody loves. A press empties it. The same heart is on the covers, so nobody has to learn it.
+- **Dropped:** "Press a word when it's wrong". Then a small cross, which already meant "Not for me" two rows below. Then a frame around the word, which people took for a filter.
+- **So:** one sign, one meaning, everywhere. Show a picture of the page to somebody who doesn't know it, and ask what each thing does.
+
+## 3. One clear thing first
+
+![Left: one cover, one large sentence, one button. Right: nine boxes of the same weight.](pictures/first.svg)
+
+On the first screen one thing is much larger than all others, and it is the one that people came for.
+
+- **Kept:** a game's page opens with its name, its picture and the six words that make it what it is. The score comes right after, and everything else is below.
+- **Dropped:** anything that stood above the games on "For you". The wall now begins right below the header.
+- **So:** if two things want to be first, one of them is another page.
+
+## 4. Few words, large pictures
+
+- **Kept:** a search that reads as one sentence: "Like Portal 2, but a lot more loneliness and no guns". The covers begin right below it.
+- **Dropped:** a form with sliders for hundreds of traits, and rows of small tags. Then words as big as a headline: six of them filled a phone, and the games were out of sight.
+- **So:** cut every text in half, then once more. What stays is about games: "Melancholy, like Silent Hill 2", and not "Based on your preferences". Nobody reads a paragraph here.
+
+## 5. Color where there is much to show
+
+![Left: six large colored areas with a name and a sign each. Right: three columns of small checkboxes in gray.](pictures/areas.svg)
+
+Cover art is the color of a page. Where there are no covers and much to choose from, large colored areas do the same.
+
+- **Kept:** six areas for hundreds of traits, each with a name, a color and a sign: mood, action, brains, building, story and world.
+- **Dropped:** the same six colors on the tiles of somebody's tastes. "Cozy" and "Fear" are both moods, so two tastes looked the same.
+- **So:** a color means one thing. Blue is critics, amber is players, pink is the person. Take no fourth meaning for these.
+
+## 6. Modern, with soul, and never retro
+
+![Left: a modern page with a few pixel sparks around a score. Right: a pixel font, dashed frames and scan lines in green.](pictures/pixels.svg)
+
+People who play made this, and one can tell by how it feels in the hand: a card with a real edge that turns to the pointer, a score that lands with a burst.
+
+- **Kept:** four small pixel effects at moments that matter, and a ghost where nothing was found.
+- **Dropped:** everything else with visible pixels. No pixel fonts, no scan lines, no low resolution, no cabinet from 1985.
+- **Also never:** a magazine, with columns, serif headlines and thin lines. And nothing ordinary: gray cards on white, a hero with three icons, a dashboard.
+
+## 7. It answers at once
+
+- **Kept:** a cover that flies to its page in 420 ms, a word that grows under the finger, an undo for every step.
+- **Dropped:** questions such as "are you sure", files to save and open again, and everything that one has to wait for.
+- **So:** a press shows something in the same moment, and everything can be taken back.
+
+## Before you show it
+
+1. **From two meters away:** is there one thing that you see first, and is it a game?
+2. **Cover the text:** is it still clear what to press?
+3. **On a phone of 390 by 664:** does the first screen have the answer?
+4. **Beside the start page:** does it look like the same house?
+5. **Read every sentence aloud:** is it about a game, or about the page? Take out the second kind.
+
+If you aren't sure, build two versions that differ in one thing, and show both.
