@@ -8,7 +8,7 @@ export type FromWorker = "ready" | { answer: unknown } | { failed: string };
 /**
  * Why there is no answer, as `name`:
  *
- * - Busy: too many others were waiting already
+ * - Busy: too many others were waiting already, or its place went to another network
  * - TookTooLong, WorkerDied: the worker had to be replaced
  * - Left: whoever asked is gone
  * - anything else: the name of the error in the worker
@@ -27,7 +27,7 @@ export class NoAnswer extends Error {
 
 export interface CrewOptions {
   workers: number;
-  /** So many questions wait at most. The next one is turned away at once. */
+  /** So many questions wait at most. For the next one somebody is turned away. */
   waiting: number;
   /** So long a question may wait, and so long a worker may take for it, in milliseconds. */
   patience: number;
@@ -38,12 +38,18 @@ export interface CrewOptions {
 export interface Asking {
   /** Whoever asked is gone. */
   signal?: AbortSignal | undefined;
-  /** The answer is kept for every visitor. It goes first and is never turned away, so there may only be a few of these. */
+  /** The network that asks, so that none takes all places from the others. It is known here until there is an answer, and goes to no worker. */
+  from?: string;
+  /** The answer is kept for every visitor. It goes first and never gives way, so there may only be a few of these. */
   isForAll?: boolean;
 }
 
 interface Job {
   question: unknown;
+  /** Null when it is for all visitors. */
+  from: string | null;
+  /** The question with the lowest number comes next, and of several the one that came first. */
+  turn: number;
   resolve: (answer: unknown) => void;
   reject: (why: NoAnswer) => void;
   /** While it waits. */
@@ -66,6 +72,11 @@ interface Member {
 
 /** A worker that ends before it was ever ready would end again at once. The next one waits for so long. */
 const TRY_AGAIN_AFTER = 1_000;
+/**
+ * Turns that a question waits for each one that its network has here already. So a network with all places
+ * gets every second turn while others ask, and nobody is put off for ever.
+ */
+const TURNS_APART = 2;
 /** Megabytes. A worker mostly makes things that it needs for a moment. With as much room as Node gives by itself, it takes 100 MB more and is no faster. */
 const ROOM_FOR_PASSING_THINGS = 12;
 
@@ -73,12 +84,17 @@ const ROOM_FOR_PASSING_THINGS = 12;
  * A few worker threads behind a short queue. Each has one question at a time,
  * so a question that takes long holds up one worker and never the pages. What
  * they work out is in their own file.
+ *
+ * One network may have every place while nobody else asks. When others come, it
+ * gives places up until all have as many, and each gets its turn.
  */
 export class Crew {
   readonly #file: string | URL;
   readonly #options: CrewOptions;
   readonly #members = new Set<Member>();
   readonly #queue: Job[] = [];
+  /** So many questions have had their turn. */
+  #turns = 0;
   #closed = false;
 
   constructor(file: string | URL, options: CrewOptions) {
@@ -87,16 +103,22 @@ export class Crew {
     for (let count = 0; count < options.workers; count += 1) this.#hire();
   }
 
-  /** Whether another question would be turned away. */
-  get isFull(): boolean {
+  /** Whether a question from this network would be turned away. */
+  isFullFor(from: string): boolean {
+    return this.#isFull && !this.#givesWayTo(from);
+  }
+
+  get #isFull(): boolean {
     return this.#queue.length >= this.#options.waiting;
   }
 
   /** The answer, or a `NoAnswer`. Whoever leaves while they wait gives their place to the next one. */
-  ask(question: unknown, { signal, isForAll = false }: Asking = {}): Promise<unknown> {
+  ask(question: unknown, { signal, from = "", isForAll = false }: Asking = {}): Promise<unknown> {
     return new Promise((resolve, reject) => {
       if (signal?.aborted) return reject(new NoAnswer("Left"));
-      if ((this.isFull && !isForAll) || this.#closed) return reject(new NoAnswer("Busy"));
+      if (this.#closed || (!isForAll && this.isFullFor(from))) return reject(new NoAnswer("Busy"));
+      const givesWay = !isForAll && this.#isFull && this.#givesWayTo(from);
+      if (givesWay) this.#turnAway(givesWay, "Busy");
       const leave = () => this.#leave(job);
       const settled = () => {
         clearTimeout(job.timer);
@@ -104,16 +126,14 @@ export class Crew {
       };
       const job: Job = {
         question,
+        from: isForAll ? null : from,
+        turn: isForAll ? -1 : this.#turns + TURNS_APART * this.#placesOf(from),
         resolve: (answer) => (settled(), resolve(answer)),
         reject: (why) => (settled(), reject(why)),
       };
       signal?.addEventListener("abort", leave);
-      job.timer = this.#after(() => {
-        this.#takeOut(job);
-        job.reject(new NoAnswer("TookTooLong"));
-      });
-      if (isForAll) this.#queue.unshift(job);
-      else this.#queue.push(job);
+      job.timer = this.#after(() => this.#turnAway(job, "TookTooLong"));
+      this.#queue.push(job);
       this.#handOut();
     });
   }
@@ -169,8 +189,10 @@ export class Crew {
   #handOut(): void {
     for (const member of this.#members) {
       if (!member.ready || member.job || member.leaving) continue;
-      const job = this.#queue.shift();
+      const [job] = this.#queue.toSorted((one, other) => one.turn - other.turn);
       if (!job) return;
+      this.#takeOut(job);
+      this.#turns += 1;
       clearTimeout(job.timer);
       member.job = job;
       member.timer = this.#after(() => {
@@ -182,10 +204,26 @@ export class Crew {
     }
   }
 
+  /** How many questions of a network wait or are worked on. */
+  #placesOf(from: string): number {
+    return [...this.#queue, ...[...this.#members].map(({ job }) => job)].filter((job) => job?.from === from).length;
+  }
+
+  /** The question that gives its place to one from this network: the last one of whoever has the most places, if they still have as many afterwards. */
+  #givesWayTo(from: string): Job | undefined {
+    const places = (job: Job) => (job.from === null ? 0 : this.#placesOf(job.from));
+    const most = Math.max(...this.#queue.map(places));
+    return most > this.#placesOf(from) + 1 ? this.#queue.findLast((job) => places(job) === most) : undefined;
+  }
+
   #leave(job: Job): void {
-    this.#takeOut(job);
     for (const member of this.#members) if (member.job === job) member.worker.postMessage("stop" satisfies ToWorker);
-    job.reject(new NoAnswer("Left"));
+    this.#turnAway(job, "Left");
+  }
+
+  #turnAway(job: Job, why: string): void {
+    this.#takeOut(job);
+    job.reject(new NoAnswer(why));
   }
 
   #takeOut(job: Job): void {

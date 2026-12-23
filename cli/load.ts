@@ -15,12 +15,15 @@ const SITE = `http://127.0.0.1:${port}`;
 /** Pages that need no fingerprint, and still share the server with whoever asks for them. */
 const PAGES = ["/about", "/games"];
 const [PAGES_ALONE, LISTS_ALONE, UNDER_LOAD_FOR] = [15, 5, 15_000];
+/** The strangers are all in one network, and somebody else asks from another one. The site is told so as by a proxy in front of it. */
+const FROM = "x-load-from";
+const [THEIRS, ANOTHER] = ["203.0.113.7", "198.51.100.1"];
 
 await run(async ({ sql, log }) => {
   if (flags.fill !== undefined) return void log(`${await fill(sql, wholeNumber("fill", flags.fill) ?? 0)} made-up fingerprints added`);
   const games = (await sql<{ id: number }[]>`select game_id as id from fingerprints join catalog using (game_id) order by game_id`).map(({ id }) => id);
   if (games.length < listLength) throw new Error("There are too few fingerprints to say anything.");
-  const server = spawn(process.execPath, ["cli/serve.ts"], { stdio: "ignore", env: { ...process.env, DATABASE_URL: databaseUrl(), PORT: String(port) } });
+  const server = spawn(process.execPath, ["cli/serve.ts"], { stdio: "ignore", env: { ...process.env, DATABASE_URL: databaseUrl(), PORT: String(port), GOODPLAY_PROXY_HEADER: FROM } });
   try {
     log(`${games.length} fingerprints. ${strangers} strangers with ${listLength} games each.`);
     const started = performance.now();
@@ -52,8 +55,8 @@ function open(page: string): Promise<Took> {
   return timed(fetch(SITE + page));
 }
 
-function ask(form: string): Promise<Took> {
-  return timed(fetch(`${SITE}/taste/games`, { method: "POST", headers: { "content-type": "application/json" }, body: form }));
+function ask(form: string, network = THEIRS): Promise<Took> {
+  return timed(fetch(`${SITE}/taste/games`, { method: "POST", headers: { "content-type": "application/json", [FROM]: network }, body: form }));
 }
 
 /** Games picked at random, so that nothing the server remembers helps. */
@@ -73,11 +76,11 @@ async function repeat(times: number, work: () => Promise<Took>): Promise<Took[]>
 async function underLoad(games: number[], log: (message: string) => void): Promise<void> {
   const end = performance.now() + UNDER_LOAD_FOR;
   const goesOn = () => performance.now() < end;
-  const asked: Took[] = [];
-  const askAgain = async () => {
+  const [asked, another]: Took[][] = [[], []];
+  const askAgain = async (network: string, all: Took[]) => {
     while (goesOn()) {
-      asked.push(await ask(listOf(games)));
-      if (asked.at(-1)!.status !== 200) await wait(100);
+      all.push(await ask(listOf(games), network));
+      if (all.at(-1)!.status !== 200) await wait(100);
     }
   };
   const seen = PAGES.map(() => [] as Took[]);
@@ -87,11 +90,11 @@ async function underLoad(games: number[], log: (message: string) => void): Promi
       await wait(50);
     }
   };
-  await Promise.all([...Array.from({ length: strangers }, askAgain), ...PAGES.map((_, at) => readAgain(at))]);
+  await Promise.all([...Array.from({ length: strangers }, () => askAgain(THEIRS, asked!)), askAgain(ANOTHER, another!), ...PAGES.map((_, at) => readAgain(at))]);
   for (const [at, page] of PAGES.entries()) log(describe(`${page}, with them`, seen[at]!));
-  const answered = asked.filter(({ status }) => status === 200);
-  log(describe("Their lists", answered));
-  log(describe("Turned away", asked.filter(({ status }) => status !== 200)));
+  log(describe("Their lists", asked!.filter(({ status }) => status === 200)));
+  log(describe("Turned away", asked!.filter(({ status }) => status !== 200)));
+  log(describe("Lists of somebody else", another!));
 }
 
 function describe(name: string, all: Took[]): string {
