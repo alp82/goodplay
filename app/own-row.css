@@ -1,0 +1,57 @@
+/* The first games for somebody, on the start page. */
+
+.own-row {
+  container: own-row / inline-size;
+  margin-top: 26px;
+}
+/* The server doesn't know who comes. Whoever has no games of their own never sees a place for them. */
+.own-row[data-server]:not([data-known]) {
+  display: none;
+}
+.own-row section {
+  margin: 0;
+}
+.own-row .section-head {
+  margin-bottom: 16px;
+}
+/* The row is as high before its games are there, with three lines for a name. */
+.own-row-games {
+  --in-a-row: 6;
+  --space: 14px;
+  --words: 79px;
+  height: calc((100cqw - (var(--in-a-row) - 1) * var(--space)) / var(--in-a-row) * 4 / 3 + var(--words));
+}
+.own-row .wall > ul {
+  --lines: 3;
+  --caption: var(--words);
+}
+.own-row > h2 {
+  margin: 14px 0 0;
+}
+
+@container own-row (max-width: 1100px) {
+  .own-row-games {
+    --space: 12px;
+    --words: 73px;
+  }
+}
+@container own-row (max-width: 620px) {
+  .own-row-games {
+    --in-a-row: 3;
+    --space: 9px;
+  }
+  .own-row .brick {
+    padding-bottom: 0;
+  }
+  .own-row .brick:nth-child(n + 4) {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .own-row {
+    margin-top: 16px;
+  }
+  .own-row .section-head {
+    margin-bottom: 12px;
+  }
+}

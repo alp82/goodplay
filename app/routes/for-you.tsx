@@ -1,4 +1,4 @@
-import { use, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
@@ -12,13 +12,13 @@ import { Icon } from "../components/icons";
 import { PageHead } from "../components/page-head";
 import { useSide } from "../components/side";
 import { Forget } from "../components/taste/forget";
+import { KnownBefore } from "../components/taste/known-before";
 import { OwnPortrait, Words } from "../components/taste/portrait";
 import { Start } from "../components/taste/start";
 import { BESIDE, Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { readPlatforms } from "../feel/platforms.server.ts";
 import { type Among, amongParams, ANY_GAME, EMPTY_MIX, readAmong } from "../feel/query.ts";
-import { Nonce } from "../policy.ts";
 import { canLearn, type OwnGame, type Portrait } from "../taste/answers.server.ts";
 import { useAnswer } from "../taste/ask.ts";
 import { firstTable } from "../taste/first-table.server.ts";
@@ -43,12 +43,6 @@ export const shouldRevalidate = () => false;
 const VIEWS = { games: "Games for you", want: "Want to play", rated: "Your games" } as const;
 type View = keyof typeof VIEWS;
 
-/**
- * Runs before the page is shown. Somebody whom Goodplay knows already must not
- * see the start flash by, and only their browser can tell.
- */
-const HIDE_START = `try{var f=JSON.parse(localStorage.getItem("goodplay.taste"));if(f.games.filter(function(g){return g.verdict==="loved"}).length>=${ENOUGH_LOVED})document.currentScript.parentElement.dataset.known=""}catch(e){}`;
-
 /** Somebody else's list, or one that has just arrived from an account, begins the page anew. */
 export default function ForYou(props: Route.ComponentProps) {
   const { link } = useTaste();
@@ -57,7 +51,6 @@ export default function ForYou(props: Route.ComponentProps) {
 
 function Page({ loaderData, matches }: Route.ComponentProps) {
   const { first, platforms, learns } = loaderData;
-  const nonce = use(Nonce);
   const isHere = useIsHere();
   const isArriving = useIsArriving(matches[0].loaderData);
   const { form } = useTaste();
@@ -81,7 +74,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   return (
     <main id="content" className="for-you" data-server={!isHere || undefined} suppressHydrationWarning>
       <PageHead title="Games for you" description="Say what you think of a few games you have played, and Goodplay finds the ones for you." path="/for-you" />
-      {!isHere && <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: HIDE_START }} />}
+      {!isHere && <KnownBefore />}
       {learns && (
         <noscript>
           <style>{".taste-start, .headline { display: none }"}</style>
