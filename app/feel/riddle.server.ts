@@ -1,6 +1,6 @@
 import type { Database } from "../../core/db/client.ts";
-import { pickTelling } from "../../core/feel/correlation.ts";
 import type { Fingerprints } from "../../core/feel/fingerprints.ts";
+import { pickTelling } from "../../core/feel/index.ts";
 import { type Feel, readFeel } from "../../core/feel/memory.ts";
 import { areaOf } from "./areas.ts";
 import { chance } from "./chance.ts";
@@ -76,7 +76,12 @@ function famousGames(sql: Database, prints: Fingerprints): Promise<Famous[]> {
       select c.game_id as id, c.name, c.slug, c.cover_image_id as "coverImageId", c.release_year as "releaseYear", g.series_ids || g.franchise_ids as series
       from catalog c join games g on g.id = c.game_id
       where c.game_id = any(${prints.gameIds}::int[]) and c.cover_image_id is not null and not c.erotic and c.release_date < current_date - ${OUT_FOR}::int
-      order by c.popularity desc, c.game_id limit ${FAMOUS}`.then((all) => all.map((game) => ({ ...game, row: prints.row.get(game.id)! })));
+      order by c.popularity desc, c.game_id limit ${FAMOUS}`.then((all) =>
+      all.flatMap((game) => {
+        const row = prints.row.get(game.id);
+        return row === undefined ? [] : [{ ...game, row }];
+      }),
+    );
     kept.set(prints, games);
     // The next one asks again.
     games.catch(() => kept.delete(prints));

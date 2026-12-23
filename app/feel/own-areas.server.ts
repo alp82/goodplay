@@ -1,6 +1,6 @@
 import type { Database } from "../../core/db/client.ts";
-import { pickTelling } from "../../core/feel/correlation.ts";
 import type { Fingerprints } from "../../core/feel/fingerprints.ts";
+import { pickTelling } from "../../core/feel/index.ts";
 import { type Feel, readFeel } from "../../core/feel/memory.ts";
 import { type Area, AREAS, areaOf } from "./areas.ts";
 import { judgedAs } from "./judged.server.ts";

@@ -64,18 +64,18 @@ function Round({ round, riddle: { cards, games, answer } }: { round: RoundName; 
     // The cover that was pressed is a link now, so the keyboard goes on here.
     if (isNews && !isTouched()) further.current!.focus({ preventScroll: true });
   }, [isNews]);
-  const game = games.find(({ id }) => id === answer)!;
+  const game = games[games.findIndex(({ id }) => id === answer)]!;
   const missed = games.find(({ id }) => id === now?.wrong.at(-1));
   /** Once it is found, the other cards turn over by themselves. */
-  const order = isFound ? [...up, ...cards.keys().filter((place) => !up.includes(place))] : up;
+  const order = isFound ? [...up, ...cards.map((_, place) => place).filter((place) => !up.includes(place))] : up;
   const open = () => markOpened(right.current!, LIST, answer);
   return (
     <main id="content" className="guess" data-found={isFound || undefined} data-still={before !== null || undefined}>
       <h1 aria-live="polite">{isFound ? <Name>{game.name}</Name> : "Which game is it?"}</h1>
-      <p className="visually-hidden" role="status">
+      <output className="visually-hidden">
         {!isFound && missed && `Not ${missed.name}. `}
         {!isFound && now && cards[up.length - 1]!.text}
-      </p>
+      </output>
       <ul className="play-cards">
         {cards.map((card, place) => {
           const turned = order.indexOf(place);

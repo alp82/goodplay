@@ -14,7 +14,6 @@
 "app/feel/alike.server.ts": {"goodplay(doors)":1},
 "app/feel/areas.ts": {"typescript(no-non-null-assertion)":1},
 "app/feel/ideas.server.ts": {"typescript(no-non-null-assertion)":1},
-"app/feel/own-areas.server.ts": {"goodplay(doors)":1},
 "app/feel/words.ts": {"typescript(no-non-null-assertion)":5},
 "app/routes/feel.tsx": {"eslint(max-lines-per-function)":1,"eslint(max-lines-per-function) worst":127},
 "app/routes/game.tsx": {"eslint(complexity)":1,"eslint(complexity) worst":26,"eslint(max-lines)":1,"eslint(max-lines) worst":462,"typescript(no-non-null-assertion)":2},
