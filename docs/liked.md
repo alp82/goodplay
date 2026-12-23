@@ -34,10 +34,10 @@ On the first screen one thing is much larger than all others, and it is the one 
 - **Dropped:** anything that stood above the games on "For you". The wall now begins right below the header.
 - **So:** if two things want to be first, one of them is another page.
 
-## 4. Few words, and large ones
+## 4. Few words, large pictures
 
-- **Kept:** a search that is a sentence of huge words: "Storm, a bit of humor and no bees". The bigger the word, the more of it.
-- **Dropped:** a form with sliders for hundreds of traits, and rows of small tags.
+- **Kept:** a search that reads as one sentence: "Like Portal 2, but a lot more loneliness and no guns". The covers begin right below it.
+- **Dropped:** a form with sliders for hundreds of traits, and rows of small tags. Then words as big as a headline: six of them filled a phone, and the games were out of sight.
 - **So:** cut every text in half, then once more. What stays is about games: "Melancholy, like Silent Hill 2", and not "Based on your preferences". Nobody reads a paragraph here.
 
 ## 5. Color where there is much to show
@@ -46,7 +46,7 @@ On the first screen one thing is much larger than all others, and it is the one 
 
 Cover art is the color of a page. Where there are no covers and much to choose from, large colored areas do the same.
 
-- **Kept:** six areas for hundreds of traits, each with a name, a color and a sign.
+- **Kept:** six areas for hundreds of traits, each with a name, a color and a sign: mood, action, brains, building, story and world.
 - **Dropped:** the same six colors on the tiles of somebody's tastes. "Cozy" and "Fear" are both moods, so two tastes looked the same.
 - **So:** a color means one thing. Blue is critics, amber is players, pink is the person. Take no fourth meaning for these.
 
