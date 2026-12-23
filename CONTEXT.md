@@ -74,7 +74,7 @@ One critic review, player rating or Steam review, as counted by its source.
 The decision that a Steam app or a Wikidata item is a certain game. Only a _verified_ match brings Steam totals, or names and links, to a game. A _candidate_ waits for a person, and a _rejected_ one is not used.
 
 **Item**
-A page of Wikidata about one thing, with a number such as Q279446. An item can cover a game together with its ports, and Wikidata sometimes has two items for one game. A game is matched with one item at most.
+A page of Wikidata about one thing, with a number such as Q279446. An item can cover a game together with its ports, and Wikidata sometimes has two items for one game. A game is matched with one item at most. An item that only has the ids of a later version is the original with its name and year.
 
 ## The score
 

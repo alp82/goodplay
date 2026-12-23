@@ -11,6 +11,7 @@ Read before you change:
 - finding by feel, how alike two games are, or a number in `core/feel/`: [docs/feel.md](docs/feel.md)
 - how a taste is learned, or a number in `core/taste/`: [docs/taste.md](docs/taste.md)
 - a query on `catalog` or `search_names`: [docs/performance.md](docs/performance.md)
+- a rule for matching, folding, scoring or searching, or a correction by hand: [docs/catalog-quality.md](docs/catalog-quality.md), and run `npm run audit` before and after
 
 ## Checks
 
@@ -31,7 +32,7 @@ Read before you change:
 ## Data flows one way
 
 1. `core/igdb/`, `core/steam/` and `core/wikidata/` store what a source said: `games`, `external_ids`, `observations`, `wikidata_items`, `wikidata_names`, `wikidata_links`.
-2. `core/rebuild.ts` calculates the rest: the decisions in `external_ids`, `foldings`, `game_scores`, `catalog`, `search_names`, `search_words`, `similar_games`.
+2. `core/rebuild.ts` calculates the rest: `corrections`, the decisions in `external_ids`, `foldings`, `game_scores`, `catalog`, `catalog_counts`, `search_names`, `search_words`, `similar_games`.
 
 Fingerprints have a flow of their own: writers' answers are kept in `fingerprint_answers`, and `core/fingerprint/settle.ts` calculates `fingerprints` from them. No code there knows a particular trait. `core/feel/` does: its words, blends and weights name traits, and `npm run feel` lists those that a new list no longer has.
 

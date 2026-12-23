@@ -76,7 +76,9 @@ Everything about a taste is worked out for each question, because nothing about 
 - **`catalog` holds one flat row per listed game.** Every order, and the highest scores of each side, has an index that ends in `game_id`, so a page of results is read straight from it.
 - **Rare filters are applied before sorting.** Walking the popular games in order until 24 for the Vectrex turn up would read the whole catalog. `terms.game_count` tells how rare a filter is.
 - **Counting stops at 10,000.** Beyond that the page says "More than 10,000 games".
-- **A search tries the cheapest reading first.** Names as typed come from a trigram index, and names typed without their spaces from an ordinary one. Only when they are few are misspelled words looked up in `search_words`, and only after that are whole names compared by how many groups of three letters they share.
+- **The start page counts nothing.** The rebuild writes its two numbers into `catalog_counts`.
+- **A search tries the cheapest reading first.** Names as typed come from a trigram index, and names typed without their spaces from an ordinary one. Only when they are few are rare words looked up in `search_words` as misspelled ones, and common words only when that found nothing either. Last, whole names are compared by how many groups of three letters they share.
+- **Words like "the" are looked for in 20,000 games only**, the first in the order that was asked for. That is when all typed words have three letters at most and more than 10,000 names have them. The first pages are the same as if all names had been put in order, and the page says "More than … games".
 
 ## Where it is slow
 
