@@ -2,6 +2,8 @@
 
 The better a game's score, the bigger its cover. Cover art is the color of every page, and the interface around it stays dark and quiet.
 
+**Read [liked.md](liked.md) first.** It says what people like here and what was dropped. This page has the details of what is built, so read only the part that you change.
+
 ## Nothing needs explaining
 
 **A page never explains how it works.** A sentence such as "Press a word when it's wrong" or "The bigger the cover, the more it's you" is a sign that the page has to change. Taking the sentence away is not enough, because then the thing is just unexplained.

@@ -1,152 +1,156 @@
-# Goodplay game data sources
+# Where game data and scores can come from
 
-**First slice.** Use IGDB for the catalog, edition graph, user ratings, critic averages and similar games. Add Wikidata IDs and verified Steam links. Pilot Steam review totals separately. Seek IGDB’s commercial agreement before monetizing and clear Steam aggregation before shipping a blend. Start with attributed scores and links to reviews. No verified license here covers a combined feed of third-party review text.
+Checked on 23 December 2026, from each source's own terms on that day. Goodplay shows no ads and sells nothing. If that changes, read every row again.
 
-**Later.** Test RAWG for missing mobile and indie games and MobyGames for retro releases and licensed criticism, subject to written clearance. Pursue direct critic deals if excerpts are essential.
+**Allowed** means that the written terms cover storing, showing and combining a value. **Permission** means that they forbid it or ask for an agreement. **Unclear** means that a sentence is missing, and that is no permission.
 
-**Never under the current terms.** No OpenCritic-powered aggregator, scraped Metacritic scores, copied review bodies or indirect imports that bypass source restrictions.
+"Known games" are the 14,089 best known of the 355,991 listed ones, with a popularity of 10 or more. Today 5,700 listed games have a critic score, and 320,331 have no vote at all.
 
-## Comparison
+## From best to worst
 
-Research snapshot, 22 December 2026. **RAWG has the largest observed listing.** No source demonstrates complete coverage of unique PC, console, mobile and retro games. Counts mix games, variants, add-ons and unreleased entries differently. The estimates cover the first list pass, excluding image downloads, retries, indexing and separately fetched relations. Evidence and pricing follow.
+| Source | What a reader gets | Our games | May we | Needs | Effort |
+|---|---|---|---|---|---|
+| [Wikipedia's review tables](#wikipedia) | Single critics' scores with links to the reviews, from about 1980 on | 15,893, of them 11,675 without a critic score. About 8,700 of those would get one | Allowed | Nothing. An address for contact makes it 20 times faster | Medium |
+| [Steam: last 90 days, and Steam Deck](#steam) | "64% positive, but 11% lately", and what Deck players say | 8,275 known ones are on Steam. In a sample 83% had enough new reviews, 48% enough from the Deck | Allowed | Nothing | Small |
+| [Magazine scores in Wikidata](#wikidata) | Génération 4, Canard PC, Gameblog and others | Génération 4 alone: 3,520, of them 2,300 without any score | Allowed | Nothing | Small, after Wikipedia |
+| [Awards in Wikidata](#wikidata) | "BAFTA for Best Game, 2011" | 1,194, of them 952 known | Allowed | Nothing | Small |
+| [IGDB's unused facts](#igdb) | Languages, age ratings, playing together | 82%, 79% and 22% of the known games | Allowed as today | Nothing | Small |
+| [VNDB](#open-databases-with-a-condition) | Players' rating of visual novels | About 1,800, of them 1,400 without any score | Allowed, not in the combined score | A decision | Small |
+| [ZXDB](#open-databases-with-a-condition) | Scores of printed British magazines | 1,655 of 2,502 for the ZX Spectrum, 1,519 without any score | Allowed, not in the combined score | A decision | Medium |
+| [IFDB](#smaller-ones) | Stars for text adventures | About 800, of them 700 without any score | Allowed | Nothing | Medium |
+| [RAWG](#waiting-for-somebody) | Players' ratings, small and mobile games | Not measured | Unclear | A key, on its way | Medium |
+| [MobyGames](#waiting-for-somebody) | Critics and players, old games | Not measured | Permission | An agreement | Medium |
+| [Apple's App Store](#waiting-for-somebody) | Stars and number of ratings | An id for 25,233, of them 22,258 without any score | Unclear | A yes from Apple | Medium |
+| [Sega Retro](#waiting-for-somebody) | Scores of the 1990s' console magazines | Not counted | Licence allows it, the site refuses programs | A file from its operators | Medium |
+| [Nintendo Life, Push Square, Pure Xbox](#critics-own-sites) | Critics' scores for consoles | Not counted | Permission | Access to their API | Small |
+| [Bangumi](#waiting-for-somebody) | Players' rating, Japanese and Chinese games | 17,863 of its games have ten votes or more | Unclear | One answer | Medium |
+| itch.io | Stars and number of ratings | 36,176, of them 33,937 without any score | Unclear, and no way to read them | A file from itch.io | Medium |
+| Google Play and the other shops | Players' stars | Up to 19,012 | Permission | A licence each | – |
 
-| Source | Observed scope | Main value and gap | First pass at stated limits | Refresh |
-|---|---:|---|---|---|
-| [IGDB](https://www.igdb.com/about) | 394,678 games | Cross-platform including mobile and legacy systems, rich types and relationships | 790 pages at 500, 4/s ≈ 3 min 18 s. Partner CSV time depends on size | Daily dumps, webhooks, updated timestamps |
-| [RAWG](https://rawg.io/games) | 901,935 site rows, API advertises 500k+ | Broadest listing, weaker edition and cover guarantees | At 20/page, 45,097 calls across 3 free monthly quotas or 1 Business quota | Updated range, reconcile removals |
-| [Steam](https://store.steampowered.com/search/?category1=998&infinite=1&count=1) | 180,300 store search results | Steam PC ecosystem, useful app IDs, no general console/mobile catalog | At 50k/page ≈ 4 keyed calls within 100k/day, no verified requests/s | Last app ID and modification time |
-| [MobyGames](https://www.mobygames.com/info/api/) | 342,753 site games | Cross-platform historical releases and covers, restrictive competition clause | At 10/page, 34,276 calls ≈ 9 h 31 min Bronze or 2 h 23 min Silver | Recent changes by age |
-| [Wikidata](https://www.wikidata.org/wiki/Q7889) | 181,979 direct instances | Cross-platform ID bridge, sparse imagery and varying granularity | 104.4 GB compressed full dump ≈ 2 h 19 min transfer at assumed 100 Mbit/s plus local scan | Recent changes and dump reconciliation |
-
-## Catalog, scores and permissions
-
-These are product decisions based on published terms. An endpoint returning data establishes availability. Storage, display, excerpts, commercial use and derived scores each need their own basis. Counts of reviewed games are unknown unless specifically stated. Catalog totals and numbers of votes or articles cannot substitute for them.
+## Sources in use
 
 ### IGDB
 
-- **Count and access.** The indexed [About page](https://www.igdb.com/about) reported “394678 Total games”. A direct request hit HTTP 403 with “Just a moment...” and stopped there. Treat this as a published snapshot. Verify with authenticated `POST /v4/games/count` before sizing production. [Authentication and limits](https://api-docs.igdb.com/#rate-limits) require a Twitch client ID and app token, 4 requests/s and at most 8 open requests. [Pagination](https://api-docs.igdb.com/#pagination) allows 500 rows/request. Scan by ascending ID above the previous last ID. Budget each related table separately as ceil(rows / 500) / 4 seconds at best. The table’s estimate assumes the published count equals API rows.
-- **Model.** The [game schema](https://api-docs.igdb.com/#game) exposes `cover`, platforms, genres, themes, keywords, alternative names, `first_release_date`, platform/region-specific `release_dates` and `involved_companies` with roles. Preserve date precision. Use `game_type`, `parent_game`, `dlcs`, expansions, bundles, `version_parent` and `version_title`. Keep ports, remakes and remasters as related records. Keep covers by image ID with attribution and rights information.
-- **Refresh.** [Partnership](https://api-docs.igdb.com/#partnership) includes “Automatic data dumps every 24 hours.” [List dumps](https://api-docs.igdb.com/#data-dumps) via `GET /v4/dumps`, then fetch each endpoint’s schema and CSV URL. Validate schema versions before swapping snapshots. No dump size or download speed confirmed. Between snapshots, overlap `updated_at` windows and deduplicate by ID and checksum. [Webhooks](https://api-docs.igdb.com/#webhooks) cover adds, updates and deletes. Delete payloads contain only the ID.
-- **Terms.** [Getting started](https://api-docs.igdb.com/) says “free for non-commercial usage”. For commercial use, arrange the partnership at **partner@igdb.com**. The [FAQ](https://api-docs.igdb.com/#faq) says “The API is free for both non-commercial and commercial projects.” It prefers local storage and serving data to users, allows retention after partnership termination and expects visible, static IGDB attribution. Link that credit and each game’s supplied URL. No mandatory link format verified. The [Twitch developer agreement](https://legal.twitch.com/legal/developer-agreement) generally restricts copying unless authorized, rights-controlled or temporarily cached for 24 hours without further sharing. Get IGDB-specific storage, public score display, artwork and derivative rights reflected in writing. Do not extrapolate the FAQ to unrestricted redistribution.
-- **Artworks and screenshots have the same terms as covers.** Read in the [documentation](https://api-docs.igdb.com/) on 23 December 2026. `artworks` (“Official artworks (resolution and aspect ratio may vary)”), `screenshots` (“Screenshots of games”) and `covers` (“The cover art of games”) are three endpoints of one API under one agreement, and all three point to the same [image server](https://api-docs.igdb.com/#images). None of them has a condition of its own. So what we may do with a cover we may do with the wide art: show it with IGDB’s visible, static credit, and store it. The FAQ answers “Am I allowed to store/cache the data locally?” with “Yes. In fact, we prefer if you store and serve the data to your end users.” What is open for covers stays open for all three: the pictures belong to the games’ publishers, IGDB says nothing about their rights, and the written confirmation above should name artworks and screenshots too.
-- **A picture can go away.** “Images that are removed or replaced from IGDB.com exist for 30 days before they are removed.” So a page must look right when its picture doesn’t load.
-- **Scores.** Use [game fields](https://api-docs.igdb.com/#game) `rating` and `rating_count` for IGDB users, `aggregated_rating` and `aggregated_rating_count` for external critics. Avoid `total_rating` when combining them because it already mixes both. No verified critic source breakdown, review excerpt grant or general review-body endpoint. Measure coverage separately using the count endpoint with `where rating_count > 0;` and `where aggregated_rating_count > 0;`, then intersect with eligible base games. No authenticated counts measured here.
+- **Terms.** [Free for non-commercial use](https://api-docs.igdb.com/). Commercial use needs the partnership at partner@igdb.com. The [FAQ](https://api-docs.igdb.com/#faq) prefers that we "store and serve the data to your end users", and asks for a static, visible credit. Covers, artworks and screenshots are parts of one API under the same terms, and nothing is said about the publishers' rights. A removed picture is kept for 30 days, so a page must look right without it.
+- **Limits.** 4 requests a second, 8 open, 500 rows each. Daily dumps and webhooks belong to the partnership.
+- **Scores.** `rating` is from its players, `aggregated_rating` from critics it doesn't name. `total_rating` mixes both, so it isn't used.
+- **Not used yet**, measured on 5,000 random listed and 5,000 random known games:
 
-### RAWG
+| Field | Listed | Known | A sample of 30 |
+|---|---:|---:|---|
+| Languages, with voices and texts apart | 62% | 82% | Good. Voices are often missing |
+| Age ratings of seven boards | 20% | 79% | Good. 29% of the known ones have a German one |
+| Playing together: how many, on one sofa or online | 5% | 22% | Good where it is |
+| Hours to finish | 2% | 36% | Plausible, but 71% rest on one person. 1,490 games have three or more |
+| Engine | 28% | 54% | Right, and of little use to a player |
+| Videos | 28% | 88% | On YouTube |
 
-- **Breadth.** A keyless GET of the public [All Games page](https://rawg.io/games) returned HTML containing `"games":{"count":901935,"next":2,"results":["g-grand-theft-auto-v",…`. That is a site listing count. The [API offering](https://rawg.io/apidocs) advertises 500,000+ games across 50 platforms including mobile. Neither figure establishes a count of unique base games or guarantees API parity.
-- **Fields and refresh.** The [official schema](https://api.rawg.io/docs/?format=openapi) lists `/games` with `page`, `page_size`, an `updated` date range and `exclude_additions`. Revisit overlapping days and reconcile disappearances separately. Use platforms, release dates, genres, developer/publisher filters, tags for themes, descriptions and paid `suggested` for similarity. Treat `background_image` as landscape artwork unless checked. No dedicated box cover, theme taxonomy or edition hierarchy confirmed. Follow `additions`, `parent-games` and `game-series` separately. Inspect paid store links for Steam app URLs. A store ID identifies the store. Game detail includes `metacritic_url` and `metacritic_platforms`.
-- **Import budget.** Every API request requires a key. At an assumed 20/page, 901,935 rows take 45,097 list calls, spanning three free monthly quotas (20k each) or one Business quota ($149/month, 50k). One detail call per game brings that to 947,032, or 48 free / 19 Business quota periods before relationships. Enterprise offers a downloadable file and 1M calls/month by quote. No confirmed maximum page size, deep pagination guarantee or per-second rate, so elapsed hours are unknown.
-- **Rights and scores.** [Pricing](https://rawg.io/apidocs) says “Non-commercial projects only” for Free, while [API terms §8.2.1](https://rawg.io/tos_api) say “free for commercial use” within the request cap and 100k monthly active users or 500k monthly page views. Require written clarification before relying on free commercial access. Credit and actively link RAWG on each page using its data. Sections 4 and 6 restrict redistribution and copying beyond express grants. Confirm persistent storage and public score use in writing. RAWG advertises 1.1M ratings, with `rating`, `rating_top`, `ratings_count` and `reviews_text_count` in the schema. Distinct rated games unknown. No review excerpt grant or independent right to republish Metacritic established.
-
-### MobyGames
-
-- **Breadth and model.** The [API page](https://www.mobygames.com/info/api/) showed 342,753 games and 736,756 reviews site-wide. Distinct scored games unknown. New clients should use v2. The [v2 documentation](https://documenter.getpostman.com/view/39086103/2sAY55Zci2) and its [public collection](https://documenter.gw.postman.com/api/collections/39086103/2sAY55Zci2?segregateAuth=true&versionTag=latest) list covers, descriptions, platforms, release dates, developers, publishers and categorized genres. Useful for retro discovery. The older documentation illustrates narrative themes and settings, but check category continuity in v2. Add-ons are included. No reliable parent/edition field confirmed. Use the `steam_app_id` filter for candidate matches and preserve `game_id` and `moby_url`.
-- **Import.** Page `/v2/games` by offset with explicit `include` fields, then poll `/v2/games/recent` with overlapping `age` in days. At the example limit of 10, 34,276 requests take about 9 h 31 min at 1/s, 2 h 23 min at 4/s or 1 h 11 min at 8/s, excluding assets and retries. The published v2 collection gives no numeric maximum. Avoid carrying over v1’s 100-row cap and hourly limits.
-- **Access.** [Monthly plans and FAQ](https://www.mobygames.com/api/subscribe/) list Hobbyist ($9.99, 1/s, Moby Score) “For non-commercial use only”, with free non-commercial research access by application. Bronze ($99.99, 1/s) says “Commercial use allowed” and adds critic and player scores plus platform release companies. Silver ($499.99, 4/s) adds identifiers, aliases, groups and critic reviews. Gold (quote, 8/s) adds player reviews.
-- **Launch condition.** The FAQ explicitly recommends server storage and requires “Data by MobyGames.com” wherever used. Link that credit and use the provided game URL. No repackaging, resale or claiming ownership. “Cannot compete directly with MobyGames” could exclude Goodplay even on paid plans. Get written approval for the product, attributed score display, blending and any excerpts before purchase. The [site terms](https://www.mobygames.com/info/terms/) restrict automation and content reuse outside authorized access.
+Its popularity numbers are visits to IGDB and Steam's own counts, so they are no new opinion. Its 1,021 events are shows and streams.
 
 ### Steam
 
-**Catalog.** [IStoreService/GetAppList](https://partner.steamgames.com/doc/webapi/IStoreService) requires any Web API key. Valve documents the partner host. A keyless GET against the [public API host](https://api.steampowered.com/IStoreService/GetAppList/v1/) returned **403** with `Forbidden … Please verify your <pre>key=</pre> parameter.` The [public store search](https://store.steampowered.com/search/?category1=998&infinite=1&count=1) returned 200 and `"total_count":180300,"start":0`. Region, visibility and search filters can alter that count. Use it only to size the list, never as the import route.
-
-The default list is games. Request DLC separately with `include_dlc` and disable `include_games` for that pass. Use `max_results=50000` (default 10,000), advance `last_appid`, then poll `if_modified_since` against `last_modified`, which can include price changes. Reconcile vanished apps periodically. Four list calls would take about four seconds at a self-imposed 1/s. The list contract does not establish covers, OS/platform detail, genres, themes, release dates, companies, edition hierarchy or DLC parentage. Source those from IGDB. No verified time for a complete rich Steam metadata import.
-
-**Reviews.** Valve [deprecated the storefront endpoint](https://partner.steamgames.com/doc/store/getreviews). The old Portal 2 request returned 302 to the store homepage. Use [IUserReviewsService/GetAppReviews](https://partner.steamgames.com/doc/webapi/IUserReviewsService) instead. A publisher key for that app raises the shared anonymous limit. Valve gives no numeric anonymous rate here, mentions up to ten minutes of caching and returns 429 when throttled. Back off and prioritize verified active games. The 100k/day general ceiling would already require two daily quotas for one call per estimated listing. No guarantee anonymous access can sustain that pace.
-
-Keyless GET [sample](https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?input_json=%7B%22appid%22%3A620%2C%22languages%22%3A%5B%22all%22%5D%2C%22num_per_page%22%3A1%7D) returned HTTP 200. Only `response.query_summary` is reproduced.
-
-```json
-{"num_reviews":1,"review_score":9,"review_score_desc":"Overwhelmingly Positive","total_positive":389286,"total_negative":5025,"total_reviews":394311}
-```
-
-- Request page one with all review types to get totals. Set `languages=["all"]` explicitly. The [default English sample](https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/?appid=620&num_per_page=1) returned 175,616. Both used the default Steam purchase filter. Preserve purchase, language and off-topic filters. The example is 98.73% positive. The 9 is a category code. One review on the page says nothing about total coverage.
-- For authorized review retrieval, page by cursor in Recent or Updated order, maximum 100 reviews/page. Otherwise discard bodies and author data immediately. No verified count of Steam games with reviews. Count successful matched apps with nonzero totals separately from errors and unqueried apps. IGDB’s [popularity API](https://api-docs.igdb.com/#how-to-use-popularity-api) also lists Steam positive, negative and total reviews. Check filters, freshness and rights before using it. Never count that signal twice.
-- [Steam Web API terms §§1–4, 11](https://steamcommunity.com/dev/apiterms) say “Valve makes the Steam Web API available free” and allow distribution to “end users for their personal use” via the identified application. Limit 100,000 calls/day. Present data as supplied with required disclaimers and clear provenance. Links to Valve are licensed and must not use nofollow. Link the [game page](https://store.steampowered.com/app/620/) beside its score. Observe privacy, user request, storage disclosure and country requirements for user data. Termination provisions address deletion. No clear separate commercial fee, blanket archive right, excerpt license or approval to transform data into a paid aggregate found. Clarify anonymous application identification, aggregate retention and blending with Valve before launch.
+- **Terms.** The [Web API terms](https://steamcommunity.com/dev/apiterms) let us "distribute Steam Data to end users for their personal use via your Application", with 100,000 calls a day, Valve's disclaimers and links without `nofollow`. When Valve ends it, all copies go. Combining the share of positive reviews into another score isn't named. Ask Valve before Goodplay is public.
+- **Totals** come from [GetAppReviews](https://partner.steamgames.com/doc/webapi/IUserReviewsService), without a key. Set `languages=["all"]`, because the default is English.
+- **Not used yet.** The totals follow the filters of the call, so nobody's review has to be read:
+  - `date_range_start` and `date_range_end`: 24 of 29 known games had ten or more reviews in the last 90 days. One fell from 64% to 11%.
+  - `primarily_steam_deck` counts people who played mostly on a Steam Deck. 14 of 29 had ten or more. Valve's own mark "Verified" is in no documented method.
+  - Hours played stand only beside a person, so we leave them.
+  - The [number of players](https://partner.steamgames.com/doc/webapi/ISteamUserStats) is one moment, and 14 of 30 known games had ten or fewer.
 
 ### Wikidata
 
-The [video game property guide](https://www.wikidata.org/wiki/Wikidata:WikiProject_Video_games/Properties) lists platform P400, genre P136, developer P178, publisher P123, publication date P577, expansion of P8646 and image P18. Read qualifiers for region and platform. Check [main subject P921](https://www.wikidata.org/wiki/Property:P921) for themes and [edition of P629](https://www.wikidata.org/wiki/Property:P629) for versions where present. Images may be screenshots, logos or absent. Check the [file license](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) separately. No dependable cover or complete edition tree.
+- **Terms.** "All structured data … is released into the public domain under Creative Commons Zero" ([licence](https://www.wikidata.org/wiki/Wikidata:Licensing)). The [query service](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual#Query_limits) allows 60 seconds of computing a minute.
+- **In use.** 156,526 of its 193,769 items are one of our games: 42% of the listed ones and 93% of the known ones. 49 of 50 matches were right. It adds some 121,000 names, and links for 58,909 games. Queries need `hint:Query hint:optimizer "None"`.
+- **Left out.** Main subjects (0.4% have one), series (IGDB lacks 1,174), copies sold (1,167 games, publishers' claims of different years), and age ratings, where IGDB has more. Shops, because IGDB has nearly all of those links: none would reach more than 1.9% of the games. 24,650 items are games that IGDB lacks, mostly small ones.
+- **Awards** (P166): 2,549 for 1,194 of our games, nearly all with the year. All 30 in a sample looked right. It isn't complete, and joke awards such as the "Vidya Gaem Awards" are in it, so the code must name the awards we show.
+- **Review scores** (P444, by P447). OpenCritic has the most of them. It, Metacritic and GameRankings never leave Wikidata: ask only for reviewers named in the code.
+  - Magazines and sites, mostly with the platform and some with a link: Génération 4 (3,520 of our games, 3,433 without a critic score), Gameblog (310), Canard PC (301), GameSpot (168), Jeuxvideo.com (137), Gamekult (100), IGN (93).
+  - CriticDB (3,158) and Kritikanstvo (2,272) are averages of critics that agree with IGDB's (correlation 0.88 and 0.80). They have 847 and 571 games without a critic score. Neither site states terms, and Wikipedia brings more.
 
-A keyless [WDQS](https://query.wikidata.org/) GET returned HTTP 200 and `"value":"181979"` for this query. It excludes subclass-only items and can include variants. A wider cross-source count timed out locally after 25 seconds. No overlap percentage inferred.
+## Allowed and not used yet
 
-```sparql
-SELECT (COUNT(?g) AS ?n) WHERE { ?g wdt:P31 wd:Q7889 }
-```
+### Wikipedia
 
-[Data access](https://www.wikidata.org/wiki/Wikidata:Data_access) describes structured data as CC0, “No rights reserved”. Free commercial and non-commercial storage, display and linking are possible. Keep provenance voluntarily. Linked review text and images have separate rights. Use [entity dumps](https://dumps.wikimedia.org/wikidatawiki/entities/) for bulk work. The directory listed `latest-all.json.bz2` at 104,412,760,500 bytes dated 15 December 2026. Transfer seconds ≈ bytes × 8 / effective bits per second. No fixed transfer rate verified. Stream-filter locally and consume Recent Changes, including redirects and deletions. [Query limits](https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual#Query_limits) include 60 seconds/query, 60 processing seconds per client per minute and 30 errors/minute. Send a descriptive user agent and honor Retry-After.
+16,836 English articles have a [table of reviews](https://en.wikipedia.org/wiki/Template:Video_game_reviews), such as "IGN 8.4/10, Famitsu 32/40, Crash 81%", with a footnote that usually links to the review. It is strongest where we are weakest, with old and console games. Wikidata leads from the article to our game.
 
-**What Wikidata adds to the catalog.** Measured on 23 December 2026 against all 193,769 items that are a video game or carry an IGDB id, and 355,991 listed games. "Known" games are the 13,857 with ten or more votes.
+- **Terms.** The text is under CC BY-SA 4.0. For facts the [terms of use](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use) go further: "Where you own Sui Generis Database Rights covered by CC BY-SA 4.0, you waive these rights. As an example, this means facts you contribute to the projects may be reused freely without attribution." We credit the article anyway.
+- **A random sample of 600 articles** has 4,497 scores. 95% can be read as numbers, most others are letters such as "B+". 86% have a link. 77% of the articles have three critics or more, and half have six. Where IGDB has critics too, the averages agree: 75.2 against 75.0, correlation 0.76, 139 games.
+- **What it changes.** 4,109 known games with a table have no critic score, and 79% of them would get one (give or take 7). Of 7,566 others it is 72% (give or take 5). About 3,700 games would go from players only to a combined score.
+- **Never taken:** the rows of Metacritic, GameRankings and OpenCritic, and scores whose footnote leads there (9 in the sample). They are dropped in memory, before anything is stored.
+- **Limits.** [10 requests a minute](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits) for a program without contact details, 200 with them, counted for everything at one address. A request brings 50 articles, so all of it takes about 40 minutes.
+- **Other languages** have tables too, and many repeat the English one: Russian 6,321, Spanish 3,578, German 3,569, French 2,979, Japanese 2,257, Polish 1,411, Italian 1,172.
 
-| Part | What it adds | Taken |
+### Open databases with a condition
+
+These are under the [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/): credit them, and offer a database derived from them under the same licence (4.4, 4.6). IGDB's and Steam's values can't be passed on like that. **Unclear** is whether a stored score mixed from all of them is such a database. It is avoided by keeping their values in tables of their own that anybody can download, and by showing them by name beside our score, not in it.
+
+- **[VNDB](https://api.vndb.org/kana)**, visual novels: 15,668 titles with ten votes or more, "free for non-commercial use", no key, 200 requests in 5 minutes. 10% name IGDB's page, and Wikidata knows more. Leave out its pictures, descriptions and single votes.
+- **[ZXDB](https://github.com/zxdb/ZXDB)**, the ZX Spectrum: one file of 27 MB, made with the consent of its sources. 9,169 overall scores from Crash, Sinclair User, Your Sinclair and ten more. 1,115 of our games have three or more. Leave out the reviews' texts.
+- **[ProtonDB](https://github.com/bdefore/protondb-data)**: players' reports about Steam games on Linux, without a verdict, which we would have to calculate.
+
+### Smaller ones
+
+- **[IFDB](https://ifdb.org/copyright)**, text adventures: CC BY 3.0 US, a dump four times a year, 3,701 games with five ratings or more. Most of our matches are by name and year only. Leave out covers and the reviews of Baf's Guide.
+- **[AreWeAntiCheatYet](https://github.com/AreWeAntiCheatYet/AreWeAntiCheatYet)**: MIT, whether 1,167 online games run on Linux.
+- **PCGamingWiki**: CC BY-NC-SA 3.0, facts about PC versions. Its queries need an account, and Metacritic and OpenCritic stand among them.
+- **F-Droid**: AGPL-3.0, facts about free Android games, no ratings.
+
+## Waiting for somebody
+
+- **RAWG** has the broadest list: its [site](https://rawg.io/games) counts 901,935 games. Every request needs a key, 20,000 a month are free, and a list call brings 20 games. [Pricing](https://rawg.io/apidocs) says "Non-commercial projects only", and sections 4 and 6 of the [API terms](https://rawg.io/tos_api) restrict copies, so ask about storing and showing. Pages need an active link. Metacritic's score comes along and must be dropped.
+- **MobyGames** has 342,753 games, the most old ones, and critics. We may store them, with "Data by MobyGames.com". But a product "Cannot compete directly with MobyGames", also with a [paid plan](https://www.mobygames.com/api/subscribe/). Scores begin at $99.99 a month, and free research access can be asked for.
+- **Apple.** The [Lookup API](https://performance-partners.apple.com/search-api) needs no key and gives average and number of ratings for one country, at about 20 calls a minute, so 22 hours for our ids. Its terms allow content that promotes an app beside Apple's badge, and never mention ratings. The question: may a non-commercial catalog store both numbers, show them beside a link to the App Store, and count them in a combined score?
+- **Sega Retro.** CC BY 4.0, but it answers programs with a bot check. Ask for an export.
+- **Bangumi.** Its [terms](https://bgm.tv/about/copyright) allow websites on its weekly dump, but forbid handing data to others. Ask whether ratings may stand on a public page.
+- **itch.io.** Its [terms](https://itch.io/docs/legal/terms) grant the ratings to itch.io only, and no API has them.
+- **C64-Wiki.** Votes for 1,362 games, under a licence made for texts. Some votes come from other sites.
+- **VideoGameGeek.** An application for a token. "You may not modify the data", so never in our score.
+- **Shops that say no without an agreement:** [Google Play](https://play.google.com/intl/en-us_us/about/play-terms/), GOG ("free to contact us for permission", §11.1), [PlayStation](https://www.playstation.com/en-us/legal/website-terms-of-use/), [Microsoft](https://www.microsoft.com/en-us/legal/terms-of-use), [Nintendo](https://www.nintendo.com/us/terms-of-use/), Humble, Meta Quest, Huawei, TapTap, Aptoide, Roblox, Game Jolt, Newgrounds, Kongregate, Flathub. Epic refuses programs. Amazon allows stars for 24 hours, in a partner programme.
+- **Players' sites that say no:** HowLongToBeat (its terms forbid programs and data sets), GameFAQs, Backloggd, Douban, Does the Dog Die, and speedrun.com, which is said to have dropped its open licence in October 2026. Grouvee, PSNProfiles, Lemon64, Lemon Amiga and Kultboy refuse programs. LaunchBox, TheGamesDB, GameBase64 and Atarimania state no licence.
+
+## Critics' own sites
+
+**Only one of them allows a program to take its scores**, and that one hardly gives numbers any more. A plain link to a review is fine nearly everywhere.
+
+| Site | By program | What its terms or `robots.txt` say |
 |---|---|---|
-| Matches by id | 156,526 items are one of our games: 121,365 by the IGDB and the Steam id, 34,259 by the IGDB id, 902 by the Steam id. That covers 42% of the listed games and 93% of the known ones | Yes |
-| Names | About 121,000 names to search, for some 38,900 games, 10,200 of them known. Most are Hindi, English, Chinese, Japanese and Arabic | Yes |
-| Links | 58,909 listed games get at least one, 10,300 of them known | Yes |
-| Main subject | Stated for 696 items, 0.4% | No |
-| Series | 12,627 games have one, and IGDB lacks it for 1,174 of them, 105 known | No |
-| Games IGDB doesn't have | 24,650 items share no id with us and have a name we don't know | Counted only |
+| 3DJuegos | Allowed | [CC BY-NC 3.0 ES](https://weblogs.webedia.es/condiciones-uso.html), a link without `nofollow`, no ads. New reviews have seals instead of numbers |
+| Game Informer, Checkpoint Gaming, Press Start | Unclear | The score stands in the page for search engines, `robots.txt` is open, and no sentence speaks of either |
+| FZ.se | Unclear | "Citering är tillåten om källan anges": quoting is allowed with the source |
+| Digitally Downloaded, Multiplayer.it, ntower, M! Games, Gameswelt, Everyeye | Unclear | Nothing about scores or programs |
+| Nintendo Life, Push Square, Pure Xbox | Permission | No storing in an "electronic retrieval system", but [their API](https://www.nintendolife.com/contact) can be asked for |
+| The Guardian | Permission | Free key, but nothing older than 24 hours and no "aggregation" ([5 and 6](https://www.theguardian.com/open-platform/terms-and-conditions)) |
+| IGN, IGN Brasil, Eurogamer, VG247, Rock Paper Shotgun | Not allowed | `robots.txt` forbids "creating data sets containing our content" |
+| PC Gamer, GamesRadar+, Edge | Not allowed | No "text or data mining or web scraping … for any purpose" |
+| GameSpot | Not allowed | The page of its API is gone. Fandom's terms forbid to "store in a database" |
+| Giant Bomb | Not allowed | Its API hasn't come back since it became independent. Look again in 2027 |
+| Polygon, TheGamer | Not allowed | Extracts with credit and link are, programs are not |
+| Destructoid, Siliconera, The Escapist, Slant, Shacknews, RPGFan, Pocket Gamer, Adventure Gamers, Kotaku | Not allowed | Written permission |
+| GameStar, PC Games, Jeuxvideo.com, Gamekult, Gameblog, Vandal, GRY-Online, StopGame, Gamereactor, Famitsu | Not allowed | Written permission or a licence. Gamekult names "extraction … répétée et systématique" |
+| New York Times | Not allowed | Its APIs close in January 2027, says the press |
 
-Links are only added when the page has none to that site. The number of games counts all listed ones. The shares in the last two rows come from the first 30,600 matched games. "Still there" says how many of 60 added links opened for a program, or of 15 in the last two rows.
+That is why Wikipedia matters. It has the same critics, collected by people, under terms that let us use the facts, and the reader still gets the link to the review.
 
-| Site | Games that gain it | Still there | Taken |
-|---|---:|---|---|
-| PCGamingWiki | 44,067 | Refuses programs. A smaller sample opened | Yes |
-| Wikipedia, 14 languages | 15,413 | 60 | Yes |
-| Humble Store | 3,956 | 58 | Yes |
-| Official website | 3,090 | 39, and 4 more refused or failed | Yes |
-| StrategyWiki | 3,083 | Refuses programs. A smaller sample opened | Yes |
-| itch.io | 2,595 | 25 of the 31 it answered for | Yes |
-| Fandom | 2,428 | Refuses programs | Yes, without its general wikis |
-| Google Play | 1,161 | 27 | No |
-| App Store, PlayStation, Microsoft, Nintendo | 0.2% to 1.9% of games each | 6, 6, 6 and 10 of 15 | No |
-| GOG, Epic | 0.1% of games each | GOG 15 of 15, Epic refuses programs | No |
+- **Awards.** No award site offers its winners for reuse. Wikidata is the way.
+- **The law** has no sentence about single scores. In the EU a repeated, systematic extraction even of small parts of a database can be forbidden ([96/9/EC](http://publications.europa.eu/resource/celex/31996L0009), article 7(5)), while mining "mere facts" needs no permission under copyright ([2019/790](http://publications.europa.eu/resource/celex/32019L0790), recital 9). In the USA "facts are not copyrightable" ([Feist](https://www.law.cornell.edu/supremecourt/text/499/340)).
 
-- **The ids are reliable when both agree.** Of 50 random matches, 49 were right and one was the re-release of the game. The mistakes gather where only one id leads to a game, no name is shared and the years are more than one apart. Those 107 stay proposals.
-- **Name and year alone** would propose 3,305 more items. They wait for a person.
-- **The missing games** are mostly small. 8,809 have a Steam page we don't know, 7,753 have an article in one of the 14 Wikipedias, and 1,590 have one in English. 5,346 came out in the 2020s, and 13,413 have no year. In a sample of 500, 88% were plain video games and 5% were pachinko or pachislot machines. Examples are Da Capo (2002), Grow a Garden (2025) and Tokimeki Memorial Online (2006).
-- **The query service is enough, no dump is needed.** Listing the versions of all items takes about two minutes, reading 500 items 1 to 3 seconds. It needs `hint:Query hint:optimizer "None"`, without which the same question runs into the time limit. Its servers don't all have the same state: 14 of 194,000 items came in an older version than listed.
+## Never
 
-### OpenCritic
+- **OpenCritic.** Its [API terms](https://rapidapi.com/opencritic-opencritic-default/api/opencritic-api/pricing) say "Do not use OpenCritic's data to build another game or review aggregator."
+- **Metacritic, and GameRankings, which became part of it.** No public API, and no terms that would allow it.
+- Neither comes in through Wikidata, Wikipedia, RAWG or anybody else.
+- **The text of a review or its author**, from any source.
 
-**Exclude under standard terms, including for a free prototype.** [OpenCritic’s API terms §2 and plans on RapidAPI](https://rapidapi.com/opencritic-opencritic-default/api/opencritic-api/pricing) say “Do not use OpenCritic's data to build another game or review aggregator.” They also prohibit serving the data through our own API. A combined Goodplay score would need a separate written deal. [Owner Valnet describes a free API](https://insights.valnetinc.com/en/building-for-the-future-of-gaming-media/) and partners showing scores and snippets. Those examples establish a partnership route but give Goodplay no excerpt rights.
+## Matching
 
-- One unauthenticated GET of the pricing page returned HTTP 200. Its HTML includes the provider’s `termsOfService` and visible `billingPlans`. BASIC is free with 200 requests and 25 searches/day at 4 requests/s. ULTRA lists 19/month with 2,000 requests and 4,000 searches/day at 20/s. Searches also fall under the all-endpoint cap. MEGA lists 50/month with unlimited monthly volume at 100/s. Currency was null in the page data. Monetization or app-store publication requires MEGA, with app-description credit for store listings.
-- For eligible products, §§1–4 require nearby do-follow links to relevant pages wherever data appears. The Top Critic Average needs a game-page link and OpenCritic name or full logo beside it. Access is revocable. Delete all acquired data within 60 days of a demand. No unconditional archival right confirmed.
-- [Valnet dates the service to 2015](https://www.valnetinc.com/en/opencritic). No verified count of scored games or guaranteed IGDB join. [Wikidata P2864](https://www.wikidata.org/wiki/Property:P2864) supplies numeric OpenCritic IDs for some games.
-
-### Metacritic
-
-- The [Metascore](https://metacritichelp.zendesk.com/hc/en-us/articles/14478499933079-How-do-you-compute-METASCORES) weights critic reviews on a 0–100 scale. The [User Score](https://metacritichelp.zendesk.com/hc/en-us/articles/14482674768791-Are-user-votes-included-in-the-METASCORE-calculations) averages visitor votes separately. Preserve platform and edition where known. [Wikidata P1712](https://www.wikidata.org/wiki/Wikidata:WikiProject_Video_games/Properties/identifiers) can contain paths like `game/pc/team-fortress-classic`. Treat old paths as candidates, never derive them from titles.
-- [Metacritic says](https://metacritichelp.zendesk.com/hc/en-us/articles/14483031458967-How-do-you-determine-what-games-to-include-on-the-site) “We cover virtually every new game released in the United States and other English-speaking territories.” Neither scored-game count was verified. [Early Access](https://metacritichelp.zendesk.com/hc/en-us/articles/22278444453527-Why-are-Early-Access-reviews-not-scored-Why-can-t-I-submit-a-user-review-for-a-game-in-Early-Access) reviews do not contribute to final scores and user ratings wait for full release.
-- The web reader reported robots.txt blocks for [Metacritic](https://www.metacritic.com/) and [Fandom](https://www.fandom.com/terms-of-use). [Official support](https://metacritichelp.zendesk.com/hc/en-us) provides methodology. I could not verify a public official API, pricing, quotas or quote reuse terms for either score. Free and commercial rights to store data, show scores, reproduce critic or user excerpts and deep-link remain unconfirmed. Keep both feeds disabled pending licensing, including scores supplied indirectly.
-
-## Matching and score assembly
-
-1. **Keep three levels.** Give Goodplay its own game ID. Attach edition or add-on records and platform/region releases. Store source, external identifier as text, scope, URL, evidence, confidence, decision and last verification separately. Allow multiple candidates in both directions. Keep a merge history so an incorrect match can be undone.
-2. **Prefer an explicit cross-reference.** Resolve IGDB `external_games` through [External Game](https://api-docs.igdb.com/#external-game) and [External Game Source](https://api-docs.igdb.com/#external-game-source). Look up Steam by source name, take `uid` as the decimal app ID, check platform and game kind, and corroborate against the store URL. The old `category=1` for Steam is deprecated. Do not equate category numbers with current source IDs. Steam package and bundle IDs live in different namespaces. A MobyGames Steam filter or a RAWG store URL containing `/app/<id>` can corroborate an app.
-3. **Bridge gaps with Wikidata.** Use the [game identifier directory](https://www.wikidata.org/wiki/Wikidata:WikiProject_Video_games/Identifiers/simple). Look for Steam P1733, IGDB numeric [P9043](https://www.wikidata.org/wiki/Property:P9043) or slug P5794, MobyGames numeric P11688 or former slug P1933, RAWG P9968, OpenCritic P2864 and Metacritic game slug P12054 or numeric P12078. Preserve legacy P1712 separately. No universal crosswalk or guaranteed direct IGDB-to-critic ID was established.
-4. **Review conflicts.** A keyless [Portal 2 entity fetch](https://www.wikidata.org/wiki/Special:EntityData/Q279446.json) yielded these selected claim values, flattened. Missing claims mean unknown. Two MobyGames IDs require disambiguation before assigning a score.
-
-```json
-{"P1733":["620"],"P5794":["portal-2"],"P9043":[],"P9968":["portal-2"],"P11688":["51233","53417"],"P12054":["portal-2"],"P2864":[]}
-```
-
-5. **Use title and year only to propose matches.** Normalize Unicode and punctuation across aliases, retaining numerals and edition markers. Compare developers, platform-specific dates, region and type. Reboots reuse titles, regional launches cross years, ports arrive late and deluxe editions share the original’s year. Never attach a console review to a PC port by title alone. Queue uncertain matches and cache rejections with reasons and a recheck date.
-
-Adapt the source separation and rejected-match history in GoodWatch’s `README.md`, `CONTEXT.md` and `docs/critic-scores.md`. Keep one observation per source, audience, game or release, filter set and timestamp. Record raw value, scale, vote count, canonical URL, display permission and expiry. Keep missing values null. Suppress stale or disputed observations and recompute after corrections.
-
-For the first authorized blend, separate player and critic signals. Steam’s positive fraction measures approval, while IGDB averages ratings. Calibrate each against its own distribution on matched titles, shrink low-count results toward the source mean, then average eligible player signals with equal source weights as a starting hypothesis. Keep the critic result alongside. Show raw source values and counts, label single-source results and avoid mixing overlapping critic aggregates. Leave the composite off until rights, sample size and calibration are checked. Link out for review reading.
-
-## Similar games without member history
-
-- Seed candidates from IGDB [similar_games and metadata](https://api-docs.igdb.com/#game). Add games sharing keywords, themes, genres, modes, player perspectives, series or developer. Build an inverted index so games without precomputed neighbors still work.
-- Rank by weighted overlap, giving rare keywords more weight than broad genres. Boost an explicit IGDB neighbor. Filter by requested platform and release status, collapse editions, omit the seed and unrelated DLC, and limit repeated franchises. Explain each result with shared traits.
-- Later, if permitted, embed IGDB `summary` or licensed RAWG/MobyGames descriptions for semantic candidates. Avoid spoiler-heavy storylines and review text. Check processing, retention and third-party transfer rights first. Validate against metadata-only neighbors using a hand-reviewed sample spanning mobile, retro, console and PC. Track empty lists, duplicates and relevant results in the top ten.
+1. Use an id that a source states: IGDB's `external_games`, then Wikidata. IGDB's old `category` numbers are not today's source ids. Steam's packages and bundles have numbers of their own.
+2. Name and year only propose. Reboots reuse names, ports come late, and editions share a year. For ZXDB they contradicted Wikidata in 90 of 876 cases.
+3. Never carry a review of one version over to another by the name alone.
+4. IGDB's critics, CriticDB, Kritikanstvo and Wikipedia's tables quote many of the same reviews. For one game only one of them may count.
 
 ## Open questions
 
-- Will IGDB confirm persistent local storage, cover serving, critic attribution, derived scores and description embeddings for Goodplay in the commercial agreement? Which critics feed its aggregate?
-- Will Valve approve the intended commercial display, retention and transformation of anonymous summaries? What sustained quota applies across unrelated apps?
-- Can MobyGames authorize this discovery product and specific excerpts? Can RAWG clarify its conflicting free terms, bulk rights and maximum page size? Are direct critic licenses available?
-- With authorized snapshots, how many unique base games, covers, dated releases and nonzero scores remain by platform family and decade? Measure unmatched IDs and false merges on a stratified sample before paying for enrichment. Benchmark the full joined import separately from the list pass.
+- Valve: may the share of positive reviews count in a combined score on a public page?
+- IGDB: which critics are in its average?
+- Does a stored score that contains ODbL values have to be open itself?
+- Apple, RAWG, MobyGames, Sega Retro, Bangumi and Hookshot (Nintendo Life and its sisters): the questions above.

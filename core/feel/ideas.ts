@@ -1,5 +1,6 @@
 import type { Aspect } from "./aspects.ts";
 import { pickTelling } from "./correlation.ts";
+import { PLENTY } from "./fingerprints.ts";
 import type { Feel } from "./memory.ts";
 import { traitOf } from "./weights.ts";
 import type { FoundAspect } from "./words.ts";
@@ -24,7 +25,6 @@ const NOT_OFFERED = new Set(["any.animals_hurt", "any.self_harm", "any.paid_luck
 /** A choice has to divide the games better than a score does. */
 const CHOICE = 0.5;
 const PER_GROUP = 2;
-const CLEARLY_THERE = 6;
 const HARDLY_THERE = 2;
 /** At most this share of the ideas turns something down. Whoever starts from a game they like mostly wants something added. */
 const MOST_LESS = 0.375;
@@ -48,7 +48,7 @@ export function ideasFor(feel: Feel, rows: number[], options: { starts: number[]
   prints.aspects.forEach((aspect, column) => {
     if (asked.includes(column) || NOT_OFFERED.has(aspect.address) || (aspect.kind === "choice" && !OFFERED_CHOICES.has(traitOf(aspect.address)))) return;
     const own = starts.map((row) => prints.value(row, column) ?? 0);
-    if (own.some((value) => value >= CLEARLY_THERE)) {
+    if (own.some((value) => value >= PLENTY)) {
       const weight = own.reduce((sum, _, index) => sum + likeness.standsOut(starts[index]!, column), 0) * readiness(aspect);
       if (aspect.kind === "score") defining.push({ column, weight, turn: "less" });
       return;
@@ -57,7 +57,7 @@ export function ideasFor(feel: Feel, rows: number[], options: { starts: number[]
     let few = 0;
     for (const row of looked) {
       const value = prints.value(row, column) ?? 0;
-      if (value >= CLEARLY_THERE) many += 1;
+      if (value >= PLENTY) many += 1;
       else if (value <= HARDLY_THERE) few += 1;
     }
     // When most of them have it anyway, only the way down leads somewhere new. The start itself has no such way.

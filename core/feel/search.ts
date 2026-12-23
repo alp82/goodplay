@@ -4,7 +4,7 @@ import type { Database } from "../db/client.ts";
 import type { Aspect } from "./aspects.ts";
 import { type Fingerprints, NOTICED } from "./fingerprints.ts";
 import { type FeelIdea, ideasFor } from "./ideas.ts";
-import { type Feel, readFeel } from "./memory.ts";
+import { CATALOG_KEPT_FOR, type Feel, readFeel } from "./memory.ts";
 import type { Degree, FeelQuery } from "./query.ts";
 import { tellShared } from "./shared.ts";
 import { granted, weightAt, type Wish } from "./wishes.ts";
@@ -251,8 +251,6 @@ type Allowed = Map<number, { id: number; popularity: number }>;
 /** The last few filters, as long as there are no new fingerprints. */
 const lastAllowed = new WeakMap<Fingerprints, Map<string, { at: number; rows: Promise<Allowed> }>>();
 const KEPT_FILTERS = 20;
-/** The catalog changes in a rebuild, and nobody tells. */
-const KEPT_FOR = 60_000;
 
 export async function readAllowed(sql: Database, { prints }: Feel, query: FeelQuery): Promise<Allowed> {
   const { like: _, more: __, less: ___, never: ____, degrees: _____, page: ______, ...filter } = query;
@@ -260,7 +258,7 @@ export async function readAllowed(sql: Database, { prints }: Feel, query: FeelQu
   let filters = lastAllowed.get(prints);
   if (!filters) lastAllowed.set(prints, (filters = new Map()));
   const last = filters.get(key);
-  if (last && performance.now() - last.at < KEPT_FOR) return last.rows;
+  if (last && performance.now() - last.at < CATALOG_KEPT_FOR) return last.rows;
   const rows = findAllowed(sql, prints, query);
   filters.delete(key);
   filters.set(key, { at: performance.now(), rows });

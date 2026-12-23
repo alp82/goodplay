@@ -1,13 +1,15 @@
+import { EASE_IN_OUT, EASE_OUT } from "./motion.ts";
+
 /**
  * Moves the covers of a wall from where they hung to where they hang now, each
  * to its new size. It starts from what is on the screen at that moment, so
  * someone who picks another side halfway turns the covers around without a jump.
  */
 
-const MOVE = { duration: 460, easing: "cubic-bezier(0.77, 0, 0.175, 1)" };
+const MOVE = { duration: 460, easing: EASE_IN_OUT };
 /** The covers have all but arrived by then, so no words lie over another one. */
 const WORDS_IN = { duration: 180, delay: 330, easing: "ease", fill: "backwards" } as const;
-const COME = { duration: 260, delay: 220, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "backwards" } as const;
+const COME = { duration: 260, delay: 220, easing: EASE_OUT, fill: "backwards" } as const;
 const LEAVE = { duration: 130, easing: "ease", fill: "forwards" } as const;
 
 let byHand = false;
