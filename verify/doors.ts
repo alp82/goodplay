@@ -25,9 +25,6 @@ const DOORS: Record<string, string[]> = {
   wikidata: ["client", "import", "links", "rebuild"],
 };
 
-/** Doors that feat/upkeep brings. */
-const ARRIVING = new Set(["core/db/backup.ts", "core/fingerprint/missing.ts"]);
-
 /** "feel" for core/feel/words.ts, and null for everything outside of a part. */
 const partOf = (file: string): string | null => /^core\/([^/]+)\//.exec(file)?.[1] ?? null;
 const doorsOf = (part: string): string[] => DOORS[part] ?? ["index"];
@@ -46,5 +43,5 @@ export function findWindows(files: string[]): Finding[] {
 /** Doors that are gone, so that the list above stays true. */
 export function lostDoors(): string[] {
   const listed = Object.entries(DOORS).flatMap(([part, doors]) => doors.map((door) => `core/${part}/${door}.ts`));
-  return listed.filter((file) => !ARRIVING.has(file) && (!exists(file) || read(file) === ""));
+  return listed.filter((file) => !exists(file) || read(file) === "");
 }

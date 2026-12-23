@@ -11,7 +11,7 @@ const MADE_HERE = /^(build|backups|node_modules|\.env|\.react-router|\.accounts)
 const ELSEWHERE = new Set(["docs/critic-scores.md"]);
 
 /** What the guides name already and other branches bring. Each is looked at again as soon as it is here. */
-const ARRIVING = ["docs/accounts.md", "docs/upkeep.md", "core/accounts/", "app/account/", "core/upkeep/", "core/backup/", "core/audit/", "core/taste/changes.ts", "app/taste/list.ts"];
+const ARRIVING = ["docs/accounts.md", "core/accounts/", "app/account/", "core/audit/", "core/taste/changes.ts", "app/taste/list.ts"];
 const ARRIVING_COMMANDS = ["accounts", "audit"];
 const isArriving = (path: string) => ARRIVING.some((part) => `${path}/`.startsWith(part) && !exists(part));
 
