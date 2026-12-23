@@ -76,13 +76,13 @@ export async function findGames(sql: Database, query: CatalogQuery, today = new 
   };
 }
 
-interface Filter {
+export interface Filter {
   where: Fragment;
   /** No more games than this can match. Zero also when a filter names something that doesn't exist. */
   mostGames: number;
 }
 
-async function readFilter(sql: Database, query: CatalogQuery, today: Date): Promise<Filter> {
+export async function readFilter(sql: Database, query: CatalogQuery, today: Date): Promise<Filter> {
   const wanted = (["genre", "theme", "platform"] as const).flatMap((kind) =>
     query[kind] === null ? [] : [{ kind, slug: query[kind] }],
   );
