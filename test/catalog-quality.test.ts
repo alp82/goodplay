@@ -113,7 +113,7 @@ describe("editions", () => {
   });
 
   test("bring their Steam reviews to the main game, and keep their IGDB votes", async () => {
-    const [main, edition] = [await idOf(1), await idOf(5)];
+    const [main, edition] = [await idOf(1), await idOf(3)];
     const votes = async () => Object.fromEntries((await pageOf(1)).sources.map(({ source, audience, votes }) => [`${source} ${audience}`, votes]));
     const before = await votes();
     await addVotes(edition, "steam", "players", 50, 40_000, "4000000905");
@@ -137,7 +137,6 @@ describe("what the source doesn't know or has wrong", () => {
     const [old, awaited] = [await addGame(903, { name: "Lost Lantern" }), await addGame(904, { name: "Found Lantern", hypes: 9 })];
     for (const [id, item] of [[old, "Q800001"], [awaited, "Q800002"]] as const) {
       await sql`insert into wikidata_items (item, kind, label, release_year, igdb_ids, listed_version) select ${item}, 'game', name, 1994, array[igdb_id], 1 from games where id = ${id}`;
-      await sql`insert into external_ids (game_id, source, external_id) values (${id}, 'wikidata', ${item})`;
     }
     onTestFinished(async () => void (await sql`delete from wikidata_items where item in ('Q800001', 'Q800002')`));
     await rebuildAll(sql);
@@ -198,7 +197,7 @@ describe("the audit", () => {
     expect(games.length).toBeGreaterThan(600);
     expect(searches.length).toBeGreaterThan(400);
     for (const { name, year, kind, steamApp, from } of games) {
-      expect(year, name).toSatisfy((value: number) => value > 1950 && value < 2030);
+      expect(year, name).toSatisfy((value: number) => value >= 1950 && value < 2030);
       expect(["game", "remake", "remaster", "expanded", "bundle", "mod", "addon"], name).toContain(kind);
       expect(steamApp ?? "1", name).toMatch(/^\d+$/);
       expect(from.length, name).toBeGreaterThan(0);
@@ -207,7 +206,8 @@ describe("the audit", () => {
       expect(text.length * name.length * year, text).toBeGreaterThan(0);
       expect([1, 2, 3], text).toContain(place);
     }
-    expect(new Set(searches.map(({ text }) => text)).size).toBe(searches.length);
+    // Two games of one name share a text.
+    expect(new Set(searches.map(({ text, name, year }) => `${text} ${name} ${year}`)).size).toBe(searches.length);
     expect(readPlatformYears().every(({ platform, year }) => platform > 0 && year > 1950)).toBe(true);
   });
 

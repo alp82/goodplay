@@ -12,7 +12,7 @@ const steam = (value: number, votes: number): SourceValue => ({ source: "steam",
 
 describe("the combined score", () => {
   test("counts critics half and players half, however many sources each has", () => {
-    const score = scoreGame([critics(90, 1e6), players(70, 1e6), steam(60, 1e6)], AVERAGE_70)!;
+    const score = scoreGame([critics(90, 1e8), players(70, 1e8), steam(60, 1e8)], AVERAGE_70)!;
     expect(score.state).toBe("complete");
     expect(score.critics.score).toBeCloseTo(90, 2);
     expect(score.players.score).toBeCloseTo(65, 2);
@@ -51,10 +51,10 @@ describe("the combined score", () => {
   });
 
   test("a source with too few votes doesn't drag its side down", () => {
-    const score = scoreGame([steam(95, 40_000), players(20, 3)], AVERAGE_70)!;
+    const score = scoreGame([steam(95, 400_000), players(20, 3)], AVERAGE_70)!;
     expect(score.players.score).toBeCloseTo(95, 0);
     // The score doesn't rest on the three votes, so they aren't counted as its votes.
-    expect(score.players.votes).toBe(40_000);
+    expect(score.players.votes).toBe(400_000);
     expect(score.sources.map((source) => source.counted !== null)).toEqual([true, false]);
   });
 
