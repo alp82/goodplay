@@ -223,4 +223,11 @@ describe("a worker that is gone", () => {
     expect(await where()).not.toBe(before);
     expect(onDeath).not.toHaveBeenCalled();
   });
+
+  test("is told once to end, however many files have changed", async () => {
+    const terminate = vi.spyOn(Worker.prototype, "terminate");
+    const { crew } = await crewOf();
+    for (let file = 0; file < 20; file += 1) crew.renew();
+    expect(terminate).toHaveBeenCalledTimes(1);
+  });
 });

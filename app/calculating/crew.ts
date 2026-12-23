@@ -144,6 +144,7 @@ export class Crew {
   /** New workers for the old ones, as soon as each has finished what it does. For code that has changed. */
   renew(): void {
     for (const member of this.#members) {
+      if (member.leaving) continue;
       member.leaving = true;
       if (!member.job) void member.worker.terminate();
     }
