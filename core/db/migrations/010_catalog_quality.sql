@@ -9,3 +9,14 @@ create table audits (
   -- The name of each check, and how much it counted.
   counts jsonb not null
 );
+
+-- What we know better than the source. Written anew in every rebuild from core/catalog/corrections.ts.
+create table corrections (
+  game_id int primary key references games on delete cascade,
+  name text,
+  release_year smallint,
+  -- The critics' reviews at the source are of another game with the same name.
+  critics_elsewhere boolean not null default false,
+  why text not null,
+  check (name is not null or release_year is not null or critics_elsewhere)
+);

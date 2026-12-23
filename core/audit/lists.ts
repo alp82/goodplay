@@ -22,7 +22,7 @@ export interface Search {
   text: string;
   name: string;
   year: number;
-  /** The last place that is still good: 1, or 3 where several games deserve the first. */
+  /** The last place that is still good: 1, or up to 3 where several games deserve the first. */
   place: number;
 }
 

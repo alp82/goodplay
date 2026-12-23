@@ -105,8 +105,11 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
         else status.name
       end as status,
       array(
-        select distinct a.name from alternative_names a
-        where a.game_id = g.id and a.name <> g.name and ${isProgramFile(sql)} is not true order by a.name)
+        select a.name from alternative_names a
+        where a.game_id = g.id and a.name <> c.name and ${isProgramFile(sql)} is not true
+        union
+        select g.name where g.name <> c.name
+        order by name)
         as "alternativeNames"
     from catalog c join games g on g.id = c.game_id
     left join terms type on type.kind = 'game-type' and type.id = g.type_id

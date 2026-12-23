@@ -1,4 +1,5 @@
 import { gotWorse, isOverLimit, keepAudit, type Line, runAudit } from "../core/audit/audit.ts";
+import { readOrigin } from "../core/igdb/store.ts";
 import { readFlags, run } from "./run.ts";
 
 const flags = readFlags(["all", "dry"]);
@@ -6,8 +7,8 @@ const flags = readFlags(["all", "dry"]);
 const EXAMPLES = 5;
 
 await run(async ({ sql, log }) => {
-  const [origin] = await sql<{ origin: string }[]>`select origin from catalog_origin`;
-  if (origin?.origin !== "igdb") {
+  const origin = await readOrigin(sql);
+  if (origin !== "igdb") {
     log("The audit looks for real games, and this database has none. Import them with: npm run import");
     return 1;
   }

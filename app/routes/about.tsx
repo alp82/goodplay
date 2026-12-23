@@ -53,11 +53,12 @@ export default function About({ loaderData }: Route.ComponentProps) {
         </figure>
         <p>
           The score goes from 0 to 100. Critics count half and players count half, no matter how many sources each side has.
-          When players speak through two sources, both count the same.
+          When players speak through two sources, the one with more votes weighs more.
         </p>
         <p>
           A few votes say little. So every source starts with some votes at the average of all games, and a game has to win
-          them over. With many votes this makes no difference, with few it keeps the number careful.
+          them over. With many votes this makes no difference, with few it keeps the number careful. Steam starts with the most:
+          whoever buys a small game there mostly knew that they would like it.
         </p>
         <table>
           <caption>Votes each source needs</caption>
@@ -73,7 +74,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
               <tr key={key}>
                 <th scope="row">{SOURCE_NAMES[key]}</th>
                 <td>{rule.minimumVotes}</td>
-                <td>{rule.averageVotes}</td>
+                <td>{rule.averageVotes.toLocaleString("en")}</td>
               </tr>
             ))}
           </tbody>
@@ -114,8 +115,8 @@ export default function About({ loaderData }: Route.ComponentProps) {
           there are too few votes on both sides, we say so and only list what each source has.
         </p>
         <p>
-          When games are ordered by score, a game with one side is placed as if the other side were average. The filter for a
-          lowest score only lets games through that have both sides.
+          When games are ordered by score, a game with one side is placed as if the other side mostly agreed, and a score from few
+          votes stands a little further back. The filter for a lowest score only lets games through that have both sides.
         </p>
       </section>
       <section id="sources">
@@ -126,12 +127,12 @@ export default function About({ loaderData }: Route.ComponentProps) {
         </p>
         <p>
           Steam review totals come from the Steam Web API by Valve. They count the reviews in every language
-          on <a href="https://store.steampowered.com/">Steam</a>, without the periods Steam marks as off-topic. Steam's own
+          on <a href="https://store.steampowered.com/">Steam</a>, for all editions of a game together, without the periods Steam marks as off-topic. Steam's own
           score only counts people who bought the game there. We count everyone, because hardly anyone buys a free game. We
           store the totals only, never a review or who wrote it.
         </p>
         <p>
-          Names in more languages, and links to Wikipedia, wikis, stores and official websites that IGDB doesn't have, come
+          Names in more languages, and years and links to Wikipedia, wikis, stores and official websites that IGDB doesn't have, come
           from <a href="https://www.wikidata.org/">Wikidata</a>. Its data is free for everyone to use. It adds nothing to the score.
         </p>
         <p>
