@@ -8,7 +8,6 @@ import { coverAddress } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import { askAbout, type Sayable, SayButtons, useAskedAbout } from "./say";
-import "../../taste.css";
 
 /** Somebody who only crosses a cover with the mouse wants to see it, not its buttons. */
 const RESTS = 60;
@@ -106,9 +105,11 @@ function OnCover() {
 
 function Strip({ game, by }: { game: Sayable; by: Held["by"] }) {
   return (
-    <fieldset className="say-strip" aria-label={`What do you think of ${game.name}?`} data-by={by}>
-      <SayButtons game={game} keys skipped />
-    </fieldset>
+    <div className="say-place">
+      <fieldset className="say-strip" aria-label={`What do you think of ${game.name}?`} data-by={by}>
+        <SayButtons game={game} keys skipped />
+      </fieldset>
+    </div>
   );
 }
 

@@ -26,6 +26,7 @@ import { sql } from "./database.server";
 import mark from "./mark.svg?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
 import "./app.css";
+import "./taste.css";
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", type: "image/svg+xml", href: mark },

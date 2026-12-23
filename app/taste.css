@@ -140,24 +140,36 @@
   z-index: 2;
 }
 
-/* The four buttons along the lower edge of a cover */
+/* The four buttons along the lower edge of a cover. Where that is out of sight, they are at the edge of the screen. */
 
-.say-strip {
-  --strip: clamp(36px, 14cqw, 60px);
+.say-place {
   position: absolute;
   z-index: 3;
+  inset: 0 0 auto;
   /* The cover is as wide as the brick, and a third higher. */
-  top: calc(100cqw * 4 / 3 - var(--strip));
-  left: 0;
-  right: 0;
+  height: calc(100cqw * 4 / 3);
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.say-strip {
+  --strip: clamp(36px, 14cqw, 60px);
+  position: sticky;
+  bottom: 0;
+  flex: 1;
   height: var(--strip);
   display: flex;
+  pointer-events: auto;
   border-radius: 0 0 var(--round, 10px) var(--round, 10px);
   background: rgb(23 17 31 / 0.92);
   animation: strip-comes 150ms var(--ease-out);
 }
 .say-strip[data-by="keys"] {
   animation: none;
+}
+/* The hand of cards covers the lower end of the screen. */
+body:has(.hand) .say-strip {
+  bottom: 158px;
 }
 @keyframes strip-comes {
   from {
@@ -260,10 +272,10 @@ kbd {
   }
 }
 @container wall (max-width: 620px) {
-  .brick[data-alone] .say-strip {
+  .brick[data-alone] .say-place {
     right: auto;
     width: calc(66.67% - 3px);
-    top: calc((66.67cqw - 3px) * 4 / 3 - var(--strip));
+    height: calc((66.67cqw - 3px) * 4 / 3);
   }
   .brick[data-alone] .say-corner {
     right: calc(33.33% + 3px);
@@ -1210,11 +1222,11 @@ fieldset {
   /* In a low window the cover gives way, so that what stands below it is in sight as well. */
   .game-side {
     width: 100%;
-    max-width: max(220px, (100svh - 330px) * 0.75);
+    max-width: max(220px, (100svh - 372px) * 0.75);
     justify-self: end;
   }
   [data-scene] .game-head {
-    grid-template-columns: clamp(220px, min(29vw, (100svh - 330px) * 0.75), 400px) minmax(0, 1fr);
+    grid-template-columns: clamp(220px, min(29vw, (100svh - 372px) * 0.75), 400px) minmax(0, 1fr);
   }
 }
 @media (hover: hover) and (pointer: fine) {
@@ -1239,7 +1251,8 @@ fieldset {
   fill: var(--you);
   stroke: var(--you);
 }
-.for-me[aria-pressed="true"] {
+.for-me[aria-pressed="true"],
+.for-me[aria-pressed="true"]:not([data-active]):hover {
   background: var(--you);
   color: var(--you-ink);
   box-shadow: none;
