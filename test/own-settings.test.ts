@@ -28,7 +28,7 @@ async function inReach(config: string, settings: string): Promise<Record<string,
     const names = ${JSON.stringify([...KEYS, "ONLY_LOCAL"])};
     console.log(JSON.stringify(Object.fromEntries(names.flatMap((name) => [[name, hasSecret(name) ? readSecret(name) : ""], ["pages " + name, pages[name] || pages[name + "_FILE"] || ""]]))));`;
   // The shell has some of its own as well.
-  const env = { PATH: process.env.PATH, HOME: process.env.HOME, GOOGLE_CLIENT_ID: "own", GOODPLAY_SECRETS: folder };
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME, GOOGLE_CLIENT_ID: "own" };
   const { stdout } = await promisify(execFile)(process.execPath, ["--input-type=module", "-e", read], { cwd: folder, env });
   return JSON.parse(stdout.trim().split("\n").at(-1)!) as Record<string, string>;
 }
@@ -44,5 +44,5 @@ test.each([
 });
 
 test("and none is in reach here", () => {
-  expect(process.env).toMatchObject({ GOOGLE_CLIENT_ID: "made-up", GOOGLE_CLIENT_ID_FILE: "", DISCORD_CLIENT_SECRET: "made-up", DISCORD_CLIENT_SECRET_FILE: "", IGDB_CLIENT_ID: "", IGDB_CLIENT_ID_FILE: "", GOODPLAY_SECRETS: "" });
+  expect(process.env).toMatchObject({ GOOGLE_CLIENT_ID: "made-up", GOOGLE_CLIENT_ID_FILE: "", DISCORD_CLIENT_SECRET: "made-up", DISCORD_CLIENT_SECRET_FILE: "", IGDB_CLIENT_ID: "", IGDB_CLIENT_ID_FILE: "" });
 });

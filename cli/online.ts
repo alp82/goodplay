@@ -7,6 +7,7 @@ import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { BASE_PATH } from "../core/accounts/index.ts";
 import { databaseUrl, hasSecret, loadEnv, readSecret } from "../core/config.ts";
+import { FORGET_RUNS } from "../core/upkeep/index.ts";
 import { log, readFlags } from "./run.ts";
 
 const usage = `npm run online -- <user@server> <domain>
@@ -16,6 +17,7 @@ computer there, and writes what to paste into Coolify to online/. Everything tha
 is needed comes through ssh. docs/going-online.md has the steps around it.
 
   --from=<file>     Take this copy, such as a backup that Coolify has made, and not the catalog of this computer
+  --no-accounts     Leave the accounts of this computer at home, with their lists
   --empty           Take none. Upkeep then fetches all games by itself, in about two hours
   --replace         Throw away the catalog and the accounts that are on the server already
   --new-passwords   Give the site and upkeep new logins. Without this they get some only once`;
@@ -27,9 +29,9 @@ const NEXT = "goodplay_next";
 const OWNER = "goodplay_owner";
 const FOLDER = "online";
 
-const flags = readFlags(["from", "empty", "replace", "new-passwords"]);
+const flags = readFlags(["from", "no-accounts", "empty", "replace", "new-passwords"]);
 const [server = "", domain = "", ...more] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
-if (!server || more.length > 0 || server.startsWith("-") || !/^[a-z0-9.-]+\.[a-z]+$/.test(domain) || (flags.from !== undefined && !existsSync(flags.from))) {
+if (!server || more.length > 0 || server.startsWith("-") || !/^[a-z0-9.-]+\.[a-z]+$/.test(domain) || (flags.from !== undefined && (!existsSync(flags.from) || flags["no-accounts"] !== undefined))) {
   console.log(usage);
   process.exit(2);
 }
@@ -76,7 +78,7 @@ const password = () => randomBytes(32).toString("hex");
 async function prepare({ name, superuser }: Container): Promise<void> {
   /** Everything about logins and databases. It never looks into one of our tables. */
   const asSuperuser = (sql: string) => there(`docker exec -i ${name} psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --username ${superuser} --dbname postgres`, sql);
-  const asOwner = (sql: string) => there(`docker exec -i ${name} psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --username ${OWNER} --dbname ${DATABASE}`, sql);
+  const asOwner = (sql: string, database = DATABASE) => there(`docker exec -i ${name} psql --no-psqlrc --quiet --tuples-only --no-align --set ON_ERROR_STOP=1 --username ${OWNER} --dbname ${database}`, sql);
 
   const isNew = is("new-passwords") || (await asSuperuser(`select to_regrole('${OWNER}') is null;`)) === "t";
   const passwords = isNew ? { owner: password(), site: password() } : null;
@@ -103,6 +105,7 @@ async function prepare({ name, superuser }: Container): Promise<void> {
     log("Copying the catalog. That takes some minutes ...");
     // As the owner and never as the superuser, because a copy can hold commands, and with those rights they could start programs.
     await there(`docker exec -i ${name} pg_restore --username ${OWNER} --dbname ${NEXT} --no-owner --no-privileges --single-transaction`, copy());
+    await asOwner(FORGET_RUNS, NEXT);
     await there(`docker exec ${name} vacuumdb --username ${OWNER} --dbname ${NEXT} --schema public --analyze --quiet`);
   }
   await asSuperuser(`drop database if exists ${DATABASE} with (force);\nalter database ${NEXT} rename to ${DATABASE};`);
@@ -112,7 +115,7 @@ async function prepare({ name, superuser }: Container): Promise<void> {
 function copy(): Readable {
   if (flags.from) return createReadStream(flags.from);
   const { pathname, username } = new URL(databaseUrl());
-  const dump = spawn("docker", ["compose", "exec", "-T", "db", "pg_dump", "--username", username, "--format=custom", pathname.slice(1)], { stdio: ["ignore", "pipe", "inherit"] });
+  const dump = spawn("docker", ["compose", "exec", "-T", "db", "pg_dump", "--username", username, "--format=custom", ...(is("no-accounts") ? ["--exclude-table-data=public.account*"] : []), pathname.slice(1)], { stdio: ["ignore", "pipe", "inherit"] });
   // Half a copy has no end that pg_restore would take for one, and then nothing is changed there.
   return dump.stdout;
 }

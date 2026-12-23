@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, onTestFinished, test } from "vitest";
 import { SITE } from "../core/db/rights.ts";
+import { FORGET_RUNS } from "../core/upkeep/index.ts";
 
 const at = (path: string) => new URL(`../${path}`, import.meta.url).pathname;
 const read = (path: string) => readFileSync(at(path), "utf8");
@@ -83,12 +84,13 @@ case "$2$said" in
   *pg_restore*) exit ${answers.restores === false ? 1 : 0} ;;
 esac
 `);
-  chmodSync(join(folder, "bin/ssh"), 0o755);
+  // The database of this computer.
+  writeFileSync(join(folder, "bin/docker"), `#!/bin/bash\necho "HOME $*"\n`);
+  for (const program of ["ssh", "docker"]) chmodSync(join(folder, "bin", program), 0o755);
   writeFileSync(join(folder, "copy.dump"), "a copy");
   return (...args: string[]) => {
-    const { DATABASE_URL: _, ...env } = process.env;
     const { status, stdout, stderr } = spawnSync(process.execPath, [at("cli/online.ts"), "someone@server.example", "goodplay.example", ...args.map((one) => one.replace("COPY", join(folder, "copy.dump")))], {
-      cwd: join(folder, "project"), encoding: "utf8", env: { ...env, PATH: `${join(folder, "bin")}:${env.PATH}`, SMTP_URL: "smtps://mail.example:465/?name=a#b" },
+      cwd: join(folder, "project"), encoding: "utf8", env: { ...process.env, PATH: `${join(folder, "bin")}:${process.env.PATH}`, SMTP_URL: "smtps://mail.example:465/?name=a#b" },
     });
     return { status, text: stdout + stderr, heard: readFileSync(heard, "utf8"), wrote: (file: string) => join(folder, "project/online", file) };
   };
@@ -100,7 +102,9 @@ describe("npm run online", () => {
     expect(text).toContain("The catalog is there.");
     expect(status).toBe(0);
     expect(heard).toMatch(/docker exec -i k4c8s pg_restore --username goodplay_owner --dbname goodplay_next /);
-    expect(heard.lastIndexOf("rename to goodplay")).toBeGreaterThan(heard.indexOf("pg_restore"));
+    const order = ["pg_restore", FORGET_RUNS, "rename to goodplay"].map((one) => heard.indexOf(one));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order).not.toContain(-1);
     const [site, upkeep] = [Object.fromEntries(settings(readFileSync(wrote("site.env"), "utf8"))), Object.fromEntries(settings(readFileSync(wrote("upkeep.env"), "utf8")))];
     expect(site).toMatchObject({ GOODPLAY_URL: "https://goodplay.example", SMTP_URL: '"smtps://mail.example:465/?name=a#b"', DATABASE_URL: expect.stringMatching(/^postgres:\/\/goodplay_site:\w{64}@k4c8s:5432\/goodplay$/) });
     expect(site.GOODPLAY_SECRET).toMatch(/^\w{64}$/);
@@ -110,6 +114,15 @@ describe("npm run online", () => {
     const password = /goodplay_site:(\w+)@/.exec(site.DATABASE_URL!)![1]!;
     expect(heard.split("\n").filter((line) => line.startsWith("COMMAND") && line.includes(password))).toEqual([]);
     expect(text).not.toContain(password);
+  });
+
+  test("takes the catalog of this computer, and leaves the accounts at home when told to", () => {
+    const [all, some] = [server()(), server()("--no-accounts")];
+    expect([all.status, some.status]).toEqual([0, 0]);
+    expect(all.heard).toMatch(/^HOME compose exec -T db pg_dump .*--format=custom goodplay$/m);
+    expect(some.heard).toMatch(/^HOME compose exec -T db pg_dump .*--format=custom --exclude-table-data=public\.account\* goodplay$/m);
+    // A finished copy already holds them, and saying so is better than sending them.
+    expect(server()("--from=COPY", "--no-accounts")).toMatchObject({ status: 2, heard: "" });
   });
 
   test("throws away no games without being told to", () => {

@@ -38,7 +38,9 @@ At home, in this project:
 npm run online -- you@server goodplay.gg
 ```
 
-It copies your catalog there with the fingerprints and accounts, gives the site and upkeep a login each, and writes `online/upkeep.env` and `online/site.env`. That takes a few minutes. Fill in what is empty in both files. Each line says where its value comes from, and what you leave empty stays off.
+It copies your catalog there with the fingerprints, gives the site and upkeep a login each, and writes `online/upkeep.env` and `online/site.env`. That takes a few minutes. **The accounts on this computer come along, with their lists**; `--no-accounts` at the end of the line leaves them at home.
+
+Fill in what is empty in both files. Each line says where its value comes from. For the first start only upkeep's two lines for IGDB have to be there: whatever else is empty stays off, and can come later.
 
 *Check:* it says "The catalog is there." It also prints the addresses for step 6.
 
@@ -73,15 +75,19 @@ The same as step 4, with these differences:
 
 ### 6. Ways to sign in
 
+All of it can wait: until then people sign in with Steam.
+
 - **Google:** add `https://goodplay.gg/sign-in/callback/google` to [your client](https://console.cloud.google.com/auth/clients), under "Authorized redirect URIs".
 - **Discord:** add `https://goodplay.gg/sign-in/callback/discord` to [your application](https://discord.com/developers/applications), under "OAuth2", "Redirects".
 - **Mail:** at your mail service, add the domain, and at your DNS the records for SPF and DKIM that it names. Without them the mails end up as spam.
 
-Steam needs nothing. A value that you add later goes into the site's **Environment Variables**, followed by **Redeploy**.
+A value that you add later goes into the site's **Environment Variables**, followed by **Redeploy**.
 
 *Check:* sign in with each one, on a phone too.
 
 ### 7. Backups
+
+The first start works without them, but do this before strangers have accounts: until then every backup is on the same disk as the database.
 
 Under **Integrations**, **Storage** add one that is with another company than the server, or at least in another place. Then at the database, **Backups**, **+ Add**: **Frequency** `daily`. Open it, **Enable S3**, choose the storage, and set **Days to keep** to `30` in both places. No longer, because somebody who has deleted their account has to be gone from there, too.
 
@@ -89,7 +95,7 @@ Under **Integrations**, **Storage** add one that is with another company than th
 
 ### 8. New versions by themselves
 
-Coolify can't wait for GitHub's check, so GitHub tells Coolify when it is green.
+This can wait, too: until then press **Deploy** at upkeep and then at the site. Coolify can't wait for GitHub's check, so GitHub tells Coolify when it is green.
 
 1. In Coolify, **Settings**, **Advanced**: turn on **API access**.
 2. **Keys & Tokens**, **API Tokens**: make one with only the permission `deploy`.
@@ -105,7 +111,9 @@ Coolify can't wait for GitHub's check, so GitHub tells Coolify when it is green.
 
 ### 9. The rest
 
-- **Let somebody watch.** Any service that asks for an address every few minutes will do: `https://goodplay.gg/health` says `ok` with 200, or 503 when the site, the catalog, upkeep or the backups need you.
+In any order, and only stopping upkeep at home is needed soon.
+
+- **Let somebody watch.** Any service that asks for an address every few minutes will do: `https://goodplay.gg/health` says `ok` with 200, or 503 when the site, the catalog, upkeep or the backups need you. It says `not ok` until upkeep has begun its work on this server.
 - **Stop upkeep at home**, or give each its own pair of keys from Twitch. Two programs with one pair share its limit.
 - **Restart the server once.** *Check:* a few minutes later the site is back without you.
 - **Tell search engines**, if you want them: give `https://goodplay.gg/sitemap.xml` to [Google](https://search.google.com/search-console) and [Bing](https://www.bing.com/webmasters).

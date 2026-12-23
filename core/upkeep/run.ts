@@ -143,4 +143,12 @@ export function describe({ step, state, counts, error, milliseconds }: StepRepor
   return `${PLAN[step].title}: ${state} after ${time}${numbers ? `, ${numbers}` : ""}${error ? `. ${error}` : ""}`;
 }
 
+/**
+ * For a catalog that moves to another computer. What was done where it came from
+ * says nothing about the new place: no backup is there yet, and nobody knows
+ * whether upkeep runs. Without these notes /health isn't well until it does.
+ * What each source has sent stays, in the notes of the sources.
+ */
+export const FORGET_RUNS = "truncate upkeep_runs, upkeep_steps;";
+
 export const isStep = (name: string): name is StepName => (STEPS as readonly string[]).includes(name);

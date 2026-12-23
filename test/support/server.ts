@@ -28,7 +28,7 @@ function nothingOfOnesOwn(): Record<string, string> {
   const known = namesIn(join(import.meta.dirname, "../../.env.example")).flatMap((name) => [name, name.endsWith("_FILE") ? [] : `${name}_FILE`].flat());
   // Vite also reads .env.local and the like. What the shell has set wins over them anyway, and may be PATH.
   const here = readdirSync(".").filter((file) => /^\.env(?!\.example$)/.test(file)).flatMap(namesIn).filter((name) => process.env[name] === undefined);
-  return Object.fromEntries([...known, "GOODPLAY_SECRETS", ...here].map((name) => [name, ""]));
+  return Object.fromEntries([...known, ...here].map((name) => [name, ""]));
 }
 
 /**

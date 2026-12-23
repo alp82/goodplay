@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { LOCK, withLock } from "../core/db/locks.ts";
 import { keepAudit, lastOverLimit, runAudit } from "../core/audit/index.ts";
 import { importChanges } from "../core/igdb/import.ts";
+import { FORGET_RUNS } from "../core/upkeep/run.ts";
 import { pauseAfter } from "../core/upkeep/schedule.ts";
 import { describeStatus, readProblems } from "../core/upkeep/status.ts";
 import { madeUpAppId } from "../made-up/catalog.ts";
@@ -304,6 +305,20 @@ describe("the status", () => {
     expect(ok).toBe(false);
     expect(lines[0]).toBe("NOT WELL: 8 things need you, see below.");
     expect(lines).toContain("! Backup was last done 30 days ago.\n  Is the timer still running? See docs/upkeep.md.");
+  });
+
+  test("isn't well in a new place until it has run there, and then makes a backup at once", async () => {
+    const { run, pass, now } = await upkeepWorld(sql);
+    await run();
+    pass(HOUR);
+    expect(await asReal(() => readProblems(sql, now()))).toEqual([]);
+    await sql.unsafe(FORGET_RUNS);
+    expect((await asReal(() => readProblems(sql, now()))).map(({ what }) => what)).toEqual(["Upkeep has never run on this database."]);
+    const { steps } = await run();
+    expect(steps[0]).toMatchObject({ step: "backup", state: "done" });
+    // What the sources have sent is still good, so none of them is asked again.
+    expect(steps.map(({ step }) => step)).not.toContain("full");
+    expect(await asReal(() => readProblems(sql, now()))).toEqual([]);
   });
 
   test("notices a step that hangs and one that is killed every time", async () => {
