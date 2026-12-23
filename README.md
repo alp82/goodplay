@@ -51,6 +51,7 @@ npm run dev
 | `npm run steam` | Fetches how many Steam reviews are positive, for the best known games first, and again for totals that have probably changed. Without `--limit` it goes on through all 184,000 games with a Steam page, at most 100,000 a day. | About 110 games a minute |
 | `npm run wikidata` | Reads names in more languages and links to wikis, stores and Wikipedia from Wikidata. It needs no account. The first run reads 194,000 items, and later ones only those that changed. | About 30 minutes the first time, then 2 minutes when little changed |
 | `npm run rebuild` | Calculates matches, scores, search and similar games again from what is stored. Run it after Steam totals or Wikidata's items came in. | About 3 minutes |
+| `npm run audit` | Counts what is wrong in the catalog, against a list of games and searches that must be right, and says what got worse since the last time. Run it after every rebuild. [`docs/catalog-quality.md`](docs/catalog-quality.md) explains it. | Half a minute |
 
 You can stop the first five at any time with Ctrl+C. The same command goes on where it stopped.
 

@@ -72,13 +72,13 @@ export const TABLES = {
   ],
   /** The rebuild calculates them. */
   rebuild: [
-    "foldings", "score_models", "game_scores", "catalog", "search_names", "search_words", "similar_games", "fingerprints",
+    "corrections", "foldings", "score_models", "game_scores", "catalog", "catalog_counts", "search_names", "search_words", "similar_games", "fingerprints",
     "fingerprint_families",
   ],
   /** Notes about work that was done. Nobody misses them. */
   notes: [
     "migrations", "imports", "import_progress", "import_findings", "steam_calls", "fingerprint_refusals", "fingerprint_calls",
-    "upkeep_runs", "upkeep_steps",
+    "upkeep_runs", "upkeep_steps", "audits",
   ],
   /** They live for minutes or weeks. Without them people sign in once more, and nobody is held to the tries that they have used up. */
   passing: ["account_sessions", "account_proofs", "account_tries"],

@@ -11,21 +11,30 @@ export interface Reading {
   cost: number;
 }
 
-/** For each typed word itself and the known words that a few slips of the finger could have turned into it. */
-export async function readingsOf(sql: Queryable, typed: string[]): Promise<Reading[][]> {
-  const known = await sql<{ word: string }[]>`
+/**
+ * For each typed word itself and the known words that a few slips of the finger
+ * could have turned into it. Common words are only doubted when all are. What
+ * was read before is not looked up again.
+ */
+export async function readingsOf(
+  sql: Queryable, typed: string[], doubted: "rare" | "all" = "rare", before: Reading[][] = [],
+): Promise<Reading[][]> {
+  const slipsAllowed = (word: string) => slipsIn(word, doubted === "all" ? 3 : 4);
+  const known = doubted === "all" ? [] : await sql<{ word: string }[]>`
     select word from search_words where word = any(${typed}::text[]) and names >= ${COMMON}`;
   const common = new Set(known.map((row) => row.word));
-  const doubtful = typed.filter((word) => !common.has(word) && slipsAllowed(word) > 0);
+  const isRead = (index: number) => (before[index]?.length ?? 0) > 1;
+  const doubtful = typed.filter((word, index) => !isRead(index) && !common.has(word) && slipsAllowed(word) > 0);
   const close = doubtful.length === 0 ? [] : await sql<{ typed: string; word: string; names: number; popularity: number }[]>`
     select t.typed, w.word, w.names, w.popularity
     from unnest(${doubtful}::text[], ${doubtful.map(slipsAllowed)}::int[]) as t(typed, slips)
     -- Two swapped letters count as two changes here, so the search goes one step further.
     join search_words w on length(w.word) between length(t.typed) - t.slips and length(t.typed) + t.slips
       and levenshtein_less_equal(w.word, t.typed, t.slips + 1) <= t.slips + 1`;
-  return typed.map((word) => {
+  return typed.map((word, index) => {
+    if (isRead(index)) return before[index]!;
     const corrections = close
-      .filter((row) => row.typed === word && row.word !== word)
+      .filter((row) => row.typed === word && row.word !== word && digitsOf(row.word) === digitsOf(word))
       .map((row) => ({ ...row, slips: countSlips(word, row.word) }))
       .filter((row) => row.slips <= slipsAllowed(word))
       // Dozens of words can be equally close and equally unknown. The order must not depend on how they were read,
@@ -38,9 +47,12 @@ export async function readingsOf(sql: Queryable, typed: string[]): Promise<Readi
   });
 }
 
-/** Short words turn into other words with a single change, and numbers mean what they say. */
-function slipsAllowed(word: string): number {
-  if (word.length < 4 || word.length > 30 || /^\d+$/.test(word)) return 0;
+/** Numbers mean what they say, so "underground2" is no slip for "underground". */
+const digitsOf = (word: string) => word.replace(/\D/g, "");
+
+/** Short words turn into other words with a single change. */
+function slipsIn(word: string, shortest: number): number {
+  if (word.length < shortest || word.length > 30 || /^\d+$/.test(word)) return 0;
   if (word.length < 6) return 1;
   return word.length < 10 ? 2 : 3;
 }

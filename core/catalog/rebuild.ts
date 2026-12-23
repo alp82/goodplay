@@ -1,15 +1,11 @@
 import type { Queryable, Transaction } from "../db/client.ts";
-import { EROTIC_THEME } from "../igdb/terms.ts";
+import { EROTIC_KEYWORDS, EROTIC_THEME, GAME_STATUS } from "../igdb/terms.ts";
+import { heldVotes } from "../scoring/votes.ts";
+import { countVotes, popularityOf } from "./popularity.ts";
 import { firstRelease } from "./releases.ts";
 import { isProgramFile, normalizeName, sortName } from "./names.ts";
 
 const BATCH = 10_000;
-/**
- * How many Steam reviews say as much about how well a game is known as one
- * vote or follower on IGDB. Among games with both, half have fewer than 70 per
- * vote and a quarter more than 190. The high end keeps console games in view.
- */
-const STEAM_REVIEWS_PER_IGDB_VOTE = 200;
 
 /**
  * Brings the catalog in line with the games, foldings and scores. Only rows that differ are written.
@@ -20,7 +16,7 @@ export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void
   let after = 0;
   for (;;) {
     const games = await tx<{ id: number; name: string }[]>`
-      select g.id, g.name from games g
+      select g.id, coalesce(x.name, g.name) as name from games g left join corrections x on x.game_id = g.id
       where g.id > ${after} and g.removed_at is null
         and not exists (select from foldings f where f.game_id = g.id)
       order by g.id limit ${BATCH}`;
@@ -33,22 +29,27 @@ export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void
   await tx`delete from catalog c where not exists (select from listed l where l.game_id = c.game_id)`;
   await tx`
     insert into catalog
-    select g.id, g.name, l.sort_name, g.slug, g.type_id, g.cover_image_id,
-      r.date, coalesce(r.precision, 'unknown'), r.label, extract(year from r.date)::smallint,
-      g.genre_ids, g.theme_ids, g.platform_ids, ${EROTIC_THEME} = any(g.theme_ids),
-      greatest(g.hypes + coalesce(v.igdb, 0), coalesce(v.steam, 0) / ${STEAM_REVIEWS_PER_IGDB_VOTE}),
+    select g.id, coalesce(x.name, g.name), l.sort_name, case when x.name is null then g.slug else replace(l.sort_name, ' ', '-') end, g.type_id, g.cover_image_id,
+      coalesce(make_date(said.year, 1, 1), r.date), case when said.year is not null then 'year' else coalesce(r.precision, 'unknown') end,
+      coalesce(said.year::text, r.label), coalesce(said.year, extract(year from r.date)::smallint),
+      g.genre_ids, g.theme_ids, coalesce(ported.platform_ids, g.platform_ids), ${EROTIC_THEME} = any(g.theme_ids) or g.keyword_ids && ${EROTIC_KEYWORDS}::int[],
+      ${popularityOf(tx)},
       ${scoreColumns(tx)}
     from listed l
     join games g on g.id = l.game_id
+    left join corrections x on x.game_id = g.id
     left join lateral (
       ${firstRelease(tx, tx`g.id`, today)}
     ) r on true
+    left join lateral (
+      select coalesce(x.release_year, (${yearFromWikidata(tx, today)})) as year where x.release_year is not null or r.date is null
+    ) said on true
+    left join (${countVotes(tx, heldVotes(tx))}) v on v.game_id = g.id
     left join (
-      select game_id,
-        (sum(vote_count) filter (where source = 'igdb'))::int as igdb,
-        (sum(vote_count) filter (where source = 'steam'))::int as steam
-      from observations where ended_at is null group by game_id
-    ) v on v.game_id = g.id
+      select f.main_game_id, array_agg(distinct platform order by platform) as platform_ids
+      from foldings f join games form on form.id in (f.game_id, f.main_game_id), unnest(form.platform_ids) platform
+      where f.kind = 'port' group by f.main_game_id
+    ) ported on ported.main_game_id = g.id
     left join game_scores s on s.game_id = g.id
     on conflict (game_id) do update set
       name = excluded.name, sort_name = excluded.sort_name, slug = excluded.slug, type_id = excluded.type_id,
@@ -61,7 +62,19 @@ export async function rebuildCatalog(tx: Transaction, today: Date): Promise<void
       critic_votes = excluded.critic_votes, player_votes = excluded.player_votes
     where catalog is distinct from excluded`;
   await countTerms(tx);
+  await countGames(tx);
 }
+
+/**
+ * The year that Wikidata has for a game `g` without any date on IGDB. Where both
+ * have one, 91 of 100 are the same. A game that somebody follows isn't out yet, and
+ * its year was a plan.
+ */
+const yearFromWikidata = (sql: Queryable, today: Date) => sql`
+  select i.release_year from external_ids e join wikidata_items i on i.item = e.external_id
+  where e.game_id = g.id and e.source = 'wikidata' and e.decision = 'verified' and i.release_year < ${today.getUTCFullYear()}
+    and g.hypes = 0 and coalesce(g.status_id not in (${GAME_STATUS.cancelled}, ${GAME_STATUS.rumored}), true)
+  limit 1`;
 
 /** The score columns of the catalog, in order. A game nobody has rated has no row in game_scores. */
 const scoreColumns = (sql: Queryable) => sql`
@@ -75,6 +88,13 @@ export async function refreshCatalogScores(tx: Transaction, gameIds: number[]): 
       (score_state, combined, critics, players, score_rank, critic_votes, player_votes) = (
         select ${scoreColumns(tx)} from (select 1) one left join game_scores s on s.game_id = c.game_id)
     where c.game_id = any(${gameIds}::int[])`;
+}
+
+/** For the start page, which would otherwise count the whole catalog for every visitor. */
+async function countGames(tx: Transaction): Promise<void> {
+  await tx`
+    update catalog_counts set (games, "both", critics, players) = (
+      select count(*), count(combined), count(critics), count(players) from catalog where not erotic)`;
 }
 
 /** How many listed games carry each filterable term, so filters can leave out what leads nowhere. */
@@ -104,12 +124,16 @@ export async function rebuildSearchNames(tx: Transaction): Promise<void> {
   for (;;) {
     const names = await tx<{ source_game_id: number; game_id: number; kind: string; name: string }[]>`
       select g.id as source_game_id, coalesce(f.main_game_id, g.id) as game_id,
-        case when f.game_id is not null then 'folded' when n.main then 'name' else 'alternative' end as kind,
+        -- A port that is the same game has the same names. Those it was sold under elsewhere find the game too.
+        case when f.kind <> 'port' then 'folded' when f.game_id is null and n.main then 'name' else 'alternative' end as kind,
         n.name
       from (select id, name from games where id > ${after} and removed_at is null order by id limit ${BATCH}) g
       left join foldings f on f.game_id = g.id
+      left join corrections x on x.game_id = g.id
       cross join lateral (
-        select g.name, true as main
+        select coalesce(x.name, g.name) as name, true as main
+        union all
+        select g.name, false where x.name is not null
         union all
         select a.name, false from alternative_names a where a.game_id = g.id and ${isProgramFile(tx)} is not true
         union all

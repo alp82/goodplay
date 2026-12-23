@@ -13,11 +13,11 @@ From its terms to its credit on the page.
 5. **Make a match, and doubt it.** An id counts for a game only when it is `verified` in `external_ids`. Two signs have to agree, such as the id and the name. Name and year alone only propose, and `npm run match` lets a person decide. A person's decision is never overwritten. See [`core/matching/`](../../core/matching/). *Done when* a test with a wrong id stays without a match.
 6. **Calculate from it in `rebuildAll`**, after the matches. Nothing is calculated while importing, except what a single answer changes.
 7. **Show it with its credit.** The places are below. Links to a source stay without `nofollow`. *Done when* every page that shows its data links to it.
-8. **Run it on the real catalog** with a small `--limit`, and look at 50 matches by hand. Write down how many were wrong.
+8. **Run it on the real catalog** with a small `--limit`, and look at 50 matches by hand. Write down how many were wrong. Then `npm run rebuild` and `npm run audit`, which says what got worse.
 
 ## When it has scores
 
-`Source` in [`observations.ts`](../../core/scoring/observations.ts), a migration for the check on `observations.source`, a rule in `SOURCE_RULES` in [`score.ts`](../../core/scoring/score.ts), and `recordObservations` for each answer. Two sources of players are brought to one scale first, as Steam's are. Types lead you to the names in `about.tsx` and `game.tsx`.
+`Source` in [`observations.ts`](../../core/scoring/observations.ts), a migration for the check on `observations.source`, a rule in `SOURCE_RULES` in [`score.ts`](../../core/scoring/score.ts), and `recordObservations` for each answer. Whether its votes for an edition also count for the main game stands in [`votes.ts`](../../core/scoring/votes.ts). Two sources of players are brought to one scale first, as Steam's are. Types lead you to the names in `about.tsx` and `game.tsx`.
 
 ## Where the credit goes
 

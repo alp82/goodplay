@@ -1,0 +1,554 @@
+way	text	name	year	place
+short	gta 5	Grand Theft Auto V	2013	1
+short	gta v	Grand Theft Auto V	2013	1
+short	gta5	Grand Theft Auto V	2013	1
+short	gta 6	Grand Theft Auto VI	2026	1
+short	gta 4	Grand Theft Auto IV	2008	1
+short	gta 3	Grand Theft Auto III	2001	1
+short	gta san andreas	Grand Theft Auto: San Andreas	2004	1
+short	gta sa	Grand Theft Auto: San Andreas	2004	1
+short	gta vice city	Grand Theft Auto: Vice City	2002	1
+short	gta vc	Grand Theft Auto: Vice City	2002	1
+short	gta 2	Grand Theft Auto 2	1999	1
+short	botw	The Legend of Zelda: Breath of the Wild	2017	1
+short	totk	The Legend of Zelda: Tears of the Kingdom	2023	1
+short	zelda botw	The Legend of Zelda: Breath of the Wild	2017	1
+short	oot	The Legend of Zelda: Ocarina of Time	1998	1
+short	alttp	The Legend of Zelda: A Link to the Past	1991	1
+short	ff7	Final Fantasy VII	1997	1
+short	ffvii	Final Fantasy VII	1997	1
+short	ff7 remake	Final Fantasy VII Remake	2020	1
+short	ff6	Final Fantasy VI	1994	1
+short	ff10	Final Fantasy X	2001	1
+short	ffx	Final Fantasy X	2001	1
+short	ff9	Final Fantasy IX	2000	1
+short	ff14	Final Fantasy XIV Online	2013	1
+short	ff15	Final Fantasy XV	2016	1
+short	ff16	Final Fantasy XVI	2023	1
+short	ff8	Final Fantasy VIII	1999	1
+short	ff12	Final Fantasy XII	2006	1
+short	cod mw2	Call of Duty: Modern Warfare 2	2009	3
+short	cod mw	Call of Duty: Modern Warfare	2019	3
+short	cod 4	Call of Duty 4: Modern Warfare	2007	1
+short	cod4	Call of Duty 4: Modern Warfare	2007	1
+short	cod waw	Call of Duty: World at War	2008	1
+short	cod black ops	Call of Duty: Black Ops	2010	1
+short	cod bo2	Call of Duty: Black Ops II	2012	1
+short	cod ghosts	Call of Duty: Ghosts	2013	1
+short	cod warzone	Call of Duty: Warzone	2020	1
+short	csgo	Counter-Strike: Global Offensive	2012	3
+short	cs go	Counter-Strike: Global Offensive	2012	3
+short	cs2	Counter-Strike 2	2023	1
+short	cs 1.6	Counter-Strike	2000	1
+short	tf2	Team Fortress 2	2007	1
+short	hl2	Half-Life 2	2004	1
+short	l4d2	Left 4 Dead 2	2009	1
+short	l4d	Left 4 Dead	2008	3
+short	rdr2	Red Dead Redemption 2	2018	1
+short	rdr 2	Red Dead Redemption 2	2018	1
+short	rdr	Red Dead Redemption	2010	3
+short	tlou	The Last of Us	2013	1
+short	tlou2	The Last of Us Part II	2020	1
+short	tlou 2	The Last of Us Part II	2020	1
+short	mgs	Metal Gear Solid	1998	3
+short	mgs3	Metal Gear Solid 3: Snake Eater	2004	1
+short	mgs 2	Metal Gear Solid 2: Sons of Liberty	2001	1
+short	mgsv	Metal Gear Solid V: The Phantom Pain	2015	1
+short	mgs5	Metal Gear Solid V: The Phantom Pain	2015	1
+short	re4	Resident Evil 4	2005	3
+short	re4 remake	Resident Evil 4	2023	1
+short	re2 remake	Resident Evil 2	2019	1
+short	re2	Resident Evil 2	2019	3
+short	re7	Resident Evil 7: Biohazard	2017	1
+short	re8	Resident Evil Village	2021	1
+short	re5	Resident Evil 5	2009	1
+short	bg3	Baldur's Gate III	2023	1
+short	baldurs gate 3	Baldur's Gate III	2023	1
+short	bg2	Baldur's Gate II: Shadows of Amn	2000	1
+short	tw3	The Witcher 3: Wild Hunt	2015	1
+short	witcher 3	The Witcher 3: Wild Hunt	2015	1
+short	wow	World of Warcraft	2004	1
+short	lol	League of Legends	2009	1
+short	poe	Path of Exile	2013	3
+short	poe2	Path of Exile 2	2026	1
+short	kotor	Star Wars: Knights of the Old Republic	2003	1
+short	swtor	Star Wars: The Old Republic	2011	1
+short	fnv	Fallout: New Vegas	2010	1
+short	fallout nv	Fallout: New Vegas	2010	1
+short	fo4	Fallout 4	2015	1
+short	fnaf	Five Nights at Freddy's	2014	1
+short	ddlc	Doki Doki Literature Club!	2017	1
+short	dbd	Dead by Daylight	2016	1
+short	pubg	PUBG: Battlegrounds	2017	1
+short	acnh	Animal Crossing: New Horizons	2020	1
+short	ac new horizons	Animal Crossing: New Horizons	2020	1
+short	smo	Super Mario Odyssey	2017	1
+short	smb3	Super Mario Bros. 3	1988	1
+short	sm64	Super Mario 64	1996	1
+short	mario 64	Super Mario 64	1996	1
+short	ssbu	Super Smash Bros. Ultimate	2018	1
+short	ssbm	Super Smash Bros. Melee	2001	1
+short	smash ultimate	Super Smash Bros. Ultimate	2018	1
+short	smash bros melee	Super Smash Bros. Melee	2001	1
+short	mk8	Mario Kart 8	2014	1
+short	mario kart 8	Mario Kart 8	2014	1
+short	mk11	Mortal Kombat 11	2019	1
+short	nfs most wanted	Need for Speed: Most Wanted	2005	3
+short	nfs underground 2	Need for Speed: Underground 2	2004	1
+short	nfsu2	Need for Speed: Underground 2	2004	1
+short	nfs heat	Need for Speed: Heat	2019	1
+short	r6 siege	Rainbow Six Siege	2015	1
+short	r6s	Rainbow Six Siege	2015	1
+short	eu4	Europa Universalis IV	2013	1
+short	hoi4	Hearts of Iron IV	2016	1
+short	ck3	Crusader Kings III	2020	1
+short	civ 6	Sid Meier's Civilization VI	2016	1
+short	civ 5	Sid Meier's Civilization V	2010	1
+short	civ vi	Sid Meier's Civilization VI	2016	1
+short	civ v	Sid Meier's Civilization V	2010	1
+short	civ 4	Sid Meier's Civilization IV	2005	1
+short	aoe2	Age of Empires II: The Age of Kings	1999	3
+short	aoe 2	Age of Empires II: The Age of Kings	1999	3
+short	aoe4	Age of Empires IV	2021	1
+short	p5r	Persona 5 Royal	2019	1
+short	p4g	Persona 4 Golden	2012	1
+short	kh2	Kingdom Hearts II	2005	1
+short	ds3	Dark Souls III	2016	1
+short	dmc5	Devil May Cry 5	2019	1
+short	dmc 3	Devil May Cry 3: Dante's Awakening	2005	1
+short	sf6	Street Fighter 6	2023	1
+short	sf2	Street Fighter II: The World Warrior	1991	1
+short	gow ragnarok	God of War Ragnarök	2022	1
+short	gow 2018	God of War	2018	3
+short	sc2	StarCraft II: Wings of Liberty	2010	1
+short	d2	Diablo II	2000	3
+short	d4	Diablo IV	2023	1
+short	hots	Heroes of the Storm	2015	3
+short	tf 2	Team Fortress 2	2007	1
+short	bf1	Battlefield 1	2016	1
+short	bf4	Battlefield 4	2013	1
+short	bfbc2	Battlefield: Bad Company 2	2010	1
+short	bf 1942	Battlefield 1942	2002	1
+short	xcom 2	XCOM 2	2016	1
+short	me2	Mass Effect 2	2010	3
+short	kcd2	Kingdom Come: Deliverance II	2025	1
+short	ets2	Euro Truck Simulator 2	2012	1
+short	nms	No Man's Sky	2016	1
+short	stalker	S.T.A.L.K.E.R.: Shadow of Chernobyl	2007	1
+short	stalker 2	S.T.A.L.K.E.R. 2: Heart of Chornobyl	2024	1
+short	fez	Fez	2012	1
+short	thps2	Tony Hawk's Pro Skater 2	2000	1
+short	dkc	Donkey Kong Country	1994	1
+short	sotn	Castlevania: Symphony of the Night	1997	1
+short	expedition 33	Clair Obscur: Expedition 33	2025	1
+short	skyrim	The Elder Scrolls V: Skyrim	2011	1
+short	oblivion	The Elder Scrolls IV: Oblivion	2006	3
+short	morrowind	The Elder Scrolls III: Morrowind	2002	1
+short	vampire bloodlines	Vampire: The Masquerade - Bloodlines	2004	1
+short	silksong	Hollow Knight: Silksong	2025	1
+short	spiderman	Marvel's Spider-Man	2018	3
+short	miles morales	Marvel's Spider-Man: Miles Morales	2020	1
+short	ghost recon wildlands	Tom Clancy's Ghost Recon Wildlands	2017	1
+short	splinter cell	Tom Clancy's Splinter Cell	2002	1
+short	symphony of the night	Castlevania: Symphony of the Night	1997	1
+short	ocarina of time	The Legend of Zelda: Ocarina of Time	1998	1
+short	majoras mask	The Legend of Zelda: Majora's Mask	2000	1
+short	wind waker	The Legend of Zelda: The Wind Waker	2002	1
+short	twilight princess	The Legend of Zelda: Twilight Princess	2006	1
+short	links awakening	The Legend of Zelda: Link's Awakening	1993	3
+short	snake eater	Metal Gear Solid 3: Snake Eater	2004	3
+short	blood money	Hitman: Blood Money	2006	2
+short	black flag	Assassin's Creed IV: Black Flag	2013	1
+short	phantom pain	Metal Gear Solid V: The Phantom Pain	2015	1
+short	red alert 2	Command & Conquer: Red Alert 2	2000	1
+short	brood war	StarCraft	1998	1
+short	breath of the wild	The Legend of Zelda: Breath of the Wild	2017	1
+short	tears of the kingdom	The Legend of Zelda: Tears of the Kingdom	2023	1
+typo	skyrm	The Elder Scrolls V: Skyrim	2011	1
+typo	witcher 3 wild hnut	The Witcher 3: Wild Hunt	2015	1
+typo	wticher	The Witcher	2007	3
+typo	minecarft	Minecraft: Java Edition	2011	3
+typo	mincraft	Minecraft: Java Edition	2011	3
+typo	fornite	Fortnite	2020	1
+typo	fortnight	Fortnite	2020	3
+typo	cyberpnuk 2077	Cyberpunk 2077	2020	1
+typo	cyber punk	Cyberpunk 2077	2020	1
+typo	stardew vally	Stardew Valley	2016	1
+typo	stardw valley	Stardew Valley	2016	1
+typo	hallow knight	Hollow Knight	2017	1
+typo	hollow night	Hollow Knight	2017	1
+typo	eldin ring	Elden Ring	2022	1
+typo	eldenring	Elden Ring	2022	1
+typo	dark sous	Dark Souls	2011	3
+typo	bloodbourne	Bloodborne	2015	1
+typo	bloodborn	Bloodborne	2015	1
+typo	assasins creed	Assassin's Creed	2007	1
+typo	assassins cred 2	Assassin's Creed II	2009	1
+typo	resident evel 4	Resident Evil 4	2005	3
+typo	final fantacy 7	Final Fantasy VII	1997	1
+typo	metal gaer solid	Metal Gear Solid	1998	1
+typo	half live 2	Half-Life 2	2004	1
+typo	counterstrike	Counter-Strike	2000	3
+typo	conter strike	Counter-Strike	2000	3
+typo	baldurs gate	Baldur's Gate	1998	3
+typo	balders gate 3	Baldur's Gate III	2023	1
+typo	legend of zleda	The Legend of Zelda	1986	3
+typo	ocarina of tiem	The Legend of Zelda: Ocarina of Time	1998	1
+typo	uncharterd 4	Uncharted 4: A Thief's End	2016	1
+typo	red dead redemtion 2	Red Dead Redemption 2	2018	1
+typo	red dead redepmtion	Red Dead Redemption	2010	3
+typo	bioshok	BioShock	2007	1
+typo	bio shock infinite	BioShock Infinite	2013	1
+typo	borderland 2	Borderlands 2	2012	1
+typo	disco elisium	Disco Elysium	2019	1
+typo	sekrio	Sekiro: Shadows Die Twice	2019	1
+typo	horizon zero down	Horizon Zero Dawn	2017	1
+typo	gost of tsushima	Ghost of Tsushima	2020	1
+typo	ghost of tushima	Ghost of Tsushima	2020	1
+typo	subnatica	Subnautica	2018	1
+typo	teraria	Terraria	2011	1
+typo	undertail	Undertale	2015	1
+typo	cup head	Cuphead	2017	1
+typo	celest	Celeste	2018	1
+typo	pokemon ruby and saphire	Pokémon Ruby Version	2002	3
+typo	starcaft	StarCraft	1998	1
+typo	diabolo 2	Diablo II	2000	1
+typo	warcaft 3	Warcraft III: Reign of Chaos	2002	1
+typo	age of empire 2	Age of Empires II: The Age of Kings	1999	3
+typo	civilisation 6	Sid Meier's Civilization VI	2016	1
+typo	tetriss	Tetris	1989	3
+typo	pac men	Pac-Man	1980	1
+typo	pacman	Pac-Man	1980	1
+typo	super maro bros	Super Mario Bros.	1985	1
+typo	sonic the hedghog	Sonic the Hedgehog	1991	1
+typo	mortal combat	Mortal Kombat	1992	3
+typo	street figther 2	Street Fighter II: The World Warrior	1991	1
+typo	donky kong country	Donkey Kong Country	1994	1
+typo	kindom hearts	Kingdom Hearts	2002	1
+typo	god of war ragnorak	God of War Ragnarök	2022	1
+typo	persona 5 royale	Persona 5 Royal	2019	1
+typo	neir automata	Nier: Automata	2017	1
+typo	deathstranding	Death Stranding	2019	1
+typo	alan wak	Alan Wake	2010	3
+typo	valhiem	Valheim	2026	1
+typo	phasmafobia	Phasmophobia	2020	1
+typo	amoung us	Among Us	2018	1
+typo	rocket leage	Rocket League	2015	1
+typo	overwach	Overwatch	2016	3
+typo	leauge of legends	League of Legends	2009	1
+typo	heartstone	Hearthstone	2014	1
+typo	outer wild	Outer Wilds	2019	1
+typo	slay the spyre	Slay the Spire	2019	1
+typo	factoro	Factorio	2020	1
+typo	rimwold	RimWorld	2018	1
+typo	kerbal space progam	Kerbal Space Program	2015	1
+typo	plants vs zombis	Plants vs. Zombies	2009	1
+typo	angri birds	Angry Birds	2009	1
+typo	gran tourismo	Gran Turismo	1997	3
+typo	crash bandicot	Crash Bandicoot	1996	1
+typo	shadow of the collosus	Shadow of the Colossus	2005	1
+typo	psyconauts	Psychonauts	2005	1
+typo	monster huner world	Monster Hunter: World	2018	1
+typo	helldivers2	Helldivers 2	2024	1
+typo	black mith wukong	Black Myth: Wukong	2024	1
+typo	balatr	Balatro	2024	1
+typo	vampire survivers	Vampire Survivors	2022	1
+numeral	final fantasy 7	Final Fantasy VII	1997	1
+numeral	final fantasy 10	Final Fantasy X	2001	1
+numeral	final fantasy x	Final Fantasy X	2001	1
+numeral	final fantasy 13	Final Fantasy XIII	2009	1
+numeral	final fantasy 1	Final Fantasy	1987	1
+numeral	grand theft auto 5	Grand Theft Auto V	2013	1
+numeral	grand theft auto 4	Grand Theft Auto IV	2008	1
+numeral	diablo 2	Diablo II	2000	1
+numeral	diablo 3	Diablo III	2012	1
+numeral	civilization 5	Sid Meier's Civilization V	2010	1
+numeral	dark souls 2	Dark Souls II	2014	1
+numeral	dark souls 3	Dark Souls III	2016	1
+numeral	portal ii	Portal 2	2011	1
+numeral	half life ii	Half-Life 2	2004	1
+numeral	street fighter 4	Street Fighter IV	2008	3
+numeral	dragon quest 8	Dragon Quest VIII: Journey of the Cursed King	2004	1
+numeral	dragon quest 11	Dragon Quest XI: Echoes of an Elusive Age	2017	3
+numeral	age of empires 3	Age of Empires III	2005	3
+numeral	red dead redemption ii	Red Dead Redemption 2	2018	1
+numeral	fallout iii	Fallout 3	2008	1
+numeral	silent hill two	Silent Hill 2	2001	3
+numeral	the last of us 2	The Last of Us Part II	2020	1
+numeral	god of war 3	God of War III	2010	1
+numeral	assassins creed 3	Assassin's Creed III	2012	1
+numeral	baldurs gate 2	Baldur's Gate II: Shadows of Amn	2000	1
+numeral	hades 2	Hades II	2025	1
+numeral	alan wake 2	Alan Wake II	2023	1
+numeral	quake 3	Quake III Arena	1999	1
+numeral	warcraft 2	Warcraft II: Tides of Darkness	1995	1
+numeral	soul calibur 2	Soulcalibur II	2002	1
+numeral	kingdom hearts 3	Kingdom Hearts III	2019	1
+numeral	left four dead 2	Left 4 Dead 2	2009	1
+numeral	xenoblade chronicles iii	Xenoblade Chronicles 3	2022	1
+numeral	resident evil iv	Resident Evil 4	2005	3
+numeral	mega man 10	Mega Man 10	2010	1
+numeral	mega man x	Mega Man X	1993	1
+numeral	tekken iii	Tekken 3	1997	1
+numeral	crusader kings 2	Crusader Kings II	2012	1
+accent	legend of zelda ocarina of time	The Legend of Zelda: Ocarina of Time	1998	1
+accent	pokemon red	Pokémon Red Version	1996	1
+accent	pokemon emerald	Pokémon Emerald Version	2004	1
+accent	pokemon go	Pokémon GO	2016	1
+accent	okami	Ōkami	2006	1
+accent	god of war ragnarok	God of War Ragnarök	2022	1
+accent	last of us	The Last of Us	2013	1
+accent	elder scrolls 5 skyrim	The Elder Scrolls V: Skyrim	2011	1
+accent	sims	The Sims	2000	3
+accent	sims 4	The Sims 4	2014	1
+accent	walking dead	The Walking Dead	2012	1
+accent	binding of isaac	The Binding of Isaac	2011	3
+accent	stanley parable	The Stanley Parable	2013	1
+accent	witness	The Witness	2016	1
+accent	oregon trail	The Oregon Trail	1971	3
+accent	secret of monkey island	The Secret of Monkey Island	1990	1
+accent	marvels spider man	Marvel's Spider-Man	2018	1
+accent	dont starve	Don't Starve	2013	1
+accent	no mans sky	No Man's Sky	2016	1
+accent	tony hawks pro skater	Tony Hawk's Pro Skater	1999	1
+accent	half life	Half-Life	1998	1
+accent	halflife	Half-Life	1998	1
+accent	papers please	Papers, Please	2013	1
+accent	ori and the blind forrest	Ori and the Blind Forest	2015	1
+accent	ratchet and clank	Ratchet & Clank	2002	3
+accent	banjo kazooie	Banjo-Kazooie	1998	1
+accent	brutal legend	Brütal Legend	2009	1
+accent	doki doki literature club	Doki Doki Literature Club!	2017	1
+accent	super mario brothers	Super Mario Bros.	1985	1
+accent	world of warcraft wrath of the lich king	World of Warcraft	2004	1
+accent	witcher 3 blood and wine	The Witcher 3: Wild Hunt	2015	1
+accent	skyrim special edition	The Elder Scrolls V: Skyrim - Special Edition	2016	1
+accent	fallout 3 goty	Fallout 3	2008	1
+language	ファイナルファンタジーvii	Final Fantasy VII	1997	1
+language	ファイナルファンタジー7	Final Fantasy VII	1997	3
+language	ゼルダの伝説 時のオカリナ	The Legend of Zelda: Ocarina of Time	1998	1
+language	ゼルダの伝説	The Legend of Zelda	1986	3
+language	スーパーマリオブラザーズ	Super Mario Bros.	1985	1
+language	スーパーマリオ64	Super Mario 64	1996	1
+language	どうぶつの森	Animal Crossing	2002	3
+language	あつまれ どうぶつの森	Animal Crossing: New Horizons	2020	1
+language	モンスターハンターワールド	Monster Hunter: World	2018	1
+language	ダークソウル	Dark Souls	2011	3
+language	エルデンリング	Elden Ring	2022	1
+language	ポケットモンスター 赤	Pokémon Red Version	1996	1
+language	バイオハザード	Resident Evil	1996	3
+language	バイオハザード4	Resident Evil 4	2005	3
+language	biohazard	Resident Evil	1996	3
+language	龍が如く	Yakuza	2005	3
+language	ryu ga gotoku	Yakuza	2005	3
+language	クロノトリガー	Chrono Trigger	1995	1
+language	逆転裁判	Phoenix Wright: Ace Attorney	2005	3
+language	gyakuten saiban	Phoenix Wright: Ace Attorney	2001	3
+language	ドラゴンクエストviii	Dragon Quest VIII: Journey of the Cursed King	2004	1
+language	東方紅魔郷	Touhou Koumakyou: The Embodiment of Scarlet Devil	2002	1
+language	艦隊これくしょん	Kantai Collection	2013	1
+language	黑神话悟空	Black Myth: Wukong	2024	1
+language	黑神话：悟空	Black Myth: Wukong	2024	1
+language	原神	Genshin Impact	2020	1
+language	王者荣耀	Honor of Kings	2015	2
+language	崩坏：星穹铁道	Honkai: Star Rail	2023	1
+language	只狼	Sekiro: Shadows Die Twice	2019	1
+language	英雄联盟	League of Legends	2009	1
+language	塞尔达传说 旷野之息	The Legend of Zelda: Breath of the Wild	2017	1
+language	我的世界	Minecraft: Java Edition	2011	3
+language	배틀그라운드	PUBG: Battlegrounds	2017	1
+language	리니지	Lineage	1998	3
+language	메이플스토리	MapleStory	2003	1
+language	로스트아크	Lost Ark	2019	1
+language	검은사막	Black Desert Online	2014	1
+language	리그 오브 레전드	League of Legends	2009	1
+language	스타크래프트	StarCraft	1998	3
+language	ведьмак 3	The Witcher 3: Wild Hunt	2015	1
+language	ведьмак	The Witcher	2007	3
+language	сталкер	S.T.A.L.K.E.R.: Shadow of Chernobyl	2007	3
+language	с.т.а.л.к.е.р.	S.T.A.L.K.E.R.: Shadow of Chernobyl	2007	3
+language	герои меча и магии 3	Heroes of Might and Magic III: The Restoration of Erathia	1999	1
+language	космические рейнджеры	Space Rangers	2002	1
+language	тетрис	Tetris	1989	3
+language	wiedźmin 3	The Witcher 3: Wild Hunt	2015	1
+language	wiedzmin	The Witcher	2007	3
+language	die siedler	The Settlers	1993	3
+language	siedler 3	The Settlers III	1998	1
+language	die siedler 2	The Settlers II: Veni, Vidi, Vici	1996	3
+language	anno 1602	Anno 1602: Creation of a New World	1998	1
+language	harry potter und der stein der weisen	Harry Potter and the Sorcerer's Stone	2001	1
+language	harry potter à l'école des sorciers	Harry Potter and the Sorcerer's Stone	2001	3
+language	schlacht um mittelerde	The Lord of the Rings: The Battle for Middle-earth	2004	1
+language	la abadia del crimen	La Abadía del Crimen	1987	1
+language	les chevaliers de baphomet	Broken Sword: The Shadow of the Templars	1996	1
+language	baphomets fluch	Broken Sword: The Shadow of the Templars	1996	1
+language	edna bricht aus	Edna & Harvey: The Breakout	2008	1
+language	geheimakte tunguska	Secret Files: Tunguska	2006	1
+language	profesor layton y la villa misteriosa	Professor Layton and the Curious Village	2007	1
+language	donjons et dragons baldur's gate	Baldur's Gate	1998	3
+language	mount and blade türkçe	Mount & Blade	2008	3
+language	pes 6	Pro Evolution Soccer 6	2006	1
+language	winning eleven 7	World Soccer: Winning Eleven 7	2003	3
+series	zelda	The Legend of Zelda: Breath of the Wild	2017	3
+series	mario	Super Mario 64	1996	3
+series	mario kart	Mario Kart 8	2014	3
+series	pokemon	Pokémon Red Version	1996	3
+series	final fantasy	Final Fantasy	1987	1
+series	call of duty	Call of Duty	2003	1
+series	assassins creed	Assassin's Creed	2007	1
+series	grand theft auto	Grand Theft Auto V	2013	3
+series	gta	Grand Theft Auto V	2013	3
+series	halo	Halo: Combat Evolved	2001	3
+series	resident evil	Resident Evil	1996	2
+series	metal gear	Metal Gear	1987	3
+series	uncharted	Uncharted 4: A Thief's End	2016	3
+series	the witcher	The Witcher	2007	1
+series	witcher	The Witcher 3: Wild Hunt	2015	3
+series	fallout	Fallout 4	2015	3
+series	elder scrolls	The Elder Scrolls V: Skyrim	2011	1
+series	dark souls	Dark Souls	2011	1
+series	souls	Dark Souls	2011	3
+series	tomb raider	Tomb Raider	2013	1
+series	civilization	Sid Meier's Civilization	1991	3
+series	total war	Total War: Warhammer III	2022	3
+series	persona	Persona 5	2016	3
+series	yakuza	Yakuza 0	2015	3
+series	dragon quest	Dragon Quest	1986	3
+series	castlevania	Castlevania	1986	1
+series	metroid	Metroid	1986	1
+series	mega man	Mega Man	1987	3
+series	sonic	Sonic the Hedgehog	1991	3
+series	street fighter	Street Fighter	1987	3
+series	mortal kombat	Mortal Kombat	1992	3
+series	need for speed	The Need for Speed	1994	3
+series	battlefield	Battlefield 6	2025	3
+series	fifa	FIFA 23	2022	3
+series	far cry	Far Cry	2004	3
+series	borderlands	Borderlands	2009	3
+series	bioshock	BioShock	2007	1
+series	mass effect	Mass Effect	2007	1
+series	dragon age	Dragon Age: Origins	2009	1
+series	starcraft	StarCraft	1998	1
+series	warcraft	Warcraft III: Reign of Chaos	2002	3
+series	age of empires	Age of Empires	1997	3
+series	hitman	Hitman	2016	1
+series	splinter cell chaos	Tom Clancy's Splinter Cell: Chaos Theory	2005	1
+series	silent hill	Silent Hill	1999	1
+series	monster hunter	Monster Hunter: World	2018	3
+series	monkey island	The Secret of Monkey Island	1990	3
+series	professor layton	Professor Layton and the Curious Village	2007	3
+series	ace attorney	Phoenix Wright: Ace Attorney	2005	3
+series	fire emblem	Fire Emblem: Three Houses	2019	3
+series	animal crossing	Animal Crossing	2002	3
+series	touhou	Touhou Koumakyou: The Embodiment of Scarlet Devil	2002	3
+series	hatsune miku	Hatsune Miku: Project Diva Mega Mix+	2022	3
+series	anno	Anno 1800	2019	3
+series	gothic	Gothic	2001	1
+series	rayman	Rayman	1995	3
+series	kirby	Kirby and the Forgotten Land	2022	3
+series	smash bros	Super Smash Bros. Ultimate	2018	3
+twin	doom	Doom	2016	1
+twin	doom 1993	Doom	1993	1
+twin	doom 2016	Doom	2016	1
+twin	doom	Doom	1993	3
+twin	god of war	God of War	2018	1
+twin	god of war	God of War	2005	3
+twin	god of war 2005	God of War	2005	1
+twin	resident evil 4 2023	Resident Evil 4	2023	1
+twin	resident evil 2 1998	Resident Evil 2	1998	1
+twin	resident evil 2 2019	Resident Evil 2	2019	1
+twin	prey	Prey	2017	1
+twin	prey	Prey	2006	3
+twin	prey 2006	Prey	2006	1
+twin	tomb raider	Tomb Raider	1996	3
+twin	tomb raider 1996	Tomb Raider	1996	1
+twin	need for speed most wanted	Need for Speed: Most Wanted	2012	3
+twin	need for speed most wanted 2012	Need for Speed: Most Wanted	2012	1
+twin	modern warfare 2 2022	Call of Duty: Modern Warfare II	2022	1
+twin	mortal kombat 2011	Mortal Kombat	2011	1
+twin	thief	Thief	2014	3
+twin	thief	Thief: The Dark Project	1998	3
+twin	star wars battlefront 2	Star Wars Battlefront II	2017	3
+twin	battlefront 2 2005	Star Wars: Battlefront II	2005	1
+twin	silent hill 2 remake	Silent Hill 2	2024	1
+twin	dead space	Dead Space	2008	3
+twin	dead space remake	Dead Space	2023	1
+twin	dead space 2023	Dead Space	2023	1
+twin	demons souls	Demon's Souls	2009	3
+twin	demons souls remake	Demon's Souls	2020	1
+twin	medal of honor	Medal of Honor	1999	3
+twin	hitman 2	Hitman 2	2018	1
+twin	saints row	Saints Row	2006	3
+twin	spyro	Spyro the Dragon	1998	3
+twin	alone in the dark	Alone in the Dark	1992	3
+twin	alone in the dark 1992	Alone in the Dark	1992	1
+twin	shadow of the colossus	Shadow of the Colossus	2005	3
+twin	shadow of the colossus 2018	Shadow of the Colossus	2018	1
+twin	links awakening 2019	The Legend of Zelda: Link's Awakening	2019	1
+twin	ratchet and clank 2016	Ratchet & Clank	2016	1
+twin	snake	Snake	1998	1
+twin	tetris	Tetris	1989	1
+word	inside	Inside	2016	1
+word	limbo	Limbo	2010	1
+word	journey	Journey	2012	1
+word	control	Control	2019	1
+word	rust	Rust	2018	1
+word	myst	Myst	1993	1
+word	portal	Portal	2007	1
+word	hades	Hades	2020	1
+word	braid	Braid	2008	1
+word	flower	Flower	2009	1
+word	abzu	Abzû	2016	1
+word	firewatch	Firewatch	2016	1
+word	stray	Stray	2022	1
+word	tunic	Tunic	2022	1
+word	cocoon	Cocoon	2023	1
+word	rage	Rage	2011	1
+word	spore	Spore	2008	1
+word	black	Black	2006	3
+word	bully	Bully	2006	1
+word	peggle	Peggle	2007	1
+word	quake	Quake	1996	1
+word	unreal	Unreal	1998	1
+word	diablo	Diablo	1996	1
+word	pong	Pong	1972	1
+word	centipede	Centipede	1981	3
+word	defender	Defender	1981	3
+word	the forest	The Forest	2018	1
+word	the witness	The Witness	2016	1
+word	it takes two	It Takes Two	2021	1
+word	a way out	A Way Out	2018	1
+word	gone home	Gone Home	2013	1
+word	what remains of edith finch	What Remains of Edith Finch	2017	1
+word	outlast	Outlast	2013	1
+word	superhot	SUPERHOT	2016	1
+word	vvvvvv	VVVVVV	2010	1
+word	n	N	2004	3
+word	e.t.	E.T. the Extra-Terrestrial	1982	3
+word	1942	1942	1984	1
+word	2048	2048	2014	1
+word	1080 snowboarding	1080° Snowboarding	1998	1
+word	ico	Ico	2001	1
+word	rez	Rez	2001	1
+word	elite	Elite	1984	3
+word	fable	Fable	2004	2
+word	destiny	Destiny	2014	3
+word	peak	Peak	2025	1
+word	repo	R.E.P.O.	2025	1
+word	balatro	Balatro	2024	1
+partial	stardew	Stardew Valley	2016	1
+partial	cyberpunk	Cyberpunk 2077	2020	1
+partial	terra	Terraria	2011	3
+partial	minecr	Minecraft: Java Edition	2011	3
+partial	the last of	The Last of Us	2013	1
+partial	red dead	Red Dead Redemption 2	2018	3
+partial	disco	Disco Elysium	2019	1
+partial	half	Half-Life 2	2004	3
+partial	elden	Elden Ring	2022	1
+partial	hollow kn	Hollow Knight	2017	1
+partial	ghost of	Ghost of Tsushima	2020	1
+partial	super mario	Super Mario 64	1996	3
+partial	valor	Valorant	2020	3
+partial	under	Undertale	2015	3
+partial	oxenfr	Oxenfree	2016	1
+partial	eart	EarthBound	1994	3
