@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { askNext } from "../core/taste/ask.ts";
 import { levelOf, placeOf, reasonsFor } from "../core/taste/match.ts";
+import { TasteSpace } from "../core/taste/space.ts";
 import { againstOf, strandsOf } from "../core/taste/strands.ts";
 import type { Shelf, Taste } from "../core/taste/taste.ts";
 import { strandOf, wallFor } from "../core/taste/wall.ts";
@@ -16,6 +17,34 @@ const ordered = ({ value, known }: Taste) => [...value.keys()].filter((row) => !
 const kinds = (rows: number[]) => rows.map(kindOf);
 const only = (kind: Kind, count: number) => Array(count).fill(kind);
 const hung = (one: Taste, change?: Parameters<typeof wallFor>[2]) => wallFor(one, strandsOf(one), change);
+
+describe("comparing a game with all others", () => {
+  test.for([3, 14, 72])("says the same as comparing them one by one, with %i games", async (count) => {
+    const some = await makeFeel(count);
+    const [atOnce, oneByOne] = [new TasteSpace(some), new TasteSpace(some)];
+    for (const row of new Set([0, count - 1])) {
+      const all = atOnce.withAll(row);
+      expect(all).toHaveLength(count);
+      for (const [other, alike] of all.entries()) expect(alike).toBeCloseTo(oneByOne.between(row, other), 5);
+      expect(all[row]).toBeCloseTo(1, 5);
+    }
+  });
+
+  test("lets others have their turn after each game, and only for what is new", async () => {
+    const space = new TasteSpace(feel);
+    const turnsFor = async (rows: number[]) => {
+      let turns = 0;
+      let done = false;
+      const other = () => void (done || ((turns += 1), setImmediate(other)));
+      setImmediate(other);
+      await space.compareAhead(rows);
+      done = true;
+      return turns;
+    };
+    expect(await turnsFor(rowsOf("farm", 0, 10))).toBeGreaterThanOrEqual(9);
+    expect(await turnsFor(rowsOf("farm", 0, 10))).toBe(0);
+  });
+});
 
 describe("what somebody said", () => {
   test("puts games like the loved ones first, and those like the ones that weren't for them last", () => {

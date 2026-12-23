@@ -79,9 +79,12 @@ function famousOf(space: TasteSpace, shelf: Shelf): Famous {
     const rows = [...popularity.keys()].toSorted((a, b) => popularity[b]! - popularity[a]! || a - b).slice(0, BEST_KNOWN);
     const size = rows.map((row) => Math.log(popularity[row]! + 1));
     const [most, least] = [size[0]!, size.at(-1)!];
+    const near = new Float32Array(rows.length ** 2);
+    for (const [a, one] of rows.entries()) {
+      for (let b = a; b < rows.length; b += 1) near[a * rows.length + b] = near[b * rows.length + a] = says(space, shelf, one, rows[b]!);
+    }
     famousOnes.set(space, (famous = {
-      rows, renown: size.map((one) => (most > least ? (one - least) / (most - least) : 1)), good: rows.map((row) => Math.min(1, Math.max(0, quality[row]! / HARDLY_ANY))),
-      near: Float32Array.from({ length: rows.length ** 2 }, (_, at) => says(space, shelf, rows[Math.floor(at / rows.length)]!, rows[at % rows.length]!)),
+      rows, renown: size.map((one) => (most > least ? (one - least) / (most - least) : 1)), good: rows.map((row) => Math.min(1, Math.max(0, quality[row]! / HARDLY_ANY))), near,
     }));
   }
   return famous;

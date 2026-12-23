@@ -26,7 +26,7 @@ const STAYS = Float64Array.from({ length: 100 }, (_, years) => 1 - FADES + FADES
 /** A trait that was corrected moves a game that is all about it by this much. */
 const LEANS: Record<Leaning, number> = { for: 0.3, either: 0, against: -0.6 };
 /** More verdicts than these only make the same answer slower. The newest count. */
-const MOST_LOOKED_AT = 200;
+export const MOST_LOOKED_AT = 200;
 
 export interface Known {
   row: number;

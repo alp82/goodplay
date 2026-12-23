@@ -16,13 +16,13 @@ export const rowOf = (kind: Kind, nth: number) => NAMES.indexOf(kind) * OF_A_KIN
 export const rowsOf = (kind: Kind, from: number, count: number) => Array.from({ length: count }, (_, index) => rowOf(kind, from + index));
 export const kindOf = (row: number): Kind => NAMES[Math.floor(row / OF_A_KIND)]!;
 
-/** Twelve games of each kind. Those of one kind are much alike, and no two are the same. */
-export async function makeFeel(): Promise<Feel> {
+/** Twelve games of each kind, or only the first so many of all. Those of one kind are much alike, and no two are the same. */
+export async function makeFeel(count = NAMES.length * OF_A_KIND): Promise<Feel> {
   const games = NAMES.flatMap((kind, at) => Array.from({ length: OF_A_KIND }, (_, nth) => ({
     gameId: 1000 * (at + 1) + nth, unknown: [],
     traits: Object.fromEntries(Object.entries(KINDS[kind]).map(([address, value], index) => [address, typeof value === "number" ? Math.min(10, Math.max(1, value + ((nth * 5 + index * 7) % 3) - 1)) : value])),
   })));
-  const prints = new Fingerprints(feelList(), games);
+  const prints = new Fingerprints(feelList(), games.slice(0, count));
   const common = await countAspects(prints);
   return { prints, common, likeness: await Likeness.of(prints, common) };
 }

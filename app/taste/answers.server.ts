@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { readCatalogQuery } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import type { Database } from "../../core/db/client.ts";
@@ -98,7 +99,12 @@ export async function gamesFor(sql: Database, form: TasteForm, { among, kind }: 
 async function dress(sql: Database, taste: Taste, places: Place[], shown: (row: number) => number): Promise<OwnGame[]> {
   const against = againstOf(taste);
   const unnamed = withoutWord(taste);
-  const reasons = places.map(({ row }) => reasonsFor(taste, against, row, unnamed));
+  const reasons: ReturnType<typeof reasonsFor>[] = [];
+  for (const { row } of places) {
+    reasons.push(reasonsFor(taste, against, row, unnamed));
+    // All of them together take a while, so the server goes on with other answers in between.
+    await setImmediate();
+  }
   const { gameIds } = taste.feel.prints;
   const named = reasons.flatMap(({ like, but }) => [...like, ...but.flatMap((one) => one.like ?? [])]).map((row) => gameIds[row]!);
   const cards = await readCards(sql, [...new Set([...places.map(({ row }) => shown(row)), ...named])]);

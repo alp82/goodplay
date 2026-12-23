@@ -1,7 +1,7 @@
 import { normalizeName } from "../catalog/names.ts";
 import type { Database } from "../db/client.ts";
 import { type Feel, readFeel } from "../feel/memory.ts";
-import { type Fit, type Known, learn } from "./learn.ts";
+import { type Fit, type Known, learn, MOST_LOOKED_AT } from "./learn.ts";
 import { type TasteSpace, spaceOf } from "./space.ts";
 import type { Leaning, TasteForm } from "./verdicts.ts";
 
@@ -67,6 +67,7 @@ export async function readTaste(sql: Database, form: TasteForm): Promise<Taste |
     const column = feel.prints.column.get(address);
     return column === undefined ? [] : [[column, leaning] as const];
   }));
+  await spaceOf(feel).compareAhead([...known.keys()].slice(-MOST_LOOKED_AT));
   return { ...tasteOf(feel, shelf, [...known.values()], leanings), waiting };
 }
 

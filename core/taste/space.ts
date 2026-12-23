@@ -1,3 +1,4 @@
+import { setImmediate } from "node:timers/promises";
 import { STRENGTH } from "../feel/commonness.ts";
 import { UNKNOWN } from "../feel/fingerprints.ts";
 import type { Feel } from "../feel/memory.ts";
@@ -59,6 +60,20 @@ export class TasteSpace {
     return all;
   }
 
+  /**
+   * Compares these games with all others beforehand, so that they are at hand
+   * right after. New fingerprints make all of that necessary again. For
+   * somebody with many games it takes a while, and the server goes on with other
+   * answers after each game. A single answer needs several such turns.
+   */
+  async compareAhead(rows: number[]): Promise<void> {
+    for (const row of rows.slice(-KEPT)) {
+      const isNew = !this.#kept.has(row);
+      this.withAll(row);
+      if (isNew) await setImmediate();
+    }
+  }
+
   /** The same as if these aspects were average in every game. */
   withAllBut(row: number, columns: number[]): Float32Array {
     const width = this.columns.length;
@@ -76,16 +91,44 @@ export class TasteSpace {
     return this.#kept.get(a)?.[b] ?? this.#kept.get(b)?.[a] ?? this.#multiply(a, b);
   }
 
+  /** Four games at a time, which takes half as long as one after the other. */
   #compare(row: number): Float32Array {
-    const all = new Float32Array(this.size);
-    for (let other = 0; other < this.size; other += 1) all[other] = this.#multiply(row, other);
+    const { size } = this;
+    const width = this.columns.length;
+    const arrows = this.#arrows;
+    const own = arrows.slice(row * width, (row + 1) * width);
+    const all = new Float32Array(size);
+    const inFours = size - (size % 4);
+    for (let other = 0; other < inFours; other += 4) {
+      const first = other * width;
+      const second = first + width;
+      const third = second + width;
+      const fourth = third + width;
+      let a = 0;
+      let b = 0;
+      let c = 0;
+      let d = 0;
+      for (let index = 0; index < width; index += 1) {
+        const part = own[index]!;
+        a += part * arrows[first + index]!;
+        b += part * arrows[second + index]!;
+        c += part * arrows[third + index]!;
+        d += part * arrows[fourth + index]!;
+      }
+      all[other] = a;
+      all[other + 1] = b;
+      all[other + 2] = c;
+      all[other + 3] = d;
+    }
+    for (let other = inFours; other < size; other += 1) all[other] = this.#multiply(row, other);
     return all;
   }
 
   #multiply(a: number, b: number): number {
     const width = this.columns.length;
+    const arrows = this.#arrows;
     let sum = 0;
-    for (let index = 0, x = a * width, y = b * width; index < width; index += 1, x += 1, y += 1) sum += this.#arrows[x]! * this.#arrows[y]!;
+    for (let index = 0, x = a * width, y = b * width; index < width; index += 1, x += 1, y += 1) sum += arrows[x]! * arrows[y]!;
     return sum;
   }
 }
