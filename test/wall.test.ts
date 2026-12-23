@@ -297,12 +297,13 @@ describe("the covers that run past before one stays", () => {
     expect(drawCovers(games.slice(0, 2), () => true).length).toBeGreaterThan(10);
   });
 
-  test("never show the same game twice in a row, and never pick the last one again", () => {
-    for (const some of [games, games.slice(0, 3), games.slice(0, 2)])
-      for (const covers of often(() => drawCovers(some, () => true, games[1]))) {
-        expect(covers.every(({ id }, index) => id !== covers[index - 1]?.id)).toBe(true);
-        expect(covers[0]!.id === 1 || some.length === 2).toBe(true);
-        if (some.length > 2) expect(covers.at(-1)!.id).not.toBe(1);
-      }
+  test("never show the same game twice in a row", () => {
+    const drawn = [games, games.slice(0, 3), games.slice(0, 2)].flatMap((some) => often(() => drawCovers(some, () => true, games[1])));
+    expect(drawn.every((covers) => covers.every(({ id }, index) => id !== covers[index - 1]?.id))).toBe(true);
+  });
+
+  test("start from the last pick and never end with it again", () => {
+    const drawn = [games, games.slice(0, 3)].flatMap((some) => often(() => drawCovers(some, () => true, games[1])));
+    expect(drawn.every((covers) => covers[0]!.id === 1 && covers.at(-1)!.id !== 1)).toBe(true);
   });
 });
