@@ -21,6 +21,7 @@
     "wikidata": "node cli/wikidata.ts",
     "match": "node cli/match.ts",
     "rebuild": "node cli/rebuild.ts",
+    "upkeep": "node cli/upkeep.ts",
     "fingerprint": "node cli/fingerprint.ts",
     "writers": "node cli/writers.ts",
     "feel": "node cli/feel.ts",

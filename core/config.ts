@@ -10,14 +10,25 @@ function loadEnv(): void {
   if (existsSync(".env")) process.loadEnvFile(".env");
 }
 
-export const DEFAULT_DATABASE_URL = "postgres://goodplay:goodplay@127.0.0.1:15473/goodplay";
+/** The server of compose.yaml, with the database that every server has. */
+const LOCAL_SERVER = "postgres://goodplay:goodplay@127.0.0.1:15473/postgres";
 
-/** `GOODPLAY_DATABASE` picks another database on the same server, such as the demo's. */
-export function databaseUrl(): string {
+/**
+ * `GOODPLAY_DATABASE` picks another database on the same server, such as the
+ * demo's. When neither is set, nothing is guessed: a second checkout of the
+ * project would work on the real catalog, and nobody would notice.
+ */
+export function databaseUrl(env: NodeJS.ProcessEnv = process.env): string {
+  if (env === process.env) loadEnv();
+  if (env.GOODPLAY_DATABASE) return withDatabase(env.DATABASE_URL || LOCAL_SERVER, env.GOODPLAY_DATABASE);
+  if (env.DATABASE_URL) return env.DATABASE_URL;
+  throw new Error("No database is named. Copy .env.example to .env, or set GOODPLAY_DATABASE, such as GOODPLAY_DATABASE=goodplay_demo.");
+}
+
+/** For whoever makes a database there: the demo and the speed measurements. */
+export function databaseServer(): string {
   loadEnv();
-  const url = process.env.DATABASE_URL || DEFAULT_DATABASE_URL;
-  const name = process.env.GOODPLAY_DATABASE;
-  return name ? withDatabase(url, name) : url;
+  return withDatabase(process.env.DATABASE_URL || LOCAL_SERVER, "postgres");
 }
 
 export interface IgdbCredentials {

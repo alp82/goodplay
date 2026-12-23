@@ -142,7 +142,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       where w.game_id = any(${game.entries}::int[]) order by w.type_id nulls last, w.url`,
     sql<NamedLink[]>`
       select t.name, e.url from external_ids e
-      join terms t on t.kind = 'external-source' and lower(t.name) = e.source
+      join terms t on t.kind = 'external-source' and t.slug = e.source
       where e.game_id = any(${game.entries}::int[]) and e.url is not null and e.decision in ('unchecked', 'verified')
       order by t.name, e.external_id`,
     sql<{ kind: string; url: string }[]>`

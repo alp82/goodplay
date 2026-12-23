@@ -1,6 +1,6 @@
 import { createRequestHandler, type ServerBuild } from "react-router";
 import { createServer } from "vite";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { databaseUrl } from "../core/config.ts";
 import { withDatabase } from "../core/db/client.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
@@ -205,4 +205,25 @@ describe("the catalog", () => {
     const html = await (await request("/games?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E")).text();
     expect(html).not.toContain("<script>alert(1)");
   });
+});
+
+test("a monitor learns whether all is well, and nothing else", async () => {
+  const answer = async () => {
+    const response = await request("/health");
+    return [response.status, await response.text(), response.headers.get("cache-control")];
+  };
+  const clock = vi.spyOn(Date, "now");
+  try {
+    expect(await answer()).toEqual([200, "ok\n", "no-store"]);
+    // Real games need upkeep, and it has never run here.
+    await sql`update catalog_origin set origin = 'igdb'`;
+    // Whoever asks all the time gets the last answer.
+    expect(await answer()).toEqual([200, "ok\n", "no-store"]);
+    const now = Date.now();
+    clock.mockReturnValue(now + 20_000);
+    expect(await answer()).toEqual([503, "not ok\n", "no-store"]);
+  } finally {
+    clock.mockRestore();
+    await sql`update catalog_origin set origin = 'made-up'`;
+  }
 });

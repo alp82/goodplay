@@ -290,8 +290,10 @@ describe("a later run", () => {
     await read();
     items.splice(0, 5);
     passDays(1);
-    await read();
+    await expect(read()).rejects.toThrow("5 of 8 known items are missing");
     expect((await sql`select count(*)::int as n from wikidata_items where removed_at is null`)[0]!.n).toBe(8);
+    expect(await read({ trust: true })).toMatchObject({ listed: 3 });
+    expect((await sql`select count(*)::int as n from wikidata_items where removed_at is null`)[0]!.n).toBe(3);
   });
 });
 

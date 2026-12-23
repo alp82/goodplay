@@ -19,7 +19,7 @@ A catalog of all video games with one score from critics and players, found by n
 
 `npm run verify` says whether a change is fine: it runs what the change can have broken, and says how to mend it. Run it before you hand over. A new rule that a program can check goes there too ([docs/verify.md](docs/verify.md)). One test: `npx vitest run test/scoring.test.ts`, after `npm run db:test`.
 
-**In a new worktree, first write a `.env` whose `DATABASE_URL` names `goodplay_demo`.** Every command applies the migrations of its folder before it does anything else, and without that line to `goodplay`, the real catalog. `fingerprint_answers` and the `account…` tables in it can't be fetched again: before anything that could touch them, make a backup from the checkout of `main`, with `npm run fingerprint -- backup` and `npm run accounts -- backup`.
+**In a new worktree, first write a `.env` whose `DATABASE_URL` names `goodplay_demo`.** Without it no command starts. Only `db:migrate`, `import`, `demo` and `upkeep` apply migrations, and one that reached `goodplay`, the real catalog, stays there. `fingerprint_answers` and the `account…` tables in it can't be fetched again: before anything that could touch them, make a backup from the checkout of `main`, with `npm run fingerprint -- backup` and `npm run accounts -- backup`.
 
 ## Rules that a program can't check for you
 
