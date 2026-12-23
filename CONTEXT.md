@@ -5,20 +5,23 @@ The words used in the code, in the database and on the pages. Where IGDB uses a 
 ## The catalog
 
 **Game**
-Something to play that has a page of its own. Remakes, remasters, ports, bundles and standalone expansions are games too, and link to each other as other versions.
+Something to play that has a page of its own. Remakes, remasters, bundles and standalone expansions are games too, and link to each other as other versions. So is a port with a name of its own.
 
 **Main game**
-The game that editions and add-ons are folded under. IGDB also uses "main game" for a type of game. We mean the role.
+The game that editions, add-ons and ports of the same name are folded under. IGDB also uses "main game" for a type of game. We mean the role.
 
 **Edition**
-The same game sold in another package, such as a deluxe edition. It has no page: its address leads to the main game, and its name finds the main game in search.
-_Avoid_: version (that is a remake, port or bundle)
+The same game sold in another package, such as a deluxe edition. It has no page: its address leads to the main game, and its name finds the main game in search. Its Steam reviews count for the main game, because Steam often sells a game as nothing but its "Game of the Year Edition". A better version that replaced its game on the same Steam page is an edition too, such as a director's cut, and so is a bundle of one game with its add-ons.
+_Avoid_: version (that is a remake, remaster or bundle)
 
 **Add-on**
-Something that needs its main game: DLC, an expansion, an episode, a season, a pack or an update. Folded like an edition.
+Something that needs its main game: DLC, an expansion, an episode, a season, a pack or an update. A season pass, which is a bundle of nothing but add-ons, is one too. Folded like an edition.
+
+**Port of the same name**
+IGDB gives many ports an entry of their own. One with the name of its game is that game, and so is an expanded version with the same name: they share one page, with the platforms, releases and votes of all. The best known entry stands for them. Only critics of a port that came out more than a year away from its game don't count: they review the port. A remake or remaster with the same name is a game of its own.
 
 **Folding**
-The link from an edition or add-on to its main game. Calculated in every rebuild. An add-on whose main game is unknown stays a game of its own, so nothing disappears.
+The link from an edition, add-on or port of the same name to its main game. Calculated in every rebuild. An edition that IGDB files as a game is known by its name, when the same company made both. An add-on whose main game is unknown stays a game of its own, so nothing disappears.
 
 **Release**
 One game coming out on one platform in one region, with a date that is only as precise as IGDB knows it: day, month, quarter, year or unknown.
@@ -29,15 +32,23 @@ A release of the finished game. IGDB marks other kinds: early access, an alpha o
 **Release date**
 The day that answers "when did it come out". The year on a page, the year filter and the order "Newest releases" all use it. The first of these that fits decides:
 
-1. The game is out: its first full release, on any platform and in any region. Early access before it and ports after it don't change the date. A port that is a game of its own has its own date.
+1. The game is out: its first full release, on any platform and in any region. Early access before it and ports after it don't change the date. A port that is a game of its own has its own date. The dates that IGDB gives a port of the same name count only when the game has none.
 2. The game is in early access: the day that began. A full release that is only planned changes nothing until it comes. An exact day for the full release ends early access. A vague one such as "2026" doesn't, as long as IGDB's status of the game says early access, alpha or beta.
 3. The game isn't out yet: the first day it is announced for, be it early access or the full release.
 4. Only other kinds of release are known: the first of those.
+
+A game without any date on IGDB has the year that Wikidata says, if that has passed and nobody on IGDB still follows the game.
 
 A vague date counts as the end of its period. The date depends on the day it is calculated, so a planned release takes over in the next rebuild.
 
 **Catalog**
 The list of all games as the pages show and filter it, one row per game. Calculated, never edited.
+
+**Erotic game**
+A game that IGDB gives the theme "erotic", or a keyword that only such games have. It stands on no wall and in no list until somebody asks for erotic games. In the search it comes up by its whole name.
+
+**Correction**
+What we know better than the source about one game: its name, its year, or that its reviews are of another game. The list is in `core/catalog/corrections.ts` and wins in every rebuild. It is for games that no rule can find.
 
 **Series**
 Games that belong together. IGDB splits this into collections and franchises. Pages say "series" for both.
@@ -69,7 +80,7 @@ Somebody who only gathers the reviews of others, such as Metacritic. Its numbers
 The decision that a Steam app or a Wikidata item is a certain game. Only a _verified_ match brings Steam totals, or names and links, to a game. A _candidate_ waits for a person, and a _rejected_ one is not used.
 
 **Item**
-A page of Wikidata about one thing, with a number such as Q279446. An item can cover a game together with its ports, and Wikidata sometimes has two items for one game. A game is matched with one item at most.
+A page of Wikidata about one thing, with a number such as Q279446. An item can cover a game together with its ports, and Wikidata sometimes has two items for one game. A game is matched with one item at most. An item that only has the ids of a later version is the original with its name and year.
 
 ## The score
 
@@ -77,14 +88,14 @@ A page of Wikidata about one thing, with a number such as Q279446. An item can c
 What critics think, from 0 to 100: IGDB's critic average, or where IGDB has fewer than three critics the average of those on Wikipedia. Never both, because they are mostly the same critics.
 
 **Player score**
-What players think, from 0 to 100: the average of IGDB's player rating and the share of positive Steam reviews, for those that have enough votes.
+What players think, from 0 to 100: the average of IGDB's player rating and the share of positive Steam reviews, for those that have enough votes. The one with more votes, measured by the average ones it starts with, weighs more.
 
 **Combined score**
 Half critic score, half player score. It exists only when both sides have enough votes. On pages it is just "score".
 _Avoid_: rating (that is what a player gives on IGDB)
 
 **Pull to the average**
-Every source starts with some votes at the average of all games. A game with few votes stays close to the average, and one with many votes doesn't notice.
+Every source starts with some votes at the average of all games. A game with few votes stays close to the average, and one with many votes doesn't notice. Steam starts with 2,000, because the reviews of a small game come from people who chose it knowing what it is.
 
 **Steam calibration**
 The share of positive reviews runs higher than ratings do. So a share counts as the IGDB player rating that as many games reach, measured on the games that have both.
@@ -93,7 +104,7 @@ The share of positive reviews runs higher than ratings do. So a share counts as 
 What a game's score can say: _complete_ has both sides, _critics-only_ and _players-only_ have one, _too-few-votes_ has votes but not enough, and _none_ has none.
 
 **Rank**
-Where a game stands when sorted by score. A missing side counts as average here, so a game with one side has a fair place. Never shown.
+Where a game stands when sorted by score. A missing side counts here as what the other one makes likely, so an old game that no critic of today has reviewed has a fair place. Few votes are pulled to the average a second time, so that no list begins with luck. Never shown.
 
 ## Similar games
 
@@ -230,7 +241,7 @@ Games shown as covers of different sizes that fit together with as few gaps as p
 Critics or players: one half of a score. Above a wall someone picks whose scores count: critics, both or players. It is both until they do. The word on pages is always the side's own name, never "side".
 
 **Cover size**
-How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points, and at 82, 88 and 94 when only players count. When both count, a game with only one side stays one step smaller. A game without a score that counts has the smallest. It means the same on every wall, also on the one for somebody.
+How big a game's cover hangs on a wall, in four steps. It grows at 80, 85 and 90 points, and at 80, 86 and 92 when only players count. When both count, a game with only one side stays one step smaller. A game without a score that counts has the smallest. It means the same on every wall, also on the one for somebody.
 
 **Ring**
 The score as a picture: critics fill the left half, players the right half. When only one side has scored, it has the whole ring in its own color. When one side was picked, its half is thick and the other one thin.

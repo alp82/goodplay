@@ -1,4 +1,5 @@
 import type { Fragment, Queryable } from "../db/client.ts";
+import { ONE_YEAR } from "../scoring/votes.ts";
 import { inShort, readScores } from "./scores.ts";
 
 /** One review as a source has it. */
@@ -56,11 +57,19 @@ export interface GameReview extends StoredReview {
   title: string | null;
 }
 
-/** Every review of the games that this condition on `external_ids` leaves, through the item that a game surely is. */
+/**
+ * Every review of the games that this condition on `external_ids` leaves,
+ * through the item that a game surely is. Those of a port that is the same game
+ * belong to its main game, unless it came late.
+ */
 export const reviewsOf = (sql: Queryable, which: Fragment): Fragment => sql`
-  select e.game_id as "gameId", e.external_id as item, r.origin, r.title, r.reviewer, r.score, r.url
+  select coalesce(port.main_game_id, e.game_id) as "gameId", e.external_id as item, r.origin, r.title, r.reviewer, r.score, r.url
   from external_ids e
   join games g on g.id = e.game_id and g.removed_at is null
+  left join lateral (
+    select f.main_game_id from foldings f join games main on main.id = f.main_game_id
+    where f.game_id = g.id and f.kind = 'port' and (abs(g.first_release_date - main.first_release_date) > ${ONE_YEAR}) is not true
+  ) port on true
   join wikidata_items i on i.item = e.external_id
   join lateral (
     select 'wikipedia' as origin, a.title, w.reviewer, w.score, w.url, w.position
@@ -70,11 +79,24 @@ export const reviewsOf = (sql: Queryable, which: Fragment): Fragment => sql`
   ) r on true
   where e.source = 'wikidata' and e.decision = 'verified' and ${which}
     and (extract(year from g.first_release_date) - i.release_year > ${MOST_YEARS_LATER}) is not true
-  order by e.game_id, r.origin desc, r.title, r.position`;
+  order by 1, port.main_game_id nulls first, e.external_id, r.origin desc, r.title, r.position`;
 
-/** Wikipedia's table first, because it is the longer one and more people look after it. */
-export const bySource = (reviews: GameReview[]): StoredReview[][] =>
-  (["wikipedia", "wikidata"] as const).map((origin) => reviews.filter((review) => review.origin === origin));
+interface CriticList {
+  critics: Critic[];
+  reviews: GameReview[];
+}
+
+/**
+ * The critics of one game. It and its ports can each have an item. The one with
+ * the most critics is heard, because two in one list would mix two versions.
+ */
+export function longestList(reviews: GameReview[]): CriticList {
+  return [...Map.groupBy(reviews, ({ item }) => item).values()].reduce<CriticList>((longest, own) => {
+    // Wikipedia's table first, because it is the longer one and more people look after it.
+    const critics = criticsOf((["wikipedia", "wikidata"] as const).map((origin) => own.filter((review) => review.origin === origin)));
+    return critics.length > longest.critics.length ? { critics, reviews: own } : longest;
+  }, { critics: [], reviews: [] });
+}
 
 /** Where a reader finds the table or the statement itself. */
 export const sourcePage = ({ title, item }: Pick<GameReview, "title" | "item">): string =>
@@ -89,12 +111,14 @@ export interface Critics {
   from: { name: string; url: string }[];
 }
 
-/** What single critics said about a game. */
+/** What single critics said about a game: the same ones whose average is its score from Wikipedia. */
 export async function readCritics(sql: Queryable, gameId: number): Promise<Critics> {
-  const reviews = await sql<GameReview[]>`${reviewsOf(sql, sql`e.game_id = ${gameId}`)}`;
+  const entries = sql`select ${gameId}::int union all select game_id from foldings where main_game_id = ${gameId} and kind = 'port'`;
+  const found = await sql<GameReview[]>`${reviewsOf(sql, sql`e.game_id in (${entries})`)}`;
+  const { critics, reviews } = longestList(found.filter((review) => review.gameId === gameId));
   const pages = new Map(reviews.map((review) => [review.title === null ? "Wikidata" : "Wikipedia", sourcePage(review)]));
   return {
-    said: criticsOf(bySource([...reviews])).toSorted((a, b) => Number(b.url !== null) - Number(a.url !== null) || a.name.localeCompare(b.name)),
+    said: critics.toSorted((a, b) => Number(b.url !== null) - Number(a.url !== null) || a.name.localeCompare(b.name)),
     from: [...pages].map(([name, url]) => ({ name, url })),
   };
 }

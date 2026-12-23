@@ -86,3 +86,10 @@ export const GAME_STATUS = { alpha: 2, beta: 3, earlyAccess: 4, cancelled: 6, ru
 
 /** IGDB marks erotic games with this theme and names the id in its documentation. */
 export const EROTIC_THEME = 42;
+
+/**
+ * Keywords that only an erotic game has: "eroge", "nsfw", "nukige" and "high
+ * sexual content". Some such games lack the theme. "adult", "nudity" and "sexual
+ * content" won't do, because Grand Theft Auto and The Witcher have them too.
+ */
+export const EROTIC_KEYWORDS = [847, 2509, 24351, 24356];

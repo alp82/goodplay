@@ -12,7 +12,7 @@ const steam = (value: number, votes: number): SourceValue => ({ source: "steam",
 
 describe("the combined score", () => {
   test("counts critics half and players half, however many sources each has", () => {
-    const score = scoreGame([critics(90, 1e6), players(70, 1e6), steam(60, 1e6)], AVERAGE_70)!;
+    const score = scoreGame([critics(90, 1e8), players(70, 1e8), steam(60, 1e8)], AVERAGE_70)!;
     expect(score.state).toBe("complete");
     expect(score.critics.score).toBeCloseTo(90, 2);
     expect(score.players.score).toBeCloseTo(65, 2);
@@ -51,10 +51,10 @@ describe("the combined score", () => {
   });
 
   test("a source with too few votes doesn't drag its side down", () => {
-    const score = scoreGame([steam(95, 40_000), players(20, 3)], AVERAGE_70)!;
+    const score = scoreGame([steam(95, 400_000), players(20, 3)], AVERAGE_70)!;
     expect(score.players.score).toBeCloseTo(95, 0);
     // The score doesn't rest on the three votes, so they aren't counted as its votes.
-    expect(score.players.votes).toBe(40_000);
+    expect(score.players.votes).toBe(400_000);
     expect(score.sources.map((source) => source.counted !== null)).toEqual([true, false]);
   });
 
@@ -75,11 +75,25 @@ describe("the combined score", () => {
     expect(scoreGame([], AVERAGE_70)).toBeNull();
   });
 
-  test("ranks a one-sided game as if the missing side were average", () => {
-    const score = scoreGame([players(90, 1e6)], AVERAGE_70)!;
-    expect(score.rank).toBeCloseTo(80, 1);
-    const complete = scoreGame([critics(82, 1e6), players(82, 1e6)], AVERAGE_70)!;
-    expect(complete.rank).toBeGreaterThan(score.rank!);
+  test("a missing side counts as what the other one makes likely", () => {
+    // Players find it 20 better than average, so critics would probably find it 13 better.
+    const loved = scoreGame([players(90, 1e6)], AVERAGE_70)!;
+    expect(loved.rank).toBeCloseTo((90 + 83) / 2, 1);
+    expect(scoreGame([critics(50, 1e6)], AVERAGE_70)!.rank).toBeCloseTo((50 + 57) / 2, 1);
+    const both = scoreGame([critics(88, 1e6), players(90, 1e6)], AVERAGE_70)!;
+    expect(both.rank).toBeGreaterThan(loved.rank!);
+  });
+
+  test("few votes stand closer to the average in the order than in the score", () => {
+    const [few, many] = [20, 2000].map((votes) => scoreGame([critics(90, votes / 4), players(90, votes)], AVERAGE_70)!);
+    expect(few!.combined).toBeCloseTo(80);
+    expect(few!.rank).toBeCloseTo(70 + 10 * (2 / 3));
+    expect(many!.combined! - many!.rank!).toBeLessThan(0.2);
+  });
+
+  test("the source with more votes says more about its side", () => {
+    // 20 votes weigh half as much as very many do.
+    expect(scoreGame([players(90, 20), steam(50, 1e9)], AVERAGE_70)!.players.score).toBeCloseTo((80 * 0.5 + 50) / 1.5, 1);
   });
 });
 

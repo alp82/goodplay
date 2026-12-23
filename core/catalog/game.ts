@@ -10,7 +10,8 @@ import type { Scene } from "../igdb/scene.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
 import { linksToAdd, type NamedLink } from "../wikidata/links.ts";
 import { isProgramFile } from "./names.ts";
-import { firstRelease, UNFINISHED } from "./releases.ts";
+import { heldVotes } from "../scoring/votes.ts";
+import { firstRelease, portsOf, UNFINISHED } from "./releases.ts";
 import { cardColumns, type GameCard } from "./search.ts";
 
 export interface SourceScore {
@@ -93,11 +94,12 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     select g.id, g.slug from foldings f join games g on g.id = f.main_game_id where f.game_id = ${id}`;
   if (folding) return { found: "folded", main: folding };
   const [game] = await sql<GameRow[]>`
-    select ${cardColumns(sql)}, g.igdb_id, g.summary, g.url as "igdbUrl",
+    select ${cardColumns(sql)}, g.summary, g.url as "igdbUrl",
       case when g.scene_image_id is not null then jsonb_build_object(
         'imageId', g.scene_image_id, 'kind', g.scene_kind, 'width', g.scene_width, 'height', g.scene_height) end as scene,
       g.mode_ids, g.perspective_ids,
-      g.series_ids, g.franchise_ids, g.genre_ids, g.theme_ids, g.platform_ids,
+      g.series_ids, g.franchise_ids, g.genre_ids, g.theme_ids, c.platform_ids,
+      array(select g.id union all ${portsOf(sql, sql`g.id`)}) as entries,
       type.name as type,
       -- IGDB dates a release more carefully than it keeps the game's status.
       case
@@ -106,8 +108,11 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
         else status.name
       end as status,
       array(
-        select distinct a.name from alternative_names a
-        where a.game_id = g.id and a.name <> g.name and ${isProgramFile(sql)} is not true order by a.name)
+        select a.name from alternative_names a
+        where a.game_id = g.id and a.name <> c.name and ${isProgramFile(sql)} is not true
+        union
+        select g.name where g.name <> c.name
+        order by name)
         as "alternativeNames"
     from catalog c join games g on g.id = c.game_id
     left join terms type on type.kind = 'game-type' and type.id = g.type_id
@@ -132,21 +137,21 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       left join terms platform on platform.kind = 'platform' and platform.id = r.platform_id
       left join terms region on region.kind = 'release-region' and region.id = r.region_id
       left join terms status on status.kind = 'release-status' and status.id = r.status_id
-      where r.game_id = ${id}
+      where r.game_id = any(${game.entries}::int[])
       group by r.date, r.label, region.name, status.name
       order by r.date nulls last, region.name nulls first`,
     sql<{ type: string; url: string }[]>`
-      select coalesce(t.name, 'Website') as type, w.url from websites w
+      select distinct coalesce(t.name, 'Website') as type, w.url, w.type_id from websites w
       left join terms t on t.kind = 'website-type' and t.id = w.type_id
-      where w.game_id = ${id} order by w.type_id nulls last, w.url`,
+      where w.game_id = any(${game.entries}::int[]) order by w.type_id nulls last, w.url`,
     sql<NamedLink[]>`
       select t.name, e.url from external_ids e
       join terms t on t.kind = 'external-source' and t.slug = e.source
-      where e.game_id = ${id} and e.url is not null and e.decision in ('unchecked', 'verified')
+      where e.game_id = any(${game.entries}::int[]) and e.url is not null and e.decision in ('unchecked', 'verified')
       order by t.name, e.external_id`,
     sql<{ kind: string; url: string }[]>`
-      select w.kind, w.url from external_ids e join wikidata_links w on w.item = e.external_id
-      where e.game_id = ${id} and e.source = 'wikidata' and e.decision = 'verified'`,
+      select distinct w.kind, w.url from external_ids e join wikidata_links w on w.item = e.external_id
+      where e.game_id = any(${game.entries}::int[]) and e.source = 'wikidata' and e.decision = 'verified'`,
     sql<FoldedGame[]>`
       select g.id, g.name, f.kind, t.name as type, first.label as "releaseLabel",
         coalesce(s.state, 'none') as "scoreState", s.combined
@@ -156,10 +161,10 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
       left join lateral (
         ${firstRelease(sql, sql`g.id`, today)}
       ) first on true
-      where f.main_game_id = ${id} and g.removed_at is null
+      where f.main_game_id = ${id} and f.kind <> 'port' and g.removed_at is null
       order by first.date nulls last, g.name`,
-    readVersions(sql, id, game.igdb_id),
-    readMods(sql, game.igdb_id),
+    readVersions(sql, id, game.entries),
+    readMods(sql, game.entries),
     readSimilar(sql, id),
     sql<{ kind: string; id: number; name: string; slug: string | null }[]>`
       select kind, id, name, slug from terms
@@ -176,7 +181,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
   const named = (...kinds: string[]): Named[] =>
     terms.filter((term) => kinds.includes(term.kind)).map(({ name, slug }) => ({ name, slug }));
   const names = (...kinds: string[]) => [...new Set(named(...kinds).map((term) => term.name))];
-  const { igdb_id: _, mode_ids, perspective_ids, series_ids, franchise_ids, genre_ids, theme_ids, platform_ids, ...shown } = game;
+  const { entries: _, mode_ids, perspective_ids, series_ids, franchise_ids, genre_ids, theme_ids, platform_ids, ...shown } = game;
   return {
     found: "page",
     page: {
@@ -209,7 +214,8 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
 }
 
 type GameRow = GamePage["game"] & {
-  igdb_id: number;
+  /** This game, and the ports that are the same game. */
+  entries: number[];
   mode_ids: number[];
   perspective_ids: number[];
   series_ids: number[];
@@ -231,7 +237,7 @@ async function readSources(sql: Database, id: number): Promise<SourceScore[]> {
         case measure when 'positive-share' then sum(scale_max) else max(scale_max) end as "scaleMax",
         sum(vote_count)::int as votes, array_agg(url order by vote_count desc) as urls,
         min(confirmed_at) as "confirmedAt"
-      from observations where game_id = ${id} and ended_at is null
+      from ${heldVotes(sql)} votes where game_id = ${id}
       group by source, audience, measure order by audience, source`,
     sql<{ breakdown: CountedSource[] }[]>`select breakdown from game_scores where game_id = ${id}`,
   ]);
@@ -242,31 +248,37 @@ async function readSources(sql: Database, id: number): Promise<SourceScore[]> {
   });
 }
 
-/** Remakes, ports, bundles and the like: related, but games of their own. */
-function readVersions(sql: Database, id: number, igdbId: number) {
+/** Remakes, remasters, bundles and the like: related, but games of their own. */
+function readVersions(sql: Database, id: number, entries: number[]) {
   return sql<(GameCard & { type: string | null })[]>`
+    with own as (select igdb_id, parent_igdb_id from games where id = any(${entries}::int[]))
     select ${cardColumns(sql)}, t.name as type
     from (
-      select g.id from game_links l join games g on g.igdb_id = l.target_igdb_id where l.game_id = ${id}
-      union
-      select l.game_id from game_links l where l.target_igdb_id = ${igdbId}
-      union
-      select p.id from games g join games p on p.igdb_id = g.parent_igdb_id where g.id = ${id}
-      union
-      select g.id from games g where g.parent_igdb_id = ${igdbId}
+      select coalesce(f.main_game_id, related.id) as id
+      from (
+        select g.id from game_links l join games g on g.igdb_id = l.target_igdb_id where l.game_id = any(${entries}::int[])
+        union
+        select l.game_id from game_links l join own on l.target_igdb_id = own.igdb_id
+        union
+        select p.id from own join games p on p.igdb_id = own.parent_igdb_id
+        union
+        select g.id from games g join own on g.parent_igdb_id = own.igdb_id
+      ) related
+      left join foldings f on f.game_id = related.id and f.kind = 'port'
+      group by 1
     ) related
     join catalog c on c.game_id = related.id
     left join terms t on t.kind = 'game-type' and t.id = c.type_id
     where c.game_id <> ${id} and not (c.type_id = ${GAME_TYPE.mod} and exists (
-      select from games g where g.id = c.game_id and g.parent_igdb_id = ${igdbId}))
+      select from games g join own on g.parent_igdb_id = own.igdb_id where g.id = c.game_id))
     order by c.release_date nulls last, c.name`;
 }
 
-async function readMods(sql: Database, igdbId: number): Promise<GamePage["mods"]> {
+async function readMods(sql: Database, entries: number[]): Promise<GamePage["mods"]> {
   const rows = await sql<(GameCard & { total: number })[]>`
     select ${cardColumns(sql)}, count(*) over ()::int as total
     from games g join catalog c on c.game_id = g.id
-    where g.parent_igdb_id = ${igdbId} and g.type_id = ${GAME_TYPE.mod}
+    where g.parent_igdb_id in (select igdb_id from games where id = any(${entries}::int[])) and g.type_id = ${GAME_TYPE.mod}
     order by c.popularity desc, c.release_date nulls last, c.game_id limit ${MODS_SHOWN}`;
   return { games: rows.map(({ total: _, ...game }) => game), total: rows[0]?.total ?? 0 };
 }
