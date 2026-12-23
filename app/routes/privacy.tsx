@@ -41,10 +41,11 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
         <h2>With an account</h2>
         <p>We store what the account needs, because you asked for one (article 6(1)(b) of the GDPR):</p>
         <ul>
-          <li>Your mail address, or none if you come with Steam.</li>
+          <li>Your mail address. Steam gives us none, and Discord only one that you have confirmed there.</li>
           <li>Your number at Google, Discord or Steam, or your password in a form that nobody can read.</li>
-          <li>What you said about games and what you corrected, each with its time.</li>
-          <li>When the account began, and one entry for each browser that is signed in. It ends 90 days after your last visit.</li>
+          <li>What you said about games and what you corrected, each with its time. What you take back leaves a mark for 90 days, so that your other devices hear of it.</li>
+          <li>When the account began, and the numbers of accounts that were joined with it.</li>
+          <li>One entry for each browser that is signed in, and how it came in. It ends 90 days after your last visit.</li>
           <li>Links that we sent you, in a form that nobody can read. They end after 30 minutes.</li>
         </ul>
         <p>
@@ -59,7 +60,7 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
       <section>
         <h2>What our server notes</h2>
         <p>
-          For each visit the time, the page, and how long the answer took. Not who asked, and not what you searched for. So nobody
+          For each visit the time, the page, whether it worked and how long it took. Not who asked, and not what you searched for. So nobody
           can tell from it who you are.
         </p>
         <p>
@@ -74,8 +75,8 @@ export default function Privacy({ loaderData: { owner } }: Route.ComponentProps)
           <li>{owner.hostedBy}: our server is there.</li>
           <li>{owner.mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.</li>
           <li>
-            IGDB, which belongs to Twitch in the USA: covers and pictures of games come from its servers, so it learns your network
-            address. We may show the pictures only that way (article 6(1)(f) of the GDPR). Its rules are in{" "}
+            IGDB, which belongs to Twitch in the USA: covers and pictures of games come straight from its servers, because we keep
+            no copies. So it learns your network address (article 6(1)(f) of the GDPR). Its rules are in{" "}
             <a href="https://www.twitch.tv/p/legal/privacy-notice/">Twitch's privacy notice</a>.
           </li>
           <li>Google, Discord or Steam, all in the USA: only when you sign in with them. They learn that you use Goodplay, and never what you say about games.</li>

@@ -4,9 +4,9 @@ Everything for one ordinary Linux server is in [`ops/online/`](../ops/online/): 
 
 ## The server
 
-**2 cores, 4 GB of memory and 40 GB of disk are the least.** Measured on 23 December 2026 with a copy of the real catalog on two cores: Postgres took up to 1.5 GB, the site 0.55 GB, a rebuild beside them 0.9 GB, building a new version 0.4 GB, and the proxy next to nothing. The catalog takes 2 to 4 GB of disk, and each version 0.4 GB. More fingerprints need more: with 20,800 of them the site alone takes 1 GB, so take 8 GB of memory then.
+**2 cores, 4 GB of memory and 40 GB of disk are the least.** Measured on 23 December 2026 with a copy of the real catalog on two cores: Postgres took up to 1.5 GB, the site 0.6 GB, a rebuild beside them 0.9 GB, building a new version 0.4 GB, and the proxy next to nothing. The catalog takes 2 to 4 GB of disk, and each version 0.4 GB. More fingerprints need more: with 20,800 of them the site alone takes 1 GB, so take 8 GB of memory then.
 
-That server makes about 100 pages a second. If everybody opens a page every ten seconds, it holds **some 500 people at once** and is half idle. [Below](#what-it-withstands) stands what happens beyond that.
+Two cores made about 100 pages a second here while the computer had room for them, and 40 while others kept it busy, as on a server that is shared with strangers. If everybody opens a page every ten seconds, that is **400 to 1,000 people at once**. [Below](#what-it-withstands) stands what happens beyond that.
 
 It needs Docker 27 or newer ([how to get it](https://docs.docker.com/engine/install/)), git, and open ports 80 and 443. Let the system install its security updates by itself.
 
@@ -68,10 +68,10 @@ Tried on 23 December 2026 with two cores and the real catalog, on a computer tha
 
 | Somebody | What happens | Others meanwhile |
 |---|---|---|
-| asks for 1,000 different searches at once | 60 get one, 940 a short page with "Try again" within three seconds | a page in 0.03 s |
-| sends 50 long lists at once to `/taste/games` for as long as they like | ten wait, the others are told to come again | 0.03 s |
-| asks for 50 mixes at once on `/feel?…` for as long as they like | the same | 0.2 s |
-| has 200 connections from one network that ask for one page after the other | 24 wait, and two are served at a time | 0.8 s |
+| asks for 1,000 different searches at once | 60 get one, 940 a short page with "Try again" within three seconds | a page in 0.03 to 0.05 s |
+| sends 50 long lists at once to `/taste/games` for as long as they like | ten wait, the others are told to come again | 0.03 to 0.1 s |
+| asks for 50 mixes at once on `/feel?…` for as long as they like | the same | 0.2 to 0.7 s |
+| has 200 connections from one network that ask for one page after the other | 24 wait, and two are served at a time | 0.02 to 0.8 s |
 | opens 12,000 connections that send one letter a second | each is closed after ten seconds | 0.07 s |
 | sends headers of 60 KB, a body of 2 MB, or one without a length | 431, 413, 411 | nothing |
 | kills the server's process | it starts again within a second | nobody is turned away |

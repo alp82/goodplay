@@ -158,8 +158,10 @@ load() {
   [ "$(compose exec -T db psql --username goodplay --dbname goodplay -Atc 'select count(*) from (select from games limit 1) as any_game')" = 0 ] || fail 'There are games in this catalog already, so nothing was changed.'
   compose stop site upkeep
   say 'Copying the catalog. The site is away for some minutes ...'
+  # From an empty database, because the copy can be older and knows nothing of newer tables that hang on its own.
+  compose exec -T db psql --username goodplay --dbname postgres --quiet -c 'drop database goodplay with (force)' -c 'create database goodplay'
   local ok=yes
-  compose exec -T db pg_restore --username goodplay --dbname goodplay --clean --if-exists --no-owner --single-transaction < "$1" || ok=no
+  compose exec -T db pg_restore --username goodplay --dbname goodplay --no-owner --single-transaction < "$1" || ok=no
   compose exec -T db vacuumdb --username goodplay --dbname goodplay --analyze --quiet
   # The copy can be from an older version.
   compose run --rm --no-deps upkeep node cli/migrate.ts
@@ -201,6 +203,9 @@ case $action in
   logs) compose logs --follow --tail 100 "${@:2}" ;;
   restore)
     [ -d "${2:-}" ] || fail "$usage"
-    compose run --rm --no-deps --volume "$(cd "$2" && pwd):/restore:ro" upkeep node cli/upkeep.ts restore /restore ;;
+    from=$(cd "$2" && pwd)
+    # Upkeep keeps the backups of each database in a folder of its own.
+    [ ! -d "$from/goodplay" ] || from=$from/goodplay
+    compose run --rm --no-deps --volume "$from:/restore:ro" upkeep node cli/upkeep.ts restore /restore ;;
   down) compose down ;;
 esac
