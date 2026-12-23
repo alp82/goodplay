@@ -159,10 +159,11 @@ describe("typing", () => {
   });
 
   test("understands from when and for what a game should be, also when that is all", async () => {
-    const among = { platform: "mac", from: null, to: null };
+    const among = { play: null, platform: "mac", from: null, to: null };
     expect(await suggest("storm on my mac")).toMatchObject({ sentence: { wishes: [{ key: "weather.storm" }], among, platform: "Mac" } });
     expect(await suggest("mac")).toMatchObject({ sentence: { wishes: [], among } });
-    expect(await suggest("made in the 90s")).toMatchObject({ sentence: { wishes: [], among: { platform: null, from: 1990, to: 1999 } } });
+    expect(await suggest("made in the 90s")).toMatchObject({ sentence: { wishes: [], among: { play: null, platform: null, from: 1990, to: 1999 } } });
+    expect(await suggest("on one couch with my son")).toMatchObject({ sentence: { among: { play: "two-on-one-screen", platform: null, from: null, to: null } } });
     // A single word is offered as one, and this catalog has nothing for a Dreamcast.
     expect(await Promise.all(["storm", "storm on the dreamcast"].map(suggest))).toMatchObject([{ sentence: null }, { sentence: null }]);
   });

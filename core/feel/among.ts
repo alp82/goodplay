@@ -1,5 +1,9 @@
-/** Which games somebody means at all, as far as a sentence says it: "from the 90s", "we have a ps5". */
+import type { Play } from "../catalog/query.ts";
+import { findPlay } from "./people.ts";
+
+/** Which games somebody means at all, as far as a sentence says it: "from the 90s", "we have a ps5", "for two on one couch". */
 export interface Among {
+  play: Play | null;
   /** A platform by its slug, as the filters of the catalog name it. */
   platform: string | null;
   from: number | null;
@@ -88,11 +92,15 @@ const HAVE = String.raw`(?:(?:(?:playable|available|works|runs|${MADE})\s+)?(?:o
 /** A PC Engine is no PC, who builds one says nothing about where it runs, and "PS1 graphics" are a look. */
 const PLATFORM = new RegExp(String.raw`(?<![\w-]|\bbuild(?:ing)?\s+(?:an?|my|your)\s+)(?:(?:${HAVE}|(?<=(?:${ANY_NAME})\s+)(?:and|or)\s+)(${ANY_NAME})|(${NAMES})|(${ANY_NAME})(?=\s+(?:era|exclusives?|version|${GAMES})\b)|(?<=^\s*)(${ANY_NAME})(?=\s*$))(?![\w-]|\s+(?:engine|build\w*)|[\s-]+(?:era\s+)?(?:graphics|styled?|looks?|looking|aesthetics?|vibes?|feel|like))(?:[\s-]+(?:era|exclusives?|version|console)\b)?`, "gi");
 
-/** Finds years and a platform in a sentence, and gives back what else it says. */
+/**
+ * Finds whom somebody plays with, years and a platform in a sentence, and gives
+ * back what else it says. The words for company stay in it, because they also
+ * say how a game should be: not all that two can play are good for a couch.
+ */
 export function findAmong(text: string, now = new Date().getFullYear()): Among & { rest: string } {
   const on = platformIn(text);
   const { years: [from, to], rest } = yearsIn(on.rest, now);
-  return { platform: on.platform, from, to, rest };
+  return { play: findPlay(rest), platform: on.platform, from, to, rest };
 }
 
 /** The search knows one platform. Who names two would miss half of the games, so then none counts. */

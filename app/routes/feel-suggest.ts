@@ -24,7 +24,7 @@ export async function loader({ url }: Route.LoaderArgs) {
 
 /** Only for more than one thing. A single one stands among the others, but which games to look among is said nowhere else, and neither is what the words around it mean. */
 function inOneSentence({ like, more, less, never, among, left }: Understood, platforms: { slug: string; name: string }[]) {
-  const all = among.platform === null && among.from === null && among.to === null;
+  const all = Object.values(among).every((said) => said === null);
   const platform = platforms.find(({ slug }) => slug === among.platform);
   const things = like.length + more.length + less.length + never.length;
   if ((all && things < (left.length > 0 ? 1 : 2)) || (among.platform !== null && !platform)) return null;

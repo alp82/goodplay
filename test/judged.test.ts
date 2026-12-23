@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { understand } from "../core/feel/index.ts";
+import { findAspects, understand } from "../core/feel/index.ts";
 import { agreement, hear, heardIn, hearing, type Judgement, loadExtract, measure, onSurface, readJudgements, readQuestions, readSaved, readSayings, settled, SURFACES, type Surface, total } from "../core/judged/index.ts";
 import { testDatabase } from "./support/database.ts";
 
@@ -42,6 +42,10 @@ describe("a sentence, with the whole list and the names of real games,", () => {
     return Object.fromEntries(Object.entries({ like: like.map(({ name }) => name).join(", "), more: said(more), less: said(less), never: said(never), among: Object.values(among).filter(Boolean).join(" "), left: left.join(" ") }).filter(([, value]) => value !== ""));
   };
 
+  test("and a few typed words begin with how many play", async () => {
+    expect((await findAspects(sql, "something for two"))[0]!.address).toBe("together.group.two");
+  });
+
   test.each([
     ["names a game before what should be different", "skyrim if it was in space", { like: "The Elder Scrolls V: Skyrim", more: "any.space" }],
     ["means the best known game of a series", "xcom with dragons instead of soldiers", { like: "XCOM 2", more: "any.dragons", less: "any.war" }],
@@ -52,6 +56,9 @@ describe("a sentence, with the whole list and the names of real games,", () => {
     ["refuses what somebody doesn't like", "i dont like horror", { never: "any.horror" }],
     ["says how old somebody is", "puzzles for a 7 year old", { more: "good_for.ages.age_6_7 any.puzzles" }],
     ["counts the one who asks among the friends", "racing with 3 friends", { more: "together.group.three_four move.racing" }],
+    ["means a couch by a couch, and more than what two can play there", "something cozy for two on one couch", { more: "together.group.two feel.coziness good_for.couch_friends", among: "two-on-one-screen" }],
+    ["says no more than how many", "something for two", { more: "together.group.two" }],
+    ["knows one friend from strangers", "racing with one friend", { more: "move.racing together.with" }],
     ["takes a word as it is when it is one", "a career in curling", { more: "shape.again.new_career play.sport" }],
     ["guesses at a slip of the finger", "a mistery with puzzels", { more: "story.mystery any.puzzles" }],
     ["doesn't take a word for the label it stands in", "my whole family is broke", { more: "good_for.with_children asks.payments.free_game" }],

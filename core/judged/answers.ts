@@ -42,11 +42,11 @@ async function byFeel(sql: Database, sentence: string): Promise<Answer> {
   return { games: isEmpty ? [] : games.map(({ id }) => id), like: query.like, left: understood.left };
 }
 
-/** The page has no words for "a bit" and "hardly any" yet, so it searches with four amounts: `app/routes/feel-suggest.ts`. */
+/** The extract doesn't know with whom a game can be played, so that choice is left out. The page has no words for "a bit" and "hardly any" yet, so it searches with four amounts: `app/routes/feel-suggest.ts`. */
 export function queryOf({ like, more, less, never, among }: Understood): FeelQuery {
   const addresses = (wishes: { address: string }[]) => wishes.map(({ address }) => address);
   return {
-    ...ANY, ...among, like: like.map(({ id }) => id), more: addresses(more), less: addresses(less), never: addresses(never),
+    ...ANY, ...among, play: null, like: like.map(({ id }) => id), more: addresses(more), less: addresses(less), never: addresses(never),
     degrees: Object.fromEntries(more.flatMap(({ address, degree }) => (degree === "lots" ? [[address, degree] as const] : []))),
   };
 }

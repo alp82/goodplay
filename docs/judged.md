@@ -47,7 +47,7 @@ The first 12, measured on 23 December 2026 with 8,453 games. _Before_ is the sea
 
 ### How well sentences are understood
 
-`sayings.tsv` has 836 sentences as people ask for games, each with what it means. 145 of them are blind.
+`sayings.tsv` has 836 sentences as people ask for games, each with what it means. 129 of them are blind. When the table was made it was 145.
 
 | | Open, before | Open, now | Blind, before | Blind, now |
 |---|---:|---:|---:|---:|
@@ -96,7 +96,7 @@ Two judges knew 10,110 games. They gave 89% of them the same grade, and never we
 2. `npm run judged -- names <folder>`, and another one names games for them out of their own head.
 3. Judge them as below.
 
-The blind sentences in `sayings.tsv` follow the same rule. New ones come from a fresh agent that gets the list of traits and no code, and writes down for each what it means: `+any.trains|move.trains` is wanted in either way, `-fight.amount` is less of it or none, `=portal` is a game, and `@switch`, `from:1990` and `to:1999` say which games.
+The blind sentences in `sayings.tsv` follow the same rule. New ones come from a fresh agent that gets the list of traits and no code, and writes down for each what it means: `+any.trains|move.trains` is wanted in either way, `-fight.amount` is less of it or none, `=portal` is a game, and `@switch`, `from:1990`, `to:1999` and `play:two-online` say which games.
 
 The players are in [`players.ts`](../core/taste/players.ts), and the blind ones in [`blind-players.ts`](../core/taste/blind-players.ts). [taste.md](taste.md#before-you-change-a-number) has the same rule for them.
 
@@ -117,4 +117,4 @@ npm run judged -- save
 
 Without `--real` the command fills a small database of its own from the extract, once for each extract: `goodplay_extract_…`. Older ones can be dropped at any time.
 
-The extract holds names, years, series and fingerprints of games. It has no covers, no texts and no votes of a source, and nothing about a person.
+The extract holds names, years, series and fingerprints of games. It has no covers, no texts and no votes of a source, and nothing about a person. It doesn't say with whom a game can be played either, so the questions are asked without that choice, and only tests cover it (`test/feel-among.test.ts`).
