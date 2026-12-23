@@ -167,10 +167,6 @@
 .say-strip[data-by="keys"] {
   animation: none;
 }
-/* The hand of cards covers the lower end of the screen. */
-body:has(.hand) .say-strip {
-  bottom: 158px;
-}
 @keyframes strip-comes {
   from {
     opacity: 0;
@@ -482,9 +478,6 @@ kbd {
   transform: translate(-50%, 0);
   transition-duration: 180ms, 260ms, 0s;
   transition-delay: 0s;
-}
-body:has(.hand) .taste-note {
-  bottom: 196px;
 }
 /* The dock takes things back itself, and says how it goes on. Only what is about more than one game is said above it. */
 body:has(.dock) .taste-note {
@@ -1321,17 +1314,6 @@ fieldset {
 .take:is([data-level="made"], [data-level="yours"]) > b {
   color: var(--you);
 }
-.own-feel li a {
-  transition:
-    background-size 240ms var(--ease-out),
-    color 260ms ease;
-}
-.own-feel li[data-taste="yours"] a {
-  color: var(--you);
-}
-.own-feel li[data-taste="off"] a {
-  color: var(--off);
-}
 @container take (max-width: 330px) {
   .say-row kbd {
     display: none;
@@ -1359,15 +1341,8 @@ fieldset {
 
 /* Finding by feel, for somebody */
 
-.for-me {
-  margin-left: auto;
-  padding: 0 18px 0 12px;
-}
 .for-me .icon {
-  width: 20px;
-  height: 20px;
   opacity: 1;
-  fill: var(--you);
   stroke: var(--you);
 }
 .for-me[aria-pressed="true"],
@@ -1377,18 +1352,7 @@ fieldset {
   box-shadow: none;
 }
 .for-me[aria-pressed="true"] .icon {
-  fill: currentColor;
   stroke: currentColor;
-}
-.for-me ~ .among {
-  margin-left: -18px;
-}
-.word.me .start-game {
-  color: var(--you);
-}
-.mix-hint .me-start {
-  display: inline;
-  text-decoration-line: underline;
 }
 /* The page comes with the wall for everybody. It must not flash by before somebody's own one hangs, and without a script it is all there is. */
 .feel-wall[data-waits] {
@@ -1398,13 +1362,6 @@ fieldset {
 /* Smaller screens */
 
 @media (max-width: 760px) {
-  .for-me {
-    margin-left: 0;
-    padding: 0 14px 0 8px;
-  }
-  .for-me ~ .among {
-    margin-left: -6px;
-  }
   /* Beside the small cover there is room, and the score stays on the first screen. */
   .game-side {
     display: flex;

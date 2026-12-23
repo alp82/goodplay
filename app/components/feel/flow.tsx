@@ -1,7 +1,10 @@
 import { Component, type ReactNode } from "react";
+import { EASE_OUT } from "../../wall/motion.ts";
 
-const MOVE = { duration: 300, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+const MOVE = { duration: 300, easing: EASE_OUT };
 const FLY = { duration: 420, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
+/** An idea has smaller letters than the sentence, and a sign before its word. */
+const [IDEA_SCALE, IDEA_SIGN] = [0.66, 32];
 
 let touched = false;
 let start: { key: string; from: DOMRect } | null = null;
@@ -41,9 +44,9 @@ interface FlowProps {
 }
 
 /**
- * The sentence. When a word grows or a new one comes, the others make room.
+ * The sentence. When a word changes or a new one comes, the others make room.
  * Everything starts from where it is on the screen at that moment, so somebody
- * who turns a word again halfway sees no jump.
+ * who changes a word again halfway sees no jump.
  */
 export class Flow extends Component<FlowProps> {
   #list: HTMLUListElement | null = null;
@@ -66,14 +69,13 @@ export class Flow extends Component<FlowProps> {
       const key = part.dataset.flow!;
       const old = before.get(key);
       if (old) {
-        const scale = part.dataset.scales === undefined ? 1 : old.height / box.height;
-        if (Math.abs(old.left - box.left) + Math.abs(old.top - box.top) + Math.abs(scale - 1) < 0.5) continue;
-        part.animate([{ transform: `translate(${old.left - box.left}px, ${old.top - box.top}px) scale(${scale})` }, { transform: "none" }], MOVE);
+        if (Math.abs(old.left - box.left) + Math.abs(old.top - box.top) < 0.5) continue;
+        part.animate([{ transform: `translate(${old.left - box.left}px, ${old.top - box.top}px)` }, { transform: "none" }], MOVE);
       } else if (start?.key === key) {
         const { from } = start;
-        const scale = Math.min(1, from.height / box.height / 3);
-        const [x, y] = [from.left + 16 - box.left, from.bottom - 40 - box.top];
-        part.animate([{ transform: `translate(${x}px, ${y}px) scale(${scale})` }, { transform: "none" }], FLY);
+        const [x, y] = [from.left + IDEA_SIGN - box.left, from.top + (from.height - box.height * IDEA_SCALE) / 2 - box.top];
+        const transformOrigin = "0 0";
+        part.animate([{ transformOrigin, transform: `translate(${x}px, ${y}px) scale(${IDEA_SCALE})` }, { transformOrigin, transform: "none" }], FLY);
       } else {
         part.animate([{ opacity: 0, transform: "scale(0.95)" }, {}], MOVE);
       }

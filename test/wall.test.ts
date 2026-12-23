@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { captionStrip, heldTogether, wrap } from "../app/wall/caption.ts";
 import { newDeck, PASSING, refill, WAITING } from "../app/wall/deck.ts";
-import { biggestFirst, type CoverSize, coverSize, sizeRuleText } from "../app/wall/cover-size.ts";
+import { BRICK_SCREENS, rowsOf } from "../app/wall/bricks.ts";
+import { biggestFirst, type CoverSize, coverSize } from "../app/wall/cover-size.ts";
 import { emptyShare, fillWall, layoutLike, layoutWall, type Screen, type WallLayout } from "../app/wall/layout.ts";
 import { hasOtherLetters, languageOf, longestPiece, room } from "../app/wall/letters.ts";
 import { type Box, nextBox } from "../app/wall/move.ts";
@@ -47,33 +48,24 @@ describe("the size of a cover", () => {
   });
 });
 
-describe("the words for the rule", () => {
-  test("name the points, and the half score only where one hangs", () => {
-    expect(sizeRuleText([both(91), nothing], "both")).toBe("Covers grow at 80, 85 and 90 points.");
-    expect(sizeRuleText([both(91), onlyPlayers(70)], "both")).toContain("A game with only critics or only players starts at 85.");
+describe("words as bricks", () => {
+  const words = ["open world", "hard choices", "castles and swords", "a hero with a personality", "side quests", "epic scale"].map((text) => ({ text }));
+
+  test("lie in full rows, the most telling one first and biggest", () => {
+    for (const screen of BRICK_SCREENS) {
+      const rows = rowsOf(words, screen);
+      expect(rows[0]![0]).toBe(words[0]);
+      expect(rows.every((row) => row.length > 0)).toBe(true);
+      expect(new Set(rows.flat()).size).toBe(rows.flat().length);
+    }
+    expect(rowsOf(words, "wide")).toHaveLength(2);
+    expect(rowsOf(words, "narrow")).toHaveLength(3);
   });
 
-  test("don't promise big covers where none hangs", () => {
-    expect(sizeRuleText([both(71), nothing], "both")).toContain("None of these games is there yet");
-    expect(sizeRuleText([nothing, nothing], "both")).toContain("Nobody has scored these games yet");
-    // Players gave one of them 83, and its cover is small all the same.
-    expect(sizeRuleText([onlyPlayers(83), both(71)], "both")).toContain("or from 85 with only critics or only players");
-  });
-});
-
-describe("the words for one side", () => {
-  test("name that side and its own points", () => {
-    expect(sizeRuleText([both(91), onlyPlayers(70)], "critics")).toMatch(/critics/i);
-    expect(sizeRuleText([both(91), onlyPlayers(70)], "critics")).toContain("80, 85 and 90");
-    expect(sizeRuleText([both(95)], "players")).toMatch(/players/i);
-    expect(sizeRuleText([both(95)], "players")).toContain("80, 86 and 92");
-  });
-
-  test("don't promise big covers where that side has none", () => {
-    // Players love it, and critics never saw it.
-    const games = [onlyPlayers(97), onlyPlayers(60)];
-    expect(sizeRuleText(games, "critics")).not.toBe(sizeRuleText([both(91)], "critics"));
-    expect(games.map((game) => coverSize(game, "critics"))).toEqual([1, 1]);
+  test("a long first word has its row for itself, and a single word is enough", () => {
+    expect(rowsOf([{ text: "a very long word that fills all of it and more" }, ...words], "wide")[0]).toHaveLength(1);
+    expect(rowsOf(words.slice(0, 1), "wide")).toEqual([[words[0]]]);
+    expect(rowsOf([], "wide")).toEqual([]);
   });
 });
 

@@ -137,6 +137,40 @@ By IGDB's terms. Rebuild after a change.
 | `OWN_SHARE` | 0.4 | What a taste counts beside what was asked for | nobody |
 | `GRANTED`, `IGNORED` | 0.6 · 0.3 | From when on a wish counts as granted, and as ignored | feel |
 
+## The pages for finding by feel
+
+### `app/feel/own-words.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST` | 6 | Bricks on a game's page. They are read in three seconds, and the score stays on the first screen | eye |
+| `CLEARLY_THERE` | 6 | Below it, a game has something without being about it | eye |
+| `POWER` | 2.5 | One thing done fully beats five that are only there | eye |
+| `LEAST_SHARE` | 0.4 | What a word from an area counts that hardly matters in the game. Without it, a rare word from there would come first | eye |
+
+### `app/feel/ideas.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `IN_ROW` | 4 | Ideas from the search in one row, which stays one row on a computer | eye |
+| `PLENTY`, `NOTICED` | 7 · 5 | From the first on a game is about something, and from the second on one notices it. The three cards use the first one too | eye |
+| `RARE` | 0.15 | The share of all games that has an odd idea at most. It leads where nobody would have looked | eye |
+| `FULL_WALL` | 40 | From so many covers on, a wall is full | nobody |
+
+### `app/feel/draw.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `HEARD_OF` | 2500 | A card leads to games that one has heard of, and can find | eye |
+| `LEFT` | 40, 14, 3 | Games that are left after the first, the second and the third card, so that three cards always have a game | eye |
+| `MOST` | 5 | Games below the cards, all on the first screen | eye |
+
+### `app/wall/bricks.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SECOND` | 0.76 | How big the second brick's letters are beside the first one's | bricks |
+
 ## Somebody's taste
 
 ### `core/taste/learn.ts`
@@ -296,5 +330,6 @@ More times are in the table [Motion](look.md#motion).
 ## In two places, on purpose or not yet
 
 - **How much of a list may be missing** before an import doubts it stands in `core/igdb/` and in `core/wikidata/`, as `MAX_REMOVED_SHARE`.
-- **The two easing curves** are still written out in `app/components/feel/`, and one more, `0.32, 0.72, 0, 1`, is there and in `taste.css`.
+- **One more easing curve**, `0.32, 0.72, 0, 1` for sheets and cards, is written out in `app/components/feel/flow.tsx`, `draw.css` and `taste.css`.
+- **How wide a letter and the frame of a brick are** is in `app/wall/bricks.ts` and in `.bricks` of `feel.css`. The browser needs one and the server the other. Change both.
 - **The type sizes of a caption** are in `caption.ts` and in `.caption` of `app.css`. The browser needs one and the server the other. Change both.

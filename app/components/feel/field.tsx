@@ -1,11 +1,12 @@
-import { type FocusEvent, type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useFetcher } from "react-router";
+import { type FocusEvent, type KeyboardEvent, useCallback, useId, useMemo, useRef, useState } from "react";
 import type { loader } from "../../routes/feel-suggest";
 import { type Amount, type Labels, leadOf, type Mix, opposite, sentence, withGame, withWish } from "../../feel/query.ts";
 import { WORDS } from "../../feel/words.ts";
 import { coverAddress } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
+import { keepInSight } from "./closing.ts";
+import { useAnswer } from "./use-answer.ts";
 
 interface FieldProps {
   mix: Mix;
@@ -20,7 +21,10 @@ type Found =
   | { kind: "game"; id: number; name: string; year: number | null; cover: string | null; known: boolean }
   | { kind: "word"; key: string; text: string; within: string | null; amount: Amount }
   | { kind: "sentence"; text: string; mix: Mix; labels: Labels };
-type Suggestions = ReturnType<typeof useFetcher<typeof loader>>["data"];
+type Suggestions = Awaited<ReturnType<typeof loader>> | null | undefined;
+
+/** So long somebody has to stop typing before the server is asked, in milliseconds. */
+const PAUSE = 90;
 
 /** The end of the sentence, where somebody can go on in their own words: a game, a feeling, or anything that a game can have. */
 export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
@@ -29,13 +33,12 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
   const field = useRef<HTMLLIElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const show = useCallback((found: HTMLUListElement | null) => {
+    list.current = found;
+    if (found) keepInSight(found);
+  }, []);
   const status = useId();
-  const { data, load } = useFetcher<typeof loader>();
-  useEffect(() => {
-    if (text.trim().length < 2) return;
-    const wait = setTimeout(() => load(`/feel/suggest?q=${encodeURIComponent(text)}`), 90);
-    return () => clearTimeout(wait);
-  }, [text, load]);
+  const data = useAnswer<Awaited<ReturnType<typeof loader>>>(text.trim().length < 2 ? null : `/feel/suggest?q=${encodeURIComponent(text)}`, PAUSE);
 
   const found = useMemo(() => (text.trim() ? findAll(text, mix, data) : []), [text, mix, data]);
   const compared = mix.like.length > 0;
@@ -98,7 +101,7 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
         {shown && found.length > 0 && `${found.length} ${found.length === 1 ? "suggestion" : "suggestions"} below. Enter takes ${textOf(found[0]!, compared)}.`}
       </output>
       {shown && (
-        <ul ref={list} className="found" aria-label="What this could be">
+        <ul ref={show} className="found" aria-label="What this could be">
           {found.map((one) => (
             <li key={one.kind === "word" ? one.key : one.kind === "game" ? one.id : "sentence"}>
               <button
@@ -182,7 +185,9 @@ function findAll(typed: string, mix: Mix, data: Suggestions): Found[] {
       return { kind: "word", key: address, text: own?.text ?? label.toLowerCase(), within: own ? null : within, amount: turn === "less" ? opposite(amount) : amount };
     });
   const games = (data?.games ?? []).map(({ id, name, releaseYear, coverImageId, known }) => ({ kind: "game" as const, id, name, year: releaseYear, cover: coverImageId, known }));
-  const isGame = /^(?:games? )?like /i.test(typed) || (words.length < 2 && games.some(({ known, name }) => known && name.toLowerCase().startsWith(text)));
+  // Whoever types "guns" means guns, although a game is called "Guns up".
+  const isWord = words[0]?.text.toLowerCase() === text;
+  const isGame = /^(?:games? )?like /i.test(typed) || (!isWord && words.length < 2 && games.some(({ known, name }) => known && name.toLowerCase().startsWith(text)));
   const whole = isCurrent ? data.sentence : null;
   const inOne: Found[] = [];
   if (whole) {

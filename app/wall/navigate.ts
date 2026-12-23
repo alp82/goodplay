@@ -1,4 +1,4 @@
-import { type Box, type Direction, nextBox } from "./move.ts";
+import { type Direction, nextBox } from "./move.ts";
 
 const KEYS: Record<string, Direction> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 
@@ -17,24 +17,17 @@ export function move(wall: HTMLElement, direction: Direction): boolean {
 /** Where a controller can go: every cover, and whatever else a page marks with `data-stop`. */
 export const STOPS = ".tile, [data-stop]";
 
-/**
- * Moves the focus over the whole page, for a controller. The hand of cards
- * lies over the covers, so one gets out of it upwards and never into it: it
- * has buttons of its own.
- */
+/** Moves the focus over the whole page, for a controller. While a menu is open it stays there. */
 export function moveOnPage(direction: Direction): boolean {
   const at = document.activeElement;
-  const hand = at?.closest(".hand");
-  if (hand && (direction === "left" || direction === "right")) return moveAmong([...hand.querySelectorAll<HTMLElement>(STOPS)], direction);
-  const stops = [...document.querySelectorAll<HTMLElement>(STOPS)].filter((stop) => stop === at || (!stop.closest(".hand") && stop.getClientRects().length > 0));
-  // Of a cover below the cards only what looks out above them counts.
-  const edge = hand ? at!.getBoundingClientRect().top : Infinity;
-  return moveAmong(stops, direction, ({ left, top, right, bottom }) => ({ left, top, right, bottom: top < edge ? Math.min(bottom, edge) : bottom }));
+  const menu = at?.closest("[role=menu]");
+  if (menu) return moveAmong([...menu.querySelectorAll<HTMLElement>("[role^=menuitem]")], direction) || true;
+  return moveAmong([...document.querySelectorAll<HTMLElement>(STOPS)].filter((stop) => stop === at || stop.getClientRects().length > 0), direction);
 }
 
-function moveAmong(places: HTMLElement[], direction: Direction, seen: (box: DOMRect) => Box = (box) => box): boolean {
+function moveAmong(places: HTMLElement[], direction: Direction): boolean {
   const at = places.indexOf(document.activeElement as HTMLElement);
-  const next = at < 0 ? null : nextBox(places.map((place, index) => (index === at ? place.getBoundingClientRect() : seen(place.getBoundingClientRect()))), at, direction);
+  const next = at < 0 ? null : nextBox(places.map((place) => place.getBoundingClientRect()), at, direction);
   if (next === null) return false;
   places[next]!.focus({ preventScroll: true });
   places[next]!.scrollIntoView({ block: "nearest", inline: "nearest" });

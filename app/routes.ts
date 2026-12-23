@@ -6,6 +6,8 @@ export default [
   route("game/:game", "routes/game.tsx"),
   route("feel", "routes/feel.tsx"),
   route("feel/suggest", "routes/feel-suggest.ts"),
+  route("feel/games", "routes/feel-games.ts"),
+  route("draw", "routes/draw.tsx"),
   route("for-you", "routes/for-you.tsx"),
   route("taste/:what", "routes/taste.ts"),
   route("about", "routes/about.tsx"),

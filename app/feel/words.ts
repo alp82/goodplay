@@ -4,7 +4,7 @@
  * puzzles", "less talk", "no gore". Every word stands after "more", and one
  * that starts with "a" or "the" after "more of".
  *
- * A sign in front says how a trait is dealt as a card: `+` as more of it, `-`
+ * A sign in front says how a trait is offered as an idea: `+` as more of it, `-`
  * as less of it, `x` as none of it. After the bar come other words for it.
  */
 const AMOUNTS: Record<string, Record<string, string>> = {
@@ -18,7 +18,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     magic: "+magic | wizard magical", superheroes: "+superheroes | superhero", spies: "+spies | spy", detective: "+detectives | detective", heists: "+heists | heist robbery", hacking: "+hacking | hacker",
     school: "+school | student", prison: "prison | jail", hospital: "hospitals | doctor medicine", food: "+food | cooking", fishing: "+fishing | fish", music: "+music making | music band",
     dancing: "+dancing | dance", singing: "+singing | sing karaoke", chess: "chess", horror: "+xhorror | scary", war: "+xwar | military", love: "+love | romance romantic", queer: "+queer stories | gay lesbian trans",
-    mental_health: "mental health | depression", time_travel: "+time travel | time", snow: "+snow | ice winter", toys: "+toys | toy", japan: "+Japan | japanese", multiplayer: "+company | multiplayer friends",
+    mental_health: "mental health | depression", time_travel: "+time travel | time", snow: "+snow | ice winter", toys: "+toys | toy", japan: "+Japan | japanese", multiplayer: "+other players | company multiplayer friends",
     paid_luck: "xpaying for luck | loot boxes gacha",
   },
   feel: {
@@ -53,12 +53,12 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     nostalgia: "+nostalgia | nostalgic childhood",
     food_for_thought: "+food for thought | thoughtful philosophical deep profound",
     push_luck: "pushing your luck | risk risky greedy",
-    aha: "+sudden insight | clever eureka aha smart",
+    aha: "+aha moments | clever eureka insight smart",
     satisfying: "+small satisfactions | satisfying",
-    encouraged: "+kindness to you | gentle forgiving encouraging",
+    encouraged: "+encouragement | kindness gentle forgiving encouraging",
     on_stage: "stardom | star stage show",
     maddening: "-rage | maddening frustrating infuriating",
-    cool: "+style | cool stylish slick",
+    cool: "+coolness | cool style stylish slick",
     bad_conscience: "bad conscience | guilty guilt",
   },
   humor: {
@@ -103,7 +103,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
   move: {
     jumping: "+jumping | platformer jump platforms",
     climbing: "+climbing | climb",
-    acrobatics: "+flowing movement | parkour acrobatics movement",
+    acrobatics: "+parkour | acrobatics flowing movement",
     speed: "+speed | fast quick",
     driving: "+driving | drive cars car",
     racing: "+racing | race",
@@ -118,7 +118,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     dodging: "+obstacles to dodge | dodge runner",
   },
   think: {
-    spatial: "+puzzles in space | spatial",
+    spatial: "+spatial puzzles | shapes space",
     logic: "+logic puzzles | puzzle logic riddles brain",
     deduction: "+detective work | detective investigate mystery solving deduction",
     deciphering: "+codes to crack | cipher decipher code language",
@@ -139,8 +139,8 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     catching_lies: "+lies to catch | lying liar",
     plan_then_act: "+plans to carry out | plan planning heist",
     knowledge: "+quiz questions | trivia quiz knowledge",
-    room: "keeping room free | tetris blocks",
-    placement: "+clever placing | placement position",
+    room: "fitting things in | tetris blocks room",
+    placement: "+smart placement | placing position",
     narrowing: "+guessing games | wordle guess",
     scouting: "+scouting | fog of war",
   },
@@ -161,14 +161,14 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     cooking: "+cooking | cook food",
     creatures: "+creatures to raise | monsters pets pokemon collect",
     tinkering: "+machines to tinker with | tinkering vehicles contraption",
-    honest_work: "+honest work | job work simulator",
+    honest_work: "+everyday jobs | honest job work simulator",
     creating: "+making your own | creative create",
     caring: "+looking after someone | caring nurture",
   },
   people: {
     talking: "+-talk | conversations dialogue talking",
     persuading: "+persuading | persuade charm",
-    befriending: "+friends to win | friendship friends",
+    befriending: "+making friends | friendship befriend",
     dating: "+dating | date flirt",
     companions: "+companions | party companion",
     scheming: "+intrigue | plots scheming politics",
@@ -185,19 +185,19 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     gambling: "xgambling | casino poker",
     minigames: "+minigames | mini games",
     scripted_moments: "-button prompts | qte quick time",
-    watching_it_run: "+letting it run | idle idler",
-    simulating: "+the real thing | simulation simulator realistic",
-    poking: "+things to poke | toy interactive",
+    watching_it_run: "+watching it run by itself | idle idler",
+    simulating: "+simulation | simulator realistic real",
+    poking: "+things to play around with | toy poke interactive",
     waiting: "+patience | fishing patient",
     pretend: "make-believe",
     body_and_voice: "+moving and singing | dance karaoke workout",
-    drafting: "+making do with what comes | draft",
+    drafting: "+a random hand each time | draft choices",
     completing_sets: "sets to complete | mahjong rummy",
     merging: "+merging | merge combine",
     ball: "+a ball in play | pinball breakout pong",
     guiding: "+guiding others | lemmings lead",
     outdoors: "+going outside | walk outdoor",
-    multiplier: "+chains to keep alive | score multiplier",
+    multiplier: "+score chains | combo multiplier",
   },
   survive: {
     needs: "-hunger and thirst | survival food water",
@@ -214,19 +214,19 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     precision: "+precision | precise",
     aiming: "aiming | aim",
     multitasking: "-multitasking | juggling",
-    heft: "+weight | heavy hefty",
-    impact: "+punch | impact crunchy",
+    heft: "+heavy movement | weight hefty",
+    impact: "+powerful hits | punch impact crunchy",
     physical: "+physics | ragdoll",
     clumsy: "+clumsiness | clumsy awkward",
-    turn_based: "+turns | turn based",
+    turn_based: "+taking turns | turn based",
     momentum: "+momentum",
     many_inputs: "-buttons to learn | complex controls",
-    pace: "+pace | fast paced quick",
+    pace: "+a fast pace | quick",
     tight: "+tight controls | responsive snappy",
     menus: "-menus | text based",
     unusual_controls: "+strange controls | unusual gimmick",
-    indirect: "+gentle nudging | indirect god game",
-    hands: "+handling things | tactile hands",
+    indirect: "+steering from afar | indirect nudge god game",
+    hands: "+working with your hands | tactile handling",
     mashing: "-button mashing | clicker clicking",
     balance: "+keeping your balance | balancing",
   },
@@ -243,15 +243,15 @@ const AMOUNTS: Record<string, Record<string, string>> = {
   },
   growth: {
     levels: "-levels and numbers | leveling rpg stats",
-    builds: "+builds | build character",
+    builds: "+character builds | build",
     loot: "+-loot | looter treasure",
     new_abilities: "+new abilities | metroidvania unlock",
-    across_runs: "progress between runs | meta progression",
-    knowing: "+knowledge as the key | knowledge",
+    across_runs: "progress that stays | meta progression runs",
+    knowing: "+knowledge that opens doors | knowledge",
     collecting: "+things to collect | collect collectibles collection",
     ever_bigger: "+from small to huge | grow growing",
     technology: "technology trees | tech tree research",
-    synergies: "+synergies | combo synergy",
+    synergies: "+strong combinations | synergy synergies combo",
     beyond_fighting: "peaceful skills | speech hacking crafting",
     roster: "+different characters | roster heroes champions",
     team: "+a growing team | recruit party",
@@ -267,12 +267,12 @@ const AMOUNTS: Record<string, Record<string, string>> = {
   shape: {
     open_world: "+-open world | sandbox open",
     linear: "+a straight path | linear",
-    interconnected: "+places that fold back | interconnected metroidvania",
-    runs: "+runs | roguelike roguelite run",
-    generated: "surprise levels | procedural random",
+    interconnected: "+a connected map | shortcuts interconnected metroidvania",
+    runs: "+starting over each time | runs roguelike roguelite",
+    generated: "new levels each time | procedural random",
     sandbox: "+sandbox",
-    matches: "matches | match competitive",
-    quests: "-errands | quests quest fetch",
+    matches: "short matches | rounds competitive",
+    quests: "-quests | errands fetch",
     set_pieces: "+big moments | cinematic blockbuster",
     quiet_stretches: "+quiet stretches | downtime",
     daily_rhythm: "+one day at a time | daily life",
@@ -280,7 +280,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     deadline: "-running clock | time limit deadline timer",
     endless: "endlessness | endless infinite",
     one_idea: "+one idea taken far | minimal focused",
-    dense: "+small packed world | dense compact",
+    dense: "+a small world full of things | dense compact",
     stages: "+separate levels | levels stages",
     side_content: "-side quests | optional extras",
     replay: "+reasons to replay | replayable",
@@ -296,7 +296,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     experiments: "+experiments | experiment",
     lasting_marks: "traces you leave",
     living_world: "+a living world | alive world",
-    stories_happen: "+stories nobody wrote | emergent",
+    stories_happen: "+stories that just happen | emergent",
     order: "+freedom to roam | nonlinear",
     ways_to_win: "ways to win | victory",
     foreseen: "+reactions to what you try | details",
@@ -324,7 +324,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     padding: "-filler | padding bloat",
     aged: "-signs of age | dated old",
     daily: "x-daily duties | chores login",
-    series_knowledge: "-homework in the series | sequel",
+    series_knowledge: "-needing the earlier games | series sequel",
     money_pressure: "xpressure to spend | microtransactions gacha pay to win",
     exertion: "+exercise | fitness workout physical",
     limited_time: "limited time events | fomo",
@@ -338,7 +338,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
   view: {
     inside: "+first-person view | fps first person",
     above: "+views from above | isometric top down",
-    flat: "+flat worlds | 2d side scroller sidescroller",
+    flat: "+2D worlds | flat side scroller sidescroller",
     busy_screen: "-numbers on screen | busy hud",
   },
   story: {
@@ -347,7 +347,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     mystery: "+mystery | mysterious enigma",
     villain: "+a great villain | villain antagonist",
     twists: "+twists | twist surprising",
-    turns_into_something_else: "+secret second game | surprise",
+    turns_into_something_else: "+a second game inside | surprise secret",
     lore: "+deep lore | lore background",
     told_by_places: "+stories told by places | environmental storytelling",
     cutscenes: "-cutscenes | cinematics",
@@ -381,7 +381,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     memory: "+memories | memory amnesia",
     identity: "identity | self",
     humanity: "+what makes us human | humanity",
-    family: "+family | parents siblings",
+    family: "+family ties | family parents siblings",
     friendship: "+friendship | friends",
     growing_up: "+growing up | coming of age teenagers youth",
     revenge: "+revenge | vengeance",
@@ -415,7 +415,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     undead: "+undead | zombies zombie",
     beyond_understanding: "+cosmic horror | lovecraft eldritch",
     dreamlike: "+dream logic | dreamlike surreal dream",
-    time_bends: "+bending of time | time travel loop",
+    time_bends: "+playing with time | travel loop",
     other_realities: "+other realities | parallel dimension",
     medieval: "+castles and swords | medieval knights",
     wilderness: "+wilderness | wild outdoors",
@@ -424,10 +424,10 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     machines_and_steam: "+gears and steam | steampunk",
     neon_future: "+neon | cyberpunk",
     oppressive_state: "+a police state | dystopia dystopian totalitarian",
-    modern: "+here and now | modern contemporary",
-    past: "+times long gone | historical period",
+    modern: "+the present day | modern contemporary now",
+    past: "+the past | historical history period",
     military: "-military | army soldiers",
-    realistic: "+truth to life | realistic realism",
+    realistic: "+realism | realistic",
   },
   look: {
     lifelike: "+lifelike pictures | realistic photorealistic graphics",
@@ -458,7 +458,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     listening: "+playing by ear | listening audio",
     music: "+great music | soundtrack ost score",
     soundscape: "+sounds of the place | ambience atmosphere",
-    voices: "+voices | voice acting",
+    voices: "+voice acting | voices",
     reactive: "+music that follows you | reactive dynamic",
     you_play_it: "+music you play | instrument guitar",
     effects: "sounds you remember | sound effects",
@@ -492,7 +492,7 @@ const LENGTHS: Record<string, string> = {
 };
 const LEADS: Record<string, string> = {
   woman: "as a woman", child: "as a child", teenager: "as a teenager", old_person: "as an old person", animal: "as an animal", robot: "as a robot",
-  monster: "as a monster", vampire: "as a vampire", ghost_or_dead: "as a ghost", god: "as a god", alien: "as an alien", object: "as a thing",
+  monster: "as a monster", vampire: "as a vampire", ghost_or_dead: "as a ghost", god: "as a god", alien: "as an alien", object: "as an object",
   tiny: "as someone tiny", cat: "as a cat", dog: "as a dog", insect: "as an insect", dinosaur: "as a dinosaur", dragon: "as a dragon",
 };
 const MOTIFS: Record<string, string> = {
@@ -507,7 +507,7 @@ const TIMES: Record<string, string> = {
 };
 const WEATHER: Record<string, string> = { winter: "in winter", autumn: "in autumn", summer: "in summer", rain: "in the rain", storm: "in a storm", fog: "in the fog", night: "at night", christmas: "at Christmas", halloween: "at Halloween" };
 const POWERS: Record<string, string> = {
-  portals: "with holes in space", rewind_time: "with time you turn back", slow_or_stop_time: "with time you slow down", gravity: "with gravity you turn", telekinesis: "with telekinesis",
+  portals: "with portals", rewind_time: "with time you turn back", slow_or_stop_time: "with time you slow down", gravity: "with gravity you turn", telekinesis: "with telekinesis",
   possession: "with bodies to take over", shape_shifting: "with shapeshifting", changing_size: "with changing size", invisibility: "with invisibility", cloning: "with copies of yourself",
   photo_camera: "with a camera", radio: "with a radio", drones: "with drones", hacking: "with hacking", paint_ink: "with paint", magnetism: "with magnets",
   switch_worlds: "with two worlds to switch", changing_rules: "with rules you change", absorbing: "with things to swallow", talking_to_dead: "with the dead to talk to", growing_plants: "with plants to grow",
@@ -523,21 +523,21 @@ const MAKES: Record<string, string> = {
 /** Scores, but as a sentence they are something that a game suits or doesn't. */
 const GOOD_FOR: Record<string, string> = {
   winding_down: "for winding down", listening: "with a podcast on the side", couch_friends: "for the couch with friends", with_partner: "with somebody who rarely plays",
-  with_children: "with children", first_game: "as a first game", watching: "to watch together", on_the_go: "for the train", letting_off_steam: "for letting off steam", background: "beside something else",
+  with_children: "with children", first_game: "as a first game", watching: "to watch together", on_the_go: "for the train", letting_off_steam: "for letting off steam", background: "to play on the side",
 };
-const SETS: Record<string, { words: Record<string, string>; dealt: boolean }> = {
-  "world.places": { words: PLACES, dealt: true },
-  good_for: { words: GOOD_FOR, dealt: true },
-  any: { words: { short_sessions: "for a short break", short_game: "done in an evening or two", weekend_game: "done in a weekend", long_game: "for a long time", animals_hurt: "with animals in pain" }, dealt: false },
-  "shape.sitting": { words: SITTINGS, dealt: true },
-  "shape.length": { words: LENGTHS, dealt: true },
-  "lead.who": { words: LEADS, dealt: true },
-  "story.motifs": { words: MOTIFS, dealt: true },
-  "world.periods": { words: TIMES, dealt: true },
-  "world.season": { words: WEATHER, dealt: true },
-  "play.power": { words: POWERS, dealt: true },
-  "sound.styles": { words: STYLES, dealt: true },
-  "look.technique": { words: MAKES, dealt: true },
+const SETS: Record<string, { words: Record<string, string>; offered: boolean }> = {
+  "world.places": { words: PLACES, offered: true },
+  good_for: { words: GOOD_FOR, offered: true },
+  any: { words: { short_sessions: "for a short break", short_game: "done in an evening or two", weekend_game: "done in a weekend", long_game: "for a long time", animals_hurt: "with animals in pain" }, offered: false },
+  "shape.sitting": { words: SITTINGS, offered: true },
+  "shape.length": { words: LENGTHS, offered: true },
+  "lead.who": { words: LEADS, offered: true },
+  "story.motifs": { words: MOTIFS, offered: true },
+  "world.periods": { words: TIMES, offered: true },
+  "world.season": { words: WEATHER, offered: true },
+  "play.power": { words: POWERS, offered: true },
+  "sound.styles": { words: STYLES, offered: true },
+  "look.technique": { words: MAKES, offered: true },
 };
 const BEINGS = ["dogs", "cats", "horses", "birds", "sharks", "insects", "spiders", "dinosaurs", "dragons", "vampires", "werewolves", "ghosts", "demons", "gods", "witches", "fairies", "mermaids", "skeletons", "giants", "slimes", "aliens", "mutants", "robots", "zombies", "monkeys", "cyborgs"];
 const NEVER_BEINGS = new Set(["spiders", "insects"]);
@@ -549,7 +549,7 @@ export interface Word {
   text: string;
   /** There can be more or less of it. Otherwise a game has it or not. */
   byDegree: boolean;
-  dealt: { more: boolean; less: boolean; never: boolean };
+  offered: { more: boolean; less: boolean; never: boolean };
   also: string;
 }
 
@@ -557,22 +557,22 @@ function readAmounts(): Word[] {
   return Object.entries(AMOUNTS).flatMap(([group, traits]) =>
     Object.entries(traits).map(([name, line]) => {
       const [, signs, text, also = ""] = /^([+\-x]*)([^|]+?)(?: \| (.*))?$/.exec(line)!;
-      return { key: `${group}.${name}`, group, text: text!, byDegree: true, dealt: { more: signs!.includes("+"), less: signs!.includes("-"), never: signs!.includes("x") }, also };
+      return { key: `${group}.${name}`, group, text: text!, byDegree: true, offered: { more: signs!.includes("+"), less: signs!.includes("-"), never: signs!.includes("x") }, also };
     }),
   );
 }
 
 function readSets(): Word[] {
-  const words = Object.entries(SETS).flatMap(([address, { words: phrases, dealt }]) =>
-    Object.entries(phrases).map(([choice, text]) => ({ key: `${address}.${choice}`, group: address, text, byDegree: false, dealt: { more: dealt, less: false, never: false }, also: choice.replaceAll("_", " ") })),
+  const words = Object.entries(SETS).flatMap(([address, { words: phrases, offered }]) =>
+    Object.entries(phrases).map(([choice, text]) => ({ key: `${address}.${choice}`, group: address, text, byDegree: false, offered: { more: offered, less: false, never: false }, also: choice.replaceAll("_", " ") })),
   );
   const beings = BEINGS.map((being) => ({
-    key: `world.beings.${being}`, group: "world.beings", text: `with ${being}`, byDegree: false, dealt: { more: !NEVER_BEINGS.has(being), less: false, never: NEVER_BEINGS.has(being) }, also: being,
+    key: `world.beings.${being}`, group: "world.beings", text: `with ${being}`, byDegree: false, offered: { more: !NEVER_BEINGS.has(being), less: false, never: NEVER_BEINGS.has(being) }, also: being,
   }));
   return [...words, ...beings];
 }
 
 export const WORDS: ReadonlyMap<string, Word> = new Map([...readAmounts(), ...readSets()].map((word) => [word.key, word]));
 
-/** The first cards for somebody who has not said anything yet: feelings that lie far apart, so that every one leads to another wall. */
-export const FIRST_CARDS = ["feel.calm", "feel.tension", "feel.aha", "feel.mayhem", "feel.melancholy", "humor.amount", "story.mystery", "feel.adrenaline", "feel.coziness", "feel.fear", "feel.wonder", "feel.triumph"];
+/** The first ideas for somebody who has not said anything yet: feelings that lie far apart, so that every one leads to another wall. */
+export const FIRST_IDEAS = ["feel.calm", "feel.tension", "feel.aha", "feel.mayhem", "feel.melancholy", "humor.amount", "story.mystery", "feel.adrenaline", "feel.coziness", "feel.fear", "feel.wonder", "feel.triumph"];
