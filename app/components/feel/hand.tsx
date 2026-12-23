@@ -38,7 +38,8 @@ export function Hand({ cards, compared, labels, onPlay, onPoint }: HandProps) {
               data-stop=""
               style={card.game ? ({ "--art": `url(${coverAddress(card.game.coverImageId)})` } as CSSProperties) : undefined}
               aria-label={wishText(card, compared, labels)}
-              onPointerEnter={(event) => event.pointerType === "mouse" && onPoint(card)}
+              // A new card that is dealt below a resting pointer says nothing yet. Somebody has to move to it.
+              onPointerMove={(event) => event.pointerType === "mouse" && (event.movementX !== 0 || event.movementY !== 0) && onPoint(card)}
               onFocus={() => onPoint(card)}
               onBlur={() => onPoint(null)}
               onClick={(event) => {

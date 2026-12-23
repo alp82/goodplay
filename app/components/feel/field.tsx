@@ -18,7 +18,7 @@ interface FieldProps {
 
 type Found =
   | { kind: "game"; id: number; name: string; year: number | null; cover: string | null; known: boolean }
-  | { kind: "word"; key: string; text: string; amount: Amount }
+  | { kind: "word"; key: string; text: string; within: string | null; amount: Amount }
   | { kind: "sentence"; text: string; mix: Mix };
 
 /** The end of the sentence, where somebody can go on in their own words: a game, a feeling, or anything that a game can have. */
@@ -136,7 +136,7 @@ function FoundRow({ one, compared }: { one: Found; compared: boolean }) {
         <Icon name={one.kind === "sentence" ? "next" : one.amount === "never" ? "never" : one.amount === "less" ? "minus" : "plus"} />
       </span>
       <span className="found-text">
-        <small>{one.kind === "sentence" ? "all of it" : { never: "no", less: compared ? "less" : "little", more: compared ? "more" : "with", lots: "a lot of" }[one.amount]}</small>
+        <small>{one.kind === "sentence" ? "all of it" : { never: "no", less: compared ? "less" : "little", more: compared ? "more" : "with", lots: "a lot of" }[one.amount]}{one.kind === "word" && one.within && `, ${one.within.toLowerCase()}`}</small>
         <b>{one.text}</b>
       </span>
     </>
@@ -156,11 +156,11 @@ function findAll(typed: string, mix: Mix, data: ReturnType<typeof useFetcher<typ
     .filter(({ word, quality }) => quality > 0 && !asked.has(word.key))
     .toSorted((a, b) => b.quality - a.quality)
     .slice(0, 5)
-    .map(({ word }): Found => ({ kind: "word", key: word.key, text: word.text, amount }));
+    .map(({ word }): Found => ({ kind: "word", key: word.key, text: word.text, within: null, amount }));
   const known = new Set(words.map((word) => (word.kind === "word" ? word.key : "")));
   const others = (data?.aspects ?? [])
     .filter(({ address, label }) => !known.has(address) && !asked.has(address) && label.toLowerCase().includes(text))
-    .map(({ address, label }): Found => ({ kind: "word", key: address, text: WORDS.get(address)?.text ?? label.toLowerCase(), amount }));
+    .map(({ address, label, within }): Found => ({ kind: "word", key: address, text: WORDS.get(address)?.text ?? label.toLowerCase(), within: WORDS.has(address) ? null : within, amount }));
   const games = (data?.games ?? []).map(({ id, name, releaseYear, coverImageId, known }): Found => ({ kind: "game", id, name, year: releaseYear, cover: coverImageId, known }));
   const wanted = /^(?:games? )?like /i.test(typed);
   const exact = games.filter((game) => game.kind === "game" && game.known && game.name.toLowerCase().startsWith(text));

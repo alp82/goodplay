@@ -18,6 +18,7 @@ import { withItsNumber } from "../wall/caption.ts";
 import { coverSize } from "../wall/cover-size.ts";
 import { fillWall } from "../wall/layout.ts";
 import { longestPiece, room } from "../wall/letters.ts";
+import { type Alike, alike } from "../feel/alike.server.ts";
 import type { Route } from "./+types/game";
 import "../feel.css";
 
@@ -32,7 +33,8 @@ export async function loader({ params }: Route.LoaderArgs) {
   // The most similar always hang. Of the others, those that fill the wall.
   const { similar } = lookup.page;
   const hung = fillWall(similar.map(coverSize), { keep: 6, least: 8 }, { withNotes: true });
-  return { ...lookup.page, similar: hung.map((index) => similar[index]!) };
+  const [feel, why] = await Promise.all([getFeel(sql, lookup.page.game.id), alike(sql, lookup.page.game.id, similar.map((game) => game.id))]);
+  return { ...lookup.page, similar: hung.map((index) => similar[index]!), feel, why };
 }
 
 export default function Game({ loaderData }: Route.ComponentProps) {
@@ -43,7 +45,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, feel }: Route.ComponentProps["loaderData"]) {
+function Page({ game, sources, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, feel, why }: Route.ComponentProps["loaderData"]) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
@@ -109,7 +111,7 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
             <h2>Similar games</h2>
           </header>
           {similar.length > 0 ? (
-            <Wall games={similar} noteLines={3} note={(other) => shortReason(other.reason)} />
+            <Wall games={similar} noteLines={3} note={(other) => (why[other.id] ? whyAlike(why[other.id]!) : shortReason(other.reason))} />
           ) : (
             <p>Too little is known about this game to compare it with others.</p>
           )}
@@ -141,6 +143,12 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
       </article>
     </main>
   );
+}
+
+/** "Sudden insight and humor, too. More fighting." */
+function whyAlike({ both, more }: Alike): string {
+  const words = both.join(" and ");
+  return `${words[0]!.toUpperCase()}${words.slice(1)}, too.${more ? ` More ${more}.` : ""}`;
 }
 
 /** Which series or developer it is stands in the facts right above. */

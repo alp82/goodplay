@@ -341,6 +341,10 @@
 .feel-wall {
   margin-top: 8px;
 }
+.feel-wall .wall > ul {
+  /* A cover that leaves fades in its old place, which is measured from here. */
+  position: relative;
+}
 .feel-wall .brick {
   transition: opacity 200ms ease;
 }

@@ -60,7 +60,10 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
     else if (latest.current.like.length > 0) go(withoutGame(latest.current, latest.current.like.at(-1)!));
   };
   /** What a card would bring stays bright. Plain DOM, because the wall itself doesn't change. */
+  const pointed = useRef<FeelCard | null>(null);
   const point = useCallback((card: FeelCard | null) => {
+    if (pointed.current === card) return;
+    pointed.current = card;
     const has = new Set(card?.has);
     for (const brick of wall.current?.querySelectorAll<HTMLElement>(".brick[data-game]") ?? []) {
       const fits = card !== null && has.has(Number(brick.dataset.game)) === (card.amount === "more" || card.amount === "lots");
