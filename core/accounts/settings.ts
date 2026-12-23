@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { loadEnv, readSecret } from "../config.ts";
+import { hasSecret, loadEnv, readSecret } from "../config.ts";
 
 /** Where development keeps its secret and its mails. Git ignores the folder. */
 const LOCAL = ".accounts";
@@ -62,7 +62,7 @@ export function originFor(settings: AccountSettings, host: string | null): strin
 }
 
 /** A secret that may be missing. One that is named and can't be read is still an error. */
-const optional = (name: string, env: NodeJS.ProcessEnv): string | null => (env[name]?.trim() || env[`${name}_FILE`] ? readSecret(name, env) : null);
+const optional = (name: string, env: NodeJS.ProcessEnv): string | null => (hasSecret(name, env) ? readSecret(name, env) : null);
 
 function pair(name: "GOOGLE" | "DISCORD", env: NodeJS.ProcessEnv) {
   const [clientId, clientSecret] = [optional(`${name}_CLIENT_ID`, env), optional(`${name}_CLIENT_SECRET`, env)];

@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { withDatabase } from "./db/client.ts";
 
 let loaded = false;
@@ -20,8 +21,9 @@ const LOCAL_SERVER = "postgres://goodplay:goodplay@127.0.0.1:15473/postgres";
  */
 export function databaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   if (env === process.env) loadEnv();
-  if (env.GOODPLAY_DATABASE) return withDatabase(env.DATABASE_URL || LOCAL_SERVER, env.GOODPLAY_DATABASE);
-  if (env.DATABASE_URL) return env.DATABASE_URL;
+  const named = hasSecret("DATABASE_URL", env) ? readSecret("DATABASE_URL", env) : null;
+  if (env.GOODPLAY_DATABASE) return withDatabase(named ?? LOCAL_SERVER, env.GOODPLAY_DATABASE);
+  if (named) return named;
   throw new Error("No database is named. Copy .env.example to .env, or set GOODPLAY_DATABASE, such as GOODPLAY_DATABASE=goodplay_demo.");
 }
 
@@ -41,14 +43,23 @@ export function igdbCredentials(): IgdbCredentials {
   return { clientId: readSecret("IGDB_CLIENT_ID"), clientSecret: readSecret("IGDB_CLIENT_SECRET") };
 }
 
+/** The file of a secret: the one that `<name>_FILE` names, or on a server the one of that name in the folder of all secrets. */
+function fileOf(name: string, env: NodeJS.ProcessEnv): string | undefined {
+  if (env[`${name}_FILE`]) return env[`${name}_FILE`];
+  const file = env.GOODPLAY_SECRETS && join(env.GOODPLAY_SECRETS, name.toLowerCase());
+  return file && existsSync(file) ? file : undefined;
+}
+
+export const hasSecret = (name: string, env: NodeJS.ProcessEnv = process.env): boolean => Boolean(env[name]?.trim() || fileOf(name, env));
+
 /**
- * A secret from its variable, or from the file that `<name>_FILE` points to.
+ * A secret from its variable, or from its file.
  * Errors name the variable and never the value or where it is kept.
  */
 export function readSecret(name: string, env: NodeJS.ProcessEnv = process.env): string {
   const direct = env[name]?.trim();
   if (direct) return direct;
-  const file = env[`${name}_FILE`];
+  const file = fileOf(name, env);
   if (!file) {
     throw new Error(`${name} is not set. Copy .env.example to .env and fill in ${name}, or ${name}_FILE with the path of a file that holds it.`);
   }
