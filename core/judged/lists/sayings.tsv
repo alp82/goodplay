@@ -294,7 +294,7 @@ open	new horror games	from:2024 +any.horror
 open	upcoming cozy games	+feel.coziness
 open	2023 indie puzzle	from:2023 to:2023 +any.puzzles
 open	for ps5 with my wife	@ps5 +good_for.with_partner
-open	xbox split screen racing	@xboxone +good_for.couch_friends|+view.camera.split_screen +move.racing
+open	xbox split screen racing	@xboxone +good_for.couch_friends|+view.camera.split_screen +move.racing play:two-on-one-screen
 open	mac strategy	@mac +think.strategy
 open	browser games at work	@browser +good_for.background|+any.short_sessions
 open	iphone puzzle game no wifi	@ios +any.puzzles +asks.works_without.internet

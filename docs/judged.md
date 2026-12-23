@@ -117,4 +117,4 @@ npm run judged -- save
 
 Without `--real` the command fills a small database of its own from the extract, once for each extract: `goodplay_extract_…`. Older ones can be dropped at any time.
 
-The extract holds names, years, series and fingerprints of games. It has no covers, no texts and no votes of a source, and nothing about a person. It doesn't say with whom a game can be played either, so a question that names a number of people and a place finds nothing in it. None does yet.
+The extract holds names, years, series and fingerprints of games. It has no covers, no texts and no votes of a source, and nothing about a person. It doesn't say with whom a game can be played either, so the questions are asked without that choice, and only tests cover it (`test/feel-among.test.ts`).

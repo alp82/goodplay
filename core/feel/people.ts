@@ -68,22 +68,26 @@ function playersIn(text: string): number | null {
   return counts.includes(null) ? null : counts.reduce<number>((all, count) => all + (count ?? 0), 1);
 }
 
-const SCREEN = /\b(?:split[\s-]*screen|couch|sofa|(?:one|same|single|shared)\s+(?:screen|tv|television|console|pc|computer)|local(?:ly)?(?=\s+(?:\w+\s+)?(?:co-?op|multiplayer|versus|pvp|play)\b))\b/gi;
+const SCREEN = /\b(?:split[\s-]*screen|couch|sofa|(?:one|same|single|shared)\s+(?:screen|tv|television|console|pc|computer)|local(?:ly)?(?=\s+(?:\w+\s+){0,2}(?:co-?op|multiplayer|versus|pvp|play)\b))\b/gi;
+/** Places that by their own word need two at least: "couch co-op", "co-op on the couch", "split screen" and "online co-op". */
+const COMPANY = "(?:co-?op|multiplayer|versus|pvp)";
+const NEEDS_TWO = new RegExp(String.raw`\b(?:split[\s-]*screen|(?:couch|sofa|same[\s-]screen|local|online)[\s-]+${COMPANY}|${COMPANY}[\s,]+(?:on\s+)?(?:(?:the|a|one|our|my|same)\s+)*(?:couch|sofa|screen|tv|online))\b`, "gi");
 /** What always needs a connection says nothing about others, and a shop is no company. */
 const ONLINE = /(?<!\balways[\s-])\b(?:online(?!\s+(?:stores?|shops?|accounts?|connection|features?|only)\b)|over the internet)\b/gi;
-const REFUSED = /\b(?:not|no|never|without|nothing|dont|don't|don’t|doesnt|doesn't|doesn’t|isnt|isn't|isn’t|instead of|rather than|hates?)\s+(?:(?:want|need|have|like|any|be|to|on|in|the|an?|playing|play)\s+){0,4}$/i;
+const REFUSED = /\b(?:not|no|never|without|nothing|dont|don't|don’t|doesnt|doesn't|doesn’t|isnt|isn't|isn’t|instead of|rather than|hates?)\s+(?:(?:want|need|have|like|any|be|to|on|in|the|an?|playing|play|or|and|local|couch|split|screen|online|co-?op|multiplayer)[\s-]+){0,5}$/i;
 
 /**
- * Which games somebody can play at all with those whom they name. Only a
- * number and a place together say it: "for two" can be on a couch or online,
- * and "with friends online" can be two or twenty. For three it is what four
- * can play, because hardly any game ends at three. Who names two places would
- * miss half of the games with either, so then none counts.
+ * Which games somebody can play at all with those whom they name. It takes a
+ * place, and a number or a word that needs two at least, such as "couch co-op".
+ * "For two" can be on a couch or online, and "with friends online" can be two
+ * or twenty. For three it is what four can play, because hardly any game ends
+ * at three. Who names two places would miss half of the games with either, so
+ * then none counts.
  */
 export function findPlay(text: string): Play | null {
-  const isAt = (place: RegExp) => [...text.matchAll(place)].some(({ index }) => !REFUSED.test(text.slice(0, index)));
-  const [onScreen, online] = [isAt(SCREEN), isAt(ONLINE)];
-  const players = playersIn(text.replace(ABOUT, " "));
+  const isSaid = (what: RegExp) => [...text.matchAll(what)].some(({ index }) => !REFUSED.test(text.slice(0, index)));
+  const [onScreen, online] = [isSaid(SCREEN), isSaid(ONLINE)];
+  const players = playersIn(text.replace(ABOUT, " ")) ?? (isSaid(NEEDS_TWO) ? 2 : null);
   if (onScreen === online || players === null || players < 2) return null;
   return `${players === 2 ? "two" : "four"}-${online ? "online" : "on-one-screen"}`;
 }
