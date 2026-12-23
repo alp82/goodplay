@@ -28,6 +28,7 @@
     "demo": "node cli/demo.ts",
     "bench": "node cli/bench.ts",
     "verify": "node verify/main.ts",
+    "holes": "node verify/holes.ts",
     "lint": "node verify/lint.ts",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run"

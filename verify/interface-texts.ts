@@ -1,5 +1,6 @@
 import { parseAst } from "vite";
 import { allFiles, read } from "./files.ts";
+import { childrenOf, lineOf, type Node } from "./syntax.ts";
 
 /** Something that stands on a page, or is read out: a paragraph, a heading, a button, a label. */
 export interface InterfaceText {
@@ -8,27 +9,19 @@ export interface InterfaceText {
   text: string;
 }
 
-interface Node {
-  type: string;
-  start: number;
-  [key: string]: unknown;
-}
-
 /** Elements that are part of the sentence around them. */
 const INLINE = new Set(["a", "b", "strong", "em", "small", "span", "time", "Link", "Name", "br"]);
 const SPOKEN = new Set(["aria-label", "title", "placeholder", "alt", "hint", "label"]);
 /** What the program fills in: a number, a name. */
 const FILLED_IN = "…";
 
-const isNode = (value: unknown): value is Node => typeof value === "object" && value !== null && typeof (value as Node).type === "string";
-const childrenOf = (node: Node): Node[] => Object.values(node).flatMap((value) => (Array.isArray(value) ? value.filter(isNode) : isNode(value) ? [value] : []));
 
 /** Every text of a component, a sentence with a link in it as one. */
 export function textsIn(file: string, source = read(file)): InterfaceText[] {
   const found: InterfaceText[] = [];
   const add = (node: Node, text: string) => {
     const clean = text.replace(/\s+/g, " ").trim();
-    if (/\p{L}{2}/u.test(clean)) found.push({ file, line: source.slice(0, node.start).split("\n").length, text: clean });
+    if (/\p{L}{2}/u.test(clean)) found.push({ file, line: lineOf(source, node.start), text: clean });
   };
 
   /** What a piece of JSX or an expression puts into the sentence. Of two ways it takes the longer one, and looks at the other by itself. */

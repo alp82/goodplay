@@ -12,10 +12,10 @@ export interface Ran {
 }
 
 /** Runs a program and keeps what it says. It never outlives its limit, and neither does what it started. */
-export function run(command: string, args: string[], { limit = 120, env = {} }: { limit?: number; env?: Record<string, string> } = {}): Promise<Ran> {
+export function run(command: string, args: string[], { limit = 120, env = {}, cwd = ROOT }: { limit?: number; env?: Record<string, string>; cwd?: string } = {}): Promise<Ran> {
   return new Promise((resolve) => {
     const start = performance.now();
-    const child = spawn(command, args, { cwd: ROOT, env: { ...process.env, ...env }, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     let [out, late] = ["", false];
     for (const stream of [child.stdout, child.stderr]) stream.setEncoding("utf8").on("data", (text: string) => (out += text));
     const timer = setTimeout(() => {
