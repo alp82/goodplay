@@ -32,8 +32,8 @@ export interface ${pascal}Item {
 }
 
 export type ${pascal}Answer =
-  | { kind: "item"; item: ${pascal}Item }
-  | { kind: "unknown" }
+  /** Without an item when it doesn't know the id. */
+  | { kind: "answer"; item: ${pascal}Item | null }
   | { kind: "slow-down"; retryAfter: number | undefined }
   | { kind: "error"; reason: string };
 
@@ -50,7 +50,7 @@ export function create${pascal}Client(options: { apiUrl?: string } = {}): ${pasc
           headers: { Accept: "application/json", "User-Agent": USER_AGENT },
           signal: AbortSignal.timeout(REQUEST_TIMEOUT),
         });
-        if (response.status === 404) return { kind: "unknown" };
+        if (response.status === 404) return { kind: "answer", item: null };
         if (response.status === 429 || response.status === 503) return { kind: "slow-down", retryAfter: retryAfter(response.headers) };
         if (!response.ok) return { kind: "error", reason: \`status \${response.status}\` };
         return readItem(await response.json());
@@ -63,7 +63,7 @@ export function create${pascal}Client(options: { apiUrl?: string } = {}): ${pasc
 
 function readItem(body: unknown): ${pascal}Answer {
   const { name } = (body ?? {}) as Partial<Record<keyof ${pascal}Item, unknown>>;
-  return typeof name === "string" ? { kind: "item", item: { name } } : { kind: "error", reason: "an answer that doesn't look as documented" };
+  return typeof name === "string" ? { kind: "answer", item: { name } } : { kind: "error", reason: "an answer that doesn't look as documented" };
 }
 `;
 
@@ -146,7 +146,7 @@ async function work(options: ${pascal}ImportOptions): Promise<${pascal}ImportRes
       continue;
     }
     errors = 0;
-    await storeItem(sql, id, answer.kind === "item" ? answer.item : null, now());
+    await storeItem(sql, id, answer.item, now());
     stored += 1;
   }
 }
