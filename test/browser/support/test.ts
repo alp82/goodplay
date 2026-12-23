@@ -85,8 +85,8 @@ export const test = base.extend<Options & Tools>({
   hasTouch: async ({ phone }, use) => use(phone),
   // Firefox has no phone to offer. There it is a narrow window with a finger.
   isMobile: async ({ phone, browserName }, use) => use(phone && browserName !== "firefox"),
-  context: async ({ context, said }, use) => {
-    await prepare(context);
+  context: async ({ context, said, browserName }, use) => {
+    await prepare(context, browserName);
     const games = Object.entries(said).flatMap(([verdict, ids]) => ids.map((id) => ({ id, verdict, at: 1 })));
     if (games.length > 0) {
       // Only once, so that what a test says later stays after a reload.
@@ -118,10 +118,10 @@ export const test = base.extend<Options & Tools>({
     },
     { auto: true },
   ],
-  stranger: async ({ browser, baseURL, trouble: _ }, use, info) => {
+  stranger: async ({ browser, browserName, baseURL, trouble: _ }, use, info) => {
     const context = await browser.newContext({ baseURL: baseURL! });
     const trouble = watch(context, baseURL!);
-    await prepare(context);
+    await prepare(context, browserName);
     await use(await context.newPage());
     await context.close();
     judge(trouble, info);
@@ -138,7 +138,10 @@ function judge({ found }: Trouble, { outputDir, annotations }: TestInfo): void {
 }
 
 /** Draws the covers, because none of these games is real, and looks at what the page does from its first script on. */
-async function prepare(context: BrowserContext): Promise<void> {
+async function prepare(context: BrowserContext, browserName: string): Promise<void> {
+  const { address, files } = site();
+  // What waits for a connection is lost when the network changes, and that is nearly always one of these. The other browsers ask the server.
+  if (browserName === "chromium") await context.route(`${address}/assets/**`, (route) => route.fulfill({ path: join(files, new URL(route.request().url()).pathname) }));
   await context.route(`${PICTURES}**`, (route) => route.fulfill({ contentType: "image/svg+xml", body: pictureFor(route.request().url()) }));
   await context.addInitScript(openEyes);
   await context.setExtraHTTPHeaders({ [NETWORK]: anyNetwork() });

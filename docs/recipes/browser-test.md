@@ -30,3 +30,5 @@ Give it an entry in `PAGES` for each way that it can look: with games, without a
 |---|---|---|
 | A test waited for a time | Wait for what the page shows | guards |
 | A key was pressed before the page listened | `open(page, …)` waits for that, and `page.goto` doesn't | By running it twenty times |
+| "Back" came before the last step was in the history, because the words of a page answer before its address does | `await expect(page).toHaveURL(…)` first | By running it twenty times |
+| Something is there for a second only, and a slow browser came too late | `page.clock` holds the time still: "lets a card be picked by whoever can't decide" | By running it twenty times |

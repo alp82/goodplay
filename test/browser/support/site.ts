@@ -23,6 +23,8 @@ const bin = (name: string) => join("node_modules/.bin", name);
 /** A build that somebody made already, such as `npm run verify`. */
 const made = process.env.GOODPLAY_BUILT;
 const folder = made ?? join("node_modules/.cache/pages", `build-${process.pid}`);
+/** So often the mailbox, which waits two seconds itself, is asked for a mail. */
+const PATIENCE = 5;
 let database: string | undefined;
 let server: ChildProcess | undefined;
 
@@ -60,10 +62,22 @@ const freePort = () => new Promise<number>((resolve) => {
 });
 
 const mailbox = await startFakeMailbox();
-/** Gives the newest mail to an address, as in `/somebody@goodplay.example`. */
+const given = new Map<string, number>();
+/** Each mail is handed out once, so that nobody takes the link from before for the one that is still on its way. */
+async function nextMail(to: string): Promise<string> {
+  const count = (given.get(to) ?? 0) + 1;
+  given.set(to, count);
+  for (let tries = 1; ; tries += 1) {
+    try {
+      return (await mailbox.newest(to, count)).text;
+    } catch (error) {
+      if (tries === PATIENCE) throw error;
+    }
+  }
+}
+/** Gives the next mail to an address, as in `/somebody@goodplay.example`. */
 const mails = createAnswers((request, response) => {
-  const to = decodeURIComponent(request.url!.slice(1));
-  mailbox.newest(to).then(({ text }) => response.end(text), (error: Error) => response.writeHead(404).end(error.message));
+  nextMail(decodeURIComponent(request.url!.slice(1))).then((text) => response.end(text), (error: Error) => response.writeHead(404).end(error.message));
 }).listen(0, "127.0.0.1");
 
 /** Everything that can be set up is, so that the pages show all of it. Google and Discord are never asked. */
@@ -95,7 +109,7 @@ try {
   if (!address) throw new Error("The server doesn't start.");
   // The first answer of all takes longer, because all fingerprints are read for it.
   for (const path of ["/", "/feel", "/draw", "/for-you"]) await fetch(address + path);
-  console.log(JSON.stringify({ address, mails: `http://127.0.0.1:${(mails.address() as AddressInfo).port}` } satisfies Site));
+  console.log(JSON.stringify({ address, mails: `http://127.0.0.1:${(mails.address() as AddressInfo).port}`, files: join(folder, "client") } satisfies Site));
 } catch (error) {
   console.error((error as Error).message);
   await end(1);

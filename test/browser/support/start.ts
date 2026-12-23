@@ -7,6 +7,8 @@ export interface Site {
   address: string;
   /** Has the mails that the site sent. */
   mails: string;
+  /** Where the browser's files of the build are. */
+  files: string;
 }
 /** Says which network a visitor comes from, so that all tests together don't look like one person who tries too often. */
 export const NETWORK = "x-made-up-network";

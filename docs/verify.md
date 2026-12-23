@@ -35,7 +35,7 @@ Whether `npm run new` still makes files that work shows with `--all`, and when `
 [`test/pages.ts`](../test/pages.ts) lists every page with each way that it can look, and [`test/browser/journeys/`](../test/browser/journeys/) has what people do on them. [A recipe](recipes/browser-test.md) says how to add one.
 
 ```sh
-npm run test:browser                              # everything, in less than a minute
+npm run test:browser                              # everything, in about a minute
 npm run test:browser -- --grep @feel              # one page, and the journeys through it
 npm run test:browser -- journeys/draw --headed    # to watch it
 ```
