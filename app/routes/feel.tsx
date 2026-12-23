@@ -361,7 +361,7 @@ function NothingFits({ mix, side, from: games, labels, onChange }: { mix: Mix; s
           </li>
         ))}
       </ul>
-      {mix.among.play !== null && (
+      {amongParams(mix.among).length > 0 && (
         <p>
           <Link to={mixPath({ ...mix, among: ANY_GAME }, { side })} className="button" data-stop="">
             Among all games

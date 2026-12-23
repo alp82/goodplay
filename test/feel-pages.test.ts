@@ -106,11 +106,10 @@ describe("finding a game by feel", () => {
     }
   });
 
-  test("when nobody can play it so, the filters can be taken away and the words stay", async () => {
-    const [{ play }] = await sql<[{ play: string }]>`
-      select play from unnest(${Object.keys(PLAYS)}::text[]) play
-      where not exists (select from fingerprints join catalog using (game_id) where play = any(plays)) limit 1`;
-    const html = await htmlOf(`/feel?more=weather.storm&play=${play}&from=1950&to=1951`);
+  test("when nothing fits, the filters can be taken away and the words stay", async () => {
+    const played = await sql<{ play: string }[]>`select distinct unnest(plays) as play from fingerprints join catalog using (game_id)`;
+    const nobody = Object.keys(PLAYS).find((play) => played.every((one) => one.play !== play))!;
+    const html = await htmlOf(`/feel?more=weather.storm&play=${nobody}`);
     expect(hungIn(html)).toEqual([]);
     expect(html).toContain("Nobody here but a ghost");
     expect(linksIn(html)).toContain("/feel?more=weather.storm");
