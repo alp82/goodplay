@@ -44,6 +44,7 @@ feel-002	dead-by-daylight	11	horror theme, competitive chase
 feel-002	dead-space	33	eerie ship full of necromorphs
 feel-002	dead-space-2	22	frightening, but more action
 feel-002	detention	33	Taiwanese ghost horror
+feel-002	doki-doki-literature-club	23	disturbing, but starts out cute
 feel-002	dont-starve-together	11	gothic look, but survival fun
 feel-002	dying-light	11	scary nights, mostly parkour action
 feel-002	escape-the-backrooms	23	eerie empty spaces, co-op
@@ -53,22 +54,30 @@ feel-002	half-life	10	some alien scares, a shooter
 feel-002	heavy-rain	11	thriller, only few creepy scenes
 feel-002	hello-neighbor-2	11	childlike, mild creepiness
 feel-002	home-sweet-home	33	Thai ghosts, very frightening
+feel-002	inside	22	eerie and bleak, not outright horror
 feel-002	iron-lung	33	claustrophobic dread in blood ocean
 feel-002	left-4-dead-2	11	zombie action, not creepy
 feel-002	lethal-company	22	creepy moons, but often funny
 feel-002	lost-in-vivo	33	claustrophobic, nightmarish sewers
 feel-002	luto	33	haunted house, psychological
 feel-002	madison	33	demonic house, constant dread
+feel-002	mouthwashing	33	disturbing descent aboard a doomed ship
 feel-002	phasmophobia	33	ghost hunting in dark houses
 feel-002	pt	33	the creepiest hallway there is
 feel-002	repo	11	horror played for laughs
 feel-002	resident-evil-2--1	22	tense zombie horror, gory
 feel-002	resident-evil-4	11	more action than creepy
 feel-002	resident-evil-4--1	21	dark horror, much action
+feel-002	resident-evil-7-biohazard	33	dread in a rotten family house
+feel-002	saya-no-uta	33	grotesque, disturbing horror novel
+feel-002	scorn	33	fleshy, biomechanical, deeply unsettling
+feel-002	silent-hill	33	fog, sirens and constant unease
 feel-002	silent-hill-2	33	deeply unsettling classic
 feel-002	silent-hill-2--1	33	oppressive fog and dread
+feel-002	silent-hill-3	33	grimy, nightmarish, gets under skin
 feel-002	silent-hill-4-the-room	33	haunted apartment, very disturbing
 feel-002	silent-hill-townfall	33	foggy psychological horror
+feel-002	siren	33	oppressive village seen through enemies' eyes
 feel-002	sons-of-the-forest	12	mutants, but mostly survival crafting
 feel-002	terraria	00	colourful adventure, not creepy
 feel-002	the-forest	22	cannibals and dark caves
@@ -80,8 +89,10 @@ feel-002	visage	33	relentless haunted house
 feel-003	aila	00	serious horror
 feel-003	baby-storm	21	chaotic daycare party game
 feel-003	bioshock-infinite	00	serious and heavy
+feel-003	borderlands-2	22	constant jokes between the shooting
 feel-003	buddy-simulator-1984	00	creepy rather than funny
 feel-003	deadpool	33	constant jokes and fourth wall
+feel-003	deltarune	22	very funny, also serious and touching
 feel-003	dr-langeskov-the-tiger-and-the-terribly-cursed-emerald-a-whirlwind-heist	33	short, very funny farce
 feel-003	dysmantle	00	zombie crafting, not comic
 feel-003	ena-dream-bbq	22	absurd humour, more surreal
@@ -94,6 +105,7 @@ feel-003	hollow-knight-silksong	00	serious, hard and sad
 feel-003	hypnospace-outlaw	22	very funny nineties web parody
 feel-003	jazzpunk	33	nonstop absurd gags
 feel-003	mcpixel	33	absurd gags one after another
+feel-003	monkey-island-2-lechuck-s-revenge	33	classic of funny adventure writing
 feel-003	moving-out	22	slapstick furniture moving
 feel-003	pony-island	11	clever, a few dark jokes
 feel-003	portal	22	dark wit from GLaDOS
@@ -101,6 +113,8 @@ feel-003	portal-2	33	one of the funniest games
 feel-003	revenge-of-the-savage-planet	22	slapstick satire in space
 feel-003	reventure	22	a hundred joke endings
 feel-003	rick-and-morty-virtual-rick-ality	32	Rick and Morty humour throughout
+feel-003	saints-row-the-third	33	absurd over-the-top comedy throughout
+feel-003	south-park-the-fractured-but-whole	33	crude South Park comedy throughout
 feel-003	south-park-the-stick-of-truth	33	outrageous South Park comedy
 feel-003	thank-goodness-youre-here	33	hilarious British slapstick
 feel-003	the-binding-of-isaac-rebirth	00	dark, not comic
@@ -156,6 +170,7 @@ feel-004	terraria	11	hard bosses, otherwise manageable
 feel-004	the-last-of-us-part-ii	00	difficulty isn't the point
 feel-004	tomb-raider--2	00	easy to moderate
 feel-004	volgarr-the-viking	33	punishing old school platformer
+feel-005	a-plague-tale-requiem	33	devastating sibling story and ending
 feel-005	a-space-for-the-unbound	33	teenage grief, very moving
 feel-005	assassins-creed-iv-black-flag	11	touching ending, mostly pirates
 feel-005	before-your-eyes	33	a life passing, devastating
@@ -164,6 +179,7 @@ feel-005	blackwood-crossing	32	siblings and grief
 feel-005	blue-archive	11	few sad chapters, cheerful gacha
 feel-005	brothers-a-tale-of-two-sons	33	grief told through controls
 feel-005	buddy-simulator-1984	11	unsettling, some sadness
+feel-005	clair-obscur-expedition-33	33	grief and loss at its heart
 feel-005	clannad	33	the classic tearjerker
 feel-005	coffee-talk	11	warm talk, lightly touching
 feel-005	dayz	00	survival without a story
@@ -180,7 +196,10 @@ feel-005	life-is-strange	33	friendship, loss, hard choice
 feel-005	limbo	11	bleak, not tearful
 feel-005	lorelei-and-the-laser-eyes	10	cryptic puzzles, sad undertone
 feel-005	marvels-spider-man	11	one very sad scene
+feel-005	mother-3	33	family loss, famously tearful
+feel-005	muv-luv-alternative	33	famously crushing sacrifices
 feel-005	narita-boy	11	touching memories, mostly action
+feel-005	nier-automata	33	tragic androids, heartbreaking final endings
 feel-005	press-any-button	22	short touching AI story
 feel-005	rakuen	33	hospital story, very sad
 feel-005	red-dead-redemption-2	33	Arthur's ending moves people deeply
@@ -190,6 +209,9 @@ feel-005	that-dragon-cancer	33	a child dying of cancer
 feel-005	the-awesome-adventures-of-captain-spirit	22	lonely boy, quietly sad
 feel-005	the-beginners-guide	22	quietly upsetting and personal
 feel-005	the-first-tree	32	fox story about losing father
+feel-005	the-house-in-fata-morgana	33	tragic gothic tale, deeply moving
+feel-005	the-last-of-us	33	opening and bond bring tears
+feel-005	the-last-of-us-part-ii	22	harrowing, more brutal than tearful
 feel-005	the-stanley-parable	00	a comedy, not sad
 feel-005	the-walking-dead	33	that ending breaks people
 feel-005	the-walking-dead-season-two	32	Clementine's losses hurt
@@ -210,10 +232,12 @@ feel-006	brazilian-drug-dealer-3-i-opened-a-portal-to-hell-in-the-favela-trying-
 feel-006	cruelty-squad	33	grotesque, garish and absurd
 feel-006	deadly-premonition	33	bizarre in every way
 feel-006	deadpool	11	zany, but ordinary underneath
+feel-006	deeeer-simulator	33	stretchy deer wrecks a city
 feel-006	discworld-ii-mortality-bytes	12	comic fantasy, not weird
 feel-006	doki-doki-literature-club	22	breaks its own reality
 feel-006	dont-starve-together	11	quirky gothic, not very weird
 feel-006	earthworm-jim	22	absurd worm in a suit
+feel-006	earthworm-jim-2	33	surreal levels, cow and puppies
 feel-006	ena-dream-bbq	33	surreal nonsense throughout
 feel-006	endacopia	33	surreal, unsettling cartoon adventure
 feel-006	god-of-war	00	straight mythic action
@@ -223,10 +247,12 @@ feel-006	half-life	00	classic shooter
 feel-006	hell-yeah-wrath-of-the-dead-rabbit	22	undead rabbit prince, crazy
 feel-006	human-fall-flat	11	wobbly, not that weird
 feel-006	hylics	33	surreal clay and nonsense words
+feel-006	jazzpunk	33	surreal spy comedy, nonstop nonsense
 feel-006	katamari-damacy	33	rolling up everything for king
 feel-006	killer7	33	bizarre style and story
 feel-006	lisa-the-first	33	disturbing surreal trauma world
 feel-006	lsd-dream-emulator	33	pure dream logic
+feel-006	mcpixel	33	absurd nonsense gags in seconds
 feel-006	omori	22	surreal dream world, dark
 feel-006	psychopomp	33	strange, disturbing dungeon crawl
 feel-006	rayman-origins	11	playful, mildly odd
@@ -237,10 +263,16 @@ feel-006	saints-row-gat-out-of-hell	22	absurd superpowers in hell
 feel-006	sam-max-beyond-time-and-space	22	absurd detective comedy
 feel-006	seaman	33	talking fish with human face
 feel-006	terraria	00	normal sandbox adventure
+feel-006	thank-goodness-youre-here	33	bizarre northern English slapstick
 feel-006	the-forest	00	ordinary survival horror
 feel-006	the-last-of-us	00	grounded drama
 feel-006	um-jammer-lammy	33	rapping onion, absurd dreams
 feel-006	unturned--1	00	plain zombie sandbox
+feel-006	warioware-inc-dot-mega-microgame$	22	bizarre, rapid-fire microgames
+feel-006	warioware-smooth-moves	22	bizarre microgames with silly poses
+feel-006	warioware-touched	22	bizarre microgames, touch only
+feel-006	we-love-katamari	33	rolling up everything, surreal king
+feel-006	what-the-golf	22	golf turned absurd, but friendly
 feel-006	worms-2	11	silly, not truly weird
 feel-006	worms-armageddon	11	silly, not truly weird
 feel-006	worms-world-party	11	silly, not truly weird
@@ -398,6 +430,8 @@ feel-010	thumper	33	violent speed and rhythm
 feel-010	ubermosh	33	ninety seconds of mayhem
 feel-010	ultrakill	33	extremely fast shooter
 feel-010	vanquish	33	rocket sliding gunfights
+feel-011	alba-a-wildlife-adventure	33	childhood summer on an island
+feel-011	animal-crossing-new-horizons	22	gentle, carefree, but routine chores
 feel-011	astro-bot	33	pure toylike joy
 feel-011	astros-playroom	33	pure toylike joy
 feel-011	attack-of-the-friday-monsters-a-tokyo-tale	33	childhood summer in a village
@@ -415,6 +449,9 @@ feel-011	hollow-knight-silksong	00	hard and sombre
 feel-011	kirby-air-ride	22	simple childhood racing fun
 feel-011	kirby-air-riders	22	bright, simple Kirby fun
 feel-011	kirby-and-the-forgotten-land	32	cute, bright and joyful
+feel-011	kirby-s-epic-yarn	33	soft storybook world, childlike
+feel-011	lego-batman-3-beyond-gotham	22	toy-box superheroes, light fun
+feel-011	lego-star-wars-ii-the-original-trilogy	22	playing with toys, childlike fun
 feel-011	lego-star-wars-the-complete-saga	33	toys and Star Wars
 feel-011	lil-gator-game	33	playing pretend like a child
 feel-011	little-kitty-big-city	22	playful mischief as a kitten
@@ -426,14 +463,17 @@ feel-011	mega-man-x	11	nostalgia only, hard action
 feel-011	minecraft-java-edition	32	digital building blocks, wonder
 feel-011	pilgrims	11	charming tale, not childhood
 feel-011	puyo-puyo-tetris	01	abstract competitive puzzles
+feel-011	rayman-legends	22	joyful cartoon platforming
 feel-011	roblox	11	children play it, little wonder
 feel-011	rust	00	cruel and hostile
+feel-011	sackboy-a-big-adventure	22	handmade, playful, cheerful platforming
 feel-011	spongebob-squarepants-battle-for-bikini-bottom	33	childhood cartoon platformer
 feel-011	spongebob-squarepants-battle-for-bikini-bottom-rehydrated	33	childhood cartoon platformer revived
 feel-011	spongebob-squarepants-titans-of-the-tide	22	cartoon childhood fun
 feel-011	spyro-2-riptos-rage	33	bright childhood platformer
 feel-011	spyro-the-dragon--1	33	bright childhood platformer
 feel-011	super-bomberman	22	old couch fun together
+feel-011	super-mario-galaxy	33	pure wonder and joyful play
 feel-011	super-mario-odyssey	33	joyful playground everywhere
 feel-011	super-mario-party-jamboree	22	family board game fun
 feel-011	terraria	11	discovery, but combat heavy
@@ -443,6 +483,8 @@ feel-011	the-witcher-3-wild-hunt	00	adult and dark
 feel-011	toejam-and-earl	22	goofy, laid-back nineties fun
 feel-011	ultimate-chicken-horse	11	party fun, competitive
 feel-011	uncharted-4-a-thief-s-end	00	grown-up adventure
+feel-011	wii-sports	22	simple play, nostalgic for many
+feel-011	wii-sports-resort	22	carefree holiday island play
 feel-012	7-days-to-die	11	empty world, about zombies
 feel-012	ark-survival-evolved	00	crowded online survival
 feel-012	assassin-s-creed-ii	00	crowded cities, many friends
@@ -528,19 +570,25 @@ feel-013	to-the-moon	33	love story across a life
 feel-013	until-then	22	young love within tragedy
 feel-014	a-quiet-place-the-road-ahead	33	every sound can kill you
 feel-014	alien-isolation	33	hunted by the alien throughout
+feel-014	amnesia-the-bunker	33	stalked constantly, light running out
 feel-014	among-us	21	suspicion every round
 feel-014	ark-survival-evolved	11	danger early, mostly crafting
+feel-014	arma-ii-dayz	23	tense encounters, long empty walks
 feel-014	bioshock	21	uneasy, but you grow strong
 feel-014	bioshock-infinite	10	action peaks, little dread
 feel-014	buckshot-roulette	33	every shot could kill you
 feel-014	darkwood	33	dread by day and night
+feel-014	dead-by-daylight	22	tense chases, becomes routine
 feel-014	dead-space	33	dread around every corner
 feel-014	dead-space-2	33	rarely lets you breathe
 feel-014	elden-ring	11	tense bosses, calm exploring
+feel-014	escape-from-tarkov	33	losing everything looms every raid
 feel-014	fear-and-hunger-2-termina	33	merciless, dread at every step
+feel-014	five-nights-at-freddys	33	constant nervous watching, jump scares
 feel-014	five-nights-at-freddys-security-breach	21	hiding from robots, uneven
 feel-014	frostpunk	33	always close to collapse
 feel-014	geometry-dash	11	nervous precision, not suspense
+feel-014	gtfo	33	stealth and dread without let-up
 feel-014	hades--1	00	brisk action, not suspense
 feel-014	hades-ii	00	brisk action, not suspense
 feel-014	halo-combat-evolved	00	heroic shooter
@@ -553,7 +601,9 @@ feel-014	max-payne-3	11	loud shooting, little suspense
 feel-014	pathologic-2	33	time and hunger always pressing
 feel-014	phasmophobia	22	dread while hunting ghosts
 feel-014	pt	33	unbearable tension throughout
+feel-014	pubg-battlegrounds	22	tense, with long quiet looting
 feel-014	rain-world	22	hunted constantly, some calm
+feel-014	rainbow-six-siege	22	tense rounds, breaks between
 feel-014	ready-or-not	33	every door may kill you
 feel-014	remothered-tormented-fathers	32	stalked through a mansion
 feel-014	resident-evil-7-biohazard	33	stalked in a terrible house
@@ -617,10 +667,12 @@ feel-015	undertale	00	role-playing game, not puzzles
 feel-015	when-the-past-was-around	33	short, tender, violin music
 feel-015	white-night	00	survival horror
 feel-015	windosill	22	very short toylike puzzles
+feel-016	ace-combat-2	00	jet combat, not that shooter
 feel-016	axiom-verge	00	not that kind of shooter
 feel-016	beetle-adventure-racing	00	racing game
 feel-016	blood	33	fast, full of secrets
 feel-016	blue-prince	00	puzzle house
+feel-016	body-harvest	00	slow open alien hunting, vehicles
 feel-016	call-of-duty-black-ops-6	00	modern military shooter
 feel-016	counter-strike-2	00	modern competitive shooter
 feel-016	cruelty-squad	11	secrets, but modern and strange
@@ -636,12 +688,14 @@ feel-016	dusk	22	right feel, but modern
 feel-016	far-cry	00	open jungle, from 2004
 feel-016	final-doom	33	fast nineties shooter, secrets
 feel-016	grand-theft-auto-liberty-city-stories	00	crime sandbox
+feel-016	grand-theft-auto-san-andreas	00	open world crime, not 90s
 feel-016	grand-theft-auto-v	00	crime sandbox
 feel-016	half-life	21	nineties shooter, few secrets
 feel-016	helldivers-2	00	modern co-op shooter
 feel-016	heretic	33	fast nineties shooter, secrets
 feel-016	ion-fury	22	real Build feel, but modern
 feel-016	kingpin-life-of-crime	21	nineties shooter, less fast
+feel-016	mdk	21	quick 90s shooter, few secrets
 feel-016	metroid-dread	00	not that kind of shooter
 feel-016	prodeus	22	right feel, but modern
 feel-016	pubg-battlegrounds	00	modern battle royale
@@ -649,6 +703,7 @@ feel-016	quake	33	exactly this
 feel-016	quake-4	10	later, linear, few secrets
 feel-016	quake-ii	33	fast nineties shooter, secrets
 feel-016	rainbow-six-siege	00	modern tactical shooter
+feel-016	redneck-rampage	33	Build engine shooter, plenty of secrets
 feel-016	return-to-castle-wolfenstein	11	many secrets, but 2001
 feel-016	rise-of-the-triad	22	fast with secrets, but remake
 feel-016	rise-of-the-triad-dark-war	33	fast nineties shooter, secrets
@@ -659,6 +714,7 @@ feel-016	shadow-warrior	33	fast, full of secrets
 feel-016	soldier-of-fortune	11	slower, realistic, from 2000
 feel-016	star-wars-dark-forces	33	nineties shooter with secrets
 feel-016	team-fortress-2	00	online team shooter
+feel-016	timesplitters-2	11	fast shooter, but 2002, few secrets
 feel-016	warframe	00	modern online looter
 feel-016	warhammer-40000-boltgun	22	right feel, but modern
 feel-016	warhammer-40000-boltgun-2	22	right feel, but modern
@@ -703,8 +759,10 @@ feel-018	brawlhalla	22	easy platform fighting, lively cast
 feel-018	clayfighter	33	goofy clay characters
 feel-018	cobalt-core	00	spaceship card game
 feel-018	crab-game	00	party minigames, not a fighter
+feel-018	demon-slayer-kimetsu-no-yaiba-the-hinokami-chronicles-2	21	easy controls, some comic characters
 feel-018	digimon-rumble-arena-2	22	simple platform fighting, Digimon
 feel-018	divekick	33	two buttons, all jokes
+feel-018	dragon-ball-advanced-adventure	11	mostly platform brawler, fighting mode
 feel-018	everhood	00	rhythm role-playing game
 feel-018	fatal-fury	10	fighter, but stiff and serious
 feel-018	for-honor	00	serious, demanding combat
@@ -716,10 +774,16 @@ feel-018	marvel-super-heroes-vs-street-fighter	11	flashy, but complex inputs
 feel-018	mortal-kombat	11	fighter, but brutal, not funny
 feel-018	multiversus	33	easy controls, cartoon characters
 feel-018	naraka-bladepoint	00	battle royale
+feel-018	naruto-the-broken-bond	11	mostly adventure, fighting in part
+feel-018	naruto-ultimate-ninja-3	22	easy inputs, over-the-top ninjas
 feel-018	nexomon-extinction	00	monster-catching game
 feel-018	pocket-fighter	33	simple, chibi and very funny
 feel-018	power-stone-2	23	easy arena brawls, colourful cast
+feel-018	punch-out	22	hilarious boxers, simple but hard
 feel-018	rakugakids	32	simple, funny doodle fighters
+feel-018	ready-2-rumble-boxing	33	simple boxing with goofy characters
+feel-018	shrek-superslam	33	easy brawling with Shrek's cast
+feel-018	sonic-battle	22	simple arena fights, cartoon cast
 feel-018	south-park-phone-destroyer	00	card battler
 feel-018	star-control-ii	00	space adventure
 feel-018	star-control-origins	00	space adventure
@@ -755,6 +819,7 @@ feel-019	dawn-of-discovery--1	11	trade economy, but medieval
 feel-019	dragon-age-inquisition	00	fantasy role-playing game
 feel-019	emperor-rise-of-the-middle-kingdom	33	ancient Chinese city and treasury
 feel-019	foundation	11	city building, but medieval
+feel-019	frostpunk	00	frozen steam age, no money
 feel-019	hearts-of-iron-iv	00	World War strategy
 feel-019	immortal-cities-children-of-the-nile	32	Egyptian city building
 feel-019	knights-of-honor-ii-sovereign	00	medieval grand strategy
@@ -766,6 +831,8 @@ feel-019	nebuchadnezzar	33	Mesopotamian city building
 feel-019	ostriv	11	town building, eighteenth century
 feel-019	pharaoh	33	Egyptian city and its finances
 feel-019	pharaoh-a-new-era	33	Egyptian city and its finances
+feel-019	sid-meier-s-civilization-iii	11	ancient start, empire not city
+feel-019	sid-meier-s-civilization-iv	11	ancient start, empire not city
 feel-019	sid-meier-s-civilization-v	11	ancient start, whole civilisation
 feel-019	sid-meiers-civilization-vi	11	ancient start, whole civilisation
 feel-019	simcity--1	11	city and budget, but modern
@@ -797,6 +864,7 @@ feel-020	murky-divers	33	hiding bodies underwater, silly co-op
 feel-020	pacify	11	four players, seldom funny
 feel-020	panicore	21	co-op escape horror, voices heard
 feel-020	phasmophobia	22	four ghost hunters, often funny
+feel-020	propnight	22	silly prop hiding from a killer
 feel-020	repo	33	exactly this
 feel-020	rust	00	hostile survival
 feel-020	sons-of-the-forest	11	co-op horror, mostly survival
@@ -812,30 +880,40 @@ feel-020	yapyap	33	mischievous wizards wrecking haunted places
 feel-020	zort	32	silly loot horror with friends
 feel-021	80-days	00	travel story, no maths
 feel-021	banished	00	harsh survival builder
+feel-021	big-brain-academy-wii-degree	22	sums among puzzles, cartoon animals
 feel-021	cell-to-singularity	00	evolution clicker, no maths
 feel-021	chuchel	00	no maths
+feel-021	donkey-kong-jr-math	22	sums with apes, very dated
 feel-021	dumb-ways-to-die	00	no maths, silly deaths
 feel-021	emperor-rise-of-the-middle-kingdom	00	adult city building
+feel-021	forza-horizon-4	00	car racing, no maths
 feel-021	geoguessr-steam-edition	00	geography, not maths
 feel-021	ghost-trick-phantom-detective	00	murder mystery
 feel-021	humankind	00	adult strategy
 feel-021	i-was-a-teenage-exocolonist	00	story for older players
 feel-021	is-this-seat-taken	00	seating puzzles, no maths
+feel-021	island-saver	22	teaches money, animals, for children
 feel-021	jumpstart-2nd-grade	22	school maths among other subjects
 feel-021	jumpstart-spelling	00	spelling, not maths
 feel-021	kings-quest	00	adventure, no maths
 feel-021	logical-journey-of-the-zoombinis	22	maths logic, creatures, slightly older
+feel-021	mario-golf	00	golf, no maths lessons
+feel-021	mario-party-2	00	party games, no maths
 feel-021	mighty-math-zoo-zillions	33	maths with zoo animals
 feel-021	millennia	00	adult strategy
 feel-021	pajama-sam-in-no-need-to-hide-when-it-s-dark-outside	00	for children, but no maths
 feel-021	pharaoh	00	adult city building
+feel-021	pikmin-4	00	no maths, strategy with creatures
+feel-021	plantera	00	idle garden, no maths
 feel-021	please-touch-the-artwork-2	00	art puzzles, no maths
+feel-021	pokemon-firered-version	00	role-playing game, no maths lessons
 feel-021	prodigy-math-game	23	maths battles with cute creatures
 feel-021	return-to-monkey-island	00	adventure, no maths
 feel-021	rome-total-war	00	war strategy
 feel-021	rpg-maker-vx-ace	00	game-making tool
 feel-021	sid-meier-s-civilization-iv	00	adult strategy
 feel-021	simcity-4	00	adult city building
+feel-021	super-mario-party	00	party games, no maths
 feel-021	terraformers	00	adult strategy
 feel-021	that-dragon-cancer	00	about a dying child
 feel-021	the-guild-3	00	adult trading sim
@@ -843,7 +921,11 @@ feel-021	the-scroll-of-taiwu	00	complex adult role-playing
 feel-021	there-is-no-game	00	joke puzzle, no maths
 feel-021	toram-online	00	online role-playing game
 feel-021	total-war-rome-ii	00	war strategy
+feel-021	totally-accurate-battle-simulator	00	silly battles, no maths
+feel-021	zoo-tycoon-2	11	animals and budgets, no lessons
 feel-022	ai-the-somnium-files-nirvana-initiative	32	detective with branching endings
+feel-022	aviary-attorney	33	investigate, choose, several different endings
+feel-022	back-to-the-dawn	22	reporter in prison, conspiracy, endings
 feel-022	blacksad-under-the-skin	33	detective, choices, several endings
 feel-022	blade-runner	33	detective, choices, many endings
 feel-022	bloomtown-a-different-story	00	monster role-playing game
@@ -854,12 +936,14 @@ feel-022	danganronpa-trigger-happy-havoc	11	murder trials, but fixed story
 feel-022	danganronpa-v3-killing-harmony--1	11	murder trials, but fixed story
 feel-022	detroit-become-human--1	22	many endings, partly detective
 feel-022	disco-elysium	33	detective with real choices
+feel-022	do-not-feed-the-monkeys	21	spying on strangers, choices, endings
 feel-022	duck-detective-the-secret-salami	11	funny detective, no real choices
 feel-022	esoteric-ebb	22	investigating cleric, real choices
 feel-022	fallout-4	00	post-apocalyptic shooter
 feel-022	firewatch	00	one ending, no detective
 feel-022	gamedec	33	detective, choices shape everything
 feel-022	hatoful-boyfriend	11	many endings, but pigeon dating
+feel-022	hidden-agenda	33	detective thriller built on choices
 feel-022	i-am-dead	00	gentle ghost puzzles
 feel-022	l-a-noire	11	detective, but one ending
 feel-022	lacuna	33	noir detective, choices, several endings
@@ -868,22 +952,30 @@ feel-022	life-is-strange	11	choices and endings, light mystery
 feel-022	max-payne-3	00	linear shooter
 feel-022	middle-earth-shadow-of-mordor	00	fantasy action
 feel-022	nobody-wants-to-die	32	noir detective, choices, several endings
+feel-022	overboard--2	22	whodunit reversed, you hide guilt
 feel-022	paradise-killer	33	investigate freely, accuse anyone
+feel-022	pathologic-3	11	medical investigation, not quite detective
 feel-022	pentiment	22	murder inquiry, your accusations count
 feel-022	persona-5	10	several endings, but not detective
 feel-022	quern-undying-thoughts	00	puzzle island
 feel-022	resident-evil-4--1	00	action horror
 feel-022	sally-face	11	dark mystery, few choices
+feel-022	she-sees-red	33	detective film, choices, several endings
+feel-022	shenmue	11	investigates a murder, no choices
 feel-022	sherlock-holmes-chapter-one	32	young Sherlock, choices of culprit
 feel-022	sherlock-holmes-crimes-punishments	33	cases with moral choices
 feel-022	silent-hill-2	00	horror, not detective work
+feel-022	storyteller--1	00	story puzzles, no detective choices
 feel-022	tesla-effect-a-tex-murphy-adventure	33	private eye, branching endings
 feel-022	the-hundred-line-last-defense-academy	11	countless endings, but not detective
+feel-022	the-occupation	22	journalist investigates, endings differ
 feel-022	the-wolf-among-us	22	detective choices, ending varies little
 feel-022	umineko-no-naku-koro-ni	11	murder mystery without choices
 feel-022	umineko-no-naku-koro-ni-chiru	11	murder mystery, hardly any choices
 feel-022	uncharted-drake-s-fortune	00	treasure-hunting action
+feel-022	westerado-double-barreled	22	find the killer, western action
 feel-022	whispers-of-a-machine	33	detective, choices shape the ending
+feel-022	whos-lila	22	surreal interrogations, many endings
 feel-022	zero-escape-virtue-s-last-reward	21	branching mystery, not a detective
 feel-022	zero-escape-zero-time-dilemma	21	branching mystery, not a detective
 feel-022	zero-parades-for-dead-spies	22	real choices, but a spy
@@ -918,6 +1010,7 @@ feel-023	ssx-3	33	the one they mean
 feel-023	ssx-on-tour	33	PS2, tricks, strong soundtrack
 feel-023	ssx-tricky	33	the one they mean
 feel-023	steep	11	snowboarding tricks, but modern
+feel-023	sword-of-the-sea	11	surfing tricks on sand, not snowboarding
 feel-023	thehunter-call-of-the-wild	00	hunting, no snowboarding
 feel-023	tony-hawk-s-downhill-jam	11	downhill tricks, but skateboards
 feel-023	tony-hawk-s-pro-skater	10	tricks and soundtrack, but skateboarding
@@ -927,6 +1020,7 @@ feel-024	balatro	32	plays offline on phones, readable
 feel-024	card-crawl	33	made for phones, offline, readable
 feel-024	card-quest	22	offline on phones, small pixel text
 feel-024	clash-royale	00	online real time battles
+feel-024	cultist-simulator	11	on phones, but tiny text
 feel-024	dice-and-fold	11	mostly dice, mainly PC
 feel-024	diceomancer	01	PC deckbuilder, small text
 feel-024	dota-underlords	00	auto battler, not cards
@@ -937,6 +1031,7 @@ feel-024	faul	??	don't know it
 feel-024	final-fantasy-viii	00	long console RPG
 feel-024	flipflop-solitaire	33	offline phone solitaire, clear cards
 feel-024	governor-of-poker-3	01	online poker only
+feel-024	guild-of-dungeoneering	22	light card dungeon on phones
 feel-024	gwent-the-witcher-card-game	01	needs a connection
 feel-024	hearthstone	01	needs a connection
 feel-024	inscryption	00	not on phones
@@ -950,6 +1045,7 @@ feel-024	miracle-merchant	33	offline phone card game, clear cards
 feel-024	monster-train	22	offline on iOS, smallish text
 feel-024	oh-dot-dot-dot-sir-the-insult-simulator	11	offline on phones, barely cards
 feel-024	plants-vs-zombies-heroes	01	needs a connection
+feel-024	pokemon-trading-card-game	00	Game Boy cartridge, not phone
 feel-024	pokemon-trading-card-game-pocket	01	needs a connection
 feel-024	reigns	22	swiping cards, offline, large text
 feel-024	sage-solitaire	33	offline phone solitaire, big cards
@@ -961,11 +1057,17 @@ feel-024	slay-the-spire	22	offline on phones, small text
 feel-024	slay-the-spire-ii	00	PC only
 feel-024	solitaire-beach-season-3	?1	easy solitaire, but made for PC
 feel-024	solitaire-dragon-light	??	don't know if on phones
+feel-024	stacklands	11	card village, small and fiddly
+feel-024	sultans-game	11	heavy reading, dark, complicated
 feel-024	teamfight-tactics	00	online auto battler
 feel-024	ticket-to-ride-classic-edition	11	on phones, but board game
 feel-024	touring	??	don't know it
+feel-024	vampire-crawlers-the-turbo-wildcard-from-vampire-survivors	22	simple cards, on phones too
 feel-024	yu-gi-oh-duel-links	01	needs a connection
+feel-024	yu-gi-oh-gx-tag-force	00	PSP only, tiny card text
+feel-024	yu-gi-oh-gx-tag-force-2	00	PSP only, tiny card text
 feel-024	yu-gi-oh-master-duel	00	online, walls of small text
+feel-024	yu-gi-oh-world-championship-tournament-2004	00	Game Boy Advance only, complex
 feel-025	archeage	12	fantasy MMO with some ships
 feel-025	ark-survival-evolved	00	dinosaurs on an island
 feel-025	assassin-s-creed-ii	00	Renaissance cities, no ships
@@ -975,6 +1077,7 @@ feel-025	assassins-creed-iv-black-flag	33	the open world pirate game
 feel-025	assassins-creed-rogue	22	ships and islands, not pirates
 feel-025	atlas	33	huge pirate world, ships, islands
 feel-025	black-myth-wukong	00	linear boss action
+feel-025	cat-quest-iii	33	pirate cat sails between islands
 feel-025	cyberpunk-2077	00	futuristic city
 feel-025	elden-ring	00	no ships or pirates
 feel-025	far-cry-3	11	island pirates, but no ships
@@ -1065,8 +1168,10 @@ feel-027	farming-simulator-22	00	tractors, not trains
 feel-027	fernbus-coach-simulator	00	buses, not trains
 feel-027	foxhole	00	online war game
 feel-027	garry-s-mod	00	toy sandbox
+feel-027	goldeneye-007--2	00	spy shooter, no trains to drive
 feel-027	last-train-home--1	11	snowy train, but strategy
 feel-027	le-mans-ultimate	00	racing cars
+feel-027	metro-exodus	10	train and snow, but a shooter
 feel-027	microsoft-train-simulator	32	classic train driving, snow, night
 feel-027	need-for-speed-ii	00	arcade racing cars
 feel-027	omsi-2	00	buses, not trains
@@ -1075,6 +1180,7 @@ feel-027	one-armed-robber	00	robbery co-op game
 feel-027	project-cars-2	00	racing cars
 feel-027	project-zomboid	00	zombies, no trains
 feel-027	rallisport-challenge	00	rally cars
+feel-027	rust	00	survival game, no train driving
 feel-027	simrail-the-railway-simulator	33	very realistic trains, winter, night
 feel-027	stardew-valley	00	calm farming life
 feel-027	terraria	00	2D digging and building
@@ -1176,7 +1282,13 @@ feel-030	animal-crossing-pocket-camp	00	camping with animals
 feel-030	championship-manager-4	11	right subject, slow and heavy
 feel-030	championship-manager-season-01-02	22	lighter old manager, faster seasons
 feel-030	discounty	00	running a shop
+feel-030	ea-sports-fc-25	11	plays matches, manager career inside
+feel-030	ea-sports-fc-27	11	plays matches, manager career inside
 feel-030	ea-sports-wrc	00	rally driving
+feel-030	efootball-pes-2020	11	plays matches, managing only a mode
+feel-030	fifa-99	00	plays matches, no real managing
+feel-030	fifa-road-to-world-cup-98	00	plays matches, no real managing
+feel-030	fifa-soccer-07	11	plays matches, manager mode inside
 feel-030	fifa-soccer-13	10	career mode, but playing matches
 feel-030	fifa-street	00	street football, no managing
 feel-030	football-manager	33	very simple, seasons fly by
@@ -1205,10 +1317,12 @@ feel-030	nba-2k21	00	playing basketball matches
 feel-030	nba-2k22	00	playing basketball matches
 feel-030	new-star-manager	33	simple football managing, quick seasons
 feel-030	pocket-league-story	33	simple club managing, quick seasons
+feel-030	pro-evolution-soccer-2013	11	plays matches, managing only a mode
 feel-030	pro-evolution-soccer-2017	10	manager mode, but playing matches
 feel-030	pro-evolution-soccer-2019	10	manager mode, but playing matches
 feel-030	sensible-world-of-soccer	22	simple managing, very quick seasons
 feel-030	umamusume-pretty-derby	00	horse girl training
+feel-030	winning-eleven-pro-evolution-soccer-2007--3	11	plays matches, managing only a mode
 feel-030	wwe-2k22	00	wrestling matches instead
 feel-030	wwe-smackdown-vs-raw-2006	00	wrestling matches instead
 feel-030	wwe-smackdown-vs-raw-2008	00	wrestling matches instead
@@ -1230,6 +1344,7 @@ feel-031	kirby-and-the-forgotten-land	22	cute and easy, thin story
 feel-031	klonoa	33	cute, gentle, touching story
 feel-031	klonoa-2-lunateas-veil--1	33	cute, gentle, moving story
 feel-031	klonoa-door-to-phantomile	33	cute, gentle, touching story
+feel-031	lego-voyagers	22	charming brick jumping, needs two
 feel-031	lil-gator-game	33	cute, easy, heartfelt story
 feel-031	lost-words-beyond-the-page	32	gentle platforming, moving story
 feel-031	monster-hunter-wilds	00	hunting big monsters
@@ -1242,6 +1357,8 @@ feel-031	planet-alpha	11	pretty jumping, hardly any story
 feel-031	portal	00	first person puzzles
 feel-031	portal-2	00	first person puzzles
 feel-031	puppeteer	22	charming tale, fairly easy jumping
+feel-031	sheepy-a-short-adventure	33	cute short platformer with story
+feel-031	spiritfarer	22	gentle, moving story, much managing
 feel-031	spongebob-squarepants-titans-of-the-tide	22	cute, easy, light funny story
 feel-031	spyro-2-riptos-rage	22	cute, easy, light story
 feel-031	super-mario-bros-3	11	cute jumping, no story, harder
@@ -1264,6 +1381,7 @@ feel-032	block-n-load	00	team shooter
 feel-032	brick-rigs	33	brick vehicles, crashes, no goals
 feel-032	command-conquer-red-alert-2	00	army strategy with missions
 feel-032	command-conquer-tiberian-sun	00	army strategy with missions
+feel-032	cosmoteer-starship-architect-and-commander	22	build ships, blow them apart
 feel-032	crash-bandicoot-4-its-about-time	00	fixed platform levels
 feel-032	dayz	00	zombie survival
 feel-032	dont-starve-together	00	gloomy survival game
@@ -1277,10 +1395,13 @@ feel-032	kknd2-krossfire	00	army strategy with missions
 feel-032	medieval-engineers	22	build siege engines, smash castles
 feel-032	mortal-kombat-armageddon	00	fighting game
 feel-032	my-time-at-sandrock	00	workshop life with quests
+feel-032	noita	11	wild destruction, but hard roguelike
 feel-032	one-armed-robber	00	robbery co-op game
 feel-032	planetary-annihilation	00	army strategy
 feel-032	planetary-annihilation-titans	00	army strategy
+feel-032	reassembly	22	build ships and blast others
 feel-032	rising-world	00	survival and house building
+feel-032	robocraft	12	build vehicles, but competitive matches
 feel-032	scrap-mechanic	33	build silly machines, creative mode
 feel-032	simpleplanes	22	build planes, crash them freely
 feel-032	space-engineers	23	build ships, crash them, sandbox
@@ -1333,6 +1454,7 @@ feel-033	the-elder-scrolls-v-skyrim	00	fantasy adventure
 feel-033	the-witcher-3-wild-hunt	00	dark story RPG
 feel-033	tunic	00	action puzzle adventure
 feel-034	ballistic--2	33	the marble chain original
+feel-034	bejeweled	23	the very game they named
 feel-034	bejeweled-2	33	it is Bejeweled
 feel-034	bejeweled-3	33	the best Bejeweled
 feel-034	bioshock	00	first person shooter
@@ -1465,9 +1587,12 @@ feel-037	zombie-night-terror	33	Lemmings with zombies
 feel-038	ai-the-somnium-files	33	murder mystery, wild characters
 feel-038	ai-the-somnium-files-nirvana-initiative	33	murder mystery, wild characters
 feel-038	assassins-creed-unity	00	assassin action
+feel-038	aviary-attorney	33	funny court cases with animals
 feel-038	beyond-two-souls	00	interactive film, no deduction
+feel-038	cyber-manhunt	11	hacking investigations, no courtroom drama
 feel-038	danganronpa-2-goodbye-despair	33	Danganronpa itself
 feel-038	danganronpa-trigger-happy-havoc	33	Danganronpa itself
+feel-038	danganronpa-v3-killing-harmony--1	33	more Danganronpa trials
 feel-038	detroit-become-human--1	11	interactive film, some detective scenes
 feel-038	disco-elysium	11	murder case, but text RPG
 feel-038	dispatch--3	10	witty choices, no mystery solving
@@ -1486,8 +1611,10 @@ feel-038	max-payne-2-the-fall-of-max-payne	00	a shooter instead
 feel-038	nine-hours-nine-persons-nine-doors	33	death game mystery with puzzles
 feel-038	no-sleep-for-kaname-date-from-ai-the-somnium-files	33	murder mystery, wild characters
 feel-038	outlast	00	hiding horror
+feel-038	paradise-killer	22	freeform murder investigation, final trial
 feel-038	paranormasight-the-seven-mysteries-of-honjo	33	mystery visual novel, clever twists
 feel-038	phoenix-wright-ace-attorney-dual-destinies	33	Ace Attorney itself
+feel-038	phoenix-wright-ace-attorney-justice-for-all	33	more Ace Attorney trials
 feel-038	phoenix-wright-ace-attorney-trials-and-tribulations	33	Ace Attorney at its best
 feel-038	raging-loop	32	deadly werewolf game visual novel
 feel-038	resident-evil-4--1	00	action horror
@@ -1503,6 +1630,7 @@ feel-038	the-sims-4	00	life simulation
 feel-038	the-wolf-among-us	11	detective story, no deduction
 feel-038	tyrion-cuthbert-attorney-of-the-arcane	33	courtroom game after Ace Attorney
 feel-038	urban-myth-dissolution-center	22	investigating urban legends, light deduction
+feel-038	your-turn-to-die-death-game-by-majority	33	death game with debates
 feel-039	amplitude	22	same makers, note lanes, gamepad
 feel-039	audiosurf	11	plays own music, no guitar
 feel-039	beat-saber	11	rhythm game with sabers
@@ -1516,6 +1644,7 @@ feel-039	ez2on-reboot-r	11	note lanes, electronic keys
 feel-039	frets-on-fire	33	Guitar Hero on a keyboard
 feel-039	green-day-rock-band	33	plastic guitar, rock songs
 feel-039	guitar-freaks	33	the guitar controller original
+feel-039	guitar-hero	23	the very game they named
 feel-039	guitar-hero-5	33	it is Guitar Hero
 feel-039	guitar-hero-aerosmith	33	it is Guitar Hero
 feel-039	guitar-hero-encore-rocks-the-80s--1	33	it is Guitar Hero
@@ -1544,6 +1673,7 @@ feel-040	europa-1400-the-guild	11	medieval trades, family dynasty
 feel-040	fallout-4	00	shooter RPG
 feel-040	fallout-76	00	online shooter RPG
 feel-040	farthest-frontier	22	medieval town, production chains
+feel-040	frozenheim	22	Viking village building with battles
 feel-040	hearts-of-iron-iv	00	world war strategy
 feel-040	hellblade-senuas-sacrifice	00	dark action
 feel-040	kingdom-come-deliverance-ii	00	medieval story RPG
@@ -1556,6 +1686,7 @@ feel-040	minecraft-java-edition	00	block building
 feel-040	mount-and-blade-ii-bannerlord	00	medieval battles
 feel-040	new-world-aeternum--1	00	online RPG
 feel-040	no-man-s-sky	00	space exploration
+feel-040	northgard	22	Viking settling, workers, more fighting
 feel-040	once-human	00	online survival shooter
 feel-040	oxygen-not-included	00	space colony survival
 feel-040	pharaoh	21	city building with supply chains
@@ -1566,6 +1697,8 @@ feel-040	sid-meier-s-civilization-v	00	turn based empires
 feel-040	sid-meiers-civilization-vi	00	turn based empires
 feel-040	slime-rancher	00	ranching slimes
 feel-040	stronghold	22	castle economy, more siege
+feel-040	stronghold-3	12	castles and supply, mostly war
+feel-040	stronghold-crusader-ii	12	castle economy, mostly fast war
 feel-040	subnautica-2	00	underwater survival
 feel-040	the-colonists	33	openly modelled on Settlers
 feel-040	the-settlers-7-paths-to-a-kingdom	33	Settlers, production chains
@@ -1619,17 +1752,21 @@ feel-042	bopl-battle	00	multiplayer brawl
 feel-042	boulder-dash	33	it is Boulder Dash
 feel-042	burgertime	00	burgers on ladders
 feel-042	chips-challenge	22	tile puzzles, collecting chips
+feel-042	clu-clu-land	00	swinging in mazes, no digging
 feel-042	crystal-mines	33	dig, gems, falling rocks
+feel-042	devil-world	00	maze chase, no boulders
 feel-042	dig-dug	22	digging and dropping rocks
 feel-042	dig-dug-ii-trouble-in-paradise	11	seen from above, sinking land
 feel-042	disney-infinity-3-dot-0	00	toy action game
 feel-042	emerald-mine	33	direct clone with emeralds
 feel-042	galaga	00	space shooter
+feel-042	h-e-r-o	12	mine caves and dynamite, flying
 feel-042	half-life	00	first person shooter
 feel-042	hazumi	00	bouncing ball puzzles
 feel-042	heartlight	33	collect hearts, falling rocks
 feel-042	hot-wheels-unleashed-2-turbocharged	00	toy car racing
 feel-042	lode-runner	22	digging, gold, puzzle levels
+feel-042	marble-madness	00	rolling a marble downhill
 feel-042	meteos	00	falling block matching
 feel-042	mr-do--1	22	digging, cherries, falling apples
 feel-042	ms-pac-man	00	maze chase only
@@ -1659,6 +1796,7 @@ feel-042	trine-5-a-clockwork-conspiracy	00	co-op fantasy platformer
 feel-042	unrailed	00	co-op track building
 feel-042	wrecking-crew	11	smashing walls puzzle, no rocks
 feel-043	another-crabs-treasure	33	souls style, assists, funny
+feel-043	arcania-gothic-4	11	simple fantasy action, no tension
 feel-043	ashen--1	33	souls style, gentler, companion helps
 feel-043	black-myth-wukong	12	boss fights, still hard
 feel-043	bloodborne	11	same feel, faster, not easier
@@ -1672,15 +1810,20 @@ feel-043	dead-space-2	00	sci-fi horror shooter
 feel-043	deaths-door	22	lighter, melancholy, fair fights
 feel-043	demon-s-souls	11	same feel, not easier
 feel-043	demons-souls	11	same feel, not easier
+feel-043	diablo-immortal	00	click-and-loot, nothing like it
 feel-043	diablo-iv	00	loot clicking from above
+feel-043	dragon-age-the-veilguard	11	action party game, story led
 feel-043	dragons-dogma-ii	22	weighty fantasy fights, more forgiving
 feel-043	dread-delusion	11	strange world, weak fights
 feel-043	elden-ring	22	same feel, more ways to help
 feel-043	far-cry-3	00	a shooter instead
+feel-043	final-fantasy-xvi	11	easy flashy action, very linear
 feel-043	flintlock-the-siege-of-dawn	33	souls light, difficulty options
 feel-043	gears-of-war	00	cover shooter
 feel-043	journey	00	peaceful walk
+feel-043	kingdoms-of-amalur-reckoning	12	easier action, but colourful loot
 feel-043	legacy-of-kain-defiance	00	older action adventure
+feel-043	legacy-of-kain-soul-reaver-2	11	gothic mood, puzzles, simple fights
 feel-043	lords-of-the-fallen--2	11	same feel, just as hard
 feel-043	lunacid	21	old FromSoftware mood, easier
 feel-043	mortal-shell	11	same feel, just as hard
@@ -1697,8 +1840,10 @@ feel-043	terraria	00	2D sandbox
 feel-043	the-elder-scrolls-iv-oblivion	11	fantasy RPG, fights differ
 feel-043	the-elder-scrolls-online	00	online RPG
 feel-043	the-elder-scrolls-v-skyrim	11	easier fantasy, fights differ
+feel-043	the-lord-of-the-rings-online	00	online world with hotkey fights
 feel-043	the-witcher-3-wild-hunt	11	dark fantasy, looser fights, easier
 feel-043	tunic	22	souls touches, cute, softer options
+feel-044	astro-bot	00	3D platformer, no matching
 feel-044	azkend-2-the-world-beneath	33	paid match three with levels
 feel-044	bejeweled	33	pure match three
 feel-044	bejeweled-2	33	pure match three
@@ -1721,7 +1866,10 @@ feel-044	killer-klowns-from-outer-space-the-game	00	multiplayer horror
 feel-044	lovely-planet	00	a shooter instead
 feel-044	lovers-in-a-dangerous-spacetime	00	co-op spaceship
 feel-044	magicka	00	co-op spell chaos
+feel-044	mario-party-4	00	party board game, no matching
+feel-044	mario-party-8	00	party board game, no matching
 feel-044	muse-dash--1	00	rhythm game
+feel-044	needy-streamer-overload	00	dark streamer story, no matching
 feel-044	phasmophobia	00	ghost hunting horror
 feel-044	planet-zoo	00	zoo management
 feel-044	plants-vs-zombies	00	garden defense
@@ -1733,9 +1881,12 @@ feel-044	portal-2	00	first person puzzles
 feel-044	puzzle-quest-2	22	match three with RPG fights
 feel-044	puzzle-quest-challenge-of-the-warlords	22	match three with RPG fights
 feel-044	sally-face	00	dark adventure
+feel-044	slime-rancher	00	slime ranching, no matching
+feel-044	slime-rancher-2	00	slime ranching, no matching
 feel-044	sonic-rumble-party	00	online party races
 feel-044	sonic-superstars	00	fast platform game
 feel-044	sparkle-2	11	matching marbles, other play
+feel-044	spongebob-squarepants-battle-for-bikini-bottom-rehydrated	00	3D platformer, no matching
 feel-044	super-hexagon	00	reflex game
 feel-044	the-forest	00	survival horror
 feel-044	the-legend-of-zelda-breath-of-the-wild	00	open world adventure
@@ -1743,11 +1894,13 @@ feel-044	the-treasures-of-montezuma	33	match three levels, bought once
 feel-044	the-wonderful-101	00	action game
 feel-044	to-the-moon	00	story game
 feel-044	trine	00	puzzle platformer
+feel-044	trove	00	online block world, no matching
 feel-044	you-must-build-a-boat	22	matching tiles while running, paid
 feel-044	zoo-keeper--2	33	simple match three with animals
 feel-045	american-truck-simulator	00	truck driving
 feel-045	big-ambitions	00	city business life
 feel-045	cities-skylines	11	building, but a city
+feel-045	cities-skylines-ii	00	city building, no resort
 feel-045	dave-the-diver	00	diving and sushi
 feel-045	detroit	00	car company
 feel-045	euro-truck-simulator-2	00	truck driving
@@ -1758,16 +1911,25 @@ feel-045	mad-games-tycoon-2	00	game studio
 feel-045	madden-nfl-23	00	American football
 feel-045	motorsport-manager	00	racing team
 feel-045	offworld-trading-company	00	economic strategy on Mars
+feel-045	parkitect	11	theme park, no ski resort
+feel-045	planet-coaster--1	11	theme park, no ski resort
+feel-045	planet-coaster-2	11	theme park, no ski resort
+feel-045	planet-zoo	11	park managing, but a zoo
 feel-045	retro-rewind-video-store-simulator	00	video store
+feel-045	rollercoaster-tycoon	11	theme park, no ski resort
+feel-045	rollercoaster-tycoon-3	11	theme park, no ski resort
 feel-045	schedule-i	00	drug dealing
 feel-045	shiny-ski-resort	33	build and run ski resort
 feel-045	shop-titans	00	fantasy shop
+feel-045	sim-theme-park--1	11	theme park, no ski resort
 feel-045	ski-resort-tycoon	33	exactly a ski resort tycoon
 feel-045	ski-resort-tycoon-ii	33	exactly a ski resort tycoon
+feel-045	snow	00	ride the slopes, manage nothing
 feel-045	snowtopia-ski-resort-builder	33	build lifts and slopes
 feel-045	software-inc	00	software company
 feel-045	stardew-valley	00	calm farming life
 feel-045	startup-company	00	software company
+feel-045	steep	00	ride the slopes, manage nothing
 feel-045	supermarket-simulator--3	00	running a supermarket
 feel-045	supermarket-together	00	running a supermarket
 feel-045	tavern-master	00	running a tavern
@@ -1787,7 +1949,11 @@ feel-046	cold-fear	00	action shooting
 feel-046	conscript	00	similar, but you fight
 feel-046	counter-strike-2	00	online shooter
 feel-046	daymare-1998	00	you shoot zombies
+feel-046	exanima	00	physics sword fighting in dungeons
+feel-046	fatal-frame-ii-crimson-butterfly-remake	11	scary, but ghosts are fought
 feel-046	forbidden-siren-2	11	some hiding, more weapons
+feel-046	gothic	00	fantasy role-playing with fights
+feel-046	gothic-1-remake	00	fantasy role-playing with fights
 feel-046	grand-theft-auto-v	00	crime with guns
 feel-046	haunting-ground	33	flee and hide in castle
 feel-046	helldivers-2	00	co-op shooter
@@ -1795,6 +1961,10 @@ feel-046	hunt-showdown-1896	00	online shooter
 feel-046	left-alive	00	stealth war with guns
 feel-046	manhunt	00	stealth, but killing people
 feel-046	marathon--2	00	online shooter
+feel-046	metal-gear-solid	00	armed stealth, no horror
+feel-046	metal-gear-solid-3-snake-eater	00	armed stealth, no horror
+feel-046	metal-gear-solid-delta-snake-eater	00	armed stealth, no horror
+feel-046	neo-scavenger	00	turn-based survival with fights
 feel-046	outlast	33	only run and hide
 feel-046	pubg-battlegrounds	00	battle royale shooter
 feel-046	rainbow-six-siege	00	team shooter
@@ -1808,8 +1978,10 @@ feel-046	resident-evil-7-biohazard	01	you fight with guns
 feel-046	resident-evil-code-veronica-x	00	you fight zombies
 feel-046	resident-evil-outbreak	00	you fight zombies
 feel-046	resident-evil-requiem	11	half hiding, half shooting
+feel-046	risen	00	fantasy role-playing with fights
 feel-046	rust	00	online survival with weapons
 feel-046	scp-secret-laboratory	00	multiplayer shooter chaos
+feel-046	sekiro-shadows-die-twice	00	hard sword fighting
 feel-046	signalis	00	similar, but you fight
 feel-046	silent-hill-shattered-memories	33	no fighting, run and hide
 feel-046	siren	22	hiding mostly, some weapons
@@ -1817,23 +1989,33 @@ feel-046	siren-blood-curse	22	hiding mostly, some weapons
 feel-046	species-unknown	??	don't know it well
 feel-046	stalker-2-heart-of-chornobyl	00	a shooter instead
 feel-046	team-fortress-2	00	team shooter
+feel-046	tenchu-2-birth-of-the-stealth-assassins	00	ninja stealth killing, no horror
+feel-046	tenchu-stealth-assassins	00	ninja stealth killing, no horror
 feel-046	the-forever-winter	00	shooter with sneaking
 feel-046	tormented-souls	00	similar, but you fight
 feel-046	white-day-a-labyrinth-named-school--2	33	haunted school, hide, no fighting
 feel-047	age-of-empires-ii-the-age-of-kings	21	ages and war, real time
 feel-047	age-of-wonders-4	11	fantasy empires, takes long
 feel-047	airborne-kingdom	00	flying city, no rivals
+feel-047	before-we-leave	11	peaceful hex planets, takes longer
 feel-047	bomberman--2	00	arcade bombs
+feel-047	carcassonne--2	11	short tile board game, no empire
+feel-047	cities-skylines	00	endless city building
+feel-047	cities-skylines-ii	00	endless city building
 feel-047	dictators-no-peace-countryballs	??	don't know it
 feel-047	disciples-sacred-lands	11	fantasy turns, not building civilization
+feel-047	dorfromantik	11	short hex tiles, no empire
 feel-047	dragon-age-inquisition	00	long fantasy RPG
 feel-047	endless-space	11	space empire, takes long
 feel-047	eufloria	10	simple planet conquest, no civilization
 feel-047	expeditions-rome	00	long tactical RPG
+feel-047	fabledom	00	cosy fairy-tale town building
+feel-047	foundation	00	long medieval town building
 feel-047	game-dev-tycoon	00	game studio
 feel-047	hearts-of-iron-iv	00	long world war strategy
 feel-047	hexarchy	33	Civilization in about an hour
 feel-047	humankind	11	very similar, but long
+feel-047	islanders	11	short building puzzle, no empire
 feel-047	l-a-noire	00	detective story
 feel-047	mashinky	00	train company
 feel-047	master-of-orion	21	leaner space empire, shorter
@@ -1852,29 +2034,36 @@ feel-047	sid-meiers-civilization-ii	11	right game, far too long
 feel-047	sid-meiers-civilization-revolution	33	Civilization made for one evening
 feel-047	sid-meiers-civilization-vi	11	right game, far too long
 feel-047	sid-meiers-civilization-vii	11	right game, still long
+feel-047	simcity-societies	00	endless city building
 feel-047	slipways	22	space empire in one hour
 feel-047	tavern-master	00	running a tavern
 feel-047	terra-nil--1	00	restoring nature
 feel-047	the-battle-of-polytopia	33	small Civilization, short matches
+feel-047	the-settlers-ii-10th-anniversary	11	settlement and war, slow, real-time
+feel-047	the-settlers-ii-veni-vidi-vici	11	settlement and war, slow, real-time
 feel-047	through-the-ages	33	civilization card game, one evening
 feel-047	tower-wizard	00	idle tower building
 feel-047	warhammer-40000-gladius-relics-of-war	11	turn based, only war
+feel-047	wingspan	10	evening board game, about birds
 feel-048	assault-android-cactus	11	cute shooter, but seen from above
 feel-048	beyond-citadel	11	cute girls, but heavy gore
 feel-048	chex-quest	33	Doom with cereal and slime
 feel-048	counter-strike-2	00	realistic competitive shooter
 feel-048	dead-space	00	gory space horror
 feel-048	dead-space-2	00	gory space horror
+feel-048	diabotical	22	fast arena shooter with eggbots
 feel-048	dko-divine-knockout	00	cute brawler, no shooting
 feel-048	doom	00	Doom itself, not cute
 feel-048	doom-eternal	00	Doom itself, gory
 feel-048	doom-ii-hell-on-earth	00	Doom itself, not cute
 feel-048	doom-vfr	00	Doom in VR, gory
+feel-048	enter-the-gungeon	22	cute bullet chaos from above
 feel-048	fashion-police-squad	23	silly colourful retro shooter
 feel-048	gensokyo-night-festival	00	cute side-scrolling action
 feel-048	grand-theft-auto-v	00	crime world, not cute
 feel-048	gunfire-reborn	22	cute animal heroes, first-person shooting
 feel-048	helldivers-2	00	gory war against bugs
+feel-048	jet-force-gemini	22	cute heroes blasting bug hordes
 feel-048	kirby-planet-robobot	00	cute, but a platformer
 feel-048	lovely-planet	32	cute, quick first-person shooter
 feel-048	mega-man-powered-up	00	cute, but a platformer
@@ -1890,7 +2079,10 @@ feel-048	quake-ii	00	grim old shooter
 feel-048	rabi-ribi	00	cute side-scrolling bullet hell
 feel-048	rainbow-six-siege	00	realistic tactical shooter
 feel-048	ratchet-and-clank	11	cute guns, but third-person platforming
+feel-048	ratchet-clank-going-commando	22	cartoon hero, wild guns, third person
+feel-048	ratchet-clank-into-the-nexus	22	cartoon hero, wild guns, third person
 feel-048	rust	00	survival, not cute
+feel-048	skul-the-hero-slayer	00	side-scrolling melee, no shooting
 feel-048	slime-rancher	11	cute first person, hardly any fighting
 feel-048	splatoon	22	cute fast shooter, ink not blood
 feel-048	splatoon-2	22	cute fast shooter, ink not blood
@@ -1931,11 +2123,15 @@ feel-049	mario-kart-world	00	cartoon karts only
 feel-049	need-for-speed-hot-pursuit	22	licensed cars with spikes and EMPs
 feel-049	rumble-racing	22	cars with power-ups, arcade racing
 feel-049	sonic-all-stars-racing-transformed	10	items and cars, but cartoon
+feel-049	sonic-drift-2	10	simple kart racing, no real cars
 feel-049	sonic-racing-crossworlds	10	items and cars, but cartoon
 feel-049	sonic-sega-all-stars-racing	10	items and cars, but cartoon
 feel-049	split-second	22	lifelike cars, explosive track tricks
+feel-049	team-sonic-racing	11	kart racing, but no real cars
 feel-049	wacky-wheels	00	animals on karts
+feel-050	animal-crossing	11	village life, home decorating, slow
 feel-050	animal-crossing-city-folk	11	village life, no running people
+feel-050	animal-crossing-new-horizons	12	decorating and neighbours, no simulated lives
 feel-050	animal-crossing-new-leaf	11	village life, no running people
 feel-050	ark-survival-evolved	00	dinosaur survival
 feel-050	bitlife	11	life sim, but only text
@@ -1957,6 +2153,7 @@ feel-050	garry-s-mod	00	physics sandbox
 feel-050	gourdlets	00	cute town building, no lives
 feel-050	house-flipper	01	no people, sells many packs
 feel-050	inzoi	33	full life sim, direct rival
+feel-050	kynseed	11	generations and family, more farming
 feel-050	mudrunner	00	trucks in mud
 feel-050	my-garage	00	mending cars, no life sim
 feel-050	my-time-at-sandrock	11	town life, mostly crafting
@@ -1966,6 +2163,7 @@ feel-050	pc-building-simulator	00	building computers only
 feel-050	project-zomboid	00	zombie survival
 feel-050	singles-flirt-up-your-life	22	Sims-like flatmates, no packs
 feel-050	stardew-valley	11	farm and village life instead
+feel-050	story-of-seasons-trio-of-towns	11	farm life, no household simulation
 feel-050	terraria	00	digging and fighting
 feel-050	the-sims	11	same game, but many packs
 feel-050	the-sims-2	11	same game, but many packs
@@ -1978,6 +2176,7 @@ feel-050	tomodachi-life	22	funny lives of residents, no packs
 feel-050	tomodachi-life-living-the-dream	22	funny lives of residents, no packs
 feel-050	wobbly-life	11	jobs and houses, more silly sandbox
 feel-050	x-plane-11	00	flight simulator
+feel-050	youtubers-life	22	Sims-like life, one career
 feel-051	a-plague-tale-innocence	00	linear story in France
 feel-051	assassin-s-creed-iii	00	colonial America
 feel-051	assassins-creed-odyssey	00	ancient Greece
@@ -1993,11 +2192,15 @@ feel-051	dragons-dogma-ii	00	open fantasy, but European
 feel-051	dynasty-warriors-9	00	open China, mass battles
 feel-051	elden-ring	00	open fantasy, not Japan
 feel-051	fable--1	00	British fairy tale world
+feel-051	final-fantasy-xiv-online--1	01	subscription online game, Western fantasy
+feel-051	final-fantasy-xv	11	big fantasy road trip, modern
+feel-051	genshin-impact	11	open world, only part Japanese
 feel-051	ghost-of-tsushima	33	open samurai island to roam
 feel-051	ghost-of-yotei	33	open old Japan to roam
 feel-051	grand-theft-auto-v	00	modern crime
 feel-051	grounded	00	survival in a garden
 feel-051	hearts-of-iron-iv	00	war strategy
+feel-051	kenshi	11	swords in open desert, strategic
 feel-051	kingdom-come-deliverance-ii	00	medieval Bohemia
 feel-051	marvel-rivals	00	hero shooter
 feel-051	marvels-spider-man	00	superhero in New York
@@ -2007,6 +2210,7 @@ feel-051	okami	11	mythic Japan, but Zelda-like
 feel-051	overwatch	00	team shooter
 feel-051	overwatch--1	00	team shooter
 feel-051	phantom-blade-zero	00	Chinese martial action
+feel-051	pokemon-legends-arceus	11	old Japan setting, catching creatures
 feel-051	rise-of-the-ronin	22	open Japan, role-playing, more combat
 feel-051	rust	00	survival against players
 feel-051	ryuu-ga-gotoku-ishin	11	samurai Japan, but city brawling
@@ -2015,8 +2219,11 @@ feel-051	super-mario-odyssey	00	cheerful platformer
 feel-051	terraria	00	2D digging and fighting
 feel-051	the-finals	00	arena shooter
 feel-051	the-first-descendant	00	sci-fi looter shooter
+feel-051	the-legend-of-zelda-tears-of-the-kingdom	11	huge exploration, not Japan
 feel-051	the-witcher-3-wild-hunt	00	great open RPG, Slavic world
 feel-051	tomb-raider--2	00	lost island with guns
+feel-051	toukiden-2	22	open feudal Japan, demon hunting
+feel-051	ultima-online	00	old online world, not Japan
 feel-051	vrchat	00	social hangout
 feel-051	war-thunder	00	vehicle battles
 feel-051	way-of-the-samurai-4	11	free samurai choices, tiny town
@@ -2052,6 +2259,7 @@ feel-052	peace-death	23	sorting souls with jokes
 feel-052	persona-4-golden	00	school life RPG
 feel-052	phoenix-wright-ace-attorney	01	courtroom, not inspecting
 feel-052	restory-chill-electronics-repairs	22	cozy repair desk with customers
+feel-052	road-96	11	border and regime, no document checks
 feel-052	sort-the-court	32	cheerful yes or no rulings
 feel-052	strange-horticulture	22	identifying plants for customers, cozy
 feel-052	thats-not-my-neighbor	11	checks papers, but horror
@@ -2071,6 +2279,8 @@ feel-053	baldurs-gate-iii	11	turn-based spells, but story RPG
 feel-053	battle-brothers	01	mercenaries without any magic
 feel-053	castlevania-bloodlines	00	action platformer
 feel-053	chaos-reborn	33	wizard duels by XCOM's creator
+feel-053	cosmic-star-heroine	00	party role-playing, no tactics grid
+feel-053	darkest-dungeon	11	dying squads, but no grid
 feel-053	dota-2	00	online arena battles
 feel-053	druidstone-the-secret-of-the-menhir-forest	22	small squad tactics with magic
 feel-053	fae-tactics	11	magical tactics, light and different
@@ -2082,21 +2292,27 @@ feel-053	fire-emblem-fates-conquest	11	fantasy tactics, mostly soldiers
 feel-053	fire-emblem-fortunes-weave	11	fantasy tactics, mostly fighters
 feel-053	fire-emblem-path-of-radiance	11	fantasy tactics, mostly soldiers
 feel-053	fire-emblem-three-houses	11	school tactics, some mages
+feel-053	for-the-king-ii	11	turn-based fantasy, board-game journey
 feel-053	fort-triumph	33	fantasy XCOM with spells, cover
 feel-053	gauntlet-legends	00	arcade hack and slash
 feel-053	gloomhaven	11	fantasy tactics driven by cards
 feel-053	god-of-war-ragnarok	00	action game
 feel-053	king-arthur-knights-tale	22	XCOM structure, knights and sorcery
 feel-053	lost-eidolons-veil-of-the-witch	11	fantasy tactics, roguelite runs
+feel-053	marvel-strike-force	00	superhero phone collecting game
 feel-053	massive-chalice	22	XCOM-like fantasy with bloodlines
+feel-053	mewgenics	12	tactics with spells, cat breeding
+feel-053	our-adventurer-guild	22	guild tactics, mages, lasting losses
 feel-053	paladins	00	hero shooter
 feel-053	reverse-1999	00	gacha card battles
 feel-053	sea-of-stars	00	classic party RPG
 feel-053	sid-meiers-civilization-vi	00	civilization building
+feel-053	solasta-crown-of-the-magister	22	grid tactics with spellcasters
 feel-053	solasta-ii	11	turn-based spells, but D&D adventure
 feel-053	songs-of-conquest--1	00	armies and kingdoms strategy
 feel-053	star-wars-zero-company	11	very XCOM, but Star Wars
 feel-053	stardew-valley	00	farming game instead
+feel-053	stolen-realm	22	turn-based hex battles with magic
 feel-053	stoneshard	00	lone hero roguelike
 feel-053	suikoden-iii	00	classic party RPG
 feel-053	super-star-wars-the-empire-strikes-back	00	action platformer
@@ -2107,9 +2323,11 @@ feel-053	tales-of-the-abyss	00	action RPG
 feel-053	terraria	00	digging and fighting
 feel-053	the-legend-of-heroes-trails-of-cold-steel-ii	00	story-heavy party RPG
 feel-053	the-legend-of-heroes-trails-of-cold-steel-iii	00	story-heavy party RPG
+feel-053	troubleshooter-abandoned-children	22	cover tactics with special powers
 feel-053	warcraft-iii-reign-of-chaos	00	real-time strategy
 feel-053	warhammer-40000-chaos-gate-daemonhunters	11	XCOM-like, but armoured soldiers
 feel-053	wildermyth	22	XCOM-like fantasy with mystics
+feel-054	arms	22	one-on-one, few buttons, more spacing
 feel-054	art-of-fighting-2--1	11	slower, but brutally hard
 feel-054	blazblue-chrono-phantasma-extend	00	fast, complex combos
 feel-054	brawlhalla	00	fast platform brawler
@@ -2119,19 +2337,28 @@ feel-054	double-dragon	00	side-scrolling brawler
 feel-054	fatal-fury	11	old and simple, awkward inputs
 feel-054	fatal-fury-2	11	similar, but not slower
 feel-054	fatal-fury-special	11	similar, but not slower
+feel-054	fight-night-round-3	11	slower boxing, needs stick skill
 feel-054	footsies	32	slow spacing, two buttons
 feel-054	for-honor	11	weighty duels, but 3D battles
+feel-054	gang-beasts	11	slow silly brawling, party game
 feel-054	granblue-fantasy-versus	33	calmer pace, one-button specials
+feel-054	half-sword	00	awkward physics sword duels, bloody
+feel-054	hearthstone	00	card game, no fighting
+feel-054	hide-and-shriek	00	hide-and-seek pranks, no fighting
+feel-054	intruder	00	stealth shooter
+feel-054	machine-party	??	don't know it
 feel-054	mafia	00	crime story
 feel-054	mole--4	??	don't know it
 feel-054	mortal-kombat--2	11	stiffer and simpler, still demanding
 feel-054	naraka-bladepoint	00	fast battle royale
 feel-054	nidhogg	11	few buttons, but frantic
+feel-054	onward	00	military VR shooter
 feel-054	persona-4-arena	00	fast anime combos
 feel-054	persona-4-arena-ultimax	00	fast anime combos
 feel-054	real-bout-fatal-fury-special	00	fast and demanding
 feel-054	samurai-shodown--2	33	slow, deliberate, few combos
 feel-054	shinobi	00	ninja platformer
+feel-054	sports-champions	00	motion sports, tiring arm waving
 feel-054	street-fighter-6	22	easy modern controls, not slower
 feel-054	street-fighter-alpha-3	01	quicker and more complex
 feel-054	street-fighter-ii	21	original is slower and simpler
@@ -2146,6 +2373,8 @@ feel-054	the-thrill-of-the-fight	00	tiring VR boxing
 feel-054	totally-accurate-battle-simulator	00	battle sandbox
 feel-054	virtua-fighter--1	11	simple buttons, 3D and older
 feel-054	virtua-fighter-2	11	few buttons, but quick
+feel-054	wwe-smackdown-vs-raw-2007	11	slower wrestling, many button combinations
+feel-054	wwe-smackdown-vs-raw-2008	11	slower wrestling, many button combinations
 feel-054	yie-ar-kung-fu	11	simple and old, very basic
 feel-054	your-only-move-is-hustle	32	fighting game in turns
 feel-055	ancestors-the-humankind-odyssey	00	ape survival
@@ -2157,11 +2386,15 @@ feel-055	cell-to-singularity	00	idle clicker
 feel-055	champions-online	00	superhero online game
 feel-055	cookie-clicker	00	idle clicker
 feel-055	day-of-the-tentacle	00	classic from 1993
+feel-055	deponia	11	same humour, but from 2012
+feel-055	discworld-ii-mortality-bytes	00	same humour, but from 1996
 feel-055	dispatch--3	00	recent, but superhero choices
+feel-055	edna-and-harvey-the-breakout	11	same humour, but from 2008
 feel-055	escape-from-monkey-island	00	same series, from 2000
 feel-055	foolish-mortals	33	recent Caribbean treasure point-and-click
 feel-055	ghost-trick-phantom-detective	00	puzzle mystery from 2010
 feel-055	gibbous-a-cthulhu-adventure	23	funny point-and-click from 2019
+feel-055	goodbye-deponia	11	same humour, but from 2013
 feel-055	irony-curtain-from-matryoshka-with-love	22	funny point-and-click from 2019
 feel-055	justin-wack-and-the-big-time-hack	33	recent comic point-and-click
 feel-055	lil-guardsman	11	recent and funny, gate guarding
@@ -2178,15 +2411,20 @@ feel-055	polda	00	old Czech adventure
 feel-055	return-to-monkey-island	33	the recent Monkey Island itself
 feel-055	sally-face	00	dark horror story
 feel-055	sea-of-thieves	11	pirates and crossover, but multiplayer
+feel-055	simon-the-sorcerer-ii-the-lion-the-wizard-and-the-wardrobe	00	same humour, but from 1995
 feel-055	simon-the-sorcerer-origins	33	recent comic fantasy point-and-click
 feel-055	stardew-valley	00	farming game instead
 feel-055	tales-from-the-borderlands	00	choice story from 2014
 feel-055	tales-of-monkey-island	00	same series, from 2009
 feel-055	tangle-tower	12	funny mystery, a bit older
+feel-055	the-book-of-unwritten-tales	11	same humour, but from 2009
 feel-055	the-curse-of-monkey-island	00	same series, from 1997
+feel-055	the-mermaid-mask--1	22	new funny point-and-click mystery
 feel-055	the-next-big-thing	00	comic adventure from 2011
+feel-055	the-procession-to-calvary	23	recent, very silly point-and-click
 feel-055	the-secret-of-monkey-island	00	the old one itself
 feel-055	the-secret-of-monkey-island-special-edition	00	remaster from 2009
+feel-055	the-whispered-world	01	melancholy, and from 2009
 feel-055	the-witcher-3-wild-hunt	00	not a comic adventure
 feel-055	thimbleweed-park	22	same creators, but from 2017
 feel-055	unforeseen-incidents	12	point-and-click, but serious thriller
@@ -2205,10 +2443,12 @@ feel-056	dicey-dungeons	33	dice instead of cards, runs
 feel-056	die-in-the-dungeon	33	dice deckbuilder in Spire form
 feel-056	downfall-a-slay-the-spire-fan-expansion	01	Spire expansion, no dice
 feel-056	drova-forsaken-kin	00	open action RPG
+feel-056	duelyst	00	card battles on board, no dice
 feel-056	dune-imperium	00	board game with cards
 feel-056	elden-ring	00	open-world action
 feel-056	faeria	00	card game on board
 feel-056	gloomhaven	00	cards and tactics, no dice
+feel-056	guild-of-dungeoneering	11	card battles in dungeon, no dice
 feel-056	hand-of-fate	00	cards and action fights
 feel-056	hand-of-fate-2	11	some dice, but action fights
 feel-056	hearthstone	00	card duels, no dice
@@ -2237,6 +2477,7 @@ feel-057	black-white	00	god game
 feel-057	black-white-2	00	god game
 feel-057	bugsnax	11	creature catching with creepy end
 feel-057	cassette-beasts	22	adult cast, monsters, but gentle
+feel-057	castlevania-curse-of-darkness	21	gothic, raise and evolve demons
 feel-057	cult-of-the-lamb	00	cult building and action
 feel-057	digimon-story-cyber-sleuth-hackers-memory	22	monsters with older, darker story
 feel-057	digimon-story-time-stranger	22	many monsters, more serious story
@@ -2245,13 +2486,17 @@ feel-057	drova-forsaken-kin	00	dark RPG, no monster catching
 feel-057	dungeon-keeper	00	dungeon management
 feel-057	dungeon-keeper-2	00	dungeon management
 feel-057	elden-ring	00	no monster collecting
+feel-057	folklore	22	capture spirits, dark fairy tale
+feel-057	haunting-ground	00	stalker horror with a dog
 feel-057	jade-cocoon-story-of-the-tamamayu	22	catch and merge, eerie mood
 feel-057	lets-build-a-zoo	00	zoo management
+feel-057	lobotomy-corporation	11	dark monster keeping, management game
 feel-057	mewgenics	11	crude cat breeding, but tactics
 feel-057	monster-crown	32	Pokémon-like, meant to be darker
 feel-057	monster-hunter-rise	00	hunting, not collecting
 feel-057	monster-hunter-stories-3-twisted-reflection	22	monster raising, more grown-up story
 feel-057	monster-hunter-wilds	00	hunting, not collecting
+feel-057	mortal-online-2	00	harsh online world, taming aside
 feel-057	nobody-saves-the-world	00	shapeshifting action
 feel-057	octopath-traveler-ii	00	classic RPG, eight travellers
 feel-057	once-human	01	survival shooter
@@ -2287,6 +2532,7 @@ feel-058	destiny-2	00	online shooter
 feel-058	everything	01	being all things, no mystery
 feel-058	exo-one--1	11	beautiful planets, little to uncover
 feel-058	fez	22	secrets and codes, no pressure
+feel-058	forma-dot-8	11	quiet alien exploring, side view
 feel-058	grav	00	online survival sandbox
 feel-058	heavens-vault	23	sailing space, piecing together past
 feel-058	hell-is-us	11	unguided discovery, but much fighting
@@ -2304,29 +2550,38 @@ feel-058	planet-crafter	11	calm planet, but mostly crafting
 feel-058	portal	00	test chamber puzzles
 feel-058	portal-2	00	test chamber puzzles
 feel-058	quern-undying-thoughts	11	Myst-like puzzles on an island
+feel-058	rain-world	00	rain is a constant clock
 feel-058	realmyst	11	mystery island, more machine puzzles
 feel-058	realmyst-masterpiece-edition	11	mystery island, more machine puzzles
 feel-058	return-of-the-obra-dinn	22	piecing together what happened
 feel-058	revenge-of-the-savage-planet	11	alien planets, but shooting jokes
+feel-058	rivage	??	don't know it
 feel-058	riven	22	world understood by looking closely
 feel-058	riven-the-sequel-to-myst	22	world understood by looking closely
 feel-058	sable	22	free wandering among old ruins
 feel-058	snufkin-melody-of-moominvalley	00	gentle stealth for children
 feel-058	star-wars-galaxies-an-empire-divided	00	online RPG
+feel-058	starcom-unknown-space	22	space mysteries at your pace, fights
 feel-058	starrupture	00	factory survival with fights
 feel-058	still-there	01	confined to one station
 feel-058	subnautica	22	alien mystery to explore, some survival
+feel-058	subnautica-2	22	alien ocean discovery, no loop
 feel-058	terraria	00	digging and fighting
 feel-058	the-invincible	11	planet mystery, but linear walk
+feel-058	the-legend-of-zelda-breath-of-the-wild	11	free exploring, less mystery
+feel-058	the-solus-project	22	alien ruins and mystery, survival
 feel-058	tunic	22	secrets by knowledge, some fighting
 feel-058	voices-of-the-void--1	11	space signals, but horror base work
 feel-058	warframe	00	online action
+feel-059	agar-dot-io	00	eating cells, everyone against everyone
 feel-059	aska	00	Viking survival
 feel-059	barotrauma	00	submarine crew survival
+feel-059	battle-city	00	tank shooting, no blocks
 feel-059	bioshock	00	shooter game instead
 feel-059	blockout	00	3D Tetris, but alone
 feel-059	bokura	00	co-op story puzzles, no blocks
 feel-059	boom-blox-bash-party	11	block toppling, partly together
+feel-059	bubble-bobble	00	co-op platformer, no blocks
 feel-059	chime-super-deluxe	22	filling with blocks, plays co-op
 feel-059	cosmoteer-starship-architect-and-commander	00	building spaceships
 feel-059	death-squared	00	co-op robots, no Tetris
@@ -2334,19 +2589,25 @@ feel-059	dr-mario	00	pills, only against each other
 feel-059	escape-the-backrooms	00	co-op horror
 feel-059	half-life	00	shooter game instead
 feel-059	ibb-and-obb	00	co-op platformer
+feel-059	joust	00	flying jousts, no blocks
 feel-059	lego-voyagers	11	two bricks together, but adventure
 feel-059	lumines	00	falling blocks, not together
+feel-059	mario-bros	00	co-op platformer, no blocks
+feel-059	mitos-dot-is-the-game	00	eating cells, everyone against everyone
 feel-059	my-time-at-sandrock	00	town and crafting
 feel-059	necesse	00	survival sandbox
 feel-059	phasmophobia	00	co-op ghost hunting
 feel-059	pico-park-2	10	cooperation puzzles, not Tetris
+feel-059	plateup	00	restaurant co-op, no blocks
 feel-059	portal	00	puzzles alone
 feel-059	portal-2	00	co-op puzzles, no blocks
+feel-059	puyo-puyo-tetris-2	22	Tetris with co-op boss raids
 feel-059	puzzle-bobble-everybubble	22	co-op puzzle, bubbles not blocks
 feel-059	ravenswatch	00	co-op action
 feel-059	rhythm-doctor	00	rhythm game
 feel-059	snipperclips-cut-it-out-together	12	fitting shapes together, no falling
 feel-059	soulmask	00	survival sandbox
+feel-059	tagpro	00	online capture the flag
 feel-059	teenage-mutant-ninja-turtles-shredders-revenge	00	co-op brawler
 feel-059	tetr-dot-io	01	Tetris, but fiercely competitive
 feel-059	tetris	00	Tetris, but alone
@@ -2359,9 +2620,11 @@ feel-059	tetris-party	23	Tetris with a co-op mode
 feel-059	the-forest	00	survival horror
 feel-059	the-legend-of-zelda-breath-of-the-wild	00	open-world adventure alone
 feel-059	trine-4-the-nightmare-prince	00	co-op platform puzzles
+feel-059	unrailed	11	hectic co-op track laying, no Tetris
 feel-059	unravel-two	00	co-op platformer
 feel-059	we-were-here	00	co-op escape rooms, no blocks
 feel-059	wilmots-warehouse	21	arranging blocks together in time
+feel-059	wizard-of-wor	00	maze shooter, no blocks
 feel-059	wobbly-life	00	silly sandbox
 feel-060	animal-crossing-city-folk	00	the thing they find empty
 feel-060	animal-crossing-new-horizons	01	the thing they find empty
@@ -2375,7 +2638,9 @@ feel-060	dragon-quest-builders-2	23	building villages with real goals
 feel-060	fantasy-life-i-the-girl-who-steals-time	33	cute island, many jobs, quests
 feel-060	fields-of-mistria	22	farm, town, magic, mines
 feel-060	garden-paws	22	cute animals, shop, farm, quests
+feel-060	heartopia	22	cosy town, many hobbies, online
 feel-060	hello-kitty-island-adventure	33	cute island, many quests
+feel-060	littlewood	33	cosy town with constant tasks
 feel-060	medieval-dynasty	10	village with much work, realistic
 feel-060	minecraft-java-edition	11	plenty to do, no village life
 feel-060	mysims	22	cute town with building tasks
@@ -2517,6 +2782,7 @@ feel-063	omori	23	moving story, disturbing
 feel-063	planescape-torment	11	superb story, zombies from start
 feel-063	red-dead-redemption-2	33	great western story
 feel-063	silent-hill-2	11	great story, shambling monsters
+feel-063	soma	22	superb story, but shambling mutants
 feel-063	star-wars-knights-of-the-old-republic-ii-the-sith-lords	22	deep story, dark side
 feel-063	tales-from-the-borderlands	33	funny, strong story
 feel-063	the-house-in-fata-morgana	33	tragic, superb story
@@ -2528,9 +2794,12 @@ feel-063	to-the-moon	33	moving story above all
 feel-063	torment-tides-of-numenera	22	rich strange story
 feel-063	undertale	33	touching, funny story
 feel-063	until-then	23	moving story of youth
+feel-063	what-remains-of-edith-finch	33	superb family story, no zombies
 feel-063	zero-parades-for-dead-spies	23	story-heavy spy RPG
 feel-064	american-truck-simulator	33	relaxed driving across America
 feel-064	ark-survival-evolved	00	dinosaur survival
+feel-064	bus-simulator-18	22	relaxed bus routes, no racing
+feel-064	city-car-driving	22	everyday city driving, rather a lesson
 feel-064	city-connection	00	arcade platform game
 feel-064	dave-the-diver	00	diving and sushi
 feel-064	dayz	00	zombie survival
@@ -2543,6 +2812,7 @@ feel-064	euro-truck-simulator	33	relaxed driving across Europe
 feel-064	euro-truck-simulator-2	33	relaxed driving across Europe
 feel-064	expeditions-a-mudrunner-game	23	off-road exploring, no races
 feel-064	farming-simulator-19	11	driving tractors for farm work
+feel-064	fernbus-coach-simulator	22	calm motorway driving, bus timetable
 feel-064	forza-horizon-4	11	lovely roaming, but racing game
 feel-064	glitchhikers-the-spaces-between	22	night drives with strangers talking
 feel-064	graveyard-keeper	00	cemetery management
@@ -2558,6 +2828,8 @@ feel-064	my-garage	11	mostly mending cars
 feel-064	my-winter-car	12	car mending and winter survival
 feel-064	no-man-s-sky	00	space exploring
 feel-064	oddworld-abe-s-exoddus	00	puzzle platformer
+feel-064	omsi-2	22	bus routes, very technical
+feel-064	over-the-hill	33	relaxed off-road wandering
 feel-064	pacific-drive	22	driving, but dangerous survival
 feel-064	paperboy	00	bicycle paper round
 feel-064	project-zomboid	00	zombie survival
@@ -2571,6 +2843,7 @@ feel-064	the-forest	00	survival horror
 feel-064	the-long-drive	33	endless desert road
 feel-064	tony-hawk-s-underground	00	skateboarding game instead
 feel-064	turbo-dismount	00	crash tests
+feel-064	twisted-metal-black	00	violent car combat
 feel-064	warioware-inc-dot-mega-microgame$	00	tiny quick games
 feel-064	worms-wmd	00	worm battles
 feel-065	act-of-war-direct-action	11	modern war, realistic and adult
@@ -2609,6 +2882,7 @@ feel-065	star-fox-64	11	bloodless space battles, not war-like
 feel-065	star-fox-64-3d	11	bloodless space battles, not war-like
 feel-065	star-wars-the-clone-wars-republic-heroes	22	cartoon clone war
 feel-065	terraria	00	not war, has blood
+feel-065	the-chronicles-of-narnia-the-lion-the-witch-and-the-wardrobe	11	bloodless fantasy battles, not war game
 feel-065	total-tank-simulator	22	toy-like tank battles
 feel-065	total-war-warhammer-iii	11	blood optional, but brutal
 feel-065	totally-accurate-battle-simulator	23	silly armies, no blood
@@ -2618,6 +2892,7 @@ feel-065	warno	11	seen from afar, realistic, complex
 feel-065	world-of-tanks	22	only tanks, no people seen
 feel-065	world-of-tanks-blitz	22	only tanks, no people seen
 feel-065	world-of-warships	22	ship battles, no people seen
+feel-065	worms-forts-under-siege	22	cartoon worm war, no blood
 feel-066	baldurs-gate-iii	11	no random battles, but modern
 feel-066	black-myth-wukong	00	modern action
 feel-066	blue-dragon	22	classic turns, enemies visible
@@ -2691,6 +2966,7 @@ feel-067	irony-curtain-from-matryoshka-with-love	11	funny, but point-and-click a
 feel-067	lego-marvel-super-heroes	00	superhero action
 feel-067	little-mouses-encyclopedia	22	discovering little animals and plants
 feel-067	lost-grimoires-3-the-forgotten-well	22	hidden objects with fairy tale magic
+feel-067	lost-lands-a-hidden-object-adventure	22	fantasy hidden objects, somewhat dark
 feel-067	murdered-soul-suspect	00	ghost solves murder
 feel-067	paradise-killer	00	murder investigation
 feel-067	phasmophobia	00	ghost hunting
@@ -2698,6 +2974,8 @@ feel-067	plants-vs-zombies	00	tower defence
 feel-067	pure-hidden	33	pure searching without crime
 feel-067	rime	00	puzzle adventure
 feel-067	scratches	00	haunted house
+feel-067	thats-not-my-neighbor	00	spotting murderous doubles, no hidden objects
+feel-067	the-exit-8	00	eerie corridor, no hidden objects
 feel-067	the-legend-of-zelda-the-wind-waker	00	sea adventure
 feel-067	the-lion-king	00	platformer game instead
 feel-067	the-seance-of-blake-manor	00	ghosts and death
@@ -2711,7 +2989,10 @@ feel-067	unravel	00	platformer game instead
 feel-067	untitled-goose-game	00	goose mischief
 feel-067	wind-peaks	33	cozy searching in drawn scenes
 feel-068	age-of-empires-iii	00	strategy, no shooter
+feel-068	anthem	01	voice chat, servers closed
 feel-068	battleborn	00	team voice chat
+feel-068	borderlands-2	11	co-op with voice, playable alone
+feel-068	borderlands-3	11	co-op with pings, playable alone
 feel-068	brawl-stars	22	quick shooting, no voice chat
 feel-068	broken-arrow	00	strategy, no shooter
 feel-068	call-of-duty-2	00	old shooter with open chat
@@ -2728,6 +3009,7 @@ feel-068	earth-defense-force-iron-rain	11	co-op with set phrases, not versus
 feel-068	farlight-84	00	battle royale with voice chat
 feel-068	foamstars	21	foam shooter, mostly set phrases
 feel-068	frozen-synapse	00	turn-based tactics
+feel-068	gears-of-war-3	00	online matches with open voice chat
 feel-068	god-of-war	00	alone, no shooter
 feel-068	god-of-war-ii	00	alone, no shooter
 feel-068	grand-theft-auto-v	00	noisy open voice chat
@@ -2736,8 +3018,10 @@ feel-068	gunz-the-duel	00	chatty online game
 feel-068	helldivers-2	01	team voice chat
 feel-068	kid-icarus-uprising	21	online shooting without voice chat
 feel-068	marvel-rivals	00	voice and text chat
+feel-068	metal-gear-solid-peace-walker	10	missions playable alone or together
 feel-068	pubg-battlegrounds	00	strangers talk by voice
 feel-068	rainbow-six-siege	00	voice chat is central
+feel-068	resident-evil-the-darkside-chronicles	00	no online play
 feel-068	rising-storm	00	voice and text are central
 feel-068	rust	00	strangers shout by voice
 feel-068	shadow-of-the-colossus	00	alone, no shooter
@@ -2747,10 +3031,13 @@ feel-068	star-wars-battlefront--1	22	online shooter without voice chat
 feel-068	star-wars-battlefront-ii--1	22	online shooter without voice chat
 feel-068	starcraft	00	strategy, no shooter
 feel-068	steel-division-normandy-44	00	strategy, no shooter
+feel-068	suicide-squad-kill-the-justice-league	11	co-op, playable alone
 feel-068	supervive--1	00	team arena with chat
 feel-068	team-fortress-2	00	voice and text everywhere
 feel-068	tempest-rising	00	strategy, no shooter
+feel-068	tiny-tinas-wonderlands	11	co-op with voice, playable alone
 feel-068	tom-clancy-s-endwar	00	strategy, no shooter
+feel-068	warhammer-40000-darktide	11	strangers' co-op, chat can be muted
 feel-068	warno	00	strategy, no shooter
 feel-068	wild-assault	??	don't know how chat works
 feel-069	7-days-to-die	00	zombie survival
@@ -2765,6 +3052,7 @@ feel-069	dayz	00	zombie survival
 feel-069	derby-owners-club	33	breeding and racing horses
 feel-069	dont-starve-together	00	survival, no riding focus
 feel-069	dragon-age-inquisition	11	mounts only for travelling
+feel-069	elden-ring	22	fighting and exploring on horseback
 feel-069	g1-jockey-3	33	serious jockey racing
 feel-069	ghost-of-tsushima	22	samurai with his own horse
 feel-069	ghost-of-yotei	22	samurai riding through open land
@@ -2778,14 +3066,18 @@ feel-069	mount-and-blade-ii-bannerlord	33	cavalry battles and horse trade
 feel-069	mount-and-blade-with-fire-and-sword	23	mounted battles, more guns
 feel-069	mount-blade	33	fighting on horseback
 feel-069	mount-blade-warband	33	fighting on horseback
+feel-069	paladins	00	hero shooter, horses barely matter
 feel-069	pocket-card-jockey	22	horse racing, odd and funny
 feel-069	red-dead-redemption	33	riding through the wild west
 feel-069	red-dead-redemption-2	33	bond with horse, wild west
 feel-069	rival-stars-horse-racing-desktop-edition	22	serious racing and breeding
+feel-069	rust	11	horses only for travelling
 feel-069	shadow-of-the-colossus	22	loyal horse against giants
 feel-069	shadow-of-the-colossus--1	22	loyal horse against giants
 feel-069	terraria	00	no horses that matter
+feel-069	the-elder-scrolls-v-skyrim	11	horses only for travelling
 feel-069	the-forest	00	survival horror
+feel-069	the-last-of-us	00	only a short ride
 feel-069	the-last-of-us-part-ii	11	some riding, zombie story
 feel-069	the-legend-of-zelda-breath-of-the-wild	22	catch, tame and ride horses
 feel-069	the-legend-of-zelda-ocarina-of-time	11	Epona, but only a part
@@ -2797,6 +3089,7 @@ feel-070	ancestors-the-humankind-odyssey	22	big wilderness, no map, odd evolutio
 feel-070	arma-ii-dayz	21	huge map without icons, harsh survival
 feel-070	below	11	no guidance, but dungeon crawling
 feel-070	big-walk	21	big landscape to wander with friends
+feel-070	crimson-desert-enhanced--1	22	huge world, plenty to stumble on
 feel-070	cyberpunk-2077	00	map drowned in icons
 feel-070	dayz	22	huge map without markers, harsh survival
 feel-070	dragons-dogma-ii	33	large world, discover by travelling
@@ -2815,6 +3108,7 @@ feel-070	lucid-blocks	??	don't know it well enough
 feel-070	miasmata	32	wild island, you map it yourself
 feel-070	microsoft-flight-simulator	11	whole earth, but flight simulation
 feel-070	naissancee	11	immense spaces, but linear path
+feel-070	no-man-s-sky	22	endless planets, few icons, repetitive
 feel-070	of-ash-and-steel	33	Gothic-like, no quest markers
 feel-070	outer-wilds	33	pure curiosity, no map markers
 feel-070	outward	33	map doesn't even show you
@@ -2829,12 +3123,16 @@ feel-070	the-elder-scrolls-iv-oblivion	22	big free world, compass markers
 feel-070	the-elder-scrolls-v-skyrim	22	big world, some compass icons
 feel-070	the-evil-within-2	00	horror with small open hubs
 feel-070	the-legend-of-zelda-breath-of-the-wild	33	you mark the map yourself
+feel-070	the-legend-of-zelda-tears-of-the-kingdom	33	huge world, you mark the map
 feel-070	the-long-drive	11	endless road, little to discover
 feel-070	the-witcher-3-wild-hunt	00	famous for question mark clutter
 feel-070	valheim	32	vast world, map starts blank
 feel-070	worlds-adrift	21	sky islands to explore, online only
+feel-070	xenoblade-chronicles	22	vast areas, few markers, old style
+feel-070	xenoblade-chronicles-x	22	vast alien world, some map markers
 feel-070	yume-nikki	11	mapless dream wandering, small and strange
 feel-071	80-days	33	made for phones, replayable journey
+feel-071	a-boy-and-his-blob-trouble-on-blobolonia	00	old console game, not on phone
 feel-071	absolute-drift	22	phone version, simple drifting
 feel-071	adventures-of-lolo	00	old NES game
 feel-071	ash-of-gods-redemption	00	PC and console tactics
@@ -2852,6 +3150,8 @@ feel-071	drova-forsaken-kin	01	PC and console only
 feel-071	fell-seal-arbiters-mark	00	PC and console tactics
 feel-071	hitman-go	33	touch puzzles, offline
 feel-071	hollow-knight-silksong	00	not on phones
+feel-071	king-s-quest-ii-romancing-the-throne	00	old PC game, typed commands
+feel-071	king-s-quest-quest-for-the-crown	00	old PC game, typed commands
 feel-071	leisure-suit-larry-2-goes-looking-for-love-in-several-wrong-places	00	old PC adventure
 feel-071	luck-be-a-landlord	33	phone version, easy to sink into
 feel-071	maniac-mansion	00	old computer adventure
@@ -2872,18 +3172,24 @@ feel-071	slay-the-spire-ii	00	PC only early access
 feel-071	slice-and-dice--1	33	deep phone roguelike, works offline
 feel-071	sonic-the-hedgehog-4-episode-ii	12	on phones, touch platforming is awkward
 feel-071	south-park-the-stick-of-truth	00	not on phones
+feel-071	space-quest-ii-vohaul-s-revenge	00	old PC game, typed commands
+feel-071	space-quest-iv-roger-wilco-and-the-time-rippers	00	old PC game, not on phone
+feel-071	space-quest-the-sarien-encounter	00	old PC game, typed commands
 feel-071	stardew-valley	33	great phone version, endless hours
 feel-071	strider-2	00	old PlayStation game
 feel-071	terraformers	?2	turn-based, suits a phone
 feel-071	terraria	22	on phones, touch controls fiddly
 feel-071	the-battle-of-polytopia	33	phone strategy, plays offline
 feel-071	the-bazaar	01	PC game, needs constant connection
+feel-071	the-spectrum-retreat	00	puzzles on PC and console
 feel-071	warcraft-iii-reign-of-chaos	00	PC strategy
 feel-071	wildfrost	33	card battler with phone version
 feel-072	112-operator	00	emergency calls for adults
 feel-072	a-normal-lost-phone	00	adult themes, reading only
+feel-072	alba-a-wildlife-adventure	22	gentle animals, but one player
 feel-072	always-sometimes-monsters	00	adult themes, no fun here
 feel-072	assassin-s-creed-ii	00	violent and for adults
+feel-072	astros-playroom	22	delightful and easy, one player
 feel-072	battlefield-hardline	00	police shooter for adults
 feel-072	call-of-duty-modern-warfare	00	brutal war shooter
 feel-072	call-of-duty-modern-warfare-3	00	violent war shooter
@@ -2898,12 +3204,19 @@ feel-072	hitman-3	00	assassination for adults
 feel-072	hollow-knight	00	hard, gloomy, solo
 feel-072	indigo-prophecy	00	adult murder thriller
 feel-072	kirby-and-the-forgotten-land	33	gentle, cute, two players
+feel-072	kirby-s-epic-yarn	33	can't fail, two together
 feel-072	kirbys-return-to-dream-land	33	easy four player Kirby
 feel-072	kirbys-return-to-dream-land-deluxe	33	easy co-op plus minigames
+feel-072	lego-batman-3-beyond-gotham	23	easy co-op, somewhat cluttered
+feel-072	lego-star-wars-ii-the-original-trilogy	33	easy co-op with toys
 feel-072	lego-star-wars-the-skywalker-saga	33	funny co-op, child friendly
+feel-072	lego-star-wars-the-video-game	23	easy co-op, simple and old
 feel-072	life-is-strange-before-the-storm	00	teen drama, drugs and swearing
+feel-072	littlebigplanet	23	playful together, sometimes tricky jumps
 feel-072	littlebigplanet-3	22	cute co-op, some fiddly bits
+feel-072	mario-kart-64	22	four can race, dated controls
 feel-072	mario-kart-8	33	everybody can join, steering help
+feel-072	mario-kart-wii	33	steering wheel, all ages together
 feel-072	new-super-mario-bros-u	33	family Mario for everybody
 feel-072	new-super-mario-bros-u-deluxe	33	family co-op with easy characters
 feel-072	new-super-mario-bros-wii	33	four players, classic family fun
@@ -2911,6 +3224,7 @@ feel-072	nintendo-switch-sports	33	simple motion sports together
 feel-072	pikuniku	22	silly, harmless, short co-op
 feel-072	portal	01	solo puzzles, too hard
 feel-072	portal-2	11	nine perhaps, six no
+feel-072	rayman-legends	33	joyful co-op, children can float
 feel-072	rayman-origins	22	funny co-op, sometimes hard
 feel-072	sackboy-a-big-adventure	33	charming co-op for families
 feel-072	semblance	11	tricky puzzle platformer, solo
@@ -2937,12 +3251,15 @@ feel-073	cloud-gardens	33	quiet plants, sleepy mood
 feel-073	curious-expedition	11	turn-based, but tense expeditions
 feel-073	curious-expedition-2	11	turn-based, but tense expeditions
 feel-073	dayz	00	tense survival
+feel-073	don-t-starve	10	absorbing, but tense survival
 feel-073	dont-starve-together	00	stressful survival
 feel-073	donut-county	22	light, funny and short
 feel-073	dorfromantik	33	peaceful tile laying
 feel-073	dread-hunger	00	tense betrayal with strangers
 feel-073	fabledom	22	gentle fairytale town building
 feel-073	garry-s-mod	00	noisy sandbox chaos
+feel-073	green-hell	00	stressful jungle survival, panic
+feel-073	hobo-tough-life	10	bleak, tiring street survival
 feel-073	hollow-knight-silksong	00	hard fights keep you awake
 feel-073	hozy	22	cozy room tidying
 feel-073	islanders	33	calm, short, minimal building
@@ -2952,6 +3269,8 @@ feel-073	little-big-workshop	11	busy factory management
 feel-073	mini-motorways	22	minimal and calm, then hectic
 feel-073	my-dream-setup	22	quiet room decorating
 feel-073	neo-scavenger	00	harsh and stressful survival
+feel-073	oxygen-not-included	11	absorbing, but keeps you awake
+feel-073	pathologic-2	00	stressful, bleak and punishing
 feel-073	project-zomboid	00	deadly zombies
 feel-073	proteus	33	dreamy wandering, nothing to do
 feel-073	rust	00	stress and raids
@@ -2961,7 +3280,9 @@ feel-073	terra-nil--1	22	soothing nature restoring, some thinking
 feel-073	terraformers	11	turn-based, but needs thinking
 feel-073	terraria	11	absorbing, monsters at night
 feel-073	the-isle	00	tense dinosaur survival
+feel-073	the-long-dark	21	quiet, lonely, snowy nights
 feel-073	the-ship-murder-party	00	paranoid multiplayer murder
+feel-073	the-sims	21	easy to potter along
 feel-073	this-war-of-mine	00	bleak and distressing
 feel-073	tiny-glade	33	soothing building without goals
 feel-073	town-to-city	22	cozy town building at ease
@@ -2973,8 +3294,10 @@ feel-073	va-11-hall-a-cyberpunk-bartender-action	23	quiet night bar, much readin
 feel-073	valheim	11	relaxed moments, but fights
 feel-073	whisper-of-the-house	22	cozy tidying and decorating
 feel-074	among-us	22	eight on own phones, no controllers
+feel-074	backrooms-escape-together	00	online horror, one screen each
 feel-074	bongo-cat	00	desktop toy, no party
 feel-074	call-of-duty-black-ops-7	00	shooter, too few can play
+feel-074	call-of-duty-modern-warfare-iii	00	war shooter, two on screen
 feel-074	counter-strike-2	00	one PC each
 feel-074	counter-strike-global-offensive	00	one PC each
 feel-074	destiny	00	online shooter alone
@@ -2982,6 +3305,8 @@ feel-074	destiny-2	00	online shooter alone
 feel-074	drawful-2	33	draw on phones, eight players
 feel-074	escape-the-backrooms	00	one PC each, horror
 feel-074	fall-guys	00	one player per screen
+feel-074	golf-with-your-friends	22	silly minigolf, pass the controller
+feel-074	kane-lynch-2-dog-days	00	grim shooter for two
 feel-074	keep-talking-and-nobody-explodes	33	one controller, everybody shouts along
 feel-074	killing-floor-2	00	online shooter, one each
 feel-074	knowledge-is-power	22	phones as controllers, six players
@@ -2991,10 +3316,14 @@ feel-074	left-4-dead-2	00	online shooter, not for parties
 feel-074	lost-ark	00	online RPG alone
 feel-074	meccha-chameleon--1	??	don't know it
 feel-074	move-or-die	11	party chaos, but four controllers
+feel-074	muck	00	online survival, one screen each
+feel-074	need-for-speed-iii-hot-pursuit	00	racing for two at once
 feel-074	nidhogg	21	quick duels, winner stays on
 feel-074	overcooked-2	21	shared controllers, four take turns
 feel-074	overwatch	00	online shooter, one each
 feel-074	overwatch--1	00	online shooter, one each
+feel-074	pico-park	11	for eight, but needs more controllers
+feel-074	quake-iii-arena	00	shooter for separate computers
 feel-074	quiplash	33	phones, eight players, funny
 feel-074	scribble-it	?1	drawing party, but online
 feel-074	singstar	32	pass microphones, teams sing along
@@ -3002,6 +3331,8 @@ feel-074	stick-fight-the-game	11	four players, needs four controllers
 feel-074	stumble-guys	01	everyone needs own device online
 feel-074	sven-co-op	00	one PC each
 feel-074	synergy	00	one PC each
+feel-074	teenage-mutant-ninja-turtles-shredders-revenge	11	party brawler, needs six controllers
+feel-074	the-dark-pictures-anthology-little-hope	22	pass the controller, five at most
 feel-074	the-jackbox-party-pack	33	everybody plays by phone
 feel-074	the-jackbox-party-pack-2	33	eight by phone, party classic
 feel-074	the-jackbox-party-pack-3	33	eight by phone, party classic
@@ -3010,9 +3341,14 @@ feel-074	the-jackbox-party-pack-5	33	eight by phone, party classic
 feel-074	the-jackbox-party-pack-6	33	phones, up to ten players
 feel-074	the-jackbox-party-pack-7	33	eight by phone, party classic
 feel-074	the-little-acre	00	single player adventure
+feel-074	titanfall	00	online shooter, one player each
 feel-074	use-your-words	22	phones, funny, six players
 feel-074	worms-armageddon	22	pass one controller, six teams
+feel-075	a-short-hike	33	short, warm, quietly comforting
 feel-075	a-space-for-the-unbound	22	tender, sad, hopeful young love
+feel-075	animal-crossing-new-horizons	22	gentle island, kind neighbours
+feel-075	animal-crossing-new-leaf	22	gentle town, kind neighbours
+feel-075	animal-crossing-wild-world	22	gentle town, kind neighbours
 feel-075	astro-bot	22	pure joy, lifts the mood
 feel-075	baldurs-gate-iii	11	big escape, but romance everywhere
 feel-075	battleblock-theater	11	silly laughs, better with friend
@@ -3021,6 +3357,7 @@ feel-075	brawlhalla	00	online brawling only
 feel-075	celeste	22	climbing out of a low
 feel-075	chained-together	00	frustrating, tied to somebody
 feel-075	chasm	00	plain dungeon action
+feel-075	coffee-talk	22	warm drinks, others' troubles too
 feel-075	crash-bandicoot	00	old hard platformer
 feel-075	dave-the-diver	11	pleasant distraction only
 feel-075	donkey-kong-country-2-diddy-s-kong-quest	00	unrelated platformer
@@ -3030,6 +3367,7 @@ feel-075	florence	33	breakup told gently, hopeful end
 feel-075	god-of-war--1	00	grieving widower, brutal fights
 feel-075	hollow-knight-silksong	00	punishing and lonely
 feel-075	hue	10	gentle and melancholic puzzles
+feel-075	kind-words	33	strangers write you kind letters
 feel-075	kingdom-hearts-iv	?0	not out yet
 feel-075	last-stop	11	human drama, not about breakup
 feel-075	life-is-strange-before-the-storm	11	intense first love, hurts
@@ -3044,6 +3382,7 @@ feel-075	rayman	00	old hard platformer
 feel-075	rayman-legends	11	cheerful distraction only
 feel-075	rayman-origins	11	cheerful distraction only
 feel-075	sayonara-wild-hearts	33	heartbreak healed through pop music
+feel-075	spirit-city-lofi-sessions--2	21	cosy room, soft music, company
 feel-075	spiritfarer	22	warm goodbyes and letting go
 feel-075	stardew-valley	22	fresh start, cozy routine
 feel-075	super-mario-bros	00	rescue the princess, unrelated
@@ -3054,14 +3393,21 @@ feel-075	terraria	11	absorbing distraction only
 feel-075	the-elder-scrolls-v-skyrim	11	world to disappear into
 feel-075	the-witcher-3-wild-hunt	11	long escape, full of romance
 feel-075	thirsty-suitors	33	literally fights the exes
+feel-075	tiny-bookshop	22	gentle seaside bookselling
 feel-075	ultimate-chicken-horse	11	fun distraction, needs friends
+feel-075	unpacking	32	calming, moves on after breakup
 feel-075	until-then	12	moving, but heavy with loss
+feel-075	webfishing	22	easy fishing and chatting
 feel-075	when-the-past-was-around	33	lost love and letting go
+feel-076	ages-of-conflict-world-war-simulator	21	light map battles to watch
 feel-076	balatro	33	light, silent, quick runs
 feel-076	call-of-duty-4-modern-warfare	00	shooter, needs sound
 feel-076	call-of-duty-black-ops	00	shooter, needs sound
 feel-076	call-of-duty-modern-warfare-2	00	shooter, needs sound
+feel-076	cast-n-chill	22	easy fishing, runs alongside work
 feel-076	caves-of-qud	12	runs anywhere, but too deep
+feel-076	cell-to-singularity	22	light clicker, short visits
+feel-076	chillquarium	22	light idle fish, no sound needed
 feel-076	counter-strike-global-offensive	00	needs sound and long matches
 feel-076	counterside	11	short stages, gacha with downloads
 feel-076	crab-game	00	loud online chaos
@@ -3069,24 +3415,29 @@ feel-076	deep-rock-galactic	00	co-op shooter, too heavy
 feel-076	desktop-dungeons	33	made for coffee breaks
 feel-076	die-in-the-dungeon	22	turn-based dice, fairly light
 feel-076	drova-forsaken-kin	00	long RPG, not for breaks
+feel-076	fallout-shelter	22	short visits, light, no sound needed
 feel-076	ftl-faster-than-light	33	pausable, light, fine without sound
 feel-076	geometry-dash	00	depends on the music
 feel-076	halo-2	00	console shooter
 feel-076	hexcells-infinite	33	quiet logic, runs anywhere
+feel-076	idle-champions-of-the-forgotten-realms	22	idle party, runs alongside
 feel-076	il-2-sturmovik-1946	00	flight simulator needs time
 feel-076	inscryption	11	cards, but atmosphere needs sound
 feel-076	into-the-breach	33	short turns, light, silent
 feel-076	lethal-company	00	needs voice and sound
+feel-076	loading-screen-simulator	11	watch bars load, brief joke
 feel-076	luck-be-a-landlord	33	tiny, silent, quick rounds
 feel-076	megaloot	22	light turn-based loot runs
 feel-076	microsoft-minesweeper	33	instant, silent, runs anywhere
 feel-076	minami-lane	22	short cozy days, light
 feel-076	mini-metro	33	short, light, fine without sound
+feel-076	mountain	11	light, but nothing to do
 feel-076	muse-dash--1	00	rhythm game needs sound
 feel-076	my-singing-monsters	00	it's all about sound
 feel-076	no-man-s-sky	00	too heavy and long
 feel-076	paladins	00	online shooter
 feel-076	payday-2	00	heavy co-op shooter
+feel-076	plantera	33	light idle garden, short visits
 feel-076	repo	00	co-op horror needs voice
 feel-076	rocket-league	11	short matches, needs some power
 feel-076	rogue-tower	12	fine quiet, runs get long
@@ -3097,20 +3448,25 @@ feel-076	slay-the-spire	33	turn-based, light, save anytime
 feel-076	slipways	33	short turn-based space puzzle
 feel-076	star-citizen	00	needs a monster PC
 feel-076	starvaders	22	turn-based cards, silent is fine
+feel-076	summoners-war-sky-arena--1	11	phone game, long grinding
+feel-076	sunflower-land	21	browser farming, short visits, crypto
 feel-076	tametsi	33	silent logic puzzles, tiny
 feel-076	terraformers	22	turn-based, light, bit long
 feel-076	terraria	11	runs well, too long
 feel-076	valorant	00	needs sound and focus
+feel-076	viridi	21	quiet plants, brief visits
 feel-076	war-thunder	00	heavy online battles
 feel-076	warhammer-40000-mechanicus	11	turn-based, but heavier and longer
 feel-077	as-dusk-falls	33	decide together, no skill needed
 feel-077	astro-bot	22	delightful start, but take turns
 feel-077	baldurs-gate-iii	11	co-op, but overwhelming rules
 feel-077	black-myth-wukong	00	brutal bosses, solo
+feel-077	boom-blox	00	easy fun, but Wii only
 feel-077	bubble-bobble	11	simple co-op, but dated
 feel-077	cassette-beasts	11	co-op, but complex monster battles
 feel-077	cat-quest-ii	22	simple cute couch co-op
 feel-077	chicory-a-colorful-tale	22	gentle painting, second player helps
+feel-077	clubhouse-games-51-worldwide-classics	00	Switch only, not PS5
 feel-077	cyberpunk-2077	00	complicated shooter RPG
 feel-077	death-stranding	00	strange, long and solo
 feel-077	deltarune	11	charming, but solo and odd
@@ -3124,6 +3480,9 @@ feel-077	forgotton-anne	11	pretty, solo platforming
 feel-077	grand-theft-auto-v	01	shooting and driving, solo
 feel-077	it-takes-two	33	made for couples on couch
 feel-077	jenny-leclue-detectivu	11	easy story, solo and childlike
+feel-077	just-dance-2014	11	dancing, but old camera needed
+feel-077	just-dance-2017	22	dance along, PS4 disc works
+feel-077	just-dance-2018	22	dance along, PS4 disc works
 feel-077	kirby-star-allies	00	not on PlayStation
 feel-077	lego-horizon-adventures	22	easy couch co-op
 feel-077	life-is-strange-before-the-storm	22	easy emotional story, solo
@@ -3131,6 +3490,8 @@ feel-077	life-is-strange-true-colors	22	easy emotional story, solo
 feel-077	lost-records-bloom-and-rage	22	easy story choices, solo
 feel-077	minecraft-dungeons	22	simple co-op fights
 feel-077	monster-hunter-wilds	00	far too complicated
+feel-077	nintendo-switch-sports	00	Switch only, not PS5
+feel-077	nintendo-switch-sports-resort	00	Nintendo only, not PS5
 feel-077	pragmata	00	solo shooter with hacking
 feel-077	psychonauts	00	old solo platformer
 feel-077	rakuen	01	sad solo story, unsure platform
@@ -3149,9 +3510,14 @@ feel-077	the-simpsons-arcade-game	00	old arcade, not on PS5
 feel-077	the-witcher-3-wild-hunt	00	huge solo RPG
 feel-077	twin-mirror	11	easy thriller, solo and middling
 feel-077	unravel-two	33	gentle co-op for two
+feel-077	wii-party	00	easy fun, but Wii only
+feel-077	wii-play	00	easy fun, but Wii only
+feel-077	wii-sports	00	easy fun, but Wii only
+feel-077	wii-sports-resort	00	easy fun, but Wii only
 feel-078	9-kings	22	card placing with mouse
 feel-078	ash-of-gods-redemption	11	turn-based, long and heavy reading
 feel-078	balatro	33	one thumb, no hurry
+feel-078	bloons-td-6	32	one-finger towers, easy to pause
 feel-078	botanicula	33	gentle clicking, sweet
 feel-078	brotato	22	only move, but hectic waves
 feel-078	card-thief	33	phone cards, one thumb
@@ -3159,9 +3525,12 @@ feel-078	cayne	00	pregnancy horror, wrong moment
 feel-078	crown-trick	11	turn-based, but made for controller
 feel-078	diceomancer	22	turn-based cards with mouse
 feel-078	die-in-the-dungeon	22	turn-based dice with mouse
+feel-078	disco-elysium	33	mouse only, reading, no hurry
+feel-078	doki-doki-literature-club	11	one-handed reading, but upsetting
 feel-078	downfall-a-slay-the-spire-fan-expansion	32	turn-based cards, one hand
 feel-078	drova-forsaken-kin	00	action RPG, both hands
 feel-078	dungeons-and-degenerate-gamblers	32	mouse only blackjack, no hurry
+feel-078	geometry-dash	11	one tap, but frantic failing
 feel-078	hollow-knight	00	needs two quick hands
 feel-078	hollow-knight-silksong	00	needs two quick hands
 feel-078	inscryption	22	mouse cards, but creepy
@@ -3179,10 +3548,13 @@ feel-078	reigns	33	swipe with one thumb
 feel-078	rhythm-heaven	00	needs sound and flicking
 feel-078	samorost-3	33	only clicking, calm
 feel-078	shakes-and-fidget	22	a few clicks now and then
+feel-078	sid-meier-s-civilization-v	33	turn-based, mouse only, no hurry
+feel-078	sid-meiers-civilization-vi	33	turn-based, mouse only, no hurry
 feel-078	sky-children-of-the-light	11	on phones, wants two thumbs
 feel-078	slay-the-spire	33	turn-based, one hand is enough
 feel-078	slay-the-spire-ii	33	turn-based cards, one hand
 feel-078	stardew-valley	11	possible on phone, but awkward
+feel-078	stellaris	22	mouse and pause, very demanding
 feel-078	superbrothers-sword-sworcery-ep	22	touch and calm, some fights
 feel-078	terraria	00	needs both hands
 feel-078	the-binding-of-isaac-rebirth	00	needs both hands
@@ -3206,20 +3578,30 @@ feel-079	carnival-games	22	easy fairground games in turns
 feel-079	catan-console-edition	33	familiar board game for four
 feel-079	clubhouse-games-51-worldwide-classics	33	cards, bowling, board classics
 feel-079	content-warning	00	online horror for PC
+feel-079	find-love-or-die-trying	?0	dating story for one
+feel-079	friday-the-13th-killer-puzzle	00	gory puzzles for one
 feel-079	go-vacation	22	four player holiday activities
 feel-079	golf-with-your-friends	22	minigolf in turns, bit fiddly
 feel-079	grand-theft-auto-v	00	crime, solo
+feel-079	growing-up	00	growing-up simulation for one
 feel-079	guitar-hero-iii-legends-of-rock	11	two guitars, hard for beginners
+feel-079	honkai-star-rail	00	long role-playing for one
 feel-079	hytale	00	block world, one PC each
 feel-079	kinect-sports	22	no controller, bowling together
 feel-079	knowledge-is-power	33	quiz show using phones
+feel-079	lake	00	quiet story for one
 feel-079	lego-party	22	four player board and minigames
+feel-079	lost-records-bloom-and-rage	00	teenage story for one
 feel-079	mario-sonic-at-the-london-2012-olympic-games	12	four players, many controls to learn
 feel-079	mario-sports-mix	11	four players, but hectic
 feel-079	minecraft-java-edition	00	one PC each
+feel-079	monster-prom	11	four can play, teenage dating humour
+feel-079	mystic-messenger	00	phone dating story for one
 feel-079	nintendo-switch-sports	33	bowling and tennis, simple motions
 feel-079	nintendo-switch-sports-resort	??	don't know it
 feel-079	overcooked-2	11	four players, but stressful
+feel-079	paper-mario-the-origami-king	00	long adventure for one
+feel-079	persona-4-golden	00	long school role-playing for one
 feel-079	rec-room	00	online, young crowd
 feel-079	sega-superstars-tennis	11	doubles, but needs button skill
 feel-079	sky-children-of-the-light	00	online wandering, one each
@@ -3228,9 +3610,11 @@ feel-079	sportsfriends	11	local games, odd and physical
 feel-079	stick-fight-the-game	00	frantic stick figure fighting
 feel-079	the-jackbox-party-pack	22	phones as controllers, young humour
 feel-079	the-jackbox-party-pack-5	22	phones as controllers, young humour
+feel-079	the-ratchelor-a-rat-dating-sim	?0	joke dating story for one
 feel-079	tower-unite	00	online PC hangout
 feel-079	virtua-tennis	11	doubles, but needs button skill
 feel-079	virtua-tennis-4	11	doubles, but needs button skill
+feel-079	volcano-princess	00	daughter raising for one
 feel-079	vrchat	00	virtual reality online chat
 feel-079	warioware-smooth-moves	22	simple motions, silly, take turns
 feel-079	wii-fit	11	exercise alone, taking turns
@@ -3240,6 +3624,7 @@ feel-079	wii-play-motion	11	minigames for two
 feel-079	wii-sports	33	bowling evening, everybody can play
 feel-079	wii-sports-resort	33	bowling, golf, easy for everybody
 feel-080	anno-1503	11	long building, dated and clumsy
+feel-080	ark-survival-evolved	22	endless taming and building, grindy
 feel-080	baldurs-gate-ii-shadows-of-amn	32	huge classic RPG
 feel-080	baldurs-gate-iii	33	hundred hours, several times over
 feel-080	battle-brothers	22	long campaigns, harsh
@@ -3278,6 +3663,8 @@ feel-080	the-legend-of-heroes-trails-of-cold-steel-iii	11	very long, but third p
 feel-080	the-legend-of-zelda-breath-of-the-wild	33	huge world, hours vanish
 feel-080	the-witcher-3-wild-hunt	33	huge story, made for this
 feel-080	trails-in-the-sky-1st-chapter	33	long RPG, series to follow
+feel-080	valheim	33	absorbs weeks of building, exploring
+feel-080	warframe	22	endless missions, much to learn
 feel-080	x-com-terror-from-the-deep	11	long, but brutal and dated
 feel-080	xenoblade-chronicles	33	hundred hour RPG
 feel-080	xenoblade-chronicles-2	33	hundred hour RPG
@@ -3285,13 +3672,17 @@ feel-080	zeus-master-of-olympus	22	pleasant long city building
 feel-081	2048	33	one thumb, stop anytime
 feel-081	altos-adventure	33	phone, short relaxed runs
 feel-081	altos-odyssey	33	phone, short relaxed runs
+feel-081	angry-birds	33	short phone levels, easy to stop
+feel-081	angry-birds-space	33	short phone levels, easy to stop
 feel-081	baldurs-gate-iii	00	huge, not portable
 feel-081	beamng-dot-drive	00	PC car simulation
 feel-081	broforce	01	PC and console action
 feel-081	burnout	00	console racing
 feel-081	burnout-3-takedown	00	console racing
+feel-081	candy-crush-saga	33	short phone levels
 feel-081	card-crawl	33	three minute phone rounds
 feel-081	cuphead	01	hard, not for phones
+feel-081	cut-the-rope	33	short phone puzzles
 feel-081	dead-cells	12	on phones, runs too long
 feel-081	doodle-jump	33	phone, rounds of a minute
 feel-081	dota-2	00	long matches on PC
@@ -3304,6 +3695,7 @@ feel-081	hell-clock	01	PC action RPG
 feel-081	hill-climb-racing	33	phone, quick runs
 feel-081	icy-tower	11	quick rounds, but PC
 feel-081	indies-lies	22	phone card game, pausable
+feel-081	jetpack-joyride	33	quick one-thumb runs
 feel-081	knotwords	33	daily word puzzle on phone
 feel-081	limbus-company	21	phone, short stages, much text
 feel-081	marvel-snap	33	three minute matches on phone
@@ -3312,9 +3704,12 @@ feel-081	midtown-madness-2	00	old PC racing
 feel-081	overland	12	portable once, tense and slower
 feel-081	paladins	00	online shooter, PC and console
 feel-081	pocket-card-jockey	23	portable, short races and cards
+feel-081	reigns	33	quick reigns with one thumb
 feel-081	rogue-adventure	22	phone card runs, short fights
 feel-081	sid-meiers-civilization-vi	11	on phones, far too long
 feel-081	stardew-valley	22	phone version, one day fits
+feel-081	subway-surfers-4d6fcdcb-3efb-487f-b301-53027dd10500	33	quick runs on a phone
+feel-081	temple-run	33	quick runs on a phone
 feel-081	terraria	11	on phones, wants longer sessions
 feel-081	tetr-dot-io	11	short rounds, needs PC online
 feel-081	tetris	22	short rounds, old hardware
@@ -3326,35 +3721,48 @@ feel-081	the-simpsons-road-rage	00	console racing
 feel-081	threes	33	one thumb, stop anytime
 feel-081	vigilante-8	00	old console car combat
 feel-081	warcraft-iii-reign-of-chaos	00	PC strategy
+feel-081	warioware-touched	22	seconds-long games, needs a DS
 feel-081	wreckfest	11	phone port, but heavy
 feel-081	yu-gi-oh-master-duel	21	phone duels, need connection
 feel-082	a-quiet-place-the-road-ahead	23	silence and tension
 feel-082	ad-infinitum--1	22	dark war horror, solo
 feel-082	alien-isolation	33	sound and dread, perfect
+feel-082	aliens-versus-predator	33	motion tracker terror in darkness
 feel-082	amnesia-rebirth	33	darkness and dread, solo
 feel-082	amnesia-the-bunker	33	dark bunker, listening for monster
 feel-082	among-the-sleep	22	creepy house, short, mild
 feel-082	black-myth-wukong	00	boss fights
+feel-082	call-of-duty-black-ops-iii	11	loud shooter, not much atmosphere
 feel-082	cyberpunk-2077	11	immersive night city, not scary
 feel-082	darkwood	33	oppressive nights, superb sound
+feel-082	dead-as-disco	11	music brawling, no dark mood
+feel-082	dj-hero	11	mixing music, party mood
 feel-082	elden-ring	00	hard action, not horror
+feel-082	everhood	21	trippy music battles, strange mood
 feel-082	fatal-frame-ii-crimson-butterfly	33	one of the scariest ever
 feel-082	fatal-frame-ii-crimson-butterfly-remake	33	classic ghost horror, renewed
 feel-082	fatal-frame-iii-the-tormented	33	ghosts and dread, slow
 feel-082	five-nights-at-freddys-secret-of-the-mimic	22	creepy robots, jump scares
+feel-082	fuser	11	mixing music, party mood
 feel-082	grand-theft-auto-v	00	crime action
 feel-082	hellblade-senuas-sacrifice	33	voices made for headphones
 feel-082	hello-neighbor-2	11	for children, hardly scary
+feel-082	highfleet	11	moody sound, but complex strategy
 feel-082	home-sweet-home	22	Thai ghosts, solid scares
 feel-082	iron-lung	33	short, claustrophobic, all sound
 feel-082	lost-in-vivo	33	made for headphones, disturbing
 feel-082	luto	33	haunted house, psychological dread
 feel-082	madison	33	extremely scary haunted house
+feel-082	muse-dash--1	11	good with headphones, bright and cute
+feel-082	no-straight-roads	11	music adventure, bright and light
 feel-082	outlast	33	pure fear in the dark
+feel-082	persona-3-dancing-in-moonlight	11	good with headphones, cheerful dancing
+feel-082	persona-5-dancing-in-starlight	11	good with headphones, cheerful dancing
 feel-082	prey--1	22	tense atmosphere, more action
 feel-082	pt	33	the scariest corridor
 feel-082	remothered-tormented-fathers	22	stalker in mansion, uneven
 feel-082	resident-evil-7-biohazard	33	terrifying house, great sound
+feel-082	returnal	33	dark alien dread, superb sound
 feel-082	routine	33	lonely moon base, great sound
 feel-082	rust	00	online survival
 feel-082	silent-hill-townfall	23	atmospheric horror, new and unproven
@@ -3370,6 +3778,7 @@ feel-082	tormented-souls	22	old-school mansion horror
 feel-082	total-chaos--2	22	grim horror with fights
 feel-082	visage	33	terrifying house, sound matters
 feel-082	white-night	22	dark haunted house, black-white
+feel-083	ai-the-somnium-files	00	long mystery reading, adult jokes
 feel-083	ancestors-the-humankind-odyssey	00	obscure survival
 feel-083	bioshock	00	dark solo shooter
 feel-083	bubble-bobble	33	simple arcade co-op for two
@@ -3389,7 +3798,12 @@ feel-083	geometry-wars-retro-evolved-2	12	arcade spirit, but two sticks
 feel-083	green-hell	00	hard jungle survival
 feel-083	gyruss	22	arcade shooter of his era
 feel-083	half-life	00	solo shooter
+feel-083	harvest-moon-64	00	long farm life for one
+feel-083	harvest-moon-friends-of-mineral-town	00	long farm life for one
 feel-083	hitman-3	00	complicated stealth
+feel-083	kingdom-classic--1	11	very simple controls, for one
+feel-083	kingdom-new-lands	11	very simple controls, for one
+feel-083	kingdom-two-crowns	22	two players, very simple controls
 feel-083	marathon--2	00	hard online shooter
 feel-083	millipede	22	same era, a bit harder
 feel-083	ms-pac-man	33	just what he knows, more
@@ -3405,18 +3819,25 @@ feel-083	portal-2	00	3D controls, too much
 feel-083	return-of-the-obra-dinn	00	complicated deduction
 feel-083	sifu	00	very hard fighting
 feel-083	space-invaders-extreme	22	old idea, flashier
+feel-083	stardew-valley	11	shared farm, much to learn
 feel-083	super-crate-box	11	simple arcade, but hectic
 feel-083	tetris-effect	22	everybody understands Tetris
 feel-083	the-binding-of-isaac-antibirth	00	complicated, gory
 feel-083	the-forest	00	survival horror
+feel-083	the-legend-of-zelda-a-link-to-the-past	10	classic adventure, but for one
 feel-083	the-legend-of-zelda-breath-of-the-wild	00	huge, solo, many buttons
 feel-083	the-legend-of-zelda-tears-of-the-kingdom	00	huge, solo, complicated
+feel-083	the-occupation	00	complicated stealth investigation for one
 feel-083	unravel-two	11	sweet co-op, controls new to him
 feel-083	wii-sports	33	dad can play at once
 feel-084	7-days-to-die	11	smashing zombies, but survival work
+feel-084	angry-birds	22	topple structures, small scale
+feel-084	angry-birds-rio	22	topple structures, small scale
+feel-084	angry-birds-star-wars	22	topple structures, small scale
 feel-084	assetto-corsa	00	serious racing simulation
 feel-084	barotrauma	00	stressful submarine work
 feel-084	blast-corps	33	bulldozing buildings
+feel-084	brick-rigs	33	crash and blow up brick vehicles
 feel-084	burnout-3-takedown	33	crashing is the point
 feel-084	burnout-legends	32	crashing on the go
 feel-084	burnout-paradise	33	crashes in open city
@@ -3425,15 +3846,20 @@ feel-084	counter-strike-2	00	tense and competitive
 feel-084	depth	01	tense divers against sharks
 feel-084	donkey-kong-bananza	33	punching through whole levels
 feel-084	doom-eternal	33	furious ripping and tearing
+feel-084	dysmantle	33	smash nearly everything you see
 feel-084	escape-the-backrooms	00	creepy maze
 feel-084	five-nights-at-freddys	00	sitting and being scared
 feel-084	flatout-2	33	crashes and flying drivers
 feel-084	flatout-4-total-insanity	22	crash racing, weaker one
 feel-084	funnel-runners	??	don't know it
+feel-084	goat-simulator-3	33	wreck a town as goat
 feel-084	grand-theft-auto-v	22	free rampage through town
 feel-084	helldivers-2	22	explosions everywhere, co-op
 feel-084	into-the-dead-our-darkest-days	00	tense sneaking and survival
 feel-084	just-cause-3	33	blowing up everything
+feel-084	lego-batman-3-beyond-gotham	22	smash bricks everywhere, light fun
+feel-084	lego-jurassic-world	22	smash bricks everywhere, light fun
+feel-084	lego-star-wars-the-complete-saga	22	smash bricks everywhere, light fun
 feel-084	metro-exodus	00	slow, bleak shooter
 feel-084	need-for-speed-most-wanted	11	ramming police, mostly racing
 feel-084	need-for-speed-underground	00	street racing, no smashing
@@ -3446,6 +3872,7 @@ feel-084	rainbow-six-siege	11	breaks walls, but tense
 feel-084	red-faction-guerrilla	33	sledgehammer against buildings
 feel-084	ridge-racer-unbounded	22	racing through walls
 feel-084	rust	00	frustrating raids
+feel-084	ship-graveyard-simulator-2	22	take ships apart, somewhat methodical
 feel-084	split-second	23	explosive racing, tracks blow up
 feel-084	team-fortress-2	11	fun shooting, no smashing
 feel-084	teardown	33	everything can be demolished
@@ -3453,11 +3880,13 @@ feel-084	the-cabin-factory	00	quiet creepy anomalies
 feel-084	the-exit-8	00	quiet creepy corridor
 feel-084	the-incredible-hulk-ultimate-destruction	33	Hulk tears down the city
 feel-084	totally-accurate-battle-simulator	11	silly battles, mostly watching
+feel-084	worldbox	22	wipe out worlds with disasters
 feel-084	wreckfest	33	crashing cars to pieces
 feel-084	wreckfest-2	33	crashing cars to pieces
 feel-084	x-com-apocalypse	00	slow tactics, much managing
 feel-084	x-com-ufo-defense	00	slow tense tactics
 feel-084	yapyap	22	wizards wrecking a tower
+feel-085	animal-crossing-new-horizons	21	share an island, second follows
 feel-085	assassin-s-creed-ii	00	solo stealth action
 feel-085	biped	22	lovely co-op, needs two sticks
 feel-085	box-boy-plus-box-girl	33	co-op puzzles with single Joy-Cons
@@ -3466,6 +3895,7 @@ feel-085	degrees-of-separation	22	co-op puzzles for two
 feel-085	disgaea-5-complete	00	solo tactics
 feel-085	dragon-age-origins	00	solo RPG, not on Switch
 feel-085	dragon-quest-builders-2	01	co-op needs two consoles
+feel-085	dragon-quest-ix-sentinels-of-the-starry-skies	00	DS only, not Switch
 feel-085	dragon-quest-vi-realms-of-revelation	00	solo RPG, not on Switch
 feel-085	dragon-quest-vii-fragments-of-the-forgotten-past	00	solo RPG, not on Switch
 feel-085	fire-emblem-engage	00	solo tactics
@@ -3476,13 +3906,20 @@ feel-085	growtopia	00	online building world
 feel-085	heave-ho	33	silly co-op, simple controls
 feel-085	hollow-knight	00	solo only
 feel-085	huntdown	22	co-op shooter, quite hard
+feel-085	idle-slayer	00	idle clicking for one, no Switch
 feel-085	lovers-in-a-dangerous-spacetime	33	co-op ship on one screen
 feel-085	mario-kart-8	33	split screen, single Joy-Cons
+feel-085	melvor-idle	00	idle menus for one
 feel-085	new-super-mario-bros-u	11	co-op, but on Wii U
 feel-085	new-super-mario-bros-u-deluxe	33	co-op, single Joy-Con works
 feel-085	new-super-mario-bros-wii	00	Wii, not Switch
 feel-085	pico-park	32	co-op puzzles, simple controls
 feel-085	pico-park-2	32	co-op puzzles, simple controls
+feel-085	picross-3d	00	DS puzzles for one
+feel-085	plants-vs-zombies-2-it-s-about-time	00	phone game for one
+feel-085	pokemon-pearl-version	00	DS only, not Switch
+feel-085	pokemon-picross	00	3DS puzzles for one
+feel-085	pokemon-platinum-version	00	DS only, not Switch
 feel-085	popucom	01	co-op, but not on Switch
 feel-085	portal	00	solo puzzles
 feel-085	portal-2	22	superb co-op, small split screen
@@ -3493,13 +3930,16 @@ feel-085	sky-force-reloaded	22	co-op shooter on one screen
 feel-085	snipperclips-cut-it-out-together	33	made for two Joy-Cons
 feel-085	speedrunners	22	shared screen racing duels
 feel-085	spiderheck	22	quick local fights
+feel-085	stardew-valley	22	shared farm on one Switch
 feel-085	story-of-seasons-pioneers-of-olive-town	00	needs a console each
+feel-085	story-of-seasons-trio-of-towns	00	3DS only, not Switch
 feel-085	super-bunny-man	?1	fun co-op, mainly PC
 feel-085	super-mario-3d-world	33	co-op, single Joy-Con works
 feel-085	sword-of-convallaria-for-this-world-of-peace	00	solo online gacha
 feel-085	tactics-ogre-reborn	00	solo tactics
 feel-085	teenage-mutant-ninja-turtles-shredders-revenge	33	easy co-op brawler
 feel-085	terraria	11	on Switch, no shared screen
+feel-085	the-battle-cats	11	phone game, Switch edition for two
 feel-085	tomb-raider--2	00	solo and violent
 feel-085	ultima-v-warriors-of-destiny	00	ancient solo RPG
 feel-085	unravel-two	33	co-op for two on one screen
@@ -3516,6 +3956,7 @@ feel-086	animal-crossing-pocket-camp	22	gentle phone tapping
 feel-086	animal-crossing-wild-world	33	gentle, handheld, no thinking
 feel-086	ark-survival-evolved	00	stressful survival
 feel-086	assemble-with-care	33	short, soft, simple repairs
+feel-086	chill-corner	22	soft music and cosy room
 feel-086	commandos-2-men-of-courage	00	demanding tactics
 feel-086	commandos-behind-enemy-lines	00	very demanding tactics
 feel-086	coral-island	22	relaxed farm, many tasks
@@ -3526,8 +3967,16 @@ feel-086	duelyst	00	competitive card tactics
 feel-086	hogwarts-legacy	21	easy wandering, some fights
 feel-086	hollow-knight-silksong	00	hard and demanding
 feel-086	monster-train	00	needs constant card planning
+feel-086	mountain	22	watch a mountain, nothing required
+feel-086	my-dream-setup	22	calmly furnish a small room
 feel-086	myst-v-end-of-ages	00	hard puzzles
+feel-086	nekopara-extra	11	light reading, flirty catgirls
+feel-086	nekopara-vol-0	11	light reading, flirty catgirls
+feel-086	nekopara-vol-1	11	light reading, flirty catgirls
+feel-086	our-life-beginnings-and-always	22	gentle, kind story, just read
+feel-086	placid-plastic-duck-simulator	33	watch rubber ducks float
 feel-086	powerwash-simulator	33	mindless and satisfying
+feel-086	proteus	22	wander a dreamy island, no tasks
 feel-086	realmyst	00	hard puzzles
 feel-086	rust	00	hostile and stressful
 feel-086	shadow-tactics-blades-of-the-shogun	00	demanding stealth tactics
@@ -3542,11 +3991,14 @@ feel-086	tales-of-seikyu	21	relaxed farm with spirits
 feel-086	terraria	11	many recipes, needs attention
 feel-086	the-forest	00	cannibals and survival
 feel-086	the-talos-principle	00	brain teasers
+feel-086	tiny-glade	33	dabble with pretty buildings, no goals
 feel-086	toem	33	gentle, short, photo taking
 feel-086	tunic	00	riddles and hard fights
 feel-086	unpacking	33	quiet, simple, cozy
 feel-086	unturned--1	00	zombie survival
 feel-086	valheim	10	cozy bits, but dangerous
+feel-086	viridi	23	water small plants, nothing more
+feel-086	virtual-cottage	11	cosy, but a timer for work
 feel-086	we-were-here-forever	00	co-op puzzles, needs thinking
 feel-086	wildfrost	00	hard card tactics
 feel-087	aimlabs	00	aim training
@@ -3571,20 +4023,27 @@ feel-087	helldivers-2	00	third-person co-op, not retro
 feel-087	high-on-life	10	talking guns, comedy, soft shooting
 feel-087	hot-dogs-horseshoes-and-hand-grenades	11	lovely guns, but VR sandbox
 feel-087	ion-fury	33	Build engine, great guns
+feel-087	metal-hellsinger	22	demon shooting, but on the beat
 feel-087	millipede	00	old arcade game
 feel-087	nightmare-reaper	33	retro with countless loud weapons
 feel-087	prodeus	33	retro look, crunchy guns
 feel-087	project-warlock	33	retro shooter with meaty weapons
 feel-087	pubg-battlegrounds	00	battle royale
 feel-087	rainbow-six-siege	00	tactical modern shooter
+feel-087	ratchet-and-clank	10	fun guns, but cartoon platforming
+feel-087	ratchet-clank-going-commando	10	fun guns, but cartoon platforming
+feel-087	rez	00	musical rail shooter, no guns
 feel-087	rise-of-the-triad	22	retro remake, uneven
 feel-087	roboquest	21	fast retro-like roguelike runs
 feel-087	rust	00	online survival, not retro
 feel-087	selaco	33	Doom engine, very crunchy guns
 feel-087	serious-sam-4	22	hordes and big guns
+feel-087	severed-steel	22	fast stylish shooting, slow motion
 feel-087	shotgun-king-the-final-checkmate	00	chess with a shotgun
 feel-087	splatoon-3	00	paint shooter for teams
 feel-087	stay-out-of-the-house	00	slasher stealth horror
+feel-087	superhot	00	time stands still, slow puzzle shooting
+feel-087	superhot-vr	00	time stands still, slow puzzle shooting
 feel-087	team-fortress-2	00	class-based team shooter
 feel-087	tetris	00	falling blocks
 feel-087	tetris--1	00	falling blocks
@@ -3663,6 +4122,7 @@ feel-089	hatoful-boyfriend	12	bird dating, one sinister doctor
 feel-089	heart-no-kuni-no-alice-wonderful-wonder-world	22	dangerous, possessive wonderland men
 feel-089	homicipher	22	horror romance with obsessive monsters
 feel-089	kago-no-naka-no-alicis	??	don't know it well enough
+feel-089	layers-of-fear	00	painter horror, no romance
 feel-089	love-and-deepspace	22	one possessive man among them
 feel-089	love-money-rocknroll	00	male hero romance
 feel-089	moe-era	00	not an otome
@@ -3675,7 +4135,9 @@ feel-089	phoenix-wright-ace-attorney	00	courtroom, no otome
 feel-089	phoenix-wright-ace-attorney-justice-for-all	00	courtroom, no otome
 feel-089	piofiore-fated-memories	22	dark mafia otome, some obsession
 feel-089	slay-the-princess	11	obsessive love, but no otome
+feel-089	the-static-speaks-my-name	00	short bleak story, no romance
 feel-089	virche-evermore-error-salvation	22	dark otome, obsessive love
+feel-089	yandere-simulator	11	yandere, but you are her
 feel-090	ace-attorney-investigations-miles-edgeworth	33	investigating murders on site
 feel-090	apollo-justice-ace-attorney	33	murder cases in court
 feel-090	atomfall	11	investigation, murder only aside
@@ -3692,8 +4154,13 @@ feel-090	esoteric-ebb	11	investigation, but of an explosion
 feel-090	firewatch	11	mystery, but no murder case
 feel-090	gamedec	22	detective cases, some murder
 feel-090	garten-of-banban	00	childish monster horror
+feel-090	ghost-trick-phantom-detective	22	solve your own murder, puzzles
 feel-090	gyakuten-kenji-2	33	prosecutor solves murders
+feel-090	her-story	33	piece murder together from interviews
+feel-090	higurashi-when-they-cry	22	murder mystery, read not solved
+feel-090	immortality	11	search films for missing actress
 feel-090	life-is-strange	11	missing girl, mostly drama
+feel-090	nine-hours-nine-persons-nine-doors	22	deadly mystery with escape rooms
 feel-090	outer-wilds	00	space mystery, no murder
 feel-090	paradise-killer	33	free investigation of murders
 feel-090	phoenix-wright-ace-attorney	33	murder cases in court
@@ -3701,6 +4168,7 @@ feel-090	phoenix-wright-ace-attorney-dual-destinies	33	murder cases in court
 feel-090	phoenix-wright-ace-attorney-justice-for-all	33	murder cases in court
 feel-090	phoenix-wright-ace-attorney-trials-and-tribulations	33	murder cases in court
 feel-090	quern-undying-thoughts	00	puzzles, no murder
+feel-090	raging-loop	22	find the killers among villagers
 feel-090	red-dead-redemption-2	00	western, not solving
 feel-090	resident-evil-4--1	00	action horror
 feel-090	return-of-the-obra-dinn	33	work out every death
@@ -3711,24 +4179,29 @@ feel-090	the-council	11	intrigue on island, some murder
 feel-090	the-forgotten-city	22	mystery and questioning, few murders
 feel-090	the-great-ace-attorney-2-resolve	33	murder cases in Holmes's time
 feel-090	the-great-ace-attorney-adventures--1	33	murder cases in Holmes's time
+feel-090	the-painscreek-killings	33	investigate murder through real clues
 feel-090	the-raven-legacy-of-a-master-thief	22	Christie style, more about thief
 feel-090	the-rise-of-the-golden-idol	33	deduce who killed whom
 feel-090	the-wolf-among-us	32	detective hunts a murderer
+feel-090	umineko-no-naku-koro-ni	23	locked-room murders, read not solved
 feel-090	uncharted-drake-s-fortune	00	treasure hunting action
 feel-090	vampire-the-masquerade-swansong	11	investigating vampires, mostly intrigue
 feel-090	westerado-double-barreled	22	find your family's murderer
+feel-090	zero-escape-virtue-s-last-reward	11	escape rooms and betrayal, some murder
 feel-090	zero-parades-for-dead-spies	01	spy story, no murder case
 feel-091	arcania-gothic-4	11	eurojank, but lost its soul
 feel-091	arx-fatalis	33	clumsy, atmospheric French dungeon RPG
 feel-091	black-myth-wukong	00	polished Chinese action game
 feel-091	black-souls--7	00	Japanese adult dark RPG
 feel-091	bloodborne	00	polished Japanese action RPG
+feel-091	breath-of-fire-iii	00	Japanese RPG, not eurojank
 feel-091	cyberpunk-2077	11	European, but big-budget gloss
 feel-091	dark-souls	00	Japanese soulslike, not eurojank
 feel-091	dark-souls-ii	00	Japanese soulslike
 feel-091	dark-souls-iii	00	Japanese soulslike
 feel-091	demon-s-souls	01	Japanese soulslike
 feel-091	demons-souls	00	polished Japanese remake
+feel-091	devil-summoner-soul-hackers	00	Japanese RPG, soul only in name
 feel-091	divine-divinity	22	quirky Belgian RPG, rough edges
 feel-091	dragons-dogma-ii	11	janky soul, but Japanese
 feel-091	drova-forsaken-kin	22	Gothic in pixels, less jank
@@ -3739,18 +4212,28 @@ feel-091	gothic-1-remake	33	Gothic's colony again, still rough
 feel-091	gothic-3	33	huge, broken and loved
 feel-091	gothic-3-forsaken-gods	11	jank without the soul
 feel-091	gothic-ii	33	the best-loved eurojank RPG
+feel-091	grand-theft-auto-san-andreas	00	crime sandbox, no eurojank RPG
 feel-091	greedfall	33	Spiders' ambitious, rough, charming RPG
 feel-091	lords-of-the-fallen--2	11	European soulslike, rather slick
 feel-091	mandragora-whispers-of-the-witch-tree	11	European, but side-scrolling soulslike
 feel-091	monster-hunter-wilds	00	polished Japanese monster hunting
+feel-091	mother-3	00	soulful, but Japanese, not eurojank
 feel-091	nioh	00	Japanese action RPG
 feel-091	nioh-3	00	Japanese action, not eurojank
 feel-091	of-ash-and-steel	33	Gothic-like, rough and earnest
+feel-091	persona-5	00	slick Japanese RPG, not eurojank
+feel-091	persona-q2-new-cinema-labyrinth	00	Japanese dungeon crawler, not eurojank
+feel-091	persona5-the-phantom-x--1	00	polished Asian gacha, no eurojank
+feel-091	phantasy-star-ii	00	old Japanese RPG, not eurojank
+feel-091	pokemon-colosseum	00	Japanese monster RPG, not eurojank
 feel-091	red-dead-redemption-2	00	polished American western
 feel-091	risen	33	Gothic's rough spiritual successor
 feel-091	rust	00	multiplayer survival, no RPG
 feel-091	salt-and-sanctuary	00	American 2D soulslike
 feel-091	scarlet-nexus	00	slick anime action
+feel-091	shadowrun	00	American cyberpunk console RPG
+feel-091	sleeping-dogs	00	Hong Kong action, no RPG
+feel-091	soul-blazer	00	Japanese action RPG, not eurojank
 feel-091	tainted-grail-the-fall-of-avalon	33	rough, soulful Polish open world
 feel-091	terraria	00	sandbox, not eurojank
 feel-091	the-chronicles-of-myrtana-archolos	33	Gothic II mod full of love
@@ -3764,8 +4247,13 @@ feel-092	100-hidden-frogs	22	simple, calm hidden object search
 feel-092	1954-alcatraz	01	gritty crime adventure
 feel-092	a-building-full-of-cats	23	easy, cozy cat finding
 feel-092	a-little-to-the-left	33	gentle tidying puzzles, no pressure
+feel-092	bejeweled	33	simple gem matching, no hurry
+feel-092	bejeweled-2	33	simple matching, has untimed mode
 feel-092	bejeweled-3	33	easy match-three with zen mode
 feel-092	brain-age-train-your-brain-in-minutes-a-day	33	brain training made for seniors
+feel-092	bust-a-move	22	easy to grasp, some pressure
+feel-092	candy-crush-saga	23	easy matching, but pushes purchases
+feel-092	candy-crush-soda-saga	22	easy matching, but pushes purchases
 feel-092	cats-organized-neatly	33	simple cat-fitting jigsaw
 feel-092	cube-escape-case-23	11	puzzles, but creepy and surreal
 feel-092	cube-escape-paradox	11	puzzles, but dark and cryptic
@@ -3783,6 +4271,9 @@ feel-092	hidden-folks	22	charming hidden object search
 feel-092	human-fall-flat	00	fiddly physics platforming
 feel-092	i-commissioned-some-bees-0	23	simple hidden object pictures
 feel-092	lorelei-and-the-laser-eyes	11	puzzles, but cryptic and hard
+feel-092	lost-lands-mahjong	33	mahjong tile matching, seniors' favourite
+feel-092	monument-valley	22	calm, gentle, but uses perspective tricks
+feel-092	monument-valley-ii	22	calm and gentle, easy touch
 feel-092	picross-3d	22	calm number logic, small screen
 feel-092	plants-vs-zombies	11	easy to play, but tower defence
 feel-092	pony-island	00	meta horror arcade tricks
@@ -3794,6 +4285,7 @@ feel-092	queens-quest-tower-of-darkness	22	gentle hidden object fairy tale
 feel-092	sam-and-max-the-devils-playhouse	11	comedy adventure with odd logic
 feel-092	shadows-of-doubt	00	complex detective stealth sim
 feel-092	tesla-effect-a-tex-murphy-adventure	01	noir adventure in first person
+feel-092	tetris--1	22	classic and simple, gets fast
 feel-092	tex-murphy-under-a-killing-moon	01	clunky noir detective adventure
 feel-092	the-binding-of-isaac-rebirth	00	frantic, gross roguelike shooter
 feel-092	the-drifter	00	dark pulp thriller adventure
@@ -3805,6 +4297,7 @@ feel-092	the-roottrees-are-dead--1	22	calm family tree deduction
 feel-092	the-tiny-bang-story	33	gentle hidden object and puzzles
 feel-092	undertale	00	bullet dodging RPG
 feel-092	wilmot-works-it-out	33	cozy, relaxed picture jigsaws
+feel-092	wordle--1	33	one simple word puzzle daily
 feel-092	yesterday	11	short adventure, rather dark
 feel-093	archero	00	mobile roguelike archer
 feel-093	beat-hazard	00	twin-stick music shooter
@@ -3827,20 +4320,26 @@ feel-093	ghost-in-the-shell-stand-alone-complex-first-assault-online	00	online s
 feel-093	grand-theft-auto-v	00	crime sandbox
 feel-093	gunstar-heroes	00	run and gun
 feel-093	helldivers-2	00	co-op third-person shooter
+feel-093	ikaruga	11	real shmup, far too hard first
+feel-093	jamestown-legend-of-the-lost-colony	32	approachable, short, adjustable difficulty
 feel-093	jetpack-joyride	00	endless runner
 feel-093	just-shapes-and-beats	00	rhythm dodging, no shooting
 feel-093	pocky-rocky	11	on-foot shooter, quite hard
 feel-093	pubg-battlegrounds	00	battle royale
 feel-093	rabbit-and-steel	00	co-op raid roguelike
+feel-093	rabi-ribi	00	bullet hell metroidvania, no 1cc
 feel-093	rainbow-six-siege	00	tactical shooter
+feel-093	realm-of-the-mad-god	00	online co-op permadeath, not shmup
 feel-093	risk-system	11	shmup, but built on risk
 feel-093	rust	00	survival game
+feel-093	saros	00	third-person roguelite shooter, no 1cc
 feel-093	sky-force-reloaded	11	shmup with upgrade grinding
 feel-093	space-invaders	00	endless, nothing to clear
 feel-093	superhot-vr	00	VR time shooter
 feel-093	team-fortress-2	00	team shooter
 feel-093	teenage-mutant-ninja-turtles-shredders-revenge	00	brawler, not shmup
 feel-093	the-lab	00	VR minigame collection
+feel-093	the-textorcist-the-story-of-ray-bibbia	00	typing bullet hell, no arcade shmup
 feel-093	thunder-force-iii	33	classic easy console clear
 feel-093	titan-attacks--1	11	simple Invaders-like, little 1cc culture
 feel-093	touhou-eiyashou-imperishable-night	33	the friendliest Touhou to clear
@@ -3850,14 +4349,17 @@ feel-093	touhou-koumakyou-the-embodiment-of-scarlet-devil	11	popular, but harsh 
 feel-093	touhou-tenkuushou-hidden-star-in-four-seasons	12	Touhou, but tougher than others
 feel-093	touhou-youyoumu-perfect-cherry-blossom	23	fair danmaku, a bit demanding
 feel-093	undertale	00	RPG, doesn't fit
+feel-094	a-short-hike	22	relaxing, fishing is a nice part
 feel-094	animal-crossing	11	relaxing, fishing only on side
 feel-094	animal-crossing-city-folk	11	relaxing, fishing only on side
+feel-094	animal-crossing-new-horizons	22	relaxing, fishing matters a lot
 feel-094	animal-crossing-new-leaf	11	relaxing, fishing only on side
 feel-094	animal-crossing-wild-world	11	relaxing, fishing only on side
 feel-094	ark-survival-evolved	00	dinosaur survival
 feel-094	call-of-the-wild-the-angler	33	calm open world angling
 feel-094	cast-n-chill	33	idle, cozy fishing
 feel-094	cat-goes-fishing	33	simple, laid-back fishing
+feel-094	cozy-grove	11	cozy, fishing is one chore
 feel-094	cricket-24	00	cricket, doesn't fit
 feel-094	dayz	00	tense survival
 feel-094	deadly-premonition	00	murder mystery horror
@@ -3871,6 +4373,7 @@ feel-094	garry-s-mod	00	physics sandbox
 feel-094	green-hell	00	harsh jungle survival
 feel-094	hollow-knight-silksong	00	hard action platformer
 feel-094	legend-of-the-river-king-gb	22	gentle old fishing RPG
+feel-094	littlewood	11	cozy town building, some fishing
 feel-094	lunas-fishing-garden	33	short, cozy fishing and gardening
 feel-094	moonglow-bay	33	cozy fishing slice of life
 feel-094	nier	00	action RPG
@@ -3893,6 +4396,7 @@ feel-094	ultimate-fishing-simulator	23	calm fishing simulator
 feel-094	voices-of-the-void--1	00	signal horror sim
 feel-094	warframe	00	action shooter
 feel-094	webfishing	33	cozy fishing with friends
+feel-094	yonder-the-cloud-catcher-chronicles	11	relaxing, fishing only on the side
 feel-095	battleblock-theater	33	hilarious couch co-op favourite
 feel-095	ben-10-power-trip	11	co-op, but plain kids' game
 feel-095	black-myth-wukong	00	single player
@@ -3901,19 +4405,24 @@ feel-095	cuphead	33	brilliant couch co-op bosses
 feel-095	cyberpunk-2077	00	single player
 feel-095	degrees-of-separation	22	co-op puzzles, not outstanding
 feel-095	divinity-original-sin-ii	33	superb RPG in split screen
+feel-095	duck-game	11	great couch game, purely versus
 feel-095	elden-ring	00	online co-op only
+feel-095	gang-beasts	12	couch brawl, mostly against each other
 feel-095	grand-theft-auto-v	00	no couch co-op
 feel-095	hollow-knight	00	single player
 feel-095	it-takes-two	33	the best couch co-op
 feel-095	lara-croft-and-the-temple-of-osiris	22	good four-player tomb raiding
 feel-095	lovers-in-a-dangerous-spacetime	33	made for couch co-op
+feel-095	mario-kart-8	22	loved on couch, team play possible
 feel-095	mario-party-7	11	couch party, mostly against others
 feel-095	marvel-ultimate-alliance	32	four heroes on one couch
 feel-095	marvels-guardians-of-the-galaxy-the-telltale-series	00	story game for one
 feel-095	monkey-island-2-lechuck-s-revenge	00	single-player adventure
 feel-095	ms-splosion-man	22	fun, tough platforming for four
 feel-095	orbitals--1	22	built for two, still new
+feel-095	overcooked	33	the couch co-op everybody names
 feel-095	overcooked-2	33	couch co-op chaos classic
+feel-095	pico-park	33	pure couch co-op, very funny
 feel-095	popucom	22	colourful co-op puzzle platforming
 feel-095	portal-2	33	outstanding split-screen co-op campaign
 feel-095	pyre	00	local versus only
@@ -3929,6 +4438,9 @@ feel-095	split-fiction	33	superb split-screen adventure
 feel-095	splosion-man	22	funny co-op platforming
 feel-095	star-control-ii	00	only local versus fights
 feel-095	star-control-origins	00	single-player space adventure
+feel-095	stick-fight-the-game	11	couch fun, purely versus
+feel-095	super-smash-bros-melee	11	couch classic, but versus
+feel-095	super-smash-bros-ultimate	22	couch classic, mostly versus
 feel-095	terraria	12	great co-op, rarely on couch
 feel-095	the-dark-pictures-anthology-man-of-medan	11	pass-the-pad horror, middling
 feel-095	the-jackbox-party-pack-6	11	great couch party, not co-op
@@ -3937,7 +4449,10 @@ feel-095	the-secret-of-monkey-island	00	single-player adventure
 feel-095	the-witcher-3-wild-hunt	00	single player
 feel-095	tomb-raider--2	00	no couch co-op
 feel-095	trine-3-the-artifacts-of-power	21	co-op physics, weakest Trine
+feel-095	ultimate-chicken-horse	22	loved couch party, though competitive
 feel-095	unravel-two	33	lovely two-player platforming
+feel-095	wii-sports	11	great on couch, but versus
+feel-095	worms-armageddon	11	hotseat classic, but versus
 feel-096	age-of-empires-ii-forgotten-empires	33	medieval RTS, castles and knights
 feel-096	age-of-empires-ii-the-age-of-kings	33	castles and knights classic
 feel-096	age-of-empires-iii	00	colonial age, muskets
@@ -3970,6 +4485,7 @@ feel-096	stronghold-2	33	castle building and knights
 feel-096	stronghold-crusader	33	castle building and knights
 feel-096	stronghold-crusader-ii	33	castle building and knights
 feel-096	stronghold-legends	33	castles, knights and Arthur
+feel-096	the-settlers-7-paths-to-a-kingdom	22	medieval strategy, castles, more economy
 feel-096	total-war-attila	00	late antiquity, no knights
 feel-096	total-war-saga-thrones-of-britannia	11	early medieval, before knights
 feel-097	age-of-wonders-4	11	magic win possible, pressure high
@@ -4012,6 +4528,7 @@ feel-097	warhammer-40000-battlesector	00	turn-based tactics
 feel-097	warhammer-40000-gladius-relics-of-war	01	only war, no peace
 feel-098	bit-dot-trip-presents-dot-dot-dot-runner2-future-legend-of-rhythm-alien	00	rhythm runner, no skateboard
 feel-098	bomb-rush-cyberfunk	22	great music, skateboard one option
+feel-098	bully	11	skateboard for travel, good score
 feel-098	devil-may-cry-5	00	demon-slaying action
 feel-098	dj-hero	00	turntable game
 feel-098	dj-hero-2	00	turntable game
@@ -4022,16 +4539,22 @@ feel-098	fuser	00	music mixing
 feel-098	guitar-hero-encore-rocks-the-80s--1	00	guitar game, no skating
 feel-098	guitar-hero-ii	00	guitar game, no skating
 feel-098	hi-fi-rush	00	rhythm action, no skating
+feel-098	kingdom-hearts-ii	00	action RPG, skateboard a trifle
+feel-098	lego-island	01	kids' island adventure, barely skating
+feel-098	lost-judgment	11	skateboarding is a side activity
+feel-098	mixtape--1	22	skating scenes, great licensed songs
 feel-098	my-summer-car	00	car building sim
 feel-098	nba-2k19	00	basketball, doesn't fit
 feel-098	need-for-speed-heat	00	street racing
 feel-098	olliolli-world	33	flowing skating, great beats
 feel-098	parappa-the-rapper	00	rap rhythm game
 feel-098	peggle-2	00	peg shooter
+feel-098	road-96-mile-0	22	musical rides, one on skateboard
 feel-098	rock-band	00	band game, no skating
 feel-098	rock-band-2	00	band game, no skating
 feel-098	rock-band-4	00	band game, no skating
 feel-098	rocket-league	00	car football
+feel-098	sayonara-wild-hearts	11	superb music, skateboard only briefly
 feel-098	skate-3	33	skateboarding with strong soundtrack
 feel-098	skate-city	22	skating to chill beats
 feel-098	skater-xl	22	real skating, decent songs
@@ -4050,12 +4573,14 @@ feel-098	tony-hawk-s-underground-2	33	skating with wide soundtrack
 feel-098	tony-hawks-pro-skater-1-plus-2	33	skating with legendary songs
 feel-098	tony-hawks-pro-skater-3-plus-4	33	skating with big soundtrack
 feel-098	um-jammer-lammy	00	rhythm game with guitar
+feel-098	warioware-get-it-together	00	microgames, no skateboarding game
 feel-099	aeterna-noctis	22	demanding platforming with many moves
 feel-099	afterimage	11	metroidvania, ordinary movement
 feel-099	am2r-return-of-samus	22	shinesparks, ball jumps, fluid Metroid
 feel-099	assassin-s-creed-ii	00	historical open world
 feel-099	axiom-verge	11	metroidvania, gadgets over movement
 feel-099	axiom-verge-2	11	metroidvania, movement fairly plain
+feel-099	batman-arkham-city	00	open-world brawler, no movement tech
 feel-099	batman-arkham-knight	00	brawling open world
 feel-099	batman-arkham-origins	00	brawling open world
 feel-099	bionic-commando-rearmed	10	arm swinging, but level-based
@@ -4069,11 +4594,13 @@ feel-099	geometry-dash	00	rhythm obstacle game
 feel-099	hollow-knight	21	pogo and dash, precise
 feel-099	hollow-knight-silksong	33	fast, expressive, pogo and sprint
 feel-099	islets	11	gentle metroidvania, simple movement
+feel-099	metroid-dread	33	fluid movement, deep speed booster tech
 feel-099	metroid-zero-mission	23	shinesparks and sequence breaks
 feel-099	mio-memories-in-orbit	22	grapple, glide and climb
 feel-099	momodora-moonlit-farewell	11	metroidvania, simple movement
 feel-099	momodora-reverie-under-the-moonlight	11	metroidvania, simple dodge movement
 feel-099	nine-sols	11	metroidvania about parrying instead
+feel-099	ori-and-the-blind-forest	33	bash and chained air movement
 feel-099	ori-and-the-will-of-the-wisps	33	bash, launch, dash, superb flow
 feel-099	portal	00	puzzle game
 feel-099	portal-2	00	puzzle game
@@ -4086,6 +4613,8 @@ feel-099	satellite-reign	00	tactics in real time
 feel-099	sly-2-band-of-thieves	00	stealth platformer
 feel-099	sly-3-honor-among-thieves	00	stealth platformer
 feel-099	sly-cooper-thieves-in-time	00	stealth platformer
+feel-099	steamworld-dig-2	22	hookshot and jetpack feel great
+feel-099	strider	21	fast, wall climbing, air dashes
 feel-099	super-metroid	33	wall jumps, shinesparks, sequence breaks
 feel-099	terraria	00	sandbox, not metroidvania
 feel-099	tomb-raider--2	00	action adventure
@@ -4104,6 +4633,7 @@ feel-100	high-on-life	11	funny space, but talking guns
 feel-100	journey-to-the-savage-planet	22	comic planet, sarcastic AI voice
 feel-100	lego-star-wars-ii-the-original-trilogy	22	space comedy with droids
 feel-100	lego-star-wars-the-skywalker-saga	22	space comedy with droids
+feel-100	lethal-company	00	co-op horror scavenging, no robot
 feel-100	mass-effect-2	11	space epic, robot hardly funny
 feel-100	planetfall	33	space adventure with robot Floyd
 feel-100	portal	10	funny machine, but no space
@@ -4138,17 +4668,23 @@ feel-101	ark-survival-evolved	00	dinosaur survival
 feel-101	ball-x-pit	00	ball-bouncing roguelike
 feel-101	beamng-dot-drive	00	car physics
 feel-101	bee-simulator	11	you are bee, not keeper
+feel-101	black-myth-wukong	00	action RPG, no beekeeping
 feel-101	coral-island	11	bee houses are small part
 feel-101	dave-the-diver	00	diving and sushi
 feel-101	dayz	00	zombie survival
 feel-101	dont-starve-together	11	bee boxes are small part
+feel-101	dota-2	00	competitive MOBA, no bees
+feel-101	elden-ring	00	action RPG, no beekeeping
 feel-101	farmers-dynasty	10	farm life, bees at most aside
 feel-101	farming-simulator-17	01	farming without bees
 feel-101	farming-simulator-19	01	farming without bees
 feel-101	farming-simulator-22	11	beehives beside big farming
 feel-101	farming-simulator-25	11	beehives beside big farming
 feel-101	garry-s-mod	00	physics sandbox
+feel-101	half-life-2	00	shooter, no bees
+feel-101	helldivers-2	00	co-op shooter, no beekeeping
 feel-101	hive-time	23	running a hive as bees
+feel-101	hollow-knight	00	fights bees, keeps none
 feel-101	hollow-knight-silksong	00	action platformer
 feel-101	it-takes-two	00	one wasp level
 feel-101	jazz-jackrabbit-2	00	platformer, doesn't fit
@@ -4168,6 +4704,8 @@ feel-101	super-mario-party-jamboree	00	party minigames
 feel-101	supermarket-simulator--3	00	running a shop
 feel-101	tales-of-seikyu	00	yokai farm life
 feel-101	terraria	00	sandbox, bees as enemies
+feel-101	the-witcher-3-wild-hunt	00	monster hunting, no beekeeping
+feel-101	valheim	11	beehives are a small part
 feel-101	wario-land-4	00	platformer, doesn't fit
 feel-101	warioware-touched	00	microgames, doesn't fit
 feel-101	wobbly-life	00	silly physics sandbox
@@ -4181,9 +4719,14 @@ feel-102	deadline-enchanter	11	parser game, but from 2007
 feel-102	depression-quest	00	modern choice story
 feel-102	destiny-2	00	online shooter
 feel-102	distress--1	11	parser game, but from 2005
+feel-102	emily-is-away	00	chat window story, not parser
+feel-102	emily-is-away-3	00	chat window story, not parser
+feel-102	emily-is-away-too	00	chat window story, not parser
 feel-102	fahrenheit-451	33	text adventure of 1984
 feel-102	glowgrass	11	parser game, but from 1997
 feel-102	heros-quest-so-you-want-to-be-a-hero	11	typed commands, but graphic RPG
+feel-102	king-s-quest-ii-romancing-the-throne	11	typed parser, but graphic adventure
+feel-102	king-s-quest-quest-for-the-crown	11	typed parser, but graphic adventure
 feel-102	knight-orc	33	Level 9 parser adventure
 feel-102	max-blaster-and-doris-de-lightning-against-the-parrot-creatures-of-venus	11	parser comedy, but from 2003
 feel-102	papers-please	00	border checking
@@ -4196,33 +4739,43 @@ feel-102	portal--1	11	same years, but reading database
 feel-102	portal-2	00	first-person puzzles
 feel-102	roadwarden	11	text-heavy, but modern RPG
 feel-102	rogue-of-the-multiverse	11	parser game, but from 2010
+feel-102	space-quest-the-sarien-encounter	11	typed parser, but graphic adventure
 feel-102	space-rangers	00	space sandbox
 feel-102	space-rangers-2-dominators	00	space sandbox
 feel-102	stardew-valley	00	farming, doesn't fit
+feel-102	stories-untold	11	modern horror with parser parts
 feel-102	suzerain	00	modern political text RPG
 feel-102	terraria	00	sandbox, doesn't fit
 feel-102	the-guild-of-thieves	33	classic parser adventure of 1987
 feel-102	the-hitchhikers-guide-to-the-galaxy	33	Infocom classic
 feel-102	the-hobbit-a-software-adventure	33	famous 1982 text adventure
+feel-102	the-life-and-suffering-of-sir-brante	00	choice-based life story, modern
 feel-102	the-oregon-trail	11	old text game, not adventure
+feel-102	the-watson-scott-test	00	short horror questionnaire, no parser
 feel-102	trinity	33	Infocom classic
 feel-102	warframe	00	online shooter
 feel-102	when-in-rome-1-accounting-for-taste	11	parser game, but from 2006
 feel-103	007-racing	00	spy car action
 feel-103	ark-survival-evolved	00	dinosaur survival
+feel-103	battlefield-1	00	war shooter, no tram
+feel-103	blast-corps	00	demolition vehicles, no tram
 feel-103	brick-hill	00	building block sandbox
 feel-103	city-transport-simulator-tram	22	tram driving, not Eastern Europe
 feel-103	colin-mcrae-dirt-2	00	rally, doesn't fit
 feel-103	crumb-circuit-simulator	00	electronics sim
 feel-103	dayz	00	zombie survival
+feel-103	denshattack	00	train stunts in Japan
 feel-103	dont-starve-together	00	survival, doesn't fit
 feel-103	farming-simulator-17	00	farming, doesn't fit
 feel-103	garry-s-mod	00	physics sandbox
 feel-103	grand-theft-auto-chinatown-wars	00	American crime city
 feel-103	grand-theft-auto-iv	00	American crime city
+feel-103	half-life-2-episode-one	00	shooter, no tram driving
 feel-103	half-life-2-vr-mod	00	shooter in VR
 feel-103	hobo-tough-life	10	right kind of city, no tram
+feel-103	infamous	00	superhero in American city
 feel-103	jalopy	11	driving Eastern Europe, by car
+feel-103	james-bond-007-quantum-of-solace	00	spy shooter, no tram
 feel-103	jdm-japanese-drift-master	00	Japanese drifting
 feel-103	le-mans-ultimate	00	endurance racing
 feel-103	need-for-speed-ii	00	car racing
@@ -4230,7 +4783,9 @@ feel-103	night-runners-prologue--1	00	Japanese street racing
 feel-103	one-armed-cook	00	cooking chaos
 feel-103	one-armed-robber	00	robbery game
 feel-103	project-zomboid	00	zombie survival
+feel-103	resident-evil-6	00	action horror, no tram
 feel-103	scarface-the-world-is-yours	00	Miami crime
+feel-103	shadow-hearts	00	horror RPG, no tram driving
 feel-103	simrail-the-railway-simulator	11	Polish rails, but trains
 feel-103	stardew-valley	00	farming, doesn't fit
 feel-103	terraria	00	sandbox, doesn't fit
@@ -4245,12 +4800,16 @@ feel-104	a-game-of-thrones-the-board-game-digital-edition	00	board wargame
 feel-104	bokura	00	co-op puzzle platformer
 feel-104	chaos-child	00	visual novel
 feel-104	clubhouse-games-51-worldwide-classics	22	proper riichi among fifty others
+feel-104	conquerors-blade	00	medieval online battles, no mahjong
 feel-104	democracy-4	00	politics sim
 feel-104	detroit-become-human--1	00	android drama
 feel-104	doki-doki-literature-club	00	horror visual novel
 feel-104	dota-underlords	00	auto battler
 feel-104	ever17-the-out-of-infinity	00	visual novel
 feel-104	ghost-of-tsushima	00	samurai open world
+feel-104	hearts-of-iron-ii	00	grand strategy, no mahjong
+feel-104	hearts-of-iron-iii	00	grand strategy, no mahjong
+feel-104	hearts-of-iron-iv	00	grand strategy, no mahjong
 feel-104	higurashi-when-they-cry	00	mystery visual novel
 feel-104	higurashi-when-they-cry-hou-ch-dot-1-onikakushi	00	mystery visual novel
 feel-104	judgment	11	has riichi, only as minigame
@@ -4268,15 +4827,20 @@ feel-104	mario-party-8	00	party minigames
 feel-104	monster-hunter-wilds	00	monster hunting
 feel-104	pummel-party	00	party minigames
 feel-104	riichi-city	33	online riichi mahjong
+feel-104	rise-of-nations	00	real-time strategy, no mahjong
 feel-104	saya-no-uta	00	horror visual novel
+feel-104	sid-meiers-civilization-revolution	00	civilization strategy, no mahjong
 feel-104	silent-hill-f	00	horror, doesn't fit
 feel-104	super-mario-party	00	party minigames
 feel-104	tenhou	33	the serious online riichi site
 feel-104	the-bazaar	00	item auto battler
+feel-104	total-war-shogun-2	00	Japanese war strategy, no mahjong
+feel-104	total-war-shogun-2-fall-of-the-samurai	00	Japanese war strategy, no mahjong
 feel-104	umineko-no-naku-koro-ni	00	mystery visual novel
 feel-104	umineko-no-naku-koro-ni-chiru	00	mystery visual novel
 feel-104	uno--1	00	card game Uno
 feel-104	urban-myth-dissolution-center	00	occult mystery adventure
+feel-104	victoria-3	00	grand strategy, no mahjong
 feel-104	yakuza-0	11	has riichi, only as minigame
 feel-104	yakuza-2	11	has riichi, only as minigame
 feel-104	yakuza-3	11	has riichi, only as minigame
@@ -4290,10 +4854,17 @@ feel-105	bulletstorm	00	shooter, doesn't fit
 feel-105	cabelas-4x4-off-road-adventure-3	00	off-road driving
 feel-105	class-of-09-the-re-up	00	visual novel
 feel-105	cyberpunk-2077	00	open world RPG
+feel-105	ea-sports-fc-24	00	football, no curling
+feel-105	ea-sports-fc-25	00	football, no curling
+feel-105	ea-sports-fc-26	00	football, no curling
+feel-105	efootball-2022	00	football, no curling
 feel-105	euro-truck-simulator-2	00	truck driving
 feel-105	f1-2019	00	car racing
 feel-105	fall-guys	00	obstacle party game
 feel-105	fia-european-truck-racing-championship	00	truck racing
+feel-105	fifa-18	00	football, no curling
+feel-105	fifa-22	00	football, no curling
+feel-105	fifa-23	00	football, no curling
 feel-105	grand-theft-auto-san-andreas	00	crime sandbox
 feel-105	grand-theft-auto-v	00	crime sandbox
 feel-105	grand-theft-auto-vi	00	crime sandbox
@@ -4306,12 +4877,16 @@ feel-105	monster-energy-supercross-the-official-videogame-4	00	motocross, doesn'
 feel-105	motogp-19	00	motorcycle racing
 feel-105	motogp-21	00	motorcycle racing
 feel-105	motogp-23	00	motorcycle racing
+feel-105	nba-2k20	00	basketball, no curling
+feel-105	nba-2k23	00	basketball, no curling
+feel-105	rematch--1	00	football, no curling
 feel-105	rocket-league	00	car football
 feel-105	rogue-warrior	00	shooter, doesn't fit
 feel-105	saints-row-the-third	00	crime sandbox
 feel-105	scarface-the-world-is-yours	00	crime sandbox
 feel-105	south-park-the-stick-of-truth	00	comedy RPG
 feel-105	the-house-of-the-dead-overkill	00	light-gun shooter
+feel-105	wii-sports	00	no curling, not on PC
 feel-105	winter-sports-the-ultimate-challenge	22	winter events including curling
 feel-106	badlands--1	33	Konami's cartoon laserdisc western
 feel-106	battletoads	00	console brawler
@@ -4325,6 +4900,7 @@ feel-106	disneys-aladdin	00	cartoon platformer, not laserdisc
 feel-106	dragon-s-lair	33	the cartoon laserdisc game
 feel-106	dragons-dogma-ii	00	action RPG
 feel-106	dragons-lair-ii-time-warp	33	Don Bluth laserdisc arcade
+feel-106	dumb-ways-to-die	00	mobile minigames, not laserdisc
 feel-106	garfield-kart-furious-racing	00	kart racing
 feel-106	geometry-dash	00	rhythm obstacle game
 feel-106	ghosts-n-goblins-resurrection--1	00	platformer, doesn't fit
@@ -4333,6 +4909,8 @@ feel-106	grand-theft-auto-vice-city	00	crime sandbox
 feel-106	high-on-life	00	comic shooter
 feel-106	hotline-miami	00	top-down violence
 feel-106	immortals-fenyx-rising	00	open world action
+feel-106	iron-snout	00	small brawler, not laserdisc
+feel-106	jetpack-joyride	00	endless flyer, not laserdisc
 feel-106	kingdom-hearts-iv	00	action RPG
 feel-106	lego-2k-drive	00	kart racing
 feel-106	life-is-strange	00	story adventure
@@ -4340,16 +4918,20 @@ feel-106	life-is-strange-2	00	story adventure
 feel-106	mario-party-6	00	party minigames
 feel-106	mario-party-9	00	party minigames
 feel-106	mario-party-superstars	00	party minigames
+feel-106	ms-pac-man	00	arcade maze, no filmed cartoon
 feel-106	no-man-s-sky	00	space exploration
+feel-106	one-finger-death-punch-2	00	stick figure brawler, not laserdisc
 feel-106	plants-vs-zombies-garden-warfare-2e561d33-2b92-408a-92f2-ec79ddcc6c2b	00	cartoon shooter
 feel-106	pragmata	00	sci-fi action
 feel-106	rick-dangerous-2	00	home computer platformer
 feel-106	road-avenger	33	anime laserdisc driving game
 feel-106	scribblenauts-unlimited	00	word puzzle game
+feel-106	sonic-dash	00	endless runner, not laserdisc
 feel-106	sonic-racing-crossworlds	00	kart racing
 feel-106	sonic-sega-all-stars-racing	00	kart racing
 feel-106	space-ace	33	Don Bluth laserdisc arcade
 feel-106	star-wars-outlaws	00	open world action
+feel-106	subway-surfers-4d6fcdcb-3efb-487f-b301-53027dd10500	00	endless runner, not laserdisc
 feel-106	super-don-quix-ote	33	cartoon laserdisc arcade game
 feel-106	super-ghoulsn-ghosts	00	console platformer
 feel-106	super-meat-boy-forever	00	auto-running platformer
@@ -4359,11 +4941,15 @@ feel-106	time-gal	33	anime laserdisc arcade game
 feel-106	toki	00	arcade platformer, not laserdisc
 feel-106	ultimate-chicken-horse	00	party platformer
 feel-106	vampire-survivors	00	horde survival
+feel-106	warioware-gold	00	microgames, no laserdisc cartoon
+feel-106	warioware-inc-dot-mega-microgame$	00	microgames, not laserdisc
+feel-106	warioware-touched	00	touch microgames, not laserdisc
 feel-107	alan-wake	00	action thriller, no typing
 feel-107	blood-and-bacon	00	shooter, no typing
 feel-107	blood-typers	33	typing survival horror
 feel-107	blue-estate	00	rail shooter, no typing
 feel-107	burnout-3-takedown	00	racing, doesn't fit
+feel-107	burnout-revenge	00	crash racing, no typing
 feel-107	counter-strike-2	00	shooter, no typing
 feel-107	dead-island	00	zombie melee, no typing
 feel-107	dmc-devil-may-cry	00	action combat, no typing
@@ -4416,6 +5002,8 @@ feel-108	braid	00	puzzle platformer
 feel-108	chrono-trigger	00	time travel fantasy
 feel-108	compass-of-the-destiny-istanbul	33	action adventure in Ottoman Istanbul
 feel-108	crusader-kings-iii	01	before Ottoman Istanbul, only map
+feel-108	dead-rising	00	American mall zombies
+feel-108	dead-rising-2	00	American casino zombies
 feel-108	dishonored-2	00	invented southern city
 feel-108	dota-2	00	fantasy arena
 feel-108	dragon-age-inquisition	00	fantasy, doesn't fit
@@ -4429,17 +5017,26 @@ feel-108	imperator-rome	00	antiquity, doesn't fit
 feel-108	istanbul-digital-edition	22	Istanbul bazaar, as board game
 feel-108	it-takes-two	00	fantasy co-op
 feel-108	life-is-strange	00	modern America
+feel-108	lightning-returns-final-fantasy-xiii	00	fantasy world, no Istanbul
 feel-108	outer-wilds	00	space mystery
 feel-108	paladins	00	fantasy shooter
+feel-108	pathologic	00	plague town in Russian steppe
+feel-108	pathologic-2	00	plague town in Russian steppe
+feel-108	pikmin	00	alien planet, no Istanbul
+feel-108	pitfall	00	jungle jumping, no Istanbul
+feel-108	prince-of-persia--2	00	Persian palace, not Istanbul
 feel-108	prince-of-persia-warrior-within	00	Persian fantasy
 feel-108	sid-meiers-civilization-vi	00	all of history, abstract
 feel-108	stardew-valley	00	farming, doesn't fit
 feel-108	superhot	00	abstract shooter
 feel-108	terraria	00	sandbox, doesn't fit
 feel-108	the-legend-of-zelda-breath-of-the-wild	00	fantasy, doesn't fit
+feel-108	the-legend-of-zelda-majora-s-mask	00	fantasy land, no Istanbul
+feel-108	the-legend-of-zelda-majoras-mask-3d	00	fantasy land, no Istanbul
 feel-108	the-legend-of-zelda-ocarina-of-time	00	fantasy, doesn't fit
 feel-108	the-legend-of-zelda-tears-of-the-kingdom	00	fantasy, doesn't fit
 feel-108	the-talos-principle	00	philosophical puzzles
+feel-108	this-is-the-police	00	modern American police office
 feel-108	total-war-shogun-2	00	Japan, doesn't fit
 feel-108	total-war-three-kingdoms	00	ancient China
 feel-108	victoria-3	11	Ottomans playable, only a map
@@ -4447,6 +5044,7 @@ feel-108	victoria-ii	11	Ottomans playable, only a map
 feel-108	warcraft-iii-reign-of-chaos	00	fantasy, doesn't fit
 feel-109	age-of-empires-ii-the-age-of-kings	00	medieval real time
 feel-109	age-of-history-ii	00	province map conquest
+feel-109	age-of-history-iii	00	map painting over all history
 feel-109	axis-and-allies-1942-online	10	turn-based world war, no hexes
 feel-109	blitzkrieg	01	real-time tactics
 feel-109	broken-arrow	00	modern real-time war
@@ -4460,6 +5058,7 @@ feel-109	dragon-age-inquisition	00	fantasy RPG
 feel-109	gary-grigsbys-war-in-the-east	33	the big Eastern Front hexes
 feel-109	gary-grigsbys-war-in-the-east-2	33	the big Eastern Front hexes
 feel-109	hearts-of-iron-ii	11	Eastern Front, no hexes
+feel-109	hearts-of-iron-iii	11	has eastern front, no hexes
 feel-109	hearts-of-iron-iv	11	Eastern Front, no hexes
 feel-109	l-a-noire	00	detective game
 feel-109	master-of-command	00	Seven Years' War battles
@@ -4468,12 +5067,14 @@ feel-109	mount-and-blade-ii-bannerlord	00	medieval action
 feel-109	napoleon-total-war	00	Napoleonic battles
 feel-109	panzer-campaigns-smolensk-41	33	Smolensk hex wargame
 feel-109	panzer-corps	22	hexes, Eastern Front in part
+feel-109	panzer-corps-2	22	hex wargame, covers whole war
 feel-109	panzer-general	22	hexes, Eastern Front in part
 feel-109	second-front-germany-turns-east	33	Grigsby's Eastern Front hex game
 feel-109	sid-meier-s-civilization-v	00	hexes, but all of history
 feel-109	sid-meiers-civilization-ii	00	all of history
 feel-109	sid-meiers-civilization-vi	00	hexes, but all of history
 feel-109	steel-division-2	11	Eastern Front, but mainly real time
+feel-109	steel-division-normandy-44	00	real-time, Normandy, no hexes
 feel-109	sudden-strike	01	real-time tactics
 feel-109	sudden-strike-4	01	real-time tactics
 feel-109	supremacy-1914	00	online First World War
@@ -4490,10 +5091,12 @@ feel-110	far-cry-3	00	shooter, doesn't fit
 feel-110	far-cry-5	00	shooter, doesn't fit
 feel-110	fifa-22	00	football, doesn't fit
 feel-110	fire-emblem-three-houses	00	tactics RPG
+feel-110	fishing-planet	11	real bass fishing, but modern
 feel-110	forza-horizon-4	00	car racing
 feel-110	forza-horizon-6	00	car racing
 feel-110	geometry-dash	00	rhythm obstacle game
 feel-110	grand-theft-auto-vi	00	crime sandbox
+feel-110	how-to-fish	??	don't know it
 feel-110	jb-the-super-bass	33	Super Famicom bass fishing
 feel-110	jimmy-houstons-bass-tournament-usa	33	SNES bass fishing
 feel-110	mark-davis-the-fishing-master	33	SNES bass fishing
@@ -4504,21 +5107,29 @@ feel-110	need-for-speed-heat	00	street racing
 feel-110	payday-2	00	heist shooter
 feel-110	punishing-gray-raven	00	mobile action
 feel-110	rapala-pro-fishing	11	fishing, but years after SNES
+feel-110	red-dead-online	00	western online, fishing on side
 feel-110	reel-fishing-masters-challenge	00	modern, not SNES bass
 feel-110	rocket-league	00	car football
+feel-110	russian-fishing-4	11	serious fishing, but modern PC
 feel-110	sportsmans-double-play	??	don't know it
 feel-110	super-black-bass--1	33	SNES bass fishing
 feel-110	the-legend-of-zelda-ocarina-of-time	00	adventure with fishing pond
+feel-110	the-legend-of-zelda-ocarina-of-time-3d	00	adventure with a fishing pond
 feel-110	the-legend-of-zelda-twilight-princess	00	adventure with some fishing
 feel-110	thehunter-call-of-the-wild	00	hunting, doesn't fit
 feel-110	tnn-bass-tournament-of-champions	33	SNES bass fishing
 feel-110	uefa-champions-league-2006-2007	00	football, doesn't fit
+feel-110	webfishing	00	multiplayer hangout, not bass fishing
+feel-110	yakuza-0	00	crime drama, fishing a trifle
 feel-111	alan-wake	00	only short filmed TV clips
 feel-111	alan-wake-ii	11	filmed actors, but good ones
 feel-111	black-mirror-ii-reigning-evil	00	no filmed actors
 feel-111	black-myth-wukong	00	no filmed actors
 feel-111	brain-dead-13	00	cartoon animation
+feel-111	call-of-duty-2	00	war shooter, only archive footage
+feel-111	call-of-duty-world-at-war	00	war shooter, only archive footage
 feel-111	cayne	00	no filmed actors
+feel-111	control	11	filmed clips, but acted well
 feel-111	corpse-killer	33	filmed zombies, gloriously bad acting
 feel-111	creature-shock	00	rendered shooter, no actors
 feel-111	cyberpunk-2077	00	no filmed actors
@@ -4535,10 +5146,16 @@ feel-111	hellblade-senuas-sacrifice	00	fine acting, mostly captured
 feel-111	immortality	11	all filmed, but superb acting
 feel-111	inscryption	11	filmed bits, mostly card game
 feel-111	mad-dog-mccree	33	filmed cowboys, terrible acting
+feel-111	metal-gear-solid	00	rendered characters, no filmed actors
+feel-111	metal-gear-solid-2-sons-of-liberty	00	rendered characters, no filmed actors
+feel-111	metal-gear-solid-4-guns-of-the-patriots	11	only short filmed TV clips
+feel-111	need-for-speed-carbon	22	filmed cheesy actors between races
+feel-111	need-for-speed-most-wanted	33	famously hammy filmed cutscenes
 feel-111	night-trap	33	the bad-acting FMV classic
 feel-111	phantasmagoria	33	filmed horror with hammy acting
 feel-111	phantasmagoria-2-a-puzzle-of-flesh	33	filmed, awkward, infamous acting
 feel-111	plumbers-don-t-wear-ties	33	legendary for awful acting
+feel-111	resident-evil-3	00	rendered cast, brief filmed intro
 feel-111	rust	00	survival without film
 feel-111	sanitarium	00	no filmed actors
 feel-111	sewer-shark	33	filmed, shouting, cheesy pilots
@@ -4569,19 +5186,25 @@ feel-112	days-gone	00	motorcycle and zombies
 feel-112	dordogne	00	watercolour story
 feel-112	euro-truck-simulator-2	00	trucks, no forklift
 feel-112	factorio	00	factory building
+feel-112	farming-simulator-22	22	forklifts and loaders move pallets
 feel-112	forklift-extreme	33	forklift driving game
 feel-112	forza-horizon-4	00	car racing
 feel-112	forza-horizon-5	00	car racing
 feel-112	forza-horizon-6	00	car racing
 feel-112	god-of-war-ii	00	mythic action
+feel-112	hill-climb-racing	00	hill driving, no forklift work
+feel-112	hill-climb-racing-2	00	hill racing, no forklift work
 feel-112	inkonbini-one-store-many-stories	00	convenience store story
 feel-112	kerbal-space-program	00	rockets, doesn't fit
 feel-112	kovaaks-aim-trainer	00	aim training
 feel-112	lake	00	mail van by the lake
+feel-112	lego-2k-drive	00	brick racing, no forklift work
 feel-112	life-is-strange-true-colors	00	story adventure
 feel-112	lost-records-bloom-and-rage	00	story adventure
 feel-112	mafia-ii	00	crime story, no forklift
 feel-112	mario-kart-wii	00	kart racing
+feel-112	motor-town-behind-the-wheel	22	many work vehicles, forklift included
+feel-112	mudrunner	00	trucks in mud, no forklift
 feel-112	need-for-speed-most-wanted	00	street racing
 feel-112	need-for-speed-underground	00	street racing
 feel-112	need-for-speed-underground-2	00	street racing
@@ -4591,12 +5214,18 @@ feel-112	shenmue	33	the famous forklift job
 feel-112	shenmue-ii	00	forklift job was in first
 feel-112	shenmue-iii	22	forklift job returns, one part
 feel-112	sid-meier-s-civilization-iv	00	history strategy
+feel-112	spintires	00	trucks in mud, no forklift
 feel-112	super-mario-kart	00	kart racing
 feel-112	the-awesome-adventures-of-captain-spirit	00	story adventure
+feel-112	the-simpsons-road-rage	00	cartoon taxi driving, no forklift
+feel-112	toca-race-driver-3	00	motorsport racing, no forklift
 feel-112	truck-and-logistics-simulator	22	loads trucks with forklifts
 feel-112	warehouse-and-logistics-simulator	33	warehouse forklift work
+feel-112	wreckfest	00	demolition racing, no forklift
+feel-112	wreckfest-2	00	demolition racing, no forklift
 feel-112	yakuza-0	00	crime story, no forklift
 feel-112	yakuza-3	00	crime story, no forklift
+feel-112	zombie-driver-hd	00	running over zombies, no forklift
 feel-113	20-small-mazes	00	mazes, doesn't fit
 feel-113	a-good-snowman-is-hard-to-build	33	rolling snowballs, clever sokoban
 feel-113	a-monsters-expedition	33	pushing logs into bridges
@@ -4605,11 +5234,14 @@ feel-113	assassins-creed-brotherhood	00	open world action
 feel-113	baba-is-you	33	push the rules themselves
 feel-113	bonfire-peaks	33	stacking crates to climb
 feel-113	can-of-wormholes	33	inventive sokoban with worms
+feel-113	danganronpa-v3-killing-harmony--1	00	murder trials, no crate pushing
 feel-113	day-of-the-tentacle	00	point-and-click adventure
 feel-113	death-and-taxes	00	desk job story
 feel-113	drova-forsaken-kin	00	action RPG
 feel-113	ghost-trick-phantom-detective	00	ghost story puzzles
 feel-113	gnosia	00	social deduction story
+feel-113	gyakuten-kenji-2	00	detective visual novel, no crates
+feel-113	her-story	00	video clip search, no crates
 feel-113	isles-of-sea-and-sky	33	sokoban in an open world
 feel-113	kings-quest-iii-to-heir-is-human	00	old graphic adventure
 feel-113	lara-croft-go	11	turn puzzles, little pushing
@@ -4617,31 +5249,40 @@ feel-113	laytons-mystery-journey-katrielle-and-the-millionaires-conspiracy	00	ri
 feel-113	life-is-strange	00	story adventure
 feel-113	linelight	00	line of light puzzles
 feel-113	lorelei-and-the-laser-eyes	00	cryptic mystery puzzles
+feel-113	monkey-island-2-lechuck-s-revenge	00	point-and-click, no crate pushing
 feel-113	mosaic	00	gloomy story
 feel-113	ooo--1	11	clever bomb puzzles, platforming
 feel-113	order-of-the-sinking-star	33	grand sokoban with mixing rules
 feel-113	patricks-parabox	33	boxes inside boxes
 feel-113	peglin	00	pachinko roguelike
+feel-113	phoenix-wright-ace-attorney	00	courtroom story, no crates
+feel-113	portal-2	11	cubes on buttons, but portals
 feel-113	professor-layton-and-the-curious-village	00	riddles, no crate pushing
+feel-113	professor-layton-and-the-unwound-future	00	brain teasers in a story
 feel-113	pushmo	22	pull blocks out and climb
 feel-113	spring-falls	11	tile puzzles, but no pushing
 feel-113	stephens-sausage-roll	33	pushing sausages, fiendishly clever
 feel-113	supaplex	11	digging and boulders, some pushing
 feel-113	taiji	00	panel drawing puzzles, no pushing
 feel-113	the-binding-of-isaac-rebirth	00	roguelike shooter
+feel-113	the-case-of-the-golden-idol	00	deduction, no crate pushing
+feel-113	the-great-ace-attorney-2-resolve	00	courtroom story, no crates
 feel-113	the-great-ace-attorney-adventures--1	00	courtroom adventure
 feel-113	the-great-ace-attorney-chronicles	00	courtroom adventure
+feel-113	the-incident-at-galley-house	00	text deduction mystery, no crates
 feel-113	the-legend-of-zelda-a-link-to-the-past	00	adventure, few blocks to push
 feel-113	the-legend-of-zelda-breath-of-the-wild	00	open world adventure
 feel-113	the-legend-of-zelda-ocarina-of-time	00	adventure, few blocks to push
 feel-113	the-talos-principle-ii	01	first-person laser puzzles
 feel-113	the-witchs-house	00	horror adventure
 feel-113	the-witchs-house-mv	00	horror adventure
+feel-113	thimbleweed-park	00	point-and-click, no crate pushing
 feel-113	umineko-no-naku-koro-ni	00	mystery visual novel
 feel-113	umineko-no-naku-koro-ni-chiru	00	mystery visual novel
 feel-113	undertale	00	RPG, doesn't fit
 feel-113	viewfinder	00	photo perspective puzzles
 feel-113	void-stranger	33	sokoban-like with deep secrets
+feel-113	zero-escape-virtue-s-last-reward	00	escape rooms, no crate focus
 feel-114	animal-crossing	33	dig fossils, donate to museum
 feel-114	animal-crossing-city-folk	33	dig fossils, donate to museum
 feel-114	animal-crossing-new-horizons	33	dig fossils, donate to museum
@@ -4667,28 +5308,36 @@ feel-114	hello-kitty-island-adventure	01	cozy, but no bone digging
 feel-114	hokko-life	?1	village life, digging is minor
 feel-114	john-wick-hex	00	tactical shooting
 feel-114	littlewood	11	town with museum, no bones
+feel-114	luigis-mansion-3	00	ghost hunting in a hotel
 feel-114	marvels-spider-man-miles-morales	00	superhero action
+feel-114	monaco-whats-yours-is-mine	00	heists, nothing dug up
 feel-114	my-time-at-portia	22	digs relics, donates to museum
 feel-114	my-time-at-sandrock	22	digs relics, has a museum
+feel-114	payday-2	00	heists, nothing dug up
 feel-114	petit-planet	?1	cozy collecting, bones not central
 feel-114	sifu	00	kung fu brawler
 feel-114	starsand-island	??	don't know its activities enough
 feel-114	staxel	11	farm life with small museum
+feel-114	story-of-seasons-pioneers-of-olive-town	11	farm with museum, not bones
 feel-114	streets-of-rage-4	00	street brawler
 feel-114	super-mario-odyssey	00	platformer, no museum
 feel-114	tales-of-seikyu	??	don't know its activities enough
+feel-114	tank-mechanic-simulator	11	digs up tanks for museum
 feel-114	teenage-mutant-ninja-turtles-shredders-revenge	00	arcade brawler
 feel-114	terraria	00	digging, but for ore and fights
 feel-114	the-adventures-of-batman-robin	00	superhero action, no digging
+feel-114	the-dig	00	alien planet adventure, no museum
 feel-114	the-forest	00	survival horror, no museum
 feel-114	the-sims-4	11	fossils only a side hobby
 feel-114	two-point-museum	33	expeditions for fossils, run museum
 feel-114	uncharted-3-drake-s-deception	00	treasure shooter, no museum building
 feel-114	valheim	00	viking survival, no museum
 feel-114	war-thunder	00	vehicle combat
+feel-114	worms-battlegrounds	00	worm battles, museum only backdrop
 feel-115	age-of-empires	00	war strategy
 feel-115	age-of-empires-ii-the-age-of-kings	00	war strategy
 feel-115	age-of-empires-iii	00	war strategy
+feel-115	angry-birds	00	birds against pigs, no grandmother
 feel-115	as-long-as-youre-here	22	play an elderly woman, gentle
 feel-115	assassin-s-creed-ii	00	assassin kills people
 feel-115	before-your-eyes	00	about dying, no grandmother
@@ -4696,14 +5345,21 @@ feel-115	bubble-bobble	00	bubble dragons, no grandmother
 feel-115	command-conquer-red-alert	00	war strategy
 feel-115	command-conquer-red-alert-2	00	war strategy
 feel-115	darkest-dungeon	00	heroes die constantly
+feel-115	donut-county	00	you play a hole
+feel-115	florence	00	young woman's love story
+feel-115	fruit-ninja	00	fruit slicing, no grandmother
 feel-115	geometry-dash	00	cube dying constantly
 feel-115	granny-smith	33	skating granny chases apple thief
 feel-115	hollow-knight	00	bug knight, combat
 feel-115	lemmings	00	lemmings die in masses
+feel-115	monument-valley	00	peaceful, but plays a princess
 feel-115	northgard	00	viking war strategy
 feel-115	oxygen-not-included	00	colony sim, colonists die
+feel-115	peggle	00	peg shooting, no grandmother
 feel-115	planet-zoo	00	zoo building, no grandmother
+feel-115	plants-vs-zombies	00	zombies, no grandmother to play
 feel-115	pokemon-stadium	00	monster battles
+feel-115	pong	00	two paddles, no grandmother
 feel-115	portal	00	no grandmother, deadly tests
 feel-115	portal-2	00	no grandmother, deadly tests
 feel-115	rimworld	00	colonists die often
@@ -4713,10 +5369,14 @@ feel-115	sonic-cd	00	hedgehog platformer
 feel-115	super-granny	22	granny hero, but loses lives
 feel-115	terraria	00	combat sandbox
 feel-115	the-beginners-guide	00	no grandmother played
+feel-115	tiny-glade	00	peaceful building, no grandmother
 feel-115	tomb-raider--2	00	young heroine, many killed
+feel-115	unpacking	00	gentle, but no grandmother
 feel-115	unravel	11	grandmother's memories, you play yarn
 feel-115	vvvvvv	00	constant dying, no grandmother
 feel-115	warcraft-ii-tides-of-darkness	00	war strategy
+feel-115	wii-sports	00	sports games, no grandmother
+feel-115	wii-sports-resort	00	sports games, no grandmother
 feel-115	worldbox	00	god game, everyone dies
 feel-116	diablo-ii	00	invented dark fantasy
 feel-116	disgaea-2-cursed-memories	00	demon netherworld
@@ -4735,8 +5395,13 @@ feel-116	tibia	00	invented fantasy world
 feel-117	baldurs-gate-iii	11	turn-based by mouse, but complex
 feel-117	before-your-eyes	33	played by blinking at webcam
 feel-117	black-myth-wukong	00	fast fights, many buttons
+feel-117	day-of-the-tentacle	23	mouse only, cannot die
+feel-117	deponia-doomsday	22	mouse only, some minigames
+feel-117	discworld	22	mouse only, no time pressure
+feel-117	discworld-ii-mortality-bytes	22	mouse only, no time pressure
 feel-117	dracula-resurrection	22	click through panoramas slowly
 feel-117	dropsy	23	mouse only point and click
+feel-117	edna-and-harvey-the-breakout	22	mouse only, no time pressure
 feel-117	elden-ring	00	fast fights, many buttons
 feel-117	emperor-battle-for-dune	00	real-time strategy
 feel-117	forgotton-anne	00	platforming needs hands
@@ -4749,7 +5414,10 @@ feel-117	kentucky-route-zero	33	slow clicking, no timing
 feel-117	life-is-strange	11	slow story, needs direct movement
 feel-117	lost-in-play	22	mouse adventure, some minigames
 feel-117	machinarium	23	mouse adventure, few arcade bits
+feel-117	maniac-mansion	11	timed moments, can die, clumsy
 feel-117	master-of-orion-ii-battle-at-antares	10	mouse only, but space strategy
+feel-117	monkey-island-2-lechuck-s-revenge	22	mouse only, no hurry
+feel-117	monkey-island-2-special-edition-lechuck-s-revenge	23	mouse only, voiced, has hints
 feel-117	myst	33	clicks only, no time pressure
 feel-117	rakuen	11	gentle story, walking around needed
 feel-117	return-to-monkey-island	33	simple mouse play, built-in hints
@@ -4760,9 +5428,11 @@ feel-117	samorost-3	33	clicks only, unhurried exploring
 feel-117	samsara-room	33	only single clicks, no hurry
 feel-117	servant-of-the-lake	22	mouse only room puzzles
 feel-117	shadowgate	22	mouse only, torches run out
+feel-117	simon-the-sorcerer	22	mouse only, no time pressure
 feel-117	stardew-valley	00	needs keys and timing
 feel-117	strange-antiquities	22	slow mouse puzzles, some dragging
 feel-117	terraria	00	needs fast hands
+feel-117	the-curse-of-monkey-island	22	mouse only, some ship fights
 feel-117	the-dark-eye-memoria	23	mouse only point and click
 feel-117	the-dream-machine	23	mouse only point and click
 feel-117	the-elder-scrolls-v-skyrim	00	needs constant movement and fighting
@@ -4772,32 +5442,55 @@ feel-117	the-tiny-bang-story	22	mouse only, finding and puzzles
 feel-117	the-whispered-world	23	mouse only point and click
 feel-117	the-witcher-3-wild-hunt	00	real-time fights, many buttons
 feel-117	thea-the-awakening	11	turn-based by mouse, more strategy
+feel-117	thimbleweed-park	33	mouse only, modern, no hurry
+feel-117	toonstruck	22	mouse only, hardly any timing
 feel-117	trace-memory	00	needs stylus and handheld
 feel-117	true-fear-forsaken-souls-part-1	22	mouse only hidden object adventure
 feel-117	true-fear-forsaken-souls-part-3	22	mouse only hidden object adventure
 feel-117	unavowed	33	simple clicks, no timing
 feel-117	uninvited	22	mouse only, some hidden time pressure
 feel-118	california-games	00	eighties sports, no football
+feel-118	ea-sports-fc-24	11	women's teams, but modern
+feel-118	ea-sports-fc-25	11	women's teams, but modern
+feel-118	ea-sports-fc-26	11	women's teams, but modern
+feel-118	fifa-18	11	few women's teams, but modern
+feel-118	fifa-22	11	some women's teams, but modern
+feel-118	fifa-23	11	women's teams, but modern
+feel-118	friday-the-13th-the-game	00	horror in the 80s
+feel-118	game-dev-tycoon	00	studio management, no football
 feel-118	harry-potter-hogwarts-mystery	00	wizard school
 feel-118	hot-lava	00	parkour, not football
+feel-118	hotline-miami-2-wrong-number	00	violent action, no football
 feel-118	knights-and-bikes	00	eighties setting, bike adventure
 feel-118	nba-2k23	00	basketball, modern
 feel-118	nba-2k24	00	basketball, modern
 feel-118	nba-2k25	00	basketball, modern
 feel-118	quadrilateral-cowboy	00	hacking heists
+feel-118	rayman-legends	00	platformer, no women's football
+feel-118	rec-room	00	social hangout, no women's football
 feel-118	summer-games	00	eighties olympics, no football
 feel-118	ufo-50	00	retro collection, no women's football
+feel-118	what-remains-of-edith-finch	00	family story, no football
 feel-118	winter-games	00	eighties winter sports, no football
 feel-118	wwe-2k14	00	wrestling, modern
 feel-118	wwe-2k25	00	wrestling, modern
 feel-118	wwe-2k26	00	wrestling, modern
+feel-119	baldurs-gate-ii-shadows-of-amn	00	fantasy RPG, no violin teaching
+feel-119	baldurs-gate-iii	00	bard plays, but teaches nothing
 feel-119	directive-8020	00	space horror
+feel-119	divinity-original-sin-ii	00	fantasy RPG, no violin teaching
 feel-119	final-fantasy-vii-rebirth	00	RPG, piano minigame only
 feel-119	kingdom-hearts-chain-of-memories	00	card action RPG
 feel-119	kingdom-hearts-re-chain-of-memories	00	card action RPG
+feel-119	library-of-ruina	00	card battles, no violin
+feel-119	limbus-company	00	gacha RPG, no violin
 feel-119	metal-gear-solid-2-sons-of-liberty	00	stealth action
+feel-119	pathfinder-kingmaker	00	fantasy RPG, no violin
+feel-119	pathfinder-wrath-of-the-righteous	00	fantasy RPG, no violin
 feel-119	pathologic-3	00	plague drama, no violin
 feel-119	sid-meier-s-alpha-centauri	00	space strategy
+feel-119	tactics-ogre-let-us-cling-together	00	tactics RPG, no violin
+feel-119	tactics-ogre-reborn	00	tactics RPG, no violin
 feel-119	tekken-8	00	fighting game
 feel-119	the-dark-pictures-anthology-little-hope	00	horror, no violin
 feel-119	the-dark-pictures-anthology-man-of-medan	00	horror, no violin
@@ -4805,6 +5498,8 @@ feel-119	the-void	00	painting, no violin teaching
 feel-119	until-dawn	00	horror, no violin
 feel-119	until-dawn--1	00	horror, no violin
 feel-119	vagrant-story	00	dungeon RPG
+feel-119	warhammer-40000-rogue-trader	00	tactics RPG, no violin
+feel-119	xenoblade-chronicles-2	00	Japanese RPG, no violin
 feel-120	affordable-space-adventures	22	up to three, split controls
 feel-120	apex-legends-mobile	00	squads of three, same view
 feel-120	artemis-spaceship-bridge-simulator	22	each station has own screen
@@ -4812,8 +5507,13 @@ feel-120	assassins-creed-brotherhood	00	no such cooperation
 feel-120	barotrauma	11	different stations, large crew
 feel-120	battlefield-4	00	mass battles
 feel-120	bioshock	00	single player
+feel-120	bodycam	00	team shooter, same view
 feel-120	bombanana	??	don't know it
 feel-120	buckshot-roulette	00	same table for everybody
+feel-120	call-of-duty-advanced-warfare	00	standard shooter, same view
+feel-120	call-of-duty-black-ops-ii	00	standard shooter, same view
+feel-120	call-of-duty-ghosts	00	standard shooter, same view
+feel-120	content-warning	00	up to four, same view
 feel-120	dota-2	00	five a side battles
 feel-120	escape-simulator	00	everybody sees the same room
 feel-120	escape-the-backrooms	00	everybody sees the same
@@ -4827,6 +5527,7 @@ feel-120	lovers-in-a-dangerous-spacetime	00	one shared screen
 feel-120	mir-korabley--2	00	ship battles
 feel-120	mobile-legends-bang-bang	00	five a side battles
 feel-120	operation-tango	11	different views, but only two
+feel-120	phasmophobia	11	roles in van and house
 feel-120	pico-park	00	one shared screen
 feel-120	pico-park-2	00	one shared screen
 feel-120	popucom	00	same world for everybody
@@ -4843,24 +5544,40 @@ feel-120	star-trek-bridge-crew	22	different stations, up to four
 feel-120	supervive--1	00	squad battles, same view
 feel-120	the-legend-of-zelda-breath-of-the-wild	00	single player
 feel-120	the-legend-of-zelda-tri-force-heroes	12	exactly three, but same view
+feel-120	tom-clancy-s-splinter-cell-chaos-theory	00	co-op for two, versus four
+feel-120	tom-clancys-ghost-recon-wildlands	00	co-op for four, same view
+feel-120	war-thunder	00	mass vehicle battles
 feel-120	warhammer-40000-darktide	00	four players, same view
+feel-120	watch-dogs-2	00	open world, same view
 feel-120	we-were-here	11	different views, but only two
 feel-120	we-were-here-expeditions-the-friendship	11	different views, but only two
 feel-120	we-were-here-together	11	different views, but only two
 feel-120	whos-your-daddy	00	parent against baby
 feel-120	world-of-warships	00	ship battles
+feel-121	animal-shelter-simulator	00	animal shelter work, no child
 feel-121	black-white	00	god game with creature
 feel-121	black-white-2	00	god game with creature
+feel-121	digimon-world	00	raising monsters, no child
+feel-121	digimon-world-next-order	00	raising monsters, no child
+feel-121	endling-extinction-is-forever	00	fox mother, no human child
 feel-121	jurassic-world-evolution-2	00	dinosaur park
 feel-121	jurassic-world-evolution-3	00	dinosaur park
+feel-121	nintendogs-labrador-and-friends	00	raising puppies, no child
+feel-121	one-hour-one-life	00	survival with babies, no disability
 feel-121	planet-zoo	00	zoo building
 feel-121	planet-zoo-2	00	zoo building
+feel-121	pou	00	virtual pet, no child
+feel-121	shelter	00	badger mother, no human child
+feel-121	shelter-2	00	lynx mother, no human child
+feel-121	spiritfarer	00	ferrying spirits, no child raising
 feel-121	the-sims	00	families, but no Down syndrome
 feel-121	the-sims-2	01	raises children, no Down syndrome
 feel-121	the-sims-3	01	raises children, no Down syndrome
 feel-121	the-wandering-village	00	city on a creature
+feel-121	viridi	00	tending succulents, no child
 feel-121	viva-pinata	00	garden of animals
 feel-121	viva-pinata-trouble-in-paradise	00	garden of animals
+feel-121	wolfquest-anniversary-edition	00	wolf family, no human child
 feel-121	zoo-tycoon--1	00	zoo building
 feel-121	zoo-tycoon-2	00	zoo building
 feel-122	60-seconds-reatomized	00	nuclear bunker comedy
@@ -4908,6 +5625,7 @@ feel-123	1-2-switch	33	duels without watching the screen
 feel-123	arc-raiders	00	needs sight to shoot
 feel-123	arma-ii-dayz	00	needs sight to survive
 feel-123	avatar-legends-the-fighting-game	11	versus by ear, not adapted
+feel-123	band-hero	11	he could sing, rest needs sight
 feel-123	blazblue-cross-tag-battle	11	versus by ear, not adapted
 feel-123	brawlhalla	10	versus, hard by ear
 feel-123	capcom-vs-snk-2-mark-of-the-millennium-2001	11	versus by ear, not adapted
@@ -4922,16 +5640,24 @@ feel-123	for-honor	00	blocking relies on visual cues
 feel-123	forza-motorsport--1	22	blind driving assists, races online
 feel-123	goose-goose-duck	00	needs sight, large groups
 feel-123	guilty-gear-strive	11	versus by ear, not adapted
+feel-123	guitar-hero-5	11	he could sing, rest needs sight
+feel-123	guitar-hero-ii	00	notes must be seen
+feel-123	halo-the-master-chief-collection	00	shooter needs sight
+feel-123	just-dance-2014	00	moves must be seen
+feel-123	just-dance-2017	00	moves must be seen
+feel-123	just-dance-3	00	moves must be seen
 feel-123	kill-la-kill-if	10	versus by ear, not adapted
 feel-123	killer-instinct--1	22	versus, very readable by sound
 feel-123	lockdown-protocol--2	00	needs sight, large groups
 feel-123	mafia	00	single player
+feel-123	mario-kart-double-dash	00	racing needs sight
 feel-123	marvel-tokon-fighting-souls	11	versus, sound helps, no surety
 feel-123	mortal-kombat	12	versus by ear, not adapted
 feel-123	mortal-kombat-1--1	33	versus, narrated menus, audio cues
 feel-123	mortal-kombat-11	22	versus with helpful audio cues
 feel-123	naraka-bladepoint	00	needs sight in big arena
 feel-123	project-winter	00	needs sight, large groups
+feel-123	rock-band-2	11	he could sing, rest needs sight
 feel-123	rust	00	needs sight to survive
 feel-123	sea-of-thieves	00	sailing together, needs sight
 feel-123	secret-neighbor	00	needs sight to hide
@@ -4940,6 +5666,7 @@ feel-123	sportsfriends	12	one screenless game, others visual
 feel-123	street-fighter-6	33	versus with sound accessibility
 feel-123	super-smash-bros-melee	10	versus, hard by ear
 feel-123	super-smash-bros-ultimate	10	versus, hard by ear
+feel-123	taiko-no-tatsujin-drum-n-fun	01	notes must be seen
 feel-123	tekken-tag-tournament-2	11	versus by ear, not adapted
 feel-123	the-king-of-fighters-2002	11	versus by ear, not adapted
 feel-123	the-king-of-fighters-2002-unlimited-match	11	versus by ear, not adapted
@@ -4950,9 +5677,13 @@ feel-123	totally-accurate-battle-simulator	00	visual battle sandbox
 feel-123	wii-party	01	visual minigames
 feel-123	you-dont-know-jack-vol-1-xl	22	spoken quiz, answers on screen
 feel-124	advent-rising	00	space action
+feel-124	amnesia-a-machine-for-pigs	00	horror, no singing career
 feel-124	batman-returns--3	00	superhero action
 feel-124	bayonetta-3	00	witch action
+feel-124	clair-obscur-expedition-33	00	fantasy RPG, no singing career
 feel-124	devil-may-cry-4	00	demon action
+feel-124	diablo-iv	00	demon slaying, no singing career
+feel-124	doom-eternal	00	demon shooter, no singing career
 feel-124	halo-combat-evolved	00	space shooter
 feel-124	halo-the-master-chief-collection	00	space shooter
 feel-124	halo-wars	00	space strategy
@@ -4963,6 +5694,7 @@ feel-124	mafia-the-old-country	00	mafia story, no singing career
 feel-124	might-magic-heroes-vi	00	fantasy strategy
 feel-124	nightmare-kart	00	gothic kart racing
 feel-124	star-wars-episode-i-racer	00	pod racing
+feel-124	ultrakill	00	fast shooter, no singing career
 for-die-and-try-again	black-myth-wukong	33	boss rush spectacle, demanding
 for-die-and-try-again	blasphemous-ii	33	more loved Blasphemous bosses
 for-die-and-try-again	carrion	00	you are the monster, easy

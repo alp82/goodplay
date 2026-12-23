@@ -21,6 +21,10 @@ interface Extract {
   games: ExtractGame[];
   /** Games that are another form of each other, by their numbers at IGDB. */
   links: { game: number; target: number; kind: string }[];
+  /** Series that a question can mean by their name. */
+  series: { kind: string; id: number; name: string }[];
+  /** In how many names of games the words of the questions are, which tells them from slips of the finger. */
+  words: Record<string, number>;
   /** By trait, or by trait and choice, one letter for each game that has a fingerprint, in their order. */
   columns: Record<string, string>;
 }
@@ -36,8 +40,8 @@ interface ExtractGame {
   year: number | null;
   /** The better known a game is, the higher. Only the order says something. */
   known: number;
-  /** Hardly anybody means it when its name turns up in a sentence. */
-  obscure?: true;
+  /** How many players rated it, as a step: every four of them double it. It says which game somebody means by a name. */
+  heard: number;
   /** Where it stands by score, from 0 to 100 in steps of 5. */
   rank: number | null;
   erotic?: true;
@@ -52,8 +56,8 @@ interface ExtractGame {
 }
 
 const FILE = new URL("lists/extract.json.br", import.meta.url);
-/** In a sentence, a game with fewer votes isn't what somebody means: `WELL_KNOWN` in core/feel/understand.ts. */
-const ENOUGH_VOTES = 20;
+const STEPS_PER_DOUBLE = 4;
+const votesAt = (heard: number) => Math.round(2 ** (heard / STEPS_PER_DOUBLE) - 1);
 /** A score of 0 to 10 in halves as a letter, and one for what nobody could judge. */
 const NOBODY_KNOWS = "?";
 const FIRST_LETTER = 65;
@@ -62,11 +66,11 @@ const valueOf = (from: string) => (from === "." ? 0 : (from.charCodeAt(0) - FIRS
 
 export async function writeExtract(sql: Database, questions: Question[], judgements: Judgement[]): Promise<{ games: number; bytes: number }> {
   const wanted = await gamesFor(sql, questions, judgements);
-  const rows = await sql<(Omit<ExtractGame, "similar" | "also" | "obscure" | "status"> & { status: number | null; id: number; also: string[]; obscure: boolean; similar: number[] | null; traits: Record<string, TraitValue> | null; unknown: string[] | null })[]>`
+  const rows = await sql<(Omit<ExtractGame, "similar" | "also" | "status"> & { status: number | null; id: number; also: string[]; similar: number[] | null; traits: Record<string, TraitValue> | null; unknown: string[] | null })[]>`
     select g.id, g.igdb_id as igdb, g.slug, g.name, g.type_id as type, g.status_id as status, c.release_year as year, c.erotic, (5 * round(c.score_rank / 5))::int as rank,
       g.parent_igdb_id as parent, g.series_ids as series, g.franchise_ids as franchises, j.igdb_id as judged, f.traits, f.unknown,
       (row_number() over (order by c.popularity, c.game_id desc))::int as known, f.traits is not null as "hasPrint",
-      c.player_votes < ${ENOUGH_VOTES} as obscure,
+      round(${STEPS_PER_DOUBLE} * log(2, 1 + c.player_votes))::int as heard,
       array(select n.name from search_names n where n.game_id = g.id and n.kind <> 'name' and exists (
         select from unnest(${wanted.sentences}::text[]) said where ' ' || said || ' ' like '% ' || n.normalized || ' %')) as also,
       (select array_agg(o.igdb_id order by place) from similar_games s, jsonb_array_elements(s.items) with ordinality i(item, place) join games o on o.id = (item ->> 'id')::int where s.game_id = g.id and g.slug = any(${wanted.similar}::text[])) as similar
@@ -79,11 +83,18 @@ export async function writeExtract(sql: Database, questions: Question[], judgeme
   const links = await sql<Extract["links"]>`
     select g.igdb_id as game, l.target_igdb_id as target, l.kind from game_links l join games g on g.id = l.game_id join games o on o.igdb_id = l.target_igdb_id
     where g.id = any(${wanted.ids}::int[]) and o.id = any(${wanted.ids}::int[]) order by 1, 2, 3`;
+  const said = wanted.sentences.flatMap((sentence) => sentence.split(" "));
+  const terms = await sql<Extract["series"]>`
+    select distinct t.kind, t.id, t.name from terms t join games g on (t.kind = 'series' and t.id = any(g.series_ids)) or (t.kind = 'franchise' and t.id = any(g.franchise_ids))
+    where g.id = any(${wanted.ids}::int[]) order by 1, 2`;
+  const words = await sql<{ word: string; names: number }[]>`select word, names from search_words where word = any(${said}::text[]) order by word`;
   const printed = rows.filter(({ traits }) => traits !== null);
   const extract: Extract = {
     definition, links: [...links],
-    games: rows.map(({ id: _, traits: __, unknown: ___, also, status, obscure, similar, erotic, parent, judged, ...game }) => ({
-      ...game, ...(also.length > 0 && { also }), ...(status && { status }), ...(obscure && { obscure }), ...(similar && { similar }), ...(erotic && { erotic }), ...(parent && { parent }), ...(judged && { judged }),
+    series: terms.filter(({ name }) => wordsOf(name).some((word) => said.includes(word))),
+    words: Object.fromEntries(words.map(({ word, names }) => [word, names])),
+    games: rows.map(({ id: _, traits: __, unknown: ___, also, status, similar, erotic, parent, judged, ...game }) => ({
+      ...game, ...(also.length > 0 && { also }), ...(status && { status }), ...(similar && { similar }), ...(erotic && { erotic }), ...(parent && { parent }), ...(judged && { judged }),
     })),
     columns: columnsOf(checkDefinition(definition).list!, printed.map(({ traits, unknown }) => ({ traits: traits!, unknown: new Set(unknown) }))),
   };
@@ -91,6 +102,9 @@ export async function writeExtract(sql: Database, questions: Question[], judgeme
   writeFileSync(FILE, packed);
   return { games: printed.length, bytes: packed.length };
 }
+
+/** Without "the" and "of", which are in half of all names. */
+const wordsOf = (name: string): string[] => normalizeName(name).split(" ").filter((word) => word.length > 3);
 
 /** Every game that a question names, was judged for or brings up today. */
 async function gamesFor(sql: Database, questions: Question[], judgements: Judgement[]): Promise<{ ids: number[]; sentences: string[]; similar: string[] }> {
@@ -132,11 +146,11 @@ function columnsOf(list: TraitList, prints: { traits: Record<string, TraitValue>
 
 /** Puts the extract into an empty database. Everything in it is as in the real catalog, or stands for it in the same order. */
 export async function loadExtract(sql: Database): Promise<number> {
-  const { definition, games, links, columns } = JSON.parse(brotliDecompressSync(readFileSync(FILE)).toString()) as Extract;
+  const { definition, games, links, series, words, columns } = JSON.parse(brotliDecompressSync(readFileSync(FILE)).toString()) as Extract;
   const list = checkDefinition(definition).list!;
   const { version } = list;
   const ids = new Map(games.map(({ igdb }, index) => [igdb, index + 1]));
-  const rows = games.map((game, index) => ({ ...game, id: index + 1, judged: game.judged === undefined ? null : ids.get(game.judged), votes: game.obscure ? 0 : ENOUGH_VOTES + game.known }));
+  const rows = games.map((game, index) => ({ ...game, id: index + 1, judged: game.judged === undefined ? null : ids.get(game.judged), votes: votesAt(game.heard) }));
   await sql.begin(async (tx) => {
     await tx`insert into catalog_origin (origin) values ('igdb')`;
     await tx`create temp table given on commit drop as select * from jsonb_to_recordset(${tx.json(rows as never)}) as r(
@@ -164,7 +178,11 @@ export async function loadExtract(sql: Database): Promise<number> {
         select ${version}, id, 'settled', false, 1, traits, array(select jsonb_array_elements_text(unknown)), now()
         from jsonb_to_recordset(${tx.json(prints.slice(start, start + BATCH) as never)}) as r(id int, traits jsonb, unknown jsonb)`;
     }
+    await tx`insert into terms (kind, id, name) select kind, id, name from jsonb_to_recordset(${tx.json(series)}) as r(kind text, id int, name text)`;
     await rebuildSearchNames(tx);
+    await tx`
+      insert into search_words (word, names, popularity) select key, value::int, 0 from jsonb_each_text(${tx.json(words)})
+      on conflict (word) do update set names = excluded.names`;
   });
   await sql`analyze`;
   return games.length;
