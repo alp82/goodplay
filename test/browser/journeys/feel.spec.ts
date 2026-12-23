@@ -67,6 +67,8 @@ journey("a word that fits nothing is named, and the rest of the sentence counts"
 journey("where hardly anything from some years fits, games from other years follow and say so", ["feel"], async ({ page }) => {
   await open(page, "/feel?more=feel.tension&from=1950&to=1951");
   await expect(covers(page).filter({ hasText: /from \d{4}/i }).first()).toBeVisible();
+  await open(page, "/feel?lots=feel.coziness&lots=feel.fear&play=many-online");
+  await expect(page.getByRole("heading", { name: "Nobody here but a ghost" })).toBeVisible();
 });
 
 journey("every step can be taken back, with the browser and with the keyboard", ["feel"], async ({ page }) => {
