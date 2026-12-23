@@ -262,10 +262,10 @@ const wordsOf = (text: string): string[] => [...new Set(text.split(" "))].filter
 
 /** Whether more names have the words than anybody would page through. */
 async function areCommon(sql: Queryable, words: string[]): Promise<boolean> {
-  const [names] = await sql<{ many: boolean }[]>`
+  const [names] = await sql<[{ many: boolean }]>`
     select count(*) > ${COUNT_LIMIT} as many
     from (select from search_names where ${every(sql, words.map((word) => beginsWith(sql, word)))} limit ${COUNT_LIMIT + 1}) counted`;
-  return names!.many;
+  return names.many;
 }
 
 const beginsWith = (sql: Queryable, word: string): Fragment => sql`(' ' || normalized) like ${`% ${word}%`}`;

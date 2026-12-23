@@ -69,7 +69,13 @@ export async function findWallFaults(sql: Database, walls: Hung[]): Promise<Faul
     from catalog c join games g on g.id = c.game_id left join games first on first.igdb_id = g.parent_igdb_id
     where c.game_id = any(${ids}::int[])`;
   const facts = new Map(rows.map((row) => [row.id, row]));
-  const hung = walls.flatMap(({ wall, games }) => games.map((game, index) => ({ wall, game, facts: facts.get(game.id)!, index, all: games })));
+  const hung = walls.flatMap(({ wall, games }) => {
+    const all = games.flatMap((game) => {
+      const own = facts.get(game.id);
+      return own ? [{ wall, game, facts: own }] : [];
+    });
+    return all.map((one, index) => ({ ...one, before: all.slice(0, index) }));
+  });
   const count = (key: string, wrong: (one: (typeof hung)[number]) => boolean): Fault => {
     const found = hung.filter(wrong);
     return { key, count: found.length, examples: found.slice(0, 5).map(({ wall, game }) => ({ what: `${game.name} (${game.releaseYear ?? "?"}, ${game.id})`, why: `on "${wall}"` })) };
@@ -78,10 +84,10 @@ export async function findWallFaults(sql: Database, walls: Hung[]): Promise<Faul
     count("wall-erotic", (one) => one.facts.erotic),
     count("wall-cancelled", (one) => one.facts.cancelled),
     count("wall-no-cover", (one) => one.game.coverImageId === null),
-    count("wall-twice", ({ facts: own, index, all }) => all.slice(0, index).some((other) => facts.get(other.id)!.first === own.first)),
-    count("wall-series", ({ facts: own, index, all }) => {
-      const before = all.slice(Math.max(0, index - IN_A_ROW + 1), index);
-      return before.length === IN_A_ROW - 1 && own.series.some((series) => before.every((other) => facts.get(other.id)!.series.includes(series)));
+    count("wall-twice", ({ facts: own, before }) => before.some((other) => other.facts.first === own.first)),
+    count("wall-series", ({ facts: own, before }) => {
+      const beside = before.slice(1 - IN_A_ROW);
+      return beside.length === IN_A_ROW - 1 && own.series.some((series) => beside.every((other) => other.facts.series.includes(series)));
     }),
   ];
 }

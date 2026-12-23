@@ -36,14 +36,14 @@ export function chooseEntries(ports: Port[]): Folding[] {
   const above = new Map(same.filter((port) => !port.folded).map((port) => [port.game, port.of]));
   const families = Map.groupBy([...above].flat(), (game) => {
     let first = game;
-    for (let steps = 0; above.has(first) && steps < 10; steps++) first = above.get(first)!;
+    for (let steps = 0, next = above.get(game); next !== undefined && steps < 10; steps++, next = above.get(next)) first = next;
     return first;
   });
   return [
     ...folded.map(({ game, of }): Folding => ({ game, main: of, kind: "port" })),
     ...[...families].flatMap(([first, games]) => {
       // The original wins a tie.
-      const main = placed.has(first) ? first : games.reduce((best, game) => (known.get(game)! > known.get(best)! ? game : best), first);
+      const main = placed.has(first) ? first : games.reduce((best, game) => ((known.get(game) ?? 0) > (known.get(best) ?? 0) ? game : best), first);
       return [...new Set([first, ...games])].filter((game) => game !== main).map((game): Folding => ({ game, main, kind: "port" }));
     }),
   ];

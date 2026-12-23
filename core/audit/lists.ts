@@ -27,13 +27,13 @@ export interface Search {
 }
 
 export const readFamousGames = (): FamousGame[] =>
-  rows("famous-games.tsv").map(([year, kind, name, steamApp, from]) => ({
-    year: Number(year), kind: kind as FamousKind, name: name!, steamApp: steamApp || null, from: from!.split(","),
+  rows("famous-games.tsv").map(([year, kind, name = "", steamApp, from = ""]) => ({
+    year: Number(year), kind: kind as FamousKind, name, steamApp: steamApp || null, from: from.split(","),
   }));
 
 export const readSearches = (): Search[] =>
-  rows("searches.tsv").map(([way, text, name, year, place]) => ({
-    way: way!, text: text!, name: name!, year: Number(year), place: Number(place),
+  rows("searches.tsv").map(([way = "", text = "", name = "", year, place]) => ({
+    way, text, name, year: Number(year), place: Number(place),
   }));
 
 /** The year each of IGDB's bigger platforms was first sold, or first ran something anyone could get. */

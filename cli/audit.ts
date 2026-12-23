@@ -1,4 +1,4 @@
-import { gotWorse, isOverLimit, keepAudit, type Line, runAudit } from "../core/audit/audit.ts";
+import { gotWorse, isOverLimit, keepAudit, type Line, runAudit } from "../core/audit/index.ts";
 import { readOrigin } from "../core/igdb/store.ts";
 import { readFlags, run } from "./run.ts";
 

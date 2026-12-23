@@ -43,8 +43,9 @@ export async function runAudit(sql: Database, today = new Date()): Promise<Audit
   return {
     comparedWith: last?.ran_at ?? null,
     lines: Object.entries(LIMITS).map(([key, { says, most }]) => {
-      const { count, of, examples } = counted.get(key)!;
-      return { key, says, most, count, of, examples, before: last?.counts[key] ?? null };
+      const one = counted.get(key);
+      if (!one) throw new Error(`Nothing counts "${key}".`);
+      return { ...one, says, most, before: last?.counts[key] ?? null };
     }),
   };
 }

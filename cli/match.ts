@@ -6,7 +6,7 @@ import { decideWikidataMatch } from "../core/wikidata/rebuild.ts";
 import { rescoreGames } from "../core/scoring/rebuild.ts";
 import { run } from "./run.ts";
 
-const [action, id, game, ...words] = process.argv.slice(2);
+const [action, id = "", game = "", ...words] = process.argv.slice(2);
 const usage = `Use:
   npm run match -- list                             Steam ids that wait for a decision
   npm run match -- list wikidata                    Wikidata items that wait for a decision
@@ -14,17 +14,17 @@ const usage = `Use:
   npm run match -- reject <id> <game id> <reason>   It is not this game
 The id is a Steam app such as 620 or a Wikidata item such as Q279446.
 The game id is the number in the address of the game's page.`;
-const isItem = /^Q[1-9]\d*$/.test(id ?? "");
-const canDecide = (action === "verify" || action === "reject") && (isItem || /^\d+$/.test(id ?? "")) && /^\d+$/.test(game ?? "") && words.length > 0;
+const isItem = /^Q[1-9]\d*$/.test(id);
+const canDecide = (action === "verify" || action === "reject") && (isItem || /^\d+$/.test(id)) && /^\d+$/.test(game) && words.length > 0;
 
-if (!canDecide && !(action === "list" && (id === undefined || id === "wikidata"))) {
+if (!canDecide && !(action === "list" && (id === "" || id === "wikidata"))) {
   console.error(usage);
   process.exit(2);
 }
 
 await run(async ({ sql, log }) => {
   if (action === "list") {
-    const source = id ?? "steam";
+    const source = id || "steam";
     const waiting = await sql<{ id: string; game: number; name: string; reason: string; all: number }[]>`
       select e.external_id as id, g.id as game, g.name, e.reason, count(*) over ()::int as all from external_ids e
       join games g on g.id = e.game_id
@@ -36,14 +36,14 @@ await run(async ({ sql, log }) => {
   }
   const gameId = Number(game);
   const chosen = await readGame(sql, gameId);
-  if (isItem && !(await isKnownItem(sql, id!))) throw new Error(`We haven't read ${id} from Wikidata. New items come with \`npm run wikidata\`.`);
+  if (isItem && !(await isKnownItem(sql, id))) throw new Error(`We haven't read ${id} from Wikidata. New items come with \`npm run wikidata\`.`);
   const at = new Date();
   await sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(${LOCK.calculation})`;
     const decision = action === "verify" ? "verified" : "rejected";
-    if (isItem) return decideWikidataMatch(tx, { item: id!, gameId, decision, reason: words.join(" "), at });
+    if (isItem) return decideWikidataMatch(tx, { item: id, gameId, decision, reason: words.join(" "), at });
     const affected = await decideSteamMatch(tx, {
-      appId: id!,
+      appId: id,
       gameId,
       decision,
       reason: words.join(" "),

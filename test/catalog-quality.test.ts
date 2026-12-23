@@ -1,5 +1,5 @@
 import { describe, expect, onTestFinished, test } from "vitest";
-import { isOverLimit, gotWorse, keepAudit, runAudit } from "../core/audit/audit.ts";
+import { isOverLimit, gotWorse, keepAudit, runAudit } from "../core/audit/index.ts";
 import { LIMITS } from "../core/audit/limits.ts";
 import { readFamousGames, readPlatformYears, readSearches } from "../core/audit/lists.ts";
 import { CORRECTIONS } from "../core/catalog/corrections.ts";

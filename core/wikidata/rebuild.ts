@@ -107,13 +107,13 @@ const describedBy = (row: ClaimRow, dated: DatedGames): DatedGame[] =>
  */
 function toOriginal(claims: ClaimRow[], dated: DatedGames): ClaimRow[] {
   const [claim] = claims;
-  if (claims.some((row) => row.isOriginal || row.decidedByPerson || (sameName(row) && row.yearsApart === 0))) return claims;
-  const described = describedBy(claim!, dated);
+  if (!claim || claims.some((row) => row.isOriginal || row.decidedByPerson || (sameName(row) && row.yearsApart === 0))) return claims;
+  const described = describedBy(claim, dated);
   const related = described.filter((game) => claims.some((row) => row.family === game.family));
   const [original, ...others] = related.length > 0 ? related : described;
   if (!original || others.length > 0) return claims;
   const { year: _, ...game } = original;
-  return [{ ...claim!, ...game, byIgdb: false, bySteam: false, byVersion: true, yearsApart: 0 }];
+  return [{ ...claim, ...game, byIgdb: false, bySteam: false, byVersion: true, yearsApart: 0 }];
 }
 
 function hasNamesake(row: ClaimRow, dated: DatedGames): boolean {

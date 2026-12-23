@@ -11,14 +11,14 @@ import { importsOf } from "./imports.ts";
  */
 const DOORS: Record<string, string[]> = {
   // The pages' whole way into the catalog, and what a name or an address is.
-  catalog: ["game", "names", "overview", "query", "rebuild", "search", "releases", "spelling", "foldings"],
+  catalog: ["game", "names", "overview", "query", "rebuild", "search", "releases", "spelling", "foldings", "same-game", "corrections"],
   db: ["client", "locks", "migrate", "backup"],
   // `query` also runs in the browser, which must not load the rest. `memory` has the fingerprints for whoever compares by themselves.
   feel: ["index", "query", "similar", "memory"],
   fingerprint: ["answer", "backup", "calls", "definition", "hand-in", "lists", "progress", "runner", "settle", "start", "work", "games", "missing"],
   igdb: ["check", "client", "import", "scene", "shapes", "store", "terms"],
   matching: ["rebuild", "steam"],
-  scoring: ["observations", "rebuild", "score", "words"],
+  scoring: ["observations", "rebuild", "score", "votes", "words"],
   similarity: ["noise", "reason", "rebuild", "similar"],
   steam: ["client", "sync"],
   taste: ["ask", "match", "proof", "strands", "taste", "verdicts", "wall"],

@@ -132,7 +132,7 @@ export function scoreGame(values: SourceValue[], model: ScoreModel): GameScore |
 function rankOf(critics: number | null, players: number | null, sources: CountedSource[], model: ScoreModel): number | null {
   if (critics === null && players === null) return null;
   const [ofCritics, ofPlayers] = [averageSide("critics", model), averageSide("players", model)];
-  const likely = (critics ?? ofCritics + SHARED * (players! - ofPlayers)) + (players ?? ofPlayers + SHARED * (critics! - ofCritics));
+  const likely = (critics ?? ofCritics + SHARED * ((players ?? ofPlayers) - ofPlayers)) + (players ?? ofPlayers + SHARED * ((critics ?? ofCritics) - ofCritics));
   const usual = ofCritics + ofPlayers;
   const heard = sources.reduce((sum, source) => sum + (source.counted === null ? 0 : source.votes / averageVotesOf(source)), 0);
   return (usual + (likely - usual) * (heard / (heard + 1))) / 2;
