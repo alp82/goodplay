@@ -7,6 +7,8 @@ export { PLENTY };
 
 /** Rows of `withAll` that are kept. The same well-known games are what most people talk about. */
 const KEPT = 400;
+/** So many games are compared with all others before somebody else has a turn. */
+const AT_ONCE = 40;
 
 /**
  * Every game as an arrow from the middle of all games. Where a game has more of
@@ -17,121 +19,110 @@ const KEPT = 400;
  *
  * `Likeness` compares two games from an empty corner instead, which is right
  * for "what is like this one". A taste asks what sets somebody's games apart.
+ * What it says about two games is all that is needed here too: moving the
+ * corner to the middle only takes three numbers for each game.
  */
 export class TasteSpace {
   readonly feel: Feel;
-  /** The aspects that count, by their column in the fingerprints. */
-  readonly columns: number[];
   readonly size: number;
-  /** A row for each game, of the length 1. */
-  readonly #arrows: Float32Array;
+  /** How long each game's arrow is from the empty corner, and how far it goes the way of the average game. */
+  readonly #lengths: Float64Array;
+  readonly #towards: Float64Array;
+  /** What brings the arrow from the middle to the length 1. */
+  readonly #scales: Float64Array;
+  /** The average game's own arrow, multiplied by itself. */
+  #average = 0;
   readonly #kept = new Map<number, Float32Array>();
 
   constructor(feel: Feel) {
     const { prints, common, likeness } = feel;
+    const { size, values, aspects } = prints;
     this.feel = feel;
-    this.size = prints.size;
-    this.columns = prints.aspects.flatMap((_, column) => (likeness.weight(column) > 0 ? [column] : []));
-    const width = this.columns.length;
-    const roots = this.columns.map((column) => Math.sqrt(likeness.weight(column)));
-    const usual = this.columns.map((column) => common.usual[column]!);
-    this.#arrows = new Float32Array(this.size * width);
-    for (let row = 0; row < this.size; row += 1) {
-      const [from, to] = [row * prints.aspects.length, row * width];
-      let length = 0;
-      for (let index = 0; index < width; index += 1) {
-        const value = prints.values[from + this.columns[index]!]!;
+    this.size = size;
+    [this.#lengths, this.#towards, this.#scales] = [new Float64Array(size), new Float64Array(size), new Float64Array(size)];
+    const columns = Uint16Array.from(aspects.keys()).filter((column) => likeness.weight(column) > 0);
+    const weights = Float64Array.from(columns, (column) => likeness.weight(column));
+    const usual = Float64Array.from(columns, (column) => common.usual[column]!);
+    for (let index = 0; index < columns.length; index += 1) this.#average += weights[index]! * usual[index]! ** 2;
+    for (let row = 0; row < size; row += 1) {
+      const start = row * aspects.length;
+      let [length, towards] = [0, 0];
+      for (let index = 0; index < columns.length; index += 1) {
+        const value = values[start + columns[index]!]!;
+        if (value === 0) continue;
         // What nobody could judge counts as in the average game.
-        const part = value === UNKNOWN ? 0 : roots[index]! * (STRENGTH[value]! - usual[index]!);
-        this.#arrows[to + index] = part;
-        length += part * part;
+        const strength = value === UNKNOWN ? usual[index]! : STRENGTH[value]!;
+        length += weights[index]! * strength * strength;
+        towards += weights[index]! * strength * usual[index]!;
       }
-      const scale = length > 0 ? 1 / Math.sqrt(length) : 0;
-      for (let index = 0; index < width; index += 1) this.#arrows[to + index]! *= scale;
+      const fromTheMiddle = length - 2 * towards + this.#average;
+      this.#lengths[row] = Math.sqrt(length);
+      this.#towards[row] = towards;
+      this.#scales[row] = fromTheMiddle > 0 ? 1 / Math.sqrt(fromTheMiddle) : 0;
     }
   }
 
   /** How much each game points the way of this one, from -1 to 1, by row. */
   withAll(row: number): Float32Array {
-    let all = this.#kept.get(row);
-    if (all) this.#kept.delete(row);
-    else all = this.#compare(row);
-    // Whatever was asked for last goes to the end, and the first one falls out.
-    this.#kept.set(row, all);
-    if (this.#kept.size > KEPT) this.#kept.delete(this.#kept.keys().next().value!);
+    const all = this.#kept.get(row) ?? this.#compare([row])[0]!;
+    this.#keep(row, all);
     return all;
   }
 
   /**
    * Compares these games with all others beforehand, so that they are at hand
-   * right after. New fingerprints make all of that necessary again. For
-   * somebody with many games it takes a while, and the server goes on with other
-   * answers after each game. A single answer needs several such turns.
+   * right after. New fingerprints make all of that necessary again. Whoever is
+   * no longer waited for stops after a few games.
    */
-  async compareAhead(rows: number[]): Promise<void> {
-    for (const row of rows.slice(-KEPT)) {
-      const isNew = !this.#kept.has(row);
-      this.withAll(row);
-      if (isNew) await setImmediate();
+  async compareAhead(rows: number[], signal?: AbortSignal): Promise<void> {
+    const wanted = rows.slice(-KEPT);
+    // What is there already must not fall out while the others come in.
+    for (const row of wanted) if (this.#kept.has(row)) this.withAll(row);
+    const missing = wanted.filter((row) => !this.#kept.has(row));
+    for (let start = 0; start < missing.length; start += AT_ONCE) {
+      const some = missing.slice(start, start + AT_ONCE);
+      for (const [index, all] of this.#compare(some).entries()) this.#keep(some[index]!, all);
+      await setImmediate();
+      signal?.throwIfAborted();
     }
   }
 
   /** The same as if these aspects were average in every game. */
   withAllBut(row: number, columns: number[]): Float32Array {
-    const width = this.columns.length;
-    const indexes = columns.flatMap((column) => (this.columns.includes(column) ? [this.columns.indexOf(column)] : []));
-    if (indexes.length === 0) return this.withAll(row);
+    const counted = columns.filter((column) => this.feel.likeness.weight(column) > 0);
+    if (counted.length === 0) return this.withAll(row);
     const all = this.withAll(row).slice();
-    for (const index of indexes) {
-      const own = this.#arrows[row * width + index]!;
-      for (let other = 0; other < this.size; other += 1) all[other]! -= own * this.#arrows[other * width + index]!;
+    for (const column of counted) {
+      const own = this.#part(row, column);
+      for (let other = 0; other < this.size; other += 1) all[other]! -= own * this.#part(other, column);
     }
     return all;
   }
 
   between(a: number, b: number): number {
-    return this.#kept.get(a)?.[b] ?? this.#kept.get(b)?.[a] ?? this.#multiply(a, b);
+    return this.#kept.get(a)?.[b] ?? this.#kept.get(b)?.[a] ?? this.#fromTheMiddle(this.feel.likeness.between(a, b), a, b);
   }
 
-  /** Four games at a time, which takes half as long as one after the other. */
-  #compare(row: number): Float32Array {
-    const { size } = this;
-    const width = this.columns.length;
-    const arrows = this.#arrows;
-    const own = arrows.slice(row * width, (row + 1) * width);
-    const all = new Float32Array(size);
-    const inFours = size - (size % 4);
-    for (let other = 0; other < inFours; other += 4) {
-      const first = other * width;
-      const second = first + width;
-      const third = second + width;
-      const fourth = third + width;
-      let a = 0;
-      let b = 0;
-      let c = 0;
-      let d = 0;
-      for (let index = 0; index < width; index += 1) {
-        const part = own[index]!;
-        a += part * arrows[first + index]!;
-        b += part * arrows[second + index]!;
-        c += part * arrows[third + index]!;
-        d += part * arrows[fourth + index]!;
-      }
-      all[other] = a;
-      all[other + 1] = b;
-      all[other + 2] = c;
-      all[other + 3] = d;
-    }
-    for (let other = inFours; other < size; other += 1) all[other] = this.#multiply(row, other);
-    return all;
+  /** Whatever was asked for last goes to the end, and the first one falls out. */
+  #keep(row: number, all: Float32Array): void {
+    this.#kept.delete(row);
+    this.#kept.set(row, all);
+    if (this.#kept.size > KEPT) this.#kept.delete(this.#kept.keys().next().value!);
   }
 
-  #multiply(a: number, b: number): number {
-    const width = this.columns.length;
-    const arrows = this.#arrows;
-    let sum = 0;
-    for (let index = 0, x = a * width, y = b * width; index < width; index += 1, x += 1, y += 1) sum += arrows[x]! * arrows[y]!;
-    return sum;
+  #compare(rows: number[]): Float32Array[] {
+    return this.feel.likeness.withEach(rows).map((all, index) => all.map((likeness, other) => this.#fromTheMiddle(likeness, rows[index]!, other)));
+  }
+
+  /** What a likeness from the empty corner is when one looks from the middle of all games. */
+  #fromTheMiddle(likeness: number, a: number, b: number): number {
+    return this.#scales[a]! * this.#scales[b]! * (likeness * this.#lengths[a]! * this.#lengths[b]! - this.#towards[a]! - this.#towards[b]! + this.#average);
+  }
+
+  /** How far a game's arrow goes in the direction of one aspect. */
+  #part(row: number, column: number): number {
+    const { prints, likeness } = this.feel;
+    return this.#scales[row]! * (likeness.standsOut(row, column) / Math.sqrt(likeness.weight(column)));
   }
 }
 

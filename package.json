@@ -28,6 +28,7 @@
     "taste": "node cli/taste.ts",
     "demo": "node cli/demo.ts",
     "bench": "node cli/bench.ts",
+    "load": "node cli/load.ts",
     "verify": "node verify/main.ts",
     "holes": "node verify/holes.ts",
     "lint": "node verify/lint.ts",
