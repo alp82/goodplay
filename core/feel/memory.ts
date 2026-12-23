@@ -8,7 +8,12 @@ import { Likeness } from "./likeness.ts";
 export interface Feel {
   prints: Fingerprints;
   likeness: Likeness;
+  /** How many games have each aspect. */
+  games: number[];
 }
+
+/** From this score on a game has an aspect: one notices it now and then. */
+export const NOTICED = 3;
 
 /** New fingerprints show up after this time, in milliseconds. */
 const LOOK_AGAIN_AFTER = 10_000;
@@ -75,5 +80,13 @@ async function look(sql: Database, own: Kept): Promise<void> {
     from fingerprints where version = ${version} and game_id = any(${changed}::int[])`;
   for (const row of rows) own.known.set(row.gameId, row);
   const prints = new Fingerprints(own.list, [...own.known.values()]);
-  own.feel = prints.size > 0 ? { prints, likeness: new Likeness(prints) } : null;
+  own.feel = prints.size > 0 ? feelOf(prints) : null;
+}
+
+export function feelOf(prints: Fingerprints): Feel {
+  const games = prints.aspects.map(() => 0);
+  for (let row = 0; row < prints.size; row += 1) {
+    for (let column = 0; column < games.length; column += 1) if ((prints.value(row, column) ?? 0) >= NOTICED) games[column]! += 1;
+  }
+  return { prints, likeness: new Likeness(prints), games };
 }

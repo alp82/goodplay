@@ -3,7 +3,8 @@ import { PAGE_SIZE } from "../catalog/query.ts";
 import type { Database } from "../db/client.ts";
 import { HIGHEST_SCORE } from "../fingerprint/definition.ts";
 import type { Aspect } from "./aspects.ts";
-import { type Feel, readFeel } from "./memory.ts";
+import { type FeelIdea, ideasFor } from "./ideas.ts";
+import { type Feel, NOTICED, readFeel } from "./memory.ts";
 import type { FeelQuery } from "./query.ts";
 
 /** Why a game was found: one aspect of it, and what it has to do with the search. */
@@ -11,7 +12,7 @@ export interface FeelReason extends Aspect {
   /**
    * - shared: a start game has it too
    * - more: it was wanted, and this game has it
-   * - less: it was unwanted, and this game has little or nothing of it
+   * - less: less of it was wanted, and this game has little or nothing of it
    */
   because: "shared" | "more" | "less";
   /** How much of it the game has, from 0 to 10. Null for a flag or a choice. */
@@ -23,8 +24,10 @@ export interface FeelResult extends GameCard {
   fit: number;
   /** Two or three, the one that made the most difference first. */
   reasons: FeelReason[];
-  /** What was wanted and is hardly there, or was unwanted and is. Often empty. */
+  /** What was wanted and is hardly there. Often empty. */
   lacks: Aspect[];
+  /** Wishes that nobody could judge for this game, most of all what should never be there. Often empty. */
+  unsure: Aspect[];
 }
 
 export interface FeelPage {
@@ -37,12 +40,20 @@ export interface FeelPage {
   /** The wishes as words. An address that the list doesn't have is left out. */
   more: Aspect[];
   less: Aspect[];
+  never: Aspect[];
+  /**
+   * What to ask for next, the best idea first: aspects that divide these
+   * results, and with start games also what could be turned down from there.
+   * With an empty search, good places to begin.
+   */
+  ideas: FeelIdea[];
   /** How many games could have been found: those with a fingerprint. */
   searched: number;
 }
 
 const MOST_RESULTS = 240;
 const MOST_REASONS = 3;
+const MOST_IDEAS = 8;
 const LEAST_FIT = 30;
 /** A wish is granted from this score on. */
 const PLENTY = 7;
@@ -51,22 +62,25 @@ const PLENTY = 7;
 export async function findByFeel(sql: Database, query: FeelQuery): Promise<FeelPage> {
   const feel = await readFeel(sql);
   const like = await readStartGames(sql, feel, query.like);
-  const empty: FeelPage = { games: [], total: 0, pageCount: 0, like: like.map(({ row: _, ...game }) => game), more: [], less: [], searched: feel?.prints.size ?? 0 };
+  const empty: FeelPage = { games: [], total: 0, pageCount: 0, like: like.map(({ row: _, ...game }) => game), more: [], less: [], never: [], ideas: [], searched: feel?.prints.size ?? 0 };
   if (!feel) return empty;
   const { prints, likeness } = feel;
   const columns = (addresses: string[]) => addresses.flatMap((address) => prints.column.get(address) ?? []);
-  const [more, less] = [columns(query.more), columns(query.less)];
-  const wishes = { more: more.map((column) => prints.aspects[column]!), less: less.map((column) => prints.aspects[column]!) };
+  const [more, less, never] = [columns(query.more), columns(query.less), columns(query.never)];
+  const asked = [...more, ...less, ...never];
+  const named = (list: number[]) => list.map((column) => prints.aspects[column]!);
+  const wishes = { more: named(more), less: named(less), never: named(never) };
   const starts = like.flatMap(({ row }) => (row === null ? [] : [row]));
-  if (starts.length + more.length + less.length === 0) return { ...empty, ...wishes };
+  if (starts.length + asked.length === 0) {
+    return { ...empty, ideas: ideasFor(feel, prints.gameIds.map((_, row) => row), { starts, asked, count: MOST_IDEAS }) };
+  }
 
   const allowed = await readAllowed(sql, feel, query);
   const own = new Set(starts);
   const found: { row: number; fit: number }[] = [];
   for (const row of allowed.keys()) {
-    if (own.has(row)) continue;
+    if (own.has(row) || never.some((column) => (prints.value(row, column) ?? 0) >= NOTICED)) continue;
     const parts: number[] = starts.map((start) => likeness.between(start, row));
-    let excluded = false;
     for (const column of more) {
       const value = prints.value(row, column) ?? HIGHEST_SCORE / 4;
       const base = Math.max(0, ...starts.map((start) => prints.value(start, column) ?? 0));
@@ -74,11 +88,9 @@ export async function findByFeel(sql: Database, query: FeelQuery): Promise<FeelP
     }
     for (const column of less) {
       const value = prints.value(row, column);
-      if (prints.aspects[column]!.kind !== "score" && value === HIGHEST_SCORE) excluded = true;
       parts.push(1 - (value ?? HIGHEST_SCORE / 4) / HIGHEST_SCORE);
     }
-    if (excluded) continue;
-    const fit = 100 * (parts.reduce((sum, part) => sum + part, 0) / parts.length);
+    const fit = parts.length === 0 ? 100 : 100 * (parts.reduce((sum, part) => sum + part, 0) / parts.length);
     if (fit >= LEAST_FIT) found.push({ row, fit });
   }
   found.sort((a, b) => b.fit - a.fit || a.row - b.row);
@@ -86,7 +98,7 @@ export async function findByFeel(sql: Database, query: FeelQuery): Promise<FeelP
   const shown = found.slice(0, total).slice((query.page - 1) * PAGE_SIZE, query.page * PAGE_SIZE);
   const cards = await readCards(sql, shown.map(({ row }) => allowed.get(row)!));
   return {
-    ...empty, ...wishes, total, pageCount: Math.ceil(total / PAGE_SIZE),
+    ...empty, ...wishes, ideas: ideasFor(feel, found.map(({ row }) => row), { starts, asked, count: MOST_IDEAS }), total, pageCount: Math.ceil(total / PAGE_SIZE),
     games: shown.flatMap(({ row, fit }) => {
       const card = cards.get(allowed.get(row)!);
       if (!card) return [];
@@ -103,8 +115,9 @@ export async function findByFeel(sql: Database, query: FeelQuery): Promise<FeelP
         .toSorted((a, b) => b.weight - a.weight)
         .map(({ column }) => reason(column, "shared"));
       const reasons = [...new Map([...granted, ...shared].map((one) => [one.address, one])).values()].slice(0, MOST_REASONS);
-      const lacks = more.filter((column) => prints.value(row, column) !== null && prints.value(row, column)! <= 2).map((column) => prints.aspects[column]!);
-      return [{ ...card, fit: Math.round(fit), reasons, lacks }];
+      const lacks = named(more.filter((column) => (prints.value(row, column) ?? HIGHEST_SCORE) < NOTICED));
+      const unsure = named(asked.filter((column) => prints.value(row, column) === null));
+      return [{ ...card, fit: Math.round(fit), reasons, lacks, unsure }];
     }),
   };
 }
