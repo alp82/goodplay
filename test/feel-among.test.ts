@@ -57,4 +57,47 @@ describe("which games a sentence means at all", () => {
   test("and of two platforms neither, because the search knows one", () => {
     expect(read("racing on pc or switch")).toEqual(["", "racing on pc or switch"]);
   });
+
+  test.each([
+    ["something cozy for two on one couch", "two-on-one-screen"],
+    ["split screen with my son", "two-on-one-screen"],
+    ["split screen with my 7 year old son", "two-on-one-screen"],
+    ["co-op for 2 on the couch, not too hard", "two-on-one-screen"],
+    ["arpg with deep skill trees, couch coop for me and my gf", "two-on-one-screen"],
+    ["two players on one sofa, she never plays, I play sometimes", "two-on-one-screen"],
+    ["my husband and I on one tv", "two-on-one-screen"],
+    ["puzzles for couples on the couch", "two-on-one-screen"],
+    ["not online but on the same screen with my little brother", "two-on-one-screen"],
+    ["4 player couch party games", "four-on-one-screen"],
+    ["split screen with my wife and two kids", "four-on-one-screen"],
+    ["local co-op for 3", "four-on-one-screen"],
+    ["racing online with my best friend", "two-online"],
+    ["no split screen, for two online", "two-online"],
+    ["a shooter online with four friends", "four-online"],
+    ["me and two friends, over the internet", "four-online"],
+    ["a story about four friends, online co-op for two", "two-online"],
+    // Places that need two at least by their own word.
+    ["couch coop thats actually goated", "two-on-one-screen"],
+    ["split screen racing", "two-on-one-screen"],
+    ["split screen with my wife and kids", "two-on-one-screen"],
+    ["co-op on the couch, nothing scary", "two-on-one-screen"],
+    ["a game about four brothers, split screen", "two-on-one-screen"],
+    ["cute local co-op", "two-on-one-screen"],
+    ["survival with online co-op", "two-online"],
+    ["no split screen, but online co-op", "two-online"],
+  ])("by whom one plays with and where in '%s'", (text, play) => {
+    expect(findAmong(text, 2026)).toMatchObject({ play, rest: text });
+  });
+
+  test.each([
+    // Only whom, only where, or nobody knows how many.
+    "something for two", "escape rooms for two", "with my wife", "co-op", "online but not toxic", "online with friends", "something for my wife on the couch", "friends coming over tonight, on the couch",
+    // Where not to play, and two places at once.
+    "don't want to play online with my brother", "without always online, for two", "for two, on one couch or online",
+    "no split screen", "no split screen, an online shooter", "without local or online co-op", "local and online co-op",
+    // Somebody else is on the couch, or in the game.
+    "six weeks on the couch while my girlfriend is watching a movie", "a couple of hours on the couch", "a game about two brothers, online", "online for two hours", "alone on the couch",
+  ])("and in '%s' nobody says with how many and where", (text) => {
+    expect(findAmong(text, 2026).play).toBeNull();
+  });
 });

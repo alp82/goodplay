@@ -2,6 +2,7 @@ import type { Database } from "../db/client.ts";
 import type { Aspect } from "./aspects.ts";
 import { addressesFor, findDuration } from "./durations.ts";
 import { type Feel, readFeel } from "./memory.ts";
+import { findPeople } from "./people.ts";
 import { type Meaning, Vocabulary } from "./vocabulary.ts";
 
 /** An aspect with what a list of suggestions needs. */
@@ -27,8 +28,8 @@ export async function getAspects(sql: Database): Promise<{ key: string; label: s
 
 /**
  * The aspects that a few typed letters or words could mean, the best match
- * first. Misspellings are forgiven, and "ten minutes" finds how long one
- * sitting takes.
+ * first. Misspellings are forgiven, "ten minutes" finds how long one sitting
+ * takes, and "for two" how many play.
  */
 export async function findAspects(sql: Database, text: string, options: { count?: number } = {}): Promise<FoundAspect[]> {
   const feel = await readFeel(sql);
@@ -36,10 +37,10 @@ export async function findAspects(sql: Database, text: string, options: { count?
   const { count = SUGGESTIONS } = options;
   const asked = text.slice(0, MOST_TEXT);
   const duration = findDuration(asked);
-  const timed = duration ? addressesFor(duration).flatMap((address) => aspectAt(feel, address) ?? []) : [];
+  const counted = [...(duration ? addressesFor(duration) : []), ...findPeople(asked).map(({ address }) => address)].flatMap((address) => aspectAt(feel, address) ?? []);
   const rest = duration ? asked.replace(duration.words, " ") : asked;
   const found = vocabularyOf(feel).find(rest, count).map((meaning) => foundAs(feel, meaning));
-  return [...timed, ...found.filter(({ address }) => !timed.some((one) => one.address === address))].slice(0, count);
+  return [...counted, ...found.filter(({ address }) => !counted.some((one) => one.address === address))].slice(0, count);
 }
 
 /** The words depend on the list alone, and fingerprints come in all the time. */

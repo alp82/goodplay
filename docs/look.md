@@ -76,7 +76,7 @@ The first pill above the start page and the list of all games says "Alone or tog
 - **What nobody knows is a list of its own.** IGDB says of 34,000 more games that others can join, and names no place. Where it names one, the other is taken as a no: Rust is online, and isn't perhaps for one screen. So the line beside the title goes on: "2,506 games and 10,000+ perhaps". That is a link, and "2,506 for sure" leads back. Mixed into one list they would be most of it, and left out without a word the list would look complete.
 - **It is the first pill**, because on a phone only one fits beside "Pick one for me", and all others are a push away.
 - **The order is the second on a phone**, though it comes last on a wide screen. Whoever wants the best games shouldn't have to push past platforms, genres and years to "Highest score". Its left edge has to show at 390 pixels, or the row looks as if it ended there.
-- **"Find by feel" and "For you" have the same pill, without the second list.** Both already say "maybe" about something else: how a game feels, and whether it is for somebody. So their walls hang only games for sure.
+- **"Find by feel" and "For you" have the same pill, without the second list.** Both already say "maybe" about something else: how a game feels, and whether it is for somebody. So their walls hang only games for sure. A sentence on "Find by feel" sets it too, see [feel.md](feel.md).
 
 ## Awards
 
