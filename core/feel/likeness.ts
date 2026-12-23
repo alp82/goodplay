@@ -2,15 +2,16 @@ import { type Commonness, rowByRow, STRENGTH } from "./commonness.ts";
 import { type Fingerprints, UNKNOWN } from "./fingerprints.ts";
 import { weightOf } from "./weights.ts";
 
-/** Pairs of games that are compared to learn how alike any two are. */
+/** Pairs of games that are compared to learn how alike two of them usually are. */
 const SAMPLE = 10_000;
 /**
- * What a likeness means in points from 0 to 100, by the share of all pairs of
- * games that are less alike. Two games picked at random have nothing to do with
- * each other, and one in a thousand is what people call similar.
+ * What a likeness means in points from 0 to 100, by how far it is above that
+ * of two games picked at random, counted in standard deviations.
  */
-const POINTS: [share: number, points: number][] = [[0, 0], [0.5, 15], [0.9, 45], [0.99, 70], [0.999, 85]];
+const POINTS: [above: number, points: number][] = [[-2, 0], [0, 15], [1, 40], [2, 65], [3, 80], [4, 90]];
 const MOST_POINTS = 100;
+/** An aspect that hardly any game has counts as much as one of which the average game has this much. */
+const RAREST = 0.02;
 
 export interface Shared {
   column: number;
@@ -48,7 +49,7 @@ export class Likeness {
     this.#common = common;
     this.#weights = Float32Array.from(aspects, (aspect, column) => {
       const usual = common.usual[column]!;
-      return usual > 0 ? weightOf(prints.list, aspect) * Math.log(1 + size / (1 + size * usual)) : 0;
+      return usual > 0 ? weightOf(prints.list, aspect) * Math.log(1 + 1 / Math.max(usual, RAREST)) : 0;
     });
     this.#roots = this.#weights.map(Math.sqrt);
     const counted = aspects.flatMap((_, column) => (this.#weights[column]! > 0 ? [column] : []));
@@ -171,8 +172,10 @@ export class Likeness {
     const sample = Float32Array.from({ length: SAMPLE }, () => {
       const [a, b] = [pick(), pick()];
       return this.between(a, a === b ? (b + 1) % size : b);
-    }).toSorted();
-    const steps = POINTS.map(([share, points]): [number, number] => [share === 0 ? 0 : sample[Math.floor(share * (SAMPLE - 1))]!, points]);
-    return [...steps, [1, MOST_POINTS]];
+    });
+    const mean = sample.reduce((sum, one) => sum + one, 0) / SAMPLE;
+    const deviation = Math.sqrt(sample.reduce((sum, one) => sum + (one - mean) ** 2, 0) / SAMPLE);
+    const steps = POINTS.map(([above, points]): [number, number] => [mean + above * deviation, points]);
+    return [...steps.filter(([likeness]) => likeness < 1), [1, MOST_POINTS]];
   }
 }

@@ -2,11 +2,11 @@ import { PAGE_SIZE } from "../catalog/query.ts";
 import { cardColumns, type GameCard, readFilter } from "../catalog/search.ts";
 import type { Database } from "../db/client.ts";
 import type { Aspect } from "./aspects.ts";
-import { pickTelling } from "./correlation.ts";
 import { type Fingerprints, NOTICED } from "./fingerprints.ts";
 import { type FeelIdea, ideasFor } from "./ideas.ts";
 import { type Feel, readFeel } from "./memory.ts";
 import type { FeelQuery } from "./query.ts";
+import { tellShared } from "./shared.ts";
 import { granted, type Wish } from "./wishes.ts";
 
 /** Why a game was found: one aspect of it, and what it has to do with the search. */
@@ -56,8 +56,9 @@ export interface FeelPage {
 const MOST_RESULTS = 240;
 const MOST_REASONS = 3;
 const MOST_IDEAS = 8;
-/** Games below this don't fit. */
-const LEAST_FIT = 40;
+/** Games below this don't fit. When hardly any game does, those that come closest fill the first page. */
+const LEAST_FIT = 45;
+const CLOSEST_FIT = 20;
 /** Results from one series, and from the series of a start game, which somebody who names it already knows. */
 const PER_SERIES = 3;
 const PER_OWN_SERIES = 2;
@@ -70,8 +71,6 @@ const LEAST_ALIKE_SHARE = 0.6;
 /** From here on a wish is granted, and below that it is as good as ignored. */
 const GRANTED = 0.6;
 const IGNORED = 0.3;
-/** A shared aspect is only a reason when both games have a good deal of it. */
-const WORTH_NAMING = 5;
 
 /** Finds the games that feel as wished. The best fit comes first, and of two that fit the same the better known one. */
 export async function findByFeel(sql: Database, query: FeelQuery): Promise<FeelPage> {
@@ -153,9 +152,11 @@ function rank({ prints, common, likeness }: Feel, { allowed, starts, wishes, nev
     }
     const parts = share + wishes.length;
     const fit = parts === 0 ? 100 : Math.round((100 * sum) / parts);
-    if (fit >= LEAST_FIT) found.push({ row, id, fit, popularity });
+    if (fit >= CLOSEST_FIT) found.push({ row, id, fit, popularity });
   }
-  return found.toSorted((a, b) => b.fit - a.fit || b.popularity - a.popularity || a.id - b.id);
+  return found
+    .toSorted((a, b) => b.fit - a.fit || b.popularity - a.popularity || a.id - b.id)
+    .filter(({ fit }, place) => fit >= LEAST_FIT || place < PAGE_SIZE);
 }
 
 /** How much of it the start games have. Of several, the one with the most counts. */
@@ -170,27 +171,19 @@ function beforeOf(prints: Fingerprints, starts: number[], column: number): numbe
  * With start games at least one reason is about them.
  */
 function explain(feel: Feel, row: number, starts: number[], wishes: Wish[]): FeelReason[] {
-  const { prints, common, likeness } = feel;
+  const { prints, common } = feel;
   const grants = wishes
     .flatMap((wish) => {
       const score = prints.value(row, wish.column);
-      if (score === null || granted({ ...wish, before: null }, score) < GRANTED) return [];
+      if (score === null || granted(wish, score) < GRANTED) return [];
       return [{ column: wish.column, because: wish.turn, weight: granted(wish, score) - granted(wish, common.average[wish.column]!) }];
     })
     .toSorted((a, b) => b.weight - a.weight)
     .slice(0, starts.length > 0 ? MOST_REASONS - 1 : MOST_REASONS);
-  const shared = new Map<number, number>();
-  for (const start of starts) {
-    for (const { column, weight } of likeness.shared(start, row)) {
-      const least = Math.min(prints.value(start, column)!, prints.value(row, column)!);
-      if (least >= WORTH_NAMING && !wishes.some((wish) => wish.column === column)) shared.set(column, (shared.get(column) ?? 0) + weight);
-    }
-  }
-  const candidates = [...shared].map(([column, weight]) => ({ column, weight, because: "shared" as const }));
-  const telling = pickTelling(prints, candidates.toSorted((a, b) => b.weight - a.weight).slice(0, 30), {
-    count: MOST_REASONS - grants.length, perGroup: 1, said: grants.map(({ column }) => column),
+  const telling = starts.length === 0 ? [] : tellShared(feel, starts, row, {
+    count: MOST_REASONS - grants.length, said: grants.map(({ column }) => column), without: wishes.map(({ column }) => column),
   });
-  return [...grants, ...telling].map(({ column, because }) => {
+  return [...grants, ...telling.map((column) => ({ column, because: "shared" as const }))].map(({ column, because }) => {
     const aspect = prints.aspects[column]!;
     return { ...aspect, because, score: aspect.kind === "score" ? prints.value(row, column) : null };
   });
