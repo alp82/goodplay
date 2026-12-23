@@ -4,14 +4,55 @@ import { NETWORK_HEADER } from "./account/network.ts";
 
 /** A page that isn't there by then is hardly coming, and trying again is quicker. */
 const LONGEST = 8_000;
-/** At 90 pages a second whoever is last waits about two seconds. More would only wait longer, and then get nothing. */
-const MOST_AT_ONCE = 200;
-/** A browser asks for two or three at once. Whoever is behind one address with many others still gets through. */
-const MOST_FOR_ONE = 24;
 /** Seconds. */
 export const TRY_AGAIN_AFTER = 5;
 
-const turnedAway = (status: 429 | 503) => data(null, { status, headers: { "Retry-After": String(TRY_AGAIN_AFTER), "Cache-Control": "no-store" } });
+interface Limits {
+  /** Milliseconds that anybody waits. */
+  longest: number;
+  /** So many are here, waiting or with their answer being made. The next one is turned away at once. */
+  atOnce: number;
+  /** So many answers are made at the same time. More would only take turns, and all of them come later. */
+  atWork: number;
+  /** The same two for one network. Whoever asks for everything at once waits behind themselves, and not in front of others. */
+  forOne: number;
+  forOneAtWork: number;
+}
+
+/** At 100 pages a second whoever is last waits about two seconds. A browser asks for two or three at once, and many people can be behind one address. */
+const PAGES: Limits = { longest: LONGEST, atOnce: 200, atWork: 16, forOne: 24, forOneAtWork: 2 };
+/** A name that somebody types costs the database as much as five pages. So these have a line of their own, and leave it time for the others. */
+const SEARCHES: Limits = { longest: LONGEST, atOnce: 60, atWork: 4, forOne: 12, forOneAtWork: 2 };
+
+const LATER = { "Retry-After": String(TRY_AGAIN_AFTER), "Cache-Control": "no-store" };
+const turnedAway = (status: 429 | 503) => data(null, { status, headers: LATER });
+
+/** There is no place for somebody, which is clear before anything was done for them. */
+export class NoPlace extends Error {
+  readonly status: 429 | 503;
+
+  constructor(status: 429 | 503) {
+    super("There is no place");
+    this.status = status;
+  }
+}
+
+/** Always the same few letters, because making a whole page for each of thousands is what they would need to bring the site down. */
+const FULL = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Too busy right now - Goodplay</title>
+<style>body{display:grid;place-content:center;justify-items:center;min-height:90vh;background:#17111f;color:#f4eefb;font:1.125rem/1.5 system-ui,sans-serif;text-align:center}a{padding:.75rem 1.5rem;border-radius:.5rem;background:#f4eefb;color:#17111f;font-weight:700;text-decoration:none}</style>
+<h1>Goodplay is too busy right now</h1>
+<a href="">Try again</a>
+`;
+const FULL_HEADERS = { ...LATER, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" };
+
+interface Place {
+  network: string | null;
+  begin: () => void;
+}
 
 /**
  * Everybody who waits for an answer. Nobody waits for ever, and no more wait
@@ -20,44 +61,93 @@ const turnedAway = (status: 429 | 503) => data(null, { status, headers: { "Retry
  * database would have more and more to do for people who have left.
  */
 export class Crowd {
-  readonly #limits: { longest: number; atOnce: number; forOne: number };
-  readonly #from = new Map<string, number>();
-  #waiting = 0;
+  readonly #limits: Limits;
+  readonly #from = new Map<string | null, { here: number; atWork: number }>();
+  readonly #line: Place[] = [];
+  #here = 0;
+  #atWork = 0;
 
-  constructor({ longest = LONGEST, atOnce = MOST_AT_ONCE, forOne = MOST_FOR_ONE } = {}) {
-    this.#limits = { longest, atOnce, forOne };
+  constructor(limits: Partial<Limits> = {}) {
+    this.#limits = { ...PAGES, ...limits };
   }
 
-  /** `network` is null for whoever can't be told apart. */
-  async serve<Answer>(network: string | null, make: () => Promise<Answer>): Promise<Answer> {
-    const { longest, atOnce, forOne } = this.#limits;
-    if (network !== null && (this.#from.get(network) ?? 0) >= forOne) throw turnedAway(429);
-    if (this.#waiting >= atOnce) throw turnedAway(503);
-    this.#count(network, 1);
-    const made = make().finally(() => this.#count(network, -1));
-    let timer: NodeJS.Timeout | undefined;
-    const tooLate = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(turnedAway(503)), longest);
+  /** `network` is null for whoever can't be told apart. `gone` ends when nobody waits any more. */
+  serve<Answer>(network: string | null, make: () => Promise<Answer>, gone?: AbortSignal): Promise<Answer> {
+    const { atOnce, forOne, longest } = this.#limits;
+    if (this.#here >= atOnce) return Promise.reject(new NoPlace(503));
+    if (network !== null && this.#of(network).here >= forOne) return Promise.reject(new NoPlace(429));
+    this.#here += 1;
+    this.#of(network).here += 1;
+    return new Promise((resolve, reject) => {
+      const giveUp = () => {
+        const at = this.#line.indexOf(place);
+        if (at >= 0) {
+          this.#line.splice(at, 1);
+          this.#leave(network);
+        }
+        reject(turnedAway(503));
+      };
+      const timer = setTimeout(giveUp, longest);
+      gone?.addEventListener("abort", giveUp, { once: true });
+      const begin = async () => {
+        this.#atWork += 1;
+        this.#of(network).atWork += 1;
+        try {
+          resolve(await make());
+        } catch (error) {
+          reject(error);
+        } finally {
+          clearTimeout(timer);
+          this.#atWork -= 1;
+          this.#of(network).atWork -= 1;
+          this.#leave(network);
+          this.#goOn();
+        }
+      };
+      const place: Place = { network, begin: () => void begin() };
+      this.#line.push(place);
+      this.#goOn();
     });
-    return Promise.race([made, tooLate]).finally(() => clearTimeout(timer));
   }
 
-  #count(network: string | null, by: 1 | -1): void {
-    this.#waiting += by;
-    if (network === null) return;
-    const now = (this.#from.get(network) ?? 0) + by;
-    if (now > 0) this.#from.set(network, now);
-    else this.#from.delete(network);
+  /** The first in line whose network isn't at work with enough already. */
+  #goOn(): void {
+    const { atWork, forOneAtWork } = this.#limits;
+    while (this.#atWork < atWork) {
+      const at = this.#line.findIndex(({ network }) => network === null || this.#of(network).atWork < forOneAtWork);
+      if (at < 0) return;
+      this.#line.splice(at, 1)[0]!.begin();
+    }
+  }
+
+  #of(network: string | null): { here: number; atWork: number } {
+    const known = this.#from.get(network) ?? { here: 0, atWork: 0 };
+    this.#from.set(network, known);
+    return known;
+  }
+
+  #leave(network: string | null): void {
+    this.#here -= 1;
+    const own = this.#of(network);
+    own.here -= 1;
+    if (own.here === 0) this.#from.delete(network);
   }
 }
 
-const crowd = new Crowd();
+const [pages, searches] = [new Crowd(PAGES), new Crowd(SEARCHES)];
 /** On this computer everybody has the same address, and nobody is a stranger. */
 const HERE = /^(127\.|unknown$|0:0:0$)/;
+const looksForName = ({ pathname, searchParams }: URL) => pathname === "/feel/suggest" || pathname === "/taste/named" || Boolean(searchParams.get("q"));
 
 /** Around every page and every answer. A monitor always gets in, because it asks about exactly this. */
-export function inTurn(request: Request, make: () => Promise<Response>): Promise<Response> {
-  if (new URL(request.url).pathname === "/health") return make();
+export async function inTurn(request: Request, make: () => Promise<Response>): Promise<Response> {
+  const url = new URL(request.url);
+  if (url.pathname === "/health") return make();
   const network = networkOf(request.headers.get(NETWORK_HEADER));
-  return crowd.serve(HERE.test(network) ? null : network, make);
+  try {
+    return await (looksForName(url) ? searches : pages).serve(HERE.test(network) ? null : network, make, request.signal);
+  } catch (error) {
+    if (error instanceof NoPlace) return new Response(FULL, { status: error.status, headers: FULL_HEADERS });
+    throw error;
+  }
 }

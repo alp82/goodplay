@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { Crowd } from "../app/crowd.server.ts";
+import { NETWORK_HEADER } from "../app/account/network.ts";
+import { Crowd, inTurn } from "../app/crowd.server.ts";
 
 const refused = (status: number) => ({ type: "DataWithResponseInit", init: { status, headers: { "Retry-After": "5" } } });
 /** An answer that is there when the test says so. */
@@ -13,7 +14,7 @@ test("no more people wait than can be served, and a place is free again when an 
   const crowd = new Crowd({ atOnce: 2 });
   const [first, second] = [waiting(), waiting()];
   const [one, two] = [crowd.serve(null, first.make), crowd.serve(null, second.make)];
-  await expect(crowd.serve(null, async () => "never")).rejects.toMatchObject(refused(503));
+  await expect(crowd.serve(null, async () => "never")).rejects.toMatchObject({ status: 503 });
   first.done();
   expect(await one).toBe("here");
   expect(await crowd.serve(null, async () => "now there is room")).toBe("now there is room");
@@ -25,7 +26,7 @@ test("one network can't take all places, and others don't notice", async () => {
   const crowd = new Crowd({ atOnce: 10, forOne: 2 });
   const all = [waiting(), waiting()];
   const busy = all.map(({ make }) => crowd.serve("198.51.100.1", make));
-  await expect(crowd.serve("198.51.100.1", async () => "never")).rejects.toMatchObject(refused(429));
+  await expect(crowd.serve("198.51.100.1", async () => "never")).rejects.toMatchObject({ status: 429 });
   expect(await crowd.serve("198.51.100.2", async () => "here")).toBe("here");
   for (const { done } of all) done();
   await Promise.all(busy);
@@ -36,7 +37,7 @@ test("nobody waits for ever, and the work that goes on keeps its place", async (
   const crowd = new Crowd({ atOnce: 1, longest: 20 });
   const slow = waiting();
   await expect(crowd.serve(null, slow.make)).rejects.toMatchObject(refused(503));
-  await expect(crowd.serve(null, async () => "never")).rejects.toMatchObject(refused(503));
+  await expect(crowd.serve(null, async () => "never")).rejects.toMatchObject({ status: 503 });
   slow.done();
   await new Promise(setImmediate);
   expect(await crowd.serve(null, async () => "here")).toBe("here");
@@ -46,4 +47,47 @@ test("a failure is handed on and gives its place back", async () => {
   const crowd = new Crowd({ atOnce: 1 });
   await expect(crowd.serve(null, () => Promise.reject(new Error("broken")))).rejects.toThrow("broken");
   expect(await crowd.serve(null, async () => "here")).toBe("here");
+});
+
+test("whoever asks for everything at once waits behind themselves, and others go first", async () => {
+  const crowd = new Crowd({ atWork: 3, forOneAtWork: 2 });
+  const all = [waiting(), waiting(), waiting()];
+  const begun: number[] = [];
+  const busy = all.map(({ make }, at) => crowd.serve("198.51.100.1", () => (begun.push(at), make())));
+  expect(begun).toEqual([0, 1]);
+  expect(await crowd.serve("198.51.100.2", async () => "here")).toBe("here");
+  expect(begun).toEqual([0, 1]);
+  all[0]!.done();
+  await busy[0];
+  await new Promise(setImmediate);
+  expect(begun).toEqual([0, 1, 2]);
+  for (const { done } of all) done();
+  await Promise.all(busy);
+});
+
+test("nothing is made for somebody who has left the line, and their place is free", async () => {
+  const crowd = new Crowd({ atWork: 1, atOnce: 2 });
+  const [slow, visitor] = [waiting(), new AbortController()];
+  const first = crowd.serve(null, slow.make);
+  let isMade = false;
+  const second = crowd.serve(null, async () => (isMade = true), visitor.signal);
+  visitor.abort();
+  await expect(second).rejects.toMatchObject(refused(503));
+  const third = crowd.serve(null, async () => "here");
+  slow.done();
+  expect([await first, await third, isMade]).toEqual(["here", "here", false]);
+});
+
+test("who is turned away gets a small page that leads back, and a monitor is always let in", async () => {
+  const [slow, headers] = [waiting(), { [NETWORK_HEADER]: "198.51.100.9" }];
+  const ask = (path: string, make: () => Promise<Response>) => inTurn(new Request(new URL(path, "https://goodplay.example"), { headers }), make);
+  const busy = Array.from({ length: 24 }, () => ask("/games", () => slow.make().then((text) => new Response(text))));
+  const answer = await ask("/games", async () => new Response("never"));
+  expect([answer.status, answer.headers.get("retry-after"), answer.headers.get("cache-control")]).toEqual([429, "5", "no-store"]);
+  expect(await answer.text()).toContain('<a href="">Try again</a>');
+  expect(await (await ask("/health", async () => new Response("ok"))).text()).toBe("ok");
+  // Looking for a name has a line of its own.
+  expect(await (await ask("/games?q=ash", async () => new Response("found"))).text()).toBe("found");
+  slow.done();
+  await Promise.all(busy);
 });
