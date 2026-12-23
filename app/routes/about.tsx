@@ -14,7 +14,7 @@ const SOURCE_NAMES: Record<string, string> = {
   "igdb:critics": "IGDB critics",
   "igdb:players": "IGDB players",
   "steam:players": "Steam players",
-  "wikipedia:critics": "Critics on Wikipedia",
+  "wikipedia:critics": "Wikipedia critics",
 };
 
 /** Every size, with the points it stands for. */
