@@ -65,6 +65,7 @@ The first pill above the list of all games says "Alone or together". It has six 
 - **Nobody is asked whether as a team or against each other.** For half of the games only the genre says it. A game's own page has it.
 - **What nobody knows is a list of its own.** IGDB says of 34,000 more games that others can join, and names no place. Where it names one, the other is taken as a no: Rust is online, and isn't perhaps for one screen. So the line beside the title goes on: "2,506 games and 10,000+ perhaps". That is a link, and "2,506 for sure" leads back. Mixed into one list they would be most of it, and left out without a word the list would look complete.
 - **It is the first pill**, because on a phone only one fits beside "Pick one for me", and all others are a push away.
+- **"Find by feel" and "For you" have the same pill, without the second list.** Both already say "maybe" about something else: how a game feels, and whether it is for somebody. So their walls hang only games for sure.
 
 ## Awards
 
