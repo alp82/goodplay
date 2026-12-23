@@ -1,7 +1,6 @@
 import type { Database } from "../db/client.ts";
 import type { Aspect } from "./aspects.ts";
 import { pickTelling } from "./correlation.ts";
-import { PLENTY } from "./fingerprints.ts";
 import { readFeel } from "./memory.ts";
 
 /** One aspect that a game has. */
@@ -21,6 +20,7 @@ export interface GameFeel {
 }
 
 const ESSENCE = 6;
+const CLEARLY_THERE = 6;
 
 /** Null when the game has no fingerprint yet. */
 export async function getFeel(sql: Database, gameId: number): Promise<GameFeel | null> {
@@ -33,7 +33,7 @@ export async function getFeel(sql: Database, gameId: number): Promise<GameFeel |
   if (row === undefined) return null;
   const felt = prints.aspects.flatMap((aspect, column) => {
     const value = prints.value(row, column);
-    return value ? [{ aspect: { ...aspect, score: aspect.kind === "score" ? value : null }, column, value, weight: aspect.kind === "score" && value >= PLENTY ? likeness.standsOut(row, column) : 0 }] : [];
+    return value ? [{ aspect: { ...aspect, score: aspect.kind === "score" ? value : null }, column, value, weight: aspect.kind === "score" && value >= CLEARLY_THERE ? likeness.standsOut(row, column) : 0 }] : [];
   });
   const essence = pickTelling(prints, felt, { count: ESSENCE, perGroup: 2 });
   const rest = felt.filter((one) => !essence.includes(one)).toSorted((a, b) => b.value - a.value);
