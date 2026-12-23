@@ -1,0 +1,51 @@
+import { detailsQuery, listQueries } from "../../core/wikidata/items.ts";
+import { atLeast, linesIn, type Rule } from "../guard.ts";
+
+/** Their terms forbid it, so nothing of theirs may be named in code that runs. Tests and made-up data have it to see it kept out. */
+const FORBIDDEN = /metacritic|opencritic|metascore|top.?critic/i;
+
+/** What we ask Wikidata about. Never a review score, and never an id at OpenCritic or Metacritic. */
+const PROPERTIES: Record<string, string> = {
+  P31: "what it is", P279: "a kind of", P577: "published on", P1476: "title", P5794: "IGDB's id", P9043: "IGDB's number", P1733: "Steam's id",
+  P856: "official website", P6337: "PCGamingWiki", P9075: "StrategyWiki", P6262: "Fandom article", P6867: "Fandom wiki", P7294: "itch.io", P4477: "Humble Store",
+};
+
+/** Where a program of ours sends requests. A new place is a new source, or somebody's data that leaves. */
+const REQUESTS_FROM = new Set(["core/igdb/client.ts", "core/steam/client.ts", "core/wikidata/client.ts", "app/taste/ask.ts", "app/components/feel/use-answer.ts"]);
+
+/** Every site that the code names: sources, credits and the links on a game's page. */
+const SITES = new Set([
+  "api.igdb.com", "id.twitch.tv", "www.igdb.com", "images.igdb.com", "api-docs.igdb.com",
+  "api.steampowered.com", "store.steampowered.com",
+  "query.wikidata.org", "www.wikidata.org",
+  "www.pcgamingwiki.com", "strategywiki.org", "www.humblebundle.com",
+  "github.com", "www.w3.org",
+]);
+
+export const sources: Rule[] = [
+  {
+    says: "Nothing from OpenCritic or Metacritic is asked for, stored or shown",
+    mend: "Take it out, also when another source passes it on: their terms forbid it (docs/research/game-data-sources.md).",
+    find: () => atLeast(1000, "lines of code", linesIn(/^(core|app|cli)\/.*\.(ts|tsx|js|mjs|sql|css)$/)).filter(({ text }) => FORBIDDEN.test(text)).map(({ at, text }) => `${at} names it: ${text.trim().slice(0, 100)}`),
+  },
+  {
+    says: "Wikidata is asked only for properties that we know",
+    mend: "Look the property up at www.wikidata.org/wiki/Property:P…. A review score or an id of OpenCritic or Metacritic must never be asked for. Anything else goes on the list in verify/guards/sources.ts.",
+    find: () => {
+      const asked = atLeast(10, "properties", [...new Set([...listQueries(["Q7889", "Q1"]), detailsQuery(["Q1"])].join(" ").match(/\bP\d+\b/g))]);
+      return asked.filter((property) => !PROPERTIES[property]).map((property) => `core/wikidata/items.ts asks for ${property}, which nobody has looked up`);
+    },
+  },
+  {
+    says: "Requests leave from the clients only",
+    mend: "Go through the client that keeps the source's limits. A new source needs its terms read first (docs/research/game-data-sources.md), a client of its own, and its name on the list in verify/guards/sources.ts.",
+    find: () => atLeast(4, "requests", linesIn(/^(core|app|cli)\/.*\.(ts|tsx)$/).filter(({ text }) => /\bfetch\(|XMLHttpRequest|sendBeacon|new (WebSocket|EventSource)\b|from "node:https?"/.test(text)))
+      .filter(({ file }) => !REQUESTS_FROM.has(file)).map(({ at }) => `${at} sends a request of its own`),
+  },
+  {
+    says: "The code names only sites that we know",
+    mend: "A new source needs its terms read first (docs/research/game-data-sources.md). Then the site goes on the list in verify/guards/sources.ts.",
+    find: () => atLeast(10, "addresses", linesIn(/^(core|app|cli)\/.*\.(ts|tsx|css|js)$/).flatMap((line) => [...line.text.matchAll(/https?:\/\/([\w-]+(?:\.[\w-]+)+)/g)].map((match) => ({ at: line.at, site: match[1]! }))))
+      .filter(({ site }) => !SITES.has(site) && !/^127\.0\.0\.1$|\.(invalid|test|example)$/.test(site)).map(({ at, site }) => `${at} names ${site}`),
+  },
+];

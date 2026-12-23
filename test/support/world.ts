@@ -14,6 +14,28 @@ export const fastClock: Clock = {
   sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds / 100)),
 };
 
+/**
+ * Jumps from one waiting to the next as soon as nobody has anything else to
+ * do. So a test of times takes no time and never depends on the computer.
+ */
+export function steppedClock(): Clock {
+  let now = 0;
+  const waiting: { until: number; wake: () => void }[] = [];
+  const step = () => {
+    waiting.sort((a, b) => a.until - b.until);
+    const next = waiting.shift()!;
+    now = Math.max(now, next.until);
+    next.wake();
+  };
+  return {
+    now: () => now,
+    sleep: (milliseconds) => new Promise((wake) => {
+      waiting.push({ until: now + milliseconds, wake });
+      setImmediate(step);
+    }),
+  };
+}
+
 export const BEGINNING = new Date("2026-12-01T00:00:00Z");
 
 export interface World {

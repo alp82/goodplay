@@ -337,3 +337,31 @@ More times are in the table [Motion](look.md#motion).
 - **One more easing curve**, `0.32, 0.72, 0, 1` for sheets and cards, is written out in `app/components/feel/flow.tsx`, `draw.css` and `taste.css`.
 - **How wide a letter and the frame of a brick are** is in `app/wall/bricks.ts` and in `.bricks` of `feel.css`. The browser needs one and the server the other. Change both.
 - **The type sizes of a caption** are in `caption.ts` and in `.caption` of `app.css`. The browser needs one and the server the other. Change both.
+
+## The checks
+
+The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-fails) says what to do about each.
+
+### `verify/guards/texts.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_WORDS` | 12 | Every longer text on a page explained the page, or was a credit | eye |
+
+### `verify/main.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `NEAR` | 12 | So many test files run at once without waiting for a place | nobody |
+
+### `verify/lint.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ROOM` | 1.05 | What was too large already may grow by this much, so that a fix in it isn't blocked | nobody |
+
+### `test/support/database.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEPT` | 20 | Filled catalogs that stay on the server for tests, 10 MB each, because every worktree has its own | nobody |

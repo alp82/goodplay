@@ -4,8 +4,7 @@ import { loadSimilarityGames } from "../core/similarity/rebuild.ts";
 import { describeReasons } from "../core/similarity/reason.ts";
 import { type Reason, type SimilarityGame, SimilarityIndex, type Trait, type TraitKind } from "../core/similarity/similar.ts";
 import { meaningOf } from "../core/similarity/vocabulary.ts";
-import { loadMadeUpCatalog } from "../made-up/load.ts";
-import { testDatabase } from "./support/database.ts";
+import { madeUpDatabase } from "./support/database.ts";
 
 const trait = (kind: Trait["kind"], id: number, changes: Partial<Trait> = {}): Trait => ({
   kind, id, weight: 1, named: true, covers: [], ...changes,
@@ -187,8 +186,7 @@ describe("what a term of IGDB means", () => {
 });
 
 describe("the traits of a game", async () => {
-  const sql = await testDatabase();
-  await loadMadeUpCatalog(sql);
+  const sql = await madeUpDatabase();
   const labelsOf = async (igdbId: number) => {
     const [row] = await sql<{ id: number }[]>`select id from games where igdb_id = ${igdbId}`;
     const { traits } = (await loadSimilarityGames(sql)).find((candidate) => candidate.id === row!.id)!;
