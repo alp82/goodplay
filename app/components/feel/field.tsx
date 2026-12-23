@@ -76,7 +76,7 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
         onKeyDown={press}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        placeholder={alone ? "A game you love, a feeling, a word" : "and …"}
+        placeholder={alone ? "A game, a feeling, a word" : "and …"}
         aria-label={alone ? "A game you love, a feeling, or a word" : "Add a game, a feeling or a word"}
         role="combobox"
         aria-expanded={open && found.length > 0}
@@ -168,8 +168,8 @@ function findAll(typed: string, mix: Mix, data: ReturnType<typeof useFetcher<typ
   const all: Found[] = whole
     ? [{
         kind: "sentence",
-        text: [...whole.like.map(({ name }) => `like ${name}`), ...whole.more.map(({ address, label }) => WORDS.get(address)?.text ?? label.toLowerCase()), ...whole.less.map(({ address, label }) => `no ${WORDS.get(address)?.text ?? label.toLowerCase()}`)].join(", "),
-        mix: [...whole.more.map(({ address }) => ({ key: address, amount: "more" as const })), ...whole.less.map(({ address }) => ({ key: address, amount: "never" as const }))].reduce(withWish, whole.like.reduce((sum, { id }) => withGame(sum, id), mix)),
+        text: [...whole.like.map(({ name }) => `like ${name}`), ...whole.more.map(({ address, label }) => WORDS.get(address)?.text ?? label.toLowerCase()), ...whole.less.map(({ address, label }) => `less ${WORDS.get(address)?.text ?? label.toLowerCase()}`), ...whole.never.map(({ address, label }) => `no ${WORDS.get(address)?.text ?? label.toLowerCase()}`)].join(", "),
+        mix: [...whole.more.map(({ address }) => ({ key: address, amount: "more" as const })), ...whole.less.map(({ address }) => ({ key: address, amount: "less" as const })), ...whole.never.map(({ address }) => ({ key: address, amount: "never" as const }))].reduce(withWish, whole.like.reduce((sum, { id }) => withGame(sum, id), mix)),
       }]
     : [];
   return [...all, ...(wanted || (exact.length > 0 && words.length < 2) ? [...games, ...words, ...others] : [...words.slice(0, 4), ...games.slice(0, 4), ...others])].slice(0, 7);

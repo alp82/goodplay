@@ -7,6 +7,19 @@
  * as less of it, `x` as none of it. After the bar come other words for it.
  */
 const AMOUNTS: Record<string, Record<string, string>> = {
+  // Broad words that stand for several traits at once.
+  any: {
+    puzzles: "+puzzles | puzzle riddles brain", ships: "+ships | ship boat boats sea sailing", underwater: "+life under water | underwater diving submarine", trains: "+trains | train railway",
+    cars: "+cars | car driving", motorcycles: "motorcycles | motorbike", aircraft: "+planes | plane helicopter flying", space: "+space | stars spaceship", horses: "+horses | horse",
+    dogs: "+dogs | dog puppy", cats: "+cats | cat kitten", animals: "+animals | animal", dinosaurs: "+dinosaurs | dinosaur", dragons: "+dragons | dragon", insects: "xinsects | bugs",
+    spiders: "xspiders | spider", zombies: "+xzombies | zombie", vampires: "+vampires | vampire", ghosts: "+ghosts | ghost", robots: "+robots | robot", aliens: "+aliens | alien",
+    pirates: "+pirates | pirate", ninjas_samurai: "+ninjas and samurai | ninja samurai", knights: "+knights | knight castle", vikings: "+Vikings | viking", wild_west: "+the Wild West | cowboy western",
+    magic: "+magic | wizard magical", superheroes: "+superheroes | superhero", spies: "+spies | spy", detective: "+detectives | detective", heists: "+heists | heist robbery", hacking: "+hacking | hacker",
+    school: "+school | student", prison: "prison | jail", hospital: "hospitals | doctor medicine", food: "+food | cooking", fishing: "+fishing | fish", music: "+music making | music band",
+    dancing: "+dancing | dance", singing: "+singing | sing karaoke", chess: "chess", horror: "+xhorror | scary", war: "+xwar | military", love: "+love | romance romantic", queer: "+queer stories | gay lesbian trans",
+    mental_health: "mental health | depression", time_travel: "+time travel | time", snow: "+snow | ice winter", toys: "+toys | toy", japan: "+Japan | japanese", multiplayer: "+company | multiplayer friends",
+    paid_luck: "xpaying for luck | loot boxes gacha",
+  },
   feel: {
     adrenaline: "+adrenaline | exciting thrill thrilling rush",
     tension: "+tension | tense suspense nervous",
@@ -514,6 +527,7 @@ const GOOD_FOR: Record<string, string> = {
 const SETS: Record<string, { words: Record<string, string>; dealt: boolean }> = {
   "world.places": { words: PLACES, dealt: true },
   good_for: { words: GOOD_FOR, dealt: true },
+  any: { words: { short_sessions: "for ten minutes", short_game: "done in an evening or two", weekend_game: "done in a weekend", long_game: "for weeks", animals_hurt: "with animals in pain" }, dealt: false },
   "shape.sitting": { words: SITTINGS, dealt: true },
   "shape.length": { words: LENGTHS, dealt: true },
   "lead.who": { words: LEADS, dealt: true },

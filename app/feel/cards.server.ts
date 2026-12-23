@@ -43,7 +43,7 @@ export async function askByFeel(sql: Database, mix: Mix, params: URLSearchParams
   const asked = mix.like.length + mix.wishes.length > 0;
   const games = asked ? page.games : await bestKnown(sql, feel);
 
-  const turns = !asked ? FIRST_CARDS.map((key): Turn => ({ key, amount: "more", wild: false })) : ideas.filter(({ address }) => WORDS.get(address)?.byDegree).map(({ address, turn }): Turn => ({ key: address, amount: turn === "more" ? "more" : WORDS.get(address)?.dealt.never ? "never" : "less", wild: false }));
+  const turns = !asked ? FIRST_CARDS.map((key): Turn => ({ key, amount: "more", wild: false })) : good(ideas).map(({ address, turn }): Turn => ({ key: address, amount: turn === "more" ? "more" : WORDS.get(address)?.dealt.never ? "never" : "less", wild: false }));
   const wild = wildTurns(feel, games, mix);
   const hands: Turn[] = [];
   for (let from = 0; from + IN_HAND <= turns.length; from += IN_HAND) {
@@ -52,6 +52,16 @@ export async function askByFeel(sql: Database, mix: Mix, params: URLSearchParams
     if (odd) hands.push(odd);
   }
   return { ...page, games, labels, cards: await dress(sql, feel, games, hands.length > 0 ? hands : turns) };
+}
+
+/** The ideas that make a good card, and the others only when there are too few. */
+function good(ideas: FeelPage["ideas"]): FeelPage["ideas"] {
+  const known = ideas.filter(({ address }) => WORDS.get(address)?.byDegree);
+  const fits = known.filter(({ address, turn }) => {
+    const { more, less, never } = WORDS.get(address)!.dealt;
+    return turn === "more" ? more : less || never;
+  });
+  return fits.length >= IN_HAND ? fits : [...fits, ...known.filter((idea) => !fits.includes(idea))].slice(0, IN_HAND);
 }
 
 /** Where nothing is asked for yet, the wall shows what there is. */

@@ -8,6 +8,8 @@ interface WordProps {
   /** There is a game to compare with, so it is "more puzzles" and not "puzzles". */
   compared: boolean;
   labels: Labels;
+  /** Another word follows. */
+  goesOn: boolean;
   onTurn: (key: string, amount: Amount) => void;
   onDrop: (key: string) => void;
 }
@@ -21,7 +23,7 @@ const STEPS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, "+": 1, Arrow
  * somebody pulls it to the right, and pulled to the left it shrinks until it
  * is crossed out.
  */
-export function Word({ wish, compared, labels, onTurn, onDrop }: WordProps) {
+export function Word({ wish, compared, labels, goesOn, onTurn, onDrop }: WordProps) {
   const grip = useRef<HTMLButtonElement>(null);
   const pull = useRef<{ from: number; amount: Amount; id: number; moved: boolean } | null>(null);
   const scale = scaleOf(wish.key);
@@ -105,6 +107,7 @@ export function Word({ wish, compared, labels, onTurn, onDrop }: WordProps) {
         onKeyDown={press}
       >
         {word}
+        {goesOn && <span className="comma" aria-hidden="true">,</span>}
       </button>
       <span className="turner">
         <button type="button" onClick={() => byHand(-1)} disabled={at === 0} aria-label={`Less: ${word}`} tabIndex={-1}>

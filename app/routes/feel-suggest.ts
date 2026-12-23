@@ -27,12 +27,12 @@ export async function loader({ url }: Route.LoaderArgs) {
     .toSorted((a, b) => Number(b.known) - Number(a.known))
     .filter((game, index) => game.known || index < UNKNOWN_GAMES)
     .slice(0, MOST_GAMES);
-  const parts = whole ? whole.like.length + whole.more.length + whole.less.length : 0;
+  const parts = whole ? whole.like.length + whole.more.length + whole.less.length + whole.never.length : 0;
   return {
     games,
     aspects: aspects.map(({ address, label, within }) => ({ address, label, within })),
     sentence: whole && parts > 1 && whole.left.length === 0
-      ? { like: whole.like.map(({ id, name }) => ({ id, name })), more: whole.more.map(({ address, label }) => ({ address, label })), less: whole.less.map(({ address, label }) => ({ address, label })) }
+      ? { like: whole.like.map(({ id, name }) => ({ id, name })), more: whole.more.map(({ address, label }) => ({ address, label })), less: whole.less.map(({ address, label }) => ({ address, label })), never: whole.never.map(({ address, label }) => ({ address, label })) }
       : null,
   };
 }

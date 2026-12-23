@@ -111,8 +111,8 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
               but
             </li>
           )}
-          {mix.wishes.map((wish) => (
-            <Word key={wish.key} wish={wish} compared={compared} labels={labels} onTurn={turn} onDrop={drop} />
+          {mix.wishes.map((wish, index) => (
+            <Word key={wish.key} goesOn={index < mix.wishes.length - 1} wish={wish} compared={compared} labels={labels} onTurn={turn} onDrop={drop} />
           ))}
           <Field mix={mix} alone={empty} onChange={go} onBackspace={backspace} />
         </Flow>
