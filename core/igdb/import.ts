@@ -1,8 +1,8 @@
 import type { Database, Transaction } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
 import { type IgdbClient, IGDB_PAGE_SIZE, IgdbOverloadError } from "./client.ts";
-import { GAME_FIELDS, type IgdbGame } from "./shapes.ts";
-import { claimOrigin, type Origin, storeGames, storeTerms } from "./store.ts";
+import { GAME_FIELDS, type IgdbGame, SCENE_FIELDS } from "./shapes.ts";
+import { claimOrigin, type Origin, storeGames, storeScenes, storeTerms } from "./store.ts";
 import { TERM_ENDPOINTS, type TermEndpoint, termFields } from "./terms.ts";
 
 /** Windows fetched ahead of the one being stored. Matches IGDB's limit of open requests. */
@@ -68,9 +68,40 @@ export function importChanges(options: ImportOptions): Promise<ImportResult> {
 }
 
 /**
+ * Chooses the wide picture of every game anew and leaves everything else as it
+ * is. A catalog that was imported before there were such pictures needs it
+ * once, and so does a change to the rule. It isn't an import of its own: it
+ * says nothing about when the catalog was last up to date.
+ */
+export function importScenes({ sql, client, origin, signal, log = () => {} }: ImportOptions): Promise<"done" | "stopped"> {
+  return withLock(sql, LOCK.import, "Another import is running on this database.", async () => {
+    await claimOrigin(sql, origin);
+    const lastId = (await client.highestId("games")) ?? -1;
+    const job = { client, log };
+    let nextId = 0;
+    let withScene = 0;
+    const report = progressLog(job, "wide pictures");
+    const isStopped = () => signal?.aborted ?? false;
+    const worker = async () => {
+      while (nextId <= lastId && !isStopped()) {
+        const from = nextId;
+        nextId += IGDB_PAGE_SIZE;
+        const games = await fetchWindow<IgdbGame>(job, { step: "wide pictures", endpoint: "games", fields: SCENE_FIELDS }, from, from + IGDB_PAGE_SIZE);
+        if (games.length > 0) withScene += await storeScenes(sql, games);
+        report(withScene, `id ${Math.min(nextId, lastId)} of ${lastId}`, false);
+      }
+    };
+    await Promise.all(Array.from({ length: FETCH_AHEAD }, worker));
+    if (isStopped()) return "stopped";
+    report(withScene, `id ${lastId} of ${lastId}`, true);
+    return "done";
+  });
+}
+
+/**
  * Rows that belong to a game and carry their own change date. IGDB doesn't
  * promise to touch the game when one of them changes, so each is asked for.
- * Alternative names, covers and websites have no change date: only the game's
+ * Alternative names, covers, wide pictures and websites have no change date: only the game's
  * own change date or the next full import brings those.
  */
 const GAME_PARTS = [
@@ -217,7 +248,12 @@ async function readWindows<T extends { id: number }>(job: Job, read: Read<T>): P
 }
 
 /** Asks for one window, and for its halves when IGDB can't answer it in one go. */
-async function fetchWindow<T extends { id: number }>(job: Job, read: Read<T>, from: number, to: number): Promise<T[]> {
+async function fetchWindow<T extends { id: number }>(
+  job: Pick<Job, "client" | "log">,
+  read: Omit<Read<T>, "store">,
+  from: number,
+  to: number,
+): Promise<T[]> {
   try {
     const rows = await job.client.query<T>(
       read.endpoint,
@@ -372,7 +408,7 @@ async function markRemovedGames(job: Job): Promise<void> {
   job.log(`${missing} games are gone from IGDB and are now hidden.`);
 }
 
-function progressLog(job: Job, step: string): (rows: number, position: string, done: boolean) => void {
+function progressLog(job: Pick<Job, "log">, step: string): (rows: number, position: string, done: boolean) => void {
   let last = 0;
   return (rows, position, done) => {
     if (!done && performance.now() - last < 5000) return;

@@ -20,3 +20,9 @@ export function missingScoreText(state: ScoreState | "none"): string | null {
       return "No score yet";
   }
 }
+
+/** The same for one side alone. A game can have many votes from players and none from critics. */
+export function missingSideText(game: { criticVotes?: number; playerVotes?: number }, side: "critics" | "players"): string {
+  const votes = side === "critics" ? game.criticVotes : game.playerVotes;
+  return `${votes ? "Too few" : "No"} ${side}${votes ? "" : " yet"}`;
+}

@@ -17,6 +17,8 @@ const ROOM = ["#261d32", "#43305e", "#6b52a0", "#8db8ff", "#c4dbff", "#f2f7ff", 
 const sheets = {
   // Two bursts in one: the critics' half of the ring throws blue, the players' half amber.
   burst: { id: "pickups/collect-burst", fps: 24, span: [0.04, 1.04], options: { palette: CRITICS, light: 0.35 }, right: { palette: PLAYERS, light: 0.35 } },
+  // For a score that lands on a card: a hard hit, whose ring breaks into arcs. The halves have the same colors.
+  impact: { id: "impacts/parry", fps: 30, span: [0.05, 0.85], options: { palette: CRITICS, light: 0.35 }, right: { palette: PLAYERS, light: 0.35 } },
   ghost: { id: "critters/ghost", fps: 15, options: { palette: ROOM, light: 0 } },
 };
 

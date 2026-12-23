@@ -1,5 +1,6 @@
 import type { Database } from "../db/client.ts";
-import { cardColumns, type GameCard } from "./search.ts";
+import type { Side } from "./query.ts";
+import { bestFirst, cardColumns, type GameCard, scoreOf } from "./search.ts";
 
 export interface FilterOption {
   name: string;
@@ -25,8 +26,11 @@ export async function getFilterOptions(sql: Database): Promise<FilterOptions> {
 /** The counts leave out erotic games, as the lists do that the start page leads to. */
 export interface StartPage {
   games: number;
-  /** Games with a score from both critics and players. */
+  /** Games that the chosen side has scored, or that have a score from both. */
   scored: number;
+  /** The highest scores of that side. */
+  highest: GameCard[];
+  /** The highest scores from critics and players together, whichever side was chosen. */
   best: GameCard[];
   newest: GameCard[];
   popular: GameCard[];
@@ -38,15 +42,17 @@ const POPULAR = 24;
 /** New releases need some interest, or the list is whatever was entered into IGDB this morning. */
 const KNOWN = 5;
 
-export async function getStartPage(sql: Database, today = new Date()): Promise<StartPage> {
+export async function getStartPage(sql: Database, side: Side = "both", today = new Date()): Promise<StartPage> {
   const day = today.toISOString().slice(0, 10);
-  const [[count], best, newest, popular] = await Promise.all([
+  const highest = (from: Side) => sql<GameCard[]>`
+    select ${cardColumns(sql)} from catalog c
+    where ${scoreOf(sql, from)} is not null and not c.erotic
+    order by ${bestFirst(sql, from)} limit ${PER_LIST}`;
+  const [[count], best, ofSide, newest, popular] = await Promise.all([
     sql<{ games: number; scored: number }[]>`
-      select count(*)::int as games, count(combined)::int as scored from catalog where not erotic`,
-    sql<GameCard[]>`
-      select ${cardColumns(sql)} from catalog c
-      where c.score_state = 'complete' and not c.erotic
-      order by c.score_rank desc nulls last, c.popularity desc, c.game_id limit ${PER_LIST}`,
+      select count(*)::int as games, count(${scoreOf(sql, side)})::int as scored from catalog c where not erotic`,
+    highest("both"),
+    side === "both" ? null : highest(side),
     sql<GameCard[]>`
       select ${cardColumns(sql)} from catalog c
       where c.release_date <= ${day}::date and c.release_precision = 'day' and c.popularity >= ${KNOWN} and not c.erotic
@@ -55,5 +61,5 @@ export async function getStartPage(sql: Database, today = new Date()): Promise<S
       select ${cardColumns(sql)} from catalog c where not c.erotic
       order by c.popularity desc, c.game_id limit ${POPULAR}`,
   ]);
-  return { ...count!, best: [...best], newest: [...newest], popular: [...popular] };
+  return { ...count!, best: [...best], highest: [...(ofSide ?? best)], newest: [...newest], popular: [...popular] };
 }

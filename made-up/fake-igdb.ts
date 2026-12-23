@@ -12,6 +12,8 @@ const EXPANDABLE: Record<string, string> = {
   release_dates: "release_dates",
   external_games: "external_games",
   websites: "websites",
+  artworks: "artworks",
+  screenshots: "screenshots",
 };
 
 export interface FakeIgdb {

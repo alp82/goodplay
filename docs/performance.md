@@ -27,35 +27,25 @@ Calculating everything again takes about three minutes. Most of that is finding 
 
 ## Whole pages with the real catalog
 
-Measured on 22 December 2026 against `npm start` with 355,991 real games, on the same busy computer. Each time covers a whole answer, 24 runs each: queries, choosing the size and place of every cover, and rendering.
+Measured on 23 December 2026 against `npm start` with 355,991 real games, on the same busy computer. Each time covers a whole answer, 24 runs each: queries, choosing the size and place of every cover, and rendering.
 
 | Page | Median | 95% under | Slowest |
 |---|---:|---:|---:|
-| Start page | 58 ms | 73 ms | 76 ms |
-| All games | 11 ms | 25 ms | 25 ms |
-| All games, best first | 12 ms | 27 ms | 41 ms |
-| All games, one filter | 16 ms | 32 ms | 62 ms |
-| Search | 20 ms | 55 ms | 59 ms |
-| Nothing found | 42 ms | 52 ms | 55 ms |
-| Game page | 8 ms | 22 ms | 32 ms |
+| Start page | 46 ms | 60 ms | 63 ms |
+| Start page, critics or players picked | 50 ms | 71 ms | 81 ms |
+| All games | 11 ms | 14 ms | 15 ms |
+| All games, best first | 10 ms | 13 ms | 14 ms |
+| All games, best first for critics or players | 10 ms | 16 ms | 19 ms |
+| All games, one filter | 15 ms | 23 ms | 24 ms |
+| Search | 12 ms | 18 ms | 19 ms |
+| Nothing found | 33 ms | 41 ms | 50 ms |
+| Game page, with or without a scene | 8 ms | 12 ms | 22 ms |
 
-## Search with the names from Wikidata
-
-Wikidata brings the names to search from 535,445 to about 657,000. Measured on 23 December 2026 on two copies of the real catalog, one without and one with these names, database queries only.
-
-| Search | Runs | Median before | Median after | 95% under before | 95% under after |
-|---|---:|---:|---:|---:|---:|
-| Full name | 60 | 29 ms | 27 ms | 102 ms | 122 ms |
-| First letters | 60 | 5 ms | 6 ms | 57 ms | 48 ms |
-| Words run together | 60 | 47 ms | 65 ms | 96 ms | 155 ms |
-| A letter missing | 60 | 55 ms | 66 ms | 126 ms | 139 ms |
-| Common words | 10 | 48 ms | 50 ms | 300 ms | 293 ms |
-
-The first game found stayed the same for all full names, and for 57 of 60 first letters and misspelled names.
+Picking a side on a page that is open takes no answer from the server, except for the highest scores first and for "At least … points". There the list itself changes.
 
 ## What keeps it fast
 
-- **`catalog` holds one flat row per listed game.** Every order has an index that ends in `game_id`, so a page of results is read straight from it.
+- **`catalog` holds one flat row per listed game.** Every order, and the highest scores of each side, has an index that ends in `game_id`, so a page of results is read straight from it.
 - **Rare filters are applied before sorting.** Walking the popular games in order until 24 for the Vectrex turn up would read the whole catalog. `terms.game_count` tells how rare a filter is.
 - **Counting stops at 10,000.** Beyond that the page says "More than 10,000 games".
 - **A search tries the cheapest reading first.** Names as typed come from a trigram index, and names typed without their spaces from an ordinary one. Only when they are few are misspelled words looked up in `search_words`, and only after that are whole names compared by how many groups of three letters they share.

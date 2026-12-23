@@ -1,7 +1,7 @@
 import { describe, expect, onTestFinished, test } from "vitest";
 import { getGame } from "../core/catalog/game.ts";
 import { getFilterOptions, getStartPage } from "../core/catalog/overview.ts";
-import { catalogPath, readCatalogQuery } from "../core/catalog/query.ts";
+import { catalogPath, readCatalogQuery, withSide } from "../core/catalog/query.ts";
 import { firstRelease } from "../core/catalog/releases.ts";
 import { findGames } from "../core/catalog/search.ts";
 import { rebuildAll } from "../core/rebuild.ts";
@@ -119,6 +119,23 @@ describe("the catalog", () => {
     expect(last.games.at(-1)!.combined).toBeNull();
   });
 
+  test.each(["critics", "players"] as const)("sorts and filters by what %s say once they were picked", async (side) => {
+    const { games } = await find(`side=${side}&sort=best`);
+    const scores = games.map((game) => game[side]);
+    const rated = scores.filter((score) => score !== null);
+    expect(rated.length).toBeGreaterThan(3);
+    expect(scores.slice(0, rated.length)).toEqual(rated.toSorted((a, b) => b - a));
+    expect(games.some((game) => game[side] !== null && game.combined === null), "one side is enough").toBe(true);
+    const good = await find(`side=${side}&score=80`);
+    expect(good.total).toBeGreaterThan(0);
+    for (const game of good.games) expect(Math.round(game[side]!)).toBeGreaterThanOrEqual(80);
+  });
+
+  test("shows the same games in the same order for each side when nobody asked about scores", async () => {
+    expect(await names("side=critics")).toEqual(await names(""));
+    expect(await names("side=players&genre=puzzle&sort=newest")).toEqual(await names("genre=puzzle&sort=newest"));
+  });
+
   /** The date of a game with these releases, asked for the way the catalog and the pages do. */
   async function dateFor(releases: string, gameStatus: string | null = null): Promise<string | undefined> {
     const id = await idOf(34);
@@ -229,6 +246,15 @@ describe("the URL", () => {
     expect(catalogPath(readCatalogQuery(new URLSearchParams("q=&genre=&sort=popular&page=1")))).toBe("/games");
   });
 
+  test("says whose scores count, unless it is both", () => {
+    expect(catalogPath(readCatalogQuery(new URLSearchParams("side=players&genre=puzzle")))).toMatch(/[?&]side=players/);
+    expect(catalogPath(readCatalogQuery(new URLSearchParams("side=both")))).toBe("/games");
+    expect(readCatalogQuery(new URLSearchParams("side=toString")).side).toBe("both");
+    expect(withSide("/game/1-ashfall-keep", "critics")).toBe("/game/1-ashfall-keep?side=critics");
+    expect(withSide("/games?genre=puzzle", "critics")).toBe("/games?genre=puzzle&side=critics");
+    expect(withSide("/games?genre=puzzle&side=critics", "both")).toBe("/games?genre=puzzle");
+  });
+
   test("survives a null character", async () => {
     expect(await find("genre=%00&theme=horror%00&q=%00")).toMatchObject({ total: 4 });
   });
@@ -328,13 +354,23 @@ describe("a game's page", () => {
 });
 
 test("the start page counts the catalog and shows confident scores only", async () => {
-  const start = await getStartPage(sql, TODAY);
+  const start = await getStartPage(sql, "both", TODAY);
   const [listed] = await sql<{ games: number }[]>`select count(*)::int as games from catalog where not erotic`;
   expect(start.games).toBe(34);
   expect(start.games, "as many as the list behind it").toBe(listed!.games);
   expect(start.best.every((game) => game.scoreState === "complete")).toBe(true);
   expect(start.newest[0]!.name).toBe("Soil & Circuit");
   expect(start.popular[0]!.name).toBe("Two Doors Down");
+});
+
+test("the start page shows the best for the side that was picked", async () => {
+  const start = await getStartPage(sql, "critics", TODAY);
+  const scores = start.highest.map((game) => game.critics!);
+  expect(scores).toEqual(scores.toSorted((a, b) => b - a));
+  // The wall shows the same games for every side, so that only their covers change.
+  const both = await getStartPage(sql, "both", TODAY);
+  expect(start.best).toEqual(both.best);
+  expect(both.highest).toEqual(both.best);
 });
 
 test("two remasters of one game are versions of each other, and a mod is one of its game only", async () => {

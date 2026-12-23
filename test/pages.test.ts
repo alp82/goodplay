@@ -106,6 +106,18 @@ describe("a game's page", () => {
     expect(text).toContain(detail);
   });
 
+  test("stands in front of the game's wide picture, and keeps the glow of its cover without one", async () => {
+    const id = await idOf(1);
+    const page = async () => (await request(`/game/${id}-ashfall-keep`)).text();
+    expect(await page()).not.toContain('class="scene"');
+    await sql`update games set scene_image_id = 'made-up-scene', scene_kind = 'banner', scene_width = 1920, scene_height = 620 where id = ${id}`;
+    const html = await page();
+    expect(html).toContain("t_1080p/made-up-scene.jpg");
+    // It has 1920 pixels, so nobody is sent the size for more.
+    expect(html).not.toContain("t_1080p_2x/made-up-scene");
+    await sql`update games set scene_image_id = null, scene_kind = null, scene_width = null, scene_height = null where id = ${id}`;
+  });
+
   test("an edition's address leads to its main game, and an old name to the new one", async () => {
     const main = `/game/${await idOf(1)}-ashfall-keep`;
     const edition = await request(`/game/${await idOf(3)}`);
@@ -116,6 +128,29 @@ describe("a game's page", () => {
 
   test.each(["/game/999999", "/game/abc", "/game/99999999999999"])("%s is a 404", async (path) => {
     expect((await request(path)).status).toBe(404);
+  });
+});
+
+describe("whose scores count", () => {
+  test.each(["/", "/games", "/game/1-ashfall-keep"])("%s lets you pick critics, both or players", async (path) => {
+    const html = await (await request(path)).text();
+    expect(html).toMatch(/aria-current="[^"]+"[^>]*>(?:(?!<\/a>).)*Both/s);
+    expect(html).toContain("side=critics");
+    expect(html).toContain("side=players");
+  });
+
+  test("stays picked in every link and form that leads to other games", async () => {
+    const html = await (await request("/games?side=critics&sort=best")).text();
+    expect(html).toMatch(/<input[^>]* name="side"[^>]* value="critics"/);
+    expect(html).toMatch(/\/games\?side=critics&amp;sort=best&amp;page=2|\/games\?sort=best&amp;page=2&amp;side=critics|\/games\?sort=best&amp;side=critics&amp;page=2/);
+    const games = html.match(/href="\/game\/[^"]+"/g)!;
+    expect(games.length).toBeGreaterThan(10);
+    expect(games.filter((link) => !link.includes("side=critics"))).toEqual([]);
+  });
+
+  test("survives the way from an old address to the new one", async () => {
+    const renamed = await request(`/game/${await idOf(1)}-old-name?side=players`);
+    expect(renamed.headers.get("location")).toBe(`/game/${await idOf(1)}-ashfall-keep?side=players`);
   });
 });
 

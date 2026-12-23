@@ -1,3 +1,9 @@
+/** What it takes to choose the wide picture for a game's page. */
+export const SCENE_FIELDS = [
+  "artworks.image_id", "artworks.width", "artworks.height", "artworks.animated", "artworks.image_type", "artworks.artwork_type",
+  "screenshots.image_id", "screenshots.width", "screenshots.height", "screenshots.animated",
+].join(",");
+
 /** What we ask IGDB for in one request per page of games, with related rows expanded in place. */
 export const GAME_FIELDS = [
   "name", "slug", "url", "summary", "checksum", "updated_at",
@@ -18,6 +24,7 @@ export const GAME_FIELDS = [
   "release_dates.platform", "release_dates.release_region", "release_dates.status",
   "external_games.uid", "external_games.url", "external_games.external_game_source", "external_games.platform",
   "websites.url", "websites.type", "websites.trusted",
+  SCENE_FIELDS,
 ].join(",");
 
 /** The lists of related games that are kept in `game_links`, with the kind they are stored as. */
@@ -102,10 +109,21 @@ export interface IgdbGame {
     platform?: number;
   }[];
   websites?: { id: number; url?: string; type?: number; trusted?: boolean }[];
+  artworks?: (IgdbPicture & { image_type?: number; artwork_type?: number })[];
+  screenshots?: IgdbPicture[];
+}
+
+interface IgdbPicture {
+  id: number;
+  image_id?: string;
+  width?: number;
+  height?: number;
+  animated?: boolean;
 }
 
 const EXPANDED_LISTS = [
   "alternative_names", "game_localizations", "involved_companies", "release_dates", "external_games", "websites",
+  "artworks", "screenshots",
 ] as const;
 
 /**

@@ -1,13 +1,15 @@
-import { Link, useNavigation } from "react-router";
+import { Link, type ShouldRevalidateFunctionArgs, useNavigation } from "react-router";
 import { getFilterOptions } from "../../core/catalog/overview.ts";
-import { type CatalogQuery, catalogPath, COUNT_LIMIT, readCatalogQuery } from "../../core/catalog/query.ts";
+import { type CatalogQuery, catalogPath, COUNT_LIMIT, readCatalogQuery, withSide } from "../../core/catalog/query.ts";
 import { findGames } from "../../core/catalog/search.ts";
 import { EmptySpot } from "../components/empty-spot";
 import { chosenFilters, Filters, WithoutFilters } from "../components/filters";
 import { Icon } from "../components/icons";
 import { PickOne } from "../components/pick";
+import { useSide } from "../components/side";
 import { SizeRule } from "../components/size-rule";
-import { biggestFirst, Wall } from "../components/wall";
+import { Wall } from "../components/wall";
+import { biggestFirst } from "../wall/cover-size.ts";
 import { sql } from "../database.server";
 import type { Route } from "./+types/games";
 
@@ -17,11 +19,22 @@ export async function loader({ url }: Route.LoaderArgs) {
   return { query, result, options };
 }
 
+/** Another side needs other games only where scores choose or sort them. Otherwise the wall changes without asking the server. */
+export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  const before = readCatalogQuery(currentUrl.searchParams);
+  const next = readCatalogQuery(nextUrl.searchParams);
+  const sameGames = catalogPath({ ...before, side: "both" }) === catalogPath({ ...next, side: "both" });
+  const byScore = next.sort === "best" || next.score !== null;
+  return before.side !== next.side && sameGames && !byScore ? false : defaultShouldRevalidate;
+}
+
 export default function Games({ loaderData }: Route.ComponentProps) {
-  const { query, result, options } = loaderData;
+  const { result, options } = loaderData;
+  const side = useSide();
+  const query = { ...loaderData.query, side };
   const busy = useNavigation().state === "loading";
   // Popularity has no order that anyone could check, so there the wall may open with its biggest cover.
-  const games = query.sort === "popular" ? biggestFirst(result.games) : result.games;
+  const games = query.sort === "popular" ? biggestFirst(result.games, side) : result.games;
   const title = titleOf(query, chosenFilters(query, options).map(({ label }) => label));
   return (
     <main id="content">
@@ -47,7 +60,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
             <p>Take one of these away, or try another spelling.</p>
             <WithoutFilters query={query} options={options} />
             <p>
-              <Link to="/games" className="button">
+              <Link to={withSide("/games", side)} className="button">
                 Show all games
               </Link>
             </p>
@@ -68,8 +81,9 @@ const ALL_BY: Record<CatalogQuery["sort"], string> = {
 };
 
 /** What someone is looking at, in the words of their own choices. */
-function titleOf({ text, sort }: CatalogQuery, chosen: string[]): string {
+function titleOf({ text, sort, side }: CatalogQuery, chosen: string[]): string {
   if (text) return `Games for "${text}"`;
+  if (chosen.length === 0 && sort === "best" && side !== "both") return `${ALL_BY.best} from ${side}`;
   return chosen.length > 0 ? chosen.join(", ") : ALL_BY[sort];
 }
 
