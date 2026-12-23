@@ -16,6 +16,9 @@ export interface Wish {
 /** What a wish weighs beside the others. "A lot of tension" matters more to somebody than "a bit of humor". */
 const WEIGHT = { little: 0.7, usual: 1, lots: 1.6 };
 
+/** From here on a wish is granted. */
+export const GRANTED = 0.6;
+
 /** Points of a curve: at so many points of a score, a wish is granted so far. Between two of them it is a straight line. */
 type Curve = readonly (readonly [at: number, granted: number])[];
 

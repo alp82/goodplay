@@ -157,6 +157,18 @@ By IGDB's terms. Rebuild after a change.
 | `TERMS_BONUS`, `NOTICEABLE` | 6 · 5 | What a shared series or studio adds, and the smallest difference that anybody feels | feel |
 | `USUALLY` | 82 down to 48 | What a suggestion by terms turns out to be once it is judged. Count again when many games were judged | feel |
 
+### `core/feel/musts.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_LOST` | 0.6 | How much of its fit a game loses without the rarest thing that was asked for. Between 0.4 and 0.8 nothing changes much | judged |
+
+### `core/feel/among.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `NEW`, `RECENT` | 2 · 5 | So many years back go "a new game" and "the last few years" | nobody |
+
 ### `core/feel/understand.ts`
 
 | Name | Value | Why | Held by |
@@ -177,7 +189,13 @@ By IGDB's terms. Rebuild after a change.
 | `LEAST_FIT`, `CLOSEST_FIT` | 45 · 20 | Below the first a game doesn't fit. When hardly any does, those above the second fill a page | feel |
 | `PER_SERIES`, `PER_OWN_SERIES` | 3 · 2 | Of one series, and of the series that somebody started from | feel |
 | `OWN_SHARE` | 0.4 | What a taste counts beside what was asked for | nobody |
-| `GRANTED`, `IGNORED` | 0.6 · 0.3 | From when on a wish counts as granted, and as ignored | feel |
+| `IGNORED` | 0.3 | Below that a wish counts as ignored, and the cover says so | feel |
+
+### `core/feel/wishes.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `GRANTED` | 0.6 | From when on a wish counts as granted | feel |
 
 ## The pages for finding by feel
 

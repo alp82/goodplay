@@ -173,11 +173,14 @@ A game that a search begins with: "like Oxenfree".
 **Wish**
 An aspect that somebody wants more of, less of or never. Its _degree_ says how far to go: a little or a lot.
 
+**Must**
+A wish that says what a game is about, such as trains, or who can play it at all. The rarer it is, the more of its fit a game loses without it. Wishes for how a game is, such as cozy or hard, are none.
+
 **Likeness**
 How alike two games are by their fingerprints. Its _points_ go from 0 to 100, and 15 is a game picked at random.
 
 **Fit**
-How well a game suits a whole search, from 0 to 100: its likeness to the start games together with the wishes.
+How well a game suits a whole search, from 0 to 100: its likeness to the start games together with the wishes. A game that lacks a must loses a part of it.
 _Avoid_: score (that is what critics and players say)
 
 **Essence**

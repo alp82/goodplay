@@ -11,6 +11,7 @@ Everything is in [`core/feel/`](../core/feel/). Pages import from `index.ts`, an
 3. **Two games are as alike as their arrows point the same way** ([`likeness.ts`](../core/feel/likeness.ts)). What nearly every game has counts less than what few have. What nobody could judge counts as in the average game, never as 0.
 4. **Points from 0 to 100 say how far that is above two games picked at random**, so they mean the same with 300 and with 20,000 games. 15 is a random game, 65 is clearly alike, 90 is nearly the same.
 5. **Every wish grants a share** ([`wishes.ts`](../core/feel/wishes.ts)), and the fit is their average together with the likeness to the start games.
+6. **What a search is about is a must** ([`musts.ts`](../core/feel/musts.ts)). An average alone brings rally games for "trains, realistic, with snow at night": they have everything but the train.
 
 | In a link | In words | What it does |
 |---|---|---|
@@ -26,6 +27,13 @@ With start games, a wish is also about the change from there. "A bit more tensio
 
 `never` doesn't shut out a game when nobody could judge the aspect. The game stays, and `unsure` says so.
 
+### What is a must
+
+- **Things are musts, and how a game is decides the order.** Trains, football, farming and a school are what a game is about. Cozy, hard, short and pretty say which of those games come first. The groups of the list tell the two apart. Who can play at all is a must too: an age, a number of people, a game that works without sound.
+- **The rarer a thing, the more it is meant.** One game in fifty has trains, and one in eight has snow. Without the rarest thing a game loses 60% of its fit, and without the others less, as far as they are more common.
+- **No word is picked as the main one.** Every thing counts by its own rarity, whether somebody typed a sentence or added words one by one, and in whatever order. So no word suddenly takes the lead from another. From "more" to "a lot of" 83% of the first page stays, and it was 66% before.
+- **The page is never emptier than without this.** When fewer than 24 games fit, those that come closest follow. A cover says first which must it lacks, and the line below the wall says how many games really fit.
+
 ## From a sentence to a search
 
 [`understand.ts`](../core/feel/understand.ts) cuts a sentence at commas and words like "but", and reads each piece:
@@ -33,6 +41,12 @@ With start games, a wish is also about the change from there. "A bit more tensio
 1. **Is it a game?** After "like", or at the front: "skyrim if it was in space". A name counts when enough people know the game, and "zelda" means the best known of its series. When the words also say something by themselves, a game has to be famous to win.
 2. **Which way?** "More", "hardly any" and "nothing with" turn what follows. "I would like" and "scary as hell" turn nothing.
 3. **What is meant?** [`vocabulary.ts`](../core/feel/vocabulary.ts) knows the labels of the list and the [other words](../core/feel/other-words.ts) for them. A word that is spelled right isn't taken for a slip of another one. [`people.ts`](../core/feel/people.ts) reads ages and group sizes.
+4. **From when, and for what?** [`among.ts`](../core/feel/among.ts) finds "from the 90s", "made in the last few years" and "we have a ps5" before anything else is read. They set the two filters that stand on the page anyway, and leave alone what a sentence doesn't mention.
+
+- **"In the 80s" is where a game plays, and "from the 80s" when it was made.** So are "music from the 80s" and "feels like a game from the 80s" about the game.
+- **Who only says "PlayStation", "Xbox" or "Nintendo"** gets the PlayStation 4, the Xbox One and the Switch. Their games run on the next console too.
+- **Of two platforms none counts**, because the search knows one. Both words are then named as not understood.
+- **A port is as old as the game itself.** An old game on a new console isn't one from the last few years. For the platform the port counts.
 
 **What nothing fits is named and not guessed at.** A wrong guess brings up twelve wrong games, and a word that is left out only a few.
 

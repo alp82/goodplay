@@ -8,7 +8,7 @@ import { CATALOG_KEPT_FOR, type Feel, readFeel } from "./memory.ts";
 import { type Musts, mustsOf } from "./musts.ts";
 import type { Degree, FeelQuery } from "./query.ts";
 import { tellShared } from "./shared.ts";
-import { granted, grantsOf, weightAt, type Wish } from "./wishes.ts";
+import { GRANTED, granted, grantsOf, weightAt, type Wish } from "./wishes.ts";
 
 /** Why a game was found: one aspect of it, and what it has to do with the search. */
 export interface FeelReason extends Aspect {
@@ -74,8 +74,7 @@ const LONGLIST = 3 * MOST_RESULTS;
 const LIKENESS_SHARE = { alone: 1, perWish: 0.35 };
 /** A game that is like only one of two start games fits less than one between them. */
 const LEAST_ALIKE_SHARE = 0.6;
-/** From here on a wish is granted, and below that it is as good as ignored. */
-const GRANTED = 0.6;
+/** Below that a wish is as good as ignored. */
 const IGNORED = 0.3;
 
 /** How well each game fits somebody's own taste. */
