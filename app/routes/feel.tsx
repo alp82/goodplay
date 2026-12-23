@@ -21,7 +21,7 @@ import { keep } from "../calculating/kept.ts";
 import { sql } from "../database.server";
 import type { Idea } from "../feel/ideas.server.ts";
 import { readPlatforms } from "../feel/platforms.server.ts";
-import { allowed, type Amount, EMPTY_MIX, forMe, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
+import { allowed, type Amount, amongParams, ANY_GAME, EMPTY_MIX, forMe, isEmptyMix, type Labels, type Mix, mixPath, readMix, sentence, turned, withoutGame, withoutWish, withWish, wishText } from "../feel/query.ts";
 import { canGuess } from "../feel/riddle.server.ts";
 import { guessPath } from "../feel/rounds.ts";
 import { WORDS } from "../feel/words.ts";
@@ -39,7 +39,7 @@ const beginning = keep(() => calculateForPage("feel", { mix: EMPTY_MIX, page: 1 
 export async function loader({ url, request }: Route.LoaderArgs) {
   const mix = readMix(url.searchParams);
   const { page } = readCatalogQuery(url.searchParams);
-  const begins = isEmptyMix(mix) && page === 1 && Object.values(mix.among).every((one) => one === null);
+  const begins = isEmptyMix(mix) && page === 1 && amongParams(mix.among).length === 0;
   const [answer, platforms, guesses] = await Promise.all([begins ? beginning() : calculateForPage("feel", { mix, page }, visitorOf(request)), readPlatforms(), canGuess(sql)]);
   stillThere(url, mix, page, answer);
   return { mix, page, platforms, guesses, own: null, ...answer };
@@ -207,7 +207,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
         {games.length > 0 ? (
           <Wall games={games} forBoth={forBoth} chosenBy={`${search} ${page}`} first noteLines={3} note={(game) => noteFor(game, answered, labels, platforms)} />
         ) : (
-          <NothingFits mix={answered} from={like} labels={labels} onChange={(to) => go(to, { focus: null })} />
+          <NothingFits mix={answered} side={side} from={like} labels={labels} onChange={(to) => go(to, { focus: null })} />
         )}
         <Pages page={page} count={pageCount} to={(number) => mixPath(answered, { side, page: number })} />
         {games.length > 0 && <p className="searched">{howMany({ fit: free ? null : total, shown: games.length, searched })}</p>}
@@ -342,7 +342,7 @@ function fullWall(games: FeelResult[], side: Side, columns?: number): FeelResult
 }
 
 /** Everything that was asked for, each a press away from being gone. */
-function NothingFits({ mix, from: games, labels, onChange }: { mix: Mix; from: { id: number; name: string }[]; labels: Labels; onChange: (to: Mix) => void }) {
+function NothingFits({ mix, side, from: games, labels, onChange }: { mix: Mix; side: Side; from: { id: number; name: string }[]; labels: Labels; onChange: (to: Mix) => void }) {
   const asked = [
     ...games.map(({ id, name }) => ({ key: String(id), text: name, without: withoutGame(mix, id) })),
     ...mix.wishes.map((wish) => ({ key: wish.key, text: wishText(wish, games.length > 0, labels), without: withoutWish(mix, wish.key) })),
@@ -361,6 +361,13 @@ function NothingFits({ mix, from: games, labels, onChange }: { mix: Mix; from: {
           </li>
         ))}
       </ul>
+      {amongParams(mix.among).length > 0 && (
+        <p>
+          <Link to={mixPath({ ...mix, among: ANY_GAME }, { side })} className="button" data-stop="">
+            Among all games
+          </Link>
+        </p>
+      )}
     </EmptySpot>
   );
 }

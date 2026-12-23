@@ -6,7 +6,7 @@ import { NoAnswer } from "../calculating/crew.ts";
 import { sql } from "../database.server";
 import { gamesNamed } from "../feel/named.server.ts";
 import { readPlatforms } from "../feel/platforms.server.ts";
-import { ANY_GAME, readMix } from "../feel/query.ts";
+import { readAmong, readMix } from "../feel/query.ts";
 import { readJson } from "../read-json.server.ts";
 import { cardsOf } from "../taste/answers.server.ts";
 import type { Route } from "./+types/taste";
@@ -50,10 +50,7 @@ export const loader = () => refuse(405);
 
 const ANSWERS = {
   /** The portrait and the games for them. */
-  games: (form: TasteForm, { search, kind }: Body, visitor: Visitor) => {
-    const { platform, from, to } = readCatalogQuery(searchIn(search));
-    return calculate("games", { form, among: { ...ANY_GAME, platform, from, to }, kind: typeof kind === "number" ? kind : null }, visitor);
-  },
+  games: (form: TasteForm, { search, kind }: Body, visitor: Visitor) => calculate("games", { form, among: readAmong(searchIn(search)), kind: typeof kind === "number" ? kind : null }, visitor),
   /** Which games to ask about next, and what is known so far. */
   ask: (form: TasteForm, { table, passed, count }: Body, visitor: Visitor) => {
     const games = Math.min(MOST_ON_THE_TABLE, Math.max(0, Math.round(Number(count) || 0)));

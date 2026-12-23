@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "vitest";
 import { ownAreas } from "../app/feel/own-areas.server.ts";
+import { PLAYS } from "../core/catalog/query.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 
@@ -89,6 +90,29 @@ describe("finding a game by feel", () => {
     expect(hungIn(html).length).toBeGreaterThan(0);
     expect(html).toMatch(/Storm, but from \d{4}/);
     expect(html).toMatch(/None of \d+ games has all of it/);
+  });
+
+  test("hangs only games for those whom one plays with", async () => {
+    const [{ play, fit }] = await sql<[{ play: string; fit: number }]>`
+      select play, count(*)::int as fit from fingerprints join catalog using (game_id), unnest(plays) as play
+      where play <> 'alone' and play not like 'perhaps-%' group by play order by fit desc, play limit 1`;
+    for (const search of ["never=creatures.bees&", ""]) {
+      const html = await htmlOf(`/feel?${search}play=${play}`);
+      expect(html).toMatch(new RegExp(`<option value="${play}" selected=""`));
+      const hung = hungIn(html);
+      expect(hung.length).toBeGreaterThan(0);
+      expect(hung.length).toBeLessThanOrEqual(fit);
+      expect(await sql`select game_id from catalog where game_id = any(${hung}::int[]) and not ${play} = any(plays)`).toEqual([]);
+    }
+  });
+
+  test("when nothing fits, the filters can be taken away and the words stay", async () => {
+    const played = await sql<{ play: string }[]>`select distinct unnest(plays) as play from fingerprints join catalog using (game_id)`;
+    const nobody = Object.keys(PLAYS).find((play) => played.every((one) => one.play !== play))!;
+    const html = await htmlOf(`/feel?more=weather.storm&play=${nobody}`);
+    expect(hungIn(html)).toEqual([]);
+    expect(html).toContain("Nobody here but a ghost");
+    expect(linksIn(html)).toContain("/feel?more=weather.storm");
   });
 
   test("the side that was picked stays in every link", async () => {

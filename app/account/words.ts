@@ -5,10 +5,10 @@ export const OUTSIDE_NAMES: Record<OutsideWay, string> = { google: "Google", ste
 export const games = (count: number) => `${count.toLocaleString("en")} ${count === 1 ? "game" : "games"}`;
 
 /** What to say when somebody comes back from Google, Steam or Discord and isn't in. */
-export const PROBLEMS = {
+export const PROBLEMS = new Map(Object.entries({
   failed: (name: string) => `That didn’t work with ${name}. Try it again, or another way.`,
   taken: (name: string) => `That ${name} account already belongs to another Goodplay account.`,
-};
+}));
 
 export function inMinutes(seconds: number): string {
   const minutes = Math.ceil(seconds / 60);

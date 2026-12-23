@@ -69,12 +69,13 @@ The field in the header shows five games while somebody types, each with its cov
 
 ## Finding a game by whom one plays with
 
-The first pill above the list of all games says "Alone or together". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
+The first pill above the start page and the list of all games says "Alone or together". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
 
 - **Six, because each leaves enough and says something else.** On 23 December 2026, 244,500 games could be played alone, 10,800 by two and 2,500 by four on one screen, 14,000 by two and 10,800 by four online, and 5,300 with many others. A wish for three would add 130 games to that for four, and one for six on one screen would leave 350.
 - **Nobody is asked whether as a team or against each other.** For half of the games only the genre says it. A game's own page has it.
 - **What nobody knows is a list of its own.** IGDB says of 34,000 more games that others can join, and names no place. Where it names one, the other is taken as a no: Rust is online, and isn't perhaps for one screen. So the line beside the title goes on: "2,506 games and 10,000+ perhaps". That is a link, and "2,506 for sure" leads back. Mixed into one list they would be most of it, and left out without a word the list would look complete.
 - **It is the first pill**, because on a phone only one fits beside "Pick one for me", and all others are a push away.
+- **"Find by feel" and "For you" have the same pill, without the second list.** Both already say "maybe" about something else: how a game feels, and whether it is for somebody. So their walls hang only games for sure.
 
 ## Awards
 
@@ -117,7 +118,7 @@ On `/feel` the search is one line that reads as a sentence: "Like Portal 2, but 
 - **A sentence with a word that nothing fits is offered all the same**, and the suggestion names the word: "all but zubbelwutz".
 - **Enter takes what was typed**, also before the suggestions are there: it asks at once and takes the first one of the right answer. Typing on calls that off.
 - **Where hardly anything fits**, the closest games follow, each with what it lacks, and the line below the wall says so: "3 of 8,453 games fit. The others come closest."
-- **Where a filter leaves hardly anything**, games from other years follow, the nearest first, and each says so: "Football, but from 1990". Games for another platform follow only when nothing at all fits, because a platform is what somebody owns.
+- **Where a filter leaves hardly anything**, games from other years follow, the nearest first, and each says so: "Football, but from 1990". Games for another platform follow only when nothing at all fits, because a platform is what somebody owns. Whom one plays with always holds.
 - **Where nothing comes close**, everything that was asked for hangs there with a cross, one press away from being gone.
 - **Only games with a fingerprint can be found.** The page says how many those are below the wall, once.
 

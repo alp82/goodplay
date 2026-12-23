@@ -100,6 +100,11 @@ describe("a table of reviews", () => {
     expect(readReviews(`{{Video game reviews|IGN=${"<ref".repeat(5000)}`)).toEqual([]);
   });
 
+  test("has no more reviews than a real one could have", () => {
+    const fields = Array.from({ length: 40_000 }, (_, index) => `|IGN_${index}=8/10`).join("");
+    expect(readReviews(`{{Video game reviews${fields}}}`)).toHaveLength(500);
+  });
+
   test.each(["MetaCritic", "Game Rankings", "[[OpenCritic]]", "MobyGames", "CriticDB"])("%s only collects reviews", (name) => {
     expect(isFromCollector(name)).toBe(true);
     expect(readReviews(`{{Video game reviews|rev1=${name}|rev1Score=90%|IGN=8/10}}`)).toHaveLength(1);
