@@ -79,7 +79,7 @@ SELECT (COUNT(?g) AS ?n) WHERE { ?g wdt:P31 wd:Q7889 }
 | Part | What it adds | Taken |
 |---|---|---|
 | Matches by id | 156,526 items are one of our games: 121,365 by the IGDB and the Steam id, 34,259 by the IGDB id, 902 by the Steam id. That covers 42% of the listed games and 93% of the known ones | Yes |
-| Names | About 122,000 names to search, for 38,900 games, 10,200 of them known. Most are Hindi, English, Chinese, Japanese and Arabic | Yes |
+| Names | About 121,000 names to search, for some 38,900 games, 10,200 of them known. Most are Hindi, English, Chinese, Japanese and Arabic | Yes |
 | Links | 58,909 listed games get at least one, 10,300 of them known | Yes |
 | Main subject | Stated for 696 items, 0.4% | No |
 | Series | 12,627 games have one, and IGDB lacks it for 1,174 of them, 105 known | No |
