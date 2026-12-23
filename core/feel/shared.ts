@@ -6,7 +6,7 @@ import { traitOf } from "./weights.ts";
 const WORTH_NAMING = 5;
 /** Of the many choices that two games share, one is a nice detail and more are trivia. Most traits have nothing but trivia. */
 const MOST_CHOICES = 1;
-const NAMED_CHOICES = new Set([
+export const NAMED_CHOICES = new Set([
   "kind.names", "world.places", "world.periods", "story.kind_of_story", "lead.role", "make.in_charge_of", "play.sports", "theme.subjects",
 ]);
 const LOOKED_AT = 30;

@@ -304,4 +304,7 @@ test("the proof counts series without being told about them", async () => {
   expect(proof.games).toBe(Object.keys(JUDGED).length);
   expect(proof.series.asked).toBeGreaterThan(3);
   expect(proof.series.order).toBeGreaterThan(0.9);
+  // The invented list has few of the traits that the code has words for.
+  expect(proof.lost).toContain("feel.unease");
+  expect(proof.lost).not.toContain("feel.tension");
 });
