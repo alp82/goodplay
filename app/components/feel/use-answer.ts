@@ -1,37 +1,38 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+/** Null when the server can't be reached, and undefined when somebody typed on in the meantime. */
+type Asked<Answer> = Promise<Answer | null | undefined>;
+
 /**
  * Asks the server for a path, and again whenever it changes. The last answer
  * stays until the next one is there. It is null when the server can't be
  * reached: a fetcher of the router would take the whole page away for that.
  * `hurry` asks at once instead of waiting for more letters.
  */
-export function useAnswer<Answer>(path: string | null, wait = 0): { answer: Answer | null | undefined; hurry: () => void } {
+export function useAnswer<Answer>(path: string | null, wait = 0): { answer: Answer | null | undefined; hurry: () => Asked<Answer> } {
   const [answer, setAnswer] = useState<Answer | null>();
-  const waiting = useRef<(() => void) | null>(null);
+  const asking = useRef<(() => Asked<Answer>) | null>(null);
   useEffect(() => {
     if (path === null) return;
     const control = new AbortController();
-    const ask = async () => {
-      waiting.current = null;
-      try {
-        const response = await fetch(path, { signal: control.signal });
-        const said = response.ok ? ((await response.json()) as Answer) : null;
-        if (!control.signal.aborted) setAnswer(said);
-      } catch {
-        if (!control.signal.aborted) setAnswer(null);
-      }
+    const send = async (): Asked<Answer> => {
+      const said = await fetch(path, { signal: control.signal }).then((response) => (response.ok ? (response.json() as Promise<Answer>) : null)).catch(() => null);
+      if (control.signal.aborted) return undefined;
+      setAnswer(said);
+      return said;
     };
+    let sent: Asked<Answer> | undefined;
+    const ask = () => (sent ??= send());
     const start = setTimeout(ask, wait);
-    waiting.current = () => {
+    asking.current = () => {
       clearTimeout(start);
-      void ask();
+      return ask();
     };
     return () => {
       clearTimeout(start);
-      waiting.current = null;
+      asking.current = null;
       control.abort();
     };
   }, [path, wait]);
-  return { answer, hurry: useCallback(() => waiting.current?.(), []) };
+  return { answer, hurry: useCallback(async () => asking.current?.(), []) };
 }

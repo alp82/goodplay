@@ -123,14 +123,14 @@ export async function findByFeel(sql: Database, query: FeelQuery, own?: OwnFit):
   const musts = mustsOf(feel, { starts, wishes });
   const rankOf = (allowed: Allowed) => rank(feel, { allowed, starts, wishes, never, musts });
   const within = rankOf(await readAllowed(sql, feel, query));
-  const others = await withOthers(sql, feel, query, within.filter(fits).length);
+  const others = await withOthers(sql, feel, query, within.filter(isFitting).length);
   const fitting = others ? rankOf(others) : within;
   const found = own ? forSomebody(fitting, own) : fitting;
-  const listed = (await limitSeries(sql, found, like.map(({ id }) => id))).filter((one, place) => fits(one) || place < PAGE_SIZE);
+  const listed = (await limitSeries(sql, found, like.map(({ id }) => id))).filter((one, place) => isFitting(one) || place < PAGE_SIZE);
   const shown = listed.slice((query.page - 1) * PAGE_SIZE, query.page * PAGE_SIZE);
   const cards = await readCards(sql, shown.map(({ id }) => id));
   return {
-    ...page, ideas: ideas(found.map(({ row }) => row)), total: listed.filter(fits).length, pageCount: Math.ceil(listed.length / PAGE_SIZE),
+    ...page, ideas: ideas(found.map(({ row }) => row)), total: listed.filter(isFitting).length, pageCount: Math.ceil(listed.length / PAGE_SIZE),
     games: shown.flatMap(({ row, id, fit, outside }) => {
       const card = cards.get(id);
       if (!card) return [];
@@ -155,7 +155,7 @@ interface Found {
   outside: Outside[];
 }
 
-const fits = ({ fit }: Found) => fit >= LEAST_FIT;
+const isFitting = ({ fit }: Found) => fit >= LEAST_FIT;
 
 interface Asked {
   allowed: Allowed;
@@ -186,7 +186,7 @@ function rank(feel: Feel, { allowed, starts, wishes, never, musts }: Asked): Fou
   }
   return found
     .toSorted((a, b) => b.fit - a.fit || b.popularity - a.popularity || a.id - b.id)
-    .filter((one, place) => fits(one) || place < SPARE * PAGE_SIZE);
+    .filter((one, place) => isFitting(one) || place < SPARE * PAGE_SIZE);
 }
 
 /** The same games in the order that suits somebody. What was asked for still counts more than what they usually like. */
