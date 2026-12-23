@@ -24,7 +24,8 @@ For whoever runs it:
   node cli/fingerprint.ts start <definition.json> --games=5000 [--twice=500]
                                                                   Put a list in place and line up the best known games,
                                                                   the first of them for two writers each
-  node cli/fingerprint.ts status                                  Done, in work, refused, speed, time left, careless writers
+  node cli/fingerprint.ts status [--words=10]                     Done, in work, refused, speed, time left, careless writers,
+                                                                  and the choices that writers miss most in the list
   node cli/fingerprint.ts settle [--traits=20]                    Make one fingerprint of several answers again, and show
                                                                   the traits that writers disagree about most
   node cli/fingerprint.ts backup [file.gz]                        All lists and answers in one compressed file
@@ -93,7 +94,8 @@ async function submit(): Promise<void> {
   await run(async ({ sql }) => {
     const results = await handIn(sql, { writer: checkWriter(flags.writer), text });
     const count = (result: string) => results.filter((entry) => entry.result === result).length;
-    for (const { subject, result, problems } of results) {
+    for (const { subject, result, problems, leftOut } of results) {
+      if (leftOut.length > 0) console.log(`Stored without some choices: ${subject}\n${leftOut.map((words) => `  - ${words}`).join("\n")}`);
       if (result === "refused") console.log(`Refused: ${subject}\n${problems.map((problem) => `  - ${problem}`).join("\n")}`);
     }
     console.log(`${count("stored")} stored, ${count("already there")} already there, ${count("refused")} refused.`);
@@ -102,8 +104,11 @@ async function submit(): Promise<void> {
 }
 
 async function status(): Promise<void> {
-  const flags = readFlags(["version"]);
-  await run(async ({ sql }) => printProgress(await readProgress(sql, flags.version === undefined ? {} : { version: flags.version })));
+  const flags = readFlags(["version", "words"]);
+  const words = wholeNumber("words", flags.words);
+  await run(async ({ sql }) => printProgress(await readProgress(sql, {
+    ...(flags.version === undefined ? {} : { version: flags.version }), ...(words === undefined ? {} : { words }),
+  })));
 }
 
 async function settle(): Promise<void> {
@@ -152,7 +157,7 @@ function percent(share: number): string {
   return `${Math.round(share * 100)}%`;
 }
 
-function printProgress({ version, games, answers, perHour, endsAt, writers, warnings }: Progress): void {
+function printProgress({ version, games, answers, perHour, endsAt, writers, warnings, leftOut }: Progress): void {
   const share = games.wanted > 0 ? Math.floor((games.done / games.wanted) * 100) : 100;
   console.log(`Version ${version}
 Done      ${number(games.done)} of ${number(games.wanted)} games (${share}%), ${number(games.barelyKnown)} of them barely known
@@ -169,6 +174,7 @@ Left      ${games.done === games.wanted ? "nothing" : endsAt === null ? "unknown
     console.log(`${writer.writer.padEnd(20)}${cells.map((cell) => cell.padStart(11)).join("")}`);
   }
   if (warnings.length > 0) console.log(`\nLook at the answers of these writers:\n${warnings.map(({ writer, reason }) => `  ${writer}: ${reason}`).join("\n")}`);
+  if (leftOut.length > 0) console.log(`\nChoices that the list lacks, left out of the answers:\n${leftOut.map(({ address, word, games: times }) => `  ${address} "${word}": ${number(times)} ${times === 1 ? "game" : "games"}`).join("\n")}`);
 }
 
 function number(value: number): string {

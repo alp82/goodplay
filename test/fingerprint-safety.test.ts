@@ -147,7 +147,7 @@ describe("a backup", () => {
     queue: [...(await database`
       select version, igdb_id, position, answers_wanted from fingerprint_queue q join games g on g.id = q.game_id order by version, position`)],
     answers: [...(await database`
-      select version, igdb_id, writer, knows, traits, unknown, written_at from fingerprint_answers a join games g on g.id = a.game_id order by a.id`)],
+      select version, igdb_id, writer, knows, traits, unknown, left_out, written_at from fingerprint_answers a join games g on g.id = a.game_id order by a.id`)],
     fingerprints: [...(await database`
       select version, igdb_id, state, disputed, answers, traits, unknown from fingerprints f join games g on g.id = f.game_id order by version, igdb_id`)],
   });
@@ -158,6 +158,7 @@ describe("a backup", () => {
 
   test("brings everything back into a catalog that was built anew", async () => {
     await fill();
+    await sql`update fingerprint_answers set left_out = '{"weather.seasons": ["monsoon"]}' where id = (select min(id) from fingerprint_answers)`;
     const file = path();
     expect(await writeBackup(sql, file, NOW)).toEqual({ lists: 1, answers: 25 });
     expect(await readdir(join(file, ".."))).toEqual(["backup.jsonl.gz"]);

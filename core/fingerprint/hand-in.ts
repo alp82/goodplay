@@ -1,5 +1,5 @@
 import type { Database, Transaction } from "../db/client.ts";
-import { checkAnswer, type Entry, type Judgement, readEntries } from "./answer.ts";
+import { checkAnswer, describeLeftOut, type Entry, type Judgement, readEntries } from "./answer.ts";
 import { isFields, show, type TraitList } from "./definition.ts";
 import { readList, takeTurn } from "./lists.ts";
 import { settleGames } from "./settle.ts";
@@ -10,6 +10,8 @@ export interface EntryResult {
   subject: string;
   result: "stored" | "already there" | "refused";
   problems: string[];
+  /** What was stored without. */
+  leftOut: string[];
 }
 
 const LARGEST_ID = 2_147_483_647;
@@ -57,7 +59,7 @@ async function takeEntry(
     await tx`
       insert into fingerprint_refusals (writer, version, game_id, reasons, refused_at)
       values (${writer}, ${version}, ${gameId}, ${problems.slice(0, 20)}, ${now})`;
-    return { subject, result: "refused", problems };
+    return { subject, result: "refused", problems, leftOut: [] };
   };
 
   if (!isFields(value)) return refuse(earlier.length > 0 ? earlier : [`An answer must be a JSON object. It is ${show(value)}.`]);
@@ -85,19 +87,19 @@ async function takeEntry(
   if (list && (!version || game!.versions.includes(list.version))) version = list.version;
   else problems.push(`"version" must be ${version ?? "the version you were given games for"}. It is ${show(value.version)}.`);
   // Without a known version, the newest list still finds the other mistakes.
-  const { judgement, problems: mistakes } = checkAnswer(value, list ?? [...lists.values()][0]!);
+  const { judgement, problems: mistakes, leftOut } = checkAnswer(value, list ?? [...lists.values()][0]!);
   problems.push(...mistakes);
   if (problems.length > 0 || !judgement || !list || gameId === null) return refuse(problems);
 
   const { count: added } = await tx`
-    insert into fingerprint_answers (version, game_id, writer, knows, traits, unknown, written_at)
-    values (${list.version}, ${gameId}, ${writer}, ${judgement.knows}, ${tx.json(judgement.traits)}, ${judgement.unknown}, ${now})
+    insert into fingerprint_answers (version, game_id, writer, knows, traits, unknown, left_out, written_at)
+    values (${list.version}, ${gameId}, ${writer}, ${judgement.knows}, ${tx.json(judgement.traits)}, ${judgement.unknown}, ${tx.json(leftOut)}, ${now})
     on conflict (version, game_id, writer) do nothing`;
   if (added > 0) {
     stored.push({ version: list.version, gameId });
-    return { subject, result: "stored", problems: [] };
+    return { subject, result: "stored", problems: [], leftOut: describeLeftOut(leftOut) };
   }
-  if (await isStored(tx, list.version, gameId, writer, judgement)) return { subject, result: "already there", problems: [] };
+  if (await isStored(tx, list.version, gameId, writer, judgement)) return { subject, result: "already there", problems: [], leftOut: [] };
   return refuse(["You already handed in a different answer for this game. The first one stays."]);
 }
 

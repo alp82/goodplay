@@ -60,11 +60,17 @@ test("a run from the list to the backup, with every command", async () => {
   const rest2 = gamesIn((await command(["next", "--writer=ben", "--count=9"])).text);
   expect(rest2).toHaveLength(4);
   expect((await command(["next", "--writer=anna"])).code).toBe(4);
-  await command(["submit", await save("ben.json", answersFor(rest2, "ben")), "--writer=ben"]);
+  const [bens, ...others] = answersFor(rest2, "ben");
+  const inventing = { ...bens, knows: "well", choices: { weather: { seasons: ["monsoon"] } }, unknown: [] };
+  expect(await command(["submit", await save("ben.json", [inventing, ...others]), "--writer=ben"])).toEqual({
+    code: 0, text: expect.stringMatching(/^Stored without some choices: \d+ .+\n  - weather\.seasons has no choice "monsoon"\.\n4 stored, /),
+  });
   await command(["submit", await save("cleo.json", answersFor(gamesIn((await command(["next", "--writer=cleo"])).text), "cleo")), "--writer=cleo"]);
   expect((await command(["next", "--writer=anna"])).code).toBe(3);
 
-  expect((await command(["status"])).text).toContain("6 of 6 games (100%)");
+  const status = (await command(["status"])).text;
+  expect(status).toContain("6 of 6 games (100%)");
+  expect(status).toContain('Choices that the list lacks, left out of the answers:\n  weather.seasons "monsoon": 1 game');
   expect((await command(["settle"])).text).toContain("2 games have several answers.");
   const backup = join(folder, "backup.jsonl.gz");
   expect(await command(["backup", backup])).toMatchObject({ code: 0 });

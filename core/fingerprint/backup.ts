@@ -5,7 +5,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip, createGzip } from "node:zlib";
 import type { Database, Transaction } from "../db/client.ts";
-import type { Knows, TraitValue } from "./answer.ts";
+import type { Knows, LeftOut, TraitValue } from "./answer.ts";
 import { rebuildFamilies } from "./games.ts";
 import { readList, takeTurn } from "./lists.ts";
 import { settleGames } from "./settle.ts";
@@ -31,6 +31,7 @@ interface AnswerLine {
   knows: Knows;
   traits: Record<string, TraitValue>;
   unknown: string[];
+  left_out: LeftOut;
   given: string | null;
   written: string;
 }
@@ -84,7 +85,7 @@ async function* readLines(tx: Transaction, now: Date): AsyncGenerator<Line> {
     from fingerprint_queue q join games g on g.id = q.game_id order by q.version, q.position`.cursor(BATCH);
   for await (const rows of queue) yield* rows;
   const answers = tx<(Omit<AnswerLine, "given" | "written"> & { given: Date | null; written: Date })[]>`
-    select 'answer' as is, a.version, g.igdb_id as igdb, g.name, a.writer, a.knows, a.traits, a.unknown,
+    select 'answer' as is, a.version, g.igdb_id as igdb, g.name, a.writer, a.knows, a.traits, a.unknown, a.left_out,
       h.given_at as given, a.written_at as written
     from fingerprint_answers a join games g on g.id = a.game_id
     left join fingerprint_handouts h on h.version = a.version and h.writer = a.writer and h.game_id = a.game_id
@@ -193,11 +194,11 @@ async function restoreAnswers(tx: Transaction, rows: AnswerLine[], restored: Res
   restored.missing.push(...rows.filter((row) => !ids.has(row.igdb)).map((row) => `${row.name} (IGDB ${row.igdb}), judged by ${row.writer}`));
   const source = tx`
     from jsonb_to_recordset(${tx.json(fitting as never)}) as r(
-      place int, version text, igdb int, writer text, knows text, traits jsonb, unknown text[], given timestamptz, written timestamptz)
+      place int, version text, igdb int, writer text, knows text, traits jsonb, unknown text[], left_out jsonb, given timestamptz, written timestamptz)
     join games g on g.igdb_id = r.igdb`;
   const { count } = await tx`
-    insert into fingerprint_answers (version, game_id, writer, knows, traits, unknown, written_at)
-    select r.version, g.id, r.writer, r.knows, r.traits, r.unknown, r.written ${source} order by r.place
+    insert into fingerprint_answers (version, game_id, writer, knows, traits, unknown, left_out, written_at)
+    select r.version, g.id, r.writer, r.knows, r.traits, r.unknown, r.left_out, r.written ${source} order by r.place
     on conflict (version, game_id, writer) do nothing`;
   // Without these, handing the same file in again would look like a mix-up.
   await tx`

@@ -169,7 +169,7 @@ describe("taking answers in", () => {
     const taken = await give("anna", file);
     expect(results(taken)).toEqual(["stored", "refused", "stored", "refused"]);
     expect(taken[1]!.problems).toEqual([`"knows" must be well, partly or barely. It is "sure".`]);
-    expect(taken[3]).toEqual({ subject: "Entry 4", result: "refused", problems: ["An answer must be a JSON object. It is 7."] });
+    expect(taken[3]).toEqual({ subject: "Entry 4", result: "refused", problems: ["An answer must be a JSON object. It is 7."], leftOut: [] });
     expect(await sql`select version, game_id, writer, written_at from fingerprint_answers order by id`).toEqual(
       [ids[0], ids[2]].map((game_id) => ({ version: list.version, game_id, writer: "anna", written_at: START })));
   });
@@ -195,6 +195,27 @@ describe("taking answers in", () => {
       { result: "refused", problems: ["You already handed in a different answer for this game. The first one stays."] },
     ]);
     expect((await sql`select traits from fingerprint_answers`)[0]!.traits).toEqual({ "creatures.birds": 4 });
+  });
+
+  test("keeps the choices that the list lacks beside the answer, and names the most frequent ones", async () => {
+    await start();
+    const { ids } = await take("anna", 4);
+    const naming = (id: number, ...seasons: string[]) => ({ game: id, version: list.version, knows: "well", choices: { weather: { seasons } } });
+    const words = [["monsoon", "winter"], ["monsoon"], ["fall", "\u0000drought\ud800\n", "x".repeat(500)], ["winter"]];
+    const taken = await give("anna", ids.map((id, index) => naming(id, ...words[index]!)));
+    expect(taken.map(({ result, leftOut }) => [result, leftOut.length])).toEqual([["stored", 1], ["stored", 1], ["stored", 1], ["stored", 0]]);
+    expect(taken[0]!.leftOut).toEqual([`weather.seasons has no choice "monsoon".`]);
+    expect(await sql`select traits, unknown, left_out from fingerprint_answers order by id`).toEqual([
+      { traits: { "weather.seasons": ["winter"] }, unknown: [], left_out: { "weather.seasons": ["monsoon"] } },
+      { traits: {}, unknown: ["weather.seasons"], left_out: { "weather.seasons": ["monsoon"] } },
+      { traits: {}, unknown: ["weather.seasons"], left_out: { "weather.seasons": ["fall", "drought", "x".repeat(60)] } },
+      { traits: { "weather.seasons": ["winter"] }, unknown: [], left_out: {} },
+    ]);
+    expect((await readProgress(sql, { words: 2 })).leftOut).toEqual([
+      { address: "weather.seasons", word: "monsoon", games: 2 }, { address: "weather.seasons", word: "drought", games: 1 },
+    ]);
+    // Without the invented word it is still the same answer.
+    expect(results(await give("anna", [naming(ids[0]!, "winter"), naming(ids[1]!, "monsoon")]))).toEqual(["already there", "already there"]);
   });
 
   test("an answer for a game the writer never got is a mix-up", async () => {
@@ -226,6 +247,13 @@ describe("taking answers in", () => {
 });
 
 describe("watching", () => {
+  test("names a writer who invents many choices", async () => {
+    await start();
+    const { ids } = await take("anna", 10);
+    await give("anna", ids.map((id) => ({ ...answerFor(id, "anna"), knows: "well", choices: { weather: { seasons: ["winter", "fall", "monsoon"] } } })));
+    expect((await readProgress(sql)).warnings).toContainEqual({ writer: "anna", reason: "An answer names 2.0 choices on average that are not in the list." });
+  });
+
   test("counts what is done, in work and refused, and forgets a refusal once it is corrected", async () => {
     await start({ games: 10 });
     const { ids } = await take("anna", 4);

@@ -6,6 +6,7 @@ import { inHand, wanted } from "./work.ts";
 const HOUR = 60 * 60_000;
 /** Fewer say nothing about the speed. */
 const ENOUGH_FOR_SPEED = 10;
+const WORDS_SHOWN = 10;
 
 export interface Progress {
   version: string;
@@ -18,6 +19,14 @@ export interface Progress {
   writers: WriterProgress[];
   /** Writers whose answers look careless. */
   warnings: Warning[];
+  /** Choices that writers named and the list lacks, the most frequent ones first. */
+  leftOut: LeftOutWord[];
+}
+
+export interface LeftOutWord {
+  address: string;
+  word: string;
+  games: number;
 }
 
 export interface WriterProgress {
@@ -29,7 +38,7 @@ export interface WriterProgress {
   lastSeen: Date;
 }
 
-export async function readProgress(sql: Queryable, options: { version?: string; now?: Date } = {}): Promise<Progress> {
+export async function readProgress(sql: Queryable, options: { version?: string; words?: number; now?: Date } = {}): Promise<Progress> {
   const now = options.now ?? new Date();
   const list = await readList(sql, options.version);
   const { version } = list;
@@ -82,6 +91,11 @@ export async function readProgress(sql: Queryable, options: { version?: string; 
     endsAt: perHour && games!.answers_left > 0 ? new Date(now.getTime() + (games!.answers_left / perHour) * HOUR) : null,
     writers: [...writers],
     warnings: await readWarnings(sql, list),
+    leftOut: [...await sql<LeftOutWord[]>`
+      select o.address, w.word, count(distinct a.game_id)::int as games
+      from fingerprint_answers a, jsonb_each(a.left_out) o(address, words), jsonb_array_elements_text(o.words) w(word)
+      where a.version = ${version} and a.left_out <> '{}'
+      group by o.address, w.word order by games desc, o.address, w.word limit ${options.words ?? WORDS_SHOWN}`],
   };
 }
 

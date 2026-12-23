@@ -95,6 +95,14 @@ describe("a run", () => {
     expect(await inHands()).toBe(0);
   });
 
+  test("spends no second call on an invented choice", async () => {
+    await start(3);
+    await writeFile(join(first, "invents"), "");
+    expect(await writers()).toMatchObject({ stored: 3, corrected: 0 });
+    expect(await callsOf(first)).toHaveLength(3);
+    expect(messages.some((message) => message.endsWith(`Left out: weather.seasons has no choice "monsoon".`))).toBe(true);
+  });
+
   test("never keeps an answer that another model took part in", async () => {
     await start(2);
     await writeFile(join(first, "haiku"), "");

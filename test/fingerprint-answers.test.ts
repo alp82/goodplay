@@ -87,12 +87,37 @@ describe("an answer", () => {
     ["null", { scores: { creatures: { birds: null } } }, "creatures.birds must be a whole number from 0 to 10. It is null."],
     ["a flag among the scores", { scores: { house: { cellar: 1 } } }, `house.cellar is a flag, so it belongs in "flags", not in "scores".`],
     ["one choice without a list", { choices: { weather: { seasons: "spring" } } }, `weather.seasons must be a list of choices. It is "spring".`],
-    ["choices that aren't listed", { choices: { weather: { seasons: ["fall", "spring", "monsoon"] } } }, `weather.seasons has no choice "fall", "monsoon".`],
+    ["a choice that is no word", { choices: { weather: { seasons: ["spring", 3, null] } } }, "weather.seasons has no choice 3, null."],
     ["an unknown address in unknown", { unknown: ["sound.*"] }, `unknown: there is no trait or group "sound.*".`],
     ["a value that is unknown too", { scores: { creatures: { birds: 0 } }, unknown: ["creatures.birds"] }, `creatures.birds has a value and is also in "unknown". Keep one of the two.`],
     ["another word for knows", { knows: "very" }, `"knows" must be well, partly or barely. It is "very".`],
   ])("is refused for %s", (_, more, problem) => {
     expect(problemsOf(more)).toEqual([problem]);
+  });
+
+  const seasons = (...words: unknown[]) => ({ choices: { weather: { seasons: words } } });
+
+  test("is kept without the choices that the list doesn't have", () => {
+    expect(checkAnswer(answer({ ...seasons("fall", "spring", "monsoon", "fall"), unknown: ["house.rent"] }), list)).toEqual({
+      judgement: { knows: "well", traits: { "weather.seasons": ["spring"] }, unknown: ["house.rent"] }, problems: [], leftOut: { "weather.seasons": ["fall", "monsoon"] },
+    });
+  });
+
+  test("says nothing about a trait when all its choices were invented", () => {
+    expect(checkAnswer(answer(seasons("fall")), list).judgement).toEqual({ knows: "well", traits: {}, unknown: ["weather.seasons"] });
+    expect(checkAnswer(answer({ ...seasons("fall"), unknown: ["weather.seasons"] }), list).judgement!.unknown).toEqual(["weather.seasons"]);
+    expect(checkAnswer(answer(seasons()), list).judgement!.unknown).toEqual([]);
+  });
+
+  test("is refused with more than five invented choices", () => {
+    expect(problemsOf(seasons("a", "b", "c", "d", "e", "winter"))).toEqual([]);
+    expect(problemsOf(seasons("a", "b", "c", "d", "e", "f"))).toEqual([
+      "6 choices are not in the list. At most 5 are left out, and with more the answer is refused.", `weather.seasons has no choice "a", "b", "c", "d", "e", "f".`,
+    ]);
+  });
+
+  test("names invented choices too when something else is wrong", () => {
+    expect(problemsOf({ ...seasons("fall"), knows: "very" })).toEqual([`"knows" must be well, partly or barely. It is "very".`, `weather.seasons has no choice "fall".`]);
   });
 
   test("is told about all mistakes at once", () => {
@@ -102,7 +127,7 @@ describe("an answer", () => {
   test("made up for any game is a valid one", () => {
     for (let game = 1; game <= 300; game += 1) {
       const judgement = madeUpJudgement(list, game, "anna");
-      expect(checkAnswer(asHandedIn(game, list, judgement), list)).toEqual({ judgement, problems: [] });
+      expect(checkAnswer(asHandedIn(game, list, judgement), list)).toEqual({ judgement, problems: [], leftOut: {} });
     }
   });
 });

@@ -90,7 +90,7 @@ describe("a clash", () => {
 
 describe("careless writers", () => {
   const answers = (writer: string, count: number, judge: (game: number) => Judgement, from = 1): NamedAnswer[] =>
-    Array.from({ length: count }, (_, index) => ({ gameId: from + index, game: `${from + index} Game`, writer, ...judge(from + index) }));
+    Array.from({ length: count }, (_, index) => ({ gameId: from + index, game: `${from + index} Game`, writer, invented: 0, ...judge(from + index) }));
   const honest = (writer: string, count = 40, from = 1) => answers(writer, count, (game) => madeUpJudgement(list, game, writer), from);
   const crowd = [...honest("anna", 40, 1), ...honest("ben", 40, 41), ...honest("cleo", 40, 81)];
   const same = says({ "creatures.birds": 7, "weather.storm": 4, "house.cellar": true });
@@ -121,6 +121,12 @@ describe("careless writers", () => {
     expect(findCareless(list, [...crowd, ...short]).map(({ reason }) => reason)).toContainEqual(expect.stringMatching(/^An answer fills in 1 traits, and those of the others \d\.$/));
     const shy = honest("dan", 40, 200).map((answer, index) => (index % 2 ? { ...answer, knows: "barely" as const } : answer));
     expect(findCareless(list, [...crowd, ...shy])[0]!.reason).toMatch(/^5\d% of the games are barely known, and \d% of those of the others\.$/);
+  });
+
+  test("invent choices, and a few of those are normal", () => {
+    const inventing = (often: number) => honest("dan", 40, 200).map((answer, index) => ({ ...answer, invented: index % often === 0 ? 3 : 0 }));
+    expect(findCareless(list, [...crowd, ...inventing(2)])).toEqual([{ writer: "dan", reason: "An answer names 1.5 choices on average that are not in the list." }]);
+    expect(findCareless(list, [...crowd, ...inventing(10)])).toEqual([]);
   });
 
   test("stand alone on games that others judged too", () => {

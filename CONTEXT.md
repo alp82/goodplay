@@ -121,6 +121,9 @@ An agent that judges games by the list, one at a time and without seeing other a
 **Answer**
 What one writer said about one game. It is stored once and never changed.
 
+**Left out**
+A choice that a writer named and the list doesn't have. It counts for nothing and is kept beside the answer, because it shows what the list lacks.
+
 **Unknown**
 A trait that nobody could judge. It is never a 0: a trait that is left out was judged as absent.
 

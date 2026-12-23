@@ -26,6 +26,7 @@ node cli/fingerprint.ts submit answers.json --writer=writer-1          # hand th
 - **A writer has a name and keeps it**, also after a restart. `next` first gives back what the writer still has in hand, so a crash costs nothing.
 - **Games go back after an hour** without a command from the writer. `next --keep-minutes=120` changes that. An answer that comes too late still counts.
 - **`submit` takes** one answer, a JSON list, or several answers one after the other, also inside a code block. It stores the good ones and names every mistake in the others. Handing the same file in again changes nothing.
+- **A choice that the list doesn't have is left out**, and the rest of the answer is stored. The word is kept beside the answer in `left_out`, so that a later list can add it. A trait with nothing but such words counts as unknown. An answer with more than 5 of them is refused.
 - **An answer that is stored stays.** A different one from the same writer is refused.
 
 For scripts: `next` ends with 0 when there are games, 3 when nothing is left for this writer, and 4 when the last games are with others and it should ask again later. `submit` ends with 1 when something was refused.
@@ -75,13 +76,14 @@ node cli/fingerprint.ts settle                                         # calcula
 node cli/fingerprint.ts status
 ```
 
-It shows the games done, in work, refused and clashing, the speed of the last hour, the time left, and a line for each writer. Below that it names writers whose latest 40 answers look careless:
+It shows the games done, in work, refused and clashing, the speed of the last hour, the time left, and a line for each writer. At the end it names the choices that writers missed most in the list, ten of them or as many as `--words=50` says. Before that come writers whose latest 40 answers look careless:
 
 - a quarter of them are nearly the same as another one
 - half of the scores are the same number
 - they fill in less than half as much as the others
 - they barely know far more games than the others
 - they are much further off than usual on games that others judged too
+- they name one choice or more per answer that the list doesn't have
 
 ## Keep it safe
 

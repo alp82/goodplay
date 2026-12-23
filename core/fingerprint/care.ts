@@ -16,10 +16,14 @@ const MOSTLY_SAME = 0.25;
 const ONE_NUMBER = 0.5;
 const OFTEN_BARELY = 0.25;
 const FAR_FROM_OTHERS = 1.5;
+/** Choices for each answer that aren't in the list. In trials it was 0.3 at most. */
+const MANY_INVENTED = 1;
 const SHARED_GAMES = 500;
 
 export interface NamedAnswer extends StoredAnswer {
   game: string;
+  /** How many of its choices are not in the list. */
+  invented: number;
 }
 
 export interface Warning {
@@ -56,6 +60,9 @@ export function findCareless(list: TraitList, latest: NamedAnswer[], shared: Nam
     const barely = 1 - own.length / all.length;
     const usually = others.filter((answer) => answer.knows === "barely").length / Math.max(others.length, 1);
     if (barely >= OFTEN_BARELY && barely >= usually * 2) reasons.push(`${percent(barely)} of the games are barely known, and ${percent(usually)} of those of the others.`);
+
+    const invented = average(all.map((answer) => answer.invented));
+    if (invented >= MANY_INVENTED) reasons.push(`An answer names ${invented.toFixed(1)} choices on average that are not in the list.`);
 
     const gap = gaps.get(writer);
     const elsewhere = [...gaps].filter(([other]) => other !== writer).flatMap(([, theirs]) => theirs);
@@ -107,14 +114,15 @@ function pick<T>(values: Record<string, T>, keys: string[]): Record<string, T> {
 export async function readWarnings(sql: Queryable, list: TraitList): Promise<Warning[]> {
   const { version } = list;
   const latest = await sql<NamedAnswer[]>`
-    select l.game_id as "gameId", l.game_id || ' ' || g.name as game, l.writer, l.knows, l.traits, l.unknown
+    select l.game_id as "gameId", l.game_id || ' ' || g.name as game, l.writer, l.knows, l.traits, l.unknown,
+      (select coalesce(sum(jsonb_array_length(words)), 0)::int from jsonb_each(l.left_out) o(address, words)) as invented
     from (select distinct writer from fingerprint_answers where version = ${version}) w
     cross join lateral (
       select * from fingerprint_answers a where a.version = ${version} and a.writer = w.writer order by a.id desc limit ${LATEST}
     ) l join games g on g.id = l.game_id
     order by l.writer, l.id`;
   const shared = await sql<NamedAnswer[]>`
-    select a.game_id as "gameId", '' as game, a.writer, a.knows, a.traits, a.unknown
+    select a.game_id as "gameId", '' as game, a.writer, a.knows, a.traits, a.unknown, 0 as invented
     from fingerprint_answers a join (
       select game_id from fingerprint_answers where version = ${version}
       group by game_id having count(*) > 1 order by max(id) desc limit ${SHARED_GAMES}

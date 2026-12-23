@@ -221,10 +221,11 @@ export async function runWriters(sql: Database, settings: RunnerSettings, surrou
       } else gate.worked(ticket);
 
       const results = await insist(() => handIn(sql, { writer, text: reply.text, now: clock() }));
-      if (results.some((entry) => entry.result !== "refused")) {
+      const taken = results.find((entry) => entry.result !== "refused");
+      if (taken) {
         summary.stored += 1;
         if (isCorrection) summary.corrected += 1;
-        log(`${name}: stored after ${seconds} s, ${reply.usage.written} tokens${isCorrection ? ", corrected" : ""}`);
+        log(`${name}: stored after ${seconds} s, ${reply.usage.written} tokens${isCorrection ? ", corrected" : ""}${taken.leftOut.length > 0 ? `. Left out: ${taken.leftOut.join(" ")}` : ""}`);
         return;
       }
       const problems = results.flatMap((entry) => entry.problems);

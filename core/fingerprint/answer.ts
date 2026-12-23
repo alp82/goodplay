@@ -15,6 +15,13 @@ export interface Judgement {
   unknown: string[];
 }
 
+/** Choices that the list doesn't have, by address, as the writer worded them. */
+export type LeftOut = Record<string, string[]>;
+
+/** More invented choices than this say that the writer didn't work with the list. */
+export const MOST_LEFT_OUT = 5;
+const LONGEST_WORD = 60;
+
 const KIND_OF_SECTION = new Map(Object.entries(SECTION).map(([kind, section]) => [section as string, kind as Kind]));
 const KIND_NAME = { score: "a score", flag: "a flag", choices: "a list of choices" } satisfies Record<Kind, string>;
 
@@ -22,9 +29,13 @@ const KIND_NAME = { score: "a score", flag: "a flag", choices: "a list of choice
  * Checks one answer against the list and names everything that is wrong with
  * it. Two answers that mean the same come out equal: written zeros and empty
  * choices are dropped, and a whole unknown group becomes its traits.
+ *
+ * A few invented choices don't cost the answer. They are left out and
+ * returned beside it, because they show what the list lacks.
  */
-export function checkAnswer(entry: Fields, list: TraitList): { judgement: Judgement | null; problems: string[] } {
+export function checkAnswer(entry: Fields, list: TraitList): { judgement: Judgement | null; problems: string[]; leftOut: LeftOut } {
   const problems: string[] = [];
+  const leftOut: LeftOut = {};
   const written = new Set<string>();
   const found = new Map<string, TraitValue>();
 
@@ -62,13 +73,15 @@ export function checkAnswer(entry: Fields, list: TraitList): { judgement: Judgem
           continue;
         }
         const checked = checkValue(trait, value);
+        if (checked.invented) leftOut[trait.address] = checked.invented;
         if (checked.problem) problems.push(checked.problem);
         else if (checked.value !== null) found.set(trait.address, checked.value);
       }
     }
   }
 
-  const unknown = new Set<string>();
+  // Who only named choices that don't exist saw something there. That isn't "none of them".
+  const unknown = new Set(Object.keys(leftOut).filter((address) => !found.has(address)));
   if (entry.unknown !== undefined && !Array.isArray(entry.unknown)) problems.push(`"unknown" must be a list of addresses. It is ${show(entry.unknown)}.`);
   for (const address of Array.isArray(entry.unknown) ? (entry.unknown as unknown[]) : []) {
     const group = typeof address === "string" && address.endsWith(".*") ? list.groups.find(({ key }) => key === address.slice(0, -2)) : null;
@@ -80,7 +93,10 @@ export function checkAnswer(entry: Fields, list: TraitList): { judgement: Judgem
     else unknown.add(trait.address);
   }
 
-  if (problems.length > 0) return { judgement: null, problems };
+  const invented = countLeftOut(leftOut);
+  if (invented > MOST_LEFT_OUT) problems.push(`${invented} choices are not in the list. At most ${MOST_LEFT_OUT} are left out, and with more the answer is refused.`);
+  // Whoever has to write the answer again should get these right too.
+  if (problems.length > 0) return { judgement: null, problems: [...problems, ...describeLeftOut(leftOut)], leftOut };
   const inOrder = [...list.traits.keys()];
   return {
     judgement: {
@@ -89,11 +105,20 @@ export function checkAnswer(entry: Fields, list: TraitList): { judgement: Judgem
       unknown: inOrder.filter((address) => unknown.has(address)),
     },
     problems,
+    leftOut,
   };
 }
 
-/** The value to keep, or null for what counts as absent. */
-function checkValue(trait: Trait, value: unknown): { value: TraitValue | null; problem?: string } {
+export function countLeftOut(leftOut: LeftOut): number {
+  return Object.values(leftOut).reduce((sum, words) => sum + words.length, 0);
+}
+
+export function describeLeftOut(leftOut: LeftOut): string[] {
+  return Object.entries(leftOut).map(([address, words]) => `${address} has no choice ${words.map(show).join(", ")}.`);
+}
+
+/** The value to keep, or null for what counts as absent, and the choices that don't exist. */
+function checkValue(trait: Trait, value: unknown): { value: TraitValue | null; problem?: string; invented?: string[] } {
   const wrong = (problem: string) => ({ value: null, problem: `${trait.address} ${problem}` });
   if (trait.kind === "score") {
     if (!Number.isInteger(value) || (value as number) < 0 || (value as number) > HIGHEST_SCORE) {
@@ -106,10 +131,16 @@ function checkValue(trait: Trait, value: unknown): { value: TraitValue | null; p
     return { value: value || null };
   }
   if (!Array.isArray(value)) return wrong(`must be a list of choices. It is ${show(value)}.`);
-  const unlisted = value.filter((choice) => !trait.choices.some(({ key }) => key === choice));
-  if (unlisted.length > 0) return wrong(`has no choice ${unlisted.map(show).join(", ")}.`);
+  const noWords = value.filter((choice) => typeof choice !== "string");
+  if (noWords.length > 0) return wrong(`has no choice ${noWords.map(show).join(", ")}.`);
+  const invented = new Set((value as string[]).filter((choice) => !trait.choices.some(({ key }) => key === choice)).map(cleanWord));
   const chosen = trait.choices.map(({ key }) => key).filter((key) => value.includes(key));
-  return { value: chosen.length > 0 ? chosen : null };
+  return { value: chosen.length > 0 ? chosen : null, ...(invented.size > 0 ? { invented: [...invented] } : {}) };
+}
+
+/** Postgres can't store every character, and a whole sentence is no choice. */
+function cleanWord(word: string): string {
+  return [...word.replace(/\p{C}+/gu, " ").trim()].slice(0, LONGEST_WORD).join("");
 }
 
 export interface Entry {

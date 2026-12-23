@@ -39,9 +39,11 @@ create table fingerprint_answers (
   knows text not null check (knows in ('well', 'partly', 'barely')),
   traits jsonb not null,
   unknown text[] not null,
+  left_out jsonb not null default '{}',
   written_at timestamptz not null,
   unique (version, game_id, writer)
 );
+comment on column fingerprint_answers.left_out is 'Choices that the writer named and the list lacks, such as {"world.beings": ["undead"]}. They count for nothing.';
 comment on column fingerprint_answers.traits is 'By address, such as {"challenge.dexterity": 8}. What is absent here and in unknown was judged as 0, false or no choice.';
 create index fingerprint_answers_time on fingerprint_answers (version, written_at);
 

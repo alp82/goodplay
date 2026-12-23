@@ -4,6 +4,7 @@
 //   haiku    another model took part
 //   slow     a call takes as many milliseconds as the file says
 //   wrong    the first answer for each game is refused, and its correction is fine
+//   invents  every answer names a choice that the list lacks
 //   stubborn the answers for the game with this number are always refused
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -25,7 +26,7 @@ if (read("limit") !== null) {
 }
 await setTimeout(Number(read("slow") ?? 0));
 const isWrong = read("stubborn") === String(facts.game) || (read("wrong") !== null && !isCorrection);
-const answer = { game: facts.game, version: "0.0.1-made-up", knows: "well", scores: { creatures: isWrong ? { dragons: 5 } : { birds: 5 } } };
+const answer = { game: facts.game, version: "0.0.1-made-up", knows: "well", scores: { creatures: isWrong ? { dragons: 5 } : { birds: 5 } }, ...(read("invents") === null ? {} : { choices: { weather: { seasons: ["monsoon"] } } }) };
 say({ type: "rate_limit_event", rate_limit_info: { status: "allowed", isUsingOverage: false, unifiedWindows: { seven_day: { utilization: 0.4 } } } });
 say({
   type: "result", subtype: "success", is_error: false, result: `Here it is:\n${JSON.stringify(answer)}`, usage: { output_tokens: 100 }, total_cost_usd: 0.01,
