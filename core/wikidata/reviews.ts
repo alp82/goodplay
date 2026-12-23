@@ -1,5 +1,6 @@
 import { isFromCollector, MAGAZINE_ITEMS } from "../critics/index.ts";
 import type { Transaction } from "../db/client.ts";
+import { count, Doubt, tooMany } from "../doubt.ts";
 import type { Row } from "./client.ts";
 import { idOf } from "./items.ts";
 import { isAllowedUrl } from "./links.ts";
@@ -7,7 +8,7 @@ import { isAllowedUrl } from "./links.ts";
 /** OpenCritic, Metacritic, GameRankings, CriticDB and Kritikanstvo, as the place where somebody found a score. */
 const COLLECTORS = ["Q21039459", "Q150248", "Q40160", "Q131917281", "Q117190337"];
 /** An answer that lacks more of the known reviews than this is more likely broken than right. */
-const MAX_REMOVED_SHARE = 0.2;
+const MAX_LOST_REVIEWS = 0.2;
 
 /**
  * The scores that our magazines gave, for all games at once. Wikidata has the
@@ -45,17 +46,15 @@ export function readItemReviews(rows: Row[]): ItemReview[] {
   });
 }
 
-/** Replaces all reviews by those of the answer. Items that aren't on our list are left out. */
-export async function storeItemReviews(tx: Transaction, reviews: ItemReview[], log: (message: string) => void): Promise<void> {
-  const [known] = await tx<[{ reviews: number }]>`select count(*)::int as reviews from wikidata_reviews`;
-  if (reviews.length < known.reviews * (1 - MAX_REMOVED_SHARE)) {
-    log(`Only ${reviews.length} of ${known.reviews} known reviews came. That is too few to believe, so all are kept.`);
-    return;
-  }
-  await tx`delete from wikidata_reviews`;
-  await tx`
+/** Replaces all reviews by those of the answer, and returns how many there are now. Items that aren't on our list are left out. */
+export async function storeItemReviews(tx: Transaction, reviews: ItemReview[], trust: boolean): Promise<number> {
+  const before = await tx`delete from wikidata_reviews`;
+  const stored = await tx`
     insert into wikidata_reviews (item, position, reviewer, score, url)
     select r.* from jsonb_to_recordset(${tx.json(reviews as never)}) as r(item text, position smallint, reviewer text, score text, url text)
     join wikidata_items using (item)`;
-  log(`${reviews.length} reviews by magazines stored.`);
+  if (!trust && tooMany(before.count - stored.count, before.count, MAX_LOST_REVIEWS)) {
+    throw new Doubt(`Of ${count(before.count)} reviews by magazines Wikidata sent only ${count(stored.count)}. That is too few to believe, so all are kept.`);
+  }
+  return stored.count;
 }

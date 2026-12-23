@@ -1,0 +1,122 @@
+# Upkeep
+
+`npm run upkeep` does everything that is due, in the right order, and nothing else. Start it every hour or once a month, twice at once, or kill it: it goes on where it stopped, and the site shows either the old catalog or the new one.
+
+```sh
+npm run upkeep                         # does what is due
+npm run upkeep -- status               # whether all is well. Ends with 1 when it isn't
+npm run upkeep -- --now=roll-call      # does a step although it isn't due
+npm run upkeep -- --accept=full        # does a step and takes what comes out, however it looks
+npm run upkeep -- restore              # puts the newest backups into a database that has a catalog
+```
+
+`/health` tells a monitor `ok` with 200 or `not ok` with 503, and nothing more.
+
+## What is done when
+
+| Step | Every | What it brings | How long it takes |
+|---|---|---|---|
+| `backup` | day | A copy of what can't be fetched again | 4 seconds |
+| `full` | week | All games of IGDB with everything about them, pictures too | 7 minutes |
+| `changes` | 6 hours | What IGDB says has changed: 6,000 to 12,000 games a day | 1 minute |
+| `roll-call` | day | Games that are gone, and those that changed without a new date | 4 minutes |
+| `wikidata` | 3 days | Items with a new version | 2 minutes, and 30 the first time |
+| `wikipedia` | week | Critics' scores from articles with a new version | 4 minutes and more, and 45 the first time |
+| `rebuild` | after news, at least daily | Matches, scores, search, catalog and similar games | 5 minutes |
+| `steam` | see below | Review totals | 100 games a minute |
+| `tidy` | week | Of old values the last of each month, once they are older than 90 days | 1 minute |
+
+The numbers are in [`core/upkeep/schedule.ts`](../core/upkeep/schedule.ts).
+
+**Why a roll call.** IGDB doesn't say which games it has deleted or merged into another one. And not every change gets a new change date: after 17 hours, 10,300 games had one, and 325 had changed without. Reading everything finds them too, but writes 400,000 games again.
+
+## How often a game's Steam reviews are asked about
+
+As often as they grow by two percent. That is measured from the last two answers, and guessed from the game's age until there are two: about a fifteenth of it. How well the game is known sets the limits.
+
+| Known | Games | Asked again after | A hit from last week | A game from 2009 |
+|---|---|---|---|---|
+| Popularity 100 and more | 1,900 | 1 hour to 3 days | 11 hours | 3 days |
+| 5 to 99 | 10,000 | 6 hours to 14 days | 11 hours | 14 days |
+| Less | 172,500 | 1 to 45 days | 1 day | 45 days |
+
+Together that is about 8,800 calls a day, 80 minutes of work and a tenth of what Steam allows. The first round through all 184,000 games takes about two days, and the best known come first. After that no total is older than its limit, as long as upkeep runs.
+
+The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts).
+
+## How old a value can be
+
+| Value | At most |
+|---|---|
+| What IGDB says about a game, with ratings and pictures | 6 hours, or 1 day when it changed without a new date |
+| A deleted or merged game | 1 day |
+| Names, links and critics' scores from Wikidata | 3 days |
+| Critics' scores from Wikipedia | 7 days |
+| Steam reviews | 3, 14 or 45 days, see above |
+
+Add an hour for the timer and the time that the steps take.
+
+## When something is wrong
+
+- **A source that is down or refuses us** is tried again after 15 minutes, then after 30, and so on up to 12 hours. The other steps go on. From the third failure in a row, `status` and `/health` say so.
+- **Numbers that look wrong stop a step before they are stored.** The site keeps what it had, and `status` names the number. These are the limits:
+  - an answer lacks even a game that IGDB knew a moment ago
+  - half the games on a page of IGDB lack something that they had, or a fifth have another name behind the same number
+  - more than 1% of all games are gone from IGDB, 2% of Wikidata's items, or 5% of Wikipedia's articles
+  - Wikidata sends a fifth fewer critics' scores than we have
+  - a rebuild would lose more than 3% of the listed games, or 5% of the matches, scores or names
+  - five known games in a row have lost half of their Steam reviews. When it is a single one, its old total stays for about a day
+  - a backup has 5% less in it than the last one
+- **Look at the numbers, and when they are right**, say `--accept=` with the step. Otherwise the step tries again by itself, and goes on once the source is well again.
+
+Every run and step is kept for 400 days with its times, counts and error, in `upkeep_runs` and `upkeep_steps`.
+
+## Let it run by itself
+
+With systemd, as yourself:
+
+```sh
+cp ops/goodplay-upkeep.* ~/.config/systemd/user/       # then put the project's folder into the service
+systemctl --user daemon-reload
+systemctl --user enable --now goodplay-upkeep.timer
+loginctl enable-linger                                 # also runs while you are logged out
+journalctl --user -u goodplay-upkeep                   # what it did
+```
+
+Or in a container beside the database. `.env` needs `IGDB_CLIENT_ID_FILE` and `IGDB_CLIENT_SECRET_FILE`, with whole paths:
+
+```sh
+mkdir -p backups
+docker compose -f compose.yaml -f compose.upkeep.yaml up -d upkeep
+```
+
+Use one of the two. Before you import something by hand, nothing has to be stopped: a step that is already being done is left out until the next run.
+
+## Backups
+
+Every day each part goes into a file of its own in `backups/<database>/`: the fingerprints with their lists and queue, and what a person decided about matches. The file is read back and counted before an older one goes. One is kept for each of the last 7 days, 5 weeks and 12 months.
+
+- **`GOODPLAY_BACKUPS` in `.env` names another folder**, and `GOODPLAY_BACKUPS_COPY` a second one, which gets a backup of its own. Put one of them on another disk than the database, or all of it is lost with that disk. The second folder has to exist: when its disk is missing, the step fails and `status` says so. `status` also says on how many disks the backups are.
+- **Something new that can't be fetched again** joins with an entry in `PARTS` in [`core/backup/parts.ts`](../core/backup/parts.ts). A test fails until every table has its place there.
+
+## Everything is lost
+
+```sh
+npm run db:up
+npm run upkeep              # an empty database gets everything. Steam goes on for two days: stop it with Ctrl+C
+npm run upkeep -- restore
+npm run upkeep
+```
+
+Tried from an empty database on 23 December 2026, with everything but Steam back after **42 minutes**: IGDB 7, Wikidata 32, the rebuild 3, and the fingerprints 8 seconds. All 356,078 games were listed again, and all 7,662 answers of the writers were the same as before. Steam's reviews take two days more, and the best known games have theirs within the first hours.
+
+What doesn't come back are the older values of ratings, and which writers have been refused.
+
+## Fingerprints for new games
+
+```sh
+npm run fingerprint -- missing               # the best known games that lack one and that no writer will get
+npm run fingerprint -- missing --line-up     # puts them into the queue of the writers
+```
+
+Nothing is written by itself. The list looks as far down as the queue goes, and `--games=30000` looks further.

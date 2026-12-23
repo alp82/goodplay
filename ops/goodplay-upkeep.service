@@ -1,0 +1,15 @@
+# Copy both files to ~/.config/systemd/user/. docs/upkeep.md has the commands.
+
+[Unit]
+Description=Keeps Goodplay's catalog up to date
+Documentation=file:%h/goodplay/docs/upkeep.md
+
+[Service]
+Type=oneshot
+# Where the project lies. Its .env has the keys for IGDB.
+WorkingDirectory=%h/goodplay
+# When systemd doesn't find node, put the whole path here.
+ExecStart=/usr/bin/env node cli/upkeep.ts
+# It ends at the next safe point. When that takes too long it is killed, and the next run goes on from there.
+TimeoutStopSec=60
+Nice=10

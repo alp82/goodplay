@@ -1,5 +1,6 @@
 import type { Database, Transaction } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
+import { count, Doubt, tooMany } from "../doubt.ts";
 import type { Page, WikipediaClient } from "./client.ts";
 import { readReviews, TEMPLATE } from "./reviews.ts";
 
@@ -18,6 +19,8 @@ export interface WikipediaImportOptions {
   limit?: number;
   /** Reads every article again, for when we take more from them than before. */
   restart?: boolean;
+  /** A person has looked at the numbers and says that they are right, so nothing is doubted. */
+  trust?: boolean;
   /** Stops after the batch being stored. The next run goes on from there. */
   signal?: AbortSignal;
   now?: () => Date;
@@ -59,7 +62,7 @@ async function work(options: WikipediaImportOptions): Promise<WikipediaImportRes
     );
     if (!articles) return done("stopped");
     listed = articles.length;
-    await sql.begin((tx) => storeList(tx, articles, startedAt, log));
+    await sql.begin((tx) => storeList(tx, articles, startedAt, options.trust ?? false));
     log(`${listed} articles listed.`);
   }
 
@@ -104,7 +107,7 @@ async function hasUnfinishedList(sql: Database, at: Date): Promise<boolean> {
   return row?.unfinished ?? false;
 }
 
-async function storeList(tx: Transaction, articles: Page[], at: Date, log: (message: string) => void): Promise<void> {
+async function storeList(tx: Transaction, articles: Page[], at: Date, trust: boolean): Promise<void> {
   const rows = articles.map(({ pageid, title, lastrevid, pageprops }) => {
     if (!title || !Number.isSafeInteger(lastrevid)) throw new Error("Wikipedia sent a list that doesn't look as documented.");
     return { page_id: pageid, title, revision: lastrevid, item: pageprops?.wikibase_item ?? null };
@@ -119,12 +122,11 @@ async function storeList(tx: Transaction, articles: Page[], at: Date, log: (mess
       is distinct from (excluded.title, excluded.item, excluded.listed_revision, null)`;
   await tx`insert into wikipedia_lists (listed_at, articles) values (${at}, ${rows.length})`;
 
-  const [count] = await tx<[{ missing: number; present: number }]>`
+  const [{ missing, present }] = await tx<[{ missing: number; present: number }]>`
     select count(*) filter (where l.page_id is null)::int as missing, count(*)::int as present
     from wikipedia_articles a left join listed l using (page_id) where a.removed_at is null`;
-  if (count.missing > count.present * MAX_REMOVED_SHARE) {
-    log(`${count.missing} of ${count.present} known articles were not in this list. That is too many to believe, so all are kept.`);
-    return;
+  if (!trust && tooMany(missing, present, MAX_REMOVED_SHARE)) {
+    throw new Doubt(`${count(missing)} of ${count(present)} known articles are missing in Wikipedia's list. That is too many to believe, so all are kept.`);
   }
   const gone = await tx<{ id: number }[]>`
     select page_id as id from wikipedia_articles a

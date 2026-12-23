@@ -19,7 +19,7 @@ Running what is there: [the daily update and its backups](../upkeep.md), [accoun
 
 ## Before the first command
 
-**Give your worktree a `.env`** with `DATABASE_URL=postgres://goodplay:goodplay@127.0.0.1:15473/goodplay_demo`. `npm run demo` makes that database, and makes it anew for everybody on this computer. Every command first applies the migrations of its own folder, also one that only reads. Without the line it takes the database `goodplay`, and your unfinished migration is in the real catalog for good. Read the real one with `psql`.
+**Give your worktree a `.env`** with `DATABASE_URL=postgres://goodplay:goodplay@127.0.0.1:15473/goodplay_demo`. `npm run demo` makes that database, and makes it anew for everybody on this computer. Without the line no command starts. `npm run db:migrate`, `import`, `demo` and `upkeep` apply the migrations of their own folder, and all others stop at a database that lacks one. So never name `goodplay` there: your unfinished migration would be in the real catalog for good.
 
 **`npm run feel` and `npm run taste` measure with real games.** On a branch without a migration of its own, put `GOODPLAY_DATABASE=goodplay` in front, and they only read. On any other branch make a copy with `pg_dump` first, and name that.
 

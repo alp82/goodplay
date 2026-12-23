@@ -1,5 +1,6 @@
 import type { Database, Transaction } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
+import { count as inWords, Doubt, tooMany } from "../doubt.ts";
 import { WikidataOverloadError, type WikidataClient } from "./client.ts";
 import { detailsQuery, GAME_CLASSES_QUERY, idOf, listQueries, readItems, type WikidataItem } from "./items.ts";
 import { readItemReviews, REVIEWS_QUERY, storeItemReviews } from "./reviews.ts";
@@ -9,7 +10,9 @@ const DAY = 24 * 60 * 60 * 1000;
 const BATCH = 500;
 const SMALLEST_BATCH = 20;
 /** A list that lacks more of the known items than this is more likely broken than right. */
-const MAX_REMOVED_SHARE = 0.05;
+const MAX_REMOVED_SHARE = 0.02;
+/** Items of one batch that lost their names. IGDB's numbers are lost less often still. */
+const [ENOUGH, MOST_LOST] = [20, 0.5];
 
 export interface WikidataImportOptions {
   sql: Database;
@@ -18,6 +21,8 @@ export interface WikidataImportOptions {
   limit?: number;
   /** Reads every item again, for when we ask about more than before. */
   restart?: boolean;
+  /** A person has looked at the numbers and says that they are right, so nothing is doubted. */
+  trust?: boolean;
   /** Stops after the batch being stored. The next run goes on from there. */
   signal?: AbortSignal;
   now?: () => Date;
@@ -58,20 +63,16 @@ async function work(options: WikidataImportOptions): Promise<WikidataImportResul
   if (await hasUnfinishedList(sql, startedAt)) {
     log("Going on with the last list.");
   } else {
-    const versions = new Map<string, number>();
-    for (const query of listQueries(classes)) {
-      const rows = await client.ask(query, signal);
-      if (!rows) return done("stopped");
-      for (const row of rows) {
-        const item = idOf(row.item?.value);
-        const version = Number(row.version?.value);
-        if (!item || !Number.isSafeInteger(version)) throw new Error("Wikidata sent a list that doesn't look as documented.");
-        versions.set(item, version);
-      }
-    }
+    const versions = await askForVersions(client, classes, signal);
+    const reviews = versions && (await client.ask(REVIEWS_QUERY, signal));
+    if (!reviews) return done("stopped");
     listed = versions.size;
-    await sql.begin((tx) => storeList(tx, versions, startedAt, log));
-    log(`${listed} items listed.`);
+    // Together, so that a list never counts when its reviews are doubted.
+    const stored = await sql.begin(async (tx) => {
+      await storeList(tx, versions, startedAt, options.trust ?? false);
+      return storeItemReviews(tx, readItemReviews(reviews), options.trust ?? false);
+    });
+    log(`${listed} items and ${stored} reviews by magazines listed.`);
   }
 
   const [due] = await sql<{ items: number }[]>`
@@ -87,12 +88,7 @@ async function work(options: WikidataImportOptions): Promise<WikidataImportResul
       select item from wikidata_items
       where removed_at is null and read_version is distinct from listed_version and (read_at is null or read_at < ${startedAt})
       order by item limit ${Math.min(batch, limit - read)}`;
-    if (queue.length === 0) {
-      const reviews = await client.ask(REVIEWS_QUERY, signal);
-      if (!reviews) return done("stopped");
-      await sql.begin((tx) => storeItemReviews(tx, readItemReviews(reviews), log));
-      return done("nothing left");
-    }
+    if (queue.length === 0) return done("nothing left");
     const asked = queue.map((row) => row.item);
     let rows;
     try {
@@ -105,13 +101,29 @@ async function work(options: WikidataImportOptions): Promise<WikidataImportResul
     }
     if (!rows) return done("stopped");
     const items = readItems(rows, new Set(classes));
-    await sql.begin((tx) => storeItems(tx, asked, items, now()));
+    await sql.begin((tx) => storeItems(tx, asked, items, now(), options.trust ?? false));
     read += asked.length;
     if (now().getTime() - lastLog >= 10_000) {
       lastLog = now().getTime();
       log(`${read} of ${due!.items} items read`);
     }
   }
+}
+
+/** The version of every video game that Wikidata has. Null when the import was stopped. */
+async function askForVersions(client: WikidataClient, classes: string[], signal?: AbortSignal): Promise<Map<string, number> | null> {
+  const versions = new Map<string, number>();
+  for (const query of listQueries(classes)) {
+    const rows = await client.ask(query, signal);
+    if (!rows) return null;
+    for (const row of rows) {
+      const item = idOf(row.item?.value);
+      const version = Number(row.version?.value);
+      if (!item || !Number.isSafeInteger(version)) throw new Error("Wikidata sent a list that doesn't look as documented.");
+      versions.set(item, version);
+    }
+  }
+  return versions;
 }
 
 /**
@@ -130,7 +142,7 @@ async function hasUnfinishedList(sql: Database, at: Date): Promise<boolean> {
   return row?.unfinished ?? false;
 }
 
-async function storeList(tx: Transaction, versions: Map<string, number>, at: Date, log: (message: string) => void): Promise<void> {
+async function storeList(tx: Transaction, versions: Map<string, number>, at: Date, trust: boolean): Promise<void> {
   await tx`create temp table listed (item text primary key, version bigint not null) on commit drop`;
   const rows = [...versions].map(([item, version]) => ({ item, version }));
   for (let start = 0; start < rows.length; start += 20_000) {
@@ -149,9 +161,8 @@ async function storeList(tx: Transaction, versions: Map<string, number>, at: Dat
     select count(*) filter (where l.item is null)::int as missing, count(*)::int as present
     from wikidata_items i left join listed l using (item) where i.removed_at is null`;
   const { missing, present } = count!;
-  if (missing > present * MAX_REMOVED_SHARE) {
-    log(`${missing} of ${present} known items were not in this list. That is too many to believe, so all are kept.`);
-    return;
+  if (!trust && tooMany(missing, present, MAX_REMOVED_SHARE)) {
+    throw new Doubt(`${inWords(missing)} of ${inWords(present)} known items are missing in Wikidata's list. That is too many to believe, so all are kept.`);
   }
   await tx`
     update wikidata_items i set removed_at = ${at}
@@ -159,8 +170,14 @@ async function storeList(tx: Transaction, versions: Map<string, number>, at: Dat
 }
 
 /** Stores what was read, replacing what was there. An item that was asked for but not sent is gone. */
-async function storeItems(tx: Transaction, asked: string[], items: WikidataItem[], at: Date): Promise<void> {
+async function storeItems(tx: Transaction, asked: string[], items: WikidataItem[], at: Date, trust: boolean): Promise<void> {
   const sent = items.map((item) => item.item);
+  const named = await tx<{ item: string }[]>`select distinct item from wikidata_names where item = any(${asked}::text[])`;
+  const stillNamed = new Set(items.filter((item) => item.names.length > 0).map((item) => item.item));
+  const lost = named.filter((row) => !stillNamed.has(row.item)).length;
+  if (!trust && lost >= ENOUGH && lost > named.length * MOST_LOST) {
+    throw new Doubt(`Wikidata sent ${lost} of ${named.length} items without the names they had. They stay as they were.`);
+  }
   await tx`
     update wikidata_items set removed_at = ${at}
     where item = any(${asked}::text[]) and item <> all(${sent}::text[])`;

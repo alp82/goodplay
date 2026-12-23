@@ -27,6 +27,9 @@ export const GAME_FIELDS = [
   SCENE_FIELDS,
 ].join(",");
 
+/** The little that a roll call asks about each game. */
+export const ROLL_CALL_FIELDS = ["checksum", "url", "hypes", "rating", "rating_count", "aggregated_rating", "aggregated_rating_count"].join(",");
+
 /** The lists of related games that are kept in `game_links`, with the kind they are stored as. */
 export const LINK_FIELDS = {
   dlcs: "dlc",

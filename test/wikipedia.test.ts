@@ -24,13 +24,12 @@ async function setup(options: { articles?: MadeUpArticle[]; hookline?: MadeUpIte
   onTestFinished(() => wikipedia.close());
   const clock = steppedClock();
   let time = new Date("2026-12-02T00:00:00Z");
-  const logged: string[] = [];
   const read = (more: Partial<WikipediaImportOptions> = {}) =>
     importWikipedia({
-      sql, client: new WikipediaClient({ apiUrl: wikipedia.apiUrl, clock }), now: () => time, log: (message) => logged.push(message), ...more,
+      sql, client: new WikipediaClient({ apiUrl: wikipedia.apiUrl, clock }), now: () => time, ...more,
     });
   return {
-    wikipedia, articles, read, clock, logged,
+    wikipedia, articles, read, clock,
     article: (number: number) => articles.find(({ id }) => id === madeUpArticleId(number))!,
     passDays(days: number) {
       time = new Date(time.getTime() + days * DAY);
@@ -193,13 +192,16 @@ describe("a later run", () => {
   });
 
   test("a list that lacks many articles hides none", async () => {
-    const { read, articles, passDays, logged } = await setup();
+    const { read, articles, passDays } = await setup({ articles: [...madeUpArticles(), ...filler(10)] });
     await read();
-    articles.splice(0, 2);
+    articles.splice(0, 6);
     passDays(1);
-    await read();
+    await expect(read()).rejects.toThrow("5 of 14 known articles are missing in Wikipedia's list. That is too many to believe");
     expect(await stored(1)).toHaveLength(3);
-    expect(logged.join(" ")).toContain("too many to believe");
+    // Nothing of that list counts, so the next run asks for a new one.
+    passDays(0.1);
+    expect(await read({ trust: true })).toEqual({ listed: 9, read: 0, ended: "nothing left" });
+    expect(await stored(1)).toEqual([]);
   });
 
   test("asks again on another day for an article that a lagging server sent in its old version", async () => {

@@ -1,8 +1,11 @@
-import type { Queryable, Transaction } from "../db/client.ts";
+import type { Fragment, Queryable, Transaction } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
 
 /** The same game again, in another form. Editions and add-ons are already folded in the catalog. */
 const OTHER_FORMS = [GAME_TYPE.port, GAME_TYPE.remaster, GAME_TYPE.expandedGame];
+
+/** More than any popularity. */
+const JUDGED = 1_000_000_000;
 
 export interface Relations {
   popularity: Map<number, number>;
@@ -40,7 +43,12 @@ export function chooseJudged({ popularity, forms, bundles }: Relations): Map<num
   return new Map([...parents.keys()].map((game) => [game, top(game)]));
 }
 
-/** Works out which game is judged for each port, remaster and bundle of the catalog, and stores it. */
+/**
+ * Works out which game is judged for each port, remaster and bundle of the
+ * catalog, and stores it. A game that has an answer goes on being the judged
+ * one: a port that gets better known than it would take the fingerprint away
+ * from both.
+ */
 export async function rebuildFamilies(tx: Transaction, now: Date): Promise<void> {
   const forms = await tx<{ game: number; of: number }[]>`
     select c.game_id as game, coalesce(f.main_game_id, p.id) as of
@@ -63,7 +71,8 @@ export async function rebuildFamilies(tx: Transaction, now: Date): Promise<void>
   const involved = [...new Set([...forms.flatMap((row) => [row.game, row.of]), ...bundles.flatMap((row) => [row.bundle, row.holds])])];
   // A form that isn't out yet can't speak for one that is.
   const known = await tx<{ id: number; popularity: number }[]>`
-    select game_id as id, case when ${isOut(tx, now)} then popularity else -1 end as popularity
+    select game_id as id, case when ${isOut(tx, now)} then popularity else -1 end
+      + case when exists (select from fingerprint_answers a where a.game_id = c.game_id) then ${JUDGED} else 0 end as popularity
     from catalog c where game_id = any(${involved}::int[])`;
   const judged = chooseJudged({ popularity: new Map(known.map((row) => [row.id, row.popularity])), forms, bundles });
   await tx`delete from fingerprint_families`;
@@ -86,15 +95,16 @@ export async function fillQueue(
   const rows = await tx`
     insert into fingerprint_queue (version, game_id, position, answers_wanted)
     select ${version}, game_id, position, case when position <= ${twice} then 2 else 1 end
-    from (
-      select c.game_id, row_number() over (order by c.popularity desc, c.game_id)::int as position
-      from catalog c
-      where not exists (select from fingerprint_families f where f.game_id = c.game_id)
-        and not c.erotic and ${isOut(tx, now)}
-    ) lined_up
+    from (${lineUp(tx, now)}) lined_up
     where position <= ${games}`;
   return rows.count;
 }
+
+/** All games that can be judged, with their place by popularity. */
+export const lineUp = (sql: Queryable, now: Date): Fragment => sql`
+  select c.game_id, row_number() over (order by c.popularity desc, c.game_id)::int as position
+  from catalog c
+  where not exists (select from fingerprint_families f where f.game_id = c.game_id) and not c.erotic and ${isOut(sql, now)}`;
 
 /** Old games without a date are out when somebody has voted on them. */
 const isOut = (sql: Queryable, now: Date) => sql`

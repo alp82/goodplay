@@ -1,12 +1,35 @@
 import { rebuildCatalog, rebuildSearchNames } from "./catalog/rebuild.ts";
 import { rebuildFoldings } from "./catalog/foldings.ts";
 import { rebuildCritics } from "./critics/index.ts";
-import type { Database } from "./db/client.ts";
+import type { Database, Queryable } from "./db/client.ts";
 import { LOCK } from "./db/locks.ts";
+import { count, Doubt, tooMany } from "./doubt.ts";
 import { rebuildSteamMatches } from "./matching/rebuild.ts";
 import { rebuildScores } from "./scoring/rebuild.ts";
 import { rebuildSimilarGames } from "./similarity/rebuild.ts";
 import { rebuildWikidataMatches } from "./wikidata/rebuild.ts";
+
+/** What a rebuild makes, and which share of it may be gone afterwards. With more, a rule or a source is broken. */
+const MAX_LOST = {
+  "listed games": 0.03,
+  "Steam matches": 0.05,
+  "Wikidata matches": 0.05,
+  scores: 0.05,
+  "combined scores": 0.05,
+  "names to search": 0.05,
+};
+export type Stock = Record<keyof typeof MAX_LOST, number>;
+
+export async function takeStock(sql: Queryable): Promise<Stock> {
+  const [stock] = await sql<[Stock]>`
+    select (select count(*)::int from catalog) as "listed games",
+      (select count(*)::int from external_ids where source = 'steam' and decision = 'verified') as "Steam matches",
+      (select count(*)::int from external_ids where source = 'wikidata' and decision = 'verified') as "Wikidata matches",
+      (select count(*)::int from game_scores) as scores,
+      (select count(*)::int from game_scores where combined is not null) as "combined scores",
+      (select count(*)::int from search_names) as "names to search"`;
+  return stock;
+}
 
 /**
  * Calculates everything that follows from what the sources said: foldings,
@@ -14,17 +37,26 @@ import { rebuildWikidataMatches } from "./wikidata/rebuild.ts";
  */
 export async function rebuildAll(
   sql: Database,
-  options: { now?: () => Date; log?: (message: string) => void } = {},
-): Promise<void> {
+  options: {
+    now?: () => Date;
+    log?: (message: string) => void;
+    /** When it aborts, the catalog stays as it was, or is new and some games still have their old similar games. */
+    signal?: AbortSignal;
+    /** For a rebuild that nobody watches: when far less comes out than before, all of it stays as it was. */
+    doubt?: boolean;
+  } = {},
+): Promise<Stock> {
   const now = options.now ?? (() => new Date());
   const log = options.log ?? (() => {});
   const timed = async (name: string, work: () => Promise<unknown>) => {
+    options.signal?.throwIfAborted();
     const start = performance.now();
     await work();
     log(`${name}: ${((performance.now() - start) / 1000).toFixed(1)} s`);
   };
-  await sql.begin(async (tx) => {
+  const stock = await sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(${LOCK.calculation})`;
+    const before = await takeStock(tx);
     await timed("editions and add-ons", () => rebuildFoldings(tx));
     await timed("Steam matches", () => rebuildSteamMatches(tx, now()));
     await timed("Wikidata matches", () => rebuildWikidataMatches(tx, now()));
@@ -32,9 +64,19 @@ export async function rebuildAll(
     await timed("scores", () => rebuildScores(tx, now()));
     await timed("catalog", () => rebuildCatalog(tx, now()));
     await timed("search names", () => rebuildSearchNames(tx));
+    const after = await takeStock(tx);
+    if (options.doubt) assertLittleLost(before, after);
+    return after;
   });
   await sql`vacuum analyze catalog`;
   await sql`vacuum analyze search_names`;
   await sql`vacuum analyze search_words`;
-  await timed("similar games", () => rebuildSimilarGames(sql, now(), log));
+  await timed("similar games", () => rebuildSimilarGames(sql, now(), log, options.signal));
+  return stock;
+}
+
+function assertLittleLost(before: Stock, after: Stock): void {
+  const lost = (Object.keys(MAX_LOST) as (keyof Stock)[]).filter((what) => tooMany(before[what] - after[what], before[what], MAX_LOST[what]));
+  if (lost.length === 0) return;
+  throw new Doubt(`Of ${lost.map((what) => `${count(before[what])} ${what} only ${count(after[what])}`).join(", and of ")} would be left. The catalog stays as it was.`);
 }

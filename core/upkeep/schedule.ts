@@ -1,0 +1,125 @@
+import type { Queryable } from "../db/client.ts";
+import { callsLeft, isDueApp, steamApps } from "../steam/sync.ts";
+
+export const MINUTE = 60_000;
+export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
+
+/**
+ * In the order in which they are done. The backup comes before anything that
+ * writes, the sources before the calculation, and Steam after it, because that
+ * decides which app belongs to which game.
+ */
+export const STEPS = ["backup", "full", "changes", "roll-call", "wikidata", "wikipedia", "rebuild", "steam", "tidy"] as const;
+export type StepName = (typeof STEPS)[number];
+
+interface Plan {
+  title: string;
+  /** How long it stays good. */
+  every: number;
+  /** Older than this is a reason to look after it. */
+  late: number;
+  /** A step that takes longer hangs. */
+  longest: number;
+}
+
+const SOURCES: StepName[] = ["full", "changes", "roll-call", "wikidata", "wikipedia"];
+
+export const PLAN: Record<StepName, Plan> = {
+  backup: { title: "Backup", every: DAY, late: 3 * DAY, longest: HOUR },
+  full: { title: "IGDB, everything", every: 7 * DAY, late: 21 * DAY, longest: 3 * HOUR },
+  changes: { title: "IGDB, changes", every: 6 * HOUR, late: 2 * DAY, longest: 3 * HOUR },
+  "roll-call": { title: "IGDB, roll call", every: DAY, late: 4 * DAY, longest: 2 * HOUR },
+  wikidata: { title: "Wikidata", every: 3 * DAY, late: 14 * DAY, longest: 4 * HOUR },
+  wikipedia: { title: "Wikipedia", every: 7 * DAY, late: 21 * DAY, longest: 3 * HOUR },
+  rebuild: { title: "Rebuild", every: DAY, late: 3 * DAY, longest: 2 * HOUR },
+  steam: { title: "Steam totals", every: 0, late: 3 * DAY, longest: 2 * HOUR },
+  tidy: { title: "Tidying up", every: 7 * DAY, late: 60 * DAY, longest: HOUR },
+};
+
+const [FIRST_PAUSE, LONGEST_PAUSE] = [15 * MINUTE, 12 * HOUR];
+/** With fewer calls left to Steam today, it waits until more are free. */
+const WORTH_STARTING = 500;
+
+/** A quarter of an hour after the first failure, then twice as long each time, up to half a day. */
+export function pauseAfter(failures: number): number {
+  return failures === 0 ? 0 : Math.min(FIRST_PAUSE * 2 ** (failures - 1), LONGEST_PAUSE);
+}
+
+export interface StepState {
+  step: StepName;
+  /** When the last good one began, also when a person started it by hand. */
+  lastDone: Date | null;
+  counts: Record<string, number>;
+  /** Failures and doubts since then. */
+  failures: number;
+  /** How often it was killed since then. */
+  killed: number;
+  last: { state: string; startedAt: Date; finishedAt: Date | null; error: string | null } | null;
+  /** Not before this, because it failed. */
+  pausedUntil: Date | null;
+}
+
+/** How each step stands. This reads a few small tables only, so a monitor can ask often. */
+export async function readSteps(sql: Queryable): Promise<StepState[]> {
+  const rows = await sql<{
+    step: StepName; done_at: Date | null; counts: Record<string, number> | null; failures: number; killed: number;
+    state: string | null; started_at: Date | null; finished_at: Date | null; error: string | null;
+  }[]>`
+    select w.step, d.started_at as done_at, d.counts, l.state, l.started_at, l.finished_at, l.error,
+      (select count(*)::int from upkeep_steps f where f.step = w.step and f.state in ('failed', 'doubted') and f.id > coalesce(d.id, 0)) as failures,
+      (select count(*)::int from upkeep_steps f where f.step = w.step and f.state = 'killed' and f.id > coalesce(d.id, 0)) as killed
+    from unnest(${[...STEPS]}::text[]) w(step)
+    left join lateral (select * from upkeep_steps where step = w.step and state = 'done' order by id desc limit 1) d on true
+    left join lateral (select * from upkeep_steps where step = w.step order by id desc limit 1) l on true`;
+  const [byHand] = await sql<[{ full: Date | null; changes: Date | null; "roll-call": Date | null; wikidata: Date | null; wikipedia: Date | null }]>`
+    select max(started_at) filter (where kind = 'full') as "full", max(started_at) filter (where kind in ('full', 'update')) as changes,
+      max(started_at) filter (where kind in ('full', 'roll-call')) as "roll-call",
+      (select max(listed_at) from wikidata_lists l where not exists (
+        select from wikidata_items i
+        where i.removed_at is null and i.read_version is distinct from i.listed_version and (i.read_at is null or i.read_at < l.listed_at))) as wikidata,
+      (select max(listed_at) from wikipedia_lists l where not exists (
+        select from wikipedia_articles a
+        where a.removed_at is null and a.read_revision is distinct from a.listed_revision and (a.read_at is null or a.read_at < l.listed_at))) as wikipedia
+    from imports where state = 'done'`;
+  return rows.map((row) => {
+    // A source keeps notes of its own, which also know what a person started by hand.
+    const lastDone = SOURCES.includes(row.step) ? byHand[row.step as keyof typeof byHand] : row.done_at;
+    const failures = lastDone && row.started_at && lastDone > row.started_at ? 0 : row.failures;
+    const failedAt = row.finished_at ?? row.started_at;
+    return {
+      step: row.step, lastDone, counts: row.counts ?? {}, failures, killed: row.killed,
+      last: row.state && row.started_at ? { state: row.state, startedAt: row.started_at, finishedAt: row.finished_at, error: row.error } : null,
+      pausedUntil: failures > 0 && failedAt ? new Date(failedAt.getTime() + pauseAfter(failures)) : null,
+    };
+  });
+}
+
+/** When a step is to be done next. Null when there is nothing for it to do. */
+export async function dueAt(sql: Queryable, state: StepState, now: Date): Promise<Date | null> {
+  const due = await wantedAt(sql, state, now);
+  return due && state.pausedUntil && state.pausedUntil > due ? state.pausedUntil : due;
+}
+
+async function wantedAt(sql: Queryable, { step, lastDone }: StepState, now: Date): Promise<Date | null> {
+  if (step === "steam") return (await callsLeft(sql, now)) >= WORTH_STARTING && (await hasDueApp(sql, now)) ? now : null;
+  // Without a first import there is nothing that could have changed.
+  if (!lastDone) return step === "changes" || step === "roll-call" ? null : now;
+  if (step === "rebuild" && (await hasNews(sql, lastDone))) return now;
+  return new Date(lastDone.getTime() + PLAN[step].every);
+}
+
+/** Whether a source has brought anything since the last rebuild began. */
+async function hasNews(sql: Queryable, since: Date): Promise<boolean> {
+  const [row] = await sql<[{ news: boolean }]>`
+    select exists (select from imports where state = 'done' and finished_at > ${since})
+      or exists (select from games where imported_at > ${since})
+      or exists (select from wikidata_items where read_at > ${since} or removed_at > ${since})
+      or exists (select from wikipedia_articles where read_at > ${since} or removed_at > ${since}) as news`;
+  return row.news;
+}
+
+async function hasDueApp(sql: Queryable, now: Date): Promise<boolean> {
+  const [row] = await sql<[{ due: boolean }]>`select exists (select from (${steamApps(sql, now)}) apps where ${isDueApp(sql, now)}) as due`;
+  return row.due;
+}

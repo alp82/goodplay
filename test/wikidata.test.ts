@@ -275,8 +275,24 @@ describe("a later run", () => {
     await read();
     items.splice(0, 5);
     passDays(1);
-    await read();
+    await expect(read()).rejects.toThrow("5 of 8 known items are missing");
     expect((await sql`select count(*)::int as n from wikidata_items where removed_at is null`)[0]!.n).toBe(8);
+    expect(await read({ trust: true })).toMatchObject({ listed: 3 });
+    expect((await sql`select count(*)::int as n from wikidata_items where removed_at is null`)[0]!.n).toBe(3);
+  });
+
+  test("an answer that lacks many critics' scores takes none away, and its list doesn't count", async () => {
+    const { read, item, passDays } = await setup();
+    item(1).reviews = Array.from({ length: 9 }, (_, index) => ({ by: "Q207708", score: `${index + 1}/10` }));
+    const [scores, lists] = [async () => (await sql`select from wikidata_reviews`).length, async () => (await sql`select from wikidata_lists`).length];
+    await read();
+    expect([await scores(), await lists()]).toEqual([9, 1]);
+    item(1).reviews!.length = 4;
+    passDays(1);
+    await expect(read()).rejects.toThrow("Of 9 reviews by magazines Wikidata sent only 4.");
+    expect([await scores(), await lists()]).toEqual([9, 1]);
+    await read({ trust: true });
+    expect([await scores(), await lists()]).toEqual([4, 2]);
   });
 });
 

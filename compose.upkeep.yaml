@@ -1,0 +1,40 @@
+# Upkeep as a container beside the database, for a computer without systemd:
+#   docker compose -f compose.yaml -f compose.upkeep.yaml up -d upkeep
+# It uses the project's own folder, so "npm ci" has to have run there.
+
+services:
+  upkeep:
+    image: node:24-bookworm-slim
+    # Yours, so that the backups belong to you: UID=$(id -u) GID=$(id -g) in .env.
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /goodplay
+    command: ["sh", "ops/upkeep-hourly.sh"]
+    environment:
+      DATABASE_URL: postgres://goodplay:goodplay@db:5432/goodplay
+      GOODPLAY_BACKUPS: /backups
+      GOODPLAY_BACKUPS_COPY: ${GOODPLAY_BACKUPS_COPY:+/backups-copy}
+      IGDB_CLIENT_ID_FILE: /run/secrets/igdb_client_id
+      IGDB_CLIENT_SECRET_FILE: /run/secrets/igdb_client_secret
+    volumes:
+      - .:/goodplay:ro
+      # This folder has to be there already, or Docker makes one that only root can write to.
+      - ${GOODPLAY_BACKUPS:-./backups}:/backups
+      - type: bind
+        source: ${GOODPLAY_BACKUPS_COPY:-./backups}
+        target: /backups-copy
+        # Without its disk the container doesn't start, rather than writing beside it.
+        bind:
+          create_host_path: false
+    secrets: [igdb_client_id, igdb_client_secret]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 1m
+    mem_limit: 3g
+
+secrets:
+  igdb_client_id:
+    file: ${IGDB_CLIENT_ID_FILE:?docs/upkeep.md says how to set it}
+  igdb_client_secret:
+    file: ${IGDB_CLIENT_SECRET_FILE:?docs/upkeep.md says how to set it}

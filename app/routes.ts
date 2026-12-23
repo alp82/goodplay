@@ -11,4 +11,5 @@ export default [
   route("for-you", "routes/for-you.tsx"),
   route("taste/:what", "routes/taste.ts"),
   route("about", "routes/about.tsx"),
+  route("health", "routes/health.ts"),
 ] satisfies RouteConfig;
