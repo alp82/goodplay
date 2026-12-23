@@ -95,6 +95,11 @@ describe("wishes", () => {
     expect(addresses(found!.lacks)).toEqual(["make.farming"]);
   });
 
+  test("for what stands in several places count a mere place for less", async () => {
+    // It has no ship to sail, only one to walk on.
+    expect((await resultOf("more=any.ships", "Zeppelin Weather"))!.reasons[0]).toMatchObject({ address: "any.ships", score: 6 });
+  });
+
   test("that the list doesn't know are left out", async () => {
     expect(await search("more=feel.nonsense")).toMatchObject({ more: [], games: [], total: 0 });
   });
@@ -207,6 +212,18 @@ describe("a sentence", () => {
   test("names a game without saying so, also with a typo after like", async () => {
     expect((await understand(sql, "Tidelock but scarier")).like.map((game) => game.name)).toEqual(["Tidelock"]);
     expect((await understand(sql, "like skery light")).like.map((game) => game.name)).toEqual(["Skerry Light"]);
+  });
+
+  test("leaves small words where they belong to something", async () => {
+    const meant = async (text: string) => {
+      const { more, less, never } = await understand(sql, text);
+      return [more, less, never].map(addresses);
+    };
+    // "With friends" is one thing, and "no" before something the list has as a whole isn't a refusal.
+    expect(await meant("with friends")).toEqual([["together.with"], [], []]);
+    expect(await meant("no fighting")).toEqual([[], [], ["fight.amount"]]);
+    expect(await meant("a farm")).toEqual([["make.farming"], [], []]);
+    expect(await meant("not too hard, not scary")).toEqual([[], ["challenge.difficulty", "any.horror"], []]);
   });
 
   test("says which words it didn't understand", async () => {

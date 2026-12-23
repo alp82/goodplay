@@ -21,6 +21,12 @@ export interface Aspect {
   means: string;
 }
 
+/** Below its trait a "1" is clear, and alone it says nothing. */
+const WHOLE_LABELS: Record<string, (label: string) => string> = {
+  "together.group": (label) => (label === "1" ? "1 player" : `${label} players`),
+  "good_for.ages": (label) => (/^\d/.test(label) ? `Ages ${label}` : label),
+};
+
 /** The blends first, then everything else in the order of the list. A blend that the list has no part of is left out. */
 export function aspectsOf(list: TraitList): Map<string, Aspect> {
   const own = ownAspects(list);
@@ -42,7 +48,7 @@ function ownAspects(list: TraitList): Map<string, Aspect> {
       }
       for (const choice of trait.choices) {
         const own = `${address}.${choice.key}`;
-        aspects.set(own, { address: own, kind: "choice", label: choice.label, within: trait.label, group, means });
+        aspects.set(own, { address: own, kind: "choice", label: WHOLE_LABELS[address]?.(choice.label) ?? choice.label, within: trait.label, group, means });
       }
     }
   }
