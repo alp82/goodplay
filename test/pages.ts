@@ -49,6 +49,7 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/for-you?show=rated", shows: "Your games", knows: true },
   ],
   "routes/about.tsx": [{ address: "/about", shows: "How the score works" }],
+  "routes/privacy.tsx": [{ address: "/privacy", shows: "Contact and privacy" }],
   "routes/sign-in.tsx": [
     { address: "/sign-in", shows: "Sign in" },
     { address: "/sign-up", shows: "Save your 6 games", knows: true },
@@ -56,6 +57,12 @@ export const PAGES: Record<string, Visit[]> = {
   ],
   "routes/open-mail.tsx": [{ address: "/sign-in/mail", shows: "This link is used up" }],
   "routes/account.tsx": [{ address: "/account", shows: "Your account", signedIn: true }],
+};
+
+/** Whoever runs the made-up site. Only then it has a page about privacy. */
+export const OWNER = {
+  GOODPLAY_OWNER_NAME: "Anna Example", GOODPLAY_OWNER_ADDRESS: "Some Street 1, 12345 Some Town, Germany", GOODPLAY_OWNER_MAIL: "anna@goodplay.example",
+  GOODPLAY_HOSTED_BY: "Some Servers, Germany", GOODPLAY_MAILED_BY: "Some Mails, France",
 };
 
 /** Pages that nobody looks at yet, each with what to write here. Both tests fail as long as there is one. */

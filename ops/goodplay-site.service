@@ -1,0 +1,25 @@
+# Copy it to ~/.config/systemd/user/. docs/upkeep.md has the commands.
+
+[Unit]
+Description=Goodplay's site
+Documentation=file:%h/goodplay/docs/upkeep.md
+# However often it dies, it is started again.
+StartLimitIntervalSec=0
+
+[Service]
+# Where the project lies.
+WorkingDirectory=%h/goodplay
+# When systemd doesn't find node, put the whole path here.
+ExecStart=/usr/bin/env node cli/serve.ts
+# Changes over to the newest build, and nobody is turned away.
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=2
+# It tells the server itself, which finishes the pages that are under way.
+KillMode=mixed
+TimeoutStopSec=20
+# A server that has used up the memory is ended alone and starts again.
+OOMPolicy=continue
+
+[Install]
+WantedBy=default.target

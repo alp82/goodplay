@@ -13,6 +13,7 @@ import { Field, PasswordField } from "../components/account/field";
 import { Logo } from "../components/account/logos";
 import { OwnShelf } from "../components/account/shelf";
 import { Icon } from "../components/icons";
+import { PageHead } from "../components/page-head";
 import { useIsHere, useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/sign-in";
 import "../account.css";
@@ -92,7 +93,7 @@ export default function SignIn({ loaderData, actionData, matches }: Route.Compon
 
   return (
     <main id="content" className="sign">
-      <title>{isNew ? "Sign up - Goodplay" : "Sign in - Goodplay"}</title>
+      <PageHead title={isNew ? "Sign up" : "Sign in"} path={null} />
       <meta name="robots" content="noindex" />
       <OwnShelf form={form} others={loaderData.covers} />
       <div className="sign-desk">

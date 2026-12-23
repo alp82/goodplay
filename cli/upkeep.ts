@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
-import { backupFolder, restoreDailyBackup } from "../core/backup/index.ts";
+import { backupFolder, restoreDailyBackup, writeDailyBackup } from "../core/backup/index.ts";
 import { databaseUrl, igdbCredentials } from "../core/config.ts";
-import { connect } from "../core/db/client.ts";
-import { LockTaken } from "../core/db/locks.ts";
+import { connect, type Database } from "../core/db/client.ts";
+import { LOCK, LockTaken, withLock } from "../core/db/locks.ts";
 import { IgdbClient } from "../core/igdb/client.ts";
 import { readOrigin } from "../core/igdb/store.ts";
 import { rebuildAll } from "../core/rebuild.ts";
@@ -18,6 +18,7 @@ const CONNECTIONS = 4;
 const usage = `Use:
   npm run upkeep                         Do everything that is due, and nothing else
   npm run upkeep -- status               Whether all is well, in ten lines. Ends with 1 when it isn't
+  npm run upkeep -- backup               Make a backup now, and nothing else
   npm run upkeep -- restore [folder]     Put the newest backups into a database that has a catalog
   npm run upkeep -- --now=<steps>        Do these steps too, although they aren't due
   npm run upkeep -- --accept=<steps>     Do these steps now and take what comes out, however it looks
@@ -26,7 +27,8 @@ Steps: ${STEPS.join(", ")}. Several are separated by commas.
 Backups go into the folder of GOODPLAY_BACKUPS, or into backups/, and a second time into the one of GOODPLAY_BACKUPS_COPY.`;
 
 const [action, from, ...more] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
-if ((action !== undefined && action !== "status" && action !== "restore") || (from !== undefined && action !== "restore") || more.length > 0) stop();
+const ACTIONS = ["status", "backup", "restore"];
+if ((action !== undefined && !ACTIONS.includes(action)) || (from !== undefined && action !== "restore") || more.length > 0) stop();
 const flags = readFlags(["now", "accept"]);
 const [force, accept] = [steps(flags.now), steps(flags.accept)];
 
@@ -39,14 +41,13 @@ await run(async ({ signal, log }) => {
       for (const line of lines) console.log(line);
       return ok ? 0 : 1;
     }
+    if (action === "backup") {
+      await backUp(sql, places);
+      log("The backup is made.");
+      return 0;
+    }
     if (action === "restore") {
-      const folders = await Promise.all(places.map((place) => backupFolder(sql, place)));
-      const folder = from ?? folders.find((place) => existsSync(place)) ?? folders[0]!;
-      const restored = await restoreDailyBackup(sql, folder, { now: new Date(), log });
-      for (const { part, file, added, alreadyThere, missing } of restored) {
-        log(file ? `${part}: ${added} added from ${file}, ${alreadyThere} were there already${missing > 0 ? `, ${missing} are about games that this catalog doesn't have` : ""}` : `${part}: there is no backup`);
-      }
-      if (restored.some(({ part, added }) => part === "decisions" && added > 0)) await rebuildAll(sql, { log, signal });
+      await restore(sql, places, { log, signal });
       return 0;
     }
     if ((await readOrigin(sql)) === "made-up") throw new Error("Made-up games stay as they are and need no upkeep.");
@@ -63,7 +64,7 @@ await run(async ({ signal, log }) => {
     log(report.steps.length === 0 ? "Nothing is due." : `${report.steps.length} steps, ${report.state}.${report.state === "stopped" ? " The next run goes on from here." : ""}`);
     return report.state === "failed" ? 1 : 0;
   } catch (error) {
-    if (!(error instanceof LockTaken)) throw error;
+    if (!(error instanceof LockTaken) || action === "backup") throw error;
     // Started twice, as a timer does. The first one does the work.
     log(error.message);
     return 0;
@@ -73,6 +74,22 @@ await run(async ({ signal, log }) => {
   }
   // Whoever only asks how things are changes nothing.
 }, { migrates: action === undefined });
+
+async function backUp(sql: Database, places: string[]): Promise<void> {
+  await withLock(sql, LOCK.upkeep, "Upkeep is at work on this database. Try again when it is done.", async () => {
+    for (const place of places) await writeDailyBackup(sql, await backupFolder(sql, place), { now: new Date() });
+  });
+}
+
+async function restore(sql: Database, places: string[], { log, signal }: { log: (line: string) => void; signal: AbortSignal }): Promise<void> {
+  const folders = await Promise.all(places.map((place) => backupFolder(sql, place)));
+  const folder = from ?? folders.find((place) => existsSync(place)) ?? folders[0]!;
+  const restored = await restoreDailyBackup(sql, folder, { now: new Date(), log });
+  for (const { part, file, added, alreadyThere, missing } of restored) {
+    log(file ? `${part}: ${added} added from ${file}, ${alreadyThere} were there already${missing > 0 ? `, ${missing} are about games that this catalog doesn't have` : ""}` : `${part}: there is no backup`);
+  }
+  if (restored.some(({ part, added }) => part === "decisions" && added > 0)) await rebuildAll(sql, { log, signal });
+}
 
 function steps(value: string | undefined): StepName[] {
   const names = value?.split(",") ?? [];

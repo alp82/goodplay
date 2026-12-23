@@ -1,0 +1,65 @@
+import { randomBytes } from "node:crypto";
+import { PassThrough } from "node:stream";
+import { createReadableStreamFromReadable } from "@react-router/node";
+import { isbot } from "isbot";
+import { type RenderToPipeableStreamOptions, renderToPipeableStream } from "react-dom/server";
+import { createContext, type EntryContext, type HandleErrorFunction, isRouteErrorResponse, type RouterContextProvider, ServerRouter } from "react-router";
+import { isPassing } from "../core/db/client.ts";
+import { logFailure } from "../core/log.ts";
+import { TRY_AGAIN_AFTER } from "./crowd.server";
+import { Nonce, policyFor } from "./policy.ts";
+
+/** Milliseconds for what a page sends after its first part. */
+export const streamTimeout = 5_000;
+
+/** Whether the database is too slow or away. When the page for errors is made, React Router has hidden what it was. */
+const isAway = createContext(false);
+
+/** React Router's own would log the whole error, with the games or the address that somebody asked for. */
+export const handleError: HandleErrorFunction = (error, { request, context }) => {
+  if (isRouteErrorResponse(error) && error.status < 500) return;
+  if (isPassing(error)) context.set(isAway, true);
+  if (!request.signal.aborted) logFailure("An answer", isRouteErrorResponse(error) ? (error as { error?: unknown }).error : error);
+};
+
+/** As React Router does it by itself, with a word for the scripts, and 503 for what passes. */
+export default function handleRequest(request: Request, asked: number, headers: Headers, page: EntryContext, context: RouterContextProvider): Response | Promise<Response> {
+  const nonce = randomBytes(16).toString("base64");
+  headers.set("Content-Type", "text/html; charset=utf-8");
+  headers.set("Content-Security-Policy", policyFor(nonce, { isDev: import.meta.env.DEV }));
+  const status = asked === 500 && context.get(isAway) ? 503 : asked;
+  if (status === 503 && !headers.has("Retry-After")) headers.set("Retry-After", String(TRY_AGAIN_AFTER));
+  if (request.method === "HEAD") return new Response(null, { status, headers });
+
+  return new Promise((resolve, reject) => {
+    let hasBegun = false;
+    // A search engine gets the page in one piece.
+    const ready = isbot(request.headers.get("user-agent")) ? "onAllReady" : "onShellReady";
+    const options: RenderToPipeableStreamOptions = {
+      nonce,
+      [ready]() {
+        hasBegun = true;
+        const body = new PassThrough({
+          final(done) {
+            clearTimeout(timer);
+            done();
+          },
+        });
+        pipe(body);
+        resolve(new Response(createReadableStreamFromReadable(body), { status, headers }));
+      },
+      onShellError: reject,
+      onError(error) {
+        // Before that, React Router hears of it and makes the page for errors.
+        if (hasBegun) logFailure("The rest of a page", error);
+      },
+    };
+    const { pipe, abort } = renderToPipeableStream(
+      <Nonce value={nonce}>
+        <ServerRouter context={page} url={request.url} nonce={nonce} />
+      </Nonce>,
+      options,
+    );
+    const timer = setTimeout(abort, streamTimeout + 1000);
+  });
+}

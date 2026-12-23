@@ -1,7 +1,8 @@
 import { parentPort } from "node:worker_threads";
 import { databaseUrl } from "../../core/config.ts";
-import { connect, type Database } from "../../core/db/client.ts";
+import { connect, type Database, FOR_PAGES, isPassing } from "../../core/db/client.ts";
 import { readFeel } from "../../core/feel/memory.ts";
+import { describeFailure } from "../../core/log.ts";
 import type { FromWorker, ToWorker } from "./crew.ts";
 import { type Question, QUESTIONS } from "./questions.ts";
 
@@ -11,7 +12,7 @@ import { type Question, QUESTIONS } from "./questions.ts";
  * comes out of the server, and it knows what somebody said about games.
  */
 const CONNECTIONS = 2;
-const sql = connect(databaseUrl(), { max: CONNECTIONS });
+const sql = connect(databaseUrl(), { max: CONNECTIONS, patience: FOR_PAGES });
 const say = (message: FromWorker) => parentPort?.postMessage(message);
 let stop = new AbortController();
 
@@ -23,7 +24,7 @@ parentPort?.on("message", async (message: ToWorker) => {
     const answer = QUESTIONS[what] as (sql: Database, details: unknown, signal: AbortSignal) => Promise<unknown>;
     say({ answer: await answer(sql, details, stop.signal) });
   } catch (error) {
-    say({ failed: error instanceof Error ? error.name : "unknown error" });
+    say({ failed: isPassing(error) ? "NoDatabase" : describeFailure(error) });
   }
 });
 

@@ -3,6 +3,8 @@ name: goodplay
 services:
   db:
     image: postgres:18-trixie
+    # Also after the computer was restarted, because the site starts by itself then.
+    restart: unless-stopped
     environment:
       POSTGRES_USER: goodplay
       # Local development only: the port below is bound to this machine.

@@ -69,5 +69,5 @@
       "rules": { "no-console": "off" }
     }
   ],
-  "ignorePatterns": ["build", ".react-router", "docs"]
+  "ignorePatterns": ["build", "builds", ".react-router", "docs"]
 }

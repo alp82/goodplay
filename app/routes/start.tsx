@@ -5,6 +5,7 @@ import { readCatalogQuery, readSide, type Side, withSide } from "../../core/cata
 import type { GameCard } from "../../core/catalog/search.ts";
 import { Filters } from "../components/filters";
 import { Icon } from "../components/icons";
+import { PageHead } from "../components/page-head";
 import { PickOne } from "../components/pick";
 import { SideSwitch, useSide } from "../components/side";
 import { Strip } from "../components/strip";
@@ -41,11 +42,7 @@ export default function Start({ loaderData }: Route.ComponentProps) {
   );
   return (
     <main id="content">
-      <title>Goodplay: find a game worth playing</title>
-      <meta
-        name="description"
-        content="Search video games of all kinds, with one score from critics and players and where it comes from."
-      />
+      <PageHead title="Goodplay: find a game worth playing" description="Search video games of all kinds, with one score from critics and players and where it comes from." path="/" />
       <h1 className="headline">
         <span>The bigger the cover,</span> <span>the better the game</span>
       </h1>

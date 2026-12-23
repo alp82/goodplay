@@ -2,7 +2,7 @@
 
 Goodplay helps you find a video game worth playing. It has a page for every game that [IGDB](https://www.igdb.com/) knows, with one score from critics and players, the sources behind that score, and similar games with a reason for each. It is a sibling of [GoodWatch](https://goodwatch.app), which does the same for movies and shows.
 
-It runs on your own computer. There is no public version yet.
+It runs on your own computer. There is no public version yet, but [one command](docs/going-online.md) puts it on a server.
 
 ## Start it
 
@@ -116,8 +116,9 @@ The app explains the details on its page "How the score works". The numbers behi
 npm run verify            # is this change fine? 5 to 20 seconds for a small one
 npm run verify -- --all   # everything, before a push
 npm run test:browser      # opens every page in Chromium, Firefox and WebKit
-npm run build
-npm start
+npm run build             # a new version, in a folder of its own. A site that runs goes on with the old one
+npm start                 # runs the newest one, and starts it again when it dies
+npm run build -- back     # makes the version before it the current one
 ```
 
 [`docs/verify.md`](docs/verify.md) explains what runs and how to mend each kind of failure. The tests have a database server of their own (`npm run db:test`), which `npm run verify` starts. They never touch your catalog, and they contact none of the sources, and neither Google nor Discord.
@@ -135,6 +136,7 @@ To add something, start with [`docs/recipes/`](docs/recipes/README.md). `npm run
 - [`docs/taste.md`](docs/taste.md) explains how somebody's own taste is learned, measured and kept private.
 - [`docs/accounts.md`](docs/accounts.md) explains signing in, the list on several devices, and how both are kept safe.
 - [`docs/upkeep.md`](docs/upkeep.md) explains how the catalog stays up to date, what is backed up, and what to do when something is wrong.
+- [`docs/going-online.md`](docs/going-online.md) has the steps to a public site, what it withstands, and what its owner has to decide.
 - [`docs/performance.md`](docs/performance.md) shows how fast pages and searches are with 400,000 games.
 
 `npm run db:down` stops the database and keeps its data. `docker compose down --volumes` deletes the data too.

@@ -7,6 +7,7 @@ import { isTouched, watchTouch } from "../components/feel/flow";
 import { PlayCard } from "../components/feel/play-card";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
+import { PageHead } from "../components/page-head";
 import { useSide } from "../components/side";
 import { sql } from "../database.server";
 import { canDraw, drawCards, readTable } from "../feel/draw.server.ts";
@@ -43,8 +44,7 @@ export default function Draw({ loaderData: { table, games } }: Route.ComponentPr
   const isFull = count === PILE_NAMES.length;
   return (
     <main id="content" className="draw" data-full={isFull || undefined} data-found={Object.keys(arrived.up).length > 0 || undefined}>
-      <title>Draw your next game - Goodplay</title>
-      <meta name="description" content="Three cards, a feeling, something to do and a place, and the games that have all three." />
+      <PageHead title="Draw your next game" description="Three cards, a feeling, something to do and a place, and the games that have all three." path={count === 0 ? "/draw" : null} />
       <h1 aria-live="polite">{isFull && games.length === 0 ? "No game has all three" : ASKS[count]}</h1>
       <ul className="play-cards">
         {PILE_NAMES.map((pile, index) => (
