@@ -33,7 +33,7 @@ const COMMANDS: Record<string, (context: CommandContext) => Promise<void>> = {
     const question = readQuestions().find(({ id }) => id === named);
     if (!question) throw new Error(`There is no question ${named}. They stand in core/judged/lists/questions.tsv.`);
     const [measured] = await measure(sql, [question], readJudgements());
-    for (const line of tell(measured!)) log(line);
+    if (measured) for (const line of tell(measured)) log(line);
   },
   save: async ({ sql, log }) => {
     const [{ games }] = await sql<[{ games: number }]>`select count(*)::int as games from fingerprints`;
@@ -105,8 +105,8 @@ async function withoutJudged(sql: Database, ids: number[], before: Set<string>):
   const slugs = await slugsOf(sql, ids);
   const seen = new Set(before);
   return ids.filter((id) => {
-    const slug = slugs.get(id)!;
-    return !seen.has(slug) && seen.add(slug);
+    const slug = slugs.get(id);
+    return slug !== undefined && !seen.has(slug) && seen.add(slug);
   });
 }
 

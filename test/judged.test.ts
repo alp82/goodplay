@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { understand } from "../core/feel/index.ts";
 import { agreement, type Judgement, loadExtract, measure, onSurface, readJudgements, readQuestions, readSaved, settled, SURFACES, type Surface, total } from "../core/judged/index.ts";
 import { testDatabase } from "./support/database.ts";
 
@@ -30,6 +31,34 @@ describe("the recommendations", async () => {
   test("answer every question that they answered before", () => {
     const silent = measured.filter(({ question, first12 }) => first12 === null && limit.questions[question.id]?.[1] != null);
     expect(silent.map(({ question }) => question.id), HELP).toEqual([]);
+  });
+});
+
+describe("a sentence, with the whole list and the names of real games,", async () => {
+  const sql = await testDatabase();
+  await loadExtract(sql);
+  const read = async (text: string) => {
+    const { like, more, less, never, left } = await understand(sql, text);
+    const said = (aspects: { address: string }[]) => aspects.map(({ address }) => address).join(" ");
+    return Object.fromEntries(Object.entries({ like: like.map(({ name }) => name).join(", "), more: said(more), less: said(less), never: said(never), left: left.join(" ") }).filter(([, text]) => text !== ""));
+  };
+
+  test.each([
+    ["names a game before what should be different", "skyrim if it was in space", { like: "The Elder Scrolls V: Skyrim", more: "any.space" }],
+    ["means the best known game of a series", "xcom with dragons instead of soldiers", { like: "XCOM 2", more: "any.dragons", less: "any.war" }],
+    ["knows The Sims from a sim", "the sims without grinding", { like: "The Sims 4", less: "asks.grind" }],
+    ["names no game when somebody likes a thing", "my son loves trains", { more: "good_for.with_children any.trains" }],
+    ["asks for something with 'would like'", "i would like a farming game", { more: "make.farming" }],
+    ["refuses with several words", "fishing, but nothing with ghosts and not with zombies", { more: "any.fishing", never: "any.ghosts any.zombies" }],
+    ["refuses what somebody doesn't like", "i dont like horror", { never: "any.horror" }],
+    ["says how old somebody is", "puzzles for a 7 year old", { more: "good_for.ages.age_6_7 any.puzzles" }],
+    ["counts the one who asks among the friends", "racing with 3 friends", { more: "together.group.three_four move.racing" }],
+    ["takes a word as it is when it is one", "a career in curling", { more: "shape.again.new_career play.sport" }],
+    ["guesses at a slip of the finger", "a mistery with puzzels", { more: "story.mystery any.puzzles" }],
+    ["doesn't take a word for the label it stands in", "my whole family is broke", { more: "story.bonds.whole_family", left: "broke" }],
+    ["wants a game that works without sound", "no sound", { more: "asks.works_without.sound" }],
+  ])("%s", async (_, text, understood) => {
+    expect(await read(text)).toEqual(understood);
   });
 });
 

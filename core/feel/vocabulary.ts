@@ -69,29 +69,28 @@ export class Vocabulary {
 
   constructor(aspects: Aspect[]) {
     this.#aspects = aspects;
-    aspects.forEach((aspect, index) => {
-      const add = (phrase: string, strength: number, turn: Entry["turn"] = "more", isLabel = false) => this.#add({ aspect: index, phrase: normalizeName(phrase), strength, turn, isLabel });
-      if (aspect.address.startsWith(WORKS_WITHOUT)) {
-        // Who types "sound" doesn't mean a game that works without it.
-        for (const no of ["no", "without"]) add(`${no} ${aspect.label}`, STRENGTH.label, "more", true);
-        for (const word of OTHER_WORDS[aspect.address]?.split(", ") ?? []) add(word, STRENGTH.word);
-        return;
-      }
-      add(aspect.label, STRENGTH.label, "more", true);
-      // "Fields and meadows" is about fields, and "Leading people" isn't about people.
-      const parts = aspect.label.split(/,|\b(?:and|or)\b/).map((part) => wordsOf(part).filter((word) => !saysNothing(word)));
-      // Soul, house and rock are music only among kinds of music.
-      if (parts.length > 1 && parts.every((words) => words.length === 1) && !aspect.address.startsWith("sound.styles.")) for (const [word] of parts) add(word!, STRENGTH.part);
-      const key = aspect.address.split(".").at(-1)!.replaceAll("_", " ");
-      // The key of "1 player" is "one", and somebody who types that can mean anything.
-      if (key !== aspect.label.toLowerCase() && !/^\d/.test(aspect.label) && !saysNothing(key)) add(key, STRENGTH.key, "more", true);
-      for (const word of OTHER_WORDS[aspect.address]?.split(", ") ?? []) {
-        if (word.startsWith("-")) add(word.slice(1), STRENGTH.opposite, "less");
-        else add(word, STRENGTH.word);
-      }
-      add(`${aspect.label} ${aspect.within}`, STRENGTH.withContext, "more", true);
-      if (aspect.kind !== "choice") for (const word of new Set(normalizeName(aspect.means).split(" "))) if (word.length > 3 && !EMPTY_WORDS.has(word)) add(word, STRENGTH.means);
-    });
+    for (const [index, aspect] of aspects.entries()) this.#addAll(aspect, index);
+  }
+
+  #addAll(aspect: Aspect, index: number): void {
+    const add = (phrase: string, strength: number, turn: Entry["turn"] = "more", isLabel = false) => this.#add({ aspect: index, phrase: normalizeName(phrase), strength, turn, isLabel });
+    if (aspect.address.startsWith(WORKS_WITHOUT)) {
+      // Who types "sound" doesn't mean a game that works without it.
+      for (const no of ["no", "without"]) add(`${no} ${aspect.label}`, STRENGTH.label, "more", true);
+      for (const word of OTHER_WORDS[aspect.address]?.split(", ") ?? []) add(word, STRENGTH.word);
+      return;
+    }
+    add(aspect.label, STRENGTH.label, "more", true);
+    for (const part of partsOf(aspect)) add(part, STRENGTH.part);
+    const key = (aspect.address.split(".").at(-1) ?? "").replaceAll("_", " ");
+    // The key of "1 player" is "one", and somebody who types that can mean anything.
+    if (key !== aspect.label.toLowerCase() && !/^\d/.test(aspect.label) && !saysNothing(key)) add(key, STRENGTH.key, "more", true);
+    for (const word of OTHER_WORDS[aspect.address]?.split(", ") ?? []) {
+      if (word.startsWith("-")) add(word.slice(1), STRENGTH.opposite, "less");
+      else add(word, STRENGTH.word);
+    }
+    add(`${aspect.label} ${aspect.within}`, STRENGTH.withContext, "more", true);
+    if (aspect.kind !== "choice") for (const word of new Set(normalizeName(aspect.means).split(" "))) if (word.length > 3 && !EMPTY_WORDS.has(word)) add(word, STRENGTH.means);
   }
 
   /**
@@ -197,6 +196,12 @@ export class Vocabulary {
     }
     return close;
   }
+}
+
+/** "Fields and meadows" is about fields, and "Leading people" isn't about people. Soul, house and rock are music only among kinds of music. */
+function partsOf({ address, label }: Aspect): string[] {
+  const parts = address.startsWith("sound.styles.") ? [] : label.split(/,|\b(?:and|or)\b/).map((part) => wordsOf(part).filter((word) => !saysNothing(word)));
+  return parts.length > 1 && parts.every((words) => words.length === 1) ? parts.flat() : [];
 }
 
 export const wordsOf = (text: string): string[] => normalizeName(text).split(" ").filter(Boolean);

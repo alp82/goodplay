@@ -120,7 +120,7 @@ export async function understand(sql: Database, text: string): Promise<Understoo
       continue;
     }
     read(before);
-    const { games, after } = await nameAfterLike(sql, vocabulary, named, TASTE.test(LIKE.exec(part)![0]));
+    const { games, after } = await nameAfterLike(sql, vocabulary, named, TASTE.test(LIKE.exec(part)?.[0] ?? ""));
     understood.like.push(...games);
     read(after);
   }

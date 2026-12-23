@@ -1,7 +1,8 @@
 import type { Database } from "../db/client.ts";
 import { type Feel, readFeel } from "../feel/memory.ts";
+import { BLIND } from "./blind-players.ts";
 import { type Known } from "./learn.ts";
-import { BLIND, KNOWN, type Player } from "./players.ts";
+import { KNOWN, type Player } from "./players.ts";
 import { strandsOf } from "./strands.ts";
 import { readShelf, type Shelf, tasteOf } from "./taste.ts";
 import { wallFor } from "./wall.ts";

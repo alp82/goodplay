@@ -96,11 +96,17 @@ export async function writeExtract(sql: Database, questions: Question[], judgeme
     games: rows.map(({ id: _, traits: __, unknown: ___, also, status, similar, erotic, parent, judged, ...game }) => ({
       ...game, ...(also.length > 0 && { also }), ...(status && { status }), ...(similar && { similar }), ...(erotic && { erotic }), ...(parent && { parent }), ...(judged && { judged }),
     })),
-    columns: columnsOf(checkDefinition(definition).list!, printed.map(({ traits, unknown }) => ({ traits: traits!, unknown: new Set(unknown) }))),
+    columns: columnsOf(listOf(definition), printed.map(({ traits, unknown }) => ({ traits: traits ?? {}, unknown: new Set(unknown) }))),
   };
   const packed = brotliCompressSync(JSON.stringify(extract), { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 24 } });
   writeFileSync(FILE, packed);
   return { games: printed.length, bytes: packed.length };
+}
+
+function listOf(definition: unknown): TraitList {
+  const { list, problems } = checkDefinition(definition);
+  if (!list) throw new Error(`The list of traits can't be read: ${problems.join(" ")}`);
+  return list;
 }
 
 /** Without "the" and "of", which are in half of all names. */
@@ -115,7 +121,7 @@ async function gamesFor(sql: Database, questions: Question[], judgements: Judgem
   for (const question of questions) {
     const { games, like } = await answer(sql, question);
     for (const id of [...games, ...like]) ids.add(id);
-    if (surfaceOf(question.kind) === "taste") for (const slug of saidBy(playerAt(question.ask)!).keys()) slugs.add(slug);
+    if (surfaceOf(question.kind) === "taste") for (const slug of saidBy(playerAt(question.ask)).keys()) slugs.add(slug);
   }
   const rows = await sql<{ id: number }[]>`
     with named as (select id from games where slug = any(${[...slugs]}::text[]) or id = any(${[...ids]}::int[])),
@@ -147,7 +153,7 @@ function columnsOf(list: TraitList, prints: { traits: Record<string, TraitValue>
 /** Puts the extract into an empty database. Everything in it is as in the real catalog, or stands for it in the same order. */
 export async function loadExtract(sql: Database): Promise<number> {
   const { definition, games, links, series, words, columns } = JSON.parse(brotliDecompressSync(readFileSync(FILE)).toString()) as Extract;
-  const list = checkDefinition(definition).list!;
+  const list = listOf(definition);
   const { version } = list;
   const ids = new Map(games.map(({ igdb }, index) => [igdb, index + 1]));
   const rows = games.map((game, index) => ({ ...game, id: index + 1, judged: game.judged === undefined ? null : ids.get(game.judged), votes: votesAt(game.heard) }));

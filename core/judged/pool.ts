@@ -95,7 +95,7 @@ export async function describe(sql: Database, question: Question): Promise<strin
     }
     case "taste": {
       const player = playerAt(question.ask);
-      if (!player) throw new Error(`Nobody has the key ${question.ask} in core/taste/players.ts.`);
+      if (!player) throw new Error(`Nobody has the key ${question.ask} in core/taste/players.ts or blind-players.ts.`);
       const said = saidBy(player);
       const ids = await sql<{ id: number; slug: string }[]>`select id, slug from games where slug = any(${[...said.keys()]}::text[])`;
       const text = new Map((await names(sql, ids.map(({ id }) => id))).map((one) => [one.id, one.text]));

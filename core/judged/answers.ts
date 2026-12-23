@@ -4,8 +4,9 @@ import { type FeelQuery, findByFeel, understand, type Understood } from "../feel
 import { readFeel } from "../feel/memory.ts";
 import { suggestGames } from "../feel/similar.ts";
 import type { SimilarGame } from "../similarity/similar.ts";
+import { BLIND } from "../taste/blind-players.ts";
 import { levelOf } from "../taste/match.ts";
-import { BLIND, KNOWN, type Player } from "../taste/players.ts";
+import { KNOWN, type Player } from "../taste/players.ts";
 import { strandsOf } from "../taste/strands.ts";
 import { readTaste, type Taste } from "../taste/taste.ts";
 import { EMPTY_FORM, type Verdict } from "../taste/verdicts.ts";
@@ -78,13 +79,14 @@ export async function tasteFor(sql: Database, key: string): Promise<Taste | null
   if (!player) return null;
   const said = saidBy(player);
   const ids = await sql<{ id: number; slug: string }[]>`select id, slug from games where slug = any(${[...said.keys()]}::text[]) order by id`;
-  return readTaste(sql, { ...EMPTY_FORM, games: ids.map(({ id, slug }) => ({ id, verdict: said.get(slug)!, at: 0 })) });
+  return readTaste(sql, { ...EMPTY_FORM, games: ids.flatMap(({ id, slug }) => { const verdict = said.get(slug); return verdict ? [{ id, verdict, at: 0 }] : []; }) });
 }
 
 export const playerAt = (key: string): Player | undefined => [...KNOWN, ...BLIND].find((one) => one.key === key);
 
-export const saidBy = ({ loved, fine, notForMe }: Player): Map<string, Verdict> =>
-  new Map(([["loved", loved], ["fine", fine], ["no", notForMe]] as const).flatMap(([verdict, slugs]) => slugs.split(" ").map((slug) => [slug, verdict] as const)));
+/** What they said by slug, and nothing when there is no such player. */
+export const saidBy = (player: Player | undefined): Map<string, Verdict> =>
+  new Map((player ? [["loved", player.loved], ["fine", player.fine], ["no", player.notForMe]] as const : []).flatMap(([verdict, slugs]) => slugs.split(" ").map((slug) => [slug, verdict] as const)));
 
 /** The game whose fingerprint speaks for each of these, because a port and its original are one answer. */
 export async function slugsOf(sql: Database, ids: number[]): Promise<Map<number, string>> {

@@ -39,7 +39,7 @@ export async function measure(sql: Database, questions: Question[], judgements: 
     const slugs = await slugsOf(sql, first);
     const own = judged.get(question.id) ?? new Map<string, Judgement>();
     const shown = first.map((id) => {
-      const slug = slugs.get(id)!;
+      const slug = slugs.get(id) ?? "";
       const one = own.get(slug);
       return { slug, grade: one ? settled(one.grades) : null, isJudged: one !== undefined, reason: one?.reason ?? "" };
     });

@@ -41,10 +41,10 @@ const at = (name: string) => new URL(`lists/${name}`, import.meta.url);
 const readRows = (name: string): string[][] => readFileSync(at(name), "utf8").split("\n").filter(Boolean).map((line) => line.split("\t"));
 const writeRows = (name: string, rows: string[][]) => writeFileSync(at(name), rows.map((row) => `${row.join("\t")}\n`).join(""));
 
-export const readQuestions = (): Question[] => readRows("questions.tsv").map(([id, kind, part, ask]) => ({ id: id!, kind: kind as Kind, part: part as Question["part"], ask: ask! }));
+export const readQuestions = (): Question[] => readRows("questions.tsv").map(([id = "", kind, part, ask = ""]) => ({ id, kind: kind as Kind, part: part as Question["part"], ask }));
 
 export const readJudgements = (): Judgement[] =>
-  readRows("judgements.tsv").map(([question, slug, grades, reason]) => ({ question: question!, slug: slug!, grades: [...grades!].map((one) => (one === "?" ? null : (Number(one) as Grade))), reason: reason ?? "" }));
+  readRows("judgements.tsv").map(([question = "", slug = "", grades = "", reason = ""]) => ({ question, slug, grades: [...grades].map((one) => (one === "?" ? null : (Number(one) as Grade))), reason }));
 
 export function writeJudgements(judgements: Judgement[]): void {
   const sorted = judgements.toSorted((a, b) => (a.question === b.question ? 0 : a.question < b.question ? -1 : 1) || (a.slug < b.slug ? -1 : 1));

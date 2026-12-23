@@ -23,9 +23,8 @@ const GROUPS: [under: number, address: string][] = [
 export function findPeople(text: string): People[] {
   const age = AGE.exec(text);
   const group = GROUP.exec(text);
-  const at = (steps: [number, string][], count: number) => steps.find(([under]) => count < under)![1];
   const found: People[] = [];
-  if (age) found.push({ address: at(AGES, countOf(age[1] ?? age[2] ?? age[3]!)), words: age[0] });
+  if (age) found.push({ address: at(AGES, countOf(age[1] ?? age[2] ?? age[3] ?? "")), words: age[0] });
   if (group) {
     // "With three friends" are four.
     const isBeside = group[2] !== undefined || /friends|buddies|mates/i.test(group[3]!);
@@ -33,5 +32,7 @@ export function findPeople(text: string): People[] {
   }
   return found;
 }
+
+const at = (steps: [under: number, address: string][], count: number): string => steps.find(([under]) => count < under)?.[1] ?? "";
 
 const countOf = (text: string): number => (/^\d/.test(text) ? Number(text) : NUMBERS.indexOf(text.toLowerCase()) + 1);

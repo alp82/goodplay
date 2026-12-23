@@ -21,7 +21,8 @@ const DOORS: Record<string, string[]> = {
   scoring: ["observations", "rebuild", "score", "votes", "words"],
   similarity: ["noise", "reason", "rebuild", "similar"],
   steam: ["client", "sync"],
-  taste: ["ask", "match", "proof", "strands", "taste", "verdicts", "wall"],
+  // `players` and `blind-players` are the invented ones that both `npm run taste` and the judged lists measure with.
+  taste: ["ask", "blind-players", "match", "players", "proof", "strands", "taste", "verdicts", "wall"],
   wikidata: ["client", "import", "links", "rebuild"],
 };
 

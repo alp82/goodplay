@@ -45,9 +45,9 @@ function unsaid(measured: Measured[]): string[] {
 }
 
 function worst(open: Measured[]): string[] {
-  const bad = open.filter(({ first12 }) => first12 !== null && first12 < BAD).toSorted((a, b) => a.first12! - b.first12!);
+  const bad = open.flatMap(({ question, first12 }) => (first12 !== null && first12 < BAD ? [{ question, first12 }] : [])).toSorted((a, b) => a.first12 - b.first12);
   if (bad.length === 0) return [];
-  return [`Open questions that do worst, of ${bad.length} below ${BAD}. \`npm run judged -- show <question>\` tells more:`, ...bad.slice(0, MOST_WORST).map((one) => `  ${one.question.id.padEnd(9)} ${one.first12!.toFixed(0).padStart(3)}  ${one.question.ask}`)];
+  return [`Open questions that do worst, of ${bad.length} below ${BAD}. \`npm run judged -- show <question>\` tells more:`, ...bad.slice(0, MOST_WORST).map(({ question, first12 }) => `  ${question.id.padEnd(9)} ${first12.toFixed(0).padStart(3)}  ${question.ask}`)];
 }
 
 function changes(saved: Saved, measured: Measured[]): string[] {

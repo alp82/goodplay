@@ -43,7 +43,7 @@ export async function writeSheets(sql: Database, folder: string, open: Open[], j
       const text = sheet.map((one) => {
         const order = mixedBy(`${judge} ${one.question.id}`);
         const games = one.games.map((id) => ({ id, place: order(id) })).toSorted((a, b) => (a.place < b.place ? -1 : 1));
-        return [`# ${one.question.id}`, ...blocks.get(one)!, "", ...games.map(({ id }) => `${id} | ${known.get(id)}`)].join("\n");
+        return [`# ${one.question.id}`, ...(blocks.get(one) ?? []), "", ...games.map(({ id }) => `${id} | ${known.get(id)}`)].join("\n");
       });
       const file = `sheet-${String(index + 1).padStart(2, "0")}-${judge}.txt`;
       writeFileSync(join(folder, file), `${text.join("\n\n")}\n`);
@@ -125,7 +125,7 @@ export function readAnswers(folder: string): { answers: Answered[]; problems: st
       problems.push(`${file} has no answer yet`);
       continue;
     }
-    const judge = /-(\w+)\.txt$/.exec(file)![1]!;
+    const judge = /-(\w+)\.txt$/.exec(file)?.[1] ?? "";
     const open = new Set(entries(readFileSync(join(folder, file), "utf8"), /^(\d+) \|/).map(({ question, match }) => `${question} ${match[1]}`));
     for (const { question, match } of entries(readFileSync(join(folder, written), "utf8"), LINE)) {
       const [, id, grade, reason] = match as unknown as [string, string, string, string];
@@ -152,7 +152,8 @@ export async function takeAnswers(sql: Database, before: Judgement[], answers: A
   const slugs = await slugsOf(sql, [...new Set(answers.map(({ id }) => id))]);
   const all = new Map(before.map((one) => [`${one.question} ${one.slug}`, { ...one, reasons: one.grades.map(() => one.reason) }]));
   for (const { question, id, grade, reason } of answers.toSorted((a, b) => (a.judge < b.judge ? -1 : 1))) {
-    const slug = slugs.get(id)!;
+    const slug = slugs.get(id);
+    if (slug === undefined) throw new Error(`There is no game ${id} in this database.`);
     const key = `${question} ${slug}`;
     const own = all.get(key) ?? { question, slug, grades: [], reason: "", reasons: [] };
     all.set(key, { ...own, grades: [...own.grades, grade], reasons: [...own.reasons, reason] });
