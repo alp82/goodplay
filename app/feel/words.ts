@@ -118,7 +118,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     dodging: "+obstacles to dodge | dodge runner",
   },
   think: {
-    spatial: "+puzzles with shapes | spatial space",
+    spatial: "+spatial puzzles | shapes space",
     logic: "+logic puzzles | puzzle logic riddles brain",
     deduction: "+detective work | detective investigate mystery solving deduction",
     deciphering: "+codes to crack | cipher decipher code language",
@@ -269,7 +269,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     linear: "+a straight path | linear",
     interconnected: "+a connected map | shortcuts interconnected metroidvania",
     runs: "+starting over each time | runs roguelike roguelite",
-    generated: "surprise levels | procedural random",
+    generated: "new levels each time | procedural random",
     sandbox: "+sandbox",
     matches: "short matches | rounds competitive",
     quests: "-quests | errands fetch",
