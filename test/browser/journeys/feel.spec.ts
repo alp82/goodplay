@@ -1,4 +1,4 @@
-import { covers, expect, journey, open, type Page, shows, still } from "../support/test.ts";
+import { covers, expect, holdBack, journey, open, type Page, shows, still } from "../support/test.ts";
 
 const field = (page: Page) => page.getByRole("textbox", { name: /a feeling/i });
 const games = (page: Page) => covers(page).evaluateAll((bricks) => bricks.map((brick) => (brick as HTMLElement).dataset.game));
@@ -47,6 +47,25 @@ journey("every step can be taken back, with the browser and with the keyboard", 
   await page.keyboard.press("Delete");
   await shows(page, "What do you feel like playing?");
   await expect(field(page)).toBeFocused();
+});
+
+journey("whoever is faster than the search takes back their own steps, and never leaves the page", ["feel"], async ({ page }) => {
+  await open(page, "/feel?more=feel.tension");
+  const word = page.getByRole("button", { name: "tension", exact: true });
+  await word.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/lots=/);
+  await still(page);
+  const letGo = await holdBack(page, /\/feel\.data/);
+  await field(page).fill("less fear");
+  await page.keyboard.press("Enter");
+  await shows(page, "A lot of tension and hardly any fear");
+  // One for the step that is still on its way, one for the turn before it, and one too many.
+  for (let press = 0; press < 3; press += 1) await page.keyboard.press("Control+z");
+  await letGo();
+  await shows(page, "Tension");
+  await still(page);
+  await expect(page).toHaveURL(/\/feel\?more=feel\.tension$/);
 });
 
 journey("a word on a game's page leads to more games like it", ["game", "feel"], async ({ page }) => {

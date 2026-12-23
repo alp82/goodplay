@@ -1,16 +1,4 @@
-import type { Route } from "@playwright/test";
-import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
-
-/** Holds back what the page asks for until the test lets it go. */
-async function holdBack(page: Page, what: RegExp): Promise<() => Promise<void>> {
-  const held: Route[] = [];
-  let isHeld = true;
-  await page.route(what, (route) => (isHeld ? void held.push(route) : route.continue()));
-  return async () => {
-    isHeld = false;
-    await Promise.all(held.map((route) => route.continue().catch(() => {})));
-  };
-}
+import { covers, expect, holdBack, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 const field = (page: Page) => page.getByRole("textbox", { name: /a feeling/i });
 const own = (page: Page) => page.getByRole("region", { name: "Games for you" });

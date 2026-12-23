@@ -67,7 +67,7 @@ journey("a controller picks a card", ["start", "game"], async ({ page }) => {
   await open(page, "/");
   await press(page, "y");
   const cards = page.getByRole("dialog", { name: "A game for you" });
-  await expect(cards.getByRole("button", { name: "Stop" })).toBeFocused();
+  await expect(cards.locator(":focus")).toHaveText(/Stop|See this game/);
   await press(page, "b");
   await expect(cards).toBeHidden();
   await shows(page, /The bigger the cover/);

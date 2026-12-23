@@ -26,6 +26,7 @@ export default class SaysWhatIsSeen implements Reporter {
   readonly #seen: Seen = { faults: [], count: 0, slow: [], leftOut: null, started: Date.now() };
   #started = 0;
   #skipped = 0;
+  readonly #told = new Set<string>();
 
   onBegin(_config: FullConfig, suite: Suite): void {
     this.#started = performance.now();
@@ -44,6 +45,10 @@ export default class SaysWhatIsSeen implements Reporter {
       this.#seen.leftOut = `${this.#skipped} journeys were left out here. ${result.annotations.find(({ type }) => type === "skip")?.description ?? ""}`;
     }
     if (result.status === "passed" || result.status === "skipped") return;
+    // It gets another try, or what is wrong with it was said after the first one.
+    const isTriedAgain = result.retry < test.retries && result.annotations.some(({ type }) => type === "network-changed");
+    if (isTriedAgain || this.#told.has(test.id)) return;
+    this.#told.add(test.id);
     const pictures = result.attachments.flatMap(({ path, contentType }) => (path && contentType.startsWith("image/") ? [`Picture: ${relative(process.cwd(), path)}`] : []));
     const words = result.status === "interrupted" ? ["It was stopped"] : result.errors.flatMap(linesOf);
     // The line of a test would be the one of the loop or the helper that made it.

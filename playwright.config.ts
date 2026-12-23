@@ -8,7 +8,7 @@ import { WEBKIT } from "./test/browser/support/webkit.ts";
 /** Set once by the run and handed on to its workers, so that two runs never write into the same folder. */
 const run = (process.env.GOODPLAY_RUN ??= `run-${Date.now().toString(36)}-${randomBytes(3).toString("hex")}`);
 /** Many more than cores for one place of the queue only make each test slower. */
-const WORKERS = Math.min(8, availableParallelism());
+const WORKERS = Number(process.env.TRY_WORKERS) || Math.min(8, availableParallelism());
 
 export default defineConfig({
   testDir: "test/browser",
@@ -17,8 +17,8 @@ export default defineConfig({
   reporter: "./test/browser/support/reporter.ts",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
-  // One that fails only sometimes has to be mended, and a second try would hide it.
-  retries: 0,
+  // Only for whom the network changed: isWorthIt in test.ts ends all other tries at once.
+  retries: 3,
   workers: WORKERS,
   timeout: 30_000,
   expect: { timeout: 10_000 },

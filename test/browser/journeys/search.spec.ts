@@ -65,6 +65,9 @@ journey("says when nothing is found, and leads on", ["games"], async ({ page }) 
 
 journey("lets a card be picked by whoever can't decide", ["start", "game"], async ({ page }) => {
   await open(page, "/");
+  // The cards fly past for a second. Here they wait for whoever stops them, however slow the computer is.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 1000);
   const opener = page.getByRole("button", { name: "Pick one for me" });
   await opener.click();
   const table = page.getByRole("dialog", { name: "A game for you" });
@@ -82,6 +85,7 @@ journey("lets a card be picked by whoever can't decide", ["start", "game"], asyn
   await page.keyboard.press("Enter");
   await expect(table.getByRole("link", { name: "See this game" })).toBeFocused();
   const picked = await name.innerText();
+  await page.clock.resume();
   await page.keyboard.press("Enter");
   await shows(page, picked);
 });

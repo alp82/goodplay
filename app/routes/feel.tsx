@@ -239,6 +239,8 @@ interface Change {
 
 /** What a change leaves in the history. */
 type Step = Partial<typeof CHANGED & { step: number }> | null;
+/** The step that the browser stands at. It knows that before the page shows it, and React Router keeps it under this name. */
+const standsAt = () => (history.state as { usr?: Step } | null)?.usr;
 
 /** Changes the search. Every change is a step that "back" and Ctrl+Z take back. */
 function useChanges(mix: Mix, answered: Mix, side: Side) {
@@ -248,31 +250,31 @@ function useChanges(mix: Mix, answered: Mix, side: Side) {
   const [learned, setLearned] = useState<Labels>({});
   // Whoever is faster than the page changes what they asked for last, and not what the page shows.
   const latest = useRef(mix);
-  const steps = useRef(0);
+  // It counts on from a step of an earlier visit.
+  const steps = useRef((state as Step)?.step ?? 0);
   /** The last change, until the page shows it. */
   const underway = useRef<number | null>(null);
+  /** The last change, until the history has it. */
+  const coming = useRef<number | null>(null);
   /** The side that was picked last. The page may still show the one before it. */
   const picked = useRef(side);
   useEffect(() => void (picked.current = side), [side]);
   const shownStep = ((navigation.location?.state ?? state) as Step)?.step;
-  const focus = useRef<string | null | undefined>(undefined);
-  useEffect(() => {
-    const goesBack = () => void (underway.current = null);
-    addEventListener("popstate", goesBack);
-    return () => removeEventListener("popstate", goesBack);
-  }, []);
+  /** Where the keyboard goes once this step shows. */
+  const focus = useRef<{ step: number; on: string | null } | null>(null);
   useEffect(() => {
     // The page shows one step while the next one is already asked for. Taking it for the newest would lose that one.
     if (underway.current !== null && shownStep !== undefined && shownStep !== underway.current) return;
     underway.current = null;
     latest.current = mix;
     const wanted = focus.current;
-    focus.current = undefined;
+    if (wanted === null || wanted.step !== shownStep) return;
+    focus.current = null;
     // On a phone the field would open the keyboard.
-    if (wanted === undefined || isTouched()) return;
+    if (isTouched()) return;
     const at = document.activeElement;
     if (at !== document.body && !at?.closest(".without")) return;
-    const word = wanted && document.querySelector<HTMLElement>(`[data-word="${wanted}"] button`);
+    const word = wanted.on && document.querySelector<HTMLElement>(`[data-word="${wanted.on}"] button`);
     (word || document.querySelector<HTMLElement>(".field input"))?.focus({ preventScroll: true });
   }, [mix, shownStep]);
   const shown = useRef("");
@@ -288,11 +290,11 @@ function useChanges(mix: Mix, answered: Mix, side: Side) {
       const replace = goesOn && paths.has(shown.current);
       turns.current = turning === undefined ? null : { key: turning, at: performance.now(), paths: paths.add(mixPath(to)) };
       latest.current = to;
-      focus.current = focusOn;
       if (names) setLearned((known) => ({ ...known, ...names }));
       noteHand(isByHand());
       steps.current += 1;
-      underway.current = steps.current;
+      focus.current = focusOn === undefined ? null : { step: steps.current, on: focusOn };
+      underway.current = coming.current = steps.current;
       void navigate(mixPath(to, { side: picked.current }), { replace, preventScrollReset: true, state: { ...CHANGED, step: steps.current } satisfies Step });
     },
     [navigate],
@@ -304,34 +306,47 @@ function useChanges(mix: Mix, answered: Mix, side: Side) {
     picked.current = to;
     if (underway.current === null) return;
     event.preventDefault();
-    go(latest.current, { focus: focus.current });
+    go(latest.current, { focus: focus.current?.on });
   };
 
-  // A step that is still on its way is not in the history yet. It is taken back as soon as it is.
-  const isComing = (navigation.location?.state as Step)?.changed === true;
-  const undoes = useRef(false);
-  const undoLast = useCallback(() => {
-    undoes.current = false;
+  /** So often somebody pressed Ctrl+Z and nothing was taken back for it yet. */
+  const undoes = useRef(0);
+  const isGoingBack = useRef(false);
+  const undoNext = useCallback(() => {
+    const at = standsAt();
+    if (coming.current === at?.step) coming.current = null;
+    if (undoes.current === 0 || isGoingBack.current || coming.current !== null) return;
+    undoes.current = at?.changed ? undoes.current - 1 : 0;
+    if (!at?.changed) return;
+    isGoingBack.current = true;
     turns.current = null;
     noteHand(false);
     void navigate(-1);
   }, [navigate]);
+  useEffect(undoNext, [state, undoNext]);
   useEffect(() => {
-    if (!isComing && undoes.current) undoLast();
-  }, [isComing, undoLast]);
-  const canUndo = isComing || (state as Step)?.changed === true;
-  useEffect(() => {
+    const goesBack = () => {
+      underway.current = coming.current = null;
+      if (!isGoingBack.current) undoes.current = 0;
+      isGoingBack.current = false;
+      undoNext();
+    };
     const undo = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || !canUndo) return;
+      if (event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
       // In a field with words in it, it takes back what was typed.
       if (event.target instanceof HTMLInputElement && event.target.value !== "") return;
+      if (coming.current === null && !standsAt()?.changed) return;
       event.preventDefault();
-      if (isComing) undoes.current = true;
-      else undoLast();
+      undoes.current += 1;
+      undoNext();
     };
+    addEventListener("popstate", goesBack);
     addEventListener("keydown", undo);
-    return () => removeEventListener("keydown", undo);
-  }, [canUndo, isComing, undoLast]);
+    return () => {
+      removeEventListener("popstate", goesBack);
+      removeEventListener("keydown", undo);
+    };
+  }, [undoNext]);
 
   return { latest, go, pickSide, learned };
 }

@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { type BrowserContext, expect, type Page, test as base } from "@playwright/test";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { type BrowserContext, expect, type Page, type Route, test as base, type TestInfo } from "@playwright/test";
 import { PAGES } from "../../pages.ts";
 import { openEyes } from "./eyes.ts";
 import { pictureFor, PICTURES } from "./pictures.ts";
@@ -23,7 +25,7 @@ export interface Trouble {
 }
 
 interface Tools {
-  isThere: void;
+  isWorthIt: void;
   trouble: Trouble;
   /** Somebody else with a browser of their own, who has never been here. */
   stranger: Page;
@@ -34,6 +36,11 @@ const [WINDOW, PHONE] = [{ width: 1366, height: 700 }, { width: 390, height: 664
 
 /** A browser stops a question itself when nobody needs the answer any more: the page goes on, or asks something newer. */
 const GIVEN_UP = /ERR_ABORTED|NS_BINDING_ABORTED|cancelled|canceled|Load request cancelled/i;
+
+/** Chromium lets go of its connections when another program on this computer adds or takes away a network, as containers do. */
+const NETWORK_CHANGED = /ERR_NETWORK_CHANGED/;
+/** Lies in the folder of a try that this happened to. */
+const NOTE = "network-changed";
 
 /** Firefox says the first about being driven by a program. The second comes only where a page takes seconds, so it tells of a busy computer. */
 const NOT_OURS = /execution of microtasks on this page was reordered|was preloaded using link preload but not used within a few seconds/;
@@ -91,32 +98,44 @@ export const test = base.extend<Options & Tools>({
     await use(context);
   },
   // It comes before anything that would start the browser.
-  isThere: [
-    async ({ browserName }, use, { skip }) => {
+  isWorthIt: [
+    async ({ browserName }, use, { skip, retry, outputDir }) => {
       const { GOODPLAY_NO_WEBKIT: trouble } = process.env;
       skip(browserName === "webkit" && Boolean(trouble), `WebKit doesn't start on this computer: ${trouble}`);
+      // Only a network that changed is a reason for another try. Everything else that fails only sometimes has to be mended.
+      const before = outputDir.replace(/-retry\d+$/, retry > 1 ? `-retry${retry - 1}` : "");
+      if (retry > 0 && !existsSync(join(before, NOTE))) throw new Error("It has failed already");
       await use();
     },
     { auto: true },
   ],
   // Every test fails when something goes wrong behind what it looks at.
   trouble: [
-    async ({ context, baseURL }, use) => {
+    async ({ context, baseURL }, use, info) => {
       const trouble = watch(context, baseURL!);
       await use(trouble);
-      fail(trouble.found);
+      judge(trouble, info);
     },
     { auto: true },
   ],
-  stranger: async ({ browser, baseURL, trouble: _ }, use) => {
+  stranger: async ({ browser, baseURL, trouble: _ }, use, info) => {
     const context = await browser.newContext({ baseURL: baseURL! });
     const trouble = watch(context, baseURL!);
     await prepare(context);
     await use(await context.newPage());
     await context.close();
-    fail(trouble.found);
+    judge(trouble, info);
   },
 });
+
+function judge({ found }: Trouble, { outputDir, annotations }: TestInfo): void {
+  if (found.some((one) => NETWORK_CHANGED.test(one))) {
+    mkdirSync(outputDir, { recursive: true });
+    writeFileSync(join(outputDir, NOTE), "");
+    annotations.push({ type: NOTE });
+  }
+  fail(found);
+}
 
 /** Draws the covers, because none of these games is real, and looks at what the page does from its first script on. */
 async function prepare(context: BrowserContext): Promise<void> {
@@ -165,6 +184,17 @@ export async function open(page: Page, address: string): Promise<void> {
 export const covers = (page: Page) => page.locator(".wall .brick:not([inert])");
 export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 export const shows = (page: Page, words: string | RegExp) => expect(heading(page)).toHaveText(words);
+
+/** Holds back what the page asks for until the test lets it go. */
+export async function holdBack(page: Page, what: RegExp): Promise<() => Promise<void>> {
+  const held: Route[] = [];
+  let isHeld = true;
+  await page.route(what, (route) => (isHeld ? void held.push(route) : route.continue()));
+  return async () => {
+    isHeld = false;
+    await Promise.all(held.map((route) => route.continue().catch(() => {})));
+  };
+}
 
 /** An address that no other test has. */
 export const anyMailbox = () => `${randomBytes(6).toString("hex")}@goodplay.example`;
