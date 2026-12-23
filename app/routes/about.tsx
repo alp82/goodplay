@@ -17,11 +17,12 @@ const SOURCE_NAMES: Record<string, string> = {
 };
 
 /** Every size, with the points it stands for. */
+const [FIRST, SECOND, THIRD] = GROWS_AT.both;
 const SIZES = [
-  { size: 1, from: 1, points: `Below ${GROWS_AT[0]}` },
-  { size: 2, from: GROWS_AT[0], points: `${GROWS_AT[0]} to ${GROWS_AT[1] - 1}` },
-  { size: 3, from: GROWS_AT[1], points: `${GROWS_AT[1]} to ${GROWS_AT[2] - 1}` },
-  { size: 4, from: GROWS_AT[2], points: `${GROWS_AT[2]} and up` },
+  { size: 1, from: 1, points: `Below ${FIRST}` },
+  { size: 2, from: FIRST, points: `${FIRST} to ${SECOND - 1}` },
+  { size: 3, from: SECOND, points: `${SECOND} to ${THIRD - 1}` },
+  { size: 4, from: THIRD, points: `${THIRD} and up` },
 ] satisfies { size: CoverSize; from: number; points: string }[];
 
 /** A well-known game of every size, where the catalog has one. */
@@ -29,7 +30,7 @@ export async function loader() {
   const lists = await Promise.all(
     SIZES.map(({ from }) => findGames(sql, readCatalogQuery(new URLSearchParams({ score: String(from), sort: "popular" })))),
   );
-  return { examples: SIZES.map(({ size }, index) => lists[index]!.games.find((game) => game.coverImageId && coverSize(game) === size) ?? null) };
+  return { examples: SIZES.map(({ size }, index) => lists[index]!.games.find((game) => game.coverImageId && coverSize(game, "both") === size) ?? null) };
 }
 
 export default function About({ loaderData }: Route.ComponentProps) {
@@ -92,9 +93,15 @@ export default function About({ loaderData }: Route.ComponentProps) {
           ))}
         </ol>
         <p>
-          On every wall the size of a cover is the score. It grows at {GROWS_AT[0]}, {GROWS_AT[1]} and {GROWS_AT[2]} points. If only critics or only players have
+          On every wall the size of a cover is the score. It grows at {FIRST}, {SECOND} and {THIRD} points. If only critics or only players have
           spoken, that is half a score, and the cover is one size smaller than their number would make it. A game without a
           score has the smallest cover. That says nothing about the game, only that we don't know yet.
+        </p>
+        <p>
+          Above every wall you choose whose scores count: critics, players or both. For critics alone the points are{" "}
+          {GROWS_AT.critics.slice(0, 2).join(", ")} and {GROWS_AT.critics[2]}. Players hand out very high scores more often, so for them
+          alone a cover grows at {GROWS_AT.players.slice(0, 2).join(", ")} and {GROWS_AT.players[2]}. A game the chosen side hasn't scored keeps the smallest
+          cover, and comes last among the highest scores.
         </p>
         <p>
           How large a size is on your screen depends on what else hangs there. Compare covers on one wall, not between two.

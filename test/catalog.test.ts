@@ -328,7 +328,7 @@ describe("a game's page", () => {
 });
 
 test("the start page counts the catalog and shows confident scores only", async () => {
-  const start = await getStartPage(sql, TODAY);
+  const start = await getStartPage(sql, "both", TODAY);
   const [listed] = await sql<{ games: number }[]>`select count(*)::int as games from catalog where not erotic`;
   expect(start.games).toBe(34);
   expect(start.games, "as many as the list behind it").toBe(listed!.games);

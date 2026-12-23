@@ -23,30 +23,30 @@ describe("the size of a cover", () => {
     [89.5, 4],
     [100, 4],
   ])("follows the score as it is shown: %d gives size %i", (score, size) => {
-    expect(coverSize(both(score))).toBe(size);
+    expect(coverSize(both(score), "both")).toBe(size);
   });
 
   test("is one smaller with half a score, whichever half it is", () => {
-    expect([95, 87, 81, 60].map((score) => coverSize(onlyPlayers(score)))).toEqual([3, 2, 1, 1]);
-    expect([95, 87, 81, 60].map((score) => coverSize(onlyCritics(score)))).toEqual([3, 2, 1, 1]);
+    expect([95, 87, 81, 60].map((score) => coverSize(onlyPlayers(score), "both"))).toEqual([3, 2, 1, 1]);
+    expect([95, 87, 81, 60].map((score) => coverSize(onlyCritics(score), "both"))).toEqual([3, 2, 1, 1]);
   });
 
   test("is the smallest without a score", () => {
-    expect(coverSize(nothing)).toBe(1);
+    expect(coverSize(nothing, "both")).toBe(1);
   });
 });
 
 describe("the words for the rule", () => {
   test("name the points, and the half score only where one hangs", () => {
-    expect(sizeRuleText([both(91), nothing])).toBe("Covers grow at 80, 85 and 90 points.");
-    expect(sizeRuleText([both(91), onlyPlayers(70)])).toContain("one step later with only critics or only players");
+    expect(sizeRuleText([both(91), nothing], "both")).toBe("Covers grow at 80, 85 and 90 points.");
+    expect(sizeRuleText([both(91), onlyPlayers(70)], "both")).toContain("one step later with only critics or only players");
   });
 
   test("don't promise big covers where none hangs", () => {
-    expect(sizeRuleText([both(71), nothing])).toContain("None of these games is there yet");
-    expect(sizeRuleText([nothing, nothing])).toContain("Nobody has scored these games yet");
+    expect(sizeRuleText([both(71), nothing], "both")).toContain("None of these games is there yet");
+    expect(sizeRuleText([nothing, nothing], "both")).toContain("Nobody has scored these games yet");
     // Players gave one of them 83, and its cover is small all the same.
-    expect(sizeRuleText([onlyPlayers(83), both(71)])).toContain("or from 85 with only critics or only players");
+    expect(sizeRuleText([onlyPlayers(83), both(71)], "both")).toContain("or from 85 with only critics or only players");
   });
 });
 

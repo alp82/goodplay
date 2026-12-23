@@ -1,0 +1,49 @@
+import { Link, useLocation, useNavigation, useSearchParams } from "react-router";
+import { readSide, type Side, SIDES, withSide } from "../../core/catalog/query.ts";
+import { noteHand } from "../wall/regrow.ts";
+
+/** Whose scores count on this page. The address says it, so it lasts and can be shared. */
+export function useSide(): Side {
+  const [params] = useSearchParams();
+  return readSide(params);
+}
+
+/** Half a ring for one side and a whole one for both, as in the rings below the covers. */
+function Halves({ side }: { side: Side }) {
+  return (
+    <svg className="halves" viewBox="0 0 100 100" aria-hidden="true">
+      <path className="critics" data-off={side === "players" || undefined} d="M43 90A41 41 0 0 1 43 10" />
+      <path className="players" data-off={side === "critics" || undefined} d="M57 90A41 41 0 0 0 57 10" />
+    </svg>
+  );
+}
+
+/**
+ * Critics, both or players: the covers of every wall on the page follow. It
+ * takes the place of the address before it, so going back leaves the page
+ * instead of walking through every side that someone looked at.
+ */
+export function SideSwitch() {
+  const { pathname, search } = useLocation();
+  const shown = useSide();
+  // The choice shows at once, also when the page takes a moment to follow.
+  const next = useNavigation().location;
+  const side = next?.pathname === pathname ? readSide(new URLSearchParams(next.search)) : shown;
+  return (
+    <nav className="side-switch" aria-label="Whose scores count" data-side={side}>
+      {(Object.keys(SIDES) as Side[]).map((choice) => (
+        <Link
+          key={choice}
+          to={withSide(pathname + search, choice)}
+          replace
+          preventScrollReset
+          aria-current={choice === side ? "true" : undefined}
+          onClick={noteHand}
+        >
+          <Halves side={choice} />
+          {SIDES[choice]}
+        </Link>
+      ))}
+    </nav>
+  );
+}

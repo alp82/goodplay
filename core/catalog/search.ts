@@ -1,7 +1,7 @@
 import type { Database, Fragment, Queryable } from "../db/client.ts";
 import type { ScoreState } from "../scoring/score.ts";
 import { normalizeName } from "./names.ts";
-import { type CatalogQuery, COUNT_LIMIT, PAGE_SIZE, type Sort } from "./query.ts";
+import { type CatalogQuery, COUNT_LIMIT, PAGE_SIZE, type Side, type Sort } from "./query.ts";
 import { lastDayOf } from "./releases.ts";
 import { type Reading, readingsOf } from "./spelling.ts";
 
@@ -51,9 +51,25 @@ export const cardColumns = (sql: Queryable) => sql`
   c.release_label as "releaseLabel", c.release_year as "releaseYear", c.score_state as "scoreState",
   c.combined, c.critics, c.players, c.critic_votes as "criticVotes", c.player_votes as "playerVotes"`;
 
-const ORDER: Record<Exclude<Sort, "relevance">, (sql: Queryable) => Fragment> = {
+/**
+ * What a game is sorted by when a side is asked for its highest scores. For
+ * both that is the rank, where a missing side counts as average. A game that
+ * the chosen side hasn't scored has nothing to be sorted by and comes last.
+ */
+const HIGHEST: Record<Side, (sql: Queryable) => Fragment> = {
+  both: (sql) => sql`c.score_rank`,
+  critics: (sql) => sql`c.critics`,
+  players: (sql) => sql`c.players`,
+};
+/** The score that a side gave. */
+const SCORE_OF: Record<Side, (sql: Queryable) => Fragment> = { ...HIGHEST, both: (sql) => sql`c.combined` };
+
+export const bestFirst = (sql: Queryable, side: Side): Fragment => sql`${HIGHEST[side](sql)} desc nulls last, c.popularity desc, c.game_id`;
+export const scoreOf = (sql: Queryable, side: Side): Fragment => SCORE_OF[side](sql);
+
+const ORDER: Record<Exclude<Sort, "relevance">, (sql: Queryable, side: Side) => Fragment> = {
   popular: (sql) => sql`c.popularity desc, c.game_id`,
-  best: (sql) => sql`c.score_rank desc nulls last, c.popularity desc, c.game_id`,
+  best: bestFirst,
   newest: (sql) => sql`c.release_date desc nulls last, c.popularity desc, c.game_id`,
   name: (sql) => sql`c.sort_name, c.game_id`,
 };
@@ -66,7 +82,7 @@ export async function findGames(sql: Database, query: CatalogQuery, today = new 
   const offset = (query.page - 1) * PAGE_SIZE;
   const found = query.text
     ? await findByText(sql, query, filter.where, offset)
-    : await browse(sql, query.sort === "relevance" ? "popular" : query.sort, filter, offset);
+    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, offset);
   const total = Math.min(found.total, COUNT_LIMIT);
   return {
     games: found.games,
@@ -102,7 +118,7 @@ async function readFilter(sql: Database, query: CatalogQuery, today: Date): Prom
   if (query.from !== null) conditions.push(sql`c.release_year >= ${query.from}`);
   if (query.to !== null) conditions.push(sql`c.release_year <= ${query.to}`);
   // Half a point less, because scores are shown rounded.
-  if (query.score !== null) conditions.push(sql`c.combined >= ${query.score - 0.5}::real`);
+  if (query.score !== null) conditions.push(sql`${scoreOf(sql, query.side)} >= ${query.score - 0.5}::real`);
   if (query.sort === "newest") {
     const day = today.toISOString().slice(0, 10);
     // The first condition says nothing new, but lets Postgres start at today in the index.
@@ -120,7 +136,7 @@ interface Found {
 
 async function browse(
   sql: Database,
-  sort: Exclude<Sort, "relevance">,
+  order: Fragment,
   { where, mostGames }: Filter,
   offset: number,
 ): Promise<Found> {
@@ -130,7 +146,7 @@ async function browse(
   const [games, [count]] = await Promise.all([
     sql<CatalogResult[]>`
       select ${cardColumns(sql)}, null as "matchedName"
-      from ${matching} order by ${ORDER[sort](sql)} limit ${PAGE_SIZE} offset ${offset}`,
+      from ${matching} order by ${order} limit ${PAGE_SIZE} offset ${offset}`,
     sql<{ total: number }[]>`
       select count(*)::int as total from (select from catalog c where ${where} limit ${COUNT_LIMIT + 1}) counted`,
   ]);
@@ -152,7 +168,7 @@ async function findByText(sql: Database, query: CatalogQuery, where: Fragment, o
   const order =
     query.sort === "relevance"
       ? sql`c.quality + ln(1 + c.popularity) / 6 desc, c.popularity desc, c.game_id`
-      : ORDER[query.sort](sql);
+      : ORDER[query.sort](sql, query.side);
   return sql.begin("read only", async (tx) => {
     const run = async (hits: Fragment) => {
       const rows = await tx<(CatalogResult & { total: number; hits: number })[]>`
@@ -161,7 +177,7 @@ async function findByText(sql: Database, query: CatalogQuery, where: Fragment, o
             quality - case kind when 'name' then 0 when 'alternative' then 0.2 else 0.4 end as quality
           from found order by game_id, 4 desc, kind <> 'name', name
         ), matching as materialized (
-          select c.game_id, c.popularity, c.score_rank, c.release_date, c.sort_name, b.quality,
+          select c.game_id, c.popularity, c.score_rank, c.critics, c.players, c.release_date, c.sort_name, b.quality,
             case when b.kind <> 'name' then b.name end as matched_name
           from best b join catalog c using (game_id)
           where ${where}

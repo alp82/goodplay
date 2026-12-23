@@ -2,6 +2,7 @@ import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 
 import { data, Link, redirect } from "react-router";
 import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
 import { gameIdFromPath, gamePath } from "../../core/catalog/names.ts";
+import { readSide, withSide } from "../../core/catalog/query.ts";
 import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
 import { Cover, coverArt } from "../components/cover";
@@ -9,6 +10,7 @@ import { Icon } from "../components/icons";
 import { Name } from "../components/name";
 import { Pixels } from "../components/pixels";
 import { MadeUp, Score } from "../components/score";
+import { SizeRule } from "../components/size-rule";
 import { Strip } from "../components/strip";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
@@ -18,17 +20,18 @@ import { fillWall } from "../wall/layout.ts";
 import { longestPiece, room } from "../wall/letters.ts";
 import type { Route } from "./+types/game";
 
-export async function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params, url }: Route.LoaderArgs) {
+  const side = readSide(url.searchParams);
   const id = gameIdFromPath(params.game);
   const lookup = id === null ? null : await getGame(sql, id);
   if (!lookup) throw data(null, { status: 404 });
   // An edition's address leads to its main game, which may change with the next import.
-  if (lookup.found === "folded") throw redirect(gamePath(lookup.main));
+  if (lookup.found === "folded") throw redirect(withSide(gamePath(lookup.main), side));
   const path = gamePath(lookup.page.game);
-  if (`/game/${params.game}` !== path) throw redirect(path, 301);
+  if (`/game/${params.game}` !== path) throw redirect(withSide(path, side), 301);
   // The most similar always hang. Of the others, those that fill the wall.
   const { similar } = lookup.page;
-  const hung = fillWall(similar.map(coverSize), { keep: 6, least: 8 }, { withNotes: true });
+  const hung = fillWall(similar.map((game) => coverSize(game, side)), { keep: 6, least: 8 }, { withNotes: true });
   return { ...lookup.page, similar: hung.map((index) => similar[index]!) };
 }
 
@@ -78,7 +81,7 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
               <div className="score-row">
                 <span ref={score} className="score-big">
                   <Score game={game} look="ring" />
-                  {isNew && game.scoreState === "complete" && <Pixels effect="burst" strength={coverSize(game)} />}
+                  {isNew && game.scoreState === "complete" && <Pixels effect="burst" strength={coverSize(game, "both")} />}
                   {game.critics === null && game.players === null && missingScoreText(game.scoreState) && <Pixels effect="ghost" />}
                 </span>
                 <SideNote game={game} />
@@ -104,7 +107,10 @@ function Page({ game, sources, facts, releases, websites, stores, wikidataLinks,
             <h2>Similar games</h2>
           </header>
           {similar.length > 0 ? (
-            <Wall games={similar} noteLines={3} note={(other) => shortReason(other.reason)} />
+            <>
+              <SizeRule games={similar} />
+              <Wall games={similar} noteLines={3} note={(other) => shortReason(other.reason)} />
+            </>
           ) : (
             <p>Too little is known about this game to compare it with others.</p>
           )}

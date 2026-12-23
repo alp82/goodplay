@@ -1,15 +1,16 @@
 import type { GameCard } from "../../core/catalog/search.ts";
 import { sizeRuleText } from "../wall/cover-size.ts";
-import { Ring } from "./score";
+import { SideSwitch, useSide } from "./side";
 
-/** What the size of a cover and the halves of a ring mean, above the wall that uses them. */
+/** Whose scores make the covers big, and what a size and the halves of a ring mean. It hangs above every wall. */
 export function SizeRule({ games }: { games: GameCard[] }) {
+  const side = useSide();
   const anyScore = games.some((game) => game.critics !== null || game.players !== null);
   return (
     <div className="size-rule">
-      <Ring critics={94} players={78} />
+      <SideSwitch />
       <p>
-        {sizeRuleText(games)}
+        {sizeRuleText(games, side)}
         {anyScore && (
           <>
             {" "}

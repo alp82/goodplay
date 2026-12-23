@@ -452,6 +452,16 @@ a.pill:active {
   stroke-width: 9;
   stroke-linecap: round;
 }
+/* When one side counts, its half is thick and the other one thin and dim: the shape says it as well as the color. */
+.ring[data-side="critics"] path.critics,
+.ring[data-side="players"] path.players {
+  stroke-width: 13;
+}
+.ring[data-side="critics"] path.players,
+.ring[data-side="players"] path.critics {
+  stroke-width: 5;
+  opacity: 0.5;
+}
 .score-value {
   position: relative;
   font-weight: 820;
@@ -488,6 +498,10 @@ a.pill:active {
 }
 .score-line .ring circle {
   fill: none;
+}
+.score-line .ring[data-side="critics"] path.players,
+.score-line .ring[data-side="players"] path.critics {
+  stroke-width: 9;
 }
 .score-missing {
   font-size: 0.8125rem;
@@ -561,6 +575,7 @@ a.pill:active {
   --most-lines: 3;
   --most-lines-small: 4;
   --gap: 14px;
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: var(--gap);
@@ -601,6 +616,9 @@ a.pill:active {
 }
 .brick[data-size="4"] {
   --round: 20px;
+}
+.tile .cover {
+  transform-origin: 0 0;
 }
 /* The words stay close to their own cover, and what is left over parts them from the next one. */
 .caption {
@@ -654,6 +672,10 @@ a.pill:active {
 }
 .sides-line:not(:has(*)) {
   color: var(--ink-2);
+}
+.sides-line [data-aside] {
+  color: var(--ink-2);
+  font-weight: 460;
 }
 .sides-line {
   display: flex;
@@ -819,22 +841,102 @@ a.pill:active {
   opacity: 0.85;
 }
 
-.size-rule {
-  --ring: 40px;
+/* Whose scores count. The thumb takes the color of the side it lies on. */
+.side-switch {
+  position: relative;
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 354px;
+  max-width: 100%;
+  height: 50px;
+  padding: 4px;
+  border-radius: 25px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.side-switch::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 21px;
+  background: var(--ink);
+  transition:
+    transform 240ms var(--ease-out),
+    background-color 240ms ease;
+}
+.side-switch[data-side="both"]::before {
+  transform: translateX(100%);
+}
+.side-switch[data-side="players"]::before {
+  transform: translateX(200%);
+  background: var(--players);
+}
+.side-switch[data-side="critics"]::before {
+  background: var(--critics);
+}
+.side-switch a {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 21px;
+  font-weight: 620;
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform 140ms var(--ease-out),
+    color 160ms ease;
+}
+.side-switch a:active {
+  transform: scale(0.97);
+}
+.side-switch [aria-current] {
+  color: var(--night);
+}
+.halves {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+.halves path {
+  stroke: currentColor;
+  transition: stroke 160ms ease;
+}
+.halves [data-off] {
+  opacity: 0.3;
+  stroke-width: 9;
+}
+.side-switch a:not([aria-current]) :is(.critics, .players):not([data-off]) {
+  stroke: currentColor;
+}
+.side-switch a:not([aria-current]) .critics:not([data-off]) {
+  color: var(--critics);
+}
+.side-switch a:not([aria-current]) .players:not([data-off]) {
+  color: var(--players);
+}
+.side-switch [aria-current] path {
+  color: var(--night);
+}
+
+.size-rule {
+  display: flex;
+  align-items: center;
+  gap: 12px 20px;
   margin: 18px 0 24px;
   font-size: 0.9375rem;
   line-height: 1.45;
   color: var(--ink-2);
 }
 .size-rule p {
-  max-width: 110ch;
+  max-width: 100ch;
   text-wrap: pretty;
-}
-.size-rule .ring :is(circle, path) {
-  stroke-width: 13;
 }
 
 .headline {
@@ -872,6 +974,9 @@ a.pill:active {
 }
 .section-head,
 section > h2 {
+  margin-bottom: 24px;
+}
+section > .side-switch {
   margin-bottom: 24px;
 }
 .section-head p {
@@ -2019,10 +2124,12 @@ summary {
     transform-origin: bottom;
   }
   .size-rule {
-    --ring: 34px;
-    align-items: flex-start;
-    gap: 12px;
+    flex-direction: column;
+    align-items: stretch;
     margin: 16px 0 20px;
+  }
+  .side-switch {
+    width: 100%;
   }
   .game-head {
     grid-template-columns: minmax(0, 1fr);
@@ -2169,6 +2276,10 @@ summary {
     animation-name: appear;
     animation-delay: 0s;
   }
+  .side-switch::before {
+    transition: background-color 200ms ease;
+  }
+  .side-switch a:active,
   .tile:active,
   .button:active,
   .pill:active {
