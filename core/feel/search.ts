@@ -71,12 +71,6 @@ const LONGLIST = 3 * MOST_RESULTS;
 const LIKENESS_SHARE = { alone: 1, perWish: 0.35 };
 /** A game that is like only one of two start games fits less than one between them. */
 const LEAST_ALIKE_SHARE = 0.6;
-/**
- * Who asks for trains, snow and a drive at night wants all of it. By the
- * average alone, a rally in the snow would do. So what a game grants least
- * counts beside the average of everything.
- */
-const LEAST_GRANTED_SHARE = 0.5;
 /** From here on a wish is granted, and below that it is as good as ignored. */
 const GRANTED = 0.6;
 const IGNORED = 0.3;
@@ -175,22 +169,14 @@ function rank({ prints, common, likeness }: Feel, { allowed, starts, wishes, nev
   const found: (Found & { popularity: number })[] = [];
   for (const [row, { id, popularity }] of allowed) {
     if (starts.includes(row) || never.some((column) => (prints.value(row, column) ?? 0) >= NOTICED)) continue;
-    let [sum, least] = [0, 1];
-    for (const [index, grant] of grants.entries()) {
-      const share = grant(row);
-      sum += wishes[index]!.weight * share;
-      least = Math.min(least, share);
-    }
+    let sum = grants.reduce((total, grant, index) => total + wishes[index]!.weight * grant(row), 0);
     if (alike.length > 0) {
       const points = alike.map((all) => likeness.points(all[row]!) / 100);
       const mean = points.reduce((total, one) => total + one, 0) / points.length;
-      const likeAll = LEAST_ALIKE_SHARE * Math.min(...points) + (1 - LEAST_ALIKE_SHARE) * mean;
-      sum += share * likeAll;
-      least = Math.min(least, likeAll);
+      sum += share * (LEAST_ALIKE_SHARE * Math.min(...points) + (1 - LEAST_ALIKE_SHARE) * mean);
     }
-    const average = parts === 0 ? 1 : sum / parts;
-    const fit = Math.round(100 * (LEAST_GRANTED_SHARE * least + (1 - LEAST_GRANTED_SHARE) * average));
-    if (100 * average >= CLOSEST_FIT) found.push({ row, id, fit, popularity });
+    const fit = parts === 0 ? 100 : Math.round((100 * sum) / parts);
+    if (fit >= CLOSEST_FIT) found.push({ row, id, fit, popularity });
   }
   return found
     .toSorted((a, b) => b.fit - a.fit || b.popularity - a.popularity || a.id - b.id)
