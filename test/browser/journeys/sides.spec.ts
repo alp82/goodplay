@@ -39,5 +39,5 @@ journey("going back leaves the page, and doesn't walk through every side", ["sta
     await expect(chosen(page)).toHaveText(side);
   }
   await page.goBack();
-  await shows(page, /The bigger the cover/);
+  await shows(page, "What do you feel like playing?");
 });

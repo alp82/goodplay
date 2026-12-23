@@ -5,6 +5,7 @@ import { ENOUGH_LOVED, type TasteForm } from "../../../core/taste/verdicts.ts";
 import { useAnswer } from "../../taste/ask.ts";
 import type { ListState } from "../../taste/list.ts";
 import { useIsHere, useTaste } from "../../taste/store.ts";
+import { moreLovedText } from "../../taste/words.ts";
 import { useSide } from "../side";
 import { Wall } from "../wall";
 import { KnownBefore } from "./known-before";
@@ -12,6 +13,8 @@ import "../../own-row.css";
 
 /** A phone shows the first three. */
 const IN_THE_ROW = 6;
+
+const doubt = ({ unsure, longShot }: { unsure: boolean; longShot: boolean }) => (unsure ? 2 : Number(longShot));
 
 const whoIs = ({ link }: ListState) => (link?.is === "in" ? link.account : (link?.is ?? "guest"));
 
@@ -58,6 +61,19 @@ function Games({ form }: { form: TasteForm }) {
       </p>
     );
   }
-  const games = data?.games.filter(({ unsure, longShot }) => !unsure && !longShot).slice(0, IN_THE_ROW) ?? [];
-  return games.length > 0 && <Wall games={games} name="own-row" inOrder sizeOf={() => 1} />;
+  if (!data) return null;
+  // Two of their games are the same one, or nobody has described one of them. Then there is nothing to go by yet.
+  if (data.games.length === 0) {
+    return (
+      <div className="own-row-asks">
+        <p>{moreLovedText(Math.max(1, ENOUGH_LOVED - data.portrait.loved))}</p>
+        <Link to="/for-you" className="button">
+          Pick games
+        </Link>
+      </div>
+    );
+  }
+  // The surest first. Few people have less than a row of them, and then the others fill it.
+  const games = data.games.toSorted((one, other) => doubt(one) - doubt(other)).slice(0, IN_THE_ROW);
+  return <Wall games={games} name="own-row" inOrder sizeOf={() => 1} />;
 }

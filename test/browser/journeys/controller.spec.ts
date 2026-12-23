@@ -45,7 +45,7 @@ journey("a controller walks over the wall, opens a game and goes back to it", ["
   await shows(page, name!);
   await still(page);
   await press(page, "b");
-  await shows(page, /The bigger the cover/);
+  await shows(page, "What do you feel like playing?");
   await expect.poll(() => stands(page)).toBe(second);
 });
 
@@ -64,13 +64,13 @@ journey("a controller builds a sentence", ["feel"], async ({ page }) => {
   await expect(page.locator("[data-word]")).toHaveCount(1);
 });
 
-journey("a controller picks a card", ["start", "game"], async ({ page }) => {
+journey("a controller picks a card", ["games", "game"], async ({ page }) => {
   await plugIn(page);
-  await open(page, "/");
+  await open(page, "/games");
   await press(page, "y");
   const cards = page.getByRole("dialog", { name: "A game for you" });
   await expect(cards.locator(":focus")).toHaveText(/Stop|See this game/);
   await press(page, "b");
   await expect(cards).toBeHidden();
-  await shows(page, /The bigger the cover/);
+  await shows(page, "All games");
 });

@@ -19,7 +19,7 @@ test.describe("for somebody who has said something", () => {
     await open(page, "/account");
     await expect(page.getByText("4 games saved")).toBeVisible();
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
-    await shows(page, /The bigger the cover/);
+    await shows(page, "What do you feel like playing?");
     await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "For you" }).click();
     await shows(page, "What have you loved?");
@@ -38,7 +38,7 @@ journey("an account is deleted, and the link that led to it is used up", ["sign-
   await page.getByRole("button", { name: "Keep it" }).click();
   await page.getByRole("button", { name: "Delete account" }).click();
   await page.getByRole("button", { name: "Delete it all" }).click();
-  await shows(page, /The bigger the cover/);
+  await shows(page, "What do you feel like playing?");
   await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
   await open(page, "/account");
   await shows(page, "Sign in");

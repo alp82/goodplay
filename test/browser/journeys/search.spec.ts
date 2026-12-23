@@ -65,8 +65,8 @@ journey("goes to the next games and back with the page in the address", ["games"
   await expect(page.locator(`.brick[data-game="${first}"]`)).toBeVisible();
 });
 
-journey("narrows the wall with a filter, and takes it back", ["start", "games"], async ({ page }) => {
-  await open(page, "/");
+journey("narrows the wall with a filter, and takes it back", ["games"], async ({ page }) => {
+  await open(page, "/games");
   await page.getByLabel("Genre").selectOption("puzzle");
   await expect(page).toHaveURL(/\/games\?genre=puzzle/);
   await shows(page, "Puzzle");
@@ -81,7 +81,7 @@ journey("narrows the wall with a filter, and takes it back", ["start", "games"],
   await page.goBack();
   await expect(covers(page)).toHaveCount(found);
   await page.goBack();
-  await shows(page, /The bigger the cover/);
+  await shows(page, "All games");
 });
 
 journey("finds a game for two, and those that perhaps are", ["games"], async ({ page }) => {
@@ -104,8 +104,11 @@ journey("says when nothing is found, and leads on", ["games"], async ({ page }) 
   await expect(covers(page).first()).toBeVisible();
 });
 
-journey("lets a card be picked by whoever can't decide", ["start", "game"], async ({ page }) => {
+journey("lets a card be picked by whoever can't decide", ["start", "games", "game"], async ({ page }) => {
   await open(page, "/");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
+  await shows(page, "All games");
+  await still(page);
   // The cards fly past for a second. Here they wait for whoever stops them, however slow the computer is.
   await page.clock.install();
   await page.clock.pauseAt(Date.now() + 1000);

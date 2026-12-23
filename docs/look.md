@@ -65,7 +65,7 @@ It asks "What do you feel like playing?", and below hangs the wall. The field is
 
 - **A word that somebody takes stands in the line at once**, while the games are still on their way to `/feel`. Ctrl+Z and "back" lead to the start page again, and whoever types goes on in the field.
 - **"Pick one for me", genre, theme, score and order are above the list of all games**, one press away in the header. The filters that the search by feel has are here too: with whom, on what, and from which years.
-- **Whoever has loved three games sees the first ones for them**, six in a row and three on a phone, above those for everybody ([`own-row.tsx`](../app/components/taste/own-row.tsx)). Only their browser knows it, so a script holds the place before the page shows, and the row is as high before its games are there. Nobody else sees a place for it.
+- **Whoever has loved three games sees the first ones for them**, six in a row and three on a phone, above those for everybody ([`own-row.tsx`](../app/components/taste/own-row.tsx)). Only their browser knows it, so a script holds the place before the page shows, and the row is as high before its games are there. Nobody else sees a place for it. The surest tips come first, and surprises and those that could go either way only fill what they leave free. That was needed for none of 60 made-up people with three to eight loved games. Where three games say too little, such as a game and its remake, the place asks for one more.
 - **Whether the row is there is decided when somebody comes.** After the third heart on this page it waits for the next visit, because it would push the wall away under their hands.
 
 ## Finding a game by its name

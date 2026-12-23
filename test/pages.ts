@@ -35,7 +35,11 @@ const everyGuess = async (page: Page) => {
  * made up, and test/support/described.ts says what is known about them.
  */
 export const PAGES: Record<string, Visit[]> = {
-  "routes/start.tsx": [{ address: "/", shows: "The bigger the cover, the better the game" }],
+  "routes/start.tsx": [
+    { address: "/", shows: "What do you feel like playing?" },
+    // With a row of their own games above the wall.
+    { address: "/", shows: "What do you feel like playing?", knows: true },
+  ],
   "routes/games.tsx": [
     { address: "/games", shows: "All games" },
     { address: "/games?sort=best&side=critics", shows: "The highest scores from critics" },

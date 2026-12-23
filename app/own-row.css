@@ -28,6 +28,17 @@
   --lines: 3;
   --caption: var(--words);
 }
+.own-row-asks {
+  display: grid;
+  height: 100%;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  font-size: 1.125rem;
+}
+.own-row-asks p {
+  margin: 0;
+}
 .own-row > h2 {
   margin: 14px 0 0;
 }

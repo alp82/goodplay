@@ -9,7 +9,7 @@ journey("a slow answer says that something is on its way, and the page stays usa
   const main = page.getByRole("navigation", { name: "Main" });
   await main.getByRole("link", { name: "All games" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-loading", "true");
-  await shows(page, /The bigger the cover/);
+  await shows(page, "What do you feel like playing?");
   // An answer that never comes keeps nobody from going elsewhere.
   await main.getByRole("link", { name: "How the score works" }).click();
   await shows(page, "How the score works");
