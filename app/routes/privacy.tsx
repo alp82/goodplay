@@ -1,0 +1,94 @@
+import { data } from "react-router";
+import { readOwner } from "../../core/config.ts";
+import { PageHead } from "../components/page-head";
+import type { Route } from "./+types/privacy";
+
+/** Only where somebody has said who they are. A page with gaps would be worse than none. */
+export function loader() {
+  const owner = readOwner();
+  if (!owner) throw data(null, { status: 404 });
+  return { owner };
+}
+
+/** What the law asks of a public site. It says what the code does, so a change to what is stored changes it too. docs/accounts.md has the tables. */
+export default function Privacy({ loaderData: { owner } }: Route.ComponentProps) {
+  return (
+    <main id="content" className="about">
+      <PageHead title="Contact and privacy" description="Who runs Goodplay, and what it stores about you." path="/privacy" />
+      <h1>Contact and privacy</h1>
+      <section>
+        <h2>Who runs Goodplay</h2>
+        <address>
+          {[owner.name, ...owner.address].map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+          <a href={`mailto:${owner.mail}`}>{owner.mail}</a>
+        </address>
+        <p>They are responsible for everything on this page. Goodplay shows no ads, sells nothing, and doesn't follow anybody around.</p>
+      </section>
+      <section>
+        <h2>Without an account</h2>
+        <p>
+          What you say about games stays in your browser, until you forget it there or clear the browser's data. To find games
+          for you, the page sends it to our server. The server forgets it with the answer.
+        </p>
+        <p>
+          Your browser also remembers how you signed in last, and that it has offered you an account once. Until the tab is
+          closed it remembers how far you had scrolled. There are no cookies before you sign in, and none for anybody else.
+        </p>
+      </section>
+      <section>
+        <h2>With an account</h2>
+        <p>We store what the account needs, because you asked for one (article 6(1)(b) of the GDPR):</p>
+        <ul>
+          <li>Your mail address, or none if you come with Steam.</li>
+          <li>Your number at Google, Discord or Steam, or your password in a form that nobody can read.</li>
+          <li>What you said about games and what you corrected, each with its time.</li>
+          <li>When the account began, and one entry for each browser that is signed in. It ends 90 days after your last visit.</li>
+          <li>Links that we sent you, in a form that nobody can read. They end after 30 minutes.</li>
+        </ul>
+        <p>
+          We don't store your name, your picture, your network address or which browser you use. A cookie keeps you signed in for
+          90 days. Two others last for minutes, while you sign in.
+        </p>
+        <p>
+          Deleting your account on its page deletes all of this at once. Backups still have it for 30 days, because otherwise a
+          broken disk would take everybody's games along.
+        </p>
+      </section>
+      <section>
+        <h2>What our server notes</h2>
+        <p>
+          For each visit the time, the page, and how long the answer took. Not who asked, and not what you searched for. So nobody
+          can tell from it who you are.
+        </p>
+        <p>
+          Your network address is used to answer you, and to notice when one place asks far too much. For that it stays in memory while a page is made.
+          When you sign in we also count tries for each address, in a form that nobody can read. They count for an hour at most and are
+          deleted the next time that somebody signs in. We do that to keep the site running and your account yours (article 6(1)(f) of the GDPR).
+        </p>
+      </section>
+      <section>
+        <h2>Who else learns something</h2>
+        <ul>
+          <li>{owner.hostedBy}: our server is there.</li>
+          <li>{owner.mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.</li>
+          <li>
+            IGDB, which belongs to Twitch in the USA: covers and pictures of games come from its servers, so it learns your network
+            address. We may show the pictures only that way (article 6(1)(f) of the GDPR). Its rules are in{" "}
+            <a href="https://www.twitch.tv/p/legal/privacy-notice/">Twitch's privacy notice</a>.
+          </li>
+          <li>Google, Discord or Steam, all in the USA: only when you sign in with them. They learn that you use Goodplay, and never what you say about games.</li>
+        </ul>
+        <p>Nobody else gets anything.</p>
+      </section>
+      <section>
+        <h2>Your rights</h2>
+        <p>
+          You can ask what we store about you, get a copy, have it corrected, limited or deleted, and object to its use. Write to{" "}
+          <a href={`mailto:${owner.mail}`}>{owner.mail}</a>. You can also complain to the data protection authority of the place where you live.
+        </p>
+      </section>
+    </main>
+  );
+}

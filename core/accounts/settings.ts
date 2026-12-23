@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { hasSecret, loadEnv, readSecret } from "../config.ts";
+import { hasSecret, homeAddress, loadEnv, readSecret } from "../config.ts";
 
 /** Where development keeps its secret and its mails. Git ignores the folder. */
 const LOCAL = ".accounts";
@@ -25,7 +25,7 @@ export interface AccountSettings {
  * never falls back to something that is made for development.
  */
 export function readAccountSettings(env: NodeJS.ProcessEnv = (loadEnv(), process.env)): AccountSettings | null {
-  const home = readHome(env.GOODPLAY_URL?.trim());
+  const home = homeAddress(env);
   const secret = optional("GOODPLAY_SECRET", env) ?? (home === null ? localSecret(`${LOCAL}/secret`) : null);
   if (secret === null) return null;
   if (secret.length < SHORTEST_SECRET) throw new Error(`GOODPLAY_SECRET needs at least ${SHORTEST_SECRET} characters.`);
@@ -39,16 +39,6 @@ export function readAccountSettings(env: NodeJS.ProcessEnv = (loadEnv(), process
     mail: smtp && from ? { smtp, from } : home === null ? { folder: LOCAL_MAILS } : null,
   };
 }
-
-function readHome(address: string | undefined): string | null {
-  if (!address) return null;
-  const { origin, protocol, hostname } = new URL(address);
-  if (protocol === "https:") return origin;
-  if (isLocal(hostname)) return null;
-  throw new Error("GOODPLAY_URL has to start with https:// so that nobody on the way can read along.");
-}
-
-export const isLocal = (hostname: string) => hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
 
 /**
  * The address that this visit runs on, for links in mails and for the way back

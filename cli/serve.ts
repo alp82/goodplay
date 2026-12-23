@@ -1,4 +1,5 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import type { ChildProcess } from "node:child_process";
+import cluster from "node:cluster";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { buildsFolder, currentVersion } from "../core/builds.ts";
@@ -21,8 +22,13 @@ const [FIRST_PAUSE, LONGEST_PAUSE] = [500, 30_000];
 const STEADY_AFTER = 60_000;
 
 const [host, port] = [process.env.HOST ?? "127.0.0.1", Number(process.env.PORT ?? 15470)];
-/** Two servers can have the same port for a moment. Elsewhere the old one ends first. */
-const canShare = process.platform === "linux";
+/**
+ * While they change over, the old and the new server take visitors from one
+ * and the same line. With a line of its own each, the old one would turn away
+ * whoever still stands in it when it closes. On Windows they can't share.
+ */
+const canShare = process.platform !== "win32";
+cluster.schedulingPolicy = cluster.SCHED_NONE;
 
 interface Running {
   child: ChildProcess;
@@ -41,11 +47,9 @@ function begin(): Promise<Running | null> {
     console.error("There is no build yet. Make one with: npm run build");
     return Promise.resolve(null);
   }
-  const child = spawn(process.execPath, ["app/serve.ts", join(folder, version)], {
-    stdio: ["inherit", "inherit", "inherit", "ipc"],
-    // Only this machine can reach the app, like the development server.
-    env: { ...process.env, NODE_ENV: "production", HOST: host, PORT: String(port), GOODPLAY_SHARES_PORT: canShare ? "1" : "" },
-  });
+  cluster.setupPrimary({ exec: "app/serve.ts", args: [join(folder, version)] });
+  // Only this machine can reach the app, like the development server.
+  const child = cluster.fork({ NODE_ENV: "production", HOST: host, PORT: String(port) }).process;
   const running: Running = { child, since: null, heardAt: performance.now() };
   return new Promise((resolve) => {
     child.on("message", () => {

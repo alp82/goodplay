@@ -43,6 +43,36 @@ export function igdbCredentials(): IgdbCredentials {
   return { clientId: readSecret("IGDB_CLIENT_ID"), clientSecret: readSecret("IGDB_CLIENT_SECRET") };
 }
 
+/** The address that people know, such as "https://goodplay.example". Null on this computer, where any local address will do. */
+export function homeAddress(env: NodeJS.ProcessEnv = (loadEnv(), process.env)): string | null {
+  const address = env.GOODPLAY_URL?.trim();
+  if (!address) return null;
+  const { origin, protocol, hostname } = new URL(address);
+  if (protocol === "https:") return origin;
+  if (isLocal(hostname)) return null;
+  throw new Error("GOODPLAY_URL has to start with https:// so that nobody on the way can read along.");
+}
+
+export const isLocal = (hostname: string) => hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]";
+
+/** Who runs a public site, and who works for them. The law wants to know. */
+export interface Owner {
+  name: string;
+  /** Street, town and country. */
+  address: string[];
+  mail: string;
+  /** The companies whose server and whose mail service this is. */
+  hostedBy: string;
+  mailedBy: string;
+}
+
+/** Null while anything is missing, because half of it helps nobody. */
+export function readOwner(env: NodeJS.ProcessEnv = (loadEnv(), process.env)): Owner | null {
+  const [name, address, mail, hostedBy, mailedBy] = ["OWNER_NAME", "OWNER_ADDRESS", "OWNER_MAIL", "HOSTED_BY", "MAILED_BY"].map((part) => env[`GOODPLAY_${part}`]?.trim());
+  if (!name || !address || !mail || !hostedBy || !mailedBy) return null;
+  return { name, address: address.split(",").map((line) => line.trim()), mail, hostedBy, mailedBy };
+}
+
 /** The file of a secret: the one that `<name>_FILE` names, or on a server the one of that name in the folder of all secrets. */
 function fileOf(name: string, env: NodeJS.ProcessEnv): string | undefined {
   if (env[`${name}_FILE`]) return env[`${name}_FILE`];

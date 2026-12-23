@@ -4,6 +4,7 @@ import { type CatalogQuery, catalogPath, readCatalogQuery, withSide } from "../.
 import { findGames } from "../../core/catalog/search.ts";
 import { EmptySpot } from "../components/empty-spot";
 import { chosenFilters, Filters, WithoutFilters } from "../components/filters";
+import { PageHead } from "../components/page-head";
 import { Pages } from "../components/pages";
 import { PickOne } from "../components/pick";
 import { SideSwitch, useSide } from "../components/side";
@@ -37,7 +38,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
   const title = titleOf(query, chosenFilters(query, options).map(({ label }) => label));
   return (
     <main id="content">
-      <title>{`${title} - Goodplay`}</title>
+      <PageHead title={title} description={`${title}, the best known first, each with one score from critics and players.`} path={result.games.length > 0 ? plainListPath(query) : null} />
       <div className="title-line">
         <h1>{title}</h1>
         <p>
@@ -79,6 +80,13 @@ const ALL_BY: Record<CatalogQuery["sort"], string> = {
 };
 
 /** What someone is looking at, in the words of their own choices. */
+/** One genre, theme or platform is a list that somebody may look for. A search, an order or two filters at once are endless. */
+function plainListPath({ genre, theme, platform, ...rest }: CatalogQuery): string | null {
+  const one = [{ genre }, { theme }, { platform }].filter((filter) => Object.values(filter)[0] !== null);
+  const isPlain = catalogPath({ ...rest, genre: null, theme: null, platform: null, side: "both" }) === "/games";
+  return isPlain && one.length <= 1 ? catalogPath({ ...rest, genre, theme, platform, side: "both" }) : null;
+}
+
 function titleOf({ text, sort, side }: CatalogQuery, chosen: string[]): string {
   if (text) return `Games for "${text}"`;
   if (chosen.length === 0 && sort === "best" && side !== "both") return `${ALL_BY.best} from ${side}`;

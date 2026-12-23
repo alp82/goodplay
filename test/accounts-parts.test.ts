@@ -180,7 +180,7 @@ describe("mails", () => {
     }, [1]);
     post.add(async () => letter);
     await post.done();
-    expect(said.mock.calls).toEqual([["A mail could not be sent: EENVELOPE"]]);
+    expect(said.mock.calls).toEqual([[expect.stringMatching(/^\S+Z A mail could not be sent: EENVELOPE$/)]]);
   });
 
   test("aren't held up by one that nobody takes, and that one is tried once", async () => {

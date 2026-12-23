@@ -5,6 +5,7 @@ import { findGames, type GameCard } from "../../core/catalog/search.ts";
 import { ruleEntries } from "../../core/scoring/score.ts";
 import { Cover } from "../components/cover";
 import { Name } from "../components/name";
+import { PageHead } from "../components/page-head";
 import { Ring, Score } from "../components/score";
 import { sql } from "../database.server";
 import { remember } from "../remember.server";
@@ -45,7 +46,7 @@ export const loader = async () => ({ examples: await examples() });
 export default function About({ loaderData }: Route.ComponentProps) {
   return (
     <main id="content" className="about">
-      <title>How the score works - Goodplay</title>
+      <PageHead title="How the score works" description="How Goodplay makes one score out of critics and players, which sources it takes, and when there is none." path="/about" />
       <h1>How the score works</h1>
       <section>
         <h2>One score from two sides</h2>

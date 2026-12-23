@@ -9,6 +9,7 @@ import { EmptySpot } from "../components/empty-spot";
 import { AmongFilters } from "../components/feel/among";
 import { isByHand, watchTouch } from "../components/feel/flow";
 import { Icon } from "../components/icons";
+import { PageHead } from "../components/page-head";
 import { useSide } from "../components/side";
 import { Forget } from "../components/taste/forget";
 import { OwnPortrait, Words } from "../components/taste/portrait";
@@ -77,8 +78,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
 
   return (
     <main id="content" className="for-you" data-server={!isHere || undefined} suppressHydrationWarning>
-      <title>Games for you - Goodplay</title>
-      <meta name="description" content="Say what you think of a few games you have played, and Goodplay finds the ones for you." />
+      <PageHead title="Games for you" description="Say what you think of a few games you have played, and Goodplay finds the ones for you." path="/for-you" />
       {!isHere && <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: HIDE_START }} />}
       {learns && (
         <noscript>

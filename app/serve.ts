@@ -8,7 +8,7 @@ import express, { type ErrorRequestHandler, type Express, type Request, type Req
 import type { ServerBuild } from "react-router";
 import type { Post } from "../core/accounts/index.ts";
 import { clientFolders, shareFiles } from "../core/builds.ts";
-import { loadEnv } from "../core/config.ts";
+import { homeAddress, loadEnv } from "../core/config.ts";
 import { logFailure, logLine } from "../core/log.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 
@@ -95,13 +95,12 @@ const answerFailure: ErrorRequestHandler = (error: unknown, _request: Request, r
   else response.sendStatus(status);
 };
 
-function listen(app: Express, { host, port, isBehindProxy, isShared }: { host: string; port: number; isBehindProxy: boolean; isShared: boolean }): Promise<Server> {
+function listen(app: Express, { host, port, isBehindProxy }: { host: string; port: number; isBehindProxy: boolean }): Promise<Server> {
   const server = createServer({ ...CONNECTIONS, ...(isBehindProxy && { keepAliveTimeout: KEPT_OPEN_FOR_PROXY }) }, app);
   if (!isBehindProxy) server.maxConnections = MOST_CONNECTIONS;
   return new Promise((done, fail) => {
     server.once("error", fail);
-    // Shared with the version before, which goes on until this one is ready.
-    server.listen({ host, port, reusePort: isShared }, () => done(server));
+    server.listen({ host, port }, () => done(server));
   });
 }
 
@@ -120,9 +119,9 @@ async function run(): Promise<void> {
   const build = (await import(pathToFileURL(join(folder, "server/index.js")).href)) as ServerBuild;
   const [host, port] = [env.HOST ?? "127.0.0.1", Number(env.PORT ?? 15470)];
   const proxyHeader = env.GOODPLAY_PROXY_HEADER?.trim() || null;
-  const home = env.GOODPLAY_URL?.trim().startsWith("https://") ? env.GOODPLAY_URL.trim() : null;
+  const home = homeAddress();
   const app = serveSite(build, { assets: clientFolders(folder, shared), proxyHeader, home });
-  const server = await listen(app, { host, port, isBehindProxy: proxyHeader !== null, isShared: env.GOODPLAY_SHARES_PORT === "1" });
+  const server = await listen(app, { host, port, isBehindProxy: proxyHeader !== null });
   logLine(`Goodplay ${basename(folder)} is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
   process.send?.("ready");
   // Without whoever started it, nobody would ever tell it to stop.

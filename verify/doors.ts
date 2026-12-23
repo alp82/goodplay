@@ -13,7 +13,7 @@ const DOORS: Record<string, string[]> = {
   // `ways` also runs in the browser, and `backup` every day. Neither needs the library for signing in.
   accounts: ["index", "ways", "backup"],
   // The pages' whole way into the catalog, and what a name or an address is.
-  catalog: ["game", "names", "overview", "query", "rebuild", "search", "releases", "spelling", "foldings", "same-game", "corrections"],
+  catalog: ["findable", "game", "names", "overview", "query", "rebuild", "search", "releases", "spelling", "foldings", "same-game", "corrections"],
   db: ["client", "locks", "migrate", "backup"],
   // `query` also runs in the browser, which must not load the rest. `memory` has the fingerprints for whoever compares by themselves.
   feel: ["index", "query", "similar", "memory"],

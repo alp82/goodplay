@@ -13,6 +13,7 @@ import {
   useRouteLoaderData,
 } from "react-router";
 import { withSide } from "../core/catalog/query.ts";
+import { homeAddress, readOwner } from "../core/config.ts";
 import type { Route } from "./+types/root";
 import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
@@ -26,6 +27,7 @@ import { TasteLayer } from "./components/taste/layer";
 import { inTurn } from "./crowd.server";
 import { isMadeUp } from "./database.server";
 import mark from "./mark.svg?url";
+import share from "./share.png?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
 import "./app.css";
 import "./taste.css";
@@ -41,7 +43,7 @@ export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => in
 /** Whether somebody is signed in follows from their cookie alone here, so that no page waits for it. What is theirs is checked where it is asked for. */
 export async function loader({ request }: Route.LoaderArgs) {
   const hasAccounts = accountsFor(request) !== null;
-  return { madeUp: (await isMadeUp()) === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request) };
+  return { madeUp: (await isMadeUp()) === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null };
 }
 
 /** Whether everything on the page is invented. Scores say so wherever they appear. */
@@ -51,6 +53,7 @@ export function useMadeUp(): boolean {
 
 export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
+  const page = useRouteLoaderData<typeof loader>("root");
   const loading = useNavigation().state !== "idle";
   const side = useSide();
   return (
@@ -59,6 +62,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#17111f" />
+        <meta property="og:site_name" content="Goodplay" />
+        <meta property="og:type" content="website" />
+        {/* One picture of our own for all pages. Covers aren't ours to pass on. */}
+        {page?.home && <meta property="og:image" content={page.home + share} />}
+        <meta name="twitter:card" content="summary_large_image" />
         <Meta />
         <Links />
       </head>
@@ -104,6 +112,11 @@ export function Layout({ children }: { children: ReactNode }) {
             <a href="https://en.wikipedia.org/">Wikipedia</a>. Some critics, names and links from <a href="https://www.wikidata.org/">Wikidata</a>. Goodplay is not affiliated with or endorsed by any of them.{" "}
             <Link to="/about">How the score works</Link> and <Link to="/about#sources">where it comes from</Link>
           </p>
+          {page?.hasOwner && (
+            <p>
+              <Link to="/privacy">Contact and privacy</Link>
+            </p>
+          )}
         </footer>
         <Arrival />
         <Controller />

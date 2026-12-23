@@ -13,6 +13,8 @@ const PAGES: Record<string, string[]> = {
   "routes/draw.tsx": ["/draw"],
   "routes/for-you.tsx": ["/for-you"],
   "routes/about.tsx": ["/about"],
+  // Without an owner it is only the page for what isn't there. test/search-engines.test.ts looks at it.
+  "routes/privacy.tsx": ["/privacy"],
   "routes/sign-in.tsx": ["/sign-in", "/sign-up"],
   "routes/open-mail.tsx": ["/sign-in/mail"],
   // Nobody is signed in here, so it leads to signing in. test/accounts.test.ts looks at the page itself.

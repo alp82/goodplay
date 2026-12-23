@@ -131,11 +131,12 @@ describe.skipIf(process.platform !== "linux")("the site", () => {
 
     const underWay = site.get("/slow").then((answer) => answer.text());
     site.keeper.kill("SIGHUP");
+    // Many at once, because the danger is for whoever stands in line while the old server closes.
     const seen: (string | null)[] = [];
-    await vi.waitFor(async () => {
-      seen.push(await site.name());
-      expect(seen.at(-1)).toBe(NEW);
-    }, SOON);
+    const comeAgain = async () => {
+      while (seen.filter((name) => name === NEW).length < 300) seen.push(await site.name());
+    };
+    await Promise.all(Array.from({ length: 20 }, comeAgain));
     expect(await underWay).toBe(`finished by ${OLD}`);
     expect(new Set(seen)).toEqual(new Set([OLD, NEW]));
     for (const version of [OLD, NEW]) expect((await site.get(`/assets/${version}.js`)).status).toBe(200);
