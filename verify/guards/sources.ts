@@ -28,6 +28,8 @@ const SITES = new Set([
   "github.com", "www.w3.org",
   // Signing in with Steam, and the names of its fields.
   "steamcommunity.com", "specs.openid.net",
+  // Where a form may lead, for signing in with them.
+  "accounts.google.com", "discord.com",
   // Where somebody finds the mail that we have sent them.
   "mail.google.com", "outlook.live.com", "mail.yahoo.com", "www.icloud.com", "mail.proton.me", "www.gmx.net", "web.de",
 ]);

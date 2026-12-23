@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { getFilterOptions } from "../../core/catalog/overview.ts";
 import { readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
@@ -17,6 +17,7 @@ import { FIRST_GAMES, Start } from "../components/taste/start";
 import { BESIDE, Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { ANY_GAME, EMPTY_MIX } from "../feel/query.ts";
+import { Nonce } from "../policy.ts";
 import { canLearn, firstTable, type OwnGame, type Portrait } from "../taste/answers.server.ts";
 import { useAnswer } from "../taste/ask.ts";
 import { clearStep, useIsHere, useTaste } from "../taste/store.ts";
@@ -53,6 +54,7 @@ export default function ForYou(props: Route.ComponentProps) {
 
 function Page({ loaderData, matches }: Route.ComponentProps) {
   const { first, platforms, learns } = loaderData;
+  const nonce = use(Nonce);
   const isHere = useIsHere();
   const isArriving = useIsArriving(matches[0].loaderData);
   const { form } = useTaste();
@@ -76,7 +78,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
     <main id="content" className="for-you" data-server={!isHere || undefined} suppressHydrationWarning>
       <title>Games for you - Goodplay</title>
       <meta name="description" content="Say what you think of a few games you have played, and Goodplay finds the ones for you." />
-      {!isHere && <script dangerouslySetInnerHTML={{ __html: HIDE_START }} />}
+      {!isHere && <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: HIDE_START }} />}
       {!learns ? (
         <NothingToLearnFrom />
       ) : isArriving ? (

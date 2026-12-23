@@ -2,9 +2,24 @@
  * The only way for the site to write into its log. A log is kept, copied and
  * read by others, so nothing in it says who asked, or what about.
  */
-export const logLine = (line: string): void => console.log(line);
+export const logLine = (line: string): void => console.log(`${new Date().toISOString()} ${line}`);
 
-/** Names only the kind of error. What the error itself says can hold an address, or the games that somebody asked for. */
+/** Names only the kind of error and its place in the code. What the error itself says can hold an address, or the games that somebody asked for. */
 export function logFailure(what: string, error: unknown): void {
-  console.error(`${what} failed: ${error instanceof Error ? error.name : "unknown error"}`);
+  console.error(`${new Date().toISOString()} ${what} failed: ${error instanceof Error ? [error.name, ...codeOf(error), ...placeOf(error)].join(" ") : "unknown error"}`);
+}
+
+/** Such as "57014" from the database, or "ECONNREFUSED". */
+function codeOf(error: Error): string[] {
+  const { code } = error as { code?: unknown };
+  return typeof code === "string" && /^[A-Z0-9_]{2,40}$/.test(code) ? [code] : [];
+}
+
+/** The first line of the stack that is in our own code: "at findGames (search.ts:12)". */
+function placeOf({ stack = "", message }: Error): string[] {
+  // The message stands in front of the places and can have anything in it, so they are looked for behind it.
+  const end = stack.lastIndexOf(message);
+  const lines = end < 0 ? [] : stack.slice(end + message.length).split("\n").filter((line) => !/node_modules|node:/.test(line));
+  const [, name, file] = lines.map((line) => /^\s+at (?:async )?(?:([\w.$<>]+) \()?.*?([\w.$-]+\.\w+:\d+):\d+\)?$/.exec(line)).find(Boolean) ?? [];
+  return file ? [`at ${name ? `${name} (${file})` : file}`] : [];
 }

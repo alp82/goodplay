@@ -29,7 +29,7 @@ describe("nobody finds out who has an account", () => {
     const seen = await Promise.all([known, unknown].map(async (email) => {
       const answer = await site.browser().press(page, { ...fields, email });
       const cookies = answer.headers.getSetCookie().map((cookie) => cookie.replace(/=[^;]*/, ""));
-      return { status: answer.status, cookies, text: (await answer.text()).replaceAll(email, "THEM") };
+      return { status: answer.status, cookies, text: (await answer.text()).replaceAll(email, "THEM").replace(/nonce="[^"]*"/g, "") };
     }));
     return seen as [(typeof seen)[0], (typeof seen)[0]];
   }
@@ -516,7 +516,7 @@ describe("the log", () => {
     // What broke and the kind of error, and nothing of what the error says.
     const lines = said.filter((line) => line.includes("failed"));
     expect(lines.length).toBeGreaterThan(3);
-    for (const line of lines) expect(line).toMatch(/^[\w ]+ failed: \w+$/);
+    for (const line of lines) expect(line).toMatch(/^\S+Z [\w ]+ failed: \w+( [A-Z0-9_]+)?( at [\w.$<> ]+(\(?[\w.-]+:\d+\)?)?)?$/);
     expect(all).not.toMatch(/secret-name|secret-code|@example|98765|BBBB|state=/);
     expect(all).not.toContain(PASSWORD);
     for (const value of browser.cookies.values()) expect(all).not.toContain(value.slice(0, 20));

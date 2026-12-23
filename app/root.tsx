@@ -13,7 +13,6 @@ import {
   useRouteLoaderData,
 } from "react-router";
 import { withSide } from "../core/catalog/query.ts";
-import { readOrigin } from "../core/igdb/store.ts";
 import type { Route } from "./+types/root";
 import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
@@ -24,7 +23,8 @@ import { Icon, Mark } from "./components/icons";
 import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
-import { sql } from "./database.server";
+import { inTurn } from "./crowd.server";
+import { isMadeUp } from "./database.server";
 import mark from "./mark.svg?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
 import "./app.css";
@@ -36,10 +36,12 @@ export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://images.igdb.com" },
 ];
 
+export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => inTurn(request, next)];
+
 /** Whether somebody is signed in follows from their cookie alone here, so that no page waits for it. What is theirs is checked where it is asked for. */
 export async function loader({ request }: Route.LoaderArgs) {
   const hasAccounts = accountsFor(request) !== null;
-  return { madeUp: (await readOrigin(sql)) === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request) };
+  return { madeUp: (await isMadeUp()) === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request) };
 }
 
 /** Whether everything on the page is invented. Scores say so wherever they appear. */

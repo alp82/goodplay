@@ -7,6 +7,7 @@ import { Cover } from "../components/cover";
 import { Name } from "../components/name";
 import { Ring, Score } from "../components/score";
 import { sql } from "../database.server";
+import { remember } from "../remember.server";
 import { type CoverSize, coverSize, GROWS_AT } from "../wall/cover-size.ts";
 import type { Route } from "./+types/about";
 
@@ -25,13 +26,20 @@ const SIZES = [
   { size: 4, from: THIRD, points: `${THIRD} and up` },
 ] satisfies { size: CoverSize; from: number; points: string }[];
 
-/** A well-known game of every size, where the catalog has one. */
-export async function loader() {
-  const lists = await Promise.all(
-    SIZES.map(({ from }) => findGames(sql, readCatalogQuery(new URLSearchParams({ score: String(from), sort: "popular" })))),
-  );
-  return { examples: SIZES.map(({ size }, index) => lists[index]!.games.find((game) => game.coverImageId && coverSize(game, "both") === size) ?? null) };
-}
+const TEN_MINUTES = 600_000;
+
+/** A well-known game of every size, where the catalog has one. The page is about the score, so it is there without them, too. */
+const examples = remember(
+  async (): Promise<(GameCard | null)[]> => {
+    const lists = await Promise.all(
+      SIZES.map(({ from }) => findGames(sql, readCatalogQuery(new URLSearchParams({ score: String(from), sort: "popular" })))),
+    );
+    return SIZES.map(({ size }, index) => lists[index]!.games.find((game) => game.coverImageId && coverSize(game, "both") === size) ?? null);
+  },
+  { instead: SIZES.map(() => null), goodFor: () => TEN_MINUTES },
+);
+
+export const loader = async () => ({ examples: await examples() });
 
 export default function About({ loaderData }: Route.ComponentProps) {
   return (
