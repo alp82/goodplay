@@ -1580,6 +1580,8 @@ body:has(.scene) .search-form {
   font-size: 0.8125rem;
   line-height: 1.3;
   color: var(--ink-2);
+  /* So that no year stands alone on a line. */
+  text-wrap: balance;
 }
 .awards strong {
   display: block;
