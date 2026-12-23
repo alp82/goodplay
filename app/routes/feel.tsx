@@ -15,7 +15,7 @@ import { Pages } from "../components/pages";
 import { SideSwitch, useNextSide, useSide } from "../components/side";
 import { ForMe } from "../components/taste/for-me";
 import { Wall } from "../components/wall";
-import { calculateForPage } from "../calculating/ask.server.ts";
+import { calculateForPage, visitorOf } from "../calculating/ask.server.ts";
 import { keep } from "../calculating/kept.ts";
 import { sql } from "../database.server";
 import { canDraw } from "../feel/draw.server.ts";
@@ -38,7 +38,7 @@ export async function loader({ url, request }: Route.LoaderArgs) {
   const mix = readMix(url.searchParams);
   const { page } = readCatalogQuery(url.searchParams);
   const begins = isEmptyMix(mix) && page === 1 && Object.values(mix.among).every((one) => one === null);
-  const [answer, platforms, draws] = await Promise.all([begins ? beginning() : calculateForPage("feel", { mix, page }, { signal: request.signal }), readPlatforms(), canDraw(sql)]);
+  const [answer, platforms, draws] = await Promise.all([begins ? beginning() : calculateForPage("feel", { mix, page }, visitorOf(request)), readPlatforms(), canDraw(sql)]);
   stillThere(url, mix, page, answer);
   return { mix, page, platforms, draws, own: null, ...answer };
 }

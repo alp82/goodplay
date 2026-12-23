@@ -19,7 +19,7 @@ const AMOUNTS: Record<string, Record<string, string>> = {
     school: "+school | student", prison: "prison | jail", hospital: "hospitals | doctor medicine", food: "+food | cooking", fishing: "+fishing | fish", music: "+music making | music band",
     dancing: "+dancing | dance", singing: "+singing | sing karaoke", chess: "chess", horror: "+xhorror | scary", war: "+xwar | military", love: "+love | romance romantic", queer: "+queer stories | gay lesbian trans",
     mental_health: "mental health | depression", time_travel: "+time travel | time", snow: "+snow | ice winter", toys: "+toys | toy", japan: "+Japan | japanese", multiplayer: "+other players | company multiplayer friends",
-    paid_luck: "xpaying for luck | loot boxes gacha",
+    paid_luck: "xpaying for luck | loot boxes gacha", fighting_game: "fighting games | fighter versus",
   },
   feel: {
     adrenaline: "+adrenaline | exciting thrill thrilling rush",

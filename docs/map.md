@@ -15,6 +15,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/fingerprint/` | Lists of traits, writers, their answers, and one fingerprint out of several answers. It knows no single trait | writes `fingerprint_…` tables |
 | `core/feel/` | Finding by feel, and how alike two games are. It keeps all fingerprints in memory | knows a trait by name |
 | `core/taste/` | What follows from what somebody said. It stores nothing | |
+| `core/judged/` | Questions with judged answers, and how close the recommendations come to them: `npm run judged` | |
 | `core/accounts/`, `app/account/` | Signing in, and somebody's list on the server | touches the tables `account…` |
 | `core/upkeep/`, `core/backup/` | What is due and when, and copies of what can't be fetched again | |
 | `core/audit/` | Counting what is wrong in the catalog: `npm run audit` | |

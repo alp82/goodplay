@@ -22,7 +22,7 @@ What somebody loves is theirs. The server works something out from it, answers, 
 
 ## Check
 
-`npx vitest run test/taste.test.ts test/taste-pages.test.ts`. After a change to a number, `npm run taste` before and after. Only the blind players count.
+`npx vitest run test/taste.test.ts test/taste-pages.test.ts`. After a change to a number, `npm run taste` and `npm run judged` before and after. Only the blind players count.
 
 ## What went wrong before
 
@@ -35,4 +35,5 @@ What somebody loves is theirs. The server works something out from it, answers, 
 | "Forget everything" couldn't be taken back | It can, like every step | taste-store |
 | What somebody typed to name a game stood in an address, like any other search | Ask with `askOnce("named", …)`, in the body | taste-pages |
 | One long list held up every page | It is worked out in a worker, and the queue has an end | busy |
+| One stranger took every place in the queue | Ask with `visitorOf(request)`, which says for which network it counts | crew, busy |
 | Fingerprints arrived between two questions, and a search mixed old and new | Take `feel` from the taste, and pass it on | feel |

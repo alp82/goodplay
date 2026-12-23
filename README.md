@@ -52,7 +52,7 @@ npm run dev
 | `npm run wikidata` | Reads awards, names in more languages and links to wikis, stores and Wikipedia from Wikidata. It needs no account. The first run reads 194,000 items, and later ones only those that changed. | About 30 minutes the first time, then 2 minutes when little changed |
 | `npm run wikipedia` | Reads what single magazines and sites gave a game, from the review tables of English Wikipedia. Run it after `npm run wikidata`, which knows the article of each game. It needs no account, and asks 8 times a minute. The first run reads 16,800 articles, and later ones only those that changed. | About 45 minutes the first time, then 5 to 10 |
 | `npm run rebuild` | Calculates matches, scores, search and similar games again from what is stored. Run it after Steam totals, Wikidata's items or Wikipedia's reviews came in. | About 3 minutes |
-| `npm run audit` | Counts what is wrong in the catalog, against a list of games and searches that must be right, and says what got worse since the last time. Run it after every rebuild. [`docs/catalog-quality.md`](docs/catalog-quality.md) explains it. | Half a minute |
+| `npm run audit` | Counts what is wrong in the catalog, against a list of games and searches that must be right, and says what got worse since the last time. Upkeep runs it after each of its rebuilds. [`docs/catalog-quality.md`](docs/catalog-quality.md) explains it. | Half a minute |
 
 You can stop the first six at any time with Ctrl+C. The same command goes on where it stopped.
 
@@ -83,6 +83,14 @@ Say on the page "For you", or on any cover, what you think of games you have pla
 
 ```sh
 npm run taste    # measures with invented players how well a taste finds games that were hidden from it
+```
+
+## Whether the recommendations are good
+
+236 questions have judged answers: sentences, games and invented players. They say how good the first games are, and `npm run verify` fails when a change makes them worse. [`docs/judged.md`](docs/judged.md) has the results, and says how to have new questions judged.
+
+```sh
+npm run judged    # how good each kind of recommendation is, and what got better or worse
 ```
 
 ## Accounts

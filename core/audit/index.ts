@@ -1,4 +1,4 @@
-import type { Database } from "../db/client.ts";
+import type { Database, Queryable } from "../db/client.ts";
 import { type Fault, findFaults } from "./faults.ts";
 import { type Miss, missingGames } from "./games.ts";
 import { LIMITS } from "./limits.ts";
@@ -55,4 +55,10 @@ export const gotWorse = ({ count, before }: Line): boolean => before !== null &&
 
 export async function keepAudit(sql: Database, { lines }: Audit, at: Date): Promise<void> {
   await sql`insert into audits (ran_at, counts) values (${at}, ${sql.json(Object.fromEntries(lines.map(({ key, count }) => [key, count])))})`;
+}
+
+/** What the last audit found too many of, by the limits as they are now. It counts nothing anew, so a monitor can ask often. */
+export async function lastOverLimit(sql: Queryable): Promise<Pick<Line, "says" | "count" | "most">[]> {
+  const [last] = await sql<{ counts: Record<string, number> }[]>`select counts from audits order by id desc limit 1`;
+  return Object.entries(LIMITS).map(([key, { says, most }]) => ({ says, count: last?.counts[key] ?? 0, most })).filter(({ count, most }) => count > most);
 }

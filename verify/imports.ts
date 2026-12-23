@@ -16,8 +16,8 @@ const IMPORT = /(?:^|\n)\s*(?:import|export)\s+(type\s+)?(?:[\w*{][^"';]*?\sfrom
 const NAMED = /["'(]([\w@./+-]+\.(?:tsx?|mjs|js|css|webp|woff2|svg|json))(?:\?\w+)?["')]/g;
 /** What stands behind a name that is no file. */
 const BEHIND: Record<string, string[]> = { "virtual:react-router/server-build": ["app/root.tsx", "app/routes.ts", "react-router.config.ts", "vite.config.ts"] };
-/** The migrations are read as a folder. */
-const FOLDERS: Record<string, string> = { "core/db/migrate.ts": "core/db/migrations/" };
+/** The migrations are read as a folder, and so are the judged lists. */
+const FOLDERS: Record<string, string> = { "core/db/migrate.ts": "core/db/migrations/", "core/judged/lists.ts": "core/judged/lists/" };
 
 let found: Map<string, Import[]> | undefined;
 

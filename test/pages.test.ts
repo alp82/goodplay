@@ -208,8 +208,16 @@ test("a monitor learns whether all is well, and nothing else", async () => {
     const now = Date.now();
     clock.mockReturnValue(now + 20_000);
     expect(await answer()).toEqual([503, "not ok\n", "no-store"]);
+    await sql`insert into upkeep_runs (state, started_at) values ('done', now())`;
+    clock.mockReturnValue(now + 40_000);
+    expect(await answer()).toEqual([200, "ok\n", "no-store"]);
+    // The audit found too many games missing.
+    await sql`insert into audits (ran_at, counts) values (now(), '{"games": 11}')`;
+    clock.mockReturnValue(now + 60_000);
+    expect(await answer()).toEqual([503, "not ok\n", "no-store"]);
   } finally {
     clock.mockRestore();
     await sql`update catalog_origin set origin = 'made-up'`;
+    await sql`truncate upkeep_runs, audits cascade`;
   }
 });
