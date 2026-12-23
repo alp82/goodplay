@@ -81,6 +81,7 @@ backup() { GOODPLAY_VERSION=$(current) compose run --rm --no-deps upkeep node cl
 
 # Starts the site and what stands around it in the version that GOODPLAY_VERSION names.
 change_over() {
+  docker tag "$GOODPLAY_PROJECT-proxy:$GOODPLAY_VERSION" "$GOODPLAY_PROJECT-proxy:now"
   compose up --detach --no-deps --wait --wait-timeout 120 site || return 1
   compose up --detach --no-deps --wait --wait-timeout 60 proxy upkeep || return 1
 }
@@ -105,8 +106,10 @@ up() {
   version=$(date -u +%Y%m%d-%H%M%S)-$commit
   say "Building $version ..."
   local part
-  for part in site proxy; do docker build --quiet --target "$part" --build-arg "COMMIT=$commit" --tag "$GOODPLAY_PROJECT-$part:$version" "$root" >/dev/null || fail 'The build failed. Nothing was changed.'; done
+  for part in site proxy; do docker build --quiet --pull --target "$part" --build-arg "COMMIT=$commit" --tag "$GOODPLAY_PROJECT-$part:$version" "$root" >/dev/null || fail 'The build failed. Nothing was changed.'; done
   export GOODPLAY_VERSION=$version
+  # Mended versions of what we only use come along, too.
+  compose pull --quiet db || fail "Docker can't fetch the database. Nothing was changed."
   compose up --detach --wait --wait-timeout 180 db || fail "The database doesn't start. See: ops/online/online.sh logs db"
 
   # Upkeep ends at its next safe point, so that it neither holds up the migration nor works on half of it.
@@ -122,7 +125,11 @@ up() {
   say 'Changing over ...'
   if ! change_over; then
     compose logs --tail 20 site >&2 || true
-    if [ -n "$old" ]; then resume "$old"; fail "$version doesn't start. $old is online again."; fi
+    if [ -n "$old" ]; then
+      resume "$old"
+      forget_old
+      fail "$version doesn't start. $old is online again."
+    fi
     fail "$version doesn't start. Above stands what it said."
   fi
   printf '%s\n' "$version" >> "$versions"
@@ -147,7 +154,7 @@ back() {
 # The one that runs and the one to go back to.
 forget_old() {
   local keep part tag
-  keep=$(tail -n 2 "$versions")
+  keep=$(tail -n 2 "$versions"; echo now)
   for part in site proxy; do
     for tag in $(docker image ls --format '{{.Tag}}' "$GOODPLAY_PROJECT-$part"); do
       grep -qxF "$tag" <<< "$keep" || docker image rm "$GOODPLAY_PROJECT-$part:$tag" >/dev/null || true

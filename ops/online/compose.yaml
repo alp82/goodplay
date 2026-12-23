@@ -121,7 +121,8 @@ services:
 
   proxy:
     <<: *safe
-    image: ${GOODPLAY_PROJECT}-proxy:${GOODPLAY_VERSION:-none}
+    # Not by its version, so that it stays as it is, with all its connections, when nothing in it has changed.
+    image: ${GOODPLAY_PROJECT}-proxy:now
     environment:
       GOODPLAY_HOST: ${GOODPLAY_HOST}
       GOODPLAY_CERTIFICATE_MAIL: ${GOODPLAY_CERTIFICATE_MAIL:+email ${GOODPLAY_CERTIFICATE_MAIL}}
