@@ -8,7 +8,7 @@ import { connect, dropDatabase, withDatabase } from "../../../core/db/client.ts"
 import { startFakeMailbox } from "../../../made-up/fake-mailbox.ts";
 import { describeCatalog } from "../../support/described.ts";
 import { clearLeftovers } from "../../support/leftovers.ts";
-import { copyMadeUpCatalog } from "../../support/made-up.ts";
+import { addressOfSite, copyMadeUpCatalog } from "../../support/made-up.ts";
 import { OWNER } from "../../support/owner.ts";
 import { NO_PICTURES, TEST_SERVER } from "../../support/server.ts";
 import { NETWORK, type Site } from "./start.ts";
@@ -47,11 +47,11 @@ function build(): Promise<void> {
 async function fill(): Promise<string> {
   await clearLeftovers(TEST_SERVER).catch(() => {});
   database = await copyMadeUpCatalog(TEST_SERVER);
-  const url = withDatabase(TEST_SERVER, database);
-  const sql = connect(url, { max: 1 });
+  const sql = connect(withDatabase(TEST_SERVER, database), { max: 1 });
   await describeCatalog(sql);
+  const address = await addressOfSite(sql);
   await sql.end();
-  return url;
+  return address;
 }
 
 const freePort = () => new Promise<number>((resolve) => {
