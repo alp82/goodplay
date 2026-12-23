@@ -88,14 +88,13 @@ The app explains the details on its page "How the score works". The numbers behi
 ## Work on it
 
 ```sh
-npm run lint
-npm run typecheck
-npm test
+npm run verify            # is this change fine? 5 to 20 seconds for a small one
+npm run verify -- --all   # everything, before a push
 npm run build
 npm start
 ```
 
-The tests need the database from `npm run db:up`. They create databases of their own and never touch your catalog. They don't contact IGDB, Steam or Wikidata.
+[`docs/verify.md`](docs/verify.md) explains what runs and how to mend each kind of failure. The tests have a database server of their own (`npm run db:test`), which `npm run verify` starts. They never touch your catalog, and they don't contact IGDB, Steam or Wikidata.
 
 - [`CONTEXT.md`](CONTEXT.md) explains the terms used in the code and on the pages.
 - [`docs/research/game-data-sources.md`](docs/research/game-data-sources.md) explains why these sources were chosen, and their terms.

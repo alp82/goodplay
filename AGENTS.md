@@ -14,7 +14,7 @@ Read before you change:
 
 ## Checks
 
-`npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. One file: `npx vitest run test/scoring.test.ts`. Tests need `npm run db:up`.
+`npm run verify` says whether a change is fine: it runs what the change can have broken, and says how to mend it. Run it before you hand over. [docs/verify.md](docs/verify.md) has the rest. One test: `npx vitest run test/scoring.test.ts`, after `npm run db:test`.
 
 ## Structure
 
@@ -24,6 +24,7 @@ Read before you change:
 - `app/wall/`: how big a cover is and where it hangs. Plain TypeScript, the same on the server and in the browser.
 - `core/feel/`: finding games by how they feel, and how alike two games are. Pages import from its `index.ts`.
 - `core/taste/`: what follows from what somebody said about games. `app/taste/store.ts` keeps what they said, in their browser.
+- `verify/`: the checks, one rule in one place. Limits there only get better, and a new rule that a program can check goes there too.
 - `made-up/`: invented games, and fake IGDB, Steam and Wikidata servers for tests and the demo.
 
 `core/`, `cli/` and `made-up/` stay free of the web framework. Lint enforces it. Node runs their `.ts` files directly, so imports end in `.ts` and syntax that needs compiling, such as enums, doesn't work.
