@@ -2767,7 +2767,7 @@ summary {
     min-height: 40px;
   }
   /* These are as high as their letters. A thumb gets more of them, and nothing moves. */
-  :is(.section-head, .facts, .source-credit, .take) a {
+  :is(.section-head, .facts, .source-credit, .take, .site-footer p + p) a {
     padding-block: 6px;
   }
   .facts {
