@@ -11,20 +11,21 @@ const PARTS = ["open", "blind"] as const;
 const inPart = (measured: Measured[], part: Question["part"]) => measured.filter(({ question }) => question.part === part);
 export const onSurface = (measured: Measured[], surface: Surface): Measured[] => measured.filter(({ question }) => surfaceOf(question.kind) === surface);
 
+const inColumns = (texts: string[]) => texts.map((text) => text.padStart(10)).join("");
 const cells = ({ questions, first5, first12, wrong, unjudged }: Total) =>
-  [`${questions}`, first5.toFixed(0), first12.toFixed(0), `${wrong.toFixed(0)}%`, `${unjudged.toFixed(0)}%`].map((text, index) => text.padStart(index === 0 ? 5 : 8)).join("");
+  inColumns([`${questions}`, first5.toFixed(0), first12.toFixed(0), `${wrong.toFixed(0)}%`, `${unjudged.toFixed(0)}%`]);
 
 /** Everything as lines of text. Of the blind questions it only says how they do together. */
 export function report(measured: Measured[], saved: Saved | null): string[] {
-  const head = ["count", "first 5", "first 12", "no fit", "unjudged"].map((text, index) => text.padStart(index === 0 ? 5 : 8)).join("").padEnd(38);
-  const row = (name: string, own: Measured[]) => `${name.padEnd(24)}${PARTS.map((part) => cells(total(inPart(own, part))).padEnd(42)).join("")}`.trimEnd();
+  const head = inColumns(["count", "first 5", "first 12", "no fit", "unjudged"]);
+  const row = (name: string, own: Measured[]) => `${name.padEnd(24)}${PARTS.map((part) => cells(total(inPart(own, part)))).join("")}`;
   const table = (Object.keys(SURFACES) as Surface[]).flatMap((surface) => {
     const own = onSurface(measured, surface);
     const kinds = (Object.keys(KINDS) as Kind[]).filter((kind) => surfaceOf(kind) === surface);
     return [row(SURFACES[surface], own), ...(kinds.length > 1 ? kinds.map((kind) => row(`  ${KINDS[kind]}`, ofKind(own, kind))) : [])];
   });
   return [
-    `${"".padEnd(24)}${"open".padEnd(42)}blind`, `${"".padEnd(24)}${head}    ${head}`.trimEnd(), ...table,
+    `${"".padEnd(29)}${"open".padEnd(50)}blind`, `${"".padEnd(24)}${head}${head}`, ...table,
     "First 5 and first 12: their grades beside those of the best that the judges know of, from 0 to 100. No fit: games that got a 0. Unjudged ones count neither way.",
     ...unsaid(measured), ...worst(inPart(measured, "open")), ...(saved ? changes(saved, measured) : []),
   ];

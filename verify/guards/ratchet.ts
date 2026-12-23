@@ -1,3 +1,4 @@
+import type { Saved } from "../../core/judged/index.ts";
 import { exists, git, read } from "../files.ts";
 import { lostDoors } from "../doors.ts";
 import type { Rule } from "../guard.ts";
@@ -21,6 +22,22 @@ function oldNames(base: string): Map<string, string> {
   return new Map(moves.flatMap(([, from, to]) => (from && to ? [[to, from] as const] : [])));
 }
 
+const JUDGED = "core/judged/lists/limit.json";
+/** So far may the numbers fall without a word: the test lets a change go as far. */
+const FELL = 1;
+
+/** How good the recommendations were and are, by the first word of a question's name. Only questions that were there before count. */
+function fallen(then: Saved, saved: Saved): string[] {
+  const shared = Object.keys(then.questions).filter((id) => id in saved.questions);
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  return [...Map.groupBy(shared, (id) => id.split("-")[0]!)].flatMap(([kind, ids]) =>
+    [0, 1].flatMap((side) => {
+      const [was, is] = [then, saved].map(({ questions }) => mean(ids.flatMap((id) => questions[id]?.[side as 0 | 1] ?? []))) as [number, number];
+      return was - is > FELL ? [`${JUDGED}: the first ${side === 0 ? 5 : 12} of the questions “${kind}-…” went from ${was.toFixed(0)} to ${is.toFixed(0)}`] : [];
+    }),
+  );
+}
+
 export const ratchet: Rule[] = [
   {
     says: "What is excused only gets less",
@@ -37,7 +54,8 @@ export const ratchet: Rule[] = [
       const heavier = weights
         ? (Object.keys(weights) as (keyof Budget)[]).flatMap((kind) => Object.entries(now<Budget>(BUDGET)[kind]).filter(([name, most]) => most > (weights[kind][name] ?? Infinity)).map(([name, most]) => `${BUDGET}: ${kind} of ${name} went from ${weights[kind][name]} to ${most}`))
         : [];
-      return [...raised, ...added, ...heavier];
+      const judged = before<Saved>(base, JUDGED);
+      return [...raised, ...added, ...heavier, ...(judged ? fallen(judged, now<Saved>(JUDGED)) : [])];
     },
   },
   {

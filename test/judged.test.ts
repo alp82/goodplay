@@ -46,9 +46,9 @@ describe("a sentence, with the whole list and the names of real games,", async (
   test.each([
     ["names a game before what should be different", "skyrim if it was in space", { like: "The Elder Scrolls V: Skyrim", more: "any.space" }],
     ["means the best known game of a series", "xcom with dragons instead of soldiers", { like: "XCOM 2", more: "any.dragons", less: "any.war" }],
-    ["knows The Sims from a sim", "the sims without grinding", { like: "The Sims 4", less: "asks.grind" }],
+    ["knows The Sims from a sim", "the sims without grinding", { like: "The Sims 4", never: "asks.grind" }],
     ["names no game when somebody likes a thing", "my son loves trains", { more: "good_for.with_children any.trains" }],
-    ["asks for something with 'would like'", "i would like a farming game", { more: "make.farming" }],
+    ["asks for something with 'would like'", "i would like a farming game", { more: "kind.names.farming_sim" }],
     ["refuses with several words", "fishing, but nothing with ghosts and not with zombies", { more: "any.fishing", never: "any.ghosts any.zombies" }],
     ["refuses what somebody doesn't like", "i dont like horror", { never: "any.horror" }],
     ["says how old somebody is", "puzzles for a 7 year old", { more: "good_for.ages.age_6_7 any.puzzles" }],
