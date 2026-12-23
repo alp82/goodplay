@@ -251,7 +251,7 @@ function Note() {
                   <Name>{shown.about}</Name>
                 </>
               )}
-              {lost && <small>This browser doesn’t keep it, so it is gone when you close the page.</small>}
+              {lost && <small>Gone when you close this page</small>}
             </span>
           </span>
         )}

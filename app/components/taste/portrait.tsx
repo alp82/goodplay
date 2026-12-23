@@ -1,138 +1,128 @@
-import { type CSSProperties, type ToggleEvent, useId, useRef } from "react";
-import type { Leaning } from "../../../core/taste/verdicts.ts";
+import { type CSSProperties, Fragment } from "react";
 import type { Portrait, SmallGame, TasteWord } from "../../taste/answers.server.ts";
-import { leanOn } from "../../taste/store.ts";
-import { portraitText } from "../../taste/words.ts";
+import { takeOut } from "../../taste/store.ts";
+import { tasteName } from "../../taste/words.ts";
 import { coverAddress } from "../cover";
 import { Icon } from "../icons";
 
-/** So many covers stand for a kind of game. */
-const COVERS = 3;
+/** So many covers stand in a row on a tile, and so many rows a tile has at most: fewer when it shares the column with others. */
+const IN_A_ROW = 4;
+const MOST_ROWS = [3, 2];
+/** Below the name of a taste there is room for two more words, and on a phone for a single short one. */
+const [MORE_WORDS, SHORT] = [2, 13];
 
 interface PortraitProps {
   portrait: Portrait;
   /** Which kind of game the wall is kept to. */
   kind: number | null;
   onKind: (kind: number | null) => void;
+  onRate: () => void;
 }
 
 /**
- * What Goodplay has understood, in the big words of the search by feel. Who
- * loves two kinds of games gets two lines, because the middle of cozy farms
- * and horror is nothing that anybody wants. Every word can be corrected.
+ * What somebody goes for, as a tile of the covers that they loved for each kind
+ * of game. Covers say it at a glance, and a few words name it. A press on a
+ * tile keeps the wall to that kind, and its words can be taken out one by one.
  */
-export function OwnPortrait({ portrait, kind, onKind }: PortraitProps) {
-  const { kinds, alone, against, corrected } = portrait;
-  const own = new Map(corrected.map((word) => [word.key, word.leaning]));
-  const shown = new Set(kinds.flatMap(({ words }) => words.map(({ key }) => key)));
-  const wanted = corrected.filter(({ key, leaning }) => leaning === "for" && !shown.has(key));
-  const struck = [...against, ...corrected.filter(({ key, leaning }) => leaning === "against" && !against.some((word) => word.key === key))];
+export function OwnPortrait({ portrait: { kinds, alone }, kind, onKind, onRate }: PortraitProps) {
+  const several = kinds.length > 1;
   return (
-    <div className="portrait">
-      <h1 className="visually-hidden">{portraitText(portrait)}</h1>
-      <ul>
-        {kinds.map(({ words, games }, index) => (
-          <li key={games[0]?.id ?? index} className="kind" data-away={(kind !== null && kind !== index) || undefined} style={{ "--line": index } as CSSProperties}>
-            <span className="lead" aria-hidden="true">
-              {index === 0 ? "You go for" : "and for"}
-            </span>
-            {words.map((word) => (
-              <TraitWord key={word.key} word={word} leaning={own.get(word.key)} />
-            ))}
-            {words.length === 0 && <span className="lead">games like these:</span>}
-            <KindGames games={games} chosen={kind === index} alone={kinds.length < 2} onChoose={() => onKind(kind === index ? null : index)} />
-          </li>
-        ))}
-        {(wanted.length > 0 || kinds.length === 0) && (
-          <li className="kind" style={{ "--line": kinds.length } as CSSProperties}>
-            <span className="lead" aria-hidden="true">
-              {kinds.length > 0 ? "and for" : wanted.length > 0 ? "You go for" : "You go for games like these:"}
-            </span>
-            {wanted.map((word) => (
-              <TraitWord key={word.key} word={word} leaning="for" />
-            ))}
-            {kinds.length === 0 && <KindGames games={alone} chosen={false} alone onChoose={() => {}} />}
+    <section className="portrait" aria-label="What you love" data-kinds={Math.min(3, kinds.length)}>
+      <ul style={{ "--tiles": Math.max(1, kinds.length) } as CSSProperties}>
+        {kinds.map(({ words, games, loved }, index) => {
+          const isOpen = !several || kind === index;
+          return (
+            <Fragment key={games[0]?.id ?? index}>
+              <li className="taste" data-open={isOpen || undefined} data-away={(kind !== null && kind !== index) || undefined} style={{ "--line": index } as CSSProperties}>
+                <Tile words={words} games={games} loved={loved} rows={MOST_ROWS[kinds.length - 1] ?? 1} pressed={several ? kind === index : undefined} onPress={() => onKind(kind === index ? null : index)} />
+              </li>
+              {isOpen && words.length > 0 && (
+                <li className="taste-words" style={{ "--line": index } as CSSProperties}>
+                  {several && (
+                    <button type="button" className="pill" onClick={() => onKind(null)} data-stop="">
+                      Show all
+                    </button>
+                  )}
+                  {words.map((word) => (
+                    <TraitWord key={word.key} word={word} />
+                  ))}
+                </li>
+              )}
+            </Fragment>
+          );
+        })}
+        {kinds.length === 0 && alone.length > 0 && (
+          <li className="taste" data-open="">
+            <Tile words={[]} games={alone} loved={alone.length} rows={MOST_ROWS[0]!} />
           </li>
         )}
-        {struck.length > 0 && (
-          <li className="kind off" style={{ "--line": kinds.length + 1 } as CSSProperties}>
-            <span className="lead">but not for</span>
-            {struck.map((word) => (
-              <TraitWord key={word.key} word={word} leaning={own.get(word.key)} off />
-            ))}
-          </li>
-        )}
-      </ul>
-    </div>
-  );
-}
-
-const LEANS: { leaning: Leaning; text: string; icon: "heart" | "check" | "close" }[] = [
-  { leaning: "for", text: "I go for it", icon: "heart" },
-  { leaning: "either", text: "I don’t mind it", icon: "check" },
-  { leaning: "against", text: "It puts me off", icon: "close" },
-];
-
-/** A trait in the portrait. The bigger the word, the more it stands out. A press asks whether it is right. */
-function TraitWord({ word, leaning, off = false }: { word: TasteWord; leaning: Leaning | undefined; off?: boolean }) {
-  const id = useId();
-  const button = useRef<HTMLButtonElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const place = (event: ToggleEvent<HTMLDivElement>) => {
-    const { left, bottom } = button.current!.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--from", `${left}px`);
-    event.currentTarget.style.setProperty("--below", `${bottom + scrollY}px`);
-  };
-  const correct = (to: Leaning | null) => {
-    panel.current!.hidePopover();
-    leanOn(word, to);
-  };
-  return (
-    <span className="trait" style={{ "--much": Math.min(1, Math.max(0, word.much)) } as CSSProperties} data-off={off || undefined} data-own={leaning}>
-      <button ref={button} type="button" popoverTarget={id} aria-label={`${word.text}: is that right?`} data-stop="">
-        {word.text}
-      </button>
-      <div ref={panel} id={id} popover="auto" className="panel trait-panel" onBeforeToggle={place}>
-        <p>
-          <b>{word.text}</b> <span>{leaning ? "You said so yourself." : off ? "It keeps coming up in games that weren’t for you." : "The games you loved have more of it than most."}</span>
-        </p>
-        <div>
-          {LEANS.map(({ leaning: to, text, icon }) => (
-            <button key={to} type="button" data-leaning={to} aria-pressed={leaning === to} onClick={() => correct(leaning === to ? null : to)}>
-              <Icon name={icon} />
-              {text}
-            </button>
-          ))}
-        </div>
-        {leaning && (
-          <button type="button" className="link" onClick={() => correct(null)}>
-            Go by my games again
+        <li className="taste-add">
+          <button type="button" className="pill" onClick={onRate} data-stop="">
+            <Icon name="plus" />
+            <span>
+              Rate more <span className="long">games</span>
+            </span>
           </button>
-        )}
-      </div>
-    </span>
+        </li>
+      </ul>
+    </section>
   );
 }
 
-/** The games that a line comes from. A press keeps the wall to that kind of game. */
-function KindGames({ games, chosen, alone, onChoose }: { games: SmallGame[]; chosen: boolean; alone: boolean; onChoose: () => void }) {
-  const covers = games.filter(({ coverImageId }) => coverImageId).slice(0, COVERS);
-  const names = games.map(({ name }) => name).join(", ");
-  const text = (
+interface TileProps {
+  words: TasteWord[];
+  games: SmallGame[];
+  loved: number;
+  rows: number;
+  /** Undefined where there is nothing to choose, because there is only one. */
+  pressed?: boolean | undefined;
+  onPress?: () => void;
+}
+
+function Tile({ words, games, loved, rows, pressed, onPress }: TileProps) {
+  const covers = games.filter(({ coverImageId }) => coverImageId).slice(0, IN_A_ROW * 3);
+  // Only whole rows, so that no gap looks like a missing game.
+  const full = Math.max(1, Math.min(rows, Math.floor(covers.length / IN_A_ROW)));
+  const [first, ...others] = words;
+  const more = others.slice(0, MORE_WORDS);
+  const short = others.find(({ text }) => text.length <= SHORT) ?? others[0];
+  const inside = (
     <>
-      <span className="kind-covers">
+      <span className="taste-covers" style={{ "--rows": full } as CSSProperties}>
         {covers.map(({ id, coverImageId }) => (
           <img key={id} src={coverAddress(coverImageId!)} alt="" />
         ))}
+        <span className="taste-loved">
+          <Icon name="heart" />
+          {loved.toLocaleString("en")}
+        </span>
       </span>
-      {!alone && (chosen ? "All kinds" : "Only this kind")}
+      {first && (
+        <span className="taste-name">
+          <b>{tasteName(first.text)}</b>
+          {(more.includes(short!) || !short ? more : [...more.slice(0, -1), short]).map((word) => (
+            <small key={word.key} data-short={word === short || undefined}>
+              {word.text}
+            </small>
+          ))}
+        </span>
+      )}
     </>
   );
-  // With one kind of game there is nothing to choose.
-  if (alone) return <span className="kind-games" title={names}>{text}</span>;
+  if (pressed === undefined) return <div className="taste-tile">{inside}</div>;
   return (
-    <button type="button" className="kind-games" title={names} aria-pressed={chosen} aria-label={`Only games of this kind, such as ${games[0]?.name}`} onClick={onChoose} data-stop="">
-      {text}
+    <button type="button" className="taste-tile" aria-pressed={pressed} onClick={onPress} data-stop="">
+      {inside}
+    </button>
+  );
+}
+
+/** A word that is true of them, or isn't: then the cross takes it out. */
+export function TraitWord({ word }: { word: TasteWord }) {
+  return (
+    <button type="button" className="trait" onClick={() => takeOut(word)} aria-label={`Take out: ${word.text}`} data-stop="">
+      {word.text}
+      <Icon name="close" />
     </button>
   );
 }

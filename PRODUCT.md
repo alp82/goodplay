@@ -43,7 +43,7 @@ What the data allows today is recorded in `docs/research/game-data-sources.md`. 
 - **Not every game is on Steam.** Console and mobile games have fewer sources.
 - **Goodplay is non-commercial.** The data is used on that basis. Showing a blended score still needs the go-ahead described in the research, and IGDB has to be credited and linked.
 - **The first version** is the catalog, the combined score, links to reviews, similar games, finding by feel, and games for somebody's own taste. No accounts and no prices: nothing may depend on signing in.
-- **A taste belongs to the person.** What they say about games stays in their browser, and Goodplay neither stores nor logs it. They can save it as a file, open that file elsewhere, correct what was learned and forget everything. How well a game fits them is said in words, so that nobody takes it for the score.
+- **A taste belongs to the person.** What they say about games stays in their browser, and Goodplay neither stores nor logs it. They can correct what was learned and forget everything. How well a game fits them is said in words, so that nobody takes it for the score.
 
 Terms to use the same way everywhere:
 

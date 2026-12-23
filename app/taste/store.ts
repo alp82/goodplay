@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { EMPTY_FORM, joinForms, lean, type Leaning, readForm, say, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
+import { EMPTY_FORM, lean, readForm, say, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
 import { SAYS } from "./words.ts";
 
 /**
@@ -96,19 +96,17 @@ export function sayOf(game: { id: number; name: string }, verdict: Verdict | nul
   const { form, verdicts } = current();
   const next = verdicts.get(game.id) === verdict ? null : verdict;
   if (next === null && !verdicts.has(game.id)) return;
-  step(say(form, game, next, Date.now()), { game: game.id, says: next ? SAYS[next].text : "Nothing said about it any more", about: game.name, verdict: next });
+  step(say(form, game, next, Date.now()), { game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next });
 }
 
-/** Corrects what the page believes about a trait. */
-export function leanOn(word: { key: string; text: string }, leaning: Leaning | null) {
-  const says = leaning === null ? "Back to what your games say" : { for: "You go for it", either: "You don’t mind it either way", against: "It puts you off" }[leaning];
-  step(lean(current().form, word.key, leaning), { game: null, says, about: word.text, verdict: null });
+/** A word that the page has wrong about them, for or against, no longer counts. */
+export function takeOut(word: { key: string; text: string }) {
+  step(lean(current().form, word.key, "either"), { game: null, says: "Taken out", about: word.text, verdict: null });
 }
 
-/** Adds the games of a file to those that are here. */
-export function addForm(form: TasteForm) {
-  const count = form.games.length;
-  step(joinForms(current().form, form), { game: null, says: `Added ${count.toLocaleString("en")} ${count === 1 ? "game" : "games"} from your file`, about: null, verdict: null });
+/** Leaves it to their games again whether a word is true. */
+export function putBack(word: { key: string; text: string }) {
+  step(lean(current().form, word.key, null), { game: null, says: "Back in", about: word.text, verdict: null });
 }
 
 export function forgetAll() {

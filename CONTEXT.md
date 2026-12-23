@@ -155,16 +155,16 @@ What follows from a form: how well every game fits. It lives as long as one requ
 A group of loved games that have something in common, such as cozy farms. Somebody can have up to four, and each gets its share of the wall. In the code it is a _strand_.
 
 **Leaning**
-What somebody corrected about a fingerprint trait: they go for it, they don't mind it, or it puts them off. It counts before what the games say.
+What somebody corrected about a fingerprint trait: they go for it, it says nothing about them, or it puts them off. It counts before what the games say. Pages ask only for the second one, with a cross on the word.
 
 **Portrait**
-What Goodplay has understood, in big words: one line for each kind, and one for what puts them off. Every word can be corrected.
+What Goodplay has understood: a tile of loved covers for each kind, with the words that they have in common. Every word can be taken out.
 
 **Own match**
 How well one game fits somebody, as one of six _levels_ in words, from "Made for you" to "Probably not for you", or "Hard to say". It is never a number, so that nobody takes it for the score. It has nothing to do with the _match_ of a Steam app.
 
 **Long shot**
-A good game that is unlike everything somebody named, and still has a lot of what they love. One hangs on their wall now and then, and says so.
+A good game that is unlike everything somebody named, and still has a lot of what they love. One hangs on their wall now and then. Pages call it "Surprise".
 
 **Waiting**
 A game with a verdict and without a fingerprint. It counts as soon as it has one.

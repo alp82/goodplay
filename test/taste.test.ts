@@ -110,7 +110,7 @@ describe("the kinds of games that somebody loves", () => {
   test("are found, the biggest first, each with words of its own", () => {
     const strands = strandsOf(taste({ loved: [...rowsOf("horror", 0, 3), ...rowsOf("farm", 0, 5)] }));
     expect(strands.map(({ rows }) => [...new Set(kinds(rows))])).toEqual([["farm"], ["horror"]]);
-    const words = strands.map(({ traits }) => addresses(traits.map((trait) => trait.column)));
+    const words = strands.map(({ traits }) => addresses(traits));
     expect(words[0]!.some((word) => ["make.farming", "feel.coziness", "feel.calm"].includes(word))).toBe(true);
     expect(words[1]).toContain("feel.fear");
     expect(words[0]!.filter((word) => words[1]!.includes(word))).toEqual([]);
@@ -124,7 +124,7 @@ describe("the kinds of games that somebody loves", () => {
 
   test("don't say a word any more that was corrected", () => {
     const loved = rowsOf("horror", 0, 4);
-    const words = (corrected: Parameters<typeof tasteFor>[3]) => strandsOf(taste({ loved }, corrected)).flatMap(({ traits }) => addresses(traits.map((trait) => trait.column)));
+    const words = (corrected: Parameters<typeof tasteFor>[3]) => strandsOf(taste({ loved }, corrected)).flatMap(({ traits }) => addresses(traits));
     expect(words({})).toContain("feel.fear");
     expect(words({ "feel.fear": "either" })).not.toContain("feel.fear");
     expect(words({ "feel.fear": "against" })).not.toContain("feel.fear");

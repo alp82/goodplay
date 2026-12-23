@@ -20,12 +20,13 @@ export const LEVEL_WORDS: Record<Level, string> = {
 };
 
 const and = new Intl.ListFormat("en", { type: "conjunction" });
+const capital = (text: string) => text && text[0]!.toUpperCase() + text.slice(1);
 
 /** "Runs, triumph, like Celeste and Hades. But grind." Below a small cover there is only room for "Runs, like Celeste". */
 export function whyText({ like, shared, but }: Why, short = false): string {
   const games = and.format(like.slice(0, short ? 1 : 2).map(({ name }) => name));
   const all = [...shared.slice(0, short ? 1 : undefined), ...(games ? [`like ${games}`] : [])].join(", ");
-  const first = all && all[0]!.toUpperCase() + all.slice(1);
+  const first = capital(all);
   return short ? first : [first, but[0] && `But ${but[0].word}`].filter(Boolean).join(". ");
 }
 
@@ -35,12 +36,11 @@ export function togetherText({ kinds }: Portrait): string | null {
   return said.length > 0 ? said.slice(0, 2).join(", but also ") : null;
 }
 
-/** The whole portrait as a sentence, for the title and for everybody who doesn't see the big words. */
-export function portraitText({ kinds, against }: Portrait): string {
-  const loves = kinds.flatMap(({ words }) => (words.length > 0 ? [words.map(({ text }) => text).join(", ")] : []));
-  const puts = against.length > 0 ? ` What puts you off: ${against.map(({ text }) => text).join(", ")}.` : "";
-  return loves.length > 0 ? `You go for ${loves.join(", but also for ")}.${puts}` : "The games you loved have little in common yet.";
-}
+/** "One more game you loved": how many are missing before anything can be said. */
+export const moreLovedText = (missing: number) => (missing === 1 ? "One more game you loved" : `${missing === 2 ? "Two more" : "Three"} games you loved`);
+
+/** A word as the name of a taste: "Coziness", and "One more go" for “one more go”. */
+export const tasteName = (word: string) => capital(word.replace(/^“(.+)”$/, "$1"));
 
 /** "grind", "horses and grind, as in Elden Ring", or "grind and horses, as in Elden Ring": words with a game come last. */
 export function butText(but: Why["but"]): string {

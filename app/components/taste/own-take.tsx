@@ -33,29 +33,30 @@ export function OwnTake({ game, own }: { game: Sayable; own: Answered<OwnMatch |
         <SayButtons game={game} keys />
       </fieldset>
       <output className="take-words">
-        <Words match={own.data ?? null} waiting={own.waiting} failed={own.failed} verdict={verdict} />
+        <Words match={own.data ?? null} waiting={own.waiting} failed={own.failed} again={own.again} verdict={verdict} />
       </output>
     </section>
   );
 }
 
-function Words({ match, waiting, failed, verdict }: { match: OwnMatch | null; waiting: boolean; failed: boolean; verdict: Verdict | undefined }) {
+function Words({ match, waiting, failed, again, verdict }: { match: OwnMatch | null; waiting: boolean; failed: boolean; again: () => void; verdict: Verdict | undefined }) {
   const side = useSide();
   const home = (text: string) => <Link to={withSide("/for-you", side)}>{text}</Link>;
-  if (verdict && verdict !== "want") {
-    return <Take title={SAID[verdict]}>{verdict === "loved" ? <>It shapes the {home("games for you")}.</> : <>That helps, too: it shapes the {home("games for you")}.</>}</Take>;
-  }
+  if (verdict && verdict !== "want") return <Take title={SAID[verdict]}>{home("Games for you")}</Take>;
   // While the answer is on its way the place is kept, so that nothing jumps.
   if (!match && waiting) return null;
-  if (failed) return <Take title="Is it for you?">The answer didn’t arrive. Load the page again to ask once more.</Take>;
-  if (!match || match.missing > 0) {
+  if (failed) {
     return (
       <Take title="Is it for you?">
-        {match ? `${["", "One more game", "Two more games"][match.missing] ?? "Three games"} you loved, and Goodplay can tell.` : "Say what you loved, and Goodplay can tell."} {home("Start here")}
+        The answer didn’t arrive.{" "}
+        <button type="button" className="link" onClick={again}>
+          Try again
+        </button>
       </Take>
     );
   }
-  if (match.unknown || match.level === null) return <Take title="Is it for you?">Nobody has described this game yet, so there is nothing to compare.</Take>;
+  if (!match || match.missing > 0) return <Take title="Is it for you?">{home(`Pick ${["", "one more game", "two more games"][match?.missing ?? 3] ?? "three games"} you loved`)}</Take>;
+  if (match.unknown || match.level === null) return <Take title={LEVEL_WORDS.unknown}>Nobody has described this game yet.</Take>;
   const { like, shared, but } = match.why;
   const why = whyText({ like, shared, but: [] });
   return (

@@ -703,13 +703,6 @@ html:has(.dock) {
   pointer-events: none;
   will-change: transform;
 }
-.stays-yours {
-  margin-top: 26px;
-  max-width: 78ch;
-  font-size: 0.9375rem;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
 .taste-failed {
   margin-top: 18px;
 }
@@ -798,162 +791,273 @@ html:has(.dock) {
   color: var(--you-ink);
 }
 
-/* The portrait: the words of finding by feel, about somebody */
+/* Somebody's own page. On a wide screen their tastes stand beside the wall, so that the games begin right at the top. */
+
+.own {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 22px;
+  align-items: start;
+  padding-top: 4px;
+}
+.own > * {
+  grid-column: 1 / -1;
+}
+.own > .views {
+  grid-column: 1;
+  justify-self: start;
+}
+.own > :is(.among, .rate-more) {
+  grid-column: 2;
+  align-self: center;
+}
+.own-wall {
+  margin-top: 0;
+}
+.own-wall > h2 {
+  margin: 34px 0 16px;
+}
+.own > .empty-spot {
+  margin-top: 40px;
+}
+
+/* A tile for each kind of game that they love, made of the covers that they loved */
 
 .portrait {
-  --word: clamp(1.75rem, 3.3vw, 3.25rem);
-  padding-top: 10px;
+  margin-top: 0;
 }
 .portrait > ul {
   display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(var(--tiles), minmax(0, 280px)) auto;
+  justify-content: start;
+  gap: 10px;
 }
-.kind {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.42em;
-  font-size: var(--word);
-  line-height: 1.12;
+.taste {
+  min-width: 0;
+  min-height: 116px;
+  border-radius: 16px;
+  background: var(--raise);
+  box-shadow: 0 0 0 1px var(--edge);
   transition: opacity 200ms ease;
-  animation: asks 320ms var(--ease-out) calc(var(--line) * 60ms) backwards;
+  animation: appear 240ms ease backwards;
 }
-.kind[data-away] {
-  opacity: 0.32;
+.taste[data-away] {
+  opacity: 0.45;
 }
-.trait {
-  /* From a little smaller than the line to well above it. */
-  font-size: calc(0.66em + var(--much) * 0.62em);
-}
-.trait > button {
+.taste-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
   padding: 0;
   border: 0;
-  background: linear-gradient(currentColor, currentColor) 0 100% / 0 0.05em no-repeat;
-  font-stretch: 116%;
-  font-weight: 830;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
+  border-radius: inherit;
+  overflow: hidden;
+  background: none;
   text-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+button.taste-tile {
   cursor: pointer;
-  transition: background-size 220ms var(--ease-out);
+  transition: transform 140ms var(--ease-out);
 }
-.trait:has(+ .trait) > button::after {
-  content: ",";
-  color: var(--ink-2);
+button.taste-tile:active {
+  transform: scale(0.98);
 }
-.trait[data-own="for"] > button {
-  color: var(--you);
+.taste-tile[aria-pressed="true"] {
+  outline: 3px solid var(--you);
+  outline-offset: 0;
 }
-.trait[data-off] {
-  font-size: 0.62em;
+/* Only as many covers as fill whole rows. The others wrap to where nobody sees them. */
+.taste-covers {
+  --high: 62px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  height: var(--high);
+  overflow: hidden;
 }
-/* "But not for" says it already. A line through words this small would only make them hard to read. */
-.trait[data-off] > button {
-  color: var(--off);
+.taste-covers img {
+  flex: 1 0 25%;
+  width: 25%;
+  height: var(--high);
+  object-fit: cover;
 }
-.kind-games {
-  align-self: center;
+.taste-loved {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 12px 0 0;
-  border: 0;
-  border-radius: 22px;
-  background: none;
-  font-size: 0.9375rem;
-  font-weight: 580;
-  color: var(--ink-2);
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px 0 6px;
+  border-radius: 12px;
+  background: var(--you);
+  color: var(--you-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
-button.kind-games {
-  cursor: pointer;
+.taste-loved .icon {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
 }
-.kind-games[aria-pressed="true"] {
-  color: var(--ink);
-}
-.kind-covers {
-  display: flex;
-  padding-left: 9px;
-}
-.kind-covers img {
-  width: 30px;
-  height: 40px;
-  margin-left: -9px;
-  border-radius: 5px;
-  object-fit: cover;
-  box-shadow: 0 0 0 2px var(--night);
-  rotate: -3deg;
-}
-.kind-covers img:nth-child(even) {
-  rotate: 3deg;
-}
-.trait-panel {
-  font-size: 1rem;
-  line-height: 1.4;
-}
-.trait-panel p b {
+.taste-name {
   display: block;
-  font-size: 1.375rem;
+  padding: 9px 13px 12px;
+  line-height: 1.3;
+}
+.taste-name b {
+  display: block;
+  font-size: 1.1875rem;
   font-stretch: 112%;
   font-weight: 800;
   letter-spacing: -0.03em;
-  line-height: 1.2;
+  line-height: 1.15;
+  text-wrap: balance;
 }
-.trait-panel p span {
-  color: var(--ink-2);
+.taste-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.trait-panel div {
-  display: grid;
-  gap: 4px;
-  margin: 14px -10px 0;
+/* Whoever has only one taste sees all of its words, and the first of them is its name. */
+.portrait:is([data-kinds="0"], [data-kinds="1"]) .taste {
+  min-height: 0;
 }
-.trait-panel div button {
+.portrait[data-kinds="1"] .taste-name {
+  display: none;
+}
+/* The words of a taste, each with a cross. */
+.taste-words,
+.traits {
   display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+/* They stand below all tiles, and beside the wall right below their own. */
+.taste-words {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  animation: appear 200ms ease;
+}
+.trait {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 0 14px;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 11px 0 15px;
   border: 0;
-  border-radius: 14px;
-  background: none;
+  border-radius: 20px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font-size: 0.9375rem;
   font-weight: 600;
+  line-height: 1.15;
   text-align: start;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 150ms ease;
 }
-.trait-panel [aria-pressed="true"] {
-  background: rgb(255 255 255 / 0.14);
+.trait:active {
+  transform: scale(0.96);
 }
-.trait-panel [data-leaning="for"] .icon {
-  color: var(--you);
-}
-.trait-panel [data-leaning="against"] .icon {
-  color: var(--off);
-}
-.trait-panel .link {
-  margin-top: 12px;
-}
-.how-sure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 24px;
-  margin-top: 14px;
+.trait .icon {
+  width: 16px;
+  height: 16px;
   color: var(--ink-2);
 }
-.how-sure .pill {
-  color: var(--ink);
+.taste-words .pill {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--night);
+  font-size: 0.9375rem;
+}
+.taste-add {
+  align-self: stretch;
+}
+.taste-add .pill {
+  height: 100%;
   padding: 0 18px 0 14px;
+  border-radius: 16px;
 }
-.own-head[data-waiting] {
-  min-height: 220px;
+.taste-add .icon,
+.rate-more .icon {
+  opacity: 1;
 }
-.own-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 24px;
-  margin-top: 20px;
+.rate-more {
+  padding: 0 20px 0 15px;
+}
+@media (min-width: 1300px) {
+  .own[data-view="games"] {
+    grid-template-columns: 212px minmax(0, 1fr) auto;
+    /* What is below the wall must not stretch the row that the tiles stick in. */
+    grid-template-rows: auto auto auto 1fr;
+  }
+  .own[data-view="games"] > .views {
+    grid-column: 1 / 3;
+  }
+  .own[data-view="games"] > .among {
+    grid-column: 3;
+  }
+  .own[data-view="games"] > .portrait {
+    grid-column: 1;
+    grid-row: 2 / span 3;
+    position: sticky;
+    top: 16px;
+  }
+  .own[data-view="games"] > :is(.own-wall, .empty-spot, .taste-failed) {
+    grid-column: 2 / -1;
+  }
+  .portrait > ul {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .portrait :is(.taste, .taste-words) {
+    grid-area: auto;
+  }
+  .taste-covers {
+    --high: 70px;
+    height: calc(var(--rows) * var(--high));
+  }
+  .portrait .taste {
+    min-height: 0;
+  }
+  /* The words of an open one take the place of its name. */
+  .taste[data-open] .taste-name {
+    display: none;
+  }
+  .taste-words {
+    margin-top: -2px;
+  }
+  .taste-add .pill {
+    width: 100%;
+    min-height: 46px;
+    border-radius: 23px;
+  }
+  /* As narrow as it is, this wall still has the columns of a computer. */
+  .wall[data-beside] {
+    container-name: beside;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  button.taste-tile:hover img {
+    filter: brightness(1.12);
+  }
+  .trait:hover {
+    background: rgb(255 255 255 / 0.2);
+  }
+  .trait:hover .icon {
+    color: var(--ink);
+  }
 }
 .views {
   display: flex;
@@ -982,11 +1086,6 @@ button.kind-games {
 }
 .views [aria-current] small {
   color: #5d4d72;
-}
-.own-rule {
-  margin: 16px 0 22px;
-  font-size: 0.9375rem;
-  color: var(--ink-2);
 }
 /* Below a bigger cover there is room for the whole reason. */
 .own-wall .brick:not([data-size="1"]) .note {
@@ -1044,15 +1143,21 @@ button.kind-games {
   stroke: var(--you);
 }
 .said-list {
-  margin-top: 40px;
+  margin-top: 14px;
+}
+.said-list ~ .said-list {
+  margin-top: 32px;
+}
+.said-list > h2 {
+  margin-bottom: 14px;
 }
 .said-list h2 small {
   font-size: 0.6em;
   font-weight: 560;
   letter-spacing: 0;
 }
-.said-list > p {
-  color: var(--ink-2);
+.said-list > .traits {
+  margin-bottom: 18px;
 }
 .hang-anew {
   position: fixed;
@@ -1080,24 +1185,22 @@ button.kind-games {
   color: var(--you-ink);
   box-shadow: 0 18px 44px -10px rgb(0 0 0 / 0.8);
 }
-.keep {
-  max-width: 78ch;
-}
-.keep h2 {
-  margin-bottom: 12px;
-}
-.keep > p {
-  color: var(--ink-2);
-}
-.keep-buttons {
+.forget {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-top: 18px;
+  min-height: 46px;
+  margin-top: 44px;
 }
-.keep-buttons p {
-  flex-basis: 100%;
+.forget b {
+  margin-right: 8px;
+}
+.forget .link {
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink-2);
 }
 
 /* You and a game, on its own page: by the cover, far from the score */
@@ -1448,11 +1551,31 @@ fieldset {
     min-height: 48px;
     border-radius: 24px;
   }
-  .own-tools {
+  .own {
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
   }
-  .views {
-    width: 100%;
+  .own > .views {
+    justify-self: stretch;
+    height: 46px;
+  }
+  .own > :is(.among, .rate-more) {
+    grid-column: 1;
+    justify-self: stretch;
+  }
+  /* The covers of their games come first. Which platform is a question for later. */
+  .own > .among {
+    order: 1;
+  }
+  .own > :is(.own-wall, .empty-spot, .taste-failed) {
+    order: 2;
+  }
+  .own .among .pill {
+    min-height: 40px;
+    font-size: 0.9375rem;
+  }
+  .own-wall > h2 {
+    margin: 22px 0 12px;
   }
   .views a {
     flex: 1;
@@ -1460,44 +1583,70 @@ fieldset {
     padding: 0 6px;
     font-size: 0.9375rem;
   }
-  .portrait {
-    --word: 1.5rem;
-    padding-top: 6px;
+  /* Two tastes stand beside each other. With more of them the row can be pushed sideways, and it runs to the edge so that this shows. */
+  .portrait > ul {
+    grid-template-columns: repeat(var(--tiles), minmax(112px, 1fr)) 54px;
+    justify-content: normal;
+    gap: 8px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 3px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  /* The three that stand out the most. */
-  .kind:not(.off) .trait:nth-of-type(n + 5) {
+  .taste {
+    min-height: 100px;
+    border-radius: 14px;
+  }
+  .taste-covers {
+    --high: 54px;
+  }
+  .portrait[data-kinds="1"] .taste-covers img {
+    flex-basis: 12.5%;
+    width: 12.5%;
+  }
+  .portrait[data-kinds="3"] .taste-covers img {
+    flex-basis: 33.3%;
+    width: 33.3%;
+  }
+  .taste-name {
+    padding: 7px 10px 9px;
+  }
+  .taste-name b {
+    font-size: 1rem;
+  }
+  .taste-name small {
+    font-size: 0.8125rem;
+  }
+  /* There is room for one, and it should not be cut. */
+  .taste-name small:not([data-short]) {
     display: none;
   }
-  .kind:not(.off) .trait:nth-of-type(4) > button::after {
-    content: none;
-  }
-  .kind-games {
-    min-height: 36px;
-  }
-  .kind-covers img {
-    width: 25px;
-    height: 33px;
-  }
-  .how-sure {
+  .taste-words {
+    position: sticky;
+    left: calc(-1 * var(--gutter));
     flex-wrap: nowrap;
-    align-items: flex-start;
-    gap: 12px;
-    margin-top: 10px;
-    font-size: 0.875rem;
-    line-height: 1.4;
+    width: 100vw;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
-  .how-sure .pill {
+  .taste-words > * {
     flex: none;
   }
-  .how-sure .long,
-  .own-rule span {
+  .taste-add .pill {
+    flex-direction: column;
+    gap: 3px;
+    width: 100%;
+    padding: 0;
+    border-radius: 14px;
+    font-size: 0.75rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+  .taste-add .long {
     display: none;
-  }
-  .own-tools {
-    margin-top: 14px;
-  }
-  .own-rule {
-    margin: 12px 0 14px;
   }
 }
 
@@ -1507,8 +1656,7 @@ fieldset {
   .say-corner[data-just] .say-badge,
   .say-sheet[open],
   .start-head .headline,
-  .table .brick,
-  .kind {
+  .table .brick {
     animation-name: appear;
     animation-delay: 0s;
   }

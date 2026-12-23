@@ -94,7 +94,7 @@ export function FindGame({ onPick, hint }: { onPick: (game: Sayable) => void; hi
                 >
                   <span className="found-cover">{game.coverImageId && <img src={coverAddress(game.coverImageId)} alt="" width={36} height={48} />}</span>
                   <span className="found-text">
-                    {(said || !game.known) && <small>{said ? `you said: ${SAYS[said].text.toLowerCase()}` : "counts as soon as it is described"}</small>}
+                    {(said || !game.known) && <small>{said ? `you said: ${SAYS[said].text.toLowerCase()}` : "nobody has described it yet"}</small>}
                     <b>
                       <Name>{game.name}</Name> {game.releaseYear && <i>{game.releaseYear}</i>}
                     </b>

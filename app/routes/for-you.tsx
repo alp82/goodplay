@@ -9,17 +9,17 @@ import { AmongFilters } from "../components/feel/among";
 import { isByHand, watchTouch } from "../components/feel/flow";
 import { Icon } from "../components/icons";
 import { useSide } from "../components/side";
-import { KeepIt, STAYS_YOURS } from "../components/taste/keep";
-import { OwnPortrait } from "../components/taste/portrait";
+import { Forget } from "../components/taste/forget";
+import { OwnPortrait, TraitWord } from "../components/taste/portrait";
 import { FIRST_GAMES, Start } from "../components/taste/start";
-import { Wall } from "../components/wall";
+import { BESIDE, Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { ANY_GAME, EMPTY_MIX } from "../feel/query.ts";
 import { canLearn, firstTable, type OwnGame, type Portrait } from "../taste/answers.server.ts";
 import { useAnswer } from "../taste/ask.ts";
-import { clearStep, useIsHere, useTaste } from "../taste/store.ts";
-import { whyText } from "../taste/words.ts";
-import type { CoverSize } from "../wall/cover-size.ts";
+import { clearStep, putBack, useIsHere, useTaste } from "../taste/store.ts";
+import { LEVEL_WORDS, moreLovedText, whyText } from "../taste/words.ts";
+import { type CoverSize, coverSize } from "../wall/cover-size.ts";
 import { fillWall } from "../wall/layout.ts";
 import { noteHand } from "../wall/regrow.ts";
 import type { Route } from "./+types/for-you";
@@ -57,7 +57,7 @@ export default function ForYou({ loaderData }: Route.ComponentProps) {
     setRating(to);
     scrollTo({ top: 0 });
   };
-  /** The note about the last game has nothing to do with what comes now. After "forget everything" it stays, with its way back. */
+  /** The note about the last game has nothing to do with what comes now. After "forget" it stays, with its way back. */
   const goOn = (to: boolean) => {
     clearStep();
     turn(to);
@@ -66,14 +66,13 @@ export default function ForYou({ loaderData }: Route.ComponentProps) {
   return (
     <main id="content" className="for-you" data-server={!isHere || undefined} suppressHydrationWarning>
       <title>Games for you - Goodplay</title>
-      <meta name="description" content="Say what you think of a few games you have played, and Goodplay finds the ones for you. It all stays in your browser." />
+      <meta name="description" content="Say what you think of a few games you have played, and Goodplay finds the ones for you." />
       {!isHere && <script dangerouslySetInnerHTML={{ __html: HIDE_START }} />}
       {!learns ? (
         <NothingToLearnFrom />
       ) : starts ? (
         <Start first={first} onDone={() => goOn(false)}>
-          <p className="stays-yours">{STAYS_YOURS}</p>
-          {isHere && form.games.length > 0 && <KeepIt onForgotten={() => turn(true)} />}
+          {isHere && <Forget onForgotten={() => turn(true)} />}
         </Start>
       ) : (
         <Own form={form} platforms={platforms} onRate={() => goOn(true)} onForgotten={() => turn(true)} />
@@ -89,15 +88,16 @@ interface OwnProps {
   onForgotten: () => void;
 }
 
+/** Further down than this, other games begin at their first row again. */
+const STILL_AT_THE_TOP = 200;
+
 function Own({ form, platforms, onRate, onForgotten }: OwnProps) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const side = useSide();
-  const asked = params.get("show");
-  const view: View = asked === "want" || asked === "rated" ? asked : "games";
-  const among = useMemo(() => amongOf(params), [params]);
+  const place = useMemo(() => readPlace(params), [params]);
+  const { view, among, kind } = place;
   const search = amongSearch(among);
-  const [kind, setKind] = useState<number | null>(null);
   /**
    * The wall hangs for what was said when somebody came, or asked for it. It
    * must not change under their hands while they say something about its games.
@@ -105,49 +105,38 @@ function Own({ form, platforms, onRate, onForgotten }: OwnProps) {
   const [hungFor, setHungFor] = useState(form);
   const traits = JSON.stringify(form.traits);
   if (JSON.stringify(hungFor.traits) !== traits) setHungFor(form);
-  const changed = form.games.length - hungFor.games.length !== 0 || form.games.some(({ id, verdict }, index) => hungFor.games[index]?.id !== id || hungFor.games[index]?.verdict !== verdict);
+  const changed = form.games.length !== hungFor.games.length || form.games.some(({ id, verdict }, index) => hungFor.games[index]?.id !== id || hungFor.games[index]?.verdict !== verdict);
   const answer = useAnswer("games", hungFor, { search, kind });
-  const counts = useMemo(() => new Map<Verdict, number>(["loved", "fine", "no", "want"].map((verdict) => [verdict as Verdict, form.games.filter((said) => said.verdict === verdict).length])), [form]);
-  const hangAnew = () => {
+  const count = (...verdicts: Verdict[]) => form.games.filter((said) => verdicts.includes(said.verdict)).length;
+  const go = (to: Partial<Place>) => {
     noteHand(isByHand());
-    setKind(null);
-    setHungFor(form);
+    void navigate(pathOf({ ...place, ...to }, side), { preventScrollReset: scrollY < STILL_AT_THE_TOP });
   };
-  const choose = (next: number | null) => {
-    noteHand(isByHand());
-    setKind(next);
+  const hangAnew = () => {
+    setHungFor(form);
+    // With more games the kinds are others.
+    go({ kind: null });
   };
 
   const { data } = answer;
+  const counts: Record<View, number> = { games: 0, want: count("want"), rated: count("loved", "fine", "no") };
   return (
-    <>
-      <header className="own-head" data-waiting={(!data && !answer.failed) || undefined}>
-        {data ? <OwnPortrait portrait={data.portrait} kind={kind} onKind={choose} /> : <h1 className="headline">{answer.failed ? "Games for you" : "Looking at your games …"}</h1>}
-        {data && <HowSure portrait={data.portrait} onRate={onRate} />}
-      </header>
-      <div className="own-tools">
-        <nav className="views" aria-label="What to show">
-          {(Object.keys(VIEWS) as View[]).map((one) => (
-            <Link key={one} to={viewPath(one, params, side)} preventScrollReset aria-current={one === view ? "page" : undefined} data-stop="">
-              {VIEWS[one]}
-              {one === "want" && counts.get("want")! > 0 && <small>{counts.get("want")!.toLocaleString("en")}</small>}
-              {one === "rated" && <small>{(form.games.length - counts.get("want")!).toLocaleString("en")}</small>}
-            </Link>
-          ))}
-        </nav>
-        {view === "games" && (
-          <AmongFilters
-            action="/for-you"
-            mix={{ ...EMPTY_MIX, among }}
-            side={side}
-            platforms={platforms}
-            onChange={(to) => {
-              noteHand(isByHand());
-              void navigate(withSide(`/for-you${amongSearch(to)}`, side), { preventScrollReset: true });
-            }}
-          />
-        )}
-      </div>
+    <div className="own" data-view={view}>
+      <h1 className="visually-hidden">{VIEWS[view]}</h1>
+      <nav className="views" aria-label="What to show">
+        {(Object.keys(VIEWS) as View[]).filter((one) => one !== "want" || one === view || counts.want > 0).map((one) => (
+          <Link key={one} to={pathOf({ view: one, among, kind: null }, side)} preventScrollReset aria-current={one === view ? "page" : undefined} data-stop="">
+            {VIEWS[one]}
+            {counts[one] > 0 && <small>{counts[one].toLocaleString("en")}</small>}
+          </Link>
+        ))}
+      </nav>
+      {view === "games" && (
+        <>
+          <AmongFilters action="/for-you" mix={{ ...EMPTY_MIX, among }} side={side} platforms={platforms} onChange={(to) => go({ among: to })} />
+          {data ? <OwnPortrait portrait={data.portrait} kind={kind !== null && data.portrait.kinds.length > Math.max(1, kind) ? kind : null} onKind={(to) => go({ kind: to })} onRate={onRate} /> : !answer.failed && <PortraitToCome />}
+        </>
+      )}
       {answer.failed && (
         <p className="taste-failed" role="alert">
           Your games didn’t arrive.{" "}
@@ -156,99 +145,202 @@ function Own({ form, platforms, onRate, onForgotten }: OwnProps) {
           </button>
         </p>
       )}
-      {view === "games" && data && <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} enough={data.portrait.loved >= ENOUGH_LOVED} onRate={onRate} />}
-      {view === "want" && <SaidList form={form} verdicts={["want"]} />}
-      {view === "rated" && <SaidList form={form} verdicts={["loved", "fine", "no"]} />}
-      <KeepIt onForgotten={onForgotten} />
+      {view === "games" && data && (
+        <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} missing={ENOUGH_LOVED - data.portrait.loved} onRate={onRate} onWiden={search ? () => go({ among: ANY_GAME, kind: null }) : undefined} />
+      )}
+      {view === "want" && (counts.want > 0 ? <SaidList form={form} verdict="want" /> : <EmptySpot><h2>Nothing saved yet</h2></EmptySpot>)}
+      {view === "rated" && <YourGames form={form} portrait={data?.portrait} onRate={onRate} onForgotten={onForgotten} />}
       <div className="hang-anew" data-shown={(view === "games" && changed) || undefined} inert={!(view === "games" && changed)}>
         <button type="button" className="button" onClick={hangAnew} data-stop="">
           <Icon name="again" />
-          Hang new games
+          Show new games
         </button>
       </div>
-    </>
+    </div>
   );
 }
 
-/** Honest about how much it knows, and how it could know more. */
-function HowSure({ portrait: { kinds, against, corrected, loved, counted, waiting }, onRate }: { portrait: Portrait; onRate: () => void }) {
-  const guess = loved < 6 ? "a first guess" : loved < 12 ? "a good idea of you" : "a clear picture of you";
-  const hasWords = against.length + corrected.length > 0 || kinds.some(({ words }) => words.length > 0);
+/** Keeps the place of the tiles, so that the wall doesn't jump when they arrive. */
+function PortraitToCome() {
   return (
-    <p className="how-sure">
-      <span>
-        From {counted.toLocaleString("en")} {counted === 1 ? "game" : "games"}: {guess}.
-        {waiting > 0 && ` ${waiting === 1 ? "One more counts as soon as it is" : `${waiting.toLocaleString("en")} more count as soon as they are`} described.`}{" "}
-        {hasWords ? "Press a word when it’s wrong." : "They have little in common, so a few more will help."}
-      </span>
-      <button type="button" className="pill" onClick={onRate} data-stop="">
-        <Icon name="plus" />
-        <span>
-          Rate more <span className="long">games</span>
-        </span>
-      </button>
-    </p>
+    <div className="portrait" aria-hidden="true">
+      <ul>
+        <li className="taste" />
+      </ul>
+    </div>
   );
 }
 
 /** So many covers hang at first, and so many more come at a time. */
 const [AT_FIRST, MORE] = [48, 48];
 
-function GamesForYou({ games, hungFor, waiting, enough, onRate }: { games: OwnGame[]; hungFor: string; waiting: boolean; enough: boolean; onRate: () => void }) {
+interface GamesForYouProps {
+  games: OwnGame[];
+  hungFor: string;
+  waiting: boolean;
+  /** How many loved games are still missing before a wall can hang. */
+  missing: number;
+  onRate: () => void;
+  /** Takes the filters away, where there are any. */
+  onWiden: (() => void) | undefined;
+}
+
+function GamesForYou({ games, hungFor, waiting, missing, onRate, onWiden }: GamesForYouProps) {
   const [most, setMost] = useState(AT_FIRST);
+  const [sure, unsure] = useMemo(() => [games.filter((game) => !game.unsure), games.filter((game) => game.unsure)], [games]);
   const shown = useMemo(() => {
-    const some = games.slice(0, most);
-    return games.length <= most ? some : fillWall(some.map(({ size }) => size), { keep: 12, least: Math.min(some.length, most - 8) }).map((index) => some[index]!);
-  }, [games, most]);
+    const some = sure.slice(0, most);
+    const sizes = some.map((game) => coverSize(game, "both"));
+    return sure.length <= most ? some : fillWall(sizes, { keep: 12, least: Math.min(some.length, most - 8) }, { withNotes: true, ...BESIDE }).map((index) => some[index]!);
+  }, [sure, most]);
   if (games.length === 0) {
     return (
       <EmptySpot>
-        <h2>{enough ? "Nothing here for you" : "Not enough to go by yet"}</h2>
-        <p>{enough ? "None of the games we know this well can be played there. Try another platform, or other years." : "Goodplay needs three games you loved before it can look for others."}</p>
-        {!enough && (
-          <p>
-            <button type="button" className="button" onClick={onRate}>
-              Rate more games
-            </button>
-          </p>
+        {missing > 0 ? (
+          <>
+            <h2>{moreLovedText(missing)}, and your wall begins</h2>
+            <p>
+              <button type="button" className="button" onClick={onRate}>
+                Pick games
+              </button>
+            </p>
+          </>
+        ) : (
+          <>
+            <h2>Nothing here for you</h2>
+            {onWiden && (
+              <p>
+                <button type="button" className="button" onClick={onWiden}>
+                  All platforms and years
+                </button>
+              </p>
+            )}
+          </>
         )}
       </EmptySpot>
     );
   }
   return (
     <section className="results own-wall" aria-label="Games for you" aria-busy={waiting}>
-      <p className="own-rule">
-        The bigger the cover, the more it’s <b className="you">you</b>. <span>In the ring is the score, as everywhere: critics left, players right.</span>
-      </p>
-      <Wall
-        games={shown}
-        name="for-you"
-        first
-        noteLines={3}
-        chosenBy={hungFor}
-        sizeOf={({ size }): CoverSize => size}
-        note={({ why, size }) => whyText(why, size === 1)}
-        more={({ why, size }) =>
-          size > 2 && (
-            <span className="because" aria-hidden="true">
-              {why.like.map(({ id, coverImageId }) => coverImageId && <img key={id} src={coverAddress(coverImageId)} alt="" />)}
-            </span>
-          )
-        }
-        sign={(game) =>
-          game.longShot && (
-            <span className="long-shot">
-              <Icon name="wild" />
-              Long shot
-            </span>
-          )
-        }
-      />
-      {games.length > shown.length && (
+      {shown.length > 0 && <OwnWall games={shown} name="for-you" hungFor={hungFor} first />}
+      {sure.length > shown.length && (
         <p className="more">
-          <span>The further down, the looser the fit.</span>
           <button type="button" className="button" onClick={() => setMost((count) => count + MORE)} data-stop="">
             More games
+          </button>
+        </p>
+      )}
+      {sure.length === shown.length && unsure.length > 0 && (
+        <>
+          <h2>{LEVEL_WORDS.open}</h2>
+          <OwnWall games={unsure} name="for-you-unsure" hungFor={hungFor} first={shown.length === 0} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function OwnWall({ games, name, hungFor, first }: { games: OwnGame[]; name: string; hungFor: string; first: boolean }) {
+  const side = useSide();
+  return (
+    <Wall
+      games={games}
+      name={name}
+      first={first}
+      beside
+      noteLines={3}
+      chosenBy={hungFor}
+      note={(game) => whyText(game.why, coverSize(game, side) === 1)}
+      more={(game) =>
+        coverSize(game, side) > 2 && (
+          <span className="because" aria-hidden="true">
+            {game.why.like.map(({ id, coverImageId }) => coverImageId && <img key={id} src={coverAddress(coverImageId)} alt="" />)}
+          </span>
+        )
+      }
+      sign={(game) =>
+        game.longShot && (
+          <span className="long-shot">
+            <Icon name="wild" />
+            Surprise
+          </span>
+        )
+      }
+    />
+  );
+}
+
+/** Everything that somebody has said, beside the words that came from it, to look through and to change. */
+function YourGames({ form, portrait, onRate, onForgotten }: { form: TasteForm; portrait: Portrait | undefined; onRate: () => void; onForgotten: () => void }) {
+  const corrected = (leaning: string) => portrait?.corrected.filter((word) => word.leaning === leaning) ?? [];
+  const takenOut = corrected("either");
+  const against = [...corrected("against"), ...(portrait?.against ?? [])];
+  return (
+    <>
+      <button type="button" className="pill rate-more" onClick={onRate} data-stop="">
+        <Icon name="plus" />
+        Rate more games
+      </button>
+      <SaidList form={form} verdict="loved" words={corrected("for")} />
+      <SaidList form={form} verdict="fine" />
+      <SaidList form={form} verdict="no" words={against} />
+      {takenOut.length > 0 && (
+        <section className="said-list">
+          <h2>Taken out</h2>
+          <p className="traits">
+            {takenOut.map((word) => (
+              <button key={word.key} type="button" className="trait" onClick={() => putBack(word)} aria-label={`Put back: ${word.text}`} data-stop="">
+                {word.text}
+                <Icon name="undo" />
+              </button>
+            ))}
+          </p>
+        </section>
+      )}
+      <Forget onForgotten={onForgotten} />
+    </>
+  );
+}
+
+const LISTS: Record<Verdict, { title: string; size: CoverSize }> = {
+  loved: { title: "Loved", size: 2 },
+  fine: { title: "Just fine", size: 1 },
+  no: { title: "Not for you", size: 1 },
+  want: { title: "Want to play", size: 2 },
+};
+const MOST_IN_A_LIST = 60;
+
+/** The games that somebody has said this about, the newest first. */
+function SaidList({ form, verdict, words = [] }: { form: TasteForm; verdict: Verdict; words?: Portrait["against"] }) {
+  const ids = useMemo(() => form.games.map(({ id }) => id), [form]);
+  // The order doesn't matter here, so taking something back asks for nothing new.
+  const answer = useAnswer("cards", form, { games: ids.toSorted((a, b) => a - b) });
+  const cards = useMemo(() => new Map(answer.data?.map((card) => [card.id, card])), [answer.data]);
+  const [all, setAll] = useState(false);
+  const { title, size } = LISTS[verdict];
+  const said = form.games.filter((one) => one.verdict === verdict).toReversed();
+  const games = said.slice(0, all ? undefined : MOST_IN_A_LIST).flatMap(({ id }) => cards.get(id) ?? []);
+  if (said.length === 0) return null;
+  return (
+    <section className="said-list">
+      {/* With only one list on the page, its name stands above it already. */}
+      {verdict !== "want" && (
+        <h2>
+          {title} <small>{said.length.toLocaleString("en")}</small>
+        </h2>
+      )}
+      {words.length > 0 && (
+        <p className="traits">
+          {words.map((word) => (
+            <TraitWord key={word.key} word={word} />
+          ))}
+        </p>
+      )}
+      {games.length > 0 && <Wall games={games} name={verdict} inOrder sizeOf={() => size} />}
+      {said.length > MOST_IN_A_LIST && !all && (
+        <p className="more">
+          <button type="button" className="button quiet" onClick={() => setAll(true)}>
+            All {said.length.toLocaleString("en")}
           </button>
         </p>
       )}
@@ -256,66 +348,36 @@ function GamesForYou({ games, hungFor, waiting, enough, onRate }: { games: OwnGa
   );
 }
 
-const LISTS: Record<Verdict, { title: string; none: string; size: CoverSize }> = {
-  loved: { title: "Loved", none: "None yet.", size: 2 },
-  fine: { title: "Just fine", none: "None yet.", size: 1 },
-  no: { title: "Not for you", none: "None yet.", size: 1 },
-  want: { title: "Want to play", none: "Point at a cover, or tap the heart on it, and choose “Want to play”. It waits for you here.", size: 2 },
-};
-const MOST_IN_A_LIST = 60;
-
-/** Everything that somebody has said, the newest first, to look through and to change. */
-function SaidList({ form, verdicts }: { form: TasteForm; verdicts: Verdict[] }) {
-  const ids = useMemo(() => form.games.map(({ id }) => id), [form]);
-  // The order doesn't matter here, so taking something back asks for nothing new.
-  const answer = useAnswer("cards", form, { games: ids.toSorted((a, b) => a - b) });
-  const cards = useMemo(() => new Map(answer.data?.map((card) => [card.id, card])), [answer.data]);
-  const [all, setAll] = useState(false);
-  return verdicts.map((verdict) => {
-    const { title, none, size } = LISTS[verdict];
-    const said = form.games.filter((one) => one.verdict === verdict).toReversed();
-    const games = said.slice(0, all ? undefined : MOST_IN_A_LIST).flatMap(({ id }) => cards.get(id) ?? []);
-    return (
-      <section key={verdict} className="said-list">
-        <h2>
-          {title} {said.length > 0 && <small>{said.length.toLocaleString("en")}</small>}
-        </h2>
-        {said.length === 0 && <p>{none}</p>}
-        {games.length > 0 && <Wall games={games} name={verdict} inOrder sizeOf={() => size} />}
-        {said.length > MOST_IN_A_LIST && !all && (
-          <p className="more">
-            <span>These are the last {MOST_IN_A_LIST}.</span>
-            <button type="button" className="button quiet" onClick={() => setAll(true)}>
-              All {said.length.toLocaleString("en")}
-            </button>
-          </p>
-        )}
-      </section>
-    );
-  });
-}
-
 function NothingToLearnFrom() {
   return (
     <EmptySpot>
-      <h1>Nothing to compare yet</h1>
-      <p>Games for you come from what each game is like, and nobody has described the games of this catalog yet.</p>
+      <h1>Nobody has described these games yet</h1>
     </EmptySpot>
   );
 }
 
-function amongOf(params: URLSearchParams) {
-  const { platform, from, to } = readCatalogQuery(params);
-  return { ...ANY_GAME, platform, from, to };
+/** Where somebody is on this page. All of it stands in the address, so that Back goes one step back. Nothing in it says what they love. */
+interface Place {
+  view: View;
+  among: typeof ANY_GAME;
+  /** Which kind of game the wall is kept to, by its place in the portrait. */
+  kind: number | null;
 }
 
-function amongSearch({ platform, from, to }: ReturnType<typeof amongOf>): string {
+function readPlace(params: URLSearchParams): Place {
+  const { platform, from, to } = readCatalogQuery(params);
+  const [view, kind] = [params.get("show"), Number(params.get("kind"))];
+  return { view: view === "want" || view === "rated" ? view : "games", among: { ...ANY_GAME, platform, from, to }, kind: Number.isInteger(kind) && kind > 0 ? kind - 1 : null };
+}
+
+function amongSearch({ platform, from, to }: Place["among"]): string {
   const params = new URLSearchParams(Object.entries({ platform, from, to }).flatMap(([name, value]) => (value === null ? [] : [[name, String(value)]])));
   return params.size > 0 ? `?${params}` : "";
 }
 
-function viewPath(view: View, params: URLSearchParams, side: Side): string {
-  const next = new URLSearchParams(amongSearch(amongOf(params)));
+function pathOf({ view, among, kind }: Place, side: Side): string {
+  const next = new URLSearchParams(amongSearch(among));
   if (view !== "games") next.set("show", view);
+  else if (kind !== null) next.set("kind", String(kind + 1));
   return withSide(`/for-you${next.size > 0 ? `?${next}` : ""}`, side);
 }

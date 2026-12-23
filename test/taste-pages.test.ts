@@ -39,13 +39,12 @@ const formOf = (said: Partial<Record<Verdict, number[]>>, traits: Record<string,
 });
 /** Five loved games, two that weren't for them and one to play. */
 const somebody = () => formOf({ loved: judged.slice(0, 5), no: judged.slice(5, 7), want: judged.slice(7, 8) });
-type OwnWall = { portrait: { loved: number; counted: number; waiting: number; kinds: unknown[] }; games: { id: number; why: { like: { id: number }[] }; size: number }[]; searched: number };
+type OwnWall = { portrait: { loved: number; kinds: { games: { id: number }[]; loved: number }[]; alone: { id: number }[] }; games: { id: number; why: { like: { id: number }[] }; unsure: boolean; longShot: boolean }[]; searched: number };
 
 describe("the page of games for somebody", () => {
   test("is the same for everybody, because the server doesn't know who looks at it", async () => {
     const html = await (await get("/for-you")).text();
     expect(html).toContain("What have you loved?");
-    expect(html).toContain("What you say about games stays in this browser");
     const table = [...html.matchAll(/data-game="(\d+)"/g)].map(([, id]) => Number(id));
     expect(table).toHaveLength(16);
     expect(table.filter((id) => !judged.includes(id))).toEqual([]);
@@ -59,11 +58,25 @@ describe("the page of games for somebody", () => {
 describe("the games for somebody", () => {
   test("hang without those they know, and each says why", async () => {
     const { portrait, games } = await answerTo<OwnWall>("games", { form: somebody() });
-    expect(portrait).toMatchObject({ loved: 5, counted: 8, waiting: 0 });
+    expect(portrait.loved).toBe(5);
     expect(games.length).toBeGreaterThan(8);
     expect(games.filter(({ id }) => judged.slice(0, 8).includes(id))).toEqual([]);
-    expect(games.filter(({ size }) => size === 3).length).toBeLessThanOrEqual(1);
     for (const { why } of games.slice(0, 5)) for (const { id } of why.like) expect(judged.slice(0, 5)).toContain(id);
+  });
+
+  test("say the same about a game as its own page does, and none is there that is probably not for them", async () => {
+    const { games } = await answerTo<OwnWall>("games", { form: somebody() });
+    const levels = await Promise.all(games.map(async ({ id }) => (await answerTo<{ level: string }>("match", { form: somebody(), id })).level));
+    expect(levels).not.toContain("hardly");
+    const unsure = levels.map((level, index) => !games[index]!.longShot && ["open", "unknown"].includes(level));
+    expect(games.map((game) => game.unsure)).toEqual(unsure);
+  });
+
+  test("a taste shows the games that somebody loved, each in one place", async () => {
+    const { portrait: { kinds, alone, loved } } = await answerTo<OwnWall>("games", { form: somebody() });
+    const shown = [...kinds.flatMap(({ games }) => games), ...alone].map(({ id }) => id);
+    expect(shown.toSorted((a, b) => a - b)).toEqual(judged.slice(0, 5).toSorted((a, b) => a - b));
+    expect(kinds.reduce((sum, kind) => sum + kind.loved, alone.length)).toBe(loved);
   });
 
   test("keep to the platform and the years that were chosen", async () => {
@@ -78,10 +91,10 @@ describe("the games for somebody", () => {
     expect((await answerTo<OwnWall>("games", { form: formOf({ loved: judged.slice(0, 2), no: judged.slice(5, 9) }) })).games).toEqual([]);
   });
 
-  test("a game that nobody has described yet waits, and is counted as waiting", async () => {
+  test("a game that nobody has described yet doesn't count", async () => {
     const [{ id }] = await sql<[{ id: number }]>`
       select game_id as id from catalog c where not exists (select from fingerprints f where f.game_id = c.game_id) and not exists (select from fingerprint_families f where f.game_id = c.game_id) order by game_id limit 1`;
-    expect((await answerTo<OwnWall>("games", { form: formOf({ loved: [...judged.slice(0, 3), id] }) })).portrait).toMatchObject({ loved: 3, waiting: 1 });
+    expect((await answerTo<OwnWall>("games", { form: formOf({ loved: [...judged.slice(0, 3), id] }) })).portrait.loved).toBe(3);
     expect(await answerTo("match", { form: somebody(), id })).toMatchObject({ level: null, unknown: true });
   });
 

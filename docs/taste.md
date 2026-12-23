@@ -4,14 +4,14 @@ Somebody says what they think of games they have played, and Goodplay finds game
 
 ## Where the list lives
 
-In the storage of their browser, under `goodplay.taste`, and nowhere else. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with a verdict and a time each, and the traits they corrected.
+In the storage of their browser, under `goodplay.taste`, and nowhere else. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with a verdict and a time each, and the words they took out.
 
 - **The server works everything out anew for each question.** A page sends the list along in the body of a `POST` to `/taste/games`, `/taste/ask`, `/taste/match`, `/taste/cards` or `/taste/feel`. The names of the games stay in the browser.
 - **Nothing of it stays there.** No table, no log, no copy in between. An error logs only its name, because one from the database can hold the games that were asked for. What the server keeps in memory is how alike games are, which says nothing about a person.
 - **`test/taste-pages.test.ts` compares every table** before and after all these questions, and searches everything that was logged, also when the database breaks.
-- **The file they can save is the same list**, with the names, so that they can read it. Opening one adds to what is there, and of two verdicts about one game the newer one counts.
+- **"Forget everything" empties it**, and "Undo" brings it back until the page is closed. There is no other copy.
 
-The form has a version, and each verdict has its time, so that an account could take all of it over one day.
+The form has a version, and each verdict has its time and the name of its game, so that an account can take all of it over. Signing in on a second device then needs a rule for two verdicts about one game: the newer one should count.
 
 ## How a taste is learned
 
@@ -22,11 +22,11 @@ The form has a version, and each verdict has its time, so that an account could 
 3. **Games of the same time say more about each other.** Half of what one says about another fades with the years between them.
 4. **"Not for me" weighs less and reaches less far than "loved it".** People drop a game for one small reason, and that says little about the games around it.
 5. **How good a game is counts a little.** It decides between games that fit the same. How well a game is known doesn't count, or the wall would show what everybody knows.
-6. **A trait that somebody corrected** no longer makes two games alike. It counts for itself.
+6. **A word that somebody took out** no longer makes two games alike. The form can also say that they go for a trait or that it puts them off, and then it counts for itself. No page asks for that at the moment.
 
 From the same numbers come the kinds of games they love ([`strands.ts`](../core/taste/strands.ts)), the wall with a fair share for each kind and a long shot now and then ([`wall.ts`](../core/taste/wall.ts)), the words on a game's page ([`match.ts`](../core/taste/match.ts)) and the next question at the start ([`ask.ts`](../core/taste/ask.ts)).
 
-No code there knows a particular trait, and a game counts as soon as it has a fingerprint. Until then a verdict about it waits, and the page says how many do.
+No code there knows a particular trait, and a game counts as soon as it has a fingerprint. Until then a verdict about it waits.
 
 ## How we know that it works
 

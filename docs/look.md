@@ -2,6 +2,16 @@
 
 The better a game's score, the bigger its cover. Cover art is the color of every page, and the interface around it stays dark and quiet.
 
+## Nothing needs explaining
+
+**A page never explains how it works.** A sentence such as "Press a word when it's wrong" or "The bigger the cover, the more it's you" is a sign that the page has to change. Taking the sentence away is not enough, because then the thing is just unexplained.
+
+- **What may stand there:** something about a game ("Melancholy, like Silent Hill 2"), the name of a thing ("Your games"), and what a button does ("Show all").
+- **Instead of a sentence:** a sign that everybody knows, such as a cross on whatever can be taken away. The thing itself, such as the covers somebody loved in place of a description of them. Or one meaning for one look: a big cover means a high score everywhere.
+- **How to find out:** give pictures of the page to somebody who has never seen it, or to a fresh agent, without a word about it. Ask what each thing means, what can be pressed and what happens then. Change what they get wrong, and ask somebody else.
+
+`/for-you` follows this. Older pages still have sentences that don't.
+
 ## How big a cover is
 
 [`app/wall/cover-size.ts`](../app/wall/cover-size.ts) has the rule: a cover grows at 80, 85 and 90 points.
@@ -80,14 +90,22 @@ On `/for-you`, for whoever hasn't said three games they loved. A table of covers
 
 ### What it has understood
 
-Big words, as in finding by feel. **One line for each kind of game**, because the middle of cozy farms and horror is nothing that anybody wants, and a red line with what puts them off. A press on a word asks whether it is right. "Only this kind" keeps the wall to one line.
+**One tile for each kind of game**, because the middle of cozy farms and horror is nothing that anybody wants. A tile is made of the covers that somebody loved, since those are what people recognize, and one word names it.
+
+- **The games are the point of the page.** From 1300 pixels on, the tiles stand in a column beside the wall and stay there while it scrolls. The wall begins right below the header, at 154 pixels in a window of 1366 by 700. On a phone the tiles are one row, and the first covers begin at about 355 of 664.
+- **A press on a tile keeps the wall to that kind.** The tile then shows all its words, each with a cross that takes it out. Whoever has only one taste sees its words at once.
+- **A tile has only full rows of covers.** A gap would look like a game that didn't load.
+- **What puts them off** stands in "Your games", as words with a cross beside the games that weren't for them. It is a detail, so it doesn't stand above the wall.
 
 ### The wall for somebody
 
-- **The bigger the cover, the better the fit**, not the score: one in size 3, thirteen in size 2, and all others in the smallest. The line above the wall says so, and the score is in the ring as everywhere.
-- **Below each cover stands why**, by games they loved. The biggest one also shows their covers.
-- **A long shot says that it is one.** The first is the seventh in the list, and then every ninth. On a phone it often hangs beside the biggest cover, because it is small and fills the gap there.
-- **The wall stays as it is while they say something about its games.** Otherwise a cover would be gone from under the hand. "Hang new games" appears instead.
+- **A cover is as big as its score, as on every other wall.** What fits best comes first. A size of its own would have needed a sentence.
+- **Below each cover stands why**, by games they loved. A big one also shows their covers.
+- **Games that could go either way** hang below all others, under a heading that says so. This happens when a filter leaves few games. Games whose own page would say "Probably not for you" don't hang at all.
+- **A long shot carries the word "Surprise".** The first is the seventh in the list, and then every ninth.
+- **The wall stays as it is while they say something about its games.** Otherwise a cover would be gone from under the hand. "Show new games" appears instead.
+- **On a wide screen the wall has the eight columns of a computer**, although it is narrower than one beside the tiles (`beside` in [`wall.tsx`](../app/components/wall.tsx)).
+- **The address has the kind only as a number** (`?kind=2`), so "back" shows all of them again and nothing in it says what somebody loves.
 
 ### On a game's page
 
@@ -138,7 +156,7 @@ Something moves when it answers a person or when the score lands. Only position,
 | Playing a card | Its word flies from the card into the sentence, and the next hand is dealt card by card | 0.4 s, and 0.5 s for five cards |
 | Saying what one thinks of a game | The badge is stamped on its corner. For "Loved it", hearts burst | 0.25 s, and 0.7 s for the hearts |
 | Answering at the start | A loved game flies to the others at the lower edge, and any other one drops or rises away. The next one is dealt into its place | 0.44 s, or 0.26 s |
-| "Hang new games", or another kind | Covers that stay move to their new places, as with a filter | 0.5 s |
+| "Show new games", or another kind | Covers that stay move to their new places, as with a filter | 0.5 s |
 | An answer takes longer than a quarter of a second | The mark turns, and the old results dim | until it is there |
 
 - A score lands once per visit. On a small screen it waits until someone can see it.
@@ -168,4 +186,4 @@ With a game controller the directions move over the wall, A opens, B goes back a
 
 On `/feel` the directions also reach the words and the cards. The shoulder buttons go through the cards, the triggers make a word smaller or bigger, and X takes it away. The first press of a trigger goes to the last word.
 
-On `/for-you` they reach the covers on the table, the four words above it and the words of the portrait. Anything else that the directions should reach gets `data-stop`.
+On `/for-you` they reach the covers on the table, the four words above it, the tiles and their words. Anything else that the directions should reach gets `data-stop`.

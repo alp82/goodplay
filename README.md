@@ -65,7 +65,7 @@ npm run fingerprint -- status
 
 ## Games for your own taste
 
-Say on the page "For you", or on any cover, what you think of games you have played. Goodplay learns from their fingerprints what you go for, says so in plain words that you can correct, and finds games for you. What you say stays in your browser. You can save it as a file, open it elsewhere and forget everything. [`docs/taste.md`](docs/taste.md) explains how it works.
+Say on the page "For you", or on any cover, what you think of games you have played. Goodplay learns from their fingerprints what you go for, shows it in covers and in words that you can take out, and finds games for you. What you say stays in your browser. [`docs/taste.md`](docs/taste.md) explains how it works.
 
 ```sh
 npm run taste    # measures with invented players how well a taste finds games that were hidden from it
