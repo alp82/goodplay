@@ -853,10 +853,29 @@ html:has(.dock) {
   .own[data-view="rated"] > .save-them {
     grid-row: 2;
     justify-self: end;
+    align-self: start;
   }
   .own[data-view="rated"] > .save-them + .said-list {
     grid-row: 2;
     margin-top: 8px;
+  }
+  .own[data-view="rated"] > .save-them + .said-list > h2 {
+    margin-bottom: 26px;
+  }
+}
+/* On a phone the sentence breaks, so that the button can stay beside it. */
+@media (max-width: 760px) {
+  .save-them:not([data-quiet]) {
+    flex-wrap: nowrap;
+    justify-self: stretch;
+    justify-content: space-between;
+    line-height: 1.3;
+  }
+  .save-them .button {
+    flex: none;
+  }
+  .save-them[data-quiet] {
+    font-size: 0.875rem;
   }
 }
 
@@ -1710,6 +1729,16 @@ fieldset {
     white-space: normal;
   }
   .taste-add .long {
+    display: none;
+  }
+}
+/* All three names fit on the narrowest phone. How many games there are says the page itself. */
+@media (max-width: 389px) {
+  .views a {
+    padding: 0 4px;
+    font-size: min(0.875rem, 4vw);
+  }
+  .views small {
     display: none;
   }
 }

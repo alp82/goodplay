@@ -2409,6 +2409,22 @@ summary {
   }
 }
 
+/* Between a computer and a tablet the field gives way, so that the header stays one line. */
+@media (min-width: 1001px) and (max-width: 1160px) {
+  .site-header,
+  .site-header nav {
+    column-gap: 20px;
+  }
+  .site-header search {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 268px;
+  }
+  .search-form {
+    width: 100%;
+  }
+}
+
 @media (max-width: 1000px) {
   .site-header search {
     order: 1;
