@@ -159,6 +159,7 @@ function percent(share: number): string {
 }
 
 function printProgress({ version, games, answers, rank, costs, perHour, endsAt, writers, warnings, leftOut }: Progress): void {
+  const left = games.wanted - games.done;
   const share = games.wanted > 0 ? Math.floor((games.done / games.wanted) * 100) : 100;
   console.log(`Version ${version}
 Done      ${number(games.done)} of ${number(games.wanted)} games (${share}%), ${number(games.barelyKnown)} of them barely known
@@ -168,7 +169,7 @@ Refused   ${number(games.refused)} not corrected yet
 Clashing  ${number(games.forThirdWriter)} wait for a third writer
 Answers   ${number(answers.given)} of ${number(answers.wanted)}
 Speed     ${perHour === null ? "too few answers in the last hour to tell" : `${number(Math.round(perHour))} answers an hour`}
-Left      ${number(games.wanted - games.done)} games${games.done === games.wanted ? "" : `, ${endsAt === null ? "for an unknown time" : `${duration(endsAt)}, until ${endsAt.toString().slice(0, 21)}`}`}`);
+Left      ${number(left)} ${left === 1 ? "game" : "games"}${games.done === games.wanted ? "" : `, ${endsAt === null ? "for an unknown time" : `${duration(endsAt)}, until ${endsAt.toString().slice(0, 21)}`}`}`);
   printCosts(costs, answers.wanted - answers.given);
   if (writers.length === 0) return;
   console.log(`\n${"Writer".padEnd(20)}${["answers", "last hour", "in hand", "refused", "last seen"].map((title) => title.padStart(11)).join("")}`);

@@ -77,9 +77,7 @@ node cli/fingerprint.ts settle                                         # calcula
 node cli/fingerprint.ts status
 ```
 
-The table of efforts helps to choose one for the games that are left: the tokens for each answer, the same for the latest 200, and how much of the week's limit a thousand games take. The last one appears once the limit has moved by three points.
-
-It shows the games done, in work, refused and clashing, the speed of the last hour, the time left, and a line for each writer. At the end it names the choices that writers missed most in the list, ten of them or as many as `--words=50` says. Before that come writers whose latest 40 answers look careless:
+It shows the games done and left, the rank that was reached, the games in work, refused and clashing, the speed of the last hour, the time left, and a line for each writer. At the end it names the choices that writers missed most in the list, ten of them or as many as `--words=50` says. Before that come writers whose latest 40 answers look careless:
 
 - a quarter of them are nearly the same as another one
 - half of the scores are the same number
@@ -87,6 +85,8 @@ It shows the games done, in work, refused and clashing, the speed of the last ho
 - they barely know far more games than the others
 - they are much further off than usual on games that others judged too
 - they name one choice or more per answer that the list doesn't have
+
+The table of efforts helps to choose one for the games that are left: the tokens for each answer, the same for the latest 200, and how much of the week's limit a thousand games take. The last one appears once the limit has moved by three points.
 
 ## Keep it safe
 
