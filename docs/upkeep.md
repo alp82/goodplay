@@ -114,8 +114,10 @@ journalctl --user -u goodplay-site                     # one line for each reque
 A new version comes on with nobody turned away, and goes again the same way. The last three are kept.
 
 ```sh
-npm run build && systemctl --user reload goodplay-site
-npm run build -- back && systemctl --user reload goodplay-site
+npm run build
+systemctl --user reload goodplay-site
+
+npm run build -- back                                  # and the same reload
 ```
 
 A build changes nothing about a site that runs. The new server answers before the old one ends, and when the new one doesn't start, the old one goes on. A page that is still open from the old version finds its files.

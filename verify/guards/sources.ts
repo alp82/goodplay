@@ -18,6 +18,8 @@ const COLLECTORS = ["Q21039459", "Q150248", "Q40160", "Q131917281", "Q117190337"
 const REQUESTS_FROM = new Set([
   "core/igdb/client.ts", "core/steam/client.ts", "core/wikidata/client.ts", "core/wikipedia/client.ts",
   "app/taste/ask.ts", "app/components/feel/use-answer.ts",
+  // It is asked, and asks nobody.
+  "app/serve.ts",
   // Asks Steam whether it has written what somebody came back with, and nothing about games.
   "core/accounts/steam.ts",
   // Both ask our own server, about the account that somebody is signed in to.
@@ -33,6 +35,8 @@ const SITES = new Set([
   "query.wikidata.org", "www.wikidata.org", "en.wikipedia.org",
   "www.pcgamingwiki.com", "strategywiki.org", "www.humblebundle.com",
   "github.com", "www.w3.org",
+  // The rules of the pictures' owner, and the name of the format for search engines.
+  "www.twitch.tv", "www.sitemaps.org",
   // Signing in with Steam, and the names of its fields.
   "steamcommunity.com", "specs.openid.net",
   // Where a form may lead, for signing in with them.

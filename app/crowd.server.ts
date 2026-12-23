@@ -24,6 +24,9 @@ const PAGES: Limits = { longest: LONGEST, atOnce: 200, atWork: 16, forOne: 24, f
 /** A name that somebody types costs the database as much as five pages. So these have a line of their own, and leave it time for the others. */
 const SEARCHES: Limits = { longest: LONGEST, atOnce: 60, atWork: 4, forOne: 12, forOneAtWork: 2 };
 
+/** Lists of accounts and answers about a taste stand in lines of their own further on, which are fair to everybody (`turns.ts`, `crew.ts`). Here they only don't wait for ever. */
+const ELSEWHERE: Limits = { longest: LONGEST, atOnce: 200, atWork: 200, forOne: 200, forOneAtWork: 200 };
+
 const LATER = { "Retry-After": String(TRY_AGAIN_AFTER), "Cache-Control": "no-store" };
 const turnedAway = (status: 429 | 503) => data(null, { status, headers: LATER });
 
@@ -134,10 +137,14 @@ export class Crowd {
   }
 }
 
-const [pages, searches] = [new Crowd(PAGES), new Crowd(SEARCHES)];
+const [pages, searches, elsewhere] = [new Crowd(PAGES), new Crowd(SEARCHES), new Crowd(ELSEWHERE)];
 /** On this computer everybody has the same address, and nobody is a stranger. */
 const HERE = /^(127\.|unknown$|0:0:0$)/;
-const looksForName = ({ pathname, searchParams }: URL) => pathname === "/feel/suggest" || pathname === "/taste/named" || Boolean(searchParams.get("q"));
+
+function lineFor({ pathname, searchParams }: URL): Crowd {
+  if (pathname === "/taste/named" || searchParams.get("q")) return searches;
+  return pathname === "/account/list" || pathname.startsWith("/taste/") ? elsewhere : pages;
+}
 
 /** Around every page and every answer. A monitor always gets in, because it asks about exactly this. */
 export async function inTurn(request: Request, make: () => Promise<Response>): Promise<Response> {
@@ -145,7 +152,7 @@ export async function inTurn(request: Request, make: () => Promise<Response>): P
   if (url.pathname === "/health") return make();
   const network = networkOf(request.headers.get(NETWORK_HEADER));
   try {
-    return await (looksForName(url) ? searches : pages).serve(HERE.test(network) ? null : network, make, request.signal);
+    return await lineFor(url).serve(HERE.test(network) ? null : network, make, request.signal);
   } catch (error) {
     if (error instanceof NoPlace) return new Response(FULL, { status: error.status, headers: FULL_HEADERS });
     throw error;

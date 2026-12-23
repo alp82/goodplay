@@ -6,7 +6,8 @@ export const logLine = (line: string): void => console.log(`${new Date().toISOSt
 
 /** Names only the kind of error and its place in the code. What the error itself says can hold an address, or the games that somebody asked for. */
 export function logFailure(what: string, error: unknown): void {
-  console.error(`${new Date().toISOString()} ${what} failed: ${describeFailure(error)}`);
+  const why = describeFailure(error);
+  console.error(`${new Date().toISOString()} ${what} failed: ${why}`);
 }
 
 export const describeFailure = (error: unknown): string => (error instanceof Error ? [error.name, ...codeOf(error), ...placeOf(error)].join(" ") : "unknown error");
