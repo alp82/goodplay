@@ -28,13 +28,15 @@ let second: string;
 let round = 0;
 beforeEach(async () => {
   await sql`truncate fingerprint_lists, fingerprint_refusals restart identity cascade`;
+  now = new Date();
   round += 1;
   [first, second] = [join(folder, `first-${round}`), join(folder, `second-${round}`)];
   await Promise.all([mkdir(first), mkdir(second), writeFile(join(folder, "writer.md"), 'Answer with "version": "0.0.1-made-up".')]);
 });
 
-const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000);
-const inSeconds = (seconds: number) => inMinutes(seconds / 60);
+/** The clock of the runs. It stands still until a test moves it, so nothing depends on how fast the computer is. */
+let now: Date;
+const inMinutes = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
 const messages: string[] = [];
 function writers(more: Partial<RunnerSettings> = {}, stop = new AbortController()) {
   messages.length = 0;
@@ -42,15 +44,21 @@ function writers(more: Partial<RunnerSettings> = {}, stop = new AbortController(
   return runWriters(sql, {
     claude: join(import.meta.dirname, "../made-up/claude.mjs"), instructions: join(folder, "writer.md"), backups: join(folder, `backups-${round}`),
     accounts: [{ folder: first, from: new Date(0), until: end }], bands: readBands("low"), calls: 3, lastStart: end, end, retryMinutes: 5, ...more,
-  }, { guard, signal: stop.signal, log: (message) => messages.push(message), tick: 20 });
+  }, { guard, signal: stop.signal, log: (message) => messages.push(message), clock: () => now, tick: 20 });
 }
+/** Long enough for every slot to look around a few times. */
+const aFewTicks = () => new Promise((resolve) => setTimeout(resolve, 200));
+/** Later calls than the first so many wait in the middle, until the account is let go. */
+const hold = (account: string, after: number) => writeFile(join(account, "hold"), String(after));
+const letGo = (account: string) => rm(join(account, "hold"));
+const waitFor = (count: () => Promise<number>) => expect.poll(count, { timeout: 10_000, interval: 20 });
 const start = (games: number, twice = 0) => startList(sql, MADE_UP_DEFINITION, { games, twice });
 const callsOf = async (account: string) =>
   (await readFile(join(account, "calls.jsonl"), "utf8").catch(() => "")).split("\n").filter(Boolean)
     .map((line) => JSON.parse(line) as { game: number; model: string; effort: string; isCorrection: boolean; prompt: string; variables: string[] });
 const answers = () => sql<{ writer: string; position: number }[]>`
   select a.writer, q.position from fingerprint_answers a join fingerprint_queue q using (version, game_id) order by q.position, a.writer`;
-const inHands = async () => (await sql`select from fingerprint_handouts h where due_at > now() and not exists (
+const inHands = async () => (await sql`select from fingerprint_handouts h where due_at > ${now} and not exists (
   select from fingerprint_answers a where a.game_id = h.game_id and a.writer = h.writer)`).length;
 
 describe("a run", () => {
@@ -99,12 +107,13 @@ describe("a run", () => {
 
   test("goes on with another effort, and asks for nothing again that has its answer", async () => {
     await start(6);
-    await writeFile(join(first, "slow"), "300");
+    await hold(first, 2);
     const stop = new AbortController();
     const run = writers({ bands: readBands("xhigh:5,low"), calls: 2 }, stop);
-    await expect.poll(async () => (await answers()).length, { timeout: 10_000 }).toBeGreaterThan(1);
+    await waitFor(async () => (await answers()).length).toBe(2);
     stop.abort();
     await run;
+    await letGo(first);
     const before = await answers();
     expect((await writers({ bands: readBands("high"), calls: 2 })).stored).toBe(6 - before.length);
     const after = await answers();
@@ -153,7 +162,12 @@ describe("limits and times", () => {
   test("at the limit of the account one call finds out, and nobody else tries", async () => {
     await start(8);
     await writeFile(join(first, "limit"), "");
-    const run = writers({ lastStart: inSeconds(1.5), end: inSeconds(3) });
+    const end = inMinutes(4);
+    const run = writers({ retryMinutes: 5, lastStart: end, end });
+    await expect.poll(() => messages.some((message) => message.includes("the account is at its limit")), { timeout: 10_000 }).toBe(true);
+    now = inMinutes(3);
+    await aFewTicks();
+    now = end;
     expect(await run).toMatchObject({ stored: 0, failed: 0 });
     expect(await callsOf(first)).toHaveLength(1);
     expect(messages.some((message) => message.includes("the account is at its limit (You've hit your weekly limit"))).toBe(true);
@@ -162,27 +176,34 @@ describe("limits and times", () => {
 
   test("the second account takes over, also from one at its limit, and calls that are still open are stopped", async () => {
     await start(6);
-    await writeFile(join(first, "slow"), "60000");
-    const [change, until, end] = [inSeconds(1), inSeconds(2), inMinutes(5)];
-    const summary = await writers({ end, accounts: [{ folder: first, from: new Date(0), until }, { folder: second, from: change, until: end }] });
-    expect(summary).toMatchObject({ stored: 6, stopped: 1, failed: 0 });
+    await hold(first, 0);
+    const [change, until, end] = [inMinutes(1), inMinutes(2), inMinutes(5)];
+    const run = writers({ end, accounts: [{ folder: first, from: new Date(0), until }, { folder: second, from: change, until: end }] });
+    await waitFor(async () => (await callsOf(first)).length).toBe(1);
+    now = change;
+    await waitFor(async () => (await callsOf(second)).length).toBeGreaterThan(0);
+    now = until;
+    expect(await run).toMatchObject({ stored: 6, stopped: 1, failed: 0 });
     expect(await callsOf(first)).toHaveLength(1);
     expect(await callsOf(second)).toHaveLength(6);
   });
 
   test("the second account pauses when most of its week is used: open calls finish, and new ones start at the given time", async () => {
     await start(8);
-    await writeFile(join(second, "slow"), "400");
-    const [end, until] = [inMinutes(5), inSeconds(4)];
+    await hold(second, 1);
+    const [end, until] = [inMinutes(5), inMinutes(4)];
     const run = writers({ end, accounts: [{ folder: first, from: new Date(0), until: new Date(1) }, { folder: second, from: new Date(1), until: end, pause: { at: 85, until } }] });
     // The first call goes alone. Once the others are on their way, the share is reached.
-    await expect.poll(async () => (await callsOf(second)).length, { timeout: 10_000, interval: 20 }).toBe(4);
+    await waitFor(async () => (await callsOf(second)).length).toBe(4);
     await writeFile(join(second, "week"), "0.85");
-    await expect.poll(async () => (await answers()).length, { timeout: 10_000 }).toBe(4);
-    while (new Date() < new Date(until.getTime() - 200)) await new Promise((resolve) => setTimeout(resolve, 50));
+    await letGo(second);
+    await waitFor(async () => (await answers()).length).toBe(4);
+    await waitFor(inHands).toBe(0);
+    now = inMinutes(3);
+    await aFewTicks();
     expect(await callsOf(second)).toHaveLength(4);
-    expect(await inHands()).toBe(0);
     expect(messages.filter((message) => message.includes("85% of the week. No new calls until"))).toHaveLength(1);
+    now = until;
     expect(await run).toMatchObject({ stored: 8, failed: 0, stopped: 0 });
     expect(messages.at(-1)).toContain("Nothing is left.");
   });
@@ -204,35 +225,40 @@ describe("limits and times", () => {
 
   test("nothing starts after the last start, and what still runs at the end is stopped", async () => {
     await start(6);
-    await writeFile(join(first, "slow"), "60000");
-    const began = Date.now();
-    const summary = await writers({ lastStart: inSeconds(1), end: inSeconds(2) });
-    expect(summary).toMatchObject({ stored: 0, stopped: 1 });
-    expect(Date.now() - began).toBeLessThan(8000);
+    await hold(first, 1);
+    const [lastStart, end] = [inMinutes(1), inMinutes(2)];
+    const run = writers({ lastStart, end });
+    // The first one goes alone, and then three are on their way.
+    await waitFor(async () => (await callsOf(first)).length).toBe(4);
+    now = lastStart;
+    await aFewTicks();
+    now = end;
+    expect(await run).toMatchObject({ stored: 1, stopped: 3 });
     expect(await inHands()).toBe(0);
     expect(messages.at(-1)).toContain("The time is over.");
-    expect(await writers({ lastStart: inSeconds(-60), end: inSeconds(-30) })).toMatchObject({ stored: 0, stopped: 0 });
-    expect(await callsOf(first)).toHaveLength(1);
+    expect(await writers({ lastStart: inMinutes(-2), end: inMinutes(-1) })).toMatchObject({ stored: 0, stopped: 0 });
+    expect(await callsOf(first)).toHaveLength(4);
   });
 
   test("stopped by hand, it gives the games back, and the next run goes on", async () => {
     await start(6);
-    await writeFile(join(first, "slow"), "300");
+    await hold(first, 1);
     const stop = new AbortController();
     const run = writers({}, stop);
-    await expect.poll(async () => (await answers()).length, { timeout: 10_000 }).toBeGreaterThan(0);
+    await waitFor(async () => (await callsOf(first)).length).toBe(4);
     stop.abort();
-    const { stored } = await run;
+    expect(await run).toMatchObject({ stored: 1, stopped: 3 });
     expect(await inHands()).toBe(0);
-    expect((await writers()).stored).toBe(6 - stored);
+    await letGo(first);
+    expect((await writers()).stored).toBe(5);
   });
 });
 
 test("it refuses to start twice, or with instructions for another list", async () => {
   await start(3);
-  await writeFile(join(first, "slow"), "500");
+  await hold(first, 0);
   const run = writers();
-  await expect.poll(async () => (await callsOf(first)).length, { timeout: 10_000 }).toBeGreaterThan(0);
+  await waitFor(async () => (await callsOf(first)).length).toBe(1);
   const other = connect(withDatabase(databaseUrl(), sql.options.database!), { max: 1 });
   const settings: RunnerSettings = {
     claude: "/bin/false", instructions: join(folder, "writer.md"), accounts: [], bands: readBands("low"), calls: 1, lastStart: inMinutes(1), end: inMinutes(1), backups: join(folder, "none"), retryMinutes: 5,
@@ -242,6 +268,7 @@ test("it refuses to start twice, or with instructions for another list", async (
   await writeFile(join(folder, "old.md"), '"version": "0.0.0"');
   await expect(runWriters(sql, { ...settings, instructions: join(folder, "old.md") }, surroundings)).rejects.toThrow("not for version 0.0.1-made-up");
   await other.end();
+  await letGo(first);
   expect(await run).toMatchObject({ stored: 3 });
 });
 

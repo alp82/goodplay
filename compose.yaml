@@ -38,5 +38,37 @@ services:
       timeout: 3s
       retries: 30
 
+  # For tests only: in memory, gone when it stops, and with room for several runs at once.
+  # So a test never waits for the catalog's disk, and never takes a connection from it.
+  test-db:
+    image: postgres:18-trixie
+    environment:
+      POSTGRES_USER: goodplay
+      POSTGRES_PASSWORD: goodplay
+      POSTGRES_DB: goodplay
+      POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8 --encoding=UTF8
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - max_connections=300
+    ports:
+      - "127.0.0.1:15474:5432"
+    tmpfs:
+      - /var/lib/postgresql:size=2g
+    shm_size: 256mb
+    cpus: 4
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U goodplay -d goodplay -h 127.0.0.1"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
 volumes:
   data:
