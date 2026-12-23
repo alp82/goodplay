@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import { SITE } from "../core/db/rights.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const compose = read("ops/online/compose.yaml");
@@ -45,6 +46,19 @@ describe("the public server", () => {
     const lines = read(".dockerignore").split("\n").filter((line) => line && !line.startsWith("#"));
     expect(lines[0]).toBe("*");
     expect(lines.filter((line) => /env|secret|online$|backups/.test(line))).toEqual([]);
+  });
+
+  test("asks its tables as the superuser nowhere, and gives each part a login of its own", () => {
+    const script = read("ops/online/online.sh");
+    const asSuperuser = script.split("\n").filter((line) => line.includes("--username goodplay "));
+    // For the logins, and for an empty database.
+    expect(asSuperuser.map((line) => /--dbname (\w+)/.exec(line)?.[1])).toEqual(["postgres", "postgres"]);
+    expect(script).not.toContain("postgres://goodplay:");
+    const roles = read("ops/online/roles.sql");
+    for (const role of [SITE, "goodplay_owner"]) {
+      expect(roles).toContain(`alter role ${role} login nosuperuser nocreatedb nocreaterole noreplication nobypassrls password`);
+      expect(script).toContain(`postgres://${role}:%s@db:5432/goodplay`);
+    }
   });
 
   test("has a script that the shell can read, with every action explained", () => {
