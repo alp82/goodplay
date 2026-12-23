@@ -25,7 +25,7 @@ Above every wall someone can pick whose scores count. It is both until they do. 
 
 ## The scene behind a game's page
 
-A game's page stands in front of its own wide picture. [`core/igdb/scene.ts`](../core/igdb/scene.ts) picks it: key art without a logo, then a banner of Steam's library, then one of several artworks, then a screenshot. It explains why, with numbers from looking at 180 pictures. On 23 December 2026, 203,977 of the 355,991 listed games had one, and nearly every known game did.
+A game's page stands in front of its own wide picture. [`core/igdb/scene.ts`](../core/igdb/scene.ts) picks it: key art without a logo, then a banner of Steam's library, then one of several artworks, then a screenshot. It explains why, with numbers from looking at 180 pictures. On 23 December 2026, 203,977 of the 355,991 listed games had one: 4,072 of the 4,800 with a combined score, and 1,686 of the 2,000 most popular.
 
 - **The picture is bright where nothing stands on it**: above and around the cover. Below the words lies a shade that was measured on a white picture, so that text has at least 4.5 to 1 there, and more on every other one. Measure again when you change the shade or move words.
 - **Without a picture** the page has the glow of its cover and a larger cover. That is a page of its own and not a hole where something is missing.

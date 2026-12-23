@@ -49,7 +49,7 @@ export interface GamePage {
     type: string | null;
     status: string | null;
     alternativeNames: string[];
-    /** The wide picture that its page stands in front of. About one listed game in four has none. */
+    /** The wide picture that its page stands in front of. About four listed games in ten have none, mostly ones that nobody rated. */
     scene: Scene | null;
   };
   sources: SourceScore[];
