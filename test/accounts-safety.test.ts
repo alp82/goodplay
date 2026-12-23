@@ -184,6 +184,19 @@ describe("another site", () => {
     }
   });
 
+  test("can't use the number of an answer again, even when Steam confirms it", async () => {
+    site.ways.nonce = `${new Date().toISOString().slice(0, 19)}Zused-once`;
+    try {
+      const [one, two] = [site.browser(), site.browser()];
+      await one.comeWith("steam", { id: newNumber() });
+      expect(await one.account()).not.toBeNull();
+      expect(await two.comeWith("steam", { id: newNumber() })).toContain("problem=failed");
+      expect(await two.account()).toBeNull();
+    } finally {
+      site.ways.nonce = null;
+    }
+  });
+
   test.each([
     "https://elsewhere.example", "//elsewhere.example", "/\\elsewhere.example", "\\\\elsewhere.example", "/\t/elsewhere.example", "/%09/elsewhere.example/..//x", "javascript:alert(1)", "http:elsewhere.example", "/..//elsewhere.example", "/.//elsewhere.example",
   ])("is never where somebody ends up after signing in (%s)", async (to) => {

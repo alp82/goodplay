@@ -123,7 +123,7 @@ The four words stand by the cover, and below them how well the game fits, in wor
 
 - **The covers beside the form are the ones an account is for.** Somebody who has said something about games sees their own, loved ones first and with a heart, and the headline is "Save your 12 games". Everybody else sees well-known games. On a phone they are one row above the form.
 - **What takes one press comes first.** Then the address with "Email me a link", and a password only for whoever asks for one. The way that was used last in this browser says "Last time".
-- **"Check your mail" is a state of the same page**, and offers to open the mailbox when the address tells which one it is. Opening the link in another tab brings this one along.
+- **"Check your mail" is a state of the same page**, and offers to open the mailbox when the address tells which one it is. Opening the link in another tab brings this one along. Opened somewhere else, the link leads to a page of the same kind, with the address and one button.
 - **Being signed in is quiet:** the pill "Sign in" in the header becomes a round button with a person, and the note at the lower edge says that the games are in the account now.
 - **The account** lists every way with one button each. Signing out needs no question, because nothing is lost by it. Deleting asks once, in its place.
 

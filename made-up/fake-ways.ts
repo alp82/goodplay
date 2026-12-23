@@ -23,6 +23,8 @@ export interface FakeWays {
   asked: string[];
   /** Changes what Steam sends the browser back with, as somebody could who wants to deceive us. */
   forge: ((answer: URLSearchParams) => void) | null;
+  /** What Steam numbers its answers with, instead of the time and something random. */
+  nonce: string | null;
   /** Goes where a person's browser would go, and gives the address that they come back to. */
   visit(address: string): string;
   /** Asks this server instead of the real ones, for everything that this program fetches. Gives the way back. */
@@ -61,7 +63,7 @@ export async function startFakeWays(secrets: { clientId: string; clientSecret: s
     const somebody = `https://steamcommunity.com/openid/id/${id}`;
     const fields: Record<string, string> = {
       ns: OPENID, mode: "id_res", op_endpoint: "https://steamcommunity.com/openid/login", claimed_id: somebody, identity: somebody,
-      return_to: query.get("openid.return_to")!, response_nonce: `${new Date().toISOString().slice(0, 19)}Z${secret()}`, assoc_handle: "1234567890",
+      return_to: query.get("openid.return_to")!, response_nonce: fake.nonce ?? `${new Date().toISOString().slice(0, 19)}Z${secret()}`, assoc_handle: "1234567890",
       signed: "signed,op_endpoint,claimed_id,identity,return_to,response_nonce,assoc_handle",
     };
     const sig = secret();
@@ -114,6 +116,7 @@ export async function startFakeWays(secrets: { clientId: string; clientSecret: s
     visitor: null,
     asked: [],
     forge: null,
+    nonce: null,
     visit: (address) => {
       const { hostname, searchParams } = new URL(address);
       return comeBack(hostname, searchParams);

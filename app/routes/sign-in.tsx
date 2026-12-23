@@ -3,15 +3,15 @@ import { data, Form, Link, redirect, useLocation, useNavigate, useNavigation, us
 import { isPassword } from "../../core/accounts/accounts.ts";
 import { LONGEST_PASSWORD, SHORTEST_PASSWORD } from "../../core/accounts/auth.ts";
 import { OUTSIDE_WAYS, type OutsideWay } from "../../core/accounts/ways.ts";
-import { firstTable } from "../taste/answers.server.ts";
 import { accountsFor, callerOf, hasSession, isFromHere, own, report } from "../account/accounts.server";
+import { coversFor } from "../account/covers.server.ts";
 import { useSignedIn } from "../account/keep.ts";
 import { pathWithin } from "../account/path.ts";
 import { lastWay, noteWay } from "../account/last-way.ts";
 import { games, inMinutes, mailboxOf, OUTSIDE_NAMES, PROBLEMS } from "../account/words.ts";
 import { Field, PasswordField } from "../components/account/field";
 import { Logo } from "../components/account/logos";
-import { OwnShelf, SHELF } from "../components/account/shelf";
+import { OwnShelf } from "../components/account/shelf";
 import { Icon } from "../components/icons";
 import { sql } from "../database.server";
 import { useIsHere, useTaste } from "../taste/store.ts";
@@ -27,8 +27,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     const { somebody } = await accounts.who(callerOf(request));
     if (somebody) return redirect(pathWithin(url.searchParams.get("to")), { headers: own() });
   }
-  const covers = (await firstTable(sql, SHELF)).map(({ id, name, coverImageId }) => ({ id, name, coverImageId }));
-  return data({ ways: accounts.ways, covers, shortest: SHORTEST_PASSWORD, longest: LONGEST_PASSWORD });
+  return data({ ways: accounts.ways, covers: await coversFor(sql), shortest: SHORTEST_PASSWORD, longest: LONGEST_PASSWORD });
 }
 
 /** What is here is about one person, or about a link that only they have. */
@@ -251,7 +250,11 @@ function CheckMail({ email, again }: { email: string; /** What to ask for once m
   const { pathname, search } = useLocation();
   const head = useRef<HTMLHeadingElement>(null);
   const [left, setLeft] = useState(NEXT_LINK);
-  useEffect(() => head.current!.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    head.current!.focus({ preventScroll: true });
+    // On a phone the button that led here stands further down.
+    scrollTo(0, 0);
+  }, []);
   useEffect(() => {
     const timer = setInterval(() => setLeft((seconds) => Math.max(0, seconds - 1)), 1000);
     return () => clearInterval(timer);

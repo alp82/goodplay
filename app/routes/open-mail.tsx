@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { data, Link, redirect, useFetcher } from "react-router";
+import { data, Link, redirect, useFetcher, useRouteLoaderData } from "react-router";
 import type { Opened } from "../../core/accounts/accounts.ts";
 import { LONGEST_PASSWORD, SHORTEST_PASSWORD } from "../../core/accounts/auth.ts";
 import { accountsFor, callerOf, isFromHere, own, report } from "../account/accounts.server";
+import { coversFor } from "../account/covers.server.ts";
+import { useSignedIn } from "../account/keep.ts";
 import { noteWay } from "../account/last-way.ts";
 import { inMinutes } from "../account/words.ts";
 import { PasswordField } from "../components/account/field";
+import { OwnShelf } from "../components/account/shelf";
 import { Mark } from "../components/icons";
+import { sql } from "../database.server";
+import type { loader as rootLoader } from "../root";
+import { useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/open-mail";
 import "../account.css";
 
@@ -15,9 +21,9 @@ import "../account.css";
  * browser never sends. So no log has it, and a mail program that looks at the
  * link ahead of its reader uses nothing up. Only this page reads it.
  */
-export function loader({ request }: Route.LoaderArgs) {
+export async function loader({ request }: Route.LoaderArgs) {
   if (!accountsFor(request)) throw data(null, { status: 404 });
-  return { shortest: SHORTEST_PASSWORD, longest: LONGEST_PASSWORD };
+  return { covers: await coversFor(sql), shortest: SHORTEST_PASSWORD, longest: LONGEST_PASSWORD };
 }
 
 /** What is here is about one person, or about a link that only they have. */
@@ -49,6 +55,7 @@ export default function OpenMail({ loaderData, actionData }: Route.ComponentProp
   const { data: later, state, submit } = useFetcher<Answer>();
   const answer = later ?? (actionData as Answer | undefined);
   const [token, setToken] = useState<string | null>(null);
+  const taste = useTaste();
   const hasAsked = useRef(false);
 
   const open = useCallback((form: FormData) => void submit(form, { method: "post", action: "/sign-in/mail" }), [submit]);
@@ -66,10 +73,12 @@ export default function OpenMail({ loaderData, actionData }: Route.ComponentProp
 
   const isBusy = state !== "idle" || !answer;
   return (
-    <main id="content" className="sign sign-alone">
+    <main id="content" className={answer ? "sign" : "sign sign-alone"}>
       <title>Signing in - Goodplay</title>
       <meta name="robots" content="noindex" />
       <meta name="referrer" content="no-referrer" />
+      {/* In the browser that asked for the link this page is gone at once, so nothing begins to hang before the answer. */}
+      {answer && <OwnShelf form={taste.form} others={loaderData.covers} />}
       <div className="sign-desk" aria-busy={isBusy}>
         {!answer ? (
           <p className="sign-opening" data-loading="">
@@ -113,8 +122,11 @@ export default function OpenMail({ loaderData, actionData }: Route.ComponentProp
 }
 
 function Refused({ answer }: { answer: Exclude<Answer, { is: "ask" }> }) {
+  const signedIn = useSignedIn(useRouteLoaderData<typeof rootLoader>("root"));
   const [head, text, to, button] = {
-    gone: ["This link is used up", "Each one works once, and for half an hour.", "/sign-in", "Get a new one"],
+    gone: signedIn
+      ? ["This link is used up", "You’re signed in already.", "/for-you", "To your games"]
+      : ["This link is used up", "Each one works once, and for half an hour.", "/sign-in", "Get a new one"],
     elsewhere: ["Sign in first", "Then open the link again, and the address is yours.", "/sign-in", "Sign in"],
     taken: ["That address is taken", "It already has a Goodplay account of its own.", "/account", "Back to your account"],
     wait: ["That was a lot of tries", answer.is === "wait" ? `Open the link again ${inMinutes(answer.wait)}.` : "", "/", "To the games"],
