@@ -1,3 +1,4 @@
+import { lastOverLimit } from "../audit/index.ts";
 import type { Queryable } from "../db/client.ts";
 import { missingFingerprints } from "../fingerprint/missing.ts";
 import { readOrigin } from "../igdb/store.ts";
@@ -23,7 +24,11 @@ export async function readProblems(sql: Queryable, now = new Date()): Promise<Pr
   if (origin === "made-up") return [];
   const [{ first }] = await sql<[{ first: Date | null }]>`select min(started_at) as first from upkeep_runs`;
   if (!first) return [{ what: "Upkeep has never run on this database.", todo: "Start it with: npm run upkeep. docs/upkeep.md says how it runs by itself." }];
-  return (await readSteps(sql)).flatMap((state) => problemOf(state, first, now) ?? []);
+  const tooMany = (await lastOverLimit(sql)).map(({ says, count, most }) => ({
+    what: `${says}: ${count.toLocaleString("en")}, and at most ${most.toLocaleString("en")} are fine.`,
+    todo: "npm run audit shows which. docs/catalog-quality.md says how to mend them.",
+  }));
+  return [...(await readSteps(sql)).flatMap((state) => problemOf(state, first, now) ?? []), ...tooMany];
 }
 
 function problemOf({ step, lastDone, failures, killed, last, pausedUntil }: StepState, firstRun: Date, now: Date): Problem | null {
@@ -71,6 +76,8 @@ async function describeStep(sql: Queryable, state: StepState, now: Date): Promis
   async function detailsOf(): Promise<string> {
     if (failures > 0) return `failed ${failures === 1 ? "once" : `${failures} times`}: ${last?.error ?? ""}`;
     if (step === "steam") return describeSteam(sql, now);
+    // Somebody may have run it by hand since.
+    if (step === "audit") return lastDone ? `${(await lastOverLimit(sql)).length} above their limit` : "";
     const shown = Object.entries(counts).filter(([what]) => step !== "rebuild" || SHOWN_OF_REBUILD.includes(what));
     return shown.map(([what, many]) => `${many.toLocaleString("en")} ${what}`).join(", ");
   }

@@ -2,6 +2,7 @@ import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { beforeEach, describe, expect, test } from "vitest";
 import { LOCK, withLock } from "../core/db/locks.ts";
+import { keepAudit, lastOverLimit, runAudit } from "../core/audit/index.ts";
 import { importChanges } from "../core/igdb/import.ts";
 import { pauseAfter } from "../core/upkeep/schedule.ts";
 import { describeStatus, readProblems } from "../core/upkeep/status.ts";
@@ -188,6 +189,49 @@ describe("numbers that look wrong", () => {
   });
 });
 
+describe("the audit", () => {
+  /** The audit looks for real games. None of the made-up ones is among them, so it always finds too many missing. */
+  async function realWorld() {
+    const world = await upkeepWorld(sql);
+    return { ...world, run: () => world.run({ sources: { ...madeUpSources(world.urls), origin: "igdb" } }) };
+  }
+  const audits = async () => (await sql`select from audits`).length;
+
+  test("follows each rebuild, and doesn't start again while nothing has changed", async () => {
+    const { run, pass } = await realWorld();
+    expect(stepsOf(await run())).toEqual(["backup", "full", "wikidata", "rebuild", "audit", "steam", "tidy"]);
+    pass(HOUR);
+    expect(await run()).toMatchObject({ state: "done", steps: [] });
+    expect(await audits()).toBe(1);
+    pass(5 * HOUR);
+    expect(stepsOf(await run()).filter((step) => step !== "steam")).toEqual(["changes", "rebuild", "audit"]);
+    expect(await audits()).toBe(2);
+  });
+
+  test("that counts too many of something says so, stops nothing, and is content once there are fewer", async () => {
+    const { run, now } = await realWorld();
+    const report = await run();
+    expect(report).toMatchObject({ state: "done", steps: expect.arrayContaining([expect.objectContaining({ step: "audit", state: "done", error: null })]) });
+    expect(await listed()).toBeGreaterThan(20);
+    const { ok, lines } = await describeStatus(sql, now());
+    expect(ok).toBe(false);
+    expect(lines).toContainEqual(expect.stringMatching(/^Audit\s+0 min ago\s+nothing to do\s+\d+ above their limit$/));
+    expect(lines).toContainEqual(expect.stringMatching(/^! Famous games that are missing or wrong: \d+, and at most 10 are fine\./));
+
+    // Somebody mends it and runs the audit by hand.
+    const audit = await runAudit(sql, now());
+    await keepAudit(sql, { ...audit, lines: audit.lines.map((line) => ({ ...line, count: line.most })) }, now());
+    expect(await lastOverLimit(sql)).toEqual([]);
+    expect(await readProblems(sql, now())).toEqual([]);
+  });
+
+  test("has nothing to do in a made-up catalog", async () => {
+    const { run } = await upkeepWorld(sql);
+    expect(stepsOf(await run())).not.toContain("audit");
+    expect(await audits()).toBe(0);
+  });
+});
+
 describe("several at once", () => {
   test("of two runs only one works", async () => {
     const { run, igdb } = await upkeepWorld(sql);
@@ -232,11 +276,11 @@ describe("the status", () => {
     pass(5 * HOUR);
     const { ok, lines } = await asReal(() => describeStatus(sql, now()));
     expect(ok).toBe(true);
-    expect(lines).toHaveLength(9);
+    expect(lines).toHaveLength(10);
     expect(lines[0]).toBe("All is well.");
     expect(lines[2]).toMatch(/^IGDB, everything\s+5 h ago\s+next in 7 days\s+0 gone, 39 stored, \d+ requests$/);
-    expect(lines[7]).toMatch(/^Steam totals\s+5 h ago\s+nothing to do\s+17 games, 0 due, oldest total 5 h ago$/);
-    expect(lines[8]).toMatch(/^Last run\s+5 h ago\s+done, 6 steps/);
+    expect(lines[8]).toMatch(/^Steam totals\s+5 h ago\s+nothing to do\s+17 games, 0 due, oldest total 5 h ago$/);
+    expect(lines[9]).toMatch(/^Last run\s+5 h ago\s+done, 6 steps/);
   });
 
   test("says that upkeep never ran, and later that it stopped running", async () => {

@@ -95,6 +95,6 @@ function versionOfCatalog(): string {
 export async function emptyDatabase(sql: Database): Promise<void> {
   await sql`
     truncate catalog_origin, terms, games, imports, steam_checks, score_models, wikidata_items, wikidata_lists,
-      fingerprint_lists, fingerprint_refusals, steam_calls, upkeep_runs
+      fingerprint_lists, fingerprint_refusals, steam_calls, upkeep_runs, audits
     restart identity cascade`;
 }
