@@ -77,6 +77,7 @@ Below a failed row stands every place, and how to mend it. More about some:
 | `Picture: …` below `browser` | That is what stood on the screen. The line after it runs that test alone |
 | `Tab never comes to …`, `… doesn't show that it has the focus` | Look at it with the keyboard alone. `:focus-visible` in `app/app.css` draws the frame, so something takes it away or covers it |
 | `The browsers that look at the pages aren't on this computer` | `npx playwright install chromium firefox webkit` |
+| `outside of any test: …` | A program died, or an error came when nobody waited for it any more. The place below says where |
 | A test that fails only sometimes | Find what it waits for. A test never sleeps: `steppedClock` in `test/support/world.ts` is a clock that it moves itself |
 
 ## Limits that only get better

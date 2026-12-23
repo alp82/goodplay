@@ -10,6 +10,8 @@ export default defineConfig({
     globalSetup: "test/support/leftovers.ts",
     // Every file that needs a database makes its own on that server.
     maxWorkers: Math.min(6, availableParallelism()),
+    // A message names what was there, and not only how much of it.
+    chaiConfig: { truncateThreshold: 1_000 },
     testTimeout: 20_000,
     hookTimeout: 30_000,
   },
