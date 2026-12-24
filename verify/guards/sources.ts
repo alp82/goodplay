@@ -20,7 +20,7 @@ const COLLECTORS = ["Q21039459", "Q150248", "Q40160", "Q131917281", "Q117190337"
 const REQUESTS_FROM = new Set([
   ...sourceIds.map((id) => `core/${id}/client.ts`),
   "core/pictures/client.ts",
-  "app/taste/ask.ts", "app/components/feel/use-answer.ts",
+  "app/taste/ask.ts", "app/components/feel/use-answer.ts", "app/planet/bring.ts",
   // They are asked, and ask nobody.
   "app/serve.ts", "app/account/visitor.ts",
   // Asks Steam whether it has written what somebody came back with, and nothing about games.

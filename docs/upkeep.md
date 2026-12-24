@@ -23,7 +23,7 @@ npm run upkeep -- restore              # puts the newest backups into a database
 | `roll-call` | day | Games that are gone, and those that changed without a new date | 4 minutes |
 | `wikidata` | 3 days | Items with a new version | 2 minutes, and 30 the first time |
 | `wikipedia` | week | Critics' scores from articles with a new version | 4 minutes and more, and 45 the first time |
-| `rebuild` | after news, at least daily | Matches, scores, search, catalog and similar games | 5 minutes |
+| `rebuild` | after news, at least daily | Matches, scores, search, catalog, similar games, and places on the planet for new ones | 5 minutes. The first planet takes 1 more |
 | `audit` | after each rebuild | Whether anything is wrong with more games than its limit allows ([the audit](catalog-quality.md#the-audit)) | 16 seconds |
 | `steam` | see below | Review totals | 100 games a minute |
 | `tidy` | week | Of old values the last of each month, once they are older than 90 days | 1 minute |
@@ -133,6 +133,16 @@ Covers and wide pictures come from the site itself. It fetches each one from IGD
 - **It costs a page no time.** Measured on 23 December 2026 with the 51 covers of the start page: all of them are there after 0.1 s, after 0.3 s when IGDB has to be asked first, and it was 0.35 s when browsers asked IGDB themselves. The site hands out 6,000 a second.
 - **While IGDB is away** the pictures in it still come, and the others look like games without a cover.
 - **A file's own two times say everything about it:** it was read last when somebody asked for it, and written last when IGDB still had it. After 25 days IGDB is asked again.
+
+### Its planet
+
+Rebuilds give every game with a fingerprint and a cover a place on the planet behind "All games", and the site packs their covers into sheets by itself. Nobody has to start anything.
+
+- **A game keeps its place.** A new one gets a free cell beside those that it is most like, and there are always about a fifth more cells than games: a large cover gives three away when they are needed. When these run out, the planet grows by four rings and everybody moves along, half of them by one cover and nearly all by less than three. Measured on 23 December 2026: a planet of 17,000 games took in 2,500 more without moving anybody, and then grew once for the next 850.
+- **Its places are in the daily backup**, because a new planet would be another one. Whoever wants that empties the three tables `planet`, `planet_regions` and `planet_places`, and the next rebuild makes it.
+- **The site looks every five minutes** whether games or covers have changed, and makes only the sheets that show them. For the first planet it needs 20,400 covers that nobody has asked for, 14 a second, so that visitors still get theirs. That takes about 25 minutes, and the part that people see first is done first.
+- **Until then nothing is missing.** Without a planet "All games" is the list, and a cover that hasn't come is a plain color. New sheets are shown every 45 seconds.
+- **The folder `planet/`, or `GOODPLAY_PLANET`, can be deleted at any time.** It comes again from `pictures/`. Sheets that nothing shows any more stay for a day.
 
 ## Backups
 

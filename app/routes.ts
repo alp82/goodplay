@@ -25,4 +25,5 @@ export default [
   route("sitemap.xml", "routes/sitemap.ts"),
   route("health", "routes/health.ts"),
   route("pictures/:size/:file", "routes/picture.ts"),
+  route("planet/*", "routes/planet.ts"),
 ] satisfies RouteConfig;

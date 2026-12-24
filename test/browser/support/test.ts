@@ -14,6 +14,8 @@ export type { Page } from "@playwright/test";
 interface Options {
   /** A phone in the hand instead of a window on a computer. */
   phone: boolean;
+  /** On the site whose games make a planet. The other one has too few. */
+  planet: boolean;
   /** Games that this visitor has said something about, by their number. */
   said: Partial<Record<"loved" | "fine" | "no" | "want", number[]>>;
 }
@@ -43,8 +45,8 @@ const NETWORK_CHANGED = /ERR_NETWORK_CHANGED/;
 /** Lies in the folder of a try that this happened to. */
 const NOTE = "network-changed";
 
-/** Firefox says the first about being driven by a program. The second comes only where a page takes seconds, so it tells of a busy computer. */
-const NOT_OURS = /execution of microtasks on this page was reordered|was preloaded using link preload but not used within a few seconds/;
+/** Firefox says the first about being driven by a program. The second comes only where a page takes seconds, so it tells of a busy computer. The third is about a computer without a graphics card, where Chromium has to read back what WebGL has drawn. */
+const NOT_OURS = /execution of microtasks on this page was reordered|was preloaded using link preload but not used within a few seconds|GPU stall due to ReadPixels/;
 
 function watch(context: BrowserContext, site: string): Trouble {
   const said: string[] = [];
@@ -79,15 +81,14 @@ const anyNetwork = () => `2001:db8:${randomBytes(2).toString("hex")}::1`;
 export const test = base.extend<Options & Tools>({
   phone: [false, { option: true }],
   said: [{}, { option: true }],
-  // Playwright reads from this pattern what a fixture needs, and this one needs nothing.
-  // oxlint-disable-next-line no-empty-pattern
-  baseURL: async ({}, use) => use(site().address),
+  planet: [false, { option: true }],
+  baseURL: async ({ planet }, use) => use(planet ? site().planet : site().address),
   viewport: async ({ phone }, use) => use(phone ? PHONE : WINDOW),
   hasTouch: async ({ phone }, use) => use(phone),
   // Firefox has no phone to offer. There it is a narrow window with a finger.
   isMobile: async ({ phone, browserName }, use) => use(phone && browserName !== "firefox"),
-  context: async ({ context, said, browserName }, use) => {
-    await prepare(context, browserName);
+  context: async ({ context, said, browserName, baseURL }, use) => {
+    await prepare(context, browserName, baseURL!);
     const games = Object.entries(said).flatMap(([verdict, ids]) => ids.map((id) => ({ id, verdict, at: 1 })));
     if (games.length > 0) {
       // Only once, so that what a test says later stays after a reload.
@@ -122,7 +123,7 @@ export const test = base.extend<Options & Tools>({
   stranger: async ({ browser, browserName, baseURL, trouble: _ }, use, info) => {
     const context = await browser.newContext({ baseURL: baseURL! });
     const trouble = watch(context, baseURL!);
-    await prepare(context, browserName);
+    await prepare(context, browserName, baseURL!);
     await use(await context.newPage());
     await context.close();
     judge(trouble, info);
@@ -139,8 +140,8 @@ function judge({ found }: Trouble, { outputDir, annotations }: TestInfo): void {
 }
 
 /** Draws the covers, because none of these games is real, and looks at what the page does from its first script on. */
-async function prepare(context: BrowserContext, browserName: string): Promise<void> {
-  const { address, files } = site();
+async function prepare(context: BrowserContext, browserName: string, address: string): Promise<void> {
+  const { files } = site();
   // What waits for a connection is lost when the network changes, and that is nearly always one of these. The other browsers ask the server.
   if (browserName === "chromium") await context.route(`${address}/assets/**`, (route) => route.fulfill({ path: join(files, new URL(route.request().url()).pathname) }));
   await context.route(`${address}${PICTURES}/**`, (route) => {

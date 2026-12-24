@@ -359,6 +359,72 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `TURNS_APART` | 2 | Turns that a question waits for each one that its network has here already. A network with every place gets each second turn while others ask | crew |
 | `ROOM_FOR_PASSING_THINGS` | 12 | Megabytes of a worker's memory for what it needs only for a moment. With what Node gives by itself, it takes 100 MB more and is no faster | load |
 
+## The planet
+
+### `core/planet/rebuild.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ENOUGH_FOR_A_PLANET` | 60 | Games. With fewer it would be a ball of a dozen giant covers | eye |
+
+### `core/planet/places.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ROOM` | 0.22 | More cells than games. Large covers fill them, so more room also means more large covers | planet |
+| `FEWEST_LARGE` | 0.025 | Below this share of large covers the planet grows, and everybody moves a little. A lower one lets it grow less often, and look more even | planet |
+| `NEAR_ENOUGH` | 3 | Covers that a new game may hang away from its like, before a large one makes room for it | nobody |
+| `NAMED_AGAIN` | 2 | The regions get their names again once there are so many times more games. Before that every name stays where people know it | eye |
+
+### `core/planet/settle.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `NEIGHBOURS`, `EPOCHS` | 16 · 200 | How many games each one pulls at, and how often. More takes longer and was no better | eye |
+
+### `core/planet/regions.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TELLING` | 0.12 | A part of the planet that differs less from the rest gets no name | eye |
+| `FURTHER` | 1.8 | So much further than usual a game may be from a region's name to belong to it, when it is in no other | eye |
+
+### `core/planet/sheets.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PAUSE` | 70 | Milliseconds between two covers that aren't here yet. A quarter of what we may ask IGDB for stays for visitors | nobody |
+| `TOGETHER` | 6 | Covers that are read at once. More take memory and are no faster | nobody |
+| `ENOUGH_MISSING` | 24 | Covers in a row that didn't come. Then IGDB is away, and the next look goes on | planet-sheets |
+| `QUALITY` | 60 · 66 · 72 | Of the pictures, from far to near. Ten less saves a tenth and can be seen | eye |
+
+### `app/planet/motion.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `NEAREST`, `HIGHEST` | 0.15 · 4.2 | How close one may come, and how far away, in radii of the planet | eye |
+| `NARROW` | 700 | Pixels. Below it the planet is flown over as on a phone | eye |
+
+### `app/planet/pilot.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TURNS_FOR` | 45_000 | Milliseconds that the planet turns by itself, as long as nobody touches it. After that a phone may rest | nobody |
+| `TOO_SLOW` | 55 | Milliseconds for one picture. A computer that is slower only draws when somebody moves the planet | eye |
+
+### `app/planet/globe.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `FROM` | 0 · 34 · 92 | Pixels that a cover has on the screen when its sharper sheet is asked for | eye |
+| `LARGE`, `SMALL` | 400, 60, 30 · 60 · 420 and 400, 26, 14 · 20 · 220 | Sheets of each kind, own covers and pictures in all that a computer and a phone keep in the graphics card | nobody |
+
+### `app/planet/start.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MANY` | 240 | With more matches one sees the whole planet with all of them. With fewer it flies to the best one | eye |
+
 ## Accounts
 
 ### `core/accounts/limits.ts`

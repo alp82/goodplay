@@ -1,0 +1,178 @@
+/* The piece of the planet on a game's page. Without a planet there is no way to it. */
+.piece {
+  display: none;
+}
+[data-planet] .piece[data-on="phone"] {
+  display: none;
+}
+[data-planet] .piece {
+  /* Height of a small cover. */
+  --high: 104px;
+  position: relative;
+  display: block;
+  height: 408px;
+  margin: 56px calc(50% - 50vw) 8px;
+  color: var(--ink);
+  text-decoration: none;
+  overflow: clip;
+}
+.piece-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: 1500px;
+  background: radial-gradient(60% 90% at 50% 50%, #33244c, transparent);
+  mask-image: linear-gradient(transparent, #000 17%, #000 80%, transparent);
+  transition: scale 500ms var(--ease-out);
+}
+.piece-ball {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-style: preserve-3d;
+  animation: piece-sway 16s ease-in-out infinite alternate;
+}
+@keyframes piece-sway {
+  from {
+    transform: translateZ(calc(var(--radius) * var(--high) * -1)) rotateX(-0.012rad) rotateY(-0.045rad);
+  }
+  to {
+    transform: translateZ(calc(var(--radius) * var(--high) * -1)) rotateX(0.012rad) rotateY(0.045rad);
+  }
+}
+@keyframes piece-come {
+  from {
+    opacity: 0;
+  }
+}
+.piece-ball i {
+  --tall: calc(var(--high) * var(--size) * 0.955);
+  position: absolute;
+  height: var(--tall);
+  width: calc(var(--tall) * 0.75);
+  margin: calc(var(--tall) / -2) 0 0 calc(var(--tall) * -0.375);
+  border-radius: calc(var(--tall) * 0.045);
+  backface-visibility: hidden;
+  background: #35265a;
+  animation: piece-come 600ms ease both;
+}
+.piece-own {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: calc(var(--high) * 2.42);
+  aspect-ratio: 3 / 4;
+  translate: -50% -50%;
+  transition: scale 420ms var(--ease-out);
+}
+.piece-own::before {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  background: radial-gradient(closest-side, rgb(14 9 21 / 0.85) 45%, transparent);
+}
+.piece-own .cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.85), 0 24px 60px rgb(8 5 13 / 0.8);
+}
+.piece > strong {
+  position: absolute;
+  left: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
+  bottom: 68px;
+  max-width: calc(50% - var(--high) * 1.2 - max(var(--gutter), 50vw - var(--widest) / 2 + var(--gutter)));
+  font-size: clamp(1.75rem, 1rem + 2.1vw, 3rem);
+  font-stretch: 120%;
+  font-weight: 870;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+  text-wrap: balance;
+  text-shadow: 0 0 4px rgb(10 6 16 / 0.95), 0 1px 14px rgb(10 6 16 / 0.9), 0 0 34px rgb(10 6 16 / 0.85);
+}
+.piece > strong::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -90% -30%;
+  background: radial-gradient(closest-side, rgb(14 9 21 / 0.92), rgb(14 9 21 / 0.72) 50%, transparent);
+}
+.piece-sign {
+  position: absolute;
+  right: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
+  bottom: 64px;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 30px;
+  background: #e9e2f2;
+  color: var(--night);
+  box-shadow: 0 6px 20px rgb(10 6 16 / 0.5);
+  transition: scale 220ms var(--ease-out);
+}
+.piece-sign svg {
+  width: 32px;
+  height: 32px;
+}
+.piece:active .piece-sign {
+  scale: 0.94;
+}
+.piece:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .piece:hover .piece-window {
+    scale: 1.045;
+  }
+  .piece:hover .piece-sign {
+    scale: 1.1;
+  }
+}
+@media (max-width: 760px) {
+  [data-planet] .piece[data-on="desk"] {
+    display: none;
+  }
+  [data-planet] .piece[data-on="phone"] {
+    display: block;
+  }
+  [data-planet] .piece {
+    --high: 74px;
+    height: 330px;
+    margin-block: 28px 32px;
+  }
+  .piece-window {
+    bottom: 40px;
+    perspective: 900px;
+  }
+  .piece > strong {
+    left: var(--gutter);
+    bottom: 12px;
+    max-width: calc(100% - var(--gutter) * 2 - 76px);
+    font-size: 1.75rem;
+  }
+  .piece-sign {
+    right: var(--gutter);
+    bottom: 8px;
+    width: 52px;
+    height: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece-ball i {
+    animation: none;
+  }
+  .piece-ball {
+    animation: none;
+    transform: translateZ(calc(var(--radius) * var(--high) * -1)) translateZ(0);
+  }
+  .piece .piece-window,
+  .piece .piece-sign {
+    scale: none;
+    transition: none;
+  }
+}

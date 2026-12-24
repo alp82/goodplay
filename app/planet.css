@@ -1,0 +1,359 @@
+/*
+ * The planet behind "All games". Without it (no scripts, no graphics card, no
+ * map yet) nothing in here applies, and the page is the list.
+ */
+.planet,
+.planet-grip {
+  display: none;
+}
+
+[data-planet] .planet {
+  display: block;
+  position: fixed;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: auto;
+  background: radial-gradient(closest-side circle at 50% 46%, #3b2a57, #1a1224 62%, #130d1a);
+}
+.planet-window,
+.planet canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  outline: 0;
+}
+.planet canvas:active {
+  cursor: grabbing;
+}
+.planet:has(canvas:focus-visible)::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 4px;
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px var(--ink);
+  pointer-events: none;
+}
+
+/* Everything else lies above it, and lets through whatever it doesn't need itself. */
+[data-planet] body:has(.on-planet) :is(.site-header, .site-footer, .made-up-notice) {
+  position: relative;
+  z-index: 2;
+}
+[data-planet] body:has(.on-planet) .site-header {
+  pointer-events: none;
+}
+[data-planet] body:has(.on-planet) .site-header > * {
+  pointer-events: auto;
+}
+[data-planet] body:has(.on-planet) .site-header::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw) -36px;
+  background: linear-gradient(rgb(19 13 26 / 0.86), rgb(19 13 26 / 0.6) 55%, transparent);
+  pointer-events: none;
+}
+
+[data-planet] .on-planet {
+  /* So much of the list looks up from below: its first line and the filters. */
+  --peek: 172px;
+  /* The header is so high. */
+  --head: 86px;
+  max-width: none;
+  padding: 0;
+  pointer-events: none;
+}
+[data-planet] .planet-list {
+  --beside: var(--gutter);
+  position: relative;
+  z-index: 1;
+  margin-top: calc(100svh - var(--head) - var(--peek));
+  padding: 0 max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter))) 1px;
+  border-radius: 28px 28px 0 0;
+  background: var(--night);
+  box-shadow: 0 -1px 0 var(--edge), 0 -30px 70px rgb(12 8 18 / 0.5);
+  pointer-events: auto;
+}
+/* Nobody has gone there yet, and even a lazy browser would bring its covers before those of the planet. */
+[data-planet] .planet-list[data-waits] .wall img {
+  display: none;
+}
+[data-planet] body:has(.on-planet) .site-footer {
+  max-width: none;
+  padding-inline: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
+  background: var(--night);
+}
+[data-planet] body:has(.on-planet) {
+  background: #130d1a;
+}
+[data-planet] .on-planet:not([data-beside]) .title-line {
+  padding: 26px 0 16px;
+}
+[data-planet] .on-planet:not([data-beside]) .results {
+  padding-top: 12px;
+}
+
+[data-planet] .planet-grip {
+  position: sticky;
+  z-index: 5;
+  top: 14px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 34px;
+  margin: -17px auto -17px;
+  border: 0;
+  border-radius: 17px;
+  background: #e9e2f2;
+  color: var(--night);
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgb(10 6 16 / 0.5);
+  transition: width 220ms var(--ease-out), height 220ms var(--ease-out), border-radius 220ms var(--ease-out), transform 140ms var(--ease-out);
+}
+[data-planet] .planet-grip[data-up] {
+  width: 48px;
+  height: 48px;
+  margin-bottom: -31px;
+  border-radius: 24px;
+}
+.planet-grip:active {
+  transform: scale(0.95);
+}
+
+/* What was found stands beside the planet. */
+@media (min-width: 1001px) {
+  [data-planet] .on-planet[data-beside] .planet-list {
+    width: clamp(420px, 33vw, 580px);
+    min-height: calc(100svh - var(--head));
+    margin: 0 0 0 auto;
+    --beside: 24px;
+    padding: 6px var(--beside) 1px;
+    border-radius: 28px 0 0;
+    box-shadow: -1px 0 0 var(--edge), -30px 0 70px rgb(12 8 18 / 0.4);
+  }
+  [data-planet] body:has(.on-planet[data-beside]) .site-footer {
+    width: clamp(420px, 33vw, 580px);
+    margin: 0 0 0 auto;
+    padding-inline: 24px;
+  }
+}
+[data-planet] .on-planet[data-beside] :is(.title-line h1) {
+  font-size: clamp(1.625rem, 1.2rem + 1vw, 2.125rem);
+}
+
+/* The column has room for one row of filters, to push sideways as on a phone. */
+[data-planet] .on-planet[data-beside] .filters form {
+  flex-wrap: nowrap;
+  margin-inline: calc(var(--beside) * -1);
+  padding-inline: var(--beside);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+[data-planet] .on-planet[data-beside] .filters :is(.pill, .pick-button) {
+  flex: none;
+}
+[data-planet] .on-planet[data-beside] .filters .pill[data-active] {
+  order: -1;
+}
+[data-planet] .on-planet[data-beside] .filters .pick-button {
+  order: -2;
+  margin-left: 0;
+}
+
+/* The names of the regions */
+
+.planet-names {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.planet-names span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  font-size: clamp(1.375rem, 0.9rem + 1.6vw, 2.25rem);
+  font-stretch: 118%;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+  will-change: transform, opacity;
+  text-shadow: 0 0 3px rgb(10 6 16 / 0.95), 0 1px 10px rgb(10 6 16 / 0.9), 0 0 26px rgb(10 6 16 / 0.85);
+}
+.planet-names span::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -110% -22%;
+  background: radial-gradient(closest-side, rgb(14 9 21 / 0.94), rgb(14 9 21 / 0.78) 50%, transparent);
+}
+.planet-names [data-level="0"] {
+  font-size: clamp(1.375rem, 0.9rem + 1.6vw, 2.375rem);
+}
+
+.planet-ghost {
+  position: absolute;
+  z-index: 1;
+  visibility: hidden;
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  object-fit: cover;
+  pointer-events: none;
+  view-transition-name: cover;
+}
+.planet-ghost:not([style*="visible"]) {
+  view-transition-name: none;
+}
+
+/* The game that one points at, or that is in the middle */
+
+.planet-plate {
+  position: absolute;
+  z-index: 2;
+  left: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
+  bottom: calc(100lvh - 100svh + var(--peek) + 30px);
+  max-width: min(46ch, calc(50% - 170px));
+  display: grid;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+  text-shadow: 0 0 4px var(--night), 0 0 18px var(--night), 0 0 30px var(--night);
+}
+.planet-plate[data-on] {
+  opacity: 1;
+}
+.planet-plate::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -90px -140px -60px -80px;
+  background: radial-gradient(closest-side at 40% 60%, rgb(14 9 21 / 0.92), rgb(14 9 21 / 0.7) 55%, transparent);
+}
+.planet-plate > strong {
+  font-size: clamp(1.375rem, 1rem + 1.4vw, 2.25rem);
+  font-stretch: 118%;
+  font-weight: 830;
+  letter-spacing: -0.026em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.planet-plate > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.planet-tools:not([hidden]) {
+  position: absolute;
+  z-index: 2;
+  right: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
+  bottom: calc(100lvh - 100svh + var(--peek) + 30px);
+  display: grid;
+  gap: 10px;
+}
+.planet-tools button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 24px;
+  background: rgb(38 29 50 / 0.86);
+  box-shadow: inset 0 0 0 1px var(--edge), 0 6px 20px rgb(10 6 16 / 0.4);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 150ms ease;
+}
+.planet-tools button:active {
+  transform: scale(0.95);
+}
+@media (hover: hover) and (pointer: fine) {
+  .planet-tools button:hover {
+    background: #4a3a60;
+  }
+}
+@media (min-width: 1001px) {
+  [data-beside] .planet-plate {
+    bottom: calc(100lvh - 100svh + 34px);
+  }
+  [data-beside] .planet-tools:not([hidden]) {
+    right: calc(clamp(420px, 33vw, 580px) + 24px);
+    bottom: calc(100lvh - 100svh + 34px);
+  }
+}
+/* From below, and the planet keeps the upper half. */
+@media (max-width: 1000px) {
+  [data-planet] .on-planet {
+    --head: 143px;
+  }
+  [data-planet] .on-planet[data-beside] {
+    --peek: 46svh;
+  }
+  [data-planet] .on-planet[data-beside] .planet-list {
+    padding-top: 6px;
+  }
+}
+@media (max-width: 760px) {
+  [data-planet] .on-planet {
+    --head: 125px;
+  }
+  [data-planet] .on-planet:not([data-beside]) {
+    --peek: 156px;
+  }
+  /* The covers are what somebody searched for, so what stands above them is short. */
+  [data-planet] .on-planet[data-beside] .title-line {
+    flex-wrap: nowrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 14px;
+    padding: 12px 0 10px;
+  }
+  [data-planet] .on-planet[data-beside] .title-line h1 {
+    font-size: 1.125rem;
+  }
+  [data-planet] .on-planet[data-beside] .title-line p {
+    flex: none;
+  }
+  [data-planet] .on-planet[data-beside] .results {
+    padding-top: 10px;
+  }
+  [data-planet] .on-planet[data-beside] .results > .side-switch {
+    margin: 4px 0 14px;
+  }
+  [data-planet] .on-planet:not([data-beside]) .title-line {
+    padding: 22px 0 10px;
+  }
+  .planet-plate {
+    max-width: calc(100% - 100px);
+  }
+  .planet-plate,
+  .planet-tools:not([hidden]) {
+    bottom: calc(100lvh - 100svh + var(--peek) + 24px);
+  }
+  /* The title begins at the left, and has the whole line. */
+  [data-planet] .planet-grip[data-up] {
+    margin-right: 0;
+  }
+  .planet-tools button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planet-ghost {
+    view-transition-name: none;
+  }
+  .planet-grip:active,
+  .planet-tools button:active {
+    transform: none;
+  }
+}

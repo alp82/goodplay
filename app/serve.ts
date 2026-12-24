@@ -8,9 +8,11 @@ import express, { type ErrorRequestHandler, type Express, type Request, type Req
 import type { ServerBuild } from "react-router";
 import type { Post } from "../core/accounts/index.ts";
 import { clientFolders, shareFiles } from "../core/builds.ts";
-import { homeAddress, loadEnv, picturesFolder } from "../core/config.ts";
+import { homeAddress, loadEnv, picturesFolder, planetFolder } from "../core/config.ts";
 import { logFailure, logLine } from "../core/log.ts";
 import { PICTURES } from "../core/pictures/address.ts";
+import { PLANET } from "../core/planet/address.ts";
+import { PLANET_HEADERS } from "../core/planet/sheets.ts";
 import { noteAsked, PICTURE_HEADERS } from "../core/pictures/index.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 import { type InFront, readInFront, whoAsks } from "./account/visitor.ts";
@@ -36,6 +38,8 @@ export interface ServeOptions {
   home?: string | null;
   /** The folder with the pictures that we have already. */
   pictures?: string;
+  /** The folder with the parts of the planet. */
+  planet?: string;
   log?: (line: string) => void;
 }
 
@@ -45,7 +49,7 @@ export interface ServeOptions {
  * Google in it, and the pages learn which network a request comes from, so that
  * tries can be counted.
  */
-export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader: null }, home = null, pictures = picturesFolder(), log = logLine }: ServeOptions): Express {
+export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader: null }, home = null, pictures = picturesFolder(), planet = planetFolder(), log = logLine }: ServeOptions): Express {
   const app = express();
   app.disable("x-powered-by");
   app.use(compression());
@@ -62,6 +66,7 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
   for (const folder of folders) app.use("/assets", express.static(join(folder, "assets"), { immutable: true, maxAge: "1y", index: false, redirect: false }));
   app.use(express.static(folders[0]!, { index: false, redirect: false }));
   app.use(PICTURES, picturesFrom(pictures));
+  app.use(PLANET, express.static(join(planet, "files"), { index: false, redirect: false, cacheControl: false, setHeaders: (response) => void response.set(PLANET_HEADERS) }));
 
   app.use(oneLineEach(log));
   // A file that no version has. Making a whole page for that would be a waste.
@@ -81,7 +86,7 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
   return app;
 }
 
-const isPicture = ({ path }: Request) => path.startsWith(`${PICTURES}/`);
+const isPicture = ({ path }: Request) => path.startsWith(`${PICTURES}/`) || path.startsWith(`${PLANET}/`);
 
 /** Most pictures go out here, without a page, a database or a place in a line. The others go on to `routes/picture.ts`, which fetches them. */
 const picturesFrom = (folder: string): RequestHandler => express.static(folder, {

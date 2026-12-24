@@ -309,6 +309,19 @@ _Avoid_: reel
 A change of a search by feel that makes sense now, such as "less talk". A row of them stands below the search, and taking one puts its word into it.
 _Avoid_: card, hand (a row of ideas was a hand of cards once)
 
+**Planet**
+All games with a fingerprint and a cover as one ball, alike ones side by side. It is what "All games" opens with.
+_Avoid_: globe, map (the map is the file that says where each cover hangs)
+
+**Place**
+Where a game hangs on the planet. It gets one when its fingerprint is there, and keeps it.
+
+**Region**
+A part of the planet with a name, such as "Open worlds". The name says what the games there have more of than others.
+
+**Sheet**
+One picture with the covers of many neighbours on the planet.
+
 **Riddle**
 Six cards about one well-known game and five covers, on "Which game is it?". Somebody turns the cards over until they know which game it is.
 _Avoid_: quiz, puzzle (a puzzle is something that games have)

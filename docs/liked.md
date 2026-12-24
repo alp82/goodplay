@@ -11,6 +11,7 @@ Ask this before you build anything that people see. Every rule comes from someth
 Large covers that fill the width, and the better the game, the bigger its cover. Nobody else looks like that.
 
 - **Kept:** the start page as one wall, with three of the best among the popular ones, so that sizes differ at first sight.
+- **Kept:** all games as one planet of covers, with alike ones side by side. A grid of the same games was only a list.
 - **Dropped:** two other directions, drawn at the same time. They were good pages, and they could have belonged to any shop.
 - **So:** games are shown by their covers, and large. If your idea begins with cards, a table or small pictures, begin again.
 

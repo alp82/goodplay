@@ -6,8 +6,8 @@ import { describeCatalog } from "./support/described.ts";
 import { OWNER } from "./support/owner.ts";
 import { openSite } from "./support/pages.ts";
 
-// Nobody is signed in here, and what is about somebody only comes with a browser. So the server says the same to everybody.
-const addresses = [...new Set(Object.values(PAGES).flat().map(({ address }) => address))];
+// The pages with a planet are read in test/planet-pages.test.ts. Nobody is signed in here, and what is about somebody only comes with a browser. So the server says the same to everybody.
+const addresses = [...new Set(Object.values(PAGES).flat().filter(({ planet }) => !planet).map(({ address }) => address))];
 // Without an owner there is no page about privacy.
 Object.assign(process.env, OWNER);
 

@@ -1,0 +1,132 @@
+import sharp from "sharp";
+import { readMapFile } from "../../../core/planet/address.ts";
+import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
+
+test.use({ planet: true });
+// Who leaves the planet gives the graphics card back at once, and Firefox tells.
+test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/));
+
+/** The game in the middle of the planet, or below the pointer. */
+const looksAt = (page: Page) => page.locator(".planet-plate > strong");
+const sky = (page: Page) => page.locator(".planet canvas");
+const spot = (page: Page) => page.evaluate(() => (JSON.parse(sessionStorage.getItem("planet") ?? "null") as { view: { lat: number; lon: number; high: number } } | null)?.view);
+const search = (page: Page) => page.getByRole("searchbox", { name: "Search for a game" });
+
+/** Whether covers are on it, and not one color or nothing. */
+async function isPainted(page: Page): Promise<boolean> {
+  const { channels } = await sharp(await page.screenshot()).stats();
+  return Math.max(...channels.map(({ stdev }) => stdev)) > 20;
+}
+
+journey("All games is a planet, and its list is one press away", ["start", "games"], async ({ page }) => {
+  await open(page, "/");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
+  await expect(sky(page)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Closer" })).toBeVisible();
+  await expect.poll(() => isPainted(page), { message: "Covers are on the planet" }).toBe(true);
+  await page.getByRole("button", { name: "Show the list" }).click();
+  await expect(covers(page).first()).toBeInViewport();
+  await page.getByRole("button", { name: "Back to the planet" }).click();
+  await expect(page.getByRole("button", { name: "Show the list" })).toBeInViewport();
+});
+
+journey("a search from another page flies to what it finds, and going back leads there again", ["about", "games", "game"], async ({ page }) => {
+  await open(page, "/about");
+  await search(page).fill("skerry light");
+  await search(page).press("Enter");
+  await shows(page, 'Games for "skerry light"');
+  await expect(covers(page).first()).toContainText("Skerry Light");
+  await expect(sky(page)).toBeVisible();
+  // A cover in the list leads to its place first, and then to its page.
+  const second = covers(page).nth(1);
+  const name = (await second.locator(".game-name").getAttribute("title"))!;
+  await second.locator(".tile").click();
+  await expect(looksAt(page)).toHaveText(name);
+  await shows(page, 'Games for "skerry light"');
+  await still(page);
+  await second.locator(".tile").click();
+  await shows(page, name);
+  const before = await spot(page);
+  await page.goBack();
+  await shows(page, 'Games for "skerry light"');
+  await expect(looksAt(page)).toHaveText(name);
+  expect(await spot(page)).toEqual(before);
+});
+
+journey("a game at the very top or bottom of the planet can be looked at like any other", ["games"], async ({ page, request }) => {
+  const map = readMapFile(new Uint8Array(await (await request.get(/\/planet\/map-[^"]+/.exec(await (await request.get("/games")).text())![0])).body()).buffer);
+  for (const id of [map.games.ids[0]!, map.games.ids.at(-1)!]) {
+    const [game] = (await (await request.get(`/planet/games/${id === map.games.ids[0] ? 0 : map.head.sheets[0]!.length - 1}`)).json() as { id: number; name: string }[]).filter((card) => card.id === id);
+    await open(page, `/games?at=${id}`);
+    await expect(looksAt(page)).toHaveText(game!.name);
+  }
+});
+
+journey("a game without a place is found as well, and opens at once", ["games", "game"], async ({ page }) => {
+  await open(page, "/games?q=brick+drop+40");
+  await expect(sky(page)).toBeVisible();
+  await covers(page).filter({ has: page.locator('[title="Brick Drop 40"]') }).locator(".tile").click();
+  await shows(page, "Brick Drop 40");
+  await expect(page.locator(".piece")).toHaveCount(0);
+});
+
+journey("whoever comes from a search engine gets from a game to its place among all others", ["game", "games"], async ({ page }) => {
+  await open(page, "/game/1-ashfall-keep");
+  const way = page.locator(".piece:visible");
+  await way.scrollIntoViewIfNeeded();
+  await expect(way.locator(".piece-ball i").first()).toBeVisible();
+  await way.click();
+  await expect(page).toHaveURL(/\/games\?at=1$/);
+  await expect(looksAt(page)).toHaveText("Ashfall Keep");
+  await still(page);
+  await page.goBack();
+  await shows(page, "Ashfall Keep");
+  await page.goForward();
+  await expect(looksAt(page)).toHaveText("Ashfall Keep");
+});
+
+test.describe("with less motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  journey("with the keyboard alone somebody comes closer, looks around and opens a game", ["games", "game"], async ({ page }) => {
+    await open(page, "/games");
+    await sky(page).focus();
+    for (let press = 0; press < 6 && !(await looksAt(page).isVisible()); press += 1) await page.keyboard.press("+");
+    const first = await looksAt(page).textContent();
+    await page.keyboard.down("ArrowRight");
+    await expect(looksAt(page)).not.toHaveText(first!);
+    await page.keyboard.up("ArrowRight");
+    // The first one comes closer, and the second one opens.
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/game\//);
+    await expect(page.getByRole("heading", { level: 1 })).not.toBeEmpty();
+  });
+});
+
+test.describe("on a phone", () => {
+  test.use({ phone: true });
+
+  journey("on a phone what was found lies below the planet, and the way back is close to the score", ["games", "game"], async ({ page }) => {
+    await open(page, "/games?q=skerry+light");
+    await expect(sky(page)).toBeInViewport();
+    const first = covers(page).first();
+    await expect(first).toBeInViewport({ ratio: 0.15 });
+    await first.locator(".tile").click();
+    await expect(looksAt(page)).toContainText("Skerry Light");
+    await open(page, "/game/1-ashfall-keep");
+    await page.locator(".piece:visible").click();
+    await expect(looksAt(page)).toHaveText("Ashfall Keep");
+  });
+});
+
+test.describe("in a browser that can't draw it", () => {
+  journey("the list is the page", ["games"], async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await open(page, "/games");
+    await expect(covers(page).first()).toBeInViewport();
+    await expect(sky(page)).toHaveCount(0);
+  });
+});

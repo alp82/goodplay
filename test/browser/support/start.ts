@@ -5,6 +5,8 @@ import { whyNoWebKit } from "./webkit.ts";
 /** Where a run finds its site. */
 export interface Site {
   address: string;
+  /** The same site with so many games that they make a planet. */
+  planet: string;
   /** Has the mails that the site sent. */
   mails: string;
   /** Where the browser's files of the build are. */

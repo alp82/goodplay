@@ -25,6 +25,8 @@ import { Strip } from "../components/strip";
 import { OwnTake, useOwnMatch } from "../components/taste/own-take";
 import { Wall } from "../components/wall";
 import { sql } from "../database.server";
+import { planet } from "../planet.server";
+import { Piece } from "../planet/piece";
 import { type Alike, alike } from "../feel/alike.server.ts";
 import { ownAreas } from "../feel/own-areas.server.ts";
 import { EMPTY_MIX, mixPath } from "../feel/query.ts";
@@ -47,7 +49,7 @@ export async function loader({ params, url, request }: Route.LoaderArgs) {
   if (`/game/${params.game}` !== path) throw redirect(withSide(path, side), 301);
   const { game, similar } = lookup.page;
   const [areas, why] = await Promise.all([ownAreas(sql, game.id), alike(sql, game.id, similar.map((other) => other.id))]);
-  return { ...lookup.page, areas, why, reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
+  return { ...lookup.page, areas, why, region: planet.regionOf(game.id), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }
 
 /** The page names the reader's own language and age rating, so nobody else may be sent the same copy. */
@@ -71,7 +73,7 @@ export default function Game({ loaderData }: Route.ComponentProps) {
 /** Games whose score has landed since the page was loaded. Coming back to one is no news. */
 const landed = new Set<number>();
 
-function Page({ game, sources, critics, awards, ways, offered, reader, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, areas, why }: Route.ComponentProps["loaderData"]) {
+function Page({ game, sources, critics, awards, ways, offered, reader, facts, releases, websites, stores, wikidataLinks, folded, versions, mods, similar, areas, why, region }: Route.ComponentProps["loaderData"]) {
   const editions = folded.filter((entry) => entry.kind === "edition");
   const addons = folded.filter((entry) => entry.kind === "addon");
   const [isNew] = useState(() => !landed.has(game.id));
@@ -127,12 +129,14 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
               </div>
               <Verdict game={game} />
               <HowToPlay ways={ways} offered={offered} forReader={reader} />
+              {region && <Piece game={game} region={region.name} on="phone" />}
               <Awards awards={awards} />
               <Sources sources={sources} scored={game.scoreState === "complete"} />
               <Critics critics={critics} />
             </section>
           </div>
         </header>
+        {region && <Piece game={game} region={region.name} on="desk" />}
 
         <div className="game-about">
           {game.summary && (

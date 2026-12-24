@@ -10,11 +10,13 @@ import { clearLeftovers } from "../../support/leftovers.ts";
 import { addressOfSite, copyMadeUpCatalog } from "../../support/made-up.ts";
 import { OWNER } from "../../support/owner.ts";
 import { TEST_SERVER } from "../../support/server.ts";
+import { ITS_PLANET_IS_MADE, type PlanetSite, preparePlanet } from "./planet.ts";
 import { NETWORK, type Site } from "./start.ts";
 
 /**
  * The site for one run of the browser tests: the finished pages, a server on a
  * free port, a copy of the made-up catalog, and a mailbox that sends nothing on.
+ * A second server has more games, enough for a planet.
  * It says its addresses on a line of its own. It is a program of its own, because it has to clear away what it made
  * in whatever way the run ends: it goes when the pipe from the run breaks.
  */
@@ -25,11 +27,13 @@ const folder = made ?? join("node_modules/.cache/pages", `build-${process.pid}`)
 /** So often the mailbox, which waits two seconds itself, is asked for a mail. */
 const PATIENCE = 5;
 let database: string | undefined;
-let server: ChildProcess | undefined;
+let planet: PlanetSite | undefined;
+const servers: ChildProcess[] = [];
 
 async function end(code: number): Promise<never> {
-  server?.kill("SIGKILL");
-  if (database) await dropDatabase(TEST_SERVER, database);
+  for (const server of servers) server.kill("SIGKILL");
+  for (const name of [database, planet?.database]) if (name) await dropDatabase(TEST_SERVER, name);
+  planet?.clear();
   if (!made) rmSync(folder, { recursive: true, force: true });
   process.exit(code);
 }
@@ -44,7 +48,6 @@ function build(): Promise<void> {
 }
 
 async function fill(): Promise<string> {
-  await clearLeftovers(TEST_SERVER).catch(() => {});
   database = await copyMadeUpCatalog(TEST_SERVER);
   const sql = connect(withDatabase(TEST_SERVER, database), { max: 1 });
   await describeCatalog(sql);
@@ -82,30 +85,37 @@ const mails = createAnswers((request, response) => {
 /** Beside what test/support/server.ts sets for all tests. Google and Discord are never asked. */
 const ACCOUNTS = { GOODPLAY_URL: "", GOODPLAY_PROXY_HEADER: NETWORK, SMTP_URL: mailbox.url };
 
-/** Gives the address, or null when somebody else took the port in between. */
-async function serve(url: string): Promise<string | null> {
+/** Gives the address once the server has said something, or null when somebody else took the port in between. */
+async function tryToServe(url: string, own: Record<string, string>, says: RegExp): Promise<string | null> {
   const port = await freePort();
-  const env = { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: url, GOODPLAY_DATABASE: "", GOODPLAY_CONNECTIONS: "6", ...ACCOUNTS, ...OWNER };
+  const env = { ...process.env, NODE_ENV: "production", HOST: "127.0.0.1", PORT: String(port), DATABASE_URL: url, GOODPLAY_DATABASE: "", GOODPLAY_CONNECTIONS: "6", ...ACCOUNTS, ...OWNER, ...own };
   const child = spawn(process.execPath, ["app/serve.ts", folder], { env, stdio: ["ignore", "pipe", "pipe"] });
-  server = child;
+  servers.push(child);
   // What breaks on the server is worth reading. An address that leads nowhere is asked for on purpose.
   child.stderr.setEncoding("utf8").on("data", (text: string) => text.includes("No route matches URL") || process.stderr.write(text));
   return new Promise((resolve) => {
-    child.stdout.on("data", (text) => /https?:\/\//.test(String(text)) && resolve(`http://127.0.0.1:${port}`));
+    child.stdout.on("data", (text) => says.test(String(text)) && resolve(`http://127.0.0.1:${port}`));
     child.on("exit", () => resolve(null));
   });
+}
+
+async function serve(url: string, own: Record<string, string> = {}, says = /https?:\/\//): Promise<string> {
+  const address = (await tryToServe(url, own, says)) ?? (await tryToServe(url, own, says));
+  if (!address) throw new Error("The server doesn't start.");
+  return address;
 }
 
 process.stdin.resume().on("end", () => void end(0));
 // Ctrl+C is for the run, which then lets go of this.
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => {});
 try {
-  const [url] = await Promise.all([fill(), made ? undefined : build()]);
-  const address = (await serve(url)) ?? (await serve(url));
-  if (!address) throw new Error("The server doesn't start.");
+  await clearLeftovers(TEST_SERVER).catch(() => {});
+  const planets = preparePlanet().then((ready) => (planet = ready));
+  const [url, round] = await Promise.all([fill(), planets, made ? undefined : build()]);
+  const [address, withPlanet] = await Promise.all([serve(url), serve(round.url, round.settings, ITS_PLANET_IS_MADE)]);
   // The first answer of all takes longer, because all fingerprints are read for it.
   for (const path of ["/", "/feel", "/which-game", "/for-you"]) await fetch(address + path);
-  console.log(JSON.stringify({ address, mails: `http://127.0.0.1:${(mails.address() as AddressInfo).port}`, files: join(folder, "client") } satisfies Site));
+  console.log(JSON.stringify({ address, planet: withPlanet, mails: `http://127.0.0.1:${(mails.address() as AddressInfo).port}`, files: join(folder, "client") } satisfies Site));
 } catch (error) {
   console.error((error as Error).message);
   await end(1);

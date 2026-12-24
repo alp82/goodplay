@@ -78,8 +78,9 @@ async function visit(page: Page, { address, shows: words, status = 200, signedIn
 }
 
 function look(visited: Visit, name: string): void {
-  test.describe([visited.address, visited.knows && "for somebody who has said something", visited.after?.what].filter(Boolean).join(", "), { tag: tagOf(name) }, () => {
+  test.describe([visited.address, visited.planet && "with a planet", visited.knows && "for somebody who has said something", visited.after?.what].filter(Boolean).join(", "), { tag: tagOf(name) }, () => {
     if (visited.knows) test.use({ said: SOMEBODY });
+    if (visited.planet) test.use({ planet: true });
 
     test("on a computer", async ({ page, trouble }) => {
       if (visited.status) trouble.expect(new RegExp(`${visited.address} answers with ${visited.status}|status of ${visited.status}`));

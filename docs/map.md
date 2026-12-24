@@ -21,6 +21,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/upkeep/`, `core/backup/` | What is due and when, and copies of what can't be fetched again | |
 | `core/audit/` | Counting what is wrong in the catalog: `npm run audit` | |
 | `core/pictures/`, `app/pictures.server.ts` | Covers and wide pictures: fetching what somebody wants to see, and keeping it in `pictures/` below a limit | asks IGDB for a picture, or writes its address |
+| `core/planet/`, `app/planet.server.ts` | The [planet](look.md#the-planet): which game hangs where, what its regions are called, and the sheets with its covers, in `planet/` | gives a game a place |
 | `core/db/` | Connections, migrations, locks, and in `rights.ts` which tables the public site may write to. Every migration sees to that, and the tests of the pages run with these rights | |
 | `app/routes/` | One file for each address. It asks `core/` and shows the answer | |
 | `app/calculating/` | Two workers beside the thread that makes the pages. Whatever compares a game with all others runs there, by its name in `questions.ts` | starts a thread |
@@ -28,6 +29,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `app/visits.tsx` | Counting visits on the real site, and what may leave the browser for it | sends anything to another server |
 | `app/crowd.server.ts` | Whose turn it is. No page waits for ever, and nobody can take all places | |
 | `app/wall/` | How big a cover is and where it hangs. The same on the server and in the browser | sizes a cover |
+| `app/planet/` | Drawing the planet and flying over it, and the piece of it on a game's page. No page waits for it | draws with WebGL |
 | `app/feel/`, `app/taste/` | Words, addresses and state for those pages | |
 | `cli/` | Commands. They read arguments and call `core/` | |
 | `made-up/` | Invented games, and made-up versions of every service, for tests and the demo | |
@@ -54,7 +56,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 ## From a source to a page
 
 1. `npm run import`, `steam`, `wikidata` and `wikipedia` store what was said: `games`, `external_ids`, `observations`, `wikidata_…`, `wikipedia_…`. A new value ends the old row and adds one.
-2. `rebuildAll` calculates the rest in one transaction: `corrections`, `foldings`, the decisions in `external_ids`, the `observations` that come from single critics, `game_scores`, `catalog`, `catalog_counts`, `ways_to_play`, `search_names`, `search_words`. After that come `similar_games`.
+2. `rebuildAll` calculates the rest in one transaction: `corrections`, `foldings`, the decisions in `external_ids`, the `observations` that come from single critics, `game_scores`, `catalog`, `catalog_counts`, `ways_to_play`, `search_names`, `search_words`. After that come `similar_games`, and the places of new games in `planet_places`.
 3. Pages read what was calculated, and nothing else.
 
 Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts` calculates `fingerprints`, and `core/feel/memory.ts` takes in new ones every minute.
@@ -71,12 +73,13 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | A score | `observations`, and the rule in `core/scoring/score.ts` | `game_scores`, `catalog` |
 | Which game an id is | a person's decision in `external_ids`, then the rules | the rest of `external_ids` |
 | What a game feels like | `fingerprint_answers` | `fingerprints` |
+| Where a game hangs on the planet | `planet_places`. Its fingerprint said where it belongs when it came, and it stays there | the map and the sheets in `planet/` |
 | What somebody loves | their browser, and their account if they have one | nothing that stays |
 | Which sources there are | `core/sources.ts` | the score, the matches, upkeep and the credits |
 | A term | [CONTEXT.md](../CONTEXT.md) | |
 | A number | the code, listed in [numbers.md](numbers.md) | |
 
-**Can't be fetched or made again:** `fingerprint_answers`, the tables of accounts, a person's decisions in `external_ids`, and the history in `observations`.
+**Can't be fetched or made again:** `fingerprint_answers`, the places in `planet…` (a new planet would be another one), the tables of accounts, a person's decisions in `external_ids`, and the history in `observations`.
 
 ## Five places where a newcomer breaks something
 

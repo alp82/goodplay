@@ -68,12 +68,27 @@ It asks "What do you feel like playing?", and below hangs the wall. The field is
 - **Whoever has loved three games sees the first ones for them**, six in a row and three on a phone, above those for everybody ([`own-row.tsx`](../app/components/taste/own-row.tsx)). Only their browser knows it, so a script holds the place before the page shows, and the row is as high before its games are there. Nobody else sees a place for it. The surest tips come first, and surprises and those that could go either way only fill what they leave free. That was needed for none of 60 made-up people with three to eight loved games. Where three games say too little, such as a game and its remake, the place asks for one more.
 - **Whether the row is there is decided when somebody comes.** After the third heart on this page it waits for the next visit, because it would push the wall away under their hands.
 
+## The planet
+
+"All games" is a planet of covers. Every game with a fingerprint hangs beside those that feel like it, the best have large covers, and names stand over what lies together. The list of all games looks up from below. [`stage.tsx`](../app/planet/stage.tsx) puts it on the page, [`pilot.ts`](../app/planet/pilot.ts) flies and [`globe.ts`](../app/planet/globe.ts) draws.
+
+- **The planet is the one clear first thing.** It turns until somebody touches it. Wheel, two fingers, plus and minus lead closer, and a press on a small cover, too. A press on a large one opens the game.
+- **Whoever asks for something gets it beside the planet**, by a search, a filter or another order: a column on a computer, a sheet from below on a phone, best match first. On the planet the found covers stand out and the rest steps back. It flies to the best match, and with many matches it shows all of itself.
+- **A cover in that list leads to its place first, and from there to its page.** With the keyboard, and for a game without a place, it is a link like any other.
+- **Only one game in seventeen has a fingerprint, and all others are in the list.** The list comes from the server as it always did. Search engines, screen readers and browsers without WebGL get nothing else, and every address leads where it led before.
+- **The way back to it is a piece of the planet on the game's page** ([`piece.tsx`](../app/planet/piece.tsx)): the game among its neighbours, with the name of its region. On a phone it stands right below the score. A press flies from the cover to its place. The piece is drawn with styles alone, so the page doesn't bring the planet along. A game without a place has none.
+- **Going back leads to the same spot**, and the cover flies back to where it hung.
+- **It opens in plain colors** after half a megabyte, and the covers come by what is in sight. Nobody waits for all of them.
+- **The two holes at its poles are where new games go.** Hands don't turn it that far, and a flight does.
+
+**Names of regions** come from [`names.ts`](../core/planet/names.ts), and what a game there has more of than others chooses one. A trait without a name in that file is never written on the planet.
+
 ## Finding a game by its name
 
 The field in the header shows five games while somebody types, each with its cover, year and score ([`games-named.tsx`](../app/components/games-named.tsx)). "Is it any good?" is answered there, without a page.
 
 - **It is the same list as on `/feel` and `/for-you`** ([`found.css`](../app/found.css)): the arrow keys go through it, and Escape closes it.
-- **Enter without a choice goes to all games of that name**, as the last line of the list does.
+- **Enter without a choice goes to all games of that name on [the planet](#the-planet)**, as the last line of the list does.
 - **It costs a page nothing.** The list loads when somebody goes to the field. When the server is busy, it stays away and Enter still works.
 
 ## Finding a game by whom one plays with
@@ -262,6 +277,9 @@ Something moves when it answers a person or when the score lands. Only position,
 |---|---|---|
 | Opening a game, and going back | Its cover flies to its place on the other page | 420 ms |
 | A game's page appears | Critics and players climb their halves of the ring, then the number lands with a burst, larger for a better score | 0.9 s, and the sparks fade for another 0.6 s |
+| "All games" opens | The covers come together to a planet | 1.8 s |
+| Flying over the planet | It turns to the place, a little higher on the way when that is far | 0.6 to 1.7 s |
+| The way from a game to its place | Its cover flies to the middle, and then the planet opens around it | 420 ms, a rest of 0.4 s, then the flight |
 | Changing a filter with the mouse or a finger | Covers that leave fade, the others move, new ones come into the gaps | 0.5 s |
 | Picking critics, both or players | Covers grow, shrink and move to their new places from wherever they are, so it can be changed again on the way | 0.5 s |
 | "Pick one for me" | Seven cards fly off the deck, slower and slower, and one stays. A tap or "Stop" keeps the one that lies on top. Then its score lands on the corner, and the card gives way | 1.5 s |
@@ -283,7 +301,7 @@ Something moves when it answers a person or when the score lands. Only position,
 - Changes made with the keyboard don't move.
 - Between two pages the header stays, and the old page is gone before the new one comes. Two texts are never readable on top of each other.
 - A page that opens without a reload says its title to a screen reader, see `app/components/arrival.tsx`.
-- With "reduce motion" switched on, one page fades into the next, cards don't fly or turn, and the pixels stay still or away.
+- With "reduce motion" switched on, the planet stands still and is at once where somebody wants to be, one page fades into the next, cards don't fly or turn, and the pixels stay still or away.
 
 ## The card
 

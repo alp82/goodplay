@@ -8,6 +8,8 @@ export interface Visit {
   shows: string;
   /** They have said what they think of some games, so the page is about them. */
   knows?: true;
+  /** On the site whose games make a planet. */
+  planet?: true;
   /** They have an account and are signed in. */
   signedIn?: true;
   /** What the server answers, where that isn't 200. */
@@ -45,11 +47,15 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/games?sort=best&side=critics", shows: "The highest scores from critics" },
     { address: "/games?q=nothing-like-this", shows: 'Games for "nothing-like-this"' },
     { address: "/games?play=two-on-one-screen", shows: "For two on one screen" },
+    { address: "/games", shows: "All games", planet: true },
+    { address: "/games?q=skerry", shows: 'Games for "skerry"', planet: true },
   ],
   "routes/game.tsx": [
     { address: "/game/1-ashfall-keep", shows: "Ashfall Keep" },
     // In front of a wide picture, and with what a visitor thinks of it.
     { address: "/game/2-ashfall-keep-ii-the-thaw", shows: "Ashfall Keep II: The Thaw", knows: true },
+    // With the way back to its place on the planet.
+    { address: "/game/1-ashfall-keep", shows: "Ashfall Keep", planet: true },
     // Without a cover, and nobody has voted.
     { address: "/game/35-brick-drop-40", shows: "Brick Drop 40" },
   ],
