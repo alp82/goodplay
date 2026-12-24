@@ -536,12 +536,6 @@ body:has(.dock) .taste-note:not([data-whole]) {
 
 /* The start: covers on a table */
 
-.for-you {
-  padding-bottom: 60px;
-}
-.taste-start {
-  padding-bottom: 110px;
-}
 html:has(.dock) {
   scroll-padding-bottom: 110px;
 }

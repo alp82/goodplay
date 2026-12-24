@@ -65,6 +65,8 @@ export function openEyes(): void {
   const isEndless = (animation: Animation) => animation.effect?.getComputedTiming().endTime === Infinity;
   /** A light that wanders, or a hint that goes away by itself. Nobody waits for the end of it. */
   const isSlow = (animation: Animation) => Number(animation.effect?.getComputedTiming().endTime ?? 0) > 3000;
+  /** What is tied to scrolling, such as the ring at the end of a page. It stands still while nobody scrolls, and says all the same that it runs. */
+  const followsTheHand = (animation: Animation) => animation.timeline !== document.timeline;
 
   const noteMove = (animation: Animation, element: Element) => {
     const frames = animation.effect instanceof KeyframeEffect ? animation.effect.getKeyframes() : [];
@@ -131,7 +133,7 @@ export function openEyes(): void {
       // oxlint-disable-next-line no-underscore-dangle -- the router calls it so
       const state = window.__reactRouterDataRouter?.state;
       const isReady = isAwake && asked === 0 && state?.initialized === true && state.navigation.state === "idle" && document.fonts.status === "loaded" && document.readyState === "complete" &&
-        document.getAnimations().every((animation) => animation.playState !== "running" || isSlow(animation)) &&
+        document.getAnimations().every((animation) => animation.playState !== "running" || isSlow(animation) || followsTheHand(animation)) &&
         [...document.images].every((image) => image.complete || image.loading === "lazy");
       stillFor = isReady ? stillFor + 1 : 0;
       // What has just arrived is shown a moment later, and may ask for more.

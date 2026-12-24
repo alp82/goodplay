@@ -84,8 +84,6 @@
   display: none;
 }
 [data-planet] body:has(.on-planet) .site-footer {
-  max-width: none;
-  padding-inline: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
   background: var(--night);
 }
 [data-planet] body:has(.on-planet) {
@@ -139,7 +137,10 @@
   [data-planet] body:has(.on-planet[data-beside]) .site-footer {
     width: clamp(420px, 33vw, 580px);
     margin: 0 0 0 auto;
-    padding-inline: 24px;
+    --across: 760px;
+  }
+  [data-planet] body:has(.on-planet[data-beside]) .end-score {
+    font-size: 1.875rem;
   }
 }
 [data-planet] .on-planet[data-beside] :is(.title-line h1) {

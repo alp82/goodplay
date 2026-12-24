@@ -18,7 +18,7 @@ const TELLING = [
 /** "How the score works" is about the score, and the law asks for the other one. Both take sentences. */
 const EXPLAINS = new Set(["app/routes/about.tsx", "app/routes/privacy.tsx"]);
 /** The sources' terms ask for these words. */
-const CREDIT = /not affiliated with or endorsed by/;
+const CREDIT = /not affiliated with or endorsed by/i;
 
 export const FROM_BEFORE = "verify/texts-from-before.json";
 const before = (): string[] => JSON.parse(read(FROM_BEFORE)) as string[];

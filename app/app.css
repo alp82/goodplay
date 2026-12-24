@@ -125,7 +125,8 @@ ol {
 }
 
 h1,
-h2 {
+h2,
+.end-score {
   font-stretch: 118%;
   font-weight: 820;
   letter-spacing: -0.026em;
@@ -238,8 +239,7 @@ select {
 /* The frame of every page */
 
 main,
-.site-header,
-.site-footer {
+.site-header {
   width: 100%;
   max-width: var(--widest);
   margin-inline: auto;
@@ -296,14 +296,19 @@ section {
   fill: none;
   stroke-width: 12;
   stroke-linecap: round;
+}
+.mark-halves,
+.end-ring path {
   transform-origin: 50px 50px;
 }
 .mark .critics,
-.ring .critics {
+.ring .critics,
+.end-ring .critics {
   stroke: var(--critics);
 }
 .mark .players,
-.ring .players {
+.ring .players,
+.end-ring .players {
   stroke: var(--players);
 }
 .mark-play {
@@ -390,9 +395,6 @@ section {
 .door-in {
   padding: 0 18px;
 }
-.door:active {
-  transform: scale(0.97);
-}
 .door[aria-current] {
   background: #e9e2f2;
   color: var(--night);
@@ -401,10 +403,60 @@ section {
   transform: scale(0.97);
 }
 
+/* The end of every page: the score's two halves, so large that the page cuts them off. */
 .site-footer {
-  padding-block: 80px 40px;
-  font-size: 0.875rem;
-  color: var(--ink-2);
+  --across: clamp(760px, 122vw, 2100px);
+  position: relative;
+  z-index: 0;
+  overflow: clip;
+  /* The second part is from the crown of the ring to where the words begin. */
+  padding: calc(56px + var(--across) * 0.092) var(--gutter) 24px;
+  text-align: center;
+  view-timeline: --page-end;
+  /* Otherwise it ends too early where the page keeps room for the dock (scroll-padding). */
+  view-timeline-inset: 0px;
+}
+.end-ring {
+  position: absolute;
+  z-index: -1;
+  top: calc(56px - var(--across) * 0.06);
+  left: calc(50% - var(--across) / 2);
+  width: var(--across);
+  mask: linear-gradient(#000 7%, transparent 28%);
+}
+.end-score {
+  font-size: min(1.1rem + 2.6vw, 3.25rem);
+}
+.end-credits {
+  display: block;
+  text-wrap: balance;
+  /* They stay between the halves. */
+  max-width: calc(var(--across) / 2);
+  margin: calc(var(--across) * 0.022) auto 0;
+}
+.end-credits > * {
+  display: inline-block;
+  margin: 9px;
+}
+.end-credits a {
+  padding: 6px;
+}
+/* Critics and players climb their halves while the end of the page comes up, and meet at the end. It follows the hand, so it has no time of its own. */
+@media (prefers-reduced-motion: no-preference) {
+  /* A browser that doesn't know timelines is at the end at once. */
+  .end-ring path {
+    animation: meet linear both;
+    animation-timeline: --page-end;
+    animation-range: entry;
+  }
+}
+@keyframes meet {
+  from {
+    transform: rotate(var(--from, 34deg));
+  }
+}
+.end-ring .critics {
+  --from: -34deg;
 }
 
 /* Buttons and pills */
@@ -2575,21 +2627,6 @@ summary {
 }
 
 /* Between a computer and a tablet the field gives way, so that the header stays one line. */
-@media (min-width: 1001px) and (max-width: 1160px) {
-  .site-header,
-  .site-header nav {
-    column-gap: 20px;
-  }
-  .site-header search {
-    flex: 1 1 0;
-    min-width: 0;
-    max-width: 268px;
-  }
-  .search-form {
-    width: 100%;
-  }
-}
-
 @media (max-width: 1000px) {
   .site-header search {
     order: 1;
@@ -2849,7 +2886,7 @@ summary {
     min-height: 40px;
   }
   /* These are as high as their letters. A thumb gets more of them, and nothing moves. */
-  :is(.section-head, .facts, .source-credit, .take, .site-footer p + p) a {
+  :is(.section-head, .facts, .source-credit, .take) a {
     padding-block: 6px;
   }
   .facts {
@@ -2905,12 +2942,6 @@ summary {
   }
   .pixels-ghost {
     --size: 2px;
-  }
-  .site-footer {
-    padding-block: 56px 32px;
-  }
-  .site-footer p + p {
-    margin-top: 12px;
   }
 }
 

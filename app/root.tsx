@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   isRouteErrorResponse,
   Link,
@@ -14,13 +14,13 @@ import {
 } from "react-router";
 import { withSide } from "../core/catalog/query.ts";
 import { homeAddress, readOwner } from "../core/config.ts";
-import { entryOf, sourceIds } from "../core/sources.ts";
 import type { Route } from "./+types/root";
 import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
 import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
 import { Icon, Mark } from "./components/icons";
+import { PageEnd } from "./components/page-end";
 import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
@@ -100,31 +100,12 @@ export function Layout({ children }: { children: ReactNode }) {
               <span className="long">All games</span>
               <span className="short">Games</span>
             </NavLink>
-            {/* On a phone there is no room for it. The footer has it too. */}
-            <NavLink to="/about" className="long">
-              How the score works
-            </NavLink>
           </nav>
           <SearchForm />
           <Door />
         </header>
         {children}
-        <footer className="site-footer">
-          <p>
-            {sourceIds.map(entryOf).map(({ title, creditedAs = title, url, gives }) => (
-              <Fragment key={url}>
-                {gives} from <a href={url}>{creditedAs}</a>.{" "}
-              </Fragment>
-            ))}
-            GoodPlay is not affiliated with or endorsed by any of them.{" "}
-            <Link to="/about">How the score works</Link> and <Link to="/about#sources">where it comes from</Link>
-          </p>
-          {page?.hasOwner && (
-            <p>
-              <Link to="/privacy">Contact and privacy</Link>
-            </p>
-          )}
-        </footer>
+        <PageEnd hasOwner={page?.hasOwner ?? false} />
         <Arrival />
         <WaitForController />
         <TasteLayer />

@@ -40,6 +40,7 @@ On the first screen one thing is much larger than all others, and it is the one 
 
 - **Kept:** a search that reads as one sentence: "Like Portal 2, but a lot more loneliness and no guns". The covers begin right below it.
 - **Dropped:** a form with sliders for hundreds of traits, and rows of small tags. Then words as big as a headline: six of them filled a phone, and the games were out of sight.
+- **Dropped:** a footer of small print, with a sentence for each source. The score's two halves close the page now, with one link between them and the credits as names.
 - **So:** cut every text in half, then once more. What stays is about games: "Melancholy, like Silent Hill 2", and not "Based on your preferences". Nobody reads a paragraph here.
 
 ## 5. Color where there is much to show

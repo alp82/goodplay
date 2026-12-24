@@ -5,7 +5,6 @@ export const entry = ({ kebab, title }: Names): string => `  ${keyOf(kebab)}: {
     title: ${JSON.stringify(title)},
     // SCAFFOLD: where its credit leads, and what we have from it, for the foot of every page: "Some critics".
     url: "https://${kebab}.example/",
-    gives: "Names",
     // SCAFFOLD: IGDB's number for it: select id, name from terms where kind = 'external-source'
     numberAtIgdb: 0,
   },`;

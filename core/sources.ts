@@ -20,8 +20,6 @@ export interface SourceEntry {
   title: string;
   /** Where every page's credit leads. A link to a page there begins with it. */
   url: string;
-  /** What we have from it, for the credit at the foot of every page. */
-  gives: string;
   /** How its terms want to be named there, when that isn't the title. */
   creditedAs?: string;
   /** What its terms want to be said beside its numbers. */
@@ -60,7 +58,6 @@ export const SOURCES = {
   igdb: {
     title: "IGDB",
     url: "https://www.igdb.com/",
-    gives: "Game data",
     creditedAs: "IGDB.com",
     // It loses a few games a day to merges and cleaning.
     mostMissing: 0.01,
@@ -73,7 +70,6 @@ export const SOURCES = {
   steam: {
     title: "Steam",
     url: "https://store.steampowered.com/",
-    gives: "Steam review totals",
     notice:
       "Steam review totals come from Valve's Steam Web API and are shown as they are, without any warranty. GoodPlay is not affiliated with or endorsed by Valve. Steam is a trademark of Valve Corporation.",
     numberAtIgdb: 1,
@@ -96,7 +92,6 @@ export const SOURCES = {
   wikipedia: {
     title: "Wikipedia",
     url: "https://en.wikipedia.org/",
-    gives: "Some critics",
     // People take a table out of an article more often than an item off Wikidata.
     mostMissing: 0.05,
     votes: { scale: 100, critics: { minimumVotes: 3, averageVotes: 5, assumedAverage: 70 } },
@@ -104,7 +99,6 @@ export const SOURCES = {
   wikidata: {
     title: "Wikidata",
     url: "https://www.wikidata.org/",
-    gives: "Awards, some critics, names and links",
     mostMissing: 0.02,
     matches: { each: "item", page: (id) => `https://www.wikidata.org/wiki/${id}`, mostLost: 0.05 },
   },

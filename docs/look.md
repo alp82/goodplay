@@ -244,6 +244,16 @@ The button "Your taste" stands with the filters, because it does what they do: o
 
 **The invitation** says "Your 12 games are only in this browser." with "Save them", and only to somebody without an account. It stands in "Your games" beside the name of the first list, from ten games on. Above the first wall that hangs for somebody it is a line, from five games on, and after that visit it never comes back there. It is a part of the page and covers nothing.
 
+## The end of every page
+
+The two halves of the score come up from below, so large that the page cuts them off, and "How the score works" stands where the number would be ([`page-end.tsx`](../app/components/page-end.tsx)). It is the only way there besides the link below a game's score, so the header has only places with games.
+
+- **Dropped:** a small paragraph with a sentence for each source. Names are enough here, and [`about.tsx`](../app/routes/about.tsx) says what comes from whom.
+- **Drawn and not built:** the name across the whole page, which any site could have. A last row of covers that the page cuts off, which looked like the wall going on. The edge of the planet in plain colors, which looked like bricks.
+- **What the sources' terms ask for stays:** a link to each, IGDB's as "IGDB.com", and that none of them stands behind GoodPlay.
+- **The words stay between the halves** from 320 pixels on, so look at 560 and 1024 too when you change a size. Beside the planet the footer is only a column, and [`planet.css`](../app/planet.css) gives it a smaller ring.
+- **Nothing may lie over it.** Where the dock of "For you" is, the footer has room for it below its links.
+
 ## Names in every script
 
 [`app/wall/letters.ts`](../app/wall/letters.ts) knows how much room a name takes and where it may break: a Japanese letter is twice as wide as a Latin one, and Korean breaks between words only. `<Name>` sets every game name. It keeps the year out of an Arabic name, gives higher letters a higher line, and tells a screen reader that a name is Japanese or Korean.
@@ -278,6 +288,7 @@ Something moves when it answers a person or when the score lands. Only position,
 |---|---|---|
 | Opening a game, and going back | Its cover flies to its place on the other page | 420 ms |
 | A game's page appears | Critics and players climb their halves of the ring, then the number lands with a burst, larger for a better score | 0.9 s, and the sparks fade for another 0.6 s |
+| The end of a page comes up | Critics and players climb their halves and meet at the end. A browser that can't tie this to scrolling shows them together | As fast as somebody scrolls |
 | "All games" opens | The covers come together to a planet | 1.8 s |
 | Flying over the planet | It turns to the place, a little higher on the way when that is far | 0.6 to 1.7 s |
 | The way from a game to its place | Its cover flies to the middle, and then the planet opens around it | 420 ms, a rest of 0.4 s, then the flight |
