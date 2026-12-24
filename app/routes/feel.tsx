@@ -115,7 +115,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   const { options, guesses, ground } = useShared(loaderData);
   const side = useSide();
   const changes = useChanges(answered, loaderData.labels);
-  const [opened, setOpened] = useState<Offered | null>(null);
+  const [offered, setOffered] = useState<Offered[]>([]);
   const [isFlat, setFlat] = useFlat(ground !== null);
   const [list, line] = [useRef<HTMLDivElement>(null), useRef<HTMLElement>(null)];
   useEffect(watchTouch, []);
@@ -129,16 +129,13 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   const { follow, wasLed } = useAddress(path, shows !== "games");
   const planet = useRef<WordPlanet>(null);
   const goes = useSteps(path, planet);
-  const open = useCallback((word: Opened | null) => {
-    setOpened(word);
-    follow(word ? [word.slug] : []);
-  }, [follow]);
+  const open = useCallback((words: Opened[]) => follow(words.map(({ slug }) => slug).toSorted()), [follow]);
   return (
     <main id="content" className={ground ? "feel on-planet" : "feel"}>
       <Head data={loaderData} says={says} />
       <CanFly />
-      {ground && <WordStage ground={ground} path={path} at={loaderData.at[0] ?? null} group={loaderData.group?.name ?? null} wasLed={wasLed} words={changes.mix.wishes.map(({ key }) => key)} isStill={now.comesUp} line={line} list={list} onOpen={open} onLevel={goes} handle={planet} onFail={setFlat} />}
-      <FeelLine ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} offered={opened ? [opened] : []} />
+      {ground && <WordStage ground={ground} path={path} at={loaderData.at} group={loaderData.group?.name ?? null} wasLed={wasLed} words={changes.mix.wishes.map(({ key }) => key)} isStill={now.comesUp} line={line} list={list} onOpen={open} onOffer={setOffered} onLevel={goes} handle={planet} onFail={setFlat} />}
+      <FeelLine ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} offered={offered} />
       {isFlat && shows === "start" && <Suspense><WordList side={side} /></Suspense>}
       <div className="planet-list" ref={list} data-waits={(ground && !goesThere) || undefined}>
         {ground && <Grip list={list} />}

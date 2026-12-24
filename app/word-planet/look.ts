@@ -38,6 +38,15 @@ const [WALL_AT, WALL_AT_LOW] = [0.832, 0.84];
 /** A round that has its edge there. */
 export const seat = (edge: Point, r: number, front = 0) => ({ x: edge.x - Math.sin(front) * r, y: edge.y + Math.cos(front) * r, r, front });
 
+/** Between two looks at the same planet: its edge goes straight, and its size evenly. */
+export function between(a: Look, b: Look, t: number): Look {
+  if (t <= 0) return a;
+  const edge = ({ x, y, r, front }: Look) => ({ x: x + Math.sin(front) * r, y: y - Math.cos(front) * r });
+  const [from, to, by] = [edge(a), edge(b), Math.min(1, t)];
+  const middle = { x: from.x + (to.x - from.x) * by, y: from.y + (to.y - from.y) * by };
+  return { ...a, ...seat(middle, a.r * (b.r / a.r) ** by, a.front + (b.front - a.front) * by) };
+}
+
 /** How large the whole planet is, and where its top stands. */
 export function orbit({ play: { wide, tall, isPhone }, isLow }: Round, crown = 0): { r: number; top: number } {
   const head = isPhone ? 118 : isLow ? 100 : 86;

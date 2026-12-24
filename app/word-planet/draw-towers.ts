@@ -35,10 +35,10 @@ export function drawTowers(round: Round, since: number, alpha: number): void {
     const grown = growing(round, own, slow);
     if (round.tower.full > 0 && Math.abs(round.turnOf(own)) * r - round.tower.half > play.wide * 0.6) continue;
     const g = v < 1 ? 0 : round.tower.openAt(k - here);
-    const isLit = round.lit.has(own);
+    const isLit = round.isLit(own);
     const tower: Tower = {
       own, base: v < 1 ? round.onWheels(own) / r : round.turnOf(own), size: round.pitch * (1 + 0.16 * grown * (1 - g)) * (1 - 0.42 * round.low),
-      look: { light: (0.97 + 0.08 * grown) * (1 - round.dim * (isLit ? 0.4 : 1)), glow: (isLit ? 0.4 * grown : 0) + (round.litWord === own ? 0.5 * (1 - g) : 0), alpha, blur: round.moved },
+      look: { light: 0.97 + 0.08 * grown, glow: (isLit ? 0.4 * grown : 0) + (round.litWord === own ? 0.5 * (1 - g) : 0), alpha, blur: round.moved },
     };
     if (g > 0) drawWide(round, tower, g);
     else drawNarrow(round, tower, k - here);
@@ -47,7 +47,7 @@ export function drawTowers(round: Round, since: number, alpha: number): void {
 
 /** How much larger a word's tower is because it shines or a pointer lies on it, from 0 to 1. It changes softly. */
 function growing(round: Round, own: number, slow: number): number {
-  const isLit = round.lit.has(own) ? 1 : 0;
+  const isLit = round.isLit(own) ? 1 : 0;
   const before = round.grown.get(own) ?? isLit;
   const grown = before + (isLit + (round.hover === own || round.litWord === own ? 0.22 : 0) - before) * slow;
   if (grown > 0.003) round.grown.set(own, grown);

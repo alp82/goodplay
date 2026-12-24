@@ -19,9 +19,9 @@ import "../planet.css";
 interface Props {
   /** The file with the games of each word, and the map that their covers come from. */
   ground: { file: string; map: string };
-  /** The address, and the word or the group that it asks for. */
+  /** The address, and the words or the group that it asks for. */
   path: string;
-  at: string | null;
+  at: string[];
   group: string | null;
   /** Whether the planet itself has led to that address, and so is there already. */
   wasLed: (path: string) => boolean;
@@ -31,7 +31,9 @@ interface Props {
   isStill: boolean;
   line: RefObject<HTMLElement | null>;
   list: RefObject<HTMLElement | null>;
-  onOpen: (word: Opened | null) => void;
+  onOpen: (words: Opened[]) => void;
+  /** What could become the sentence. */
+  onOffer: (words: Opened[]) => void;
   /** On a phone: which level one is on. */
   onLevel: (level: number) => void;
   /** For whoever leads the planet from outside. */
@@ -66,7 +68,7 @@ function letGo(ghost: HTMLImageElement): void {
 }
 
 /** All words on a planet, alike ones together, each with the games that are about it. It fills the screen behind the line and the list. */
-export function WordStage({ ground: { file, map }, path, at, group, wasLed, words, isStill, line, list, onOpen, onLevel, handle, onFail }: Props) {
+export function WordStage({ ground: { file, map }, path, at, group, wasLed, words, isStill, line, list, onOpen, onOffer, onLevel, handle, onFail }: Props) {
   // The programs that draw it come first, and would ask for it only then.
   preload(file, { as: "fetch", crossOrigin: "anonymous" });
   const stage = useRef<HTMLDivElement>(null);
@@ -93,13 +95,17 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   const beginning = useEffectEvent(() => {
     const spot = readSpot();
     const isSame = spot?.search === search;
-    const place = spot && (isSame || (at === null && group === null)) ? spot.place : null;
+    const place = spot && (isSame || (at.length === 0 && group === null)) ? spot.place : null;
     // No word is open at an address that names none.
-    if (place && at === null && !isStill) place.z = Math.min(place.z, WHEELS);
-    return { place, at: isSame ? null : at, group: isSame ? null : group, isStill };
+    if (place && at.length === 0 && !isStill) {
+      place.z = Math.min(place.z, WHEELS);
+      place.sky.open = [];
+    }
+    return { place, at: isSame ? [] : at, group: isSame ? null : group, isStill };
   });
   const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
-  const hears = useEffectEvent((word: Opened | null) => onOpen(word));
+  const hears = useEffectEvent((words: Opened[]) => onOpen(words));
+  const offers = useEffectEvent((words: Opened[]) => onOffer(words));
   const hearsLevel = useEffectEvent((level: number) => onLevel(level));
   const fails = useEffectEvent(() => onFail());
 
@@ -119,7 +125,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       own?.resize(measure());
     });
     const page = {
-      onShow: setShown, onTell: setTold, onOpen: hears, onLevel: hearsLevel,
+      onShow: setShown, onTell: setTold, onOpen: hears, onOffer: offers, onLevel: hearsLevel,
       onGame: (game: Told, hit: Hit) => own && open(own, game, hit),
       onCursor: (cursor: string) => void (element.style.cursor = cursor),
       onSteer: () => uncover(list.current!),
@@ -149,7 +155,8 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       if (!own) return;
       // Whoever opened a game has said already where they were.
       if (location.pathname.startsWith("/feel") || !readSpot()?.opened) keep(own);
-      hears(null);
+      hears([]);
+      offers([]);
       own.leave();
     };
   }, [file, map, line, list, handle, turned]);
@@ -157,7 +164,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   const last = useRef(path);
   const goes = useEffectEvent(() => {
     if (wasLed(path) || !planet) return;
-    if (at) planet.show(at);
+    if (at.length > 0) planet.show(at);
     else if (group) planet.showGroup(group);
     else if (!isStill) planet.goOut();
   });

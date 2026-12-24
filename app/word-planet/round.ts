@@ -61,13 +61,13 @@ export class Round {
   hover = -1;
   readonly peeks = new Map<number, { k: number; before: number; since: number }>();
   readonly grown = new Map<number, number>();
-  /** 1 when something caught stands above it and needs room, and how low its towers are and how dim all of it by that. */
+  /** 1 when moons stand above it and need room, and by that how much of the upper rows of covers goes and how low its towers are. */
   crown = 0;
   flat = 0;
   low = 0;
-  dim = 0;
-  /** Words that shine. */
+  /** Words that shine, because they stand in the sentence, or because they are up there as moons. */
   lit = new Set<number>();
+  caught = new Set<number>();
   /** Which wheel a mouse points at, and which group. */
   over = -1;
   overLand = -1;
@@ -116,6 +116,9 @@ export class Round {
     this.look = { z: OPEN, x: 0, y: 0, r: 1, front: 0, long: 1, row: 1, s: 1, word: { deep: 0, size: 0 }, lands: [0, 0], areas: [0, 0] };
   }
 
+  isLit(k: number): boolean {
+    return this.lit.has(k) || this.caught.has(k);
+  }
   /** The best games of a word, by its place here. */
   games(k: number): number[] {
     return (this.#games[k] ??= this.play.book.best(this.words[k]!.at));
@@ -270,8 +273,6 @@ export class Round {
   readonly swap = { k: -1, by: 0, t: 1 };
   /** At the end of the way nearer it gives a little. */
   give = 0;
-  /** Words whose names somebody else draws, and how much of each is missing here. */
-  readonly mute = new Map<number, number>();
   /** A window that is so low has room for two games above each other. */
   get isLow(): boolean {
     return this.play.tall < 480;
@@ -280,16 +281,22 @@ export class Round {
   get high(): number {
     return clamp(this.play.tall / 800 / this.scale, 1, 1.45);
   }
+  /** How wide a cover of the open tower is, before anything makes it larger. */
+  get #openTile(): number {
+    const { play, look, isLow } = this;
+    const high = play.tall * (isLow ? OPEN_AT_LOW : OPEN_AT) - 92 - 4 * look.s;
+    const rows = isLow ? 2 : 3;
+    return Math.min((high * 0.75) / (rows + (rows - 1) * GAP * 0.75), (play.wide * 0.6) / (FIVE + (FIVE - 1) * GAP));
+  }
+  /** And how wide before the wall. Where only two rows fit under the page's head, they stay as large as they are. */
+  get wallTile(): number {
+    return this.#openTile * (this.isLow ? 1 : LARGER);
+  }
   /** How much room the open tower takes from this height. */
   room(): Room {
     const { play, look } = this;
     const [opened, full] = [smooth(WHEELS, OPEN, look.z), smooth(OPEN, WALL, look.z)];
-    // How wide a cover of the open tower is, before anything makes it larger.
-    const high = play.tall * (this.isLow ? OPEN_AT_LOW : OPEN_AT) - 92 - 4 * look.s;
-    const rows = this.isLow ? 2 : 3;
-    const first = Math.min((high * 0.75) / (rows + (rows - 1) * GAP * 0.75), (play.wide * 0.6) / (FIVE + (FIVE - 1) * GAP));
-    // Where only two rows fit under the page's head, they stay as large as they are.
-    const tile = first * (1 + 0.03 * this.give) * (1 + (this.isLow ? 0 : LARGER - 1) * full);
+    const tile = this.#openTile * (1 + 0.03 * this.give) * (1 + (this.isLow ? 0 : LARGER - 1) * full);
     const five = (tile * (FIVE + (FIVE - 1) * GAP)) / 2;
     return { opened, full, tile, half: five + Math.max(0, play.wide / 2 + tile * 1.2 - five) * full, gap: 0.16 };
   }
@@ -454,11 +461,11 @@ export class Round {
     for (let k = from; k < to; k += 1) if (this.cells[k]!.deep < this.cells[best]!.deep) best = k;
     return best;
   }
-  /** The place in the middle of a group or an area. */
   /** The place of a group that a press on it means. */
   meantIn(block: Block, _at: Point | null): number {
     return this.middleOf(block);
   }
+  /** The place in the middle of a group or an area. */
   middleOf({ start, long }: { start: number; long: number }): number {
     return this.atAlong(start + long / 2);
   }

@@ -10,7 +10,7 @@ export interface Spot {
   opened?: Hanging & { turn: number };
 }
 
-const NAME = "words";
+const NAME = "feel-planet";
 
 export function readSpot(): Spot | null {
   try {

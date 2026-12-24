@@ -1,13 +1,13 @@
 import { colorOf } from "./draw-words.ts";
 import { WHEELS } from "./groups.ts";
 import type { Band, Color } from "./paint/looks.ts";
-import { smooth } from "./play.ts";
+import { clamp, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
 
 // What lies in the ground of the planet: its three wheels, the colors of its areas, and the lines between its groups.
 
 /** The three wheels, as the painter wants them. */
-export function bandsOf(round: Round, tint: Color): Band[] {
+function bandsOf(round: Round, tint: Color): Band[] {
   const { look, wheel, pitch } = round;
   if (!round.hasWheels) return [];
   const { front, s, lands, areas } = look;
@@ -35,7 +35,7 @@ export function bandsOf(round: Round, tint: Color): Band[] {
 }
 
 /** Where each area begins on the ground, with its color. */
-export function wedgesOf(round: Round): { turn: number; color: Color }[] {
+function wedgesOf(round: Round): { turn: number; color: Color }[] {
   const { look, n } = round;
   const here = round.unit(round.wheel.at);
   const own = round.areas.flatMap(({ what, start, from }) => {
@@ -47,7 +47,7 @@ export function wedgesOf(round: Round): { turn: number; color: Color }[] {
 }
 
 /** The lines between groups, by how far each is turned from the front. */
-export function linesOf(round: Round): number[] {
+function linesOf(round: Round): number[] {
   const { look, n, play } = round;
   if (!round.hasWheels || look.z < 1.3 || look.z > WHEELS - 0.1) return [];
   const here = round.unit(round.wheel.at);
@@ -56,4 +56,17 @@ export function linesOf(round: Round): number[] {
     .filter((turn) => Math.abs(turn) < 1.2 && Math.abs(Math.sin(turn)) * look.r < play.wide / 2 + 200);
 }
 /** How strong they are: they come with the columns, and go before the wheels do. */
-export const lineStrength = ({ u, v }: Round): number => smooth(0.3, 0.6, u) * (1 - smooth(0, 0.35, v));
+const lineStrength = ({ u, v }: Round): number => smooth(0.3, 0.6, u) * (1 - smooth(0, 0.35, v));
+
+/** The planet itself, without what stands on it. */
+export function drawWorld(round: Round, tint: Color, pointer: Point | null): void {
+  const { look, play: { glass } } = round;
+  glass.world({ x: look.x, y: look.y, r: look.r, tint, alpha: 1, reach: look.s * clamp(look.r / 900, 0.4, 1), bands: bandsOf(round, tint), pointer, wedges: wedgesOf(round), soil: 1 - smooth(4.6, 6.2, look.z) });
+  const deep = 600 * look.s * Math.min(1, look.long / look.s / 20000);
+  const seen = lineStrength(round);
+  if (seen < 0.01) return;
+  for (const turn of linesOf(round)) {
+    const { x, y, turn: all } = round.spotAt(turn, -deep / 2);
+    glass.shape(x, y, 1.2, deep, { turn: all, alpha: 0.2 * seen, color: [0.85, 0.75, 1], foot: 0 });
+  }
+}

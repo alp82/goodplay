@@ -126,7 +126,7 @@ function drawOpen(side: Side, { own, along, g }: { own: number; along: number; g
   const slim = SMALL * s;
   drawWall(side, known?.games ?? side.games(own), {
     ...look, roll: known ? known.wheel.at * full : 0, isFew: side.play.book.count(side.words[own]!.at) < MANY, most: full > 0 ? 6 : 1,
-    by: swap.k === own && swap.t < 1 ? swap.by : 0,
+    by: swap.k === own && swap.t < 1 ? swap.by : 0, secret: side.play.secrets.of([side.words[own]!]),
     place(j, c, out) {
       const first = rowX(side, j);
       const row = full > 0 ? c : clamp(c, -1, 1);
@@ -160,14 +160,17 @@ export interface WallLook {
   most: number;
   /** While games that were rolled far away come back: from how many rows away. */
   by: number;
+  /** Whether these words give something away (`secrets.ts`). */
+  secret: number;
   place(j: number, c: number, out: Tile): void;
 }
 const tile: Tile = { x: 0, y: 0, w: 0, seen: 1, turn: 0 };
 /** Three beside each other, the best ones in the row that one begins at. */
 const indexOf = (c: number, j: number) => (c <= 0 ? -2 * c : 2 * c - 1) * 3 + j;
 
-export function drawWall(side: Side, games: number[], { roll, alpha, light, isFew, most, by, place }: WallLook): void {
-  const { play, tower: { full }, scale: s } = side;
+export function drawWall(side: Side, games: number[], { roll, alpha, light, isFew, most, by, secret, place }: WallLook): void {
+  const { play, scale: s } = side;
+  const full = Math.max(side.tower.full, side.walled);
   const all = games.length;
   if (all === 0) return;
   const from = Math.round(roll);
@@ -178,10 +181,10 @@ export function drawWall(side: Side, games: number[], { roll, alpha, light, isFe
     place(j, c - roll, tile);
     const { x, y, w, turn } = tile;
     if (y < -w || y > play.deep + w || x - w > play.wide || x < -w) continue;
-    // A row that rolls away under the page's head stays until it is almost gone, so that no dark strip opens there.
-    const seen = alpha * tile.seen * side.air(y + mix(-w * 0.55, w * 0.667 - 40 * s, full));
+    // A row that rolls away under the page's head stays until it is almost gone, so that no dark strip opens there. Below moons it goes sooner, because one sees past them.
+    const seen = alpha * tile.seen * side.air(y + mix(-w * 0.55, w * 0.667 - (40 + 62 * side.crown) * s, full));
     if (seen < 0.02) continue;
-    const look: CoverLook = { turn, light, alpha: seen, shadow: 0.7 };
+    const look: CoverLook = { turn, light, alpha: seen, shadow: 0.7, secret };
     if (by !== 0) play.put(games[indexOf(c + by, j) % all]!, x, y, w, look);
     play.put(games[index % all]!, x, y, w, by === 0 ? look : { ...look, shadow: 0, alpha: seen * side.swap.t });
   }

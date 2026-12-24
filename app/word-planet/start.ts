@@ -9,10 +9,12 @@ import lettersFile from "./letters.json";
 import { Moments } from "./moments.ts";
 import { Glass } from "./paint/glass.ts";
 import { Letters, type LettersFile, loadInk } from "./paint/letters.ts";
+import type { Heard } from "./parts.ts";
 import type { Hit, Play, Point } from "./play.ts";
-import { type Heard, type Place, Scene } from "./scene.ts";
+import { type Place, Scene } from "./scene.ts";
+import { Secrets } from "./secrets.ts";
 import { LOOK } from "./groups.ts";
-import { LANDS, ROUND_OF_WORDS, wordAt } from "./words.ts";
+import { LANDS, ROUND_OF_WORDS, type Word, wordAt } from "./words.ts";
 
 /** A window narrower than this is a phone's. */
 const PHONE = 700;
@@ -29,32 +31,33 @@ export interface Stand {
   /** The file with the games of each word, and the map of all games that its covers come from. */
   file: string;
   map: string;
-  /** Where somebody was, or the word that they asked for. */
+  /** Where somebody was, or the words that they asked for. */
   place: Place | null;
-  at: string | null;
+  at: string[];
   group: string | null;
   /** Pixels at the lower edge that something else needs. */
   bottom: number;
   /** Nothing comes nearer by itself, because somebody is reading a list above it. */
   isStill: boolean;
 }
-/** A word that is open, in its own words and color. */
+/** A word that is open or a moon, in its own words and color. */
 export interface Opened {
   key: string;
   slug: string;
   text: string;
   color: string;
 }
-export interface Page extends Omit<Heard, "onGame" | "onOpen"> {
-  onOpen(word: Opened | null): void;
+export interface Page extends Omit<Heard, "onGame" | "onOpen" | "onOffer"> {
+  onOpen(words: Opened[]): void;
+  onOffer(words: Opened[]): void;
   onShow(game: Told | null): void;
   onGame(game: Told, hit: Hit): void;
 }
 export interface WordPlanet {
   readonly place: Place;
   moments: Moments;
-  /** Opens the tower of a word. */
-  show(address: string): void;
+  /** Opens the tower of a word, or the wall of what several have in common. */
+  show(addresses: string[]): void;
   /** Goes to the words of a group. */
   showGroup(name: string): void;
   /** One level nearer or further. */
@@ -80,7 +83,7 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
   const glass = new Glass(canvas, { map, games: book.games, letters: new Letters(letters), ink });
   let hits: Hit[] = [];
   const play: Play = {
-    book, glass, moments, wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
+    book, glass, moments, secrets: new Secrets((game) => book.idOf(game)), wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
     calm: matchMedia("(prefers-reduced-motion: reduce)").matches, pointer: null,
     put(game, x, y, w, look) {
       glass.put(game, x, y, w, look);
@@ -103,8 +106,9 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
       page.onLevel(level);
     },
     onGame: (hit) => void open(hit),
-    onOpen: (word) => page.onOpen(word && { key: word.address, slug: word.slug, text: word.text, color: LOOK[word.area].color }),
-  }, { place, at: (at && wordAt(at)) || null, group: LANDS.find(({ name }) => name === group) ?? null, isStill });
+    onOpen: (words) => page.onOpen(words.map(openedOf)),
+    onOffer: (words) => page.onOffer(words.map(openedOf)),
+  }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, isStill });
   const stops = [hear(element, play, scene), feel(moments)];
   let [frame, last] = [0, performance.now()];
   const step = (now: number) => {
@@ -125,9 +129,9 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
     get place() {
       return scene.place;
     },
-    show(address) {
-      const word = wordAt(address);
-      if (word) scene.show(word);
+    show(addresses) {
+      const words = wordsAt(addresses);
+      if (words.length > 0) scene.show(words);
     },
     showGroup(name) {
       const land = LANDS.find((one) => one.name === name);
@@ -135,7 +139,7 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
     },
     step: (by) => scene.step(by),
     goOut: () => scene.goOut(),
-    light: (addresses) => void (scene.lit = addresses.flatMap((address) => wordAt(address) ?? [])),
+    light: (addresses) => void (scene.lit = wordsAt(addresses)),
     resize(room) {
       [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];
     },
@@ -161,6 +165,9 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
     },
   };
 }
+
+const wordsAt = (addresses: string[]): Word[] => addresses.flatMap((address) => wordAt(address) ?? []);
+const openedOf = ({ address, slug, text, area }: Word): Opened => ({ key: address, slug, text, color: LOOK[area].color });
 
 /** A phone tells the finger what it turned, where it can. */
 function feel(moments: Moments): () => void {

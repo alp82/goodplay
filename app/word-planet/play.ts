@@ -2,6 +2,7 @@ import type { Book } from "./book.ts";
 import type { Moments } from "./moments.ts";
 import type { Glass } from "./paint/glass.ts";
 import type { CoverLook } from "./paint/looks.ts";
+import type { Secrets } from "./secrets.ts";
 
 export interface Point {
   x: number;
@@ -18,6 +19,7 @@ export interface Play {
   book: Book;
   glass: Glass;
   moments: Moments;
+  secrets: Secrets;
   wide: number;
   /** How much of the window is free above the line. Everything is laid out in it. */
   tall: number;

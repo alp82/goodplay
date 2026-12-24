@@ -11,6 +11,8 @@ export interface CoverLook {
   air?: number;
   /** How far it moved along its own line in this picture, in pixels. */
   blur?: number;
+  /** Of words that give a story away: which of them (`secrets.ts`), or 0. Such a cover stays closed until somebody opens it. */
+  secret?: number;
 }
 export interface WordLook {
   turn?: number;

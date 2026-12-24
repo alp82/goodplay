@@ -38,7 +38,7 @@ interface Box {
 }
 
 /** Breaks a word where both lines are about as long. */
-function broken({ glass }: Play, text: string, size: number, room: number): string[] {
+export function broken({ glass }: Play, text: string, size: number, room: number): string[] {
   const all = text.split(" ");
   if (all.length < 2 || glass.measure(text, size) <= room) return [text];
   const pairs = all.slice(1).map((_, k) => [all.slice(0, k + 1).join(" "), all.slice(k + 1).join(" ")]);
@@ -209,10 +209,10 @@ export class SideWords {
     const under = v < 0.6 ? side.air(first, 6) : mix(side.air(first, 6), smooth(ceil + 30, ceil + 52, first), smooth(0.6, 1, v) * (1 - full));
     const over = 1 - (1 - full) * smooth(0.5, 1, side.u) * smooth(play.tall - 92, play.tall - 62, lines.at(-1)!.y);
     const near = smooth(0.75, 0.15, Math.abs(side.near(own - side.wrap(side.wheel.at))));
-    const isLit = side.lit.has(own);
+    const isLit = side.isLit(own);
     const rest = isLit ? 1 : mix(side.cells[own]!.size >= 19 ? 0.94 : 0.8, mix(0.74, 1, near), v);
     const color = side.litWord === own || isLit ? colorOf(side.words[own]!.area) : WHITE;
-    for (const { text, x, y, size } of lines) play.glass.say(text, x, y, size, { turn, alpha: alpha * seen * free * rest * under * over * (1 - (side.mute.get(own) ?? 0)), color });
+    for (const { text, x, y, size } of lines) play.glass.say(text, x, y, size, { turn, alpha: alpha * seen * free * rest * under * over, color });
     if (seen > 0.6 && low > ceil - 10) this.#seen.push(box);
   }
 

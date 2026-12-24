@@ -31,6 +31,10 @@ export class Book {
   best(word: number): number[] {
     return [...this.#best.subarray(word * IN_TOWER, (word + 1) * IN_TOWER)].filter((game) => game !== NONE);
   }
+  /** The number by which a game is known the next time as well: its place on the map, or below 0 its own. */
+  idOf(game: number): number {
+    return this.games.places[game] ?? -1 - (this.#told[game]?.id ?? 0);
+  }
   /** Name and score of a game, as soon as the wall of one of its words is here. */
   told(game: number): Told | undefined {
     return this.#told[game];

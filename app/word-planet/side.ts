@@ -28,6 +28,8 @@ export class Side extends Round {
   readonly text = new SideWords(this);
   /** The best known word of each group. */
   firsts: number[] = [];
+  /** 1 when the wall of a moon stands behind the ground, from whichever level somebody opened it. */
+  walled = 0;
 
   protected override laid(): Laid {
     const { firsts, ...laid } = laySide(this);
@@ -55,7 +57,7 @@ export class Side extends Round {
     return mix(this.ceil, this.play.tall - 66, 0.5);
   }
   /** How wide a cover of the wall is, and how far one row is from the next. */
-  get wallTile(): number {
+  override get wallTile(): number {
     return (this.play.wide - 36 * this.scale) / 3;
   }
   get wallDown(): number {
@@ -148,7 +150,7 @@ export class Side extends Round {
   }
   /** How much of something is there: under the page's head nothing is. */
   air(y: number, more = 0): number {
-    return 1 - smooth(0.25, 0.8, this.u) * (1 - smooth(this.ceil - 24 + more, this.ceil + 14 + more, y));
+    return 1 - Math.max(smooth(0.25, 0.8, this.u), this.walled) * (1 - smooth(this.ceil - 24 + more, this.ceil + 14 + more, y));
   }
   override drawCovers(_now: number, _since: number, alpha = 1): void {
     drawSideCovers(this, alpha);

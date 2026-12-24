@@ -43,7 +43,7 @@ function drawTitle(round: Round, index: number, alpha: number): void {
   const turn = (v > 0 ? round.fromColumns(place) : round.near(place - round.unit(round.wheel.at)) * round.pitch) / r;
   if (Math.abs(turn) > 1.7 && !isHub) return;
   const spot = round.spotAt(turn, -deep);
-  const shown = alpha * seen * (1 - round.dim * 0.4);
+  const shown = alpha * seen;
   if (shown < 0.01 || spot.x < -320 || spot.x > play.wide + 320 || spot.y > play.deep + 60 || spot.y < -60) return;
   const color = colorOf(land.area);
   const halo = u < 1 ? 0.6 : 0.8 * smooth(0, 0.15, v);
@@ -93,7 +93,7 @@ function drawWheelNames(round: Round, ring: 1 | 2, alpha: number): void {
   const { size: unit, of } = round.wheel.rings[ring]!;
   const [all, here, radius] = [round.round(ring), of(round.wheel.at) + round.slip[ring - 1]!, round.radius(ring)];
   const [blur, size] = [round.moves[ring - 1]!, (ring === 1 ? 23 : 18) * s];
-  const seen = alpha * smooth(...TO_WHEELS.named, v) * (1 - round.dim * 0.4);
+  const seen = alpha * smooth(...TO_WHEELS.named, v);
   for (const [index, { middle, long }] of parts.entries()) {
     const away = (middle - here) / all;
     const x = (away - Math.round(away)) * all * unit;

@@ -135,7 +135,7 @@ export function drawWords(round: Round, since: number, alpha: number): void {
 function drawWord(round: Round, own: number, { eye, slow, alpha, crowd }: { eye: number; slow: number; alpha: number; crowd: Crowd | null }): void {
   const { play, look: { r, s }, v } = round;
   const { turn, deep, size, seen, own: inColumn } = placeWord(round, own, eye);
-  const isLit = round.lit.has(own);
+  const isLit = round.isLit(own);
   if ((v === 0 && inColumn < LEAST && !isLit) || seen < 0.02 || Math.abs(turn) > 1.62) return;
   const spot = round.spotAt(turn, -deep);
   const g = swelling(round, own, slow);
@@ -147,9 +147,8 @@ function drawWord(round: Round, own: number, { eye, slow, alpha, crowd }: { eye:
   const free = crowd ? crowd.yields(turn * (r - deep), deep, { half, size: big, seen }) : 1;
   const shown = seen * free * (v === 0 ? smooth(LEAST, 9.4, inColumn) : 1) * Math.max(loudness(round, own), g, isLit ? 1 : 0) * quiet(round, own);
   const color = colorOf(word.area);
-  const mute = round.mute.get(own) ?? 0;
   const tint = isLit ? color : g > 0.02 && round.look.row < 0.5 ? mixed(color, g) : WHITE;
-  if (mute < 1) play.glass.say(word.text, spot.x, spot.y, big, { turn: spot.turn, bend: 1 / (r - deep), alpha: alpha * shown * (1 - mute), color: tint, blur: round.moved });
+  play.glass.say(word.text, spot.x, spot.y, big, { turn: spot.turn, bend: 1 / (r - deep), alpha: alpha * shown, color: tint, blur: round.moved });
   if (size >= 9 && seen > 0.6) round.told.push({ k: own, turn, deep, half, high: big * 0.5 });
 }
 
@@ -163,9 +162,9 @@ function loudness(round: Round, own: number): number {
   const inColumn = 0.62 + 0.3 * clamp((cells[own]!.size - 16) / 12, 0, 1);
   return inColumn * (1 - row) + (0.68 + 0.32 * smooth(0.6, 0.2, far)) * row;
 }
-/** The words of other groups are quieter while the keys are on one, and all are while something else has the weight. */
-function quiet({ litLand, landAt, u, v, dim }: Round, own: number): number {
-  return (1 - dim * 0.45) * (litLand >= 0 && u === 1 && landAt[own] !== litLand ? 1 - 0.35 * (1 - v) : 1);
+/** The words of other groups are quieter while the keys are on one. */
+function quiet({ litLand, landAt, u, v }: Round, own: number): number {
+  return litLand >= 0 && u === 1 && landAt[own] !== litLand ? 1 - 0.35 * (1 - v) : 1;
 }
 
 /** The words on their way, from the closest one outwards: where each is, and how much of it is there. */
