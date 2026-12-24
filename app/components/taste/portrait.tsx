@@ -1,7 +1,8 @@
-import { type CSSProperties, Fragment, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useState } from "react";
+import { Link } from "react-router";
 import type { Portrait, SmallGame, TasteWord } from "../../taste/answers.server.ts";
 import { turnWord, useTaste } from "../../taste/store.ts";
-import { tasteName } from "../../taste/words.ts";
+import { tasteName, YOU_LOVED } from "../../taste/words.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 
@@ -11,12 +12,33 @@ const MOST_ROWS = [3, 2];
 /** Below the name of a taste there is room for two more words, and on a phone for a single short one. */
 const [MORE_WORDS, SHORT] = [2, 13];
 
+interface LovedOnesProps {
+  loved: number;
+  /** Where all of them are. */
+  to: string;
+}
+
+/** The name that the shelf has at the start, with the same sign. It leads to all the games that somebody loved. */
+export function LovedOnes({ loved, to }: LovedOnesProps) {
+  return (
+    <h2 className="you-loved">
+      <Link to={to} preventScrollReset data-stop="">
+        <Icon name="heart" />
+        {YOU_LOVED} <small>{loved.toLocaleString("en")}</small>
+        <Icon name="next" />
+      </Link>
+    </h2>
+  );
+}
+
 interface PortraitProps {
   portrait: Portrait;
   /** Which kind of game the wall is kept to. */
   kind: number | null;
   onKind: (kind: number | null) => void;
   onRate: () => void;
+  /** Its name. */
+  children: ReactNode;
 }
 
 /**
@@ -24,10 +46,11 @@ interface PortraitProps {
  * of game. Covers say it at a glance, and a few words name it. A press on a
  * tile keeps the wall to that kind and shows its words.
  */
-export function OwnPortrait({ portrait: { kinds, alone }, kind, onKind, onRate }: PortraitProps) {
+export function OwnPortrait({ portrait: { kinds, alone }, kind, onKind, onRate, children }: PortraitProps) {
   const several = kinds.length > 1;
   return (
     <section className="portrait" aria-label="What you love" data-kinds={Math.min(3, kinds.length)}>
+      {children}
       <ul style={{ "--tiles": Math.max(1, kinds.length) } as CSSProperties}>
         {kinds.map((one, index) => {
           const isOpen = !several || kind === index;

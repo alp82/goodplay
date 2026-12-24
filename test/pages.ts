@@ -40,6 +40,13 @@ const loveThree = async (page: Page) => {
   await page.mouse.move(0, 0);
 };
 
+/** And opens the shelf that they lie on. */
+const openShelf = async (page: Page) => {
+  await loveThree(page);
+  await page.getByRole("button", { name: "You loved 3" }).click();
+  await page.locator(".opened .say-corner").first().waitFor();
+};
+
 /**
  * Every page of app/routes.ts by its file, with each way that it can look. The
  * tests open all of them: test/every-page.test.ts reads what the server sends,
@@ -84,6 +91,7 @@ export const PAGES: Record<string, Visit[]> = {
   "routes/for-you.tsx": [
     { address: "/for-you", shows: "What have you loved?" },
     { address: "/for-you", shows: "What have you loved?", after: { what: "with games for them", does: loveThree } },
+    { address: "/for-you", shows: "What have you loved?", after: { what: "with the shelf open", does: openShelf } },
     { address: "/for-you", shows: "Games for you", knows: true },
     { address: "/for-you?show=rated", shows: "Your games", knows: true },
   ],

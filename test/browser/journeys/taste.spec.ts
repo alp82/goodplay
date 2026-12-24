@@ -2,6 +2,8 @@ import { covers, expect, holdBack, journey, type Page, open, shows, still, test 
 
 const table = (page: Page) => page.getByRole("list", { name: "Games to say something about" });
 const forThem = (page: Page) => page.getByRole("list", { name: "Games for you" }).locator(".brick");
+/** So many games for them lie there on a computer. */
+const IDEAS = 10;
 const inRow = (page: Page) => forThem(page).evaluateAll((all) => all.map((brick) => (brick as HTMLElement).dataset.game!));
 const words = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.taste") ?? '{"games":[]}') as { games: { id: number; verdict: string }[] }).games.map(({ id, verdict }) => [String(id), verdict]));
 const note = (page: Page) => page.locator(".taste-note output");
@@ -20,7 +22,7 @@ async function love(page: Page, count: number): Promise<void> {
 
 journey("three loved games, there are games for somebody, and each word can be taken back", ["for-you", "game"], async ({ page }) => {
   await open(page, "/for-you");
-  await expect(page.getByRole("button", { name: "Games for you" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "See all" })).toBeHidden();
   await love(page, 3);
   await page.reload();
   await shows(page, "Games for you");
@@ -41,7 +43,7 @@ journey("three loved games, there are games for somebody, and each word can be t
 journey("the start goes on to somebody's own wall, and hangs anew when they say more", ["for-you"], async ({ page }) => {
   await open(page, "/for-you");
   await love(page, 3);
-  await page.getByRole("button", { name: "Games for you" }).click();
+  await page.getByRole("button", { name: "See all" }).click();
   await shows(page, "Games for you");
   await expect(covers(page).first()).toBeVisible();
   await still(page);
@@ -74,14 +76,17 @@ journey("the games for somebody are there with the third loved one, are answered
   await open(page, "/for-you");
   await expect(forThem(page)).toHaveCount(0);
   await love(page, 3);
-  await expect(forThem(page)).toHaveCount(6);
+  await expect(forThem(page)).toHaveCount(IDEAS);
   await still(page);
 
   const before = await inRow(page);
+  const placeOf = (at: number) => forThem(page).nth(at).evaluate((one) => one.getBoundingClientRect().top + scrollY);
+  const place = await placeOf(2);
   const gone = await answerInRow(page, 2, "Not for me");
   expect(gone).toBe(before[2]);
+  expect(Math.abs((await placeOf(2)) - place), "The next one appears at its place, and doesn't fly there").toBeLessThan(10);
   // The next one is on its place, and nothing has moved away under the mouse.
-  await expect(forThem(page)).toHaveCount(6);
+  await expect(forThem(page)).toHaveCount(IDEAS);
   expect(await words(page)).toContainEqual([gone, "no"]);
   await still(page);
   await page.getByRole("button", { name: "Undo: Not for me" }).click();
@@ -114,27 +119,27 @@ journey("the games for somebody are there with the third loved one, are answered
 journey("taking back the third loved game empties the row again", ["for-you"], async ({ page }) => {
   await open(page, "/for-you");
   await love(page, 3);
-  await expect(forThem(page)).toHaveCount(6);
+  await expect(forThem(page)).toHaveCount(IDEAS);
   await page.keyboard.press("Control+z");
   await expect(forThem(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Games for you" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "See all" })).toBeHidden();
 });
 
 journey("quick answers in a row have the next game at once, and only the last deal comes", ["for-you"], async ({ page }) => {
   await open(page, "/for-you");
   await love(page, 3);
-  await expect(forThem(page)).toHaveCount(6);
+  await expect(forThem(page)).toHaveCount(IDEAS);
   await still(page);
   const letGo = await holdBack(page, /\/taste\/ask/);
   // Three answers, and the server hasn't said a word yet.
   const answered = [await answerInRow(page, 0, "Loved it"), await answerInRow(page, 1, "Not for me"), await answerInRow(page, 1, "Want to play")];
-  await expect(forThem(page)).toHaveCount(6);
+  await expect(forThem(page)).toHaveCount(IDEAS);
   await letGo();
   await still(page);
   expect(await words(page)).toHaveLength(6);
   const row = await inRow(page);
   for (const game of answered) expect(row).not.toContain(game);
-  expect(new Set(row).size).toBe(6);
+  expect(new Set(row).size).toBe(IDEAS);
   const onTable = await table(page).locator(".brick").evaluateAll((all) => all.map((brick) => (brick as HTMLElement).dataset.game!));
   expect(row.filter((game) => onTable.includes(game)), "No game lies on the page twice").toEqual([]);
 });
@@ -142,7 +147,7 @@ journey("quick answers in a row have the next game at once, and only the last de
 journey("an answer that was asked for before the last press is never dealt", ["for-you"], async ({ page }) => {
   await open(page, "/for-you");
   await love(page, 3);
-  await expect(forThem(page)).toHaveCount(6);
+  await expect(forThem(page)).toHaveCount(IDEAS);
   await still(page);
   // The first answer is slow, and brings games that nobody else would deal.
   const slow = Promise.withResolvers<undefined>();
@@ -178,15 +183,96 @@ journey("whatever somebody says on the table shows beside the way back", ["for-y
 journey("whoever wants to say more finds their games dealt already", ["for-you"], async ({ page }) => {
   await open(page, "/for-you");
   await love(page, 3);
-  await page.getByRole("button", { name: "Games for you" }).click();
+  await page.getByRole("button", { name: "See all" }).click();
   await shows(page, "Games for you");
   await page.getByRole("navigation", { name: "What to show" }).getByRole("link", { name: /Your games/ }).click();
   await still(page);
   const letGo = await holdBack(page, /\/taste\//);
   await page.getByRole("button", { name: "Rate more games" }).click();
   await shows(page, "What have you loved?");
-  await expect(forThem(page)).toHaveCount(6);
+  await expect(forThem(page)).toHaveCount(IDEAS);
   await letGo();
+});
+
+const shelf = (page: Page) => page.getByRole("button", { name: /^You loved/ });
+const onShelf = (page: Page) => page.getByRole("list", { name: "Games you loved" }).locator(".brick");
+const topOf = (page: Page, what: string) => page.locator(what).evaluate((one) => one.getBoundingClientRect().top + scrollY);
+
+journey("one press opens the shelf, and each loved game can be looked at, taken off and put back", ["for-you", "game"], async ({ page }) => {
+  await open(page, "/for-you");
+  await expect(shelf(page)).toBeDisabled();
+  await love(page, 3);
+  await still(page);
+  const [asking, ideas] = [await topOf(page, ".table"), await topOf(page, ".ideas")];
+  await shelf(page).click();
+  await expect(onShelf(page)).toHaveCount(3);
+  await expect(onShelf(page).first().locator(".game-name")).toHaveAttribute("title", /./);
+  await still(page);
+  expect(await topOf(page, ".table"), "The covers to pick from stay where they are").toBeCloseTo(asking, 1);
+
+  // Whoever takes one off by mistake finds it at the same place.
+  const loved = (await words(page))[1]![0]!;
+  await page.keyboard.press("Tab");
+  await onShelf(page).nth(1).locator(".tile").focus();
+  await page.keyboard.press("1");
+  await expect.poll(() => words(page)).toHaveLength(2);
+  await expect(onShelf(page).nth(1)).toHaveAttribute("data-game", loved);
+  await expect(onShelf(page).nth(1).locator(".tile")).toBeFocused();
+  await still(page);
+  await expect(page.locator(`:is(.table, .dealt) [data-game="${loved}"]`), "Nobody asks about it again while it still lies there").toHaveCount(0);
+  await expect(shelf(page)).toHaveAccessibleName("You loved 2");
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await expect(shelf(page)).toHaveAccessibleName("You loved 3");
+
+  // Another answer takes it off, too, and once the shelf is closed it is gone.
+  await page.keyboard.press("Tab");
+  await onShelf(page).nth(1).locator(".tile").focus();
+  await page.keyboard.press("2");
+  await expect.poll(() => words(page)).toContainEqual([loved, "fine"]);
+  await shelf(page).click();
+  await expect(onShelf(page)).toHaveCount(0);
+  await still(page);
+  expect(await topOf(page, ".ideas"), "Closed, it is as high as before").toBeCloseTo(ideas, 1);
+  await shelf(page).click();
+  await expect(onShelf(page)).toHaveCount(2);
+
+  await expect(onShelf(page).first().locator(".game-name")).toHaveAttribute("title", /./);
+  const name = (await onShelf(page).first().locator(".game-name").getAttribute("title"))!;
+  await still(page);
+  await onShelf(page).first().getByRole("link").click();
+  await shows(page, name);
+  await page.goBack();
+  await shows(page, "What have you loved?");
+  await expect(onShelf(page), "It is open as they left it").toHaveCount(2);
+});
+
+journey("a game that is named at the shelf goes there, whatever is asked above it", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  await page.getByRole("button", { name: "Not for me", exact: true }).click();
+  await shows(page, "What wasn’t for you?");
+  await page.getByRole("textbox", { name: "The name of a game" }).fill("skerry l");
+  await page.getByRole("list", { name: "Games with this name" }).getByRole("button", { name: /Skerry Light/ }).click();
+  await expect.poll(() => taste(page)).toEqual(["loved"]);
+  await expect(shelf(page)).toHaveAccessibleName("You loved 1");
+});
+
+test.describe("for somebody who loves many games", () => {
+  // The fourth and the fifth are editions of others.
+  test.use({ said: { loved: [1, 2, 3, ...Array.from({ length: 23 }, (_, at) => at + 6)] } });
+  journey("a full shelf is no higher than an empty one, and open it has all of them", ["for-you"], async ({ page, stranger }) => {
+    await open(page, "/for-you");
+    await page.getByRole("link", { name: "You loved 26" }).click();
+    await expect(page.getByRole("heading", { name: "You loved 26" })).toBeVisible();
+    await page.getByRole("button", { name: "Rate more games" }).click();
+    await shows(page, "What have you loved?");
+    await expect(page.locator(".pile [data-stands]")).toHaveCount(24);
+    await still(page);
+    await stranger.setViewportSize(page.viewportSize()!);
+    await open(stranger, "/for-you");
+    expect(await topOf(page, ".ideas"), "The games for them begin at the same place").toBeCloseTo(await topOf(stranger, ".ideas"), 1);
+    await shelf(page).click();
+    await expect(onShelf(page)).toHaveCount(26);
+  });
 });
 
 journey("the numbers 1 to 4 say it on any cover, and Ctrl+Z takes it back", ["start"], async ({ page }) => {
@@ -276,6 +362,31 @@ test.describe("with a finger", () => {
     await page.getByRole("button", { name: "Undo: Want to play" }).tap();
     await expect(forThem(page).first()).toHaveAttribute("data-game", first!);
   });
+  journey("the covers to pick from are pushed sideways, and at their end lie other games", ["for-you"], async ({ page }) => {
+    await open(page, "/for-you");
+    const row = table(page);
+    const names = () => row.getByRole("button", { name: /^Loved it: / }).evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
+    const before = await names();
+    const last = row.getByRole("button", { name: "Other games" });
+    await expect(last).not.toBeInViewport();
+    await last.scrollIntoViewIfNeeded();
+    expect(await taste(page), "Pushing the row says nothing about a game").toEqual([]);
+    await last.tap();
+    await expect.poll(async () => (await names()).filter((name) => before.includes(name))).toEqual([]);
+    await expect.poll(() => row.evaluate((list) => list.scrollLeft), "The new ones are seen from the first on").toBe(0);
+  });
+  journey("a thumb takes a game off the opened shelf", ["for-you"], async ({ page }) => {
+    await open(page, "/for-you");
+    await table(page).getByRole("button", { name: /^Loved it: / }).first().tap();
+    await expect.poll(() => taste(page)).toEqual(["loved"]);
+    await still(page);
+    await shelf(page).tap();
+    await onShelf(page).first().locator(".say-corner").tap();
+    await page.locator("dialog.say-sheet").getByRole("button", { name: /^Loved it/ }).tap();
+    await expect.poll(() => taste(page)).toEqual([]);
+    await page.getByRole("button", { name: /^Undo/ }).tap();
+    await expect.poll(() => taste(page)).toEqual(["loved"]);
+  });
   journey("a finger picks three games and gets its own wall", ["for-you"], async ({ page }) => {
     await open(page, "/for-you");
     for (const said of [1, 2, 3]) {
@@ -283,7 +394,7 @@ test.describe("with a finger", () => {
       await expect.poll(() => taste(page)).toHaveLength(said);
       await still(page);
     }
-    await page.getByRole("button", { name: "Games for you" }).tap();
+    await page.getByRole("button", { name: "See all" }).tap();
     await shows(page, "Games for you");
     await expect(covers(page).first()).toBeVisible();
   });
@@ -292,7 +403,7 @@ test.describe("with a finger", () => {
 journey("the keyboard keeps its cover when something changes below a mouse that lies still", ["for-you"], async ({ page }) => {
   await open(page, "/for-you");
   await love(page, 3);
-  await expect(forThem(page)).toHaveCount(6);
+  await expect(forThem(page)).toHaveCount(IDEAS);
   await still(page);
   // The mouse lies on the fourth game, and the keyboard is on the first one.
   await forThem(page).nth(3).hover();

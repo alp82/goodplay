@@ -29,6 +29,31 @@ test.describe("for somebody who has said something", () => {
   });
 });
 
+journey("what somebody with an account takes off their shelf is gone from their other device, too", ["sign-in", "open-mail", "for-you"], async ({ page, stranger }) => {
+  const email = anyMailbox();
+  await open(page, "/sign-in?to=/for-you");
+  await signIn(page, email);
+  await shows(page, "What have you loved?");
+  for (const loved of [1, 2, 3]) {
+    await page.getByRole("button", { name: /^Loved it: / }).first().click();
+    await expect(page.getByRole("button", { name: `You loved ${loved}` })).toBeVisible();
+    await still(page);
+  }
+  const shelf = page.getByRole("list", { name: "Games you loved" }).locator(".brick");
+  await page.getByRole("button", { name: "You loved 3" }).click();
+  await expect(shelf).toHaveCount(3);
+  await still(page);
+  await page.keyboard.press("Tab");
+  await shelf.first().locator(".tile").focus();
+  await page.keyboard.press("1");
+  await expect(page.getByRole("button", { name: "You loved 2" })).toBeVisible();
+  await still(page);
+
+  await open(stranger, "/sign-in?to=/for-you");
+  await signIn(stranger, email);
+  await expect(stranger.getByRole("button", { name: "You loved 2" })).toBeVisible();
+});
+
 journey("an account is deleted, and the link that led to it is used up", ["sign-in", "open-mail", "account"], async ({ page }) => {
   const email = anyMailbox();
   await open(page, "/sign-in?to=/account");

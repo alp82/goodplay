@@ -12,7 +12,7 @@ import type { Sayable } from "./say";
 /** So long somebody has to stop typing before the server is asked, in milliseconds. */
 const PAUSE = 90;
 
-/** For a game that doesn't lie on the table: somebody types a few letters of its name and takes it. */
+/** For a loved game that doesn't lie on the table: somebody types a few letters of its name and takes it. */
 export function FindGame({ onPick }: { onPick: (game: Sayable) => void }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
@@ -63,7 +63,7 @@ export function FindGame({ onPick }: { onPick: (game: Sayable) => void }) {
 
   return (
     <div className="find-game" ref={around}>
-      <Icon name="plus" />
+      <Icon name="heart" />
       <input
         ref={input}
         value={text}
@@ -74,7 +74,7 @@ export function FindGame({ onPick }: { onPick: (game: Sayable) => void }) {
         onKeyDown={press}
         onFocus={() => setOpen(true)}
         onBlur={leave}
-        placeholder="Add another game"
+        placeholder={verdicts.size > 0 ? "Add another game" : "Add a game"}
         aria-label="The name of a game"
         aria-describedby={status}
         autoComplete="off"

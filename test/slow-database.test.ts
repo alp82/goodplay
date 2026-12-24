@@ -61,7 +61,7 @@ test("a start while the database is slow leaves no empty table behind, and no em
   });
   // Nobody has asked for anything, and the workers try again by themselves.
   await vi.waitFor(async () => expect((await open("/ready")).status).toBe(200), { timeout: 10_000, interval: 100 });
-  expect(await covers("/for-you")).toBe(16);
+  expect(await covers("/for-you")).toBe(8);
   expect(await covers("/feel")).toBeGreaterThan(8);
   expect(await (await open("/")).text()).toContain('aria-label="Ideas"');
 }, 60_000);

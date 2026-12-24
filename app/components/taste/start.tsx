@@ -6,16 +6,19 @@ import { sayOf, useIsHere, useTaste } from "../../taste/store.ts";
 import { leaveTable, leftTable } from "../../taste/left-table.ts";
 import { dealAnew, EMPTY_TABLE, isSame, settle, type Table, tableOf } from "../../taste/table.ts";
 import { SAYS } from "../../taste/words.ts";
-import { isLong } from "../../wall/caption.ts";
 import { Cover, coverArt } from "../cover";
 import { Icon } from "../icons";
-import { Name } from "../name";
-import { AtOnce } from "./at-once";
+import { CoverName } from "./brick";
+import { Failed } from "./failed";
 import { FindGame } from "./find";
 import { useFlight } from "./flight.ts";
+import { Ideas } from "./ideas";
 import { type Sayable, SayCorner } from "./say";
 import { useSeatKeys } from "./seat-keys.ts";
+import { Shelf } from "./shelf";
+import { TakeBack } from "./take-back";
 import { useDealt } from "./use-dealt.ts";
+import "../../piles.css";
 
 /** The question that a tap on a cover answers. */
 const QUESTIONS: Record<Verdict, string> = {
@@ -25,20 +28,19 @@ const QUESTIONS: Record<Verdict, string> = {
   want: "What do you want to play?",
 };
 
-/** So many covers lie on the table, 8 by 2, 4 by 3 and 3 by 3, and in the row above it. The styles have the same steps. */
-const SEATS = { wide: { table: 16, row: 6 }, middle: { table: 12, row: 4 }, narrow: { table: 9, row: 6 } };
-const [WIDE, MIDDLE] = ["(min-width: 1100px)", "(min-width: 761px)"];
-const seatsNow = () => (matchMedia(WIDE).matches ? SEATS.wide : matchMedia(MIDDLE).matches ? SEATS.middle : SEATS.narrow);
+/** So many covers lie in the row that asks, so many games for somebody below it, and so many loved ones on the shelf between them. The styles have the same steps. */
+const SEATS = { wide: { table: 8, row: 10, shelf: 24 }, middle: { table: 6, row: 9, shelf: 10 }, narrow: { table: 8, row: 6, shelf: 6 } };
+const isWider = (than: number) => matchMedia(`(min-width: ${than}px)`).matches;
+const seatsNow = () => (isWider(1100) ? SEATS.wide : isWider(761) ? SEATS.middle : SEATS.narrow);
 const followSeats = (listener: () => void) => {
-  const media = [WIDE, MIDDLE].map((query) => matchMedia(query));
-  for (const one of media) one.addEventListener("change", listener);
-  return () => media.forEach((one) => one.removeEventListener("change", listener));
+  addEventListener("resize", listener);
+  return () => removeEventListener("resize", listener);
 };
 /** So many more are asked for than lie on the table, so that the next one is always there at once. */
 const IN_THE_DECK = 8;
 export const FIRST_GAMES = SEATS.wide.table + IN_THE_DECK;
 /** So many games for somebody are asked for. Whoever answers a few of them quickly still finds the next one there. */
-const DEALT = 16;
+const DEALT = 24;
 
 /** The covers of the games that somebody has said something about, as far as this page has seen them. */
 const coversSeen = new Map<number, string | null>();
@@ -56,21 +58,24 @@ const idsOn = ({ places }: Table) => new Set(places.flatMap((game) => (game ? [g
 interface StartProps {
   /** The games to begin with, which are the same for everybody. */
   first: GameCard[];
-  /** What the button says that leads on. */
+  /** What the button beside the games for them says. */
   onward: string;
   onDone: () => void;
 }
 
 /**
- * The start: covers on a table, and somebody picks those they have loved.
- * Each answer brings the game that tells the most next, and from the third
- * loved one on the games that fit them lie above it.
+ * The start, as three piles from top to bottom: covers that ask what somebody
+ * has loved, the shelf that those go to, and the games that come out of it.
+ * Each answer brings the game that tells the most next.
  */
 export function Start({ first, onward, onDone }: StartProps) {
   const isHere = useIsHere();
   const { form, verdicts } = useTaste();
   const seats = useSyncExternalStore(followSeats, seatsNow, () => SEATS.wide);
-  const known = useMemo(() => new Set(verdicts.keys()), [verdicts]);
+  /** What lay on the shelf when it was opened. */
+  const [opened, setOpened] = useState(() => leftTable()?.opened ?? null);
+  /** None of these are dealt. A game that somebody takes off the open shelf still lies there. */
+  const known = useMemo(() => new Set([...verdicts.keys(), ...(opened ?? [])]), [verdicts, opened]);
   // Whoever has said something already gets a table of their own, and not the first one.
   const [table, setTable] = useState(() => leftTable()?.table ?? (form.games.length > 0 ? EMPTY_TABLE : tableOf(first, SEATS.wide.table)));
   const [row, setRow] = useState(() => leftTable()?.row ?? firstRow(form, seats.row));
@@ -83,14 +88,13 @@ export function Start({ first, onward, onDone }: StartProps) {
   const isReady = isHere && loved.length >= ENOUGH_LOVED;
   const [onTable, inRow] = [idsOn(table), idsOn(row)];
   const asks = isHere && (form.games.length > 0 || table.passed.length > 0);
-  const count = seats === SEATS.narrow ? SEATS.narrow.table + IN_THE_DECK : 24;
-  const answer = useAnswer("ask", asks ? form : null, { table: [...onTable], passed: table.passed.slice(-400), count, deal: isReady ? DEALT : 0 });
+  const answer = useAnswer("ask", asks ? form : null, { table: [...onTable], passed: table.passed.slice(-400), count: FIRST_GAMES, deal: isReady ? DEALT : 0 });
   const next = asks && !answer.waiting ? answer.data : undefined;
 
   const settled = isHere ? settle(next ? { ...table, deck: next.games } : table, known, seats.table, inRow) : table;
   if (!isSame(table, settled)) setTable(settled);
-  const deal = useDealt([row, setRow], { list: dealt, best: isReady ? next?.deal?.games : undefined, isReady, known, seats: seats.row, onTable });
-  useEffect(() => leaveTable({ table, row }), [table, row]);
+  const deal = useDealt([row, setRow], { list: dealt, best: isReady ? next?.deal?.games : undefined, isReady, known, seats: seats.row, elsewhere: onTable });
+  useEffect(() => leaveTable({ table, row, opened }), [table, row, opened]);
 
   useSeatKeys(covers, table);
   useSeatKeys(dealt, row);
@@ -98,21 +102,29 @@ export function Start({ first, onward, onDone }: StartProps) {
 
   see([...table.places, ...row.places].flatMap((game) => game ?? []));
   see(next?.deal?.loved ?? []);
-  /** Whoever names a game that already has this word wants it to stay so. */
+  /** Whoever names a game that they loved already wants it to stay so. */
   const name = (game: Sayable) => {
-    coversSeen.set(game.id, game.coverImageId ?? null);
-    if (verdicts.get(game.id) !== question) sayOf(game, question);
+    see([{ id: game.id, coverImageId: game.coverImageId ?? null }]);
+    if (!loved.includes(game.id)) sayOf(game, "loved");
   };
+  const dealOthers = () => {
+    setTable((before) => dealAnew(before, known, inRow));
+    // On a phone somebody may have pushed the row to its end.
+    covers.current!.scrollTo({ left: 0 });
+  };
+  /** At the end of the question, and on a phone at the end of the row. */
+  const others = (
+    <button type="button" className="pill others" onClick={dealOthers} data-stop="">
+      <Icon name="again" />
+      Other games
+    </button>
+  );
 
   return (
-    <div className="taste-start" ref={start}>
-      <header className="start-head">
-        <h1 className="headline" key={question}>
-          {QUESTIONS[question]}
-        </h1>
-      </header>
-      <div className="start-tools">
-        <fieldset className="stamps" aria-label="What a tap on a cover says" data-stamp={question}>
+    <div className="taste-start" ref={start} data-loved={Math.min(ENOUGH_LOVED, loved.length)}>
+      <header className="ask">
+        <h1 key={question}>{QUESTIONS[question]}</h1>
+        <fieldset className="stamps" aria-label="What a tap on a cover says">
           {VERDICTS.map((one) => (
             <button key={one} type="button" data-verdict={one} aria-pressed={question === one} onClick={() => setQuestion(one)} data-stop="">
               <Icon name={SAYS[one].icon} />
@@ -120,27 +132,17 @@ export function Start({ first, onward, onDone }: StartProps) {
             </button>
           ))}
         </fieldset>
-        <FindGame onPick={name} />
-        <button type="button" className="pill others" onClick={() => setTable((before) => dealAnew(before, known, inRow))} data-stop="">
-          <Icon name="again" />
-          <span>Other games</span>
-        </button>
-      </div>
-      <AtOnce list={dealt} loved={loved} covers={coversSeen} row={row} seats={seats.row} onFree={deal} onward={onward} onDone={onDone} />
-      <ul ref={covers} className="table" aria-label="Games to say something about" data-stamp={question}>
+        {others}
+        <TakeBack covers={coversSeen} />
+      </header>
+      <ul ref={covers} className="table" aria-label="Games to say something about">
         {Array.from({ length: seats.table }, (_, at) => {
           const game = table.places[at];
           return game ? (
             <li key={game.id} className="brick" data-game={game.id} data-size={1} style={coverArt(game.coverImageId)}>
               <button type="button" className="tile" onClick={() => sayOf(game, question)} aria-label={`${SAYS[question].text}: ${game.name}`}>
-                <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 31vw, (max-width: 1099px) 24vw, 180px" first />
-                <span className="caption">
-                  <span className="caption-words">
-                    <span className="game-name" data-long={isLong(game.name) || undefined} title={game.name}>
-                      <Name>{game.name}</Name>
-                    </span>
-                  </span>
-                </span>
+                <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 31vw, 180px" first />
+                <CoverName name={game.name} />
               </button>
               <SayCorner game={game} />
             </li>
@@ -148,12 +150,13 @@ export function Start({ first, onward, onDone }: StartProps) {
             <li key={`seat ${at}`} className="seat" aria-hidden="true" />
           );
         })}
+        <li className="other-end">{others}</li>
       </ul>
-      {answer.failed && (
-        <p className="taste-failed" role="alert">
-          The next games didn’t arrive. <button type="button" className="link" onClick={answer.again}>Try again</button>
-        </p>
-      )}
+      <Failed answer={answer}>The next games</Failed>
+      <Shelf loved={loved} covers={coversSeen} most={seats.shelf} opened={opened} onTurn={() => setOpened(opened ? null : loved)}>
+        <FindGame onPick={name} />
+      </Shelf>
+      <Ideas list={dealt} row={row} seats={seats.row} loved={loved.length} onFree={deal} onward={onward} onDone={onDone} />
     </div>
   );
 }

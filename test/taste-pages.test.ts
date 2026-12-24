@@ -36,7 +36,7 @@ describe("the page of games for somebody", () => {
     const html = await (await get("/for-you")).text();
     expect(html).toContain("What have you loved?");
     const table = [...html.matchAll(/data-game="(\d+)"/g)].map(([, id]) => Number(id));
-    expect(table).toHaveLength(16);
+    expect(table).toHaveLength(8);
     expect(table.filter((id) => !judged.includes(id))).toEqual([]);
   });
 
@@ -45,7 +45,7 @@ describe("the page of games for somebody", () => {
     const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
     const [without] = /<noscript>.*?<\/noscript>/s.exec(main)!;
     expect(without).toContain("Games for you need JavaScript");
-    expect(without).toContain("<style>.taste-start, .headline { display: none }</style>");
+    expect(without).toContain("<style>.taste-start { display: none }</style>");
     expect(without).toMatch(/<a [^>]*href="\/feel"/);
     // The start is the last thing on the page, so whatever could be pressed is in it.
     expect(main.slice(0, main.indexOf('class="taste-start"'))).not.toMatch(/<(button|input)/);
@@ -204,12 +204,12 @@ describe("asking about games at the start", () => {
     const wall = (await answerTo<OwnWall>("games", { form: somebody() })).games.map(({ id }) => id);
     expect(wall).toEqual(expect.arrayContaining(deal.games.map(({ id }) => id)));
     const loved = somebody().games.filter(({ verdict }) => verdict === "loved").map(({ id }) => id);
-    expect(deal.loved.map(({ id }) => id)).toEqual(loved.slice(-3));
+    expect(deal.loved.map(({ id }) => id)).toEqual(loved.slice(-24));
     const [first] = deal.games;
     expect((await answerTo<Answer>("ask", { form: somebody(), table: [first!.id], count: 2, deal: 5 })).deal.games.map(({ id }) => id)).not.toContain(first!.id);
   });
 
-  test("has no games for whoever has loved too few, and never more than a row needs", async () => {
+  test("has no games for whoever has loved too few, and never more than the page needs", async () => {
     type Answer = { deal: { games: unknown[] } };
     expect((await answerTo<Answer>("ask", { form: formOf({ loved: judged.slice(0, 2) }), count: 2, deal: 5 })).deal.games).toEqual([]);
     expect((await answerTo<Answer>("ask", { form: somebody(), count: 2, deal: 100_000 })).deal.games.length).toBeLessThanOrEqual(24);

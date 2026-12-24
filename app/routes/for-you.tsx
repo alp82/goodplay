@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
@@ -8,11 +8,12 @@ import { SmallCover } from "../components/cover";
 import { EmptySpot } from "../components/empty-spot";
 import { AmongFilters } from "../components/feel/among";
 import { isByHand, watchTouch } from "../components/feel/flow";
-import { Icon } from "../components/icons";
+import { Icon, Mark } from "../components/icons";
 import { PageHead } from "../components/page-head";
 import { useSide } from "../components/side";
+import { Failed } from "../components/taste/failed";
 import { KnownBefore } from "../components/taste/known-before";
-import { OwnPortrait, Words } from "../components/taste/portrait";
+import { LovedOnes, OwnPortrait, Words } from "../components/taste/portrait";
 import { Start } from "../components/taste/start";
 import { BESIDE, Wall } from "../components/wall";
 import { sql } from "../database.server";
@@ -23,7 +24,7 @@ import { useAnswer } from "../taste/ask.ts";
 import { firstTable } from "../taste/first-table.server.ts";
 import { clearStep, useIsHere, useTaste } from "../taste/store.ts";
 import { useWayBack } from "../taste/way-back.ts";
-import { LEVEL_WORDS, moreLovedText, SAYS, whyText } from "../taste/words.ts";
+import { LEVEL_WORDS, moreLovedText, SAYS, whyText, YOU_LOVED } from "../taste/words.ts";
 import { type CoverSize, coverSize } from "../wall/cover-size.ts";
 import { fillWall } from "../wall/layout.ts";
 import { noteHand } from "../wall/regrow.ts";
@@ -79,7 +80,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
       {!isHere && <KnownBefore />}
       {learns && (
         <noscript>
-          <style>{".taste-start, .headline { display: none }"}</style>
+          <style>{".taste-start { display: none }"}</style>
           <EmptySpot>
             <h1>Games for you need JavaScript</h1>
             <p>
@@ -95,7 +96,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
       ) : isArriving ? (
         <h1 className="headline">Getting your games …</h1>
       ) : starts ? (
-        <Start first={first} onward={back?.says ?? VIEWS.games} onDone={back?.go ?? (() => goOn(false))} />
+        <Start first={first} onward={back?.says ?? "See all"} onDone={back?.go ?? (() => goOn(false))} />
       ) : (
         <Own form={form} platforms={platforms} onRate={() => goOn(true)} />
       )}
@@ -141,12 +142,14 @@ function Own({ form, platforms, onRate }: OwnProps) {
 
   const { data } = answer;
   const counts: Record<View, number> = { games: 0, want: count("want"), rated: count("loved", "fine", "no") };
+const lovedOnes = <LovedOnes loved={count("loved")} to={pathOf({ view: "rated", among, kind: null }, side)} />;
   return (
     <div className="own" data-view={view}>
       <h1 className="visually-hidden">{VIEWS[view]}</h1>
       <nav className="views" aria-label="What to show">
         {(Object.keys(VIEWS) as View[]).filter((one) => one !== "want" || one === view || counts.want > 0).map((one) => (
           <Link key={one} to={pathOf({ view: one, among, kind: null }, side)} preventScrollReset aria-current={one === view ? "page" : undefined} data-stop="">
+            {one === "games" && <Mark />}
             {VIEWS[one]}
             {counts[one] > 0 && <small>{counts[one].toLocaleString("en")}</small>}
           </Link>
@@ -155,17 +158,10 @@ function Own({ form, platforms, onRate }: OwnProps) {
       {view === "games" && (
         <>
           <AmongFilters action="/for-you" mix={{ ...EMPTY_MIX, among }} side={side} platforms={platforms} onChange={(to) => go({ among: to })} />
-          {data ? <OwnPortrait portrait={data.portrait} kind={kind !== null && data.portrait.kinds.length > Math.max(1, kind) ? kind : null} onKind={(to) => go({ kind: to })} onRate={onRate} /> : !answer.failed && <PortraitToCome />}
+          {data ? <OwnPortrait portrait={data.portrait} kind={kind !== null && data.portrait.kinds.length > Math.max(1, kind) ? kind : null} onKind={(to) => go({ kind: to })} onRate={onRate}>{lovedOnes}</OwnPortrait> : !answer.failed && <PortraitToCome>{lovedOnes}</PortraitToCome>}
         </>
       )}
-      {answer.failed && (
-        <p className="taste-failed" role="alert">
-          Your games didn’t arrive.{" "}
-          <button type="button" className="link" onClick={answer.again}>
-            Try again
-          </button>
-        </p>
-      )}
+      <Failed answer={answer}>Your games</Failed>
       {view === "games" && data && (
         <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} missing={ENOUGH_LOVED - data.portrait.loved} onRate={onRate} onWiden={search ? () => go({ among: ANY_GAME, kind: null }) : undefined} />
       )}
@@ -182,10 +178,11 @@ function Own({ form, platforms, onRate }: OwnProps) {
 }
 
 /** Keeps the place of the tiles, so that the wall doesn't jump when they arrive. */
-function PortraitToCome() {
+function PortraitToCome({ children }: { children: ReactNode }) {
   return (
-    <div className="portrait" aria-hidden="true">
-      <ul>
+    <div className="portrait">
+      {children}
+      <ul aria-hidden="true">
         <li className="taste" />
       </ul>
     </div>
@@ -316,7 +313,7 @@ function YourGames({ form, portrait, onRate }: { form: TasteForm; portrait: Port
 const SIZE_IN_A_LIST: Record<Verdict, CoverSize> = { loved: 2, fine: 1, no: 1, want: 2 };
 const MOST_IN_A_LIST = 60;
 
-/** The games that somebody has said this about, the newest first. It has the name of the button that said it. */
+/** The games that somebody has said this about, the newest first. It has the sign of the button that said it. */
 function SaidList({ form, verdict, words = [] }: { form: TasteForm; verdict: Verdict; words?: Portrait["against"] | undefined }) {
   const ids = useMemo(() => form.games.map(({ id }) => id), [form]);
   // The order doesn't matter here, so taking something back asks for nothing new.
@@ -330,8 +327,9 @@ function SaidList({ form, verdict, words = [] }: { form: TasteForm; verdict: Ver
     <section className="said-list">
       {/* With only one list on the page, its name stands above it already. */}
       {verdict !== "want" && (
-        <h2>
-          {SAYS[verdict].text} <small>{said.length.toLocaleString("en")}</small>
+        <h2 data-verdict={verdict}>
+          <Icon name={SAYS[verdict].icon} />
+          {verdict === "loved" ? YOU_LOVED : SAYS[verdict].text} <small>{said.length.toLocaleString("en")}</small>
         </h2>
       )}
       {words.length > 0 && (

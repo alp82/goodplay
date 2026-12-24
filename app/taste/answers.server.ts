@@ -128,6 +128,9 @@ interface Asked {
   deal: Deal | null;
 }
 
+/** So many loved games stand on the shelf at the start, at most. */
+const ON_THE_SHELF = 24;
+
 /** What the start shows of somebody's taste while they are still at it. */
 export interface Deal {
   /** What fits them best and doesn't lie on the table. Empty while too little is known. */
@@ -153,7 +156,7 @@ export async function gamesToAsk(sql: Database, form: TasteForm, { table, passed
   const next = askNext(taste, { table: known(table), passed: known(passed), count }).map((row) => taste.feel.prints.gameIds[row]!);
   if (deal === null) return { games: await cardsOf(sql, next), portrait: await portraitOf(sql, taste, strandsOf(taste)), deal: null };
   const best = await bestFor(sql, taste, deal, new Set(known(table)));
-  const loved = form.games.filter(({ verdict }) => verdict === "loved").slice(-ENOUGH_LOVED).map(({ id }) => id);
+  const loved = form.games.filter(({ verdict }) => verdict === "loved").slice(-ON_THE_SHELF).map(({ id }) => id);
   const cards = await readCards(sql, [...new Set([...next, ...best, ...loved])]);
   const those = (ids: number[]) => ids.flatMap((id) => cards.get(id) ?? []);
   return { games: those(next), portrait: null, deal: { games: those(best), loved: loved.flatMap((id) => smallOf(cards.get(id))) } };

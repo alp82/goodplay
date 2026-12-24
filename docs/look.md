@@ -12,7 +12,7 @@ The better a game's score, the bigger its cover. Cover art is the color of every
 - **Instead of a sentence:** a sign that everybody knows and that means the same everywhere, such as a heart that a press fills or empties. The thing itself, such as the covers somebody loved in place of a description of them. Or one meaning for one look: a big cover means a high score everywhere.
 - **How to find out:** give pictures of the page to somebody who has never seen it, or to a fresh agent, without a word about it. Ask what each thing means, what can be pressed and what happens then. Change what they get wrong, and ask somebody else.
 
-**One thing has one name.** The page is "For you", so the button that leads to its wall says "Games for you". "For me" beside it looked like something else.
+**One thing has one name.** The page is "For you", and its wall is "Games for you", with the mark as its sign: at the start, on the wall itself, and on the pill that leads there. What somebody loved is "You loved", with a pink heart, wherever those games lie together. "For me" beside "For you" looked like something else.
 
 One sentence that doesn't follow this is left: the note in the filter for scores.
 
@@ -193,22 +193,35 @@ What somebody says about games, and what GoodPlay learns from it. How it learns 
 
 ### The start
 
-On `/for-you`, for whoever hasn't said three games they loved. A table of covers asks "What have you loved?", and a tap answers. 16 covers lie on it on a computer, 12 on a tablet and 9 on a phone, all of them on the first screen.
+On `/for-you`, for whoever hasn't said three games they loved. It is three piles from top to bottom, and each has a look of its own, because in rows of equal covers it wasn't clear which was which:
+
+1. **The covers that ask.** One row, 8 on a computer and 6 on a tablet, right below "What have you loved?" and its four answers. A tap on a cover says it.
+2. **The shelf, "You loved"** ([`shelf.tsx`](../app/components/taste/shelf.tsx), and open [`shelf-opened.tsx`](../app/components/taste/shelf-opened.tsx)). Small covers on a board, with three empty hearts before anything stands there.
+3. **The wall, "Games for you"** ([`ideas.tsx`](../app/components/taste/ideas.tsx)). Larger covers in a light of their own, from edge to edge. Until the third loved game its cards lie face down in the dark, and each loved one turns the light up a little.
+
+So a cover goes down onto the shelf, and what comes out of the shelf lies below it.
 
 - **The next question is the one that tells the most** and that somebody can probably answer. Every other one follows what they love, because those are fun.
-- **A game that was answered makes room at once**, because the browser already has the next eight. Nothing else on the table moves.
-- **What comes out of it lies right above the covers** ([`at-once.tsx`](../app/components/taste/at-once.tsx)), in the columns of the table: three places for loved games, the games that fit somebody, and the way on. With the third loved game the places fold together, and nothing below them moves. A bar at the lower edge came first. It was far from where people looked, and lay over the covers and the end of the page.
-- **The games for somebody are answered like any other**, and lead to their pages. There are six on a computer and four on a tablet, as large as the covers of the table, because four signs need the room. A phone shows three and a half, which can be pushed sideways.
-- **A deal changes only what no longer fits**, and never what is under a hand. So most covers keep their places, and somebody can answer several quickly. Only the answer to the last press is dealt.
-- **What was said last lies beside "Undo"**, with its sign on the cover. So "Not for me" has a place to fly to as well, and nobody has to guess what comes back. The note at the lower edge would cover the table, so it stays away here.
-- **"Games for you" goes on, but nobody has to:** the table never ends by itself. Whoever opens a game from here comes back to here.
+- **A game that was answered makes room at once**, because the browser already has the next eight. The covers to pick from never move.
+- **On a phone the row is pushed sideways.** Three covers and a part of the fourth are in sight, and at the end of eight lies "Other games". Three fixed covers were tried first, and that was little to pick from.
+- **The shelf is one line, whatever stands on it.** With more games the covers get narrower, and the last one stays whole. It holds 24 on a computer, 10 on a tablet and 6 on a phone, and the number says how many there are.
+- **One press opens the shelf**, and all loved games are there with their names, to answer anew or to open. One that is taken off steps back and keeps its place until the shelf is closed, so nothing moves under a hand and a second press brings it back.
+- **The field for a name stands at the shelf, with a heart in it**, so a game that is named there is a loved one, whatever is asked above.
+- **The games for somebody are answered like any other**, and lead to their pages. The first two are the best ones and four times as large, on a tablet and a phone the first one.
+- **A deal changes only what no longer fits**, and never what is under a hand. So most covers keep their places, and somebody can answer several quickly. Only the answer to the last press is dealt. New games appear at their place. Only the very first ones fly there, out of the shelf.
+- **In a window of 1366 by 768 the first small games for them are seen whole**, with names of two lines: they end at 757 pixels. Measure it when you change a height above them.
+- **A name goes on to the next line** and is not cut. There is always room for two lines.
+- **What was said last lies beside "Undo"**, with its sign on the cover. So "Not for me" has a place to fly to as well, and nobody has to guess what comes back. The note at the lower edge would cover the page, so it stays away here.
+- **"See all" goes on, but nobody has to:** the row never ends by itself. Whoever opens a game from here comes back to here, with the shelf as they left it.
 - **Whoever was sent here goes back from here.** From a game's page or a search by feel somebody comes for one answer, so from the third loved game on the button says "Back to the game" or "Back to your search" ([`way-back.ts`](../app/taste/way-back.ts)). Before that, they landed on a wall and had lost their question.
+- **Dropped:** a row "At once" between two rows of the table, with the loved games folded into its first column. All three piles were covers of one size on one ground, so it wasn't clear what was what. Before that a bar at the lower edge, far from where people looked.
 
 ### What it has understood
 
 **One tile for each kind of game**, because the middle of cozy farms and horror is nothing that anybody wants. A tile is made of the covers that somebody loved, since those are what people recognize, and one word names it.
 
-- **The games are the point of the page.** From 1300 pixels on, the tiles stand in a column beside the wall and stay there while it scrolls. The wall begins right below the header, at 154 pixels in a window of 1366 by 700. On a phone the tiles are one row, and the first covers begin at about 355 of 664.
+- **"You loved" stands above the tiles**, with the heart and the number that the shelf has at the start, and leads to all of them. On a phone it costs one line.
+- **The games are the point of the page.** From 1300 pixels on, the tiles stand in a column beside the wall and stay there while it scrolls. The wall begins right below the header, at 154 pixels in a window of 1366 by 700. On a phone the tiles are one row, and the first covers begin at about 385 of 664.
 - **A press on a tile keeps the wall to that kind** and shows all its words. Whoever has only one taste sees its words at once.
 - **A word has the badge that a cover gets for the same:** a pink heart for what they love, a red cross for what isn't for them. A press takes it back, as on a game: the heart is empty, the word keeps its place, and the wall follows. A cross for "take this away" was tried first. Beside "Not for me" it meant two things at once. A frame around the word was tried too, and people took it for a filter.
 - **A tile has only full rows of covers.** A gap would look like a game that didn't load.
@@ -312,8 +325,10 @@ Something moves when it answers a person or when the score lands. Only position,
 | A wrong guess | The cover shakes and goes dark, and the next card turns over | 0.34 s |
 | The right guess | The cover comes forward with a burst, bigger for fewer cards, and the other cards turn over one after the other | 0.46 s, and the cards 90 ms apart |
 | Saying what one thinks of a game | The badge is stamped on its corner. For "Loved it", hearts burst | 0.25 s, and 0.7 s for the hearts |
-| Answering at the start | A loved game flies to the others above the covers, and any other one to the button that takes it back. The next one is dealt into its place at once | 0.44 s, and 0.26 s for the next one |
-| Three loved games | Their places fold into the first column, and the games for somebody are dealt beside them one after the other | 0.32 s, and 0.04 s from one to the next |
+| Answering at the start | A loved game flies to its place on the shelf, and any other one to the button that takes it back. The next one is dealt into its place at once | 0.44 s, and 0.26 s for the next one |
+| Three loved games | The light on the wall below goes on, and the first games for somebody come out of the shelf, each to its card that lies face down | 0.4 s after a wait of 0.36 s, and 0.035 s from one to the next |
+| Other games for somebody after that | They appear at their place | 0.24 s |
+| The shelf opens | Its covers grow from where they stood to their places | 0.4 s |
 | "Show new games", or another kind | Covers that stay move to their new places, as with a filter | 0.5 s |
 | The page for signing in opens | Its covers come up one after the other | 0.42 s, each 26 ms after the last |
 | A link by mail is on its way | The letter lands beside the headline | 0.46 s |

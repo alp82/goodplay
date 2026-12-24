@@ -338,7 +338,8 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `DEALT` | 16 | Six are shown. Ten quick answers find the next game without a pause | eye |
+| `SEATS` | 8, 10, 24 · 6, 9, 10 · 8, 6, 6 | How many covers ask, how many games for somebody lie below, and how many loved ones stand on the shelf: on a computer, a tablet and a phone. The first two fill whole rows, and the styles have the same columns. On the shelf a cover narrower than about 20 pixels is only a line | taste, taste-words |
+| `DEALT` | 24 | Ten are shown. Fourteen quick answers find the next game without a pause | eye |
 
 ### `app/routes/for-you.tsx`
 
@@ -352,7 +353,7 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `MOST_BYTES` | 400_000 | A form with thousands of games is smaller | taste-pages |
-| `MOST_DEALT` | 24 | More than a row and what waits behind it | taste-pages |
+| `MOST_DEALT` | 24 | The games for somebody that are shown, and what waits behind them | taste-pages |
 
 ### `app/calculating/ask.server.ts`
 

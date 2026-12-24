@@ -10,7 +10,8 @@ interface Dealing {
   isReady: boolean;
   known: ReadonlySet<number>;
   seats: number;
-  onTable: ReadonlySet<number>;
+  /** What lies elsewhere on the page. */
+  elsewhere: ReadonlySet<number>;
 }
 
 /**
@@ -18,15 +19,15 @@ interface Dealing {
  * once, and the best ones come as soon as they are known, but never under
  * their hand. The function deals what had to wait for that.
  */
-export function useDealt([row, setRow]: [Table, Dispatch<SetStateAction<Table>>], { list, best, isReady, known, seats, onTable }: Dealing): () => void {
-  const settled = isReady ? settle(row, known, seats, onTable) : EMPTY_TABLE;
+export function useDealt([row, setRow]: [Table, Dispatch<SetStateAction<Table>>], { list, best, isReady, known, seats, elsewhere }: Dealing): () => void {
+  const settled = isReady ? settle(row, known, seats, elsewhere) : EMPTY_TABLE;
   if (!isSame(row, settled)) setRow(settled);
   /** The game that the sheet on a phone is about. */
   const asked = useAskedAbout()?.game.id ?? 0;
   const deal = () => {
     if (!best) return;
     const underHand = [...list.current!.querySelectorAll<HTMLElement>(".brick:is(:hover, :active, :focus-within)")].map((brick) => Number(brick.dataset.game));
-    setRow((before) => dealBest(before, best, { known, seats, elsewhere: onTable, held: new Set([...underHand, asked]) }));
+    setRow((before) => dealBest(before, best, { known, seats, elsewhere, held: new Set([...underHand, asked]) }));
   };
   const dealNow = useEffectEvent(deal);
   useLayoutEffect(() => {

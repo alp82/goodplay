@@ -1,0 +1,742 @@
+/*
+ * The start, as three piles from top to bottom: the covers that ask, the shelf
+ * of what somebody loved, and the games for them. Each has a look of its own,
+ * because a row of covers above a row of covers says nothing about either.
+ */
+.taste-start {
+  --columns: 8;
+  --between: 14px;
+  /* Room for a name of two lines. */
+  --name: 37px;
+  --round: 10px;
+}
+/* The light goes from edge to edge, and hearts fly over it. Both have to be told, or a phone gets wider. */
+:is(html, body):has(.taste-start) {
+  overflow-x: clip;
+}
+/* The server doesn't know who comes. Somebody with games of their own must not see the start flash by. */
+.for-you[data-server][data-known] .taste-start {
+  visibility: hidden;
+}
+/* What the note says and takes back stands here already. Only what is about more than one game is said there. */
+body:has(.taste-start) .taste-note:not([data-whole]) {
+  clip-path: inset(50%);
+  transition: none;
+}
+body:has(.taste-start) .taste-note:not([data-whole]) button {
+  display: none;
+}
+.taste-start :is(h1, h2) {
+  margin: 0;
+  font-stretch: 112%;
+  font-weight: 780;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.taste-start .brick[data-size="1"] .caption {
+  flex: none;
+  min-height: var(--name);
+  padding-top: 6px;
+}
+.taste-start .caption-words {
+  width: 100%;
+}
+/* Names go on to the next line. Only what needs more than four of them is cut. */
+.taste-start .brick[data-size="1"] .game-name {
+  --lines: 4;
+  --line: 15px;
+  font-size: 0.875rem;
+}
+
+/* The question, and what a tap on a cover answers */
+
+.ask {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 2px 0 12px;
+}
+.ask h1 {
+  margin-right: 6px;
+  font-size: 1.875rem;
+  animation: asks 220ms var(--ease-out);
+}
+@keyframes asks {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.stamps {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4, auto);
+  height: 46px;
+  padding: 4px;
+  border-radius: 23px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.stamps button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px 0 13px;
+  border: 0;
+  border-radius: 19px;
+  background: none;
+  font-weight: 620;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.stamps button:active {
+  transform: scale(0.97);
+}
+.stamps [aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--night);
+}
+.stamps [data-verdict="loved"][aria-pressed="true"] {
+  background: var(--you);
+  color: var(--you-ink);
+}
+.stamps [data-verdict="loved"][aria-pressed="true"] .icon {
+  fill: currentColor;
+}
+.others {
+  min-height: 46px;
+  margin-left: auto;
+  border-radius: 23px;
+}
+.take-back {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  width: 78px;
+  height: 46px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.take-back:disabled {
+  visibility: hidden;
+}
+.last {
+  position: relative;
+  width: 33px;
+  height: 44px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.1);
+  animation: appear 100ms ease 390ms backwards;
+}
+.last img,
+.slot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.last > .say-badge {
+  --badge: 22px;
+  position: absolute;
+  right: -9px;
+  bottom: -4px;
+}
+
+/* One row of covers. It is always the same height, so that nothing below it moves under a hand. */
+
+.table,
+.opened,
+.dealt {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 8px var(--between);
+}
+/* Here a tap on the cover itself says it. */
+.table .say-corner {
+  display: none;
+}
+.table .tile {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.table .brick {
+  animation: dealt-in 260ms var(--ease-out) 90ms backwards;
+}
+@keyframes dealt-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+}
+.seat {
+  aspect-ratio: 3 / 4;
+  margin-bottom: var(--name);
+  border-radius: var(--round);
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.table > .other-end {
+  display: none;
+}
+.flying {
+  position: fixed;
+  z-index: 8;
+  border-radius: 10px;
+  background: center / cover;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* The shelf */
+
+.shelf {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 232px;
+  align-items: center;
+  gap: 0 20px;
+}
+.taste-start .shelf {
+  margin-top: 8px;
+}
+.shelf h2 {
+  font-size: 1.375rem;
+}
+.shelf h2 button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 62px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The whole shelf opens, and not only its name. */
+.shelf:not([data-open]) h2 button::after {
+  content: "";
+  position: absolute;
+  inset: 0 252px 0 0;
+}
+.shelf h2 button:disabled {
+  cursor: default;
+}
+.shelf h2 .icon {
+  width: 22px;
+  height: 22px;
+  color: var(--you);
+  fill: currentColor;
+}
+.shelf h2 small {
+  min-width: 1.2em;
+  font-size: 0.9em;
+  font-weight: 620;
+  color: var(--you);
+}
+.shelf h2 .icon:last-child {
+  color: var(--ink-2);
+  fill: none;
+  transition: rotate 200ms var(--ease-out);
+}
+.shelf h2 button:disabled .icon:last-child {
+  visibility: hidden;
+}
+.shelf[data-open] h2 .icon:last-child {
+  rotate: 180deg;
+}
+.pile {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  height: 62px;
+  padding: 0 10px;
+  border-bottom: 5px solid #57416f;
+  border-radius: 0 0 4px 4px;
+  transition: border-color 160ms ease;
+}
+.slot {
+  position: relative;
+  display: grid;
+  flex: 0 1 43px;
+  place-items: center;
+  min-width: 0;
+  height: 57px;
+  border-radius: 6px 6px 2px 2px;
+  background: #2c2039;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.35);
+  transition: transform 160ms var(--ease-out);
+}
+/* However many there are, the last one is whole. */
+.slot:last-of-type {
+  flex-shrink: 0;
+}
+.slot:not([data-stands]) {
+  color: rgb(255 143 216 / 0.5);
+  background: none;
+  box-shadow: inset 0 0 0 1.5px rgb(255 143 216 / 0.34);
+}
+.slot[data-next]:not([data-stands]) {
+  color: var(--you);
+  background: rgb(255 143 216 / 0.1);
+  box-shadow: inset 0 0 0 2px var(--you);
+}
+.slot > .icon {
+  width: 18px;
+  height: 18px;
+}
+/* A loved game without a cover. */
+.slot[data-stands] > .icon {
+  color: var(--you);
+  fill: currentColor;
+}
+/* It comes when the one that flew here has landed. */
+.slot[data-comes] img {
+  animation: appear 100ms ease 390ms backwards;
+}
+.slot > .pixels-love {
+  --size: 3px;
+  --from: 400ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .shelf:has(h2 button:enabled:hover) .pile {
+    border-color: #8a69ae;
+  }
+  .shelf:has(h2 button:enabled:hover) .slot[data-stands] {
+    transform: translateY(-3px);
+  }
+}
+/* Its covers are larger below it. The places stay, because the next loved one still flies there. */
+.shelf[data-open] .pile {
+  visibility: hidden;
+}
+.shelf[data-open] .pixels {
+  visibility: visible;
+}
+.shelf .find-game {
+  grid-column: 3;
+}
+/* It stays in sight, so that whoever has many games can close it from anywhere. */
+.shelf[data-open] h2 {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  background: linear-gradient(var(--night) 75%, transparent);
+}
+.find-game {
+  position: relative;
+}
+.find-game > .icon {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  pointer-events: none;
+  color: var(--you);
+}
+.find-game > input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px 0 44px;
+  border: 0;
+  border-radius: 22px;
+  outline: 0;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.find-game > input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+.find-game > input:focus {
+  box-shadow: 0 0 0 3px var(--ink);
+}
+.find-game > input:focus ~ .found li:first-child button {
+  background: rgb(255 255 255 / 0.13);
+}
+/* The field stands at the right edge, and what it offers is wider. */
+.find-game > .found {
+  right: 0;
+  left: auto;
+}
+.opened {
+  grid-column: 1 / -1;
+  gap: 12px var(--between);
+  margin-bottom: 14px;
+  padding: 6px 0 4px;
+  border-bottom: 5px solid #57416f;
+  border-radius: 0 0 4px 4px;
+}
+.shelf > .taste-failed {
+  grid-column: 1 / -1;
+  margin: 0 0 14px;
+}
+/* The names come a moment after the covers. */
+.opened .caption {
+  animation: appear 200ms ease;
+}
+/* Taken off, and still at its place until the shelf is closed. */
+.opened [data-off] :is(.cover, .caption) {
+  opacity: 0.36;
+  transition: opacity 200ms ease;
+}
+
+/* The games for them. Each loved one turns the light up a little. */
+
+.ideas {
+  position: relative;
+  isolation: isolate;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 8px var(--gutter) 28px;
+}
+.taste-start .ideas {
+  margin-top: 12px;
+}
+.ideas::before,
+.ideas::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(50% - 50vw);
+}
+.ideas::after {
+  background: linear-gradient(rgb(255 255 255 / 0.045), transparent 400px);
+}
+.ideas::before {
+  background: radial-gradient(70% 560px at 50% 0, #6a4a9d, #3a2858 55%, transparent);
+  opacity: 0;
+  transition: opacity 700ms ease 300ms;
+}
+[data-loved="1"] > .ideas::before {
+  opacity: 0.18;
+}
+[data-loved="2"] > .ideas::before {
+  opacity: 0.4;
+}
+[data-loved="3"] > .ideas::before {
+  opacity: 1;
+}
+.ideas > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  margin-bottom: 8px;
+}
+.ideas h2 {
+  font-size: 1.75rem;
+}
+.ideas > header .mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.ideas:not([data-ready]) > header :is(h2, .mark) {
+  opacity: 0.66;
+}
+.onward {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  margin-left: auto;
+  padding: 0 10px 0 16px;
+  border: 0;
+  border-radius: 19px;
+  background: var(--you);
+  color: var(--you-ink);
+  font-weight: 680;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 140ms var(--ease-out);
+}
+.onward:active {
+  transform: scale(0.97);
+}
+.onward:disabled {
+  visibility: hidden;
+}
+/* The first two are the best ones, and as high as two rows. */
+.dealt > :is(:first-child, :nth-child(2)) {
+  grid-area: span 2 / span 2;
+}
+.dealt .cover {
+  box-shadow: 0 10px 24px -6px rgb(0 0 0 / 0.6);
+}
+/* A card that lies face down, and what the first games fly to. All marks of the first row stand on one line, so that a window that ends in the middle of the large cards still shows theirs. */
+.back,
+.brick[data-came="first"]::before {
+  /* The mark, dimmed. */
+  --face: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 96 96' opacity='.5'%3E%3Cg fill='none' stroke-width='12' stroke-linecap='round'%3E%3Cpath stroke='%238db8ff' d='M44 91.6A42 42 0 0 1 44 8.4'/%3E%3Cpath stroke='%23ffb43f' d='M56 91.6A42 42 0 0 0 56 8.4'/%3E%3C/g%3E%3Cpath fill='%23fff' d='M41 33.5v33L69 50z'/%3E%3C/svg%3E");
+  --mark: 34%;
+  --mark-at: 45%;
+  aspect-ratio: 3 / 4;
+  margin-bottom: var(--name);
+  border-radius: var(--round);
+  background:
+    var(--face) 50% var(--mark-at) / var(--mark) no-repeat,
+    linear-gradient(155deg, #3d2d55, #271b38);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 0 0 7px #2a1e3b,
+    inset 0 0 0 8px rgb(255 255 255 / 0.1);
+}
+.dealt > :is(:first-child, :nth-child(2)),
+.dealt > :is(:first-child, :nth-child(2))::before {
+  --mark: 24%;
+  --mark-at: 20%;
+}
+.brick[data-came="first"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  animation: gone 0s linear 1.2s forwards;
+}
+@keyframes gone {
+  to {
+    visibility: hidden;
+  }
+}
+.dealt {
+  position: relative;
+  z-index: 1;
+}
+.brick[data-came="later"] {
+  animation: in-place 240ms var(--ease-out);
+}
+@keyframes in-place {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+/* The next covers load here. */
+.waits {
+  position: absolute;
+  width: 120px;
+  visibility: hidden;
+}
+
+/* The server deals for a wide screen. */
+@media (max-width: 1099px) {
+  .taste-start {
+    --columns: 6;
+  }
+  .ask {
+    flex-wrap: wrap;
+  }
+  /* The answers get a line of their own. */
+  .ask h1 {
+    flex: 1 1 60%;
+  }
+  .ask :is(.stamps, .others) {
+    order: 1;
+  }
+  .dealt > :nth-child(2) {
+    grid-area: auto;
+  }
+  .dealt > :nth-child(2),
+  .dealt > :nth-child(2)::before {
+    --mark: 34%;
+    --mark-at: 45%;
+  }
+  .shelf {
+    grid-template-columns: auto minmax(0, 1fr) 216px;
+  }
+  .shelf:not([data-open]) h2 button::after {
+    right: 236px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1099px) {
+  /* The four answers and the button for other games fit on one line. */
+  .stamps button {
+    padding: 0 12px 0 9px;
+  }
+  [data-server] .table > :nth-child(n + 7),
+  [data-server] .dealt > :nth-child(n + 10) {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .taste-start {
+    --columns: 3;
+    --between: 9px;
+  }
+  .taste-start .brick[data-size="1"] .game-name {
+    font-size: 0.8125rem;
+  }
+  .ask {
+    gap: 6px 8px;
+    margin: 0 0 12px;
+  }
+  /* The longest question takes two lines, and no other one may move the covers. */
+  .ask h1 {
+    display: flex;
+    align-items: center;
+    min-height: 2.2em;
+    font-size: 1.4375rem;
+  }
+  .ask .others {
+    display: none;
+  }
+  .take-back {
+    height: 40px;
+  }
+  .last {
+    width: 30px;
+    height: 40px;
+  }
+  .stamps {
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+    height: 56px;
+    border-radius: 20px;
+  }
+  .stamps button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 0;
+    border-radius: 16px;
+    font-size: 0.75rem;
+    line-height: 1.1;
+  }
+  /* The row is pushed sideways. A part of the fourth cover shows that there are more, and at its end lie other games. */
+  .table {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100vw - 2 * var(--gutter) - 2 * var(--between)) / 3.2);
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--gutter);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .table > * {
+    scroll-snap-align: start;
+  }
+  .table > .other-end {
+    display: block;
+    aspect-ratio: 3 / 4;
+  }
+  .other-end > .others {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    padding: 0 6px;
+    border-radius: var(--round);
+    line-height: 1.2;
+    text-align: center;
+    white-space: normal;
+  }
+  .shelf {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .taste-start .shelf {
+    margin-top: 4px;
+  }
+  .shelf h2 {
+    font-size: 1.0625rem;
+  }
+  .shelf h2 button {
+    gap: 6px;
+    height: 54px;
+  }
+  .shelf:not([data-open]) h2 button::after {
+    inset: 0 0 auto;
+    height: 54px;
+  }
+  .shelf h2 .icon {
+    width: 18px;
+    height: 18px;
+  }
+  .pile {
+    gap: 4px;
+    height: 54px;
+    padding: 0 8px;
+  }
+  .slot {
+    flex-basis: 37px;
+    height: 49px;
+  }
+  .shelf .find-game {
+    grid-column: 1 / -1;
+  }
+  .ideas h2 {
+    font-size: 1.3125rem;
+  }
+  .ideas > header .mark {
+    width: 24px;
+    height: 24px;
+  }
+  [data-server] .dealt > :nth-child(n + 7) {
+    display: none;
+  }
+}
+/* On the narrowest phones "Back to your search" still stands beside the name. */
+@media (max-width: 389px) {
+  .taste-start .brick[data-size="1"] .game-name {
+    font-stretch: 84%;
+  }
+  .ideas > header {
+    gap: 7px;
+  }
+  .ideas h2 {
+    font-size: 1.125rem;
+  }
+  .onward {
+    padding: 0 6px 0 12px;
+    font-size: 0.875rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask h1,
+  .table .brick,
+  .brick[data-came] {
+    animation-name: appear;
+    animation-delay: 0s;
+  }
+  .last,
+  .slot[data-comes] img {
+    animation-delay: 0s;
+  }
+  .brick[data-came="first"]::before {
+    content: none;
+  }
+  .slot,
+  .shelf h2 .icon:last-child,
+  .ideas::before {
+    transition: none;
+  }
+  .shelf .slot[data-stands] {
+    transform: none;
+  }
+}

@@ -10,6 +10,9 @@ export const SAYS: Record<Verdict, { text: string; icon: "heart" | "check" | "cl
   want: { text: "Want to play", icon: "bookmark" },
 };
 
+/** The games that somebody loved, wherever they lie together. */
+export const YOU_LOVED = "You loved";
+
 export const LEVEL_WORDS: Record<Level, string> = {
   made: "Made for you",
   yours: "Your kind of game",
