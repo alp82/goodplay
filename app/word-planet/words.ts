@@ -228,8 +228,8 @@ const IN_GROUP: Record<string, string> = {
     look.grotesque; look.gloomy; look.colors.dark*6=mostly dark; look.darkness; view.inside*0; look.lifelike*0; look.rich_detail*0; look.beautiful_places; look.animated; look.stylized*0; look.handmade;
     look.comic; look.colors.bright*6=bright colors; look.colorful*0; look.cute`,
   "Worlds": `
-    world.cartoon*0; world.after_the_end!; world.oppressive_state; world.neon_future!; world.city; world.modern*0; world.realistic*0; world.past; world.military; world.space; world.high_tech; world.robots;
-    world.machines_and_steam; world.time_bends; world.other_realities; world.dreamlike; world.beyond_understanding; world.undead; world.magic; world.medieval; world.wilderness; world.myth`,
+    world.cartoon*0; world.after_the_end!; world.oppressive_state; world.neon_future!; world.city; world.modern*0; world.realistic*0; world.past; world.military; world.space=out in space; world.high_tech; world.robots=a world of robots;
+    world.machines_and_steam; world.time_bends; world.other_realities; world.dreamlike; world.beyond_understanding; world.undead; world.magic=a world of magic; world.medieval; world.wilderness; world.myth`,
   "Based on": `
     kind.drawn_from.legend*6=from a legend or classic tale; kind.drawn_from.internet_story*6=from an internet legend; kind.drawn_from.music_act*6=from a band or musician;
     kind.drawn_from.own_life*6=from the maker’s own life; kind.drawn_from.tabletop_rpg*6=from a tabletop RPG; kind.drawn_from.board_game*6=from a board or card game;
@@ -273,7 +273,7 @@ const IN_GROUP: Record<string, string> = {
     story.bonds.whole_family*6=a whole family; story.bonds.grandparents*6=grandparent and grandchild; people.companion_kinds.voice*6=a voice on the radio; story.bonds.work_partners*6=two partners at work;
     people.companion_kinds.partner*6=a partner at your side; story.bonds.couple*6=a couple; story.bonds.lost_love*6=lost love; story.bonds.queer_love*6=queer love`,
   "About": `
-    any.queer; theme.sexuality_and_gender; any.love!; theme.machines; theme.history; theme.war; any.war; theme.heroism; theme.fate; theme.faith; theme.death; theme.grief; theme.family!; theme.revenge;
+    any.queer; theme.sexuality_and_gender; any.love!; theme.machines; theme.history; theme.war=what war does; any.war; theme.heroism; theme.fate; theme.faith; theme.death; theme.grief; theme.family!; theme.revenge;
     theme.justice; theme.crime; theme.money; theme.politics; theme.oppression; theme.prejudice; theme.right_and_wrong; theme.guilt; theme.obsession; any.mental_health; theme.mind; theme.loneliness;
     theme.memory; theme.identity; theme.meaning; theme.humanity; theme.technology; theme.science; theme.survival; theme.nature; theme.community; theme.kindness; theme.friendship; theme.growing_up;
     theme.growing_old; theme.art; any.spies`,
@@ -403,14 +403,7 @@ function read(): { round: Word[]; lands: Land[] } {
     }
     return { area, name, from, to: round.length };
   }));
-  apart(round);
   return { round, lands };
-}
-
-/** Of two words that read the same, the broad one has the plain address, and the other one says what it is about: `robots` and `world-robots`. */
-function apart(round: Word[]): void {
-  const broad = new Set(round.filter(({ address }) => address.startsWith("any.")).map(({ slug }) => slug));
-  for (const word of round) if (broad.has(word.slug) && !word.address.startsWith("any.")) word.slug = `${word.address.split(".")[0]}-${word.slug}`;
 }
 
 export const { round: ROUND_OF_WORDS, lands: LANDS } = read();
