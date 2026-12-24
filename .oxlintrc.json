@@ -59,13 +59,18 @@
       "rules": { "max-lines": "off" }
     },
     {
+      // Drawings: pixel after pixel, by the step of the clock.
+      "files": ["app/word-planet/effects/signs/drawn/**"],
+      "rules": { "complexity": "off", "max-depth": "off", "max-params": "off" }
+    },
+    {
       // A group of tests is one long function, and a missing value fails the test anyway.
       "files": ["test/**"],
       "rules": { "max-lines-per-function": "off", "max-lines": "off", "max-params": "off", "typescript/no-non-null-assertion": "off" }
     },
     {
       // Programs that somebody runs by hand: they print. And the one file through which the site writes into its log.
-      "files": ["core/log.ts", "cli/**", "verify/**", "test/**", "made-up/claude.mjs", "app/fx/draw.mjs", "app/word-planet/letters.mjs"],
+      "files": ["core/log.ts", "cli/**", "verify/**", "test/**", "made-up/claude.mjs", "app/fx/draw.mjs", "app/word-planet/letters.mjs", "app/word-planet/effects/signs/draw.mjs"],
       "rules": { "no-console": "off" }
     }
   ],
