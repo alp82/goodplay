@@ -1,0 +1,101 @@
+// Draws every letter that the planet of words needs, as the distance to its edge, so that the graphics card can set it in any size.
+// node app/word-planet/letters.mjs   (after the words or the font have changed; it needs the Chromium of Playwright)
+import { readFileSync, writeFileSync } from "node:fs";
+import { chromium } from "@playwright/test";
+import sharp from "sharp";
+import { LANDS, LOOK, PLACES, ROUND_OF_WORDS } from "./words.ts";
+
+const here = (name) => new URL(name, import.meta.url).pathname;
+const texts = [...ROUND_OF_WORDS.map(({ text }) => text), ...LANDS.map(({ name }) => name), ...PLACES.map((place) => LOOK[place].name)].map((text) => text.normalize("NFC"));
+const signs = PLACES.map((place) => LOOK[place].sign);
+const chars = [...new Set(texts.join(""))].filter((letter) => letter !== " ").sort();
+const pairs = [...new Set(texts.flatMap((text) => [...text].slice(1).map((letter, k) => [...text][k] + letter)))].filter((pair) => !pair.includes(" "));
+const face = (file) => `@font-face { font-family: "Mona Sans"; font-weight: 200 900; font-stretch: 75% 125%; src: url(data:font/woff2;base64,${readFileSync(here(`../fonts/${file}`)).toString("base64")}); }`;
+
+const browser = await chromium.launch({ channel: "chromium" });
+const page = await browser.newPage();
+await page.setContent(`<style>${face("mona-sans-latin.woff2")}</style>`);
+const made = await page.evaluate(async ({ chars, pairs, signs }) => {
+  const [EM, BY, PAD, WIDE, UP, DOWN] = [72, 5, 0.3, 2048, 0.98, 0.3];
+  const font = '"Mona Sans", sans-serif';
+  for (const w of [840, 700]) for (const t of ["AaĀ", "Žž"]) await document.fonts.load(`${w} 60px "Mona Sans"`, t);
+  const high = Math.ceil((UP + DOWN + PAD * 2) * EM);
+  const places = [];
+  let [x, y] = [0, 0];
+  const faces = [0, 1].map(() => ({ glyphs: {}, kern: {} }));
+  // One cut for large words and one for small ones.
+  const looks = [{ weight: 840, stretch: "expanded" }, { weight: 690, stretch: "semi-expanded" }];
+  const ink = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const set = (own, { weight, stretch }, size) => { own.font = `${weight} ${size}px ${font}`; own.fontStretch = stretch; own.fontKerning = "normal"; };
+  for (const [f, look] of looks.entries()) {
+    set(ink, look, 1000);
+    const wide = new Map(chars.map((c) => [c, ink.measureText(c).width / 1000]));
+    for (const c of chars) {
+      const w = Math.ceil((wide.get(c) + PAD * 2) * EM);
+      if (x + w > WIDE) [x, y] = [0, y + high];
+      places.push({ c, f, x, y, w, adv: wide.get(c) });
+      faces[f].glyphs[c] = [x + w / 2, y + (PAD + UP) * EM, +wide.get(c).toFixed(4)];
+      x += w;
+    }
+    faces[f].space = ink.measureText(" ").width / 1000;
+    for (const p of pairs) {
+      const [a, b] = [...p];
+      const k = ink.measureText(p).width / 1000 - wide.get(a) - wide.get(b);
+      if (Math.abs(k) > 0.003) faces[f].kern[p] = +k.toFixed(3);
+    }
+  }
+  // The signs stand in the same picture, as letters of their own.
+  for (const [k, sign] of signs.entries()) {
+    const w = Math.ceil((1 + PAD * 2) * EM);
+    if (x + w > WIDE) [x, y] = [0, y + high];
+    const c = String.fromCharCode(0xe000 + k);
+    places.push({ c, sign, x, y, w, adv: 1 });
+    for (const face of faces) face.glyphs[c] = [x + w / 2, y + (PAD + UP) * EM, 1];
+    x += w;
+  }
+  const tall = Math.ceil((y + high) / 32) * 32;
+  const all = new Uint8Array(WIDE * tall * 3);
+  // The distance to the nearest point that is set, squared, along one line and then along the other.
+  const line = (f, d, v, z, n) => {
+    let k = 0; v[0] = 0; z[0] = -1e20; z[1] = 1e20;
+    for (let q = 1; q < n; q++) { let s; do { const r = v[k]; s = (f[q] - f[r] + q * q - r * r) / (q - r) / 2; } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = 1e20; }
+    k = 0; for (let q = 0; q < n; q++) { while (z[k + 1] < q) k++; const r = v[k]; d[q] = f[r] + (q - r) ** 2; }
+  };
+  const far = (grid, w, h) => {
+    const n = Math.max(w, h); const [f, d, v, z] = [new Float64Array(n), new Float64Array(n), new Int32Array(n), new Float64Array(n + 1)];
+    for (let i = 0; i < w; i++) { for (let j = 0; j < h; j++) f[j] = grid[j * w + i]; line(f, d, v, z, h); for (let j = 0; j < h; j++) grid[j * w + i] = d[j]; }
+    for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) f[i] = grid[j * w + i]; line(f, d, v, z, w); for (let i = 0; i < w; i++) grid[j * w + i] = d[i]; }
+  };
+  const B = EM * BY;
+  for (const { c, f, sign, x: px, y: py, w, adv } of places) {
+    const [W, H] = [w * BY, high * BY];
+    const own = new OffscreenCanvas(W, H).getContext("2d", { willReadFrequently: true });
+    own.fillStyle = own.strokeStyle = "#fff";
+    if (sign) {
+      // A sign is 24 wide, and stands a little below the middle of a small letter.
+      const by = (B * 1.0) / 24;
+      own.translate(W / 2 - 12 * by, (PAD + UP - 0.36) * B - 12 * by); own.scale(by, by); own.lineWidth = 2.2; own.lineJoin = own.lineCap = "round"; own.stroke(new Path2D(sign));
+    } else { set(own, looks[f], B); own.textAlign = "center"; own.fillText(c, W / 2, (PAD + UP) * B); }
+    const { data } = own.getImageData(0, 0, W, H);
+    const [out, inn] = [new Float64Array(W * H), new Float64Array(W * H)];
+    for (let k = 0; k < W * H; k++) { const on = data[k * 4 + 3] > 127; out[k] = on ? 0 : 1e12; inn[k] = on ? 1e12 : 0; }
+    far(out, W, H); far(inn, W, H);
+    for (let j = 0; j < high; j++) for (let i = 0; i < w; i++) {
+      let s = 0;
+      for (let b = 0; b < BY; b++) for (let a = 0; a < BY; a++) { const k = (j * BY + b) * W + i * BY + a; const o = Math.sqrt(out[k]), n = Math.sqrt(inn[k]); s += o > 0 ? -(o - 0.5) : n - 0.5; }
+      const em = s / (BY * BY) / B;
+      const at = ((py + j) * WIDE + px + i) * 3;
+      all[at] = Math.max(0, Math.min(255, Math.round((em / 0.16 + 0.5) * 255)));
+      all[at + 1] = Math.max(0, Math.min(255, Math.round((1 + em / PAD) * 255)));
+    }
+  }
+  let text = ""; for (let k = 0; k < all.length; k += 32768) text += String.fromCharCode(...all.subarray(k, k + 32768));
+  return { wide: WIDE, tall, em: EM, pad: PAD, up: UP, down: DOWN, faces, bytes: btoa(text) };
+}, { chars, pairs, signs });
+await browser.close();
+const { bytes, ...rest } = made;
+const { data, info } = { data: Buffer.from(bytes, "base64"), info: { width: rest.wide, height: rest.tall, channels: 3 } };
+const picture = await sharp(data, { raw: info }).webp({ lossless: true, effort: 6 }).toBuffer();
+writeFileSync(here("letters.webp"), picture);
+writeFileSync(here("letters.json"), `${JSON.stringify(rest)}\n`);
+console.log(`${chars.length} letters, ${pairs.length} pairs, ${rest.wide} x ${rest.tall}, ${Math.round(picture.length / 1024)} kB`);
