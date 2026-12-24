@@ -2,7 +2,7 @@ import { Fragment, type PointerEvent, type ReactNode, useRef, useState } from "r
 import type { FilterOption, FilterOptions } from "../../../core/catalog/overview.ts";
 import { type CatalogQuery, type Play, PLAYS } from "../../../core/catalog/query.ts";
 import { yearsText } from "../chosen.ts";
-import type { Kind } from "./line";
+import type { Kind } from "./slot";
 import "../../line-panel.css";
 
 type Change = Partial<CatalogQuery>;

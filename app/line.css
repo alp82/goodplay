@@ -1,5 +1,5 @@
 /*
- * The one line of "All games": dark glass with a soft edge of light, and a glow
+ * The one line of "All games" and "Find by feel": dark glass with a soft edge of light, and a glow
  * in the color of the planet when somebody uses it. It looks like glass and
  * lets hardly anything through. A real one would blur the planet behind it for
  * each picture, which costs Firefox half of them.
@@ -8,7 +8,9 @@ main:has(> .line) {
   /* What is typed, and what can be chosen. Both grow with the window. */
   --big: clamp(1.375rem, 1.375rem + (100vw - 1300px) * 0.0087, 2.125rem);
   --small: clamp(1.0625rem, 1.0625rem + (100vw - 1300px) * 0.0044, 1.375rem);
-  --line-high: calc(var(--big) * 2.75);
+  /* A line of more than one row says itself how high it is. */
+  --line-least: calc(var(--big) * 2.75);
+  --line-high: var(--line-least);
   --line-top: 12px;
 }
 .line {
@@ -38,7 +40,7 @@ main:has(> .line) {
   transition: opacity 260ms ease;
   pointer-events: none;
 }
-.line form:has(.line-field :focus)::before {
+.line form:has(:is(.line-field, .field) :focus)::before {
   opacity: 1;
 }
 /* What comes up below it has to stop there. */
@@ -52,14 +54,14 @@ main:has(> .line) {
   border-radius: inherit;
   padding-inline: calc(var(--big) * 1.05);
 }
-.line form > label {
+.line form > :is(label, .line-sign) {
   flex: none;
   display: grid;
   margin-right: calc(var(--big) * 0.55);
   color: #cbb6f0;
   font-size: var(--big);
 }
-.line form > label .icon {
+.line form > :is(label, .line-sign) .icon {
   width: 1.1em;
   height: 1.1em;
 }
@@ -281,7 +283,7 @@ main:has(> .line) {
   main:has(> .line) {
     --big: 1.3125rem;
     --small: 1rem;
-    --line-high: 102px;
+    --line-least: 102px;
     --line-top: 8px;
   }
   .line {

@@ -16,6 +16,10 @@
   font-size: 1rem;
   line-height: 1.2;
 }
+.found[data-up] {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
 .found :is(a, button),
 .found-none {
   display: flex;

@@ -3,8 +3,14 @@ import { type RefObject, useEffect, useRef } from "react";
 /** So far a list that opens stays away from the edge of the screen. It is the page's own margin on a phone. */
 const EDGE = 16;
 
-/** Moves what opens at a word so far to the left that all of it is on the screen. */
+/** A list may become so high. */
+const HIGH = 440;
+
+/** Moves what opens at a word so far to the left that all of it is on the screen, and above its word where there is no room below. */
 export function keepInSight(list: HTMLElement) {
+  const { top, bottom } = (list.parentElement ?? list).getBoundingClientRect();
+  const below = innerHeight - bottom;
+  list.toggleAttribute("data-up", below < HIGH && top > below);
   const { left, right } = list.getBoundingClientRect();
   const out = Math.max(0, right - (document.documentElement.clientWidth - EDGE));
   if (out > 0) list.style.translate = `${-Math.min(out, left - EDGE)}px 0`;
