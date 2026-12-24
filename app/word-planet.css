@@ -14,8 +14,9 @@
 [data-planet] .word-planet {
   background: #17111f;
 }
-.word-planet canvas {
+.planet.word-planet canvas {
   cursor: inherit;
+  touch-action: inherit;
   transition: opacity 240ms ease;
 }
 .word-planet[data-rests] canvas {
@@ -293,10 +294,22 @@
   .feel-line .field[data-alone] {
     flex-basis: 4em;
   }
+  /* One row stays one: the word that is open is what the line says then. */
+  .feel-line .sentence:has(> .line-offered):not(:has(> .line-word:not(.line-offered))) {
+    flex-wrap: nowrap;
+  }
+  .feel-line .sentence:has(> .line-offered) input::placeholder {
+    color: transparent;
+  }
+  .feel-line .sentence:has(> .line-offered) .field,
+  .feel-line .sentence:has(> .line-offered) .field[data-alone] {
+    flex-basis: 2em;
+    min-width: 2em;
+  }
   .line-offered {
     flex: 0 1 auto;
     min-width: 0;
-    max-width: 62%;
+    max-width: 84%;
   }
   .line-offered .line-grip {
     max-width: 100%;

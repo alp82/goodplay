@@ -11,8 +11,8 @@ export function drawTitles(round: Round, alpha: number): void {
   const { u, v, overLand, landAt } = round;
   if (u < 0.03 || (u === 1 && v < 0.01)) round.hub = overLand >= 0 ? overLand : landAt[round.center]!;
   if (v < TO_WHEELS.leave[1]) for (const index of round.blocks.keys()) drawTitle(round, index, alpha);
-  if (u < FROM_PLANET.fade[1] + 0.1) for (const index of round.areas.keys()) drawArea(round, index, alpha);
-  if (v > TO_WHEELS.named[0] && round.hasWheels) {
+  if (u < FROM_PLANET.fade[1] + 0.1) drawAreas(round, alpha);
+  if (v > TO_WHEELS.named[0]) {
     drawWheelNames(round, 1, alpha);
     drawWheelNames(round, 2, alpha);
   }
@@ -30,12 +30,12 @@ function drawTitle(round: Round, index: number, alpha: number): void {
   const eye = round.inColumns(round.along(round.eye));
   const scale = long / round.span;
   const big = 1 + 0.8 * (round.high - 1);
-  let size = round.fit(land.name, wide * scale * 0.9, (play.isPhone ? 34 : 46 * big) * s * clamp(0.5 + scale / s / 1.6, 0, 1));
-  let deep = Math.max(0.6 * size + 8 * s, (play.isPhone ? 32 : 42 * big) * Math.min(scale, 1.2 * s));
+  let size = round.fit(land.name, wide * scale * 0.9, 46 * big * s * clamp(0.5 + scale / s / 1.6, 0, 1));
+  let deep = Math.max(0.6 * size + 8 * s, 42 * big * Math.min(scale, 1.2 * s));
   let [seen, tilt] = [1 - smooth(0, 0.2, v), 1];
   if (isHub) {
     const f = u === 0 ? 0 : smooth(0.03, 0.68, u);
-    const first = round.fit(land.name, r * 0.6, (play.isPhone ? 26 : 46) * s);
+    const first = round.fit(land.name, r * 0.6, 46 * s);
     [size, deep, tilt] = [first * (Math.max(size, 6) / first) ** f, r + (deep - r) * f, f];
     if (isAside) seen *= 1 - smooth(0.02, 0.22, u);
   } else seen *= smooth(7, 10, size) * (u === 1 ? 1 : partOf(u, FROM_PLANET.title, 0.1 * round.offU(place, eye)));
@@ -56,9 +56,12 @@ function drawTitle(round: Round, index: number, alpha: number): void {
 /** Which names of areas stand on their feet in the lower half. It stays so on the way. */
 const below = new WeakMap<Round, boolean[]>();
 
+export function drawAreas(round: Round, alpha: number): void {
+  for (const index of round.areas.keys()) drawArea(round, index, alpha);
+}
 /** An area's name stands around the planet, and goes over the edge into its ground. */
 function drawArea(round: Round, index: number, alpha: number): void {
-  const { play, look: { s, r, long, front }, u, litArea } = round;
+  const { play, look: { s, r, long, front }, u, litArea, outer: big } = round;
   const { what, start, long: wide } = round.areas[index]!;
   const eye = round.inColumns(round.along(round.eye));
   const [from, to] = [round.inColumns(start), round.inColumns(start + wide)];
@@ -71,13 +74,13 @@ function drawArea(round: Round, index: number, alpha: number): void {
   if (eye > from && eye < to) middle += (clamp(eye, from + (to - from) * 0.12, to - (to - from) * 0.12) - middle) * e * 0.8;
   const turn = (round.near(middle - round.unit(round.wheel.at)) * round.pitch) / r;
   if (Math.abs(turn) > Math.PI) return;
-  const size = (play.isPhone ? 19 : 38) * s * (1 + 0.35 * e);
-  const high = (play.isPhone ? 17 : 34) * s;
+  const size = 38 * big * s * (1 + 0.35 * e);
+  const high = 34 * big * s;
   const sides = below.get(round) ?? below.set(round, []).get(round)!;
   if (u < 0.01) sides[index] = Math.cos(turn + front) < 0;
   // In the lower half it stands on its feet, too.
   const isBelow = sides[index] ?? false;
-  const at = high + (-(play.isPhone ? 60 : 118) * s - high) * e;
+  const at = high + (-118 * big * s - high) * e;
   const spot = round.spotAt(turn, at);
   const isOpen = long > 2 * Math.PI * r * 1.001;
   play.glass.say(LOOK[what].name, spot.x, spot.y, size, { turn: isBelow ? spot.turn - Math.PI : spot.turn, bend: (isBelow ? -1 : 1) / (r + at), color: colorOf(what), alpha: seen * (isOpen ? smooth(Math.PI, 2.9, Math.abs(turn)) : 1) });
@@ -89,7 +92,7 @@ function drawWheelNames(round: Round, ring: 1 | 2, alpha: number): void {
   const parts = ring === 1 ? round.landParts : round.areaParts;
   const { size: unit, of } = round.wheel.rings[ring]!;
   const [all, here, radius] = [round.round(ring), of(round.wheel.at) + round.slip[ring - 1]!, round.radius(ring)];
-  const [blur, size] = [round.moves[ring - 1]!, (ring === 1 ? (play.isPhone ? 17 : 23) : play.isPhone ? 14 : 18) * s];
+  const [blur, size] = [round.moves[ring - 1]!, (ring === 1 ? 23 : 18) * s];
   const seen = alpha * smooth(...TO_WHEELS.named, v) * (1 - round.dim * 0.4);
   for (const [index, { middle, long }] of parts.entries()) {
     const away = (middle - here) / all;

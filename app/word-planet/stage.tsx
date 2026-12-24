@@ -32,6 +32,10 @@ interface Props {
   line: RefObject<HTMLElement | null>;
   list: RefObject<HTMLElement | null>;
   onOpen: (word: Opened | null) => void;
+  /** On a phone: which level one is on. */
+  onLevel: (level: number) => void;
+  /** For whoever leads the planet from outside. */
+  handle: RefObject<WordPlanet | null>;
   /** There is no planet after all. */
   onFail: () => void;
 }
@@ -62,7 +66,7 @@ function letGo(ghost: HTMLImageElement): void {
 }
 
 /** All words on a planet, alike ones together, each with the games that are about it. It fills the screen behind the line and the list. */
-export function WordStage({ ground: { file, map }, path, at, group, wasLed, words, isStill, line, list, onOpen, onFail }: Props) {
+export function WordStage({ ground: { file, map }, path, at, group, wasLed, words, isStill, line, list, onOpen, onLevel, handle, onFail }: Props) {
   // The programs that draw it come first, and would ask for it only then.
   preload(file, { as: "fetch", crossOrigin: "anonymous" });
   const stage = useRef<HTMLDivElement>(null);
@@ -96,6 +100,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   });
   const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
   const hears = useEffectEvent((word: Opened | null) => onOpen(word));
+  const hearsLevel = useEffectEvent((level: number) => onLevel(level));
   const fails = useEffectEvent(() => onFail());
 
   // Before the first picture of this page, so that the cover from the page before finds its place.
@@ -114,7 +119,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       own?.resize(measure());
     });
     const page = {
-      onShow: setShown, onTell: setTold, onOpen: hears,
+      onShow: setShown, onTell: setTold, onOpen: hears, onLevel: hearsLevel,
       onGame: (game: Told, hit: Hit) => own && open(own, game, hit),
       onCursor: (cursor: string) => void (element.style.cursor = cursor),
       onSteer: () => uncover(list.current!),
@@ -124,7 +129,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       .then(({ startWords }) => startWords({ element, canvas: canvas.current!, plate: plate.current!, file, map, bottom: measure(), ...beginning() }, page))
       .then((started) => {
         if (!isHere) return started.leave();
-        own = started;
+        own = handle.current = started;
         watch.observe(element);
         setPlanet(started);
         setTimeout(() => ghost.current && letGo(ghost.current), RESTS);
@@ -140,13 +145,14 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       stopGlide();
       watch.disconnect();
       removeEventListener("pagehide", goes);
+      handle.current = null;
       if (!own) return;
       // Whoever opened a game has said already where they were.
       if (location.pathname.startsWith("/feel") || !readSpot()?.opened) keep(own);
       hears(null);
       own.leave();
     };
-  }, [file, map, line, list, turned]);
+  }, [file, map, line, list, handle, turned]);
 
   const last = useRef(path);
   const goes = useEffectEvent(() => {

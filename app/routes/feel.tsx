@@ -23,9 +23,10 @@ import { askOnce } from "../taste/ask.ts";
 import { formNow } from "../taste/store.ts";
 import { groupPath, wordPath } from "../word-planet/groups.ts";
 import { WordStage } from "../word-planet/stage";
-import type { Opened } from "../word-planet/start.ts";
+import type { Opened, WordPlanet } from "../word-planet/start.ts";
 import { UpAtOnce } from "../word-planet/up-at-once";
 import { useAddress } from "../word-planet/use-address.ts";
+import { useSteps } from "../word-planet/use-steps.ts";
 import { useWay } from "../word-planet/use-way.ts";
 import { calledThere, examplesOf, type Place, readGround, readPlace, wordsOf } from "../word-planet.server";
 import type { Route } from "./+types/feel";
@@ -125,6 +126,8 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   const { data: listed } = useWay(now, list);
   const goesThere = useGoesThere(list) || now.comesUp;
   const { follow, wasLed } = useAddress(path, shows !== "games");
+  const planet = useRef<WordPlanet>(null);
+  const goes = useSteps(path, planet);
   const open = useCallback((word: Opened | null) => {
     setOpened(word);
     follow(word ? [word.slug] : []);
@@ -133,7 +136,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
     <main id="content" className={ground ? "feel on-planet" : "feel"}>
       <Head data={loaderData} says={says} />
       <CanFly />
-      {ground && <WordStage ground={ground} path={path} at={loaderData.at[0] ?? null} group={loaderData.group?.name ?? null} wasLed={wasLed} words={changes.mix.wishes.map(({ key }) => key)} isStill={now.comesUp} line={line} list={list} onOpen={open} onFail={setFlat} />}
+      {ground && <WordStage ground={ground} path={path} at={loaderData.at[0] ?? null} group={loaderData.group?.name ?? null} wasLed={wasLed} words={changes.mix.wishes.map(({ key }) => key)} isStill={now.comesUp} line={line} list={list} onOpen={open} onLevel={goes} handle={planet} onFail={setFlat} />}
       <FeelLine ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} offered={opened ? [opened] : []} />
       {isFlat && shows === "start" && <Suspense><WordList side={side} /></Suspense>}
       <div className="planet-list" ref={list} data-waits={(ground && !goesThere) || undefined}>

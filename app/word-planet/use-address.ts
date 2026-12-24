@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useNavigation } from "react-router";
 import { withSide } from "../../core/catalog/query.ts";
 import { useSide } from "../components/side";
 import { wordPath } from "./groups.ts";
+import { stepsHere } from "./use-steps.ts";
 
 /** A word has to stay open for so many milliseconds before the address says it. Whoever turns past it was never there. */
 const STAYS = 450;
@@ -31,7 +32,7 @@ export function useAddress(path: string, follows: boolean) {
     if (!follows || to === (navigation.location?.pathname ?? path)) return;
     led.current = to;
     const isFirst = slugs.length > 0 && !isWord(path);
-    if (slugs.length === 0 && state?.led && !navigation.location) return void navigate(-1);
+    if (slugs.length === 0 && state?.led && !navigation.location) return void navigate(-1 - stepsHere());
     void navigate(withSide(to, side), { replace: !isFirst, preventScrollReset: true, state: isFirst ? LED : state });
   });
   const follow = useCallback((slugs: string[]) => {

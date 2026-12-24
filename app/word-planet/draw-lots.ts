@@ -1,4 +1,4 @@
-import { type Block, lotWide, type OnFace } from "./columns.ts";
+import { type Block, LOT, type OnFace } from "./columns.ts";
 import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import { clamp, smooth } from "./play.ts";
@@ -40,12 +40,11 @@ interface Place {
 
 /** The covers that lie on the planet, rise to its edge, and become the first ones of the towers there. */
 export function drawLots(round: Round, now: number, alpha: number): void {
-  const { play, look: { long, s, z }, u, v } = round;
+  const { look: { long, s, z }, u, v } = round;
   const scale = long / round.span;
-  const unit = lotWide(play.isPhone);
   const way: Way = {
     u, v, now, alpha, tower: round.pitch * (1 - 0.42 * round.low), here: round.unit(round.wheel.at), eye: round.inColumns(round.along(round.eye)), reach: round.reach(320),
-    lot: unit * Math.min(scale, (play.isPhone ? 1.05 : 1.25) * s) * (z < 3 ? Math.max(1, 0.62 / Math.max(0.2, scale / s)) ** 0.5 : 1),
+    lot: LOT * Math.min(scale, 1.25 * s) * (z < 3 ? Math.max(1, 0.62 / Math.max(0.2, scale / s)) ** 0.5 : 1),
   };
   if (v > 0) round.lookFrom();
   for (const own of round.face) {
@@ -58,7 +57,7 @@ export function drawLots(round: Round, now: number, alpha: number): void {
 }
 
 function placeOf(round: Round, { k, x, down, w, lot, isLate }: OnFace, block: Block, { u, v, lot: lotW, eye, tower }: Way): Place {
-  const { look: { r }, play } = round;
+  const { look: { r } } = round;
   const far = round.inColumns(x);
   const spot = lot < 0 ? null : block.lots[lot]!;
   const e = u === 1 ? 1 : partOf(u, FROM_PLANET.rise, 0.42 * Math.min(0.5, -down) + 0.1 * round.offU(far, eye));
@@ -71,7 +70,7 @@ function placeOf(round: Round, { k, x, down, w, lot, isLate }: OnFace, block: Bl
     return place;
   }
   const middle = round.inColumns(block.start + block.long / 2);
-  const aside = spot.x * (lotW / lotWide(play.isPhone));
+  const aside = spot.x * (lotW / LOT);
   place.o += (middle + aside / round.pitch - far) * e;
   place.high += ((spot.row + 0.5) * lotW * 1.4 + 4 - place.high) * e;
   place.wide += (lotW - place.wide) * e;

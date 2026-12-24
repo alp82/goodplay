@@ -57,6 +57,8 @@ export interface WordPlanet {
   show(address: string): void;
   /** Goes to the words of a group. */
   showGroup(name: string): void;
+  /** One level nearer or further. */
+  step(by: 1 | -1): void;
   /** Leaves the word that is open. */
   goOut(): void;
   /** These words stand in the sentence, so they shine. */
@@ -95,6 +97,11 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
   };
   const scene = new Scene(play, element, {
     ...page,
+    // From far away a finger that goes up or down moves the page. Whoever went nearer has the planet in the hand.
+    onLevel(level) {
+      element.style.touchAction = level === 0 ? "pan-y" : "none";
+      page.onLevel(level);
+    },
     onGame: (hit) => void open(hit),
     onOpen: (word) => page.onOpen(word && { key: word.address, slug: word.slug, text: word.text, color: LOOK[word.area].color }),
   }, { place, at: (at && wordAt(at)) || null, group: LANDS.find(({ name }) => name === group) ?? null, isStill });
@@ -126,6 +133,7 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
       const land = LANDS.find((one) => one.name === name);
       if (land) scene.showGroup(land);
     },
+    step: (by) => scene.step(by),
     goOut: () => scene.goOut(),
     light: (addresses) => void (scene.lit = addresses.flatMap((address) => wordAt(address) ?? [])),
     resize(room) {

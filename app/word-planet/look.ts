@@ -47,19 +47,19 @@ export function orbit({ play: { wide, tall, isPhone }, isLow }: Round, crown = 0
 }
 
 export function lookAt(round: Round, z: number): Look {
-  const { n, crown, isLow, hasWheels, play: { wide, tall, isPhone } } = round;
+  const { n, crown, isLow, play: { wide, tall } } = round;
   const s = round.scale;
   const whole = orbit(round, crown);
   // The way between two resting places is one single movement. At the last two the word's own ring is the only horizon.
   const way = (...steps: number[]) => through(steps, z);
-  const open = (isPhone ? 116 : 146) * s * n;
-  const r = Math.exp(way(...[whole.r, (isPhone ? 900 : 1850) * s, (isPhone ? 1000 : 2350) * s, (isPhone ? 980 : 2500) * s, (isPhone ? 2400 : 6200) * s].map(Math.log)));
-  const long = Math.exp(way(...[2 * Math.PI * whole.r, round.span * s * (isPhone ? 0.8 : 0.74), n * (isPhone ? 100 : 128) * s, open, open * 1.2].map(Math.log)));
-  const tops = isPhone ? [0.3, 0.56, 0.59, WALL_AT] : isLow ? [0.5, 0.61, OPEN_AT_LOW, WALL_AT_LOW] : [0.29, 0.55, OPEN_AT, WALL_AT];
+  const open = 146 * s * n;
+  const r = Math.exp(way(...[whole.r, 1850 * s, 2350 * s, 2500 * s, 6200 * s].map(Math.log)));
+  const long = Math.exp(way(...[2 * Math.PI * whole.r, round.span * s * round.wideColumns, n * 128 * s, open, open * 1.2].map(Math.log)));
+  const tops = isLow ? [0.5, 0.61, OPEN_AT_LOW, WALL_AT_LOW] : [0.29, 0.55, OPEN_AT, WALL_AT];
   const y = way(whole.top, ...tops.map((part) => part * tall));
-  const near = isPhone ? { deep: 36, size: 50, lands: [84, 126], areas: [130, 172] } : { deep: 56, size: 84, lands: [146, 208], areas: [212, 272] };
+  const near = { deep: 56, size: 84, lands: [146, 208], areas: [212, 272] };
   // The wheels come up from below, and go down again before the wall.
-  const rises = z > COLUMNS && z < WHEELS && hasWheels ? (1 - smooth(...TO_WHEELS.rings, (z - COLUMNS) / 2)) * BELOW * s : 0;
+  const rises = z > COLUMNS && z < WHEELS ? (1 - smooth(...TO_WHEELS.rings, (z - COLUMNS) / 2)) * BELOW * s : 0;
   const sinks = smooth(OPEN, 7.6, z) * Math.max(0, tall * (1.07 - WALL_AT) - near.lands[0]! * s - rises);
   const lane = (deep: number) => deep * s + rises + sinks;
   return {

@@ -127,12 +127,12 @@ export class Approach {
     this.#go(to, 1 + PAST * (levels - 1));
   }
   /** To a group: from the whole planet to its columns, and from there to its words on the wheels. */
-  enter(land: number, now: number): void {
+  enter(land: number, now: number, at: Point | null = null): void {
     const round = this.#round;
     const block = round.blocks[land]!;
     this.#stood.clear();
     if (round.look.z > 4.4) return round.wheel.fly(round.short(round.first(block.land)), now);
-    round.bringTo(round.middleOf(block));
+    round.bringTo(round.meantIn(block, at));
     this.#jumped = null;
     this.#step(1, { now, gap: 0, isOn: false });
   }

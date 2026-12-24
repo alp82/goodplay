@@ -33,9 +33,9 @@ export const colorOf = (place: Place): Color => colors.get(place) ?? WHITE;
 const LEAST = 8.4;
 
 /** How much larger the words of a column are than they were laid out, and how much lower they stand to leave room for the name of their group, which shrinks less. */
-function columnScale({ play, look: { long, s }, span }: Round): { scale: number; lower: number } {
+function columnScale({ look: { long, s }, span }: Round): { scale: number; lower: number } {
   const scale = Math.min(long / span, 1.18 * s);
-  return { scale, lower: Math.max(0, (play.isPhone ? 40 : 58) * s - (play.isPhone ? 62 : 82) * scale) };
+  return { scale, lower: Math.max(0, 58 * s - 82 * scale) };
 }
 
 /** Finds out where a word stands. `eye` is the place that one looks at, among the columns. */
@@ -75,19 +75,19 @@ function toWheels(round: Round, own: number, middle: number): void {
   out.size = Math.exp(Math.log(out.size) * (1 - lift) + Math.log(size) * lift);
   // Those still far below are quieter for a moment, and those that won't be in sight on the wheels go first.
   out.seen *= 1 - 0.4 * smooth(0, 0.3, v) * (1 - lift);
-  const p = (play.isPhone ? 100 : 128) * s;
+  const p = 128 * s;
   if (Math.abs(round.eyeAt + round.near(own - round.eye) * p) > play.wide / 2 + p * 0.8) out.seen *= 1 - smooth(0, 0.3, v) * (1 - smooth(0.8, 1, v));
 }
 
 /** Its place on the wheels: one of three lanes, or the first one above an open tower. */
 function laneOf(round: Round, own: number, g: number): [deep: number, size: number] {
-  const { look, play: { isPhone }, n } = round;
+  const { look, n } = round;
   const { text } = round.words[own]!;
   // Three lanes, also where the round closes.
   const lane = own === n - 1 && n % 3 === 1 ? 1 : own % 3;
-  const [deep, size] = [look.word.deep + (lane * 38 - 10) * look.s, round.fit(text, (isPhone ? 2.27 : 2.2) * round.pitch, 27 * look.s)];
+  const [deep, size] = [look.word.deep + (lane * 38 - 10) * look.s, round.fit(text, 2.2 * round.pitch, 27 * look.s)];
   if (g === 0) return [deep, size];
-  const large = round.fit(text, round.openRoom, (isPhone ? 36 : 50) * look.s);
+  const large = round.fit(text, round.openRoom, 50 * look.s);
   return [deep + (look.word.deep + 6 * look.s - deep) * g, size + (large - size) * g];
 }
 
@@ -169,7 +169,7 @@ function quiet({ litLand, landAt, u, v, dim }: Round, own: number): number {
 }
 
 /** The words on their way, from the closest one outwards: where each is, and how much of it is there. */
-class Crowd {
+export class Crowd {
   readonly #round: Round;
   readonly #words: { along: number; deep: number; half: number; size: number; seen: number }[] = [];
   constructor(round: Round) {

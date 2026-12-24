@@ -9,6 +9,7 @@ import type { Round } from "./round.ts";
 /** The three wheels, as the painter wants them. */
 export function bandsOf(round: Round, tint: Color): Band[] {
   const { look, wheel, pitch } = round;
+  if (!round.hasWheels) return [];
   const { front, s, lands, areas } = look;
   const alpha = smooth(0.14, 0.52, round.v);
   const half = (lands[0] - 4) / 2;
@@ -48,7 +49,7 @@ export function wedgesOf(round: Round): { turn: number; color: Color }[] {
 /** The lines between groups, by how far each is turned from the front. */
 export function linesOf(round: Round): number[] {
   const { look, n, play } = round;
-  if (look.z < 1.3 || look.z > WHEELS - 0.1) return [];
+  if (!round.hasWheels || look.z < 1.3 || look.z > WHEELS - 0.1) return [];
   const here = round.unit(round.wheel.at);
   return round.blocks
     .map(({ start, land }) => (round.near(((1 - look.row) * n * start) / round.span + look.row * land.from - 0.5 - here) * round.pitch) / look.r)

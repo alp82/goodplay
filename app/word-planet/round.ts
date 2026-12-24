@@ -1,8 +1,8 @@
-import { type Block, type Column, layColumns, type OnFace } from "./columns.ts";
+import { type Block, type Column, type Laid, layColumns, type OnFace } from "./columns.ts";
 import { drawLots } from "./draw-lots.ts";
 import { drawTowers } from "./draw-towers.ts";
 import { drawTitles } from "./draw-titles.ts";
-import { drawWords, type Told, type WordPlace } from "./draw-words.ts";
+import { drawWords, type Told, type WordPlace, wordSpot } from "./draw-words.ts";
 import { type Look, lookAt, OPEN_AT, OPEN_AT_LOW } from "./look.ts";
 import { Opening, type Room } from "./opening.ts";
 import { clamp, type Play, type Point, smooth } from "./play.ts";
@@ -114,7 +114,6 @@ export class Round {
     this.wheel = new Wheel(start, rings, { calm: play.calm });
     // Before anything has a place, everything stands on the wheels.
     this.look = { z: OPEN, x: 0, y: 0, r: 1, front: 0, long: 1, row: 1, s: 1, word: { deep: 0, size: 0 }, lands: [0, 0], areas: [0, 0] };
-    this.settle(this.at(0));
   }
 
   /** The best games of a word, by its place here. */
@@ -129,20 +128,23 @@ export class Round {
     const key = `${play.wide} ${play.tall}`;
     if (this.#laidFor === key) return;
     this.#laidFor = key;
-    const { span, cells, face, lotOf } = layColumns(this);
+    const { span, cells, face, lotOf } = this.laid();
     [this.#span, this.cells, this.face, this.lotOf] = [span, cells, face, lotOf];
     for (const area of this.areas) {
       const [first, last] = [this.blocks[this.landAt[area.from]!]!, this.blocks[this.landAt[area.to - 1]!]!];
       [area.start, area.long] = [first.start, last.start + last.long - first.start];
     }
   }
+  protected laid(): Laid {
+    return layColumns(this);
+  }
   get span(): number {
     return this.#span;
   }
   /** How large everything is, against the window that it was drawn for. */
   get scale(): number {
-    const { wide, tall, isPhone } = this.play;
-    return isPhone ? wide / 390 : clamp(Math.min(wide / 1650, tall / 800), 0.6, 1.6);
+    const { wide, tall } = this.play;
+    return clamp(Math.min(wide / 1650, tall / 800), 0.6, 1.6);
   }
   at(z: number): Look {
     this.lay();
@@ -151,12 +153,16 @@ export class Round {
   /** Sees it from a height. What was at the top stays there. */
   settle(look: Look): void {
     this.look = look;
-    const small = this.play.isPhone ? 0.68 : 1;
     const [words, lands, areas] = this.wheel.rings as [Ring, Ring, Ring];
     this.tower.set(this.room(), this.pitch);
-    [words.size, lands.size, areas.size] = [this.pitch + this.tower.more, look.s * small, look.s * small];
+    [words.size, lands.size, areas.size] = [this.pitch + this.tower.more, look.s, look.s];
     // A key that is held passes about one screen in a second.
-    this.wheel.fastest = clamp((this.play.wide / words.size) * 1.1, 46, 420);
+    this.wheel.fastest = clamp((this.inSight / words.size) * 1.1, 24, 420);
+  }
+
+  /** How much of its edge a window shows, in pixels. */
+  get inSight(): number {
+    return this.play.wide;
   }
 
   // --- Where on the round something is.
@@ -242,6 +248,10 @@ export class Round {
   get edge(): Point {
     return this.spotAt(0, 0);
   }
+  /** Where the word in the middle stands. */
+  get front(): Point {
+    return this.edge;
+  }
   polar({ x, y }: Point): { turn: number; under: number } {
     const [dx, dy] = [x - this.look.x, this.look.y - y];
     const turn = Math.atan2(dx, dy) - this.look.front;
@@ -264,20 +274,20 @@ export class Round {
   readonly mute = new Map<number, number>();
   /** A window that is so low has room for two games above each other. */
   get isLow(): boolean {
-    return !this.play.isPhone && this.play.tall < 480;
+    return this.play.tall < 480;
   }
   /** How much higher the window is than the one that all of this was drawn for. */
   get high(): number {
-    return this.play.isPhone ? 1 : clamp(this.play.tall / 800 / this.scale, 1, 1.45);
+    return clamp(this.play.tall / 800 / this.scale, 1, 1.45);
   }
   /** How much room the open tower takes from this height. */
   room(): Room {
     const { play, look } = this;
-    const [opened, full] = [play.isPhone && look.z < WHEELS ? 0 : smooth(WHEELS, OPEN, look.z), smooth(OPEN, WALL, look.z)];
+    const [opened, full] = [smooth(WHEELS, OPEN, look.z), smooth(OPEN, WALL, look.z)];
     // How wide a cover of the open tower is, before anything makes it larger.
-    const high = play.tall * (play.isPhone ? 0.59 : this.isLow ? OPEN_AT_LOW : OPEN_AT) - (play.isPhone ? 112 : 92) - 4 * look.s;
+    const high = play.tall * (this.isLow ? OPEN_AT_LOW : OPEN_AT) - 92 - 4 * look.s;
     const rows = this.isLow ? 2 : 3;
-    const first = Math.min((high * 0.75) / (rows + (rows - 1) * GAP * 0.75), (play.wide * (play.isPhone ? 0.86 : 0.6)) / (FIVE + (FIVE - 1) * GAP));
+    const first = Math.min((high * 0.75) / (rows + (rows - 1) * GAP * 0.75), (play.wide * 0.6) / (FIVE + (FIVE - 1) * GAP));
     // Where only two rows fit under the page's head, they stay as large as they are.
     const tile = first * (1 + 0.03 * this.give) * (1 + (this.isLow ? 0 : LARGER - 1) * full);
     const five = (tile * (FIVE + (FIVE - 1) * GAP)) / 2;
@@ -330,7 +340,7 @@ export class Round {
     this.#see(k ?? at, point);
   }
   /** The same, but it comes to a place that somebody chose. */
-  bring(k: number, point = this.edge): void {
+  bring(k: number, point = this.front): void {
     this.#hold = { k, at: k, point, turn: this.turnOf(k), z: this.look.z };
     this.#see(k, point);
   }
@@ -371,12 +381,16 @@ export class Round {
     if (this.tower.isWide) for (let o = -9; o <= 9; o += 1) if (Math.abs(this.turnOf(this.center + o) - turn) < Math.abs(this.turnOf(best) - turn)) best = this.wrap(this.center + o);
     return best;
   }
+  /** Where a point has to be along the edge, in pixels from the front. */
+  aim(point: Point): number {
+    return this.aside(point);
+  }
   /** After each change of height. */
   keep(): void {
     const hold = this.#hold;
     if (!hold) return;
     const { r, z } = this.look;
-    const aim = Math.asin(clamp(this.aside(hold.point) / r, -0.94, 0.94));
+    const aim = Math.asin(clamp(this.aim(hold.point) / r, -0.94, 0.94));
     // From far away the planet turns towards the hand while one comes closer.
     // Whoever turns round between a tower and its wheels has less way left for that.
     const long = hold.z > WHEELS && hold.z < OPEN - 0.05 && z > hold.z ? Math.max(0.1, 0.86 * (OPEN - hold.z)) : 0.86;
@@ -441,6 +455,10 @@ export class Round {
     return best;
   }
   /** The place in the middle of a group or an area. */
+  /** The place of a group that a press on it means. */
+  meantIn(block: Block, _at: Point | null): number {
+    return this.middleOf(block);
+  }
   middleOf({ start, long }: { start: number; long: number }): number {
     return this.atAlong(start + long / 2);
   }
@@ -492,8 +510,12 @@ export class Round {
     const isWord = Number.isInteger(this.eye);
     this.#way.from = this.inColumns(isWord ? this.cells[eye]!.middle : this.along(eye));
     this.#way.x = this.near((isWord ? this.unitOf(eye) : this.unit(eye)) - this.unit(this.wheel.at)) * this.pitch;
-    this.#way.p = Math.max(this.#span * this.look.s * (this.play.isPhone ? 0.8 : 0.74), 1) / this.n;
+    this.#way.p = Math.max(this.#span * this.look.s * this.wideColumns, 1) / this.n;
   }
+  /** How large the columns are when one stands before them, against how they were laid out. */
+  readonly wideColumns: number = 0.74;
+  /** How large the names of the areas are around the whole planet. */
+  readonly outer: number = 1;
   /** Among the columns, in pixels from the front. */
   fromColumns(unit: number): number {
     return this.#way.x + this.near(unit - this.#way.from) * this.#way.p;
@@ -516,6 +538,10 @@ export class Round {
     if (this.v > 0 && this.v < 1) this.lookFrom();
     drawWords(this, since, alpha);
     drawTitles(this, alpha);
+  }
+  /** Where a word stands now, and how large it is. */
+  wordSpot(k: number): Spot & { size: number } {
+    return wordSpot(this, k);
   }
   /** Which word a mouse points at. Its games come at once. */
   point(k: number, now: number): void {
