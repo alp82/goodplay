@@ -7,7 +7,7 @@ import type { Round } from "../round.ts";
 import type { Word } from "../words.ts";
 import { drawBall } from "./ball.ts";
 import type { Orb } from "./moon.ts";
-import type { Inside, Opening } from "./opened.ts";
+import type { Foot, Inside, Opening } from "./opened.ts";
 import { COVER, coverOf } from "./shape.ts";
 
 /** How much lower the planet stands on each level while there are moons above it, in parts of the window. */
@@ -79,16 +79,15 @@ export class InSky implements Opening {
     glass.world({ x, y, r, tint, alpha: 1, reach: s, bands, pointer: this.#play.pointer, soil: 0 });
     this.#title(list.map(({ word }) => word), { x, y, r: r - look.word.deep - 6 * s, size: 50 * s, alpha: smooth(0.35, 0.9, m) });
   }
-  /** How far the words reach to each side of the middle, so that the die finds a place beside them. */
-  half = 0;
+  foot: Foot | null = null;
   /** Side by side on the edge, as large as they fit. */
   #title(words: Word[], { x, y, r, size, alpha }: Orb & { size: number; alpha: number }): void {
     const { glass, wide } = this.#play;
     const gap = size * 0.62;
     const long = words.reduce((sum, { text }) => sum + glass.measure(text, size), 0) + gap * (words.length - 1);
     const by = Math.min(1, (wide * 0.8) / long);
-    this.half = (long * by) / 2;
-    let at = -this.half;
+    this.foot = { x, y, r, half: (long * by) / 2, size: size * by };
+    let at = -this.foot.half;
     for (const { text, area } of words) {
       const w = glass.measure(text, size * by);
       const turn = (at + w / 2) / r;

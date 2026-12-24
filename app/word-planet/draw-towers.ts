@@ -1,4 +1,4 @@
-import { partOf, shownOn, TOWER } from "./draw-lots.ts";
+import { partOf, secretOf, shownOn, TOWER } from "./draw-lots.ts";
 import { TO_WHEELS } from "./look.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import { clamp, type Point, smooth } from "./play.ts";
@@ -38,7 +38,7 @@ export function drawTowers(round: Round, since: number, alpha: number): void {
     const isLit = round.isLit(own);
     const tower: Tower = {
       own, base: v < 1 ? round.onWheels(own) / r : round.turnOf(own), size: round.pitch * (1 + 0.16 * grown * (1 - g)) * (1 - 0.42 * round.low),
-      look: { light: 0.97 + 0.08 * grown, glow: (isLit ? 0.4 * grown : 0) + (round.litWord === own ? 0.5 * (1 - g) : 0), alpha, blur: round.moved },
+      look: { light: 0.97 + 0.08 * grown, glow: (isLit ? 0.4 * grown : 0) + (round.litWord === own ? 0.5 * (1 - g) : 0), alpha, blur: round.moved, secret: secretOf(round, own) },
     };
     if (g > 0) drawWide(round, tower, g);
     else drawNarrow(round, tower, k - here);

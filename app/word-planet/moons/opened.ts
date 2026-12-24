@@ -1,6 +1,6 @@
 import { type Beat, Levels, type Spring } from "../levels.ts";
 import type { Look } from "../look.ts";
-import { clamp, type Hit, type Play } from "../play.ts";
+import { clamp, type Hit, type Play, type Point } from "../play.ts";
 import { Side } from "../side.ts";
 import type { Wall } from "../walls.ts";
 import { InSky } from "./in-sky.ts";
@@ -28,6 +28,14 @@ export interface Inside {
   now: number;
   since: number;
 }
+/** Words that stand on an arc: its middle and radius, how far they reach to each side, and how large they are. */
+export interface Foot extends Point {
+  r: number;
+  half: number;
+  size: number;
+  /** Where their middle is on it, as an angle from its top. */
+  turn?: number;
+}
 /** How a moon opens. On a phone that is something else, because the moons stay in sight there. */
 export interface Opening {
   /** The planet makes room for it. */
@@ -37,8 +45,8 @@ export interface Opening {
   draw(inside: Inside): void;
   /** The words, on the ground before the wall. */
   drawWords(inside: Inside): void;
-  /** How far they reach to each side of the middle, so that the die finds a place beside them. */
-  readonly half: number;
+  /** Where they stand on an arc, for what stands beside them. */
+  readonly foot: Foot | null;
   /** Which cover the keys are on, in one of three rows from above. */
   coverAt(row: number): Hit | null;
 }
@@ -138,8 +146,8 @@ export class Opened {
   drawWords(now: number): void {
     if (this.is) this.#how.drawWords(this.#inside(now, 0));
   }
-  get half(): number {
-    return this.#how.half;
+  get foot(): Foot | null {
+    return this.#how.foot;
   }
   coverAt(row: number): Hit | null {
     return this.m > (this.isIn ? 1.4 : 1.9) ? this.#how.coverAt(row) : null;

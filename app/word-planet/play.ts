@@ -3,6 +3,7 @@ import type { Moments } from "./moments.ts";
 import type { Glass } from "./paint/glass.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import type { Secrets } from "./secrets.ts";
+import type { Veil } from "./veil.ts";
 
 export interface Point {
   x: number;
@@ -13,6 +14,8 @@ export interface Hit extends Point {
   game: number;
   w: number;
   turn?: number;
+  /** Which words it would give away (`secrets.ts`), or 0. */
+  secret?: number;
 }
 /** What everything on the planet of words shares: the painter, the words with their games, and the window. */
 export interface Play {
@@ -20,6 +23,7 @@ export interface Play {
   glass: Glass;
   moments: Moments;
   secrets: Secrets;
+  veil: Veil;
   wide: number;
   /** How much of the window is free above the line. Everything is laid out in it. */
   tall: number;

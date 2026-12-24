@@ -19,7 +19,7 @@ export class InShelf implements Opening {
   constructor(play: Play, side: Side) {
     [this.#play, this.#side] = [play, side];
   }
-  readonly half = 0;
+  readonly foot = null;
   look(own: Look, m: number): Look {
     this.#side.walled = smooth(0.5, 1.4, m);
     return m === 0 ? own : between(own, this.#side.at(WALL), smooth(0, 1.35, m));

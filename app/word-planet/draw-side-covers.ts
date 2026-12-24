@@ -1,5 +1,5 @@
 import type { OnFace } from "./columns.ts";
-import { partOf } from "./draw-lots.ts";
+import { partOf, secretOf } from "./draw-lots.ts";
 import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import { clamp, smooth } from "./play.ts";
@@ -74,7 +74,7 @@ function drawStone(side: Side, { k, rank, x, down, w, lot, isLate }: OnFace, { h
   const at = side.out(turn, high);
   const d = 1 + down;
   const ball = 0.56 + 0.6 * Math.max(0, Math.cos(turn + 2) * d * 0.62 + Math.sqrt(Math.max(0, 1 - d * d)) * 0.78);
-  play.put(game, at.x, at.y, wide, { turn: at.turn, alpha: seen * alpha * side.air(at.y - wide * 0.58), light: mix(ball, 0.96, e), shadow: 0.2 + 0.5 * e });
+  play.put(game, at.x, at.y, wide, { turn: at.turn, alpha: seen * alpha * side.air(at.y - wide * 0.58), light: mix(ball, 0.96, e), shadow: 0.2 + 0.5 * e, secret: secretOf(side, k) });
 }
 
 function drawRows(side: Side, alpha: number): void {
@@ -112,7 +112,7 @@ function drawRow(side: Side, own: number, turn: number, look: { light: number; a
       seen = smooth(0, 0.5, e);
     }
     const at = side.out(turn, x);
-    play.put(games[j]!, at.x, at.y, w, { turn: at.turn, light: look.light, alpha: seen * look.alpha * side.air(at.y - w * 0.58), shadow: 0.6 });
+    play.put(games[j]!, at.x, at.y, w, { turn: at.turn, light: look.light, alpha: seen * look.alpha * side.air(at.y - w * 0.58), shadow: 0.6, secret: secretOf(side, own) });
   }
 }
 
@@ -126,7 +126,7 @@ function drawOpen(side: Side, { own, along, g }: { own: number; along: number; g
   const slim = SMALL * s;
   drawWall(side, known?.games ?? side.games(own), {
     ...look, roll: known ? known.wheel.at * full : 0, isFew: side.play.book.count(side.words[own]!.at) < MANY, most: full > 0 ? 6 : 1,
-    by: swap.k === own && swap.t < 1 ? swap.by : 0, secret: side.play.secrets.of([side.words[own]!]),
+    by: swap.k === own && swap.t < 1 ? swap.by : 0, secret: secretOf(side, own),
     place(j, c, out) {
       const first = rowX(side, j);
       const row = full > 0 ? c : clamp(c, -1, 1);

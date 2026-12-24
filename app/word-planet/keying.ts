@@ -30,6 +30,7 @@ export class Keying {
   }
 
   #steps(way: 1 | -1): boolean {
+    this.#parts.play.veil.keyed();
     this.#onTouch();
     this.#parts.approach.moved(null);
     this.isOn = true;
@@ -44,6 +45,7 @@ export class Keying {
     const { zoom } = approach;
     const wasOn = this.isOn;
     if (!KEYS.has(key)) return false;
+    this.#parts.play.veil.keyed();
     if (key === "Escape") return this.#escapes(now);
     this.#onTouch();
     if (key === " ") {
@@ -98,16 +100,17 @@ export class Keying {
   get nearWall(): number {
     return this.#parts.approach.zoom.to > 7 ? 5.8 : 7.5;
   }
-  /** Once everything lies where it is. */
+  /** Once everything lies where it is. The birds there answer as under a hand. */
   finds(): void {
+    this.lit = this.#found();
+    this.#parts.play.veil.near(this.lit);
+  }
+  #found(): Hit | null {
     const { play, round, side, sky, approach: { zoom } } = this.#parts;
-    this.lit = null;
-    if (sky.opened.is) this.lit = sky.opened.coverAt(this.#row);
-    else if (zoom.at <= Math.max(OPEN + 0.2, this.nearWall)) return;
-    else if (side) this.lit = play.hit(side.spotOf(1, this.#row - 1));
-    else {
-      const rows = round.rowsOf(round.center);
-      this.lit = play.hit(round.spotOf(0, rows - 1 - Math.min(this.#row, rows - 1)));
-    }
+    if (sky.opened.is) return sky.opened.coverAt(this.#row);
+    if (zoom.at <= Math.max(OPEN + 0.2, this.nearWall)) return null;
+    if (side) return play.hit(side.spotOf(1, this.#row - 1));
+    const rows = round.rowsOf(round.center);
+    return play.hit(round.spotOf(0, rows - 1 - Math.min(this.#row, rows - 1)));
   }
 }

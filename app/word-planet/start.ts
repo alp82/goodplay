@@ -14,6 +14,7 @@ import type { Hit, Play, Point } from "./play.ts";
 import { type Place, Scene } from "./scene.ts";
 import { Secrets } from "./secrets.ts";
 import { LOOK } from "./groups.ts";
+import { Veil } from "./veil.ts";
 import { LANDS, ROUND_OF_WORDS, type Word, wordAt } from "./words.ts";
 
 /** A window narrower than this is a phone's. */
@@ -28,6 +29,8 @@ export interface Stand {
   element: HTMLElement;
   canvas: HTMLCanvasElement;
   plate: HTMLElement;
+  /** What shows all that is hidden. */
+  button: HTMLButtonElement;
   /** The file with the games of each word, and the map of all games that its covers come from. */
   file: string;
   map: string;
@@ -79,25 +82,31 @@ export interface WordPlanet {
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, file, map, place, at, group, bottom, isStill }: Stand, page: Page): Promise<WordPlanet> {
+export async function startWords({ element, canvas, plate, button, file, map, place, at, group, bottom, isStill }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), loadInk(inkFile, letters)]);
   const book = new Book(readWordFile(bytes), async (words) => (await bring(`${WORD_PLANET}/wall/${words.map((word) => ROUND_OF_WORDS[word]!.address).toSorted().join(",")}`)).json() as Promise<WallGame[]>);
   const moments = new Moments();
   const glass = new Glass(canvas, { map, games: book.games, letters: new Letters(letters), ink });
   let hits: Hit[] = [];
+  const secrets = new Secrets((game) => book.idOf(game));
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const veil = new Veil({ secrets, moments, glass, calm });
+  glass.hiding = veil;
   const play: Play = {
-    book, glass, moments, secrets: new Secrets((game) => book.idOf(game)), wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
-    calm: matchMedia("(prefers-reduced-motion: reduce)").matches, pointer: null,
+    book, glass, moments, secrets, veil, wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
+    calm, pointer: null,
     put(game, x, y, w, look) {
       glass.put(game, x, y, w, look);
-      if ((look?.alpha ?? 1) > 0.5) hits.push({ game, x, y, w, turn: look?.turn ?? 0 });
+      if ((look?.alpha ?? 1) > 0.5) hits.push({ game, x, y, w, turn: look?.turn ?? 0, secret: look?.secret ?? 0 });
     },
     hit: (point) => hitAt(hits, point),
     blink: () => void canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 190, easing: "ease-out" }),
   };
   const lens = new Lens(play, plate, page.onShow);
   const open = async (hit: Hit) => {
+    // The first press lifts the birds, and the next one opens the game.
+    if (veil.press(hit)) return;
     const seen = lens.hit?.game === hit.game ? lens.hit : hit;
     const told = book.told(hit.game) ?? (await book.name(hit.game));
     if (told) page.onGame(told, seen);
@@ -112,7 +121,7 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
     onGame: (hit) => void open(hit),
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
-  }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, isStill });
+  }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, isStill, button });
   const stops = [hear(element, play, scene), feel(moments)];
   let [frame, last] = [0, performance.now()];
   const step = (now: number) => {
@@ -120,9 +129,12 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
     const since = Math.min(STEP, Math.max(0, now - last));
     last = now;
     hits = [];
+    veil.tick(now, since, play);
     glass.begin(now);
     scene.draw(now, since);
     lens.draw(scene.meant(), now);
+    // A finger is never over anything, so each that it opened keeps its eye.
+    if (!play.pointer && !secrets.isAllSeen) for (const hit of hits) if (hit.w > 90) veil.corner(hit);
     glass.end();
   };
   frame = requestAnimationFrame(step);
@@ -201,6 +213,7 @@ function hear(element: HTMLElement, play: Play, scene: Scene): () => void {
     const at = place(event);
     fingers.set(event.pointerId, { from: at, at, hasMoved: false });
     if (event.pointerType === "mouse") play.pointer = at;
+    play.veil.point(at, event.pointerType !== "mouse");
     if (fingers.size === 1) return scene.down(at, event);
     if (fingers.size !== 2) return;
     // The first finger wasn't there to turn or to press.
@@ -212,6 +225,7 @@ function hear(element: HTMLElement, play: Play, scene: Scene): () => void {
     const at = place(event);
     if (event.pointerType === "mouse") play.pointer = at;
     const finger = fingers.get(event.pointerId);
+    if (finger || event.pointerType === "mouse") play.veil.point(at, event.pointerType !== "mouse");
     if (finger) {
       finger.at = at;
       finger.hasMoved ||= Math.hypot(at.x - finger.from.x, at.y - finger.from.y) > 6;
@@ -226,12 +240,14 @@ function hear(element: HTMLElement, play: Play, scene: Scene): () => void {
     const finger = fingers.get(event.pointerId);
     if (!finger) return;
     fingers.delete(event.pointerId);
+    if (event.pointerType !== "mouse") play.veil.point(null);
     if (pair === null) return scene.up(place(event), event, !finger.hasMoved && event.type !== "pointercancel");
     if (fingers.size === 1) scene.pinched(false);
     if (fingers.size === 0) pair = null;
   };
   const away = () => {
     play.pointer = null;
+    play.veil.point(null);
     scene.left();
   };
   const wheel = (event: WheelEvent) => {

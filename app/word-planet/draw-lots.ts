@@ -108,11 +108,14 @@ function drawOne(round: Round, { k, rank, down, lot }: OnFace, place: Place, { v
   const { x, y, turn: all } = round.spotAt(turn, place.high);
   if (x < -wide || y < -wide || x > play.wide + wide || y > play.deep + wide) return;
   const land = round.landAt[k]!;
-  const look = { turn: all, alpha: seen, light: lightOf(round, { land, turn, down, risen }), shadow: 0.2 + 0.7 * risen, blur: round.moved };
+  const look = { turn: all, alpha: seen, light: lightOf(round, { land, turn, down, risen }), shadow: 0.2 + 0.7 * risen, blur: round.moved, secret: secretOf(round, k) };
   if (lot >= 0 && round.peeks.has(land)) return drawPeek(round, { k, lot, land }, { x, y, wide, now }, look);
   const game = round.games(k)[rank];
   if (game !== undefined) play.put(game, x, y, wide, look);
 }
+
+/** Whether the covers of a word would give something away. */
+export const secretOf = ({ play: { secrets }, words }: Round, k: number): number => secrets.ofWord(words[k]!);
 
 /** From far away the planet is a ball that has light from above. */
 function lightOf(round: Round, { land, turn, down, risen }: { land: number; turn: number; down: number; risen: number }): number {
@@ -132,7 +135,8 @@ function drawPeek(round: Round, { k, lot, land }: { k: number; lot: number; land
   const t = play.calm ? 1 : clamp((now - peek.since - lot * 14) / 170, 0, 1);
   const of = (word: number) => (word < 0 ? own : (round.games(word)[lot] ?? own));
   const [old, next] = [of(peek.before), of(peek.k)];
-  if (t < 1) play.put(old, x, y, wide, look);
-  if (t > 0 && (t === 1 || old !== next)) play.put(next, x, y, wide * (0.9 + 0.1 * t), { ...look, alpha: (look.alpha ?? 1) * t });
+  const secret = (word: number) => secretOf(round, word < 0 ? k : word);
+  if (t < 1) play.put(old, x, y, wide, { ...look, secret: secret(peek.before) });
+  if (t > 0 && (t === 1 || old !== next)) play.put(next, x, y, wide * (0.9 + 0.1 * t), { ...look, secret: secret(peek.k), alpha: (look.alpha ?? 1) * t });
   if (t === 1 && peek.k < 0 && lot === round.blocks[land]!.lots.length - 1) round.peeks.delete(land);
 }

@@ -10,6 +10,7 @@ import type { Heard, Parts } from "./parts.ts";
 import { placeDie } from "./place-die.ts";
 import { type Hit, type Play, type Point, smooth } from "./play.ts";
 import { Round } from "./round.ts";
+import { ShowAll } from "./show-all.ts";
 import { Side } from "./side.ts";
 import { Spin } from "./spin.ts";
 import { Turning } from "./turning.ts";
@@ -43,6 +44,7 @@ export class Scene {
   readonly #keying: Keying;
   readonly #turning: Turning;
   readonly #turns = new Turns();
+  readonly #showAll: ShowAll;
   #isPinching = false;
   /** When it goes nearer by itself, or 0. Nobody has touched it yet for as long as it is idle. */
   #begins = 0;
@@ -52,7 +54,7 @@ export class Scene {
   /** What the page and whoever listens know already. */
   readonly #said = { open: "", offer: "", text: "", level: -1 };
 
-  constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, isStill }: { place: Place | null; at: Word[]; group: Land | null; isStill: boolean }) {
+  constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, isStill, button }: { place: Place | null; at: Word[]; group: Land | null; isStill: boolean; button: HTMLButtonElement }) {
     const word = at[0] ?? wordAt(place?.word ?? START) ?? wordAt(START);
     const start = group ? middleOf(group) : (word?.at ?? 0);
     const side = play.isPhone ? new Side(play, start) : null;
@@ -73,6 +75,7 @@ export class Scene {
     play.moments.hear((moment) => {
       if (moment.what === "landed" && moment.word !== undefined && approach.zoom.to > 2 && approach.zoom.to <= OPEN) round.point(moment.word, performance.now());
     });
+    this.#showAll = new ShowAll(play, button);
     this.#turning = new Turning(this.#parts);
     this.#hand = new Hand(this.#parts, this.#turning);
     this.#keying = new Keying(element, { parts: this.#parts, turning: this.#turning, onTouch: () => this.#touched(), isBusy: () => this.#hand.isHeld });
@@ -195,7 +198,8 @@ export class Scene {
     this.#ground(now, since);
     sky.draw(now, since, { to: this.#parts.approach.zoom.to, isRolling: spin.isRunning });
     this.#keying.finds();
-    placeDie(this.#parts);
+    this.#showAll.draw(this.#parts, since);
+    placeDie(this.#parts, this.#showAll.end);
     spin.die.draw(play.pointer, play.calm);
     const dark = spin.dark(now);
     if (dark > 0) play.glass.shape(play.wide / 2, play.deep / 2, play.wide + 20, play.deep + 20, { color: [0.0902, 0.0667, 0.1216], alpha: dark });
@@ -300,6 +304,7 @@ export class Scene {
   }
 
   leave(): void {
+    this.#showAll.leave();
     this.#keying.leave();
   }
 }

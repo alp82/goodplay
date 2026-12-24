@@ -9,6 +9,8 @@ export type Moment =
   | { what: "notch" | "rested"; at: Point; ring: 0 | 1 | 2 }
   /** Somebody goes nearer or further. */
   | { what: "level"; from: number; to: number }
+  /** The birds leave a cover, or all of them, from where somebody pressed. */
+  | { what: "lifted"; at: Point }
   /** A word's echo stays as a moon, or two moons become one. */
   | { what: "caught" | "joined"; at: Point; areas: Place[] };
 
