@@ -337,7 +337,7 @@ describe("new fingerprints", () => {
     const own = await ownFit(sql, form);
     await writeFeel(sql, { 21: { traits: { "make.farming": 10, "feel.calm": 6 } } });
     await lookForNew(sql);
-    const found = async (by: typeof own) => (await findByFeel(sql, query, by!)).games.map(({ name }) => name);
+    const found = async (by: typeof own) => (await findByFeel(sql, query, { own: by! })).games.map(({ name }) => name);
     const before = await found(own);
     expect(before).toContain("Soil & Circuit");
     expect(before).not.toContain("Pocket Apiary");

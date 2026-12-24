@@ -28,14 +28,14 @@ export const QUESTIONS = {
   games: (sql: Database, { form, among, kind }: { form: TasteForm; among: Among; kind: number | null }, signal?: AbortSignal) => gamesFor(sql, form, { among, kind, signal }),
   ask: (sql: Database, { form, ...asking }: Asking, signal?: AbortSignal) => gamesToAsk(sql, form, asking, signal),
   match: (sql: Database, { form, id }: { form: TasteForm; id: number }, signal?: AbortSignal) => matchFor(sql, form, id, signal),
-  /** The wall of a search. */
-  feel: (sql: Database, { mix, page }: Search) => askByFeel(sql, mix, page),
+  /** The wall of a search. With one word alone its games come as they stand on the planet, and the page knows that order. */
+  feel: (sql: Database, { mix, page, examples }: Search & { examples?: number[] }) => askByFeel(sql, mix, page, { examples }),
   /** What a search like "games like Zelda" finds: the games by their number, the likest first. */
   alike: (sql: Database, query: FeelQuery) => allByFeel(sql, query),
   /** The same for somebody. Null while too little is known about them. */
   feelForMe: async (sql: Database, { mix, page, form }: Search & { form: TasteForm }, signal?: AbortSignal): Promise<FeelAnswer | null> => {
     const own = await ownFit(sql, form, signal);
-    return own && askByFeel(sql, mix, page, own);
+    return own && askByFeel(sql, mix, page, { own });
   },
 };
 

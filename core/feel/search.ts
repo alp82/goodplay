@@ -91,12 +91,19 @@ export interface OwnFit {
 /** What a taste counts beside everything that was asked for. */
 const OWN_SHARE = 0.4;
 
+/** What else the order goes by. */
+export interface OrderBy {
+  /** Somebody's own taste: the games that fit both come first, and none that they know already. */
+  own?: OwnFit;
+  /** The games of the only word that was asked for, by their number, the best example first. They come in this order, and whatever else fits comes behind them. */
+  examples?: number[];
+}
+
 /**
  * Finds the games that feel as wished. The best fit comes first, and of two
- * that fit the same the better known one. With somebody's own taste, the games
- * that fit both come first, and none that they know already.
+ * that fit the same the better known one.
  */
-export async function findByFeel(sql: Database, query: FeelQuery, own?: OwnFit): Promise<FeelPage> {
+export async function findByFeel(sql: Database, query: FeelQuery, { own, examples }: OrderBy = {}): Promise<FeelPage> {
   const feel = own?.feel ?? (await readFeel(sql));
   const like = await readStartGames(sql, feel, query.like);
   const empty: FeelPage = {
@@ -115,11 +122,12 @@ export async function findByFeel(sql: Database, query: FeelQuery, own?: OwnFit):
   const ideas = (rows: number[]) => ideasFor(feel, rows, { starts, asked, count: MOST_IDEAS });
   if (starts.length + asked.length === 0) return { ...page, ideas: ideas([...prints.row.values()]) };
 
-  const { found, listed, wishes, musts } = await compare(sql, feel, query, { starts, never, more, less, own });
+  const { found, listed: best, wishes, musts } = await compare(sql, feel, query, { starts, never, more, less, own });
+  const listed = examples ? examplesFirst(prints, examples, { found, best }) : best;
   const shown = listed.slice((query.page - 1) * PAGE_SIZE, query.page * PAGE_SIZE);
   const cards = await readCards(sql, shown.map(({ id }) => id));
   return {
-    ...page, ideas: ideas(found.map(({ row }) => row)), total: listed.filter(isFitting).length, pageCount: Math.ceil(listed.length / PAGE_SIZE),
+    ...page, ideas: ideas(found.map(({ row }) => row)), total: best.filter(isFitting).length, pageCount: Math.ceil(listed.length / PAGE_SIZE),
     games: shown.flatMap(({ row, id, fit, outside }) => {
       const card = cards.get(id);
       if (!card) return [];
@@ -162,6 +170,13 @@ async function compare(sql: Database, feel: Feel, query: FeelQuery, { starts, ne
   const found = own ? forSomebody(fitting, own) : fitting;
   const listed = (await limitSeries(sql, found, query.like)).filter((one, place) => isFitting(one) || place < PAGE_SIZE);
   return { found, listed, wishes, musts };
+}
+
+/** Of one series there may be more than usual, because whoever put the examples in order has seen to that. */
+function examplesFirst({ row: rowOf }: Fingerprints, examples: number[], { found, best }: { found: Found[]; best: Found[] }): Found[] {
+  const byRow = new Map(found.map((one) => [one.row, one]));
+  const first = new Set(examples.flatMap((id) => byRow.get(rowOf.get(id) ?? -1) ?? []));
+  return [...first, ...best.filter((one) => !first.has(one))].slice(0, MOST_RESULTS);
 }
 
 /** All games that a search by feel finds, the best first, and nothing about them. */

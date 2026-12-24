@@ -5,7 +5,7 @@ import type { Database } from "../../core/db/client.ts";
 import type { Fingerprints } from "../../core/feel/fingerprints.ts";
 import { type FeelPage, type FeelQuery, type FeelResult, findByFeel } from "../../core/feel/index.ts";
 import { type Feel, readFeel } from "../../core/feel/memory.ts";
-import type { OwnFit } from "../../core/feel/search.ts";
+import type { OrderBy } from "../../core/feel/search.ts";
 import { chance } from "./chance.ts";
 import { judgedAs } from "./judged.server.ts";
 import type { Amount, Labels, Mix, Wish } from "./query.ts";
@@ -33,10 +33,10 @@ const RARE = 0.15;
 /** From so many covers on, a wall is full. */
 const FULL_WALL = 40;
 
-/** One page of the wall for a search, and the ideas that could change it next. `own` puts the games first that also fit somebody's taste. */
-export async function askByFeel(sql: Database, mix: Mix, page: number, own?: OwnFit): Promise<FeelAnswer> {
+/** One page of the wall for a search, and the ideas that could change it next. */
+export async function askByFeel(sql: Database, mix: Mix, page: number, order?: OrderBy): Promise<FeelAnswer> {
   const query = queryFor(mix, page);
-  const [{ ideas, ...answer }, feel] = await Promise.all([findByFeel(sql, query, own), readFeel(sql)]);
+  const [{ ideas, ...answer }, feel] = await Promise.all([findByFeel(sql, query, order), readFeel(sql)]);
   const labels = Object.fromEntries([...answer.more, ...answer.less, ...answer.never, ...ideas].map(({ address, label }) => [address, label.toLowerCase()]));
   if (!feel) return { ...answer, ideas: [], labels };
   const asked = mix.like.length + mix.wishes.length > 0;
