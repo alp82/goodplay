@@ -5,7 +5,8 @@ import { Sign } from "./sign";
 export function Grip({ list }: { list: RefObject<HTMLElement | null> }) {
   const [isUp, setUp] = useState(false);
   useEffect(() => {
-    const look = () => setUp(list.current!.getBoundingClientRect().top < innerHeight / 2);
+    // At the very top nothing is up yet, also when the styles come a moment after the page.
+    const look = () => setUp(scrollY > 0 && list.current!.getBoundingClientRect().top < innerHeight / 2);
     look();
     addEventListener("scroll", look, { passive: true });
     return () => removeEventListener("scroll", look);
