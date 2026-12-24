@@ -103,21 +103,21 @@ export class Approach {
     round.hold(at, k);
   }
 
-  /** Straight to the games of a word. */
-  visit(k: number, now: number): void {
+  /** Straight to the games of a word: to its wall, or to its open tower. */
+  visit(k: number, now: number, to: typeof OPEN | typeof WALL = WALL): void {
     const round = this.#round;
     const { zoom } = this;
     this.#spin.stop(now, false);
-    if (zoom.to === WALL) {
+    if (zoom.to >= to) {
       this.turned();
       return round.wheel.fly(round.short(k), now);
     }
-    const levels = zoom.stops.filter((stop) => stop > zoom.to).length;
+    const levels = zoom.stops.filter((stop) => stop > zoom.to && stop <= to).length;
     if (!zoom.isAway) this.#stood.set(zoom.to, round.stands(k));
     this.#jumped = levels > 1 ? zoom.to : null;
     if (this.#play.calm) this.#play.blink();
     round.bring(k);
-    this.#go(WALL, 1 + PAST * (levels - 1));
+    this.#go(to, 1 + PAST * (levels - 1));
   }
   /** To a group: from the whole planet to its columns, and from there to its words on the wheels. */
   enter(land: number, now: number): void {

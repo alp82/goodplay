@@ -107,7 +107,7 @@ export class Scene {
   /** Opens the tower of a word, from wherever one is. */
   show(word: Word): void {
     this.#touched();
-    this.#approach.visit(word.at, performance.now());
+    this.#approach.visit(word.at, performance.now(), OPEN);
   }
 
   #touched(): void {
@@ -430,9 +430,11 @@ export class Scene {
     const { die } = this.#spin;
     const { wide, tall, isPhone } = this.#play;
     const own = isPhone ? 1 : s;
-    die.r = (isPhone ? 26 : 25) * own;
+    // The rings of an open tower reach furthest down. In a low window it makes itself small below them.
+    const low = isPhone ? 0 : smooth(WHEELS, OPEN, this.#zoom.at) * (1 - smooth(OPEN, 7.6, this.#zoom.at)) * (1 - smooth(0.85, 1.2, s));
+    die.r = (isPhone ? 26 : 25 - 6 * low) * own;
     die.x = wide / 2 + wide * (isPhone ? 0.36 : 0.225) * smooth(OPEN, 7.6, this.#zoom.at);
-    die.y = Math.min(tall - (isPhone ? 40 : 40 * s), y + 78 * own);
+    die.y = Math.min(tall - (isPhone ? 40 : (40 - 15 * low) * s), y + 78 * own);
   }
 
   /** Tells the page what is open, and whoever listens where they are. */

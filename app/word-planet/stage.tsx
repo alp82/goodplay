@@ -1,0 +1,191 @@
+import { type RefObject, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
+import { useLocation, useNavigate } from "react-router";
+import { gamePath } from "../../core/catalog/names.ts";
+import { withSide } from "../../core/catalog/query.ts";
+import { addressOf } from "../components/arriving.ts";
+import { Name } from "../components/name";
+import { Score } from "../components/score";
+import { useSide } from "../components/side";
+import { isCovered, stopGlide, uncover } from "../planet/glide.ts";
+import { markOpened } from "../wall/opening.ts";
+import type { Told } from "./book.ts";
+import type { Hit } from "./play.ts";
+import { keepSpot, readSpot, type Spot } from "./spot.ts";
+import type { Opened, WordPlanet } from "./start.ts";
+import "../planet.css";
+
+interface Props {
+  /** The file with the games of each word, and the map that their covers come from. */
+  ground: { file: string; map: string };
+  /** The word that the address asks for. */
+  at: string | null;
+  /** The words of the sentence. */
+  words: string[];
+  /** Somebody reads what was found, and the planet waits behind it. */
+  isStill: boolean;
+  line: RefObject<HTMLElement | null>;
+  list: RefObject<HTMLElement | null>;
+  onOpen: (word: Opened | null) => void;
+}
+
+/** Milliseconds that a cover is looked at before the planet moves on around it. */
+const RESTS = 380;
+/** Pixels between the planet and the line on its lower edge. */
+const ABOVE_LINE = 10;
+
+/** What the line and the list need of the stage, wherever the page stands. A sentence of two rows moves nothing. */
+function bottomOf(stage: HTMLElement, line: HTMLElement, list: HTMLElement): number {
+  const apart = parseFloat(getComputedStyle(line).marginBottom);
+  const top = list.getBoundingClientRect().top + scrollY - apart - parseFloat(getComputedStyle(line).minHeight);
+  return Math.max(0, stage.clientHeight - top + ABOVE_LINE);
+}
+
+/** The cover that flies between a game's page and the planet, because the browser only moves elements. */
+function hang(ghost: HTMLImageElement, { image, left, top, width, turn }: NonNullable<Spot["opened"]>): void {
+  Object.assign(ghost.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, rotate: `${turn}rad`, visibility: "visible", opacity: "1" });
+  ghost.src = image;
+}
+function letGo(ghost: HTMLImageElement): void {
+  if (ghost.style.visibility !== "visible") return;
+  void ghost.animate({ opacity: [1, 0] }, { duration: 220, fill: "forwards" }).finished.then(() => {
+    ghost.style.visibility = "hidden";
+    for (const animation of ghost.getAnimations()) animation.cancel();
+  }, () => {});
+}
+
+/** All words on a planet, alike ones together, each with the games that are about it. It fills the screen behind the line and the list. */
+export function WordStage({ ground: { file, map }, at, words, isStill, line, list, onOpen }: Props) {
+  // The programs that draw it come first, and would ask for it only then.
+  preload(file, { as: "fetch", crossOrigin: "anonymous" });
+  const stage = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const plate = useRef<HTMLDivElement>(null);
+  const ghost = useRef<HTMLImageElement>(null);
+  const [planet, setPlanet] = useState<WordPlanet | null>(null);
+  const [shown, setShown] = useState<Told | null>(null);
+  const [told, setTold] = useState("");
+  /** Counts up when a window becomes so narrow or so wide that it needs another planet. */
+  const [turned, setTurned] = useState(0);
+  const { search } = useLocation();
+  const navigate = useNavigate();
+  const side = useSide();
+
+  const open = useEffectEvent((from: WordPlanet, game: Told, { x, y, w, turn = 0 }: Hit) => {
+    const hanging = game.coverImageId ? { image: addressOf(game.coverImageId, "cover_big"), left: x - w / 2, top: y - w / 1.5, width: w, turn } : undefined;
+    keepSpot({ search, place: from.place, opened: hanging });
+    markOpened(ghost.current!, "words", game.id);
+    if (hanging) hang(ghost.current!, hanging);
+    void navigate(withSide(gamePath(game), side), { viewTransition: true });
+  });
+  const beginning = useEffectEvent(() => {
+    const spot = readSpot();
+    return { place: spot && (at === null || spot.search === search) ? spot.place : null, at: spot?.search === search ? null : at, isStill };
+  });
+  const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
+  const hears = useEffectEvent((word: Opened | null) => onOpen(word));
+
+  // Before the first picture of this page, so that the cover from the page before finds its place.
+  useLayoutEffect(() => {
+    const spot = readSpot();
+    if (spot?.opened && spot.search === location.search) hang(ghost.current!, spot.opened);
+  }, []);
+
+  useEffect(() => {
+    let isHere = true;
+    let own: WordPlanet | null = null;
+    const element = stage.current!;
+    const measure = () => bottomOf(element, line.current!, list.current!);
+    const watch = new ResizeObserver(() => {
+      if (own && !own.fits(element.clientWidth)) return setTurned((times) => times + 1);
+      own?.resize(measure());
+    });
+    const page = {
+      onShow: setShown, onTell: setTold, onOpen: hears,
+      onGame: (game: Told, hit: Hit) => own && open(own, game, hit),
+      onCursor: (cursor: string) => void (element.style.cursor = cursor),
+      onSteer: () => uncover(list.current!),
+    };
+    const goes = () => own && keep(own);
+    void import("./start.ts")
+      .then(({ startWords }) => startWords({ element, canvas: canvas.current!, plate: plate.current!, file, map, bottom: measure(), ...beginning() }, page))
+      .then((started) => {
+        if (!isHere) return started.leave();
+        own = started;
+        watch.observe(element);
+        setPlanet(started);
+        setTimeout(() => ghost.current && letGo(ghost.current), RESTS);
+        addEventListener("pagehide", goes);
+      })
+      // Without a planet the list is the page.
+      .catch(() => document.documentElement.removeAttribute("data-planet"));
+    return () => {
+      isHere = false;
+      stopGlide();
+      watch.disconnect();
+      removeEventListener("pagehide", goes);
+      if (!own) return;
+      // Whoever opened a game has said already where they were.
+      if (location.pathname === "/feel" || !readSpot()?.opened) keep(own);
+      hears(null);
+      own.leave();
+    };
+  }, [file, map, line, list, turned]);
+
+  const last = useRef(at);
+  useEffect(() => {
+    if (last.current === at) return;
+    last.current = at;
+    if (at) planet?.show(at);
+  }, [planet, at]);
+  const lit = words.join(" ");
+  useEffect(() => planet?.light(lit.split(" ")), [planet, lit]);
+  useRest(planet, list);
+  useKeys(stage);
+  return (
+    <div className="planet word-planet" ref={stage} tabIndex={0} role="application" aria-label="All words">
+      {/* A painter keeps its canvas for good, so another planet needs another one. */}
+      <canvas key={turned} ref={canvas} aria-hidden="true" />
+      <img className="planet-ghost" ref={ghost} alt="" onError={({ currentTarget }) => (currentTarget.style.visibility = "hidden")} />
+      <div className="word-plate" ref={plate} data-on={shown ? "" : undefined}>
+        {shown && (
+          <div>
+            <strong><Name>{shown.name}</Name></strong>
+            <span>
+              {shown.releaseYear} <Score game={shown} side={side} />
+            </span>
+          </div>
+        )}
+      </div>
+      <output className="visually-hidden">{told}</output>
+    </div>
+  );
+}
+
+/** Below a list that has all of the window nobody sees the planet. */
+function useRest(planet: WordPlanet | null, list: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const element = list.current;
+    if (!planet || !element) return;
+    const seen = () => planet.rest(isCovered() && element.getBoundingClientRect().top <= parseFloat(getComputedStyle(element).scrollMarginTop) + 1);
+    seen();
+    addEventListener("scroll", seen, { passive: true });
+    return () => removeEventListener("scroll", seen);
+  }, [planet, list]);
+}
+
+const KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", " "]);
+
+/** Whoever hasn't gone anywhere with the keyboard yet has the planet in front of them. */
+function useKeys(stage: RefObject<HTMLElement | null>): void {
+  const press = useCallback((event: KeyboardEvent) => {
+    if (event.target !== document.body || !KEYS.has(event.key) || isCovered() || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const { key, code } = event;
+    stage.current!.focus({ preventScroll: true });
+    if (!stage.current!.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true }))) event.preventDefault();
+  }, [stage]);
+  useEffect(() => {
+    addEventListener("keydown", press);
+    return () => removeEventListener("keydown", press);
+  }, [press]);
+}

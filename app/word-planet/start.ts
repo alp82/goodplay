@@ -11,12 +11,14 @@ import { Glass } from "./paint/glass.ts";
 import { Letters, type LettersFile, loadInk } from "./paint/letters.ts";
 import type { Hit, Play, Point } from "./play.ts";
 import { type Heard, type Place, Scene } from "./scene.ts";
-import { ROUND_OF_WORDS, type Word } from "./words.ts";
+import { LOOK, ROUND_OF_WORDS, wordAt } from "./words.ts";
 
 /** A window narrower than this is a phone's. */
 const PHONE = 700;
 /** The longest step between two pictures, in milliseconds. After a pause nothing jumps. */
 const STEP = 50;
+/** Milliseconds that it takes to go out of sight. The styles say 240. */
+const FADES = 300;
 
 export interface Stand {
   /** What listens to hands and keys. */
@@ -28,19 +30,30 @@ export interface Stand {
   map: string;
   /** Where somebody was, or the word that they asked for. */
   place: Place | null;
-  at: Word | null;
+  at: string | null;
   /** Pixels at the lower edge that something else needs. */
   bottom: number;
   /** Nothing comes nearer by itself, because somebody is reading a list above it. */
   isStill: boolean;
 }
-export interface Page extends Omit<Heard, "onGame"> {
+/** A word that is open, in its own words and color. */
+export interface Opened {
+  key: string;
+  text: string;
+  color: string;
+}
+export interface Page extends Omit<Heard, "onGame" | "onOpen"> {
+  onOpen(word: Opened | null): void;
   onShow(game: Told | null): void;
   onGame(game: Told, hit: Hit): void;
 }
 export interface WordPlanet {
-  scene: Scene;
+  readonly place: Place;
   moments: Moments;
+  /** Opens the tower of a word. */
+  show(address: string): void;
+  /** These words stand in the sentence, so they shine. */
+  light(addresses: string[]): void;
   resize(bottom: number): void;
   /** Whether a window of that width would need another one, because a phone has its own. */
   fits(wide: number): boolean;
@@ -73,7 +86,11 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
     const told = book.told(hit.game) ?? (await book.name(hit.game));
     if (told) page.onGame(told, seen);
   };
-  const scene = new Scene(play, element, { ...page, onGame: (hit) => void open(hit) }, { place, at, isStill });
+  const scene = new Scene(play, element, {
+    ...page,
+    onGame: (hit) => void open(hit),
+    onOpen: (word) => page.onOpen(word && { key: word.address, text: word.text, color: LOOK[word.area].color }),
+  }, { place, at: (at && wordAt(at)) || null, isStill });
   const stops = [hear(element, play, scene), feel(moments)];
   let [frame, last] = [0, performance.now()];
   const step = (now: number) => {
@@ -88,8 +105,17 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
   };
   frame = requestAnimationFrame(step);
   let isResting = false;
+  let sleeps: ReturnType<typeof setTimeout> | undefined;
   return {
-    scene, moments,
+    moments,
+    get place() {
+      return scene.place;
+    },
+    show(address) {
+      const word = wordAt(address);
+      if (word) scene.show(word);
+    },
+    light: (addresses) => void (scene.lit = addresses.flatMap((address) => wordAt(address) ?? [])),
     resize(room) {
       [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];
     },
@@ -97,10 +123,17 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
     rest(isCovered) {
       if (isCovered === isResting) return;
       isResting = isCovered;
-      cancelAnimationFrame(frame);
-      if (!isCovered) frame = requestAnimationFrame(step);
+      // It goes out of sight before it stands still: what isn't drawn again, a browser may forget.
+      element.toggleAttribute("data-rests", isCovered);
+      clearTimeout(sleeps);
+      if (isCovered) sleeps = setTimeout(() => cancelAnimationFrame(frame), FADES);
+      else {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(step);
+      }
     },
     leave() {
+      clearTimeout(sleeps);
       cancelAnimationFrame(frame);
       for (const stop of stops) stop();
       scene.leave();

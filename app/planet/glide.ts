@@ -4,7 +4,8 @@
 const [OVER, THERE] = [1000, 300];
 
 let goesUp: boolean | null = null;
-let hears = () => {};
+const heardBy = new Set<() => void>();
+const say = () => heardBy.forEach((hears) => hears());
 
 /** Ends what is on its way. The page stays where it is. */
 export let stopGlide = () => {};
@@ -13,8 +14,8 @@ export let stopGlide = () => {};
 export const glides = () => goesUp;
 
 export function hearGlide(change: () => void): () => void {
-  hears = change;
-  return () => (hears = () => {});
+  heardBy.add(change);
+  return () => heardBy.delete(change);
 }
 
 /** Glides to the list, or back to the planet. */
@@ -43,10 +44,10 @@ export function glideTo(up: boolean, list: HTMLElement): void {
     clearTimeout(timer);
     for (const [what, then] of heard) removeEventListener(what, then);
     goesUp = null;
-    hears();
+    say();
   };
   goesUp = up;
-  hears();
+  say();
   glide();
 }
 

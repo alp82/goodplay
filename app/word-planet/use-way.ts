@@ -1,0 +1,59 @@
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { useNavigationType } from "react-router";
+import { glides, glideTo, hearGlide, isCovered } from "../planet/glide.ts";
+
+/** What the list below the planet has: all words, the games of a word that is open above it, or those of a search. */
+export interface Listed {
+  shows: "words" | "word" | "games";
+  /** Another one means another list. */
+  search: string;
+}
+
+const hasPlanet = () => "planet" in document.documentElement.dataset;
+
+/** The list comes to its beginning, below the line. */
+function begin(list: HTMLElement): void {
+  list.scrollIntoView({ block: "start", behavior: "instant" });
+}
+
+/**
+ * The way between the planet and what was found, which is one movement of one
+ * page. A search glides the list up, and taking it back glides it down again.
+ * Gives what the list shows: until the planet is free, that is what was there before.
+ */
+export function useWay<List extends Listed>(now: List, list: RefObject<HTMLElement | null>): List {
+  const isBack = useNavigationType() === "POP";
+  const before = useRef<List | null>(null);
+  const [leaves, setLeaves] = useState<List | null>(null);
+  useLayoutEffect(() => {
+    const last = before.current;
+    before.current = now;
+    if (last && last.search === now.search) return;
+    const from = scrollY;
+    const wasUp = isCovered();
+    if (hasPlanet() && last && wasUp && now.shows !== "games" && last.shows !== now.shows) setLeaves(last);
+    else setLeaves(null);
+    // The browser's own place for this page is set right after this, and before anybody sees it.
+    queueMicrotask(() => {
+      const element = list.current;
+      if (!element) return;
+      if (!hasPlanet()) {
+        if (last && !isBack && element.getBoundingClientRect().top < 0) begin(element);
+        return;
+      }
+      const goesUp = isBack ? isCovered() : now.shows === "games";
+      // Whoever comes from another page finds everything in its place.
+      if (!last) return goesUp && !isBack ? begin(element) : undefined;
+      if (goesUp && wasUp) return isBack ? undefined : begin(element);
+      if (goesUp === wasUp) return setLeaves(null);
+      scrollTo({ top: from, behavior: "instant" });
+      glideTo(goesUp, element);
+      const stop = hearGlide(() => {
+        if (glides() !== null) return;
+        stop();
+        setLeaves((kept) => (kept === last ? null : kept));
+      });
+    });
+  }, [now, list, isBack]);
+  return leaves ?? now;
+}

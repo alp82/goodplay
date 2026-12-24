@@ -1,0 +1,315 @@
+/*
+ * "Find by feel": the planet of words, the sentence on the glass line, and all
+ * words as a list below. What it shares with "All games" is in planet.css and
+ * line.css.
+ */
+
+/* Whoever uses the keyboard sees the word or the cover that they are on, which is lit. */
+.word-planet {
+  outline: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-planet] .word-planet {
+  background: #17111f;
+}
+.word-planet canvas {
+  cursor: inherit;
+  transition: opacity 240ms ease;
+}
+.word-planet[data-rests] canvas {
+  opacity: 0;
+}
+/* Then all of it goes: in a high window Chromium leaves pieces of the list standing above the line otherwise. */
+.word-planet[data-rests] {
+  visibility: hidden;
+  transition: visibility 0s 240ms;
+}
+.word-planet canvas:active {
+  cursor: inherit;
+}
+/* On the foot of the cover that one points at */
+
+.word-plate {
+  position: absolute;
+  z-index: 2;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.word-plate[data-on] {
+  opacity: 1;
+}
+.word-plate > div {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 0.25em;
+  padding: 3.2em 0.8em 0.75em;
+  border-radius: 0 0 9px 9px;
+  background: linear-gradient(transparent, rgb(12 7 18 / 0.82) 46%, rgb(12 7 18 / 0.94));
+}
+.word-plate strong {
+  font-size: 1em;
+  font-stretch: 110%;
+  font-weight: 800;
+  letter-spacing: -0.024em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.word-plate span {
+  font-size: max(0.74em, 11px);
+}
+.word-plate div > span {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
+/* The sentence on the glass */
+
+.line.feel-line {
+  height: auto;
+  min-height: var(--line-least);
+}
+.feel-line form {
+  position: relative;
+  height: auto;
+  min-height: var(--line-least);
+}
+.feel-line .sentence {
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding-block: calc(var(--big) * 0.3);
+  font-size: var(--big);
+  line-height: 1.6;
+}
+.feel-line .field,
+.feel-line .field[data-alone] {
+  flex: 1 1 6em;
+  min-width: 4em;
+  font-size: var(--big);
+}
+.feel-line .field input,
+.feel-line .field[data-alone] input,
+.feel-line .field input:focus {
+  height: 1.8em;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font-size: 1em;
+  font-stretch: normal;
+  font-weight: 640;
+  caret-color: #d5b8ff;
+}
+.feel-line .field input::placeholder {
+  color: #b9afc6;
+  font-weight: 520;
+  text-overflow: ellipsis;
+}
+.feel-line .found {
+  left: calc(var(--big) * -0.6);
+}
+
+/* What is open on the planet could stand in the sentence. */
+
+.line-offered {
+  flex: none;
+  animation: offered 260ms var(--ease-out);
+}
+@keyframes offered {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+.line-offered .line-grip {
+  display: flex;
+  align-items: center;
+  gap: 0.28em;
+  min-height: 46px;
+  color: #cfc5dc;
+}
+.line-offered .line-grip > .icon {
+  width: 0.92em;
+  height: 0.92em;
+  margin: 0;
+  color: var(--area);
+}
+.line-offered .line-own {
+  font-weight: 640;
+  text-decoration-style: dotted;
+}
+
+/* Above the games */
+
+.feel-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+}
+.feel-tools :is(.pill, .side-switch) {
+  flex: none;
+  height: 38px;
+  min-height: 38px;
+  font-size: 0.9375rem;
+}
+.feel-tools .side-switch {
+  width: 268px;
+}
+.feel-tools .side-switch a {
+  gap: 6px;
+}
+.feel-tools .halves {
+  width: 16px;
+  height: 16px;
+}
+
+/* All words */
+
+.feel .title-line .pill {
+  margin-left: auto;
+}
+.feel .title-line h1 {
+  font-size: clamp(1.5rem, 2.9vw, 3.25rem);
+}
+
+.words {
+  display: grid;
+  gap: 56px;
+  padding: 12px 0 72px;
+}
+.words h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  color: var(--area);
+  font-size: 2rem;
+  font-stretch: 112%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.words h2 .icon {
+  width: 34px;
+  height: 34px;
+}
+.words section > div {
+  columns: 340px;
+  column-gap: 44px;
+}
+.words section {
+  margin: 0;
+}
+.words section section {
+  break-inside: avoid;
+  padding-bottom: 26px;
+}
+.words h3 {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+  font-weight: 760;
+}
+.words p {
+  line-height: 1.95;
+}
+.words a {
+  margin-right: 0.7em;
+  color: #d3c9df;
+  font-weight: 520;
+  text-decoration: none;
+}
+.words a[data-first] {
+  color: #fff;
+  font-size: 1.1875rem;
+  font-weight: 740;
+}
+@media (hover: hover) and (pointer: fine) {
+  .words a:hover {
+    color: var(--area);
+  }
+}
+
+@media (max-width: 760px) {
+  .feel-line form > .line-sign {
+    display: none;
+  }
+  .feel-line .sentence {
+    flex: 1 1 0;
+    padding-block: 2px;
+  }
+  .feel-line .line-all {
+    margin-right: -14px;
+  }
+  .feel-line .field,
+  .feel-line .field[data-alone] {
+    flex-basis: 4em;
+  }
+  .line-offered {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 62%;
+  }
+  .line-offered .line-grip {
+    max-width: 100%;
+  }
+  .line-offered .line-own {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-planet] .feel.on-planet .title-line h1 {
+    font-size: min(1.5rem, 5.2vw);
+  }
+  .feel .title-line .pill {
+    margin-left: 0;
+  }
+  /* All of it fits in one row. */
+  body:has(.feel-line) .site-header {
+    column-gap: 9px;
+  }
+  body:has(.feel-line) .site-header search {
+    flex: none;
+    width: 44px;
+  }
+  body:has(.feel-line) .site-header nav {
+    gap: 12px;
+    white-space: nowrap;
+  }
+  body:has(.feel-line) .site-header .door-in {
+    padding-inline: 12px;
+  }
+  .feel-tools {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter) !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .words {
+    gap: 36px;
+  }
+  .words section > div {
+    columns: 1;
+  }
+  .words p {
+    line-height: 2.2;
+  }
+}
+@media (scripting: none) {
+  .feel-line .field {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line-offered {
+    animation: none;
+  }
+}
