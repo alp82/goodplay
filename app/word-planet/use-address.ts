@@ -32,6 +32,8 @@ export function useAddress(path: string, follows: boolean) {
     // Whoever has opened a game or gone forward is on the way there, and the planet follows.
     if (goes !== undefined && goes !== led.current) return;
     if (!follows || to === (goes ?? path)) return;
+    // The word has closed because somebody goes to a group, and that has its own address.
+    if (slugs.length === 0 && !isWord(goes ?? path)) return;
     led.current = to;
     const isFirst = slugs.length > 0 && !isWord(path);
     if (slugs.length === 0 && state?.led && !navigation.location) return void navigate(-1 - stepsHere());

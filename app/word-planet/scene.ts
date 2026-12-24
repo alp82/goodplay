@@ -131,6 +131,13 @@ export class Scene {
     if (sky.opened.isIn) sky.opened.close();
     if (approach.zoom.to >= OPEN) approach.leaves();
   }
+  /** Back to where everybody begins, with nothing open and nothing in the sky. */
+  startOver(): void {
+    const { sky, approach, round } = this.#parts;
+    this.#touched();
+    sky.clear();
+    approach.startOver(wordAt(START)?.at ?? round.center, performance.now());
+  }
   /** One level nearer or further, for whoever asks from outside of it. */
   step(by: 1 | -1): void {
     this.#touched();

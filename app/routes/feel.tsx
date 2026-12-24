@@ -16,15 +16,18 @@ import { calculateForPage, visitorOf } from "../calculating/ask.server.ts";
 import { sql } from "../database.server";
 import { readBeginning } from "../feel/beginning.server.ts";
 import type { FeelAnswer } from "../feel/ideas.server.ts";
+import { useAnew } from "../feel/anew.ts";
 import { HOME, SEARCH } from "../feel/path.ts";
 import { readChoices } from "../feel/platforms.server.ts";
 import { amongParams, EMPTY_MIX, isEmptyMix, type Mix, mixPath, readMix } from "../feel/query.ts";
 import { canGuess } from "../feel/riddle.server.ts";
 import { CanFly } from "../planet/can-fly";
+import { uncover } from "../planet/glide.ts";
 import { Grip, useGoesThere } from "../planet/grip";
 import { askOnce } from "../taste/ask.ts";
 import { formNow } from "../taste/store.ts";
 import { groupPath, wordPath } from "../word-planet/groups.ts";
+import { askQuietly } from "../word-planet/quietly.ts";
 import { WordStage } from "../word-planet/stage";
 import { isAllOf, seeAll, seenNow } from "../word-planet/seen.ts";
 import { isSpoiler } from "../word-planet/spoilers.ts";
@@ -103,7 +106,11 @@ export async function clientLoader({ url, request, serverLoader }: Route.ClientL
   const isKnown = url.pathname === SEARCH && mix.me && form.games.filter(({ verdict }) => verdict === "loved").length >= ENOUGH_LOVED;
   const { page } = readCatalogQuery(url.searchParams);
   const answer = isKnown ? await askOnce("feel", form, { search: url.search }, request.signal).catch(() => "failed" as const) : null;
-  if (!answer || answer === "failed") return { ...(await serverLoader()), own: answer ?? false };
+  if (!answer || answer === "failed") {
+    // A search is a question, and whoever asks hears that there is no answer.
+    const said = await (url.pathname === SEARCH ? serverLoader() : askQuietly(serverLoader, request.signal));
+    return { ...said, own: answer ?? false };
+  }
   stillThere(url, { mix, page, path: HOME }, answer);
   return { ...answer, shows: "games" as const, path: HOME, first: null, at: [], group: null, mix, answers: mix, page, own: true, shared: null };
 }
@@ -155,6 +162,11 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   const { follow, wasLed } = useAddress(path, shows !== "games");
   const planet = useRef<WordPlanet>(null);
   const goes = useSteps(path, shows === "games", planet);
+  useAnew(() => {
+    if (!("planet" in document.documentElement.dataset)) return scrollTo({ top: 0, behavior: "instant" });
+    uncover(list.current!);
+    planet.current?.startOver();
+  });
   const open = useCallback((words: Opened[]) => follow(words.map(({ slug }) => slug).toSorted()), [follow]);
   return (
     <main id="content" className={ground ? "feel on-planet" : "feel"}>

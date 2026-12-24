@@ -60,22 +60,69 @@
   pointer-events: none;
 }
 
+/* The header reaches as far as the line, and its type grows with the window like that of the line. All of it counts in its own type. */
+[data-planet] body:has(.on-planet) {
+  --reach: min(100% - 2 * var(--gutter), 640px + 45vw);
+  --head-type: clamp(1rem, 1rem + (100vw - 1300px) * 0.004, 1.3125rem);
+  /* The header is so high. */
+  --head: calc(40px + 2.875 * var(--head-type));
+}
+@media (min-width: 761px) {
+  [data-planet] body:has(.on-planet) .site-header {
+    width: var(--reach);
+    max-width: none;
+    padding-inline: 0;
+    font-size: var(--head-type);
+  }
+}
+@media (min-width: 1301px) {
+  [data-planet] body:has(.on-planet) .site-header {
+    column-gap: 2em;
+  }
+  [data-planet] body:has(.on-planet) .site-header .site-name {
+    gap: 0.4em;
+    font-size: 1.5625em;
+  }
+  [data-planet] body:has(.on-planet) .site-header .mark {
+    width: 1.36em;
+    height: 1.36em;
+  }
+  [data-planet] body:has(.on-planet) .site-header nav {
+    gap: 1.75em;
+  }
+  [data-planet] body:has(.on-planet) .site-header nav a {
+    height: 2.875em;
+  }
+  [data-planet] body:has(.on-planet) .site-header .nav-you {
+    gap: 0.5625em;
+    margin-left: 1em;
+  }
+  [data-planet] body:has(.on-planet) .site-header .nav-you .icon {
+    width: 1.1875em;
+    height: 1.1875em;
+  }
+  [data-planet] body:has(.on-planet) .site-header .door {
+    min-width: 2.875em;
+    height: 2.875em;
+    margin-left: -0.875em;
+    border-radius: 1.4375em;
+  }
+}
+
 [data-planet] .on-planet {
   /* So much of the list looks up from below: its title. */
   --peek: 100px;
   /* A panel leaves the header free. */
-  --spare: 104px;
+  --spare: calc(var(--head) + 18px);
   /* Between the line and the list. */
   --apart: 28px;
-  /* The header is so high. */
-  --head: 86px;
   max-width: none;
   padding: 0;
   pointer-events: none;
 }
 /* On the lower edge of the planet, wider than the page's text where the window is. */
 [data-planet] .on-planet > .line {
-  width: min(100% - 2 * var(--gutter), 640px + 45vw);
+  width: var(--reach);
   margin: calc(100svh - var(--head) - var(--peek) - var(--apart) - var(--line-high)) auto var(--apart);
   pointer-events: auto;
 }

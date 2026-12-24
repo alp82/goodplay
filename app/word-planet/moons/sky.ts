@@ -290,6 +290,12 @@ export class Sky {
     this.#round.crown = moons.length > 0 ? 1 : 0;
   }
 
+  /** Whatever is open closes, and all moons go home. */
+  clear(): void {
+    if (this.opened.isIn) this.opened.close();
+    for (const moon of this.moons.here) this.moons.letGo(moon);
+  }
+
   // --- The picture.
   /** Before the planet knows where it stands. */
   tick(now: number, since: number, isPinching: boolean): void {

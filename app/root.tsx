@@ -10,6 +10,7 @@ import {
   ScrollRestoration,
   useLocation,
   useNavigation,
+  type ShouldRevalidateFunctionArgs,
   useRouteLoaderData,
 } from "react-router";
 import { withSide } from "../core/catalog/query.ts";
@@ -19,6 +20,7 @@ import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
 import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
+import { HomeLink } from "./components/home-link";
 import { Icon, Mark } from "./components/icons";
 import { HOME, isByFeel } from "./feel/path.ts";
 import { PageEnd } from "./components/page-end";
@@ -49,6 +51,11 @@ export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => in
 export async function loader({ request }: Route.LoaderArgs) {
   const hasAccounts = accountsFor(request) !== null;
   return { madeUp: (await isMadeUp()) === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null };
+}
+
+/** The planet asks for another address with each word that somebody opens, and none of this is another one there. */
+export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
+  return isByFeel(currentUrl.pathname) && isByFeel(nextUrl.pathname) ? false : defaultShouldRevalidate;
 }
 
 /** Whether everything on the page is invented. Scores say so wherever they appear. */
@@ -97,9 +104,6 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
-/** These pages have a field of their own for what the one in the header does. Without scripts only that of "All games" is there. */
-const hasOwnField = (pathname: string) => isByFeel(pathname) || pathname === "/for-you";
-
 /** The two places with games, and then what is about the person. */
 function Header({ pathname }: { pathname: string }) {
   const side = useSide();
@@ -107,15 +111,14 @@ function Header({ pathname }: { pathname: string }) {
   const isHere = isByFeel(pathname) || pathname === "/which-game";
   return (
     <header className="site-header">
-      <Link to={withSide(HOME, side)} className="site-name">
+      <HomeLink className="site-name">
         <Mark />
         GoodPlay
-      </Link>
-      {hasOwnField(pathname) ? <noscript><SearchForm /></noscript> : pathname !== "/games" && <SearchForm />}
+      </HomeLink>
+      {/* The planets have a line of their own. Without scripts only that of "All games" is there. */}
+      {isByFeel(pathname) ? <noscript><SearchForm /></noscript> : pathname !== "/games" && <SearchForm />}
       <nav aria-label="Main">
-        <Link to={withSide(HOME, side)} aria-current={isHere ? (pathname === HOME ? "page" : "true") : undefined}>
-          By feel
-        </Link>
+        <HomeLink aria-current={isHere ? (pathname === HOME ? "page" : "true") : undefined}>By feel</HomeLink>
         <NavLink to={withSide("/games", side)}>All games</NavLink>
         <NavLink to={withSide("/for-you", side)} className="nav-you" aria-label="For you">
           <Icon name="heart" />
@@ -135,7 +138,7 @@ function Door() {
   if (!page?.hasAccounts) return null;
   if (signedIn) {
     return (
-      <NavLink to="/account" className="door" aria-label="Your account" title="Your account">
+      <NavLink to="/account" className="door door-own" aria-label="Your account" title="Your account">
         <Icon name="person" />
       </NavLink>
     );

@@ -74,6 +74,8 @@ export interface WordPlanet {
   step(by: 1 | -1): void;
   /** Leaves the word that is open. */
   goOut(): void;
+  /** Back to what whoever comes sees first. */
+  startOver(): void;
   /** Shows all that is hidden, or hides it again. */
   lift(): void;
   /** These words stand in the sentence, so they shine. */
@@ -205,6 +207,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     },
     step: (by) => scene.step(by),
     goOut: () => scene.goOut(),
+    startOver: () => scene.startOver(),
     lift: () => veil.all({ x: play.wide / 2, y: play.tall / 2 }),
     light: (addresses) => void (scene.lit = wordsAt(addresses)),
     resize(room) {

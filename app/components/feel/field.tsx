@@ -1,6 +1,7 @@
 import { type FocusEvent, type KeyboardEvent, useCallback, useId, useMemo, useRef, useState } from "react";
 import type { loader } from "../../routes/feel-suggest";
 import { type Amount, amongText, type Labels, leadOf, type Mix, opposite, sentence, withAmong, withGame, withWish } from "../../feel/query.ts";
+import { useAnew } from "../../feel/anew.ts";
 import { WORDS } from "../../feel/words.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";
@@ -36,6 +37,7 @@ export function Field({ mix, alone, isSecond = false, onChange, onBackspace }: F
   const field = useRef<HTMLLIElement>(null);
   const input = useRef<HTMLInputElement>(null);
   useSlash(input);
+  useAnew(() => setText(""));
   const list = useRef<HTMLUListElement>(null);
   const show = useCallback((found: HTMLUListElement | null) => {
     list.current = found;

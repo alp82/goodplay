@@ -1,11 +1,10 @@
 import type { PointerEvent } from "react";
 import { Link } from "react-router";
-import { withSide } from "../../core/catalog/query.ts";
 import { entryOf, sourceIds } from "../../core/sources.ts";
 import close from "../two-lights/close.webp?url";
 import whole from "../two-lights/whole.webp?url";
+import { HomeLink } from "./home-link";
 import { Mark } from "./icons";
-import { useSide } from "./side";
 
 /** The seam between the two lights goes where the pointer is. app.css makes it follow softly, or not at all. */
 function lead({ currentTarget, clientX, pointerType }: PointerEvent<HTMLElement>): void {
@@ -30,10 +29,10 @@ export function PageEnd({ hasOwner }: { hasOwner: boolean }) {
       </div>
       <div className="end-words">
         <p className="end-name">
-          <Link to={withSide("/", useSide())} className="site-name">
+          <HomeLink className="site-name">
             <Mark />
             GoodPlay
-          </Link>
+          </HomeLink>
         </p>
         <Link to="/about" className="end-score">
           How the score works

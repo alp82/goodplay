@@ -412,6 +412,16 @@ section {
     transform 140ms var(--ease-out),
     background-color 150ms ease;
 }
+/* Somebody is signed in: the person is filled, and stands between the lights of the critics and the players, as the end of a page does. */
+.door-own {
+  background:
+    radial-gradient(circle at 0 60%, rgb(141 184 255 / 0.85), transparent 68%),
+    radial-gradient(circle at 100% 60%, rgb(255 180 63 / 0.85), transparent 68%),
+    #2b2140;
+}
+.door-own .icon {
+  fill: currentColor;
+}
 .door[aria-current] {
   background: #e9e2f2;
   color: var(--night);
