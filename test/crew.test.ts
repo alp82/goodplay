@@ -209,6 +209,9 @@ describe("a worker that is gone", () => {
     const onDeath = vi.fn<(why: string) => void>();
     const { ask } = await crewOf({ patience: 400, onDeath }, new URL("data:text/javascript,throw new SyntaxError('no')"));
     expect(await reasonOf(ask({ do: "tell where" }))).toBe("TookTooLong");
+    // On a busy computer it takes a worker longer than that to begin at all.
+    await vi.waitFor(() => expect(onDeath).toHaveBeenCalled(), { timeout: 10_000 });
+    await new Promise((resolve) => setTimeout(resolve, 400));
     expect(onDeath.mock.calls).toEqual([["SyntaxError"]]);
   });
 
