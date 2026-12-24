@@ -11,8 +11,9 @@ export function placeDie({ play: { wide, tall }, round, side, spin: { die }, app
   const low = smooth(WHEELS, OPEN, at) * (1 - smooth(OPEN, 7.6, at)) * (1 - smooth(0.85, 1.2, s));
   die.r = (25 - 6 * low) * s;
   die.x = wide / 2 + Math.max(wide * 0.225 * smooth(OPEN, 7.6, at), Math.max(wide * 0.225, (foot?.half ?? 0) + 60 * s) * smooth(0.1, 0.8, m));
-  // Behind the words something may stand already.
-  die.x += Math.max(0, taken + 46 * s - die.x) * Math.max(smooth(6.3, 7.4, at), smooth(0.8, 1.6, m));
+  // Behind the words something may stand already, and in a low window right below them.
+  const isTight = smooth(5.6, 6, at) * (1 - smooth(130, 170, (tall - y) / s));
+  die.x += Math.max(0, taken + 46 * s - die.x) * Math.max(smooth(6.3, 7.4, at), smooth(0.8, 1.6, m), isTight);
   die.y = Math.min(tall - (40 - 15 * low) * s, y + 78 * s);
 }
 /** On a phone in the middle of the planet, then where a left thumb is, and before a wall where a right one is. */

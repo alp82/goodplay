@@ -17,7 +17,9 @@ interface Stand extends Point {
 }
 const [SHOW, HIDE] = ["Show all", "Hide all"];
 /** Its letters, and the room between them and the eye, in lengths of the eye. */
-const [LETTERS, APART] = [0.72, 0.34];
+const [LETTERS, APART] = [0.74, 0.32];
+/** So much of the word's size it has beside it, and so much of its color goes over into white, because it is far from the word's own brightness otherwise. */
+const [PART, LIGHTER] = [0.74, 0.5];
 /** A finger needs that much room, in pixels. */
 const FINGER = 48;
 
@@ -75,7 +77,8 @@ export class ShowAll {
   }
   #puts(parts: Parts, { words, seen, isMoon }: Shown): void {
     const { side, sky: { opened } } = parts;
-    const color = colorOf(words.at(-1)!.area);
+    const own = colorOf(words.at(-1)!.area);
+    const color: Color = side ? own : [own[0] + (1 - own[0]) * LIGHTER, own[1] + (1 - own[1]) * LIGHTER, own[2] + (1 - own[2]) * LIGHTER];
     if (side) this.#put({ ...atSide(side, words, { isMoon, long: this.#long(22 * side.scale) }), turn: 0, bend: 0, color, alpha: seen });
     else if (isMoon) opened.foot && this.#put({ ...this.#behind(opened.foot, 0), color, alpha: seen });
     else this.#put({ ...this.#atWord(parts), color, alpha: seen });
@@ -90,7 +93,7 @@ export class ShowAll {
   }
   /** Behind a line of words on an arc. `below` leads it under them, and `aside` from their middle to their end. */
   #behind({ x, y, r, half, size, turn = 0 }: Foot, below: number, aside = 1): Pick<Stand, "x" | "y" | "turn" | "bend" | "size"> {
-    const own = clamp(size * 0.62, 22, 48);
+    const own = clamp(size * PART, 22, 96);
     const deep = r - below * (size * 0.5 + own * 0.72);
     const all = turn + (aside * (half + size * 0.5 + this.#long(own) / 2)) / deep;
     return { x: x + Math.sin(all) * deep, y: y - Math.cos(all) * deep, turn: all, bend: 1 / deep, size: own };
