@@ -1,6 +1,7 @@
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
+import { connect } from "../core/db/client.ts";
 import { lookForNew, readFeel } from "../core/feel/memory.ts";
-import { madeUpDatabase } from "./support/database.ts";
+import { addressOfSite, madeUpDatabase } from "./support/database.ts";
 import { FEEL_DEFINITION, JUDGED, writeFeel } from "./support/feel.ts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -41,4 +42,15 @@ test("a new list of traits takes over when it has half as many fingerprints as t
   expect(await versionInUse()).toBe(before.version);
   await writeFeel(sql, some(games.slice(0, half)));
   expect(await versionInUse()).toBe(FEEL_DEFINITION.version);
+});
+
+test("when they can't be read at first, that isn't taken for a catalog without any", async () => {
+  const sql = await madeUpDatabase();
+  const site = connect(await addressOfSite(sql), { max: 1, patience: { query: 5_000, lock: 50, reach: 3 } });
+  onTestFinished(() => site.end());
+  await sql.begin(async (tx) => {
+    await tx`lock table fingerprint_lists in access exclusive mode`;
+    for (const visitor of ["the first", "the next"]) await expect(readFeel(site), visitor).rejects.toMatchObject({ code: "55P03" });
+  });
+  expect((await readFeel(site))?.prints.size).toBeGreaterThan(0);
 });

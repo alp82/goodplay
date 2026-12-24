@@ -40,14 +40,17 @@ const kept = new WeakMap<Database, Kept>();
 /**
  * The fingerprints of the newest list that has enough of them, or null when
  * there are none. They stay in memory. When they get old, whoever asks still gets them
- * at once, and what is new is read in the background.
+ * at once, and what is new is read in the background. It fails when they can't be
+ * read, and never says then that there are none.
  */
 export async function readFeel(sql: Database): Promise<Feel | null> {
   let own = kept.get(sql);
   if (!own) kept.set(sql, (own = { feel: null, list: null, stamps: new Map(), lookedAt: -Infinity, looking: null }));
   if (!own.looking && performance.now() - own.lookedAt > LOOK_AGAIN_AFTER) {
-    own.looking = look(sql, own).finally(() => {
-      own.lookedAt = performance.now();
+    let isRead = false;
+    own.looking = look(sql, own).then(() => void (isRead = true)).finally(() => {
+      // Without any fingerprints whoever comes next tries again. For a minute it would look as if there were none.
+      if (isRead || own.feel) own.lookedAt = performance.now();
       own.looking = null;
     });
     // Whoever has older fingerprints doesn't wait, so nobody else would catch it.

@@ -4,7 +4,7 @@ import { type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
 import { useIsArriving } from "../account/keep.ts";
 import { SaveThem, SaveThemOnce } from "../components/account/save-them";
-import { coverAddress } from "../components/cover";
+import { SmallCover } from "../components/cover";
 import { EmptySpot } from "../components/empty-spot";
 import { AmongFilters } from "../components/feel/among";
 import { isByHand, watchTouch } from "../components/feel/flow";
@@ -275,7 +275,7 @@ function OwnWall({ games, name, hungFor, first }: { games: OwnGame[]; name: stri
       more={(game) =>
         coverSize(game, side) > 2 && !game.longShot && (
           <span className="because" aria-hidden="true">
-            {game.why.like.map(({ id, coverImageId }) => coverImageId && <img key={id} src={coverAddress(coverImageId)} alt="" />)}
+            {game.why.like.map(({ id, coverImageId }) => coverImageId && <SmallCover key={id} imageId={coverImageId} />)}
           </span>
         )
       }

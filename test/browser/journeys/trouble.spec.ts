@@ -152,3 +152,18 @@ journey("a small cover that never arrives keeps its place without a torn picture
   await expect(small).toHaveJSProperty("complete", true);
   expect(await small.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 });
+
+test.describe("somebody's own wall", () => {
+  test.use({ said: { loved: [5, 6, 8, 9] } });
+  journey("the small covers of the games that it comes from keep their place, too", ["for-you"], async ({ page, trouble }) => {
+    trouble.expect(/\/pictures\//, /Failed to load resource/);
+    await page.route("**/pictures/**", (route) => route.abort("failed"));
+    await open(page, "/for-you");
+    const small = page.locator(".because img");
+    await expect(small.first()).toBeAttached();
+    await expect(small.and(page.locator(':not([src^="data:image/"])'))).toHaveCount(0);
+    // A browser gives a torn picture no width.
+    await expect(small.first()).toHaveJSProperty("complete", true);
+    expect(await small.first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  });
+});
