@@ -8,8 +8,6 @@ import type { Walls } from "./walls.ts";
 
 /** How long the way to a wall and from it takes, in parts of the way between any other two levels. */
 const TO_WALL = 0.68;
-/** So long a turn on the open tower takes to lead out of it, in parts of a whole way. */
-const OUT = 0.62;
 /** Whoever travels past other levels takes this much longer for each. */
 const PAST = 0.22;
 /** A pointer that hasn't moved further than this still means the same word, in pixels. */
@@ -56,9 +54,17 @@ export class Approach {
     this.#jumped = null;
     this.#round.loose();
   }
-  /** Every turn on the open tower leads out of it first and goes on there as one movement. */
-  turnsOut(): void {
-    if (this.zoom.to === OPEN) this.#go(WHEELS, OUT);
+  /** Whether a turn leads out first, because a tower is open or opens. */
+  get isOnTower(): boolean {
+    return this.zoom.to > WHEELS + 0.05 && this.zoom.to < OPEN + 1;
+  }
+  /** Every turn on the open tower leads out of it first and goes on there as one movement. Only the tower that one leaves closes on the way. */
+  turnsOut(now: number): void {
+    if (this.#play.calm) this.#play.blink();
+    this.turned();
+    this.#walls.comesBack(now);
+    this.#round.tower.leaves(this.#round.center);
+    this.#go(WHEELS, 1);
   }
   #go(to: number, long: number): void {
     this.#play.moments.tell({ what: "level", from: this.zoom.to, to });
@@ -258,6 +264,7 @@ export class Approach {
 
   tick(now: number, since: number, isPinching: boolean): void {
     this.zoom.tick(now, since, isPinching);
+    if (this.zoom.to > WHEELS + 0.05) this.#round.tower.returns();
     this.give.tick(since);
   }
   /** To the columns by itself, for whoever has only just come. */

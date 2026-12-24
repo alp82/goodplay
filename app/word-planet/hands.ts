@@ -1,29 +1,56 @@
 import { clamp } from "./play.ts";
-import type { Wheel } from "./wheel.ts";
+import type { Ring, Wheel } from "./wheel.ts";
 
-/** A hand on something round. It measures how far the hand goes around, also over the lower side of a planet. */
+/**
+ * A hand on something round. It measures how far the hand goes around, also over the lower side of a planet.
+ * `far` says how many units of its ring lie between the front and a turn, so that what the hand took stays under it also while that grows or shrinks.
+ */
 export class Grip {
   readonly #wheel: Wheel;
-  readonly #radius: number;
+  readonly #far: (turn: number) => number;
+  readonly #ring: Ring;
+  /** How large a unit was when the hand took it. The wheel counts in these. */
+  readonly #size: number;
   #turn: number;
-  #along: number;
+  #unit = 0;
+  #begun = 0;
+  #at = 0;
+  #movedAt: number;
   /** The press stopped something that ran, so it means nothing else. */
   readonly isCatch: boolean;
 
-  constructor(wheel: Wheel, { ring, turn, radius, now, size }: { ring: number; turn: number; radius: number; now: number; size?: number }) {
-    [this.#wheel, this.#radius, this.#turn, this.#along] = [wheel, radius, turn, turn * radius];
+  constructor(wheel: Wheel, { ring, turn, now, far }: { ring: number; turn: number; now: number; far: (turn: number) => number }) {
+    [this.#wheel, this.#far, this.#turn, this.#ring, this.#movedAt] = [wheel, far, turn, wheel.rings[ring]!, now];
+    this.#size = this.#ring.size;
     // Whoever presses what only creeps to its place means it. A press only stops what really runs.
     const isQuick = Math.abs(wheel.speed) * wheel.rings[0]!.size > 260;
-    this.isCatch = wheel.grab(ring, this.#along, now, size) && isQuick;
+    this.isCatch = wheel.grab(ring, 0, now) && isQuick;
+    this.#unit = this.#ring.of(wheel.at);
+    this.takes(turn);
+  }
+  /** Takes what is under it now. */
+  takes(turn: number): void {
+    [this.#turn, this.#at] = [turn, this.#wheel.at];
+    this.#begun = this.#ring.of(this.#at) + this.#far(turn);
   }
   drag(turn: number, now: number): void {
+    this.#movedAt = now;
+    this.follow(turn, now);
+  }
+  /** The hand rests, and what it holds became smaller. */
+  follow(turn: number, now: number): void {
+    // Something else put another place on the wheel, and the wheel counts from there.
+    if (Math.abs(this.#wheel.at - this.#at) > 1e-6) {
+      this.#unit = this.#ring.of(this.#wheel.at);
+      this.takes(this.#turn);
+    }
     const by = turn - this.#turn;
-    this.#turn = turn;
-    this.#along += (by - Math.round(by / (2 * Math.PI)) * 2 * Math.PI) * this.#radius;
-    this.#wheel.drag(this.#along, now);
+    this.#turn += by - Math.round(by / (2 * Math.PI)) * 2 * Math.PI;
+    this.#wheel.drag((this.#unit - this.#begun + this.#far(this.#turn)) * this.#size, now);
+    this.#at = this.#wheel.at;
   }
   release(now: number, throws = true): void {
-    this.#wheel.release(now, throws);
+    this.#wheel.release(now, throws && now - this.#movedAt < 70);
   }
 }
 

@@ -43,7 +43,7 @@ export function placeWord(round: Round, own: number, eye: number): WordPlace {
   const { look: { r, long }, n, u, v, place: out } = round;
   if (v === 1) {
     out.turn = round.turnOf(own);
-    [out.deep, out.size] = laneOf(round, own, round.opened === 0 ? 0 : round.openAt(round.near(own - round.wrap(round.wheel.at))));
+    [out.deep, out.size] = laneOf(round, own, round.tower.opened === 0 ? 0 : round.tower.openAt(round.near(own - round.wrap(round.wheel.at))));
     [out.seen, out.own] = [1, out.size];
     return out;
   }

@@ -38,6 +38,8 @@ const START = "feel.calm";
 const WAITS = 900;
 /** A press that moves further than this many pixels turns something. */
 const MOVES = 7;
+/** From so many pixels on a drag or a swipe is a turn, which leads out of an open tower. */
+const TURN = 14;
 
 const middleOf = ({ from, to }: Land): number => Math.floor((from + to - 1) / 2);
 
@@ -45,6 +47,8 @@ const middleOf = ({ from, to }: Land): number => Math.floor((from + to - 1) / 2)
 interface Held {
   what: "words" | "wall" | "die";
   from: Point;
+  /** Where the hand is now. */
+  at: Point;
   now: number;
   grip: Grip | null;
   ring: 0 | 1 | 2;
@@ -66,6 +70,10 @@ export class Scene {
   readonly #turns = new Turns();
   #held: Held | null = null;
   #isPinching = false;
+  /** The place that a hand holds while the open tower closes, or null. */
+  #pin: number | null = null;
+  /** How far two fingers went aside on the open tower. A little of it isn't a turn yet. */
+  #swiped = { now: 0, by: 0 };
   /** The keyboard is what somebody uses now. */
   #isKeys = false;
   /** Which row of the wall the keys are on, from above. */
@@ -139,13 +147,29 @@ export class Scene {
     this.#turn(way, now);
     return true;
   }
+  /** A turn belongs to the wheels. On the open tower it goes out to them first, and goes on there. */
+  #lowers(now: number): void {
+    if (!this.#approach.isOnTower) return;
+    const round = this.#round;
+    const held = this.#held?.what === "words" && this.#held.ring === 0 ? this.#held : null;
+    // What a hand holds goes on being under it.
+    const turn = held ? round.polar(held.at).turn : 0;
+    this.#pin = held ? round.placeBy(turn) : null;
+    this.#approach.turnsOut(now);
+    held?.grip?.takes(turn);
+  }
+  /** How many units of a ring lie between the front and a turn. */
+  #farOn(ring: 0 | 1 | 2): (turn: number) => number {
+    const round = this.#round;
+    return (turn) => (ring === 0 && this.#pin !== null ? this.#pin - round.standsAt(this.#pin, turn) : (turn * round.radius(ring)) / (ring === 0 ? round.pitch : round.wheel.rings[ring]!.size));
+  }
   /** One step to the side: a column of a wall, a word, a group or an area, whatever this level is made of. */
   #turn(by: 1 | -1, now: number): void {
     const round = this.#round;
     if (this.#approach.isOnWall) return this.#walls.center.wheel.notch(0, by, now);
-    const { to } = this.#zoom;
-    this.#approach.turnsOut();
+    this.#lowers(now);
     this.#approach.turned();
+    const { to } = this.#zoom;
     if (to > 4) return round.wheel.notch(0, by, now);
     const all = to > 2 ? round.blocks : round.areas;
     const rest = round.wrap(Math.round(round.wheel.rest));
@@ -190,7 +214,7 @@ export class Scene {
       const { wheel, reach } = this.#walls.center;
       return this.#spin.roll(now, wheel, this.#round.words[this.#round.center]!.area, reach);
     }
-    this.#approach.turnsOut();
+    this.#lowers(now);
     this.#approach.turned();
     this.#spin.throw(now);
   }
@@ -213,7 +237,9 @@ export class Scene {
     this.#spin.stop(event.timeStamp);
     if (this.#approach.isOnWall && at.y < this.#horizon(at.x)) return this.#walls.center.wheel.nudge(0, asked.by, event.timeStamp);
     const { wheel, pitch } = this.#round;
-    this.#approach.turnsOut();
+    const { now: before, by } = this.#swiped;
+    this.#swiped = { now: event.timeStamp, by: (event.timeStamp - before > 200 ? 0 : by) + asked.by };
+    if (Math.abs(this.#swiped.by) > TURN) this.#lowers(event.timeStamp);
     this.#approach.turned();
     // Beside an open tower words lie further apart, and still go as far as the hand.
     wheel.nudge(0, (asked.by * wheel.rings[0]!.size) / pitch, event.timeStamp);
@@ -233,7 +259,7 @@ export class Scene {
     this.#touched();
     const now = event.timeStamp;
     const round = this.#round;
-    const base = { from: at, now, hasMoved: false };
+    const base = { from: at, at, now, hasMoved: false };
     if (this.#spin.die.isAt(at, event.pointerType === "mouse" ? 6 : 16)) {
       this.#held = { ...base, what: "die", grip: null, ring: 0, isCatch: false, hit: null };
       return;
@@ -244,12 +270,13 @@ export class Scene {
     const hit = this.#play.hit(at);
     const { turn, under } = round.polar(at);
     if (this.#approach.isOnWall && under < -4) {
-      const grip = new Grip(this.#walls.center.wheel, { ring: 0, turn: at.x / 1000, radius: 1000, now });
+      const grip = new Grip(this.#walls.center.wheel, { ring: 0, turn: at.x, now, far: (x) => x / this.#round.across });
       this.#held = { ...base, what: "wall", grip, ring: 0, isCatch: grip.isCatch, hit };
     } else {
       round.loose();
       const ring = round.ringAt(under);
-      const grip = new Grip(round.wheel, { ring, turn, radius: round.radius(ring), now, ...(ring === 0 ? { size: round.pitch } : {}) });
+      this.#pin = null;
+      const grip = new Grip(round.wheel, { ring, turn, now, far: this.#farOn(ring) });
       this.#held = { ...base, what: "words", grip, ring, isCatch: grip.isCatch || wasRunning, hit };
     }
     round.point(-1, now);
@@ -262,15 +289,15 @@ export class Scene {
       this.#isKeys = false;
       return this.#hover(at, now);
     }
+    held.at = at;
     if (!held.hasMoved && Math.hypot(at.x - held.from.x, at.y - held.from.y) > MOVES) {
       held.hasMoved = true;
-      if (held.what === "words") {
-        this.#approach.turnsOut();
-        this.#approach.turned();
-      }
+      if (held.what === "words") this.#approach.turned();
     }
-    if (held.what === "wall") held.grip?.drag(at.x / 1000, now);
-    else if (held.what === "words") held.grip?.drag(this.#round.polar(at).turn, now);
+    if (held.what === "wall") return held.grip?.drag(at.x, now);
+    if (held.what !== "words") return;
+    if (Math.abs(at.x - held.from.x) > TURN) this.#lowers(now);
+    held.grip?.drag(this.#round.polar(at).turn, now);
   }
   up(at: Point, event: PointerEvent, wasTap: boolean): void {
     const held = this.#held;
@@ -292,8 +319,11 @@ export class Scene {
     if (!below) return hit && this.#zoom.at > 1.9 ? this.#heard.onGame(hit) : undefined;
     if (below.what === "word") {
       if (this.#zoom.to < WALL || below.k !== round.center) this.#approach.visit(below.k, now);
-    } else if (below.what === "land") this.#approach.enter(below.land, now);
-    else {
+    } else if (below.what === "land") {
+      if (round.look.z > 4.4) this.#lowers(now);
+      this.#approach.enter(below.land, now);
+    } else {
+      this.#lowers(now);
       this.#approach.turned();
       round.wheel.fly(round.short(round.first(round.areas[below.area]!)), now);
     }
@@ -375,9 +405,15 @@ export class Scene {
     round.settle(round.at(Math.max(0, zoom.at)));
     if (zoom.isMoving) round.keep();
     else if (round.isHolding) round.loose();
+    // What a hand holds stays under it, however small it becomes.
+    const held = this.#held;
+    if (zoom.isMoving && held?.what === "words" && !round.isHolding) held.grip?.follow(round.polar(held.at).turn, now);
     if (this.#isIdle && zoom.at === 0 && !this.#play.calm) round.wheel.put(round.wheel.at + since * 0.012);
     // A key that is held runs on where a drag would, and leads out of the open tower as one does.
-    if (this.#keys.tick(this.#approach.isOnWall ? this.#walls.center.wheel : round.wheel, since)) this.#heard.onSteer();
+    if (this.#keys.tick(this.#approach.isOnWall ? this.#walls.center.wheel : round.wheel, since)) {
+      this.#heard.onSteer();
+      if (!this.#approach.isOnWall) this.#lowers(now);
+    }
     const isLit = this.#isKeys && !this.#spin.isRunning;
     round.litArea = isLit && zoom.to < 1 ? round.areas.findIndex(({ to }) => round.center < to) : -1;
     round.litLand = isLit && zoom.level === 1 ? round.landAt[round.center]! : -1;

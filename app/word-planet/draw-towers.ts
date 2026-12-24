@@ -33,8 +33,8 @@ export function drawTowers(round: Round, since: number, alpha: number): void {
     const k = middle + side * far;
     const own = round.wrap(k);
     const grown = growing(round, own, slow);
-    if (round.full > 0 && Math.abs(round.turnOf(own)) * r - round.half > play.wide * 0.6) continue;
-    const g = v < 1 ? 0 : round.openAt(k - here);
+    if (round.tower.full > 0 && Math.abs(round.turnOf(own)) * r - round.tower.half > play.wide * 0.6) continue;
+    const g = v < 1 ? 0 : round.tower.openAt(k - here);
     const isLit = round.lit.has(own);
     const tower: Tower = {
       own, base: v < 1 ? round.onWheels(own) / r : round.turnOf(own), size: round.pitch * (1 + 0.16 * grown * (1 - g)) * (1 - 0.42 * round.low),
@@ -61,7 +61,7 @@ function drawNarrow(round: Round, { own, base, size, look }: Tower, o: number): 
   const shown = v < 1 ? shownOn(round, round.landAt[own]!) : -1;
   const off = v < 1 ? round.offV(own) : 0;
   // Those that stand beside an open one lean away from it.
-  const lean = round.opened === 0 ? 0 : round.opened * Math.sign(o) * smooth(0.2, 1, Math.abs(o)) * 0.085 * Math.exp(-(Math.abs(o) - 1) / 2.4);
+  const lean = round.tower.leanAt(o);
   for (let j = Math.min(games.length, TOWER.length) - 1; j >= 0; j -= 1) {
     const slot = TOWER[j]!;
     let [y, w, seen] = [slot.y * size + (slot.w * size) / 1.5 + 4 * s, slot.w * size, 1];
@@ -105,7 +105,7 @@ interface Wall extends Tower {
 
 /** The games of one word, from its narrow tower to a wall that goes on. A column that has no room yet stands behind the outermost one, and comes out from there. */
 function drawWide(round: Round, tower: Tower, g: number): void {
-  const { look: { s }, full, tile, swap } = round;
+  const { look: { s }, tower: { full, tile, half }, swap } = round;
   const { own } = tower;
   const known = round.rolled(own);
   const isFew = round.play.book.count(round.words[own]!.at) < MANY;
@@ -114,7 +114,7 @@ function drawWide(round: Round, tower: Tower, g: number): void {
   // As many rows above the third as the window holds.
   const rise = Math.max(0, round.edge.y - 4 * s - rows * down);
   const wall: Wall = {
-    ...tower, g, games: known?.games ?? round.games(own), isFew, rows, across, down, reach: round.half - tile / 2, roll: known ? known.wheel.at * full : 0,
+    ...tower, g, games: known?.games ?? round.games(own), isFew, rows, across, down, reach: half - tile / 2, roll: known ? known.wheel.at * full : 0,
     above: isFew || full === 0 || round.isLow ? 0 : Math.min(3, Math.ceil(rise / down)),
   };
   const blur = round.moved + (known ? Math.min(tile * 2, Math.abs(known.wheel.speed) * 0.0167 * across) * full : 0);
@@ -144,7 +144,7 @@ function indexOf({ games: { length: all }, isFew, rows }: Wall, c: number, line:
 }
 
 function placeOf(round: Round, { g, games, size, rows, above, across, down, reach, roll }: Wall, { c, far, side, line, index }: { c: number; far: number; side: number; line: number; index: number }): Point & { w: number; seen: number } {
-  const { full, tile, look: { s } } = round;
+  const { tower: { full, tile }, look: { s } } = round;
   const wish = (c - roll) * across;
   const isMore = line >= rows;
   // The one in the middle stands behind nobody, also while the wall rolls.

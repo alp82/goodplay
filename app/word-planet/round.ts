@@ -4,6 +4,7 @@ import { drawTowers } from "./draw-towers.ts";
 import { drawTitles } from "./draw-titles.ts";
 import { drawWords, type Told, type WordPlace } from "./draw-words.ts";
 import { type Look, lookAt, OPEN_AT, OPEN_AT_LOW } from "./look.ts";
+import { Opening, type Room } from "./opening.ts";
 import { clamp, type Play, type Point, smooth } from "./play.ts";
 import { plain, type Ring, uneven, Wheel } from "./wheel.ts";
 import { COLUMNS, LOOK, OPEN, type Place, WALL, WHEELS } from "./groups.ts";
@@ -152,8 +153,8 @@ export class Round {
     this.look = look;
     const small = this.play.isPhone ? 0.68 : 1;
     const [words, lands, areas] = this.wheel.rings as [Ring, Ring, Ring];
-    this.#open();
-    [words.size, lands.size, areas.size] = [this.pitch + (this.#wider / 2) * (1 + this.full), look.s * small, look.s * small];
+    this.tower.set(this.room(), this.pitch);
+    [words.size, lands.size, areas.size] = [this.pitch + this.tower.more, look.s * small, look.s * small];
     // A key that is held passes about one screen in a second.
     this.wheel.fastest = clamp((this.play.wide / words.size) * 1.1, 46, 420);
   }
@@ -220,7 +221,7 @@ export class Round {
   /** How far a word is turned from the top, the short way around. */
   turnOf(k: number): number {
     const o = this.near(this.unitOf(this.wrap(k)) - this.unit(this.wheel.at));
-    return (o * this.pitch + this.#aside(o)) / this.look.r;
+    return (o * this.pitch + this.tower.aside(o)) / this.look.r;
   }
   turnAt(at: number): number {
     return (this.near(this.unit(at) - this.unit(this.wheel.at)) * this.pitch) / this.look.r;
@@ -252,14 +253,8 @@ export class Round {
     return (x - cx) * Math.cos(front) + (y - cy) * Math.sin(front);
   }
 
-  // --- The open tower: the words beside the one in the middle make room for its games, until these fill the whole sky.
-  /** How far it is open, and how far it fills the sky. */
-  opened = 0;
-  full = 0;
-  /** How far apart two words are by that, how wide its covers are, and how far its games reach to each side. */
-  #wider = 0;
-  half = 0;
-  tile = 0;
+  // --- The open tower.
+  readonly tower = new Opening();
   rolled: (k: number) => Rolled = () => null;
   /** Games that were rolled far away come back a short way: for a moment each lies over the one that takes its place. */
   readonly swap = { k: -1, by: 0, t: 1 };
@@ -275,44 +270,30 @@ export class Round {
   get high(): number {
     return this.play.isPhone ? 1 : clamp(this.play.tall / 800 / this.scale, 1, 1.45);
   }
-  #open(): void {
+  /** How much room the open tower takes from this height. */
+  room(): Room {
     const { play, look } = this;
-    this.opened = play.isPhone && look.z < WHEELS ? 0 : smooth(WHEELS, OPEN, look.z);
-    this.full = smooth(OPEN, WALL, look.z);
-    if (this.opened === 0) return void (this.#wider = 0);
+    const [opened, full] = [play.isPhone && look.z < WHEELS ? 0 : smooth(WHEELS, OPEN, look.z), smooth(OPEN, WALL, look.z)];
     // How wide a cover of the open tower is, before anything makes it larger.
     const high = play.tall * (play.isPhone ? 0.59 : this.isLow ? OPEN_AT_LOW : OPEN_AT) - (play.isPhone ? 112 : 92) - 4 * look.s;
     const rows = this.isLow ? 2 : 3;
     const first = Math.min((high * 0.75) / (rows + (rows - 1) * GAP * 0.75), (play.wide * (play.isPhone ? 0.86 : 0.6)) / (FIVE + (FIVE - 1) * GAP));
     // Where only two rows fit under the page's head, they stay as large as they are.
-    this.tile = first * (1 + 0.03 * this.give) * (1 + (this.isLow ? 0 : LARGER - 1) * this.full);
-    const five = (this.tile * (FIVE + (FIVE - 1) * GAP)) / 2;
-    this.half = five + Math.max(0, play.wide / 2 + this.tile * 1.2 - five) * this.full;
-    this.#wider = Math.max(0, 2 * this.half + this.pitch * 0.16 - this.pitch) * this.opened;
-  }
-  /** How far something is pushed aside. While the sky is full, one word's games lie beside the next one's. */
-  #aside(o: number): number {
-    if (this.#wider === 0) return 0;
-    const far = Math.abs(o);
-    const single = (this.#wider / 2) * smooth(0, 1, far);
-    return Math.sign(o) * (single + (this.#wider * Math.min(far, 1.6) - single) * this.full);
-  }
-  /** How far the tower of a word is open, by how far the word is from the middle. */
-  openAt(o: number): number {
-    // The towers beside it are pushed out as they are, and open out there.
-    return this.opened * Math.max(1 - smooth(0.08, 0.92, Math.abs(o)), smooth(0.6, 0.97, this.full));
+    const tile = first * (1 + 0.03 * this.give) * (1 + (this.isLow ? 0 : LARGER - 1) * full);
+    const five = (tile * (FIVE + (FIVE - 1) * GAP)) / 2;
+    return { opened, full, tile, half: five + Math.max(0, play.wide / 2 + tile * 1.2 - five) * full, gap: 0.16 };
   }
   /** How large the name of the open word may be. */
   get openRoom(): number {
-    return Math.min(this.play.wide * 0.8, Math.max(this.#wider - 0.24 * this.pitch - 30 * this.look.s, this.tile * 2.4));
+    return Math.min(this.play.wide * 0.8, this.tower.roomFor(this.pitch, this.look.s));
   }
   /** How far one column of covers is from the next. */
   get across(): number {
-    return Math.max(1, this.tile * (1 + GAP));
+    return Math.max(1, this.tower.tile * (1 + GAP));
   }
   /** Whether a point lies on the games of the open word. */
   isOnOpen(at: Point): boolean {
-    return this.opened > 0.5 && this.polar(at).under < 0 && Math.abs(this.aside(at)) < this.half + 8;
+    return this.tower.opened > 0.5 && this.polar(at).under < 0 && Math.abs(this.aside(at)) < this.tower.half + 8;
   }
   rowsOf(k: number): number {
     const all = this.play.book.count(this.words[k]!.at);
@@ -321,8 +302,9 @@ export class Round {
   }
   /** Where a cover of the wall stands: 0 is the lowest row, and columns count from the middle. */
   spotOf(col: number, row: number): Spot {
-    const high = 4 * this.look.s + (row + 0.5) * (this.tile / 0.75) + row * this.tile * GAP;
-    return this.spotAt((col * this.tile * (1 + GAP)) / this.look.r, high);
+    const { tile } = this.tower;
+    const high = 4 * this.look.s + (row + 0.5) * (tile / 0.75) + row * tile * GAP;
+    return this.spotAt((col * tile * (1 + GAP)) / this.look.r, high);
   }
 
   // --- Coming nearer and going away: what is under the hand stays there.
@@ -386,7 +368,7 @@ export class Round {
   byTurn(point: Point): number {
     const { turn } = this.polar(point);
     let best = this.wrap(Math.round(this.#under(turn)));
-    if (this.#wider > 0) for (let o = -9; o <= 9; o += 1) if (Math.abs(this.turnOf(this.center + o) - turn) < Math.abs(this.turnOf(best) - turn)) best = this.wrap(this.center + o);
+    if (this.tower.isWide) for (let o = -9; o <= 9; o += 1) if (Math.abs(this.turnOf(this.center + o) - turn) < Math.abs(this.turnOf(best) - turn)) best = this.wrap(this.center + o);
     return best;
   }
   /** After each change of height. */
@@ -396,22 +378,20 @@ export class Round {
     const { r, z } = this.look;
     const aim = Math.asin(clamp(this.aside(hold.point) / r, -0.94, 0.94));
     // From far away the planet turns towards the hand while one comes closer.
-    const turn = hold.turn + (aim - hold.turn) * smooth(0, 0.86, Math.abs(z - hold.z));
+    // Whoever turns round between a tower and its wheels has less way left for that.
+    const long = hold.z > WHEELS && hold.z < OPEN - 0.05 && z > hold.z ? Math.max(0.1, 0.86 * (OPEN - hold.z)) : 0.86;
+    const turn = hold.turn + (aim - hold.turn) * smooth(0, long, Math.abs(z - hold.z));
     const unit = hold.k === null ? this.unit(hold.at) : this.unitOf(hold.k);
     // Beside an open tower a word stands further out than it is.
-    const o = this.#wider > 0 ? this.#inside(turn * r) : (turn * r) / this.pitch;
-    this.wheel.put(this.back(unit - o));
+    this.wheel.put(this.back(unit - this.tower.inside(turn * r, this.pitch)));
   }
-  /** The other way around: how many words lie in so many pixels. */
-  #inside(pixels: number): number {
-    const p = this.pitch;
-    let [low, high] = [0, Math.abs(pixels) / p];
-    for (let k = 0; k < 14; k += 1) {
-      const middle = (low + high) / 2;
-      if (middle * p + this.#aside(middle) < Math.abs(pixels)) low = middle;
-      else high = middle;
-    }
-    return Math.sign(pixels) * low;
+  /** Which place on the wheels lies so far around, between two words as well. */
+  placeBy(turn: number): number {
+    return this.wheel.at + this.tower.inside(turn * this.look.r, this.pitch);
+  }
+  /** And back: where the wheel has to stand for that while an open tower closes. */
+  standsAt(place: number, turn: number): number {
+    return this.tower.standsAt(place, turn * this.look.r, this);
   }
 
   // --- What lies under a hand.
@@ -477,6 +457,7 @@ export class Round {
     return (turn * r) / this.pitch;
   }
   tick(): void {
+    this.tower.follow(this.wrap(this.wheel.at), this.n);
     const unit = this.unit(this.wheel.at);
     const by = Math.abs(unit - this.#last);
     this.moved = by > this.n / 2 || this.isHolding ? 0 : by * this.pitch;
