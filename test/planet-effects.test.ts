@@ -149,7 +149,7 @@ describe("the light", () => {
   const shared = [{ x: 900, y: 400, r: 170, bend: [0, 0] as const, moons: [left, right] }];
   const areas = [left.word.area, right.word.area];
   /** How many lines there are after so many seconds. */
-  const linesOf = (rings: Rings, seconds: number, own: Partial<Sight>) => {
+  const seenLines = (rings: Rings, seconds: number, own: Partial<Sight>) => {
     const lines = new Lines();
     const put = vi.spyOn(lines, "put");
     for (let t = 0; t < seconds; t += 0.02) {
@@ -165,17 +165,17 @@ describe("the light", () => {
     const rings = new Rings();
     rings.hear({ what: "joined", at: { x: 900, y: 400 }, areas });
     const own = { moons: [right, left], shared };
-    expect([linesOf(rings, 1, own), linesOf(rings, 1.7, own)]).toEqual([2, 0]);
+    expect([seenLines(rings, 1, own), seenLines(rings, 1.7, own)]).toEqual([2, 0]);
   });
   test("goes with both when they part, and is gone after 0.8 seconds", () => {
     const rings = new Rings();
     rings.hear({ what: "parted", at: { x: 900, y: 400 } });
-    expect([linesOf(rings, 0.4, { moons: [left, right] }), linesOf(rings, 0.6, { moons: [left, right] })]).toEqual([2, 0]);
+    expect([seenLines(rings, 0.4, { moons: [left, right] }), seenLines(rings, 0.6, { moons: [left, right] })]).toEqual([2, 0]);
   });
   test("doesn't play before the wall of a moon", () => {
     const rings = new Rings();
     rings.hear({ what: "joined", at: { x: 900, y: 400 }, areas });
-    expect(linesOf(rings, 0.5, { moons: [left, right], shared, inMoon: 1 })).toBe(0);
+    expect(seenLines(rings, 0.5, { moons: [left, right], shared, inMoon: 1 })).toBe(0);
   });
   test("lies on the edge of something squeezed", () => {
     const round = { x: 0, y: 0, r: 100, bend: [0.2, 0] as const };

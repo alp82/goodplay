@@ -76,10 +76,10 @@ export class Sheets implements Pass {
     if (at === 0 || performance.now() - (this.#failed.get(name) ?? -AGAIN) < AGAIN) return;
     if (at > 0) this.#asked.splice(at, 1);
     this.#asked.unshift(name);
-    if (at < 0) void this.#fetch(name);
+    if (at < 0) void this.#get(name);
     while (this.#asked.length > KEPT) this.#forget(this.#asked.pop()!);
   }
-  async #fetch(name: string): Promise<void> {
+  async #get(name: string): Promise<void> {
     try {
       const response = await bring(FILES[`./${name}.webp`]!);
       // They are shares of colors, so nothing may adjust them.
