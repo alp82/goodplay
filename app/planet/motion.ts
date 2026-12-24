@@ -2,8 +2,8 @@ import type { View } from "./camera.ts";
 
 export const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
-/** Heights above the ground, in radii of the planet. */
-export const [NEAREST, HIGHEST] = [0.15, 4.2];
+/** How near one comes to the ground, in radii of the planet. The furthest away is where all of it is in sight. */
+export const NEAREST = 0.15;
 /** Nobody turns the planet upside down. A flight leads to the games at its poles, too, but hands don't, because there is little to see. */
 export const STEEPEST = 1.56;
 const STEEPEST_BY_HAND = 1.2;
@@ -88,14 +88,17 @@ export const NARROW = 700;
 /** How much one sees from top to bottom, as the tangent of half an angle. */
 export const HALF = Math.tan((17 * Math.PI) / 180);
 
-/** From how high one sees the planet as a ball: on a phone nearly all of it, and on a wide screen the upper part. */
-export function wholeFrom({ width, height }: { width: number; height: number }, { top, bottom }: Room): number {
-  const radius = width < NARROW ? width * 0.6 : (height - top - bottom) * 0.92;
-  return clamp(Math.sqrt((height / 2 / HALF / radius) ** 2 + 1.008) - 1, 1.2, HIGHEST);
+/** How much of what is free the whole planet fills. The rest is its glow. */
+const FILLS = 0.95;
+
+/** From how high one sees all of the planet, as large as it fits. Nobody goes further away. */
+export function wholeFrom({ width, height }: { width: number; height: number }, { top, right, bottom, name }: Room): number {
+  const radius = (Math.max(80, Math.min(width - right, height - top - bottom - name)) / 2) * FILLS;
+  return Math.max(1.2, Math.sqrt((height / 2 / HALF / radius) ** 2 + 1.008) - 1);
 }
 
-/** How far the planet hangs from the middle of the stage, in shares of its width and height, so that it is in the middle of what is free. A whole planet may reach below the header, and a cover in a small room may not. */
-export const middleOf = (width: number, height: number, { top, right, bottom, name }: Room): { aside: number; down: number } => ({ aside: -right / 2 / width, down: (top * (name > 0 ? 1 : 0.4) - bottom - name) / 2 / height });
+/** How far the planet hangs from the middle of the stage, in shares of its width and height, so that it is in the middle of what is free. */
+export const middleOf = (width: number, height: number, { top, right, bottom, name }: Room): { aside: number; down: number } => ({ aside: -right / 2 / width, down: (top - bottom - name) / 2 / height });
 
 /** How tall one likes to see a cover, in pixels. */
 export function wishedFor({ width, height }: { width: number; height: number }, { top, bottom, name }: Room): number {

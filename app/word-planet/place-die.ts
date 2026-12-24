@@ -1,4 +1,5 @@
 import { OPEN, WHEELS } from "./groups.ts";
+import { aroundOf } from "./look.ts";
 import type { Parts } from "./parts.ts";
 import { smooth } from "./play.ts";
 import type { Side } from "./side.ts";
@@ -11,15 +12,16 @@ export function isSpoilerWall({ play: { secrets }, round, sky: { opened } }: Par
 /** Where the die lies: in the middle of the planet, and when that has gone down below the window, at its lower edge. Before a wall it lies beside the word. */
 export function placeDie(parts: Parts): void {
   const { play: { wide, tall, glass }, round, side, spin: { die }, approach: { zoom: { at } }, sky: { opened: { m, foot } } } = parts;
-  const { y, s } = round.look;
+  const { y, r, s } = round.look;
+  const around = aroundOf(r, s);
   if (side) return placeAtThumb(parts, side);
   // The rings of an open tower reach furthest down. In a low window it makes itself small below them.
   const low = smooth(WHEELS, OPEN, at) * (1 - smooth(OPEN, 7.6, at)) * (1 - smooth(0.85, 1.2, s));
-  die.r = (25 - 6 * low) * s;
+  die.r = (25 - 6 * low) * around;
   const beside = (half: number) => Math.min(wide / 2 - 120 * s, Math.max(wide * 0.225, half + 60 * s));
   const word = at > OPEN ? glass.measure(round.words[round.center]!.text, round.wordSpot(round.center).size) / 2 : 0;
   die.x = wide / 2 + Math.max(beside(word) * smooth(OPEN, 7.6, at), beside(foot?.half ?? 0) * smooth(0.1, 0.8, m));
-  die.y = Math.min(tall - (40 - 15 * low) * s, y + 78 * s);
+  die.y = Math.min(tall - (40 - 15 * low) * s, y + 78 * around);
 }
 /** On a phone in the middle of the planet, then where a left thumb is, and before a wall where a right one is. There it leaves room for the eye where there are spoilers. */
 function placeAtThumb(parts: Parts, { look: { y, s }, u, tower: { full } }: Side): void {

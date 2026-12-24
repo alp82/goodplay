@@ -1,8 +1,9 @@
+import { ByItself } from "./by-itself.ts";
 import type { View } from "./camera.ts";
 import type { Globe } from "./globe.ts";
 import type { Labels } from "./labels.ts";
 import type { Names } from "./names.ts";
-import { apart, clamp, type Flight, flightTo, flying, type Hand, headingOf, HIGHEST, middleOf, NARROW, NEAREST, type Room, type Told, wholeFrom } from "./motion.ts";
+import { apart, clamp, type Flight, flightTo, flying, type Hand, headingOf, middleOf, NARROW, NEAREST, type Room, type Told, wholeFrom } from "./motion.ts";
 import { above, closeTo, handOn, pushOf, riseTo, settle, swing, turnBy } from "./steer.ts";
 import { under } from "./under.ts";
 
@@ -10,15 +11,12 @@ import { under } from "./under.ts";
 const STILL = 5;
 /** From so high one reads names of regions, and closer than that the cover in the middle is named. */
 const CLOSE = 0.62;
-/** Milliseconds that the planet turns by itself while nobody touches it. */
-const TURNS_FOR = 45_000;
 /** How much further away one pixel of the wheel leads. */
 const WHEEL = 0.0016;
-/** What throws a wheel at the highest point is meant for the page, once it has rested there for so many milliseconds. */
+/** What throws a wheel before the whole planet is meant for the page, once it has rested there for so many milliseconds. */
 const RESTED = 260;
-const RISES_IN = 1_800;
-/** Slower than that, in milliseconds for a picture, it only moves when somebody moves it. */
-const TOO_SLOW = 55;
+/** From so much of the greatest height on it is the greatest. */
+const SAME = 0.995;
 /** So long after somebody has steered, in milliseconds, what was found doesn't steer. */
 const LEAVES_ALONE = 500;
 /** By then everybody is about where they go, and their names can stand there. */
@@ -60,17 +58,16 @@ export class Pilot {
   #namesAt = Infinity;
   /** From which side somebody looked when they found this. It hangs there again when they come back to it. */
   readonly #sides = new WeakMap<readonly number[], Side>();
-  #turnsUntil = 0;
-  #rises: { since: number; from: number } | null = null;
+  readonly #byItself: ByItself;
   #outAt = 0;
   #last = performance.now();
-  #pace = 16;
   #frame = 0;
   #isWanted = true;
   #rests = false;
 
   constructor(globe: Globe, { labels, names }: { labels: Labels; names: Names }, told: Told) {
     this.globe = globe;
+    this.#byItself = new ByItself(globe);
     this.#labels = labels;
     this.#names = names;
     this.#told = told;
@@ -106,25 +103,36 @@ export class Pilot {
   resize(width: number, height: number, room: Room): void {
     const { globe } = this;
     const isSame = globe.width === width && globe.height === height && Object.entries(room).every(([side, free]) => this.#room[side as keyof Room] === free);
+    const high = this.#flight?.to.high ?? this.#aim ?? globe.view.high;
+    const sawAll = high >= this.whole * SAME;
     [globe.width, globe.height, this.#room] = [width, height, room];
     this.wake();
+    // Whoever saw all of it still does.
+    if (!isSame && (sawAll || high > this.whole)) {
+      if (this.#flight) this.#flight.to.high = this.whole;
+      else [this.#aim, this.#anchor] = [this.whole, null];
+    }
     const { found } = globe.crowd;
     if (!isSame && found?.length) this.find(found);
   }
 
   /** The planet comes together out of all its covers, and turns until somebody touches it. */
   begin(view: View): void {
-    this.globe.view = { ...view };
-    Object.assign(this.globe, middleOf(this.globe.width, this.globe.height, this.#room));
-    this.#turnsUntil = performance.now() + TURNS_FOR;
-    if (this.#isStill) return;
-    this.globe.landed = 0;
-    this.#rises = { since: performance.now(), from: view.lon };
+    this.resume(view);
+    this.#byItself.turns();
+    if (!this.#isStill) this.#byItself.rises();
+  }
+
+  /** All of it again, as whoever comes sees it. */
+  startOver(view: View): void {
+    this.fly(view);
+    this.#byItself.turns();
   }
 
   /** Is there at once, where somebody left it. */
   resume(view: View): void {
-    this.globe.view = { ...view };
+    this.globe.view = { ...view, high: Math.min(view.high, this.whole) };
+    this.#aim = null;
     Object.assign(this.globe, middleOf(this.globe.width, this.globe.height, this.#room));
     this.globe.landed = 1;
     this.wake();
@@ -158,7 +166,7 @@ export class Pilot {
     if (found) this.#sides.set(found, own);
     crowd.send(found, globe, { wide: width - this.#room.right, tall: height - this.#room.top - this.#room.bottom, high: this.whole, ...own }, isAtOnce || this.#isStill);
     this.#searches = found !== null;
-    this.#turnsUntil = 0;
+    this.#byItself.stop();
     this.#names.show([]);
     this.#namesAt = performance.now() + (isAtOnce ? 0 : NAMED_AFTER);
     if (this.#isStill && !isAtOnce) globe.canvas.animate({ opacity: [0, 1] }, { duration: FADES, easing: "ease-out" });
@@ -180,10 +188,10 @@ export class Pilot {
     const from = this.#aim ?? this.globe.view.high;
     this.#touch();
     this.#told.onSteer();
-    [this.#aim, this.#anchor] = [clamp(from * by, NEAREST, HIGHEST), null];
+    [this.#aim, this.#anchor] = [clamp(from * by, NEAREST, this.whole), null];
   }
 
-  /** So high that one sees the planet as a ball. */
+  /** So high that one sees all of the planet. */
   get whole(): number {
     return wholeFrom(this.globe, this.#room);
   }
@@ -195,7 +203,7 @@ export class Pilot {
   }
 
   #touch(): void {
-    this.#turnsUntil = 0;
+    this.#byItself.stop();
     this.#flight = null;
     this.wake();
   }
@@ -267,7 +275,7 @@ export class Pilot {
     this.#speed.lat = this.#speed.lat * 0.6 + (by.lat / since) * 0.4;
     if (many !== 2) return;
     const [one, other] = [...this.#fingers.values()] as [Hand, Hand];
-    if (this.#spread > 0 && now > 0) riseTo(this.globe, this.globe.view.high * (this.#spread / now), { x: (one.x + other.x) / 2, y: (one.y + other.y) / 2 });
+    if (this.#spread > 0 && now > 0) riseTo(this.globe, this.globe.view.high * (this.#spread / now), this.whole, { x: (one.x + other.x) / 2, y: (one.y + other.y) / 2 });
     this.#spread = now;
     this.#moved += STILL;
   }
@@ -291,8 +299,8 @@ export class Pilot {
       if (by < 0 && this.#told.onSpread(-by / WHEEL)) return;
       this.#told.onSteer();
     }
-    // From the highest point it goes on to the list below, as on any page.
-    const isOut = by > 0 && this.globe.view.high >= HIGHEST * 0.995 && !event.ctrlKey;
+    // From the whole planet it goes on to the list below, as on any page.
+    const isOut = by > 0 && this.globe.view.high >= this.whole * SAME && !event.ctrlKey;
     const goesOn = isOut && event.timeStamp - this.#outAt > RESTED;
     if (!goesOn) this.#outAt = event.timeStamp;
     else this.#outAt = -Infinity;
@@ -301,7 +309,7 @@ export class Pilot {
     if (event.cancelable) event.preventDefault();
     const from = this.#aim ?? this.globe.view.high;
     this.#touch();
-    this.#aim = clamp(from * Math.exp(clamp(by, -0.5, 0.5)), NEAREST, HIGHEST);
+    this.#aim = clamp(from * Math.exp(clamp(by, -0.5, 0.5)), NEAREST, this.whole);
     this.#anchor = at;
   }
 
@@ -317,7 +325,7 @@ export class Pilot {
       this.#held.add(key);
     } else if (key === "+" || key === "=") this.zoom(0.62);
     else if (key === "-") this.zoom(1.6);
-    else if (key === "Escape" && this.globe.view.high < HIGHEST * 0.9) this.zoom(3);
+    else if (key === "Escape" && this.globe.view.high < this.whole * 0.9) this.zoom(3);
     else if (key === "Enter") this.press(this.inMiddle());
     else return;
     this.#pointer = null;
@@ -329,7 +337,7 @@ export class Pilot {
     const since = Math.min(100, now - this.#last);
     this.#last = now;
     if (this.#rests || this.globe.height < 2) return;
-    const moves = [this.#comeTogether(now), this.globe.crowd.step(since), this.#fly(now, since), this.#drift(now, since), this.#settle(since)].some(Boolean);
+    const moves = [this.#byItself.comeTogether(now, this.#flight !== null), this.globe.crowd.step(since), this.#fly(now, since), this.#drift(now, since), this.#settle(since)].some(Boolean);
     const { globe } = this;
     if (!moves && !this.#isWanted && !globe.isAppearing && !globe.album.isWaiting && !globe.faces.some(({ isWaiting }) => isWaiting) && !this.#labels.isMoving && !this.#names.isMoving && now < this.#namesAt) return;
     this.#isWanted = false;
@@ -346,15 +354,6 @@ export class Pilot {
     this.#labels.draw(globe, { top: this.#room.top + 26, right: this.#room.right, bottom: this.#room.bottom + (this.#shown >= 0 ? 150 : 20) }, strength, now);
   };
 
-  #comeTogether(now: number): boolean {
-    if (!this.#rises) return false;
-    const { globe } = this;
-    globe.landed = clamp((now - this.#rises.since) / RISES_IN, 0, 1);
-    if (!this.#flight && this.#turnsUntil > 0) globe.view.lon = this.#rises.from - (1 - globe.landed) ** 3 * 1.6;
-    if (globe.landed === 1) this.#rises = null;
-    return true;
-  }
-
   #fly(now: number, since: number): boolean {
     const { globe } = this;
     if (this.#flight) {
@@ -365,7 +364,7 @@ export class Pilot {
     }
     if (this.#aim === null) return false;
     const next = Math.exp(Math.log(globe.view.high) + (Math.log(this.#aim) - Math.log(globe.view.high)) * (1 - Math.exp(-since / 85)));
-    riseTo(globe, this.#isStill ? this.#aim : next, this.#anchor);
+    riseTo(globe, this.#isStill ? this.#aim : next, this.whole, this.#anchor);
     if (Math.abs(Math.log(globe.view.high / this.#aim)) < 0.002) this.#aim = null;
     return true;
   }
@@ -379,12 +378,7 @@ export class Pilot {
       return true;
     }
     if (this.#fingers.size > 0 || this.#flight) return false;
-    const turns = now < this.#turnsUntil && !this.#isStill && !this.#rises && !this.#searches;
-    if (turns) {
-      view.lon += since * 0.00004;
-      this.#pace += (since - this.#pace) * 0.1;
-      if (this.#pace > TOO_SLOW) this.#turnsUntil = 0;
-    }
+    const turns = !this.#isStill && !this.#searches && this.#byItself.turn(now, since);
     if (Math.abs(speed.lon) + Math.abs(speed.lat) < 1e-7) return turns;
     swing(view, speed, since, this.#isStill ? 40 : 420);
     return true;

@@ -9,6 +9,11 @@ const STEP = 4;
 export class Ahead {
   #center: number | null = null;
 
+  /** It hasn't looked yet. */
+  get isNew(): boolean {
+    return this.#center === null;
+  }
+
   look(round: Round): void {
     const { center, play } = round;
     if (this.#center !== null && Math.abs(round.near(center - this.#center)) < STEP) return;

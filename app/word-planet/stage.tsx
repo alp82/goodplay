@@ -9,6 +9,7 @@ import { Score } from "../components/score";
 import { useSide } from "../components/side";
 import { isByFeel } from "../feel/path.ts";
 import { staysOnGround } from "../planet/can-fly";
+import { useComesBack } from "../planet/comes-back.ts";
 import { isCovered, stopGlide, uncover } from "../planet/glide.ts";
 import { markOpened } from "../wall/opening.ts";
 import type { Told } from "./book.ts";
@@ -87,6 +88,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   const search = pathname + behind;
   const navigate = useNavigate();
   const side = useSide();
+  const cameBack = useComesBack();
 
   const open = useEffectEvent((from: WordPlanet, game: Told, { x, y, w, turn = 0 }: Hit) => {
     const hanging = game.coverImageId ? { image: addressOf(game.coverImageId, "cover_big"), left: x - w / 2, top: y - w / 1.5, width: w, turn } : undefined;
@@ -96,7 +98,8 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
     void navigate(withSide(gamePath(game), side), { viewTransition: true });
   });
   const beginning = useEffectEvent(() => {
-    const spot = readSpot();
+    // Another planet for another width goes on where the one before was.
+    const spot = cameBack || turned > 0 ? readSpot() : null;
     const isSame = spot?.search === search;
     const place = spot && (isSame || (at.length === 0 && group === null)) ? spot.place : null;
     // No word is open at an address that names none.
@@ -104,7 +107,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       place.z = Math.min(place.z, WHEELS);
       place.sky.open = [];
     }
-    return { place, at: isSame ? [] : at, group: isSame ? null : group, isStill };
+    return { place, at: isSame ? [] : at, group: isSame ? null : group };
   });
   const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
   const hears = useEffectEvent((now: Opened[]) => onOpen(now));
@@ -112,9 +115,10 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   const hearsLevel = useEffectEvent((level: number) => onLevel(level));
   const fails = useEffectEvent(() => onFail());
 
+  const comesBack = useEffectEvent(() => cameBack);
   // Before the first picture of this page, so that the cover from the page before finds its place.
   useLayoutEffect(() => {
-    const spot = readSpot();
+    const spot = comesBack() ? readSpot() : null;
     if (spot?.opened && spot.search === location.pathname + location.search) hang(ghost.current!, spot.opened);
   }, []);
 

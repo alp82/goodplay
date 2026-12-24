@@ -48,13 +48,27 @@ export function between(a: Look, b: Look, t: number): Look {
   return { ...a, ...seat(middle, a.r * (b.r / a.r) ** by, a.front + (b.front - a.front) * by) };
 }
 
-/** How large the whole planet is, and where its top stands. */
-export function orbit({ play: { wide, tall, isPhone }, isLow }: Places, crown = 0): { r: number; top: number } {
-  const head = isPhone ? 118 : isLow ? 100 : 86;
-  const r = isPhone ? Math.min(wide * 0.4, (tall - head) * 0.36) : Math.min((tall - head) * 0.405, wide * 0.28);
-  const own = r * (1 - 0.2 * crown);
-  return { r: own, top: head + (tall - head) * ((isPhone ? 0.46 : 0.515) + 0.045 * crown) - own };
+/** How far the names of the areas reach out from the whole planet, and how large it is at least where they have their full size. */
+const [AROUND, NAMED_FROM] = [56, 237];
+/** How large things around the whole planet are: smaller on a small one, so that it stays the largest. */
+export const aroundOf = (r: number, s: number): number => Math.min(s, r / NAMED_FROM);
+
+/** How large the whole planet is, and where its top stands: as large as it fits with its names between the header and the line. `crown` makes room for moons above it. */
+export function orbit({ play: { wide, tall, isPhone }, scale: s }: Places, crown = 0): { r: number; top: number } {
+  if (isPhone) {
+    const [head, r] = [118, Math.min(wide * 0.4, (tall - 118) * 0.36) * (1 - 0.2 * crown)];
+    return { r, top: head + (tall - head) * (0.46 + 0.045 * crown) - r };
+  }
+  // The header grows with the window.
+  const head = 86 + 14 * smooth(1300, 2550, wide);
+  const half = Math.min((tall - head) / 2, wide * 0.42);
+  const whole = Math.max(half - AROUND * s, half / (1 + AROUND / NAMED_FROM));
+  const r = whole + (Math.min((tall - head) * 0.324, wide * 0.224) - whole) * crown;
+  return { r, top: head + (tall - head) * (0.5 + 0.06 * crown) - r };
 }
+
+/** How much is there of something at the lower side, where the round is closed only from far away. It opens little by little, so that nothing is gone at once when a hint leans the whole planet. */
+export const atSeam = ({ long, r }: Look, turn: number): number => 1 - smooth(1.001, 1.3, long / (2 * Math.PI * r)) * (1 - smooth(Math.PI, 2.8, Math.abs(turn)));
 
 export function lookAt(round: Round, z: number): Look {
   const { n, crown, isLow, play: { wide, tall } } = round;

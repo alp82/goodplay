@@ -33,8 +33,6 @@ export interface Place {
 const NIGHT: Color = [0.33, 0.23, 0.5];
 /** Where a planet begins that nobody asked for a word. */
 const START = "feel.calm";
-/** Milliseconds until it comes nearer by itself. */
-const WAITS = 900;
 /** So long a mouse has to lie still until somebody is taken to look and not to do, in milliseconds. */
 const REST = 700;
 /** On a phone the wall of a moon counts as this level, which is that of an open word. */
@@ -47,11 +45,11 @@ interface Asked {
   group: Land | null;
 }
 /** With which word the planet begins, and from which height. */
-function beginsAt({ calm, isPhone }: Play, { place, at, group }: Asked): { start: number; from: number } {
+function beginsAt({ place, at, group }: Asked): { start: number; from: number } {
   const word = at[0] ?? wordAt(place?.word ?? START) ?? wordAt(START);
   const start = group ? middleOf(group) : (word?.at ?? 0);
   if (at.length > 0 || group) return { start, from: at.length === 1 ? OPEN : COLUMNS };
-  return { start, from: place?.z ?? (calm && !isPhone ? COLUMNS : 0) };
+  return { start, from: place?.z ?? 0 };
 }
 
 const middleOf = ({ from, to }: Land): number => Math.floor((from + to - 1) / 2);
@@ -67,8 +65,7 @@ export class Scene {
   readonly #turns = new Turns();
   readonly #eye: SpoilerEye;
   #isPinching = false;
-  /** When it goes nearer by itself, or 0. Nobody has touched it yet for as long as it is idle. */
-  #begins = 0;
+  /** Nobody has touched it yet, so it turns by itself. */
   #isIdle = false;
   #wasMoving = false;
   /** When a mouse was last moved. */
@@ -77,8 +74,8 @@ export class Scene {
   /** What the page and whoever listens know already. */
   readonly #said = { open: "", offer: "", text: "", level: -1 };
 
-  constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, isStill, button }: Asked & { isStill: boolean; button: HTMLButtonElement }) {
-    const { start, from } = beginsAt(play, { place, at, group });
+  constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, button }: Asked & { button: HTMLButtonElement }) {
+    const { start, from } = beginsAt({ place, at, group });
     const side = play.isPhone ? new Side(play, start) : null;
     const round = side ?? new Round(play, start);
     round.settle(round.at(0));
@@ -90,7 +87,6 @@ export class Scene {
     round.settle(round.at(from));
     if (place) sky.put(place.sky);
     if (at.length > 1) sky.begin(at);
-    if (isNew && !play.calm && !play.isPhone && !isStill) this.#begins = performance.now() + WAITS;
     this.#isIdle = isNew;
     if (place && place.z > OPEN && at.length === 0) walls.of(round.center).wheel.put(place.rolled);
     play.moments.hear((moment) => {
@@ -137,6 +133,7 @@ export class Scene {
     this.#touched();
     sky.clear();
     approach.startOver(wordAt(START)?.at ?? round.center, performance.now());
+    this.#isIdle = true;
   }
   /** One level nearer or further, for whoever asks from outside of it. */
   step(by: 1 | -1): void {
@@ -147,7 +144,7 @@ export class Scene {
 
   /** From now on it does nothing by itself. */
   #wakes(): void {
-    [this.#isIdle, this.#begins] = [false, 0];
+    this.#isIdle = false;
     this.#parts.play.hints.touch(performance.now());
   }
   /** Somebody steers it. Where an address leads it, the list may stay above it. */
@@ -239,7 +236,7 @@ export class Scene {
     sky.draw(now, since, { to: this.#parts.approach.zoom.to, isRolling: spin.isRunning });
     this.#keying.finds();
     placeDie(this.#parts);
-    if (!this.#begins) this.#eye.draw(this.#parts, now, since);
+    this.#eye.draw(this.#parts, now, since);
     spin.die.draw(play.pointer, play.calm);
     const dark = spin.dark(now);
     if (dark > 0) play.glass.shape(play.wide / 2, play.deep / 2, play.wide + 20, play.deep + 20, { color: [0.0902, 0.0667, 0.1216], alpha: dark });
@@ -249,7 +246,7 @@ export class Scene {
   /** Nothing moves here, and nobody is busy anywhere on the page. */
   #isStill(now: number): boolean {
     const { round: { wheel }, approach: { zoom }, spin, sky: { opened } } = this.#parts;
-    const isQuiet = !this.#hand.isHeld && !this.#isPinching && !this.#begins && now - this.#movedAt > REST;
+    const isQuiet = !this.#hand.isHeld && !this.#isPinching && now - this.#movedAt > REST;
     const moves = zoom.isMoving || spin.isRunning || wheel.isRunning || (opened.is && (opened.way.isMoving || opened.wall.wheel.isRunning));
     return isQuiet && !moves && !(document.activeElement instanceof HTMLInputElement);
   }
@@ -258,10 +255,6 @@ export class Scene {
   #moves(now: number, since: number): void {
     const { play, round, approach, spin, sky, heard } = this.#parts;
     const { zoom } = approach;
-    if (this.#begins && now > this.#begins) {
-      this.#begins = 0;
-      approach.begin(round.center);
-    }
     const isTurning = this.#keying.tick(now, since);
     play.hints.tick(now, since, this.#isStill(now), () => waysOf(this.#parts, (by) => (approach.lean = by)));
     approach.tick(now, since, this.#isPinching);
@@ -297,7 +290,8 @@ export class Scene {
     if (passed !== before && zoom.at > 4.6 && !zoom.isMoving) play.moments.tell({ what: "notch", at: round.edge, ring: 0 });
     round.sees();
     round.tick();
-    this.#ahead.look(round);
+    // Nobody is on the way anywhere while it turns by itself.
+    if (!this.#isIdle || this.#ahead.isNew) this.#ahead.look(round);
     const isSlow = !spin.isRunning && !sky.opened.is && Math.abs(round.wheel.speed) < 5;
     walls.tick(now, since, { brings: isSlow && zoom.to >= OPEN ? (zoom.at > 6.3 ? [0, 1, -1] : [0]) : [], isOpen: zoom.at > OPEN + 0.01 });
   }

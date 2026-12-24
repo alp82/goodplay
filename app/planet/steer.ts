@@ -1,6 +1,6 @@
 import type { View } from "./camera.ts";
 import type { Globe } from "./globe.ts";
-import { clamp, closeUp, type Hand, HIGHEST, NEAREST, type Room, STEEPEST, tilted, wholeFrom, wishedFor } from "./motion.ts";
+import { clamp, closeUp, type Hand, NEAREST, type Room, STEEPEST, tilted, wholeFrom, wishedFor } from "./motion.ts";
 
 /** Where on a stage a pointer is. */
 export function handOn(stage: HTMLElement, { clientX, clientY }: MouseEvent): Hand {
@@ -36,10 +36,10 @@ export function turnBy(globe: Globe, dx: number, dy: number): { lat: number; lon
   return { lat, lon };
 }
 
-/** Closer or further away, while the ground below the pointer stays below it. */
-export function riseTo(globe: Globe, high: number, at: Hand | null): void {
+/** Closer or further away, but not further than `most`, while the ground below the pointer stays below it. */
+export function riseTo(globe: Globe, high: number, most: number, at: Hand | null): void {
   const before = at && globe.ground(at.x, at.y);
-  globe.view.high = clamp(high, NEAREST, HIGHEST);
+  globe.view.high = clamp(high, NEAREST, most);
   const after = before && globe.ground(at.x, at.y);
   // At a pole a step to the side is half a turn.
   if (!before || !after || Math.cos(globe.view.lat) < 0.2) return;

@@ -20,6 +20,7 @@ import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
 import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
+import { ANEW } from "./components/anew.ts";
 import { HomeLink } from "./components/home-link";
 import { Icon, Mark } from "./components/icons";
 import { HOME, isByFeel } from "./feel/path.ts";
@@ -119,7 +120,8 @@ function Header({ pathname }: { pathname: string }) {
       {isByFeel(pathname) ? <noscript><SearchForm /></noscript> : pathname !== "/games" && <SearchForm />}
       <nav aria-label="Main">
         <HomeLink aria-current={isHere ? (pathname === HOME ? "page" : "true") : undefined}>By feel</HomeLink>
-        <NavLink to={withSide("/games", side)}>All games</NavLink>
+        {/* Its own list goes down in one movement with the planet. */}
+        <NavLink to={withSide("/games", side)} state={ANEW} preventScrollReset={pathname === "/games"}>All games</NavLink>
         <NavLink to={withSide("/for-you", side)} className="nav-you" aria-label="For you">
           <Icon name="heart" />
           <span>For you</span>

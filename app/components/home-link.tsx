@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { withSide } from "../../core/catalog/query.ts";
-import { ANEW } from "../feel/anew.ts";
+import { ANEW } from "./anew.ts";
 import { HOME } from "../feel/path.ts";
 import { useSide } from "./side";
 

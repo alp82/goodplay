@@ -1,7 +1,7 @@
 import { type FocusEvent, type KeyboardEvent, useCallback, useId, useMemo, useRef, useState } from "react";
 import type { loader } from "../../routes/feel-suggest";
 import { type Amount, amongText, type Labels, leadOf, type Mix, opposite, sentence, withAmong, withGame, withWish } from "../../feel/query.ts";
-import { useAnew } from "../../feel/anew.ts";
+import { useAnew } from "../anew.ts";
 import { WORDS } from "../../feel/words.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";

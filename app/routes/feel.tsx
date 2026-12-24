@@ -16,7 +16,7 @@ import { calculateForPage, visitorOf } from "../calculating/ask.server.ts";
 import { sql } from "../database.server";
 import { readBeginning } from "../feel/beginning.server.ts";
 import type { FeelAnswer } from "../feel/ideas.server.ts";
-import { useAnew } from "../feel/anew.ts";
+import { useAnew } from "../components/anew.ts";
 import { HOME, SEARCH } from "../feel/path.ts";
 import { readChoices } from "../feel/platforms.server.ts";
 import { amongParams, EMPTY_MIX, isEmptyMix, type Mix, mixPath, readMix } from "../feel/query.ts";

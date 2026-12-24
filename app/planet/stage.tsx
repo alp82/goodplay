@@ -1,9 +1,10 @@
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { preload } from "react-dom";
-import { useLocation, useNavigate, useNavigationType } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import { withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
+import { useAnew } from "../components/anew.ts";
 import { addressOf } from "../components/arriving.ts";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
@@ -12,6 +13,7 @@ import { useSide } from "../components/side";
 import { markOpened } from "../wall/opening.ts";
 import type { View } from "./camera.ts";
 import { staysOnGround } from "./can-fly";
+import { useComesBack } from "./comes-back.ts";
 import { isCovered, pushDown, stopGlide, uncover } from "./glide.ts";
 import { closeUp, middleOf, NARROW, type Room } from "./motion.ts";
 import { type Hanging, keepSpot, readSpot } from "./spot.ts";
@@ -83,7 +85,7 @@ export function Stage({ data, tried, line, list }: { data: PlanetData; tried: Pi
   const [planet, setPlanet] = useState<Planet | null>(null);
   const [shown, setShown] = useState<GameCard | null>(null);
   const { search } = useLocation();
-  const cameBack = useNavigationType() === "POP";
+  const cameBack = useComesBack();
   const navigate = useNavigate();
   const side = useSide();
   const now = useRef({ search, side, data, cameBack });
@@ -158,6 +160,10 @@ export function Stage({ data, tried, line, list }: { data: PlanetData; tried: Pi
   }, [data.file, line, list, open]);
 
   useFound(planet, found, cameBack);
+  useAnew(() => {
+    uncover(list.current!);
+    planet?.pilot.startOver({ ...data.start, high: planet.pilot.whole });
+  });
   useRest(planet, list);
   return (
     <div className="planet" ref={stage}>
@@ -186,7 +192,7 @@ function beginAt(planet: Planet, { data, search, cameBack }: { data: PlanetData;
     ghost.getAnimations().forEach((animation) => animation.cancel());
     ghost.style.visibility = "hidden";
   }, () => {});
-  if (spot && spot.search === search && (cameBack || (!data.from && data.found === null))) {
+  if (cameBack && spot?.search === search) {
     pilot.resume(spot.view);
     setTimeout(() => void fade(), RESTS);
   } else if (data.from) {

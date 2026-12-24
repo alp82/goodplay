@@ -42,8 +42,6 @@ export interface Stand {
   group: string | null;
   /** Pixels at the lower edge that something else needs. */
   bottom: number;
-  /** Nothing comes nearer by itself, because somebody is reading a list above it. */
-  isStill: boolean;
   effects: Effects;
 }
 /** A word that is open or a moon, in its own words and color. */
@@ -153,7 +151,7 @@ class Pictures {
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, button, file, map, place, at, group, bottom, isStill, effects }: Stand, page: Page): Promise<WordPlanet> {
+export async function startWords({ element, canvas, plate, button, file, map, place, at, group, bottom, effects }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), loadInk(inkFile, letters)]);
   const book = bookOf(bytes);
@@ -177,7 +175,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     onGame: (hit) => void open(hit),
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
-  }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, isStill, button });
+  }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button });
   const stops = [hear(element, play, scene), showReach(element), feel(moments), playLater(moments, effects)];
   const pictures = new Pictures(element, (now, since) => {
     // Without any room there is nothing to see, and no place for anything.

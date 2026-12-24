@@ -71,9 +71,11 @@ function onPlanet(parts: Parts, { color, leans }: { color: Color; leans: Leans }
   const { play: { wide, tall }, round, walls, approach: { zoom } } = parts;
   const { z, s, r, y, word, lands, areas } = round.look;
   const base = { color, isOnCovers: true };
+  // All of it stays in sight.
+  const isWhole = z < 1.5;
   const lean = (at: Point): Way => {
     const by = zoom.to === WALL ? -1 : 1;
-    return { ...base, kind: by > 0 ? "nearer" : "further", long: 640, paths: opens(parts, at, by), move: (x) => leans(x * (by > 0 ? 0.34 : -0.3)) };
+    return { ...base, kind: by > 0 ? "nearer" : "further", long: 640, paths: opens(parts, at, by), move: (x) => leans(x * (by < 0 ? -0.3 : isWhole ? 0.1 : 0.34)) };
   };
   if (zoom.to === WALL) return [
     { ...base, ...rolls("wall", walls.center.wheel, 130 * s), long: 560 * s, paths: [acrossWall(parts, s)] },
@@ -86,7 +88,6 @@ function onPlanet(parts: Parts, { color, leans }: { color: Color; leans: Leans }
     { ...base, ...slips(round, 2), long: 460 * s, paths: [arcOf(round, -areas[0], 290 * s)] },
     lean({ x: wide / 2, y: round.edge.y - 90 * s }),
   ];
-  const isWhole = z < 1.5;
   const far = Math.min(330 * s, r * 0.62);
   return [
     { ...base, ...rolls("words", round.wheel, (isWhole ? 34 : 96) * s), long: far * 1.6, paths: [arcOf(round, isWhole ? 5 : 0, far)] },

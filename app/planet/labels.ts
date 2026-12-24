@@ -1,7 +1,7 @@
 import { directionOf } from "../../core/planet/grid.ts";
 import type { MapHead } from "../../core/planet/address.ts";
 import type { Camera, Point } from "./camera.ts";
-import { clamp } from "./motion.ts";
+import { clamp, NARROW } from "./motion.ts";
 
 /** How well a name of each level can be seen from so high: those of large parts from far away, those of small ones up close. */
 const SEEN: ((high: number) => number)[] = [
@@ -61,20 +61,25 @@ export class Labels {
     if (looks) this.#lookedAt = now;
     this.isMoving = false;
     const taken: [x: number, y: number, wide: number, tall: number][] = [];
+    const [middleX, middleY] = [camera.width * (0.5 + camera.aside), camera.height * (0.5 + camera.down)];
+    // A small planet has small names, and none of them reaches over its edge.
+    const small = clamp(camera.edge / 420, camera.width < NARROW ? 0.8 : 0.62, 1);
     for (const label of this.#labels) {
       const seen = SEEN[label.level]!(high) * strength;
       if (seen <= 0 && label.seen <= 0) continue;
       const { x, y, facing } = camera.screen(label.at, 0.03);
       if (looks) {
-        const [wide, tall] = label.level === 0 ? [label.width / 2 + 26, 34] : [label.width / 2 + 16, 24];
-        label.isOn = seen > 0 && facing > FACES_US && isInside(camera, frame, { x, y, wide: wide * 0.8 }) && !taken.some(([ox, oy, ow, oh]) => Math.abs(ox - x) < wide + ow && Math.abs(oy - y) < tall + oh);
+        const half = (label.width * small) / 2;
+        const [wide, tall] = label.level === 0 ? [half + 26 * small, 34 * small] : [half + 16, 24];
+        const isOnGround = Math.hypot(Math.abs(x - middleX) + half, y - middleY) < camera.edge;
+        label.isOn = seen > 0 && facing > FACES_US && isOnGround && isInside(camera, frame, { x, y, wide: wide * 0.8 }) && !taken.some(([ox, oy, ow, oh]) => Math.abs(ox - x) < wide + ow && Math.abs(oy - y) < tall + oh);
         if (label.isOn) taken.push([x, y, wide, tall]);
       }
       const wants = label.isOn ? seen * clamp((facing - TURNS_AWAY) * 5, 0, 1) : 0;
       label.seen += (wants - label.seen) * 0.16;
       if (Math.abs(wants - label.seen) < 0.01) label.seen = wants;
       else this.isMoving = true;
-      const size = label.level === 0 ? 1 : 1 - clamp((high - 0.8) * 1.2, 0, 0.36);
+      const size = small * (label.level === 0 ? 1 : 1 - clamp((high - 0.8) * 1.2, 0, 0.36));
       label.element.style.opacity = label.seen.toFixed(3);
       label.element.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${size.toFixed(3)})`;
     }

@@ -1,6 +1,6 @@
 import type { OnFace } from "./columns.ts";
 import { partOf, secretOf } from "./draw-lots.ts";
-import { FROM_PLANET, TO_WHEELS } from "./look.ts";
+import { atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import { clamp, mix, smooth } from "./play.ts";
 import type { Side } from "./side.ts";
@@ -45,7 +45,8 @@ interface Way {
   alpha: number;
 }
 function drawStone(side: Side, { k, nth, x, down, w, lot, isLate }: OnFace, { here, eye, scale, reach, alpha }: Way): void {
-  const { u, v, look: { r, long }, play, pitch } = side;
+  const { u, v, look, play, pitch } = side;
+  const { r } = look;
   const game = side.games(k)[nth];
   if (game === undefined) return;
   const far = side.inColumns(x);
@@ -71,7 +72,7 @@ function drawStone(side: Side, { k, nth, x, down, w, lot, isLate }: OnFace, { he
   }
   const turn = v > 0 ? along / r : (side.near(o - here) * pitch) / r;
   if (seen * alpha < 0.01 || Math.abs(turn) * r > reach * pitch) return;
-  if (long > 2 * Math.PI * r * 1.001 && Math.abs(turn) > 2.8) seen *= smooth(Math.PI, 2.8, Math.abs(turn));
+  seen *= atSeam(look, turn);
   const at = side.out(turn, high);
   const d = 1 + down;
   const ball = 0.56 + 0.6 * Math.max(0, Math.cos(turn + 2) * d * 0.62 + Math.sqrt(Math.max(0, 1 - d * d)) * 0.78);

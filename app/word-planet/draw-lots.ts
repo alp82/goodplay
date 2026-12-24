@@ -1,5 +1,5 @@
 import { type Block, LOT, type OnFace } from "./columns.ts";
-import { FROM_PLANET, TO_WHEELS } from "./look.ts";
+import { atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import { clamp, smooth } from "./play.ts";
 import type { Peek, Round } from "./round.ts";
@@ -98,21 +98,19 @@ function toTower(round: Round, place: Place, { k, lot, f }: { k: number; lot: nu
 }
 
 function drawOne(round: Round, { k, nth, down, lot }: OnFace, place: Place, { v, here, reach, alpha, now }: Way): void {
-  const { play, look: { r, long } } = round;
+  const { play, look } = round;
   const { wide, risen } = place;
-  const turn = v > 0 ? place.along / r : (round.near(place.o - here) * round.pitch) / r;
-  if (place.seen * alpha < 0.01 || Math.abs(turn) * r > reach * round.pitch) return;
-  // At the lower side the round is closed only from far away.
-  const isOpen = long > 2 * Math.PI * r * 1.001 && Math.abs(turn) > 2.8;
-  const seen = alpha * place.seen * (isOpen ? smooth(Math.PI, 2.8, Math.abs(turn)) : 1);
+  const turn = v > 0 ? place.along / look.r : (round.near(place.o - here) * round.pitch) / look.r;
+  if (place.seen * alpha < 0.01 || Math.abs(turn) * look.r > reach * round.pitch) return;
+  const seen = alpha * place.seen * atSeam(look, turn);
   const { x, y, turn: all } = round.spotAt(turn, place.high);
   if (x < -wide || y < -wide || x > play.wide + wide || y > play.deep + wide) return;
   const land = round.landAt[k]!;
-  const look = { turn: all, alpha: seen, light: lightOf(round, { land, turn, down, risen }), shadow: 0.2 + 0.7 * risen, blur: round.moved, secret: secretOf(round, k) };
+  const how = { turn: all, alpha: seen, light: lightOf(round, { land, turn, down, risen }), shadow: 0.2 + 0.7 * risen, blur: round.moved, secret: secretOf(round, k) };
   const peek = lot >= 0 ? round.peeks.get(land) : undefined;
-  if (peek) return drawPeek(round, { k, lot, land, peek }, { x, y, wide, now }, look);
+  if (peek) return drawPeek(round, { k, lot, land, peek }, { x, y, wide, now }, how);
   const game = round.games(k)[nth];
-  if (game !== undefined) play.put(game, x, y, wide, look);
+  if (game !== undefined) play.put(game, x, y, wide, how);
 }
 
 /** Whether the covers of a word would give something away. */

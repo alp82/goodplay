@@ -1,6 +1,6 @@
 import { partOf } from "./draw-lots.ts";
 import { colorOf } from "./draw-words.ts";
-import { FROM_PLANET, TO_WHEELS } from "./look.ts";
+import { aroundOf, atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
 import { SIGNS } from "./paint/letters.ts";
 import { clamp, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
@@ -83,7 +83,8 @@ export function drawAreas(round: Round, alpha: number): void {
 }
 /** An area's name stands around the planet, and goes over the edge into its ground. */
 function drawArea(round: Round, index: number, alpha: number): void {
-  const { play, look: { s, r, long, front }, u, litArea, outer: big } = round;
+  const { play, look, u, litArea, outer: big } = round;
+  const { s, r, front } = look;
   const { what, start, long: wide } = round.areas[index]!;
   const eye = round.inColumns(round.along(round.eye));
   const [from, to] = [round.inColumns(start), round.inColumns(start + wide)];
@@ -96,18 +97,18 @@ function drawArea(round: Round, index: number, alpha: number): void {
   if (eye > from && eye < to) middle += (clamp(eye, from + (to - from) * 0.12, to - (to - from) * 0.12) - middle) * e * 0.8;
   const turn = (round.near(middle - round.unit(round.wheel.at)) * round.pitch) / r;
   if (Math.abs(turn) > Math.PI) return;
-  const size = 38 * big * s * (1 + 0.35 * e);
-  const high = 34 * big * s;
+  const around = aroundOf(r, big * s);
+  const size = 38 * around * (1 + 0.35 * e);
+  const high = 34 * around;
   const sides = below.get(round) ?? [];
   below.set(round, sides);
   if (u < 0.01) sides[index] = Math.cos(turn + front) < 0;
   // In the lower half it stands on its feet, too.
   const isBelow = sides[index] ?? false;
-  const at = high + (-118 * big * s - high) * e;
+  const at = high + (-118 * around - high) * e;
   const spot = round.spotAt(turn, at);
-  const isOpen = long > 2 * Math.PI * r * 1.001;
   const { name } = LOOK[what];
-  const how = { turn: isBelow ? spot.turn - Math.PI : spot.turn, alpha: seen * (isOpen ? smooth(Math.PI, 2.9, Math.abs(turn)) : 1) };
+  const how = { turn: isBelow ? spot.turn - Math.PI : spot.turn, alpha: seen * atSeam(look, turn) };
   play.glass.say(name, spot.x, spot.y, size, { ...how, bend: (isBelow ? -1 : 1) / (r + at), color: colorOf(what) });
   play.label({ what: "area", text: name, area: what, x: spot.x, y: spot.y, half: play.glass.measure(name, size) / 2, size, turn: how.turn, seen: how.alpha });
 }

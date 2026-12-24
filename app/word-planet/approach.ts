@@ -147,11 +147,11 @@ export class Approach {
     round.bringTo(round.middleOf(round.blocks[round.landAt[k]!]!));
     this.zoom.go(COLUMNS, 1);
   }
-  /** Back to where whoever comes finds the planet: before the columns of a word's group, and on a phone before all of it. */
+  /** Back to where whoever comes finds the planet: before all of it. */
   startOver(k: number, now: number): void {
     this.#spin.stop(now, false);
     this.toColumns(k);
-    if (this.#play.isPhone) this.zoom.go(0, 1);
+    this.zoom.go(0, 1);
   }
   /** Out of the tower or the wall that is open, to the wheels. */
   leaves(): void {
@@ -275,12 +275,5 @@ export class Approach {
     }
     if (zoom.to > WHEELS + 0.05) this.#round.tower.returns();
     this.give.tick(since);
-  }
-  /** To the columns by itself, for whoever has only just come. */
-  begin(word: number): void {
-    const round = this.#round;
-    round.bringTo(round.middleOf(round.blocks[round.landAt[word]!]!));
-    this.zoom.go(COLUMNS, 1.15);
-    this.zoom.speed = 0;
   }
 }
