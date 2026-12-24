@@ -71,6 +71,8 @@ export interface WordPlanet {
   step(by: 1 | -1): void;
   /** Leaves the word that is open. */
   goOut(): void;
+  /** Shows all that is hidden, or hides it again. */
+  lift(): void;
   /** These words stand in the sentence, so they shine. */
   light(addresses: string[]): void;
   resize(bottom: number): void;
@@ -89,7 +91,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
   const moments = new Moments();
   const glass = new Glass(canvas, { map, games: book.games, letters: new Letters(letters), ink });
   let hits: Hit[] = [];
-  const secrets = new Secrets((game) => book.idOf(game));
+  const secrets = new Secrets((game) => book.namesOf(game));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const veil = new Veil({ secrets, moments, glass, calm });
   glass.hiding = veil;
@@ -155,6 +157,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     },
     step: (by) => scene.step(by),
     goOut: () => scene.goOut(),
+    lift: () => veil.all({ x: play.wide / 2, y: play.tall / 2 }),
     light: (addresses) => void (scene.lit = wordsAt(addresses)),
     resize(room) {
       [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];

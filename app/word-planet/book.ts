@@ -1,6 +1,7 @@
 import { IN_TOWER, NONE, type WordFile } from "../../core/word-planet/address.ts";
 import type { WallGame } from "../routes/planet-words.ts";
 import type { Games } from "./paint/covers.ts";
+import type { Named } from "./seen.ts";
 
 /** What stands below a cover. */
 export type Told = Omit<WallGame, "place" | "color">;
@@ -31,9 +32,12 @@ export class Book {
   best(word: number): number[] {
     return [...this.#best.subarray(word * IN_TOWER, (word + 1) * IN_TOWER)].filter((game) => game !== NONE);
   }
-  /** The number by which a game is known the next time as well: its place on the map, or below 0 its own. */
-  idOf(game: number): number {
-    return this.games.places[game] ?? -1 - (this.#told[game]?.id ?? 0);
+  /** What a game is known by the next time as well: its place on the map, and its number in the catalog as soon as that is here. */
+  namesOf(game: number): Named[] {
+    const [place, told] = [this.games.places[game], this.#told[game]];
+    const names: Named[] = place == null ? [] : [place];
+    if (told) names.push(`game ${told.id}`);
+    return names;
   }
   /** Name and score of a game, as soon as the wall of one of its words is here. */
   told(game: number): Told | undefined {

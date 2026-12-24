@@ -24,6 +24,8 @@ import { askOnce } from "../taste/ask.ts";
 import { formNow } from "../taste/store.ts";
 import { groupPath, wordPath } from "../word-planet/groups.ts";
 import { WordStage } from "../word-planet/stage";
+import { isAllOf, seeAll, seenNow } from "../word-planet/seen.ts";
+import { isSpoiler } from "../word-planet/spoilers.ts";
 import type { Opened, WordPlanet } from "../word-planet/start.ts";
 import { UpAtOnce } from "../word-planet/up-at-once";
 import { useAddress } from "../word-planet/use-address.ts";
@@ -145,7 +147,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
         ) : (
           <Answer
             answers={listed.answers} answer={listed} page={listed.page} title={titleOf(listed, says)} isTitled={listed.shows !== "games"} guesses={guesses && listed.shows === "start"} changes={changes} platforms={options.platforms}
-            taste={{ suits, isStranger, own: listed.own === "failed" ? "failed" : listed.answers.me && listed.own === null ? "comes" : null }} to={(page) => pageOf(listed, page, side)}
+            taste={{ suits, isStranger, own: listed.own === "failed" ? "failed" : listed.answers.me && listed.own === null ? "comes" : null }} open={listed.at} onLift={() => (planet.current ? planet.current.lift() : seeAll(!isAllOf(seenNow())))} to={(page) => pageOf(listed, page, side)}
           />
         )}
         {listed.shows !== "games" && <AllGroups side={side} />}
@@ -178,7 +180,9 @@ function Head({ data, says }: { data: Data; says: string }) {
   if (shows === "word") {
     const word = titleOf(data, "");
     const names = games.slice(0, 3).map(({ name }) => name).join(", ");
-    return <PageHead title={`${word}: games by feel`} description={`${word}: ${names}${total > 3 ? ` and ${(total - 3).toLocaleString("en")} more games` : ""}, each with one score from critics and players.`} path={at.length === 1 && page === 1 && games.length > 0 ? path : null} />;
+    // A game's name would give its ending away.
+    const what = at.some(isSpoiler) ? `${total.toLocaleString("en")} games` : `${names}${total > 3 ? ` and ${(total - 3).toLocaleString("en")} more games` : ""}`;
+    return <PageHead title={`${word}: games by feel`} description={`${word}: ${what}, each with one score from critics and players.`} path={at.length === 1 && page === 1 && games.length > 0 ? path : null} />;
   }
   return <PageHead title={says || "Find a game by feel"} description="Start with a game you love, a feeling or a word, and turn it until the right games hang on the wall." path={shows === "start" ? "/feel" : null} />;
 }

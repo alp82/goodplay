@@ -10,7 +10,9 @@ import { EmptySpot } from "../empty-spot";
 import { Icon } from "../icons";
 import { Pages } from "../pages";
 import { Wall } from "../wall";
+import type { useVeil } from "../../word-planet/seen.ts";
 import { staysHere } from "./press.ts";
+import { Unveil } from "./veil";
 
 interface Props {
   ref: Ref<HTMLDivElement>;
@@ -31,10 +33,12 @@ interface Props {
   /** The address of another page of the same games. */
   to: (page: number) => string;
   onChange: (change: (mix: Mix) => Mix) => void;
+  /** What hides the covers of words that give a story away. */
+  veil: ReturnType<typeof useVeil>;
 }
 
 /** What a search by feel has found, as a wall. */
-export function FoundGames({ ref, mix, page, games: found, total, pageCount, searched, like, labels, platforms, side, own, isBusy, to, onChange }: Props) {
+export function FoundGames({ ref, mix, page, games: found, total, pageCount, searched, like, labels, platforms, side, own, isBusy, to, onChange, veil }: Props) {
   const free = isEmptyMix(mix);
   const forBoth = useMemo(() => (free ? fullWall(found, "both") : found), [found, free]);
   const games = useMemo(
@@ -45,7 +49,7 @@ export function FoundGames({ ref, mix, page, games: found, total, pageCount, sea
     <section aria-label="Games" aria-busy={isBusy} className="results feel-wall" data-waits={own === "comes" || undefined} ref={ref}>
       <OwnWallMissing isMissing={own === "failed"} />
       {games.length > 0 ? (
-        <Wall games={games} forBoth={forBoth} chosenBy={to(page)} first noteLines={3} note={(game) => noteFor(game, mix, labels, platforms)} />
+        <Wall games={games} forBoth={forBoth} chosenBy={to(page)} first noteLines={3} note={(game) => noteFor(game, mix, labels, platforms)} sign={veil ? ({ id }) => <Unveil isShut={veil.isShut(id)} onLift={() => veil.lift(id)} /> : undefined} />
       ) : (
         <NothingFits mix={mix} side={side} from={like} labels={labels} onChange={onChange} />
       )}

@@ -210,6 +210,46 @@
   height: 16px;
 }
 
+/* Over a cover that would give a story away the list has the planet's night with closed lashes, without its birds. */
+
+.unveil {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 0;
+  border-radius: var(--round, 10px);
+  background: radial-gradient(90% 70% at 72% 18%, #17455a, transparent), radial-gradient(80% 70% at 18% 88%, #35205f, transparent), #0b0d22;
+  cursor: pointer;
+  transition: opacity 320ms ease;
+}
+.unveil[data-open] {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 320ms ease, visibility 0s 320ms;
+}
+.unveil svg {
+  width: 34%;
+  fill: none;
+  stroke: #c9a563;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  transition: stroke 160ms ease;
+}
+.unveil:is(:hover, :focus-visible) svg {
+  stroke: #ffe2a8;
+}
+/* Its name says as much as its cover. */
+.brick:has(> .unveil:not([data-open])) > :not(.unveil) {
+  visibility: hidden;
+}
+.feel .title-line .show-veiled {
+  align-self: center;
+}
+
 /* Words to read: a group with its words, all groups at the end of the page, and all words where there is no planet */
 
 .feel .title-line .pill {
@@ -356,7 +396,7 @@
   [data-planet] .feel.on-planet .title-line h1 {
     font-size: min(1.5rem, 5.2vw);
   }
-  .feel .title-line .pill {
+  .feel .title-line .pill:not(.show-veiled) {
     margin-left: 0;
   }
   /* All of it fits in one row. */
@@ -386,13 +426,20 @@
   }
 }
 @media (scripting: none) {
-  .feel-line .field {
+  .feel-line .field,
+  .unveil,
+  .show-veiled {
     display: none;
+  }
+  .brick:has(> .unveil) > :not(.unveil) {
+    visibility: visible !important;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .line-offered .line-grip > .icon {
+  .line-offered .line-grip > .icon,
+  .unveil,
+  .unveil[data-open] {
     transition: none;
   }
 }

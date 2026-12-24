@@ -11,7 +11,7 @@ export function moveByKey(event: KeyboardEvent, wall: HTMLElement) {
 
 /** Moves the focus to the next cover, and says whether there was one. */
 export function move(wall: HTMLElement, direction: Direction): boolean {
-  return moveAmong([...wall.querySelectorAll<HTMLElement>(".tile")], direction);
+  return moveAmong([...wall.querySelectorAll<HTMLElement>(".tile, .unveil")].filter((place) => getComputedStyle(place).visibility !== "hidden"), direction);
 }
 
 /** Where a controller can go: every cover, and whatever else a page marks with `data-stop`. */
