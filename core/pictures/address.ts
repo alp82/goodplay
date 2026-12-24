@@ -21,6 +21,13 @@ export const PICTURES = "/pictures";
 
 export const pictureAddress = (id: string, size: PictureSize): string => `${PICTURES}/${size}/${id}.jpg`;
 
+/** The ground of `.cover-missing` in app.css as a picture of 3 by 4 pixels, which a browser stretches. It stands where a cover doesn't come. */
+export const PANEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAMAAAAECAIAAADETxJQAAAAMElEQVQI12NwNYt1NAq31Q9isDcItdYNMNPyYrDQ9jXR8DBQcWYwUnPVU3bQVrABAK6BCCcMXiZoAAAAAElFTkSuQmCC";
+
+/** Pixels. A browser says how wide a picture is for the room that it has, so the 3 of a stand-in can become a few more. A real one has at least 27. */
+const NARROWEST = 12;
+export const isRealWidth = (pixels: number): boolean => pixels > NARROWEST;
+
 /** The picture that an address means, or null for everything that no page of ours asks for. */
 export function readPicture(size: string, file: string): Picture | null {
   const id = /^([a-z0-9]{1,40})\.jpg$/.exec(file)?.[1];

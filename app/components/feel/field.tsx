@@ -2,7 +2,7 @@ import { type FocusEvent, type KeyboardEvent, useCallback, useId, useMemo, useRe
 import type { loader } from "../../routes/feel-suggest";
 import { type Amount, amongText, type Labels, leadOf, type Mix, opposite, sentence, withAmong, withGame, withWish } from "../../feel/query.ts";
 import { WORDS } from "../../feel/words.ts";
-import { coverAddress } from "../cover";
+import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import { keepInSight } from "./closing.ts";
@@ -138,7 +138,7 @@ function FoundRow({ one, compared }: { one: Found; compared: boolean }) {
   if (one.kind === "game") {
     return (
       <>
-        <span className="found-cover">{one.cover && <img src={coverAddress(one.cover)} alt="" width={36} height={48} />}</span>
+        <span className="found-cover">{one.cover && <SmallCover imageId={one.cover} width={36} height={48} />}</span>
         <span className="found-text">
           <small>{one.known ? "like" : "nobody has described its feel yet"}</small>
           <b>

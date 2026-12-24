@@ -11,7 +11,7 @@ const COVER = "cover_big";
 function open(): Sheets {
   const sheets = new Sheets({
     sql, folder: planetFolder(),
-    covers: { get: (id) => pictures.get({ size: COVER, id }), isHere: (id) => pictures.isHere({ size: COVER, id }) },
+    covers: { get: (id) => pictures.get({ size: COVER, id }, "ourselves"), isHere: (id) => pictures.isHere({ size: COVER, id }) },
   });
   sheets.lookAfter();
   return sheets;

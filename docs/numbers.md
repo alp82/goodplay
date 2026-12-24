@@ -754,16 +754,32 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | `LEAVE_FREE` | 2_000_000_000 | Bytes that the pictures leave to the database and everybody else on their disk | nobody |
 | `STAYS` | 0.9 | So much stays when there are too many, or every new picture would look through all of them | pictures |
 | `ASK_AGAIN_AFTER` | 25 | Days until IGDB is asked whether it still has a picture. Its own server drops a removed one after 30 | pictures |
+| `SAY_AFTER` | 10 | Minutes between two lines in the log about pictures that didn't come | nobody |
 | `PAUSE` | 250 | Milliseconds between two such questions. A full folder is through in five hours | nobody |
 
 ### `core/pictures/client.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `TIMEOUT` | 5_000 | Milliseconds. The middle one takes 50 to 100, and one in twenty 300 | nobody |
+| `TIMEOUTS` | 2_000, 5_000, 5_000 | Milliseconds for each of three tries. The middle picture takes 50 to 100, and one in twenty 300, so the first try is given up early | pictures |
+| `PAUSES` | 100, 600 | Milliseconds before the second and the third try | nobody |
+| `ALTOGETHER`, `LEAST` | 7_000 · 500 | Milliseconds for all tries, because a visitor's request ends after 8 seconds, and what must be left for another one | nobody |
 | `LARGEST` | 8_000_000 | Bytes. The largest that we have seen has one million | nobody |
 | `SAVED_UP`, `PER_SECOND` | 1_000 · 20 | Requests that may go out at once after a quiet minute, and over time. So a new wall comes at once, and nobody can have us fetch the whole catalog in an hour | pictures |
-| `ENOUGH_FAILURES`, `LEFT_ALONE` | 4 · 30_000 | From so many failures in a row on IGDB is away, and is asked once in so many milliseconds | pictures |
+| `FOR_VISITORS` | 800 | Of the saved requests. The planet and the check of old pictures wait before they take one of them, so a visitor's page never waits for those | pictures |
+| `ENOUGH_FAILURES`, `LEFT_ALONE` | 4 · 30_000 | From so many pictures in a row on that didn't come with any try, IGDB is away, and is asked once in so many milliseconds. Counted apart for visitors and for ourselves | pictures |
+
+### `core/pictures/address.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `NARROWEST` | 12 | Pixels. What stands in for a picture has 3, and a browser says up to 8 of it in a wide window. The smallest picture on a page has 27 | trouble |
+
+### `app/components/arriving.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `AGAIN_AFTER` | 4_000, 12_000, 40_000 | Milliseconds until a page asks again for a cover that didn't come. The last is longer than IGDB is left alone | trouble |
 
 ### `core/pictures/shelf.ts`
 

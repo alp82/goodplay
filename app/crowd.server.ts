@@ -2,6 +2,8 @@ import { data } from "react-router";
 import { networkOf } from "../core/accounts/index.ts";
 import { PICTURES } from "../core/pictures/address.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
+import { standInFor } from "./stand-in.server.ts";
+import { tally } from "./tally.server.ts";
 
 /** A page that isn't there by then is hardly coming, and trying again is quicker. */
 const LONGEST = 8_000;
@@ -155,13 +157,25 @@ function lineFor({ pathname, searchParams }: URL): Crowd {
   return pathname === "/account/list" || pathname.startsWith("/taste/") ? elsewhere : pages;
 }
 
+/** Whatever goes wrong with a picture, a browser gets something to draw. It keeps none of it, and neither does a proxy. */
+async function orStandIn(answer: Promise<Response>, size: string, gone: AbortSignal): Promise<Response> {
+  const status = await answer.then((response) => (response.ok ? response : response.status), (error: unknown) => {
+    if (!gone.aborted) tally.noteTurnedAway();
+    return error instanceof NoPlace ? error.status : 503;
+  });
+  if (typeof status !== "number") return status;
+  return new Response(standInFor(size), { status, headers: { "Content-Type": "image/png", "Cache-Control": "no-store", ...(status >= 429 && LATER) } });
+}
+
 /** Around every page and every answer. A monitor always gets in, because it asks about exactly this. */
 export async function inTurn(request: Request, make: () => Promise<Response>): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === "/health") return make();
   const network = networkOf(request.headers.get(NETWORK_HEADER));
+  const answer = lineFor(url).serve(HERE.test(network) ? null : network, make, request.signal);
+  if (url.pathname.startsWith(`${PICTURES}/`)) return orStandIn(answer, url.pathname.split("/")[2]!, request.signal);
   try {
-    return await lineFor(url).serve(HERE.test(network) ? null : network, make, request.signal);
+    return await answer;
   } catch (error) {
     if (error instanceof NoPlace) return new Response(FULL, { status: error.status, headers: FULL_HEADERS });
     throw error;

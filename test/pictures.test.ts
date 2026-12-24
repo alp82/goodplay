@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vit
 import { type Picture, readPicture } from "../core/pictures/address.ts";
 import { PictureClient } from "../core/pictures/client.ts";
 import { Pictures } from "../core/pictures/index.ts";
+import { systemClock } from "../core/limiter.ts";
 import { Shelf } from "../core/pictures/shelf.ts";
 import { type FakePictures, MADE_UP_BYTES, startFakePictures } from "../made-up/fake-pictures.ts";
 import { madeUpDatabase } from "./support/database.ts";
@@ -84,6 +85,86 @@ describe("a picture", () => {
   });
 });
 
+describe("one request that goes wrong", () => {
+  const said1 = "Pictures: 0 of 1 new ones for visitors didn't come from IGDB, and 1 only when it was asked again.";
+  test.each<[string, FakePictures["instead"]]>([
+    ["fails", { status: 502, times: 1 }],
+    ["loses its connection", { drops: true, times: 1 }],
+    ["brings something else", { body: "<html>Sorry</html>", times: 1 }],
+    ["takes too long", { after: 60_000, times: 1 }],
+  ])("because it %s isn't noticed by anybody who wants the picture at that moment", async (_what, instead) => {
+    igdb.instead = instead;
+    // The real clock has fractions of milliseconds, which not everything takes.
+    const pictures = open({ clock: systemClock });
+    const all = await Promise.all([pictures.get(cover), pictures.get(cover)]);
+    expect(all.map(({ is }) => is)).toEqual(["there", "there"]);
+    expect(igdb.asked).toHaveLength(2);
+    pictures.sayWhatFailed();
+    pictures.sayWhatFailed();
+    expect(said).toEqual([said1]);
+  });
+
+  test.each([[{ status: 429, wait: 90 }], [{ status: 403 }]])("isn't made again at once when IGDB refuses it: %j", async (instead) => {
+    igdb.instead = instead;
+    expect(await open().get(cover)).toEqual({ is: "later" });
+    expect(igdb.asked).toHaveLength(1);
+  });
+
+  test("is one of three at most, and the next visitor has us ask again", async () => {
+    igdb.instead = { drops: true, times: 3 };
+    const pictures = open();
+    expect(await pictures.get(cover)).toEqual({ is: "later" });
+    expect(igdb.asked).toHaveLength(3);
+    expect((await pictures.get(cover)).is).toBe("there");
+  });
+});
+
+describe("what we fetch for the planet", () => {
+  test("may fail as often as it likes, and visitors get theirs", async () => {
+    igdb.instead = { status: 500 };
+    const pictures = open();
+    for (const _ of Array(20)) expect(await pictures.get(other, "ourselves")).toEqual({ is: "later" });
+    // IGDB is soon left alone here, too.
+    expect(igdb.asked).toHaveLength(12);
+    igdb.instead = null;
+    expect((await pictures.get(cover)).is).toBe("there");
+    pictures.sayWhatFailed();
+    expect(said).toEqual(["Pictures: 0 of 1 new ones for visitors didn't come from IGDB, and 0 only when it was asked again. 20 of 20 for the planet didn't come."]);
+  });
+
+  test("waits while IGDB is away for visitors", async () => {
+    igdb.instead = { status: 500 };
+    const pictures = open();
+    for (const _ of Array(4)) await pictures.get(cover);
+    igdb.asked.length = 0;
+    expect(await pictures.get(other, "ourselves")).toEqual({ is: "later" });
+    expect(igdb.asked).toEqual([]);
+  });
+
+  test("leaves 800 of the saved requests to visitors", async () => {
+    const client = new PictureClient({ from: igdb.url, clock: { now: () => 0, sleep: () => new Promise(() => {}) } });
+    for (const _ of Array(300)) void client.bring(other, "ourselves");
+    await expect.poll(() => igdb.asked.length).toBe(200);
+    const all = await Promise.all(Array.from({ length: 800 }, () => client.bring(cover)));
+    expect(all.every(({ is }) => is === "there")).toBe(true);
+    expect(igdb.asked).toHaveLength(1_000);
+  });
+
+  test("keeps no visitor waiting who wants the same cover", async () => {
+    igdb.instead = { after: 60_000, times: 1 };
+    const pictures = open();
+    const planet = pictures.get(cover, "ourselves");
+    await expect.poll(() => igdb.asked.length).toBe(1);
+    const start = performance.now();
+    const visitor = pictures.get(cover);
+    // And the planet takes what is on its way for a visitor.
+    expect(pictures.get(cover, "ourselves")).toBe(visitor);
+    expect((await visitor).is).toBe("there");
+    expect(performance.now() - start).toBeLessThan(1_000);
+    expect((await planet).is).toBe("there");
+  });
+});
+
 describe("while IGDB is away", () => {
   test("what is on our disk still comes, however old, and IGDB is soon left alone", async () => {
     lay(cover, { sure: 400, asked: 400 });
@@ -91,7 +172,8 @@ describe("while IGDB is away", () => {
     const pictures = open();
     expect((await pictures.get(cover)).is).toBe("there");
     for (const _ of Array(30)) expect(await pictures.get(other)).toEqual({ is: "later" });
-    expect(igdb.asked).toHaveLength(4);
+    // Four pictures, each with three tries.
+    expect(igdb.asked).toHaveLength(12);
     expect(said).toEqual(["IGDB gives us no pictures. Those that we have go on."]);
     await pictures.askAgain();
     expect(onDisk()).toEqual([`cover_big/${cover.id}.jpg`]);
@@ -105,7 +187,7 @@ describe("while IGDB is away", () => {
     now += 31_000;
     igdb.instead = { status: 503, after: 20 };
     await Promise.all(Array.from({ length: 10 }, () => client.bring(cover)));
-    expect(igdb.asked).toHaveLength(5);
+    expect(igdb.asked).toHaveLength(13);
     now += 31_000;
     igdb.instead = null;
     expect((await client.bring(cover)).is).toBe("there");
@@ -117,7 +199,7 @@ describe("while IGDB is away", () => {
 test("a page full of new covers comes at once, and the whole catalog only at a polite pace", async () => {
   const clock = steppedClock();
   const client = new PictureClient({ from: igdb.url, clock });
-  const ask = (times: number) => Promise.all(Array.from({ length: times }, () => client.isThere(cover)));
+  const ask = (times: number) => Promise.all(Array.from({ length: times }, () => client.bring(cover)));
   await ask(1_000);
   expect(clock.now()).toBe(0);
   await ask(200);

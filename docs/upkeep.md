@@ -131,7 +131,10 @@ Covers and wide pictures come from the site itself. It fetches each one from IGD
 - **`GOODPLAY_PICTURES_GB` in `.env` is the most that they may take**, 5 without it. What nobody has asked for the longest goes first, and 2 GB of the disk stay free whatever happens. `GOODPLAY_PICTURES` names another folder.
 - **The folder can be deleted at any time**, also while the site runs. Everything in it comes again, so it is in no backup.
 - **It costs a page no time.** Measured on 23 December 2026 with the 51 covers of the start page: all of them are there after 0.1 s, after 0.3 s when IGDB has to be asked first, and it was 0.35 s when browsers asked IGDB themselves. The site hands out 6,000 a second.
-- **While IGDB is away** the pictures in it still come, and the others look like games without a cover.
+- **One request that fails isn't noticed.** The site asks up to three times within seven seconds. When a cover still doesn't come, the page shows it like a game without one, and asks again by itself after 4, 12 and 40 seconds.
+- **While IGDB is away** the pictures in it still come, and the others look like games without a cover. Before the scripts of a page run they are panels without initials: the failed answer is a small picture itself, because a browser draws a torn one for an answer without any. Nobody keeps that answer.
+- **What the planet fetches never takes a cover from a visitor.** Its failures are counted apart, and 800 of the 1,000 saved requests are only for visitors.
+- **The log says every ten minutes how many didn't come**, if any: `Pictures: 4 of 90 new ones for visitors didn't come from IGDB, and 7 only when it was asked again.` It never says which ones.
 - **A file's own two times say everything about it:** it was read last when somebody asked for it, and written last when IGDB still had it. After 25 days IGDB is asked again.
 
 ### Its planet

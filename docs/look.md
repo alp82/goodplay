@@ -256,6 +256,7 @@ Nothing on the wall moves when a cover arrives, because its place is known befor
 
 - **The wall loads what is in sight.** The light behind a cover has a picture only while it is on. With `background` on every cover, phones loaded 42 covers at the start instead of 15.
 - **The best picture that is there already holds the place** until the right one arrives. `coverArt` knows which one that is. So the biggest cover, a cover that flies to its page and the cards that fly past in "Pick one for me" are never empty when a smaller picture is there.
+- **No picture is ever torn.** Use `<Cover>`, or `<SmallCover>` where initials have no room, and never an `<img>` of your own. They show a panel when a cover doesn't come, and the cover once it does ([`arriving.ts`](../app/components/arriving.ts)).
 - **Only covers that have arrived fly past in "Pick one for me".** While there are fewer than three, the pick is dealt at once ([`app/wall/deck.ts`](../app/wall/deck.ts)).
 - **A stand-in for the typeface**, a system font made as wide as Mona Sans, keeps lines breaking in the same places. The widths are in the `@font-face` rules of `app.css`. Measure them again when the typeface or its widths change.
 

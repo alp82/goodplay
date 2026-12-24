@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router";
 import { VERDICTS } from "../../../core/taste/verdicts.ts";
 import { clearStep, sayOf, undo, useTaste } from "../../taste/store.ts";
 import { SAYS } from "../../taste/words.ts";
-import { coverAddress } from "../cover";
+import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import { askAbout, type Sayable, SayButtons, useAskedAbout } from "./say";
@@ -180,7 +180,7 @@ function Sheet() {
       {game && (
         <div className="say-panel">
           <div className="say-game">
-            {game.coverImageId && <img src={coverAddress(game.coverImageId)} alt="" width={48} height={64} />}
+            {game.coverImageId && <SmallCover imageId={game.coverImageId} width={48} height={64} />}
             <p>
               What do you think of <Name>{game.name}</Name>?
             </p>

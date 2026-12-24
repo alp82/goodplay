@@ -7,6 +7,7 @@ import type { ServerBuild } from "react-router";
 import { createServer } from "vite";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { serveSite } from "../app/serve.ts";
+import { standInFor } from "../app/stand-in.server.ts";
 import { type FakePictures, startFakePictures } from "../made-up/fake-pictures.ts";
 import { addressOfSite, madeUpDatabase } from "./support/database.ts";
 import { letGo } from "./support/pages.ts";
@@ -74,7 +75,9 @@ test("a picture that is asked for is new again, so that it stays", async () => {
 });
 
 test.each(["/pictures/cover_big/co999999.jpg", `/pictures/original/${ids[1]}.jpg`, "/pictures/cover_big/..%2f..%2fpackage.json", "/pictures/.coming/x", `/pictures/cover_big/${ids[1]}.jpg.jpg`, "/pictures/cover_big/"])("%s isn't there, and IGDB hears nothing of it", async (path) => {
-  expect((await get(path)).status).toBe(404);
+  const answer = await get(path);
+  expect(answer.status).toBe(404);
+  expect(answer.headers.get("cache-control") ?? "no-store").toBe("no-store");
   expect(igdb.asked).toEqual([]);
 });
 
@@ -97,10 +100,22 @@ test("while IGDB is slow, nobody's flood of new pictures holds up a page or a pi
   expect(new Set(await flood)).toEqual(new Set([200]));
 }, 30_000);
 
-test("a picture that IGDB doesn't give us now isn't remembered as missing", async () => {
+/** Its bytes, to compare them. */
+const drawn = async (answer: Response) => Buffer.from(await answer.arrayBuffer());
+
+test("a request that fails at IGDB isn't noticed", async () => {
+  igdb.instead = { drops: true, times: 1 };
+  expect((await get(`/pictures/1080p/${ids[1]}.jpg`)).status).toBe(200);
+  expect(igdb.asked).toHaveLength(2);
+});
+
+test("a picture that IGDB doesn't give us now isn't remembered as missing, and a browser gets something to draw", async () => {
   igdb.instead = { status: 500 };
   const answer = await get(`/pictures/cover_big_2x/${ids[1]}.jpg`);
-  expect([answer.status, answer.headers.get("cache-control"), answer.headers.get("retry-after")]).toEqual([503, "no-store", "5"]);
+  expect([answer.status, answer.headers.get("cache-control"), answer.headers.get("retry-after"), answer.headers.get("content-type")]).toEqual([503, "no-store", "5", "image/png"]);
+  expect(await drawn(answer)).toEqual(standInFor("cover_big_2x"));
+  const unknown = await get("/pictures/cover_big/co999999.jpg");
+  expect([unknown.status, unknown.headers.get("cache-control"), await drawn(unknown)]).toEqual([404, "no-store", standInFor("cover_big")]);
   igdb.instead = null;
   expect((await get(`/pictures/cover_big_2x/${ids[1]}.jpg`)).status).toBe(200);
 });

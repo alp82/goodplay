@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import { type Side, withSide } from "../../core/catalog/query.ts";
 import type { loader } from "../routes/games-named";
-import { coverAddress } from "./cover";
+import { SmallCover } from "./cover";
 import { useAnswer } from "./feel/use-answer.ts";
 import { Icon } from "./icons";
 import { Name } from "./name";
@@ -29,7 +29,7 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
           {games.map((game) => (
             <li key={game.id}>
               <Link to={withSide(gamePath(game), side)} onMouseDown={keepFocus}>
-                <span className="found-cover">{game.coverImageId && <img src={coverAddress(game.coverImageId)} alt="" width={36} height={48} />}</span>
+                <span className="found-cover">{game.coverImageId && <SmallCover imageId={game.coverImageId} width={36} height={48} />}</span>
                 <span className="found-text">
                   <b>
                     <Name>{game.name}</Name> {game.releaseYear && <i>{game.releaseYear}</i>}

@@ -1,7 +1,8 @@
-import { type CSSProperties, useCallback, useState } from "react";
-import { COVER_SIZES, COVER_WIDTHS, type CoverSize, pictureAddress } from "../../core/pictures/address.ts";
+import { type ComponentProps, type CSSProperties, type ReactNode, useCallback } from "react";
+import { COVER_SIZES, COVER_WIDTHS, type CoverSize, PANEL } from "../../core/pictures/address.ts";
+import { addressOf, useArriving } from "./arriving.ts";
 
-export const coverAddress = (imageId: string, size: CoverSize = "cover_big"): string => pictureAddress(imageId, size);
+export const coverAddress = (imageId: string, size: CoverSize = "cover_big"): string => addressOf(imageId, size);
 
 /** Which pictures of each cover have arrived during this visit. Stays empty on the server. */
 const arrived = new Map<string, Set<CoverSize>>();
@@ -39,42 +40,36 @@ interface CoverProps {
   lit?: boolean;
 }
 
-/** A cover, or a panel with the game's initials when it has none or the picture doesn't load. */
-export function Cover({ imageId, name, sizes, first = false, lit = false }: CoverProps) {
-  const [state, setState] = useState<"shown" | "waiting" | "failed">("shown");
+/** A cover, or a panel with the game's initials when it has none or the picture doesn't come. */
+export function Cover({ imageId, name, ...rest }: CoverProps) {
+  const panel = (
+    <span className="cover cover-missing">
+      <span aria-hidden="true">{initials(name)}</span>
+      <small aria-hidden="true">No cover</small>
+    </span>
+  );
+  return imageId ? <Arriving imageId={imageId} panel={panel} {...rest} /> : panel;
+}
+
+const allSizes = (imageId: string) => COVER_SIZES.map((size) => `${coverAddress(imageId, size)} ${COVER_WIDTHS[size]}w`).join(", ");
+
+function Arriving({ imageId, panel, sizes, first = false, lit = false }: Omit<CoverProps, "imageId" | "name"> & { imageId: string; panel: ReactNode }) {
+  const choose = useCallback((id: string) => ({ sizes, srcset: allSizes(id), src: coverAddress(id) }), [sizes]);
   const arrive = useCallback(
     (image: HTMLImageElement) => {
-      remember(imageId!, sizeOf(image));
-      if (lit) remember(imageId!, "cover_big");
+      remember(imageId, sizeOf(image));
+      if (lit) remember(imageId, "cover_big");
     },
     [imageId, lit],
   );
-  // The server can't know whether a picture is there already. Only one that isn't fades in.
-  const check = useCallback(
-    (image: HTMLImageElement | null) => {
-      if (!image) return;
-      if (!image.complete) setState((before) => (before === "shown" ? "waiting" : before));
-      else if (image.naturalWidth === 0) setState("failed");
-      else arrive(image);
-    },
-    [arrive],
-  );
-
-  if (!imageId || state === "failed") {
-    return (
-      <span className="cover cover-missing">
-        <span aria-hidden="true">{initials(name)}</span>
-        <small aria-hidden="true">No cover</small>
-      </span>
-    );
-  }
+  const { state, on } = useArriving(imageId, choose, arrive);
+  if (state === "failed") return panel;
   return (
     <span className="cover">
       <img
-        ref={check}
         data-state={state}
         src={coverAddress(imageId)}
-        srcSet={COVER_SIZES.map((size) => `${coverAddress(imageId, size)} ${COVER_WIDTHS[size]}w`).join(", ")}
+        srcSet={allSizes(imageId)}
         sizes={sizes}
         width={264}
         height={352}
@@ -82,14 +77,17 @@ export function Cover({ imageId, name, sizes, first = false, lit = false }: Cove
         alt=""
         loading={first ? "eager" : "lazy"}
         decoding="async"
-        onLoad={(event) => {
-          arrive(event.currentTarget);
-          setState("shown");
-        }}
-        onError={() => setState("failed")}
+        {...on}
       />
     </span>
   );
+}
+
+const smallest = (imageId: string) => ({ src: coverAddress(imageId) });
+/** A cover that is too small for initials, or that stands beside others. Where it doesn't come its place stays, in the color of a game without one. */
+export function SmallCover({ imageId, alt = "", ...rest }: { imageId: string } & Omit<ComponentProps<"img">, "src" | "srcSet" | "ref" | "onLoad" | "onError">) {
+  const { state, on } = useArriving(imageId, smallest);
+  return <img {...rest} src={state === "failed" ? PANEL : coverAddress(imageId)} alt={alt} {...on} />;
 }
 
 /** "The Legend of Zelda" gives LZ. Small words say nothing about a game. */

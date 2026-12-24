@@ -1,5 +1,5 @@
 import type { GameCard } from "../../core/catalog/search.ts";
-import { pictureAddress } from "../../core/pictures/address.ts";
+import { addressOf } from "../components/arriving.ts";
 import { Cards } from "./cards.ts";
 import { Globe } from "./globe.ts";
 import { dot, type Ground, halfOf, pointOf, readGround } from "./ground.ts";
@@ -35,7 +35,7 @@ export async function startPlanet({ file, sky }: { file: string; sky: HTMLElemen
   });
   globe.imageOf = (index) => {
     const image = cards.get(index)?.coverImageId;
-    return image ? pictureAddress(image, "cover_big") : null;
+    return image ? addressOf(image, "cover_big") : null;
   };
   cards.onCome = () => {
     if (shown >= 0) onShow(cards.get(shown));
@@ -57,7 +57,7 @@ function newCanvas(): HTMLCanvasElement {
 function hangingOf(globe: Globe, index: number, card: GameCard): Hanging {
   const { x, y } = globe.screen(pointOf(globe.land, index), 0.01);
   const tall = globe.tallOf(index);
-  return { image: card.coverImageId ? pictureAddress(card.coverImageId, "cover_big") : "", left: x - tall * 0.375, top: y - tall / 2, width: tall * 0.75 };
+  return { image: card.coverImageId ? addressOf(card.coverImageId, "cover_big") : "", left: x - tall * 0.375, top: y - tall / 2, width: tall * 0.75 };
 }
 
 /** With more than this somebody has asked for a kind of game, and sees where on the planet those are. */

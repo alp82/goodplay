@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import { NETWORK_HEADER } from "../app/account/network.ts";
 import { Crowd, inTurn } from "../app/crowd.server.ts";
+import { standInFor } from "../app/stand-in.server.ts";
+import { tally } from "../app/tally.server.ts";
 
 const refused = (status: number) => ({ type: "DataWithResponseInit", init: { status, headers: { "Retry-After": "5" } } });
 /** An answer that is there when the test says so. */
@@ -90,4 +92,17 @@ test("who is turned away gets a small page that leads back, and a monitor is alw
   expect(await (await ask("/games?q=ash", async () => new Response("found"))).text()).toBe("found");
   slow.done();
   await Promise.all(busy);
+});
+
+/** Its bytes, to compare them. */
+const drawn = async (answer: Response) => Buffer.from(await answer.arrayBuffer());
+
+test("a picture that waited too long, or for which there is no place, gets something to draw that nobody keeps", async () => {
+  tally.take();
+  const ask = (path: string, make: () => Promise<Response>, signal?: AbortSignal) => inTurn(new Request(`https://goodplay.example${path}`, { headers: { [NETWORK_HEADER]: "203.0.113.9" }, signal: signal ?? null }), make);
+  const never = () => new Promise<Response>(() => {});
+  for (const _ of Array(300)) void ask("/pictures/cover_big/co1.jpg", never);
+  const answer = await ask("/pictures/cover_big/co2.jpg", never);
+  expect([answer.status, answer.headers.get("cache-control"), answer.headers.get("content-type"), await drawn(answer)]).toEqual([429, "no-store", "image/png", standInFor("cover_big")]);
+  expect(tally.take()).toContain("1 waited too long here");
 });

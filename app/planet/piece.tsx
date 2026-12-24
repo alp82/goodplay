@@ -2,9 +2,9 @@ import { type CSSProperties, type RefObject, useEffect, useRef, useState } from 
 import { Link } from "react-router";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { withSide } from "../../core/catalog/query.ts";
-import { pictureAddress } from "../../core/pictures/address.ts";
 import { planetFile } from "../../core/planet/address.ts";
 import type { Around } from "../../core/planet/sheets.ts";
+import { SmallCover } from "../components/cover";
 import { useSide } from "../components/side";
 import { markOpened } from "../wall/opening.ts";
 import { bring } from "./bring.ts";
@@ -28,7 +28,7 @@ export function Piece({ game, region, on }: { game: Pick<GameCard, "id" | "cover
         <span className="piece-window" aria-hidden="true">
           {around && <Ball around={around} />}
           <span ref={own} className="piece-own">
-            {game.coverImageId && <img className="cover" src={pictureAddress(game.coverImageId, "cover_big")} alt="" loading="lazy" />}
+            {game.coverImageId && <SmallCover className="cover" imageId={game.coverImageId} loading="lazy" />}
           </span>
         </span>
         <strong>{region ?? "All games"}</strong>

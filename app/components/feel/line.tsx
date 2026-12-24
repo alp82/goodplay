@@ -5,7 +5,7 @@ import { type Side, withSide } from "../../../core/catalog/query.ts";
 import type { GameCard } from "../../../core/catalog/search.ts";
 import { areaOf } from "../../feel/areas.ts";
 import { type Amount, type Labels, leadIn, scaleOf, type Wish, wishText, wordFor } from "../../feel/query.ts";
-import { coverAddress } from "../cover";
+import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import { colorOf } from "./area";
@@ -119,7 +119,7 @@ export function LineGame({ game, lead, after, side, onDrop }: LineGameProps) {
     <li ref={box as RefObject<HTMLLIElement>} className="line-word line-game" data-flow={game.id} style={{ "--area": "var(--ink)" } as CSSProperties}>
       <span className="line-lead">{lead} </span>
       <button type="button" className="line-grip" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} data-stop="">
-        {game.coverImageId && <img src={coverAddress(game.coverImageId)} alt="" />}
+        {game.coverImageId && <SmallCover imageId={game.coverImageId} />}
         <span className="line-own">
           <Name>{game.name}</Name>
         </span>

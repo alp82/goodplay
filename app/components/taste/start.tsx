@@ -9,7 +9,7 @@ import { SAYS, togetherText } from "../../taste/words.ts";
 import { EASE_IN_OUT, EASE_OUT } from "../../wall/motion.ts";
 import { moveByKey } from "../../wall/navigate.ts";
 import { isLong } from "../../wall/caption.ts";
-import { Cover, coverAddress, coverArt } from "../cover";
+import { Cover, coverAddress, coverArt, SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import { Pixels } from "../pixels";
@@ -201,7 +201,7 @@ function Dock({ ref, loved, no, portrait, canUndo, onNo, onward, onDone }: DockP
         {Array.from({ length: Math.max(ENOUGH_LOVED, Math.min(ON_THE_DOCK, loved.length)) }, (_, at) => {
           const id = loved.slice(-ON_THE_DOCK)[at];
           const cover = id === undefined ? null : coversSeen.get(id);
-          return <span key={id ?? `free ${at}`}>{cover && <img src={coverAddress(cover)} alt="" />}</span>;
+          return <span key={id ?? `free ${at}`}>{cover && <SmallCover imageId={cover} />}</span>;
         })}
         {loved.length > 0 && <Pixels key={loved.length} effect="love" />}
       </span>

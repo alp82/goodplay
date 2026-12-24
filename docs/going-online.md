@@ -169,7 +169,7 @@ And with two cores, on the site itself:
 | has 200 connections from one network that ask for one page after the other | 24 wait, and two are served at a time | 0.02 to 0.8 s |
 | asks for 300 pictures at once that we don't have yet, for as long as they like | 1,000 are fetched, and 20 a second after that | 0.01 to 0.06 s |
 | asks for 300 pictures at once that nobody has | 840 times a second "not found", and IGDB hears nothing of it | 0.03 to 0.24 s |
-| isn't there, and it is IGDB | after 5 seconds its pictures are missing, and those that we have go on | 0.01 to 0.08 s |
+| isn't there, and it is IGDB | after 7 seconds at most its pictures are missing, and those that we have go on | 0.01 to 0.08 s |
 
 The limits are in [`app/crowd.server.ts`](../app/crowd.server.ts), [`app/calculating/ask.server.ts`](../app/calculating/ask.server.ts) and [`app/serve.ts`](../app/serve.ts).
 

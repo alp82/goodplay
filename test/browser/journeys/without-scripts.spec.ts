@@ -42,3 +42,13 @@ journey("without scripts the page about somebody's own games leads to one that w
   await page.getByRole("link", { name: "Find by feel" }).last().click();
   await shows(page, "What do you feel like playing?");
 });
+
+journey("without scripts a cover that doesn't come is an empty panel and no torn picture", ["games"], async ({ page, trouble }) => {
+  trouble.expect(/\/pictures\/.*503/, /Failed to load resource/);
+  // Our own server answers here, and nobody gives it a picture.
+  await page.context().unrouteAll();
+  await page.goto("/games");
+  const cover = covers(page).first().locator("img");
+  // A browser gives a torn picture no width.
+  await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+});

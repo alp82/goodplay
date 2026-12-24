@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import { withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
-import { pictureAddress } from "../../core/pictures/address.ts";
+import { addressOf } from "../components/arriving.ts";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
 import { Score } from "../components/score";
@@ -104,7 +104,7 @@ export function Stage({ data, list }: { data: PlanetData; list: RefObject<HTMLEl
     const [box, image] = [stage.current!, at.data.from?.image];
     if (spot?.search === at.search) {
       if (spot.opened?.image) hang(ghost.current!, spot.opened);
-    } else if (at.data.from && image) hang(ghost.current!, hangingInMiddle(box, roomBeside(box, box.nextElementSibling as HTMLElement), { image: pictureAddress(image, "cover_big"), tall: at.data.from.tall }));
+    } else if (at.data.from && image) hang(ghost.current!, hangingInMiddle(box, roomBeside(box, box.nextElementSibling as HTMLElement), { image: addressOf(image, "cover_big"), tall: at.data.from.tall }));
   }, []);
 
   useEffect(() => {
@@ -145,7 +145,7 @@ export function Stage({ data, list }: { data: PlanetData; list: RefObject<HTMLEl
     <div className="planet" ref={stage}>
       <div className="planet-window" ref={window} />
       <div className="planet-names" ref={sky} aria-hidden="true" />
-      <img className="planet-ghost" ref={ghost} alt="" />
+      <img className="planet-ghost" ref={ghost} alt="" onError={({ currentTarget }) => (currentTarget.style.visibility = "hidden")} />
       <div className="planet-plate" data-on={shown ? "" : undefined} aria-live="polite">
         {shown && (
           <>

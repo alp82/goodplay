@@ -2,7 +2,7 @@ import { readPicture } from "../../../core/pictures/address.ts";
 
 /** A cover or a wide picture in colors that follow from its address, so that the same game always has the same one. Null where our server has no picture either. */
 export function pictureFor(address: string): string | null {
-  const [size, file] = address.split("/").slice(-2);
+  const [size, file] = address.replace(/\?.*/, "").split("/").slice(-2);
   const id = readPicture(size!, file!)?.id;
   if (!id) return null;
   const number = [...id].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)!) % 360, 7);

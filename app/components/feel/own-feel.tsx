@@ -6,7 +6,7 @@ import { AREA } from "../../feel/areas.ts";
 import type { OwnArea, OwnWord } from "../../feel/own-areas.server.ts";
 import { EMPTY_MIX, mixPath } from "../../feel/query.ts";
 import type { loader } from "../../routes/feel-games";
-import { coverAddress } from "../cover";
+import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { useSide } from "../side";
 import { colorOf, Sign } from "./area";
@@ -109,7 +109,7 @@ function Shared({ word, without, side }: { word: OwnWord; without: number; side:
             <li key={place} style={{ "--index": place } as CSSProperties}>
               {game && (
                 <Link to={withSide(gamePath(game), side)} title={game.name} data-stop="">
-                  <img src={coverAddress(game.coverImageId)} alt={game.name} width={132} height={176} />
+                  <SmallCover imageId={game.coverImageId} alt={game.name} width={132} height={176} />
                 </Link>
               )}
             </li>

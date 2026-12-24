@@ -2,7 +2,7 @@ import { type CSSProperties, Fragment, useState } from "react";
 import type { Portrait, SmallGame, TasteWord } from "../../taste/answers.server.ts";
 import { turnWord, useTaste } from "../../taste/store.ts";
 import { tasteName } from "../../taste/words.ts";
-import { coverAddress } from "../cover";
+import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 
 /** So many covers stand in a row on a tile, and so many rows a tile has at most: fewer when it shares the column with others. */
@@ -89,7 +89,7 @@ function Tile({ words, games, loved, rows, pressed, onPress }: TileProps) {
     <>
       <span className="taste-covers" style={{ "--rows": full } as CSSProperties}>
         {covers.map(({ id, coverImageId }) => (
-          <img key={id} src={coverAddress(coverImageId!)} alt="" />
+          <SmallCover key={id} imageId={coverImageId!} />
         ))}
       </span>
       {(first || pressed !== undefined) && (

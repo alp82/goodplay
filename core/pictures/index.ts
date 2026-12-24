@@ -4,8 +4,10 @@ import { logFailure, logLine } from "../log.ts";
 import { COVER_SIZES, type Picture, pictureAddress, SCENE_SIZES } from "./address.ts";
 import { PictureClient } from "./client.ts";
 import { type Kept, Shelf } from "./shelf.ts";
+import { type For, Tally } from "./tally.ts";
 
 export { noteAsked } from "./shelf.ts";
+export { Tally };
 
 const [HOUR, DAY] = [60 * 60_000, 24 * 60 * 60_000];
 /** Bytes that stay free for the database and everybody else on the same disk, whatever the limit says. */
@@ -14,6 +16,8 @@ const LEAVE_FREE = 2_000_000_000;
 const STAYS = 0.9;
 /** A picture that was removed or replaced leaves IGDB's own server after 30 days, and ours goes no later. This leaves some days in which it or we can be away. */
 const ASK_AGAIN_AFTER = 25 * DAY;
+/** So often the log says how many pictures didn't come, if any. */
+const SAY_AFTER = 10 * 60_000;
 /** Milliseconds between two such questions. The full folder of a small server is through in a few hours, and nobody notices. */
 const PAUSE = 250;
 const TOGETHER = 100;
@@ -36,6 +40,7 @@ interface Options {
   from?: string | undefined;
   clock?: Clock;
   log?: (line: string) => void;
+  tally?: Tally;
 }
 
 /**
@@ -50,7 +55,8 @@ export class Pictures {
   readonly #most: number;
   readonly #clock: Clock;
   readonly #log: (line: string) => void;
-  readonly #coming = new Map<string, Promise<Found>>();
+  readonly #tally: Tally;
+  readonly #coming = new Map<string, { who: For; found: Promise<Found> }>();
   /** Until when IGDB isn't asked again for a picture that it doesn't have. */
   readonly #gone = new Map<string, number>();
   #bytes = 0;
@@ -60,22 +66,31 @@ export class Pictures {
   #asking: Promise<void> | null = null;
   #complainedAt = -Infinity;
 
-  constructor({ sql, folder, most, from, clock = systemClock, log = logLine }: Options) {
+  constructor({ sql, folder, most, from, clock = systemClock, log = logLine, tally = new Tally() }: Options) {
     this.#sql = sql;
     this.#shelf = new Shelf(folder);
-    this.#igdb = new PictureClient({ from, clock, log });
+    this.#igdb = new PictureClient({ from, clock, log, tally });
     this.#most = most;
     this.#allowed = most;
     this.#clock = clock;
     this.#log = log;
+    this.#tally = tally;
   }
 
-  /** Whoever wants the same picture at the same moment waits for the same request. */
-  get(picture: Picture): Promise<Found> {
+  /**
+   * Whoever wants the same picture at the same moment waits for the same
+   * request. Only a visitor never waits for one that we make for ourselves,
+   * because that one lets everybody else go first.
+   */
+  get(picture: Picture, who: For = "visitor"): Promise<Found> {
     const name = nameOf(picture);
-    const coming = this.#coming.get(name) ?? this.#find(picture, name).finally(() => this.#coming.delete(name));
-    this.#coming.set(name, coming);
-    return coming;
+    const coming = this.#coming.get(name);
+    if (coming && (coming.who === "visitor" || who === "ourselves")) return coming.found;
+    const found = this.#find(picture, name, who).finally(() => {
+      if (this.#coming.get(name)?.found === found) this.#coming.delete(name);
+    });
+    this.#coming.set(name, { who, found });
+    return found;
   }
 
   /** Whether it is ours already, so that nobody has to be asked. */
@@ -83,12 +98,12 @@ export class Pictures {
     return this.#shelf.has(picture);
   }
 
-  async #find(picture: Picture, name: string): Promise<Found> {
+  async #find(picture: Picture, name: string, who: For): Promise<Found> {
     const kept = await this.#shelf.read(picture);
     if (kept) return { is: "there", bytes: kept };
     if ((this.#gone.get(name) ?? 0) > this.#clock.now()) return { is: "none" };
     if ((await namedOf(this.#sql, [picture])).length === 0) return { is: "none" };
-    const answer = await this.#igdb.bring(picture);
+    const answer = await this.#igdb.bring(picture, who);
     if (answer.is === "away") return { is: "later" };
     if (answer.is === "gone") {
       this.#noteGone(name);
@@ -122,6 +137,13 @@ export class Pictures {
     const look = () => void this.makeRoom().then(() => this.askAgain());
     look();
     setInterval(look, HOUR).unref();
+    setInterval(() => this.sayWhatFailed(), SAY_AFTER).unref();
+  }
+
+  /** One line for all of them, and none when all have come. */
+  sayWhatFailed(): void {
+    const line = this.#tally.take();
+    if (line) this.#log(line);
   }
 
   /** What nobody has asked for the longest goes first. */

@@ -4,7 +4,7 @@ import type { Answers } from "../../routes/taste";
 import { askOnce } from "../../taste/ask.ts";
 import { useTaste } from "../../taste/store.ts";
 import { SAYS } from "../../taste/words.ts";
-import { coverAddress } from "../cover";
+import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
 import type { Sayable } from "./say";
@@ -102,7 +102,7 @@ export function FindGame({ onPick }: { onPick: (game: Sayable) => void }) {
                   onClick={() => take(game)}
                   data-stop=""
                 >
-                  <span className="found-cover">{game.coverImageId && <img src={coverAddress(game.coverImageId)} alt="" width={36} height={48} />}</span>
+                  <span className="found-cover">{game.coverImageId && <SmallCover imageId={game.coverImageId} width={36} height={48} />}</span>
                   <span className="found-text">
                     {(said || !game.known) && <small>{said ? `you said: ${SAYS[said].text.toLowerCase()}` : "nobody has described it yet"}</small>}
                     <b>

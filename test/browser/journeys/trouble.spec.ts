@@ -1,3 +1,4 @@
+import { PANEL } from "../../../core/pictures/address.ts";
 import { covers, expect, holdBack, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 const field = (page: Page) => page.getByRole("textbox", { name: /a feeling/i });
@@ -123,4 +124,31 @@ journey("covers that never arrive leave the names", ["games", "game"], async ({ 
   const name = await cover.locator(".game-name").getAttribute("title");
   await cover.getByRole("link").click();
   await shows(page, name!);
+});
+
+/** What the server says while IGDB doesn't give it a picture. */
+const NOT_NOW = { status: 503, contentType: "image/png", headers: { "Cache-Control": "no-store" }, body: Buffer.from(PANEL.split(",")[1]!, "base64") };
+
+journey("a cover that doesn't come leaves the initials, and comes later by itself", ["for-you"], async ({ page, trouble }) => {
+  trouble.expect(/\/pictures\/.*503/, /Failed to load resource/);
+  await page.route(/\/pictures\/[^?]+$/, (route) => route.fulfill(NOT_NOW));
+  await open(page, "/for-you");
+  const table = page.getByRole("list", { name: "Games to say something about" });
+  await expect(table.locator(".cover-missing").first()).toBeVisible();
+  await expect(table.locator(".cover img")).toHaveCount(0);
+  await expect(table.locator(".cover img").first()).toHaveJSProperty("complete", true, { timeout: 15_000 });
+  // The small one on the dock comes from where the large one was found.
+  await table.locator(".tile:has(.cover img)").first().click();
+  await expect(page.locator(".dock-covers img")).toHaveAttribute("src", /again=1/);
+});
+
+journey("a small cover that never arrives keeps its place without a torn picture", ["for-you"], async ({ page, trouble }) => {
+  trouble.expect(/\/pictures\//, /Failed to load resource/);
+  await page.route("**/pictures/**", (route) => route.abort("failed"));
+  await open(page, "/for-you");
+  await page.getByRole("textbox", { name: "The name of a game" }).fill("tide");
+  const small = page.locator(".found-cover img").first();
+  await expect(small).toHaveAttribute("src", /^data:image/);
+  await expect(small).toHaveJSProperty("complete", true);
+  expect(await small.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 });
