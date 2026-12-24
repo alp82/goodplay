@@ -1,8 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { readCatalogQuery, readSide, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED } from "../../core/taste/verdicts.ts";
-import { AllGroups, Group } from "../components/feel/all-words";
+import { AllGroups, Group, WordList } from "../components/feel/all-words";
 import { Answer } from "../components/feel/answer";
 import { FeelLine } from "../components/feel/feel-line";
 import { watchTouch } from "../components/feel/flow";
@@ -36,8 +36,6 @@ import type { Route } from "./+types/feel";
 import "../feel.css";
 import "../line.css";
 import "../word-planet.css";
-
-const WordList = lazy(() => import("../components/feel/word-list"));
 
 const NOTHING: Omit<FeelAnswer, "more" | "less" | "never"> = { games: [], ideas: [], like: [], labels: {}, total: 0, pageCount: 0, searched: 0 };
 

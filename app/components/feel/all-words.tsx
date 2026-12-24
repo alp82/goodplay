@@ -1,11 +1,12 @@
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { type CSSProperties, lazy, type MouseEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { type Side, withSide } from "../../../core/catalog/query.ts";
-import { GROUPS, groupPath, LOOK, type Place, PLACES, wordPath } from "../../word-planet/groups.ts";
+import { GROUPS, groupPath, LOOK, type Place, PLACES, slugOf, wordPath } from "../../word-planet/groups.ts";
+import type * as Words from "../../word-planet/words.ts";
 import { staysHere } from "./press.ts";
 
 /** An area of the planet with its sign, in its color. */
-export const AreaName = ({ area, children }: { area: Place; children?: ReactNode }) => (
+const AreaName = ({ area, children }: { area: Place; children?: ReactNode }) => (
   <>
     <svg className="icon sign" viewBox="0 0 24 24" aria-hidden="true">
       <path d={LOOK[area].sign} />
@@ -13,10 +14,10 @@ export const AreaName = ({ area, children }: { area: Place; children?: ReactNode
     {children ?? LOOK[area].name}
   </>
 );
-export const inColor = (area: Place) => ({ "--area": LOOK[area].color }) as CSSProperties;
+const inColor = (area: Place) => ({ "--area": LOOK[area].color }) as CSSProperties;
 
 /** Plain links, because there are many. A press on one stays on this page, where the planet flies there. */
-export function PlaceLinks({ className, label, children }: { className: string; label: string; children: ReactNode }) {
+function PlaceLinks({ className, label, children }: { className: string; label: string; children: ReactNode }) {
   const navigate = useNavigate();
   const press = (event: MouseEvent<HTMLElement>) => {
     const link = (event.target as Element).closest("a");
@@ -74,3 +75,31 @@ export function Group({ group: { name, area, words }, side }: { group: GroupShow
     </div>
   );
 }
+
+function Folded({ side, words: { LANDS, ROUND_OF_WORDS } }: { side: Side; words: typeof Words }) {
+  return (
+    <PlaceLinks className="words" label="Words">
+      {PLACES.map((area) => (
+        <details key={area} name="area" style={inColor(area)}>
+          <summary><AreaName area={area} /></summary>
+          {LANDS.filter((land) => land.area === area).map(({ name, from, to }) => (
+            <section key={name}>
+              <h3 id={slugOf(name)}>{name}</h3>
+              <ul aria-labelledby={slugOf(name)}>
+                {ROUND_OF_WORDS.slice(from, to).map(({ slug, text, isFirst }) => (
+                  <li key={slug}><a href={withSide(wordPath([slug]), side)} data-first={isFirst || undefined}>{text}</a></li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </details>
+      ))}
+    </PlaceLinks>
+  );
+}
+
+/** All words, folded by area. It stands in the place of the planet where that can't show itself. Only the words come later, because a part with components would bring the styles of the page a second time. */
+export const WordList = lazy(async () => {
+  const words = await import("../../word-planet/words.ts");
+  return { default: ({ side }: { side: Side }) => <Folded side={side} words={words} /> };
+});
