@@ -79,7 +79,7 @@ export class Keying {
     const { approach, heard, round, sky } = this.#parts;
     const { to } = approach.zoom;
     if (sky.enter()) return;
-    if (sky.opened.is || to > 7.5) {
+    if (sky.opened.hasHand || to > 7.5) {
       // Whoever comes from the mouse first sees what is lit.
       if (wasOn && this.lit) heard.onGame(this.lit);
     } else if (to > 4.4) approach.visit(round.center, now);
@@ -90,7 +90,7 @@ export class Keying {
   tick(now: number, since: number): boolean {
     const { round, approach: { zoom }, spin } = this.#parts;
     if (this.#keys.goes !== 0 && !this.#isBusy()) this.asks(this.#keys.goes, true, now);
-    const isOn = this.isOn && !spin.isRunning && !this.#parts.sky.opened.is;
+    const isOn = this.isOn && !spin.isRunning && !this.#parts.sky.opened.hasHand;
     round.litArea = isOn && zoom.to < 1 ? round.areas.findIndex(({ to }) => round.center < to) : -1;
     round.litLand = isOn && zoom.level === 1 ? round.landAt[round.center]! : -1;
     round.litWord = isOn && zoom.level > 1 ? round.center : -1;
@@ -107,7 +107,7 @@ export class Keying {
   }
   #found(): Hit | null {
     const { play, round, side, sky, approach: { zoom } } = this.#parts;
-    if (sky.opened.is) return sky.opened.coverAt(this.#row);
+    if (sky.opened.hasHand) return sky.opened.coverAt(this.#row);
     if (zoom.at <= Math.max(OPEN + 0.2, this.nearWall)) return null;
     if (side) return play.hit(side.spotOf(1, this.#row - 1));
     const rows = round.rowsOf(round.center);

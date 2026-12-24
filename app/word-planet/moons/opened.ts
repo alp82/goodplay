@@ -71,6 +71,10 @@ export class Opened {
   get isIn(): boolean {
     return this.is && this.way.to > 0.5;
   }
+  /** Whether a hand up there means its wall. On the way home it stands in the sky again before it has come to rest. */
+  get hasHand(): boolean {
+    return this.isIn || this.m > 0.4;
+  }
   /** 0 in the sky, 2 before the wall. */
   get m(): number {
     return this.is ? clamp(this.way.at, 0, 1) * 2 : 0;

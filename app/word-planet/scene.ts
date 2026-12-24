@@ -144,7 +144,7 @@ export class Scene {
     this.#touched();
     this.#keying.isOn = false;
     if (!asked) return;
-    if (asked.what === "side") return this.#turning.swipe(asked.by, at.y < this.#horizon(at.x) || sky.opened.is, now);
+    if (asked.what === "side") return this.#turning.swipe(asked.by, at.y < this.#horizon(at.x) || sky.opened.hasHand, now);
     if (asked.what === "pinch") return this.pinch(asked.by, at);
     if (asked.what === "step") {
       const gap = now - this.#stepped;
@@ -152,7 +152,7 @@ export class Scene {
       if (!sky.asks(asked.by, { isOn: asked.isOn, at, now, gap })) approach.asks(asked.by, asked.isOn, at, now);
       return;
     }
-    if (sky.opened.is) return;
+    if (sky.opened.hasHand) return;
     const isGoing = zoom.isAway && Math.sign(zoom.to - zoom.at) === Math.sign(asked.by);
     if (!isGoing && !(asked.by > 0 && zoom.isLast)) zoom.lean(asked.by);
   }
@@ -165,7 +165,7 @@ export class Scene {
   pinched(isBegin: boolean): void {
     this.#isPinching = isBegin;
     if (isBegin) return;
-    if (this.#parts.sky.opened.is) this.#parts.sky.opened.way.rest();
+    if (this.#parts.sky.opened.hasHand) this.#parts.sky.opened.way.rest();
     else this.#parts.approach.pinched(performance.now());
   }
 
@@ -195,7 +195,7 @@ export class Scene {
     const { play, approach: { zoom }, spin, sky } = this.#parts;
     const { way } = sky.opened;
     if (play.hints.speaks) return null;
-    const isStill = !zoom.isMoving && !spin.isRunning && !this.#hand.isHeld && !(sky.opened.is && way.isMoving);
+    const isStill = !zoom.isMoving && !spin.isRunning && !this.#hand.isHeld && !(sky.opened.hasHand && way.isMoving);
     if (this.#keying.isOn) return isStill || zoom.at > this.#keying.nearWall || sky.opened.isIn ? this.#keying.lit : null;
     return isStill ? this.#hand.meant() : null;
   }

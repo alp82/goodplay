@@ -22,7 +22,7 @@ export function waysOf(parts: Parts, leans: Leans): Way[] {
   const waits = sky.waiting;
   if (waits) return [{ kind: "keep", isShort: true, isOnCovers: true, color, long: waits.r * 4, paths: [around(waits)], move: () => {} }];
   const nearer = sky.opened.isIn ? inMoon(parts, color) : side ? onPhone(parts, side, { color, leans }) : onPlanet(parts, { color, leans });
-  const moons = sky.opened.is || approach.zoom.to > OPEN ? [] : ofMoons(parts);
+  const moons = sky.opened.hasHand || approach.zoom.to > OPEN ? [] : ofMoons(parts);
   // The die hops by itself. Where nothing may move, light lies under it.
   const under: Path = (t, out) => put(out, die.x + (t - 0.5) * die.r * 5, die.y + die.r * 1.25);
   return [...nearer, ...moons, { kind: "throw", color, long: 200, paths: play.calm ? [under] : [], move: (x) => (die.poke = x) }];

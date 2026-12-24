@@ -64,11 +64,11 @@ export class Sky {
   }
   /** On a phone moons can be reached while one of them is open. */
   get #isInReach(): boolean {
-    return !this.opened.is || this.#play.isPhone;
+    return !this.opened.hasHand || this.#play.isPhone;
   }
   /** The echo of a word that somebody could catch now. */
   get waiting(): Orb | null {
-    return this.opened.is ? null : this.#echo.place;
+    return this.opened.hasHand ? null : this.#echo.place;
   }
   get isHeld(): boolean {
     return this.#held !== null;
@@ -95,7 +95,7 @@ export class Sky {
   down(at: Point, now: number): boolean {
     const base = { from: at, moon: null, isWhole: false, wasOne: false, isName: false, grip: null, hit: null, hasMoved: false };
     this.#over = [];
-    if (!this.opened.is && this.#echo.isAt(at)) {
+    if (!this.opened.hasHand && this.#echo.isAt(at)) {
       this.#echo.isHeld = true;
       this.#held = { ...base, what: "echo" };
       return true;
@@ -106,7 +106,7 @@ export class Sky {
       this.#held = { ...base, what: "moon", moon, isName, isWhole: isWhole && this.#isMiddle(moon, at), wasOne: moon.with.size > 0 };
       return true;
     }
-    if (!this.opened.is) return false;
+    if (!this.opened.hasHand) return false;
     this.#held = { ...base, what: "wall", hit: this.#play.hit(at), grip: new Grip(this.opened.wall.wheel, { ring: 0, turn: this.#along(at), now, far: (x) => (x * 1000) / this.#across }) };
     return true;
   }
@@ -206,7 +206,7 @@ export class Sky {
   /** Whether a mouse points at something up here. */
   hover(at: Point): boolean {
     this.#over = [];
-    if (!this.opened.is && this.#echo.isAt(at)) return true;
+    if (!this.opened.hasHand && this.#echo.isAt(at)) return true;
     const own = this.#isInReach ? this.#under(at) : null;
     if (own) this.#over = own.isWhole || own.moon.with.size === 0 ? [own.moon, ...own.moon.with] : [own.moon];
     return own !== null;
@@ -217,7 +217,7 @@ export class Sky {
 
   // --- Nearer and further. False: that isn't about the sky.
   asks(by: 1 | -1, { isOn, at, now, gap }: { isOn: boolean; at: Point | null; now: number; gap: number }): boolean {
-    if (this.opened.is) {
+    if (this.opened.hasHand) {
       this.opened.asks(by, { now, gap, isOn });
       return true;
     }
@@ -228,14 +228,14 @@ export class Sky {
     return true;
   }
   pinch(by: number): boolean {
-    if (!this.opened.is) return false;
+    if (!this.opened.hasHand) return false;
     this.opened.way.pinch(by);
     return true;
   }
   /** Out of the moon that is open, or two that have only just met are two again. */
   back(): boolean {
     if (this.opened.isIn) this.opened.close();
-    else if (!this.opened.is) {
+    else if (!this.opened.hasHand) {
       const own = this.#fresh;
       if (own) this.moons.merge.part(own.list.at(-1)!.own);
       return own !== undefined;
@@ -244,7 +244,7 @@ export class Sky {
   }
   /** Takes what waits, or goes into what has only just met. */
   enter(): boolean {
-    if (this.opened.is) return false;
+    if (this.opened.hasHand) return false;
     if (this.#echo.waits) return this.#catches(false) !== null;
     const own = this.#fresh;
     if (own) this.opened.open(own.list.map(({ own: moon }) => moon));
@@ -345,7 +345,7 @@ export class Sky {
     const { opened } = this;
     const { m } = opened;
     const { calm, isPhone } = this.#play;
-    this.#echo.draw(now, since, { to, isAside: opened.is || isRolling });
+    this.#echo.draw(now, since, { to, isAside: opened.hasHand || isRolling });
     opened.draw(now, since, false);
     const sway = calm ? 0 : Math.sin(now / 9000) * 0.55 * (isPhone ? 1 : 1 - smooth(0, 1, m));
     this.#worlds.draw({ now, place: opened.camera(now), opened: isPhone ? [] : opened.list, fade: 1 - smooth(0.02, 0.32, m), sway });

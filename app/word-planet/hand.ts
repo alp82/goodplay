@@ -152,10 +152,10 @@ export class Hand {
       round.point(-1, now);
       return heard.onCursor("pointer");
     }
-    const below = die.isOver || sky.opened.is ? null : round.under(at);
+    const below = die.isOver || sky.opened.hasHand ? null : round.under(at);
     this.#marks(below);
     round.point(below?.what === "word" ? below.k : -1, now);
-    heard.onCursor(die.isOver || below || (approach.zoom.at > 1.9 || sky.opened.is) && play.hit(at) ? "pointer" : "grab");
+    heard.onCursor(die.isOver || below || (approach.zoom.at > 1.9 || sky.opened.hasHand) && play.hit(at) ? "pointer" : "grab");
   }
   #marks(below: Under): void {
     const { round } = this.#parts;
@@ -180,7 +180,7 @@ export class Hand {
     const { play: { pointer }, play, round, walls, approach, spin, sky } = this.#parts;
     if (!pointer || spin.die.isAt(pointer) || sky.isMeant) return null;
     const isFast = (speed: number, size: number) => Math.abs(speed) * size > 90;
-    if (sky.opened.is) return sky.opened.m > 1.8 && !isFast(sky.opened.wall.wheel.speed, round.across) ? play.hit(pointer) : null;
+    if (sky.opened.hasHand) return sky.opened.m > 1.8 && !isFast(sky.opened.wall.wheel.speed, round.across) ? play.hit(pointer) : null;
     const { wheel } = round;
     if (approach.zoom.at < 1.9 || isFast(wheel.speed, wheel.rings[0]!.size) || (approach.isOnWall && isFast(walls.center.wheel.speed, round.across))) return null;
     return round.under(pointer) ? null : play.hit(pointer);
