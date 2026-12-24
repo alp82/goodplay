@@ -1,8 +1,7 @@
 import type { Sight } from "../../moments.ts";
-import { LANDS } from "../../words.ts";
 import { COLUMNS, OPEN } from "../../groups.ts";
 import type { Pass } from "../../paint/glass.ts";
-import type { Bring } from "../later.ts";
+import type { Kit } from "../later.ts";
 import type { Moving } from "../moving.ts";
 import { Cast } from "./cast.ts";
 import { Sheets, sheetOf } from "./sheets.ts";
@@ -16,13 +15,15 @@ const RESTED = 300;
 
 /** The signs of the groups. Each group has one, and it is there where groups and words are. */
 export class Signs {
+  readonly #lands: Kit["lands"];
   readonly #sheets: Sheets;
   readonly #cast: Cast;
   #stage: SkySign | SideSign | null = null;
   #rested = 0;
   #group = "";
 
-  constructor(bring: Bring) {
+  constructor({ bring, lands }: Kit) {
+    this.#lands = lands;
     this.#sheets = new Sheets(bring);
     this.#cast = new Cast(this.#sheets);
   }
@@ -42,21 +43,20 @@ export class Signs {
   #asks({ group, rests, since, scale }: Sight, { runs }: Moving): void {
     this.#rested = group === this.#group && Math.abs(runs) < 40 * scale ? this.#rested + since : 0;
     this.#group = group;
-    const here = LANDS.findIndex(({ name }) => name === group);
+    const here = this.#lands.findIndex(({ name }) => name === group);
     const isResting = this.#rested > RESTED;
     if (isResting) for (const by of [1, -1]) this.#ask(here + by);
     else if (Math.abs(runs) > 20) for (const by of [2, 1]) this.#ask(here - by * Math.sign(runs));
-    if (Math.abs(runs) > FAR * scale) this.#ask(landAt(rests));
+    if (Math.abs(runs) > FAR * scale) this.#ask(this.#landAt(rests));
     this.#ask(here);
   }
   #ask(land: number): void {
-    const name = sheetOf(LANDS.at(land % LANDS.length)?.name ?? "");
+    const name = sheetOf(this.#lands.at(land % this.#lands.length)?.name ?? "");
     if (name) this.#sheets.ask(name);
   }
-}
-
-const WORDS = LANDS.at(-1)!.to;
-function landAt(at: number): number {
-  const word = ((Math.round(at) % WORDS) + WORDS) % WORDS;
-  return LANDS.findIndex(({ to }) => word < to);
+  #landAt(at: number): number {
+    const words = this.#lands.at(-1)!.to;
+    const word = ((Math.round(at) % words) + words) % words;
+    return this.#lands.findIndex(({ to }) => word < to);
+  }
 }

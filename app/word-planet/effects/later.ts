@@ -1,13 +1,15 @@
 import { bring } from "../../planet/bring.ts";
 import type { Moments } from "../moments.ts";
+import { LANDS } from "../words.ts";
 
 /** So long after the planet's first picture they are fetched, in milliseconds. */
 const LATER = 250;
 
 /** What brings the effects. The page hands it over: an import that waits would lead from here to the page's root, and bring its styles along a second time. */
-export type Effects = () => Promise<{ playEffects(moments: Moments, bring: Bring): () => void }>;
-/** How they fetch a file. They get it from here: if they imported it themselves, each page would load one more file at first. */
-export type Bring = typeof bring;
+export type Effects = () => Promise<{ playEffects(moments: Moments, kit: Kit): () => void }>;
+/** What the planet has at hand anyway: how a file is fetched, and its groups. If the effects imported them, other pages would have to load more at first. */
+const KIT = { bring, lands: LANDS };
+export type Kit = typeof KIT;
 
 /** Brings the effects once the planet is there. When they don't come nothing is missing. */
 export function playLater(moments: Moments, effects: Effects): () => void {
@@ -15,7 +17,7 @@ export function playLater(moments: Moments, effects: Effects): () => void {
   let stops = (): void => {};
   const asks = setTimeout(() => {
     effects().then(({ playEffects }) => {
-      if (isHere) stops = playEffects(moments, bring);
+      if (isHere) stops = playEffects(moments, KIT);
     }, () => {});
   }, LATER);
   return () => {

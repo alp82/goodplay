@@ -2,7 +2,7 @@ import type { Place } from "../../groups.ts";
 import type { Pass } from "../../paint/glass.ts";
 import { makeProgram, type Program } from "../../paint/programs.ts";
 import { INKS } from "../colors.ts";
-import type { Bring } from "../later.ts";
+import type { Kit } from "../later.ts";
 import list from "./sheets.json";
 
 /** What a sign does: it comes, stays, goes, and rushes past when the wheel is quick. */
@@ -70,9 +70,9 @@ export class Sheets implements Pass {
   readonly #gone: WebGLTexture[] = [];
   readonly #pictures: Picture[] = [];
   #made: { program: Program; shape: WebGLVertexArrayObject } | null = null;
-  readonly #bring: Bring;
+  readonly #bring: Kit["bring"];
 
-  constructor(bring: Bring) {
+  constructor(bring: Kit["bring"]) {
     this.#bring = bring;
   }
 
