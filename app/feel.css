@@ -28,7 +28,7 @@
 
 /* The line */
 
-.line {
+.sentence {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -37,10 +37,6 @@
   font-size: 1.5rem;
   line-height: 44px;
   letter-spacing: -0.02em;
-}
-/* "Start over" stands at the end of what it clears. */
-.seek:not([data-empty]) .line {
-  padding-right: 134px;
 }
 .line-word {
   position: relative;
@@ -131,6 +127,11 @@
   white-space: nowrap;
   animation: line-menu 150ms var(--ease-out);
   transform-origin: 40px 0;
+}
+.line-menu[data-up] {
+  top: auto;
+  bottom: calc(100% + 4px);
+  transform-origin: 40px 100%;
 }
 @keyframes line-menu {
   from {
@@ -275,11 +276,6 @@
 }
 .seek .among {
   margin: 0;
-}
-.seek-again {
-  position: absolute;
-  top: 7px;
-  right: 0;
 }
 
 .ideas {
@@ -650,13 +646,10 @@
     height: 48px;
     padding: 0 16px;
   }
-  .line {
+  .sentence {
     min-height: 40px;
     font-size: 1.25rem;
     line-height: 40px;
-  }
-  .seek:not([data-empty]) .line {
-    padding-right: 0;
   }
   .line-own {
     text-underline-offset: 4px;
@@ -702,9 +695,6 @@
   }
   .seek-rest {
     display: contents;
-  }
-  .seek-again {
-    position: static;
   }
   /* What is chosen shows without pushing, and what is chosen most seldom comes last. */
   .seek-below :is([data-active], [aria-pressed="true"]) {
