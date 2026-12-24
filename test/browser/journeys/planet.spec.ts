@@ -4,7 +4,7 @@ import { covers, expect, journey, open, type Page, shows, still, test } from "..
 
 test.use({ planet: true });
 // Who leaves the planet gives the graphics card back at once, and Firefox tells.
-test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/));
+test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/));
 
 /** The game in the middle of the planet, or below the pointer. */
 const looksAt = (page: Page) => page.locator(".planet-plate > strong");

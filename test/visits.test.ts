@@ -62,7 +62,7 @@ async function browserOn(path: string) {
 }
 
 describe("what leaves the browser", () => {
-  test.each(["/games?q=secret", "/feel?words=secret", "/feel?q=secret", "/feel?lots=feel.fear&perhaps=secret"])("has no search on %s", async (path) => {
+  test.each(["/games?q=secret", "/feel?lots=feel.fear&words=secret", "/feel?lots=feel.fear&q=secret", "/feel?lots=feel.fear&perhaps=secret"])("has no search on %s", async (path) => {
     const { says, sent } = await browserOn(path);
     await says("pageview");
     expect(sent).toEqual([{ to: `${API}track`, body: {

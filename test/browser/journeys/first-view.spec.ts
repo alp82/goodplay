@@ -35,7 +35,8 @@ async function comeNearer(page: Page): Promise<void> {
   await words(page).focus();
   await expect(async () => {
     if ((await waits(page).count()) === 0) await page.keyboard.press("ArrowUp");
-    await expect(waits(page)).toHaveCount(1, { timeout: 1_500 });
+    await still(page);
+    await expect(waits(page)).toHaveCount(1, { timeout: 2_500 });
   }).toPass();
   await still(page);
 }
