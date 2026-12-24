@@ -80,7 +80,7 @@ The same as step 4, with these differences:
 
 All of it can wait: until then people sign in with Steam.
 
-- **Google:** add `https://goodplay.gg/sign-in/callback/google` to [your client](https://console.cloud.google.com/auth/clients), under "Authorized redirect URIs".
+- **Google:** add `https://goodplay.gg/sign-in/callback/google` to [your client](https://console.cloud.google.com/auth/clients), under "Authorized redirect URIs". Then press "Publish app" under [Audience](https://console.cloud.google.com/auth/audience): while it says "Testing", only the people on its test list can sign in.
 - **Discord:** add `https://goodplay.gg/sign-in/callback/discord` to [your application](https://discord.com/developers/applications), under "OAuth2", "Redirects".
 - **Mail:** at your mail service, add the domain, and at your DNS the records for SPF and DKIM that it names. Without them the mails end up as spam.
 
