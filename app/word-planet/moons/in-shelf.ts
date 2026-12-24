@@ -2,8 +2,8 @@ import { drawWall } from "../draw-side-covers.ts";
 import { colorOf } from "../draw-words.ts";
 import { WALL } from "../groups.ts";
 import { between, type Look } from "../look.ts";
-import { clamp, type Hit, type Play, smooth } from "../play.ts";
-import { mix, type Side } from "../side.ts";
+import { clamp, type Hit, mix, type Play, smooth } from "../play.ts";
+import type { Side } from "../side.ts";
 import type { Wall } from "../walls.ts";
 import type { Orb } from "./moon.ts";
 import type { Inside, Opening } from "./opened.ts";
@@ -63,7 +63,8 @@ export class InShelf implements Opening {
     const seen = smooth(1.25, 1.9, m);
     if (seen === 0) return;
     const { text, scale: s } = this.#side;
-    for (const { word, text: line, x, y, size } of text.foot(list.map(({ word }) => word))) this.#play.glass.say(line, x, y + (1 - seen) * 30 * s, size, { alpha: seen, color: colorOf(word.area) });
+    const lines = text.foot(list.map(({ word }) => word));
+    for (const line of lines) this.#play.glass.say(line.text, line.x, line.y + (1 - seen) * 30 * s, line.size, { alpha: seen, color: colorOf(line.word.area) });
   }
   coverAt(row: number): Hit | null {
     return this.#play.hit(this.#side.spotOf(1, row - 1));

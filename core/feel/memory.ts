@@ -5,6 +5,8 @@ import { type Commonness, countAspects } from "./commonness.ts";
 import { type Fingerprint, Fingerprints } from "./fingerprints.ts";
 import { Likeness } from "./likeness.ts";
 
+export { type Fingerprints, FULL, UNKNOWN } from "./fingerprints.ts";
+
 /** All fingerprints, ready to compare. */
 export interface Feel {
   prints: Fingerprints;
@@ -73,8 +75,9 @@ export async function readPrints(sql: Database): Promise<Fingerprints | null> {
 export async function stampOfPrints(sql: Database): Promise<string | null> {
   const version = await versionToUse(sql);
   if (version === null) return null;
-  const [found] = await sql<{ games: number; last: string }[]>`select count(*)::int as games, coalesce(max(calculated_at)::text, '') as last from fingerprints where version = ${version}`;
-  return `${version} ${found!.games} ${found!.last}`;
+  const found = await sql<{ games: number; last: string }[]>`select count(*)::int as games, coalesce(max(calculated_at)::text, '') as last from fingerprints where version = ${version}`;
+  const { games, last } = found[0]!;
+  return `${version} ${games} ${last}`;
 }
 
 /** The same without waiting. Right after the start there is nothing yet, and it begins to read. */

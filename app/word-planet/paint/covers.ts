@@ -44,8 +44,6 @@ export class Covers {
   #next = 0;
   #batches = { small: 0, large: 0 };
   readonly #left = new Map<number, { left: number }>();
-  /** Those that didn't come, by their shelf. */
-  readonly #none = new Map<Shelf, Set<number>>();
   readonly #wanted = new Map<number, number>();
   readonly #seen = new Map<number, number>();
   readonly #came: Came[] = [];
@@ -65,7 +63,6 @@ export class Covers {
     this.middle = sheets(MIDDLE, isSmall ? 3 : 6);
     this.sharp = single(264, 352, isSmall ? 90 : 240);
     this.large = single(528, 704, isSmall ? 10 : 40);
-    for (const shelf of [this.small, this.middle, this.sharp, this.large]) this.#none.set(shelf, new Set());
     this.#workers = Array.from({ length: 3 }, () => new Worker(new URL("./unpack.worker.ts", import.meta.url), { type: "module" }));
     for (const worker of this.#workers) worker.onmessage = ({ data }: MessageEvent<Came>) => this.#hears(data);
   }
@@ -128,7 +125,12 @@ export class Covers {
   }
 
   #lacks(shelf: Shelf, game: number): boolean {
-    return !shelf.kept.has(game) && !this.#none.get(shelf)!.has(game);
+    return !shelf.kept.has(game) && !shelf.none.has(game);
+  }
+
+  /** Whether somebody has seen it for longer than that by now. */
+  #staysFor(game: number, time: number): boolean {
+    return this.#now - (this.#seen.get(game) ?? this.#now) > time;
   }
 
   #askSmall(): void {
@@ -155,11 +157,11 @@ export class Covers {
   /** The largest ones first, and only what stays in sight for more than a blink. */
   #askLarge(): void {
     if (this.#batches.large >= LARGE_ONES || this.#came.length > 12) return;
-    const games = [...this.#wanted].filter(([game, sees]) => sees > NEXT.middle && this.#games.images[game] !== undefined && this.#now - this.#seen.get(game)! > STAYS).toSorted((a, b) => b[1] - a[1]);
+    const games = [...this.#wanted].filter(([game, sees]) => sees > NEXT.middle && this.#games.images[game] !== undefined && this.#staysFor(game, STAYS)).toSorted((a, b) => b[1] - a[1]);
     for (const [game, sees] of games) {
       if (this.#batches.large >= LARGE_ONES) return;
       if (this.#lacks(this.sharp, game)) this.#fetch(this.sharp, game, "cover_big");
-      else if (sees > NEXT.sharp && this.#now - this.#seen.get(game)! > STAYS_LONG && this.#lacks(this.large, game)) this.#fetch(this.large, game, "cover_big_2x");
+      else if (sees > NEXT.sharp && this.#staysFor(game, STAYS_LONG) && this.#lacks(this.large, game)) this.#fetch(this.large, game, "cover_big_2x");
     }
   }
 
@@ -198,13 +200,13 @@ export class Covers {
   }
 
   #put({ key, levels }: Came): void {
-    const { shelf, game } = this.#way.get(key)!;
+    const way = this.#way.get(key);
+    if (!way) return;
+    const { shelf, game } = way;
     this.#way.delete(key);
-    if (!levels) {
-      this.#none.get(shelf)!.add(game);
-      return shelf.give(game);
-    }
-    const kept = shelf.kept.get(game)!;
+    if (!levels) return shelf.give(game);
+    const kept = shelf.kept.get(game);
+    if (!kept) return;
     const gl = this.#gl;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, shelf.texture);

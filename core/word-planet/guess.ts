@@ -1,4 +1,4 @@
-import { type Fingerprints, FULL, UNKNOWN } from "../feel/fingerprints.ts";
+import { type Fingerprints, FULL, UNKNOWN } from "../feel/memory.ts";
 
 /** Two aspects that go together more than this say the same, and one must not be guessed from the other. */
 const THE_SAME = 0.7;

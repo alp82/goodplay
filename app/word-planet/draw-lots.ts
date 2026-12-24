@@ -2,7 +2,7 @@ import { type Block, LOT, type OnFace } from "./columns.ts";
 import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import { clamp, smooth } from "./play.ts";
-import type { Round } from "./round.ts";
+import type { Peek, Round } from "./round.ts";
 
 /** The narrow tower of a word, while many of them stand side by side: the best game below, and four small ones on it. In widths of its room. */
 export const TOWER: { x: number; y: number; w: number }[] = [{ x: 0, y: 0, w: 0.84 }, { x: -0.215, y: 1.15, w: 0.405 }, { x: -0.215, y: 1.72, w: 0.405 }, { x: 0.215, y: 1.15, w: 0.405 }, { x: 0.215, y: 1.72, w: 0.405 }];
@@ -109,7 +109,8 @@ function drawOne(round: Round, { k, rank, down, lot }: OnFace, place: Place, { v
   if (x < -wide || y < -wide || x > play.wide + wide || y > play.deep + wide) return;
   const land = round.landAt[k]!;
   const look = { turn: all, alpha: seen, light: lightOf(round, { land, turn, down, risen }), shadow: 0.2 + 0.7 * risen, blur: round.moved, secret: secretOf(round, k) };
-  if (lot >= 0 && round.peeks.has(land)) return drawPeek(round, { k, lot, land }, { x, y, wide, now }, look);
+  const peek = lot >= 0 ? round.peeks.get(land) : undefined;
+  if (peek) return drawPeek(round, { k, lot, land, peek }, { x, y, wide, now }, look);
   const game = round.games(k)[rank];
   if (game !== undefined) play.put(game, x, y, wide, look);
 }
@@ -128,9 +129,8 @@ function lightOf(round: Round, { land, turn, down, risen }: { land: number; turn
 }
 
 /** Under the hand a word already shows its games on the edge of its group. */
-function drawPeek(round: Round, { k, lot, land }: { k: number; lot: number; land: number }, { x, y, wide, now }: { x: number; y: number; wide: number; now: number }, look: CoverLook): void {
+function drawPeek(round: Round, { k, lot, land, peek }: { k: number; lot: number; land: number; peek: Peek }, { x, y, wide, now }: { x: number; y: number; wide: number; now: number }, look: CoverLook): void {
   const { play } = round;
-  const peek = round.peeks.get(land)!;
   const own = round.games(k)[0]!;
   const t = play.calm ? 1 : clamp((now - peek.since - lot * 14) / 170, 0, 1);
   const of = (word: number) => (word < 0 ? own : (round.games(word)[lot] ?? own));

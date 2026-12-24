@@ -76,7 +76,7 @@ export class Letters {
         }
       }
       if (!isSpace) {
-        glyphs.push(this.#at.get(known)!);
+        glyphs.push(this.#at.get(known) ?? 0);
         before.push(k);
       }
       last = isSpace ? "" : known;

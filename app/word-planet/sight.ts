@@ -1,6 +1,6 @@
 import type { Sight } from "./moments.ts";
 import type { Parts } from "./parts.ts";
-import { HEAD } from "./side.ts";
+import { HEAD } from "./sizes.ts";
 
 /** What effects see of this picture. */
 export function sightOf({ play, round, side, approach: { zoom }, sky }: Parts, drawn: Pick<Sight, "now" | "since" | "covers" | "labels" | "isHeld">): Sight {

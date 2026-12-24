@@ -2,8 +2,9 @@ import type { OnFace } from "./columns.ts";
 import { partOf, secretOf } from "./draw-lots.ts";
 import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { CoverLook } from "./paint/looks.ts";
-import { clamp, smooth } from "./play.ts";
-import { ACROSS, mix, ON_EDGE, type Side, SMALL } from "./side.ts";
+import { clamp, mix, smooth } from "./play.ts";
+import type { Side } from "./side.ts";
+import { ACROSS, ON_EDGE, SMALL } from "./sizes.ts";
 
 const [ONE, BOTH] = [[1], [-1, 1]];
 /** On the way to the rows the first cover of a word comes, and then those behind it. */

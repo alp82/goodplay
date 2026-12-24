@@ -40,6 +40,20 @@ const REST = 700;
 /** On a phone the wall of a moon counts as this level, which is that of an open word. */
 const MOON_LEVEL = 3;
 
+/** What somebody asked for, and where they were before. */
+interface Asked {
+  place: Place | null;
+  at: Word[];
+  group: Land | null;
+}
+/** With which word the planet begins, and from which height. */
+function beginsAt({ calm, isPhone }: Play, { place, at, group }: Asked): { start: number; from: number } {
+  const word = at[0] ?? wordAt(place?.word ?? START) ?? wordAt(START);
+  const start = group ? middleOf(group) : (word?.at ?? 0);
+  if (at.length > 0 || group) return { start, from: at.length === 1 ? OPEN : COLUMNS };
+  return { start, from: place?.z ?? (calm && !isPhone ? COLUMNS : 0) };
+}
+
 const middleOf = ({ from, to }: Land): number => Math.floor((from + to - 1) / 2);
 const keyOf = (words: Word[]): string => words.map(({ at }) => at).join();
 
@@ -63,15 +77,13 @@ export class Scene {
   /** What the page and whoever listens know already. */
   readonly #said = { open: "", offer: "", text: "", level: -1 };
 
-  constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, isStill, button }: { place: Place | null; at: Word[]; group: Land | null; isStill: boolean; button: HTMLButtonElement }) {
-    const word = at[0] ?? wordAt(place?.word ?? START) ?? wordAt(START);
-    const start = group ? middleOf(group) : (word?.at ?? 0);
+  constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, isStill, button }: Asked & { isStill: boolean; button: HTMLButtonElement }) {
+    const { start, from } = beginsAt(play, { place, at, group });
     const side = play.isPhone ? new Side(play, start) : null;
     const round = side ?? new Round(play, start);
     round.settle(round.at(0));
     const [spin, walls] = [new Spin(play, round), new Walls(play, round)];
     const isNew = at.length === 0 && !place && !group;
-    const from = at.length === 1 ? OPEN : at.length > 1 || group ? COLUMNS : (place?.z ?? (play.calm && !play.isPhone ? COLUMNS : 0));
     const approach = new Approach({ play, round, spin, walls }, from);
     const sky = new Sky(play, round, approach.give);
     this.#parts = { play, heard, round, side, spin, walls, approach, sky };
@@ -244,7 +256,7 @@ export class Scene {
     sky.tick(now, since, this.#isPinching);
     spin.light.begin();
     const isMoving = zoom.isMoving || (sky.opened.is && sky.opened.way.isMoving);
-    if (this.#wasMoving && !isMoving && play.pointer && !this.#hand.isHeld && !this.#keying.isOn) this.#hand.hover(play.pointer, now);
+    if (this.#wasMoving && !isMoving) this.#rests(now);
     this.#wasMoving = isMoving;
     round.give = sky.opened.is ? 0 : approach.give.at;
     round.settle(sky.look(round.at(Math.max(0, zoom.at + approach.lean))));
@@ -258,6 +270,11 @@ export class Scene {
       if (this.#turning.isOnWheels) this.#turning.lowers(now);
     }
     this.#rolls(now, since);
+  }
+  /** What lies under a mouse now, after the way there. */
+  #rests(now: number): void {
+    const { pointer } = this.#parts.play;
+    if (pointer && !this.#hand.isHeld && !this.#keying.isOn) this.#hand.hover(pointer, now);
   }
   #rolls(now: number, since: number): void {
     const { play, round, approach: { zoom }, spin, walls, sky } = this.#parts;

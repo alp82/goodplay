@@ -1,0 +1,231 @@
+import { type Block, type Column, type Laid, layColumns, type OnFace } from "./columns.ts";
+import { LOOK, OPEN, type Place } from "./groups.ts";
+import type { Look } from "./look.ts";
+import { Opening } from "./opening.ts";
+import { clamp, type Play, type Point } from "./play.ts";
+import { plain, type Ring, uneven, Wheel } from "./wheel.ts";
+import { LANDS, ROUND_OF_WORDS, type Word } from "./words.ts";
+
+export interface Spot extends Point {
+  turn: number;
+}
+/** One of the parts of a wheel: where its middle is along the wheel, and how long it is. */
+export interface Part {
+  middle: number;
+  long: number;
+}
+
+/** Where everything stands: the round of all words, how long it is, and what lies where on it from the height that one sees it from. */
+export class Places {
+  readonly play: Play;
+  readonly words: Word[] = ROUND_OF_WORDS;
+  readonly n = ROUND_OF_WORDS.length;
+  readonly blocks: Block[] = [];
+  /** The group of each word. */
+  readonly landAt: Uint8Array;
+  readonly areas: { what: Place; from: number; to: number; start: number; long: number }[] = [];
+  readonly wheel: Wheel;
+  /** The place of each word in its column. */
+  cells: Column[] = [];
+  /** How long all columns are together. */
+  #span = 1;
+  /** Which of the covers on the edge of its group each word has, or -1. */
+  lotOf: Int16Array = new Int16Array(0);
+  /** Where covers lie on the face of the whole planet. */
+  face: OnFace[] = [];
+  #laidFor = "";
+  look: Look;
+  readonly landParts: Part[];
+  readonly areaParts: Part[];
+  readonly #games: (number[] | undefined)[] = [];
+  readonly tower = new Opening();
+
+  constructor(play: Play, start = 0) {
+    this.play = play;
+    this.landAt = new Uint8Array(this.n);
+    const landParts: Part[] = [];
+    const areaParts: Part[] = [];
+    const add = (parts: Part[], long: number) => parts.push({ middle: endOf(parts) + long / 2, long });
+    for (const [index, land] of LANDS.entries()) {
+      this.blocks.push({ land, start: 0, long: 1, lots: [] });
+      this.landAt.fill(index, land.from, land.to);
+      const last = this.areas.at(-1);
+      if (last?.what === land.area) last.to = land.to;
+      else this.areas.push({ what: land.area, from: land.from, to: land.to, start: 0, long: 0 });
+      add(landParts, Math.max(play.glass.measure(land.name, 22) + 64, Math.min(560, (land.to - land.from) * 7.5)));
+    }
+    for (const { what } of this.areas) add(areaParts, play.glass.measure(LOOK[what].name, 19) + 128);
+    [this.landParts, this.areaParts] = [landParts, areaParts];
+    const long = ({ long: own }: Part) => own;
+    const rings: Ring[] = [
+      { ...plain(1), of: (at) => this.unit(at), back: (unit) => this.back(unit) },
+      uneven(this.blocks.map(({ land }) => land.to), 1, landParts.map(long)),
+      uneven(this.areas.map(({ to }) => to), 1, areaParts.map(long)),
+    ];
+    this.wheel = new Wheel(start, rings, { calm: play.calm });
+    // Before anything has a place, everything stands on the wheels.
+    this.look = { z: OPEN, x: 0, y: 0, r: 1, front: 0, long: 1, row: 1, s: 1, word: { deep: 0, size: 0 }, lands: [0, 0], areas: [0, 0] };
+  }
+
+  /** The best games of a word, by its place here. */
+  games(k: number): number[] {
+    return (this.#games[k] ??= this.play.book.best(this.words[k]!.at));
+  }
+
+  /** Everything that depends on the size of the window. */
+  lay(): void {
+    const { play } = this;
+    const key = `${play.wide} ${play.tall}`;
+    if (this.#laidFor === key) return;
+    this.#laidFor = key;
+    const { span, cells, face, lotOf } = this.laid();
+    [this.#span, this.cells, this.face, this.lotOf] = [span, cells, face, lotOf];
+    for (const area of this.areas) {
+      const [first, last] = [this.blocks[this.landAt[area.from]!]!, this.blocks[this.landAt[area.to - 1]!]!];
+      [area.start, area.long] = [first.start, last.start + last.long - first.start];
+    }
+  }
+  protected laid(): Laid {
+    return layColumns(this);
+  }
+  get span(): number {
+    return this.#span;
+  }
+  /** How large everything is, against the window that it was drawn for. */
+  get scale(): number {
+    const { wide, tall } = this.play;
+    return clamp(Math.min(wide / 1650, tall / 800), 0.6, 1.6);
+  }
+  /** A window that is so low has room for two games above each other. */
+  get isLow(): boolean {
+    return this.play.tall < 480;
+  }
+  /** How much higher the window is than the one that all of this was drawn for. */
+  get high(): number {
+    return clamp(this.play.tall / 800 / this.scale, 1, 1.45);
+  }
+
+  // --- Where on the round something is.
+  /** How far one word is from the next along the edge, in pixels. */
+  get pitch(): number {
+    return this.look.long / this.n;
+  }
+  /** From a place between words to one along the columns. */
+  along(at: number): number {
+    const rounds = Math.floor((at + 0.5) / this.n);
+    const rest = at + 0.5 - rounds * this.n;
+    const { land: { from, to }, start, long } = this.blocks[this.landAt[Math.min(this.n - 1, Math.floor(rest))]!]!;
+    return rounds * this.#span + start + ((rest - from) / (to - from)) * long;
+  }
+  /** And back. */
+  atAlong(x: number): number {
+    const rounds = Math.floor(x / this.#span);
+    const rest = x - rounds * this.#span;
+    const { land: { from, to }, start, long } = this.#blockAt(rest, (block) => block.start);
+    return rounds * this.n + from + ((rest - start) / long) * (to - from) - 0.5;
+  }
+  #blockAt(rest: number, begins: (block: Block) => number): Block {
+    let [low, high] = [0, this.blocks.length];
+    while (high - low > 1) {
+      const middle = (low + high) >> 1;
+      if (begins(this.blocks[middle]!) <= rest) low = middle;
+      else high = middle;
+    }
+    return this.blocks[low]!;
+  }
+  /** In words, but as far apart as they are seen now. */
+  unit(at: number): number {
+    const { row } = this.look;
+    return row === 1 ? at : ((1 - row) * this.n * this.along(at)) / this.#span + row * (at + 0.5) - 0.5;
+  }
+  back(unit: number): number {
+    const { row } = this.look;
+    if (row === 1) return unit;
+    if (row === 0) return this.atAlong(((unit + 0.5) / this.n) * this.#span);
+    const rounds = Math.floor((unit + 0.5) / this.n);
+    const rest = unit + 0.5 - rounds * this.n;
+    const begins = ({ start, land }: Block) => ((1 - row) * this.n * start) / this.#span + row * land.from;
+    const block = this.#blockAt(rest, begins);
+    const next = this.blocks[block.land.to === this.n ? -1 : this.landAt[block.land.to]!];
+    const [a, b] = [begins(block), next ? begins(next) : this.n];
+    return rounds * this.n + block.land.from + ((rest - a) / (b - a)) * (block.land.to - block.land.from) - 0.5;
+  }
+  /** A word's own place, in the same measure. */
+  unitOf(k: number): number {
+    const { row } = this.look;
+    const own = this.wrap(k);
+    return (row === 1 ? own : ((1 - row) * this.n * this.cells[own]!.middle) / this.#span + row * (own + 0.5) - 0.5) + (k - own);
+  }
+  /** A place in the round of columns, as a unit. */
+  inColumns(x: number): number {
+    return (this.n * x) / this.#span - 0.5;
+  }
+  /** The short way around, in units. */
+  near(o: number): number {
+    return o - Math.round(o / this.n) * this.n;
+  }
+  /** How far a word is turned from the top, the short way around. */
+  turnOf(k: number): number {
+    const o = this.near(this.unitOf(this.wrap(k)) - this.unit(this.wheel.at));
+    return (o * this.pitch + this.tower.aside(o)) / this.look.r;
+  }
+  turnAt(at: number): number {
+    return (this.near(this.unit(at) - this.unit(this.wheel.at)) * this.pitch) / this.look.r;
+  }
+  wrap(k: number): number {
+    return ((k % this.n) + this.n) % this.n;
+  }
+  /** The same word, on the round where it is closest. */
+  short(k: number, from = this.wheel.at): number {
+    return k + Math.round((from - k) / this.n) * this.n;
+  }
+  spotAt(turn: number, high: number): Spot {
+    const { x, y, r, front } = this.look;
+    const all = turn + front;
+    return { x: x + Math.sin(all) * (r + high), y: y - Math.cos(all) * (r + high), turn: all };
+  }
+  /** Where its edge is, at the side that one stands before. */
+  get edge(): Point {
+    return this.spotAt(0, 0);
+  }
+  /** Where the word in the middle stands. */
+  get front(): Point {
+    return this.edge;
+  }
+  polar({ x, y }: Point): { turn: number; under: number } {
+    const [dx, dy] = [x - this.look.x, this.look.y - y];
+    const turn = Math.atan2(dx, dy) - this.look.front;
+    return { turn: turn - Math.round(turn / (2 * Math.PI)) * 2 * Math.PI, under: this.look.r - Math.hypot(dx, dy) };
+  }
+  /** How far along the edge a point is from the front. */
+  aside({ x, y }: Point): number {
+    const { x: cx, y: cy, front } = this.look;
+    return (x - cx) * Math.cos(front) + (y - cy) * Math.sin(front);
+  }
+
+  /** The word at the top. */
+  get center(): number {
+    return this.wrap(Math.round(this.wheel.at));
+  }
+  /** From which place to which words may be in sight. */
+  reach(more = 0): number {
+    const { r, front } = this.look;
+    const across = ((Math.abs(Math.cos(front)) * this.play.wide + Math.abs(Math.sin(front)) * this.play.deep) / 2 + more) / r;
+    const turn = across >= 0.98 ? Math.PI : Math.asin(across);
+    return (turn * r) / this.pitch;
+  }
+  /** As large as a word can be in some room. */
+  fit(text: string, room: number, most: number): number {
+    const { glass } = this.play;
+    const wide = glass.measure(text, most);
+    if (wide <= room) return most;
+    // Smaller letters are narrower, so the second look is the right one.
+    const size = (most * room) / wide;
+    return Math.min(most, (size * room) / glass.measure(text, size));
+  }
+}
+
+export const endOf = (parts: Part[]): number => {
+  const last = parts.at(-1);
+  return last ? last.middle + last.long / 2 : 0;
+};

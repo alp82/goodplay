@@ -84,15 +84,13 @@ export interface WordPlanet {
   leave(): void;
 }
 
-/** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, button, file, map, place, at, group, bottom, isStill }: Stand, page: Page): Promise<WordPlanet> {
-  const letters = lettersFile as unknown as LettersFile;
-  const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), loadInk(inkFile, letters)]);
-  const book = new Book(readWordFile(bytes), async (words) => (await bring(`${WORD_PLANET}/wall/${words.map((word) => ROUND_OF_WORDS[word]!.address).toSorted().join(",")}`)).json() as Promise<WallGame[]>);
+const bookOf = (bytes: ArrayBuffer): Book =>
+  new Book(readWordFile(bytes), async (words) => (await bring(`${WORD_PLANET}/wall/${words.map((word) => ROUND_OF_WORDS[word]!.address).toSorted().join(",")}`)).json() as Promise<WallGame[]>);
+
+/** What everything shares, and the covers and names that were drawn last. */
+function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number): { play: Play; drawn: { hits: Hit[]; labels: Label[] } } {
+  const drawn: { hits: Hit[]; labels: Label[] } = { hits: [], labels: [] };
   const moments = new Moments();
-  const glass = new Glass(canvas, { map, games: book.games, letters: new Letters(letters), ink });
-  let hits: Hit[] = [];
-  let labels: Label[] = [];
   const secrets = new Secrets((game) => book.namesOf(game));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const veil = new Veil({ secrets, moments, glass, calm });
@@ -104,13 +102,59 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
       glass.put(game, x, y, w, look);
       if ((look?.alpha ?? 1) <= 0.5) return;
       const secret = look?.secret ?? 0;
-      hits.push({ game, x, y, w, turn: look?.turn ?? 0, secret });
+      drawn.hits.push({ game, x, y, w, turn: look?.turn ?? 0, secret });
       play.hasSecret ||= secret > 0 && x > 0 && x < play.wide && y > 0 && y < play.tall;
     },
-    label: (name) => moments.isWatched && name.seen > 0.05 && void labels.push(name),
-    hit: (point) => hitAt(hits, point),
-    blink: () => void canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 190, easing: "ease-out" }),
+    label: (name) => moments.isWatched && name.seen > 0.05 && void drawn.labels.push(name),
+    hit: (point) => hitAt(drawn.hits, point),
+    blink: () => void glass.canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 190, easing: "ease-out" }),
   };
+  return { play, drawn };
+}
+
+/** One picture after the other, for as long as somebody can see them. */
+class Pictures {
+  readonly #element: HTMLElement;
+  readonly #draw: (now: number, since: number) => void;
+  #frame = 0;
+  #last = performance.now();
+  #isResting = false;
+  #sleeps: ReturnType<typeof setTimeout> | undefined;
+  constructor(element: HTMLElement, draw: (now: number, since: number) => void) {
+    [this.#element, this.#draw] = [element, draw];
+    this.#frame = requestAnimationFrame(this.#step);
+  }
+  readonly #step = (now: number): void => {
+    this.#frame = requestAnimationFrame(this.#step);
+    const since = Math.min(STEP, Math.max(0, now - this.#last));
+    this.#last = now;
+    this.#draw(now, since);
+  };
+  rest(isCovered: boolean): void {
+    if (isCovered === this.#isResting) return;
+    this.#isResting = isCovered;
+    // It goes out of sight before it stands still: what isn't drawn again, a browser may forget.
+    this.#element.toggleAttribute("data-rests", isCovered);
+    clearTimeout(this.#sleeps);
+    if (isCovered) this.#sleeps = setTimeout(() => cancelAnimationFrame(this.#frame), FADES);
+    else {
+      cancelAnimationFrame(this.#frame);
+      this.#frame = requestAnimationFrame(this.#step);
+    }
+  }
+  stop(): void {
+    clearTimeout(this.#sleeps);
+    cancelAnimationFrame(this.#frame);
+  }
+}
+
+/** Everything of the planet of words that a page doesn't need before somebody looks at it. */
+export async function startWords({ element, canvas, plate, button, file, map, place, at, group, bottom, isStill }: Stand, page: Page): Promise<WordPlanet> {
+  const letters = lettersFile as unknown as LettersFile;
+  const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), loadInk(inkFile, letters)]);
+  const book = bookOf(bytes);
+  const { play, drawn } = layPlay(new Glass(canvas, { map, games: book.games, letters: new Letters(letters), ink }), book, element, bottom);
+  const { moments, veil, secrets, glass } = play;
   const lens = new Lens(play, plate, page.onShow);
   const open = async (hit: Hit) => {
     // The first press lifts the birds, and the next one opens the game.
@@ -131,24 +175,17 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, isStill, button });
   const stops = [hear(element, play, scene), feel(moments)];
-  let [frame, last] = [0, performance.now()];
-  const step = (now: number) => {
-    frame = requestAnimationFrame(step);
-    const since = Math.min(STEP, Math.max(0, now - last));
-    last = now;
-    [hits, labels, play.hasSecret] = [[], [], false];
+  const pictures = new Pictures(element, (now, since) => {
+    [drawn.hits, drawn.labels, play.hasSecret] = [[], [], false];
     veil.tick(now, since, play);
     glass.begin(now);
     scene.draw(now, since);
     lens.draw(scene.meant(), now);
     // A finger is never over anything, so each that it opened keeps its eye.
-    if (!play.pointer && !secrets.isAllSeen) for (const hit of hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
-    if (moments.isWatched) moments.show(scene.sight({ now, since, covers: hits, labels }));
+    if (!play.pointer && !secrets.isAllSeen) for (const hit of drawn.hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
+    if (moments.isWatched) moments.show(scene.sight({ now, since, covers: drawn.hits, labels: drawn.labels }));
     glass.end();
-  };
-  frame = requestAnimationFrame(step);
-  let isResting = false;
-  let sleeps: ReturnType<typeof setTimeout> | undefined;
+  });
   return {
     moments,
     get place() {
@@ -170,21 +207,9 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
       [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];
     },
     fits: (wide) => play.isPhone === wide < PHONE,
-    rest(isCovered) {
-      if (isCovered === isResting) return;
-      isResting = isCovered;
-      // It goes out of sight before it stands still: what isn't drawn again, a browser may forget.
-      element.toggleAttribute("data-rests", isCovered);
-      clearTimeout(sleeps);
-      if (isCovered) sleeps = setTimeout(() => cancelAnimationFrame(frame), FADES);
-      else {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(step);
-      }
-    },
+    rest: (isCovered) => pictures.rest(isCovered),
     leave() {
-      clearTimeout(sleeps);
-      cancelAnimationFrame(frame);
+      pictures.stop();
       for (const stop of stops) stop();
       scene.leave();
       glass.leave();

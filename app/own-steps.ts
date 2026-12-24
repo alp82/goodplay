@@ -5,9 +5,11 @@ let hears: Hears | null = null;
 
 /**
  * Hears of every step back or forward before the router does, and may keep it from hearing.
- * A window calls whoever has asked first, so this has to stand in the root, which is loaded before the router begins to listen.
+ * A window calls whoever has asked first, so the root calls this, which is loaded before the router begins to listen.
  */
-if (typeof window !== "undefined") addEventListener("popstate", (event) => hears?.(event));
+export function listenFirst(): void {
+  if (typeof window !== "undefined") addEventListener("popstate", (event) => hears?.(event));
+}
 
 export function hearOwnSteps(then: Hears): () => void {
   hears = then;

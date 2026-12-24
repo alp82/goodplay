@@ -1,6 +1,6 @@
 import { Covers, type Games } from "./covers.ts";
 import { type Batch, Drawing } from "./drawing.ts";
-import type { Letters } from "./letters.ts";
+import type { Letters, SetText } from "./letters.ts";
 import type { Ball, Color, CoverLook, Moon, ShapeLook, WordLook, World } from "./looks.ts";
 import type { Hiding, Seen } from "./veil/painter.ts";
 
@@ -28,7 +28,7 @@ export interface Pass {
 export class Glass {
   readonly letters: Letters;
   readonly covers: Covers;
-  readonly #canvas: HTMLCanvasElement;
+  readonly canvas: HTMLCanvasElement;
   readonly #drawing: Drawing;
   readonly #games: Games;
   #batches: Batch[] = [];
@@ -53,7 +53,7 @@ export class Glass {
   constructor(canvas: HTMLCanvasElement, { map, games, letters, ink }: { map: string; games: Games; letters: Letters; ink: Uint8Array }) {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
     if (!gl) throw new Error("No WebGL");
-    [this.#canvas, this.#games, this.letters] = [canvas, games, letters];
+    [this.canvas, this.#games, this.letters] = [canvas, games, letters];
     this.covers = new Covers(gl, map, games);
     this.#drawing = new Drawing(gl, letters, ink, this.covers);
   }
@@ -64,7 +64,7 @@ export class Glass {
   }
 
   begin(now: number): void {
-    const canvas = this.#canvas;
+    const canvas = this.canvas;
     this.ratio = Math.min(devicePixelRatio, 2);
     [this.wide, this.tall] = [canvas.clientWidth, canvas.clientHeight];
     const [width, height] = [Math.round(this.wide * this.ratio), Math.round(this.tall * this.ratio)];
@@ -158,21 +158,25 @@ export class Glass {
   }
 
   /** `x` and `y` are the middle of its small letters, and `turn` the turn of the line there. */
-  say(text: string, x: number, y: number, size: number, { turn = 0, alpha = 1, color = WHITE, align = "center", bend = 0, blur = 0, halo = 0, loud = this.letters.loudness(size), hollow = 0 }: WordLook = {}): void {
+  say(text: string, x: number, y: number, size: number, look: WordLook = {}): void {
+    const { alpha = 1, align = "center", blur = 0, loud = this.letters.loudness(size) } = look;
     if (alpha < 0.01 || size < 2.5) return;
     const own = this.letters.set(text);
     const room = this.letters.room(size);
     const wide = (own.wide[1] + (own.wide[0] - own.wide[1]) * loud + (own.many - 1) * room) * size;
     const reach = wide + size + blur;
     if (x < -reach || y < -reach || x > this.wide + reach || y > this.tall + reach) return;
+    this.#write(own, { x, y, size, room, loud, start: align === "center" ? -wide / 2 : align === "left" ? 0 : -wide }, look);
+  }
+  /** Letter after letter, from `start` along its line. */
+  #write({ glyphs, before, quiet, loud: strong }: SetText, { x, y, size, room, loud, start }: { x: number; y: number; size: number; room: number; loud: number; start: number }, { turn = 0, alpha = 1, color = WHITE, bend = 0, blur = 0, halo = 0, hollow = 0 }: WordLook): void {
     const many = this.#room("words");
     if (!many) return;
     const [c, s] = [Math.cos(turn), Math.sin(turn)];
-    const start = align === "center" ? -wide / 2 : align === "left" ? 0 : -wide;
-    const [d, { glyphs, before }] = [many.data, own];
+    const d = many.data;
     const [margin, seen] = [size * 1.5 + blur, Math.min(1, alpha)];
     for (let k = 0; k < glyphs.length && many.count < many.most; k += 1) {
-      const along = start + (own.quiet[k]! + (own.loud[k]! - own.quiet[k]!) * loud + before[k]! * room) * size;
+      const along = start + (quiet[k]! + (strong[k]! - quiet[k]!) * loud + before[k]! * room) * size;
       const angle = along * bend;
       // Every letter stands on the arc itself, and is turned as the arc is there.
       const [dx, dy] = bend === 0 ? [along, 0] : [Math.sin(angle) / bend, (1 - Math.cos(angle)) / bend];
@@ -199,7 +203,8 @@ export class Glass {
 
   /** A cover on the world that was begun last. `u` and `v` are how far it lies from its middle, along its ground. Gives where it is seen. */
   tile(game: number, u: number, v: number, w: number, look: CoverLook = {}): { x: number; y: number; w: number } | null {
-    const { x, y, r } = this.#ball!;
+    if (!this.#ball) return null;
+    const { x, y, r } = this.#ball;
     const far = Math.hypot(u, v) / r;
     if (far > 1.56 + w / r) return null;
     const by = far < 0.0001 ? 1 : Math.sin(Math.min(far, 1.5708)) / far;
@@ -212,11 +217,9 @@ export class Glass {
   #cover(on: "covers" | "tiles", game: number, { x, y, w }: Seen, { look, seen }: { look: CoverLook; seen: Seen }): void {
     const { turn = 0, alpha = 1, light = 1, glow = 0, shadow = 1, air = 0, blur = 0, secret = 0 } = look;
     if (alpha < 0.004 || w < 1) return;
-    const { hiding } = this.#drawing;
-    // One that is all open is a cover like any other.
-    const isHidden = secret !== 0 && hiding !== null && hiding.openness(secret, game, seen) < 1;
-    if (isHidden && on === "tiles") this.#later ??= { from: this.#drawing.many.veils.count, ball: this.#ball! };
-    const kind = isHidden ? "veils" : on;
+    const hiding = this.#hides(secret, game, seen);
+    if (hiding && on === "tiles" && this.#ball) this.#later ??= { from: this.#drawing.many.veils.count, ball: this.#ball };
+    const kind = hiding ? "veils" : on;
     const many = this.#room(kind);
     if (!many) return;
     const [d, o, sees] = [many.data, many.count * many.each, w * this.ratio];
@@ -226,8 +229,14 @@ export class Glass {
     if (alpha > 0.3 && blur < w * 0.5) this.covers.want(game, sees);
     this.covers.describe(game, sees, air, d, o + 8);
     d[o + 20] = blur / w;
-    if (isHidden) hiding.write(d, o + 21, secret, game);
+    hiding?.write(d, o + 21, secret, game);
     this.#put(kind);
+  }
+
+  /** What hides that cover. One that is all open is a cover like any other. */
+  #hides(secret: number, game: number, seen: Seen): Hiding | null {
+    const { hiding } = this.#drawing;
+    return secret !== 0 && hiding !== null && hiding.openness(secret, game, seen) < 1 ? hiding : null;
   }
 
   end(): void {

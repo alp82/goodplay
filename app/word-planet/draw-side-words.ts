@@ -1,11 +1,11 @@
 import { partOf } from "./draw-lots.ts";
-import { drawAreas } from "./draw-titles.ts";
+import { drawAreas, hubAt } from "./draw-titles.ts";
 import { colorOf, Crowd, WHITE } from "./draw-words.ts";
 import { FROM_PLANET, orbit, TO_WHEELS } from "./look.ts";
 import type { Color } from "./paint/looks.ts";
-import { clamp, type Play, type Point, smooth } from "./play.ts";
-import type { Spot } from "./round.ts";
-import { mix, type Side } from "./side.ts";
+import { mix, type Play, type Point, smooth } from "./play.ts";
+import type { Spot } from "./places.ts";
+import type { Side } from "./side.ts";
 import type { Word } from "./words.ts";
 
 /** So wide a line of a word may be. What is longer stands in two. */
@@ -233,32 +233,41 @@ export class SideWords {
   }
   #drawTitle(index: number, isTop: boolean, alpha: number): void {
     const side = this.#side;
-    const { play, look: { r, long }, scale: s, u, v, tower: { full }, ceil } = side;
+    const { play, look: { long }, scale: s, u, v } = side;
     const { land, start } = side.blocks[index]!;
-    const isAside = index === side.hub && u < 1 && side.landAt[clamp(Math.round(side.wrap(side.eye)), 0, side.n - 1)] !== index;
-    const isHub = index === side.hub && u < (isAside ? 0.24 : 1);
+    const { isHub, isAside } = hubAt(side, index);
     if (u === 0 && !isHub) return;
     const place = side.inColumns(start + 21);
-    let seen = isHub && isAside ? 1 - smooth(0.02, 0.22, u) : u === 1 || isHub ? 1 : partOf(u, FROM_PLANET.title, 0.1 * side.offU(place, side.inColumns(side.along(side.eye))));
+    const comes = isHub ? (isAside ? 1 - smooth(0.02, 0.22, u) : 1) : u === 1 ? 1 : partOf(u, FROM_PLANET.title, 0.1 * side.offU(place, side.inColumns(side.along(side.eye))));
     const along = this.#titleAlong(index, place);
-    if (seen < 0.01 || (Math.abs(along) > play.tall && !isHub && !isTop)) return;
-    let { y } = side.out(along / r, 0);
-    const stick = ceil + STICKS;
-    // It is pushed out by the one that comes from below.
-    if (v > 0.98 && (isTop || y < stick + 24)) y = Math.max(y, Math.min(stick, side.out(this.#titleAlong((index + 1) % side.blocks.length, 0) / r, 0).y - 27));
+    if (comes < 0.01 || (Math.abs(along) > play.tall && !isHub && !isTop)) return;
+    const y = this.#titleY(index, along, isTop);
     const scale = Math.min(1, long / (side.span * s)) * s;
     const size = side.fit(land.name, mix(206, 168, v), mix(18, 17.1, v)) * mix(scale, s, v);
     const x = 16 * s + play.glass.measure(land.name, size) / 2;
-    if (!isHub) seen *= smooth(6, 10, size);
-    const isStuck = v > 0.98 && y <= stick + 1;
-    const free = isHub && u < 0.7 ? 1 : isStuck ? smooth(ceil - 8, ceil + 10, y) : side.air(y);
-    const shown = alpha * seen * free * (1 - smooth(0, 0.3, full)) * (1 - smooth(0.6, 1, u) * smooth(play.tall - 78, play.tall - 46, y));
+    const shown = alpha * comes * (isHub ? 1 : smooth(6, 10, size)) * this.#titleSeen(y, isHub);
     if (shown < 0.01) return;
     const how = { color: colorOf(land.area), alpha: shown, halo: u < 1 ? 0.6 : 0 };
     if (!isHub || u >= 0.68) play.label({ what: "group", text: land.name, area: land.area, x, y, half: x - 16 * s, size, turn: 0, seen: shown });
     if (isHub && u < 0.68) return this.#drawHub(land.name, { x, y, w: 2 * (x - 16 * s), size }, how);
     play.glass.say(land.name, x, y, size, how);
     this.#titles.push({ k: index, x, y, half: x - 16 * s + 8, high: size * 0.8 });
+  }
+  /** How high it stands: with its words, or below the head until the one that comes from below pushes it out. */
+  #titleY(index: number, along: number, isTop: boolean): number {
+    const side = this.#side;
+    const { look: { r }, v, ceil } = side;
+    const { y } = side.out(along / r, 0);
+    const stick = ceil + STICKS;
+    if (v <= 0.98 || (!isTop && y >= stick + 24)) return y;
+    return Math.max(y, Math.min(stick, side.out(this.#titleAlong((index + 1) % side.blocks.length, 0) / r, 0).y - 27));
+  }
+  /** How much of a name is there at that height, between the head and the line. */
+  #titleSeen(y: number, isHub: boolean): number {
+    const { play, u, v, tower: { full }, ceil } = this.#side;
+    const isStuck = v > 0.98 && y <= ceil + STICKS + 1;
+    const free = isHub && u < 0.7 ? 1 : isStuck ? smooth(ceil - 8, ceil + 10, y) : this.#side.air(y);
+    return free * (1 - smooth(0, 0.3, full)) * (1 - smooth(0.6, 1, u) * smooth(play.tall - 78, play.tall - 46, y));
   }
   /** In the free middle of the planet a long name has two lines, which come together into one on the way to `to`. */
   #drawHub(name: string, to: { x: number; y: number; w: number; size: number }, how: { color: Color; alpha: number; halo: number }): void {

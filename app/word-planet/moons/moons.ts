@@ -132,7 +132,8 @@ export class Moons {
     const left = here.filter(({ wish }) => wish.x < play.wide / 2).length;
     const moon = this.raise(k, from, play.wide * (left * 2 > here.length ? 0.72 : 0.28));
     moon.up = 1;
-    Object.assign(merge.body(moon)!, { r: from.r, vy: isHeld ? 0 : -260 });
+    const body = merge.body(moon);
+    if (body) Object.assign(body, { r: from.r, vy: isHeld ? 0 : -260 });
     play.moments.tell({ what: "caught", at: { x: from.x, y: from.y }, areas: [moon.word.area] });
     // Whom somebody has pulled apart stays alone.
     const other = here.findLast((one) => !one.isGoing && !one.stays && one.with.size === 0);

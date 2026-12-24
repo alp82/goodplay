@@ -2,7 +2,8 @@ import { partOf, secretOf, shownOn, TOWER } from "./draw-lots.ts";
 import { TO_WHEELS } from "./look.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import { clamp, type Point, smooth } from "./play.ts";
-import { FIVE, GAP, type Round } from "./round.ts";
+import type { Round } from "./round.ts";
+import { FIVE, GAP } from "./sizes.ts";
 
 const [ONE, BOTH] = [[1], [-1, 1]];
 /** A word with this many games has a wall that goes on for ever. Fewer stand together. */
@@ -103,9 +104,8 @@ interface Wall extends Tower {
   roll: number;
 }
 
-/** The games of one word, from its narrow tower to a wall that goes on. A column that has no room yet stands behind the outermost one, and comes out from there. */
-function drawWide(round: Round, tower: Tower, g: number): void {
-  const { look: { s }, tower: { full, tile, half }, swap } = round;
+function wallOf(round: Round, tower: Tower, g: number): Wall {
+  const { look: { s }, tower: { full, tile, half } } = round;
   const { own } = tower;
   const known = round.rolled(own);
   const isFew = round.play.book.count(round.words[own]!.at) < MANY;
@@ -113,12 +113,19 @@ function drawWide(round: Round, tower: Tower, g: number): void {
   const [across, down] = [tile * (1 + GAP), tile / 0.75 + tile * GAP];
   // As many rows above the third as the window holds.
   const rise = Math.max(0, round.edge.y - 4 * s - rows * down);
-  const wall: Wall = {
+  const rolls = known ? Math.min(tile * 2, Math.abs(known.wheel.speed) * 0.0167 * across) * full : 0;
+  return {
     ...tower, g, games: known?.games ?? round.games(own), isFew, rows, across, down, reach: half - tile / 2, roll: known ? known.wheel.at * full : 0,
-    above: isFew || full === 0 || round.isLow ? 0 : Math.min(3, Math.ceil(rise / down)),
+    above: isFew || full === 0 || round.isLow ? 0 : Math.min(3, Math.ceil(rise / down)), look: { ...tower.look, blur: round.moved + rolls },
   };
-  const blur = round.moved + (known ? Math.min(tile * 2, Math.abs(known.wheel.speed) * 0.0167 * across) * full : 0);
-  const by = swap.k === own && swap.t < 1 ? swap.by : null;
+}
+
+/** The games of one word, from its narrow tower to a wall that goes on. A column that has no room yet stands behind the outermost one, and comes out from there. */
+function drawWide(round: Round, tower: Tower, g: number): void {
+  const { swap } = round;
+  const wall = wallOf(round, tower, g);
+  const { isFew, rows, across } = wall;
+  const by = swap.k === tower.own && swap.t < 1 ? swap.by : null;
   for (let far = Math.ceil(wall.reach / across) + 1; far >= 0; far -= 1) for (const side of far === 0 ? ONE : BOTH) {
     const c = Math.round(wall.roll) + side * far;
     // Few games stand together, on the wall as well. And some are hidden behind the one before them.
@@ -127,7 +134,7 @@ function drawWide(round: Round, tower: Tower, g: number): void {
       const index = indexOf(wall, c, line);
       if (index === null) continue;
       const place = placeOf(round, wall, { c, far, side, line, index });
-      const look = { ...tower.look, blur, alpha: place.seen * (tower.look.alpha ?? 1), shadow: smooth(30, 80, place.w) };
+      const look = { ...wall.look, alpha: place.seen * (tower.look.alpha ?? 1), shadow: smooth(30, 80, place.w) };
       const at = { x: tower.base + place.x / round.look.r, y: place.y, w: place.w };
       const old = by === null ? null : indexOf(wall, c + by, line, true);
       if (old !== null) putAt(round, wall.games[old % wall.games.length]!, at, look);

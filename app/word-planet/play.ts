@@ -53,3 +53,4 @@ export const smooth = (from: number, to: number, at: number): number => {
   const t = clamp((at - from) / (to - from), 0, 1);
   return t * t * (3 - 2 * t);
 };
+export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;

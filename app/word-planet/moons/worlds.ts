@@ -81,7 +81,7 @@ export class Worlds {
       worlds, core, ripples, alpha,
       link: (a, b) => {
         const [one, two] = [bodies[a], bodies[b]];
-        return one && two ? merge.between(one, two).k * by : 0;
+        return one && two ? (merge.between(one, two)?.k ?? 0) * by : 0;
       },
     });
     // What is left where a thread tore.

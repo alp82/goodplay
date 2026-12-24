@@ -1,5 +1,5 @@
 import { AT_SIDE, type Block, type Column, knownOf, type Laid, layFace } from "./columns.ts";
-import type { Round } from "./round.ts";
+import type { Places } from "./places.ts";
 
 /** How far one cover on the edge is from the next one below it. */
 export const DOWN = 68;
@@ -11,7 +11,7 @@ const TITLE = 40;
 const [MOST, LINES] = [9, 5];
 
 /** The groups of the planet at its right side, one below the other: a name, the best known words, and covers beside them. */
-export function laySide(round: Round): Laid & { firsts: number[] } {
+export function laySide(round: Places): Laid & { firsts: number[] } {
   const known = knownOf(round);
   const ranks = known.toSorted((a, b) => b - a);
   const [first, second] = [0.1, 0.3].map((part) => ranks[Math.floor(part * round.n)]!) as [number, number];
@@ -42,7 +42,7 @@ interface Written {
   size: number;
 }
 /** They stand in the order of the round, so nobody has to pass anybody on the way to the rows. */
-function linesOf(round: Round, own: number[], best: number[], sizeOf: (k: number) => number): Written[][] {
+function linesOf(round: Places, own: number[], best: number[], sizeOf: (k: number) => number): Written[][] {
   const { play: { glass }, words } = round;
   // What would have to be too small to be read here comes with the rows.
   const short = best.filter((k) => glass.measure(words[k]!.text, 14.5) <= ROOM);
@@ -81,7 +81,7 @@ function layLines(cells: Column[], lines: Written[][], at: number): number {
 }
 
 /** The best game of each of its best known words, three beside each other. */
-function lotsOf(round: Round, { long }: Block, best: number[]): Block["lots"] {
+function lotsOf(round: Places, { long }: Block, best: number[]): Block["lots"] {
   const many = Math.max(1, Math.floor((long - 6) / DOWN));
   const had = new Set<number>();
   const lots: Block["lots"] = [];

@@ -1,6 +1,6 @@
 import { orbit } from "./look.ts";
 import { clamp } from "./play.ts";
-import type { Round } from "./round.ts";
+import type { Places } from "./places.ts";
 import type { Land } from "./words.ts";
 
 /** Where a word stands in the column of its group, in lengths of the columns. */
@@ -49,10 +49,10 @@ export interface Laid {
   lotOf: Int16Array;
 }
 /** How well known each word is. */
-export const knownOf = ({ words, play: { book } }: Round): number[] => words.map(({ at, worth, isFirst }) => worth * Math.log2(8 + book.count(at)) + (isFirst ? 5 : 0));
+export const knownOf = ({ words, play: { book } }: Places): number[] => words.map(({ at, worth, isFirst }) => worth * Math.log2(8 + book.count(at)) + (isFirst ? 5 : 0));
 
 /** Puts all words into columns, group after group, and covers on the planet. */
-export function layColumns(round: Round): Laid {
+export function layColumns(round: Places): Laid {
   const { play, n, blocks, high: tallness } = round;
   const known = knownOf(round);
   const ranks = known.toSorted((a, b) => b - a);
@@ -78,7 +78,7 @@ export function layColumns(round: Round): Laid {
 }
 
 /** The words of a group in as few columns as its room allows. Gives how long they are together. */
-function layBlock(round: Round, own: number[], { at, least, size, row, top, room }: { at: number; least: number; size: (k: number) => number; row: number; top: number; room: number }, cells: Column[]): number {
+function layBlock(round: Places, own: number[], { at, least, size, row, top, room }: { at: number; least: number; size: (k: number) => number; row: number; top: number; room: number }, cells: Column[]): number {
   const { play, words } = round;
   // So far away the middle of the planet is, to which the columns run together.
   const [far, gap] = [2250, 30];
@@ -107,7 +107,7 @@ function layBlock(round: Round, own: number[], { at, least, size, row, top, room
 }
 
 /** The best game of each of its best known words stands on the edge of a group, highest in the middle. */
-function lotsOf(round: Round, { long }: Block, own: number[]): Block["lots"] {
+function lotsOf(round: Places, { long }: Block, own: number[]): Block["lots"] {
   const w = LOT + 6;
   const many = Math.max(1, Math.floor((long - 16) / w));
   const free: { x: number; row: number; away: number }[] = [];
@@ -149,7 +149,7 @@ const ON_TOP: Grain = { most: (r) => 31 * (r / 376), along: 1.07, sea: 0.75, dow
 export const AT_SIDE: Grain = { most: () => 21, along: 1.06 / 0.75, sea: 0.8, down: 1.08, first: 0.62, late: 0.09, far: (row) => (2 - row) * 14 };
 
 /** Seven continents of covers, with a sea between them. */
-export function layFace(round: Round, span: number, grain: Grain): OnFace[] {
+export function layFace(round: Places, span: number, grain: Grain): OnFace[] {
   const { blocks, areas, landAt } = round;
   const { r } = orbit(round);
   const face: OnFace[] = [];

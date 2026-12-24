@@ -8,24 +8,23 @@ import { LANDS, ROUND_OF_WORDS } from "./words.ts";
 
 const here = (name) => new URL(name, import.meta.url).pathname;
 const texts = [...ROUND_OF_WORDS.map(({ text }) => text), ...LANDS.map(({ name }) => name), ...PLACES.map((place) => LOOK[place].name)].map((text) => text.normalize("NFC"));
-const signs = PLACES.map((place) => LOOK[place].sign);
-const chars = [...new Set(texts.join(""))].filter((letter) => letter !== " ").sort();
-const pairs = [...new Set(texts.flatMap((text) => [...text].slice(1).map((letter, k) => [...text][k] + letter)))].filter((pair) => !pair.includes(" "));
-const face = (file) => `@font-face { font-family: "Mona Sans"; font-weight: 200 900; font-stretch: 75% 125%; src: url(data:font/woff2;base64,${readFileSync(here(`../fonts/${file}`)).toString("base64")}); }`;
+const ownSigns = PLACES.map((place) => LOOK[place].sign);
+const ownChars = [...new Set(texts.join(""))].filter((letter) => letter !== " ").sort();
+const ownPairs = [...new Set(texts.flatMap((text) => [...text].slice(1).map((letter, k) => [...text][k] + letter)))].filter((pair) => !pair.includes(" "));
+// One cut for large words and one for small ones.
+const LOOKS = [{ weight: 840, stretch: "expanded" }, { weight: 690, stretch: "semi-expanded" }];
+const loadFace = (file) => `@font-face { font-family: "Mona Sans"; font-weight: 200 900; font-stretch: 75% 125%; src: url(data:font/woff2;base64,${readFileSync(here(`../fonts/${file}`)).toString("base64")}); }`;
 
 const browser = await chromium.launch({ channel: "chromium" });
 const page = await browser.newPage();
-await page.setContent(`<style>${face("mona-sans-latin.woff2")}</style>`);
-const made = await page.evaluate(async ({ chars, pairs, signs }) => {
-  const [EM, BY, PAD, WIDE, UP, DOWN] = [72, 5, 0.3, 2048, 0.98, 0.3];
+await page.setContent(`<style>${loadFace("mona-sans-latin.woff2")}</style>`);
+const made = await page.evaluate(async ({ chars, pairs, signs, looks, sizes: [EM, BY, PAD, WIDE, UP, DOWN] }) => {
   const font = '"Mona Sans", sans-serif';
   for (const w of [840, 700]) for (const t of ["AaĀ", "Žž"]) await document.fonts.load(`${w} 60px "Mona Sans"`, t);
   const high = Math.ceil((UP + DOWN + PAD * 2) * EM);
   const places = [];
   let [x, y] = [0, 0];
   const faces = [0, 1].map(() => ({ glyphs: {}, kern: {} }));
-  // One cut for large words and one for small ones.
-  const looks = [{ weight: 840, stretch: "expanded" }, { weight: 690, stretch: "semi-expanded" }];
   const ink = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   const set = (own, { weight, stretch }, size) => { own.font = `${weight} ${size}px ${font}`; own.fontStretch = stretch; own.fontKerning = "normal"; };
   for (const [f, look] of looks.entries()) {
@@ -34,7 +33,7 @@ const made = await page.evaluate(async ({ chars, pairs, signs }) => {
     for (const c of chars) {
       const w = Math.ceil((wide.get(c) + PAD * 2) * EM);
       if (x + w > WIDE) [x, y] = [0, y + high];
-      places.push({ c, f, x, y, w, adv: wide.get(c) });
+      places.push({ c, f, x, y, w });
       faces[f].glyphs[c] = [x + w / 2, y + (PAD + UP) * EM, +wide.get(c).toFixed(4)];
       x += w;
     }
@@ -50,7 +49,7 @@ const made = await page.evaluate(async ({ chars, pairs, signs }) => {
     const w = Math.ceil((1 + PAD * 2) * EM);
     if (x + w > WIDE) [x, y] = [0, y + high];
     const c = String.fromCharCode(0xe000 + k);
-    places.push({ c, sign, x, y, w, adv: 1 });
+    places.push({ c, sign, x, y, w });
     for (const face of faces) face.glyphs[c] = [x + w / 2, y + (PAD + UP) * EM, 1];
     x += w;
   }
@@ -68,7 +67,7 @@ const made = await page.evaluate(async ({ chars, pairs, signs }) => {
     for (let j = 0; j < h; j++) { for (let i = 0; i < w; i++) f[i] = grid[j * w + i]; line(f, d, v, z, w); for (let i = 0; i < w; i++) grid[j * w + i] = d[i]; }
   };
   const B = EM * BY;
-  for (const { c, f, sign, x: px, y: py, w, adv } of places) {
+  const draw = ({ c, f, sign, w }) => {
     const [W, H] = [w * BY, high * BY];
     const own = new OffscreenCanvas(W, H).getContext("2d", { willReadFrequently: true });
     own.fillStyle = own.strokeStyle = "#fff";
@@ -77,26 +76,36 @@ const made = await page.evaluate(async ({ chars, pairs, signs }) => {
       const by = (B * 1.0) / 24;
       own.translate(W / 2 - 12 * by, (PAD + UP - 0.36) * B - 12 * by); own.scale(by, by); own.lineWidth = 2.2; own.lineJoin = own.lineCap = "round"; own.stroke(new Path2D(sign));
     } else { set(own, looks[f], B); own.textAlign = "center"; own.fillText(c, W / 2, (PAD + UP) * B); }
-    const { data } = own.getImageData(0, 0, W, H);
+    return own.getImageData(0, 0, W, H).data;
+  };
+  // How far a point of the picture is from the edge of its letter, in parts of the letter's size: the mean of all points that it stands for.
+  const meanOf = (out, inn, W, i, j) => {
+    let s = 0;
+    for (let k = 0; k < BY * BY; k++) {
+      const at = (j * BY + Math.floor(k / BY)) * W + i * BY + (k % BY);
+      const [o, n] = [Math.sqrt(out[at]), Math.sqrt(inn[at])];
+      s += o > 0 ? -(o - 0.5) : n - 0.5;
+    }
+    return s / (BY * BY) / B;
+  };
+  for (const place of places) {
+    const [{ x: px, y: py, w }, data] = [place, draw(place)];
+    const [W, H] = [w * BY, high * BY];
     const [out, inn] = [new Float64Array(W * H), new Float64Array(W * H)];
     for (let k = 0; k < W * H; k++) { const on = data[k * 4 + 3] > 127; out[k] = on ? 0 : 1e12; inn[k] = on ? 1e12 : 0; }
     far(out, W, H); far(inn, W, H);
     for (let j = 0; j < high; j++) for (let i = 0; i < w; i++) {
-      let s = 0;
-      for (let b = 0; b < BY; b++) for (let a = 0; a < BY; a++) { const k = (j * BY + b) * W + i * BY + a; const o = Math.sqrt(out[k]), n = Math.sqrt(inn[k]); s += o > 0 ? -(o - 0.5) : n - 0.5; }
-      const em = s / (BY * BY) / B;
-      const at = ((py + j) * WIDE + px + i) * 3;
-      all[at] = Math.max(0, Math.min(255, Math.round((em / 0.16 + 0.5) * 255)));
-      all[at + 1] = Math.max(0, Math.min(255, Math.round((1 + em / PAD) * 255)));
+      const em = meanOf(out, inn, W, i, j);
+      all.set([em / 0.16 + 0.5, 1 + em / PAD].map((part) => Math.max(0, Math.min(255, Math.round(part * 255)))), ((py + j) * WIDE + px + i) * 3);
     }
   }
   let text = ""; for (let k = 0; k < all.length; k += 32768) text += String.fromCharCode(...all.subarray(k, k + 32768));
   return { wide: WIDE, tall, em: EM, pad: PAD, up: UP, down: DOWN, faces, bytes: btoa(text) };
-}, { chars, pairs, signs });
+}, { chars: ownChars, pairs: ownPairs, signs: ownSigns, looks: LOOKS, sizes: [72, 5, 0.3, 2048, 0.98, 0.3] });
 await browser.close();
 const { bytes, ...rest } = made;
 const { data, info } = { data: Buffer.from(bytes, "base64"), info: { width: rest.wide, height: rest.tall, channels: 3 } };
 const picture = await sharp(data, { raw: info }).webp({ lossless: true, effort: 6 }).toBuffer();
 writeFileSync(here("letters.webp"), picture);
 writeFileSync(here("letters.json"), `${JSON.stringify(rest)}\n`);
-console.log(`${chars.length} letters, ${pairs.length} pairs, ${rest.wide} x ${rest.tall}, ${Math.round(picture.length / 1024)} kB`);
+console.log(`${ownChars.length} letters, ${ownPairs.length} pairs, ${rest.wide} x ${rest.tall}, ${Math.round(picture.length / 1024)} kB`);

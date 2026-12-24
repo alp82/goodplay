@@ -41,7 +41,7 @@ export function AllGroups({ side }: { side: Side }) {
         <section key={area} style={inColor(area)}>
           <h2>{LOOK[area].name}</h2>
           <ul>
-            {GROUPS.find(([one]) => one === area)![1].map((name) => (
+            {GROUPS.find(([one]) => one === area)?.[1].map((name) => (
               <li key={name}><a href={withSide(groupPath(name), side)}>{name}</a></li>
             ))}
           </ul>

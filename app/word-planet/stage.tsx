@@ -2,7 +2,7 @@ import { type RefObject, useCallback, useEffect, useEffectEvent, useLayoutEffect
 import { preload } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
-import { withSide } from "../../core/catalog/query.ts";
+import { type Side, withSide } from "../../core/catalog/query.ts";
 import { addressOf } from "../components/arriving.ts";
 import { Name } from "../components/name";
 import { Score } from "../components/score";
@@ -72,7 +72,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   // The programs that draw it come first, and would ask for it only then.
   preload(file, { as: "fetch", crossOrigin: "anonymous" });
   const stage = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const plate = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLImageElement>(null);
   const eye = useRef<HTMLButtonElement>(null);
@@ -105,8 +105,8 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
     return { place, at: isSame ? [] : at, group: isSame ? null : group, isStill };
   });
   const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
-  const hears = useEffectEvent((words: Opened[]) => onOpen(words));
-  const offers = useEffectEvent((words: Offer[]) => onOffer(words));
+  const hears = useEffectEvent((now: Opened[]) => onOpen(now));
+  const offers = useEffectEvent((now: Offer[]) => onOffer(now));
   const hearsLevel = useEffectEvent((level: number) => onLevel(level));
   const fails = useEffectEvent(() => onFail());
 
@@ -117,6 +117,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   }, []);
 
   useEffect(() => {
+    if (!canvas) return;
     let isHere = true;
     let own: WordPlanet | null = null;
     const element = stage.current!;
@@ -133,7 +134,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
     };
     const goes = () => own && keep(own);
     void import("./start.ts")
-      .then(({ startWords }) => startWords({ element, canvas: canvas.current!, plate: plate.current!, button: eye.current!, file, map, bottom: measure(), ...beginning() }, page))
+      .then(({ startWords }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, file, map, bottom: measure(), ...beginning() }, page))
       .then((started) => {
         if (!isHere) return started.leave();
         own = handle.current = started;
@@ -160,7 +161,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       offers([]);
       own.leave();
     };
-  }, [file, map, line, list, handle, turned]);
+  }, [canvas, file, map, line, list, handle]);
 
   const last = useRef(path);
   const goes = useEffectEvent(() => {
@@ -179,23 +180,30 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   useRest(planet, list);
   useKeys(stage);
   return (
+    // Whoever is on it turns the planet with the arrows, as an application does. The rule knows no role for that.
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     <div className="planet word-planet" ref={stage} tabIndex={0} role="application" aria-label="All words">
       {/* A painter keeps its canvas for good, so another planet needs another one. */}
-      <canvas key={turned} ref={canvas} aria-hidden="true" />
+      <canvas key={turned} ref={setCanvas} aria-hidden="true" />
       <img className="planet-ghost" ref={ghost} alt="" onError={({ currentTarget }) => (currentTarget.style.visibility = "hidden")} />
       <div className="word-plate" ref={plate} data-on={shown ? "" : undefined}>
-        {shown && (
-          <div>
-            <strong><Name>{shown.name}</Name></strong>
-            <span>
-              {shown.releaseYear} <Score game={shown} side={side} />
-            </span>
-          </div>
-        )}
+        {shown && <LookedAt game={shown} side={side} />}
       </div>
       {/* The planet says when it is there, where, and what it says. */}
-      <button type="button" className="spoiler-eye" ref={eye} hidden />
+      <button type="button" className="spoiler-eye" aria-label="Show spoilers" ref={eye} hidden />
       <output className="visually-hidden">{told}</output>
+    </div>
+  );
+}
+
+/** The game whose cover one looks at. */
+function LookedAt({ game, side }: { game: Told; side: Side }) {
+  return (
+    <div>
+      <strong><Name>{game.name}</Name></strong>
+      <span>
+        {game.releaseYear} <Score game={game} side={side} />
+      </span>
     </div>
   );
 }

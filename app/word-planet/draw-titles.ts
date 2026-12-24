@@ -2,7 +2,7 @@ import { partOf } from "./draw-lots.ts";
 import { colorOf } from "./draw-words.ts";
 import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import { SIGNS } from "./paint/letters.ts";
-import { clamp, smooth } from "./play.ts";
+import { clamp, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
 import { LOOK } from "./groups.ts";
 
@@ -18,41 +18,62 @@ export function drawTitles(round: Round, alpha: number): void {
   }
 }
 
-/** A group's name stands above its columns, or in the middle of the whole planet. The wheel that comes up has it again. */
-function drawTitle(round: Round, index: number, alpha: number): void {
-  const { play, look: { s, r, long }, u, v } = round;
+/** Whether a group's name stands in the middle of the whole planet. It goes to its columns when one goes there, and otherwise makes room. */
+export function hubAt(round: Round, index: number): { isHub: boolean; isAside: boolean } {
+  const { hub, u, landAt, eye, n } = round;
+  const isAside = index === hub && u < 1 && landAt[clamp(Math.round(round.wrap(eye)), 0, n - 1)] !== index;
+  return { isHub: index === hub && u < (isAside ? 0.24 : 1), isAside };
+}
+
+/** How large a group's name is, how far below the edge, how much of it is there, and how far it is turned and bent as its place on the edge is. */
+interface Title {
+  size: number;
+  deep: number;
+  seen: number;
+  tilt: number;
+}
+/** Above its columns. */
+function aboveColumns(round: Round, index: number): Title {
+  const { look: { s, long }, u, v } = round;
   const { land, start, long: wide } = round.blocks[index]!;
-  const place = round.inColumns(start + wide / 2);
-  // It goes to its columns when one goes there, and otherwise makes room.
-  const isAside = index === round.hub && u < 1 && round.landAt[clamp(Math.round(round.wrap(round.eye)), 0, round.n - 1)] !== index;
-  const isHub = index === round.hub && u < (isAside ? 0.24 : 1);
-  if (u === 0 && !isHub) return;
-  const eye = round.inColumns(round.along(round.eye));
   const scale = long / round.span;
   const big = 1 + 0.8 * (round.high - 1);
-  let size = round.fit(land.name, wide * scale * 0.9, 46 * big * s * clamp(0.5 + scale / s / 1.6, 0, 1));
-  let deep = Math.max(0.6 * size + 8 * s, 42 * big * Math.min(scale, 1.2 * s));
-  let [seen, tilt] = [1 - smooth(0, 0.2, v), 1];
-  if (isHub) {
-    const f = u === 0 ? 0 : smooth(0.03, 0.68, u);
-    const first = round.fit(land.name, r * 0.6, 46 * s);
-    [size, deep, tilt] = [first * (Math.max(size, 6) / first) ** f, r + (deep - r) * f, f];
-    if (isAside) seen *= 1 - smooth(0.02, 0.22, u);
-  } else seen *= smooth(7, 10, size) * (u === 1 ? 1 : partOf(u, FROM_PLANET.title, 0.1 * round.offU(place, eye)));
-  if (round.litLand >= 0 && u === 1 && index !== round.litLand) seen *= 1 - 0.45 * (1 - v);
+  const size = round.fit(land.name, wide * scale * 0.9, 46 * big * s * clamp(0.5 + scale / s / 1.6, 0, 1));
+  const off = round.offU(round.inColumns(start + wide / 2), round.inColumns(round.along(round.eye)));
+  return { size, deep: Math.max(0.6 * size + 8 * s, 42 * big * Math.min(scale, 1.2 * s)), seen: (1 - smooth(0, 0.2, v)) * smooth(7, 10, size) * (u === 1 ? 1 : partOf(u, FROM_PLANET.title, 0.1 * off)), tilt: 1 };
+}
+/** And on its way there from the middle of the planet. */
+function fromMiddle(round: Round, index: number, isAside: boolean): Title {
+  const { look: { s, r }, u, v } = round;
+  const { size, deep } = aboveColumns(round, index);
+  const f = u === 0 ? 0 : smooth(0.03, 0.68, u);
+  const first = round.fit(round.blocks[index]!.land.name, r * 0.6, 46 * s);
+  return { size: first * (Math.max(size, 6) / first) ** f, deep: r + (deep - r) * f, seen: (1 - smooth(0, 0.2, v)) * (isAside ? 1 - smooth(0.02, 0.22, u) : 1), tilt: f };
+}
+
+/** A group's name stands above its columns, or in the middle of the whole planet. The wheel that comes up has it again. */
+function drawTitle(round: Round, index: number, alpha: number): void {
+  const { play, look: { s, r }, u, v, litLand } = round;
+  const { land, start, long: wide } = round.blocks[index]!;
+  const place = round.inColumns(start + wide / 2);
+  const { isHub, isAside } = hubAt(round, index);
+  if (u === 0 && !isHub) return;
+  const { size, deep, seen, tilt } = isHub ? fromMiddle(round, index, isAside) : aboveColumns(round, index);
   const turn = (v > 0 ? round.fromColumns(place) : round.near(place - round.unit(round.wheel.at)) * round.pitch) / r;
   if (Math.abs(turn) > 1.7 && !isHub) return;
   const spot = round.spotAt(turn, -deep);
-  const shown = alpha * seen;
-  if (shown < 0.01 || spot.x < -320 || spot.x > play.wide + 320 || spot.y > play.deep + 60 || spot.y < -60) return;
+  const shown = alpha * seen * (litLand >= 0 && u === 1 && index !== litLand ? 1 - 0.45 * (1 - v) : 1);
+  if (shown < 0.01 || !isNear(round, spot)) return;
   const color = colorOf(land.area);
   const halo = u < 1 ? 0.6 : 0.8 * smooth(0, 0.15, v);
   play.glass.say(land.name, spot.x, spot.y, size, { turn: spot.turn * tilt, bend: (tilt / Math.max(60, r - deep)) * (isHub ? smooth(0.5, 1, tilt) : 1), color, alpha: shown, blur: round.moved * 0.6, halo });
   play.label({ what: "group", text: land.name, area: land.area, x: spot.x, y: spot.y, half: play.glass.measure(land.name, size) / 2, size, turn: spot.turn * tilt, seen: shown });
-  if (index !== round.litLand || u < 1 || v >= 0.5) return;
+  if (index !== litLand || u < 1 || v >= 0.5) return;
   const under = round.spotAt(turn, -(deep + size * 0.72));
   play.glass.shape(under.x, under.y, play.glass.measure(land.name, size) * 0.5, 3 * s, { turn: spot.turn, color, alpha: shown * (1 - 2 * v), foot: 0 });
 }
+
+const isNear = ({ play: { wide, deep } }: Round, { x, y }: Point) => x >= -320 && x <= wide + 320 && y >= -60 && y <= deep + 60;
 
 /** Which names of areas stand on their feet in the lower half. It stays so on the way. */
 const below = new WeakMap<Round, boolean[]>();
@@ -77,7 +98,8 @@ function drawArea(round: Round, index: number, alpha: number): void {
   if (Math.abs(turn) > Math.PI) return;
   const size = 38 * big * s * (1 + 0.35 * e);
   const high = 34 * big * s;
-  const sides = below.get(round) ?? below.set(round, []).get(round)!;
+  const sides = below.get(round) ?? [];
+  below.set(round, sides);
   if (u < 0.01) sides[index] = Math.cos(turn + front) < 0;
   // In the lower half it stands on its feet, too.
   const isBelow = sides[index] ?? false;

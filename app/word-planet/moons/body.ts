@@ -146,3 +146,16 @@ export function wobble(one: Soft, before: { vx: number; vy: number }, r: number,
   one.lx = clamp(one.lx + one.ux * h, -0.45 * r, 0.45 * r);
   one.ly = clamp(one.ly + one.uy * h, -0.45 * r, 0.45 * r);
 }
+
+/** What a contact leaves behind: a wave through the skin of both. */
+export interface Wave extends Point {
+  age: number;
+  much: number;
+  r: number;
+}
+/** And what is left where a thread tore. */
+export interface Torn extends Point {
+  age: number;
+  r: number;
+  turn: number;
+}

@@ -1,5 +1,6 @@
 import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
 import { clamp, type Point, smooth } from "./play.ts";
+import type { Places } from "./places.ts";
 import type { Round } from "./round.ts";
 
 /** Where the planet stands and how large everything on it is, seen from one height: 0 the whole planet, 3 the columns of words, 5 the wheels of one group, 6 an open tower, 8 its wall. */
@@ -48,7 +49,7 @@ export function between(a: Look, b: Look, t: number): Look {
 }
 
 /** How large the whole planet is, and where its top stands. */
-export function orbit({ play: { wide, tall, isPhone }, isLow }: Round, crown = 0): { r: number; top: number } {
+export function orbit({ play: { wide, tall, isPhone }, isLow }: Places, crown = 0): { r: number; top: number } {
   const head = isPhone ? 118 : isLow ? 100 : 86;
   const r = isPhone ? Math.min(wide * 0.4, (tall - head) * 0.36) : Math.min((tall - head) * 0.405, wide * 0.28);
   const own = r * (1 - 0.2 * crown);

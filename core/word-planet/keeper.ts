@@ -151,7 +151,8 @@ export class WordPlanet {
 
   /** How much each game is about each word is a table of some thirty megabytes, so only the lines of these words are read. */
   async #common(words: number[]): Promise<number[]> {
-    const { key, order } = this.#order!;
+    if (!this.#order) return [];
+    const { key, order } = this.#order;
     const size = order.ids.length;
     const about = await open(join(this.#folder, `about-${key}.bin`));
     try {

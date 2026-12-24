@@ -1,5 +1,5 @@
 import { clamp, type Point, smooth } from "../play.ts";
-import { HEAD } from "../side.ts";
+import { HEAD } from "../sizes.ts";
 import type { Moon } from "./moon.ts";
 import type { Moons } from "./moons.ts";
 import { standing } from "./names.ts";

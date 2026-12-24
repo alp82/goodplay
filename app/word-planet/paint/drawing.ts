@@ -186,6 +186,11 @@ export class Drawing {
       for (const [k, { turn, color }] of wedges.slice(0, 8).entries()) list.set([turn, ...color], k * 4);
       gl.uniform4fv(at("wedges"), list);
     }
+    this.#bands(at, bands);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+  #bands(at: Program["at"], bands: World["bands"]): void {
+    const gl = this.#gl;
     const [own, marks, lit, colors] = [new Float32Array(16), new Float32Array(16), new Float32Array(8), new Float32Array(12)];
     for (const [k, { from, to, part, alpha: seen, phase, step, mark, hover, blur = 0, color }] of bands.slice(0, 4).entries()) {
       own.set([from, to, part?.[0] ?? 1, seen], k * 4);
@@ -198,7 +203,6 @@ export class Drawing {
     gl.uniform4fv(at("marks"), marks);
     gl.uniform2fv(at("lit"), lit);
     gl.uniform3fv(at("colors"), colors);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
   leave(): void {

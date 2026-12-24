@@ -120,9 +120,9 @@ export class Light {
       gl.bindVertexArray(shape);
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, this.#data.byteLength, gl.STREAM_DRAW);
-      for (const [k, [many, at]] of [[4, 0], [4, 16], [3, 32]].entries()) {
+      for (const [k, [many, at]] of ([[4, 0], [4, 16], [3, 32]] as const).entries()) {
         gl.enableVertexAttribArray(k);
-        gl.vertexAttribPointer(k, many!, gl.FLOAT, false, EACH * 4, at!);
+        gl.vertexAttribPointer(k, many, gl.FLOAT, false, EACH * 4, at);
       }
       this.#made = { program, shape, buffer };
     }

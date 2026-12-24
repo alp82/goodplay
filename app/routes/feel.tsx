@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { readCatalogQuery, readSide, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED } from "../../core/taste/verdicts.ts";
@@ -111,6 +111,9 @@ function useShared({ shared }: Data): NonNullable<Data["shared"]> {
   return first ?? shared ?? { options: { genres: [], themes: [], platforms: [] }, guesses: false, ground: null };
 }
 
+/** Whether the wall for somebody's own taste still comes, or didn't. */
+const ownOf = ({ own, answers }: Data): "failed" | "comes" | null => (own === "failed" ? "failed" : answers.me && own === null ? "comes" : null);
+
 const pageOf = ({ path, mix }: Data, page: number, side: Parameters<typeof withSide>[1]) => (path === "/feel" ? mixPath(mix, { side, page }) : withSide(page > 1 ? `${path}?page=${page}` : path, side));
 
 export default function Feel({ loaderData }: Route.ComponentProps) {
@@ -135,7 +138,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   const open = useCallback((words: Opened[]) => follow(words.map(({ slug }) => slug).toSorted()), [follow]);
   return (
     <main id="content" className={ground ? "feel on-planet" : "feel"}>
-      <Head data={loaderData} says={says} />
+      <Head of={loaderData} says={says} />
       <CanFly />
       {ground && <WordStage ground={ground} path={path} at={loaderData.at} group={loaderData.group?.name ?? null} wasLed={wasLed} words={changes.mix.wishes.map(({ key }) => key)} isStill={now.comesUp} line={line} list={list} onOpen={open} onOffer={setOffered} onLevel={goes} handle={planet} onFail={setFlat} />}
       <FeelLine ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} offered={offered} />
@@ -147,7 +150,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
         ) : (
           <Answer
             answers={listed.answers} answer={listed} page={listed.page} title={titleOf(listed, says)} isTitled={listed.shows !== "games"} guesses={guesses && listed.shows === "start"} changes={changes} platforms={options.platforms}
-            taste={{ suits, isStranger, own: listed.own === "failed" ? "failed" : listed.answers.me && listed.own === null ? "comes" : null }} open={listed.at} onLift={() => (planet.current ? planet.current.lift() : seeAll(!isAllOf(seenNow())))} to={(page) => pageOf(listed, page, side)}
+            taste={{ suits, isStranger, own: ownOf(listed) }} open={listed.at} onLift={() => (planet.current ? planet.current.lift() : seeAll(!isAllOf(seenNow())))} to={(page) => pageOf(listed, page, side)}
           />
         )}
         {listed.shows !== "games" && <AllGroups side={side} />}
@@ -157,13 +160,13 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   );
 }
 
+const neverChanges = () => () => {};
 /** True where the planet can't show itself, and the words are the way in. Nobody knows that before the browser has looked. */
 function useFlat(hasGround: boolean): [isFlat: boolean, setFlat: () => void] {
-  const [isFlat, setFlat] = useState(false);
-  useEffect(() => {
-    if (!hasGround || !("planet" in document.documentElement.dataset)) setFlat(true);
-  }, [hasGround]);
-  return [isFlat, useCallback(() => setFlat(true), [])];
+  const [hasFailed, setFailed] = useState(false);
+  const isBare = useSyncExternalStore(neverChanges, () => !("planet" in document.documentElement.dataset), () => false);
+  const isHere = useSyncExternalStore(neverChanges, () => true, () => false);
+  return [hasFailed || isBare || (isHere && !hasGround), useCallback(() => setFailed(true), [])];
 }
 
 const ASKS = "What do you feel like playing?";
@@ -174,11 +177,11 @@ function titleOf({ shows, answers, labels }: Data, says: string): string {
 }
 
 /** Every sentence is another page, and there is no end of them, nor of two words together. Search engines know each word, each group, and the page without any. */
-function Head({ data, says }: { data: Data; says: string }) {
-  const { shows, path, group, page, at, games, total } = data;
+function Head({ of, says }: { of: Data; says: string }) {
+  const { shows, path, group, page, at, games, total } = of;
   if (group) return <PageHead title={`${group.name}: games by feel`} description={`Games by what is in them and how they feel: ${group.words.slice(0, 12).map(({ text }) => text).join(", ")}${group.words.length > 12 ? " and more" : ""}.`} path={path} />;
   if (shows === "word") {
-    const word = titleOf(data, "");
+    const word = titleOf(of, "");
     const names = games.slice(0, 3).map(({ name }) => name).join(", ");
     // A game's name would give its ending away.
     const what = at.some(isSpoiler) ? `${total.toLocaleString("en")} games` : `${names}${total > 3 ? ` and ${(total - 3).toLocaleString("en")} more games` : ""}`;

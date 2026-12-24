@@ -59,12 +59,14 @@ export function FeelLine({ ref, changes, like, says, side, options, offered }: P
 
 /** The field moves aside for a word that comes from the planet, and back when it goes. */
 function useRoom(line: RefObject<HTMLElement | null>, offered: string, says: string): void {
-  const before = useRef<{ left: number; says: string } | null>(null);
+  const before = useRef<{ left: number; offered: string; says: string } | null>(null);
   useLayoutEffect(() => {
-    const field = line.current!.querySelector<HTMLElement>(".field")!;
+    const field = line.current!.querySelector<HTMLElement>(".field");
+    if (!field) return;
     const { left } = field.getBoundingClientRect();
-    if (before.current && before.current.says === says && before.current.left !== left && !wantsStillness()) field.animate([{ transform: `translateX(${before.current.left - left}px)` }, { transform: "none" }], MOVE);
-    before.current = { left, says };
+    const last = before.current;
+    if (last && last.offered !== offered && last.says === says && last.left !== left && !wantsStillness()) field.animate([{ transform: `translateX(${last.left - left}px)` }, { transform: "none" }], MOVE);
+    before.current = { left, offered, says };
   }, [line, offered, says]);
 }
 

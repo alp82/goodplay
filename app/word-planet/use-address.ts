@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigation } from "react-router";
 import { withSide } from "../../core/catalog/query.ts";
 import { useSide } from "../components/side";
@@ -23,8 +23,8 @@ export function useAddress(path: string, follows: boolean) {
   const side = useSide();
   /** Where the planet itself has led last. It is there already. */
   const led = useRef<string | null>(null);
-  const isHere = useRef(true);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** What is open now, once the planet has said it. */
+  const [open, follow] = useState<string[] | null>(null);
   const says = useEffectEvent((slugs: string[]) => {
     const to = slugs.length > 0 ? wordPath(slugs) : "/feel";
     // Whoever has opened a game is on the way there.
@@ -35,18 +35,11 @@ export function useAddress(path: string, follows: boolean) {
     if (slugs.length === 0 && state?.led && !navigation.location) return void navigate(-1 - stepsHere());
     void navigate(withSide(to, side), { replace: !isFirst, preventScrollReset: true, state: isFirst ? LED : state });
   });
-  const follow = useCallback((slugs: string[]) => {
-    clearTimeout(timer.current);
-    if (isHere.current) timer.current = setTimeout(() => says(slugs), STAYS);
-  }, []);
-  // The planet says that nothing is open any more when it goes, and that is after this.
   useEffect(() => {
-    isHere.current = true;
-    return () => {
-      isHere.current = false;
-      clearTimeout(timer.current);
-    };
-  }, []);
+    if (!open) return;
+    const timer = setTimeout(() => says(open), STAYS);
+    return () => clearTimeout(timer);
+  }, [open]);
   /** Whether it was the planet that led to this address. It is asked once for each. */
   const wasLed = useCallback((to: string): boolean => {
     const isIt = led.current === to;

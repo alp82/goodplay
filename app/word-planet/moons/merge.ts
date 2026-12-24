@@ -1,19 +1,7 @@
 import { clamp, type Point } from "../play.ts";
-import { type Body, bodyOf, type Form, goes, type Group, type Held, mean, type Pair, sizeOfMany, spring, squeeze, turnTo, wobble } from "./body.ts";
+import { type Body, bodyOf, type Form, goes, type Group, type Held, mean, type Pair, sizeOfMany, spring, squeeze, type Torn, turnTo, type Wave, wobble } from "./body.ts";
 import { between, type Field, strain } from "./forces.ts";
 
-/** What a contact leaves behind: a wave through the skin of both. */
-export interface Wave extends Point {
-  age: number;
-  much: number;
-  r: number;
-}
-/** And what is left where a thread tore. */
-export interface Torn extends Point {
-  age: number;
-  r: number;
-  turn: number;
-}
 /** Seconds of each step. */
 const STEP = 0.004;
 /** So long a wave can be seen, in seconds. */
@@ -85,8 +73,8 @@ export class Merge<T> implements Field<T> {
     body.size = size;
     Object.assign((body.group ?? body).rest, { x: at.x, y: at.y });
   }
-  between(a: Body<T>, b: Body<T>): Pair<T> {
-    return this.pairs.find((pair) => (pair.a === a && pair.b === b) || (pair.a === b && pair.b === a))!;
+  between(a: Body<T>, b: Body<T>): Pair<T> | null {
+    return this.pairs.find((pair) => (pair.a === a && pair.b === b) || (pair.a === b && pair.b === a)) ?? null;
   }
   /** What everybody around these two shares, so that a third one only joins where something is left. */
   shared(pair: Pair<T>): number | null {
@@ -136,8 +124,8 @@ export class Merge<T> implements Field<T> {
   /** These two and no others, once it is known that they share something. */
   fall(a: T, b: T): boolean {
     const [one, two] = [this.body(a), this.body(b)];
-    if (!one || !two) return false;
-    const pair = this.between(one, two);
+    const pair = one && two && this.between(one, two);
+    if (!pair) return false;
     return (pair.isFalling = (this.shared(pair) ?? 0) > 0);
   }
   /** Comes off as if somebody pulled at it. */
@@ -159,7 +147,8 @@ export class Merge<T> implements Field<T> {
   /** Shows once that two could become one. */
   tease(a: T, b: T): void {
     const [one, two] = [this.body(a), this.body(b)];
-    if (one && two && !this.#calm) this.between(one, two).tease = 1.5;
+    const pair = one && two && this.between(one, two);
+    if (pair && !this.#calm) pair.tease = 1.5;
   }
 
   // --- Becoming one, and two again.
@@ -233,13 +222,14 @@ export class Merge<T> implements Field<T> {
     this.groups.splice(this.groups.indexOf(group), 1);
   }
   off(body: Body<T>, dx: number, dy: number): void {
-    const group = body.group!;
+    const { group } = body;
+    if (!group) return;
     const others = group.list.filter((one) => one !== body);
     const [x, y, r] = [mean(others, "x"), mean(others, "y"), mean(group.list, "size")];
     // The kick with which a stretched thread lets go.
     for (const one of others) {
       const pair = this.between(body, one);
-      [pair.isShy, pair.most] = [true, 0];
+      if (pair) [pair.isShy, pair.most] = [true, 0];
       one.vx -= (dx * r * 3.4) / others.length;
       one.vy -= (dy * r * 3.4) / others.length;
       squeeze(one, dx, dy, 3);
@@ -359,8 +349,8 @@ export class Merge<T> implements Field<T> {
     else if (isWhole) spring(group, { x: held.at.x + held.off.x, y: held.at.y + held.off.y }, { w: 34, soft: 1, h });
     else spring(group, group.rest, { w: 6.5, soft: 0.82, h });
     goes(group, h);
-    if (!pulled) this.#gathers(group, r, h);
-    else if (strain(this, group, pulled, h)) return true;
+    if (!held || !pulled) this.#gathers(group, r, h);
+    else if (strain(this, held, { group, body: pulled }, h)) return true;
     // The shared world comes out of the seam a moment after the contact.
     const wants = group.age < 0.07 ? 0 : 1 - 0.86 * clamp(group.strain, 0, 1);
     group.ve += (118 * (wants - group.e) - 2 * 0.5 * 10.9 * group.ve) * h;

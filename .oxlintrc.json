@@ -55,7 +55,7 @@
     },
     {
       // Lists of words. They grow with the catalog, and that is no fault.
-      "files": ["core/feel/other-words.ts", "core/feel/blends.ts", "core/similarity/vocabulary.ts", "app/feel/words.ts", "made-up/vocabulary.ts"],
+      "files": ["core/feel/other-words.ts", "core/feel/blends.ts", "core/similarity/vocabulary.ts", "app/feel/words.ts", "app/word-planet/words.ts", "made-up/vocabulary.ts"],
       "rules": { "max-lines": "off" }
     },
     {
@@ -65,7 +65,7 @@
     },
     {
       // Programs that somebody runs by hand: they print. And the one file through which the site writes into its log.
-      "files": ["core/log.ts", "cli/**", "verify/**", "test/**", "made-up/claude.mjs", "app/fx/draw.mjs"],
+      "files": ["core/log.ts", "cli/**", "verify/**", "test/**", "made-up/claude.mjs", "app/fx/draw.mjs", "app/word-planet/letters.mjs"],
       "rules": { "no-console": "off" }
     }
   ],

@@ -137,8 +137,8 @@ export class Opened {
   #inside(now: number, since: number): Inside {
     const { list, wall, m } = this;
     const group = list.length > 1 ? this.#moons.merge.body(list[0]!)?.group : null;
-    const [first] = list;
-    const home = group ? { x: group.x, y: group.y, r: coreOf(group) } : { x: first!.x, y: first!.y, r: Math.max(1, first!.r) };
+    const first = list[0]!;
+    const home = group ? { x: group.x, y: group.y, r: coreOf(group) } : { x: first.x, y: first.y, r: Math.max(1, first.r) };
     return { list, wall, home, m, give: this.#give.at, now, since };
   }
   look(own: Look): Look {

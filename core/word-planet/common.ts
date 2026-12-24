@@ -17,17 +17,16 @@ export function inCommon(lines: Uint8Array[], { fame, series }: Pick<Order, "fam
   const strict = having(HAS);
   const rows = strict.length < ENOUGH ? having(SOME) : strict;
   // The weakest of the words counts as much as all of them together.
-  const worth = new Map(rows.map((row) => {
+  const rated = rows.map((row) => {
     const own = lines.map((line) => much(line[row]!));
     const isAll = lines.every((line) => line[row]! >= HAS);
-    return [row, fame[row]! * KNOWN + ABOUT * 1.25 * ((own.reduce((sum, one) => sum + one, 0) / own.length + Math.min(...own)) / 2) + (isAll ? 1 : 0)];
-  }));
-  rows.sort((a, b) => worth.get(b)! - worth.get(a)!);
+    return { row, worth: fame[row]! * KNOWN + ABOUT * 1.25 * ((own.reduce((sum, one) => sum + one, 0) / own.length + Math.min(...own)) / 2) + (isAll ? 1 : 0) };
+  }).toSorted((a, b) => b.worth - a.worth);
   const had = new Map<number, number>();
-  const place = new Map(rows.map((row, at) => {
+  const placed = rated.map(({ row }, at) => {
     const before = had.get(series[row]!) ?? 0;
     had.set(series[row]!, before + 1);
-    return [row, at + Math.min(TIMES, before) * LATER];
-  }));
-  return rows.sort((a, b) => place.get(a)! - place.get(b)!).slice(0, LIST);
+    return { row, place: at + Math.min(TIMES, before) * LATER };
+  });
+  return placed.toSorted((a, b) => a.place - b.place).slice(0, LIST).map(({ row }) => row);
 }

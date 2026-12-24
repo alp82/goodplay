@@ -1,4 +1,4 @@
-import { type Fingerprints, FULL, UNKNOWN } from "../feel/fingerprints.ts";
+import { type Fingerprints, FULL, UNKNOWN } from "../feel/memory.ts";
 import { NONE } from "./address.ts";
 import { guessers, type Sparse, sparseOf } from "./guess.ts";
 
@@ -177,8 +177,9 @@ export function orderOf(prints: Fingerprints, games: Known[], words: { address: 
 function numbered(series: string[]): Uint32Array {
   const at = new Map<string, number>();
   return Uint32Array.from(series, (name) => {
-    if (!at.has(name)) at.set(name, at.size);
-    return at.get(name)!;
+    const number = at.get(name) ?? at.size;
+    at.set(name, number);
+    return number;
   });
 }
 

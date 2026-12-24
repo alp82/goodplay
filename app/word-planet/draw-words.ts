@@ -2,8 +2,9 @@ import { COLUMN } from "./columns.ts";
 import { partOf } from "./draw-lots.ts";
 import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { Color } from "./paint/looks.ts";
+import type { Spot } from "./places.ts";
 import { clamp, type Play, smooth } from "./play.ts";
-import type { Round, Spot } from "./round.ts";
+import type { Round } from "./round.ts";
 import { LOOK, type Place, PLACES } from "./groups.ts";
 
 /** Where a word lies, for whoever points at it: how far around it is, how deep below the edge, and half of how wide and high it is. */
@@ -124,7 +125,8 @@ export function wordSpot(round: Round, k: number): Spot & { size: number } {
 const swells = new WeakMap<Round, Map<number, number>>();
 /** How much larger a word is because a pointer lies on it. */
 function swelling(round: Round, own: number, slow: number): number {
-  const swell = swells.get(round) ?? swells.set(round, new Map()).get(round)!;
+  const swell = swells.get(round) ?? new Map<number, number>();
+  swells.set(round, swell);
   const before = swell.get(own) ?? 0;
   const next = before + ((round.hover === own || (round.litWord === own && round.v > 0) ? 1 : 0) - before) * slow;
   if (next > 0.01) swell.set(own, next);

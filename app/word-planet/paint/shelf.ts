@@ -8,6 +8,8 @@ interface Kept {
 /** Room for so many covers of one size. When all of it is taken, the one that nobody has seen for the longest goes. */
 export class Shelf {
   readonly kept = new Map<number, Kept>();
+  /** Those whose picture didn't come. */
+  readonly none = new Set<number>();
   readonly texture: WebGLTexture;
   readonly wide: number;
   readonly tall: number;
@@ -36,6 +38,7 @@ export class Shelf {
 
   /** Its picture doesn't come. */
   give(game: number): void {
+    this.none.add(game);
     const kept = this.kept.get(game);
     if (!kept) return;
     this.kept.delete(game);

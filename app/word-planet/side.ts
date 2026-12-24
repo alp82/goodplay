@@ -4,17 +4,11 @@ import { SideWords } from "./draw-side-words.ts";
 import { COLUMNS, OPEN, WALL } from "./groups.ts";
 import { type Look, orbit, seat, through, TO_WHEELS } from "./look.ts";
 import type { Room } from "./opening.ts";
-import { clamp, type Point, smooth } from "./play.ts";
-import { Round, type Spot, type Under } from "./round.ts";
-import { DOWN, laySide } from "./side-lands.ts";
-
-/** One row of words, in pixels of a window that is 390 wide, and how wide a cover is there. */
-export const [ROW, SMALL] = [90, 60];
-/** From the columns: how wide a cover is, and how far one is from the next outwards. */
-export const [ON_EDGE, ACROSS] = [47, 51.5];
-/** The page's head, and how much room moons take below it. */
-export const [HEAD, SHELF] = [76, 104];
-export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+import type { Spot } from "./places.ts";
+import { clamp, mix, type Point, smooth } from "./play.ts";
+import { Round, type Under } from "./round.ts";
+import { laySide } from "./side-lands.ts";
+import { HEAD, ROW, SHELF } from "./sizes.ts";
 
 /**
  * The same planet on a phone, seen at its right side: there the edge runs from the top to the bottom, so words lie one below the other like the rows of a date picker, and the covers of each stand to the right of it.
@@ -175,4 +169,3 @@ export class Side extends Round {
     return z < 4.3 ? { what: "land", land: this.landUnder(this.polar(at).turn) } : { what: "word", k: this.byTurn(at) };
   }
 }
-export { DOWN };

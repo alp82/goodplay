@@ -31,9 +31,11 @@ import { Visits } from "./visits.tsx";
 import mark from "./mark.svg?url";
 import share from "./share.png?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
-import "./own-steps.ts";
+import { listenFirst } from "./own-steps.ts";
 import "./app.css";
 import "./taste.css";
+
+listenFirst();
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", type: "image/svg+xml", href: mark },

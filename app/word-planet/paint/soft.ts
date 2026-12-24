@@ -158,10 +158,11 @@ export class SoftPainter implements Pass {
     gl.uniform1f(at("time"), (now / 1000) % 628.3);
     gl.uniform1f(at("whole"), cluster.alpha);
     this.#tell(gl, at, cluster);
+    this.#tellCore(gl, at, cluster);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   /** Everything about the worlds of one cluster. */
-  #tell(gl: WebGL2RenderingContext, at: Program["at"], { worlds, link, core, ripples }: Cluster): void {
+  #tell(gl: WebGL2RenderingContext, at: Program["at"], { worlds, link }: Cluster): void {
     const lists = this.#lists;
     for (const [k, one] of worlds.entries()) {
       lists.ball.set([one.x, one.y, one.r, one.alpha], k * 4);
@@ -175,19 +176,25 @@ export class SoftPainter implements Pass {
       lists.grid.set([rolled, across, down, first], k * 4);
       lists.more.set([w, move], k * 2);
     }
-    lists.ripple.fill(0);
-    for (const [k, { x, y, far, much }] of ripples.slice(0, 2).entries()) lists.ripple.set([x, y, far, much], k * 4);
     gl.uniform1i(at("many"), worlds.length);
-    for (const name of ["ball", "tint", "warp", "how", "pull", "grid", "ripple"] as const) gl.uniform4fv(at(name), lists[name]);
+    for (const name of ["ball", "tint", "warp", "how", "pull", "grid"] as const) gl.uniform4fv(at(name), lists[name]);
     gl.uniform1fv(at("link"), lists.link);
     gl.uniform2fv(at("more"), lists.more);
+  }
+  /** About what they share, and the waves that go through it. */
+  #tellCore(gl: WebGL2RenderingContext, at: Program["at"], { core, ripples }: Cluster): void {
+    const { ripple } = this.#lists;
+    ripple.fill(0);
+    for (const [k, { x, y, far, much }] of ripples.slice(0, 2).entries()) ripple.set([x, y, far, much], k * 4);
+    gl.uniform4fv(at("ripple"), ripple);
     gl.uniform2f(at("rippleLong"), ripples[0]?.long ?? 1, ripples[1]?.long ?? 1);
-    gl.uniform4f(at("core"), core?.x ?? 0, core?.y ?? 0, core?.r ?? 0, 0);
-    gl.uniform4fv(at("coreWarp"), core?.bend ?? NOTHING);
-    gl.uniform4f(at("coreHow"), core?.grid ?? -1, core?.alpha ?? 0, core ? 1 : 0, core?.flare ?? 0);
+    const { x, y, r, bend, grid, alpha, flare } = core ?? NO_CORE;
+    gl.uniform4f(at("core"), x, y, r, 0);
+    gl.uniform4fv(at("coreWarp"), bend);
+    gl.uniform4f(at("coreHow"), grid, alpha, core ? 1 : 0, flare);
   }
 }
-const NOTHING = [0, 0, 0, 0];
+const NO_CORE: Core = { x: 0, y: 0, r: 0, bend: [0, 0, 0, 0], grid: -1, alpha: 0, flare: 0 };
 const four = () => new Float32Array(MOST * 4);
 
 /** Which game lies in this column and row, or null. Row 0 is the middle one, and two rows more go on above and below. */

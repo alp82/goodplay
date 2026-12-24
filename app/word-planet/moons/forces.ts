@@ -1,4 +1,4 @@
-import { clamp } from "../play.ts";
+import { clamp, type Point } from "../play.ts";
 import { type Body, type Form, type Group, type Held, mean, type Pair, spring, squeeze, turnTo } from "./body.ts";
 
 /** What the forces have to know of all others. */
@@ -136,8 +136,7 @@ function reachOut<T>(now: Between<T>, near: number): number {
 }
 
 /** Somebody pulls at one of them. True when it came off. */
-export function strain<T>(field: Field<T>, group: Group<T>, body: Body<T>, h: number): boolean {
-  const held = field.held!;
+export function strain<T>(field: Field<T>, held: Held<T>, { group, body }: { group: Group<T>; body: Body<T> }, h: number): boolean {
   const others = group.list.filter((one) => one !== body);
   const [ox, oy, r] = [mean(others, "x"), mean(others, "y"), mean(group.list, "size")];
   const near = field.apart(group, body);
@@ -166,7 +165,7 @@ export function strain<T>(field: Field<T>, group: Group<T>, body: Body<T>, h: nu
     return true;
   }
   spring(body, { x: hx, y: hy }, { w: 30, soft: 0.9, h });
-  follow(field, { group, body, others }, { dx, dy, by: Math.max(0, far - near) * 0.16, h });
+  follow(field, { group, body, others, anchor: held.anchor }, { dx, dy, by: Math.max(0, far - near) * 0.16, h });
   // What is pulled grows long.
   for (const one of group.list) {
     squeeze(one, dx, dy, 135 * group.strain * h);
@@ -178,8 +177,7 @@ export function strain<T>(field: Field<T>, group: Group<T>, body: Body<T>, h: nu
   return false;
 }
 /** The others give way a little, and keep their places among themselves. */
-function follow<T>(field: Field<T>, { group, body, others }: { group: Group<T>; body: Body<T>; others: Body<T>[] }, { dx, dy, by, h }: { dx: number; dy: number; by: number; h: number }): void {
-  const { anchor } = field.held!;
+function follow<T>(field: Field<T>, { group, body, others, anchor }: { group: Group<T>; body: Body<T>; others: Body<T>[]; anchor: Point }, { dx, dy, by, h }: { dx: number; dy: number; by: number; h: number }): void {
   const [mx, my] = [others.reduce((sum, { slot }) => sum + Math.cos(slot), 0) / others.length, others.reduce((sum, { slot }) => sum + Math.sin(slot), 0) / others.length];
   group.turn = turnTo(Math.atan2(dy, dx) - Math.atan2(Math.sin(body.slot) - my, Math.cos(body.slot) - mx));
   group.vt = 0;
