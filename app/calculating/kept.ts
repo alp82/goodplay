@@ -16,7 +16,8 @@ export function keep<Thing>(make: () => Promise<Thing>, goodFor = CATALOG_KEPT_F
     })
     .finally(() => (making = null)));
   return async () => {
-    if (!last) return makeAnew();
+    // One that began earlier may fail for a reason that is over by now, such as a locked table. Whoever joined it tries once more.
+    if (!last) return making ? making.catch(makeAnew) : makeAnew();
     // The old one is still good when this fails, and the next visitor tries again.
     if (performance.now() - last.at > goodFor) makeAnew().catch(() => {});
     return last.thing;

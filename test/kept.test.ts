@@ -57,3 +57,14 @@ test("when one can't be made, the old one stays and the next visitor tries again
     expect(make).toHaveBeenCalledTimes(4);
   });
 });
+
+test("whoever joins one that fails gets the next, because the reason may be over", async () => {
+  const { make, orders } = maker();
+  const read = keep(make, 1000);
+  const [first, ...later] = [read(), read(), read()];
+  orders[0]!.fail();
+  await expect(first).rejects.toThrow("no");
+  orders[1]!.finish();
+  expect(await Promise.all(later)).toEqual([2, 2]);
+  expect(make).toHaveBeenCalledTimes(2);
+});
