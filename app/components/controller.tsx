@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { Direction } from "../wall/move.ts";
 import { move, moveOnPage, STOPS } from "../wall/navigate.ts";
@@ -24,7 +24,8 @@ export default function Controller() {
   const navigate = useNavigate();
   const byFeel = ["/", "/feel"].includes(useLocation().pathname);
 
-  useEffect(() => {
+  // Whoever sees which button does what can press it: an effect of the other kind may follow a moment after the words.
+  useLayoutEffect(() => {
     let frame = 0;
     let held: { what: string; next: number } | null = null;
     const read = (now: number) => {

@@ -204,6 +204,33 @@ export async function holdBack(page: Page, what: RegExp): Promise<() => Promise<
   };
 }
 
+/**
+ * Holds back what the page draws, as on a slow phone: the router knows it
+ * already, and it doesn't show. React puts off all work that can wait with a
+ * channel to itself. What somebody types it still shows at once. Call it before
+ * `open`, and `hold` when the page should fall behind.
+ */
+export async function slowToDraw(page: Page): Promise<{ hold: () => Promise<void>; letGo: () => Promise<void> }> {
+  await page.addInitScript(() => {
+    const held: (() => void)[] = [];
+    const drawing = { isHeld: false, letGo: () => held.splice(0).forEach((send) => send()) };
+    Object.assign(window, { drawing });
+    window.MessageChannel = class extends MessageChannel {
+      constructor() {
+        super();
+        const send = this.port2.postMessage.bind(this.port2);
+        this.port2.postMessage = (message: unknown) => void (drawing.isHeld ? held.push(() => send(message)) : send(message));
+      }
+    };
+  });
+  const set = (isHeld: boolean) => page.evaluate((to) => {
+    const { drawing } = window as unknown as { drawing: { isHeld: boolean; letGo: () => void } };
+    drawing.isHeld = to;
+    if (!to) drawing.letGo();
+  }, isHeld);
+  return { hold: () => set(true), letGo: () => set(false) };
+}
+
 /** An address that no other test has. */
 export const anyMailbox = () => `${randomBytes(6).toString("hex")}@goodplay.example`;
 

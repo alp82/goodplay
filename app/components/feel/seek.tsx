@@ -84,7 +84,7 @@ export function Seek({ changes, answered, ideas, like = [], platforms, guesses, 
         {mix.wishes.map((wish) => (
           <LineWord key={wish.key} wish={wish} compared={compared} labels={labels} onTurn={turn} onSet={set} onDrop={drop} />
         ))}
-        <Field mix={mix} alone={empty} onChange={(to, names) => go(to, { names })} onBackspace={backspace} />
+        <Field mix={mix} alone={empty} onChange={(change, names) => go(change(latest.current), { names })} onBackspace={backspace} />
       </Flow>
       <div className="seek-below">
         {empty && guesses && (

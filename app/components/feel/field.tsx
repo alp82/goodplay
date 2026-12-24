@@ -12,15 +12,15 @@ interface FieldProps {
   mix: Mix;
   /** Nothing is asked for yet, so the field is the largest thing on the page. */
   alone: boolean;
-  /** With what to call the words that are new to the page. */
-  onChange: (mix: Mix, labels?: Labels) => void;
+  /** What to add, and what to call the words that are new to the page. The search may have changed since `mix`, so it says what changes and not what comes out. */
+  onChange: (change: (mix: Mix) => Mix, labels?: Labels) => void;
   onBackspace: () => void;
 }
 
 type Found =
   | { kind: "game"; id: number; name: string; year: number | null; cover: string | null; known: boolean }
   | { kind: "word"; key: string; text: string; within: string | null; amount: Amount }
-  | { kind: "sentence"; text: string; lead: string; mix: Mix; labels: Labels };
+  | { kind: "sentence"; text: string; lead: string; add: (mix: Mix) => Mix; labels: Labels };
 type Suggestions = Awaited<ReturnType<typeof loader>> | null | undefined;
 
 /** So long somebody has to stop typing before the server is asked, in milliseconds. */
@@ -46,9 +46,9 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
 
   const take = (one: Found | undefined) => {
     if (!one || (one.kind === "game" && !one.known)) return;
-    if (one.kind === "game") onChange(withGame(mix, one.id));
-    else if (one.kind === "word") onChange(withWish(mix, { key: one.key, amount: one.amount }), { [one.key]: one.text });
-    else onChange(one.mix, one.labels);
+    if (one.kind === "game") onChange((to) => withGame(to, one.id));
+    else if (one.kind === "word") onChange((to) => withWish(to, { key: one.key, amount: one.amount }), { [one.key]: one.text });
+    else onChange(one.add, one.labels);
     setText("");
     input.current!.focus();
   };
@@ -211,7 +211,7 @@ function inOne({ like, wishes, among, platform, left }: NonNullable<NonNullable<
   const says = sentence(add({ ...mix, like: [], wishes: [] }), like.map(({ name }) => name), labels);
   const all = says ? "all of it" : "only games";
   const lead = left.length === 0 ? all : left.length > MOST_LEFT ? "part of it" : `all but ${left.join(" ")}`;
-  return { kind: "sentence", lead, text: [says, amongText(among, platform)].filter(Boolean).join(", "), mix: withAmong(add(mix), among), labels };
+  return { kind: "sentence", lead, text: [says, amongText(among, platform)].filter(Boolean).join(", "), add: (to) => withAmong(add(to), among), labels };
 }
 
 const firstOf = (found: Found[]) => found.find((one) => one.kind !== "game" || one.known);

@@ -1,4 +1,4 @@
-import { covers, expect, holdBack, journey, open, type Page, shows, still } from "../support/test.ts";
+import { covers, expect, holdBack, journey, open, type Page, shows, slowToDraw, still } from "../support/test.ts";
 
 const field = (page: Page) => page.getByRole("textbox", { name: /a feeling/i });
 const games = (page: Page) => covers(page).evaluateAll((bricks) => bricks.map((brick) => (brick as HTMLElement).dataset.game));
@@ -107,6 +107,56 @@ journey("whoever is faster than the search takes back their own steps, and never
   await shows(page, "Tension");
   await still(page);
   await expect(page).toHaveURL(/\/feel\?more=feel\.tension$/);
+});
+
+journey("a word typed before the page has drawn the last step keeps that step", ["feel"], async ({ page }) => {
+  const drawing = await slowToDraw(page);
+  await open(page, "/feel?more=feel.tension");
+  await drawing.hold();
+  await page.getByRole("button", { name: "tension", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/lots=/);
+  await field(page).fill("less fear");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/less=/);
+  await drawing.letGo();
+  await shows(page, "A lot of tension and hardly any fear");
+  await expect(page).toHaveURL(/\/feel\?lots=feel\.tension&less=feel\.fear$/);
+});
+
+journey("a word that is turned while Enter waits for its answer stays turned", ["feel"], async ({ page }) => {
+  await open(page, "/feel?more=feel.tension");
+  const letGo = await holdBack(page, /\/feel\/suggest/);
+  await field(page).fill("skerry");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "tension", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await shows(page, "A lot of tension");
+  await letGo();
+  await shows(page, "Like Skerry Light, but a lot more tension");
+});
+
+journey("where nothing fits, two words are taken away faster than the wall follows", ["feel"], async ({ page }) => {
+  await open(page, "/feel?lots=feel.coziness&lots=feel.fear&play=many-online");
+  const letGo = await holdBack(page, /\/feel\.data/);
+  const without = page.locator(".without").getByRole("button");
+  await without.nth(0).click();
+  await shows(page, "A lot of fear");
+  await without.nth(1).click();
+  await shows(page, "What do you feel like playing?");
+  await letGo();
+  await expect(page).toHaveURL(/\/feel\?play=many-online$/);
+});
+
+journey("where nothing fits, a word is taken away and then the filter, faster than the wall follows", ["feel"], async ({ page }) => {
+  await open(page, "/feel?lots=feel.coziness&lots=feel.fear&play=many-online");
+  const letGo = await holdBack(page, /\/feel\.data/);
+  await page.locator(".without").getByRole("button").first().click();
+  await shows(page, "A lot of fear");
+  await page.getByRole("link", { name: "Among all games" }).click();
+  await letGo();
+  await expect(page).toHaveURL(/\/feel\?lots=feel\.fear$/);
+  await shows(page, "A lot of fear");
 });
 
 journey("a word on a game's page leads to more games like it", ["game", "feel"], async ({ page }) => {
