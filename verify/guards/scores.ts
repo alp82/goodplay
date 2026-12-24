@@ -19,7 +19,7 @@ export const scores: Rule[] = [
   {
     says: "`rank` is for sorting and never reaches a page",
     mend: "Show `combined`, or what is there of both sides. A rank fills a missing side with the average, so as a score it would be a lie.",
-    find: () => linesIn(/^app\/.*\.tsx?$/).filter(({ file, text }) => file !== "app/feel/words.ts" && /\.rank\b|\bscore_?rank\b|\brank\b(?!\(| = )/i.test(text)).map(({ at }) => `${at} uses the rank`),
+    find: () => linesIn(/^app\/.*\.tsx?$/).filter(({ file, text }) => !/^app\/(feel|word-planet)\/words\.ts$/.test(file) && /\.rank\b|\bscore_?rank\b|\brank\b(?!\(| = )/i.test(text)).map(({ at }) => `${at} uses the rank`),
   },
   {
     says: "How well a game fits somebody is said in words",

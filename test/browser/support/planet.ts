@@ -38,5 +38,5 @@ export async function preparePlanet(): Promise<PlanetSite> {
   return { database, url, settings, clear: () => rmSync(folder, { recursive: true, force: true }) };
 }
 
-/** What the server says once it has packed all covers, so that every test sees the same planet. */
-export const ITS_PLANET_IS_MADE = /sheets are new/;
+/** What the server says once it has packed all covers and put the games of each word in order, so that every test sees the same planets. */
+export const ITS_PLANETS_ARE_MADE = /^(?=[\s\S]*sheets are new)(?=[\s\S]*words are in order)/;

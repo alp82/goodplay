@@ -160,12 +160,12 @@ export class Covers {
     const games = [...this.#wanted].filter(([game, sees]) => sees > NEXT.middle && this.#games.images[game] !== undefined && this.#staysFor(game, STAYS)).toSorted((a, b) => b[1] - a[1]);
     for (const [game, sees] of games) {
       if (this.#batches.large >= LARGE_ONES) return;
-      if (this.#lacks(this.sharp, game)) this.#fetch(this.sharp, game, "cover_big");
-      else if (sees > NEXT.sharp && this.#staysFor(game, STAYS_LONG) && this.#lacks(this.large, game)) this.#fetch(this.large, game, "cover_big_2x");
+      if (this.#lacks(this.sharp, game)) this.#askOne(this.sharp, game, "cover_big");
+      else if (sees > NEXT.sharp && this.#staysFor(game, STAYS_LONG) && this.#lacks(this.large, game)) this.#askOne(this.large, game, "cover_big_2x");
     }
   }
 
-  #fetch(shelf: Shelf, game: number, size: string): void {
+  #askOne(shelf: Shelf, game: number, size: string): void {
     if (!shelf.take(game, this.#frame)) return;
     this.#batches.large += 1;
     this.#ask({ kind: "large", key: this.#send(shelf, game), address: `/pictures/${size}/${this.#games.images[game]}.jpg`, wide: shelf.wide, tall: shelf.tall });

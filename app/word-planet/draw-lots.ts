@@ -97,7 +97,7 @@ function toTower(round: Round, place: Place, { k, lot, f }: { k: number; lot: nu
   place.wide += (wide - place.wide) * f;
 }
 
-function drawOne(round: Round, { k, rank, down, lot }: OnFace, place: Place, { v, here, reach, alpha, now }: Way): void {
+function drawOne(round: Round, { k, nth, down, lot }: OnFace, place: Place, { v, here, reach, alpha, now }: Way): void {
   const { play, look: { r, long } } = round;
   const { wide, risen } = place;
   const turn = v > 0 ? place.along / r : (round.near(place.o - here) * round.pitch) / r;
@@ -111,7 +111,7 @@ function drawOne(round: Round, { k, rank, down, lot }: OnFace, place: Place, { v
   const look = { turn: all, alpha: seen, light: lightOf(round, { land, turn, down, risen }), shadow: 0.2 + 0.7 * risen, blur: round.moved, secret: secretOf(round, k) };
   const peek = lot >= 0 ? round.peeks.get(land) : undefined;
   if (peek) return drawPeek(round, { k, lot, land, peek }, { x, y, wide, now }, look);
-  const game = round.games(k)[rank];
+  const game = round.games(k)[nth];
   if (game !== undefined) play.put(game, x, y, wide, look);
 }
 

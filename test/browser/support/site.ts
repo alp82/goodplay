@@ -10,7 +10,7 @@ import { clearLeftovers } from "../../support/leftovers.ts";
 import { addressOfSite, copyMadeUpCatalog } from "../../support/made-up.ts";
 import { OWNER } from "../../support/owner.ts";
 import { TEST_SERVER } from "../../support/server.ts";
-import { ITS_PLANET_IS_MADE, type PlanetSite, preparePlanet } from "./planet.ts";
+import { ITS_PLANETS_ARE_MADE, type PlanetSite, preparePlanet } from "./planet.ts";
 import { NETWORK, type Site } from "./start.ts";
 
 /**
@@ -94,7 +94,8 @@ async function tryToServe(url: string, own: Record<string, string>, says: RegExp
   // What breaks on the server is worth reading. An address that leads nowhere is asked for on purpose.
   child.stderr.setEncoding("utf8").on("data", (text: string) => text.includes("No route matches URL") || process.stderr.write(text));
   return new Promise((resolve) => {
-    child.stdout.on("data", (text) => says.test(String(text)) && resolve(`http://127.0.0.1:${port}`));
+    let said = "";
+    child.stdout.on("data", (text) => says.test((said += String(text))) && resolve(`http://127.0.0.1:${port}`));
     child.on("exit", () => resolve(null));
   });
 }
@@ -105,15 +106,6 @@ async function serve(url: string, own: Record<string, string> = {}, says = /http
   return address;
 }
 
-/** A thread of the server puts the games of each word in order. Until then "Find by feel" has no planet. */
-async function untilWordsStand(address: string): Promise<void> {
-  for (let look = 0; look < 240; look += 1) {
-    if ((await (await fetch(`${address}/feel`)).text()).includes('href="/planet/words/')) return;
-    await new Promise((resolve) => void setTimeout(resolve, 250));
-  }
-  throw new Error("The planet of words doesn't come.");
-}
-
 process.stdin.resume().on("end", () => void end(0));
 // Ctrl+C is for the run, which then lets go of this.
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => {});
@@ -121,10 +113,9 @@ try {
   await clearLeftovers(TEST_SERVER).catch(() => {});
   const planets = preparePlanet().then((ready) => (planet = ready));
   const [url, round] = await Promise.all([fill(), planets, made ? undefined : build()]);
-  const [address, withPlanet] = await Promise.all([serve(url), serve(round.url, round.settings, ITS_PLANET_IS_MADE)]);
+  const [address, withPlanet] = await Promise.all([serve(url), serve(round.url, round.settings, ITS_PLANETS_ARE_MADE)]);
   // The first answer of all takes longer, because all fingerprints are read for it.
   for (const path of ["/", "/feel", "/which-game", "/for-you"]) await fetch(address + path);
-  await untilWordsStand(withPlanet);
   console.log(JSON.stringify({ address, planet: withPlanet, mails: `http://127.0.0.1:${(mails.address() as AddressInfo).port}`, files: join(folder, "client") } satisfies Site));
 } catch (error) {
   console.error((error as Error).message);

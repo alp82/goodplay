@@ -1,4 +1,5 @@
 import { readCovers } from "../../../core/planet/address.ts";
+import { bring } from "../../planet/bring.ts";
 
 // Fetches and unpacks covers beside the page and hands over plain bytes, each with its smaller versions, so that the page only copies them.
 
@@ -56,8 +57,8 @@ function packed(data: Uint8ClampedArray): Uint16Array<ArrayBuffer> {
 }
 
 async function small({ keys, address, body, wide, tall }: Extract<Asked, { kind: "small" }>): Promise<void> {
-  const response = await fetch(address, { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(() => null);
-  const covers = response?.ok ? readCovers(await response.arrayBuffer()) : [];
+  const response = await bring(address, { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(() => null);
+  const covers = response ? readCovers(await response.arrayBuffer()) : [];
   for (const [k, key] of keys.entries()) {
     const cover = covers[k];
     const image = cover?.length ? await unpacked(cover.slice(), "image/webp").catch(() => null) : null;
@@ -66,8 +67,8 @@ async function small({ keys, address, body, wide, tall }: Extract<Asked, { kind:
 }
 
 async function large({ key, address, wide, tall }: Extract<Asked, { kind: "large" }>): Promise<void> {
-  const response = await fetch(address).catch(() => null);
-  const image = response?.ok ? await unpacked(await response.arrayBuffer(), response.headers.get("Content-Type") ?? "image/jpeg").catch(() => null) : null;
+  const response = await bring(address).catch(() => null);
+  const image = response ? await unpacked(await response.arrayBuffer(), response.headers.get("Content-Type") ?? "image/jpeg").catch(() => null) : null;
   tell({ key, levels: image && levelsOf(image, wide, tall, 2).map(({ buffer }) => new Uint8Array(buffer)) });
 }
 

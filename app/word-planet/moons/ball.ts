@@ -84,10 +84,10 @@ export function drawBall(play: Play, wall: Wall, { x, y, r }: Orb, { now, w, alp
 
 function drawColumn(play: Play, ground: Ground, { games, rows, isFew }: Wall, { col, across, down, seen, foot }: { col: number; across: number; down: number; seen: number; foot: number }): void {
   const all = games.length;
-  const rank = col <= 0 ? -2 * col : 2 * col - 1;
+  const nth = col <= 0 ? -2 * col : 2 * col - 1;
   const u = (col - ground.at) * across;
   for (let row = 0; row < rows; row += 1) {
-    const index = rank * rows + (rows === 3 ? LINES[row]! : row);
+    const index = nth * rows + (rows === 3 ? LINES[row]! : row);
     if ((isFew || all < 40) && index >= all) continue;
     putOne(play, ground, games[index % all]!, { col, line: rows - 1 - row, u, v: (row - (rows - 1) / 2) * down, alpha: seen });
   }
@@ -95,6 +95,6 @@ function drawColumn(play: Play, ground: Ground, { games, rows, isFew }: Wall, { 
   // Above and below them it goes on.
   for (const row of [-3, -2, 2, 3]) {
     const alpha = row > 0 ? seen * foot : seen;
-    if (alpha > 0.01) putOne(play, ground, games[(rank * 4 + ((row + 3) % 4) + Math.floor(all * 0.45)) % all]!, { col, line: row < 0 ? 1 - row : -1, u, v: row * down, alpha });
+    if (alpha > 0.01) putOne(play, ground, games[(nth * 4 + ((row + 3) % 4) + Math.floor(all * 0.45)) % all]!, { col, line: row < 0 ? 1 - row : -1, u, v: row * down, alpha });
   }
 }

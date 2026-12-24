@@ -24,7 +24,7 @@ export interface Block {
 export interface OnFace {
   k: number;
   /** It is the best game of its word, or a further one. */
-  rank: number;
+  nth: number;
   x: number;
   /** How far below the edge, and how wide, in parts of the planet. */
   down: number;
@@ -176,13 +176,13 @@ export function layFace(round: Places, span: number, grain: Grain): OnFace[] {
           const { k } = blocks[land]!.lots[lot]!;
           taken[land]!.add(lot);
           used[k]! += 1;
-          face.push({ k, rank: 0, lot, ...place });
+          face.push({ k, nth: 0, lot, ...place });
           continue;
         }
         const k = leastUsed(clamp(atIn(blocks[land]!, x), from, to - 1), used, [from, to]);
-        const rank = used[k]!;
+        const nth = used[k]!;
         used[k]! += 1;
-        if (rank < FACE_RANKS) face.push({ k, rank, lot: -1, ...place });
+        if (nth < FACE_RANKS) face.push({ k, nth, lot: -1, ...place });
       }
     }
   };
@@ -196,7 +196,7 @@ export function layFace(round: Places, span: number, grain: Grain): OnFace[] {
     for (const [lot, { k, x }] of lots.entries()) {
       if (taken[index]!.has(lot)) continue;
       const part = ((index * 7 + lot * 13) % 17) / 17;
-      face.push({ k, rank: 0, x: start + long * clamp(0.5 + (x / long) * 1.05, 0.06, 0.94), down: -grain.late - part * 0.3, w: (most / r) * 0.62, lot, isLate: true });
+      face.push({ k, nth: 0, x: start + long * clamp(0.5 + (x / long) * 1.05, 0.06, 0.94), down: -grain.late - part * 0.3, w: (most / r) * 0.62, lot, isLate: true });
     }
   }
   // The ones further inside are painted first.

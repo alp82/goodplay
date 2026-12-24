@@ -14,7 +14,7 @@ export class Ahead {
     if (this.#center !== null && Math.abs(round.near(center - this.#center)) < STEP) return;
     this.#center = center;
     const around = Array.from({ length: BEST * 2 + 1 }, (_, k) => round.games(round.wrap(center + (k % 2 === 0 ? k / 2 : -(k + 1) / 2))));
-    const rising = round.face.flatMap(({ k, rank, isLate }) => (isLate ? round.games(k).slice(rank, rank + 1) : []));
+    const rising = round.face.flatMap(({ k, nth, isLate }) => (isLate ? round.games(k).slice(nth, nth + 1) : []));
     play.glass.covers.ahead = [...new Set([...rising, ...around.flatMap((games) => games.slice(0, 1)), ...around.slice(0, TOWERS * 2 + 1).flat()])];
   }
 }

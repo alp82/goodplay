@@ -199,10 +199,10 @@ const four = () => new Float32Array(MOST * 4);
 
 /** Which game lies in this column and row, or null. Row 0 is the middle one, and two rows more go on above and below. */
 function indexOf(col: number, row: number, { all, isFew, rows }: { all: number; isFew: boolean; rows: number }): number | null {
-  const rank = col <= 0 ? -2 * col : 2 * col - 1;
+  const nth = col <= 0 ? -2 * col : 2 * col - 1;
   const line = row + (rows >> 1);
-  if (line < 0 || line >= rows) return isFew || Math.abs(row) < 2 ? null : rank * 4 + ((row + 3) % 4) + Math.floor(all * 0.45);
-  const index = rank * rows + (rows === 3 ? [1, 0, 2][line]! : line);
+  if (line < 0 || line >= rows) return isFew || Math.abs(row) < 2 ? null : nth * 4 + ((row + 3) % 4) + Math.floor(all * 0.45);
+  const index = nth * rows + (rows === 3 ? [1, 0, 2][line]! : line);
   return (isFew || all < 40) && index >= all ? null : index;
 }
 

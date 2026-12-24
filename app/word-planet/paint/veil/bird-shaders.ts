@@ -142,14 +142,14 @@ void main() {
   ready(); gl_Position = vec4(9., 9., 0., 1.); gl_PointSize = 1.; plane = vec2(0.); at = vec2(0.); inverse1 = vec4(0.); point1 = 1.; feather = vec4(0.); free = 0.;
   float seed, kind, flip, asOne, held; told(state.y, seed, kind, flip, asOne, held); float e = state.x, sees = box.z * ratio, cloud = flock.x; vec2 t = state.zw;
   int many = sees > 195. ? SIZES.z : sees > 110. ? SIZES.y : SIZES.x, id = gl_VertexID; if (!eyes && id >= many || eyes && box.z < 78.) return;
-  float rank = eyes ? 0. : float(id) / float(many); Seat o; vec3 place = eyes ? vec3(0.) : home(id, many); vec2 p = place.xy; if (eyes) { o = perch(id, hold.z, T); p = o.at; } p.x *= flip;
+  float nth = eyes ? 0. : float(id) / float(many); Seat o; vec3 place = eyes ? vec3(0.) : home(id, many); vec2 p = place.xy; if (eyes) { o = perch(id, hold.z, T); p = o.at; } p.x *= flip;
   // First of all, and as cheaply as can be: does it fly at all? Nearly all of them don't.
   float rough = 0.; if (e > 0.) rough = textureLod(noise, (p + seed * 17.) * 3. / 8., 2.).x + .6 * textureLod(noise, (p + seed * 29.) * 8. / 8., 2.).x;
   float when = leaves(p, t, rough, asOne) + hash(place.z + 1.7) * .02, u = e > 0. ? clamp((e - when) / mix(.42, .58, asOne), 0., 1.) : 0.; if (asOne < .5) u = u * u * (1.5 - .5 * u);
   vec2 v = p - hold.xy; float dm = length(v); bool isNear = held > .5 && dm < .46;
   if (u <= 0. && !isNear && !(eyes && held > .5) && !(e > 0. && e > when - .03)) return;
   // A device that can't follow gets fewer and larger ones, and of a great flock only some stay to the end.
-  float some = u > 0. ? step(rank, share * mix(1., .45, asOne)) : 1., stay = eyes ? 0. : 1. - smoothstep(crowd * .85, crowd * 1.15, rank), left = asOne > .5 ? mix(1., stay, smoothstep(.08, .36, u)) : 1.; if (some * left < .02) return;
+  float some = u > 0. ? step(nth, share * mix(1., .45, asOne)) : 1., stay = eyes ? 0. : 1. - smoothstep(crowd * .85, crowd * 1.15, nth), left = asOne > .5 ? mix(1., stay, smoothstep(.08, .36, u)) : 1.; if (some * left < .02) return;
   if (!eyes) { o = seat(place, many, kind, T); p = o.at * vec2(flip, 1.); v = p - hold.xy; dm = length(v); }
   if (flip < 0.) o.turn = 3.14159265 - o.turn; float k = o.k, k2 = hash(k * 57.1);
   float push = hold.z * exp(-dm * dm * 26.) * (1. - u) * (eyes ? .2 : 1.);

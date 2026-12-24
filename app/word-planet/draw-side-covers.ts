@@ -44,9 +44,9 @@ interface Way {
   reach: number;
   alpha: number;
 }
-function drawStone(side: Side, { k, rank, x, down, w, lot, isLate }: OnFace, { here, eye, scale, reach, alpha }: Way): void {
+function drawStone(side: Side, { k, nth, x, down, w, lot, isLate }: OnFace, { here, eye, scale, reach, alpha }: Way): void {
   const { u, v, look: { r, long }, play, pitch } = side;
-  const game = side.games(k)[rank];
+  const game = side.games(k)[nth];
   if (game === undefined) return;
   const far = side.inColumns(x);
   const block = side.blocks[side.landAt[k]!]!;

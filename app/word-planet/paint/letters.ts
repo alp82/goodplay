@@ -1,3 +1,5 @@
+import { bring } from "../../planet/bring.ts";
+
 /** Where every baked letter lies, and how far apart letters stand. Two cuts of one font: the loud one for large words, the quiet one for small ones, and anything between. */
 interface Face {
   glyphs: Record<string, [x: number, y: number, advance: number]>;
@@ -95,10 +97,8 @@ const plain = (letter: string) => letter.normalize("NFD").replace(/\p{M}/gu, "")
 
 /** The letters as distances: two bytes for each point, how far it is from the edge and how much light lies around it. */
 export async function loadInk(address: string, { wide, tall }: LettersFile): Promise<Uint8Array<ArrayBuffer>> {
-  const response = await fetch(address);
-  if (!response.ok) throw new Error(`${address} answered ${response.status}`);
   // They are numbers and no colors, so nothing may adjust them.
-  const image = await createImageBitmap(await response.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const image = await createImageBitmap(await (await bring(address)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
   const canvas = new OffscreenCanvas(wide, tall).getContext("2d");
   if (!canvas) throw new Error("No canvas");
   canvas.drawImage(image, 0, 0);
