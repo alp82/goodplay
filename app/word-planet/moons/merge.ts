@@ -336,7 +336,7 @@ export class Merge<T> implements Field<T> {
   #step(h: number): void {
     for (const body of this.bodies) {
       [body.px, body.py] = [body.px * 0.97, body.py * 0.97];
-      body.vt += (-300 * body.tip - 2 * 0.22 * 17.3 * body.vt) * h;
+      body.vt += (-300 * body.tip - 2 * 0.34 * 17.3 * body.vt) * h;
       body.tip += body.vt * h;
     }
     for (const pair of this.pairs) if (between(this, pair, h)) return;
@@ -363,7 +363,7 @@ export class Merge<T> implements Field<T> {
     else if (strain(this, group, pulled, h)) return true;
     // The shared world comes out of the seam a moment after the contact.
     const wants = group.age < 0.07 ? 0 : 1 - 0.86 * clamp(group.strain, 0, 1);
-    group.ve += (118 * (wants - group.e) - 2 * 0.4 * 10.9 * group.ve) * h;
+    group.ve += (118 * (wants - group.e) - 2 * 0.5 * 10.9 * group.ve) * h;
     group.e = Math.max(0, group.e + group.ve * h);
     group.flare *= Math.exp(-3.4 * h);
     wobble(group, before, r * group.size, h);
@@ -371,7 +371,7 @@ export class Merge<T> implements Field<T> {
   }
   /** They come as close as they belong only while the shared world grows between them, and the turn with which they met swings out. */
   #gathers(group: Group<T>, r: number, h: number): void {
-    group.vt += (-64 * group.turn - 2 * 0.34 * 8 * group.vt) * h;
+    group.vt += (-64 * group.turn - 2 * 0.46 * 8 * group.vt) * h;
     group.turn += group.vt * h;
     group.strain += (0 - group.strain) * (1 - Math.exp(-12 * h));
     const last = this.far(group);
@@ -379,8 +379,8 @@ export class Merge<T> implements Field<T> {
     const w = 13.5;
     for (const body of group.list) {
       const [tx, ty] = [group.x + Math.cos(body.slot + group.turn) * far, group.y + Math.sin(body.slot + group.turn) * far];
-      body.vx += (w * w * (tx - body.x) - 2 * 0.21 * w * (body.vx - group.vx)) * h;
-      body.vy += (w * w * (ty - body.y) - 2 * 0.21 * w * (body.vy - group.vy)) * h;
+      body.vx += (w * w * (tx - body.x) - 2 * 0.31 * w * (body.vx - group.vx)) * h;
+      body.vy += (w * w * (ty - body.y) - 2 * 0.31 * w * (body.vy - group.vy)) * h;
     }
   }
   /** Each one by itself. */
@@ -389,7 +389,7 @@ export class Merge<T> implements Field<T> {
     const before = { vx: body.vx, vy: body.vy };
     if (!body.group) {
       if (held?.body === body) spring(body, { x: held.at.x + held.off.x + body.px * body.size * 0.3, y: held.at.y + held.off.y + body.py * body.size * 0.3 }, { w: 38, soft: 1, h });
-      else if (!this.pairs.some((pair) => pair.isFalling && (pair.a === body || pair.b === body))) spring(body, body.rest, { w: 7, soft: 0.72, h });
+      else if (!this.pairs.some((pair) => pair.isFalling && (pair.a === body || pair.b === body))) spring(body, body.rest, { w: 7, soft: 0.77, h });
       else [body.vx, body.vy] = [body.vx * Math.exp(-0.9 * h), body.vy * Math.exp(-0.9 * h)];
     }
     goes(body, h);

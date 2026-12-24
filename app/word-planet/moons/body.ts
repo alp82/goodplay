@@ -132,7 +132,7 @@ export function squeeze(one: { p1: number; p2: number }, dx: number, dy: number,
 type Soft = Pick<Body<unknown>, "q1" | "q2" | "p1" | "p2" | "lx" | "ly" | "ux" | "uy" | "vx" | "vy">;
 /** What is soft wobbles after every push, and its covers lag behind. `before` is how fast it was. */
 export function wobble(one: Soft, before: { vx: number; vy: number }, r: number, h: number): void {
-  const [w, soft, most] = [19, 0.15, 0.34];
+  const [w, soft, most] = [19, 0.23, 0.34];
   // Fast ones are longer the way they go.
   const [sx, sy] = [one.vx / (r * 26), one.vy / (r * 26)];
   const much = Math.min(1, 0.12 / Math.max(0.0001, sx * sx + sy * sy));
@@ -141,8 +141,8 @@ export function wobble(one: Soft, before: { vx: number; vy: number }, r: number,
   one.q1 = clamp(one.q1 + one.p1 * h, -most, most);
   one.q2 = clamp(one.q2 + one.p2 * h, -most, most);
   const v = 16;
-  one.ux += (before.vx - one.vx) * 0.42 + (-v * v * one.lx - 2 * 0.22 * v * one.ux) * h;
-  one.uy += (before.vy - one.vy) * 0.42 + (-v * v * one.ly - 2 * 0.22 * v * one.uy) * h;
+  one.ux += (before.vx - one.vx) * 0.42 + (-v * v * one.lx - 2 * 0.32 * v * one.ux) * h;
+  one.uy += (before.vy - one.vy) * 0.42 + (-v * v * one.ly - 2 * 0.32 * v * one.uy) * h;
   one.lx = clamp(one.lx + one.ux * h, -0.45 * r, 0.45 * r);
   one.ly = clamp(one.ly + one.uy * h, -0.45 * r, 0.45 * r);
 }
