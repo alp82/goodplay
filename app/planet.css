@@ -111,7 +111,7 @@
   color: var(--night);
   cursor: pointer;
   box-shadow: 0 6px 20px rgb(10 6 16 / 0.5);
-  transition: width 220ms var(--ease-out), height 220ms var(--ease-out), border-radius 220ms var(--ease-out), transform 140ms var(--ease-out);
+  transition: width 220ms var(--ease-out), height 220ms var(--ease-out), margin-bottom 220ms var(--ease-out), border-radius 220ms var(--ease-out), transform 140ms var(--ease-out);
 }
 [data-planet] .planet-grip[data-up] {
   width: 48px;

@@ -12,6 +12,12 @@ const sky = (page: Page) => page.locator(".planet canvas");
 const spot = (page: Page) => page.evaluate(() => (JSON.parse(sessionStorage.getItem("planet") ?? "null") as { view: { lat: number; lon: number; high: number } } | null)?.view);
 const search = (page: Page) => page.getByRole("searchbox", { name: "Search for a game" });
 
+/** The planet has the window again, and the list waits below it. */
+async function isBack(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.getByRole("button", { name: "Show the list" })).toBeInViewport();
+}
+
 /** Whether covers are on it, and not one color or nothing. */
 async function isPainted(page: Page): Promise<boolean> {
   const { channels } = await sharp(await page.screenshot()).stats();
@@ -26,8 +32,31 @@ journey("All games is a planet, and its list is one press away", ["start", "game
   await expect.poll(() => isPainted(page), { message: "Covers are on the planet" }).toBe(true);
   await page.getByRole("button", { name: "Show the list" }).click();
   await expect(covers(page).first()).toBeInViewport();
-  await page.getByRole("button", { name: "Back to the planet" }).click();
-  await expect(page.getByRole("button", { name: "Show the list" })).toBeInViewport();
+  // Playwright would scroll by itself to a button that still glides, and press it somewhere else.
+  await page.getByRole("button", { name: "Back to the planet" }).click({ scroll: "none" });
+  await isBack(page);
+});
+
+journey("another press leads back to the planet while the list still comes up", ["games"], async ({ page }) => {
+  await open(page, "/games");
+  await page.getByRole("button", { name: "Show the list" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await still(page);
+  await isBack(page);
+});
+
+journey("a press leads back to the planet also when the button glides away below it", ["games"], async ({ page }) => {
+  await open(page, "/games");
+  await page.getByRole("button", { name: "Show the list" }).click();
+  await expect(covers(page).first()).toBeInViewport();
+  await still(page);
+  const { x, y, width, height } = (await page.getByRole("button", { name: "Back to the planet" }).boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.evaluate(() => scrollBy({ top: -200, behavior: "instant" }));
+  await page.mouse.up();
+  await isBack(page);
 });
 
 journey("a search from another page flies to what it finds, and going back leads there again", ["about", "games", "game"], async ({ page }) => {

@@ -33,6 +33,8 @@ export function openEyes(): void {
   let isAwake = false;
   let asked = 0;
   let stillFor = 0;
+  /** How far down the page was at the last look. While it glides that changes. */
+  let stoodAt = 0;
   const moved = new Set<string>();
 
   // Every page listens for keys as soon as its scripts have taken it over, and does all else that it does then in the same moment.
@@ -135,7 +137,8 @@ export function openEyes(): void {
       const isReady = isAwake && asked === 0 && state?.initialized === true && state.navigation.state === "idle" && document.fonts.status === "loaded" && document.readyState === "complete" &&
         document.getAnimations().every((animation) => animation.playState !== "running" || isSlow(animation) || followsTheHand(animation)) &&
         [...document.images].every((image) => image.complete || image.loading === "lazy");
-      stillFor = isReady ? stillFor + 1 : 0;
+      stillFor = isReady && scrollY === stoodAt ? stillFor + 1 : 0;
+      stoodAt = scrollY;
       // What has just arrived is shown a moment later, and may ask for more.
       return stillFor >= 3;
     },
