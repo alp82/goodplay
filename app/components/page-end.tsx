@@ -2,7 +2,8 @@ import type { PointerEvent } from "react";
 import { Link } from "react-router";
 import { withSide } from "../../core/catalog/query.ts";
 import { entryOf, sourceIds } from "../../core/sources.ts";
-import picture from "../two-lights/picture.webp?url";
+import close from "../two-lights/close.webp?url";
+import whole from "../two-lights/whole.webp?url";
 import { Mark } from "./icons";
 import { useSide } from "./side";
 
@@ -16,7 +17,7 @@ function lead({ currentTarget, clientX, pointerType }: PointerEvent<HTMLElement>
 const letGo = ({ currentTarget }: PointerEvent<HTMLElement>) => void currentTarget.style.removeProperty("--seam");
 
 /**
- * How every page ends: one picture of our own, its left half in the critics'
+ * How every page ends: a controller of our own, its left half in the critics'
  * light and its right half in the players'. The sources' terms ask for the
  * credits, links that count included.
  */
@@ -24,7 +25,8 @@ export function PageEnd({ hasOwner }: { hasOwner: boolean }) {
   return (
     <footer className="site-footer" onPointerMove={lead} onPointerLeave={letGo}>
       <div className="two-lights" aria-hidden="true">
-        <img src={picture} alt="" loading="lazy" />
+        <img className="close" src={close} alt="" loading="lazy" />
+        <img className="whole" src={whole} alt="" loading="lazy" />
       </div>
       <div className="end-words">
         <p className="end-name">

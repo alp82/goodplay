@@ -23,6 +23,19 @@ journey("the light at the end of a page follows the mouse, and the name leads to
 });
 
 test.describe(() => {
+  test.use({ phone: true });
+
+  journey("a phone shows the whole controller at the end of a page, and loads no other picture", ["about"], async ({ page }) => {
+    const loaded: string[] = [];
+    page.on("request", (request) => loaded.push(...(/(close|whole)[^/]*\.webp/.exec(request.url())?.slice(1) ?? [])));
+    await open(page, "/about");
+    await end(page).scrollIntoViewIfNeeded();
+    await expect.poll(() => page.locator(".two-lights .whole").evaluate((picture: HTMLImageElement) => picture.naturalWidth), "The picture is there").toBeGreaterThan(0);
+    expect(loaded).toEqual(["whole"]);
+  });
+});
+
+test.describe(() => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
   journey("whoever wants less motion sees the light at the end of a page stand still", ["about"], async ({ page }) => {

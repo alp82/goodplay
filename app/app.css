@@ -422,8 +422,8 @@ section {
   --side: min(50%, var(--widest) / 2);
   --dark: rgb(0 0 0 / 0.84) 48%, rgb(0 0 0 / 0.5) 70%, rgb(0 0 0 / 0.16) 88%, transparent;
   --quiet:
-    radial-gradient(max(470px, 28cqw) 270px at calc(50% - var(--side) + 170px) 100%, var(--dark)),
-    radial-gradient(max(540px, 28cqw) 230px at calc(50% + var(--side) - 210px) 100%, var(--dark));
+    radial-gradient(max(470px, 28cqw) 220px at calc(50% - var(--side) + 170px) 100%, var(--dark)),
+    radial-gradient(max(540px, 28cqw) 180px at calc(50% + var(--side) - 210px) 100%, var(--dark));
   position: relative;
   z-index: -1;
   grid-area: 1 / 1;
@@ -433,7 +433,7 @@ section {
   isolation: isolate;
   overflow: clip;
   background: #000;
-  mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.35) 14%, #000 38%);
+  mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.4) 32px, #000 84px);
 }
 .two-lights img {
   /* Below both of them. */
@@ -442,7 +442,9 @@ section {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 65%;
+}
+.two-lights .whole {
+  display: none;
 }
 .two-lights::before,
 .two-lights::after {
@@ -452,7 +454,7 @@ section {
 }
 /* The two lights. The picture has no color of its own. */
 .two-lights::before {
-  background: var(--quiet), linear-gradient(102deg, var(--critics) calc(var(--seam) - 0.5px), var(--players) calc(var(--seam) + 0.5px));
+  background: var(--quiet), linear-gradient(var(--slant, 102deg), var(--critics) calc(var(--seam) - 0.5px), var(--players) calc(var(--seam) + 0.5px));
   mix-blend-mode: multiply;
 }
 /* Nothing in it is darker than the page. */
@@ -504,13 +506,29 @@ section {
   .two-lights {
     --quiet: linear-gradient(transparent 132px, rgb(0 0 0 / 0.72) 200px, #000 240px);
   }
-  .two-lights img {
+  .two-lights .close {
     height: 276px;
-    margin-top: -36px;
   }
   .end-words {
     padding-top: 204px;
     column-gap: 24px;
+  }
+}
+/* Too narrow for all that is on the controller when it is so close. What isn't shown doesn't load either. */
+@container (max-width: 960px) {
+  .two-lights {
+    /* So that the seam goes between the sticks. */
+    --slant: 96deg;
+  }
+  .two-lights .close {
+    display: none;
+  }
+  .two-lights .whole {
+    --high: min(276px, 53cqw);
+    display: block;
+    top: calc((276px - var(--high)) * 0.3);
+    height: var(--high);
+    mask-image: linear-gradient(transparent, #000 27% 74%, transparent);
   }
 }
 @container (max-width: 860px) {
