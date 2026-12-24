@@ -1,7 +1,7 @@
 import type { Place } from "../../groups.ts";
 import type { Pass } from "../../paint/glass.ts";
 import { makeProgram, type Program } from "../../paint/programs.ts";
-import { INKS } from "./colors.ts";
+import { INKS } from "../colors.ts";
 import list from "./sheets.json";
 
 /** What a sign does: it comes, stays, goes, and rushes past when the wheel is quick. */

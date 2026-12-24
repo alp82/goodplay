@@ -1,5 +1,5 @@
-import type { Place } from "../../groups.ts";
-import type { Color } from "../../paint/looks.ts";
+import type { Place } from "../groups.ts";
+import type { Color } from "../paint/looks.ts";
 
 /** The two colors with which the pixels of an area are drawn. They are deeper than that of its words, which has to be read on the night. */
 export const INKS: Record<Place, readonly [first: Color, second: Color]> = {
