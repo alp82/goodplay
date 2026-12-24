@@ -9,11 +9,11 @@ test("a change to a page looks at that page", () => {
 });
 
 test("a change to a part looks at every page that has it", () => {
-  expect(looksFor("app/components/filters.tsx")).toEqual(["feel", "for-you", "games", "start"]);
+  expect(looksFor("app/components/filters.tsx")).toEqual(["feel", "for-you", "games"]);
 });
 
 test("a change to an answer looks at the pages that ask for it while they are open", () => {
-  expect(looksFor("app/routes/feel-suggest.ts")).toEqual(["feel", "start"]);
+  expect(looksFor("app/routes/feel-suggest.ts")).toEqual(["feel"]);
 });
 
 test("what every page has, and what the browsers look at, brings all of them", () => {

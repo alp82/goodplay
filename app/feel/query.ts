@@ -1,6 +1,7 @@
 import { PLAYS, readCatalogQuery, type Side, withSide } from "../../core/catalog/query.ts";
 import type { Among } from "../../core/feel/index.ts";
 import { ASPECT_ADDRESS } from "../../core/feel/query.ts";
+import { HOME, SEARCH } from "./path.ts";
 import { WORDS } from "./words.ts";
 
 export type { Among };
@@ -60,13 +61,13 @@ export function forMe({ me: _, ...mix }: Mix, on: boolean): Mix {
   return on && !isEmptyMix(mix) ? { ...mix, me: true } : mix;
 }
 
-/** The address of a search. Another word means another wall, so it opens on the first page. */
+/** The address of a search. Another word means another wall, so it opens on the first page. Without any it is the start page. */
 export function mixPath({ like, wishes, among, me }: Mix, { side = "both", page = 1 }: { side?: Side; page?: number } = {}): string {
   const params = new URLSearchParams([...like.map((id) => ["like", String(id)]), ...wishes.map(({ key, amount }) => [amount, key])]);
   if (me && params.size > 0) params.set("me", "1");
   for (const [name, value] of amongParams(among)) params.set(name, value);
   if (page > 1) params.set("page", String(page));
-  return withSide(params.size > 0 ? `/feel?${params}` : "/feel", side);
+  return withSide(params.size > 0 ? `${SEARCH}?${params}` : HOME, side);
 }
 
 /** Nothing is asked for. Which games may hang says nothing about how they should feel. */

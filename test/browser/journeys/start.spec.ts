@@ -7,13 +7,14 @@ const ownGames = (page: Page) => own(page).locator(".brick").filter({ visible: t
 /** Where the wall for everybody begins on the page. */
 const wallAt = (page: Page) => page.locator(".feel-wall").evaluate((wall) => Math.round(wall.getBoundingClientRect().top + scrollY));
 
-journey("an idea on the start page begins a sentence at once, and going back leads home", ["start", "feel"], async ({ page }) => {
+journey("an idea on the start page begins a sentence at once, and going back leads home", ["feel"], async ({ page }) => {
   await open(page, "/");
   const letGo = await holdBack(page, /\/feel\.data/);
   const idea = page.getByRole("list", { name: "Ideas" }).getByRole("button").first();
   const word = (await idea.innerText()).trim();
   await idea.click();
-  await shows(page, new RegExp(word, "i"));
+  // The line says it before the games are there.
+  await expect(page.locator(".line-word .line-own")).toHaveText(new RegExp(word, "i"));
   await letGo();
   await expect(page).toHaveURL(/\/feel\?/);
   await still(page);
@@ -23,7 +24,7 @@ journey("an idea on the start page begins a sentence at once, and going back lea
   await expect(page).toHaveURL(/\/$/);
 });
 
-journey("words typed on the start page lead to their games, and the sentence goes on there", ["start", "feel"], async ({ page }) => {
+journey("words typed on the start page lead to their games, and the sentence goes on there", ["feel"], async ({ page }) => {
   await open(page, "/");
   await field(page).pressSequentially("like skerry light but tension");
   await expect(page.getByRole("list", { name: "What this could be" }).getByRole("button").first()).toHaveText(/all of it/i);
@@ -45,7 +46,7 @@ journey("words typed on the start page lead to their games, and the sentence goe
   await expect(page).toHaveURL(/\/$/);
 });
 
-journey("whoever names three games finds their own above the wall the next time", ["start", "for-you"], async ({ page }) => {
+journey("whoever names three games finds their own above the wall the next time", ["feel", "for-you"], async ({ page }) => {
   await open(page, "/");
   await expect(own(page)).toHaveCount(0);
   const before = await wallAt(page);
@@ -72,7 +73,7 @@ journey("whoever names three games finds their own above the wall the next time"
 
 test.describe("with a finger", () => {
   test.use({ phone: true, said: { loved: [1, 10, 12, 19] } });
-  journey("a phone shows three of somebody's own games, and one of them opens", ["start", "game"], async ({ page }) => {
+  journey("a phone shows three of somebody's own games, and one of them opens", ["feel", "game"], async ({ page }) => {
     await open(page, "/");
     await expect(ownGames(page)).toHaveCount(3);
     const name = await ownGames(page).first().locator(".game-name").getAttribute("title");
@@ -83,7 +84,7 @@ test.describe("with a finger", () => {
 
 test.describe("with two that are the same game", () => {
   test.use({ said: { loved: [1, 2, 3] } });
-  journey("where three loved games say too little, the row asks for one more", ["start", "for-you"], async ({ page }) => {
+  journey("where three loved games say too little, the row asks for one more", ["feel", "for-you"], async ({ page }) => {
     await open(page, "/");
     await expect(own(page)).toContainText("One more game you loved");
     await own(page).getByRole("link", { name: "Pick games" }).click();

@@ -20,7 +20,7 @@ beforeAll(async () => {
   open = (path) => handle(new Request(new URL(path, "http://localhost")));
 }, 60_000);
 
-test.each(["/", "/games", "/game/1-ashfall-keep", "/feel", "/for-you"])("%s answers soon that it can't be loaded now, and looks like GoodPlay", async (path) => {
+test.each(["/", "/games", "/game/1-ashfall-keep", "/feel?more=weather.storm", "/for-you"])("%s answers soon that it can't be loaded now, and looks like GoodPlay", async (path) => {
   const start = performance.now();
   const answer = await open(path);
   expect(performance.now() - start).toBeLessThan(4_000);

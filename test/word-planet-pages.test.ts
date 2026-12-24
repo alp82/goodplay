@@ -38,11 +38,11 @@ beforeAll(async () => {
   process.env.GOODPLAY_PLANET = folder;
   request = await openSite(sql);
   // Until the games of each word are in order, the page is the list.
-  await vi.waitUntil(async () => fileOf(await htmlOf("/feel")), { timeout: 60_000, interval: 500 });
+  await vi.waitUntil(async () => fileOf(await htmlOf("/")), { timeout: 60_000, interval: 500 });
 }, 90_000);
 
 test("the page names the file with which the planet begins, and that one stays for good", async () => {
-  const answer = await request(fileOf(await htmlOf("/feel"))!);
+  const answer = await request(fileOf(await htmlOf("/"))!);
   expect(answer.headers.get("cache-control")).toContain("immutable");
   const { counts, places } = readWordFile(await answer.arrayBuffer());
   expect(counts).toHaveLength(ROUND_OF_WORDS.length);
@@ -109,7 +109,7 @@ test("a group has a page with all of its words, each as a link", async () => {
 });
 
 test("all groups are links at the end of the page, so nobody needs the planet to find a word", async () => {
-  for (const path of ["/feel", "/feel/farming", "/feel/words/feelings"]) {
+  for (const path of ["/", "/feel/farming", "/feel/words/feelings"]) {
     const html = await htmlOf(path);
     const links = new Set([...html.matchAll(/href="(\/feel\/words\/[^"?]+)/g)].map(([, link]) => link));
     expect(links.size, path).toBe(LANDS.length);

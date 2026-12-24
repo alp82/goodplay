@@ -18,7 +18,7 @@ export function useChoices(show: (params: URLSearchParams, byHand: boolean) => v
   const read = (form: HTMLFormElement, byHand: boolean) => {
     clearTimeout(waiting.current);
     // On a phone what is chosen moves to the front of its row, and somebody has pushed that aside to get here.
-    for (const row of [form, form.closest(".seek-below")]) row?.scrollTo({ left: 0 });
+    form.scrollTo({ left: 0 });
     show(new URLSearchParams(new FormData(form) as unknown as Record<string, string>), byHand);
   };
   return {

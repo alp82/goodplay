@@ -10,7 +10,7 @@ import { sql } from "../database.server";
 import { canGuess } from "../feel/riddle.server.ts";
 import { placesWith } from "../word-planet.server";
 
-const PAGES = ["/", "/games", "/feel", "/for-you", "/about"];
+const PAGES = ["/", "/games", "/for-you", "/about"];
 /** The lists leave its games out, so this one is empty. */
 const EMPTY_THEME = "erotic";
 /** It has megabytes, and changes with the scores. */

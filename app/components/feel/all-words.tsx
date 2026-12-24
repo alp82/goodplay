@@ -76,12 +76,10 @@ export function Group({ group: { name, area, words }, side }: { group: GroupShow
   );
 }
 
-/** All words, folded by area. It stands in the place of the planet where that can't show itself, and its room is there from the first picture on. The words come later, and only where somebody can see them. */
-export function WordList({ side, isShown }: { side: Side; isShown: boolean }) {
+/** All words, folded by area, where the planet can't show itself. They come later, because nobody else needs them. */
+export function WordList({ side }: { side: Side }) {
   const [words, setWords] = useState<typeof Words | null>(null);
-  useEffect(() => {
-    if (isShown) void import("../../word-planet/words.ts").then(setWords);
-  }, [isShown]);
+  useEffect(() => void import("../../word-planet/words.ts").then(setWords), []);
   if (!words) return <div className="words" />;
   return (
     <PlaceLinks className="words" label="Words">

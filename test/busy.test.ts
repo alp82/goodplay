@@ -35,7 +35,7 @@ test("when too many ask at once, some are told to come again, and all others get
 
 test("a search that has to come again says so, with a link to itself, and the other pages open", async () => {
   const path = "/feel?more=weather.storm";
-  const [answers, ...others] = await Promise.all([manyTimes(() => open(path)), open("/about"), open("/games"), open("/feel"), open("/for-you"), ask("cards"), ask("named")]);
+  const [answers, ...others] = await Promise.all([manyTimes(() => open(path)), open("/about"), open("/games"), open("/"), open("/for-you"), ask("cards"), ask("named")]);
   expect(others.map(({ status }) => status)).toEqual([200, 200, 200, 200, 200, 200]);
   const refused = answers.filter(({ status }) => status === 503);
   expect(refused.length).toBeGreaterThan(0);
@@ -67,5 +67,5 @@ test("only the workers compare games, and what needs none goes on without them",
   expect(await Promise.all(["cards", "named"].map(statusOf))).toEqual([200, 200]);
   expect((await open("/feel?more=weather.storm")).status).toBe(503);
   // What is the same for everybody was made before, and is kept.
-  expect((await Promise.all(["/feel", "/for-you"].map((path) => open(path)))).map(({ status }) => status)).toEqual([200, 200]);
+  expect((await Promise.all(["/", "/for-you"].map((path) => open(path)))).map(({ status }) => status)).toEqual([200, 200]);
 });

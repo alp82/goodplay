@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
-import { readCatalogQuery, readSide, withSide } from "../../core/catalog/query.ts";
+import { getStartPage, type StartPage } from "../../core/catalog/overview.ts";
+import { readCatalogQuery, readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED } from "../../core/taste/verdicts.ts";
 import { AllGroups, Group, WordList } from "../components/feel/all-words";
 import { Answer } from "../components/feel/answer";
@@ -15,6 +16,7 @@ import { calculateForPage, visitorOf } from "../calculating/ask.server.ts";
 import { sql } from "../database.server";
 import { readBeginning } from "../feel/beginning.server.ts";
 import type { FeelAnswer } from "../feel/ideas.server.ts";
+import { HOME, SEARCH } from "../feel/path.ts";
 import { readChoices } from "../feel/platforms.server.ts";
 import { amongParams, EMPTY_MIX, isEmptyMix, type Mix, mixPath, readMix } from "../feel/query.ts";
 import { canGuess } from "../feel/riddle.server.ts";
@@ -42,17 +44,22 @@ const NOTHING: Omit<FeelAnswer, "more" | "less" | "never"> = { games: [], ideas:
 export async function loader({ url, request, params }: Route.LoaderArgs) {
   const place = readPlace(params.first, params.second, params.third);
   if (!place) throw data(null, { status: 404 });
-  const { page } = readCatalogQuery(url.searchParams);
-  const mix = place.shows === "start" ? readMix(url.searchParams) : EMPTY_MIX;
+  const side = readSide(url.searchParams);
+  const isSearch = place.shows === "start" && url.pathname !== HOME;
+  const page = url.pathname === HOME ? 1 : readCatalogQuery(url.searchParams).page;
+  const mix = isSearch ? readMix(url.searchParams) : EMPTY_MIX;
   const answers: Mix = place.shows === "word" ? { ...EMPTY_MIX, wishes: place.words.map(({ address }) => ({ key: address, amount: "more" })) } : mix;
   const isAsked = !isEmptyMix(answers) || page > 1 || amongParams(mix.among).length > 0;
-  const [answer, options, guesses, ground] = await Promise.all([answerFor(place, { answers, page, isAsked }, request), readChoices(), canGuess(sql), readGround()]);
+  // Asking for nothing is the start page, and that has one address.
+  if (isSearch && !isAsked) throw redirect(withSide(HOME, side), 301);
+  const shows = isAsked && place.shows === "start" ? "games" : place.shows;
+  const [answer, first, options, guesses, ground] = await Promise.all([answerFor(shows, place, { answers, page }, request), shows === "start" ? readFirst(side) : null, readChoices(), canGuess(sql), readGround()]);
   const path = pathOf(place);
   stillThere(url, { mix, page, path }, answer);
   const { games, ideas, like, total, pageCount, searched } = answer;
   const labels = { ...answer.labels, ...calledThere([...answers.wishes.map(({ key }) => key), ...Object.keys(answer.labels)]) };
   return {
-    shows: isAsked && place.shows === "start" ? ("games" as const) : place.shows, path, at: place.shows === "word" ? place.words.map(({ address }) => address) : [],
+    shows, path, first, at: place.shows === "word" ? place.words.map(({ address }) => address) : [],
     group: place.shows === "group" ? { name: place.group.name, area: place.group.area, words: wordsOf(place.group) } : null,
     mix, answers, page, own: null, games, ideas, like, total, pageCount, searched, labels, shared: { options, guesses, ground },
     // A page that was open when this version came looks for them here.
@@ -60,12 +67,25 @@ export async function loader({ url, request, params }: Route.LoaderArgs) {
   };
 }
 
-/** The address of a place on the planet. A search has none, because all of it stands behind the "?". */
-const pathOf = (place: Place): string => (place.shows === "word" ? wordPath(place.words.map(({ slug }) => slug)) : place.shows === "group" ? groupPath(place.group.name) : "/feel");
+/** The place on the planet that an address names. A search names none, and neither does the start page. */
+const pathOf = (place: Place): string => (place.shows === "word" ? wordPath(place.words.map(({ slug }) => slug)) : place.shows === "group" ? groupPath(place.group.name) : HOME);
 
-async function answerFor(place: Place, { answers, page, isAsked }: { answers: Mix; page: number; isAsked: boolean }, request: Request) {
-  if (place.shows === "group") return NOTHING;
-  if (!isAsked) return readBeginning();
+/** How many of the best hang among the popular ones, so that the wall shows how big a cover can get. */
+const BEST_ON_WALL = 3;
+
+/** The lists of the start page. Of the best only those that hang on its wall. */
+async function readFirst(side: Side): Promise<StartPage> {
+  const { best, ...lists } = await getStartPage(sql, side);
+  return { ...lists, best: best.slice(0, BEST_ON_WALL) };
+}
+
+async function answerFor(shows: "games" | Place["shows"], place: Place, { answers, page }: { answers: Mix; page: number }, request: Request) {
+  if (shows === "group") return NOTHING;
+  if (shows === "start") {
+    // Without ideas the question is still a good one.
+    const { ideas, labels } = await readBeginning().catch(() => NOTHING);
+    return { ...NOTHING, ideas, labels };
+  }
   const [only] = answers.wishes;
   const isOne = only?.amount === "more" && answers.wishes.length === 1 && answers.like.length === 0 && amongParams(answers.among).length === 0;
   const stand = place.shows === "word" || isOne ? await examplesOf(answers.wishes.map(({ key }) => key)) : undefined;
@@ -77,15 +97,15 @@ async function answerFor(place: Place, { answers, page, isAsked }: { answers: Mi
  * somebody's own games are known. The server renders the page for everybody,
  * and where too little is known about them, that wall stays.
  */
-export async function clientLoader({ url, request, params, serverLoader }: Route.ClientLoaderArgs) {
+export async function clientLoader({ url, request, serverLoader }: Route.ClientLoaderArgs) {
   const mix = readMix(url.searchParams);
   const form = formNow();
-  const isKnown = params.first === undefined && mix.me && form.games.filter(({ verdict }) => verdict === "loved").length >= ENOUGH_LOVED;
+  const isKnown = url.pathname === SEARCH && mix.me && form.games.filter(({ verdict }) => verdict === "loved").length >= ENOUGH_LOVED;
   const { page } = readCatalogQuery(url.searchParams);
   const answer = isKnown ? await askOnce("feel", form, { search: url.search }, request.signal).catch(() => "failed" as const) : null;
   if (!answer || answer === "failed") return { ...(await serverLoader()), own: answer ?? false };
-  stillThere(url, { mix, page, path: "/feel" }, answer);
-  return { ...answer, shows: "games" as const, path: "/feel", at: [], group: null, mix, answers: mix, page, own: true, shared: null };
+  stillThere(url, { mix, page, path: HOME }, answer);
+  return { ...answer, shows: "games" as const, path: HOME, first: null, at: [], group: null, mix, answers: mix, page, own: true, shared: null };
 }
 clientLoader.hydrate = true as const;
 
@@ -93,13 +113,13 @@ clientLoader.hydrate = true as const;
 function stillThere(url: URL, { mix, page, path }: { mix: Mix; page: number; path: string }, { games, like }: { games: unknown[]; like: { id: number }[] }) {
   const isGone = like.length < mix.like.length;
   const side = readSide(url.searchParams);
-  if (isGone || (page > 1 && games.length === 0)) throw redirect(path === "/feel" ? mixPath({ ...mix, like: like.map(({ id }) => id) }, { side }) : withSide(path, side));
+  if (isGone || (page > 1 && games.length === 0)) throw redirect(path === HOME ? mixPath({ ...mix, like: like.map(({ id }) => id) }, { side }) : withSide(path, side));
 }
 
-/** Another side changes how big the covers hang, and the browser knows that by itself. */
+/** Another side changes how big the covers hang, and the browser knows that by itself. The highest scores of the start page are others then. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
   const [before, next] = [currentUrl, nextUrl].map((url) => withSide(url.pathname + url.search, "both"));
-  return before === next && currentUrl.search !== nextUrl.search ? false : defaultShouldRevalidate;
+  return before === next && currentUrl.search !== nextUrl.search && nextUrl.pathname !== HOME ? false : defaultShouldRevalidate;
 }
 
 type Data = Route.ComponentProps["loaderData"];
@@ -114,7 +134,7 @@ function useShared({ shared }: Data): NonNullable<Data["shared"]> {
 /** Whether the wall for somebody's own taste still comes, or didn't. */
 const ownOf = ({ own, answers }: Data): "failed" | "comes" | null => (own === "failed" ? "failed" : answers.me && own === null ? "comes" : null);
 
-const pageOf = ({ path, mix }: Data, page: number, side: Parameters<typeof withSide>[1]) => (path === "/feel" ? mixPath(mix, { side, page }) : withSide(page > 1 ? `${path}?page=${page}` : path, side));
+const pageOf = ({ path, mix }: Data, page: number, side: Side) => (path === HOME ? mixPath(mix, { side, page }) : withSide(page > 1 ? `${path}?page=${page}` : path, side));
 
 export default function Feel({ loaderData }: Route.ComponentProps) {
   const { mix: answered, shows, path } = loaderData;
@@ -142,18 +162,17 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
       <CanFly />
       {ground && <WordStage ground={ground} path={path} at={loaderData.at} group={loaderData.group?.name ?? null} wasLed={wasLed} words={changes.mix.wishes.map(({ key }) => key)} isStill={now.comesUp} line={line} list={list} onOpen={open} onOffer={setOffered} onLevel={goes} handle={planet} onFail={setFlat} />}
       <FeelLine ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} offered={offered} />
-      {shows === "start" && <WordList side={side} isShown={isFlat} />}
       <div className="planet-list" ref={list} data-waits={(ground && !goesThere) || undefined}>
         {ground && <Grip list={list} />}
         {listed.group ? (
           <Group group={listed.group} side={side} />
         ) : (
           <Answer
-            answers={listed.answers} answer={listed} page={listed.page} title={titleOf(listed, says)} isTitled={listed.shows !== "games"} guesses={guesses && listed.shows === "start"} changes={changes} platforms={options.platforms}
+            answers={listed.answers} answer={listed} first={listed.first} page={listed.page} title={titleOf(listed, says)} isTitled={listed.shows !== "games"} guesses={guesses && listed.shows === "start"} changes={changes} platforms={options.platforms}
             taste={{ suits, isStranger, own: ownOf(listed) }} open={listed.at} onLift={() => (planet.current ? planet.current.lift() : seeAll(!isAllOf(seenNow())))} to={(page) => pageOf(listed, page, side)}
           />
         )}
-        {listed.shows !== "games" && <AllGroups side={side} />}
+        {listed.shows === "start" && isFlat ? <WordList side={side} /> : listed.shows !== "games" && <AllGroups side={side} />}
       </div>
       {ground && now.comesUp && <UpAtOnce />}
     </main>
@@ -161,7 +180,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
 }
 
 const neverChanges = () => () => {};
-/** True where the planet can't show itself, and the words are the way in. Nobody knows that before the browser has looked. */
+/** True where the planet can't show itself, and all words stand at the end of the page instead. Nobody knows that before the browser has looked. */
 function useFlat(hasGround: boolean): [isFlat: boolean, setFlat: () => void] {
   const [hasFailed, setFailed] = useState(false);
   const isBare = useSyncExternalStore(neverChanges, () => !("planet" in document.documentElement.dataset), () => false);
@@ -187,5 +206,6 @@ function Head({ of, says }: { of: Data; says: string }) {
     const what = at.some(isSpoiler) ? `${total.toLocaleString("en")} games` : `${names}${total > 3 ? ` and ${(total - 3).toLocaleString("en")} more games` : ""}`;
     return <PageHead title={`${word}: games by feel`} description={`${word}: ${what}, each with one score from critics and players.`} path={at.length === 1 && page === 1 && games.length > 0 ? path : null} />;
   }
-  return <PageHead title={says || "Find a game by feel"} description="Start with a game you love, a feeling or a word, and turn it until the right games hang on the wall." path={shows === "start" ? "/feel" : null} />;
+  if (shows === "start") return <PageHead title="GoodPlay: find a game worth playing" description="Search video games of all kinds, with one score from critics and players and where it comes from." path={HOME} />;
+  return <PageHead title={says || "Games by feel"} path={null} />;
 }

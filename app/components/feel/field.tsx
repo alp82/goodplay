@@ -5,6 +5,7 @@ import { WORDS } from "../../feel/words.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
+import { useSlash } from "../search-form";
 import { keepInSight } from "./closing.ts";
 import { useAnswer } from "./use-answer.ts";
 
@@ -34,6 +35,7 @@ export function Field({ mix, alone, isSecond = false, onChange, onBackspace }: F
   const [open, setOpen] = useState(false);
   const field = useRef<HTMLLIElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  useSlash(input);
   const list = useRef<HTMLUListElement>(null);
   const show = useCallback((found: HTMLUListElement | null) => {
     list.current = found;

@@ -4,7 +4,7 @@ const field = (page: Page) => page.getByRole("textbox", { name: /a feeling/i });
 const games = (page: Page) => covers(page).evaluateAll((bricks) => bricks.map((brick) => (brick as HTMLElement).dataset.game));
 
 journey("a sentence grows word by word, loses one, and opens the same for somebody else", ["feel"], async ({ page, stranger }) => {
-  await open(page, "/feel");
+  await open(page, "/");
   await field(page).fill("skerry");
   await page.getByRole("list", { name: "What this could be" }).getByRole("button", { name: /Skerry Light/ }).click();
   await shows(page, "Like Skerry Light");
@@ -31,7 +31,7 @@ journey("a sentence grows word by word, loses one, and opens the same for somebo
 });
 
 journey("Enter waits for its answer, and takes what comes first in it", ["feel"], async ({ page }) => {
-  await open(page, "/feel");
+  await open(page, "/");
   const letGo = await holdBack(page, /\/feel\/suggest/);
   await field(page).fill("skerry");
   await page.keyboard.press("Enter");
@@ -44,7 +44,7 @@ journey("Enter waits for its answer, and takes what comes first in it", ["feel"]
 });
 
 journey("whoever types on after Enter has taken nothing yet", ["feel"], async ({ page }) => {
-  await open(page, "/feel");
+  await open(page, "/");
   const letGo = await holdBack(page, /\/feel\/suggest/);
   await field(page).fill("skerry");
   await page.keyboard.press("Enter");
@@ -56,7 +56,7 @@ journey("whoever types on after Enter has taken nothing yet", ["feel"], async ({
 });
 
 journey("a word that fits nothing is named, and the rest of the sentence counts", ["feel"], async ({ page }) => {
-  await open(page, "/feel");
+  await open(page, "/");
   await field(page).fill("tension with a zubbelwutz");
   await expect(page.getByRole("list", { name: "What this could be" }).getByRole("button").first()).toHaveText(/all but zubbelwutz\s*tension/i);
   await page.keyboard.press("Enter");

@@ -30,7 +30,7 @@ async function press(page: Page, button: keyof typeof BUTTONS): Promise<void> {
 
 const stands = (page: Page) => page.evaluate(() => document.activeElement?.closest<HTMLElement>(".brick")?.dataset.game);
 
-journey("a controller walks over the wall, opens a game and goes back to it", ["start", "game"], async ({ page }) => {
+journey("a controller walks over the wall, opens a game and goes back to it", ["feel", "game"], async ({ page }) => {
   await plugIn(page);
   await open(page, "/");
   await expect(page.locator(".controller-note")).toContainText("Open");

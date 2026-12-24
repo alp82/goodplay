@@ -19,24 +19,27 @@ const linksIn = (html: string) => [...html.matchAll(/href="(\/feel[^"]*)"/g)].ma
 
 describe("finding a game by feel", () => {
   test("starts with a question, a full wall and a few ideas", async () => {
-    const html = await htmlOf("/feel");
+    const html = await htmlOf("/");
     expect(headingOf(html)).toBe("What do you feel like playing?");
     expect(hungIn(html).length).toBeGreaterThan(8);
     expect(html).toContain('aria-label="Ideas"');
     // The list of the demo has few of the words that the riddles are made of.
     expect(html).not.toContain('href="/which-game"');
     expect((await request("/which-game")).status).toBe(404);
-    expect(countIn(html)).toMatch(/^\d+ games$/);
+    for (const name of ["High scores", "Just out"]) expect(html).toContain(`<h2>${name}</h2>`);
   });
 
-  test("begins on the start page too, with the same question, ideas and platforms", async () => {
-    const [start, feel] = await Promise.all([htmlOf("/"), htmlOf("/feel")]);
-    const ideasOf = (html: string) => /<ul aria-label="Ideas".*?<\/ul>/s.exec(html)![0];
-    const platformsOf = (html: string) => [...html.matchAll(/<option value="([^"]+)"/g)].map(([, value]) => value).toSorted();
-    expect(headingOf(start)).toBe("What do you feel like playing?");
-    expect(ideasOf(start)).toBe(ideasOf(feel));
-    expect(platformsOf(feel)).toEqual(expect.arrayContaining(platformsOf(start)));
-    expect(hungIn(start)).not.toEqual(hungIn(feel));
+  test("a search has the answers alone, and no list of the start page", async () => {
+    expect(await htmlOf("/feel?more=weather.storm")).not.toMatch(/High scores|Just out|class="own-row"/);
+  });
+
+  test.each([["/feel", "/"], ["/feel?side=players", "/?side=players"], ["/feel?play=&platform=&from=&to=", "/"], ["/feel?no-such=word", "/"]])("%s asks for nothing, and is the start page for good", async (path, to) => {
+    const response = await request(path);
+    expect([response.status, response.headers.get("location")]).toEqual([301, to]);
+  });
+
+  test("the start page asks for nothing, whatever stands behind its address", async () => {
+    expect(headingOf(await htmlOf("/?more=weather.storm&page=2"))).toBe("What do you feel like playing?");
   });
 
   test("the start page has a hidden place for somebody's own games, and names none", async () => {

@@ -1,7 +1,8 @@
 import { index, route, type RouteConfig } from "@react-router/dev/routes";
 
 export default [
-  index("routes/start.tsx"),
+  // One file for both, or the planet would be taken down and built again on the way from one to the other.
+  index("routes/feel.tsx", { id: "start" }),
   route("games", "routes/games.tsx"),
   route("games/named", "routes/games-named.ts"),
   route("games/words", "routes/games-words.ts"),

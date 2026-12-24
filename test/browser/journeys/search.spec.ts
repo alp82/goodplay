@@ -110,7 +110,7 @@ journey("says when nothing is found, and leads on", ["games"], async ({ page }) 
   await shows(page, "All games");
 });
 
-journey("lets a card be picked by whoever can't decide", ["start", "games", "game"], async ({ page }) => {
+journey("lets a card be picked by whoever can't decide", ["feel", "games", "game"], async ({ page }) => {
   await open(page, "/");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
   await shows(page, "All games");

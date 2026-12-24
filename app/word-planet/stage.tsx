@@ -7,6 +7,7 @@ import { addressOf } from "../components/arriving.ts";
 import { Name } from "../components/name";
 import { Score } from "../components/score";
 import { useSide } from "../components/side";
+import { isByFeel } from "../feel/path.ts";
 import { staysOnGround } from "../planet/can-fly";
 import { isCovered, stopGlide, uncover } from "../planet/glide.ts";
 import { markOpened } from "../wall/opening.ts";
@@ -20,7 +21,7 @@ import "../planet.css";
 interface Props {
   /** The file with the games of each word, and the map that their covers come from. */
   ground: { file: string; map: string };
-  /** The address, and the words or the group that it asks for. */
+  /** The place on the planet that the address names, and the words or the group there. */
   path: string;
   at: string[];
   group: string | null;
@@ -82,8 +83,8 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   const [told, setTold] = useState("");
   /** Counts up when a window becomes so narrow or so wide that it needs another planet. */
   const [turned, setTurned] = useState(0);
-  const { search: behind } = useLocation();
-  const search = path + behind;
+  const { pathname, search: behind } = useLocation();
+  const search = pathname + behind;
   const navigate = useNavigate();
   const side = useSide();
 
@@ -157,7 +158,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       handle.current = null;
       if (!own) return;
       // Whoever opened a game has said already where they were.
-      if (location.pathname.startsWith("/feel") || !readSpot()?.opened) keep(own);
+      if (isByFeel(location.pathname) || !readSpot()?.opened) keep(own);
       hears([]);
       offers([]);
       own.leave();

@@ -54,11 +54,6 @@ const openShelf = async (page: Page) => {
  * made up, and test/support/described.ts says what is known about them.
  */
 export const PAGES: Record<string, Visit[]> = {
-  "routes/start.tsx": [
-    { address: "/", shows: "What do you feel like playing?" },
-    // With a row of their own games above the wall.
-    { address: "/", shows: "What do you feel like playing?", knows: true },
-  ],
   "routes/games.tsx": [
     { address: "/games", shows: "All games" },
     { address: "/games?sort=best&side=critics", shows: "The highest scores from critics" },
@@ -77,7 +72,9 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/game/35-brick-drop-40", shows: "Brick Drop 40" },
   ],
   "routes/feel.tsx": [
-    { address: "/feel", shows: "What do you feel like playing?" },
+    { address: "/", shows: "What do you feel like playing?" },
+    // With a row of their own games above the wall.
+    { address: "/", shows: "What do you feel like playing?", knows: true },
     { address: "/feel?like=1&more=feel.tension&less=fight.amount", shows: "Like Ashfall Keep, but more tension and less fighting" },
     // Games from other years, and then none at all.
     { address: "/feel?lots=feel.coziness&lots=feel.fear&from=1950&to=1951", shows: "A lot of coziness and a lot of fear" },
@@ -85,7 +82,7 @@ export const PAGES: Record<string, Visit[]> = {
     // Without the planet of words, as while the server still puts the games in order.
     { address: "/feel/farming", shows: "Farming" },
     { address: "/feel/words/feelings", shows: "Feelings" },
-    { address: "/feel", shows: "What do you feel like playing?", planet: true },
+    { address: "/", shows: "What do you feel like playing?", planet: true },
     { address: "/feel?more=make.farming", shows: "Farming", planet: true },
     { address: "/feel/farming", shows: "Farming", planet: true },
     { address: "/feel/calm/farming", shows: "Calm and farming", planet: true },

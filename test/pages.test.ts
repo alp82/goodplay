@@ -25,7 +25,7 @@ async function textOf(path: string, headers: Record<string, string> = {}): Promi
 describe("every page", () => {
   const IGDB_CREDIT = '<a href="https://www.igdb.com/">IGDB.com</a>';
 
-  test.each(["/", "/games", "/games?q=nothing-like-this", "/feel", "/feel?more=weather.storm", "/about", "/game/1-ashfall-keep"])(
+  test.each(["/", "/games", "/games?q=nothing-like-this", "/feel?more=weather.storm", "/about", "/game/1-ashfall-keep"])(
     "%s credits IGDB with a link and says that the data is made up",
     async (path) => {
       const html = await (await request(path)).text();
@@ -133,7 +133,7 @@ describe("a game's page", () => {
 });
 
 describe("whose scores count", () => {
-  test.each(["/", "/games", "/feel", "/game/1-ashfall-keep"])("%s lets you pick critics, both or players", async (path) => {
+  test.each(["/", "/games", "/feel?more=weather.storm", "/game/1-ashfall-keep"])("%s lets you pick critics, both or players", async (path) => {
     const html = await (await request(path)).text();
     expect(html).toMatch(/aria-current="[^"]+"[^>]*>(?:(?!<\/a>).)*Both/s);
     expect(html).toContain("side=critics");

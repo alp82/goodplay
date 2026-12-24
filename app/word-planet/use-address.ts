@@ -2,7 +2,8 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { useLocation, useNavigate, useNavigation } from "react-router";
 import { withSide } from "../../core/catalog/query.ts";
 import { useSide } from "../components/side";
-import { wordPath } from "./groups.ts";
+import { HOME } from "../feel/path.ts";
+import { isWord, wordPath } from "./groups.ts";
 import { stepsHere } from "./use-steps.ts";
 
 /** A word has to stay open for so many milliseconds before the address says it. Whoever turns past it was never there. */
@@ -26,7 +27,7 @@ export function useAddress(path: string, follows: boolean) {
   /** What is open now, once the planet has said it. */
   const [open, follow] = useState<string[] | null>(null);
   const says = useEffectEvent((slugs: string[]) => {
-    const to = slugs.length > 0 ? wordPath(slugs) : "/feel";
+    const to = slugs.length > 0 ? wordPath(slugs) : HOME;
     const goes = navigation.location?.pathname;
     // Whoever has opened a game or gone forward is on the way there, and the planet follows.
     if (goes !== undefined && goes !== led.current) return;
@@ -49,5 +50,3 @@ export function useAddress(path: string, follows: boolean) {
   }, []);
   return { follow, wasLed };
 }
-
-const isWord = (path: string) => path !== "/feel" && !path.startsWith("/feel/words/");

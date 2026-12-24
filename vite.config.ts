@@ -14,6 +14,10 @@ const workers: Plugin = {
 
 export default defineConfig({
   plugins: [reactRouter(), workers],
-  environments: { ssr: { build: { rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts", ordering: "app/word-planet/ordering.ts" } } } } },
+  environments: {
+    // Otherwise what the planet shares with its page goes into the page's own file, and loading the planet brings all styles a second time, after those of the page.
+    client: { build: { rollupOptions: { experimental: { chunkOptimization: { avoidRedundantChunkLoads: false } } } } },
+    ssr: { build: { rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts", ordering: "app/word-planet/ordering.ts" } } } },
+  },
   server: { host: "127.0.0.1", port: 15470, strictPort: true },
 });

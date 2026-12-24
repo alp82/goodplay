@@ -24,7 +24,7 @@ async function isPainted(page: Page): Promise<boolean> {
   return Math.max(...channels.map(({ stdev }) => stdev)) > 20;
 }
 
-journey("All games is a planet, and its list is one press away", ["start", "games"], async ({ page }) => {
+journey("All games is a planet, and its list is one press away", ["feel", "games"], async ({ page }) => {
   await open(page, "/");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
   await expect(sky(page)).toBeVisible();

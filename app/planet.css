@@ -90,7 +90,7 @@
   pointer-events: auto;
 }
 /* Nobody has gone there yet, and even a lazy browser would bring its covers before those of the planet. */
-[data-planet] .planet-list[data-waits] .wall img {
+[data-planet] .planet-list[data-waits] :is(.wall, .strip) img {
   display: none;
 }
 [data-planet] body:has(.on-planet) .site-footer {

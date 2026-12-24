@@ -5,7 +5,7 @@ const chosen = (page: Page) => switchOf(page).locator("[aria-current]");
 /** How big each cover of the first wall hangs, by its game. */
 const sizes = (page: Page) => page.locator(".wall").first().locator(".brick:not([inert])").evaluateAll((bricks) => bricks.map((brick) => `${(brick as HTMLElement).dataset.game} ${(brick as HTMLElement).dataset.size}`).toSorted().join());
 
-journey("the covers follow whose scores count, on every page", ["start", "game", "games"], async ({ page }) => {
+journey("the covers follow whose scores count, on every page", ["feel", "game", "games"], async ({ page }) => {
   await open(page, "/");
   const forBoth = await sizes(page);
   await switchOf(page).getByRole("link", { name: "Critics" }).click();
@@ -30,7 +30,7 @@ journey("the covers follow whose scores count, on every page", ["start", "game",
   await expect(page).toHaveURL(/\/games$/);
 });
 
-journey("going back leaves the page, and doesn't walk through every side", ["start", "games"], async ({ page }) => {
+journey("going back leaves the page, and doesn't walk through every side", ["feel", "games"], async ({ page }) => {
   await open(page, "/");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
   await shows(page, "All games");

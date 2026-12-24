@@ -1,4 +1,5 @@
 import { AREA, type Area } from "../feel/areas.ts";
+import { HOME } from "../feel/path.ts";
 
 /** One of the six areas, or "good" for what belongs to none of them and says what a game is good for. */
 export type Place = Area | "good";
@@ -44,6 +45,8 @@ export const GROUP = "words";
 export const groupPath = (name: string): string => `/feel/${GROUP}/${slugOf(name)}`;
 /** The address of a word, or of the games that two of them have in common. */
 export const wordPath = (slugs: string[]): string => `/feel/${slugs.join("/")}`;
+/** Whether a word is open at an address of the planet: all of it and a group have none. */
+export const isWord = (path: string): boolean => path !== HOME && !path.startsWith(groupPath(""));
 
 /** The heights at which the planet rests: the columns of words, the wheels of one group, an open tower, and its wall. */
 export const [COLUMNS, WHEELS, OPEN, WALL] = [3, 5, 6, 8] as const;

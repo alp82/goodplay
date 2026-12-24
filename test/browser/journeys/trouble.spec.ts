@@ -4,7 +4,7 @@ import { covers, expect, holdBack, journey, open, type Page, shows, still, test 
 const field = (page: Page) => page.getByRole("textbox", { name: /a feeling/i });
 const own = (page: Page) => page.getByRole("region", { name: "Games for you" });
 
-journey("a slow answer says that something is on its way, and the page stays usable", ["start", "games"], async ({ page }) => {
+journey("a slow answer says that something is on its way, and the page stays usable", ["feel", "games"], async ({ page }) => {
   await open(page, "/");
   const letGo = await holdBack(page, /\/games\.data/);
   const main = page.getByRole("navigation", { name: "Main" });
@@ -19,7 +19,7 @@ journey("a slow answer says that something is on its way, and the page stays usa
   await shows(page, "All games");
 });
 
-journey("the server goes away on the way to a page, and comes back", ["start", "games"], async ({ page, trouble }) => {
+journey("the server goes away on the way to a page, and comes back", ["feel", "games"], async ({ page, trouble }) => {
   trouble.expect(/\.data/, /Failed to fetch|NetworkError|Load failed|access control/i);
   await open(page, "/");
   await page.route(/\/games\.data/, (route) => route.abort("connectionrefused"));
@@ -32,7 +32,7 @@ journey("the server goes away on the way to a page, and comes back", ["start", "
 
 journey("the server is away while somebody types a feeling", ["feel"], async ({ page, trouble }) => {
   trouble.expect(/\/feel\//, /Failed to load resource/);
-  await open(page, "/feel");
+  await open(page, "/");
   await page.route(/\/feel\/suggest/, (route) => route.abort("connectionrefused"));
   await field(page).fill("zzzz");
   await expect(page.locator(".found-none")).toHaveText("The answer didn’t arrive.");
@@ -91,7 +91,7 @@ test.describe("for somebody who has said something", () => {
 });
 
 for (const [how, why] of [["full", "QuotaExceededError"], ["blocked", "SecurityError"]] as const) {
-  journey(`a storage that is ${how} is said, and everything still works`, ["for-you", "start"], async ({ page }) => {
+  journey(`a storage that is ${how} is said, and everything still works`, ["for-you", "feel"], async ({ page }) => {
     await page.addInitScript(({ isBlocked, name }) => {
       const refuse = () => {
         throw new DOMException("The test refuses", name);

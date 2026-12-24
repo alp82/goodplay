@@ -18,7 +18,7 @@ describe("the address of a search", () => {
     const calm = mix([wish("feel.calm")]);
     expect(mixPath(calm)).toBe("/feel?more=feel.calm");
     expect(mixPath(calm, { side: "players", page: 2 })).toBe("/feel?more=feel.calm&page=2&side=players");
-    expect(mixPath(EMPTY_MIX)).toBe("/feel");
+    expect(mixPath(EMPTY_MIX)).toBe("/");
   });
 
   test("leaves out what makes no sense, and what is asked for twice", () => {
@@ -36,7 +36,7 @@ describe("the address of a search", () => {
     expect(read("more=feel.calm&me=1")).toEqual({ ...calm, me: true });
     expect(forMe(forMe(calm, true), false)).toEqual(calm);
     expect(read("me=1")).toEqual(EMPTY_MIX);
-    expect(mixPath(withoutWish(read("more=feel.calm&me=1"), "feel.calm"))).toBe("/feel");
+    expect(mixPath(withoutWish(read("more=feel.calm&me=1"), "feel.calm"))).toBe("/");
   });
 
   test("says that nothing is asked for when only the platform and with whom are chosen", () => {

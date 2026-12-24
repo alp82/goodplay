@@ -1,6 +1,7 @@
 import { type MouseEvent, useRef } from "react";
 import { Link, useLocation, useNavigation, useSearchParams } from "react-router";
 import { readSide, type Side, SIDES, withSide } from "../../core/catalog/query.ts";
+import { isSamePage } from "../feel/path.ts";
 import { noteHand } from "../wall/regrow.ts";
 
 /** Whose scores count on this page. The address says it, so it lasts and can be shared. */
@@ -14,7 +15,7 @@ export function useNextSide(): Side {
   const { pathname } = useLocation();
   const next = useNavigation().location;
   const shown = useSide();
-  return next?.pathname === pathname ? readSide(new URLSearchParams(next.search)) : shown;
+  return next && isSamePage(next.pathname, pathname) ? readSide(new URLSearchParams(next.search)) : shown;
 }
 
 /** Half a ring for one side and a whole one for both, as in the rings below the covers. */
@@ -38,7 +39,7 @@ export function SideSwitch({ onPick, label = "Whose scores count" }: { onPick?: 
   const here = useLocation();
   const next = useNavigation().location;
   // Whoever changes something else on the page at the same time gets both.
-  const { pathname, search, state } = next?.pathname === here.pathname ? next : here;
+  const { pathname, search, state } = next && isSamePage(next.pathname, here.pathname) ? next : here;
   const isOnlySide = withSide(pathname + search, "both") === withSide(here.pathname + here.search, "both");
   const side = useNextSide();
   // The click itself doesn't say it: in Firefox one made with Enter looks like one made with the mouse.

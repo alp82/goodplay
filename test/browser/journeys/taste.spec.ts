@@ -275,7 +275,7 @@ test.describe("for somebody who loves many games", () => {
   });
 });
 
-journey("the numbers 1 to 4 say it on any cover, and Ctrl+Z takes it back", ["start"], async ({ page }) => {
+journey("the numbers 1 to 4 say it on any cover, and Ctrl+Z takes it back", ["feel"], async ({ page }) => {
   await open(page, "/");
   const cover = covers(page).first();
   await page.keyboard.press("Tab");
@@ -292,7 +292,7 @@ journey("the numbers 1 to 4 say it on any cover, and Ctrl+Z takes it back", ["st
   expect(await taste(page)).toEqual([]);
 });
 
-journey("the mouse finds the same four buttons on a cover", ["start"], async ({ page }) => {
+journey("the mouse finds the same four buttons on a cover", ["feel"], async ({ page }) => {
   await open(page, "/");
   const cover = covers(page).first();
   // The buttons are at its lower edge. If the page were pushed for them, the cover would leave the mouse and take them along.
@@ -319,7 +319,7 @@ journey("a game's page says how well it fits, in words", ["game", "for-you"], as
   await expect(own.locator(".take-words"), "How well it fits is never a number").not.toHaveText(/\d+ ?%|\d\/\d/);
 });
 
-journey("what another tab says is there at once", ["start"], async ({ page, context }) => {
+journey("what another tab says is there at once", ["feel"], async ({ page, context }) => {
   await open(page, "/");
   const other = await context.newPage();
   await open(other, "/");
@@ -331,7 +331,7 @@ journey("what another tab says is there at once", ["start"], async ({ page, cont
 
 test.describe("with a finger", () => {
   test.use({ phone: true });
-  journey("the sheet comes up where the thumb is", ["start"], async ({ page }) => {
+  journey("the sheet comes up where the thumb is", ["feel"], async ({ page }) => {
     await open(page, "/");
     const cover = covers(page).first();
     await cover.locator(".say-corner").tap();

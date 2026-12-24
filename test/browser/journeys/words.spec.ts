@@ -34,7 +34,7 @@ async function openWord(page: Page): Promise<string> {
 }
 
 journey("with the keyboard somebody comes to a word, its address leads there, and back leads out", ["feel"], async ({ page }) => {
-  await open(page, "/feel");
+  await open(page, "/");
   await expect(waits(page)).toHaveCount(0);
   const word = await openWord(page);
   await expect(page).toHaveURL(/\/feel\/[a-z0-9-]+$/);
@@ -44,7 +44,7 @@ journey("with the keyboard somebody comes to a word, its address leads there, an
   await other.close();
 
   await page.goBack();
-  await expect(page).toHaveURL(/\/feel$/);
+  await expect(page).toHaveURL("/");
   await expect(waits(page)).toHaveCount(0);
   await page.goForward();
   await expect(waits(page)).toHaveText(word);
@@ -73,7 +73,7 @@ journey("whoever turns to the next word and goes nearer in one go gets the next 
 journey("the die leads out of an open word and on to another one", ["feel"], async ({ page }) => {
   await openAt(page, "farming");
   await press(page, " ");
-  await expect(page).toHaveURL(/\/feel$/);
+  await expect(page).toHaveURL("/");
   await expect(page.locator(".word-planet output")).not.toHaveText("farming");
   expect(await openWord(page)).not.toBe("farming");
 });
@@ -123,7 +123,7 @@ journey("the words on a game's page lead to their place on the planet", ["game",
 });
 
 journey("a group at the end of the list opens on the planet above it", ["feel"], async ({ page }) => {
-  await open(page, "/feel");
+  await open(page, "/");
   await list(page).click();
   await expect(covers(page).first()).toBeInViewport();
   await still(page);
@@ -183,7 +183,7 @@ test.describe("with less motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
   journey("whoever wants less motion comes to the same words", ["feel"], async ({ page }) => {
-    await open(page, "/feel");
+    await open(page, "/");
     await openWord(page);
     await press(page, "ArrowRight");
     await openWord(page);
@@ -216,7 +216,7 @@ test.describe("on a phone", () => {
   });
 
   journey("on a phone a word becomes the sentence, and back leads out of it", ["feel"], async ({ page }) => {
-    await open(page, "/feel");
+    await open(page, "/");
     await openAt(page, "farming");
     await expect(waits(page)).toHaveText("farming");
     await page.locator(".line-offered button").tap();
@@ -225,7 +225,7 @@ test.describe("on a phone", () => {
     await page.goBack();
     await expect(waits(page)).toHaveText("farming");
     await page.goBack();
-    await expect(page).toHaveURL(/\/feel$/);
+    await expect(page).toHaveURL("/");
     await expect(waits(page)).toHaveCount(0);
   });
 });

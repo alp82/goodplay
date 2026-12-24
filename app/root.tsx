@@ -20,6 +20,7 @@ import { useSignedIn, useSync } from "./account/keep.ts";
 import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
 import { Icon, Mark } from "./components/icons";
+import { HOME, isByFeel } from "./feel/path.ts";
 import { PageEnd } from "./components/page-end";
 import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
@@ -58,11 +59,8 @@ export function useMadeUp(): boolean {
 export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
   const page = useRouteLoaderData<typeof loader>("root");
-  /** The riddle is a part of finding by feel, and its way back. */
   const { pathname, search } = useLocation();
-  const guesses = pathname === "/which-game";
   const loading = useNavigation().state !== "idle";
-  const side = useSide();
   return (
     // Marks a title that can hold nothing that somebody typed. visits.tsx sends no other.
     <html lang="en" data-plain={search === "" ? "" : undefined} suppressHydrationWarning>
@@ -86,27 +84,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {madeUp && (
           <aside className="made-up-notice">Made-up data for testing. None of these games or scores are real.</aside>
         )}
-        <header className="site-header">
-          <Link to={withSide("/", side)} className="site-name">
-            <Mark />
-            GoodPlay
-          </Link>
-          <nav aria-label="Main">
-            <NavLink to={withSide("/for-you", side)} className="nav-you">
-              For you
-            </NavLink>
-            <NavLink to={withSide("/feel", side)} className={guesses ? "here" : ""}>
-              <span className="long">Find by feel</span>
-              <span className="short">By feel</span>
-            </NavLink>
-            <NavLink to={withSide("/games", side)}>
-              <span className="long">All games</span>
-              <span className="short">Games</span>
-            </NavLink>
-          </nav>
-          {pathname !== "/games" && <SearchForm />}
-          <Door />
-        </header>
+        <Header pathname={pathname} />
         {children}
         <PageEnd hasOwner={page?.hasOwner ?? false} />
         <Arrival />
@@ -119,6 +97,36 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
+/** These pages have a field of their own for what the one in the header does. Without scripts only that of "All games" is there. */
+const hasOwnField = (pathname: string) => isByFeel(pathname) || pathname === "/for-you";
+
+/** The two places with games, and then what is about the person. */
+function Header({ pathname }: { pathname: string }) {
+  const side = useSide();
+  /** The riddle is a part of finding by feel, and its way back. */
+  const isHere = isByFeel(pathname) || pathname === "/which-game";
+  return (
+    <header className="site-header">
+      <Link to={withSide(HOME, side)} className="site-name">
+        <Mark />
+        GoodPlay
+      </Link>
+      {hasOwnField(pathname) ? <noscript><SearchForm /></noscript> : pathname !== "/games" && <SearchForm />}
+      <nav aria-label="Main">
+        <Link to={withSide(HOME, side)} aria-current={isHere ? (pathname === HOME ? "page" : "true") : undefined}>
+          By feel
+        </Link>
+        <NavLink to={withSide("/games", side)}>All games</NavLink>
+        <NavLink to={withSide("/for-you", side)} className="nav-you" aria-label="For you">
+          <Icon name="heart" />
+          <span>For you</span>
+        </NavLink>
+      </nav>
+      <Door />
+    </header>
+  );
+}
+
 /** The way in, or to one's account. */
 function Door() {
   const page = useRouteLoaderData<typeof loader>("root");
@@ -127,7 +135,7 @@ function Door() {
   if (!page?.hasAccounts) return null;
   if (signedIn) {
     return (
-      <NavLink to="/account" className="door" aria-label="Your account">
+      <NavLink to="/account" className="door" aria-label="Your account" title="Your account">
         <Icon name="person" />
       </NavLink>
     );
@@ -135,8 +143,8 @@ function Door() {
   // Whoever signs in goes on where they were.
   const to = pathname.startsWith("/sign-") ? search : pathname === "/" ? "" : `?${new URLSearchParams({ to: `${pathname}${search}` })}`;
   return (
-    <NavLink to={`/sign-in${to}`} className="door door-in">
-      Sign in
+    <NavLink to={`/sign-in${to}`} className="door" aria-label="Sign in" title="Sign in">
+      <Icon name="person" />
     </NavLink>
   );
 }

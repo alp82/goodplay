@@ -5,7 +5,7 @@ test.use({ javaScriptEnabled: false });
 // The page still asks for them, and the browser refuses.
 test.beforeEach(({ trouble }) => trouble.expect(/\.js doesn't arrive: csp/));
 
-journey("without scripts a game is found, opened, and compared by side", ["start", "games", "game"], async ({ page }) => {
+journey("without scripts a game is found, opened, and compared by side", ["feel", "games", "game"], async ({ page }) => {
   await page.goto("/");
   const search = page.getByRole("searchbox", { name: "Search for a game" });
   await search.fill("skerry");
@@ -37,7 +37,7 @@ journey("without scripts a shared sentence reads the same, and keeps to a platfo
 });
 
 journey("without scripts every word is a link in its group", ["feel"], async ({ page }) => {
-  await page.goto("/feel");
+  await page.goto("/");
   await page.getByRole("link", { name: "Creatures", exact: true }).click();
   await shows(page, "Creatures");
   const word = page.locator("main").getByRole("link", { name: "with dragons", exact: true });
@@ -49,7 +49,7 @@ journey("without scripts every word is a link in its group", ["feel"], async ({ 
 journey("without scripts the page about somebody's own games leads to one that works", ["for-you", "feel"], async ({ page }) => {
   await page.goto("/for-you");
   await shows(page, "Games for you need JavaScript");
-  await page.getByRole("link", { name: "Find by feel" }).last().click();
+  await page.getByRole("link", { name: "Games by feel" }).click();
   await shows(page, "What do you feel like playing?");
 });
 

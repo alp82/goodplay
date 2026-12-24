@@ -338,16 +338,6 @@ main:has(> .line) {
   .line-panel:not(:popover-open) {
     transform: translateY(40px);
   }
-  /* The search stands in the line, so all of the header fits in one row. */
-  body:has(.line) .site-header {
-    flex-wrap: nowrap;
-  }
-}
-@media (max-width: 480px) {
-  body:has(.line) .site-header .site-name {
-    gap: 0;
-    font-size: 0;
-  }
 }
 @keyframes rise-up {
   from {

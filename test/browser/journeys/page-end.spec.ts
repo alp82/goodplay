@@ -10,7 +10,7 @@ async function pointAt(page: Page, part: number): Promise<void> {
   await page.mouse.move(x + width * part, y + height / 2);
 }
 
-journey("the light at the end of a page follows the mouse, and the name leads to the start", ["games", "start"], async ({ page }) => {
+journey("the light at the end of a page follows the mouse, and the name leads to the start", ["games", "feel"], async ({ page }) => {
   await open(page, "/games?side=critics");
   expect(await seam(page)).toBe(50);
   await pointAt(page, 0.2);

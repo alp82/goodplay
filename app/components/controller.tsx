@@ -1,5 +1,6 @@
 import { useLayoutEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { isByFeel } from "../feel/path.ts";
 import type { Direction } from "../wall/move.ts";
 import { move, moveOnPage, STOPS } from "../wall/navigate.ts";
 
@@ -22,7 +23,7 @@ const [FIRST_REPEAT, NEXT_REPEAT] = [380, 150];
  */
 export default function Controller() {
   const navigate = useNavigate();
-  const byFeel = ["/", "/feel"].includes(useLocation().pathname);
+  const byFeel = isByFeel(useLocation().pathname);
 
   // Whoever sees which button does what can press it: an effect of the other kind may follow a moment after the words.
   useLayoutEffect(() => {

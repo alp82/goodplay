@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPath, useLocation } from "react-router";
 import { hearOwnSteps } from "../own-steps.ts";
+import { isWord } from "./groups.ts";
 import type { WordPlanet } from "./start.ts";
 
 /** Which level an entry of the browser's history stands for, counted from the first one of its address. */
@@ -39,7 +40,7 @@ class Steps {
 
   /** One is at that address. */
   arrives(path: string, isSearch: boolean, here: string): void {
-    this.#isWord = path !== "/feel" && !path.startsWith("/feel/words/");
+    this.#isWord = isWord(path);
     // Another word in place of the one before: the steps below it are still there.
     if (kept().idx === this.#index && this.#steps > 0) history.replaceState({ ...kept(), planetLevel: this.#steps }, "");
     [this.#index, this.#here, this.#steps] = [kept().idx, here, stepsHere()];

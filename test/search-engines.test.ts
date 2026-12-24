@@ -35,7 +35,7 @@ const pathOf = async (hasScore: boolean) => {
 describe("a page that somebody may look for", () => {
   test.each([
     ["/", "/"], ["/?side=players", "/"], ["/games", "/games"], ["/games?side=critics", "/games"],
-    ["/games?genre=adventure", "/games?genre=adventure"], ["/games?play=two-online&side=players", "/games?play=two-online"], ["/feel", "/feel"], ["/for-you", "/for-you"], ["/about", "/about"],
+    ["/games?genre=adventure", "/games?genre=adventure"], ["/games?play=two-online&side=players", "/games?play=two-online"], ["/for-you", "/for-you"], ["/about", "/about"],
   ])("%s is known as %s", async (path, known) => {
     const head = await headOf(path);
     expect(head).toMatchObject({ canonical: HOME + known, robots: null });
@@ -62,7 +62,7 @@ describe("a page that somebody may look for", () => {
 test.each([
   "/games?q=ash", "/games?page=2", "/games?genre=adventure&platform=win", "/games?sort=best", "/games?genre=no-such-genre", "/games?score=80",
   "/games?play=two-online&genre=adventure", "/games?play=two-online&perhaps=1",
-  "/feel?more=weather.storm", "/sign-in", "/sign-up", "/sign-in/mail",
+  "/feel?more=weather.storm", "/feel?page=2", "/sign-in", "/sign-up", "/sign-in/mail",
 ])("%s is one of endless ones, or nobody's business, and stays out", async (path) => {
   expect(await headOf(path)).toMatchObject({ canonical: null, robots: "noindex" });
 });

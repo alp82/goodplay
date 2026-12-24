@@ -128,7 +128,7 @@ describe("the page", () => {
   });
 
   test("has its link on the page for finding by feel, and the old address leads there", async () => {
-    expect(await (await open("/feel")).text()).toContain('href="/which-game"');
+    expect(await (await open("/")).text()).toContain('href="/which-game"');
     const response = await open("/draw?feeling=feel.fear&side=players");
     expect([response.status, response.headers.get("location")]).toEqual([301, "/which-game?side=players"]);
   });

@@ -84,8 +84,8 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
           <EmptySpot>
             <h1>Games for you need JavaScript</h1>
             <p>
-              <Link to="/feel" className="button">
-                Find by feel
+              <Link to="/" className="button">
+                Games by feel
               </Link>
             </p>
           </EmptySpot>

@@ -74,7 +74,7 @@ journey("the keyboard plays from one round to the next", ["which-game"], async (
 });
 
 journey("the page for finding by feel leads to a riddle", ["feel", "which-game"], async ({ page }) => {
-  await open(page, "/feel");
+  await open(page, "/");
   await page.getByRole("link", { name: "Guess the game" }).click();
   await shows(page, QUESTION);
   await expect(games(page)).toHaveCount(5);

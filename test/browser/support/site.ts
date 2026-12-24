@@ -115,7 +115,7 @@ try {
   const [url, round] = await Promise.all([fill(), planets, made ? undefined : build()]);
   const [address, withPlanet] = await Promise.all([serve(url), serve(round.url, round.settings, ITS_PLANETS_ARE_MADE)]);
   // The first answer of all takes longer, because all fingerprints are read for it.
-  for (const path of ["/", "/feel", "/which-game", "/for-you"]) await fetch(address + path);
+  for (const path of ["/", "/feel?more=feel.calm", "/which-game", "/for-you"]) await fetch(address + path);
   console.log(JSON.stringify({ address, planet: withPlanet, mails: `http://127.0.0.1:${(mails.address() as AddressInfo).port}`, files: join(folder, "client") } satisfies Site));
 } catch (error) {
   console.error((error as Error).message);

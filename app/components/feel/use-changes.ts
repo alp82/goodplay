@@ -1,6 +1,7 @@
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate, useNavigation, useNavigationType } from "react-router";
+import { useLocation, useNavigate, useNavigation } from "react-router";
 import type { Side } from "../../../core/catalog/query.ts";
+import { HOME, SEARCH } from "../../feel/path.ts";
 import { type Labels, type Mix, mixPath, readMix } from "../../feel/query.ts";
 import { noteHand } from "../../wall/regrow.ts";
 import { useNextSide } from "../side";
@@ -28,8 +29,7 @@ const standsAt = () => (history.state as { usr?: Step } | null)?.usr;
 
 /**
  * Changes the search. Every change is a step that "back" and Ctrl+Z take back.
- * It may begin on another page than the one with the games. `answered` is what
- * the page shows, and `named` what it calls the words.
+ * `answered` is what the page shows, and `named` what it calls the words.
  */
 export function useChanges(answered: Mix, named: Labels) {
   const navigate = useNavigate();
@@ -37,25 +37,23 @@ export function useChanges(answered: Mix, named: Labels) {
   const navigation = useNavigation();
   const side = useNextSide();
   // The words answer at once. The wall follows when the search has.
-  const next = navigation.location?.pathname === "/feel" ? navigation.location.search : null;
+  const coming = navigation.location;
+  const next = coming?.pathname === SEARCH ? coming.search : coming?.pathname === HOME ? "" : null;
   const mix = useMemo(() => (next === null ? answered : readMix(new URLSearchParams(next))), [next, answered]);
   const [learned, setLearned] = useState<Labels>({});
   const labels = useMemo(() => ({ ...learned, ...named }), [learned, named]);
   // Whoever is faster than the page changes what they asked for last, and not what the page shows.
   const latest = useRef(mix);
   // It counts on from a step of an earlier visit.
-  const came = (state as Step)?.step ?? 0;
-  const steps = useRef(came);
+  const steps = useRef((state as Step)?.step ?? 0);
   /** The last change, until the page shows it. */
   const underway = useRef<number | null>(null);
   /** The side that was picked last. The page may still show the one before it. */
   const picked = useRef(side);
   useEffect(() => void (picked.current = side), [side]);
   const shownStep = ((navigation.location?.state ?? state) as Step)?.step;
-  // Whoever began on another page goes on in the field here.
-  const hasBegun = useNavigationType() === "PUSH" && (state as Step)?.changed === true;
   /** Where the keyboard goes once this step shows. */
-  const focus = useRef<{ step: number; on: string | null } | null>(hasBegun ? { step: came, on: null } : null);
+  const focus = useRef<{ step: number; on: string | null } | null>(null);
   useEffect(() => {
     // The page shows one step while the next one is already asked for. Taking it for the newest would lose that one.
     if (underway.current !== null && shownStep !== undefined && shownStep !== underway.current) return;

@@ -46,7 +46,7 @@ describe("the page of games for somebody", () => {
     const [without] = /<noscript>.*?<\/noscript>/s.exec(main)!;
     expect(without).toContain("Games for you need JavaScript");
     expect(without).toContain("<style>.taste-start { display: none }</style>");
-    expect(without).toMatch(/<a [^>]*href="\/feel"/);
+    expect(without).toMatch(/<a [^>]*href="\/"/);
     // The start is the last thing on the page, so whatever could be pressed is in it.
     expect(main.slice(0, main.indexOf('class="taste-start"'))).not.toMatch(/<(button|input)/);
   });
@@ -54,7 +54,7 @@ describe("the page of games for somebody", () => {
   test("tells nobody without JavaScript that their games are on the way", async () => {
     const html = await (await get("/for-you", { headers: { host: "localhost", cookie: "goodplay.session_token=somebody" } })).text();
     expect(html).toContain('<h1 class="headline">Getting your games …</h1>');
-    expect(/<noscript>.*?<\/noscript>/s.exec(html)?.[0]).toMatch(/Games for you need JavaScript.*Find by feel/s);
+    expect(/<main.*?(<noscript>.*?<\/noscript>)/s.exec(html)?.[1]).toMatch(/Games for you need JavaScript.*Games by feel/s);
   });
 
   test("never makes the browser ask for the links it shows, because here those are somebody's games", async () => {
@@ -65,7 +65,7 @@ describe("the page of games for somebody", () => {
   });
 
   test("stands in the header of every page", async () => {
-    for (const path of ["/", "/feel", "/how-the-score-works"]) expect(await (await get(path)).text()).toMatch(/href="\/for-you"/);
+    for (const path of ["/", "/feel?more=weather.storm", "/how-the-score-works"]) expect(await (await get(path)).text()).toMatch(/href="\/for-you"/);
   });
 });
 
