@@ -25,6 +25,14 @@ export function fitted({ glass }: Play, text: string, room: number, most: number
   return Math.min(most, (size * room) / glass.measure(text, size));
 }
 
+/** On a phone: the lines of the name of a moon that stands for itself, and how wide they are where all have the same room. */
+export function standing(play: Play, { here, merge, round: { look: { s } } }: Moons, text: string): { lines: string[]; room: number; w: number } {
+  const alone = here.filter((moon) => moon.with.size === 0).length + merge.groups.length * 2;
+  const room = play.wide / Math.max(1, alone) - 16;
+  const lines = broken(play, text, SIZE_PHONE * s, room);
+  return { lines, room, w: Math.min(room, Math.max(...lines.map((line) => play.glass.measure(line, SIZE_PHONE * s)))) };
+}
+
 /** The names of the moons. Each stands on its own moon, on the outside of those that are one. On a phone they stand straight. */
 export class Names {
   readonly #play: Play;
@@ -71,14 +79,12 @@ export class Names {
 
   // --- On a phone that of a single one stands above it, and those of several beside what they share.
   #straight(told: number): void {
-    const { list, merge, here, round: { look: { s } } } = this.#moons;
-    const { wide, glass } = this.#play;
-    const alone = here.filter((moon) => moon.with.size === 0).length + merge.groups.length * 2;
-    const room = wide / Math.max(1, alone) - 10;
+    const { list, merge, round: { look: { s } } } = this.#moons;
+    const { wide } = this.#play;
     for (const moon of list) {
       if (moon.up <= 0.02 || moon.with.size > 0) continue;
-      const lines = broken(this.#play, moon.word.text, SIZE_PHONE * s, room);
-      const half = Math.min(room, Math.max(...lines.map((line) => glass.measure(line, SIZE_PHONE * s)))) / 2 + 8;
+      const { lines, room, w } = standing(this.#play, this.#moons, moon.word.text);
+      const half = w / 2 + 8;
       const { x, y, r } = moon.seen;
       this.#say(moon, lines, { x: clamp(x, half, wide - half), y: y - r - 11 * s - (lines.length - 1) * DOWN * s, align: "center", room, told });
     }

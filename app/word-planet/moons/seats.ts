@@ -2,6 +2,7 @@ import { clamp, type Point, smooth } from "../play.ts";
 import { HEAD } from "../side.ts";
 import type { Moon } from "./moon.ts";
 import type { Moons } from "./moons.ts";
+import { standing } from "./names.ts";
 import { reachOf } from "./shape.ts";
 
 /** One moon, or several that are one: how much room it needs, and where it is going to be. */
@@ -35,8 +36,9 @@ export class Seats {
       const size = this.#moons.sizeOf(moon);
       const { x, y } = group ? reachOf(merge, group) : { x: size, y: size };
       const list = [moon, ...moon.with];
-      // On a phone the names of several stand beside them.
-      return { list, size, half: x + (play.isPhone && group ? 62 * s : 0), high: y, at: { ...moon.wish }, isHeld: held !== null && list.includes(held) };
+      // On a phone the names of several stand beside them, and that of a single one above it, where it may be wider.
+      const half = !play.isPhone ? x : group ? x + 62 * s : Math.max(x, standing(play, this.#moons, moon.word.text).w / 2);
+      return { list, size, half, high: y, at: { ...moon.wish }, isHeld: held !== null && list.includes(held) };
     });
   }
 
