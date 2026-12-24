@@ -5,6 +5,8 @@ export interface Beat {
   now: number;
   gap: number;
   isOn: boolean;
+  /** A key, or "back" of the browser: each one is a level of its own, however soon it follows. */
+  isPress?: boolean;
 }
 /** Seconds from one level to the next. */
 const PACE = 1.7;
@@ -108,21 +110,32 @@ export class Levels {
     return this.#ways.reduce((sum, one, k) => sum + one * Math.max(0, Math.min(b, k + 1) - Math.max(a, k)), 0) / (b - a);
   }
   /** Where one more movement leads. Undefined: there is nothing further that way. */
-  next(by: 1 | -1, isOn: boolean): number | undefined {
+  next(by: 1 | -1, isOn: boolean, isPress = false): number | undefined {
     const { stops, at, to } = this;
-    const isSame = this.isAway && Math.sign(to - at) === by;
+    const isSame = this.#goes(by);
+    if (isSame && isPress) return stops[clamp(this.#due(by) + by, 0, stops.length - 1)];
+    // The other way at once leads back to where it began, even if it has hardly moved from there.
+    if (isPress && this.isAway) return by > 0 ? stops.find((stop) => stop >= at) : stops.findLast((stop) => stop <= at);
     const from = this.#count(this.isAway ? at : to) + by * (isSame ? (isOn ? this.#through : HALF) : 0.01);
     const next = by > 0 ? stops.find((_, k) => k > from) : stops.findLast((_, k) => k < from);
     if (!isSame) return next;
     return next === undefined || (to - next) * by > 0 ? to : next;
   }
+  /** Whether it is on its way there already. */
+  #goes(by: 1 | -1): boolean {
+    return this.isAway && Math.sign(this.to - this.at) === by;
+  }
+  /** Where it comes to rest once the hand is gone, counted in levels. */
+  #due(by: 1 | -1): number {
+    return clamp(Math.round(this.#count(this.to) + (this.isFree ? by * LEANS : 0)), 0, this.stops.length - 1);
+  }
   #through = THROUGH;
   /** False when it stays where it is. */
-  step(by: 1 | -1, { now, gap, isOn }: Beat = { now: 0, gap: 0, isOn: false }): boolean {
+  step(by: 1 | -1, { now, gap, isOn, isPress }: Beat = { now: 0, gap: 0, isOn: false }): boolean {
     // So long a hand that turns at this pace may be silent and still go on.
     const silent = isOn ? clamp(gap * 1.5 + 20, 50, 280) : gap < 560 ? 300 : 0;
     this.#through = THROUGH + (TRAVEL / (PACE * this.#quick(this.#count(this.at)))) * (silent / 1000);
-    const next = this.next(by, isOn);
+    const next = this.next(by, isOn, isPress);
     if (next === undefined) return false;
     if (this.calm || !this.isAway) {
       if (next !== this.to) this.go(next);
@@ -133,7 +146,9 @@ export class Levels {
     return true;
   }
   /** The hand moves the place itself, a part of a level each time. */
-  push(by: 1 | -1, { now, gap, isOn }: Beat) {
+  push(by: 1 | -1, beat: Beat) {
+    if (beat.isPress && this.isAway) return void this.step(by, beat);
+    const { now, gap, isOn } = beat;
     const { stops } = this;
     const at = this.#count(this.at);
     this.#by = by;
@@ -199,7 +214,7 @@ export class Levels {
     if (this.isPinched && !isHeld && now - this.#pinchedAt > 170) this.rest();
     if (this.isFree && now > this.#until) {
       // The hand is gone: the nearest place draws it in, softly.
-      [this.to, this.isFree, this.#brake] = [this.#place(clamp(Math.round(this.#count(this.to) + this.#by * LEANS), 0, this.stops.length - 1)), false, 0];
+      [this.to, this.isFree, this.#brake] = [this.stops[this.#due(this.#by)]!, false, 0];
     }
     if (this.calm && !this.isPinched && !this.isFree) return void ([this.at, this.#aim, this.speed] = [this.to, this.to, 0]);
     if (this.#isRide) return this.#ride(now, since);

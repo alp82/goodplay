@@ -73,7 +73,7 @@ export class Keying {
   }
   asks(by: 1 | -1, isOn: boolean, now: number): void {
     const { approach, sky } = this.#parts;
-    if (!sky.asks(by, { isOn, at: null, now, gap: 9999 })) approach.asks(by, isOn, null, now);
+    if (!sky.asks(by, { isOn, at: null, now, gap: 9999 })) approach.asks(by, isOn, null, now, !isOn);
   }
   #enter(now: number, wasOn: boolean): void {
     const { approach, heard, round, sky } = this.#parts;
@@ -83,7 +83,7 @@ export class Keying {
       // Whoever comes from the mouse first sees what is lit.
       if (wasOn && this.lit) heard.onGame(this.lit);
     } else if (to > 4.4) approach.visit(round.goal, now);
-    else approach.asks(1, false, null, now);
+    else approach.asks(1, false, null, now, true);
   }
 
   /** Once in every picture. True while a key turns something. */

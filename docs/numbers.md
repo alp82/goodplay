@@ -506,7 +506,7 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `PACE` | 1.7 | Seconds from one step to the next | eye |
-| `THROUGH`, `HALF` | 0.13, 0.5 | Whoever goes on this near to a step goes through it, and a new movement means the next one from halfway on | eye |
+| `THROUGH`, `HALF` | 0.13, 0.5 | Whoever goes on this near to a step goes through it, and a new movement of a hand means the next one from halfway on. A key always does | eye |
 | `PART`, `AHEAD` | 0.34, 0.62 | How much of the way a movement of the hand is worth, and how far ahead of the picture the hand may be | eye |
 
 ### `app/word-planet/approach.ts`

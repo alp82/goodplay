@@ -329,7 +329,8 @@ export class Scene {
     // While a thumb still holds it, it hasn't gone anywhere.
     const now = opened.isIn ? MOON_LEVEL : zoom.level;
     if (side && !this.#isPinching && !this.#hand.isHeld && now !== said.level) heard.onLevel((said.level = now));
-    const word = round.words[round.wrap(Math.round(round.wheel.rest))]!;
+    // On the way nearer it is the word that opens, and none that passes the top before it.
+    const word = round.words[zoom.to >= OPEN ? round.goal : round.wrap(Math.round(round.wheel.rest))]!;
     const open = opened.isIn ? opened.list.map((moon) => moon.word) : zoom.to >= OPEN && !spin.isRunning ? [word] : [];
     const offer = open.length > 0 ? open : sky.words;
     if (keyOf(open) !== said.open) heard.onOpen(open);

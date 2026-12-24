@@ -59,6 +59,15 @@ journey("another word takes the place of the one before, and Escape leads out st
   await expect(page).not.toHaveURL(/farming/);
 });
 
+journey("each Escape is a level, also while the one before it is still on its way", ["feel"], async ({ page }) => {
+  await openAt(page, "farming");
+  await press(page, "ArrowUp");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/feel$/);
+  await expect(waits(page)).toHaveCount(0);
+});
+
 journey("whoever turns to the next word and goes nearer in one go gets the next word", ["feel"], async ({ page }) => {
   await openAt(page, "farming");
   await press(page, "Escape");

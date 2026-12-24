@@ -157,13 +157,13 @@ export class Approach {
   }
 
   /** One movement of a hand or a key. `isOn` says that it only goes on. */
-  asks(by: 1 | -1, isOn: boolean, at: Point | null, now: number): void {
+  asks(by: 1 | -1, isOn: boolean, at: Point | null, now: number, isPress = false): void {
     const gap = this.#asked.by === by ? now - this.#asked.now : 9999;
     this.#asked = { now, by };
     this.#play.hints.did(by > 0 ? "nearer" : "further");
     if (this.#play.calm && isOn && now - this.#restedAt < PAUSE) return;
     this.#restedAt = now;
-    const beat = { now, gap, isOn };
+    const beat = { now, gap, isOn, isPress };
     // Without movement and on a phone one gesture is one level. Otherwise the wheel holds the planet itself.
     if (!this.#play.calm && !this.#play.isPhone) this.#push(by, at, beat);
     else if (by > 0) this.#nearer(at, beat);
@@ -193,7 +193,7 @@ export class Approach {
 
   #nearer(at: Point | null, beat: Beat): void {
     const { zoom, give } = this;
-    const next = zoom.next(1, beat.isOn);
+    const next = zoom.next(1, beat.isOn, beat.isPress);
     if (next === undefined) return void (beat.isOn || (give.speed = Math.max(give.speed, 11)));
     if (next !== zoom.to) {
       if (this.#play.calm) this.#play.blink();
@@ -205,7 +205,7 @@ export class Approach {
   #further(at: Point | null, beat: Beat): void {
     const round = this.#round;
     const { zoom } = this;
-    const next = zoom.next(-1, beat.isOn);
+    const next = zoom.next(-1, beat.isOn, beat.isPress);
     if (next === undefined) return;
     if (next !== zoom.to) {
       if (this.#play.calm) this.#play.blink();
@@ -229,7 +229,7 @@ export class Approach {
     const [to, own] = [this.#jumped, this.#jumped === null ? undefined : this.#stood.get(this.#jumped)];
     if (to === null || !own || zoom.to !== WALL) {
       if (this.#play.calm) this.#restedAt = -9999;
-      return this.#further(null, { now, gap: 0, isOn: false });
+      return this.#further(null, { now, gap: 0, isOn: false, isPress: true });
     }
     if (this.#play.calm) this.#play.blink();
     this.#walls.comesBack(now);

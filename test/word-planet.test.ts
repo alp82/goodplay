@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import routes from "../app/routes.ts";
 import { GROUPS, groupPath, LOOK, PLACES, slugOf } from "../app/word-planet/groups.ts";
 import { Hints, type Kind, type Way } from "../app/word-planet/hints.ts";
+import { Levels } from "../app/word-planet/levels.ts";
 import { Moments } from "../app/word-planet/moments.ts";
 import { Merge } from "../app/word-planet/moons/merge.ts";
 import { FORM } from "../app/word-planet/moons/shape.ts";
@@ -184,6 +185,44 @@ describe("two moons", () => {
     merge.join(["a", "b"]);
     const [first, ...others] = goes(1);
     expect(new Set(others.map((far) => far.toFixed(3)))).toEqual(new Set([first!.toFixed(3)]));
+  });
+});
+
+describe("the levels", () => {
+  /** Asks at the times given, in milliseconds, and says where it comes to rest. */
+  const rests = (from: number, by: 1 | -1, times: number[], { isPress, way }: { isPress: boolean; way: "push" | "step" }) => {
+    const levels = new Levels(from, { stops: [0, 3, 5, 6, 8] });
+    let before = -9999;
+    for (let now = 0; now < 9000; now += 16) {
+      if (times.includes(now)) {
+        levels[way](by, { now, gap: now - before, isOn: false, isPress });
+        before = now;
+      }
+      levels.tick(now, 16);
+    }
+    expect(levels.isMoving).toBe(false);
+    return levels.to;
+  };
+  test.each(["push", "step"] as const)("every key is one of them, however soon it follows (%s)", (way) => {
+    for (const gap of [16, 64, 160, 320, 480, 800, 1200]) {
+      expect([rests(8, -1, [0, gap], { isPress: true, way }), rests(0, 1, [0, gap], { isPress: true, way }), rests(8, -1, [0, gap, 2 * gap], { isPress: true, way })], `${gap} ms`).toEqual([5, 5, 3]);
+    }
+    expect(rests(3, -1, [0, 160, 320], { isPress: true, way }), "It ends at the outside").toBe(0);
+  });
+  test("the other key right after leads back to where it began", () => {
+    for (const way of ["push", "step"] as const) {
+      for (const gap of [0, 16, 200, 700]) {
+        const levels = new Levels(6, { stops: [0, 3, 5, 6, 8] });
+        levels[way](1, { now: 0, gap: 9999, isOn: false, isPress: true });
+        for (let now = 16; now <= gap; now += 16) levels.tick(now, 16);
+        levels[way](-1, { now: gap, gap: 9999, isOn: false, isPress: true });
+        for (let now = gap + 16; now < 6000; now += 16) levels.tick(now, 16);
+        expect([levels.to, levels.isMoving], `${way}, ${gap} ms`).toEqual([6, false]);
+      }
+    }
+  });
+  test("a hand that swipes twice before it is halfway means the same one", () => {
+    expect(rests(8, -1, [0, 160], { isPress: false, way: "step" })).toBe(6);
   });
 });
 
