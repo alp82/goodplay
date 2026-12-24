@@ -1,0 +1,77 @@
+import { IN_TOWER, NONE, type WordFile } from "../../core/word-planet/address.ts";
+import type { WallGame } from "../routes/planet-words.ts";
+import type { Games } from "./paint/covers.ts";
+
+/** What stands below a cover. */
+export type Told = Omit<WallGame, "place" | "color">;
+
+/** Which games stand on which word. The best of each are there from the beginning, and all others and every name come when somebody looks at a word. */
+export class Book {
+  readonly games: Games;
+  readonly #counts: Uint16Array;
+  readonly #best: Uint16Array;
+  readonly #told: (Told | undefined)[] = [];
+  /** The number of each game here, by the one that it has on the map of all games. */
+  readonly #at = new Map<number, number>();
+  readonly #walls = new Map<number, number[]>();
+  readonly #coming = new Map<number, Promise<number[] | null>>();
+  readonly #bring: (word: number) => Promise<WallGame[]>;
+
+  constructor({ places, colors, counts, best }: WordFile, bring: (word: number) => Promise<WallGame[]>) {
+    [this.#counts, this.#best, this.#bring] = [counts, best, bring];
+    this.games = { places: [...places], colors: [...colors], images: [] };
+    for (const [game, place] of places.entries()) this.#at.set(place, game);
+  }
+
+  /** How many games have a word. */
+  count(word: number): number {
+    return this.#counts[word]!;
+  }
+  best(word: number): number[] {
+    return [...this.#best.subarray(word * IN_TOWER, (word + 1) * IN_TOWER)].filter((game) => game !== NONE);
+  }
+  /** Name and score of a game, as soon as the wall of one of its words is here. */
+  told(game: number): Told | undefined {
+    return this.#told[game];
+  }
+
+  /** All games of a word, or undefined while they are on their way. Whoever asks for them brings them. */
+  wall(word: number): number[] | undefined {
+    const wall = this.#walls.get(word);
+    if (!wall) void this.come(word);
+    return wall;
+  }
+  /** The same for whoever waits. Null when they didn't come, and then the next one asks again. */
+  come(word: number): Promise<number[] | null> {
+    const known = this.#walls.get(word);
+    if (known) return Promise.resolve(known);
+    let coming = this.#coming.get(word);
+    if (!coming) {
+      coming = this.#bring(word).then((games) => this.#keep(word, games), () => null).finally(() => this.#coming.delete(word));
+      this.#coming.set(word, coming);
+    }
+    return coming;
+  }
+
+  #keep(word: number, games: WallGame[]): number[] {
+    const own = games.map(({ place, color, ...told }) => {
+      const { places, colors, images } = this.games;
+      // One that has no place on the map is told apart by its own number, below all places.
+      const key = place ?? -1 - told.id;
+      let game = this.#at.get(key);
+      if (game === undefined) {
+        game = places.push(place) - 1;
+        colors.push(color >> 16, (color >> 8) & 255, color & 255);
+        this.#at.set(key, game);
+      }
+      if (told.coverImageId) images[game] = told.coverImageId;
+      this.#told[game] = told;
+      return game;
+    });
+    // What stands in the open tower stays in its place.
+    const best = this.best(word);
+    const wall = [...best, ...new Set(own).difference(new Set(best))];
+    this.#walls.set(word, wall);
+    return wall;
+  }
+}

@@ -1,0 +1,94 @@
+/** A program of the graphics side, and where it takes its values. */
+export interface Program {
+  own: WebGLProgram;
+  at: (value: string) => WebGLUniformLocation | null;
+}
+
+export function makeProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string): Program {
+  const own = gl.createProgram();
+  for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+    const shader = gl.createShader(kind);
+    if (!shader) throw new Error("No shader");
+    gl.shaderSource(shader, text);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "shader");
+    gl.attachShader(own, shader);
+  }
+  gl.linkProgram(own);
+  if (!gl.getProgramParameter(own, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(own) ?? "program");
+  const places = new Map<string, WebGLUniformLocation | null>();
+  const many = gl.getProgramParameter(own, gl.ACTIVE_UNIFORMS) as number;
+  for (let k = 0; k < many; k += 1) {
+    const name = gl.getActiveUniform(own, k)?.name.replace("[0]", "");
+    if (name) places.set(name, gl.getUniformLocation(own, name));
+  }
+  return { own, at: (value) => places.get(value) ?? null };
+}
+
+/** A kind of thing that is drawn many times at once. */
+export class Many {
+  readonly data: Float32Array;
+  /** How many numbers each of them takes. */
+  readonly each: number;
+  readonly most: number;
+  readonly #shape: WebGLVertexArrayObject;
+  readonly #buffer: WebGLBuffer;
+  readonly #parts: number[];
+  readonly #gl: WebGL2RenderingContext;
+  count = 0;
+
+  constructor(gl: WebGL2RenderingContext, corners: WebGLBuffer, parts: number[], most: number) {
+    [this.#gl, this.#parts, this.most] = [gl, parts, most];
+    this.each = parts.reduce((sum, part) => sum + part, 0);
+    this.data = new Float32Array(most * this.each);
+    [this.#shape, this.#buffer] = [gl.createVertexArray(), gl.createBuffer()];
+    gl.bindVertexArray(this.#shape);
+    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.#buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.STREAM_DRAW);
+    for (const k of parts.keys()) {
+      gl.enableVertexAttribArray(k + 1);
+      gl.vertexAttribDivisor(k + 1, 1);
+    }
+    gl.bindVertexArray(null);
+  }
+
+  /** Brings all of them over, once in each picture. */
+  bring(): void {
+    if (this.count === 0) return;
+    const gl = this.#gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.#buffer);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data, 0, this.count * this.each);
+  }
+
+  /** The next order draws them from this one on. */
+  ready(from: number): void {
+    const gl = this.#gl;
+    gl.bindVertexArray(this.#shape);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.#buffer);
+    let own = 0;
+    for (const [k, part] of this.#parts.entries()) {
+      gl.vertexAttribPointer(k + 1, part, gl.FLOAT, false, this.each * 4, (from * this.each + own) * 4);
+      own += part;
+    }
+  }
+}
+
+/** So many parts a cover has across and down where it has to bend. */
+const BENDS = 6;
+/** One cover as a strip that can bend. */
+export function meshOf(gl: WebGL2RenderingContext): { mesh: WebGLBuffer; corners: number } {
+  const own: number[] = [];
+  const at = (k: number) => (k / BENDS) * 2 - 1;
+  for (let row = 0; row < BENDS; row += 1) {
+    if (row > 0) own.push(-1, at(row));
+    for (let col = 0; col <= BENDS; col += 1) own.push(at(col), at(row), at(col), at(row + 1));
+    own.push(1, at(row + 1));
+  }
+  const mesh = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(own), gl.STATIC_DRAW);
+  return { mesh, corners: own.length / 2 };
+}

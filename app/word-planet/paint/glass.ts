@@ -1,0 +1,209 @@
+import { Covers, type Games } from "./covers.ts";
+import { type Batch, Drawing } from "./drawing.ts";
+import type { Letters } from "./letters.ts";
+import type { Ball, Color, CoverLook, Moon, ShapeLook, WordLook, World } from "./looks.ts";
+
+const WHITE: Color = [1, 1, 1];
+type Kind = "covers" | "words" | "shapes" | "tiles";
+
+/** Something with a program of its own, drawn where it was put. */
+export interface Pass {
+  draw(gl: WebGL2RenderingContext, view: { wide: number; tall: number; ratio: number; now: number }): void;
+}
+
+/**
+ * The painter: the night, worlds with their wheels, covers, words and soft shapes, all by the graphics side, in the order in which they are put.
+ *
+ *   glass.begin(now)                                  once in every picture
+ *   glass.world({ … })                                a disc with up to four turning bands
+ *   glass.put(game, x, y, w, { turn, blur, … })       a cover. Before its picture is here it is a tile in its own color, and the picture fades in on it
+ *   glass.say(text, x, y, size, { bend, blur, … })    a word. `bend` is 1 / radius of the arc on which its letters stand, 0 for a straight line
+ *   glass.shape(x, y, w, h, { … })                    a soft or sharp plate, a line, a light
+ *   glass.end()
+ *
+ * `blur` is by how many pixels a thing moved along its own line in this picture. At rest it is 0.
+ * Later ones lie on earlier ones. Covers one after the other and words one after the other are one order to the graphics side, so every change between them costs one more.
+ */
+export class Glass {
+  readonly letters: Letters;
+  readonly covers: Covers;
+  readonly #canvas: HTMLCanvasElement;
+  readonly #drawing: Drawing;
+  readonly #games: Games;
+  #batches: Batch[] = [];
+  #ball: Ball | null = null;
+  #isLate = false;
+  frame = 0;
+  now = 0;
+  wide = 0;
+  tall = 0;
+  ratio = 1;
+  /** Up to three lights in the night, with how far each reaches and its color. */
+  lights: [x: number, y: number, w: number, h: number, r: number, g: number, b: number][] = [];
+  /** The air above a world, and how strong it is. */
+  ground: [x: number, y: number, r: number, much: number] = [0, 0, 1, 0];
+  stars = 0;
+  turn = 0;
+  tint: Color = [0.33, 0.23, 0.5];
+
+  constructor(canvas: HTMLCanvasElement, { map, games, letters, ink }: { map: string; games: Games; letters: Letters; ink: Uint8Array }) {
+    const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+    if (!gl) throw new Error("No WebGL");
+    [this.#canvas, this.#games, this.letters] = [canvas, games, letters];
+    this.covers = new Covers(gl, map, games);
+    this.#drawing = new Drawing(gl, letters, ink, this.covers);
+  }
+
+  begin(now: number): void {
+    const canvas = this.#canvas;
+    this.ratio = Math.min(devicePixelRatio, 2);
+    [this.wide, this.tall] = [canvas.clientWidth, canvas.clientHeight];
+    const [width, height] = [Math.round(this.wide * this.ratio), Math.round(this.tall * this.ratio)];
+    if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
+    this.#drawing.begin();
+    this.#batches = [];
+    this.frame += 1;
+    this.#isLate = now - this.now > 19;
+    this.now = now;
+    this.covers.begin(now);
+    // Everything is used once before it is needed, because the first use is slow.
+    if (this.frame >= 3) return;
+    this.shape(-99, -99, 2, 2);
+    this.ball({ x: -99, y: -99, r: 20, ground: 1 });
+    this.moon({ x: -99, y: -99, r: 20, tint: WHITE, alpha: 1, front: true });
+  }
+
+  /** A cover's own color, from 0 to 1. */
+  color(game: number): Color {
+    const { colors } = this.#games;
+    return [colors[game * 3]! / 255, colors[game * 3 + 1]! / 255, colors[game * 3 + 2]! / 255];
+  }
+
+  /** What `tile` puts from now on lies on this world. */
+  ball(ball: Ball): void {
+    this.#ball = ball;
+    const many = this.#drawing.many.tiles;
+    this.#batches.push({ kind: "tiles", from: many.count, to: many.count, ball });
+    if (!ball.ground || many.count >= many.most) return;
+    many.data.fill(0, many.count * many.each, (many.count + 1) * many.each);
+    many.data.set([0, 0, ball.r * 2.3, 0, ball.ground, 1], many.count * many.each);
+    many.data.set([0.075, 0.055, 0.1], many.count * many.each + 16);
+    this.#put("tiles");
+  }
+
+  moon(moon: Moon): void {
+    if (moon.alpha > 0.004 && moon.r > 1) this.#batches.push({ kind: "moon", moon });
+  }
+
+  world(world: World): void {
+    if (world.alpha > 0.004 && world.r > 1) this.#batches.push({ kind: "world", world });
+  }
+
+  add(pass: Pass): void {
+    this.#batches.push({ kind: "pass", pass });
+  }
+
+  /** The next free place for one of its kind, or null when all are taken. */
+  #room(kind: Kind) {
+    const many = this.#drawing.many[kind];
+    if (many.count >= many.most) return null;
+    if (this.#batches.at(-1)?.kind !== kind) this.#batches.push({ kind, from: many.count, to: many.count, ball: kind === "tiles" ? this.#ball : null });
+    return many;
+  }
+  #put(kind: Kind): void {
+    const many = this.#drawing.many[kind];
+    many.count += 1;
+    const last = this.#batches.at(-1)!;
+    if ("to" in last) last.to = many.count;
+  }
+
+  shape(x: number, y: number, w: number, h: number, { turn = 0, alpha = 1, color = WHITE, round = 0, soft = 0, foot = 1 }: ShapeLook = {}): void {
+    if (alpha < 0.004) return;
+    const many = this.#room("shapes");
+    if (!many) return;
+    const [d, o] = [many.data, many.count * many.each];
+    d[o] = x; d[o + 1] = y; d[o + 2] = w; d[o + 3] = h; d[o + 4] = turn; d[o + 5] = Math.min(round, w / 2, h / 2); d[o + 6] = soft; d[o + 7] = alpha;
+    d[o + 8] = color[0]; d[o + 9] = color[1]; d[o + 10] = color[2]; d[o + 11] = foot;
+    this.#put("shapes");
+  }
+
+  measure(text: string, size: number, loud?: number): number {
+    return this.letters.measure(text, size, loud);
+  }
+
+  /** `x` and `y` are the middle of its small letters, and `turn` the turn of the line there. */
+  say(text: string, x: number, y: number, size: number, { turn = 0, alpha = 1, color = WHITE, align = "center", bend = 0, blur = 0, halo = 0, loud = this.letters.loudness(size), hollow = 0 }: WordLook = {}): void {
+    if (alpha < 0.01 || size < 2.5) return;
+    const own = this.letters.set(text);
+    const room = this.letters.room(size);
+    const wide = (own.wide[1] + (own.wide[0] - own.wide[1]) * loud + (own.many - 1) * room) * size;
+    const reach = wide + size + blur;
+    if (x < -reach || y < -reach || x > this.wide + reach || y > this.tall + reach) return;
+    const many = this.#room("words");
+    if (!many) return;
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    const start = align === "center" ? -wide / 2 : align === "left" ? 0 : -wide;
+    const [d, { glyphs, before }] = [many.data, own];
+    const [margin, seen] = [size * 1.5 + blur, Math.min(1, alpha)];
+    for (let k = 0; k < glyphs.length && many.count < many.most; k += 1) {
+      const along = start + (own.quiet[k]! + (own.loud[k]! - own.quiet[k]!) * loud + before[k]! * room) * size;
+      const angle = along * bend;
+      // Every letter stands on the arc itself, and is turned as the arc is there.
+      const [dx, dy] = bend === 0 ? [along, 0] : [Math.sin(angle) / bend, (1 - Math.cos(angle)) / bend];
+      const [px, py] = [x + dx * c - dy * s, y + dx * s + dy * c];
+      if (px < -margin || py < -margin || px > this.wide + margin || py > this.tall + margin) continue;
+      const o = many.count * many.each;
+      d[o] = px; d[o + 1] = py; d[o + 2] = turn + angle; d[o + 3] = size;
+      d[o + 4] = glyphs[k]!; d[o + 5] = loud; d[o + 6] = seen; d[o + 7] = blur;
+      d[o + 8] = color[0]; d[o + 9] = color[1]; d[o + 10] = color[2]; d[o + 11] = halo; d[o + 12] = hollow;
+      this.#put("words");
+    }
+  }
+
+  /** Asks for the picture of a cover that will be seen soon at that width. */
+  soon(game: number, w: number): void {
+    this.covers.want(game, w * this.ratio * 0.5);
+  }
+
+  put(game: number, x: number, y: number, w: number, look: CoverLook = {}): void {
+    const reach = w * 0.95 + (look.blur ?? 0) / 2;
+    if (x < -reach || y < -reach || x > this.wide + reach || y > this.tall + reach) return;
+    this.#cover("covers", game, { x, y, w }, look);
+  }
+
+  /** A cover on the world that was begun last. `u` and `v` are how far it lies from its middle, along its ground. Gives where it is seen. */
+  tile(game: number, u: number, v: number, w: number, look: CoverLook = {}): { x: number; y: number; w: number } | null {
+    const { x, y, r } = this.#ball!;
+    const far = Math.hypot(u, v) / r;
+    if (far > 1.56 + w / r) return null;
+    const by = far < 0.0001 ? 1 : Math.sin(Math.min(far, 1.5708)) / far;
+    const seen = { x: x + u * by, y: y + v * by, w: w * by };
+    if (seen.x < -w || seen.y < -w || seen.x > this.wide + w || seen.y > this.tall + w) return null;
+    this.#cover("tiles", game, { x: u, y: v, w }, look);
+    return seen;
+  }
+
+  #cover(kind: "covers" | "tiles", game: number, { x, y, w }: { x: number; y: number; w: number }, { turn = 0, alpha = 1, light = 1, glow = 0, shadow = 1, air = 0, blur = 0 }: CoverLook): void {
+    if (alpha < 0.004 || w < 1) return;
+    const many = this.#room(kind);
+    if (!many) return;
+    const [d, o, sees] = [many.data, many.count * many.each, w * this.ratio];
+    d[o] = x; d[o + 1] = y; d[o + 2] = w; d[o + 3] = turn;
+    d[o + 4] = alpha; d[o + 5] = light; d[o + 6] = glow; d[o + 7] = shadow;
+    // Nobody sees more of what flies by.
+    if (alpha > 0.3 && blur < w * 0.5) this.covers.want(game, sees);
+    this.covers.describe(game, sees, air, d, o + 8);
+    d[o + 20] = blur / w;
+    this.#put(kind);
+  }
+
+  end(): void {
+    this.covers.end(this.#isLate);
+    this.#drawing.draw(this, this.#batches);
+  }
+
+  leave(): void {
+    this.covers.leave();
+    this.#drawing.leave();
+  }
+}

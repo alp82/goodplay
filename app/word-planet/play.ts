@@ -1,0 +1,39 @@
+import type { Book } from "./book.ts";
+import type { Moments } from "./moments.ts";
+import type { Glass } from "./paint/glass.ts";
+import type { CoverLook } from "./paint/looks.ts";
+
+export interface Point {
+  x: number;
+  y: number;
+}
+/** A cover that lies there. */
+export interface Hit extends Point {
+  game: number;
+  w: number;
+  turn?: number;
+}
+/** What everything on the planet of words shares: the painter, the words with their games, and the window. */
+export interface Play {
+  book: Book;
+  glass: Glass;
+  moments: Moments;
+  wide: number;
+  /** How much of the window is free above the line. Everything is laid out in it. */
+  tall: number;
+  /** All of the window. What is below the line still goes on. */
+  deep: number;
+  isPhone: boolean;
+  calm: boolean;
+  /** Where a mouse is, or null for a finger. */
+  pointer: Point | null;
+  /** As `glass.put`, and also remembers where the cover lies. */
+  put(game: number, x: number, y: number, w: number, look?: CoverLook): void;
+}
+
+export const clamp = (value: number, from: number, to: number): number => Math.min(to, Math.max(from, value));
+/** 0 before `from`, 1 after `to`, and softly between them. */
+export const smooth = (from: number, to: number, at: number): number => {
+  const t = clamp((at - from) / (to - from), 0, 1);
+  return t * t * (3 - 2 * t);
+};
