@@ -1,3 +1,4 @@
+import { Ahead } from "./ahead.ts";
 import { Approach } from "./approach.ts";
 import { colorOf } from "./draw-words.ts";
 import { COLUMNS, OPEN, WHEELS } from "./groups.ts";
@@ -40,6 +41,7 @@ const keyOf = (words: Word[]): string => words.map(({ at }) => at).join();
 /** The planet of words with its sky, and everything that hands can do to them. */
 export class Scene {
   readonly #parts: Parts;
+  readonly #ahead = new Ahead();
   readonly #hand: Hand;
   readonly #keying: Keying;
   readonly #turning: Turning;
@@ -243,6 +245,7 @@ export class Scene {
     if (passed !== before && zoom.at > 4.6 && !zoom.isMoving) play.moments.tell({ what: "notch", at: round.edge, ring: 0 });
     round.sees();
     round.tick();
+    this.#ahead.look(round);
     const isSlow = !spin.isRunning && !sky.opened.is && Math.abs(round.wheel.speed) < 5;
     walls.tick(now, since, { brings: isSlow && zoom.to >= OPEN ? (zoom.at > 6.3 ? [0, 1, -1] : [0]) : [], isOpen: zoom.at > OPEN + 0.01 });
   }

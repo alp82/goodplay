@@ -51,6 +51,8 @@ export class Covers {
   readonly #came: Came[] = [];
   #frame = 0;
   #now = 0;
+  /** Those that somebody may see soon, the likeliest first. They come in their smallest size as soon as nothing else is on its way. */
+  ahead: number[] = [];
   /** Called when one has arrived, because somebody has to draw it. */
   onCome: () => void = () => {};
 
@@ -133,15 +135,21 @@ export class Covers {
     if (this.#batches.small >= SMALL_ONES) return;
     for (const [shelf, { tier }, from, to] of [[this.small, SMALL, 0, NEXT.small * 1.3], [this.middle, MIDDLE, NEXT.small, Infinity]] as const) {
       const games = [...this.#wanted].filter(([game, sees]) => sees > from && sees <= to && this.#games.places[game] !== null && this.#lacks(shelf, game)).toSorted((a, b) => b[1] - a[1]).slice(0, COVERS_AT_ONCE);
-      const taken = games.map(([game]) => game).filter((game) => shelf.take(game, this.#frame));
-      if (taken.length === 0) continue;
-      const keys = taken.map((game) => this.#send(shelf, game));
-      const batch = { left: keys.length };
-      for (const key of keys) this.#left.set(key, batch);
-      this.#batches.small += 1;
-      this.#ask({ kind: "small", keys, address: `${PLANET}/covers`, body: JSON.stringify({ map: this.#map, tier, who: taken.map((game) => this.#games.places[game]) }), wide: shelf.wide, tall: shelf.tall });
+      this.#askSheet(shelf, tier, games.map(([game]) => game));
       if (this.#batches.small >= SMALL_ONES) return;
     }
+    if (this.#batches.small > 0 || this.#batches.large > 0 || this.#came.length > 0) return;
+    const soon = this.ahead.filter((game) => this.#games.places[game] !== null && this.#lacks(this.small, game));
+    this.#askSheet(this.small, SMALL.tier, soon.slice(0, COVERS_AT_ONCE));
+  }
+  #askSheet(shelf: Shelf, tier: 1 | 2, games: number[]): void {
+    const taken = games.filter((game) => shelf.take(game, this.#frame));
+    if (taken.length === 0) return;
+    const keys = taken.map((game) => this.#send(shelf, game));
+    const batch = { left: keys.length };
+    for (const key of keys) this.#left.set(key, batch);
+    this.#batches.small += 1;
+    this.#ask({ kind: "small", keys, address: `${PLANET}/covers`, body: JSON.stringify({ map: this.#map, tier, who: taken.map((game) => this.#games.places[game]) }), wide: shelf.wide, tall: shelf.tall });
   }
 
   /** The largest ones first, and only what stays in sight for more than a blink. */
