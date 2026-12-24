@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
 import { createPath, useLocation } from "react-router";
 import { hearOwnSteps } from "../own-steps.ts";
-import { isWord } from "./groups.ts";
+import { HOME } from "../feel/path.ts";
+import { groupPath } from "./groups.ts";
 import type { WordPlanet } from "./start.ts";
+
+/** Whether a word is open at an address of the planet: all of it and a group have none. */
+export const isWord = (path: string): boolean => path !== HOME && !path.startsWith(groupPath(""));
 
 /** Which level an entry of the browser's history stands for, counted from the first one of its address. */
 interface Kept {

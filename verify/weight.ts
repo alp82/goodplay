@@ -51,7 +51,7 @@ function weigh(): Pick<Budget, "scripts" | "styles"> {
   const sizes = new Map<string, number>();
   const sizeOf = (path: string) => {
     // The router marks styles like this when a part that loads later needs them too. Vite then adds them again behind all others, and they win over what should win over them.
-    if (path.endsWith("#")) throw new Error(`A part that loads later brings ${path.slice(0, -1)} along a second time. Let it import nothing that leads to a page's own files.`);
+    if (path.endsWith("#")) throw new Error(`A part that loads later brings ${path.slice(0, -1)} along a second time. Let it import nothing that leads to a page's own files, or name what both need in vite.config.ts.`);
     const size = sizes.get(path) ?? kilobytes(readFileSync(join(FOLDER, "client", path)));
     sizes.set(path, size);
     return size;

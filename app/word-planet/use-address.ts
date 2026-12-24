@@ -3,8 +3,8 @@ import { useLocation, useNavigate, useNavigation } from "react-router";
 import { withSide } from "../../core/catalog/query.ts";
 import { useSide } from "../components/side";
 import { HOME } from "../feel/path.ts";
-import { isWord, wordPath } from "./groups.ts";
-import { stepsHere } from "./use-steps.ts";
+import { wordPath } from "./groups.ts";
+import { isWord, stepsHere } from "./use-steps.ts";
 
 /** A word has to stay open for so many milliseconds before the address says it. Whoever turns past it was never there. */
 const STAYS = 450;

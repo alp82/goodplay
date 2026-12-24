@@ -12,11 +12,17 @@ const workers: Plugin = {
   }),
 };
 
+/**
+ * What both a page and the planet that comes later need. In a file of its own,
+ * or it goes into one that has styles beside it, and with the planet those come
+ * a second time and win over all others.
+ */
+const SHARED = /\/app\/word-planet\/groups\.ts$/;
+
 export default defineConfig({
   plugins: [reactRouter(), workers],
   environments: {
-    // Otherwise what the planet shares with its page goes into the page's own file, and loading the planet brings all styles a second time, after those of the page.
-    client: { build: { rollupOptions: { experimental: { chunkOptimization: { avoidRedundantChunkLoads: false } } } } },
+    client: { build: { rollupOptions: { output: { codeSplitting: { groups: [{ name: "groups", test: SHARED }] } } } } },
     ssr: { build: { rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts", ordering: "app/word-planet/ordering.ts" } } } },
   },
   server: { host: "127.0.0.1", port: 15470, strictPort: true },

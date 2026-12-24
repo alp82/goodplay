@@ -22,12 +22,12 @@ async function height(page: Page, planet: "feel-planet" | "planet"): Promise<num
       return kept?.place?.z ?? kept?.view?.high ?? NaN;
     }, planet);
   let found = NaN;
-  await expect(async () => {
-    const before = await read();
-    await page.waitForTimeout(400);
+  const rests = async () => {
+    const before = found;
     found = await read();
-    expect(found).toBeCloseTo(before, 3);
-  }).toPass();
+    return Math.abs(found - before) < 0.0005;
+  };
+  await expect.poll(rests, { intervals: [400] }).toBe(true);
   return found;
 }
 
