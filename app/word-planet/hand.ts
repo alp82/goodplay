@@ -15,6 +15,8 @@ interface Held {
   what: "words" | "wall" | "die" | "swipe" | "sky";
   from: Point;
   grip: Grip | null;
+  /** Which of the wheels it has. */
+  ring: 0 | 1 | 2;
   swipe?: Swipe;
   /** It stopped something that ran, so it presses nothing. */
   isCatch: boolean;
@@ -37,7 +39,7 @@ export class Hand {
   down(at: Point, event: PointerEvent): void {
     const { play, heard, round, spin, walls, approach, sky } = this.#parts;
     const now = event.timeStamp;
-    const base = { from: at, grip: null, isCatch: false, hasMoved: false, hit: null };
+    const base = { from: at, grip: null, ring: 0 as const, isCatch: false, hasMoved: false, hit: null };
     if (spin.die.isAt(at, event.pointerType === "mouse" ? 6 : 16)) return void (this.#held = { ...base, what: "die" });
     const wasRunning = spin.stop(now);
     approach.moved(null);
@@ -52,7 +54,7 @@ export class Hand {
       const ring = round.ringAt(under);
       const grip = new Grip(round.wheel, { ring, turn: this.#turning.turnOf(at, at), now, far: this.#turning.farOn(ring) });
       if (ring === 0) this.#turning.held = { grip, from: at, at };
-      this.#held = { ...base, what: "words", grip, isCatch: grip.isCatch || wasRunning, hit };
+      this.#held = { ...base, what: "words", grip, ring, isCatch: grip.isCatch || wasRunning, hit };
     }
     round.point(-1, now);
     heard.onCursor("grabbing");
@@ -67,6 +69,7 @@ export class Hand {
     if (!held.hasMoved && Math.hypot(at.x - held.from.x, at.y - held.from.y) > MOVES) {
       held.hasMoved = true;
       if (this.#swipes(held, at, now)) return;
+      this.#parts.play.hints.did(held.what === "wall" ? "wall" : (["words", "lands", "areas"] as const)[held.ring]);
       if (held.what === "words") this.#parts.approach.turned();
     }
     if (held.what === "swipe") return held.swipe?.move(at.x, now);

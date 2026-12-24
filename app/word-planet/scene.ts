@@ -17,6 +17,7 @@ import { Spin } from "./spin.ts";
 import { Turning } from "./turning.ts";
 import { Turns } from "./turns.ts";
 import { Walls } from "./walls.ts";
+import { waysOf } from "./ways.ts";
 import { type Land, type Word, wordAt } from "./words.ts";
 
 /** Where somebody was, so that they find it again. */
@@ -32,6 +33,8 @@ const NIGHT: Color = [0.33, 0.23, 0.5];
 const START = "feel.calm";
 /** Milliseconds until it comes nearer by itself. */
 const WAITS = 900;
+/** So long a mouse has to lie still until somebody is taken to look and not to do, in milliseconds. */
+const REST = 700;
 /** On a phone the wall of a moon counts as this level, which is that of an open word. */
 const MOON_LEVEL = 3;
 
@@ -52,6 +55,8 @@ export class Scene {
   #begins = 0;
   #isIdle = false;
   #wasMoving = false;
+  /** When a mouse was last moved. */
+  #movedAt = 0;
   #tint: [number, number, number] = [...NIGHT];
   /** What the page and whoever listens know already. */
   readonly #said = { open: "", offer: "", text: "", level: -1 };
@@ -121,6 +126,7 @@ export class Scene {
 
   #touched(): void {
     [this.#isIdle, this.#begins] = [false, 0];
+    this.#parts.play.hints.touch(performance.now());
     this.#parts.heard.onSteer();
   }
   focused(isByKey: boolean): void {
@@ -169,6 +175,7 @@ export class Scene {
   }
   move(at: Point, event: PointerEvent): void {
     if (!this.#hand.isHeld) this.#keying.isOn = false;
+    this.#movedAt = performance.now();
     this.#hand.move(at, event);
   }
   up(at: Point, event: PointerEvent, wasTap: boolean): void {
@@ -179,8 +186,9 @@ export class Scene {
   }
   /** The cover that is meant and comes closer, under a mouse or for the keys. */
   meant(): Hit | null {
-    const { approach: { zoom }, spin, sky } = this.#parts;
+    const { play, approach: { zoom }, spin, sky } = this.#parts;
     const { way } = sky.opened;
+    if (play.hints.speaks) return null;
     const isStill = !zoom.isMoving && !spin.isRunning && !this.#hand.isHeld && !(sky.opened.is && way.isMoving);
     if (this.#keying.isOn) return isStill || zoom.at > this.#keying.nearWall || sky.opened.isIn ? this.#keying.lit : null;
     return isStill ? this.#hand.meant() : null;
@@ -205,7 +213,15 @@ export class Scene {
     spin.die.draw(play.pointer, play.calm);
     const dark = spin.dark(now);
     if (dark > 0) play.glass.shape(play.wide / 2, play.deep / 2, play.wide + 20, play.deep + 20, { color: [0.0902, 0.0667, 0.1216], alpha: dark });
+    play.hints.draw(spin.light, now);
     this.#tells();
+  }
+  /** Nothing moves here, and nobody is busy anywhere on the page. */
+  #isStill(now: number): boolean {
+    const { round: { wheel }, approach: { zoom }, spin, sky: { opened } } = this.#parts;
+    const isQuiet = !this.#hand.isHeld && !this.#isPinching && !this.#begins && now - this.#movedAt > REST;
+    const moves = zoom.isMoving || spin.isRunning || wheel.isRunning || (opened.is && (opened.way.isMoving || opened.wall.wheel.isRunning));
+    return isQuiet && !moves && !(document.activeElement instanceof HTMLInputElement);
   }
 
   /** Everything goes on by one picture. */
@@ -217,6 +233,7 @@ export class Scene {
       approach.begin(round.center);
     }
     const isTurning = this.#keying.tick(now, since);
+    play.hints.tick(now, since, this.#isStill(now), () => waysOf(this.#parts, (by) => (approach.lean = by)));
     approach.tick(now, since, this.#isPinching);
     sky.tick(now, since, this.#isPinching);
     spin.light.begin();
@@ -224,11 +241,11 @@ export class Scene {
     if (this.#wasMoving && !isMoving && play.pointer && !this.#hand.isHeld && !this.#keying.isOn) this.#hand.hover(play.pointer, now);
     this.#wasMoving = isMoving;
     round.give = sky.opened.is ? 0 : approach.give.at;
-    round.settle(sky.look(round.at(Math.max(0, zoom.at))));
+    round.settle(sky.look(round.at(Math.max(0, zoom.at + approach.lean))));
     if (zoom.isMoving) round.keep();
     else if (round.isHolding) round.loose();
     if (zoom.isMoving && !round.isHolding) this.#hand.follows(now);
-    if (this.#isIdle && zoom.at === 0 && !play.calm) round.wheel.put(round.wheel.at + since * 0.012);
+    if (this.#isIdle && zoom.at === 0 && !play.calm && !play.hints.speaks) round.wheel.put(round.wheel.at + since * 0.012);
     // A key that is held runs on where a drag would, and leads out of the open tower as one does.
     if (isTurning) {
       heard.onSteer();

@@ -11,6 +11,8 @@ import { COVER } from "./shape.ts";
 
 /** How long it waits, in milliseconds, once it is there. */
 const LASTS = 5200;
+/** Its name stands below the page's head, in pixels. */
+const HEAD = 84;
 /** Beyond this height somebody has looked at a wall, and below the other one they have left it. */
 const [INSIDE, LEFT] = [7.75, 7.6];
 
@@ -45,6 +47,10 @@ export class Echo {
   get waits(): boolean {
     return this.#now !== null && this.#now.left > 0;
   }
+  /** Where it waits, once it is there. */
+  get place(): Orb | null {
+    return this.#now && this.waits && this.#now.e > 0.95 ? this.#where(this.#now) : null;
+  }
   isAt(at: Point): boolean {
     if (!this.#now || this.#now.left <= 0) return false;
     const { x, y, r } = this.#where(this.#now);
@@ -66,7 +72,7 @@ export class Echo {
     const isRight = right * 2 <= here.length;
     const isTaken = here.some(({ wish }) => wish.x > wide / 2 === isRight);
     // A phone has it where the thumb is.
-    const at = isPhone ? { x: wide - 62 * s, y: tall - 118 * s, r: 40 * s } : { x: wide * (isRight ? 0.885 : 0.115), y: tall * (isTaken ? 0.42 : 0.25), r: 84 * s };
+    const at = isPhone ? { x: wide - 62 * s, y: tall - 118 * s, r: 40 * s } : { x: wide * (isRight ? 0.885 : 0.115), y: Math.max(HEAD + 128 * s, tall * (isTaken ? 0.42 : 0.25)), r: 84 * s };
     [this.#before, this.#now] = [this.#now, { ...at, k, e: 0, left: 1, seen: 0, isOver: false }];
   }
   /** In a bow from its word to where it waits. */

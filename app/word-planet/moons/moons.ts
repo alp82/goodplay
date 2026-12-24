@@ -186,10 +186,16 @@ export class Moons {
       // Everybody stays about where it is now.
       if (before.size !== moon.with.size) moon.wish = { x: group ? group.x : moon.x, y: moon.y };
       if (moon.with.size > before.size) moon.stays = false;
-      else if (isByHand && [...before].some((one) => !one.isGoing && !moon.with.has(one))) moon.stays = true;
+      else if (isByHand && [...before].some((one) => !one.isGoing && !moon.with.has(one))) {
+        moon.stays = true;
+        this.play.hints.did("part");
+      }
       hasJoined ||= moon.with.size > before.size;
     }
-    if (isByHand && hasJoined) this.onJoined();
+    if (isByHand && hasJoined) {
+      this.play.hints.did("join");
+      this.onJoined();
+    }
   }
   /** These are one from now on. */
   join(list: Moon[]): void {

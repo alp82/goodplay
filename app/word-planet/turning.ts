@@ -63,7 +63,8 @@ export class Turning {
 
   /** One step to the side: a column of a wall, a word, a group or an area, whatever this level is made of. */
   step(by: 1 | -1, now: number): void {
-    const { round, approach } = this.#parts;
+    const { play: { hints }, round, approach } = this.#parts;
+    hints.did(this.isOnWheels ? "words" : "wall");
     if (!this.isOnWheels) return this.wheel.notch(0, by, now);
     this.lowers(now);
     approach.turned();
@@ -76,9 +77,10 @@ export class Turning {
   }
   /** Two fingers on a trackpad go aside. */
   swipe(by: number, isAbove: boolean, now: number): void {
-    const { round, approach, spin } = this.#parts;
+    const { play: { hints }, round, approach, spin } = this.#parts;
     approach.moved(null);
     spin.stop(now);
+    hints.did(!this.isOnWheels && isAbove ? "wall" : "words");
     if (!this.isOnWheels && isAbove) return this.wheel.nudge(0, by, now);
     const { now: before, by: sum } = this.#swiped;
     this.#swiped = { now, by: (now - before > 200 ? 0 : sum) + by };
@@ -89,7 +91,8 @@ export class Turning {
   }
   /** The die turns the wheels that are there, wherever one is. How near one is stays as it is, except on the open tower. */
   throw(now: number): void {
-    const { approach, spin, sky, walls, round } = this.#parts;
+    const { play, approach, spin, sky, walls, round } = this.#parts;
+    play.hints.did("throw");
     approach.moved(null);
     const { opened } = sky;
     if (opened.isIn) return spin.roll(now, opened.wall.wheel, opened.list[0]!.word.area, opened.wall.reach);

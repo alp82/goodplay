@@ -66,6 +66,10 @@ export class Sky {
   get #isInReach(): boolean {
     return !this.opened.is || this.#play.isPhone;
   }
+  /** The echo of a word that somebody could catch now. */
+  get waiting(): Orb | null {
+    return this.opened.is ? null : this.#echo.place;
+  }
   get isHeld(): boolean {
     return this.#held !== null;
   }
@@ -162,6 +166,7 @@ export class Sky {
     [this.#held, this.#echo.isHeld] = [null, false];
     if (what === "swipe") return held.swipe?.release(at.x, now, isLost), true;
     grip?.release(now, held.hasMoved);
+    if (grip && held.hasMoved) this.#play.hints.did("wall");
     if (moon && held.hasMoved) return this.#drops(moon, held.wasOne), true;
     if (!wasTap || grip?.isCatch) return true;
     if (what === "echo") this.#catches(false);
@@ -194,6 +199,7 @@ export class Sky {
   }
   #catches(isHeld: boolean): Moon | null {
     const own = this.#echo.catches();
+    if (own) this.#play.hints.did("keep");
     return own && this.moons.take(own.k, own.from, isHeld);
   }
 

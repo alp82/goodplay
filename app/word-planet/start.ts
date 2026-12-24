@@ -2,6 +2,7 @@ import { readWordFile, WORD_PLANET } from "../../core/word-planet/address.ts";
 import { bring } from "../planet/bring.ts";
 import type { WallGame } from "../routes/planet-words.ts";
 import { Book, type Told } from "./book.ts";
+import { Hints } from "./hints.ts";
 import { hitAt } from "./hits.ts";
 import { Lens } from "./lens.ts";
 import inkFile from "./letters.webp";
@@ -96,7 +97,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
   const veil = new Veil({ secrets, moments, glass, calm });
   glass.hiding = veil;
   const play: Play = {
-    book, glass, moments, secrets, veil, wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
+    book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
     calm, pointer: null,
     put(game, x, y, w, look) {
       glass.put(game, x, y, w, look);

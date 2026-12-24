@@ -18,6 +18,8 @@ const PAUSE = 420;
 /** Coming nearer and going away: what stays under the hand, what stood where before, and the way straight in and straight out. Nothing here waits or is refused, and every new wish takes over from where everything is. */
 export class Approach {
   readonly zoom: Levels;
+  /** How far a hint leans towards the next level, or away from it. */
+  lean = 0;
   /** Nearer than near: it only gives a little. */
   readonly give = new Spring();
   readonly #play: Play;
@@ -114,6 +116,7 @@ export class Approach {
   visit(k: number, now: number, to: typeof OPEN | typeof WALL = WALL): void {
     const round = this.#round;
     const { zoom } = this;
+    this.#play.hints.did("nearer");
     this.#spin.stop(now, false);
     if (zoom.to >= to) {
       this.turned();
@@ -131,6 +134,7 @@ export class Approach {
     const round = this.#round;
     const block = round.blocks[land]!;
     this.#stood.clear();
+    this.#play.hints.did("nearer");
     if (round.look.z > 4.4) return round.wheel.fly(round.short(round.first(block.land)), now);
     round.bringTo(round.meantIn(block, at));
     this.#jumped = null;
@@ -158,6 +162,7 @@ export class Approach {
   asks(by: 1 | -1, isOn: boolean, at: Point | null, now: number): void {
     const gap = this.#asked.by === by ? now - this.#asked.now : 9999;
     this.#asked = { now, by };
+    this.#play.hints.did(by > 0 ? "nearer" : "further");
     if (this.#play.calm && isOn && now - this.#restedAt < PAUSE) return;
     this.#restedAt = now;
     const beat = { now, gap, isOn };
@@ -229,6 +234,7 @@ export class Approach {
   /** One level out. Straight in is straight out. */
   back(now: number): void {
     const { zoom } = this;
+    this.#play.hints.did("further");
     const [to, own] = [this.#jumped, this.#jumped === null ? undefined : this.#stood.get(this.#jumped)];
     if (to === null || !own || zoom.to !== WALL) {
       if (this.#play.calm) this.#restedAt = -9999;

@@ -87,6 +87,8 @@ export class Die {
   r = 22;
   alpha = 1;
   isOver = false;
+  /** A hint gives it a push, from 0 to 1. */
+  poke = 0;
   #made: { program: Program; shape: WebGLVertexArrayObject } | null = null;
   constructor(glass: Glass, colors: Color[], face: number) {
     [this.#glass, this.#colors] = [glass, colors];
@@ -154,15 +156,15 @@ export class Die {
     // It floats a little, and turns to whoever comes close.
     const [dx, dy] = pointer && this.#hover > 0.01 ? [clamp((pointer.x - x) / 60, -1, 1) * this.#hover, clamp((pointer.y - y) / 60, -1, 1) * this.#hover] : [0, 0];
     const sway = isCalm ? 0 : 1;
-    const own = times(times(around(1, 0, 0, dy * 0.34 + 0.05 * sway * Math.sin(this.#time * 0.9)), around(0, 1, 0, dx * 0.4 + 0.09 * sway * Math.sin(this.#time * 0.63))), this.#turn);
+    const own = times(times(around(1, 0, 0, dy * 0.34 + 0.05 * sway * Math.sin(this.#time * 0.9) - this.poke * 0.75), around(0, 1, 0, dx * 0.4 + 0.09 * sway * Math.sin(this.#time * 0.63) + this.poke * 0.5)), this.#turn);
     const [a, b, c, w] = own;
     // Its rows. Read as columns they turn the other way around, which is what the painter needs.
     const m = this.#matrix;
     m[0] = 1 - 2 * (b * b + c * c); m[1] = 2 * (a * b - c * w); m[2] = 2 * (a * c + b * w);
     m[3] = 2 * (a * b + c * w); m[4] = 1 - 2 * (a * a + c * c); m[5] = 2 * (b * c - a * w);
     m[6] = 2 * (a * c - b * w); m[7] = 2 * (b * c + a * w); m[8] = 1 - 2 * (a * a + b * b);
-    const [high, big] = [this.#high * (r / 22) * 0.9, r * (1 + 0.1 * this.#hover + Math.min(0.35, this.#high / 420))];
-    this.#glass.add({ draw: (gl, view) => this.#paint(gl, view, { place: [x, y - high, big, 0], how: [this.#hover, this.#flash, this.alpha] }) });
+    const [high, big] = [this.#high * (r / 22) * 0.9 + this.poke * r * 0.75, r * (1 + 0.1 * this.#hover + Math.min(0.35, this.#high / 420))];
+    this.#glass.add({ draw: (gl, view) => this.#paint(gl, view, { place: [x, y - high, big, 0], how: [this.#hover + this.poke * 0.6, this.#flash, this.alpha] }) });
   }
   #paint(gl: WebGL2RenderingContext, { wide, tall, ratio }: Parameters<Pass["draw"]>[1], { place, how }: { place: [number, number, number, number]; how: [number, number, number] }) {
     const { program: { own, at }, shape } = (this.#made ??= made(gl));
