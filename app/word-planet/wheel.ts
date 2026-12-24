@@ -104,11 +104,12 @@ export class Wheel {
     return this.#run ? Math.max(0, this.#run.start / 1000 + this.#run.takes - now / 1000) : 0;
   }
 
-  grab(ring: number, along: number, now: number): boolean {
+  /** `size` is for a ring that is about to change its own: so long one of its units is under the hand. */
+  grab(ring: number, along: number, now: number, size = this.rings[ring]!.size): boolean {
     this.#follow(now);
     const wasFast = this.#run !== null && Math.abs(this.#speedAt(now)) * this.rings[0]!.size > 60;
     const unit = this.rings[ring]!.of(this.at);
-    this.#hand = { along, unit, size: this.rings[ring]!.size, since: now, carry: this.#speedOn(ring, now), seen: [[now, unit]] };
+    this.#hand = { along, unit, size, since: now, carry: this.#speedOn(ring, now), seen: [[now, unit]] };
     [this.held, this.#run, this.#push, this.#nudgedAt] = [ring, null, 0, -1];
     return wasFast;
   }

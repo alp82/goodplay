@@ -35,6 +35,12 @@ export class Book {
     return this.#told[game];
   }
 
+  /** Brings the name of a game, with all others of a word that has it. */
+  async name(game: number): Promise<Told | undefined> {
+    if (!this.#told[game]) await this.come(Math.floor(this.#best.indexOf(game) / IN_TOWER));
+    return this.#told[game];
+  }
+
   /** All games of a word, or undefined while they are on their way. Whoever asks for them brings them. */
   wall(word: number): number[] | undefined {
     const wall = this.#walls.get(word);

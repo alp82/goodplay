@@ -1,5 +1,5 @@
 import { colorOf } from "./draw-words.ts";
-import { COLUMNS, WHEELS } from "./look.ts";
+import { WHEELS } from "./look.ts";
 import type { Band, Color } from "./paint/looks.ts";
 import { smooth } from "./play.ts";
 import type { Round } from "./round.ts";
@@ -54,5 +54,5 @@ export function linesOf(round: Round): number[] {
     .map(({ start, land }) => (round.near(((1 - look.row) * n * start) / round.span + look.row * land.from - 0.5 - here) * round.pitch) / look.r)
     .filter((turn) => Math.abs(turn) < 1.2 && Math.abs(Math.sin(turn)) * look.r < play.wide / 2 + 200);
 }
-/** How strong they are. */
-export const lineStrength = (z: number): number => smooth(1.4, COLUMNS, z) * smooth(WHEELS - 0.2, 3.6, z);
+/** How strong they are: they come with the columns, and go before the wheels do. */
+export const lineStrength = ({ u, v }: Round): number => smooth(0.3, 0.6, u) * (1 - smooth(0, 0.35, v));

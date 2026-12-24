@@ -10,11 +10,11 @@ export class Grip {
   /** The press stopped something that ran, so it means nothing else. */
   readonly isCatch: boolean;
 
-  constructor(wheel: Wheel, { ring, turn, radius, now }: { ring: number; turn: number; radius: number; now: number }) {
+  constructor(wheel: Wheel, { ring, turn, radius, now, size }: { ring: number; turn: number; radius: number; now: number; size?: number }) {
     [this.#wheel, this.#radius, this.#turn, this.#along] = [wheel, radius, turn, turn * radius];
     // Whoever presses what only creeps to its place means it. A press only stops what really runs.
     const isQuick = Math.abs(wheel.speed) * wheel.rings[0]!.size > 260;
-    this.isCatch = wheel.grab(ring, this.#along, now) && isQuick;
+    this.isCatch = wheel.grab(ring, this.#along, now, size) && isQuick;
   }
   drag(turn: number, now: number): void {
     const by = turn - this.#turn;

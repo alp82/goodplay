@@ -1,0 +1,184 @@
+import { readWordFile, WORD_PLANET } from "../../core/word-planet/address.ts";
+import { bring } from "../planet/bring.ts";
+import type { WallGame } from "../routes/planet-words.ts";
+import { Book, type Told } from "./book.ts";
+import { hitAt } from "./hits.ts";
+import { Lens } from "./lens.ts";
+import inkFile from "./letters.webp";
+import lettersFile from "./letters.json";
+import { Moments } from "./moments.ts";
+import { Glass } from "./paint/glass.ts";
+import { Letters, type LettersFile, loadInk } from "./paint/letters.ts";
+import type { Hit, Play, Point } from "./play.ts";
+import { type Heard, type Place, Scene } from "./scene.ts";
+import { ROUND_OF_WORDS, type Word } from "./words.ts";
+
+/** A window narrower than this is a phone's. */
+const PHONE = 700;
+/** The longest step between two pictures, in milliseconds. After a pause nothing jumps. */
+const STEP = 50;
+
+export interface Stand {
+  /** What listens to hands and keys. */
+  element: HTMLElement;
+  canvas: HTMLCanvasElement;
+  plate: HTMLElement;
+  /** The file with the games of each word, and the map of all games that its covers come from. */
+  file: string;
+  map: string;
+  /** Where somebody was, or the word that they asked for. */
+  place: Place | null;
+  at: Word | null;
+  /** Pixels at the lower edge that something else needs. */
+  bottom: number;
+  /** Nothing comes nearer by itself, because somebody is reading a list above it. */
+  isStill: boolean;
+}
+export interface Page extends Omit<Heard, "onGame"> {
+  onShow(game: Told | null): void;
+  onGame(game: Told, hit: Hit): void;
+}
+export interface WordPlanet {
+  scene: Scene;
+  moments: Moments;
+  resize(bottom: number): void;
+  /** Whether a window of that width would need another one, because a phone has its own. */
+  fits(wide: number): boolean;
+  /** Nobody sees it, so nothing has to be drawn. */
+  rest(isCovered: boolean): void;
+  leave(): void;
+}
+
+/** Everything of the planet of words that a page doesn't need before somebody looks at it. */
+export async function startWords({ element, canvas, plate, file, map, place, at, bottom, isStill }: Stand, page: Page): Promise<WordPlanet> {
+  const letters = lettersFile as unknown as LettersFile;
+  const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), loadInk(inkFile, letters)]);
+  const book = new Book(readWordFile(bytes), async (word) => (await bring(`${WORD_PLANET}/wall/${ROUND_OF_WORDS[word]!.address}`)).json() as Promise<WallGame[]>);
+  const moments = new Moments();
+  const glass = new Glass(canvas, { map, games: book.games, letters: new Letters(letters), ink });
+  let hits: Hit[] = [];
+  const play: Play = {
+    book, glass, moments, wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
+    calm: matchMedia("(prefers-reduced-motion: reduce)").matches, pointer: null,
+    put(game, x, y, w, look) {
+      glass.put(game, x, y, w, look);
+      if ((look?.alpha ?? 1) > 0.5) hits.push({ game, x, y, w, turn: look?.turn ?? 0 });
+    },
+    hit: (point) => hitAt(hits, point),
+    blink: () => void canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 190, easing: "ease-out" }),
+  };
+  const lens = new Lens(play, plate, page.onShow);
+  const open = async (hit: Hit) => {
+    const seen = lens.hit?.game === hit.game ? lens.hit : hit;
+    const told = book.told(hit.game) ?? (await book.name(hit.game));
+    if (told) page.onGame(told, seen);
+  };
+  const scene = new Scene(play, element, { ...page, onGame: (hit) => void open(hit) }, { place, at, isStill });
+  const stops = [hear(element, play, scene), feel(moments)];
+  let [frame, last] = [0, performance.now()];
+  const step = (now: number) => {
+    frame = requestAnimationFrame(step);
+    const since = Math.min(STEP, Math.max(0, now - last));
+    last = now;
+    hits = [];
+    glass.begin(now);
+    scene.draw(now, since);
+    lens.draw(scene.meant(), now);
+    glass.end();
+  };
+  frame = requestAnimationFrame(step);
+  let isResting = false;
+  return {
+    scene, moments,
+    resize(room) {
+      [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];
+    },
+    fits: (wide) => play.isPhone === wide < PHONE,
+    rest(isCovered) {
+      if (isCovered === isResting) return;
+      isResting = isCovered;
+      cancelAnimationFrame(frame);
+      if (!isCovered) frame = requestAnimationFrame(step);
+    },
+    leave() {
+      cancelAnimationFrame(frame);
+      for (const stop of stops) stop();
+      scene.leave();
+      glass.leave();
+    },
+  };
+}
+
+/** A phone tells the finger what it turned, where it can. */
+function feel(moments: Moments): () => void {
+  if (!("vibrate" in navigator) || !matchMedia("(pointer: coarse)").matches) return () => {};
+  let last = 0;
+  return moments.hear(({ what }) => {
+    if ((what !== "notch" && what !== "rested") || performance.now() - last < 45) return;
+    last = performance.now();
+    navigator.vibrate(4);
+  });
+}
+
+/** Leads mouse, fingers and the wheel to the planet. */
+function hear(element: HTMLElement, play: Play, scene: Scene): () => void {
+  const fingers = new Map<number, { from: Point; at: Point; hasMoved: boolean }>();
+  /** How far two fingers are apart, or null while there is only one. */
+  let pair: number | null = null;
+  const place = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => ({ x: clientX, y: clientY });
+  const apart = () => {
+    const [a, b] = [...fingers.values()].map(({ at }) => at) as [Point, Point];
+    return { far: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), around: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+  };
+  const down = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    element.setPointerCapture(event.pointerId);
+    element.focus({ preventScroll: true });
+    const at = place(event);
+    fingers.set(event.pointerId, { from: at, at, hasMoved: false });
+    if (event.pointerType === "mouse") play.pointer = at;
+    if (fingers.size === 1) return scene.down(at, event);
+    if (fingers.size !== 2) return;
+    // The first finger wasn't there to turn or to press.
+    scene.up(at, event, false);
+    pair = apart().far;
+    scene.pinched(true);
+  };
+  const move = (event: PointerEvent) => {
+    const at = place(event);
+    if (event.pointerType === "mouse") play.pointer = at;
+    const finger = fingers.get(event.pointerId);
+    if (finger) {
+      finger.at = at;
+      finger.hasMoved ||= Math.hypot(at.x - finger.from.x, at.y - finger.from.y) > 6;
+    }
+    if (pair === null) return scene.move(at, event);
+    if (fingers.size < 2) return;
+    const { far, around } = apart();
+    scene.pinch(far / pair, around);
+    pair = far;
+  };
+  const up = (event: PointerEvent) => {
+    const finger = fingers.get(event.pointerId);
+    if (!finger) return;
+    fingers.delete(event.pointerId);
+    if (pair === null) return scene.up(place(event), event, !finger.hasMoved && event.type !== "pointercancel");
+    if (fingers.size === 1) scene.pinched(false);
+    if (fingers.size === 0) pair = null;
+  };
+  const away = () => {
+    play.pointer = null;
+    scene.left();
+  };
+  const wheel = (event: WheelEvent) => {
+    event.preventDefault();
+    element.focus({ preventScroll: true });
+    scene.wheel(event, place(event));
+  };
+  const focused = ({ type }: FocusEvent) => scene.focused(type === "focus" && element.matches(":focus-visible"));
+  const all = { focus: focused, blur: focused, pointerdown: down, pointermove: move, pointerup: up, pointercancel: up, pointerleave: away, wheel };
+  for (const [what, then] of Object.entries(all)) element.addEventListener(what, then as (event: Event) => void, { passive: false });
+  return () => {
+    for (const [what, then] of Object.entries(all)) element.removeEventListener(what, then as (event: Event) => void);
+  };
+}
