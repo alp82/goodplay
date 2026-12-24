@@ -73,6 +73,20 @@ The line on ["All games"](look.md#the-line-on-the-planet) reads its words with t
 
 **A filter gives way before the page stays empty.** Hardly any game about football from the 80s has a fingerprint. So with less than a page that fits, football from other years follows, the nearest first ([`outside.ts`](../core/feel/outside.ts)). It never counts as fitting. For another platform games follow only when nothing fits at all.
 
+## The games of a word
+
+[The planet of words](look.md#the-planet-of-words) shows the best games for each of its 1,537 words, at most 240. A fingerprint says of two thirds of these words only yes or no, so it can't say which game with trains is the most about trains. [`core/word-planet/strength.ts`](../core/word-planet/strength.ts) works that out from everything else:
+
+- **Would one guess the word** from all other things that are known about the game?
+- **Is it said** in the name, the summary or a keyword?
+- **Does it stand out** among what there is to say about the game?
+
+Then what a game is about counts more than how well known it is, and the first 24 are all of another series. For two or three words the weakest one counts as much as all of them together, and when fewer than 30 games have all, those come along that have a little of one ([`common.ts`](../core/word-planet/common.ts)).
+
+**`/feel/farming` hangs the games in this order, and so does a search for that one word.** A search with more in it ranks as above.
+
+The site does this by itself, see [upkeep.md](upkeep.md#its-planets).
+
 ## Similar games on a game's page
 
 [`similar.ts`](../core/feel/similar.ts) puts two ways into one list. Where both games have a fingerprint, how they feel decides, with a small bonus for a shared series, developer or rare keyword. A suggestion by keywords that nobody has judged yet stands at the place that such a suggestion usually deserves. A game without a fingerprint keeps the list it had.

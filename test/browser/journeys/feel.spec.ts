@@ -177,7 +177,8 @@ journey("a word on a game's page leads to more games like it", ["game", "feel"],
 
 journey("only what somebody can play at all hangs there", ["feel"], async ({ page }) => {
   await open(page, "/feel?more=feel.tension");
-  await page.getByLabel("Platform").selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Platform", exact: true }).click();
+  await page.getByRole("region", { name: "Platform", exact: true }).getByRole("button").first().click();
   await expect(page).toHaveURL(/platform=/);
   await shows(page, "Tension");
   await still(page);

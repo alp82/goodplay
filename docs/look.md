@@ -146,7 +146,7 @@ Rows on a computer are equally high, so the room for the words must be known bef
 
 ## Finding a game by feel
 
-On `/feel` the search is one line that reads as a sentence: "Like Portal 2, but a lot more loneliness, less talk, no guns". There are no sliders, tags or lists of traits, because a form with 475 of them is no fun.
+`/feel` opens with [a planet of words](#the-planet-of-words), and one line of dark glass on its lower edge takes the search. That reads as a sentence: "Like Portal 2, but a lot more loneliness, less talk, no guns". There are no sliders, tags or lists of traits, because a form with 475 of them is no fun.
 
 - **Every word opens a menu that says the same word in all its amounts**, from "a lot more loneliness" to "no loneliness", and "Remove". So nobody has to learn what a size or a color stands for. With the keyboard the arrow keys turn a word and Delete takes it away. A place or a season is there or not, so it has two amounts.
 - **The more of it, the bigger the word**, within one line. That helps whoever reads it again, and nothing depends on it. The words were as big as a headline before, and six of them filled a phone.
@@ -162,6 +162,26 @@ On `/feel` the search is one line that reads as a sentence: "Like Portal 2, but 
 - **Where nothing comes close**, everything that was asked for hangs there with a cross, one press away from being gone.
 - **Only games with a fingerprint can be found.** The page says how many those are below the wall, once.
 
+### The planet of words
+
+All 1,537 words that GoodPlay has for games, related ones side by side, and each with the covers of its best games as a tower on the edge. It is for whoever has no wish yet. [`stage.tsx`](../app/word-planet/stage.tsx) puts it on the page, [`scene.ts`](../app/word-planet/scene.ts) brings its parts together, and [`glass.ts`](../app/word-planet/paint/glass.ts) draws.
+
+- **One comes nearer in five steps:** the whole planet, columns with all words of a group, one group with a small tower for each word, the open tower of a word, and its wall. The covers and the words are the same ones all the way. None is swapped for another, and none gets smaller on the way in.
+- **The speed has a limit, and the hand has none.** Whatever somebody does while something moves counts at once: it goes on from where everything is and as fast as it was ([`levels.ts`](../app/word-planet/levels.ts), [`wheel.ts`](../app/word-planet/wheel.ts)). Never wait for a movement to end before you listen.
+- **The die turns the wheels of the step one is on.** On an open tower every turn goes out one step first and turns there, in one movement. A word comes again only after all others have ([`lot.ts`](../app/word-planet/lot.ts)).
+- **What is open waits in the line**, dim and with a plus, in the color of its area. One press and it is the sentence, and "back" leads to the word again. So a word on the planet and one in the sentence are the same thing. What the sentence says shines on the planet.
+- **A word that somebody has looked at waits in the sky** for a moment when they leave its wall. Caught, it stays as a moon. The second moon flies to the first, and in the skin of both lie the games that have both. With fewer than six in common they stay two, and so do those that somebody has pulled apart, until a hand joins them ([`moons.ts`](../app/word-planet/moons/moons.ts)).
+- **Covers that give an ending away sleep under starlings** ([`spoilers.ts`](../app/word-planet/spoilers.ts) says which words those are). A press on one lifts its veil, and an eye right beside the die lifts all of them, there and in the list. It is there only while one of them is in sight. Whoever searches for such a word gets its covers open: they have asked. A word on the page or in an address is no secret, only the cover beside it.
+- **A comet shows a movement that somebody hasn't made yet**, when everything has been still for a while. After the movement was made once it never comes again, and after three times without it neither ([`hints.ts`](../app/word-planet/hints.ts)). There is no text about how anything works.
+- **Arrow keys turn it and lead nearer or further**, Enter opens, Escape goes out and space throws the die. A gamepad can do the same. Tab leads on to the eye and then into the line.
+- **A phone looks at the right side of the planet:** words on the left, covers on the right, and the die, the eye and what waits in the sky at the thumb. A swipe to the right goes out, and so does "back".
+- **With "reduce motion"** the steps fade, the veil lifts in 0.2 seconds, and moons sit beside each other.
+- **Every word has an address**, `/feel/farming`, every group has one, `/feel/words/feelings`, and so has what two or three words share, `/feel/calm/farming`. The words on a game's page lead there. An address with a wish in it, `/feel?more=…`, opens what was found, with the planet above.
+- **The list below it is the page.** It has the games of the open word and all words as links in their groups. Search engines, screen readers and whoever has no scripts get that, and a browser without WebGL2 too.
+- **What pixels need to know stands in one place:** [`moments.ts`](../app/word-planet/moments.ts) says what has just happened and where, and what is in sight. Nothing else on the planet knows that there are effects.
+
+**A new word** goes into [`words.ts`](../app/word-planet/words.ts), beside those that it is related to. Then run `node app/word-planet/letters.mjs`, because its letters are drawn ahead of time. Which games stand on a word, and in what order, is in [feel.md](feel.md#the-games-of-a-word).
+
 ### Six areas
 
 Mood, action, brains, building, story and world. Each has a color, a sign and a name in [`areas.ts`](../app/feel/areas.ts), and every word of the search belongs to one. How long a game takes belongs to none.
@@ -175,7 +195,7 @@ On its own page, right below its name and in front of its wide picture: up to fo
 
 - **Only what is strong stands there.** Two areas always do, and a third or a fourth one only when the game has more of it than many others.
 - **A word is a link, and looks like one.** The line below it has the color of its area. A heart or a cross behind it takes no room, because it comes later than the page.
-- **A press on a word shows five games that have a lot of the same**, right below the columns, and "More" goes on to all of them.
+- **A press on a word shows five games that have a lot of the same**, right below the columns, and "More" goes on to the word on [the planet](#the-planet-of-words).
 - **All of that is on the first screen, with the score after it.** The picture above the name (`--clear`), the ring and, on a phone, the cover are a little smaller there than on a page without the words. Look at a window of 1366 by 700 points, and at a phone of 390 by 664, which is what Safari's bars leave of an iPhone, before you change any of these sizes.
 - **On a phone two areas stand beside each other**, and from three areas on each has two lines of words. So the score begins at the same height however long the words are.
 
@@ -330,6 +350,11 @@ Something moves when it answers a person or when the score lands. Only position,
 | Flying over the planet | It turns to the place, a little higher on the way when that is far | 0.6 to 1.7 s |
 | The way from a game to its place | Its cover flies to the middle, and then the planet opens around it | 420 ms, a rest of 0.4 s, then the flight |
 | Asking for something on the planet, and letting go of it | What was found flies together, everything else goes. All of them set off from where they are | about 0.6 s, and with "reduce motion" a fade of 0.2 s |
+| `/feel` opens | The planet of words comes up, and its covers after it | 0.3 s |
+| Going one step nearer or further on it | The same words and covers move to their new places. A press on the way answers at once | 1.7 s, and 1.15 s to a wall and from it |
+| Throwing the die | The wheels turn and stop one after the other, the largest last | about 2 to 3 s |
+| Two moons meet, and come apart | They pull on each other, become one and swing a little | still after 0.8 s |
+| Lifting the veil | The starlings leave a cover, or all covers as one great flock | 1.5 s, and 3.5 s for all |
 | Picking critics, both or players | Covers grow, shrink and move to their new places from wherever they are, so it can be changed again on the way | 0.5 s |
 | "Pick one for me" | Seven cards fly off the deck, slower and slower, and one stays. A tap or "Stop" keeps the one that lies on top. Then its score lands on the corner, and the card gives way | 1.5 s |
 | "Something else" | The card flies off and the next one comes up from the stack | 0.4 s |
@@ -353,7 +378,7 @@ Something moves when it answers a person or when the score lands. Only position,
 - Changes made with the keyboard don't move.
 - Between two pages the header stays, and the old page is gone before the new one comes. Two texts are never readable on top of each other.
 - A page that opens without a reload says its title to a screen reader, see `app/components/arrival.tsx`.
-- With "reduce motion" switched on, the planet stands still and is at once where somebody wants to be, one page fades into the next, cards don't fly or turn, and the pixels stay still or away.
+- With "reduce motion" switched on, both planets stand still and are at once where somebody wants to be, one page fades into the next, cards don't fly or turn, and the pixels stay still or away.
 
 ## The card
 

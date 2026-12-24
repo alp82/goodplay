@@ -138,7 +138,7 @@ Covers and wide pictures come from the site itself. It fetches each one from IGD
 - **The log says every ten minutes how many didn't come**, if any: `Pictures: 4 of 90 new ones for visitors didn't come from IGDB, and 7 only when it was asked again.` It never says which ones.
 - **A file's own two times say everything about it:** it was read last when somebody asked for it, and written last when IGDB still had it. After 25 days IGDB is asked again.
 
-### Its planet
+### Its planets
 
 Rebuilds give every game with a fingerprint and a cover a place on the planet behind "All games", and the site packs their covers into sheets by itself. Nobody has to start anything.
 
@@ -148,6 +148,8 @@ Rebuilds give every game with a fingerprint and a cover a place on the planet be
 - **Until then nothing is missing.** Without a planet "All games" is the list, and a cover that hasn't come is a plain color. New sheets are shown every 45 seconds.
 - **Behind each sheet lies a file with its covers one by one** (`one-….bin`), because what somebody looks for comes from all over the planet. They are cut out of the sheets, so nobody asks IGDB for them. The first time takes a minute, and until then what was found shows its small covers. They take as much room again as the sheets.
 - **The folder `planet/`, or `GOODPLAY_PLANET`, can be deleted at any time.** It comes again from `pictures/`. Sheets that nothing shows any more stay for a day.
+
+**The planet of words on `/feel` takes its covers from there.** Which games stand on which word is worked out when the site starts for the first time, and again within five minutes after fingerprints, places or words have changed. That takes 10 to 20 seconds in a thread of its own, and 32 MB in `planet/words/`. Until it is there the first time, `/feel` is its list, and afterwards the old one stays until the new one is ready. Without the planet of all games there is none of words either.
 
 ## Backups
 

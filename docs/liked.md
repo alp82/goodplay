@@ -13,6 +13,7 @@ Large covers that fill the width, and the better the game, the bigger its cover.
 - **Kept:** the start page as one wall, with three of the best among the popular ones, so that sizes differ at first sight.
 - **Kept:** all games as one planet of covers, with alike ones side by side. A grid of the same games was only a list.
 - **Kept:** what somebody looks for flies together to a smaller planet of its own. It was chosen over leaving it where it hangs and dimming the rest, and over letting it rise out of the ground.
+- **Kept:** "Find by feel" as a planet of words with towers of covers on its edge. Words in colored boxes were tried on the way there, and dropped.
 - **Dropped:** two other directions, drawn at the same time. They were good pages, and they could have belonged to any shop.
 - **So:** games are shown by their covers, and large. If your idea begins with cards, a table or small pictures, begin again.
 
@@ -28,6 +29,8 @@ A sentence about how something works means that it doesn't work yet.
 - **Kept:** three kinds of games on one page that look like what they are: a row that asks, a shelf with what somebody loved, and a lit wall with the games for them. It was chosen over a hand of cards, three columns and a stage above the question.
 - **Dropped:** the same three as rows of equal covers right above each other. It wasn't clear which were loved, which were ideas and which were questions.
 - **Kept:** one quiet line on the planet that takes words and choices. It was chosen over a large field in the middle and over choices around the planet.
+- **Kept:** an eye beside the die that shows and hides what gives an ending away. The words "Show all" were there first, and in a large window they were hard to see.
+- **Kept:** a comet that shows a movement only until somebody has made it.
 - **So:** one sign, one meaning, everywhere. Show a picture of the page to somebody who doesn't know it, and ask what each thing does.
 
 ## 3. One clear thing first
@@ -73,6 +76,9 @@ People who play made this, and one can tell by how it feels in the hand: a card 
 
 - **Kept:** a cover that flies to its page in 420 ms, a word that grows under the finger, an undo for every step.
 - **Dropped:** questions such as "are you sure", files to save and open again, and everything that one has to wait for.
+- **Kept:** a planet that takes the next press while it still flies. The way has a limit for its speed, and the hand has none.
+- **Kept:** two moons that melt into one and swing for less than a second. They swung longer at first, and that was too much.
+- **Dropped:** covers that got smaller on the way nearer, and a small picture that was swapped for another one halfway. Whoever comes closer wants to see the same thing larger.
 - **So:** a press shows something in the same moment, and everything can be taken back.
 
 ## Before you show it

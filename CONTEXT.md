@@ -320,8 +320,28 @@ Where a game hangs on the planet. It gets one when its fingerprint is there, and
 A part of the planet with a name, such as "Open worlds". The name says what the games there have more of than others.
 
 **Line**
-Where somebody asks on "All games": a field for words and five choices in one row, on the lower edge of the planet.
+Where somebody asks on "All games" and on `/feel`: a field for words and some choices in one row, on the lower edge of the planet.
 _Avoid_: search bar, filter bar
+
+**Planet of words**
+All words for games as one ball, related ones side by side, each with a tower of covers. It is what `/feel` opens with.
+_Avoid_: moons, word cloud
+
+**Tower**
+The best covers of a word, standing on it at the edge of the planet of words. Open, it has fifteen.
+
+**Wall of a word**
+All covers of a word as rows around the planet, the nearest one can come to it.
+
+**Moon**
+A word that somebody has kept in the sky of the planet of words. Two that are one show what both have in common.
+
+**Echo**
+The word that waits in the sky for a moment after somebody has left its wall. Caught, it becomes a moon.
+
+**Veil**
+Starlings, or a sleeping eye in the list, on a cover that would give an ending away.
+_Avoid_: spoiler tag, blur
 
 **Sheet**
 One picture with the covers of many neighbours on the planet.

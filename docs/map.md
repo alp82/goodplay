@@ -23,6 +23,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/audit/` | Counting what is wrong in the catalog: `npm run audit` | |
 | `core/pictures/`, `app/pictures.server.ts` | Covers and wide pictures: fetching what somebody wants to see, and keeping it in `pictures/` below a limit | asks IGDB for a picture, or writes its address |
 | `core/planet/`, `app/planet.server.ts` | The [planet](look.md#the-planet): which game hangs where, what its regions are called, and the sheets with its covers, in `planet/` | gives a game a place |
+| `core/word-planet/`, `app/word-planet.server.ts` | The [planet of words](look.md#the-planet-of-words): which games stand on which word and in what order, and what words have in common, in `planet/words/` | puts the games of a word in order |
 | `core/db/` | Connections, migrations, locks, and in `rights.ts` which tables the public site may write to. Every migration sees to that, and the tests of the pages run with these rights | |
 | `app/routes/` | One file for each address. It asks `core/` and shows the answer | |
 | `app/calculating/` | Two workers beside the thread that makes the pages. Whatever compares a game with all others runs there, by its name in `questions.ts` | starts a thread |
@@ -31,6 +32,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `app/crowd.server.ts` | Whose turn it is. No page waits for ever, and nobody can take all places | |
 | `app/wall/` | How big a cover is and where it hangs. The same on the server and in the browser | sizes a cover |
 | `app/planet/` | Drawing the planet and flying over it, and the piece of it on a game's page. No page waits for it | draws with WebGL |
+| `app/word-planet/` | Drawing the planet of words and moving on it. `words.ts` has the words, `scene.ts` brings the parts together, `paint/` draws and `moons/` is the sky. `moments.ts` says what happens, for effects. No page waits for it | draws words with WebGL |
 | `app/feel/`, `app/taste/` | Words, addresses and state for those pages | |
 | `cli/` | Commands. They read arguments and call `core/` | |
 | `made-up/` | Invented games, and made-up versions of every service, for tests and the demo | |
@@ -75,6 +77,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | Which game an id is | a person's decision in `external_ids`, then the rules | the rest of `external_ids` |
 | What a game feels like | `fingerprint_answers` | `fingerprints` |
 | Where a game hangs on the planet | `planet_places`. Its fingerprint said where it belongs when it came, and it stays there | the map and the sheets in `planet/` |
+| Which games stand on a word of the planet | `fingerprints`, the names, summaries and keywords in `games`, and the rules in `core/word-planet/strength.ts` | the files in `planet/words/` |
 | What somebody loves | their browser, and their account if they have one | nothing that stays |
 | Which sources there are | `core/sources.ts` | the score, the matches, upkeep and the credits |
 | A term | [CONTEXT.md](../CONTEXT.md) | |

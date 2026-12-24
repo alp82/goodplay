@@ -57,6 +57,8 @@ export async function loader({ url, request, params }: Route.LoaderArgs) {
     shows: isAsked && place.shows === "start" ? ("games" as const) : place.shows, path, at: place.shows === "word" ? place.words.map(({ address }) => address) : [],
     group: place.shows === "group" ? { name: place.group.name, area: place.group.area, words: wordsOf(place.group) } : null,
     mix, answers, page, own: null, games, ideas, like, total, pageCount, searched, labels, shared: { options, guesses, ground },
+    // A page that was open when this version came looks for them here.
+    platforms: options.platforms, guesses,
   };
 }
 

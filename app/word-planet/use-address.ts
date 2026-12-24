@@ -27,9 +27,10 @@ export function useAddress(path: string, follows: boolean) {
   const [open, follow] = useState<string[] | null>(null);
   const says = useEffectEvent((slugs: string[]) => {
     const to = slugs.length > 0 ? wordPath(slugs) : "/feel";
-    // Whoever has opened a game is on the way there.
-    if (navigation.location && !navigation.location.pathname.startsWith("/feel")) return;
-    if (!follows || to === (navigation.location?.pathname ?? path)) return;
+    const goes = navigation.location?.pathname;
+    // Whoever has opened a game or gone forward is on the way there, and the planet follows.
+    if (goes !== undefined && goes !== led.current) return;
+    if (!follows || to === (goes ?? path)) return;
     led.current = to;
     const isFirst = slugs.length > 0 && !isWord(path);
     if (slugs.length === 0 && state?.led && !navigation.location) return void navigate(-1 - stepsHere());

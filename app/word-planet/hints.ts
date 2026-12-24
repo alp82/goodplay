@@ -28,7 +28,7 @@ const KEPT = "goodplay.hands";
 /** Whoever has seen one so often and never did it doesn't want it. */
 const MOST = 3;
 /** So long everything has to be still, in milliseconds: before the first one, and before each that follows. */
-const WAITS = [1500, 4200, 7500, 12000];
+const WAITS = [1_500, 4_200, 7_500, 12_000];
 const SHORT = 700;
 /** How often it looks whether there is something to show, in milliseconds. */
 const LOOKS = 200;

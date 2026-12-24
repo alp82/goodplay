@@ -482,6 +482,77 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 |---|---|---|---|
 | `RESTS`, `TIMES` | 450, 700 · 2.5 | Milliseconds that the hand rests before the planet answers: so many times as long as a letter usually takes. In words typed at made-up speeds, one of 20 people of usual speed got a half answer. With 500 for everybody it was one of three | eye |
 
+## The planet of words
+
+### `core/word-planet/strength.ts`
+
+After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps the order that it has.
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LIST` | 240 | Games on the wall of a word | eye |
+| `KNOWN`, `ABOUT` | 1.25, 2.2 | What it counts that a game is well known, and that it is about the word. The second counts more, or the same famous games stand on every word | eye |
+| `MEMBER`, `LITTLE` | 0.45, 0.25 | From here on a game has a word, and a little of it | eye |
+| `ALL_DIFFER`, `THEN` | 24, 6 | So many first ones are each of another series, and then so many more of the same | nobody |
+
+### `core/word-planet/common.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ENOUGH` | 30 | With fewer games that have all words, those come along that have a little of one | eye |
+
+### `app/word-planet/levels.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PACE` | 1.7 | Seconds from one step to the next | eye |
+| `THROUGH`, `HALF` | 0.13, 0.5 | Whoever goes on this near to a step goes through it, and a new movement means the next one from halfway on | eye |
+| `PART`, `AHEAD` | 0.34, 0.62 | How much of the way a movement of the hand is worth, and how far ahead of the picture the hand may be | eye |
+
+### `app/word-planet/approach.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TO_WALL` | 0.68 | The way to a wall and from it, in parts of any other: 1.15 seconds | eye |
+
+### `app/word-planet/lot.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LEAST` | 30 | A word with fewer games is found, and never thrown | eye |
+
+### `app/word-planet/moons/moons.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST`, `MOST_PHONE` | 5, 3 | Moons in the sky at most | eye |
+| `FEW` | 6 | With fewer games in common two moons stay two, unless a hand joins them | eye |
+
+### `app/word-planet/moons/echo.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LASTS` | 5_200 | Milliseconds that a word waits in the sky to be caught | eye |
+
+### `app/word-planet/veil.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TAKES`, `TAKES_TOGETHER`, `TAKES_CALM` | 1.5, 1.9, 0.2 | Seconds until the starlings have left one cover, each one of all covers, and with "reduce motion" | eye |
+
+### `app/word-planet/hints.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST` | 3 | Whoever has seen a hint so often and never made the movement doesn't want it | word-planet |
+| `WAITS` | 1_500, 4_200, 7_500, 12_000 | Milliseconds that everything has to be still before the first hint, and before each one after it | eye |
+
+### `app/word-planet/spoiler-eye.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `FINGER` | 48 | Pixels that the eye beside the die has at least for a thumb | eye |
+
 ## Accounts
 
 ### `core/accounts/limits.ts`

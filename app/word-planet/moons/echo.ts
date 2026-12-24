@@ -10,7 +10,7 @@ import { fitted } from "./names.ts";
 import { COVER } from "./shape.ts";
 
 /** How long it waits, in milliseconds, once it is there. */
-const LASTS = 5200;
+const LASTS = 5_200;
 /** Its name stands below the page's head, in pixels. */
 const HEAD = 84;
 /** Beyond this height somebody has looked at a wall, and below the other one they have left it. */
