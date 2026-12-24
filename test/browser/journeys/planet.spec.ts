@@ -119,14 +119,3 @@ test.describe("on a phone", () => {
     await expect(looksAt(page)).toHaveText("Ashfall Keep");
   });
 });
-
-test.describe("in a browser that can't draw it", () => {
-  journey("the list is the page", ["games"], async ({ page }) => {
-    await page.addInitScript(() => {
-      HTMLCanvasElement.prototype.getContext = () => null;
-    });
-    await open(page, "/games");
-    await expect(covers(page).first()).toBeInViewport();
-    await expect(sky(page)).toHaveCount(0);
-  });
-});

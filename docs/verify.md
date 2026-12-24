@@ -56,6 +56,8 @@ A run looks at the finished build, on a server and a database of its own with th
 
 WebKit comes ready for Ubuntu. Where it doesn't start, the run names the library that it lacks and leaves its journeys out, and GitHub still runs them. Put the library into `~/.cache/goodplay/webkit-libs` and they run here too, such as `libicudata.so.74`, `libicui18n.so.74` and `libicuuc.so.74` from Ubuntu 24.04.
 
+Firefox draws [the planet](look.md#the-planet) only where there is a screen, also without a window. On a server without one it says `AllowWebgl2:false restricts context creation on this system`, and `xvfb-run --auto-servernum npm run verify` gives it a made-up screen, as GitHub's check does. No graphics card is needed.
+
 **What it can't show.** A phone here is a small window with a finger. There is no keyboard that covers half of the page, no notch, no swipe to go back, and WebKit on Linux isn't Safari on an iPhone. A made-up controller presses like a real one, and nobody knows whether yours has the same buttons. Nothing says whether a page is pretty, or moves well: that is for your eyes, and [look.md](look.md) says what to look for.
 
 ## When it fails
@@ -78,6 +80,7 @@ Below a failed row stands every place, and how to mend it. More about some:
 | `The database for tests can't be started` | Start Docker, or name another server in `TEST_DATABASE_URL` |
 | `Picture: …` below `browser` | That is what stood on the screen. The line after it runs that test alone |
 | `Tab never comes to …`, `… doesn't show that it has the focus` | Look at it with the keyboard alone. `:focus-visible` in `app/app.css` draws the frame, so something takes it away or covers it |
+| `AllowWebgl2:false`, in Firefox only | `xvfb-run --auto-servernum npm run verify` |
 | `The browsers that look at the pages aren't on this computer` | `npx playwright install chromium firefox webkit` |
 | `outside of any test: …` | A program died, or an error came when nobody waited for it any more. The place below says where |
 | A test that fails only sometimes | Find what it waits for. A test never sleeps: `steppedClock` in `test/support/world.ts` is a clock that it moves itself |
