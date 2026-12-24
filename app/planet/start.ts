@@ -4,7 +4,7 @@ import { Cards } from "./cards.ts";
 import { Globe } from "./globe.ts";
 import { dot, type Ground, halfOf, pointOf, readGround } from "./ground.ts";
 import { Labels } from "./labels.ts";
-import { clamp, HALF } from "./motion.ts";
+import { clamp, HALF, type Told } from "./motion.ts";
 import { Pilot } from "./pilot.ts";
 import type { Hanging } from "./spot.ts";
 
@@ -15,18 +15,19 @@ export interface Planet {
   ground: Ground;
 }
 
-export interface Listener {
+export interface Listener extends Pick<Told, "onSteer" | "isCovered" | "onSpread"> {
   onShow: (card: GameCard | null) => void;
   onOpen: (card: GameCard, hanging: Hanging) => void;
 }
 
-export async function startPlanet({ file, sky }: { file: string; sky: HTMLElement }, { onShow, onOpen }: Listener): Promise<Planet> {
+export async function startPlanet({ file, sky }: { file: string; sky: HTMLElement }, { onShow, onOpen, ...page }: Listener): Promise<Planet> {
   const ground = await readGround(file);
   const canvas = newCanvas();
   const globe = new Globe(canvas, ground);
   const cards = new Cards(ground);
   let shown = -1;
   const pilot: Pilot = new Pilot(globe, new Labels(sky, ground.head.regions), {
+    ...page,
     onShow: (index) => {
       shown = index;
       onShow(index < 0 ? null : cards.get(index));

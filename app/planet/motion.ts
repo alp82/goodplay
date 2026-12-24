@@ -43,6 +43,12 @@ export function flying({ from, to, at, takes, over }: Flight, now: number): { vi
   };
 }
 
+/** Where a flight ends, or the wheel leads, as long as that is somewhere else than here. */
+export function headingOf(flight: Flight | null, aim: number | null, view: View): View | null {
+  if (flight) return flight.to;
+  return aim !== null && Math.abs(Math.log(aim / view.high)) > 0.12 ? { ...view, high: aim } : null;
+}
+
 /** What the hands do: turning by pushing, letting go with a swing, two fingers for the height. */
 export interface Hand {
   x: number;
@@ -60,6 +66,12 @@ export interface Told {
   onShow: (index: number) => void;
   /** Somebody wants to see this game's page. */
   onOpen: (index: number) => void;
+  /** Somebody steers: turns, flies, or comes closer. */
+  onSteer: () => void;
+  /** Whether something of the page lies over the planet. Then the wheel moves the page. */
+  isCovered: () => boolean;
+  /** Two fingers move apart by so many pixels. True when that has moved the page and not the planet. */
+  onSpread: (by: number) => boolean;
 }
 
 /** The part of the stage that nothing else covers, in pixels from its edges. */

@@ -11,6 +11,7 @@ import { Score } from "../components/score";
 import { useSide } from "../components/side";
 import { markOpened } from "../wall/opening.ts";
 import type { View } from "./camera.ts";
+import { isCovered, pushDown, stopGlide, uncover } from "./glide.ts";
 import { closeUp, middleOf, NARROW, type Room } from "./motion.ts";
 import { type Hanging, keepSpot, readSpot } from "./spot.ts";
 import type { Planet } from "./start.ts";
@@ -113,8 +114,9 @@ export function Stage({ data, list }: { data: PlanetData; list: RefObject<HTMLEl
     const watch = new ResizeObserver(() => measure());
     const measure = () => own?.pilot.resize(stage.current!.clientWidth, stage.current!.clientHeight, roomBeside(stage.current!, list.current!));
     const keep = () => own && own.pilot.globe.landed === 1 && keepSpot({ search: now.current.search, view: { ...own.pilot.globe.view } });
+    const page = { onSteer: () => uncover(list.current!), isCovered: () => isCovered(list.current!), onSpread: (by: number) => pushDown(list.current!, by) };
     void import("./start.ts")
-      .then(({ startPlanet }) => startPlanet({ file: data.file, sky: sky.current! }, { onShow: setShown, onOpen: open }))
+      .then(({ startPlanet }) => startPlanet({ file: data.file, sky: sky.current! }, { onShow: setShown, onOpen: open, ...page }))
       .then((started) => {
         if (!isHere) return started.pilot.leave();
         planetNow.current = own = started;
@@ -129,6 +131,7 @@ export function Stage({ data, list }: { data: PlanetData; list: RefObject<HTMLEl
       .catch(() => document.documentElement.removeAttribute("data-planet"));
     return () => {
       isHere = false;
+      stopGlide();
       watch.disconnect();
       removeEventListener("pagehide", keep);
       if (!own) return;
@@ -218,11 +221,13 @@ function useList(planet: Planet | null, list: RefObject<HTMLElement | null>, now
       event.stopPropagation();
       last = index;
       planet.pilot.flyTo(index);
-      if (stageIsCovered(element)) scrollTo({ top: 0, behavior: "smooth" });
+      uncover(element);
     };
     const seen = () => {
-      planet.pilot.isSeen = element.getBoundingClientRect().left > 100 || scrollY < innerHeight;
+      const { left, top } = element.getBoundingClientRect();
+      planet.pilot.rest(left < 100 && top <= 0);
     };
+    seen();
     element.addEventListener("click", press, { capture: true });
     addEventListener("scroll", seen, { passive: true });
     return () => {
@@ -231,9 +236,6 @@ function useList(planet: Planet | null, list: RefObject<HTMLElement | null>, now
     };
   }, [planet, list, now]);
 }
-
-/** On a phone the list lies over the planet. */
-const stageIsCovered = (list: HTMLElement): boolean => innerWidth < NARROW || list.getBoundingClientRect().left < 100;
 
 function Tools({ planet }: { planet: Planet | null }) {
   return (

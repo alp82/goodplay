@@ -1260,11 +1260,13 @@ section > .side-switch {
 .panel {
   position: absolute;
   /* `filters.tsx` measures where the button is. Tied to it with CSS, the panel would stay invisible in Safari 26. */
-  inset: var(--below, 200px) auto auto min(var(--from, var(--gutter)), calc(100vw - var(--gutter) - var(--width)));
+  inset: var(--top, 200px) auto auto min(var(--left, var(--gutter)), calc(100vw - var(--gutter) - var(--width)));
   --width: min(340px, calc(100vw - 32px));
   width: var(--width);
+  max-height: calc(var(--room, 100vh) - 16px);
   margin: 8px 0 0;
   padding: 22px;
+  overflow-y: auto;
   border: 0;
   border-radius: 20px;
   background: #32273f;
@@ -1272,7 +1274,9 @@ section > .side-switch {
   box-shadow:
     0 24px 60px -12px rgb(0 0 0 / 0.7),
     inset 0 0 0 1px var(--edge);
-  transform-origin: 24px 0;
+  /* Upwards by its own height, where there is more room above the button. */
+  translate: 0 calc(var(--up, 0) * (-100% - 16px));
+  transform-origin: 24px calc(var(--up, 0) * 100%);
 }
 .panel:popover-open {
   animation: open 160ms var(--ease-out);
@@ -2871,6 +2875,8 @@ summary {
     inset: auto 16px 16px;
     margin: 0;
     width: auto;
+    max-height: calc(100svh - 32px);
+    translate: none;
     transform-origin: bottom;
   }
   .side-switch {

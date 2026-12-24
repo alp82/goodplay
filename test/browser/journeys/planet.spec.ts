@@ -59,6 +59,62 @@ journey("a press leads back to the planet also when the button glides away below
   await isBack(page);
 });
 
+/** Pulls the list up over a part of the planet, as a wheel does. */
+const pullUp = (page: Page, by: number) => page.evaluate((top) => scrollTo({ top, behavior: "instant" }), by);
+const farDown = (page: Page) => page.evaluate(() => scrollY);
+
+journey("whoever steers the planet gets all of it back from the list", ["games"], async ({ page }) => {
+  await open(page, "/games");
+  await page.mouse.move(500, 200);
+
+  await pullUp(page, 300);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(() => farDown(page), { message: "The wheel pushes the list down first" }).toBeLessThan(250);
+  await page.mouse.wheel(0, -300);
+  await isBack(page);
+
+  await pullUp(page, 300);
+  await page.mouse.down();
+  await page.mouse.move(560, 200, { steps: 4 });
+  await page.mouse.up();
+  await isBack(page);
+
+  await pullUp(page, 300);
+  await sky(page).focus();
+  await page.keyboard.press("ArrowRight");
+  await isBack(page);
+});
+
+journey("whoever reads in the list below the planet stays there", ["games"], async ({ page }) => {
+  await open(page, "/games");
+  await sky(page).focus();
+  await pullUp(page, 700);
+  await still(page);
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => farDown(page)).toBeGreaterThan(700);
+});
+
+journey("years and score can be chosen wherever their buttons stand", ["games"], async ({ page }) => {
+  await open(page, "/games");
+  const opens = async (button: string, field: string) => {
+    await page.getByRole("button", { name: button }).click();
+    const panel = page.locator(".panel").filter({ has: page.getByLabel(field) });
+    await still(page);
+    await expect(panel).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+  };
+  for (const down of [0, 300]) {
+    await pullUp(page, down);
+    await opens("Any year", "From year");
+    await opens("Any score", "Score at least");
+  }
+  // In a low window there isn't room for all of it on either side.
+  await page.setViewportSize({ width: 1366, height: 400 });
+  await pullUp(page, 100);
+  await opens("Any score", "Score at least");
+});
+
 journey("a search from another page flies to what it finds, and going back leads there again", ["about", "games", "game"], async ({ page }) => {
   await open(page, "/about");
   await search(page).fill("skerry light");

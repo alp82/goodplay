@@ -2,7 +2,8 @@ import type { View } from "./camera.ts";
 import type { Globe } from "./globe.ts";
 import { halfOf, nearest, pointOf } from "./ground.ts";
 import type { Labels } from "./labels.ts";
-import { apart, clamp, closeUp, type Flight, flightTo, flying, type Hand, HIGHEST, middleOf, NARROW, NEAREST, type Room, STEEPEST, tilted, type Told, wholeFrom } from "./motion.ts";
+import { apart, clamp, closeUp, type Flight, flightTo, flying, type Hand, headingOf, HIGHEST, middleOf, NARROW, NEAREST, type Room, STEEPEST, tilted, type Told, wholeFrom } from "./motion.ts";
+import { under } from "./under.ts";
 
 /** Pixels that a finger may move and still press. */
 const STILL = 5;
@@ -10,6 +11,8 @@ const STILL = 5;
 const CLOSE = 0.62;
 /** Milliseconds that the planet turns by itself while nobody touches it. */
 const TURNS_FOR = 45_000;
+/** How much further away one pixel of the wheel leads. */
+const WHEEL = 0.0016;
 /** What throws a wheel at the highest point is meant for the page, once it has rested there for so many milliseconds. */
 const RESTED = 260;
 const RISES_IN = 1_800;
@@ -46,8 +49,7 @@ export class Pilot {
   #pace = 16;
   #frame = 0;
   #isWanted = true;
-  /** Not while something else lies above all of it. */
-  isSeen = true;
+  #rests = false;
 
   constructor(globe: Globe, labels: Labels, told: Told) {
     this.globe = globe;
@@ -72,6 +74,12 @@ export class Pilot {
   /** Something has changed that has to be drawn. */
   wake(): void {
     this.#isWanted = true;
+  }
+
+  /** It draws nothing while something else lies above all of it. Whoever reads there and presses a key doesn't mean the planet. */
+  rest(rests: boolean): void {
+    this.#rests = rests;
+    if (rests) this.globe.canvas.blur();
   }
 
   resize(width: number, height: number, room: Room): void {
@@ -130,6 +138,7 @@ export class Pilot {
   zoom(by: number): void {
     const from = this.#aim ?? this.globe.view.high;
     this.#touch();
+    this.#told.onSteer();
     [this.#aim, this.#anchor] = [clamp(from * by, NEAREST, HIGHEST), null];
   }
 
@@ -158,6 +167,7 @@ export class Pilot {
   }
 
   #turn(dx: number, dy: number): { lat: number; lon: number } {
+    this.#told.onSteer();
     const { view, scale } = this.globe;
     const slower = 1 + Math.min(1, view.high) * 0.25;
     const lon = -dx / scale / Math.max(0.3, Math.cos(view.lat)) / slower;
@@ -183,26 +193,10 @@ export class Pilot {
   /** A small cover comes closer, and one that is large enough to be read opens. */
   press(index: number): void {
     if (index < 0) return;
-    if (halfOf(this.globe.land, index) * 2 * this.globe.scale < (this.isPhone ? 100 : 122)) this.flyTo(index);
-    else this.#told.onOpen(index);
-  }
-
-  /** What is below a pixel. Found covers stand in front of all others, and are larger than their place. */
-  #under({ x, y }: Hand): number {
-    const { globe } = this;
-    if (globe.searching > 0.5 && globe.leastFound > 0) {
-      let best = { index: -1, away: Infinity };
-      for (const index of globe.found) {
-        const at = globe.screen(pointOf(globe.land, index), 0.012);
-        const tall = globe.tallOf(index) / 2;
-        if (at.facing < 0.05 || Math.abs(at.y - y) > tall || Math.abs(at.x - x) > tall * 0.75) continue;
-        const away = Math.hypot(at.x - x, at.y - y);
-        if (away < best.away) best = { index, away };
-      }
-      if (best.index >= 0) return best.index;
-    }
-    const ground = globe.ground(x, y);
-    return ground ? nearest(globe.land, ground) : -1;
+    if (halfOf(this.globe.land, index) * 2 * this.globe.scale < (this.isPhone ? 100 : 122)) {
+      this.#told.onSteer();
+      this.flyTo(index);
+    } else this.#told.onOpen(index);
   }
 
   #listen(canvas: HTMLCanvasElement): void {
@@ -241,13 +235,18 @@ export class Pilot {
     const [dx, dy] = [(at.x - before.x) / many, (at.y - before.y) / many];
     this.#moved += Math.hypot(dx, dy);
     if (this.#moved < STILL && many === 1) return;
+    const now = apart(this.#fingers);
+    if (many === 2 && now > this.#spread && this.#told.onSpread(now - this.#spread)) {
+      this.#spread = now;
+      this.#moved += STILL;
+      return;
+    }
     const by = this.#turn(dx, dy);
     const since = Math.max(8, event.timeStamp - this.#movedAt);
     this.#movedAt = event.timeStamp;
     this.#speed.lon = this.#speed.lon * 0.6 + (by.lon / since) * 0.4;
     this.#speed.lat = this.#speed.lat * 0.6 + (by.lat / since) * 0.4;
     if (many !== 2) return;
-    const now = apart(this.#fingers);
     const [one, other] = [...this.#fingers.values()] as [Hand, Hand];
     if (this.#spread > 0 && now > 0) this.#rise(this.globe.view.high * (this.#spread / now), { x: (one.x + other.x) / 2, y: (one.y + other.y) / 2 });
     this.#spread = now;
@@ -258,20 +257,29 @@ export class Pilot {
     if (!this.#fingers.delete(event.pointerId)) return;
     this.#spread = apart(this.#fingers);
     if (this.#fingers.size > 0) return;
+    if (this.#moved >= STILL) this.#told.onSteer();
     // Who holds still before letting go doesn't throw.
     if (event.timeStamp - this.#movedAt > 90) this.#speed.lat = this.#speed.lon = 0;
-    if (this.#moved < STILL && event.type === "pointerup") this.press(this.#under(at));
+    if (this.#moved < STILL && event.type === "pointerup") this.press(under(this.globe, at));
   }
 
   #wheel(event: WheelEvent, at: Hand): void {
-    const by = event.ctrlKey ? event.deltaY * 0.01 : event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.0016);
+    const by = event.ctrlKey ? event.deltaY * 0.01 : event.deltaY * (event.deltaMode === 1 ? 0.05 : WHEEL);
+    // What brought the list up takes it down again, and only then comes closer. A pinch on a touchpad says that it is a wheel with Ctrl, and would enlarge the page.
+    if (this.#told.isCovered()) {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      if (by < 0 && this.#told.onSpread(-by / WHEEL)) return;
+      this.#told.onSteer();
+    }
     // From the highest point it goes on to the list below, as on any page.
     const isOut = by > 0 && this.globe.view.high >= HIGHEST * 0.995 && !event.ctrlKey;
     const goesOn = isOut && event.timeStamp - this.#outAt > RESTED;
     if (!goesOn) this.#outAt = event.timeStamp;
     else this.#outAt = -Infinity;
     if (goesOn) return;
-    event.preventDefault();
+    // Not once the same push has moved the page.
+    if (event.cancelable) event.preventDefault();
     const from = this.#aim ?? this.globe.view.high;
     this.#touch();
     this.#aim = clamp(from * Math.exp(clamp(by, -0.5, 0.5)), NEAREST, HIGHEST);
@@ -285,6 +293,7 @@ export class Pilot {
     if (!isOurs || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (/^Arrow/.test(key)) {
       this.#touch();
+      this.#told.onSteer();
       this.#aim = null;
       this.#held.add(key);
     } else if (key === "+" || key === "=") this.zoom(0.62);
@@ -300,24 +309,17 @@ export class Pilot {
     this.#frame = requestAnimationFrame(this.#step);
     const since = Math.min(100, now - this.#last);
     this.#last = now;
-    if (!this.isSeen || this.globe.height < 2) return;
+    if (this.#rests || this.globe.height < 2) return;
     const moves = [this.#comeTogether(now), this.#fly(now, since), this.#drift(now, since), this.#settle(since)].some(Boolean);
     const { globe } = this;
     if (!moves && !this.#isWanted && !globe.isAppearing && !globe.album.isWaiting && !this.#labels.isMoving) return;
     this.#isWanted = false;
     this.#point();
-    globe.heading = this.#heading();
+    globe.heading = headingOf(this.#flight, this.#aim, globe.view);
     globe.draw(now);
     const strength = clamp((globe.landed - 0.8) * 5, 0, 1) * (1 - globe.searching * (globe.view.high < 0.7 ? 0 : 1));
     this.#labels.draw(globe, { top: this.#room.top + 26, right: this.#room.right, bottom: this.#room.bottom + (this.#shown >= 0 ? 150 : 20) }, strength, now);
   };
-
-  /** Where a flight ends, as long as that is somewhere else than here. */
-  #heading(): View | null {
-    if (this.#flight) return this.#flight.to;
-    const { view } = this.globe;
-    return this.#aim !== null && Math.abs(Math.log(this.#aim / view.high)) > 0.12 ? { ...view, high: this.#aim } : null;
-  }
 
   #comeTogether(now: number): boolean {
     if (!this.#rises) return false;
@@ -394,10 +396,10 @@ export class Pilot {
   #point(): void {
     const { globe } = this;
     const pointer = this.#fingers.size === 0 && !this.#flight ? this.#pointer : null;
-    const under = pointer ? this.#under(pointer) : -1;
-    if (under !== this.#hovered) globe.canvas.style.cursor = under >= 0 ? "pointer" : "grab";
-    this.#hovered = under;
-    const shown = under >= 0 ? under : globe.view.high < CLOSE && globe.landed === 1 ? this.inMiddle() : -1;
+    const below = pointer ? under(globe, pointer) : -1;
+    if (below !== this.#hovered) globe.canvas.style.cursor = below >= 0 ? "pointer" : "grab";
+    this.#hovered = below;
+    const shown = below >= 0 ? below : globe.view.high < CLOSE && globe.landed === 1 ? this.inMiddle() : -1;
     if (shown === this.#shown) return;
     if (this.#shown >= 0) [globe.risen[2], globe.risen[3]] = [this.#shown, globe.risen[1]];
     [globe.risen[0], globe.risen[1]] = [shown, 0];

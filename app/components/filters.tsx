@@ -274,15 +274,16 @@ function Pill({ name, label, value, shown, usual = "", onChange, onKeyDown, chil
 }
 
 function Panel({ id, title, active, children }: { id: string; title: string; active: boolean; children: ReactNode }) {
-  const button = useRef<HTMLButtonElement>(null);
-  const place = (event: ToggleEvent<HTMLDivElement>) => {
-    const { left, bottom } = button.current!.getBoundingClientRect();
-    event.currentTarget.style.setProperty("--from", `${left}px`);
-    event.currentTarget.style.setProperty("--below", `${bottom + scrollY}px`);
+  const place = ({ currentTarget }: ToggleEvent<HTMLDivElement>) => {
+    const { left, top, bottom } = (currentTarget.previousElementSibling as Element).getBoundingClientRect();
+    const below = innerHeight - bottom;
+    // It opens to the side with more room.
+    const up = top > below ? 1 : 0;
+    currentTarget.style.cssText = `--left:${left}px;--top:${scrollY + (up ? top : bottom)}px;--up:${up};--room:${up ? top : below}px`;
   };
   return (
     <>
-      <button ref={button} id={id} type="button" className="pill" popoverTarget={`${id}-panel`} data-active={active || undefined}>
+      <button id={id} type="button" className="pill" popoverTarget={`${id}-panel`} data-active={active || undefined}>
         {title}
         <Icon name="down" />
       </button>
