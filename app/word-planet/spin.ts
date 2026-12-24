@@ -1,14 +1,14 @@
 import { Die } from "./die.ts";
 import { colorOf } from "./draw-words.ts";
 import { Light, type Path } from "./light.ts";
-import { WHEELS } from "./look.ts";
+import { WHEELS } from "./groups.ts";
 import { Lot } from "./lot.ts";
 import type { Color } from "./paint/looks.ts";
 import { clamp, type Play, smooth } from "./play.ts";
 import { Reel } from "./reel.ts";
 import type { Round } from "./round.ts";
 import type { Wheel } from "./wheel.ts";
-import type { Place } from "./words.ts";
+import type { Place } from "./groups.ts";
 
 type Ring = 0 | 1 | 2;
 const AREAS = ["mood", "action", "brains", "building", "story", "world"] as const;

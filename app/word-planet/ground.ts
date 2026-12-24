@@ -1,5 +1,5 @@
 import { colorOf } from "./draw-words.ts";
-import { WHEELS } from "./look.ts";
+import { WHEELS } from "./groups.ts";
 import type { Band, Color } from "./paint/looks.ts";
 import { smooth } from "./play.ts";
 import type { Round } from "./round.ts";

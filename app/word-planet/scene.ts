@@ -2,14 +2,15 @@ import { Approach } from "./approach.ts";
 import { colorOf, wordSpot } from "./draw-words.ts";
 import { bandsOf, linesOf, lineStrength, wedgesOf } from "./ground.ts";
 import { Grip, Keys } from "./hands.ts";
-import { type Look, OPEN, WALL, WHEELS } from "./look.ts";
+import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
+import { type Look } from "./look.ts";
 import type { Color } from "./paint/looks.ts";
 import { clamp, type Hit, type Play, type Point, smooth } from "./play.ts";
 import { Round, type Under } from "./round.ts";
 import { Spin } from "./spin.ts";
 import { Turns } from "./turns.ts";
 import { Walls } from "./walls.ts";
-import { type Word, wordAt } from "./words.ts";
+import { type Land, type Word, wordAt } from "./words.ts";
 
 /** Where somebody was, so that they find it again. */
 export interface Place {
@@ -37,6 +38,8 @@ const START = "feel.calm";
 const WAITS = 900;
 /** A press that moves further than this many pixels turns something. */
 const MOVES = 7;
+
+const middleOf = ({ from, to }: Land): number => Math.floor((from + to - 1) / 2);
 
 /** One press, from the moment it begins. */
 interface Held {
@@ -77,14 +80,14 @@ export class Scene {
   #open: Word | null = null;
   #told = "";
 
-  constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, isStill }: { place: Place | null; at: Word | null; isStill: boolean }) {
+  constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, isStill }: { place: Place | null; at: Word | null; group: Land | null; isStill: boolean }) {
     [this.#play, this.#heard] = [play, heard];
     const word = at ?? wordAt(place?.word ?? START) ?? wordAt(START);
-    this.#round = new Round(play, word?.at ?? 0);
+    this.#round = new Round(play, group ? middleOf(group) : (word?.at ?? 0));
     this.#spin = new Spin(play, this.#round);
     this.#walls = new Walls(play, this.#round);
-    const isNew = !at && !place;
-    this.#approach = new Approach({ play, round: this.#round, spin: this.#spin, walls: this.#walls }, at ? OPEN : (place?.z ?? (play.calm ? 3 : 0)));
+    const isNew = !at && !place && !group;
+    this.#approach = new Approach({ play, round: this.#round, spin: this.#spin, walls: this.#walls }, at ? OPEN : group ? COLUMNS : (place?.z ?? (play.calm ? 3 : 0)));
     if (isNew && !play.calm && !play.isPhone && !isStill) this.#begins = performance.now() + WAITS;
     this.#isIdle = isNew;
     if (place && place.z > OPEN && !at) this.#walls.of(this.#round.center).wheel.put(place.rolled);
@@ -108,6 +111,17 @@ export class Scene {
   show(word: Word): void {
     this.#touched();
     this.#approach.visit(word.at, performance.now(), OPEN);
+  }
+  /** Goes to the columns of a group. */
+  showGroup(land: Land): void {
+    this.#touched();
+    this.#approach.toColumns(middleOf(land));
+  }
+  /** From a word that is open to the wheels, as when somebody goes back to where nothing was open. */
+  goOut(): void {
+    if (this.#zoom.to < OPEN) return;
+    this.#touched();
+    this.#approach.leaves();
   }
 
   #touched(): void {

@@ -10,6 +10,7 @@ import { useSide } from "../components/side";
 import { isCovered, stopGlide, uncover } from "../planet/glide.ts";
 import { markOpened } from "../wall/opening.ts";
 import type { Told } from "./book.ts";
+import { WHEELS } from "./groups.ts";
 import type { Hit } from "./play.ts";
 import { keepSpot, readSpot, type Spot } from "./spot.ts";
 import type { Opened, WordPlanet } from "./start.ts";
@@ -18,8 +19,12 @@ import "../planet.css";
 interface Props {
   /** The file with the games of each word, and the map that their covers come from. */
   ground: { file: string; map: string };
-  /** The word that the address asks for. */
+  /** The address, and the word or the group that it asks for. */
+  path: string;
   at: string | null;
+  group: string | null;
+  /** Whether the planet itself has led to that address, and so is there already. */
+  wasLed: (path: string) => boolean;
   /** The words of the sentence. */
   words: string[];
   /** Somebody reads what was found, and the planet waits behind it. */
@@ -27,6 +32,8 @@ interface Props {
   line: RefObject<HTMLElement | null>;
   list: RefObject<HTMLElement | null>;
   onOpen: (word: Opened | null) => void;
+  /** There is no planet after all. */
+  onFail: () => void;
 }
 
 /** Milliseconds that a cover is looked at before the planet moves on around it. */
@@ -55,7 +62,7 @@ function letGo(ghost: HTMLImageElement): void {
 }
 
 /** All words on a planet, alike ones together, each with the games that are about it. It fills the screen behind the line and the list. */
-export function WordStage({ ground: { file, map }, at, words, isStill, line, list, onOpen }: Props) {
+export function WordStage({ ground: { file, map }, path, at, group, wasLed, words, isStill, line, list, onOpen, onFail }: Props) {
   // The programs that draw it come first, and would ask for it only then.
   preload(file, { as: "fetch", crossOrigin: "anonymous" });
   const stage = useRef<HTMLDivElement>(null);
@@ -67,7 +74,8 @@ export function WordStage({ ground: { file, map }, at, words, isStill, line, lis
   const [told, setTold] = useState("");
   /** Counts up when a window becomes so narrow or so wide that it needs another planet. */
   const [turned, setTurned] = useState(0);
-  const { search } = useLocation();
+  const { search: behind } = useLocation();
+  const search = path + behind;
   const navigate = useNavigate();
   const side = useSide();
 
@@ -80,15 +88,20 @@ export function WordStage({ ground: { file, map }, at, words, isStill, line, lis
   });
   const beginning = useEffectEvent(() => {
     const spot = readSpot();
-    return { place: spot && (at === null || spot.search === search) ? spot.place : null, at: spot?.search === search ? null : at, isStill };
+    const isSame = spot?.search === search;
+    const place = spot && (isSame || (at === null && group === null)) ? spot.place : null;
+    // No word is open at an address that names none.
+    if (place && at === null && !isStill) place.z = Math.min(place.z, WHEELS);
+    return { place, at: isSame ? null : at, group: isSame ? null : group, isStill };
   });
   const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
   const hears = useEffectEvent((word: Opened | null) => onOpen(word));
+  const fails = useEffectEvent(() => onFail());
 
   // Before the first picture of this page, so that the cover from the page before finds its place.
   useLayoutEffect(() => {
     const spot = readSpot();
-    if (spot?.opened && spot.search === location.search) hang(ghost.current!, spot.opened);
+    if (spot?.opened && spot.search === location.pathname + location.search) hang(ghost.current!, spot.opened);
   }, []);
 
   useEffect(() => {
@@ -118,7 +131,10 @@ export function WordStage({ ground: { file, map }, at, words, isStill, line, lis
         addEventListener("pagehide", goes);
       })
       // Without a planet the list is the page.
-      .catch(() => document.documentElement.removeAttribute("data-planet"));
+      .catch(() => {
+        document.documentElement.removeAttribute("data-planet");
+        fails();
+      });
     return () => {
       isHere = false;
       stopGlide();
@@ -126,18 +142,24 @@ export function WordStage({ ground: { file, map }, at, words, isStill, line, lis
       removeEventListener("pagehide", goes);
       if (!own) return;
       // Whoever opened a game has said already where they were.
-      if (location.pathname === "/feel" || !readSpot()?.opened) keep(own);
+      if (location.pathname.startsWith("/feel") || !readSpot()?.opened) keep(own);
       hears(null);
       own.leave();
     };
   }, [file, map, line, list, turned]);
 
-  const last = useRef(at);
+  const last = useRef(path);
+  const goes = useEffectEvent(() => {
+    if (wasLed(path) || !planet) return;
+    if (at) planet.show(at);
+    else if (group) planet.showGroup(group);
+    else if (!isStill) planet.goOut();
+  });
   useEffect(() => {
-    if (last.current === at) return;
-    last.current = at;
-    if (at) planet?.show(at);
-  }, [planet, at]);
+    if (last.current === path) return;
+    last.current = path;
+    goes();
+  }, [path]);
   const lit = words.join(" ");
   useEffect(() => planet?.light(lit.split(" ")), [planet, lit]);
   useRest(planet, list);

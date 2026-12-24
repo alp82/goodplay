@@ -4,7 +4,7 @@ import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import { SIGNS } from "./paint/letters.ts";
 import { clamp, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
-import { LOOK } from "./words.ts";
+import { LOOK } from "./groups.ts";
 
 /** The names of groups and areas. */
 export function drawTitles(round: Round, alpha: number): void {

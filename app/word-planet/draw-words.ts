@@ -3,7 +3,7 @@ import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { Color } from "./paint/looks.ts";
 import { clamp, type Play, smooth } from "./play.ts";
 import type { Round, Spot } from "./round.ts";
-import { LOOK, type Place, PLACES } from "./words.ts";
+import { LOOK, type Place, PLACES } from "./groups.ts";
 
 /** Where a word lies, for whoever points at it: how far around it is, how deep below the edge, and half of how wide and high it is. */
 export interface Told {

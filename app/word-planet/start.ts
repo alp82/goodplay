@@ -11,7 +11,8 @@ import { Glass } from "./paint/glass.ts";
 import { Letters, type LettersFile, loadInk } from "./paint/letters.ts";
 import type { Hit, Play, Point } from "./play.ts";
 import { type Heard, type Place, Scene } from "./scene.ts";
-import { LOOK, ROUND_OF_WORDS, wordAt } from "./words.ts";
+import { LOOK } from "./groups.ts";
+import { LANDS, ROUND_OF_WORDS, wordAt } from "./words.ts";
 
 /** A window narrower than this is a phone's. */
 const PHONE = 700;
@@ -31,6 +32,7 @@ export interface Stand {
   /** Where somebody was, or the word that they asked for. */
   place: Place | null;
   at: string | null;
+  group: string | null;
   /** Pixels at the lower edge that something else needs. */
   bottom: number;
   /** Nothing comes nearer by itself, because somebody is reading a list above it. */
@@ -39,6 +41,7 @@ export interface Stand {
 /** A word that is open, in its own words and color. */
 export interface Opened {
   key: string;
+  slug: string;
   text: string;
   color: string;
 }
@@ -52,6 +55,10 @@ export interface WordPlanet {
   moments: Moments;
   /** Opens the tower of a word. */
   show(address: string): void;
+  /** Goes to the words of a group. */
+  showGroup(name: string): void;
+  /** Leaves the word that is open. */
+  goOut(): void;
   /** These words stand in the sentence, so they shine. */
   light(addresses: string[]): void;
   resize(bottom: number): void;
@@ -63,7 +70,7 @@ export interface WordPlanet {
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, file, map, place, at, bottom, isStill }: Stand, page: Page): Promise<WordPlanet> {
+export async function startWords({ element, canvas, plate, file, map, place, at, group, bottom, isStill }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), loadInk(inkFile, letters)]);
   const book = new Book(readWordFile(bytes), async (word) => (await bring(`${WORD_PLANET}/wall/${ROUND_OF_WORDS[word]!.address}`)).json() as Promise<WallGame[]>);
@@ -89,8 +96,8 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
   const scene = new Scene(play, element, {
     ...page,
     onGame: (hit) => void open(hit),
-    onOpen: (word) => page.onOpen(word && { key: word.address, text: word.text, color: LOOK[word.area].color }),
-  }, { place, at: (at && wordAt(at)) || null, isStill });
+    onOpen: (word) => page.onOpen(word && { key: word.address, slug: word.slug, text: word.text, color: LOOK[word.area].color }),
+  }, { place, at: (at && wordAt(at)) || null, group: LANDS.find(({ name }) => name === group) ?? null, isStill });
   const stops = [hear(element, play, scene), feel(moments)];
   let [frame, last] = [0, performance.now()];
   const step = (now: number) => {
@@ -115,6 +122,11 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
       const word = wordAt(address);
       if (word) scene.show(word);
     },
+    showGroup(name) {
+      const land = LANDS.find((one) => one.name === name);
+      if (land) scene.showGroup(land);
+    },
+    goOut: () => scene.goOut(),
     light: (addresses) => void (scene.lit = addresses.flatMap((address) => wordAt(address) ?? [])),
     resize(room) {
       [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];

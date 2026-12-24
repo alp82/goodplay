@@ -5,7 +5,8 @@ import { WORD_PLANET } from "../core/word-planet/address.ts";
 import { type Order, type Told, WordPlanet } from "../core/word-planet/index.ts";
 import { sql } from "./database.server.ts";
 import { planet } from "./planet.server.ts";
-import { ROUND_OF_WORDS, wordAt } from "./word-planet/words.ts";
+import { GROUP, groupPath, wordPath } from "./word-planet/groups.ts";
+import { type Land, landCalled, LANDS, ROUND_OF_WORDS, type Word, wordAt, wordCalled } from "./word-planet/words.ts";
 
 // The development server loads this module again after every change, and two would write the same files.
 const kept = globalThis as { goodplayWordPlanet?: WordPlanet };
@@ -28,11 +29,34 @@ function open(): WordPlanet {
 
 export const wordPlanet = (kept.goodplayWordPlanet ??= open());
 
-/** At most two words have a wall together. */
-const MOST = 2;
+/** What an address of "Find by feel" shows beside a search: all of it, one group of words, or the games of a word or of two together. */
+export type Place = { shows: "start" } | { shows: "group"; group: Land } | { shows: "word"; words: Word[] };
 
-/** The words that an address opens, as in `/feel?at=feel.curiosity`. */
-export const readAt = (params: URLSearchParams): string[] => (params.get("at") ?? "").split(",").filter((address) => wordAt(address)).slice(0, MOST);
+/** Null when nothing is called like that. */
+export function readPlace(first?: string, second?: string): Place | null {
+  if (first === undefined) return { shows: "start" };
+  if (first === GROUP) {
+    const group = second === undefined ? undefined : landCalled(second);
+    return group ? { shows: "group", group } : null;
+  }
+  const words = [first, ...(second === undefined ? [] : [second])].flatMap((slug) => wordCalled(slug) ?? []);
+  return words.length < (second === undefined ? 1 : 2) || words[0] === words[1] ? null : { shows: "word", words };
+}
+
+/** The words of a group, as a page shows them. */
+export const wordsOf = ({ from, to }: Land) => ROUND_OF_WORDS.slice(from, to).map(({ slug, text, isFirst }) => ({ slug, text, isFirst }));
+
+/** The games of a word as they stand on the planet, the best example first. */
+export async function examplesOf(address: string): Promise<number[] | undefined> {
+  return (await wordPlanet.wall(address))?.map(({ id }) => id);
+}
+
+/** The addresses of all words that so many games have, and of the groups. */
+export function placesWith(games: number): string[] {
+  const counts = wordPlanet.counts;
+  if (!counts) return [];
+  return [...LANDS.map(({ name }) => groupPath(name)), ...ROUND_OF_WORDS.filter(({ at }) => counts[at]! >= games).map(({ slug }) => wordPath([slug]))];
+}
 
 /** What the planet calls the words that the search has a longer or shorter name for. A word in the sentence is the same one. */
 export const calledThere = (addresses: string[]): Record<string, string> => Object.fromEntries(addresses.flatMap((address) => {

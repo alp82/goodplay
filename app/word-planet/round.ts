@@ -3,10 +3,11 @@ import { drawLots } from "./draw-lots.ts";
 import { drawTowers } from "./draw-towers.ts";
 import { drawTitles } from "./draw-titles.ts";
 import { drawWords, type Told, type WordPlace } from "./draw-words.ts";
-import { COLUMNS, type Look, lookAt, OPEN, OPEN_AT, OPEN_AT_LOW, WALL, WHEELS } from "./look.ts";
+import { type Look, lookAt, OPEN_AT, OPEN_AT_LOW } from "./look.ts";
 import { clamp, type Play, type Point, smooth } from "./play.ts";
 import { plain, type Ring, uneven, Wheel } from "./wheel.ts";
-import { type Land, LANDS, LOOK, type Place, ROUND_OF_WORDS, type Word } from "./words.ts";
+import { COLUMNS, LOOK, OPEN, type Place, WALL, WHEELS } from "./groups.ts";
+import { type Land, LANDS, ROUND_OF_WORDS, type Word } from "./words.ts";
 
 export interface Spot extends Point {
   turn: number;

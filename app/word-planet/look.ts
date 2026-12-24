@@ -1,3 +1,4 @@
+import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
 import { clamp, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
 
@@ -21,8 +22,7 @@ export interface Look {
   areas: [from: number, to: number];
 }
 /** The heights at which it rests. */
-export const PLACES = [0, 3, 5, 6, 8];
-export const [COLUMNS, WHEELS, OPEN, WALL] = [3, 5, 6, 8] as const;
+export const STOPS = [0, COLUMNS, WHEELS, OPEN, WALL];
 
 type Part = readonly [from: number, to: number];
 /** When each kind of thing goes, from 0 to 1. From the planet to its columns first the ground, then the titles, then words and covers … */
@@ -72,7 +72,7 @@ export function lookAt(round: Round, z: number): Look {
 }
 
 /** A smooth way through the resting places. What moves between them already begins and ends softly, so it doesn't slow down at either end. */
-export function through(steps: number[], z: number, places = PLACES): number {
+export function through(steps: number[], z: number, places = STOPS): number {
   let k = 0;
   while (k < places.length - 2 && z >= places[k + 1]!) k += 1;
   const long = places[k + 1]! - places[k]!;

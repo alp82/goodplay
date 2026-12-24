@@ -1,38 +1,27 @@
-import { Fragment } from "react";
 import { type Side, withSide } from "../../../core/catalog/query.ts";
-import { LANDS, LOOK, PLACES, ROUND_OF_WORDS } from "../../word-planet/words.ts";
+import { PLACES, slugOf, wordPath } from "../../word-planet/groups.ts";
+import { LANDS, ROUND_OF_WORDS } from "../../word-planet/words.ts";
+import { AreaName, inColor, PlaceLinks } from "./all-words";
 
-/** Where a word of the planet opens. */
-const wordPath = (address: string, side: Side) => withSide(`/feel?at=${address}`, side);
-
-/** All words of the planet in their areas and groups, for whoever looks for one by reading, and for everybody to whom the planet can't show itself. A press on one is heard by the page. */
+/** All words, folded by area. It stands in the place of the planet where that can't show itself. */
 export default function WordList({ side }: { side: Side }) {
   return (
-    <div className="words">
+    <PlaceLinks className="words" label="Words">
       {PLACES.map((area) => (
-        <section key={area} style={{ "--area": LOOK[area].color } as React.CSSProperties}>
-          <h2>
-            <svg className="icon sign" viewBox="0 0 24 24" aria-hidden="true">
-              <path d={LOOK[area].sign} />
-            </svg>
-            {LOOK[area].name}
-          </h2>
-          <div>
-            {LANDS.filter((land) => land.area === area).map(({ name, from, to }) => (
-              <section key={name}>
-                <h3>{name}</h3>
-                <p>
-                  {ROUND_OF_WORDS.slice(from, to).map(({ address, text, isFirst }) => (
-                    <Fragment key={address}>
-                      <a href={wordPath(address, side)} data-first={isFirst || undefined}>{text}</a>{" "}
-                    </Fragment>
-                  ))}
-                </p>
-              </section>
-            ))}
-          </div>
-        </section>
+        <details key={area} name="area" style={inColor(area)}>
+          <summary><AreaName area={area} /></summary>
+          {LANDS.filter((land) => land.area === area).map(({ name, from, to }) => (
+            <section key={name}>
+              <h3 id={slugOf(name)}>{name}</h3>
+              <ul aria-labelledby={slugOf(name)}>
+                {ROUND_OF_WORDS.slice(from, to).map(({ slug, text, isFirst }) => (
+                  <li key={slug}><a href={withSide(wordPath([slug]), side)} data-first={isFirst || undefined}>{text}</a></li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </details>
       ))}
-    </div>
+    </PlaceLinks>
   );
 }

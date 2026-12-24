@@ -126,6 +126,11 @@ export class WordPlanet {
     return this.#before.get(file) ?? null;
   }
 
+  /** How many games have each word, or null while nobody has counted yet. */
+  get counts(): Uint16Array | null {
+    return this.#order?.order.counts ?? null;
+  }
+
   /** The games of a word, the best first. Null when there is no such word. */
   async wall(address: string): Promise<OnWall[] | null> {
     const word = this.#at.get(address);

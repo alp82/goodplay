@@ -3,7 +3,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
-import { LANDS, LOOK, PLACES, ROUND_OF_WORDS } from "./words.ts";
+import { LOOK, PLACES } from "./groups.ts";
+import { LANDS, ROUND_OF_WORDS } from "./words.ts";
 
 const here = (name) => new URL(name, import.meta.url).pathname;
 const texts = [...ROUND_OF_WORDS.map(({ text }) => text), ...LANDS.map(({ name }) => name), ...PLACES.map((place) => LOOK[place].name)].map((text) => text.normalize("NFC"));

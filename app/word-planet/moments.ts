@@ -1,5 +1,5 @@
 import type { Point } from "./play.ts";
-import type { Place } from "./words.ts";
+import type { Place } from "./groups.ts";
 
 /** Something that has just happened on the planet, and where. */
 export type Moment =

@@ -1,6 +1,6 @@
 import type { Round } from "./round.ts";
 import { isSpoiler } from "./spoilers.ts";
-import type { Place } from "./words.ts";
+import type { Place } from "./groups.ts";
 
 /** Where the browser remembers which words the die has brought already, until the window is closed. */
 const KEY = "goodplay:thrown";

@@ -1,5 +1,6 @@
 import { type Beat, Levels, Spring } from "./levels.ts";
-import { COLUMNS, OPEN, PLACES, WALL, WHEELS } from "./look.ts";
+import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
+import { STOPS } from "./look.ts";
 import type { Play, Point } from "./play.ts";
 import type { Round } from "./round.ts";
 import type { Spin } from "./spin.ts";
@@ -38,7 +39,7 @@ export class Approach {
 
   constructor(parts: { play: Play; round: Round; spin: Spin; walls: Walls }, z: number) {
     [this.#play, this.#round, this.#spin, this.#walls] = [parts.play, parts.round, parts.spin, parts.walls];
-    this.zoom = new Levels(z, { stops: PLACES, calm: this.#play.calm, ways: [1, 1, 1, TO_WALL] });
+    this.zoom = new Levels(z, { stops: STOPS, calm: this.#play.calm, ways: [1, 1, 1, TO_WALL] });
   }
   /** A hand up there has the games of the wall. */
   get isOnWall(): boolean {
@@ -128,6 +129,23 @@ export class Approach {
     round.bringTo(round.middleOf(block));
     this.#jumped = null;
     this.#step(1, { now, gap: 0, isOn: false });
+  }
+
+  /** To the columns of the group that has this word, from wherever one is. */
+  toColumns(k: number): void {
+    const round = this.#round;
+    this.turned();
+    if (this.#play.calm) this.#play.blink();
+    round.bringTo(round.middleOf(round.blocks[round.landAt[k]!]!));
+    this.#go(COLUMNS, 1);
+  }
+  /** Out of the tower or the wall that is open, to the wheels. */
+  leaves(): void {
+    const round = this.#round;
+    this.turned();
+    if (this.#play.calm) this.#play.blink();
+    round.bring(round.center);
+    this.#go(WHEELS, 1);
   }
 
   /** One movement of a hand or a key. `isOn` says that it only goes on. */

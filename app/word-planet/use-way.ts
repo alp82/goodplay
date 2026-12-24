@@ -2,11 +2,14 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { useNavigationType } from "react-router";
 import { glides, glideTo, hearGlide, isCovered } from "../planet/glide.ts";
 
-/** What the list below the planet has: all words, the games of a word that is open above it, or those of a search. */
+/** What the list below the planet shows. */
 export interface Listed {
-  shows: "words" | "word" | "games";
   /** Another one means another list. */
   search: string;
+  /** The same without the page: whoever leafs through a list stays in it. */
+  place: string;
+  /** Somebody has asked for this list, so it comes up over the planet. */
+  comesUp: boolean;
 }
 
 const hasPlanet = () => "planet" in document.documentElement.dataset;
@@ -31,7 +34,8 @@ export function useWay<List extends Listed>(now: List, list: RefObject<HTMLEleme
     if (last && last.search === now.search) return;
     const from = scrollY;
     const wasUp = isCovered();
-    if (hasPlanet() && last && wasUp && now.shows !== "games" && last.shows !== now.shows) setLeaves(last);
+    const comesUp = now.comesUp || (wasUp && last?.place === now.place);
+    if (hasPlanet() && last && wasUp && !comesUp) setLeaves(last);
     else setLeaves(null);
     // The browser's own place for this page is set right after this, and before anybody sees it.
     queueMicrotask(() => {
@@ -41,7 +45,7 @@ export function useWay<List extends Listed>(now: List, list: RefObject<HTMLEleme
         if (last && !isBack && element.getBoundingClientRect().top < 0) begin(element);
         return;
       }
-      const goesUp = isBack ? isCovered() : now.shows === "games";
+      const goesUp = isBack ? isCovered() : comesUp;
       // Whoever comes from another page finds everything in its place.
       if (!last) return goesUp && !isBack ? begin(element) : undefined;
       if (goesUp && wasUp) return isBack ? undefined : begin(element);
