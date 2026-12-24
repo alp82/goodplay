@@ -126,7 +126,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         <p>
           Steam data is provided as is and as available, with all faults and without warranties of any kind, and Valve is not
           liable for any damages from its use. Steam and the Steam logo are trademarks of Valve Corporation. GoodPlay is not
-          affiliated with or endorsed by Valve or IGDB.
+          affiliated with or endorsed by Valve, IGDB or any other of these sources.
         </p>
       </section>
     </main>

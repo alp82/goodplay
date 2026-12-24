@@ -246,12 +246,14 @@ The button "Your taste" stands with the filters, because it does what they do: o
 
 ## The end of every page
 
-The two halves of the score come up from below, so large that the page cuts them off, and "How the score works" stands where the number would be ([`page-end.tsx`](../app/components/page-end.tsx)). It is the only way there besides the link below a game's score, so the header has only places with games.
+A low, wide picture comes out of the dark ([`page-end.tsx`](../app/components/page-end.tsx)). Its left half is in the critics' blue and its right half in the players' amber, and the slanted seam between them follows the pointer. On it stand the name, which leads to the start, "How the score works", "Contact and privacy" and the credits. The second is the only way there besides the link below a game's score, so the header has only places with games.
 
-- **Dropped:** a small paragraph with a sentence for each source. Names are enough here, and [`about.tsx`](../app/routes/about.tsx) says what comes from whom.
-- **Drawn and not built:** the name across the whole page, which any site could have. A last row of covers that the page cuts off, which looked like the wall going on. The edge of the planet in plain colors, which looked like bricks.
-- **What the sources' terms ask for stays:** a link to each, IGDB's as "IGDB.com", and that none of them stands behind GoodPlay.
-- **The words stay between the halves** from 320 pixels on, so look at 560 and 1024 too when you change a size. Beside the planet the footer is only a column, and [`planet.css`](../app/planet.css) gives it a smaller ring.
+- **The picture is ours, and the same on every page:** mountains in haze, a huge ring that is broken like the one of our mark, and somebody who looks at it. It shows no game, on a game's page neither. [`app/two-lights/draw.mjs`](../app/two-lights/draw.mjs) draws it, in light and shade only, and the two colors are laid over it in `app.css`. It weighs 34 kB and comes when the end of the page is near.
+- **Drawn and not taken:** an invented map in fine contour lines, which says nothing about playing. The buttons and sticks of a controller in light from behind, plain and as a print of fine dots: it is only a thing, and on a phone two sticks are left of it.
+- **Dropped:** the two halves of the score, so large that the page cut them off. Before that, a small paragraph with a sentence for each source. Names are enough here, and [`about.tsx`](../app/routes/about.tsx) says what comes from whom.
+- **What the sources' terms ask for stays:** a link to each, IGDB's as "IGDB.com". That none of them stands behind GoodPlay is said on `/about`. "Data from" is a quieter gray (`--ink-3`) than the names, because only those can be pressed.
+- **The words must stay readable wherever the seam is.** `--quiet` in `app.css` makes the picture darker behind them. axe can't look through a picture, so measure it yourself when you change the picture or a size: 4.5 to 1 against the brightest pixel behind each word.
+- **Up to 1100 pixels the words stand below the picture**, and on it above that. It goes by the width of the footer and not of the page, because beside the planet it is only a column. Look at 320, 560 and 1024 too.
 - **Nothing may lie over it.** Where the dock of "For you" is, the footer has room for it below its links.
 
 ## Names in every script
@@ -288,7 +290,8 @@ Something moves when it answers a person or when the score lands. Only position,
 |---|---|---|
 | Opening a game, and going back | Its cover flies to its place on the other page | 420 ms |
 | A game's page appears | Critics and players climb their halves of the ring, then the number lands with a burst, larger for a better score | 0.9 s, and the sparks fade for another 0.6 s |
-| The end of a page comes up | Critics and players climb their halves and meet at the end. A browser that can't tie this to scrolling shows them together | As fast as somebody scrolls |
+| The end of a page comes up | Its picture rises a little slower than the page. A browser that can't tie this to scrolling shows it in its place | As fast as somebody scrolls |
+| The pointer is on the end of a page | The seam between blue and amber follows it, and goes back to the middle afterwards. With a finger, or with "reduce motion", it stays there | 0.7 s |
 | "All games" opens | The covers come together to a planet | 1.8 s |
 | Flying over the planet | It turns to the place, a little higher on the way when that is far | 0.6 to 1.7 s |
 | The way from a game to its place | Its cover flies to the middle, and then the planet opens around it | 420 ms, a rest of 0.4 s, then the flight |

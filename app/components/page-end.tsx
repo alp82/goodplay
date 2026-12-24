@@ -1,33 +1,51 @@
+import type { PointerEvent } from "react";
 import { Link } from "react-router";
+import { withSide } from "../../core/catalog/query.ts";
 import { entryOf, sourceIds } from "../../core/sources.ts";
+import picture from "../two-lights/picture.webp?url";
+import { Mark } from "./icons";
+import { useSide } from "./side";
+
+/** The seam between the two lights goes where the pointer is. app.css makes it follow softly, or not at all. */
+function lead({ currentTarget, clientX, pointerType }: PointerEvent<HTMLElement>): void {
+  if (pointerType === "touch") return;
+  const { left, width } = currentTarget.getBoundingClientRect();
+  currentTarget.style.setProperty("--seam", `${(((clientX - left) / width) * 100).toFixed(1)}%`);
+}
+
+const letGo = ({ currentTarget }: PointerEvent<HTMLElement>) => void currentTarget.style.removeProperty("--seam");
 
 /**
- * How every page ends: the two halves of the score come together, and where
- * the number would stand is the way to how it works. The sources' terms ask
- * for the rest, links that count included.
+ * How every page ends: one picture of our own, its left half in the critics'
+ * light and its right half in the players'. The sources' terms ask for the
+ * credits, links that count included.
  */
 export function PageEnd({ hasOwner }: { hasOwner: boolean }) {
   return (
-    <footer className="site-footer">
-      <svg className="end-ring" viewBox="0 0 100 100" fill="none" strokeWidth={3} strokeLinecap="round" aria-hidden="true">
-        <path className="critics" d="M50 92A42 42 0 0 1 48.2 8" />
-        <path className="players" d="M50 92A42 42 0 0 0 51.8 8" />
-      </svg>
-      <p className="end-score">
-        <Link to="/about">How the score works</Link>
-      </p>
-      <small className="end-credits">
-        <span>
+    <footer className="site-footer" onPointerMove={lead} onPointerLeave={letGo}>
+      <div className="two-lights" aria-hidden="true">
+        <img src={picture} alt="" loading="lazy" />
+      </div>
+      <div className="end-words">
+        <p className="end-name">
+          <Link to={withSide("/", useSide())} className="site-name">
+            <Mark />
+            GoodPlay
+          </Link>
+        </p>
+        <Link to="/about" className="end-score">
+          How the score works
+        </Link>
+        {hasOwner && <Link to="/privacy">Contact and privacy</Link>}
+        <p className="end-credits">
           Data from{" "}
           {sourceIds.map(entryOf).map(({ title, creditedAs = title, url }) => (
             <a key={url} href={url}>
               {creditedAs}
             </a>
           ))}
-        </span>
-        <span>Not affiliated with or endorsed by any of them</span>
-        {hasOwner && <Link to="/privacy">Contact and privacy</Link>}
-      </small>
+        </p>
+      </div>
     </footer>
   );
 }

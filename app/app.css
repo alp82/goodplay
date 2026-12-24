@@ -72,6 +72,7 @@
   --line: #3a2f49;
   --ink: #fff;
   --ink-2: #cbc2d6;
+  --ink-3: #a196af;
   --critics: #8db8ff;
   --players: #ffb43f;
   --glass: rgb(255 255 255 / 0.1);
@@ -125,8 +126,7 @@ ol {
 }
 
 h1,
-h2,
-.end-score {
+h2 {
   font-stretch: 118%;
   font-weight: 820;
   letter-spacing: -0.026em;
@@ -297,18 +297,15 @@ section {
   stroke-width: 12;
   stroke-linecap: round;
 }
-.mark-halves,
-.end-ring path {
+.mark-halves {
   transform-origin: 50px 50px;
 }
 .mark .critics,
-.ring .critics,
-.end-ring .critics {
+.ring .critics {
   stroke: var(--critics);
 }
 .mark .players,
-.ring .players,
-.end-ring .players {
+.ring .players {
   stroke: var(--players);
 }
 .mark-play {
@@ -403,60 +400,149 @@ section {
   transform: scale(0.97);
 }
 
-/* The end of every page: the score's two halves, so large that the page cuts them off. */
+/* The end of every page: a picture that comes out of the dark, half in the critics' light and half in the players'. */
+@property --seam {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
 .site-footer {
-  --across: clamp(760px, 122vw, 2100px);
+  container-type: inline-size;
   position: relative;
   z-index: 0;
+  /* The words lie on the picture. Where a page keeps room below them, it is below the picture too. */
+  display: grid;
+  box-sizing: content-box;
+  min-height: clamp(308px, 40px + 19.6vw, 460px);
   overflow: clip;
-  /* The second part is from the crown of the ring to where the words begin. */
-  padding: calc(56px + var(--across) * 0.092) var(--gutter) 24px;
-  text-align: center;
   view-timeline: --page-end;
   /* Otherwise it ends too early where the page keeps room for the dock (scroll-padding). */
   view-timeline-inset: 0px;
 }
-.end-ring {
+.two-lights {
+  /* It is darker where the words are, and they are at the two ends of what is widest on a page. */
+  --side: min(50%, var(--widest) / 2);
+  --dark: rgb(0 0 0 / 0.84) 48%, rgb(0 0 0 / 0.5) 70%, rgb(0 0 0 / 0.16) 88%, transparent;
+  --quiet:
+    radial-gradient(max(470px, 28cqw) 270px at calc(50% - var(--side) + 170px) 100%, var(--dark)),
+    radial-gradient(max(540px, 28cqw) 230px at calc(50% + var(--side) - 210px) 100%, var(--dark));
+  position: relative;
+  z-index: -1;
+  grid-area: 1 / 1;
+  /* So that it doesn't make the footer higher. */
+  contain: size;
+  margin-top: 40px;
+  isolation: isolate;
+  overflow: clip;
+  background: #000;
+  mask-image: linear-gradient(transparent, rgb(0 0 0 / 0.35) 14%, #000 38%);
+}
+.two-lights img {
+  /* Below both of them. */
   position: absolute;
   z-index: -1;
-  top: calc(56px - var(--across) * 0.06);
-  left: calc(50% - var(--across) / 2);
-  width: var(--across);
-  mask: linear-gradient(#000 7%, transparent 28%);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 65%;
 }
-.end-score {
-  font-size: min(1.1rem + 2.6vw, 3.25rem);
+.two-lights::before,
+.two-lights::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+/* The two lights. The picture has no color of its own. */
+.two-lights::before {
+  background: var(--quiet), linear-gradient(102deg, var(--critics) calc(var(--seam) - 0.5px), var(--players) calc(var(--seam) + 0.5px));
+  mix-blend-mode: multiply;
+}
+/* Nothing in it is darker than the page. */
+.two-lights::after {
+  background: var(--night);
+  mix-blend-mode: screen;
+}
+.end-words {
+  grid-area: 1 / 1;
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 28px;
+  width: 100%;
+  max-width: var(--widest);
+  margin-inline: auto;
+  padding: 0 var(--gutter) 14px;
+  color: var(--ink-2);
+  font-size: 0.9375rem;
+}
+.end-words a {
+  padding-block: 10px;
+  text-decoration: none;
+}
+.end-words .site-name {
+  color: var(--ink);
+}
+.end-name {
+  flex: 0 0 100%;
+}
+.end-words .end-score {
+  color: var(--ink);
+  font-weight: 640;
 }
 .end-credits {
-  display: block;
-  text-wrap: balance;
-  /* They stay between the halves. */
-  max-width: calc(var(--across) / 2);
-  margin: calc(var(--across) * 0.022) auto 0;
-}
-.end-credits > * {
-  display: inline-block;
-  margin: 9px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 14px;
+  margin-left: auto;
+  color: var(--ink-3);
 }
 .end-credits a {
-  padding: 6px;
+  color: var(--ink-2);
 }
-/* Critics and players climb their halves while the end of the page comes up, and meet at the end. It follows the hand, so it has no time of its own. */
+/* Up to a tablet, and in the column beside the planet, the words take the whole width. So they stand below the picture. */
+@container (max-width: 1100px) {
+  .two-lights {
+    --quiet: linear-gradient(transparent 132px, rgb(0 0 0 / 0.72) 200px, #000 240px);
+  }
+  .two-lights img {
+    height: 276px;
+    margin-top: -36px;
+  }
+  .end-words {
+    padding-top: 204px;
+    column-gap: 24px;
+  }
+}
+@container (max-width: 860px) {
+  .end-credits {
+    flex: 0 0 100%;
+    column-gap: 10px;
+    font-size: 0.875rem;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
-  /* A browser that doesn't know timelines is at the end at once. */
-  .end-ring path {
-    animation: meet linear both;
+  .site-footer {
+    transition: --seam 700ms var(--ease-out);
+  }
+  /* It follows the hand, so it has no time of its own. A browser that doesn't know timelines is at the end at once. */
+  .two-lights img {
+    animation: come-up linear both;
     animation-timeline: --page-end;
     animation-range: entry;
   }
 }
-@keyframes meet {
-  from {
-    transform: rotate(var(--from, 34deg));
+@media (prefers-reduced-motion: reduce) {
+  .two-lights {
+    --seam: 50%;
   }
 }
-.end-ring .critics {
-  --from: -34deg;
+/* What is far away moves less than the page. */
+@keyframes come-up {
+  from {
+    translate: 0 -44px;
+  }
 }
 
 /* Buttons and pills */

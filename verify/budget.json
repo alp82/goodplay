@@ -1,7 +1,7 @@
 {
   "scripts": {
     "routes/start": 173,
-    "routes/games": 155,
+    "routes/games": 156,
     "routes/game": 170,
     "routes/feel": 173,
     "routes/which-game": 158,
@@ -17,14 +17,14 @@
     "routes/start": 21,
     "routes/games": 19,
     "routes/game": 22,
-    "routes/feel": 20,
+    "routes/feel": 21,
     "routes/which-game": 19,
-    "routes/for-you": 20,
+    "routes/for-you": 21,
     "routes/about": 17,
-    "routes/sign-in": 19,
-    "sign-up": 19,
-    "routes/open-mail": 19,
-    "routes/account": 19,
+    "routes/sign-in": 20,
+    "sign-up": 20,
+    "routes/open-mail": 20,
+    "routes/account": 20,
     "routes/privacy": 17
   },
   "answers": {
