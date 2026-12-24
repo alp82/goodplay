@@ -2,6 +2,7 @@ import type { Sight } from "../../moments.ts";
 import { LANDS } from "../../words.ts";
 import { COLUMNS, OPEN } from "../../groups.ts";
 import type { Pass } from "../../paint/glass.ts";
+import type { Bring } from "../later.ts";
 import type { Moving } from "../moving.ts";
 import { Cast } from "./cast.ts";
 import { Sheets, sheetOf } from "./sheets.ts";
@@ -15,11 +16,16 @@ const RESTED = 300;
 
 /** The signs of the groups. Each group has one, and it is there where groups and words are. */
 export class Signs {
-  readonly #sheets = new Sheets();
-  readonly #cast = new Cast(this.#sheets);
+  readonly #sheets: Sheets;
+  readonly #cast: Cast;
   #stage: SkySign | SideSign | null = null;
   #rested = 0;
   #group = "";
+
+  constructor(bring: Bring) {
+    this.#sheets = new Sheets(bring);
+    this.#cast = new Cast(this.#sheets);
+  }
 
   get passes(): Pass[] {
     return [this.#sheets];

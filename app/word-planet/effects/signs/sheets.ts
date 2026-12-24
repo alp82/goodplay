@@ -1,8 +1,8 @@
-import { bring } from "../../../planet/bring.ts";
 import type { Place } from "../../groups.ts";
 import type { Pass } from "../../paint/glass.ts";
 import { makeProgram, type Program } from "../../paint/programs.ts";
 import { INKS } from "../colors.ts";
+import type { Bring } from "../later.ts";
 import list from "./sheets.json";
 
 /** What a sign does: it comes, stays, goes, and rushes past when the wheel is quick. */
@@ -70,6 +70,11 @@ export class Sheets implements Pass {
   readonly #gone: WebGLTexture[] = [];
   readonly #pictures: Picture[] = [];
   #made: { program: Program; shape: WebGLVertexArrayObject } | null = null;
+  readonly #bring: Bring;
+
+  constructor(bring: Bring) {
+    this.#bring = bring;
+  }
 
   ask(name: string): void {
     const at = this.#asked.indexOf(name);
@@ -81,7 +86,7 @@ export class Sheets implements Pass {
   }
   async #get(name: string): Promise<void> {
     try {
-      const response = await bring(FILES[`./${name}.webp`]!);
+      const response = await this.#bring(FILES[`./${name}.webp`]!);
       // They are shares of colors, so nothing may adjust them.
       const image = await createImageBitmap(await response.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
       if (this.#asked.includes(name)) this.#came.set(name, image);
