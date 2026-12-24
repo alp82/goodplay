@@ -1,6 +1,6 @@
 import type { Place } from "../../groups.ts";
 import type { Pass } from "../../paint/glass.ts";
-import { makeProgram, type Program } from "../../paint/programs.ts";
+import { type Program, programSoon } from "../../paint/programs.ts";
 import { INKS } from "../colors.ts";
 import type { Kit } from "../later.ts";
 import list from "./sheets.json";
@@ -69,7 +69,7 @@ export class Sheets implements Pass {
   readonly #failed = new Map<string, number>();
   readonly #gone: WebGLTexture[] = [];
   readonly #pictures: Picture[] = [];
-  #made: { program: Program; shape: WebGLVertexArrayObject } | null = null;
+  #made: { program: () => Program | null; shape: WebGLVertexArrayObject } | null = null;
   readonly #bring: Kit["bring"];
 
   constructor(bring: Kit["bring"]) {
@@ -120,7 +120,10 @@ export class Sheets implements Pass {
   }
 
   draw(gl: WebGL2RenderingContext, { wide, tall, ratio }: Parameters<Pass["draw"]>[1]): void {
-    const { program: { own, at }, shape } = (this.#made ??= { program: makeProgram(gl, V, F), shape: gl.createVertexArray() });
+    const { program, shape } = (this.#made ??= { program: programSoon(gl, V, F), shape: gl.createVertexArray() });
+    const built = program();
+    if (!built) return;
+    const { own, at } = built;
     while (this.#gone.length > 0) gl.deleteTexture(this.#gone.pop()!);
     // One in each picture, so that none takes long.
     const [next] = this.#came;

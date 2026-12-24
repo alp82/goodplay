@@ -1,7 +1,7 @@
 import { PLACES, LOOK, type Place } from "../../groups.ts";
 import type { Label, Sight } from "../../moments.ts";
 import type { Pass } from "../../paint/glass.ts";
-import { makeProgram, type Program } from "../../paint/programs.ts";
+import { type Program, programSoon } from "../../paint/programs.ts";
 import { smooth } from "../../play.ts";
 import { INKS } from "../colors.ts";
 import { DETAILS } from "./details.ts";
@@ -79,7 +79,7 @@ export class Names implements Pass {
   readonly #last: One[] = [];
   #ground = { x: 0, y: 0, r: 0 };
   readonly #gone: WebGLTexture[] = [];
-  #made: { program: Program; shape: WebGLVertexArrayObject } | null = null;
+  #made: { program: () => Program | null; shape: WebGLVertexArrayObject } | null = null;
 
   tick(sight: Sight): void {
     const { z, since, ground, calm, glass, area } = sight;
@@ -179,7 +179,10 @@ export class Names implements Pass {
   }
 
   draw(gl: WebGL2RenderingContext, { wide, tall, ratio }: Parameters<Pass["draw"]>[1]): void {
-    const { program: { own, at }, shape } = (this.#made ??= { program: makeProgram(gl, V, F), shape: gl.createVertexArray() });
+    const { program, shape } = (this.#made ??= { program: programSoon(gl, V, F), shape: gl.createVertexArray() });
+    const built = program();
+    if (!built) return;
+    const { own, at } = built;
     while (this.#gone.length > 0) gl.deleteTexture(this.#gone.pop()!);
     gl.bindVertexArray(shape);
     gl.useProgram(own);

@@ -11,7 +11,7 @@ import { Signs } from "./signs/signs.ts";
  */
 export function playEffects(moments: Moments, kit: Kit): () => void {
   const [moving, light, names, signs] = [new Moving(), new Light(), new Names(), new Signs(kit)];
-  // Each of them makes its program when it is drawn for the first time, which takes longer than a picture may. So all of them are drawn once while nothing moves, one in each picture.
+  // Each of them has its program built when it is drawn for the first time. So all of them are drawn once while nothing moves, one in each picture.
   const fresh = [names, ...signs.passes, ...light.passes];
   const stops = [
     moments.hear((moment) => light.hear(moment)),

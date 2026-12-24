@@ -1,6 +1,6 @@
 import type { Pass } from "../../paint/glass.ts";
 import type { Color } from "../../paint/looks.ts";
-import { makeProgram, type Program } from "../../paint/programs.ts";
+import { type Program, programSoon } from "../../paint/programs.ts";
 import type { Point } from "../../play.ts";
 
 /** How a line of light runs: its place, how bright it is there (both for -1 to 1), its color, and how thick it is in pixels. */
@@ -31,7 +31,7 @@ void main() {
 export class Lines implements Pass {
   readonly #data = new Float32Array(MOST * CORNERS * EACH);
   #count = 0;
-  #made: { program: Program; shape: WebGLVertexArrayObject; buffer: WebGLBuffer } | null = null;
+  #made: { program: () => Program | null; shape: WebGLVertexArrayObject; buffer: WebGLBuffer } | null = null;
 
   begin(): void {
     this.#count = 0;
@@ -58,7 +58,10 @@ export class Lines implements Pass {
   }
 
   draw(gl: WebGL2RenderingContext, { wide, tall, ratio }: Parameters<Pass["draw"]>[1]): void {
-    const { program: { own, at }, shape, buffer } = (this.#made ??= this.#make(gl));
+    const { program, shape, buffer } = (this.#made ??= this.#make(gl));
+    const built = program();
+    if (!built) return;
+    const { own, at } = built;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.#data, 0, this.#count * CORNERS * EACH);
     gl.useProgram(own);
@@ -76,6 +79,6 @@ export class Lines implements Pass {
       gl.enableVertexAttribArray(k);
       gl.vertexAttribPointer(k, many, gl.FLOAT, false, EACH * 4, from);
     }
-    return { program: makeProgram(gl, V, F), shape, buffer };
+    return { program: programSoon(gl, V, F), shape, buffer };
   }
 }

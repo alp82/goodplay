@@ -4,18 +4,25 @@ export interface Program {
   at: (value: string) => WebGLUniformLocation | null;
 }
 
-export function makeProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string): Program {
+/** Hands the texts over and asks nothing, so the browser can build it on the side. */
+function begin(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram {
   const own = gl.createProgram();
   for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(kind);
     if (!shader) throw new Error("No shader");
     gl.shaderSource(shader, text);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "shader");
     gl.attachShader(own, shader);
   }
   gl.linkProgram(own);
-  if (!gl.getProgramParameter(own, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(own) ?? "program");
+  return own;
+}
+/** Waits until it is built, and says what is wrong with it. */
+function read(gl: WebGL2RenderingContext, own: WebGLProgram): Program {
+  if (!gl.getProgramParameter(own, gl.LINK_STATUS)) {
+    const wrong = (gl.getAttachedShaders(own) ?? []).map((shader) => gl.getShaderInfoLog(shader));
+    throw new Error([gl.getProgramInfoLog(own), ...wrong].filter(Boolean).join("\n") || "program");
+  }
   const places = new Map<string, WebGLUniformLocation | null>();
   const many = gl.getProgramParameter(own, gl.ACTIVE_UNIFORMS) as number;
   for (let k = 0; k < many; k += 1) {
@@ -23,6 +30,18 @@ export function makeProgram(gl: WebGL2RenderingContext, vertex: string, fragment
     if (name) places.set(name, gl.getUniformLocation(own, name));
   }
   return { own, at: (value) => places.get(value) ?? null };
+}
+export const makeProgram = (gl: WebGL2RenderingContext, vertex: string, fragment: string): Program => read(gl, begin(gl, vertex, fragment));
+
+/** For what comes while the planet is already seen: gives the program once it is built, and null until then, so that no picture waits for it. */
+export function programSoon(gl: WebGL2RenderingContext, vertex: string, fragment: string): () => Program | null {
+  const own = begin(gl, vertex, fragment);
+  const sideways = gl.getExtension("KHR_parallel_shader_compile");
+  let done: Program | null = null;
+  return () => {
+    if (!done && (!sideways || gl.getProgramParameter(own, sideways.COMPLETION_STATUS_KHR))) done = read(gl, own);
+    return done;
+  };
 }
 
 /** A kind of thing that is drawn many times at once. */

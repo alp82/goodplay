@@ -1,7 +1,7 @@
 import type { Sight } from "../../moments.ts";
 import type { Pass } from "../../paint/glass.ts";
 import type { Color } from "../../paint/looks.ts";
-import { makeProgram, type Program } from "../../paint/programs.ts";
+import { type Program, programSoon } from "../../paint/programs.ts";
 import type { Hit } from "../../play.ts";
 import { smooth } from "../../play.ts";
 import { INKS } from "../colors.ts";
@@ -35,7 +35,7 @@ export class Glint implements Pass {
   #t = PASSES;
   #box: Hit = { game: -1, x: 0, y: 0, w: 0 };
   #ink: Color = [1, 1, 1];
-  #made: { program: Program; shape: WebGLVertexArrayObject } | null = null;
+  #made: { program: () => Program | null; shape: WebGLVertexArrayObject } | null = null;
 
   tick({ meant, z, since, word }: Sight): void {
     const hit = z > FROM ? meant : null;
@@ -49,7 +49,10 @@ export class Glint implements Pass {
   }
 
   draw(gl: WebGL2RenderingContext, { wide, tall, ratio }: Parameters<Pass["draw"]>[1]): void {
-    const { program: { own, at }, shape } = (this.#made ??= { program: makeProgram(gl, V, F), shape: gl.createVertexArray() });
+    const { program, shape } = (this.#made ??= { program: programSoon(gl, V, F), shape: gl.createVertexArray() });
+    const built = program();
+    if (!built) return;
+    const { own, at } = built;
     if (!this.isSeen) return;
     const { x, y, w, turn = 0 } = this.#box;
     const u = this.#t / PASSES;
