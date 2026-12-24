@@ -81,7 +81,6 @@ export interface Group<T> {
   uy: number;
   /** From 0 to 1, how near the one that is pulled at is to coming off. */
   strain: number;
-  flare: number;
 }
 /** What a hand holds: one moon, or all that are one. */
 export interface Held<T> {

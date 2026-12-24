@@ -117,6 +117,6 @@ export class Worlds {
     // An even number of columns has its middle between two of them.
     const half = isFew && Math.ceil(games.length / rows) % 2 === 0 ? 0.5 : 0;
     const grid = this.#soft.grid({ games, isFew, rows, at: wall.wheel.at + sway * 0.5 + half, w: coverOf(wall, full) * by * clamp(group.e, 0.3, 1.2), alpha: wall.shown(now), isShut: this.#play.secrets.shutter(list.map(({ word }) => word)) });
-    return { ...place({ x: group.x, y: group.y, r: full * group.e }), bend: [group.q1, group.q2, group.lx * by, group.ly * by], grid, alpha: smooth(0.03, 0.25, group.e), flare: group.flare * 0.8 };
+    return { ...place({ x: group.x, y: group.y, r: full * group.e }), bend: [group.q1, group.q2, group.lx * by, group.ly * by], grid, alpha: smooth(0.03, 0.25, group.e) };
   }
 }

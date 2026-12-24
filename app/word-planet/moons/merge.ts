@@ -141,7 +141,7 @@ export class Merge<T> implements Field<T> {
     const bodies = list.flatMap((own) => this.body(own) ?? []);
     if (bodies.length < 2 || (bodies[0]!.group !== null && bodies.every(({ group }) => group === bodies[0]!.group))) return;
     const group = this.#one(bodies);
-    [group.e, group.ve, group.flare, group.age] = [1, 0, 0, 1];
+    [group.e, group.ve, group.age] = [1, 0, 1];
     this.#place(group, 1);
   }
   /** Shows once that two could become one. */
@@ -160,7 +160,7 @@ export class Merge<T> implements Field<T> {
     const all = list.reduce((sum, { mass }) => sum + mass, 0);
     const heavy = (key: "vx" | "vy") => (0.5 * list.reduce((sum, body) => sum + body[key] * body.mass, 0)) / all;
     const count = this.#count(list.map(({ own }) => own));
-    const group: Group<T> = { list, x, y, vx: heavy("vx"), vy: heavy("vy"), rest: { x, y }, e: old.size > 0 ? 0.25 : 0, ve: 0, age: 0, size: sizeOfMany(count ?? 60), count, turn: 0, vt: 0, q1: 0, q2: 0, p1: 0, p2: 0, lx: 0, ly: 0, ux: 0, uy: 0, strain: 0, flare: 1 };
+    const group: Group<T> = { list, x, y, vx: heavy("vx"), vy: heavy("vy"), rest: { x, y }, e: old.size > 0 ? 0.25 : 0, ve: 0, age: 0, size: sizeOfMany(count ?? 60), count, turn: 0, vt: 0, q1: 0, q2: 0, p1: 0, p2: 0, lx: 0, ly: 0, ux: 0, uy: 0, strain: 0 };
     for (const body of list) body.group = group;
     for (const pair of this.pairs) if (list.includes(pair.a) && list.includes(pair.b)) [pair.isFalling, pair.isShy, pair.tease] = [false, false, 0];
     this.groups.push(group);
@@ -253,7 +253,6 @@ export class Merge<T> implements Field<T> {
     const { held } = this;
     const wasOne = held?.group;
     const group = this.#one([a, b]);
-    group.flare = 0.55 + 0.45 * fast;
     [group.x, group.y] = [at.x, at.y];
     this.waves.push({ ...at, age: 0, much: 0.55 + 0.45 * fast, r });
     if (this.waves.length > 2) this.waves.shift();
@@ -298,7 +297,7 @@ export class Merge<T> implements Field<T> {
     }
     for (const group of this.groups) {
       Object.assign(group, hand && held.group === group ? hand : group.rest);
-      [group.turn, group.flare, group.age] = [0, 0, group.age + since / 1000];
+      [group.turn, group.age] = [0, group.age + since / 1000];
       group.e += (1 - group.e) * slow;
       this.#place(group, 1);
     }
@@ -355,7 +354,6 @@ export class Merge<T> implements Field<T> {
     const wants = group.age < 0.07 ? 0 : 1 - 0.86 * clamp(group.strain, 0, 1);
     group.ve += (118 * (wants - group.e) - 2 * 0.5 * 10.9 * group.ve) * h;
     group.e = Math.max(0, group.e + group.ve * h);
-    group.flare *= Math.exp(-3.4 * h);
     wobble(group, before, r * group.size, h);
     return false;
   }

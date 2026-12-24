@@ -52,10 +52,11 @@ const SHARED = `
     vec3 body = vec3(.062, .046, .085) + T * (.10 + .22 * light);
     if (coreHow.x >= 0.) { vec4 g = cover(int(coreHow.x), plane, px, py); body = mix(body, g.rgb / max(g.a, .001) * (.56 + .66 * light), g.a); }
     float edge1 = pow(ct, 14.), night = .34 * (1. - smoothstep(0., .5, light)) + .1 * edge1;
-    body = body * (1. - night) + T * edge1 * (.3 + .6 * light);
-    float ring = exp(-pow((cd + 1.2) / 1.3, 2.)) + .4 * exp(cd / (.05 * core.z));
+    body = body * (1. - night) + T * edge1 * (.18 + .36 * light);
+    // At rest only a thin line says where it ends.
+    float ring = .5 * exp(-pow((cd + .9) / .8, 2.)) + .06 * exp(cd / (.05 * core.z));
     body += mix(T * 1.15, vec3(1.), .4) * ring * (.35 + .8 * coreHow.z) ;
-    body += (T * .55 + .45) * (coreHow.w * (.25 + .75 * ct * ct) * .85 + crest * .5);
+    body += (T * .55 + .45) * crest * .16;
     c = c * (1. - inside) + vec4(body, 1.) * inside;
   }`;
 
@@ -66,7 +67,7 @@ uniform float ratio; uniform float time; uniform float whole;
 uniform int many; uniform vec4 ball[${MOST}]; uniform vec4 tint[${MOST}]; uniform vec4 warp[${MOST}]; uniform vec4 how[${MOST}]; uniform vec4 pull[${MOST}]; uniform float link[${MOST * MOST}];
 uniform vec4 grid[${SLOTS}]; // columns rolled, across, down, first column
 uniform vec2 more[${SLOTS}]; // width of a cover, by how much its rows are moved
-uniform vec4 core; uniform vec4 coreWarp; uniform vec4 coreHow; // covers, alpha, seam, flare
+uniform vec4 core; uniform vec4 coreWarp; uniform vec3 coreHow; // covers, alpha, seam
 uniform vec4 ripple[2]; uniform vec2 rippleLong;
 uniform sampler2D table; uniform sampler2DArray small; uniform sampler2DArray middle; uniform sampler2DArray sharp; uniform sampler2DArray large;
 const vec3 SUN = vec3(-.4892, -.7222, .4889);
@@ -109,7 +110,7 @@ void main() {
   float z = sqrt(max(0., 1. - dot(u, u))), day = max(dot(vec3(u, z), SUN), 0.);
   // Its ground and the light around it.
   float out1 = max(D, 0.) / r; vec2 up = normalize(u + .001);
-  vec4 sky = vec4(T * (.36 + .3 * hover + 1.1 * drawn + .35 * coreHow.w) * exp(-out1 * 9.) * (.55 + .45 * dot(up, vec2(-.4, -.9)) + .8 * drawn), .25 * exp(-out1 * 14.));
+  vec4 sky = vec4(T * (.36 + .3 * hover + 1.1 * drawn) * exp(-out1 * 9.) * (.55 + .45 * dot(up, vec2(-.4, -.9)) + .8 * drawn), .25 * exp(-out1 * 14.));
   vec4 c = sky * (1. - on);
   if (on > 0.) {
     vec3 body = vec3(.062, .046, .085) + T * (.07 + .17 * day);
@@ -118,24 +119,22 @@ void main() {
     plane += warp[own].zw * (1. - t * t);
     vec2 px = dFdx(plane), py = dFdy(plane); float most = 2.5 / max(z, .12) / ratio; px = clamp(px, -most, most); py = clamp(py, -most, most);
     // Where two flow together there is only light.
-    float wave = sin(dot(p, vec2(.031, .047)) + time * 1.7) + sin(dot(p, vec2(-.043, .026)) - time * 1.3 + 1.7 * sin(p.y * .021 + time));
-    float off = abs(next - least + wave * .028 * r), seam = tied * exp(-off / (.085 * r)), clear = 1. - smoothstep(.10, .7, tied * exp(-off / (.13 * r)));
+    float off = abs(next - least), seam = tied * exp(-off / (.085 * r)), clear = 1. - smoothstep(.10, .7, tied * exp(-off / (.13 * r)));
     if (how[own].x >= 0. && clear > 0.) {
       vec4 g = cover(int(how[own].x), plane, px, py);
       vec3 q = g.rgb / max(g.a, .001); float grey = dot(q, vec3(.3, .55, .15)); q = mix(mix(vec3(grey), T * (grey * 1.5 + .08), .6), q, how[own].z);
       q *= (.5 + .66 * mix(day, .75, how[own].w * .7)) * how[own].y;
       body = mix(body, q, g.a * clear);
     }
-    float flow = .5 + .5 * sin(off / r * 34. + wave * 1.6 - time * 6.);
-    body += (T * 1.15 * seam + vec3(.75, .72, .8) * pow(seam, 5.)) * (.7 + .3 * flow) * (1. - .55 * coreHow.y * step(1., core.z));
+    body += (T * .52 * seam + vec3(.24, .23, .26) * pow(seam, 10.)) * (1. - .55 * coreHow.y * step(1., core.z));
     // What lies before the covers: the light at its edge and its night side.
     float edge1 = pow(t, 14.), line = smoothstep(1.7, .4, abs(D + .8));
     float night = .42 * (1. - how[own].w) * (1. - smoothstep(0., .55, day)) + .1 * edge1;
     body = body * (1. - night) + T * edge1 * (.25 + .5 * day + 1.3 * drawn);
     body += mix(T, vec3(1.), .55) * line * (.5 + .5 * day + .4 * hover + drawn);
-    body += (T * .8 + .2) * crest * .55;
+    body += (T * .8 + .2) * crest * .2;
     // The world that they share lies on them: its shadow and its light.
-    if (core.z > 1.) { float q = max(cd, 0.) / r; body *= 1. - .62 * coreHow.y * exp(-q * 5.); body += (T * .9 + .1) * coreHow.y * (.5 * coreHow.z + coreHow.w) * exp(-q * 13.); }
+    if (core.z > 1.) { float q = max(cd, 0.) / r; body *= 1. - .62 * coreHow.y * exp(-q * 5.); body += (T * .9 + .1) * coreHow.y * .1 * coreHow.z * exp(-q * 13.); }
     c += vec4(body, 1.) * on;
   }${SHARED}
   color = c * alpha * whole;

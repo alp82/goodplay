@@ -25,7 +25,6 @@ export interface Core {
   bend: readonly [q1: number, q2: number, lx: number, ly: number];
   grid: number;
   alpha: number;
-  flare: number;
 }
 export interface Ripple {
   x: number;
@@ -188,13 +187,13 @@ export class SoftPainter implements Pass {
     for (const [k, { x, y, far, much }] of ripples.slice(0, 2).entries()) ripple.set([x, y, far, much], k * 4);
     gl.uniform4fv(at("ripple"), ripple);
     gl.uniform2f(at("rippleLong"), ripples[0]?.long ?? 1, ripples[1]?.long ?? 1);
-    const { x, y, r, bend, grid, alpha, flare } = core ?? NO_CORE;
+    const { x, y, r, bend, grid, alpha } = core ?? NO_CORE;
     gl.uniform4f(at("core"), x, y, r, 0);
     gl.uniform4fv(at("coreWarp"), bend);
-    gl.uniform4f(at("coreHow"), grid, alpha, core ? 1 : 0, flare);
+    gl.uniform3f(at("coreHow"), grid, alpha, core ? 1 : 0);
   }
 }
-const NO_CORE: Core = { x: 0, y: 0, r: 0, bend: [0, 0, 0, 0], grid: -1, alpha: 0, flare: 0 };
+const NO_CORE: Core = { x: 0, y: 0, r: 0, bend: [0, 0, 0, 0], grid: -1, alpha: 0 };
 const four = () => new Float32Array(MOST * 4);
 
 /** Which game lies in this column and row, or null. Row 0 is the middle one, and two rows more go on above and below. */
