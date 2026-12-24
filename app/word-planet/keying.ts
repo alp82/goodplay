@@ -82,7 +82,7 @@ export class Keying {
     if (sky.opened.hasHand || to > 7.5) {
       // Whoever comes from the mouse first sees what is lit.
       if (wasOn && this.lit) heard.onGame(this.lit);
-    } else if (to > 4.4) approach.visit(round.center, now);
+    } else if (to > 4.4) approach.visit(round.goal, now);
     else approach.asks(1, false, null, now);
   }
 

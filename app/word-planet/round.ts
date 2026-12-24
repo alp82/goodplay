@@ -184,6 +184,10 @@ export class Round extends Places {
   get held(): number | null {
     return this.#hold?.k ?? null;
   }
+  /** The word that will be at the top once everything stands. Whoever is quick means that one, and not the one that is on its way out. */
+  get goal(): number {
+    return this.held ?? this.wrap(Math.round(this.wheel.rest));
+  }
   get isHolding(): boolean {
     return this.#hold !== null;
   }

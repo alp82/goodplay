@@ -1,8 +1,9 @@
 import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
-// Who leaves the planet gives the graphics card back at once, and Firefox tells.
-test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/));
+// Firefox tells of three things that are meant: who leaves the planet gives the graphics card back at once, covers fill
+// their room on it one by one, and a cover on its way to a page that somebody has left is given up.
+test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler/));
 
 const sky = (page: Page) => page.getByRole("application", { name: "All words" });
 /** The word that is open, where the sentence would begin. */
@@ -50,6 +51,17 @@ journey("another word takes the place of the one before, and Escape leads out st
   await press(page, "ArrowRight");
   expect(await openWord(page)).not.toBe("farming");
   await expect(page).not.toHaveURL(/farming/);
+});
+
+journey("whoever turns to the next word and goes nearer in one go gets the next word", ["feel"], async ({ page }) => {
+  await open(page, "/feel/farming");
+  await press(page, "Escape");
+  await expect(waits(page)).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowUp");
+  await expect(waits(page)).toHaveCount(1);
+  await still(page);
+  await expect(waits(page)).not.toHaveText("farming");
 });
 
 journey("the die leads out of an open word and on to another one", ["feel"], async ({ page }) => {

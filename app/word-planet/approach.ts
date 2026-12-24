@@ -73,7 +73,7 @@ export class Approach {
   }
   #pointed(at: Point | null): number {
     const round = this.#round;
-    if (!at || this.zoom.to > OPEN || round.isOnOpen(at)) return round.center;
+    if (!at || this.zoom.to > OPEN || round.isOnOpen(at)) return round.goal;
     if (this.#aimed && Math.hypot(at.x - this.#aimed.point.x, at.y - this.#aimed.point.y) < SAME) return this.#aimed.k;
     const below = round.under(at);
     return below?.what === "word" ? below.k : round.byTurn(at);
@@ -90,7 +90,7 @@ export class Approach {
     };
     if (!at) {
       if (zoom.at < 2) return whole();
-      const k = zoom.to < 4 && isIn ? round.first(round.blocks[round.landAt[round.center]!]!.land) : round.center;
+      const k = zoom.to < 4 && isIn ? round.first(round.blocks[round.landAt[round.goal]!]!.land) : round.goal;
       stands(k);
       return round.bring(k);
     }
@@ -181,7 +181,7 @@ export class Approach {
     if (this.#spin.isRunning) this.#stood.clear();
     else if (band !== this.#band || !round.isHolding) {
       this.#band = band;
-      if (by < 0 && zoom.at >= OPEN) round.bring(round.center);
+      if (by < 0 && zoom.at >= OPEN) round.bring(round.goal);
       else if (zoom.at > WHEELS - 0.1 && by > 0) round.bring(this.#pointed(at));
       else this.#hold(at, by > 0);
       this.#stood.clear();
@@ -213,7 +213,7 @@ export class Approach {
       if (this.#spin.isRunning) this.#stood.clear();
       // The wall becomes the tower of its own word again.
       else if (own && zoom.to < WALL) round.bringBack(own);
-      else if (zoom.to >= OPEN) round.bring(round.center);
+      else if (zoom.to >= OPEN) round.bring(round.goal);
       else this.#hold(at, false);
       this.#stood.delete(next);
       this.#jumped = null;

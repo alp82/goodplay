@@ -41,6 +41,8 @@ The first 12, measured on 23 December 2026 with 8,453 games. _Before_ is the sea
 | Odd ones | 30 | 76 | 76 | 69 | 69 |
 | **Games for somebody** | 32 | 82 | 82 | 72 | **72** |
 
+**A search for one word alone isn't measured here.** The site hangs its games in the order of [the planet of words](feel.md#the-games-of-a-word). On 24 December 2026 the 26 such questions of both halves were asked both ways, with the whole catalog. The mean grade of the first 12, from 0 to 3, was 2.4 both ways in the open half, and in the blind half 1.4 in the order of the search and 1.7 in that of the planet. The judges knew 7 of 12 games on the planet and 11 of 12 in the search.
+
 - **The blind column is the true one.** The open half gains more, because somebody looked at these sentences. Of the games that somebody sees, 24% don't fit in the open half and 33% in the blind one.
 - **No blind question names a year or a console**, so the blind column says nothing about those. Seven open ones do.
 - **Similar games and games for somebody showed no clear fault**, and nothing was changed there.
