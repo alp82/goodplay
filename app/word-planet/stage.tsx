@@ -75,7 +75,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   const canvas = useRef<HTMLCanvasElement>(null);
   const plate = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLImageElement>(null);
-  const showAll = useRef<HTMLButtonElement>(null);
+  const eye = useRef<HTMLButtonElement>(null);
   const [planet, setPlanet] = useState<WordPlanet | null>(null);
   const [shown, setShown] = useState<Told | null>(null);
   const [told, setTold] = useState("");
@@ -133,7 +133,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
     };
     const goes = () => own && keep(own);
     void import("./start.ts")
-      .then(({ startWords }) => startWords({ element, canvas: canvas.current!, plate: plate.current!, button: showAll.current!, file, map, bottom: measure(), ...beginning() }, page))
+      .then(({ startWords }) => startWords({ element, canvas: canvas.current!, plate: plate.current!, button: eye.current!, file, map, bottom: measure(), ...beginning() }, page))
       .then((started) => {
         if (!isHere) return started.leave();
         own = handle.current = started;
@@ -194,7 +194,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
         )}
       </div>
       {/* The planet says when it is there, where, and what it says. */}
-      <button type="button" className="show-all" ref={showAll} hidden />
+      <button type="button" className="spoiler-eye" ref={eye} hidden />
       <output className="visually-hidden">{told}</output>
     </div>
   );

@@ -10,7 +10,7 @@ import { ForMe } from "../taste/for-me";
 import { FoundGames } from "./found-games";
 import { Ideas } from "./ideas";
 import type { useChanges } from "./use-changes.ts";
-import { ShowAll } from "./veil";
+import { SpoilerEye } from "./veil";
 
 interface Props {
   /** The search that these games answer. A word that is open on the planet is one, too, and doesn't stand in the sentence. */
@@ -44,7 +44,7 @@ export function Answer({ answers, answer: { games, ideas, like, total, pageCount
     <>
       <div className={isTitled ? "title-line" : "visually-hidden"}>
         <h1>{title}</h1>
-        {veil && <ShowAll isAll={veil.isAll} onPress={onLift} />}
+        {veil && <SpoilerEye isAll={veil.isAll} onPress={onLift} />}
         {guesses && (
           <Link to={guessPath(side)} className="pill" data-stop="">
             <Icon name="cards" />

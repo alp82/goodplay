@@ -33,6 +33,8 @@ export interface Play {
   deep: number;
   isPhone: boolean;
   calm: boolean;
+  /** A cover that gives something away can be seen in this picture. */
+  hasSecret: boolean;
   /** Where a mouse is, or null for a finger. */
   pointer: Point | null;
   /** Without movement: the next picture fades in instead of flying there. */

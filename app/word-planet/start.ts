@@ -30,7 +30,7 @@ export interface Stand {
   element: HTMLElement;
   canvas: HTMLCanvasElement;
   plate: HTMLElement;
-  /** What shows all that is hidden. */
+  /** What shows all spoilers. */
   button: HTMLButtonElement;
   /** The file with the games of each word, and the map of all games that its covers come from. */
   file: string;
@@ -99,10 +99,13 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
   glass.hiding = veil;
   const play: Play = {
     book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
-    calm, pointer: null,
+    calm, hasSecret: false, pointer: null,
     put(game, x, y, w, look) {
       glass.put(game, x, y, w, look);
-      if ((look?.alpha ?? 1) > 0.5) hits.push({ game, x, y, w, turn: look?.turn ?? 0, secret: look?.secret ?? 0 });
+      if ((look?.alpha ?? 1) <= 0.5) return;
+      const secret = look?.secret ?? 0;
+      hits.push({ game, x, y, w, turn: look?.turn ?? 0, secret });
+      play.hasSecret ||= secret > 0 && x > 0 && x < play.wide && y > 0 && y < play.tall;
     },
     label: (name) => moments.isWatched && name.seen > 0.05 && void labels.push(name),
     hit: (point) => hitAt(hits, point),
@@ -133,7 +136,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     frame = requestAnimationFrame(step);
     const since = Math.min(STEP, Math.max(0, now - last));
     last = now;
-    [hits, labels] = [[], []];
+    [hits, labels, play.hasSecret] = [[], [], false];
     veil.tick(now, since, play);
     glass.begin(now);
     scene.draw(now, since);

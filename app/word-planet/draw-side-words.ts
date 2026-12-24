@@ -77,7 +77,8 @@ export class SideWords {
   /** The words whose games fill the sky, on the ground before them, the last one at the bottom. */
   foot(words: Word[]): (Line & { word: Word })[] {
     const { play, scale: s } = this.#side;
-    const room = 262 * s;
+    // The eye beside the die needs some of it.
+    const room = (play.secrets.of(words) === 0 ? 262 : 206) * s;
     const lines = words.length > 1 ? words.map((word) => ({ word, text: word.text })) : words.flatMap((word) => broken(play, word.text, FOOT * s, room).map((text) => ({ word, text })));
     const most = ([FOOT, 32, 25][lines.length - 1] ?? 20) * s;
     const size = Math.min(...lines.map(({ text }) => this.#side.fit(text, room, most)));
@@ -210,7 +211,7 @@ export class SideWords {
     // All its lines go together, before they come to the name of the group.
     const first = lines[0]!.y;
     const under = v < 0.6 ? side.air(first, 6) : mix(side.air(first, 6), smooth(ceil + 30, ceil + 52, first), smooth(0.6, 1, v) * (1 - full));
-    const over = 1 - (1 - full) * smooth(0.5, 1, side.u) * smooth(play.tall - 92, play.tall - 62, lines.at(-1)!.y);
+    const over = 1 - (1 - full) * smooth(0.5, 1, side.u) * smooth(play.tall - 108, play.tall - 78, lines.at(-1)!.y);
     const near = smooth(0.75, 0.15, Math.abs(side.near(own - side.wrap(side.wheel.at))));
     const isLit = side.isLit(own);
     const rest = isLit ? 1 : mix(side.cells[own]!.size >= 19 ? 0.94 : 0.8, mix(0.74, 1, near), v);
@@ -307,9 +308,5 @@ export class SideWords {
     if (!this.#place(own, side.inColumns(side.along(side.eye)))) return { ...side.spotAt(side.turnOf(own), -40), turn: 0, size: 12 };
     const [first, last] = [this.#lines[0]!, this.#lines[this.#word.many - 1]!];
     return { x: (first.x + last.x) / 2, y: (first.y + last.y) / 2, turn: this.#word.turn, size: Math.max(8, first.size) };
-  }
-  /** Its last line, for a sign that stands behind it. */
-  endOf(k: number): Line | null {
-    return this.#place(this.#side.wrap(k), 0) ? this.#lines[this.#word.many - 1]! : null;
   }
 }
