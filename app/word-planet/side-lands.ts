@@ -27,7 +27,7 @@ export function laySide(round: Round): Laid & { firsts: number[] } {
     const y = layLines(cells, linesOf(round, own, best, sizeOf), span);
     const long = Math.max(y, TITLE + DOWN) + 24;
     // The others come out from between them.
-    for (const [j, k] of own.entries()) cells[k] ??= { deep: 0, size: 0, middle: span + TITLE + ((j + 0.5) / own.length) * (long - TITLE - 24) };
+    for (const [j, k] of own.entries()) cells[k] ??= { deep: 0, size: 0, half: 0, wide: 0, middle: span + TITLE + ((j + 0.5) / own.length) * (long - TITLE - 24) };
     [block.start, block.long] = [span, long];
     span += long;
     block.lots = lotsOf(round, block, best);
@@ -72,7 +72,7 @@ function layLines(cells: Column[], lines: Written[][], at: number): number {
     const high = Math.max(...line.map(({ size }) => size)) * 1.52;
     let deep = 0;
     for (const { k, wide, size } of line.toReversed()) {
-      cells[k] = { middle: at + y + high / 2, deep, size };
+      cells[k] = { middle: at + y + high / 2, deep, size, half: 0, wide: 0 };
       deep += wide + GAP;
     }
     y += high;

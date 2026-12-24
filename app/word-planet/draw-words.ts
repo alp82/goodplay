@@ -1,3 +1,4 @@
+import { COLUMN } from "./columns.ts";
 import { partOf } from "./draw-lots.ts";
 import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { Color } from "./paint/looks.ts";
@@ -32,6 +33,24 @@ export const colorOf = (place: Place): Color => colors.get(place) ?? WHITE;
 /** Smaller letters than this can't be read in a column. */
 const LEAST = 8.4;
 
+/** So far the die keeps the words of a column away, and the line on the planet's lower edge, in pixels. */
+const [BY_DIE, BY_LINE] = [84, 14];
+/** Columns come together so much at most where the planet makes room for its moons. The words that still find none there are the least known. */
+const TIGHTEST = 0.78;
+
+/** How long columns are where they stand, against how they were laid out. */
+function tightness({ look: { y, r, s }, play: { tall }, high }: Round, scale: number): number {
+  return clamp((tall - BY_DIE * s - (y - r)) / (COLUMN * high * scale), TIGHTEST, 1);
+}
+/** How much of a word of a column there is above the line and beside the die. */
+function above({ look: { s }, play: { wide, tall }, v }: Round, { x, y, turn }: Spot, { half, size }: { half: number; size: number }): number {
+  if (v === 1) return 1;
+  const [across, low] = [Math.abs(Math.cos(turn)) * half, y + Math.abs(Math.sin(turn)) * half + size * 0.5];
+  const byDie = smooth(across + 60 * s, across + 38 * s, Math.abs(x - wide / 2));
+  const edge = tall - (BY_LINE + (BY_DIE - BY_LINE) * byDie) * s;
+  return 1 - (1 - v) * smooth(edge - size * 0.4, edge, low);
+}
+
 /** How much larger the words of a column are than they were laid out, and how much lower they stand to leave room for the name of their group, which shrinks less. */
 function columnScale({ look: { long, s }, span }: Round): { scale: number; lower: number } {
   const scale = Math.min(long / span, 1.18 * s);
@@ -49,8 +68,13 @@ export function placeWord(round: Round, own: number, eye: number): WordPlace {
   }
   const { scale, lower } = columnScale(round);
   const cell = round.cells[own]!;
-  const middle = round.inColumns(cell.middle);
-  [out.deep, out.size, out.seen, out.own] = [cell.deep * scale + lower, cell.size * scale, 1, cell.size * scale];
+  const tight = tightness(round, scale);
+  const smaller = scale * (0.5 + 0.5 * tight);
+  const size = cell.size * smaller;
+  [out.deep, out.size, out.seen, out.own] = [cell.deep * scale * tight + lower, size, 1, size];
+  // Words of a column begin below each other, whatever size they have.
+  const half = (cell.wide * smaller * r * round.span) / ((r - out.deep) * long);
+  const middle = round.inColumns(cell.middle - cell.half + half);
   if (v > 0) toWheels(round, own, middle);
   else out.turn = (round.near(middle - round.unit(round.wheel.at)) * (long / n)) / r;
   if (u < 1) {
@@ -143,13 +167,15 @@ function drawWord(round: Round, own: number, { eye, slow, alpha, crowd }: { eye:
   if (!isInSight(play, spot, big, s)) return;
   const word = round.words[own]!;
   const half = play.glass.measure(word.text, big) / 2;
+  const there = seen * above(round, spot, { half, size: big });
+  if (there < 0.02) return;
   // On the way they cross each other and both wheels. Whoever is closer to the pointer goes in front.
-  const free = crowd ? crowd.yields(turn * (r - deep), deep, { half, size: big, seen }) : 1;
-  const shown = seen * free * (v === 0 ? smooth(LEAST, 9.4, inColumn) : 1) * Math.max(loudness(round, own), g, isLit ? 1 : 0) * quiet(round, own);
+  const free = crowd ? crowd.yields(turn * (r - deep), deep, { half, size: big, seen: there }) : 1;
+  const shown = there * free * (v === 0 ? smooth(LEAST, 9.4, inColumn) : 1) * Math.max(loudness(round, own), g, isLit ? 1 : 0) * quiet(round, own);
   const color = colorOf(word.area);
   const tint = isLit ? color : g > 0.02 && round.look.row < 0.5 ? mixed(color, g) : WHITE;
   play.glass.say(word.text, spot.x, spot.y, big, { turn: spot.turn, bend: 1 / (r - deep), alpha: alpha * shown, color: tint, blur: round.moved });
-  if (size >= 9 && seen > 0.6) round.told.push({ k: own, turn, deep, half, high: big * 0.5 });
+  if (size >= 9 && there > 0.6) round.told.push({ k: own, turn, deep, half, high: big * 0.5 });
 }
 
 const isInSight = ({ wide, deep }: Play, { x, y }: Spot, size: number, s: number) => y <= deep + size && y >= -size && x >= -260 * s && x <= wide + 260 * s;

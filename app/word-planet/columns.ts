@@ -9,6 +9,9 @@ export interface Column {
   size: number;
   /** Where its middle is along the edge. */
   middle: number;
+  /** Half of how long it is there, and half of how wide it is written. On a phone each stands on its middle, and both are 0. */
+  half: number;
+  wide: number;
 }
 /** A group with its columns, and the covers that stand on its edge: which word's best one lies where. */
 export interface Block {
@@ -33,6 +36,8 @@ export interface OnFace {
 }
 /** How wide a cover is on the edge of a group. */
 export const LOT = 82;
+/** How long a column may be in a window that isn't high. */
+export const COLUMN = 650;
 /** So few games of a group are on its face at most. The ones behind them say little about it. */
 const FACE_RANKS = 15;
 
@@ -63,7 +68,7 @@ export function layColumns(round: Round): Laid {
     const own = Array.from({ length: to - from }, (_, k) => from + k).toSorted((a, b) => known[b]! - known[a]!);
     const least = play.glass.measure(name, 38 * big);
     const size = (k: number) => sizes[tiers.findIndex((tier) => known[k]! >= tier) + (known[k]! >= tiers.at(-1)! ? 0 : 4)]!;
-    const long = layBlock(round, own, { at: span, least, size, row: 1.34 + 0.2 * (tallness - 1), top: 82 * big, room: 650 * tallness }, cells);
+    const long = layBlock(round, own, { at: span, least, size, row: 1.34 + 0.2 * (tallness - 1), top: 82 * big, room: COLUMN * tallness }, cells);
     [block.start, block.long] = [span, long];
     span += long;
     block.lots = lotsOf(round, block, own);
@@ -96,7 +101,7 @@ function layBlock(round: Round, own: number[], { at, least, size, row, top, room
     const sum = wide.reduce((a, b) => a + b, 0) + gap * (cols - 1);
     const long = Math.max(sum, least) + 62;
     const lefts = wide.map((_, col) => at + (long - Math.max(sum, least)) / 2 + wide.slice(0, col).reduce((a, b) => a + b + gap, 0));
-    for (const { k, col, deep: down, w } of places) cells[k] = { deep: down, size: size(k), middle: lefts[col]! + w / 2 };
+    for (const { k, col, deep: down, w } of places) cells[k] = { deep: down, size: size(k), middle: lefts[col]! + w / 2, half: w / 2, wide: (w * (far - down)) / far / 2 };
     return long;
   }
 }
