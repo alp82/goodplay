@@ -88,6 +88,14 @@ class Device {
     return this.sync();
   }
   says = () => said(this.list.state.form);
+  /** An older version could forget the whole list. This is what it left in a browser that didn't reach the account any more. */
+  forgotLongAgo() {
+    const { link } = this.list.state;
+    if (link?.is !== "in") throw new Error("Not signed in.");
+    this.storage.removeItem("goodplay.taste");
+    this.storage.setItem("goodplay.account", JSON.stringify({ ...link, waiting: { forget: { changed: Date.now(), base: link.revision }, games: [], traits: [] } }));
+    for (const { list } of this.tabs) list.reread(null);
+  }
 }
 const said = (form: { games: { id: number; verdict: Verdict }[] }) => Object.fromEntries(form.games.map(({ id, verdict }) => [id, verdict]));
 const stored = async (account = me) => said(await readList(sql, account));
@@ -240,20 +248,17 @@ describe("a long list", () => {
     expect(await count()).toBe(3 * MOST_AT_ONCE);
   });
 
-  test("that was forgotten on another device meanwhile, or taken back here, ends the same on both", async () => {
+  test("that was forgotten here before, and got a new word since, ends the same on both", async () => {
     const [device, other] = [withGames(3 * MOST_AT_ONCE), new Device()];
     await device.signIn(me);
     await other.signIn(me);
     device.isOnline = false;
-    device.list.forget();
+    device.forgotLongAgo();
     await later();
-    device.list.undo();
     device.list.say(HADES, "no");
     device.isOnline = true;
     await settle(device, other);
-    expect(Object.keys(device.says())).toHaveLength(3 * MOST_AT_ONCE);
-    expect(other.says()).toEqual(device.says());
-    expect(await stored()).toEqual(device.says());
+    expect([device.says(), other.says(), await stored()]).toEqual([{ 2: "no" }, { 2: "no" }, { 2: "no" }]);
   });
 
   test("fits into what a browser sends for a page that is being closed", async () => {
@@ -425,18 +430,15 @@ describe("two devices", () => {
     expect(computer.says()).toMatchObject({ 2: "loved" });
   });
 
-  test("forgetting everything counts on both, also for what the other one says late, and can be taken back", async () => {
+  test("that everything was forgotten counts on both, also for what the other one says late", async () => {
     computer.isOnline = false;
     computer.list.say(HADES, "loved");
     await later();
-    phone.list.forget();
+    phone.forgotLongAgo();
     await phone.sync();
     computer.isOnline = true;
     await settle(computer, phone);
     expect([phone.says(), computer.says(), await stored()]).toEqual([{}, {}, {}]);
-    phone.list.undo();
-    await settle(phone, computer);
-    expect([phone.says(), computer.says()]).toEqual([{ 1: "loved" }, { 1: "loved" }]);
   });
 
   test("the list of a browser that comes later isn't meant by that", async () => {
@@ -444,7 +446,7 @@ describe("two devices", () => {
     tablet.list.say(HADES, "loved");
     tablet.list.say(TUNIC, "want");
     await later();
-    phone.list.forget();
+    phone.forgotLongAgo();
     await phone.sync();
     await tablet.signIn(me);
     await settle(tablet, phone);
@@ -452,7 +454,7 @@ describe("two devices", () => {
   });
 
   test("a word said after everything was forgotten stays", async () => {
-    phone.list.forget();
+    phone.forgotLongAgo();
     await settle(phone, computer);
     computer.list.say(TUNIC, "loved");
     await settle(computer, phone);
@@ -478,7 +480,7 @@ describe("two devices", () => {
       device.isOnline = random(3) > 0;
       const what = random(12);
       if (what === 0) device.list.undo();
-      else if (what === 1 && round % 20 === 1) device.list.forget();
+      else if (what === 1 && round % 20 === 1) device.forgotLongAgo();
       else device.list.say({ id: 1 + random(9), name: "x" }, verdicts[random(5)]!);
       if (random(2)) await device.sync();
     }
@@ -520,7 +522,7 @@ describe("two tabs at once", () => {
     const other = device.open();
     device.list.say(CELESTE, "loved");
     await device.signIn(me);
-    other.list.forget();
+    other.list.say(CELESTE, "no");
     await device.sync();
     device.account = null;
     device.list.leave("out");
@@ -640,7 +642,7 @@ describe("two accounts of one person that became one", () => {
     await other.sync();
     await later();
     device.isOnline = false;
-    device.list.forget();
+    device.forgotLongAgo();
     device.isOnline = true;
     await joinAccounts(sql, steam, me);
     device.account = me;

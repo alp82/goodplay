@@ -29,7 +29,7 @@ export function OwnRow() {
   const side = useSide();
   const [came, setCame] = useState<{ who: string; form: TasteForm | null } | null>(null);
   if (isHere && !came) setCame({ who: whoIs(list), form: list.form.games.filter(({ verdict }) => verdict === "loved").length < ENOUGH_LOVED ? null : list.form });
-  // Whoever leaves or wants to be forgotten takes their games along.
+  // Whoever leaves takes their games along.
   if (came && (!came.form || list.form.games.length === 0 || whoIs(list) !== came.who)) return null;
   return (
     <div className="own-row" data-server={!came || undefined} suppressHydrationWarning>

@@ -15,7 +15,7 @@ async function love(page: Page, count: number): Promise<void> {
   }
 }
 
-journey("three loved games, and there are games for somebody; forgotten, and taken back", ["for-you", "game"], async ({ page }) => {
+journey("three loved games, there are games for somebody, and each word can be taken back", ["for-you", "game"], async ({ page }) => {
   await open(page, "/for-you");
   await expect(page.getByRole("button", { name: "Games for you" })).toBeDisabled();
   await love(page, 3);
@@ -26,14 +26,11 @@ journey("three loved games, and there are games for somebody; forgotten, and tak
   await page.getByRole("navigation", { name: "What to show" }).getByRole("link", { name: /Your games/ }).click();
   await expect(covers(page)).toHaveCount(3);
 
-  await page.getByRole("button", { name: "Forget everything" }).click();
-  await page.getByRole("button", { name: "Keep" }).click();
-  await expect(covers(page)).toHaveCount(3);
-  await page.getByRole("button", { name: "Forget everything" }).click();
-  await page.getByRole("button", { name: "Forget", exact: true }).click();
-  await shows(page, "What have you loved?");
-  await expect(note(page)).toContainText("Everything is forgotten");
-  expect(await taste(page)).toEqual([]);
+  await page.keyboard.press("Tab");
+  await covers(page).first().locator(".tile").focus();
+  await page.keyboard.press("1");
+  await expect(note(page)).toContainText("Taken back");
+  await expect(covers(page)).toHaveCount(2);
   await page.locator(".taste-note").getByRole("button", { name: "Undo" }).click();
   await expect.poll(() => taste(page)).toHaveLength(3);
 });

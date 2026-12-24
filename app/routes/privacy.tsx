@@ -30,7 +30,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
       <section>
         <h2>Without an account</h2>
         <p>
-          What you say about games stays in your browser, until you forget it there or clear the browser's data. To find games
+          What you say about games stays in your browser, until you take it back or clear the browser's data. To find games
           for you, the page sends it to our server. The server forgets it with the answer.
         </p>
         <p>

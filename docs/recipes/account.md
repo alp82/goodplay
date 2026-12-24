@@ -15,7 +15,6 @@ Store what somebody said on purpose. Never store what you worked out about them,
 3. **Send it as changes**, one for each thing somebody did, through `core/taste/changes.ts` and `core/accounts/list.ts`. The later one counts. A question takes `MOST_AT_ONCE` of all kinds together, so it needs a place in `firstOf` too. *Done when* a test lets two devices change the same thing without knowing of each other, and both end the same.
 4. **Go through every way a list can end up somewhere else:**
    - two accounts become one: `joinLists` in `core/accounts/join.ts`
-   - "Forget everything", and its undo
    - what was taken back is gone after 90 days: `tidy.ts`
    - signing out empties the browser
    - deleting the account

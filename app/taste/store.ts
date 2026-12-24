@@ -25,7 +25,6 @@ export const followList = subscribe;
 export const sayOf = (game: { id: number; name: string }, verdict: Verdict | null) => ownList.say(game, verdict);
 /** A word that the page has wrong about them no longer counts. Once more, and their games decide again whether it is true. */
 export const turnWord = (word: { key: string; text: string }) => ownList.turn(word);
-export const forgetAll = () => ownList.forget();
 export const undo = () => ownList.undo();
 export const clearStep = () => ownList.clearStep();
 

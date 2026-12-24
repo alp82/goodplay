@@ -27,7 +27,11 @@ export interface TraitChange extends Change {
   leaning: Leaning | null;
 }
 export interface Changes {
-  /** Everything that somebody had said is forgotten. It comes before all other changes. */
+  /**
+   * Everything that somebody had said is forgotten. It comes before all other
+   * changes. No page says it any more, but a browser that hasn't been online
+   * since then may still have it waiting.
+   */
   forget: Change | null;
   games: GameChange[];
   traits: TraitChange[];
@@ -98,7 +102,6 @@ export function changesOf(form: TasteForm): Changes {
 
 /** Both, one after the other. The later word about a game or a trait takes the place of the earlier one. */
 export function addChanges(before: Changes, later: Changes): Changes {
-  if (later.forget) return later;
   return { forget: before.forget, games: lastOfEach([...before.games, ...later.games], ({ id }) => id), traits: lastOfEach([...before.traits, ...later.traits], ({ trait }) => trait) };
 }
 

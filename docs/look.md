@@ -189,7 +189,7 @@ What somebody says about games, and what GoodPlay learns from it. How it learns 
 - **The numbers 1 to 4 stand on the buttons only for the keyboard.** Beside a mouse "Loved it 1" reads as a count.
 - **On a phone every sign has its word below it**, on a game's page too. A heart, a check, a cross and a bookmark alone leave open what the check means.
 - **There is one strip for all covers**, and it goes to the one that somebody points at ([`layer.tsx`](../app/components/taste/layer.tsx)). It sticks to the lower edge of the window while a tall cover goes on below it.
-- **Every word can be taken back**, with "Undo" in the note at the lower edge, with Ctrl+Z, or by pressing it again. So nothing asks "are you sure" except "Forget everything", and that can be taken back as well.
+- **Every word can be taken back**, with "Undo" in the note at the lower edge, with Ctrl+Z, or by pressing it again. So nothing asks "are you sure".
 
 ### The start
 

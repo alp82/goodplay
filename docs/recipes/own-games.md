@@ -32,7 +32,6 @@ What somebody loves is theirs. The server works something out from it, answers, 
 | An error of the database held the games that were asked for, and went to the log | Log the error's name only | taste-pages |
 | One "not for me" pulled every similar game down | It counts as less sure than "loved it" | taste |
 | The wall changed while somebody was saying something about it | It stays until they press "Show new games" | By eye |
-| "Forget everything" couldn't be taken back | It can, like every step | taste-store |
 | What somebody typed to name a game stood in an address, like any other search | Ask with `askOnce("named", …)`, in the body | taste-pages |
 | One long list held up every page | It is worked out in a worker, and the queue has an end | busy |
 | One stranger took every place in the queue | Ask with `visitorOf(request)`, which says for which network it counts | crew, busy |

@@ -11,7 +11,6 @@ import { isByHand, watchTouch } from "../components/feel/flow";
 import { Icon } from "../components/icons";
 import { PageHead } from "../components/page-head";
 import { useSide } from "../components/side";
-import { Forget } from "../components/taste/forget";
 import { KnownBefore } from "../components/taste/known-before";
 import { OwnPortrait, Words } from "../components/taste/portrait";
 import { Start } from "../components/taste/start";
@@ -61,14 +60,11 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   const starts = rating ?? true;
   useEffect(watchTouch, []);
   const back = useWayBack();
-  const turn = (to: boolean) => {
+  const goOn = (to: boolean) => {
+    // The note about the last game has nothing to do with what comes now.
+    clearStep();
     setRating(to);
     scrollTo({ top: 0 });
-  };
-  /** The note about the last game has nothing to do with what comes now. After "forget" it stays, with its way back. */
-  const goOn = (to: boolean) => {
-    clearStep();
-    turn(to);
   };
 
   return (
@@ -93,11 +89,9 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
       ) : isArriving ? (
         <h1 className="headline">Getting your games …</h1>
       ) : starts ? (
-        <Start first={first} onward={back?.says ?? VIEWS.games} onDone={back?.go ?? (() => goOn(false))}>
-          {isHere && <Forget onForgotten={() => turn(true)} />}
-        </Start>
+        <Start first={first} onward={back?.says ?? VIEWS.games} onDone={back?.go ?? (() => goOn(false))} />
       ) : (
-        <Own form={form} platforms={platforms} onRate={() => goOn(true)} onForgotten={() => turn(true)} />
+        <Own form={form} platforms={platforms} onRate={() => goOn(true)} />
       )}
     </main>
   );
@@ -107,13 +101,12 @@ interface OwnProps {
   form: TasteForm;
   platforms: Route.ComponentProps["loaderData"]["platforms"];
   onRate: () => void;
-  onForgotten: () => void;
 }
 
 /** Further down than this, other games begin at their first row again. */
 const STILL_AT_THE_TOP = 200;
 
-function Own({ form, platforms, onRate, onForgotten }: OwnProps) {
+function Own({ form, platforms, onRate }: OwnProps) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const side = useSide();
@@ -171,7 +164,7 @@ function Own({ form, platforms, onRate, onForgotten }: OwnProps) {
         <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} missing={ENOUGH_LOVED - data.portrait.loved} onRate={onRate} onWiden={search ? () => go({ among: ANY_GAME, kind: null }) : undefined} />
       )}
       {view === "want" && (counts.want > 0 ? <SaidList form={form} verdict="want" /> : <EmptySpot><h2>Nothing saved yet</h2></EmptySpot>)}
-      {view === "rated" && <YourGames form={form} portrait={data?.portrait} onRate={onRate} onForgotten={onForgotten} />}
+      {view === "rated" && <YourGames form={form} portrait={data?.portrait} onRate={onRate} />}
       <div className="hang-anew" data-shown={(view === "games" && changed) || undefined} inert={!(view === "games" && changed)}>
         <button type="button" className="button" onClick={hangAnew} data-stop="">
           <Icon name="again" />
@@ -299,7 +292,7 @@ function OwnWall({ games, name, hungFor, first }: { games: OwnGame[]; name: stri
 }
 
 /** Everything that somebody has said, beside the words that came from it, to look through and to change. */
-function YourGames({ form, portrait, onRate, onForgotten }: { form: TasteForm; portrait: Portrait | undefined; onRate: () => void; onForgotten: () => void }) {
+function YourGames({ form, portrait, onRate }: { form: TasteForm; portrait: Portrait | undefined; onRate: () => void }) {
   return (
     <>
       <button type="button" className="pill rate-more" onClick={onRate} data-stop="">
@@ -310,7 +303,6 @@ function YourGames({ form, portrait, onRate, onForgotten }: { form: TasteForm; p
       <SaidList form={form} verdict="loved" />
       <SaidList form={form} verdict="fine" />
       <SaidList form={form} verdict="no" words={portrait?.against} />
-      <Forget onForgotten={onForgotten} />
     </>
   );
 }

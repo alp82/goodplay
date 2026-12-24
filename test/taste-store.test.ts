@@ -87,14 +87,4 @@ describe("taking it back", () => {
     expect(store.formNow().traits).toEqual({});
     expect(said(store.formNow())).toEqual([[7, "loved"]]);
   });
-
-  test("also brings back everything that was forgotten", () => {
-    store.sayOf(celeste, "loved");
-    const before = kept.get(KEY);
-    store.forgetAll();
-    // Not an empty list, but nothing at all.
-    expect(kept.has(KEY)).toBe(false);
-    store.undo();
-    expect(kept.get(KEY)).toBe(before);
-  });
 });

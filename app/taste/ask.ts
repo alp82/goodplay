@@ -23,7 +23,7 @@ function questionOf({ leant: _, ...form }: TasteForm, more: Record<string, unkno
 /** The last few answers, so that whoever comes back finds the page as they left it. */
 const known = new Map<string, unknown>();
 const MOST_KNOWN = 12;
-/** For somebody who wants everything forgotten. */
+/** For somebody who leaves. */
 export const forgetAnswers = () => known.clear();
 
 export interface Answered<T> {

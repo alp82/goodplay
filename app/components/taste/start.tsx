@@ -1,4 +1,4 @@
-import { type MouseEvent, type ReactNode, type Ref, type RefObject, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type MouseEvent, type Ref, type RefObject, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { GameCard } from "../../../core/catalog/search.ts";
 import { ENOUGH_LOVED, type Verdict, VERDICTS } from "../../../core/taste/verdicts.ts";
 import type { Portrait } from "../../taste/answers.server.ts";
@@ -49,7 +49,6 @@ interface StartProps {
   /** What the button says that leads on. */
   onward: string;
   onDone: () => void;
-  children?: ReactNode;
 }
 
 /**
@@ -57,7 +56,7 @@ interface StartProps {
  * Each answer brings the game that tells the most next, and what GoodPlay has
  * understood so far stands at the lower edge.
  */
-export function Start({ first, onward, onDone, children }: StartProps) {
+export function Start({ first, onward, onDone }: StartProps) {
   const isHere = useIsHere();
   const { form, verdicts, canUndo } = useTaste();
   const seats = useSyncExternalStore(followSeats, seatsNow, () => SEATS.wide);
@@ -168,7 +167,6 @@ export function Start({ first, onward, onDone, children }: StartProps) {
           The next games didn’t arrive. <button type="button" className="link" onClick={answer.again}>Try again</button>
         </p>
       )}
-      {children}
       <Dock ref={dock} loved={loved.map(({ id }) => id)} no={form.games.some(({ verdict }) => verdict === "no")} portrait={portrait ?? null} canUndo={canUndo} onNo={() => setQuestion("no")} onward={onward} onDone={onDone} />
     </div>
   );

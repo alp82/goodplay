@@ -94,10 +94,6 @@ export class OwnList {
     this.#step((form) => lean(form, word.key, isOut ? null : "either", this.#tick()), { says: isOut ? "Counts again" : "No longer counts", about: word.text });
   }
 
-  forget() {
-    this.#step(() => EMPTY_FORM, { says: "Everything is forgotten" }, true);
-  }
-
   /** Takes back the last step that still can be. What another device said about the same game since then stays. */
   undo() {
     const about = this.state.step?.about ?? null;
@@ -156,8 +152,8 @@ export class OwnList {
     const behind = clockIsBehind(Date.now(), now);
     const known = new Map(there.games.map(({ id, at }) => [id, at]));
     const all = changesOf(here);
-    // It has been decided here with the account's list at hand, so its revision is the base. An old "forget
-    // everything" says nothing about games that the account has never heard of.
+    // It has been decided here with the account's list at hand, so its revision is the base. That the
+    // account was once emptied says nothing about games that it has never heard of.
     const newer: Changes = {
       ...all,
       games: all.games.filter(({ id, at }) => (known.get(id) ?? 0) < at + behind).map((change) => ({ ...change, base: revision })),
@@ -215,11 +211,11 @@ export class OwnList {
 
   // Keeping it
 
-  #step(change: (form: TasteForm) => TasteForm, says: Says, forgets = false) {
+  #step(change: (form: TasteForm) => TasteForm, says: Says) {
     const now = this.#now();
     const form = change(now.form);
     this.#take(stepBetween(now.form, form));
-    this.#keep({ ...now, form, link: this.#noted(now, form, forgets) }, says);
+    this.#keep({ ...now, form, link: this.#noted(now, form) }, says);
   }
 
   #take(step: Taken) {
@@ -228,11 +224,9 @@ export class OwnList {
   }
 
   /** With an account, every step is also a change that it has to hear about. */
-  #noted({ form: before, link }: Pick<ListState, "form" | "link">, after: TasteForm, forgets = false): Link | null {
+  #noted({ form: before, link }: Pick<ListState, "form" | "link">, after: TasteForm): Link | null {
     if (link?.is !== "in") return link;
-    const [changed, base] = [this.#tick(), link.revision];
-    const changes = forgets ? { ...NO_CHANGES, forget: { changed, base } } : changesBetween(before, after, changed, base);
-    return { ...link, waiting: addChanges(link.waiting, changes) };
+    return { ...link, waiting: addChanges(link.waiting, changesBetween(before, after, this.#tick(), link.revision)) };
   }
 
   /** The time, and never the same one twice. */
@@ -280,8 +274,8 @@ const stateOf = ({ form, link }: Pick<ListState, "form" | "link">): ListState =>
 
 /**
  * Changes to a list that has become part of another one. Its revisions mean
- * nothing there, so only the time decides. "Forget everything" was said about
- * that list alone, and here it would take the other one along.
+ * nothing there, so only the time decides. That everything was forgotten was
+ * said about that list alone, and here it would take the other one along.
  */
 function inOtherList(changes: Changes): Changes {
   const base = 0;
