@@ -12,6 +12,8 @@ interface FieldProps {
   mix: Mix;
   /** Nothing is asked for yet, so the field is the largest thing on the page. */
   alone: boolean;
+  /** Something stands before it that could be the beginning. */
+  isSecond?: boolean;
   /** What to add, and what to call the words that are new to the page. The search may have changed since `mix`, so it says what changes and not what comes out. */
   onChange: (change: (mix: Mix) => Mix, labels?: Labels) => void;
   onBackspace: () => void;
@@ -27,7 +29,7 @@ type Suggestions = Awaited<ReturnType<typeof loader>> | null | undefined;
 const PAUSE = 90;
 
 /** The end of the sentence, where somebody can go on in their own words: a game, a feeling, or anything that a game can have. */
-export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
+export function Field({ mix, alone, isSecond = false, onChange, onBackspace }: FieldProps) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const field = useRef<HTMLLIElement>(null);
@@ -95,7 +97,7 @@ export function Field({ mix, alone, onChange, onBackspace }: FieldProps) {
         onKeyDown={press}
         onFocus={() => setOpen(true)}
         onBlur={leave}
-        placeholder={alone ? "A game, a feeling, a word" : "and …"}
+        placeholder={!alone ? "and …" : isSecond ? "or a game, a feeling, a word" : "A game, a feeling, a word"}
         aria-label={alone ? "A game you love, a feeling, or a word" : "Add a game, a feeling or a word"}
         aria-describedby={status}
         autoComplete="off"

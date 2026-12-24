@@ -47,9 +47,13 @@ export interface Opened {
   text: string;
   color: string;
 }
+/** One that could become the sentence, with the place on the planet that it comes from. */
+export interface Offer extends Opened {
+  from: Point & { size: number };
+}
 export interface Page extends Omit<Heard, "onGame" | "onOpen" | "onOffer"> {
   onOpen(words: Opened[]): void;
-  onOffer(words: Opened[]): void;
+  onOffer(words: Offer[]): void;
   onShow(game: Told | null): void;
   onGame(game: Told, hit: Hit): void;
 }
@@ -107,7 +111,7 @@ export async function startWords({ element, canvas, plate, file, map, place, at,
     },
     onGame: (hit) => void open(hit),
     onOpen: (words) => page.onOpen(words.map(openedOf)),
-    onOffer: (words) => page.onOffer(words.map(openedOf)),
+    onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, isStill });
   const stops = [hear(element, play, scene), feel(moments)];
   let [frame, last] = [0, performance.now()];

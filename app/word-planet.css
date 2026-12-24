@@ -114,38 +114,59 @@
   font-weight: 520;
   text-overflow: ellipsis;
 }
+.feel-line .field input:placeholder-shown {
+  text-overflow: ellipsis;
+}
 .feel-line .found {
   left: calc(var(--big) * -0.6);
 }
 
-/* What is open on the planet could stand in the sentence. */
+/* What is open on the planet could be the beginning of the sentence, so it waits there. Whoever types something else has the line for themselves. */
 
 .line-offered {
-  flex: none;
-  animation: offered 260ms var(--ease-out);
-}
-@keyframes offered {
-  from {
-    opacity: 0;
-    transform: translateX(14px);
-  }
+  flex: 0 1 auto;
+  min-width: 0;
 }
 .line-offered .line-grip {
   display: flex;
   align-items: center;
-  gap: 0.28em;
+  gap: 0.42em;
+  max-width: 100%;
   min-height: 46px;
-  color: #cfc5dc;
+  /* As large as all of it fits. */
+  font-size: clamp(1.0625rem, calc(var(--offer-room) / var(--long) / 0.6), var(--offer-size));
+  --offer-size: calc(var(--big) * 1.4);
+  --offer-room: 42vw;
 }
 .line-offered .line-grip > .icon {
-  width: 0.92em;
-  height: 0.92em;
-  margin: 0;
+  flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  margin: 0 -0.12em 0 0;
   color: var(--area);
+  stroke-width: 3.4;
+  transition: rotate 260ms var(--ease-out);
 }
 .line-offered .line-own {
-  font-weight: 640;
-  text-decoration-style: dotted;
+  overflow: hidden;
+  padding-block: 0.1em;
+  color: var(--area);
+  font-stretch: 114%;
+  font-weight: 820;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.line-offered .line-grip:is(:hover, :focus-visible) .line-own {
+  color: color-mix(in srgb, var(--area) 62%, white);
+}
+.line-offered .line-grip:is(:hover, :focus-visible) > .icon {
+  rotate: 90deg;
+}
+.sentence:has(> .field input:not(:placeholder-shown)) > .line-offered {
+  display: none;
 }
 
 /* Above the games */
@@ -295,29 +316,25 @@
     flex-basis: 4em;
   }
   /* One row stays one: the word that is open is what the line says then. */
-  .feel-line .sentence:has(> .line-offered):not(:has(> .line-word:not(.line-offered))) {
+  .feel-line .sentence:has(> .line-offered):not(:has(> .line-word)) {
     flex-wrap: nowrap;
-  }
-  .feel-line .sentence:has(> .line-offered) input::placeholder {
-    color: transparent;
   }
   .feel-line .sentence:has(> .line-offered) .field,
   .feel-line .sentence:has(> .line-offered) .field[data-alone] {
-    flex-basis: 2em;
-    min-width: 2em;
-  }
-  .line-offered {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 84%;
+    flex: 1 1 2.4em;
+    min-width: 2.4em;
   }
   .line-offered .line-grip {
-    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 0 0.42em;
+    --offer-size: 1.75rem;
+    --offer-room: calc(100vw - 150px);
   }
   .line-offered .line-own {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    padding: 0;
+    line-height: 1.16;
+    text-align: left;
+    white-space: normal;
   }
   [data-planet] .feel.on-planet .title-line h1 {
     font-size: min(1.5rem, 5.2vw);
@@ -358,7 +375,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .line-offered {
-    animation: none;
+  .line-offered .line-grip > .icon {
+    transition: none;
   }
 }

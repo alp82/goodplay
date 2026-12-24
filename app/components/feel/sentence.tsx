@@ -19,12 +19,12 @@ interface SentenceProps {
   like: LikeGame[];
   says: string;
   side: Side;
-  /** What stands behind the field. */
-  children?: ReactNode;
+  /** What stands before the field, and could be the next part of the sentence. */
+  offer?: ReactNode;
 }
 
 /** The sentence that says what somebody looks for. Each word in it opens a menu, and at its end one goes on in one's own words. */
-export function Sentence({ changes, like, says, side, children }: SentenceProps) {
+export function Sentence({ changes, like, says, side, offer }: SentenceProps) {
   const { mix, labels, latest, go } = changes;
   const compared = mix.like.length > 0;
   const from = mix.like.flatMap((id) => like.find((game) => game.id === id) ?? []);
@@ -58,8 +58,8 @@ export function Sentence({ changes, like, says, side, children }: SentenceProps)
       {mix.wishes.map((wish) => (
         <LineWord key={wish.key} wish={wish} compared={compared} labels={labels} onTurn={turn} onSet={set} onDrop={drop} />
       ))}
-      <Field mix={mix} alone={isEmptyMix(mix)} onChange={(change, names) => go(change(latest.current), { names })} onBackspace={backspace} />
-      {children}
+      {offer}
+      <Field mix={mix} alone={isEmptyMix(mix)} isSecond={Boolean(offer)} onChange={(change, names) => go(change(latest.current), { names })} onBackspace={backspace} />
     </Flow>
   );
 }

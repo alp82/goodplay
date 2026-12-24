@@ -258,6 +258,11 @@ export class Sky {
     const { here, merge } = this.moons;
     return (merge.groups.at(-1)?.list.map(({ own }) => own) ?? here).map(({ word }) => word);
   }
+  /** Where the name of a moon stands, while one sees it. */
+  spotOf(k: number): (Point & { size: number }) | null {
+    const own = this.#names.plates.find(({ moon }) => moon.k === k);
+    return own ? { x: own.x, y: own.y, size: 24 * this.#round.look.s } : null;
+  }
   show(words: Word[]): void {
     this.opened.open(this.moons.gather(words.map(({ at }) => at)));
   }

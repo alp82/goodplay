@@ -4,8 +4,9 @@ import { readCatalogQuery, readSide, withSide } from "../../core/catalog/query.t
 import { ENOUGH_LOVED } from "../../core/taste/verdicts.ts";
 import { AllGroups, Group } from "../components/feel/all-words";
 import { Answer } from "../components/feel/answer";
-import { FeelLine, type Offered } from "../components/feel/feel-line";
+import { FeelLine } from "../components/feel/feel-line";
 import { watchTouch } from "../components/feel/flow";
+import type { Offered } from "../components/feel/offer";
 import { saysOf } from "../components/feel/sentence";
 import { useChanges } from "../components/feel/use-changes.ts";
 import { PageHead } from "../components/page-head";

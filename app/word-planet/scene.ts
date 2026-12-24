@@ -292,9 +292,11 @@ export class Scene {
     const text = opened.isIn ? open.map((one) => one.text).join(", ") : spin.isRunning ? said.text : zoom.level < 2 && zoom.at < WHEELS ? land : word.text;
     if (text !== said.text) heard.onTell((said.text = text));
   }
-  /** Where a word stands now, and how large it is, for something else that lies on the planet. */
-  spotOf(word: Word): Point & { size: number } {
-    return this.#parts.round.wordSpot(word.at);
+  /** Where a word stands now, by its middle, and how large it is: on its moon, or on the ground. */
+  spotOf({ at }: Word): Point & { size: number } {
+    const { round, sky } = this.#parts;
+    const { x, y, size } = sky.spotOf(at) ?? round.wordSpot(at);
+    return { x, y, size };
   }
 
   leave(): void {

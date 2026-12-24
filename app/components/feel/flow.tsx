@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { EASE_OUT } from "../../wall/motion.ts";
 
-const MOVE = { duration: 300, easing: EASE_OUT };
+export const MOVE = { duration: 300, easing: EASE_OUT };
 const FLY = { duration: 420, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
 /** An idea has smaller letters than the sentence, and a sign before its word. */
 const [IDEA_SCALE, IDEA_SIGN] = [0.66, 32];

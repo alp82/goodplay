@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject } from "react";
+import { type RefObject, useLayoutEffect, useRef } from "react";
 import { Link } from "react-router";
 import type { FilterOptions } from "../../../core/catalog/overview.ts";
 import { type CatalogQuery, PLAYS, readCatalogQuery, type Side } from "../../../core/catalog/query.ts";
@@ -7,17 +7,12 @@ import { nameOf, yearsText } from "../chosen.ts";
 import { Icon } from "../icons";
 import { type Kind, Slot, usePanel } from "../line/slot";
 import { AmongFilters } from "./among";
+import { MOVE, wantsStillness } from "./flow";
+import { Offer, type Offered } from "./offer";
 import { staysHere } from "./press.ts";
 import { type LikeGame, Sentence } from "./sentence";
 import type { useChanges } from "./use-changes.ts";
 import { useLineHigh } from "./use-line-high.ts";
-
-/** A word that somebody has open on the planet. */
-export interface Offered {
-  key: string;
-  text: string;
-  color: string;
-}
 
 interface Props {
   ref: RefObject<HTMLElement | null>;
@@ -36,22 +31,14 @@ export function FeelLine({ ref, changes, like, says, side, options, offered }: P
   const pick = (among: Among) => go({ ...latest.current, among });
   const news = offered.filter(({ key }) => !mix.wishes.some((wish) => wish.key === key));
   const takeAll = () => go(news.reduce((sum, { key }) => withWish(sum, { key, amount: "more" }), latest.current), { names: Object.fromEntries(news.map(({ key, text }) => [key, text])) });
+  useRoom(ref, news.map(({ key }) => key).join(), says);
   return (
     <search className="line feel-line" ref={ref}>
       <form onSubmit={(event) => event.preventDefault()}>
         <span className="line-sign">
           <Icon name="search" />
         </span>
-        <Sentence changes={changes} like={like} says={says} side={side}>
-          {news.map(({ key, text, color }) => (
-            <li key={key} className="line-word line-offered" data-flow={key} style={{ "--area": color } as CSSProperties}>
-              <button type="button" className="line-grip" aria-label={`Add ${news.map((word) => word.text).join(" and ")}`} onClick={takeAll} data-stop="">
-                <Icon name="plus" />
-                <span className="line-own">{text}</span>
-              </button>
-            </li>
-          ))}
-        </Sentence>
+        <Sentence changes={changes} like={like} says={says} side={side} offer={news.length > 0 && <Offer words={news} onTake={takeAll} />} />
         <Slots among={mix.among} options={options} onPick={pick} />
         {!isEmptyMix(mix) && (
           <Link to={mixPath({ like: [], wishes: [], among: mix.among }, { side })} className="line-all" aria-label="Start over" data-stop="" onClick={(event) => {
@@ -68,6 +55,17 @@ export function FeelLine({ ref, changes, like, says, side, options, offered }: P
       </noscript>
     </search>
   );
+}
+
+/** The field moves aside for a word that comes from the planet, and back when it goes. */
+function useRoom(line: RefObject<HTMLElement | null>, offered: string, says: string): void {
+  const before = useRef<{ left: number; says: string } | null>(null);
+  useLayoutEffect(() => {
+    const field = line.current!.querySelector<HTMLElement>(".field")!;
+    const { left } = field.getBoundingClientRect();
+    if (before.current && before.current.says === says && before.current.left !== left && !wantsStillness()) field.animate([{ transform: `translateX(${before.current.left - left}px)` }, { transform: "none" }], MOVE);
+    before.current = { left, says };
+  }, [line, offered, says]);
 }
 
 const SLOTS: [Kind, name: string, any: Partial<Among>][] = [["platform", "Platform", { platform: null }], ["years", "Year", { from: null, to: null }], ["play", "With whom", { play: null }]];

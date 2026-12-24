@@ -76,7 +76,7 @@ export class SideWords {
     const { play, scale: s } = this.#side;
     const room = 262 * s;
     const lines = words.length > 1 ? words.map((word) => ({ word, text: word.text })) : words.flatMap((word) => broken(play, word.text, FOOT * s, room).map((text) => ({ word, text })));
-    const most = (lines.length > 1 ? 32 : FOOT) * s;
+    const most = ([FOOT, 32, 25][lines.length - 1] ?? 20) * s;
     const size = Math.min(...lines.map(({ text }) => this.#side.fit(text, room, most)));
     const y = play.tall - (lines.length > 1 ? 36 : 52) * s;
     return lines.map((line, k) => {

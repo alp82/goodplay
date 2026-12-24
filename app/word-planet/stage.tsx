@@ -13,7 +13,7 @@ import type { Told } from "./book.ts";
 import { WHEELS } from "./groups.ts";
 import type { Hit } from "./play.ts";
 import { keepSpot, readSpot, type Spot } from "./spot.ts";
-import type { Opened, WordPlanet } from "./start.ts";
+import type { Offer, Opened, WordPlanet } from "./start.ts";
 import "../planet.css";
 
 interface Props {
@@ -33,7 +33,7 @@ interface Props {
   list: RefObject<HTMLElement | null>;
   onOpen: (words: Opened[]) => void;
   /** What could become the sentence. */
-  onOffer: (words: Opened[]) => void;
+  onOffer: (words: Offer[]) => void;
   /** On a phone: which level one is on. */
   onLevel: (level: number) => void;
   /** For whoever leads the planet from outside. */
@@ -105,7 +105,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   });
   const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
   const hears = useEffectEvent((words: Opened[]) => onOpen(words));
-  const offers = useEffectEvent((words: Opened[]) => onOffer(words));
+  const offers = useEffectEvent((words: Offer[]) => onOffer(words));
   const hearsLevel = useEffectEvent((level: number) => onLevel(level));
   const fails = useEffectEvent(() => onFail());
 
