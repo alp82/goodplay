@@ -88,6 +88,9 @@ export function picturesLimit(env: NodeJS.ProcessEnv = (loadEnv(), process.env))
 }
 const PICTURES_GB = 5;
 
+/** Where the covers of the planet lie, packed into sheets. All of them can be made again from the pictures. */
+export const planetFolder = (env: NodeJS.ProcessEnv = (loadEnv(), process.env)): string => resolve(env.GOODPLAY_PLANET || "planet");
+
 export const hasSecret = (name: string, env: NodeJS.ProcessEnv = process.env): boolean => Boolean(env[name]?.trim() || env[`${name}_FILE`]);
 
 /**

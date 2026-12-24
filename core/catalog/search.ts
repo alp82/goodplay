@@ -67,6 +67,8 @@ export interface CatalogPage {
   /** There are more, but nobody counted them. */
   hasMoreThanTotal: boolean;
   pageCount: number;
+  /** All that were found and have a place on the planet, the best match first. Only where somebody asked for them. */
+  placed: number[];
 }
 
 export const cardColumns = (sql: Queryable) => sql`
@@ -97,21 +99,30 @@ const ORDER: Record<Exclude<Sort, "relevance">, (sql: Queryable, side: Side) => 
   name: (sql) => sql`c.sort_name, c.game_id`,
 };
 
-const EMPTY: CatalogPage = { games: [], total: 0, hasMoreThanTotal: false, pageCount: 0 };
+const closestFirst = (sql: Queryable) => sql`least(c.closeness, c.behind) desc, c.behind is not null, c.closeness desc, c.popularity desc, c.game_id`;
 
-export async function findGames(sql: Database, query: CatalogQuery, today = new Date()): Promise<CatalogPage> {
+const EMPTY: CatalogPage = { games: [], total: 0, hasMoreThanTotal: false, pageCount: 0, placed: [] };
+
+/** What the pages show of these games, in no order. */
+export async function cardsOf(sql: Queryable, gameIds: number[]): Promise<GameCard[]> {
+  if (gameIds.length === 0) return [];
+  return [...(await sql<GameCard[]>`select ${cardColumns(sql)} from catalog c where c.game_id = any(${gameIds}::int[])`)];
+}
+
+export async function findGames(sql: Database, query: CatalogQuery, today = new Date(), { withPlaces = false } = {}): Promise<CatalogPage> {
   const filter = await readFilter(sql, query.text ? { ...query, erotic: true } : query, today);
   if (filter.mostGames === 0) return EMPTY;
   const offset = (query.page - 1) * PAGE_SIZE;
   const found = query.text
-    ? await findByText(sql, query, filter, offset)
-    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, offset);
+    ? await findByText(sql, query, filter, { offset, withPlaces })
+    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, { offset, withPlaces });
   const total = Math.min(found.total, COUNT_LIMIT);
   return {
     games: found.games,
     total,
     hasMoreThanTotal: found.total > COUNT_LIMIT || found.uncounted === true,
     pageCount: Math.ceil(total / PAGE_SIZE),
+    placed: found.placed,
   };
 }
 
@@ -167,6 +178,13 @@ interface Found {
   total: number;
   /** Not every game was looked at, so there can be more than the total. */
   uncounted?: boolean;
+  placed: number[];
+}
+
+/** Which part of the list is wanted, and whether all of it that is on the planet. */
+interface Part {
+  offset: number;
+  withPlaces: boolean;
 }
 
 /**
@@ -181,16 +199,17 @@ async function browse(
   sql: Database,
   order: Fragment,
   filter: Filter,
-  offset: number,
+  { offset, withPlaces }: Part,
 ): Promise<Found> {
-  const [games, [count]] = await Promise.all([
+  const [games, [count], placed] = await Promise.all([
     sql<CatalogResult[]>`
       select ${cardColumns(sql)}, null as "matchedName", false as "comesBehind"
       from ${filtered(sql, filter)} order by ${order} limit ${PAGE_SIZE} offset ${offset}`,
     sql<{ total: number }[]>`
       select count(*)::int as total from (select from catalog c where ${filter.where} limit ${COUNT_LIMIT + 1}) counted`,
+    withPlaces ? sql<{ id: number }[]>`select c.game_id as id from planet_places join catalog c using (game_id) where ${filter.where} order by ${order}` : [],
   ]);
-  return { games: [...games], total: count!.total };
+  return { games: [...games], total: count!.total, placed: placed.map(({ id }) => id) };
 }
 
 /**
@@ -202,14 +221,11 @@ async function browse(
  * so "hollow night" finds Hollow Knight, and names that look like the whole text
  * are added. An erotic game that nobody asked for comes up only by its whole name.
  */
-async function findByText(sql: Database, query: CatalogQuery, filter: Filter, offset: number): Promise<Found> {
+async function findByText(sql: Database, query: CatalogQuery, filter: Filter, { offset, withPlaces }: Part): Promise<Found> {
   const text = normalizeName(query.text);
   const words = wordsOf(text);
-  if (words.length === 0) return { games: [], total: 0 };
-  const order =
-    query.sort === "relevance"
-      ? sql`least(c.closeness, c.behind) desc, c.behind is not null, c.closeness desc, c.popularity desc, c.game_id`
-      : ORDER[query.sort](sql, query.side);
+  if (words.length === 0) return { games: [], total: 0, placed: [] };
+  const order = query.sort === "relevance" ? closestFirst(sql) : ORDER[query.sort](sql, query.side);
   const known = await knownWords(sql);
   return sql.begin("read only", async (tx) => {
     const common = words.every((word) => word.length <= SHORT) && (await areCommon(tx, words));
@@ -220,7 +236,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
         ), `
       : tx``;
     const run = async (hits: Fragment) => {
-      const rows = await tx<(CatalogResult & { total: number; hits: number; closest: number | null; is_known: boolean; uncounted: boolean; all: Hit[] | null })[]>`
+      const rows = await tx<(CatalogResult & { total: number; hits: number; closest: number | null; is_known: boolean; uncounted: boolean; all: Hit[] | null; placed: number[] | null })[]>`
         with ${nearest} ${bestNames(tx, hits)}, matching as materialized (
           select c.game_id, c.popularity, c.score_rank, c.critics, c.players, c.release_date, c.sort_name, b.own, b.inside_other,
             -- Many games also go by the name of their series. That makes none of them "Call of Duty" itself.
@@ -246,19 +262,20 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, of
           select (select count(*)::int from matching) as total, (select count(*)::int from best) as hits, (select max(quality)::float8 from best) as closest,
             ${standsInKnownName(tx, text)} as is_known,
             ${common ? tx`(select count(*) = ${NEAREST} from nearest)` : tx`false`} as uncounted,
-            case when (select count(*) from best) < ${ENOUGH} then (select jsonb_agg(jsonb_build_object('game_id', game_id, 'name', name, 'kind', kind, 'quality', raw, 'whole', whole)) from found) end as "all"
+            case when (select count(*) from best) < ${ENOUGH} then (select jsonb_agg(jsonb_build_object('game_id', game_id, 'name', name, 'kind', kind, 'quality', raw, 'whole', whole)) from found) end as "all",
+            ${withPlaces ? tx`(select array_agg(c.game_id order by ${order}) from ordered c join planet_places p on p.game_id = c.game_id)` : tx`null::int[]`} as placed
         ) counted
         left join page on true
         order by page.place`;
-      const { all, hits: found, closest, is_known: isKnown, total, uncounted } = rows[0]!;
+      const { all, placed, hits: found, closest, is_known: isKnown, total, uncounted } = rows[0]!;
       return {
         hits: found,
         // Before the filters, because few hits on one platform don't mean that the text was misspelled.
         many: found >= ENOUGH,
         named: (closest ?? 0) >= HAS_TEXT,
-        isKnown, total, uncounted,
+        isKnown, total, uncounted, placed: placed ?? [],
         hitsSoFar: all ? onceMore(tx, all) : hits,
-        games: rows.filter((row) => row.id !== null).map(({ total: _, hits: __, closest: ___, is_known: ____, uncounted: _____, all: ______, ...game }) => game),
+        games: rows.filter((row) => row.id !== null).map(({ total: _, hits: __, closest: ___, is_known: ____, uncounted: _____, all: ______, placed: _______, ...game }) => game),
       };
     };
     let typed = asTyped(tx, text, words);

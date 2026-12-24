@@ -46,6 +46,10 @@ export class Shelf {
     }
   }
 
+  has(picture: Picture): Promise<boolean> {
+    return stat(this.#fileOf(picture)).then(() => true, () => false);
+  }
+
   /** Whoever looks at the same moment finds the whole picture or none. */
   async put(picture: Picture, bytes: Buffer): Promise<void> {
     const [file, coming] = [this.#fileOf(picture), join(this.#folder, COMING, randomUUID())];

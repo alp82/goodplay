@@ -1,0 +1,252 @@
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import sharp from "sharp";
+import type { Database } from "../db/client.ts";
+import { type Clock, systemClock } from "../limiter.ts";
+import { logFailure, logLine } from "../log.ts";
+import type { Found } from "../pictures/index.ts";
+import { isPlanetFile } from "./address.ts";
+import { type Around, aroundGame } from "./around.ts";
+import { sheetSize, type Tier } from "./grid.ts";
+import { readMap } from "./map.ts";
+import { hashOf, type Made, marbleOf, readRows, type Shown, type Wanted, Work } from "./work.ts";
+
+export type { Around };
+
+const [MINUTE, DAY] = [60_000, 24 * 60 * 60_000];
+/** So often somebody looks whether games or covers have changed. */
+const LOOK_AFTER = 5 * MINUTE;
+/** While sheets are made, visitors get those that are done so often. */
+const SHOW_AFTER = 45_000;
+/** Milliseconds between two covers that nobody has asked for yet. That leaves a quarter of what we may ask for to the visitors (`pictures/client.ts`). */
+const PAUSE = 70;
+/** Somebody may still look at the planet with the sheets from before. */
+const STAYS = DAY;
+/** So many covers together. More would take memory and be no faster. */
+const TOGETHER = 6;
+/** After so many in a row that didn't come, IGDB is away, and the next look goes on. */
+const ENOUGH_MISSING = 24;
+const NIGHT = { r: 30, g: 22, b: 42 };
+const QUALITY: Record<Tier["name"], number> = { far: 60, mid: 66, near: 72 };
+/** What a browser gets under a name never changes. The covers aren't ours to pass on to other sites. */
+export const PLANET_HEADERS = { "Cache-Control": "public, max-age=31536000, immutable", "Cross-Origin-Resource-Policy": "same-origin" };
+
+interface State {
+  map: string | null;
+  sheets: Record<string, Made>;
+  /** Files that nothing leads to any more, and since when. */
+  left: Record<string, number>;
+}
+
+interface Options {
+  sql: Database;
+  folder: string;
+  /** Where the covers come from. `isHere` says whether that takes a request to IGDB. */
+  covers: { get: (imageId: string) => Promise<Found>; isHere: (imageId: string) => Promise<boolean> };
+  clock?: Clock;
+  log?: (line: string) => void;
+}
+
+/**
+ * The covers of the planet, packed into sheets, so that a browser gets
+ * thousands of them with a few requests. The site makes them by itself, one
+ * after the other, from the covers that lie beside them, and only those where
+ * something has changed. Until a sheet is there its covers are plain colors.
+ */
+export class Sheets {
+  readonly #options: Required<Options>;
+  readonly #files: string;
+  #state: State = { map: null, sheets: {}, left: {} };
+  #hasRead = false;
+  #shown: Shown | null = null;
+  #making: Promise<void> | null = null;
+  #misses = 0;
+
+  constructor(options: Options) {
+    this.#options = { clock: systemClock, log: logLine, ...options };
+    this.#files = join(options.folder, "files");
+  }
+
+  /** The planet that visitors get, or null when there is none. */
+  get shown(): Shown | null {
+    return this.#shown;
+  }
+
+  /** The numbers of the games on one sheet of the first tier. */
+  gamesOn(sheet: number): number[] {
+    if (!this.#shown) return [];
+    const { sheets, map } = this.#shown;
+    return sheets[0]![sheet]?.covers.map(({ index }) => map.places[index]!.gameId) ?? [];
+  }
+
+  /** The name of the region that a game hangs in, or null when it has no place that can be seen yet. */
+  regionOf(gameId: number): { name: string | null } | null {
+    if (!this.#shown) return null;
+    const { map, index, sheets } = this.#shown;
+    const own = index.get(gameId);
+    if (own === undefined || !sheets[0]!.some(({ file }) => file)) return null;
+    const { region } = map.places[own]!;
+    return { name: map.regions.find(({ id }) => id === region)?.name ?? null };
+  }
+
+  /** What hangs around a game, or null when it has no place. */
+  around(gameId: number, isPhone = false): Around | null {
+    return this.#shown && aroundGame(this.#shown, gameId, isPhone);
+  }
+
+  async read(name: string): Promise<Buffer | null> {
+    return isPlanetFile(name) ? readFile(join(this.#files, name)).catch(() => null) : null;
+  }
+
+  /** Keeps them fresh from now on. */
+  lookAfter(): void {
+    const look = () => void this.make();
+    look();
+    setInterval(look, LOOK_AFTER).unref();
+  }
+
+  /** Makes what is missing, the part first that people see first. */
+  make(): Promise<void> {
+    return (this.#making ??= this.#make().catch((error: unknown) => logFailure("Making the planet", error)).finally(() => (this.#making = null)));
+  }
+
+  async #make(): Promise<void> {
+    const { sql, clock, log } = this.#options;
+    const map = await readMap(sql);
+    if (!map) {
+      this.#shown = null;
+      return;
+    }
+    sharp.cache(false);
+    sharp.concurrency(1);
+    await mkdir(this.#files, { recursive: true });
+    if (!this.#hasRead) this.#state = await this.#readState();
+    this.#hasRead = true;
+    const work = new Work(map, await readRows(sql, map));
+    for (const [name, { file }] of Object.entries(this.#state.sheets)) {
+      if (work.names.has(name)) continue;
+      this.#state.left[file] = Date.now();
+      delete this.#state.sheets[name];
+    }
+    await this.#show(work);
+    this.#misses = 0;
+    let [made, shownAt] = [0, clock.now()];
+    const missing = [];
+    for (const wanted of work.wanted) if (await this.#isMissing(wanted)) missing.push(wanted);
+    for (const wanted of missing) {
+      if (this.#misses >= ENOUGH_MISSING) break;
+      await this.#makeSheet(wanted);
+      made += 1;
+      if (clock.now() - shownAt < SHOW_AFTER) continue;
+      await this.#show(work);
+      shownAt = clock.now();
+    }
+    if (made > 0) {
+      await this.#show(work);
+      log(`Planet: ${made} of ${work.wanted.length} sheets are new${this.#misses >= ENOUGH_MISSING ? ". The others wait for their covers" : ""}.`);
+    }
+    await this.#clear();
+  }
+
+  async #isMissing({ name, shows }: Wanted): Promise<boolean> {
+    const before = this.#state.sheets[name];
+    return !before || before.shows !== shows || before.lacks || !(await isThere(join(this.#files, before.file)));
+  }
+
+  async #makeSheet({ name, tier, tile, covers, shows }: Wanted): Promise<void> {
+    const { width, height } = sheetSize(tile, tier);
+    const pixels = Buffer.alloc(width * height * 3);
+    for (let at = 0; at < pixels.length; at += 3) [pixels[at], pixels[at + 1], pixels[at + 2]] = [NIGHT.r, NIGHT.g, NIGHT.b];
+    const colors = Buffer.alloc(covers.length * 3);
+    let missing = 0;
+    for (let from = 0; from < covers.length; from += TOGETHER) {
+      await Promise.all(covers.slice(from, from + TOGETHER).map(async (cover, offset) => {
+        const size = cover.isLarge ? 2 : 1;
+        const [wide, tall] = [tier.width * size, tier.height * size];
+        const color = marbleOf(cover.index);
+        const picture = await this.#cover(cover.imageId, wide, tall);
+        if (picture) averageOf(picture).forEach((value, k) => (color[k] = value));
+        else missing += 1;
+        colors.set(color, (from + offset) * 3);
+        const [left, top] = [cover.column * tier.width, cover.row * tier.height];
+        for (let row = 0; row < tall; row += 1) {
+          const to = ((top + row) * width + left) * 3;
+          if (picture) picture.copy(pixels, to, row * wide * 3, (row + 1) * wide * 3);
+          else for (let at = to; at < to + wide * 3; at += 1) pixels[at] = color[(at - to) % 3]!;
+        }
+      }));
+    }
+    const sheet = await sharp(pixels, { raw: { width, height, channels: 3 } }).webp({ quality: QUALITY[tier.name], effort: 4 }).toBuffer();
+    const file = `${name}-${hashOf(sheet)}.webp`;
+    await this.#write(file, sheet);
+    const before = this.#state.sheets[name];
+    if (before && before.file !== file) this.#state.left[before.file] = Date.now();
+    delete this.#state.left[file];
+    this.#state.sheets[name] = { shows, file, lacks: missing > 0, ...(tier.name === "far" && { colors: colors.toString("base64") }) };
+  }
+
+  /** The pixels of a cover in this size, or null when it isn't to be had. */
+  async #cover(imageId: string, width: number, height: number): Promise<Buffer | null> {
+    const { covers, clock } = this.#options;
+    if (this.#misses >= ENOUGH_MISSING) return null;
+    if (!(await covers.isHere(imageId))) await clock.sleep(PAUSE * TOGETHER);
+    const found = await covers.get(imageId);
+    if (found.is === "later") this.#misses += 1;
+    if (found.is !== "there") return null;
+    this.#misses = 0;
+    // A broken picture is as good as none, and must not keep the others away.
+    return sharp(found.bytes).resize(width, height, { fit: "cover" }).flatten({ background: NIGHT }).toColourspace("srgb").raw().toBuffer().catch(() => null);
+  }
+
+  /** From now on visitors get the planet with all sheets that are there. */
+  async #show(work: Work): Promise<void> {
+    const state = this.#state;
+    const file = work.fileWith(state.sheets);
+    const name = `map-${hashOf(file)}.bin`;
+    if (name !== state.map) {
+      await this.#write(name, Buffer.from(file));
+      if (state.map) state.left[state.map] = Date.now();
+      delete state.left[name];
+      state.map = name;
+    }
+    await this.#write("../state.json", Buffer.from(JSON.stringify(state)));
+    this.#shown = { file: name, index: work.index, grid: work.grid, map: work.map, sheets: work.sheetsWith(state.sheets) };
+  }
+
+  async #readState(): Promise<State> {
+    try {
+      return { ...this.#state, ...(JSON.parse(await readFile(join(this.#options.folder, "state.json"), "utf8")) as State) };
+    } catch {
+      return this.#state;
+    }
+  }
+
+  /** Whoever reads at the same moment gets the whole file. */
+  async #write(name: string, bytes: Buffer): Promise<void> {
+    const coming = join(this.#options.folder, `.coming-${process.pid}`);
+    await writeFile(coming, bytes);
+    await rename(coming, join(this.#files, name));
+  }
+
+  /** Files that nobody can still need. One that no list has comes from a site that was stopped in between. */
+  async #clear(): Promise<void> {
+    const state = this.#state;
+    const used = new Set([state.map, ...Object.values(state.sheets).map(({ file }) => file)]);
+    for (const file of await readdir(this.#files)) {
+      if (used.has(file)) continue;
+      state.left[file] ??= Date.now();
+      if (Date.now() - state.left[file] < STAYS) continue;
+      await rm(join(this.#files, file), { force: true });
+      delete state.left[file];
+    }
+    await this.#write("../state.json", Buffer.from(JSON.stringify(state)));
+  }
+}
+
+const isThere = (file: string) => stat(file).then(() => true, () => false);
+
+function averageOf(pixels: Buffer): number[] {
+  const sums = [0, 0, 0];
+  for (let at = 0; at < pixels.length; at += 1) sums[at % 3]! += pixels[at]!;
+  return sums.map((sum) => Math.round((sum / pixels.length) * 3));
+}

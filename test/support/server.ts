@@ -9,7 +9,7 @@ export const TEST_SERVER = process.env.TEST_DATABASE_URL || "postgres://goodplay
 /** Nobody listens at that port. */
 const NOBODY = "127.0.0.1:9";
 /** Settings with which nothing asks IGDB for a picture, so the folder stays empty. */
-export const NO_PICTURES = { GOODPLAY_PICTURES: join(tmpdir(), "goodplay-no-pictures"), GOODPLAY_PICTURES_FROM: `http://${NOBODY}` };
+export const NO_PICTURES = { GOODPLAY_PICTURES: join(tmpdir(), "goodplay-no-pictures"), GOODPLAY_PICTURES_FROM: `http://${NOBODY}`, GOODPLAY_PLANET: join(tmpdir(), "goodplay-no-planet") };
 
 /** Every way to sign in is set up, as on the public site, so that the pages show all of it. None of it works anywhere. */
 const MADE_UP_ACCOUNTS = {

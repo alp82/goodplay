@@ -78,6 +78,11 @@ export class Pictures {
     return coming;
   }
 
+  /** Whether it is ours already, so that nobody has to be asked. */
+  isHere(picture: Picture): Promise<boolean> {
+    return this.#shelf.has(picture);
+  }
+
   async #find(picture: Picture, name: string): Promise<Found> {
     const kept = await this.#shelf.read(picture);
     if (kept) return { is: "there", bytes: kept };
