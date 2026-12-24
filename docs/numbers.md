@@ -712,6 +712,7 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 |---|---|---|---|
 | `CONNECTIONS` | headers 10_000, all of it 30_000, looked at every 2_000, headers of 16_384 | Milliseconds and bytes. Somebody who sends a letter a second holds a connection for good otherwise | nobody |
 | `MOST_CONNECTIONS` | 2_000 | Without a proxy in front. Each takes some 20 KB | nobody |
+| `LOOK_AGAIN_AFTER` | 1_000 | Milliseconds until a missing file makes the site look for the files of another version again. A new version leaves them seconds before it gets visitors | serve |
 | `KEPT_OPEN_FOR_PROXY` | 130_000 | Milliseconds, longer than the 90 seconds of Traefik, or a visitor could get a connection that is just being closed | nobody |
 | `LONGEST_PATH` | 200 | Letters of an address in the log | serve |
 

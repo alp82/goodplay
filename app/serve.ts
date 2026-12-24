@@ -30,8 +30,11 @@ const MOST_CONNECTIONS = 2_000;
 const KEPT_OPEN_FOR_PROXY = 130_000;
 
 export interface ServeOptions {
-  /** Where the browser's files are: of this version first, and then of those before, whose pages may still be open. */
-  assets: string | string[];
+  /**
+   * Finds the folders with the browser's files: of this version first, and then of the others. Pages of those before may
+   * still be open, and one that comes after shares the visitors with this one for a while. So it is asked again.
+   */
+  assets: string | (() => string[]);
   /** Who stands in front of us and says who asks. Without this nobody is believed. */
   inFront?: InFront;
   /** The https address that people know. A proxy in front of us ends the encryption, so a request itself says "http". */
@@ -62,15 +65,15 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
     });
     next();
   });
-  const folders = [assets].flat();
-  for (const folder of folders) app.use("/assets", express.static(join(folder, "assets"), { immutable: true, maxAge: "1y", index: false, redirect: false }));
-  app.use(express.static(folders[0]!, { index: false, redirect: false }));
+  const find = typeof assets === "string" ? () => [assets] : assets;
+  app.use("/assets", filesOfAll(find));
+  app.use(express.static(find()[0]!, { index: false, redirect: false }));
   app.use(PICTURES, picturesFrom(pictures));
   app.use(PLANET, express.static(join(planet, "files"), { index: false, redirect: false, cacheControl: false, setHeaders: (response) => void response.set(PLANET_HEADERS) }));
 
   app.use(oneLineEach(log));
-  // A file that no version has. Making a whole page for that would be a waste.
-  app.use("/assets", (_request, response) => void response.sendStatus(404));
+  // A file that no version has yet. Making a whole page for that would be a waste, and nobody in between may keep the answer.
+  app.use("/assets", (_request, response) => void response.set("Cache-Control", "no-store").sendStatus(404));
   app.use((request, response, next) => {
     request.headers[NETWORK_HEADER] = whoAsks(request, inFront);
     // The same address shows another page to somebody who is signed in, and always the same picture.
@@ -84,6 +87,30 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
   app.all("/{*splat}", createRequestHandler({ build: { ...build, ...(home && { allowedActionOrigins: [new URL(home).host] }) }, mode: "production" }));
   app.use(answerFailure);
   return app;
+}
+
+/** Milliseconds. Anybody can ask for files that don't exist, as often as they like. A new version is there for longer before it gets its first visitor. */
+const LOOK_AGAIN_AFTER = 1_000;
+
+/** The browser's files of every version. When none has one, it looks whether another version has come. */
+function filesOfAll(find: () => string[]): RequestHandler {
+  const filesIn = (folder: string) => express.static(join(folder, "assets"), { immutable: true, maxAge: "1y", index: false, redirect: false });
+  let known = new Map(find().map((folder) => [folder, filesIn(folder)]));
+  let lookedAt = performance.now();
+  return (request, response, next) => {
+    const tryAll = ([first, ...others]: RequestHandler[], none: () => void): void => {
+      if (!first) return none();
+      void first(request, response, (error?: unknown) => (error ? next(error) : tryAll(others, none)));
+    };
+    const tried = known;
+    tryAll([...tried.values()], () => {
+      if (performance.now() - lookedAt >= LOOK_AGAIN_AFTER) {
+        lookedAt = performance.now();
+        known = new Map(find().map((folder) => [folder, known.get(folder) ?? filesIn(folder)]));
+      }
+      tryAll([...known].filter(([folder]) => !tried.has(folder)).map(([, files]) => files), next);
+    });
+  };
 }
 
 const isPicture = ({ path }: Request) => path.startsWith(`${PICTURES}/`) || path.startsWith(`${PLANET}/`);
@@ -143,7 +170,7 @@ async function run(): Promise<void> {
   const [host, port] = [env.HOST ?? "127.0.0.1", Number(env.PORT ?? 15470)];
   const inFront = readInFront(env);
   const home = homeAddress();
-  const app = serveSite(build, { assets: clientFolders(folder, shared), inFront, home });
+  const app = serveSite(build, { assets: () => clientFolders(folder, shared), inFront, home });
   const server = await listen(app, { host, port, isBehindProxy: inFront.proxyHeader !== null });
   logLine(`GoodPlay ${basename(folder)} is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
   process.send?.("ready");

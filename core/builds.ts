@@ -1,4 +1,4 @@
-import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
 /** The one that runs, the one to go back to, and one more, whose pages may still be open somewhere. */
@@ -50,7 +50,8 @@ export function forgetOld(folder: string): string[] {
 /**
  * In a container each version comes alone. It leaves its files for the browser
  * in a folder that all versions share, so that an open page of the version
- * before still finds what it asks for.
+ * before still finds what it asks for. The three that began last stay there.
+ * Somebody can go back to an older one, so its name doesn't say that.
  */
 export function shareFiles(shared: string, build: string): void {
   const own = join(shared, basename(build));
@@ -60,10 +61,14 @@ export function shareFiles(shared: string, build: string): void {
     cpSync(join(build, "client"), join(next, "client"), { recursive: true });
     renameSync(next, own);
   }
-  for (const version of versions(shared).slice(KEPT)) rmSync(join(shared, version), { recursive: true });
+  const now = new Date();
+  utimesSync(own, now, now);
+  const beganAt = (version: string) => statSync(join(shared, version)).mtimeMs;
+  const others = versions(shared).filter((version) => version !== basename(build)).toSorted((one, other) => beganAt(other) - beganAt(one));
+  for (const version of others.slice(KEPT - 1)) rmSync(join(shared, version), { recursive: true });
 }
 
-/** What the browser may ask for: the files of this version, and of those before. */
+/** What the browser may ask for: the files of this version, and of all others that are there now. */
 export const clientFolders = (build: string, shared: string | null): string[] => {
   const beside = shared ?? resolve(build, "..");
   const others = versions(beside).filter((version) => version !== basename(build)).map((version) => join(beside, version, "client"));

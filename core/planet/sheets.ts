@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -223,7 +224,8 @@ export class Sheets {
 
   /** Whoever reads at the same moment gets the whole file. */
   async #write(name: string, bytes: Buffer): Promise<void> {
-    const coming = join(this.#options.folder, `.coming-${process.pid}`);
+    // While a new version comes, two containers write here, and in both the site can have the same process number.
+    const coming = join(this.#options.folder, `.coming-${randomUUID()}`);
     await writeFile(coming, bytes);
     await rename(coming, join(this.#files, name));
   }

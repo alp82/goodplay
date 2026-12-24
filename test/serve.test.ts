@@ -76,6 +76,23 @@ describe("versions", () => {
     }
     expect(versions(shared)).toEqual(["20261223-040000-aaaaaaa", "20261223-030000-aaaaaaa", "20261223-020000-aaaaaaa"]);
   });
+
+  test("leave their files also when somebody goes back to an old one, and it keeps them when the next one comes", () => {
+    const [builds, shared] = [folder(), folder()];
+    const [first, , , , fifth, sixth] = [1, 2, 3, 4, 5, 6].map((hour) => `20261223-0${hour}0000-aaaaaaa`);
+    const begin = (version: string, minute: number) => {
+      vi.setSystemTime(new Date(2026, 11, 23, 12, minute));
+      build(builds, version);
+      shareFiles(shared, join(builds, version));
+    };
+    vi.useFakeTimers({ toFake: ["Date"] });
+    undo.push(() => vi.useRealTimers());
+    for (const hour of [1, 2, 3, 4, 5]) begin(`20261223-0${hour}0000-aaaaaaa`, hour);
+    begin(first!, 6);
+    expect(versions(shared)).toContain(first);
+    begin(sixth!, 7);
+    expect(versions(shared)).toEqual([sixth, fifth, first]);
+  });
 });
 
 const freePort = () => new Promise<number>((resolve) => {
@@ -109,6 +126,43 @@ async function start(builds: string, port?: number): Promise<Started> {
   return { keeper, said: () => text, ended, get, name: () => get("/name").then((answer) => answer.text(), () => null) };
 }
 const SOON = { timeout: 15_000, interval: 20 };
+
+describe("two versions side by side, as while a server changes over", () => {
+  /** A page of its version, with its files as a real one has them. */
+  const withPage = (version: string) => madeUpSite(version).replace("...answer(\"slow\"", `...answer("page", "page", () => new Response('<script src="/assets/${version}.js"></script><link href="/assets/${version}.css">')),\n  ...answer("slow"`);
+  async function begin(builds: string, shared: string, version: string) {
+    build(builds, version, withPage(version));
+    writeFileSync(join(builds, version, "client/assets", `${version}.css`), "");
+    const port = await freePort();
+    // Each container has its own version and nothing else, so only the shared folder can have the other one's files.
+    const env = { ...process.env, NODE_ENV: "production", PORT: String(port), GOODPLAY_SHARED_FILES: shared, DATABASE_URL: "postgres://nobody@127.0.0.1:1/none" };
+    const server = spawn(process.execPath, ["app/serve.ts", join(builds, version)], { env, stdio: "ignore" });
+    const ended = new Promise((resolve) => server.once("exit", resolve));
+    undo.push(() => (server.kill("SIGKILL"), ended));
+    const get = (path: string) => fetch(`http://127.0.0.1:${port}${path}`);
+    await vi.waitFor(async () => expect((await get("/name")).status).toBe(200), SOON);
+    return get;
+  }
+
+  test("each gives out all files of the other one's pages, also of the one that came later", async () => {
+    const shared = folder();
+    const old = await begin(folder(), shared, OLD);
+    // Somebody asks for what isn't there all the time.
+    const missing = await old("/assets/of-nobody.js");
+    expect([missing.status, missing.headers.get("cache-control")]).toEqual([404, "no-store"]);
+    const next = await begin(folder(), shared, NEW);
+    // It has just looked, and does so once a second at most. A real version leaves its files seconds before anybody sees its pages.
+    await vi.waitFor(async () => expect((await old(`/assets/${NEW}.js`)).status).toBe(200), { timeout: 5_000, interval: 100 });
+    for (const [page, files] of [[next, old], [old, next]] as const) {
+      const wanted = [...(await (await page("/page")).text()).matchAll(/(?:src|href)="([^"]+)"/g)].map(([, path]) => path!);
+      expect(wanted).toHaveLength(2);
+      for (const path of wanted) {
+        const file = await files(path);
+        expect([path, file.status, file.headers.get("cache-control")]).toEqual([path, 200, "public, max-age=31536000, immutable"]);
+      }
+    }
+  }, 40_000);
+});
 
 describe.skipIf(process.platform !== "linux")("the site", () => {
   test("starts again after it was killed", async () => {

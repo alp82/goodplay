@@ -57,7 +57,7 @@ In the same place: **New resource**, then **Git Repository (with GitHub App)**. 
 | **Persistent Storage**, **Add volume mount** | **Name** `kept`, **Destination Path** `/kept` |
 | **Resource Limits**, **Memory limit** | `2g` |
 
-Then **Deploy**. Coolify 4.5 says "in progress" for ten minutes each time, and that is no error. Everything else stays as it is, also the healthcheck: the image has its own. When the branch isn't there yet, push to `main` once and wait for GitHub's check. If its job `live` fails, it says what to type.
+Then **Deploy**. Up to 4.7.10 Coolify says "in progress" for ten minutes each time, and that is no error: it waits as long as a slow start may take, also after a quick one. Meanwhile the old version and the new one share the visitors. Later ones go on as soon as the new version is well, so update Coolify when you can. Everything else stays as it is, also the healthcheck: the image has its own. When the branch isn't there yet, push to `main` once and wait for GitHub's check. If its job `live` fails, it says what to type.
 
 *Check:* it says **Running (healthy)**, and **Runtime Logs** has no error. **Then stop upkeep at home**, because both share one limit at IGDB: `systemctl --user disable --now goodplay-upkeep.timer`.
 

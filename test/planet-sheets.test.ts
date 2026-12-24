@@ -2,12 +2,13 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, onTestFinished, test, vi } from "vitest";
 import { readMapFile } from "../core/planet/address.ts";
 import type { Found } from "../core/pictures/index.ts";
 import { gridOf, slotsOf, TIERS, tilesOf } from "../core/planet/grid.ts";
 import { rebuildPlanet } from "../core/planet/index.ts";
 import { Sheets } from "../core/planet/sheets.ts";
+import { hashOf } from "../core/planet/work.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { COPY, madeUpPlanet } from "./support/planet.ts";
 import { fastClock } from "./support/world.ts";
@@ -21,8 +22,8 @@ let red: Buffer;
 const isRed = (color: number[]) => [192, 16, 32].every((value, index) => Math.abs(color[index]! - value) < 12);
 /** What IGDB has for a cover right now, and which ones it was asked for. */
 const igdb = { asked: [] as string[], answer: (_: string): Found => ({ is: "there", bytes: red }) };
-const open = () => new Sheets({
-  sql, folder, clock: fastClock, log: () => {},
+const open = (into = folder) => new Sheets({
+  sql, folder: into, clock: fastClock, log: () => {},
   covers: { isHere: async () => true, get: async (id) => {
     igdb.asked.push(id);
     return igdb.answer(id);
@@ -114,4 +115,20 @@ test("around a game hang its neighbours, each with its part of a sheet, and with
   expect(around.covers.some(({ up, right }) => up === 0 && right === 0)).toBe(false);
   expect(sheets.around(id, true)!.covers.length).toBeLessThan(around.covers.length);
   expect(sheets.around(0)).toBeNull();
+});
+
+test("two sites that make the same planet at once, as while a new version comes, leave only whole files", async () => {
+  const shared = mkdtempSync(join(tmpdir(), "goodplay-planet-"));
+  const failures = vi.spyOn(console, "error").mockImplementation(() => {});
+  onTestFinished(() => {
+    failures.mockRestore();
+    rmSync(shared, { recursive: true, force: true });
+  });
+  igdb.answer = () => ({ is: "there", bytes: red });
+  const both = [open(shared), open(shared)];
+  await Promise.all(both.map((one) => one.make()));
+  expect(failures).not.toHaveBeenCalled();
+  const made = readdirSync(join(shared, "files"));
+  expect(made).toContain(both[0]!.shown!.file);
+  for (const name of made) expect(name).toContain(hashOf(readFileSync(join(shared, "files", name))));
 });
