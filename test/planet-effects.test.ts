@@ -120,19 +120,26 @@ describe("when signs stand", () => {
 });
 
 describe("a sheet that doesn't come", () => {
-  afterEach(() => void vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
-  test("leaves its group without a sign, and is asked for again", async () => {
-    const asked = vi.fn(() => Promise.reject(new Error("away")));
+  test("leaves its group without a sign, and is asked for again after half a minute", async () => {
+    const asked = vi.fn<() => Promise<Response>>(() => Promise.reject(new Error("away")));
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
     vi.stubGlobal("fetch", asked);
     const sheets = new Sheets();
-    sheets.ask("fear");
-    sheets.ask("fear");
-    await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
-    await vi.waitFor(() => {
-      sheets.ask("fear");
-      expect(asked).toHaveBeenCalledTimes(2);
-    });
+    /** As in every picture, with time for what fails. */
+    const asks = async (now: number) => {
+      clock.mockReturnValue(now);
+      for (let k = 0; k < 5; k += 1) {
+        sheets.ask("fear");
+        await Promise.resolve().then(() => {}).then(() => {}).then(() => {});
+      }
+      return asked.mock.calls.length;
+    };
+    expect([await asks(1000), await asks(30_000), await asks(31_001)]).toEqual([1, 1, 2]);
     expect([sheets.has("fear"), sheets.isBusy]).toEqual([false, false]);
   });
 });

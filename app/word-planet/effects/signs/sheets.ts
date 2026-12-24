@@ -27,6 +27,8 @@ export const sheetOf = (group: string): string | undefined => SHEET_OF.get(group
 
 /** So many sheets stay with the graphics side. The one that nobody has asked for longest goes first. */
 const KEPT = 20;
+/** One that didn't come is asked for again after so many milliseconds, if somebody still needs it. */
+const AGAIN = 30_000;
 
 /** One picture of a sheet: its foot stands at that place of the window, and `cell` is how large its pixels are there. */
 export interface Picture {
@@ -55,20 +57,22 @@ void main() {
 
 /**
  * The sheets of the signs: fetches them before they are needed and draws pictures of them. A pixel of a sheet is always a whole number of pixels of the screen and stands on whole ones.
- * One that doesn't come is asked for again another time, and until then its group has no sign.
+ * As long as one doesn't come its group has no sign.
  */
 export class Sheets implements Pass {
   /** Those that were asked for, the last one first. */
   readonly #asked: string[] = [];
   readonly #came = new Map<string, ImageBitmap>();
   readonly #textures = new Map<string, WebGLTexture>();
+  /** When one of them didn't come. */
+  readonly #failed = new Map<string, number>();
   readonly #gone: WebGLTexture[] = [];
   readonly #pictures: Picture[] = [];
   #made: { program: Program; shape: WebGLVertexArrayObject } | null = null;
 
   ask(name: string): void {
     const at = this.#asked.indexOf(name);
-    if (at === 0) return;
+    if (at === 0 || performance.now() - (this.#failed.get(name) ?? -AGAIN) < AGAIN) return;
     if (at > 0) this.#asked.splice(at, 1);
     this.#asked.unshift(name);
     if (at < 0) void this.#fetch(name);
@@ -83,7 +87,7 @@ export class Sheets implements Pass {
       if (this.#asked.includes(name)) this.#came.set(name, image);
       else image.close();
     } catch {
-      this.#forget(name);
+      this.#failed.set(name, performance.now());
       const at = this.#asked.indexOf(name);
       if (at >= 0) this.#asked.splice(at, 1);
     }
