@@ -290,8 +290,10 @@ export class Scene {
     const open = opened.isIn ? opened.list.map((moon) => moon.word) : zoom.to >= OPEN && !spin.isRunning ? [word] : [];
     const offer = open.length > 0 ? open : sky.words;
     if (keyOf(open) !== said.open) heard.onOpen(open);
-    if (keyOf(offer) !== said.offer) heard.onOffer(offer);
-    [said.open, said.offer] = [keyOf(open), keyOf(offer)];
+    // The same words in another order are the same offer.
+    const offered = keyOf(offer.toSorted((a, b) => a.at - b.at));
+    if (offered !== said.offer) heard.onOffer(offer);
+    [said.open, said.offer] = [keyOf(open), offered];
     const land = round.blocks[round.landAt[round.center]!]!.land.name;
     const text = opened.isIn ? open.map((one) => one.text).join(", ") : spin.isRunning ? said.text : zoom.level < 2 && zoom.at < WHEELS ? land : word.text;
     if (text !== said.text) heard.onTell((said.text = text));

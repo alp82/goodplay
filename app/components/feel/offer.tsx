@@ -29,21 +29,21 @@ export function Offer({ words, onTake }: { words: Offered[]; onTake: () => void 
   );
 }
 
-/** One of them. It comes over from where it stands on the planet. */
+/** One of them. It comes over once from where it stood on the planet, and then stays, whoever else comes. */
 function Coming({ word: { key, text, color, from }, wait }: { word: Offered; wait: number }) {
   const own = useRef<HTMLSpanElement>(null);
-  const start = useRef(from);
+  const start = useRef({ ...from, wait });
   useLayoutEffect(() => {
     if (wantsStillness()) return;
     const element = own.current!;
-    const { x, y, size } = start.current;
+    const { x, y, size, wait: delay } = start.current;
     const box = element.getBoundingClientRect();
     const large = size / parseFloat(getComputedStyle(element).fontSize);
     // What stands outside of the window comes from its edge.
     const dx = Math.min(innerWidth, Math.max(0, x)) - (box.left + box.width / 2);
     const dy = Math.max(0, Math.min(box.top, y)) - (box.top + box.height / 2);
-    const flight = element.animate([{ opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${large})` }, { opacity: 1, offset: 0.22 }, { transform: "none" }], { ...COMES, delay: wait, fill: "backwards" });
+    const flight = element.animate([{ opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(${large})` }, { opacity: 1, offset: 0.22 }, { transform: "none" }], { ...COMES, delay, fill: "backwards" });
     return () => flight.cancel();
-  }, [wait]);
+  }, []);
   return <span ref={own} className="line-own" data-flow={key} style={{ "--area": color } as CSSProperties}>{text}</span>;
 }
