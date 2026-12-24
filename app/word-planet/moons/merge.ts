@@ -318,7 +318,9 @@ export class Merge<T> implements Field<T> {
       pair.k += ((isOne ? this.form.soft * a.size : 0) - pair.k) * slow;
       if (!isOne && this.#touches(pair)) return this.meet(pair);
     }
-    if (held?.body?.group && Math.hypot(held.at.x - held.from.x, held.at.y - held.from.y) > held.body.size * 0.7) this.off(held.body, 0, 0);
+    if (!held?.body?.group) return;
+    const away = ({ x, y }: Point) => Math.hypot(x - held.anchor.x, y - held.anchor.y);
+    if (away(held.at) - away(held.from) > held.body.size * 0.7) this.off(held.body, 0, 0);
   }
   #touches(pair: Pair<T>): boolean {
     const { a, b } = pair;
