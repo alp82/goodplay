@@ -24,6 +24,7 @@ export default [
   route("robots.txt", "routes/robots.ts"),
   route("sitemap.xml", "routes/sitemap.ts"),
   route("health", "routes/health.ts"),
+  route("ready", "routes/ready.ts"),
   route("pictures/:size/:file", "routes/picture.ts"),
   route("planet/*", "routes/planet.ts"),
 ] satisfies RouteConfig;

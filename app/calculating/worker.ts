@@ -1,3 +1,4 @@
+import { setTimeout } from "node:timers/promises";
 import { parentPort } from "node:worker_threads";
 import { databaseUrl } from "../../core/config.ts";
 import { connect, type Database, FOR_PAGES, isPassing } from "../../core/db/client.ts";
@@ -28,6 +29,14 @@ parentPort?.on("message", async (message: ToWorker) => {
   }
 });
 
+/** Milliseconds until it tries again. */
+const TRY_AGAIN_AFTER = 1_000;
+const read = () => readFeel(sql).then(() => true, () => false);
+let hasRead = await read();
 // Without the database there is nothing to be ready for, and the first question says so.
-await readFeel(sql).catch(() => null);
 say("ready");
+while (!hasRead) {
+  await setTimeout(TRY_AGAIN_AFTER);
+  hasRead = await read();
+}
+say("has read");

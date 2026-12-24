@@ -57,7 +57,10 @@ test("a start while the database is slow leaves no empty table behind, and no em
     (globalThis as { goodplayCrew?: Crew }).goodplayCrew!.renew();
     for (const path of ["/for-you", "/feel"]) expect((await open(path)).status, `${path} says that it can't be loaded`).toBe(503);
     expect(await (await open("/")).text()).not.toContain('aria-label="Ideas"');
+    expect((await open("/ready")).status).toBe(503);
   });
+  // Nobody has asked for anything, and the workers try again by themselves.
+  await vi.waitFor(async () => expect((await open("/ready")).status).toBe(200), { timeout: 10_000, interval: 100 });
   expect(await covers("/for-you")).toBe(16);
   expect(await covers("/feel")).toBeGreaterThan(8);
   expect(await (await open("/")).text()).toContain('aria-label="Ideas"');

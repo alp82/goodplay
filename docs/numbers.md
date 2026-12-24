@@ -359,6 +359,12 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `TURNS_APART` | 2 | Turns that a question waits for each one that its network has here already. A network with every place gets each second turn while others ask | crew |
 | `ROOM_FOR_PASSING_THINGS` | 12 | Megabytes of a worker's memory for what it needs only for a moment. With what Node gives by itself, it takes 100 MB more and is no faster | load |
 
+### `app/calculating/worker.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TRY_AGAIN_AFTER` | 1_000 | Milliseconds until a worker that couldn't read the fingerprints tries again | nobody |
+
 ## The planet
 
 ### `core/planet/rebuild.ts`
@@ -722,10 +728,16 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LEAVES_AFTER` | 10_000 | Milliseconds that a container still answers after it was told to go. The proxy needs six to notice | nobody |
-| `ASKS_AT_START`, `ASKS_LATER` | 500 · 30_000 | Milliseconds between two looks at whether the site answers. Each is a line in its log | nobody |
-| `MISSES` | 2 | So often in a row it may not answer | nobody |
 | `WAITS_FOR_DATABASE` | 30_000 | Milliseconds. A database that is away for longer isn't being started, and the pages say so themselves | nobody |
 | `STOPS_WITHIN` | 60_000 | Milliseconds for a step to come to a safe point. Then it is killed, and goes on in the next run | nobody |
+
+### `cli/visitors.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ASKS_AT_START`, `ASKS_LATER` | 500 · 30_000 | Milliseconds between two looks at whether the site answers. Each is a line in its log | nobody |
+| `MISSES` | 2 | So often in a row it may not answer | visitors |
+| `READS_WITHIN` | 60_000 | Milliseconds that a new container waits for its fingerprints. Twice what it took on a very busy computer, with a database that didn't answer at first. The image and Coolify give ten minutes for it, the wait of `WAITS_AT_MOST` and the migration together | visitors |
 
 ### `core/upkeep/keeper.ts`
 

@@ -20,7 +20,7 @@ describe("the image", () => {
   test("runs nothing as root, and writes only where a volume is", () => {
     expect(final.match(/^USER .+$/gm)).toEqual(["USER node"]);
     expect(final.indexOf("USER node")).toBeLessThan(final.indexOf("CMD "));
-    for (const [, path] of final.matchAll(/GOODPLAY_(?:SHARED_FILES|PICTURES|BACKUPS)=(\S+)/g)) expect(path).toMatch(/^\/kept\//);
+    for (const [, path] of final.matchAll(/GOODPLAY_(?:SHARED_FILES|PICTURES|BACKUPS|LAST_CONTAINER)=(\S+)/g)) expect(path).toMatch(/^\/kept\//);
   });
 
   test("takes in nothing that isn't named, so no .env and no key, and Coolify can hand it no secret", () => {

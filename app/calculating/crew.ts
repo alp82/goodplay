@@ -3,7 +3,7 @@ import { Worker } from "node:worker_threads";
 /** What goes to a worker: a question, or the word that nobody waits for the last one any more. */
 export type ToWorker = { question: unknown } | "stop";
 /** What comes back. An error is only its name, because its message can hold what was asked. */
-export type FromWorker = "ready" | { answer: unknown } | { failed: string };
+export type FromWorker = "ready" | "has read" | { answer: unknown } | { failed: string };
 
 /**
  * Why there is no answer, as `name`:
@@ -67,6 +67,8 @@ interface Member {
   timer?: NodeJS.Timeout;
   /** It has everything that it needs to answer. */
   ready: boolean;
+  /** What it needs came from the database, or there is none of it. Until then its answers can be that the database is away. */
+  hasRead: boolean;
   /** It ends as soon as it has nothing to do. */
   leaving: boolean;
   /** What ended it. */
@@ -109,6 +111,11 @@ export class Crew {
   /** Whether a question from this network would be turned away. */
   isFullFor(from: string): boolean {
     return this.#isFull && !this.#givesWayTo(from);
+  }
+
+  /** Whether every worker has read what it needs. */
+  get hasRead(): boolean {
+    return this.#members.size === this.#options.workers && [...this.#members].every((member) => member.hasRead);
   }
 
   get #isFull(): boolean {
@@ -157,7 +164,7 @@ export class Crew {
   }
 
   #hire(): void {
-    const member: Member = { worker: new Worker(this.#file, { resourceLimits: { maxYoungGenerationSizeMb: ROOM_FOR_PASSING_THINGS } }), job: null, ready: false, leaving: false, why: "ended by itself" };
+    const member: Member = { worker: new Worker(this.#file, { resourceLimits: { maxYoungGenerationSizeMb: ROOM_FOR_PASSING_THINGS } }), job: null, ready: false, hasRead: false, leaving: false, why: "ended by itself" };
     this.#members.add(member);
     member.worker.on("message", (message: FromWorker) => this.#hear(member, message));
     member.worker.on("error", (error) => (member.why = error instanceof Error ? error.name : "unknown error"));
@@ -169,6 +176,8 @@ export class Crew {
   #hear(member: Member, message: FromWorker): void {
     if (message === "ready") {
       member.ready = true;
+    } else if (message === "has read") {
+      member.hasRead = true;
     } else {
       const { job } = member;
       clearTimeout(member.timer);

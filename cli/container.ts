@@ -1,12 +1,13 @@
 import { spawn } from "node:child_process";
-import { rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { databaseUrl } from "../core/config.ts";
 import { connect, isPassing } from "../core/db/client.ts";
 import { pendingMigrations } from "../core/db/migrate.ts";
 import { bringUpToDate, keepFresh } from "../core/upkeep/index.ts";
 import { log } from "./run.ts";
+import { watch } from "./visitors.ts";
 
 /**
  * What a container on a server does. One image is both parts, and GOODPLAY_PART
@@ -23,10 +24,6 @@ const isWell = (yes: boolean) => (yes ? writeFileSync(WELL, "") : rmSync(WELL, {
 
 /** Until everybody has noticed that this container leaves: the image looks every two seconds and twice, and then the proxy needs a moment. Visitors who come meanwhile still get their page. */
 const LEAVES_AFTER = 10_000;
-/** How often the site is asked for a page: while it starts, and then. Each time is a line in its log. */
-const [ASKS_AT_START, ASKS_LATER] = [500, 30_000];
-/** So often in a row it may not answer. */
-const MISSES = 2;
 /** A database that isn't there for so long isn't being started. The pages say so themselves, and come back with it. */
 const WAITS_FOR_DATABASE = 30_000;
 /** A step that doesn't come to a safe point is killed, and goes on in the next run. */
@@ -44,24 +41,49 @@ async function site(): Promise<number> {
   if (signal.aborted) return 0;
   const server = program("cli/serve.ts");
   const end = new Promise<number>((resolve) => server.once("exit", (code) => resolve(code ?? 1)));
+  const isRestart = hadVisitors();
   let hasVisitors = false;
   signal.addEventListener("abort", () => {
     isWell(false);
     setTimeout(() => server.kill("SIGTERM"), hasVisitors ? LEAVES_AFTER : 0);
   });
-  void (async () => {
-    for (let misses = 0; !signal.aborted; await pause(hasVisitors ? ASKS_LATER : ASKS_AT_START)) {
-      misses = (await answers()) ? 0 : misses + 1;
-      if (signal.aborted) return;
-      if (misses === 0) hasVisitors = true;
-      if (misses === 0 || misses >= MISSES) isWell(misses === 0);
-    }
-  })();
+  void watch({
+    signal, isRestart, log, pause,
+    // A page that needs no database. Whether the catalog is well says /health, and another container wouldn't mend that.
+    answers: () => answers("/about"),
+    hasRead: () => answers("/ready"),
+    isWell: (yes) => {
+      isWell(yes);
+      if (yes && !hasVisitors) noteVisitors();
+      hasVisitors ||= yes;
+    },
+  });
   return end;
 }
 
-/** A page that needs no database. Whether the catalog is well says /health, and another container wouldn't mend that. */
-const answers = () => fetch(`http://127.0.0.1:${process.env.PORT ?? 15470}/about`, { signal: AbortSignal.timeout(10_000) }).then(async (answer) => {
+/**
+ * Which container had visitors last, by its name. Docker gives every new one
+ * another name, and the same one keeps it when the server restarts. It stands
+ * in a file that stays, beside the shared ones.
+ */
+const LAST = process.env.GOODPLAY_LAST_CONTAINER;
+function hadVisitors(): boolean {
+  try {
+    return LAST !== undefined && readFileSync(LAST, "utf8") === hostname();
+  } catch {
+    return false;
+  }
+}
+function noteVisitors(): void {
+  try {
+    if (LAST) writeFileSync(LAST, hostname());
+  } catch (error) {
+    // Then the next restart takes a few seconds longer.
+    log(`This container can't be noted: ${(error as { code?: string }).code}.`);
+  }
+}
+
+const answers = (path: string) => fetch(`http://127.0.0.1:${process.env.PORT ?? 15470}${path}`, { signal: AbortSignal.timeout(10_000) }).then(async (answer) => {
   await answer.text();
   return answer.ok;
 }, () => false);

@@ -34,6 +34,8 @@ export const visitorOf = ({ headers, signal }: Request): Visitor => ({ from: net
 /** Whether their next question would be turned away, for whoever can say so before reading it. */
 export const isBusyFor = ({ from }: Visitor): boolean => crew.isFullFor(from);
 
+export const haveWorkersRead = (): boolean => crew.hasRead;
+
 /** Has something worked out outside of the thread that makes the pages. */
 export function calculate<Name extends What>(what: Name, details: AskedWith<Name>, who: Visitor | { isForAll: true }): Promise<AnswerTo<Name>> {
   return crew.ask({ what, with: details } as Question, who) as Promise<AnswerTo<Name>>;
