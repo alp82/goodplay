@@ -134,7 +134,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     scene.draw(now, since);
     lens.draw(scene.meant(), now);
     // A finger is never over anything, so each that it opened keeps its eye.
-    if (!play.pointer && !secrets.isAllSeen) for (const hit of hits) if (hit.w > 90) veil.corner(hit);
+    if (!play.pointer && !secrets.isAllSeen) for (const hit of hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
     glass.end();
   };
   frame = requestAnimationFrame(step);

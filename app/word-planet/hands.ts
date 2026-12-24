@@ -57,6 +57,7 @@ export class Grip {
 /** A key that is held for longer than this, in milliseconds, runs. */
 const [RUNS, GOES] = [230, 240];
 const GAMEPAD = [["Enter", 0], ["Escape", 1], [" ", 2], ["ArrowUp", 12], ["ArrowDown", 13], ["ArrowLeft", 14], ["ArrowRight", 15]] as const;
+const PRESSES = new Set(["Enter", " "]);
 
 /** The arrow keys and a gamepad: a short press is one step, and a longer one runs. */
 export class Keys {
@@ -81,7 +82,9 @@ export class Keys {
     return key === "ArrowRight" || key === "ArrowLeft" ? this.#step(key === "ArrowRight" ? 1 : -1) : this.#key(key);
   }
   readonly #down = (event: KeyboardEvent) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target !== this.#element) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // A button on the planet keeps the keys that press it.
+    if (event.target !== this.#element && PRESSES.has(event.key)) return;
     if (event.repeat ? !this.#held.has(event.key) : !this.#press(event.key)) return;
     event.preventDefault();
     this.#held.add(event.key);
@@ -91,7 +94,7 @@ export class Keys {
 
   /** Buttons are told once. Gives how far a stick is pushed to the side. */
   #readPad(): number {
-    const pad = document.activeElement === this.#element && document.hasFocus() ? navigator.getGamepads().find((entry) => entry?.mapping === "standard") : null;
+    const pad = this.#element.contains(document.activeElement) && document.hasFocus() ? navigator.getGamepads().find((entry) => entry?.mapping === "standard") : null;
     if (!pad) return 0;
     for (const [key, at] of GAMEPAD) {
       const isDown = pad.buttons[at]?.pressed ?? false;

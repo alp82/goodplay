@@ -43,7 +43,7 @@ export class ShowAll {
     const [on, off] = [() => void (this.#isOver = true), () => void (this.#isOver = false)];
     // What is pressed here isn't meant for the planet below it.
     const stop = (event: Event) => event.stopPropagation();
-    const all = { click: press, pointerenter: on, pointerleave: off, focus: on, blur: off, pointerdown: stop };
+    const all = { click: press, pointerenter: on, pointerleave: off, focus: () => void (this.#isOver = button.matches(":focus-visible")), blur: off, pointerdown: stop };
     for (const [what, then] of Object.entries(all)) button.addEventListener(what, then);
     this.#stops = () => {
       for (const [what, then] of Object.entries(all)) button.removeEventListener(what, then);
@@ -66,7 +66,12 @@ export class ShowAll {
     [this.#isSeen, this.end] = [false, 0];
     const own = wordsOf(parts);
     if (own && this.#play.secrets.of(own.words) !== 0) this.#puts(parts, own);
-    if (!this.#isSeen && !this.#button.hidden) this.#button.hidden = true;
+    if (!this.#isSeen && !this.#button.hidden) this.#hide();
+  }
+  /** Whoever was on it with the keyboard stays on the planet. */
+  #hide(): void {
+    if (document.activeElement === this.#button) this.#button.parentElement?.focus({ preventScroll: true });
+    this.#button.hidden = true;
   }
   #puts(parts: Parts, { words, seen, isMoon }: Shown): void {
     const { side, sky: { opened } } = parts;
