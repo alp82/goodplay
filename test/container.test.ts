@@ -3,15 +3,18 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { createServer } from "node:net";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeAll, expect, onTestFinished, test, vi } from "vitest";
+import { beforeAll, expect, type TestContext, test, vi } from "vitest";
 import { switchTo } from "../core/builds.ts";
 import { addressOfSite, testDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 
 const sql = await testDatabase();
 let open: Awaited<ReturnType<typeof openSite>>;
+/** Asked for once, because the database refuses two that give the same rights at the same moment. */
+let address: string;
 beforeAll(async () => {
   open = await openSite(sql);
+  address = await addressOfSite(sql);
 }, 60_000);
 
 test("a catalog without any fingerprints is ready, because there is nothing to wait for", async () => {
@@ -38,15 +41,15 @@ const freePort = () => new Promise<number>((resolve) => {
   });
 });
 
-/** The site's container with a made-up site. `last` is the one that had visitors before. */
-async function begin(last: string | null) {
+/** The site's container with a made-up site. `last` is the one that had visitors before. These tests run side by side, so each brings its own `onTestFinished`. */
+async function begin({ onTestFinished }: TestContext, last: string | null) {
   const folder = mkdtempSync(join(tmpdir(), "goodplay-container-"));
   const [read, noted] = [join(folder, "read"), join(folder, "last-container")];
   mkdirSync(join(folder, VERSION, "server"), { recursive: true });
   writeFileSync(join(folder, VERSION, "server/index.js"), madeUpSite(read));
   switchTo(folder, VERSION);
   if (last) writeFileSync(noted, last);
-  const env = { ...process.env, GOODPLAY_PART: "site", DATABASE_URL: await addressOfSite(sql), GOODPLAY_BUILDS: folder, GOODPLAY_LAST_CONTAINER: noted, TMPDIR: folder, PORT: String(await freePort()) };
+  const env = { ...process.env, GOODPLAY_PART: "site", DATABASE_URL: address, GOODPLAY_BUILDS: folder, GOODPLAY_LAST_CONTAINER: noted, TMPDIR: folder, PORT: String(await freePort()) };
   const container = spawn(process.execPath, ["cli/container.ts"], { env, stdio: "ignore" });
   onTestFinished(async () => {
     const ended = new Promise((resolve) => container.once("exit", resolve));
@@ -59,8 +62,8 @@ async function begin(last: string | null) {
 
 const SOON = { timeout: 20_000, interval: 50 };
 
-test.concurrent("a new container gets visitors only once its site has read the fingerprints", async () => {
-  const { read, noted, isWell, asked } = await begin("the one before");
+test.concurrent("a new container gets visitors only once its site has read the fingerprints", async (context) => {
+  const { read, noted, isWell, asked } = await begin(context, "the one before");
   await vi.waitFor(() => expect(asked()).toBeGreaterThan(2), SOON);
   expect(isWell()).toBe(false);
   expect(noted()).toBe("the one before");
@@ -69,8 +72,8 @@ test.concurrent("a new container gets visitors only once its site has read the f
   await vi.waitFor(() => expect(noted()).toBe(hostname()), SOON);
 }, 60_000);
 
-test.concurrent("the same container gets them at once when it starts again, because no other one has them", async () => {
-  const { isWell, asked } = await begin(hostname());
+test.concurrent("the same container gets them at once when it starts again, because no other one has them", async (context) => {
+  const { isWell, asked } = await begin(context, hostname());
   await vi.waitFor(() => expect(isWell()).toBe(true), SOON);
   expect(asked()).toBe(0);
 }, 60_000);
