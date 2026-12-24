@@ -1,6 +1,7 @@
 import type { Sight } from "../../moments.ts";
 import { LANDS } from "../../words.ts";
 import { COLUMNS, OPEN } from "../../groups.ts";
+import type { Pass } from "../../paint/glass.ts";
 import type { Moving } from "../moving.ts";
 import { Cast } from "./cast.ts";
 import { Sheets, sheetOf } from "./sheets.ts";
@@ -20,6 +21,9 @@ export class Signs {
   #rested = 0;
   #group = "";
 
+  get passes(): Pass[] {
+    return [this.#sheets];
+  }
   tick(sight: Sight, moving: Moving): void {
     this.#sheets.begin();
     this.#stage ??= sight.isPhone ? new SideSign(this.#cast) : new SkySign(this.#cast);

@@ -39,11 +39,10 @@ function seenOf({ merge }: Moons, moon: Moon): MoonSeen {
 }
 /** Where the world lies that several share, as large as its moons are seen. */
 function sharedOf(group: Group<Moon>, seen: ReadonlyMap<Moon, MoonSeen>): Shared {
-  const first = group.list[0]!;
-  const at = seen.get(first.own)!;
-  const by = at.r / Math.max(1, first.own.r);
-  const moons = group.list.map(({ own }) => seen.get(own)!);
-  return { x: at.x + (group.x - first.own.x) * by, y: at.y + (group.y - first.own.y) * by, r: coreOf(group) * group.e * by, bend: [group.q1, group.q2], moons };
+  const moons = group.list.flatMap(({ own }) => seen.get(own) ?? []);
+  const [{ own }, at] = [group.list[0]!, moons[0]!];
+  const by = at.r / Math.max(1, own.r);
+  return { x: at.x + (group.x - own.x) * by, y: at.y + (group.y - own.y) * by, r: coreOf(group) * group.e * by, bend: [group.q1, group.q2], moons };
 }
 
 /** Slower than this nobody means anything by letting the planet pass, in pixels a second. */

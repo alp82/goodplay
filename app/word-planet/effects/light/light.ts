@@ -1,4 +1,5 @@
 import type { Moment, Sight } from "../../moments.ts";
+import type { Pass } from "../../paint/glass.ts";
 import type { Moving } from "../moving.ts";
 import { Glint } from "./glint.ts";
 import { Hair } from "./hair.ts";
@@ -13,6 +14,9 @@ export class Light {
   readonly #below = new Lines();
   readonly #above = new Lines();
 
+  get passes(): Pass[] {
+    return [this.#below, this.#above, this.#glint];
+  }
   hear(moment: Moment): void {
     this.#rings.hear(moment);
   }

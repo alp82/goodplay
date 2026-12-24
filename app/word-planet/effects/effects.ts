@@ -10,6 +10,8 @@ import { Signs } from "./signs/signs.ts";
  */
 export function playEffects(moments: Moments): () => void {
   const [moving, light, names, signs] = [new Moving(), new Light(), new Names(), new Signs()];
+  // Each of them makes its program when it is drawn for the first time, which takes longer than a picture may. So all of them are drawn once while nothing moves, one in each picture.
+  const fresh = [names, ...signs.passes, ...light.passes];
   const stops = [
     moments.hear((moment) => light.hear(moment)),
     moments.watch((sight) => {
@@ -17,6 +19,8 @@ export function playEffects(moments: Moments): () => void {
       light.tick(sight, moving);
       names.tick(sight);
       signs.tick(sight, moving);
+      const next = moving.goes === 0 ? fresh.pop() : undefined;
+      if (next) sight.glass.under("ground", next);
     }),
   ];
   return () => stops.forEach((stop) => stop());

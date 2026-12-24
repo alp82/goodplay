@@ -1,5 +1,5 @@
 import type { Letters, SetText } from "../../paint/letters.ts";
-import { type Line, lineOf } from "./line.ts";
+import { type Line, linesOf } from "./line.ts";
 
 /** A name as a field of pixels: how far each one is from the letters, the line around them, and where each letter stands. All of it in pixels of the effects, which are larger than those of the screen. */
 export interface Shape extends Line {
@@ -19,6 +19,8 @@ export interface Shape extends Line {
 const [SIDE, UP, DOWN] = [22, 17, 13];
 /** So many points are looked at along each side of a pixel. */
 const SUB = 3;
+/** So many rows of them are one step. */
+const ROWS = 40;
 
 /** How a name is set: how large its letters are, and how large a pixel. */
 export interface Setting {
@@ -43,7 +45,8 @@ interface Desk {
   isIn: Uint8Array;
 }
 
-export function shapeOf(letters: Letters, ink: Uint8Array, { text, size, cell }: Setting): Shape {
+/** Reads a name off its letters, in steps so short that several fit into one picture. */
+export function* shapeOf(letters: Letters, ink: Uint8Array, { text, size, cell }: Setting): Generator<void, Shape> {
   const [loud, room, own] = [letters.loudness(size), letters.room(size), letters.set(text)];
   const long = own.wide[1] + (own.wide[0] - own.wide[1]) * loud + (own.many - 1) * room;
   const one = cell / size;
@@ -51,8 +54,13 @@ export function shapeOf(letters: Letters, ink: Uint8Array, { text, size, cell }:
   const [x, foot] = [w / 2, UP + Math.round(0.74 / one)];
   const [W, H] = [w * SUB, h * SUB];
   const desk: Desk = { letters, ink, own, loud, room, long, one, x, foot, W, H, isIn: new Uint8Array(W * H) };
-  const list = Array.from(own.glyphs, (_, k) => letterOf(desk, k));
-  const [away, deep] = [spread(desk, 1), spread(desk, 0)];
+  const list: Shape["letters"] = [];
+  for (let k = 0; k < own.glyphs.length; k += 1) {
+    list.push(letterOf(desk, k));
+    yield;
+  }
+  const away = yield* spread(desk, 1);
+  const deep = yield* spread(desk, 0);
   const far = new Float32Array(w * h);
   for (let j = 0; j < h; j += 1) {
     for (let i = 0; i < w; i += 1) {
@@ -60,7 +68,9 @@ export function shapeOf(letters: Letters, ink: Uint8Array, { text, size, cell }:
       far[j * w + i] = (desk.isIn[at] ? 0.5 - Math.sqrt(deep[at]!) : Math.sqrt(away[at]!) - 0.5) / SUB;
     }
   }
-  return { w, h, x, y: foot - 0.355 / one, far, letters: list, head: foot - Math.round(0.72 / one), foot, ...lineOf(far, w, h) };
+  yield;
+  const line = yield* linesOf(far, w, h);
+  return { w, h, x, y: foot - 0.355 / one, far, letters: list, head: foot - Math.round(0.72 / one), foot, ...line };
 }
 
 /** Marks the points of one letter, and says where it stands. */
@@ -76,28 +86,34 @@ function letterOf({ letters, ink, own, loud, room, long, one, x, foot, W, H, isI
   const inkAt = (cut: 0 | 4, px: number, py: number) => read(letters, ink, t[g + cut]! + ((px * t[g + cut + 2]!) / advance) * em, t[g + cut + 1]! + py * em);
   const box = { x0: 999, x1: -1, top: 999 };
   for (let j = high; j < deep; j += 1) {
+    const py = ((j + 0.5) / SUB - foot) * one;
     for (let i = left; i < right; i += 1) {
-      const [px, py] = [((i + 0.5) / SUB - x) * one - middle, ((j + 0.5) / SUB - foot) * one];
+      const px = ((i + 0.5) / SUB - x) * one - middle;
       const much = (loud > 0 ? loud * inkAt(0, px, py) : 0) + (loud < 1 ? (1 - loud) * inkAt(4, px, py) : 0);
       if (much <= 127.5) continue;
       isIn[j * W + i] = 1;
-      const [cx, cy] = [Math.floor(i / SUB), Math.floor(j / SUB)];
-      [box.x0, box.x1, box.top] = [Math.min(box.x0, cx), Math.max(box.x1, cx), Math.min(box.top, cy)];
+      box.x0 = Math.min(box.x0, Math.floor(i / SUB));
+      box.x1 = Math.max(box.x1, Math.floor(i / SUB));
+      box.top = Math.min(box.top, Math.floor(j / SUB));
     }
   }
   return box;
 }
 /** The letters as distances, read between their points. */
 function read({ file: { wide, tall } }: Letters, ink: Uint8Array, gx: number, gy: number): number {
-  const [px, py] = [Math.min(wide - 2, Math.max(0, gx - 0.5)), Math.min(tall - 2, Math.max(0, gy - 0.5))];
-  const [ix, iy] = [Math.floor(px), Math.floor(py)];
-  const [fx, fy, at] = [px - ix, py - iy, (iy * wide + ix) * 2];
-  const [above, below] = [ink[at]! * (1 - fx) + ink[at + 2]! * fx, ink[at + wide * 2]! * (1 - fx) + ink[at + wide * 2 + 2]! * fx];
+  // Read a hundred thousand times for each name, so it makes no lists.
+  const px = Math.min(wide - 2, Math.max(0, gx - 0.5));
+  const py = Math.min(tall - 2, Math.max(0, gy - 0.5));
+  const at = (Math.floor(py) * wide + Math.floor(px)) * 2;
+  const fx = px % 1;
+  const fy = py % 1;
+  const above = ink[at]! * (1 - fx) + ink[at + 2]! * fx;
+  const below = ink[at + wide * 2]! * (1 - fx) + ink[at + wide * 2 + 2]! * fx;
   return above * (1 - fy) + below * fy;
 }
 
 /** How far every point is from the nearest one that has `what`, squared and exact: first along the columns, then along the rows. */
-function spread({ isIn, W: w, H: h }: Desk, what: 0 | 1): Float32Array {
+function* spread({ isIn, W: w, H: h }: Desk, what: 0 | 1): Generator<void, Float32Array> {
   const out = new Float32Array(w * h);
   const FAR = 1e6;
   for (let i = 0; i < w; i += 1) {
@@ -105,8 +121,10 @@ function spread({ isIn, W: w, H: h }: Desk, what: 0 | 1): Float32Array {
     for (let j = 0; j < h; j += 1) out[j * w + i] = d = isIn[j * w + i] === what ? 0 : d + 1;
     for (let j = h - 1; j >= 0; j -= 1) out[j * w + i] = d = Math.min(out[j * w + i]!, d + 1);
   }
+  yield;
   const [row, at, edge] = [new Float32Array(w), new Int32Array(w), new Float32Array(w + 1)];
   for (let j = 0; j < h; j += 1) {
+    if (j % ROWS === ROWS - 1) yield;
     for (let i = 0; i < w; i += 1) row[i] = Math.min(FAR, out[j * w + i]!) ** 2;
     lowest(row, at, edge);
     for (let i = 0, k = 0; i < w; i += 1) {

@@ -135,7 +135,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
     };
     const goes = () => own && keep(own);
     void import("./start.ts")
-      .then(({ startWords }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, file, map, bottom: measure(), ...beginning() }, page))
+      .then(({ startWords }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, file, map, bottom: measure(), effects: () => import("./effects/effects.ts"), ...beginning() }, page))
       .then((started) => {
         if (!isHere) return started.leave();
         own = handle.current = started;

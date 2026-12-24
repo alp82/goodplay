@@ -10,6 +10,8 @@ export interface Line {
 }
 /** From the letters to their line, in pixels. */
 export const GAP = 1.5;
+/** So many rows are one step. */
+const ROWS = 8;
 
 /** A point on the way around a name, and how far along it that is. */
 interface Step {
@@ -19,18 +21,21 @@ interface Step {
 }
 
 /** The pixels that lie just outside of the letters, in the order in which somebody would draw them: from the left over the top, and back below. */
-export function lineOf(far: Float32Array, w: number, h: number): Line {
+export function* linesOf(far: Float32Array, w: number, h: number): Generator<void, Line> {
   const free = freeOf(far, w, h);
+  yield;
   const way = wayAround(free, w, h);
+  yield;
   const [line, along, soft, much]: [number[], number[], number[], number[]] = [[], [], [], []];
   for (let k = w; k < w * (h - 1); k += 1) {
+    if (k % (w * ROWS) === 0) yield;
     if (!free[k]) continue;
     const own = Math.min(1, 1.35 - Math.abs(far[k]! - GAP - 0.5));
     if (own > 0.08) {
       soft.push(k);
       much.push(own);
     }
-    if (![-1, 1, -w, w].some((by) => far[k + by]! <= GAP)) continue;
+    if (far[k - 1]! > GAP && far[k + 1]! > GAP && far[k - w]! > GAP && far[k + w]! > GAP) continue;
     line.push(k);
     along.push(alongOf(way, k % w, Math.floor(k / w)));
   }
@@ -39,15 +44,19 @@ export function lineOf(far: Float32Array, w: number, h: number): Line {
 /** What can be reached from outside, so that there are no dots in the eye of a letter. */
 function freeOf(far: Float32Array, w: number, h: number): Uint8Array {
   const free = new Uint8Array(w * h);
-  const open = [0];
+  // Each pixel is on it once at most.
+  const open = new Int32Array(w * h);
+  const ways = [-1, 1, -w, w];
   free[0] = 1;
-  while (open.length > 0) {
-    const k = open.pop()!;
-    const i = k % w;
-    for (const [by, isThere] of [[-1, i > 0], [1, i < w - 1], [-w, k >= w], [w, k < w * (h - 1)]] as const) {
-      if (!isThere || free[k + by] || far[k + by]! <= GAP) continue;
-      free[k + by] = 1;
-      open.push(k + by);
+  for (let k = 0, next = 0, many = 1; next < many; next += 1) {
+    k = open[next]!;
+    for (const by of ways) {
+      const to = k + by;
+      const isThere = by === -1 ? k % w > 0 : by === 1 ? to % w > 0 : to >= 0 && to < free.length;
+      if (!isThere || free[to] || far[to]! <= GAP) continue;
+      free[to] = 1;
+      open[many] = to;
+      many += 1;
     }
   }
   return free;

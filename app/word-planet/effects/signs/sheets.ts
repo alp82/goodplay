@@ -1,3 +1,4 @@
+import { bring } from "../../../planet/bring.ts";
 import type { Place } from "../../groups.ts";
 import type { Pass } from "../../paint/glass.ts";
 import { makeProgram, type Program } from "../../paint/programs.ts";
@@ -80,8 +81,7 @@ export class Sheets implements Pass {
   }
   async #fetch(name: string): Promise<void> {
     try {
-      const response = await fetch(FILES[`./${name}.webp`]!);
-      if (!response.ok) throw new Error(`${name} answered ${response.status}`);
+      const response = await bring(FILES[`./${name}.webp`]!);
       // They are shares of colors, so nothing may adjust them.
       const image = await createImageBitmap(await response.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
       if (this.#asked.includes(name)) this.#came.set(name, image);

@@ -50,6 +50,7 @@ export class Glint implements Pass {
 
   draw(gl: WebGL2RenderingContext, { wide, tall, ratio }: Parameters<Pass["draw"]>[1]): void {
     const { program: { own, at }, shape } = (this.#made ??= { program: makeProgram(gl, V, F), shape: gl.createVertexArray() });
+    if (!this.isSeen) return;
     const { x, y, w, turn = 0 } = this.#box;
     const u = this.#t / PASSES;
     gl.useProgram(own);

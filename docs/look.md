@@ -402,7 +402,7 @@ Pixel effects are the one thing on the site with visible pixels. Beside those of
 
 ### Effects on the planet of words
 
-They live in [`app/word-planet/effects/`](../app/word-planet/effects/play.ts), and see and hear the planet only through [`moments.ts`](../app/word-planet/moments.ts). The planet works without them: they load a quarter of a second after its first picture, and when their script or a sheet doesn't come, nothing is missing and nobody is told.
+They live in [`app/word-planet/effects/`](../app/word-planet/effects/effects.ts), and see and hear the planet only through [`moments.ts`](../app/word-planet/moments.ts). The planet works without them: they load a quarter of a second after its first picture, and when their script or a sheet doesn't come, nothing is missing and nobody is told.
 
 - **Each group has a sign**, a small drawing in the two colors of its area. It stands in the free sky above the covers, only before the groups and before the words. Going into a tower it leaves, and on the way out it is back just before that ends. The wheel pushes the old one out and the next one in. Turned quickly, one after the other rushes past, until the last one brakes.
 - **No sign ever covers a word, a cover or a moon.** It gets smaller in a low window, and where its pixels would be smaller than one of the page, there is none. On a phone a small one stands beside the name of its group while nothing moves.

@@ -2,7 +2,7 @@ import { readWordFile, WORD_PLANET } from "../../core/word-planet/address.ts";
 import { bring } from "../planet/bring.ts";
 import type { WallGame } from "../routes/planet-words.ts";
 import { Book, type Told } from "./book.ts";
-import { playLater } from "./effects/later.ts";
+import { type Effects, playLater } from "./effects/later.ts";
 import { Hints } from "./hints.ts";
 import { hitAt } from "./hits.ts";
 import { Lens } from "./lens.ts";
@@ -44,6 +44,7 @@ export interface Stand {
   bottom: number;
   /** Nothing comes nearer by itself, because somebody is reading a list above it. */
   isStill: boolean;
+  effects: Effects;
 }
 /** A word that is open or a moon, in its own words and color. */
 export interface Opened {
@@ -150,7 +151,7 @@ class Pictures {
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, button, file, map, place, at, group, bottom, isStill }: Stand, page: Page): Promise<WordPlanet> {
+export async function startWords({ element, canvas, plate, button, file, map, place, at, group, bottom, isStill, effects }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), loadInk(inkFile, letters)]);
   const book = bookOf(bytes);
@@ -175,7 +176,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, isStill, button });
-  const stops = [hear(element, play, scene), showReach(element), feel(moments), playLater(moments)];
+  const stops = [hear(element, play, scene), showReach(element), feel(moments), playLater(moments, effects)];
   const pictures = new Pictures(element, (now, since) => {
     // Without any room there is nothing to see, and no place for anything.
     if (play.wide === 0 || play.deep === 0) return;

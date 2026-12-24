@@ -6,7 +6,7 @@ import { Lines } from "../app/word-planet/effects/light/lines.ts";
 import { edgeOf, Rings } from "../app/word-planet/effects/light/ring.ts";
 import { INKS } from "../app/word-planet/effects/colors.ts";
 import { DETAILS } from "../app/word-planet/effects/names/details.ts";
-import { GAP, lineOf } from "../app/word-planet/effects/names/line.ts";
+import { GAP, linesOf } from "../app/word-planet/effects/names/line.ts";
 import { OUTLINES } from "../app/word-planet/effects/names/outlines.ts";
 import { Paper } from "../app/word-planet/effects/names/paper.ts";
 import type { Shape } from "../app/word-planet/effects/names/shape.ts";
@@ -213,7 +213,10 @@ describe("the names from far away", () => {
       return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - 0.5;
     }));
   });
-  const shape: Shape = { w: W, h: H, x: W / 2, y: 26, far, letters, head: HEAD, foot: FOOT, ...lineOf(far, W, H) };
+  const steps = linesOf(far, W, H);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  const shape: Shape = { w: W, h: H, x: W / 2, y: 26, far, letters, head: HEAD, foot: FOOT, ...step.value };
   const drawn = (area: (typeof PLACES)[number], t: number, n: number) => {
     const paper = new Paper(shape, INKS[area]);
     OUTLINES[area](paper, t, n);

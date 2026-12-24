@@ -7,7 +7,7 @@ import { INKS } from "../colors.ts";
 import { DETAILS } from "./details.ts";
 import { OUTLINES } from "./outlines.ts";
 import { Paper } from "./paper.ts";
-import { shapeOf } from "./shape.ts";
+import { type Shape, shapeOf } from "./shape.ts";
 import { LONG } from "./tools.ts";
 
 /** The name of an area, with what lies around it. */
@@ -35,6 +35,8 @@ const FPS = 30;
 const FAST = 0.9;
 /** The names go when one comes nearer, and what lies around them goes first. */
 const [LEAVES, GONE] = [0.3, 0.6];
+/** So many milliseconds of each picture go into making them, so that nobody waits for one. */
+const WORK = 2.5;
 /** So many others do something before it is the same one's turn again. */
 const OTHERS = 4;
 /** So many parts bend along the planet. */
@@ -62,6 +64,8 @@ void main() {
 export class Names implements Pass {
   readonly #all: One[] = PLACES.map((area) => ({ area, paper: null, texture: null, isNew: false, turn: 0, r: 1, size: 0, isBelow: false, alpha: 0, come: 0, n: 0 }));
   #setting = "";
+  /** The one that is being made. */
+  #work: { one: One; steps: Generator<void, Shape> } | null = null;
   #rest = 1;
   #cell = 1;
   /** Seconds. */
@@ -102,7 +106,7 @@ export class Names implements Pass {
     [one.size, one.isBelow, one.alpha] = [size, Math.cos(turn - one.turn) < 0, seen * (1 - smooth(0, LEAVES, z))];
     one.come = one.paper ? Math.min(1, one.come + (calm ? 1 : since / 250)) : 0;
   }
-  /** One of them in each picture, so that nobody waits for it. */
+  /** One after the other, a little in each picture. */
   #makes({ z, glass }: Sight): void {
     const seen = this.#all.find(({ alpha }) => alpha > 0);
     if (z > 0.01 || !seen) return;
@@ -112,11 +116,18 @@ export class Names implements Pass {
     if (setting !== this.#setting) {
       this.#stops();
       [this.#setting, this.#cell, this.#rest] = [setting, cell, size];
+      this.#work = null;
       for (const one of this.#all) one.paper = null;
     }
-    const one = this.#all.find(({ paper }) => !paper);
-    if (!one) return;
-    one.paper = new Paper(shapeOf(glass.letters, glass.ink, { text: LOOK[one.area].name, size, cell }), INKS[one.area]);
+    const next = this.#all.find(({ paper }) => !paper);
+    if (!next) return;
+    const { one, steps } = (this.#work ??= { one: next, steps: shapeOf(glass.letters, glass.ink, { text: LOOK[next.area].name, size, cell }) });
+    const until = performance.now() + WORK;
+    let step = steps.next();
+    while (!step.done && performance.now() < until) step = steps.next();
+    if (!step.done) return;
+    this.#work = null;
+    one.paper = new Paper(step.value, INKS[one.area]);
     this.#shows(one, -1);
     if (one.texture) this.#gone.push(one.texture);
     [one.texture, one.come] = [null, 0];
