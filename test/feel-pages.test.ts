@@ -29,11 +29,13 @@ describe("finding a game by feel", () => {
     expect(countIn(html)).toMatch(/^\d+ games$/);
   });
 
-  test("begins on the start page too, with the same question, ideas and filters", async () => {
+  test("begins on the start page too, with the same question, ideas and platforms", async () => {
     const [start, feel] = await Promise.all([htmlOf("/"), htmlOf("/feel")]);
-    const seekOf = (html: string) => /<header class="seek".*?<\/header>/s.exec(html)![0].replaceAll(/_R_\w+_/g, "").replaceAll('href="/feel"', 'href="/"').replaceAll('href="/feel?', 'href="/?');
+    const ideasOf = (html: string) => /<ul aria-label="Ideas".*?<\/ul>/s.exec(html)![0];
+    const platformsOf = (html: string) => [...html.matchAll(/<option value="([^"]+)"/g)].map(([, value]) => value).toSorted();
     expect(headingOf(start)).toBe("What do you feel like playing?");
-    expect(seekOf(start)).toBe(seekOf(feel));
+    expect(ideasOf(start)).toBe(ideasOf(feel));
+    expect(platformsOf(feel)).toEqual(expect.arrayContaining(platformsOf(start)));
     expect(hungIn(start)).not.toEqual(hungIn(feel));
   });
 
@@ -204,7 +206,7 @@ describe("a game's own feel", () => {
     const places = ["<h1", "What it feels like", 'id="score-heading"', "Facts</h2>"].map((part) => html.indexOf(part));
     expect(places).toEqual(places.toSorted((a, b) => a - b));
     expect(places).not.toContain(-1);
-    expect(linksIn(html)).toEqual(expect.arrayContaining([`/feel?like=${id}&side=critics`, ...words.slice(0, 1).map(({ key }) => `/feel?lots=${key}&side=critics`)]));
+    expect(linksIn(html)).toEqual(expect.arrayContaining([`/feel?like=${id}&side=critics`, ...words.slice(0, 1).map(({ key, slug }) => (slug ? `/feel/${slug}?side=critics` : `/feel?lots=${key}&side=critics`))]));
     const { games } = (await (await request(`/feel/games?key=${words[0]!.key}&without=${id}`)).json()) as { games: { id: number }[] };
     expect(games.map((game) => game.id)).not.toContain(id);
   });

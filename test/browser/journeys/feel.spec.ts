@@ -171,7 +171,7 @@ journey("a word on a game's page leads to more games like it", ["game", "feel"],
   await expect(word).toBeFocused();
   await word.click();
   await shared.getByRole("link", { name: /^All games with a lot of/ }).click();
-  await expect(page).toHaveURL(/\/feel\?lots=/);
+  await expect(page).toHaveURL(/\/feel\/[a-z-]+/);
   await shows(page, new RegExp(words.trim(), "i"));
 });
 

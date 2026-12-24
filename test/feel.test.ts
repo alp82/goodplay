@@ -295,7 +295,7 @@ describe("a game's own feel", () => {
   test("begins with what makes it what it is", async () => {
     const areas = await ownAreas(sql, idOf(20));
     expect(areas.map(({ area }) => area)).toContain("building");
-    expect(areas.find(({ area }) => area === "building")!.words[0]).toEqual({ key: "make.farming", text: "farming", area: "building" });
+    expect(areas.find(({ area }) => area === "building")!.words[0]).toEqual({ key: "make.farming", text: "farming", area: "building", slug: "farming" });
     expect(areas.length).toBeLessThanOrEqual(4);
     expect(areas.filter(({ words }) => words.length === 0 || words.length > 3)).toEqual([]);
   });

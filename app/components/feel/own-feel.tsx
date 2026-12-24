@@ -3,9 +3,10 @@ import { Link } from "react-router";
 import { gamePath } from "../../../core/catalog/names.ts";
 import { type Side, withSide } from "../../../core/catalog/query.ts";
 import { AREA } from "../../feel/areas.ts";
-import type { OwnArea, OwnWord } from "../../feel/own-areas.server.ts";
+import type { FeltWord, OwnArea } from "../../feel/own-areas.server.ts";
 import { EMPTY_MIX, mixPath } from "../../feel/query.ts";
 import type { loader } from "../../routes/feel-games";
+import { wordPath } from "../../word-planet/groups.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { useSide } from "../side";
@@ -29,11 +30,11 @@ interface OwnFeelProps {
  */
 export function OwnFeel({ game, areas, yours = [], off = [] }: OwnFeelProps) {
   const side = useSide();
-  const [open, setOpen] = useState<OwnWord | null>(null);
+  const [open, setOpen] = useState<FeltWord | null>(null);
   const section = useClosing(open !== null, () => setOpen(null));
   if (areas.length === 0) return null;
-  /** Without a script, and in a new tab, a word leads to all games that have a lot of it. */
-  const press = (event: MouseEvent, word: OwnWord) => {
+  /** Without a script, and in a new tab, a word leads to its place on the planet, with all games that have a lot of it. */
+  const press = (event: MouseEvent, word: FeltWord) => {
     if (!staysHere(event)) return;
     event.preventDefault();
     setOpen(open?.key === word.key ? null : word);
@@ -73,7 +74,8 @@ export function OwnFeel({ game, areas, yours = [], off = [] }: OwnFeelProps) {
 /** So many letters stand on one line of a column on a phone: of the first word, which is bigger, and of the others. */
 const [FIRST_LINE, LINE] = [18, 22];
 
-const allWith = ({ key }: OwnWord, side: Side) => mixPath({ ...EMPTY_MIX, wishes: [{ key, amount: "lots" }] }, { side });
+/** To its place on the planet of words. One that isn't there leads to the search for it. */
+const allWith = ({ key, slug }: FeltWord, side: Side) => (slug ? withSide(wordPath([slug]), side) : mixPath({ ...EMPTY_MIX, wishes: [{ key, amount: "lots" }] }, { side }));
 
 /** The badge that a cover gets for the same: a heart, or a cross. */
 function Mark({ kind }: { kind: "yours" | "off" }) {
@@ -88,7 +90,7 @@ function Mark({ kind }: { kind: "yours" | "off" }) {
 const PLACES = [0, 1, 2, 3, 4];
 
 /** The best known games that have a lot of the same, right below the words. */
-function Shared({ word, without, side }: { word: OwnWord; without: number; side: Side }) {
+function Shared({ word, without, side }: { word: FeltWord; without: number; side: Side }) {
   const { answer } = useAnswer<Awaited<ReturnType<typeof loader>>>(`/feel/games?${new URLSearchParams({ key: word.key, without: String(without) })}`);
   const games = answer === null ? [] : answer?.games;
   return (

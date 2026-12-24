@@ -3,6 +3,7 @@ import type { Fingerprints } from "../../core/feel/fingerprints.ts";
 import { pickTelling } from "../../core/feel/index.ts";
 import { type Feel, readFeel } from "../../core/feel/memory.ts";
 import { type Area, AREAS, areaOf } from "./areas.ts";
+import { wordAt } from "../word-planet/words.ts";
 import { judgedAs } from "./judged.server.ts";
 import { WORDS } from "./words.ts";
 
@@ -15,11 +16,17 @@ export interface OwnWord {
   area: Area | null;
 }
 
+/** One that a game's page shows. */
+export interface FeltWord extends OwnWord {
+  /** Its name in the address of its place on the planet, or null for a word that isn't there. */
+  slug: string | null;
+}
+
 /** One area of a game's feel, with its own words for it. */
 export interface OwnArea {
   area: Area | null;
   /** The most telling one first. */
-  words: OwnWord[];
+  words: FeltWord[];
 }
 
 /** So many areas stand beside each other at most, and each with so many words. */
@@ -51,7 +58,7 @@ export async function ownAreas(sql: Database, gameId: number): Promise<OwnArea[]
   return strongest.flatMap(({ area }) => {
     const words = pickTelling(feel.prints, felt.filter(({ word }) => word.area === area), { count: MOST_WORDS, perGroup: MOST_WORDS, said });
     said.push(...words.map(({ column }) => column));
-    return words.length > 0 ? [{ area, words: words.map(({ word }) => word) }] : [];
+    return words.length > 0 ? [{ area, words: words.map(({ word }) => ({ ...word, slug: wordAt(word.key)?.slug ?? null })) }] : [];
   });
 }
 
