@@ -175,6 +175,16 @@ describe.skipIf(process.platform !== "linux")("the site", () => {
     expect(site.said()).toContain("The server has ended (SIGKILL). It starts again.");
   }, 40_000);
 
+  test("writes a line for each answer, and never what somebody looks for", async () => {
+    const builds = folder();
+    build(builds, OLD);
+    const site = await start(builds);
+    await vi.waitFor(async () => expect(await site.name()).toBe(OLD), SOON);
+    await site.get("/name?q=a+secret+wish&genre=secret");
+    await vi.waitFor(() => expect(site.said().match(/GET \/name 200/g)?.length).toBeGreaterThan(1), SOON);
+    expect(site.said()).not.toMatch(/secret|\?/);
+  }, 40_000);
+
   test("changes over to a new version while everybody gets an answer, and old pages still find their files", async () => {
     const builds = folder();
     build(builds, OLD);

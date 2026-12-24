@@ -1,5 +1,6 @@
 import { PAGE_SIZE } from "../catalog/query.ts";
-import { cardColumns, type GameCard, readFilter } from "../catalog/search.ts";
+import { cardColumns, type GameCard } from "../catalog/search.ts";
+import { readFilter } from "../catalog/filter.ts";
 import type { Database } from "../db/client.ts";
 import type { Aspect } from "./aspects.ts";
 import { type Fingerprints, NOTICED } from "./fingerprints.ts";
@@ -114,19 +115,7 @@ export async function findByFeel(sql: Database, query: FeelQuery, own?: OwnFit):
   const ideas = (rows: number[]) => ideasFor(feel, rows, { starts, asked, count: MOST_IDEAS });
   if (starts.length + asked.length === 0) return { ...page, ideas: ideas([...prints.row.values()]) };
 
-  const wish = (turn: Wish["turn"]) => (column: number): Wish => ({
-    column, turn, weight: weightAt(degreeOf(column)),
-    degree: prints.aspects[column]!.kind === "score" ? degreeOf(column) : null,
-    before: beforeOf(prints, starts, column),
-  });
-  const wishes = [...more.map(wish("more")), ...less.map(wish("less"))];
-  const musts = mustsOf(feel, { starts, wishes });
-  const rankOf = (allowed: Allowed) => rank(feel, { allowed, starts, wishes, never, musts });
-  const within = rankOf(await readAllowed(sql, feel, query));
-  const others = await withOthers(sql, feel, query, within.filter(isFitting).length);
-  const fitting = others ? rankOf(others) : within;
-  const found = own ? forSomebody(fitting, own) : fitting;
-  const listed = (await limitSeries(sql, found, like.map(({ id }) => id))).filter((one, place) => isFitting(one) || place < PAGE_SIZE);
+  const { found, listed, wishes, musts } = await compare(sql, feel, query, { starts, never, more, less, own });
   const shown = listed.slice((query.page - 1) * PAGE_SIZE, query.page * PAGE_SIZE);
   const cards = await readCards(sql, shown.map(({ id }) => id));
   return {
@@ -145,6 +134,45 @@ export async function findByFeel(sql: Database, query: FeelQuery, own?: OwnFit):
       }];
     }),
   };
+}
+
+interface Compared {
+  /** All that fit, and with hardly any those that come closest. */
+  found: Found[];
+  /** The best of them without too many of one series. */
+  listed: Found[];
+  wishes: Wish[];
+  musts: Musts;
+}
+
+async function compare(sql: Database, feel: Feel, query: FeelQuery, { starts, never, more, less, own }: { starts: number[]; never: number[]; more: number[]; less: number[]; own: OwnFit | undefined }): Promise<Compared> {
+  const { prints } = feel;
+  const degreeOf = (column: number) => query.degrees?.[prints.aspects[column]!.address] ?? null;
+  const wish = (turn: Wish["turn"]) => (column: number): Wish => ({
+    column, turn, weight: weightAt(degreeOf(column)),
+    degree: prints.aspects[column]!.kind === "score" ? degreeOf(column) : null,
+    before: beforeOf(prints, starts, column),
+  });
+  const wishes = [...more.map(wish("more")), ...less.map(wish("less"))];
+  const musts = mustsOf(feel, { starts, wishes });
+  const rankOf = (allowed: Allowed) => rank(feel, { allowed, starts, wishes, never, musts });
+  const within = rankOf(await readAllowed(sql, feel, query));
+  const others = await withOthers(sql, feel, query, within.filter(isFitting).length);
+  const fitting = others ? rankOf(others) : within;
+  const found = own ? forSomebody(fitting, own) : fitting;
+  const listed = (await limitSeries(sql, found, query.like)).filter((one, place) => isFitting(one) || place < PAGE_SIZE);
+  return { found, listed, wishes, musts };
+}
+
+/** All games that a search by feel finds, the best first, and nothing about them. */
+export async function allByFeel(sql: Database, query: FeelQuery): Promise<number[]> {
+  const feel = await readFeel(sql);
+  if (!feel) return [];
+  const starts = (await readStartGames(sql, feel, query.like)).flatMap(({ row }) => row ?? []);
+  const [more, less, never] = [query.more, query.less, query.never].map((addresses) => addresses.flatMap((address) => feel.prints.column.get(address) ?? [])) as [number[], number[], number[]];
+  if (starts.length + more.length + less.length + never.length === 0) return [];
+  const { listed } = await compare(sql, feel, query, { starts: [...new Set(starts)], never, more, less, own: undefined });
+  return listed.filter(isFitting).map(({ id }) => id);
 }
 
 interface Found {

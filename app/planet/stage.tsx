@@ -23,10 +23,8 @@ export interface PlanetData {
   file: string;
   /** A bit for each game on the map, set for those that were found. Null when nobody looks for any. */
   found: string | null;
-  /** The place on the map of the best match. */
-  best: number | null;
-  /** The places of the games in the list, by the number of the game. */
-  places: Record<number, number>;
+  /** The places of the best matches, the best first. */
+  first: number[];
   start: { lat: number; lon: number };
   /** Somebody comes from this game's page. `tall` is the height of its cover, as an angle. */
   from: { index: number; image: string | null; tall: number } | null;
@@ -46,14 +44,17 @@ function readBits(bits: string): number[] {
   return found;
 }
 
-/** What of the stage is free. The list stands beside the planet, or reaches up into it from below. */
-function roomBeside(stage: HTMLElement, list: HTMLElement): Room {
-  const { left, top } = list.getBoundingClientRect();
+/** Pixels between the planet and the line on its lower edge. */
+const ABOVE_LINE = 10;
+
+/** What of the stage is free. The list looks up from below, and the line lies above it, wherever the page stands. Beside an open panel one sees what its choices would leave. */
+function roomAbove(stage: HTMLElement, line: HTMLElement, list: HTMLElement): Room {
+  const { top } = list.getBoundingClientRect();
   const head = document.querySelector(".site-header")?.clientHeight ?? 0;
   const [width, height] = [stage.clientWidth, stage.clientHeight];
-  if (left > 100) return { top: head, right: Math.max(0, width - left), bottom: 0, name: 0 };
-  const bottom = Math.max(0, height - top - scrollY);
-  return { top: head, right: 0, bottom, name: width < NARROW && bottom > height / 3 ? NAME : 0 };
+  const bottom = Math.max(0, height - top - scrollY + line.offsetHeight + ABOVE_LINE);
+  const panel = width < NARROW ? null : line.querySelector<HTMLElement>(":popover-open");
+  return { top: head, right: panel ? width - panel.offsetLeft : 0, bottom, name: width < NARROW && bottom > height / 3 ? NAME : 0 };
 }
 
 /** Where a cover hangs that is looked at from close up. */
@@ -71,7 +72,7 @@ function hang(ghost: HTMLImageElement, { image, left, top, width }: Hanging): vo
 }
 
 /** All games on a planet, alike ones together. It fills the screen, and `list` has the same games as a list. */
-export function Stage({ data, list }: { data: PlanetData; list: RefObject<HTMLElement | null> }) {
+export function Stage({ data, tried, line, list }: { data: PlanetData; tried: Pick<PlanetData, "found" | "first"> | null; line: RefObject<HTMLElement | null>; list: RefObject<HTMLElement | null> }) {
   // The programs that draw it come first, and would ask for it only then.
   preload(data.file, { as: "fetch", crossOrigin: "anonymous" });
   const stage = useRef<HTMLDivElement>(null);
@@ -87,34 +88,45 @@ export function Stage({ data, list }: { data: PlanetData; list: RefObject<HTMLEl
   const now = useRef({ search, side, data, cameBack });
   // It comes before all others that read from it.
   useLayoutEffect(() => void (now.current = { search, side, data, cameBack }));
-  const found = useMemo(() => (data.found === null ? null : readBits(data.found)), [data.found]);
+  // Whoever points at a choice sees what that would leave.
+  const { found: bits, first } = tried ?? data;
+  const found = useMemo(() => {
+    if (bits === null) return null;
+    const ahead = new Set(first);
+    return [...first, ...readBits(bits).filter((index) => !ahead.has(index))];
+  }, [bits, first]);
 
   const open = useCallback((card: GameCard, hanging: Hanging) => {
     const at = now.current;
-    keepSpot({ search: at.search, view: { ...planetNow.current!.pilot.globe.view }, opened: hanging });
+    keepSpot({ search: at.search, view: { ...planetNow.current!.pilot.globe.view }, side: planetNow.current!.pilot.side, opened: hanging });
     markOpened(ghost.current!, "planet", card.id);
     if (hanging.image) hang(ghost.current!, hanging);
     void navigate(withSide(gamePath(card), at.side), { viewTransition: true });
   }, [navigate]);
   const planetNow = useRef<Planet | null>(null);
 
-  // Before the first picture of this page, so that the cover from the page before finds its place. The list stands there, but `list` has it only later.
+  // Before the first picture of this page, so that the cover from the page before finds its place. The line and the list stand there, but `line` and `list` have them only later.
   useLayoutEffect(() => {
     const at = now.current;
     const spot = at.cameBack ? readSpot() : null;
     const [box, image] = [stage.current!, at.data.from?.image];
     if (spot?.search === at.search) {
       if (spot.opened?.image) hang(ghost.current!, spot.opened);
-    } else if (at.data.from && image) hang(ghost.current!, hangingInMiddle(box, roomBeside(box, box.nextElementSibling as HTMLElement), { image: addressOf(image, "cover_big"), tall: at.data.from.tall }));
+      return;
+    }
+    const edge = box.nextElementSibling;
+    const below = edge?.nextElementSibling;
+    if (at.data.from && image && edge instanceof HTMLElement && below instanceof HTMLElement) hang(ghost.current!, hangingInMiddle(box, roomAbove(box, edge, below), { image: addressOf(image, "cover_big"), tall: at.data.from.tall }));
   }, []);
 
   useEffect(() => {
     let isHere = true;
     let own: Planet | null = null;
+    const edge = line.current;
     const watch = new ResizeObserver(() => measure());
-    const measure = () => own?.pilot.resize(stage.current!.clientWidth, stage.current!.clientHeight, roomBeside(stage.current!, list.current!));
-    const keep = () => own && own.pilot.globe.landed === 1 && keepSpot({ search: now.current.search, view: { ...own.pilot.globe.view } });
-    const page = { onSteer: () => uncover(list.current!), isCovered: () => isCovered(list.current!), onSpread: (by: number) => pushDown(list.current!, by) };
+    const measure = () => own?.pilot.resize(stage.current!.clientWidth, stage.current!.clientHeight, roomAbove(stage.current!, line.current!, list.current!));
+    const keep = () => own && own.pilot.globe.landed === 1 && keepSpot({ search: now.current.search, view: { ...own.pilot.globe.view }, side: own.pilot.side });
+    const page = { onSteer: () => uncover(list.current!), isCovered, onSpread: pushDown };
     void import("./start.ts")
       .then(({ startPlanet }) => startPlanet({ file: data.file, sky: sky.current! }, { onShow: setShown, onOpen: open, ...page }))
       .then((started) => {
@@ -122,7 +134,8 @@ export function Stage({ data, list }: { data: PlanetData; list: RefObject<HTMLEl
         planetNow.current = own = started;
         window.current!.replaceChildren(started.pilot.globe.canvas);
         measure();
-        for (const element of [stage.current!, list.current!]) watch.observe(element);
+        for (const element of [stage.current!, line.current!, list.current!]) watch.observe(element);
+        edge?.addEventListener("toggle", measure, { capture: true });
         beginAt(started, now.current, ghost.current!);
         setPlanet(started);
         addEventListener("pagehide", keep);
@@ -134,16 +147,17 @@ export function Stage({ data, list }: { data: PlanetData; list: RefObject<HTMLEl
       stopGlide();
       watch.disconnect();
       removeEventListener("pagehide", keep);
+      edge?.removeEventListener("toggle", measure, { capture: true });
       if (!own) return;
       // Whoever opened a game has said already where they were.
       if (location.pathname === "/games" || !readSpot()?.opened) keep();
       planetNow.current = null;
       own.pilot.leave();
     };
-  }, [data.file, list, open]);
+  }, [data.file, line, list, open]);
 
-  useFound(planet, found, data.best, cameBack);
-  useList(planet, list, now);
+  useFound(planet, found, cameBack);
+  useRest(planet, list);
   return (
     <div className="planet" ref={stage}>
       <div className="planet-window" ref={window} />
@@ -188,53 +202,37 @@ function beginAt(planet: Planet, { data, search, cameBack }: { data: PlanetData;
   }
 }
 
-/** Shows what was found, and flies there when that is something else than before. Another page of the same list finds the same games. */
-function useFound(planet: Planet | null, found: number[] | null, best: number | null, cameBack: boolean): void {
+const isSame = (one: number[] | null, other: number[] | null): boolean => one === other || (one !== null && one.length === other?.length && one.every((index, at) => index === other[at]));
+
+/** Shows what was found. Another page of the same list finds the same games, and moves nothing. */
+function useFound(planet: Planet | null, found: number[] | null, cameBack: boolean): void {
   const { search } = useLocation();
   const shown = useRef<{ planet: Planet; found: number[] | null } | null>(null);
   useEffect(() => {
-    if (!planet || (shown.current?.planet === planet && shown.current.found === found)) return;
-    const isFirst = shown.current?.planet !== planet;
+    if (!planet) return;
+    const before = shown.current?.planet === planet ? shown.current : null;
+    if (before && isSame(before.found, found)) return;
     shown.current = { planet, found };
-    void import("./start.ts").then(({ flyToFound, leastFor }) => {
-      const hasSome = found !== null && found.length > 0 && best !== null;
-      planet.pilot.find(hasSome ? found : null, hasSome ? leastFor(found.length, planet.pilot.isPhone) : 0);
-      // Whoever comes back is where they were.
-      if (hasSome && !(isFirst && cameBack && readSpot()?.search === search)) flyToFound(planet, found, best);
-    });
-  }, [planet, found, best, cameBack, search]);
+    // The whole planet is there already.
+    if (!before && !found) return;
+    const spot = !before && cameBack ? readSpot() : null;
+    const isWhereItWas = spot !== null && spot.search === search;
+    planet.pilot.find(found, { isAtOnce: !before, side: isWhereItWas ? spot.side : null });
+    // Whoever comes back is where they were.
+    if (!isWhereItWas) planet.pilot.lookThere(!before);
+  }, [planet, found, cameBack, search]);
 }
 
-/** A cover in the list leads to its place on the planet, and from there to its page. A game without a place opens at once. */
-function useList(planet: Planet | null, list: RefObject<HTMLElement | null>, now: RefObject<{ data: PlanetData }>): void {
+/** Below a list that has all of the window nobody sees the planet. */
+function useRest(planet: Planet | null, list: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const element = list.current;
     if (!planet || !element) return;
-    let last = -1;
-    const press = (event: MouseEvent) => {
-      const brick = (event.target as Element).closest<HTMLElement>(".tile")?.closest<HTMLElement>("[data-game]");
-      const index = now.current.data.places[Number(brick?.dataset.game)];
-      // With the keyboard, and with a program that reads the page, a link is a link.
-      const isPlain = event.detail > 0 && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
-      if (index === undefined || !isPlain || !now.current.data.found || index === last) return;
-      event.preventDefault();
-      event.stopPropagation();
-      last = index;
-      planet.pilot.flyTo(index);
-      uncover(element);
-    };
-    const seen = () => {
-      const { left, top } = element.getBoundingClientRect();
-      planet.pilot.rest(left < 100 && top <= 0);
-    };
+    const seen = () => planet.pilot.rest(element.getBoundingClientRect().top <= parseFloat(getComputedStyle(element).scrollMarginTop) + 1);
     seen();
-    element.addEventListener("click", press, { capture: true });
     addEventListener("scroll", seen, { passive: true });
-    return () => {
-      element.removeEventListener("click", press, { capture: true });
-      removeEventListener("scroll", seen);
-    };
-  }, [planet, list, now]);
+    return () => removeEventListener("scroll", seen);
+  }, [planet, list]);
 }
 
 function Tools({ planet }: { planet: Planet | null }) {

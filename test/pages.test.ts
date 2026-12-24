@@ -166,7 +166,7 @@ describe("whose scores count", () => {
 test("the start page asks with whom one plays, and all games say how many there are", async () => {
   const [start, games] = await Promise.all(["/", "/games"].map(async (path) => (await request(path)).text()));
   expect(start).toMatch(/<form[^>]* action="\/feel".*?<select[^>]* name="play".*?<option value="two-on-one-screen">Two on one screen<\/option>/s);
-  expect(games).toMatch(/<form[^>]* action="\/games".*?<select[^>]* name="play".*?<option value="two-on-one-screen">Two on one screen \(3\)<\/option>/s);
+  expect(games).toMatch(/<form[^>]* action="\/games".*?<noscript>.*?<select[^>]* name="play".*?<option value="two-on-one-screen">Two on one screen \(3\)<\/option>/s);
 });
 
 describe("the catalog", () => {
@@ -196,7 +196,7 @@ describe("the catalog", () => {
 
   test("finds games for two on one screen, and says at its top that there may be more", async () => {
     const html = await (await request("/games?play=two-on-one-screen")).text();
-    expect(html).toMatch(/<option value="two-on-one-screen" selected="">Two on one screen<\/option>/);
+    expect(html).toMatch(/<button[^>]* aria-label="With whom: Two on one screen"/);
     expect(html).toMatch(/<h1>For two on one screen<\/h1>/);
     expect(html).toMatch(/<option value="four-online">Four online \(\d+\)<\/option>/);
     expect(await textOf("/games?play=two-on-one-screen")).toMatch(/3 games and \d+ perhaps/);
@@ -212,9 +212,10 @@ describe("the catalog", () => {
 
   test("leads on where nothing is known for sure, and can give the wish back", async () => {
     const html = await (await request("/games?play=four-on-one-screen&genre=adventure")).text();
-    expect(html).toContain("No game matches");
-    expect(html).toMatch(/<a class="button" href="\/games\?play=four-on-one-screen&amp;genre=adventure&amp;perhaps=1"[^>]*>\d+(?:<!-- -->| )*perhaps<\/a>/);
-    expect(html).toContain('href="/games?genre=adventure"');
+    expect(html).toMatch(/<a href="\/games\?play=four-on-one-screen&amp;genre=adventure&amp;perhaps=1"[^>]*>\d+(?:<!-- -->| )*perhaps<\/a>/);
+    expect(await textOf("/games?play=four-on-one-screen&genre=adventure")).toMatch(/Nothing is all of that\. \d+ perhaps or \d+ without \w+/);
+    // They hang below, and nobody stands in front of an empty wall.
+    expect(html).toContain('class="brick');
   });
 
   test("says years as one would", async () => {
@@ -239,15 +240,9 @@ describe("the catalog", () => {
     expect(await (await request("/games")).text()).toMatch(/<\/bdi> <small class="game-year">\d{4}<\/small>/);
   });
 
-  test("keeps a filter as narrow as what it shows, not as its longest choice", async () => {
-    const html = await (await request("/games?platform=pc-microsoft-windows")).text();
-    expect(html).toMatch(/data-shown="PC[^"]*"/);
-    expect(html).toContain('data-shown="Any genre"');
-  });
-
   test("shows a filter it doesn't know by the word in the address", async () => {
     const html = await (await request("/games?genre=no-such-genre")).text();
-    expect(html).toContain('data-shown="no-such-genre"');
+    expect(html).toMatch(/<button[^>]*>no-such-genre<\/button>/);
     expect(html).toContain('<option value="no-such-genre" selected="">no-such-genre</option>');
   });
 

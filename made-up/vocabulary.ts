@@ -91,6 +91,8 @@ const PLATFORMS: [id: number, name: string, abbreviation: string, type: number, 
   [169, "Xbox Series X|S", "Series X|S", 1, 2],
 ];
 
+/** What IGDB calls these. A search knows consoles by them. */
+const OWN_SLUGS: Record<string, string> = { "Nintendo Switch": "switch", "PlayStation 5": "ps5", "PlayStation 4": "ps4--1" };
 const WITH_PAGES = new Set(["genres", "themes", "game_modes", "player_perspectives", "platform_families"]);
 
 export function putVocabulary(tables: IgdbTables): void {
@@ -106,8 +108,8 @@ export function putVocabulary(tables: IgdbTables): void {
     tables.put("platforms", {
       id,
       name,
-      slug: slugOf(name),
-      url: `https://www.igdb.com/platforms/${slugOf(name)}`,
+      slug: OWN_SLUGS[name] ?? slugOf(name),
+      url: `https://www.igdb.com/platforms/${OWN_SLUGS[name] ?? slugOf(name)}`,
       abbreviation,
       platform_type: type,
       ...(family === undefined ? {} : { platform_family: family }),

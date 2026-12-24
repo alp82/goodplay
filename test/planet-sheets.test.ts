@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, expect, onTestFinished, test, vi } from "vitest";
-import { readMapFile } from "../core/planet/address.ts";
+import { readCovers, readMapFile } from "../core/planet/address.ts";
 import type { Found } from "../core/pictures/index.ts";
 import { gridOf, slotsOf, TIERS, tilesOf } from "../core/planet/grid.ts";
 import { rebuildPlanet } from "../core/planet/index.ts";
@@ -66,6 +66,27 @@ test("sheets have each cover where the browser looks for it, and the map its col
     expect(isRed(channels.map(({ mean }) => mean)), `A large cover in the tier "${tier.name}"`).toBe(true);
   }
   expect(isRed([...games.colors.subarray(0, 3)])).toBe(true);
+});
+
+test("a single cover can be had in both sizes, wherever it hangs, and a wish for another planet gets none", async () => {
+  const { file, index } = sheets.shown!;
+  const large = map().games.isLarge.indexOf(1);
+  const who = [large, index.size - 1, 0, 9_999_999];
+  for (const tier of [1, 2] as const) {
+    const covers = readCovers((await sheets.covers({ map: file, tier, who }))!.slice().buffer);
+    expect(covers).toHaveLength(who.length);
+    for (const cover of covers.slice(0, 3)) {
+      const { width, height } = await sharp(cover).metadata();
+      // A large one is as small as the others here.
+      expect([width, height]).toEqual([TIERS[tier]!.width, TIERS[tier]!.height]);
+      const { channels } = await sharp(cover).stats();
+      expect(isRed(channels.map(({ mean }) => mean))).toBe(true);
+    }
+    // The others keep their order when one isn't there.
+    expect(covers[3]).toHaveLength(0);
+  }
+  expect(await sheets.covers({ map: "map-gone.bin", tier: 1, who })).toBeNull();
+  expect(await sheets.covers({ map: file, tier: 0, who })).toBeNull();
 });
 
 test("nothing is made again as long as nothing has changed, not even by a new server", async () => {

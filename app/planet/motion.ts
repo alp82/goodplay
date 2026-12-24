@@ -97,10 +97,15 @@ export function wholeFrom({ width, height }: { width: number; height: number }, 
 /** How far the planet hangs from the middle of the stage, in shares of its width and height, so that it is in the middle of what is free. A whole planet may reach below the header, and a cover in a small room may not. */
 export const middleOf = (width: number, height: number, { top, right, bottom, name }: Room): { aside: number; down: number } => ({ aside: -right / 2 / width, down: (top * (name > 0 ? 1 : 0.4) - bottom - name) / 2 / height });
 
-/** From how high a cover is as tall as one likes to see it, and how many pixels that is. `tall` is its height as an angle. */
-export function closeUp(tall: number, { width, height }: { width: number; height: number }, { top, bottom, name }: Room): { high: number; pixels: number } {
+/** How tall one likes to see a cover, in pixels. */
+export function wishedFor({ width, height }: { width: number; height: number }, { top, bottom, name }: Room): number {
   const isPhone = width < NARROW;
-  const wished = Math.min(isPhone ? 250 : 340, (height - bottom - top - name) * (isPhone ? 0.62 : 0.5));
-  const high = clamp(((height / 2 / HALF) * tall) / wished, NEAREST, 0.5);
+  return Math.min(isPhone ? 250 : 340, (height - bottom - top - name) * (isPhone ? 0.62 : 0.5));
+}
+
+/** From how high a cover is so tall, and how many pixels that is. `tall` is its height as an angle. */
+export function closeUp(tall: number, size: { width: number; height: number }, room: Room): { high: number; pixels: number } {
+  const { height } = size;
+  const high = clamp(((height / 2 / HALF) * tall) / wishedFor(size, room), NEAREST, 0.5);
   return { high, pixels: ((height / 2 / HALF) * tall) / high };
 }

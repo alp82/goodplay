@@ -92,6 +92,30 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 | `COUNT_LIMIT` | 10_000 | Nobody pages further, and a filter gets there faster | bench |
 | `MAX_TEXT` | 100 | Longer than any name that somebody types | nobody |
 
+### `core/find/read.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KNOWN`, `FAMOUS`, `FAR_MORE_FAMOUS` | 50 · 300 · 4000 | How well known a game has to be so that several words, one word, or another word for something are its name | eye |
+
+### `core/find/find.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `BARELY`, `ALTOGETHER`, `BY_GENRE` | 2, 2.8 · 2.1 | Where games that are meant stand among the names that were found, whose quality goes from 2 to 4 | eye |
+
+### `core/find/completions.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_NAMES` | 2_500 | Names that can be completed. All words together are 35 kB, and come when somebody goes to the field | nobody |
+
+### `core/feel/meant.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ABOUT` | 0.8 | How well a game has to fit so that a word means it | eye |
+
 ### `core/catalog/search.ts`
 
 | Name | Value | Why | Held by |
@@ -437,13 +461,26 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `FROM` | 0 · 34 · 92 | Pixels that a cover has on the screen when its sharper sheet is asked for | eye |
-| `LARGE`, `SMALL` | 400, 60, 30 · 60 · 420 and 400, 26, 14 · 20 · 220 | Sheets of each kind, own covers and pictures in all that a computer and a phone keep in the graphics card | nobody |
+| `LARGE`, `SMALL` | 400, 60, 30 · 60 · 420 · 68, 44, 24, 14 and 400, 26, 14 · 20 · 260 · 34, 44, 15, 14 | Sheets of each kind, own covers and pictures in all that a computer and a phone keep in the graphics card, and how many covers of what was found, in columns and rows, in both sizes | nobody |
 
-### `app/planet/start.ts`
+### `app/planet/crowd.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `MANY` | 240 | With more matches one sees the whole planet with all of them. With fewer it flies to the best one | eye |
+| `FEW` | 40 | So many that were found hang side by side in front of us. More make a planet of their own | eye |
+| `NAMED` | 240 | With fewer covers no names of regions stand over them | eye |
+
+### `app/planet/tried.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `STAYS`, `LEAVES` | 220, 160 | Milliseconds on a choice until the planet shows it, and off all of them until it goes back | eye |
+
+### `app/components/line/field.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `RESTS`, `TIMES` | 450, 700 · 2.5 | Milliseconds that the hand rests before the planet answers: so many times as long as a letter usually takes. In words typed at made-up speeds, one of 20 people of usual speed got a half answer. With 500 for everybody it was one of three | eye |
 
 ## Accounts
 

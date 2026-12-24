@@ -12,6 +12,7 @@ Large covers that fill the width, and the better the game, the bigger its cover.
 
 - **Kept:** the start page as one wall, with three of the best among the popular ones, so that sizes differ at first sight.
 - **Kept:** all games as one planet of covers, with alike ones side by side. A grid of the same games was only a list.
+- **Kept:** what somebody looks for flies together to a smaller planet of its own. It was chosen over leaving it where it hangs and dimming the rest, and over letting it rise out of the ground.
 - **Dropped:** two other directions, drawn at the same time. They were good pages, and they could have belonged to any shop.
 - **So:** games are shown by their covers, and large. If your idea begins with cards, a table or small pictures, begin again.
 
@@ -26,6 +27,7 @@ A sentence about how something works means that it doesn't work yet.
 - **Dropped:** "The bigger the cover, the better the game", as the headline of the start page. It said how to read the page. "What do you feel like playing?" stands there now, and the field beside it takes the answer.
 - **Kept:** three kinds of games on one page that look like what they are: a row that asks, a shelf with what somebody loved, and a lit wall with the games for them. It was chosen over a hand of cards, three columns and a stage above the question.
 - **Dropped:** the same three as rows of equal covers right above each other. It wasn't clear which were loved, which were ideas and which were questions.
+- **Kept:** one quiet line on the planet that takes words and choices. It was chosen over a large field in the middle and over choices around the planet.
 - **So:** one sign, one meaning, everywhere. Show a picture of the page to somebody who doesn't know it, and ask what each thing does.
 
 ## 3. One clear thing first

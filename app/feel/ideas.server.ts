@@ -1,5 +1,6 @@
 import { readCatalogQuery } from "../../core/catalog/query.ts";
-import { cardColumns, type GameCard, readFilter } from "../../core/catalog/search.ts";
+import { cardColumns, type GameCard } from "../../core/catalog/search.ts";
+import { readFilter } from "../../core/catalog/filter.ts";
 import type { Database } from "../../core/db/client.ts";
 import type { Fingerprints } from "../../core/feel/fingerprints.ts";
 import { type FeelPage, type FeelQuery, type FeelResult, findByFeel } from "../../core/feel/index.ts";

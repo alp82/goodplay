@@ -20,7 +20,8 @@ export function hearGlide(change: () => void): () => void {
 /** Glides to the list, or back to the planet. */
 export function glideTo(up: boolean, list: HTMLElement): void {
   stopGlide();
-  const left = () => (up ? list.getBoundingClientRect().top : -scrollY);
+  // The line stays above the list.
+  const left = () => (up ? list.getBoundingClientRect().top - parseFloat(getComputedStyle(list).scrollMarginTop) : -scrollY);
   const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   const glide = () => scrollTo({ top: scrollY + left(), behavior });
   let timer = setTimeout(() => stopGlide(), OVER);
@@ -49,17 +50,17 @@ export function glideTo(up: boolean, list: HTMLElement): void {
   glide();
 }
 
-/** Whether the list has come up over the planet. Beside it, it never does. */
-export const isCovered = (list: HTMLElement): boolean => scrollY >= 1 && list.getBoundingClientRect().left < 100;
+/** Whether the list has come up over the planet. */
+export const isCovered = (): boolean => scrollY >= 1;
 
 /** Whoever steers the planet gets all of it back. */
 export function uncover(list: HTMLElement): void {
-  if (goesUp !== false && isCovered(list)) glideTo(false, list);
+  if (goesUp !== false && isCovered()) glideTo(false, list);
 }
 
 /** Two fingers push the list down as far as they go. False when there is nothing to push. */
-export function pushDown(list: HTMLElement, by: number): boolean {
-  if (goesUp === false || !isCovered(list)) return false;
+export function pushDown(by: number): boolean {
+  if (goesUp === false || !isCovered()) return false;
   stopGlide();
   scrollBy({ top: -by, behavior: "instant" });
   return true;

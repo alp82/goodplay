@@ -10,6 +10,8 @@ import { saysNothing, type Vocabulary, wordsOf } from "./vocabulary.ts";
 export interface Named {
   games: GameCard[];
   after: string;
+  /** The words of the text that name them. */
+  called: string[];
 }
 
 /** A name goes on until one of these. */
@@ -49,19 +51,19 @@ export async function nameFirst(sql: Database, vocabulary: Vocabulary, part: str
   const isStart = isAll || isBeforeBut;
   const needed = REFUSAL.test(part) ? FAMOUS : says === "one thing" ? FAMOUS_AS_A_THING : says === "nothing known" && isStart ? 0 : says === "nothing known" || isStart ? WELL_KNOWN : FAMOUS;
   const whole = says === "one thing" && !isBeforeBut ? null : await findGame(sql, part, true);
-  if (whole && whole.playerVotes >= needed) return { games: [whole], after: "" };
+  if (whole && whole.playerVotes >= needed) return { games: [whole], after: "", called: [part] };
   const [head] = splitOnce(part, AFTER_NAME);
   const both = head.split(MEETS);
   if (both.length > 1) {
     const games = (await Promise.all(both.map((name) => findGame(sql, name, true)))).flatMap((game) => (game && game.playerVotes >= WELL_KNOWN ? [game] : []));
-    if (games.length === both.length) return { games, after: part.slice(head.length) };
+    if (games.length === both.length) return { games, after: part.slice(head.length), called: both };
   }
   for (const name of new Set([head, splitOnce(head, IN_NAMES)[0]])) {
     if (isThing(vocabulary, name, part)) continue;
     const game = await findGame(sql, name, true);
-    if (game && game.playerVotes >= FAMOUS) return { games: [game], after: part.slice(name.length) };
+    if (game && game.playerVotes >= FAMOUS) return { games: [game], after: part.slice(name.length), called: [name] };
   }
-  return { games: [], after: part };
+  return { games: [], after: part, called: [] };
 }
 
 /** "A forest" is a place, and "The Forest" a game. "Hatred of queer people" is one thing, and no game "Hatred". */
@@ -75,9 +77,9 @@ export async function nameAfterLike(sql: Database, vocabulary: Vocabulary, named
   for (const text of new Set([names, short, short.replace(BEFORE_NAME, "")])) {
     // "She loves Unpacking" is about the game, and "she loves unpacking" is about boxes.
     const games = await findNamed(sql, vocabulary, text, isTaste && !/^\p{Lu}\p{Ll}/u.test(text));
-    if (games.length > 0) return { games, after: named.slice(named.indexOf(text) + text.length) };
+    if (games.length > 0) return { games, after: named.slice(named.indexOf(text) + text.length), called: [text] };
   }
-  return { games: [], after: named };
+  return { games: [], after: named, called: [] };
 }
 
 /** Well-known names anywhere in a text, when a word of theirs means nothing else, or "style" stands behind them: "something for mom, she only ever played Candy Crush". */
@@ -94,15 +96,16 @@ export async function namesInside(sql: Database, vocabulary: Vocabulary, text: s
     }
   }
   const names = candidates.length > 0 ? await namesOfSome(sql, candidates) : new Set<string>();
-  const games: GameCard[] = [];
+  const [games, called]: [GameCard[], string[]] = [[], []];
   let rest = ` ${words.join(" ")} `;
   for (const name of candidates.filter((one) => names.has(one))) {
     const game = rest.includes(` ${name} `) ? await findGame(sql, name, true) : null;
     if (!game || game.playerVotes < votesNeeded(game, name, name.split(" ").some((word) => strange.has(word)))) continue;
     games.push(game);
+    called.push(name);
     rest = rest.replace(` ${name} `, " ");
   }
-  return { games, after: games.length > 0 ? rest : text };
+  return { games, after: games.length > 0 ? rest : text, called };
 }
 
 function votesNeeded(game: GameCard, name: string, isStrange: boolean): number {

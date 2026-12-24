@@ -64,7 +64,7 @@ Below the score stands a row of signs, each with a word: with whom one plays, in
 It asks "What do you feel like playing?", and below hangs the wall. The field is the search of `/feel` itself ([`seek.tsx`](../app/components/feel/seek.tsx)), with its ideas and its filters.
 
 - **A word that somebody takes stands in the line at once**, while the games are still on their way to `/feel`. Ctrl+Z and "back" lead to the start page again, and whoever types goes on in the field.
-- **"Pick one for me", genre, theme, score and order are above the list of all games**, one press away in the header. The filters that the search by feel has are here too: with whom, on what, and from which years.
+- **"Pick one for me", genre, theme, score and order are on the page with all games**, one press away in the header. The filters that the search by feel has are here too: with whom, on what, and from which years.
 - **Whoever has loved three games sees the first ones for them**, six in a row and three on a phone, above those for everybody ([`own-row.tsx`](../app/components/taste/own-row.tsx)). Only their browser knows it, so a script holds the place before the page shows, and the row is as high before its games are there. Nobody else sees a place for it. The surest tips come first, and surprises and those that could go either way only fill what they leave free. That was needed for none of 60 made-up people with three to eight loved games. Where three games say too little, such as a game and its remake, the place asks for one more.
 - **Whether the row is there is decided when somebody comes.** After the third heart on this page it waits for the next visit, because it would push the wall away under their hands.
 
@@ -74,8 +74,9 @@ It asks "What do you feel like playing?", and below hangs the wall. The field is
 
 - **The planet is the one clear first thing.** It turns until somebody touches it. Wheel, two fingers, plus and minus lead closer, and a press on a small cover, too. A press on a large one opens the game.
 - **The planet and its list never share the window by accident.** Whoever turns the planet, comes closer or flies with the keys gets all of it back, and the list glides down. The wheel and two fingers push it down first, as far as they go, and only then lead closer. Whoever reads in the list is left alone ([`glide.ts`](../app/planet/glide.ts)).
-- **Whoever asks for something gets it beside the planet**, by a search, a filter or another order: a column on a computer, a sheet from below on a phone, best match first. On the planet the found covers stand out and the rest steps back. It flies to the best match, and with many matches it shows all of itself.
-- **A cover in that list leads to its place first, and from there to its page.** With the keyboard, and for a game without a place, it is a link like any other.
+- **What somebody asks for becomes a planet of its own.** The covers that were found leave their neighbours and gather on a smaller one, and all others go. Up to 40 hang side by side in front of us, the best in the middle ([`crowd.ts`](../app/planet/crowd.ts)). Dimming the others was tried first: a hundred games among 20,000 were still hard to see.
+- **Everybody sets off from where they are.** So a wish can change while the covers still fly to the last one, and no hand has to wait for them.
+- **The list and the planet have the same answer**, from one question to the server. The number stands above the list, because that has the games without a place too.
 - **Only one game in seventeen has a fingerprint, and all others are in the list.** The list comes from the server as it always did. Search engines, screen readers and browsers without WebGL get nothing else, and every address leads where it led before.
 - **The way back to it is a piece of the planet on the game's page** ([`piece.tsx`](../app/planet/piece.tsx)): the game among its neighbours, with the name of its region. On a phone it stands right below the score. A press flies from the cover to its place. The piece is drawn with styles alone, so the page doesn't bring the planet along. A game without a place has none.
 - **Going back leads to the same spot**, and the cover flies back to where it hung.
@@ -84,9 +85,24 @@ It asks "What do you feel like playing?", and below hangs the wall. The field is
 
 **Names of regions** come from [`names.ts`](../core/planet/names.ts), and what a game there has more of than others chooses one. A trait without a name in that file is never written on the planet.
 
+## The line on the planet
+
+One line of dark glass lies on the planet's lower edge, and stays above the list when that comes up. It takes words, and behind them stand five choices: kind, platform, year, with whom and score ([`line.tsx`](../app/components/line/line.tsx)). "All games" has no other search and no other filters. Sides, order and "Pick one for me" belong to the list and stand there.
+
+- **Words mean something.** "Horror on the Switch", "games like Zelda" and "cozy" are read as on `/feel`, and beside that they are looked for in names. How that goes stands in [feel.md](feel.md#words-on-all-games).
+- **The rest of a word stands behind it in grey, and stays there.** Tab and the right arrow take it, and on a phone a press on it. A rest that went away after half a second looked like a fault. It answers each letter, because the words for it are in the browser already ([`complete.ts`](../core/find/complete.ts)).
+- **The planet waits until the hand rests**, and then shows what the word and its rest say together. How long that is depends on how quickly somebody types: 0.45 to 0.7 seconds. With 0.5 for everybody a third of all people got a half answer in the middle of a word, and with 0.7 the quick ones waited for nothing.
+- **Tab and Enter search at once.** Enter takes the rest along when there is only half a word. "Port" is a word, so there Enter means "port", although "portal" stands there.
+- **What the words say lights up among the choices.** "On the Switch" shows as "Nintendo Switch", with a cross that takes it out of the text.
+- **Pointing at a choice shows on the planet what it would leave**, after 0.2 seconds, so that nothing jumps when somebody only passes. The planet moves aside for an open panel, because it would hide the answer otherwise.
+- **When nothing is all of it, the games hang there that lack one thing**, and the line above them says which: "307 without “ps5”". A press lets go of it.
+- **The glass is painted.** `backdrop-filter` above WebGL cost Firefox pictures. A dark ground at 94% and more, a light edge and a shadow look the same, and white words have a contrast of 14:1 even over plain white.
+- **It grows with the window**, what is typed from 22 to 34 pixels and the choices from 17 to 22, and its panels grow along.
+- **Without scripts it is a form** with the lists of the browser.
+
 ## Finding a game by its name
 
-The field in the header shows five games while somebody types, each with its cover, year and score ([`games-named.tsx`](../app/components/games-named.tsx)). "Is it any good?" is answered there, without a page.
+On every page but ["All games"](#the-line-on-the-planet) the field in the header shows five games while somebody types, each with its cover, year and score ([`games-named.tsx`](../app/components/games-named.tsx)). "Is it any good?" is answered there, without a page.
 
 - **It is the same list as on `/feel` and `/for-you`** ([`found.css`](../app/found.css)): the arrow keys go through it, and Escape closes it.
 - **Enter without a choice goes to all games of that name on [the planet](#the-planet)**, as the last line of the list does.
@@ -94,14 +110,12 @@ The field in the header shows five games while somebody types, each with its cov
 
 ## Finding a game by whom one plays with
 
-The first pill above the list of all games says "Alone or together". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
+[The line](#the-line-on-the-planet) on "All games" has "With whom". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
 
 - **Six, because each leaves enough and says something else.** On 23 December 2026, 244,500 games could be played alone, 10,800 by two and 2,500 by four on one screen, 14,000 by two and 10,800 by four online, and 5,300 with many others. A wish for three would add 130 games to that for four, and one for six on one screen would leave 350.
 - **Nobody is asked whether as a team or against each other.** For half of the games only the genre says it. A game's own page has it.
 - **What nobody knows is a list of its own.** IGDB says of 34,000 more games that others can join, and names no place. Where it names one, the other is taken as a no: Rust is online, and isn't perhaps for one screen. So the line beside the title goes on: "2,506 games and 10,000+ perhaps". That is a link, and "2,506 for sure" leads back. Mixed into one list they would be most of it, and left out without a word the list would look complete.
-- **It is the first pill**, because on a phone only one fits beside "Pick one for me", and all others are a push away.
-- **The order is the second on a phone**, though it comes last on a wide screen. Whoever wants the best games shouldn't have to push past platforms, genres and years to "Highest score". Its left edge has to show at 390 pixels, or the row looks as if it ended there.
-- **"Find by feel" and "For you" have the same pill, without the second list.** Both already say "maybe" about something else: how a game feels, and whether it is for somebody. So their walls hang only games for sure. A sentence on "Find by feel" sets it too, see [feel.md](feel.md).
+- **"Find by feel" and "For you" have the same wishes in a pill, without the second list.** Both already say "maybe" about something else: how a game feels, and whether it is for somebody. So their walls hang only games for sure. A sentence on "Find by feel" sets it too, see [feel.md](feel.md).
 
 ## Awards
 
@@ -296,7 +310,7 @@ Nothing on the wall moves when a cover arrives, because its place is known befor
 
 Checked in Chrome 140 and 161, Firefox 141 and 162, and the engine of Safari 26.0 and 27.2, on 23 December 2026. Five things to know before changing something:
 
-- **The menus of the filters are placed by script**, not with CSS anchor positioning. With it Safari 26.0 starts the opening animation anew without end, and the menu stays invisible. Safari 27 no longer does.
+- **The menus of the filters and the panels of the line are placed by script**, not with CSS anchor positioning. With it Safari 26.0 starts the opening animation anew without end, and the menu stays invisible. Safari 27 no longer does.
 - **Safari doesn't focus a button that is clicked**, and then frames whatever a script focuses next. `focusOn` in `pick.tsx` says whether the keyboard was used.
 - **Safari on a phone gives a tap to the nearest button** that is there when the finger leaves. So buttons that a tap brings up, like the menu of a word on `/feel`, have to wait for its `click`. With `pointerup` the first tap pressed one of them.
 - **Firefox before version 144 can't fly covers.** It shows the finished page at once.
@@ -315,7 +329,7 @@ Something moves when it answers a person or when the score lands. Only position,
 | "All games" opens | The covers come together to a planet | 1.8 s |
 | Flying over the planet | It turns to the place, a little higher on the way when that is far | 0.6 to 1.7 s |
 | The way from a game to its place | Its cover flies to the middle, and then the planet opens around it | 420 ms, a rest of 0.4 s, then the flight |
-| Changing a filter with the mouse or a finger | Covers that leave fade, the others move, new ones come into the gaps | 0.5 s |
+| Asking for something on the planet, and letting go of it | What was found flies together, everything else goes. All of them set off from where they are | about 0.6 s, and with "reduce motion" a fade of 0.2 s |
 | Picking critics, both or players | Covers grow, shrink and move to their new places from wherever they are, so it can be changed again on the way | 0.5 s |
 | "Pick one for me" | Seven cards fly off the deck, slower and slower, and one stays. A tap or "Stop" keeps the one that lies on top. Then its score lands on the corner, and the card gives way | 1.5 s |
 | "Something else" | The card flies off and the next one comes up from the stack | 0.4 s |
@@ -330,7 +344,7 @@ Something moves when it answers a person or when the score lands. Only position,
 | Three loved games | The light on the wall below goes on, and the first games for somebody come out of the shelf, each to its card that lies face down | 0.4 s after a wait of 0.36 s, and 0.035 s from one to the next |
 | Other games for somebody after that | They appear at their place | 0.24 s |
 | The shelf opens | Its covers grow from where they stood to their places | 0.4 s |
-| "Show new games", or another kind | Covers that stay move to their new places, as with a filter | 0.5 s |
+| "Show new games", or another kind | Covers that stay move to their new places, those that leave fade, and new ones come into the gaps | 0.5 s |
 | The page for signing in opens | Its covers come up one after the other | 0.42 s, each 26 ms after the last |
 | A link by mail is on its way | The letter lands beside the headline | 0.46 s |
 | An answer takes longer than a quarter of a second | The mark turns, and the old results dim | until it is there |

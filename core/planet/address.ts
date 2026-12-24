@@ -74,3 +74,30 @@ export function readMapFile(buffer: ArrayBuffer): { head: MapHead; games: MapGam
   }
   return { head, games: { ids, cells, isLarge: shapes.map((shape) => shape >> 7), peaks: shapes.map((shape) => shape & HIGHEST_PEAK), colors } };
 }
+
+/** So many covers a browser may ask for at once. */
+export const COVERS_AT_ONCE = 120;
+
+/** Many small files in one answer, each after its length. One that isn't there has none. */
+export function writeCovers(covers: (Uint8Array | null)[]): Uint8Array {
+  const all = new Uint8Array(covers.reduce((sum, cover) => sum + 4 + (cover?.length ?? 0), 0));
+  const numbers = new DataView(all.buffer);
+  let at = 0;
+  for (const cover of covers) {
+    numbers.setUint32(at, cover?.length ?? 0, true);
+    if (cover) all.set(cover, at + 4);
+    at += 4 + (cover?.length ?? 0);
+  }
+  return all;
+}
+
+export function readCovers(buffer: ArrayBuffer): Uint8Array<ArrayBuffer>[] {
+  const numbers = new DataView(buffer);
+  const covers: Uint8Array<ArrayBuffer>[] = [];
+  for (let at = 0; at + 4 <= buffer.byteLength; ) {
+    const length = numbers.getUint32(at, true);
+    covers.push(new Uint8Array(buffer, at + 4, length));
+    at += 4 + length;
+  }
+  return covers;
+}

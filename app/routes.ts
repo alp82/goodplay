@@ -4,6 +4,8 @@ export default [
   index("routes/start.tsx"),
   route("games", "routes/games.tsx"),
   route("games/named", "routes/games-named.ts"),
+  route("games/words", "routes/games-words.ts"),
+  route("games/found", "routes/games-found.ts"),
   route("game/:game", "routes/game.tsx"),
   route("feel", "routes/feel.tsx"),
   route("feel/suggest", "routes/feel-suggest.ts"),
@@ -26,5 +28,6 @@ export default [
   route("health", "routes/health.ts"),
   route("ready", "routes/ready.ts"),
   route("pictures/:size/:file", "routes/picture.ts"),
+  route("planet/covers", "routes/planet-covers.ts"),
   route("planet/*", "routes/planet.ts"),
 ] satisfies RouteConfig;

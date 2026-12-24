@@ -17,6 +17,8 @@ export class Camera {
   aside = 0;
   width = 1;
   height = 1;
+  /** Of the planet that is there now. The whole one has 1, and that of what was found is smaller. */
+  radius = 1;
   readonly matrix = new Float32Array(16);
 
   get eye(): Point {
@@ -30,10 +32,16 @@ export class Camera {
     return this.height / 2 / HALF / this.view.high;
   }
 
+  /** The same at so many radii of the whole planet from its middle, right in front of us. */
+  scaleAt(out: number): number {
+    return this.height / 2 / HALF / Math.max(0.05, 1 + this.view.high - out);
+  }
+
   /** Radius of the planet's edge on the screen, in pixels. It lies a little nearer than the middle. */
   get edge(): number {
     const far = 1 + this.view.high;
-    return (this.height / 2 / HALF) * (1.004 / Math.sqrt(far * far - 1.008));
+    const own = 1.004 * this.radius;
+    return (this.height / 2 / HALF) * (own / Math.sqrt(far * far - own * own));
   }
 
   look(): void {
@@ -54,12 +62,16 @@ export class Camera {
   }
 
   /** Where a place on the ground is, in pixels, and how much it faces us: 1 right below, 0 at the edge. */
-  screen([x, y, z]: Point, high = 0): { x: number; y: number; facing: number } {
+  screen(place: Point, high = 0): { x: number; y: number; facing: number } {
+    return this.spot(place, this.radius * (1 + high));
+  }
+
+  /** The same for something that is `r` away from the middle of the planet. */
+  spot([x, y, z]: Point, r: number): { x: number; y: number; facing: number } {
     const m = this.matrix;
-    const r = 1 + high;
     const w = m[3]! * x * r + m[7]! * y * r + m[11]! * z * r + m[15]!;
     const [e0, e1, e2] = this.eye;
-    const [d0, d1, d2] = [e0 - x, e1 - y, e2 - z];
+    const [d0, d1, d2] = [e0 - x * r, e1 - y * r, e2 - z * r];
     return {
       x: ((m[0]! * x * r + m[4]! * y * r + m[8]! * z * r + m[12]!) / w / 2 + 0.5) * this.width,
       y: (0.5 - (m[1]! * x * r + m[5]! * y * r + m[9]! * z * r + m[13]!) / w / 2) * this.height,
@@ -78,7 +90,7 @@ export class Camera {
     const [e0, e1, e2] = this.eye;
     const [d0, d1, d2] = [d[0] / long, d[1] / long, d[2] / long];
     const b = e0 * d0 + e1 * d1 + e2 * d2;
-    const under = b * b - (e0 * e0 + e1 * e1 + e2 * e2 - 1.004);
+    const under = b * b - (e0 * e0 + e1 * e1 + e2 * e2 - 1.004 * this.radius ** 2);
     if (under < 0) return null;
     const s = -b - Math.sqrt(under);
     const [x, y, z] = [e0 + d0 * s, e1 + d1 * s, e2 + d2 * s];

@@ -60,19 +60,28 @@
 }
 
 [data-planet] .on-planet {
-  /* So much of the list looks up from below: its first line and the filters. */
-  --peek: 172px;
+  /* So much of the list looks up from below: its title. */
+  --peek: 100px;
+  /* A panel leaves the header free. */
+  --spare: 104px;
+  /* Between the line and the list. */
+  --apart: 28px;
   /* The header is so high. */
   --head: 86px;
   max-width: none;
   padding: 0;
   pointer-events: none;
 }
+/* On the lower edge of the planet, wider than the page's text where the window is. */
+[data-planet] .on-planet > .line {
+  width: min(100% - 2 * var(--gutter), 640px + 45vw);
+  margin: calc(100svh - var(--head) - var(--peek) - var(--apart) - var(--line-high)) auto var(--apart);
+  pointer-events: auto;
+}
 [data-planet] .planet-list {
-  --beside: var(--gutter);
+  display: flow-root;
   position: relative;
   z-index: 1;
-  margin-top: calc(100svh - var(--head) - var(--peek));
   padding: 0 max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter))) 1px;
   border-radius: 28px 28px 0 0;
   background: var(--night);
@@ -89,17 +98,17 @@
 [data-planet] body:has(.on-planet) {
   background: #130d1a;
 }
-[data-planet] .on-planet:not([data-beside]) .title-line {
+[data-planet] .on-planet .title-line {
   padding: 26px 0 16px;
 }
-[data-planet] .on-planet:not([data-beside]) .results {
+[data-planet] .on-planet .results {
   padding-top: 12px;
 }
 
 [data-planet] .planet-grip {
   position: sticky;
   z-index: 5;
-  top: 14px;
+  top: calc(var(--line-high) + 24px);
   display: grid;
   place-items: center;
   width: 64px;
@@ -121,46 +130,6 @@
 }
 .planet-grip:active {
   transform: scale(0.95);
-}
-
-/* What was found stands beside the planet. */
-@media (min-width: 1001px) {
-  [data-planet] .on-planet[data-beside] .planet-list {
-    width: clamp(420px, 33vw, 580px);
-    min-height: calc(100svh - var(--head));
-    margin: 0 0 0 auto;
-    --beside: 24px;
-    padding: 6px var(--beside) 1px;
-    border-radius: 28px 0 0;
-    box-shadow: -1px 0 0 var(--edge), -30px 0 70px rgb(12 8 18 / 0.4);
-  }
-  [data-planet] body:has(.on-planet[data-beside]) .site-footer {
-    --gutter: 24px;
-    width: clamp(420px, 33vw, 580px);
-    margin: 0 0 0 auto;
-  }
-}
-[data-planet] .on-planet[data-beside] :is(.title-line h1) {
-  font-size: clamp(1.625rem, 1.2rem + 1vw, 2.125rem);
-}
-
-/* The column has room for one row of filters, to push sideways as on a phone. */
-[data-planet] .on-planet[data-beside] .filters form {
-  flex-wrap: nowrap;
-  margin-inline: calc(var(--beside) * -1);
-  padding-inline: var(--beside);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-[data-planet] .on-planet[data-beside] .filters :is(.pill, .pick-button) {
-  flex: none;
-}
-[data-planet] .on-planet[data-beside] .filters .pill[data-active] {
-  order: -1;
-}
-[data-planet] .on-planet[data-beside] .filters .pick-button {
-  order: -2;
-  margin-left: 0;
 }
 
 /* The names of the regions */
@@ -216,7 +185,7 @@
   position: absolute;
   z-index: 2;
   left: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
-  bottom: calc(100lvh - 100svh + var(--peek) + 30px);
+  bottom: calc(100lvh - 100svh + var(--peek) + var(--apart) + var(--line-high) + 26px);
   max-width: min(46ch, calc(50% - 170px));
   display: grid;
   gap: 4px;
@@ -253,7 +222,7 @@
   position: absolute;
   z-index: 2;
   right: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
-  bottom: calc(100lvh - 100svh + var(--peek) + 30px);
+  bottom: calc(100lvh - 100svh + var(--peek) + var(--apart) + var(--line-high) + 26px);
   display: grid;
   gap: 10px;
 }
@@ -278,67 +247,41 @@
     background: #4a3a60;
   }
 }
-@media (min-width: 1001px) {
-  [data-beside] .planet-plate {
-    bottom: calc(100lvh - 100svh + 34px);
-  }
-  [data-beside] .planet-tools:not([hidden]) {
-    right: calc(clamp(420px, 33vw, 580px) + 24px);
-    bottom: calc(100lvh - 100svh + 34px);
-  }
-}
-/* From below, and the planet keeps the upper half. */
-@media (max-width: 1000px) {
-  [data-planet] .on-planet {
-    --head: 143px;
-  }
-  [data-planet] .on-planet[data-beside] {
-    --peek: 46svh;
-  }
-  [data-planet] .on-planet[data-beside] .planet-list {
-    padding-top: 6px;
-  }
-}
 @media (max-width: 760px) {
   [data-planet] .on-planet {
-    --head: 125px;
+    --head: 70px;
+    --peek: 84px;
+    --apart: 12px;
   }
-  [data-planet] .on-planet:not([data-beside]) {
-    --peek: 156px;
+  [data-planet] .on-planet > .line {
+    width: calc(100% - 20px);
   }
-  /* The covers are what somebody searched for, so what stands above them is short. */
-  [data-planet] .on-planet[data-beside] .title-line {
-    flex-wrap: nowrap;
-    align-items: baseline;
-    justify-content: space-between;
-    column-gap: 14px;
-    padding: 12px 0 10px;
-  }
-  [data-planet] .on-planet[data-beside] .title-line h1 {
-    font-size: 1.125rem;
-  }
-  [data-planet] .on-planet[data-beside] .title-line p {
-    flex: none;
-  }
-  [data-planet] .on-planet[data-beside] .results {
-    padding-top: 10px;
-  }
-  [data-planet] .on-planet[data-beside] .results > .side-switch {
-    margin: 4px 0 14px;
-  }
-  [data-planet] .on-planet:not([data-beside]) .title-line {
-    padding: 22px 0 10px;
+  [data-planet] .on-planet .title-line {
+    padding: 20px 0 10px;
   }
   .planet-plate {
     max-width: calc(100% - 100px);
   }
   .planet-plate,
   .planet-tools:not([hidden]) {
-    bottom: calc(100lvh - 100svh + var(--peek) + 24px);
+    bottom: calc(100lvh - 100svh + var(--peek) + var(--apart) + var(--line-high) + 18px);
   }
-  /* The title begins at the left, and has the whole line. */
+  /* The title begins at the left, and has the whole line. More than that stands in the line above. */
   [data-planet] .planet-grip[data-up] {
-    margin-right: 0;
+    margin-right: -6px;
+  }
+  [data-planet] .on-planet .title-line h1 {
+    max-width: 100%;
+    margin-bottom: -0.15em;
+    padding: 0 38px 0.15em 0;
+    overflow: hidden;
+    font-size: min(2rem, 8vw);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Only the title looks up from below. */
+  [data-planet] .on-planet .results {
+    padding-top: 28px;
   }
   .planet-tools button {
     width: 44px;

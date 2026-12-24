@@ -1,8 +1,9 @@
 import type { View } from "./camera.ts";
 import type { Globe } from "./globe.ts";
-import { halfOf, nearest, pointOf } from "./ground.ts";
 import type { Labels } from "./labels.ts";
-import { apart, clamp, closeUp, type Flight, flightTo, flying, type Hand, headingOf, HIGHEST, middleOf, NARROW, NEAREST, type Room, STEEPEST, tilted, type Told, wholeFrom } from "./motion.ts";
+import type { Names } from "./names.ts";
+import { apart, clamp, type Flight, flightTo, flying, type Hand, headingOf, HIGHEST, middleOf, NARROW, NEAREST, type Room, type Told, wholeFrom } from "./motion.ts";
+import { above, closeTo, handOn, pushOf, riseTo, settle, swing, turnBy } from "./steer.ts";
 import { under } from "./under.ts";
 
 /** Pixels that a finger may move and still press. */
@@ -18,11 +19,25 @@ const RESTED = 260;
 const RISES_IN = 1_800;
 /** Slower than that, in milliseconds for a picture, it only moves when somebody moves it. */
 const TOO_SLOW = 55;
+/** So long after somebody has steered, in milliseconds, what was found doesn't steer. */
+const LEAVES_ALONE = 500;
+/** By then everybody is about where they go, and their names can stand there. */
+const NAMED_AFTER = 330;
+/** Milliseconds in which a change shows for whoever wants no motion. */
+const FADES = 200;
+/** Seen from the side, a planet's names are read from left to right. */
+const UPRIGHT = 0.6;
+
+interface Side {
+  lat: number;
+  lon: number;
+}
 
 /** Flies: turns what hands, wheels and keys do into where one is, and has everything drawn. */
 export class Pilot {
   readonly globe: Globe;
   readonly #labels: Labels;
+  readonly #names: Names;
   readonly #told: Told;
   readonly #used = new AbortController();
   readonly #isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -41,7 +56,10 @@ export class Pilot {
   #hovered = -1;
   #shown = -1;
   #searches = false;
-  #least = 0;
+  #steeredAt = -Infinity;
+  #namesAt = Infinity;
+  /** From which side somebody looked when they found this. It hangs there again when they come back to it. */
+  readonly #sides = new WeakMap<readonly number[], Side>();
   #turnsUntil = 0;
   #rises: { since: number; from: number } | null = null;
   #outAt = 0;
@@ -51,11 +69,13 @@ export class Pilot {
   #isWanted = true;
   #rests = false;
 
-  constructor(globe: Globe, labels: Labels, told: Told) {
+  constructor(globe: Globe, { labels, names }: { labels: Labels; names: Names }, told: Told) {
     this.globe = globe;
     this.#labels = labels;
+    this.#names = names;
     this.#told = told;
     globe.album.onCome = () => this.wake();
+    for (const faces of globe.faces) faces.onCome = () => this.wake();
     this.#listen(globe.canvas);
     this.#frame = requestAnimationFrame(this.#step);
   }
@@ -68,6 +88,7 @@ export class Pilot {
     this.#used.abort();
     cancelAnimationFrame(this.#frame);
     this.#labels.leave();
+    this.#names.leave();
     this.globe.leave();
   }
 
@@ -83,8 +104,12 @@ export class Pilot {
   }
 
   resize(width: number, height: number, room: Room): void {
-    [this.globe.width, this.globe.height, this.#room] = [width, height, room];
+    const { globe } = this;
+    const isSame = globe.width === width && globe.height === height && Object.entries(room).every(([side, free]) => this.#room[side as keyof Room] === free);
+    [globe.width, globe.height, this.#room] = [width, height, room];
     this.wake();
+    const { found } = globe.crowd;
+    if (!isSame && found?.length) this.find(found);
   }
 
   /** The planet comes together out of all its covers, and turns until somebody touches it. */
@@ -112,27 +137,43 @@ export class Pilot {
     this.wake();
   }
 
-  viewOf(index: number, high = this.closeTo(index)): View {
-    const [x, y, z] = pointOf(this.globe.land, index);
-    return { lat: clamp(Math.asin(clamp(y, -1, 1)), -STEEPEST, STEEPEST), lon: Math.atan2(x, z), high };
+  viewOf(index: number, high = closeTo(this.globe, this.#room, index)): View {
+    return { ...above(this.globe, index), high };
   }
 
   flyTo(index: number, high?: number): void {
     this.fly(this.viewOf(index, high));
   }
 
-  /** So high that a cover is as tall as one likes to see it. */
-  closeTo(index: number): number {
-    return closeUp(halfOf(this.globe.land, index) * 2, this.globe, this.#room).high;
+  /** Where what was found hangs, seen from the middle of the planet. */
+  get side(): Side | null {
+    return this.#sides.get(this.globe.crowd.found ?? []) ?? null;
   }
 
-  /** Shows what was found and lets the rest step back. With null everything is as before. */
-  find(found: number[] | null, least: number): void {
-    this.globe.find(found);
+  /** Everybody goes to where they belong: what was found becomes a planet of its own, and with null all of them go home. `isAtOnce` is for whoever has just come. */
+  find(found: readonly number[] | null, { isAtOnce = false, side }: { isAtOnce?: boolean; side?: Side | null } = {}): void {
+    const { globe } = this;
+    const { width, height, view, crowd } = globe;
+    const own = side ?? (found && this.#sides.get(found)) ?? { lat: view.lat, lon: view.lon };
+    if (found) this.#sides.set(found, own);
+    crowd.send(found, globe, { wide: width - this.#room.right, tall: height - this.#room.top - this.#room.bottom, high: this.whole, ...own }, isAtOnce || this.#isStill);
     this.#searches = found !== null;
-    this.#least = least;
-    if (this.#isStill) [this.globe.searching, this.globe.leastFound] = [found ? 1 : 0, least];
+    this.#turnsUntil = 0;
+    this.#names.show([]);
+    this.#namesAt = performance.now() + (isAtOnce ? 0 : NAMED_AFTER);
+    if (this.#isStill && !isAtOnce) globe.canvas.animate({ opacity: [0, 1] }, { duration: FADES, easing: "ease-out" });
     this.wake();
+  }
+
+  /** Looks at all of what was found, unless somebody is steering. */
+  lookThere(isAtOnce = false): void {
+    if (this.#fingers.size > 0 || this.#held.size > 0 || performance.now() - this.#steeredAt < LEAVES_ALONE) return;
+    const { view, crowd } = this.globe;
+    const { whole } = this;
+    const isFar = Math.abs(Math.log((this.#flight?.to.high ?? view.high) / whole)) > 0.2;
+    const go = (to: View) => (isAtOnce ? this.resume(to) : this.fly(to));
+    if (crowd.middle) go({ ...crowd.middle, high: whole });
+    else if (isFar || (crowd.found?.length && Math.abs(view.lat) > UPRIGHT)) go({ ...view, lat: clamp(view.lat, -UPRIGHT, UPRIGHT), high: whole });
   }
 
   zoom(by: number): void {
@@ -150,8 +191,7 @@ export class Pilot {
   /** The cover in the middle of what one sees. */
   inMiddle(): number {
     const { globe } = this;
-    const ground = globe.ground(globe.width * (0.5 + globe.aside), globe.height * (0.5 + globe.down));
-    return ground ? nearest(globe.land, ground) : -1;
+    return under(globe, { x: globe.width * (0.5 + globe.aside), y: globe.height * (0.5 + globe.down) }, 2);
   }
 
   #touch(): void {
@@ -168,32 +208,14 @@ export class Pilot {
 
   #turn(dx: number, dy: number): { lat: number; lon: number } {
     this.#told.onSteer();
-    const { view, scale } = this.globe;
-    const slower = 1 + Math.min(1, view.high) * 0.25;
-    const lon = -dx / scale / Math.max(0.3, Math.cos(view.lat)) / slower;
-    const lat = dy / scale / slower;
-    view.lon += lon;
-    view.lat = tilted(view.lat, lat);
-    return { lat, lon };
-  }
-
-  /** Closer or further away, while the ground below the pointer stays below it. */
-  #rise(high: number, at: Hand | null): void {
-    const { globe } = this;
-    const before = at && globe.ground(at.x, at.y);
-    globe.view.high = clamp(high, NEAREST, HIGHEST);
-    const after = before && globe.ground(at.x, at.y);
-    // At a pole a step to the side is half a turn.
-    if (!before || !after || Math.cos(globe.view.lat) < 0.2) return;
-    const lon = Math.atan2(before[0], before[2]) - Math.atan2(after[0], after[2]);
-    globe.view.lon += Math.atan2(Math.sin(lon), Math.cos(lon));
-    globe.view.lat = tilted(globe.view.lat, Math.asin(clamp(before[1], -1, 1)) - Math.asin(clamp(after[1], -1, 1)));
+    this.#steeredAt = performance.now();
+    return turnBy(this.globe, dx, dy);
   }
 
   /** A small cover comes closer, and one that is large enough to be read opens. */
   press(index: number): void {
     if (index < 0) return;
-    if (halfOf(this.globe.land, index) * 2 * this.globe.scale < (this.isPhone ? 100 : 122)) {
+    if (this.globe.tallOf(index) < (this.isPhone ? 100 : 122)) {
       this.#told.onSteer();
       this.flyTo(index);
     } else this.#told.onOpen(index);
@@ -201,10 +223,7 @@ export class Pilot {
 
   #listen(canvas: HTMLCanvasElement): void {
     const { signal } = this.#used;
-    const place = ({ clientX, clientY }: { clientX: number; clientY: number }): Hand => {
-      const { left, top } = canvas.getBoundingClientRect();
-      return { x: clientX - left, y: clientY - top };
-    };
+    const place = (event: MouseEvent) => handOn(canvas, event);
     canvas.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       canvas.setPointerCapture(event.pointerId);
@@ -248,7 +267,7 @@ export class Pilot {
     this.#speed.lat = this.#speed.lat * 0.6 + (by.lat / since) * 0.4;
     if (many !== 2) return;
     const [one, other] = [...this.#fingers.values()] as [Hand, Hand];
-    if (this.#spread > 0 && now > 0) this.#rise(this.globe.view.high * (this.#spread / now), { x: (one.x + other.x) / 2, y: (one.y + other.y) / 2 });
+    if (this.#spread > 0 && now > 0) riseTo(this.globe, this.globe.view.high * (this.#spread / now), { x: (one.x + other.x) / 2, y: (one.y + other.y) / 2 });
     this.#spread = now;
     this.#moved += STILL;
   }
@@ -310,14 +329,20 @@ export class Pilot {
     const since = Math.min(100, now - this.#last);
     this.#last = now;
     if (this.#rests || this.globe.height < 2) return;
-    const moves = [this.#comeTogether(now), this.#fly(now, since), this.#drift(now, since), this.#settle(since)].some(Boolean);
+    const moves = [this.#comeTogether(now), this.globe.crowd.step(since), this.#fly(now, since), this.#drift(now, since), this.#settle(since)].some(Boolean);
     const { globe } = this;
-    if (!moves && !this.#isWanted && !globe.isAppearing && !globe.album.isWaiting && !this.#labels.isMoving) return;
+    if (!moves && !this.#isWanted && !globe.isAppearing && !globe.album.isWaiting && !globe.faces.some(({ isWaiting }) => isWaiting) && !this.#labels.isMoving && !this.#names.isMoving && now < this.#namesAt) return;
     this.#isWanted = false;
     this.#point();
     globe.heading = headingOf(this.#flight, this.#aim, globe.view);
     globe.draw(now);
-    const strength = clamp((globe.landed - 0.8) * 5, 0, 1) * (1 - globe.searching * (globe.view.high < 0.7 ? 0 : 1));
+    const { crowd } = globe;
+    if (now >= this.#namesAt) {
+      this.#namesAt = Infinity;
+      this.#names.show(crowd.regions(globe.land));
+    }
+    this.#names.draw(globe, now);
+    const strength = crowd.found || crowd.radius < 0.98 ? 0 : clamp((globe.landed - 0.8) * 5, 0, 1);
     this.#labels.draw(globe, { top: this.#room.top + 26, right: this.#room.right, bottom: this.#room.bottom + (this.#shown >= 0 ? 150 : 20) }, strength, now);
   };
 
@@ -340,7 +365,7 @@ export class Pilot {
     }
     if (this.#aim === null) return false;
     const next = Math.exp(Math.log(globe.view.high) + (Math.log(this.#aim) - Math.log(globe.view.high)) * (1 - Math.exp(-since / 85)));
-    this.#rise(this.#isStill ? this.#aim : next, this.#anchor);
+    riseTo(globe, this.#isStill ? this.#aim : next, this.#anchor);
     if (Math.abs(Math.log(globe.view.high / this.#aim)) < 0.002) this.#aim = null;
     return true;
   }
@@ -349,9 +374,7 @@ export class Pilot {
   #drift(now: number, since: number): boolean {
     const [speed, held, { view }] = [this.#speed, this.#held, this.globe];
     if (held.size > 0) {
-      const pace = (since / 1000) * 620;
-      const sign = (less: string, more: string) => (held.has(less) ? 1 : 0) - (held.has(more) ? 1 : 0);
-      const by = this.#turn(sign("ArrowLeft", "ArrowRight") * pace, sign("ArrowUp", "ArrowDown") * pace);
+      const by = this.#turn(...pushOf(held, since, this.globe));
       [speed.lon, speed.lat] = [(by.lon / since) * 0.8, (by.lat / since) * 0.8];
       return true;
     }
@@ -363,33 +386,15 @@ export class Pilot {
       if (this.#pace > TOO_SLOW) this.#turnsUntil = 0;
     }
     if (Math.abs(speed.lon) + Math.abs(speed.lat) < 1e-7) return turns;
-    view.lon += speed.lon * since;
-    view.lat = tilted(view.lat, speed.lat * since);
-    const slower = Math.exp(-since / (this.#isStill ? 40 : 420));
-    speed.lon *= slower;
-    speed.lat *= slower;
+    swing(view, speed, since, this.#isStill ? 40 : 420);
     return true;
   }
 
   /** Everything that goes over slowly from one state to the next. */
   #settle(since: number): boolean {
     const { globe } = this;
-    const { aside, down } = middleOf(globe.width, globe.height, this.#room);
-    const isClose = globe.view.high > 0.24 && !this.#searches;
-    let moves = false;
-    const toward = (from: number, to: number, pace: number) => {
-      const next = this.#isStill || Math.abs(to - from) < 0.0008 ? to : from + (to - from) * (1 - Math.exp(-since / pace));
-      if (next !== from) moves = true;
-      return next;
-    };
-    globe.aside = toward(globe.aside, aside, 130);
-    globe.down = toward(globe.down, down, 130);
-    globe.searching = toward(globe.searching, this.#searches ? 1 : 0, 190);
-    globe.leastFound = this.#searches ? this.#least * globe.searching : globe.leastFound;
-    globe.dim = toward(globe.dim, isClose ? 0.9 : 1, 160);
-    globe.risen[1] = toward(globe.risen[1], this.#shown >= 0 ? 1 : 0, 60);
-    globe.risen[3] = toward(globe.risen[3], 0, 70);
-    return moves;
+    const isFar = globe.view.high > 0.24 && !this.#searches;
+    return settle(globe, { ...middleOf(globe.width, globe.height, this.#room), dim: isFar ? 0.9 : 1, isShown: this.#shown >= 0 }, this.#isStill ? Infinity : since);
   }
 
   /** The cover below the pointer stands out, or the one in the middle when one is close: whoever has no pointer reads its name, too. */
@@ -399,7 +404,8 @@ export class Pilot {
     const below = pointer ? under(globe, pointer) : -1;
     if (below !== this.#hovered) globe.canvas.style.cursor = below >= 0 ? "pointer" : "grab";
     this.#hovered = below;
-    const shown = below >= 0 ? below : globe.view.high < CLOSE && globe.landed === 1 ? this.inMiddle() : -1;
+    const isClose = globe.view.high < CLOSE || globe.crowd.found?.length === 1;
+    const shown = below >= 0 ? below : isClose && globe.landed === 1 ? this.inMiddle() : -1;
     if (shown === this.#shown) return;
     if (this.#shown >= 0) [globe.risen[2], globe.risen[3]] = [this.#shown, globe.risen[1]];
     [globe.risen[0], globe.risen[1]] = [shown, 0];

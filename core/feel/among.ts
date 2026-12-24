@@ -84,6 +84,8 @@ const PLATFORMS: [slug: string, names: string, words?: string][] = [
 ];
 const bare = (name: string) => name.toLowerCase().replace(/[\s-]+/g, "");
 const slugs = new Map(PLATFORMS.flatMap(([slug, names, words = ""]) => [...names.split(", "), ...words.split(", ")].filter(Boolean).map((name) => [bare(name), slug] as const)));
+/** What people call them, the usual ones first. */
+export const PLATFORM_NAMES: string[] = [["switch", "playstation", "xbox"], ...PLATFORMS.map(([, names, words = ""]) => [...names.split(", "), ...words.split(", ")].filter((name) => name && !/^(?:on|in|first|original) /.test(name)))].flat();
 /** The longest first, because "Xbox" also stands in "Xbox 360". "Game Boy" is written in one word or two. */
 const oneOf = (names: string[]) => names.toSorted((a, b) => b.length - a.length).map((name) => name.replaceAll(" ", String.raw`[\s-]*`)).join("|");
 const NAMES = oneOf(PLATFORMS.flatMap(([, names]) => names.split(", ")));
@@ -101,6 +103,38 @@ export function findAmong(text: string, now = new Date().getFullYear()): Among &
   const on = platformIn(text);
   const { years: [from, to], rest } = yearsIn(on.rest, now);
   return { play: findPlay(rest), platform: on.platform, from, to, rest };
+}
+
+const [FIRST_WORD, LAST_WORD, TIME_FIRST, TIME_LAST] = [`^(${ANY_NAME})(?=\\s)`, `(?<=\\s)(${ANY_NAME})$`, `^${TIME}(?=\\s|$)`, `(?<=\\s)${TIME}$`].map((pattern) => new RegExp(pattern, "i")) as [RegExp, RegExp, RegExp, RegExp];
+/** More words than that at a time are a sentence, and in one "switch" can begin anything. */
+const FEW_WORDS = 3;
+/** What comes out later than in so many years is no year, but a name such as "2048". */
+const AHEAD = 2;
+
+/**
+ * The same for the few words of a search. Nobody writes "on the" there, so in
+ * "horror switch" and "1998 racing" the platform and the year stand alone.
+ */
+export function findAmongFew(text: string, now = new Date().getFullYear()): Among & { rest: string } {
+  const said = findAmong(text.trim(), now);
+  let rest = said.rest.trim();
+  const cut = (...patterns: RegExp[]) => {
+    const found = patterns.map((pattern) => pattern.exec(rest)).find((match) => match && !REFUSED.test(rest.slice(0, match.index)));
+    if (found) rest = `${rest.slice(0, found.index)} ${rest.slice(found.index + found[0].length)}`.trim();
+    return found?.[1] ?? null;
+  };
+  const isTimed = said.from !== null || said.to !== null;
+  // "Horror 1998 switch" has the year in its middle until the platform is gone.
+  for (let turn = 0; turn < 2; turn += 1) {
+    if (said.platform === null) said.platform = slugs.get(bare(cut(LAST_WORD, ...(rest.split(/\s+/).length <= FEW_WORDS ? [FIRST_WORD] : [])) ?? "")) ?? null;
+    if (isTimed || said.from !== null) continue;
+    const before = rest;
+    const time = cut(TIME_LAST, TIME_FIRST);
+    const [from, to] = time ? spanOf(time) : [Infinity, Infinity];
+    if (from <= now + AHEAD) [said.from, said.to] = [from, to];
+    else rest = before;
+  }
+  return { ...said, rest };
 }
 
 /** The search knows one platform. Who names two would miss half of the games, so then none counts. */

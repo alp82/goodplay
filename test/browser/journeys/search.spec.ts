@@ -67,12 +67,13 @@ journey("goes to the next games and back with the page in the address", ["games"
 
 journey("narrows the wall with a filter, and takes it back", ["games"], async ({ page }) => {
   await open(page, "/games");
-  await page.getByLabel("Genre").selectOption("puzzle");
+  await page.getByRole("button", { name: "Kind", exact: true }).click();
+  await page.getByRole("button", { name: /^Puzzle/ }).click();
   await expect(page).toHaveURL(/\/games\?genre=puzzle/);
   await shows(page, "Puzzle");
   await still(page);
   const found = await covers(page).count();
-  await page.getByRole("button", { name: "Any year" }).click();
+  await page.getByRole("button", { name: "Year", exact: true }).click();
   await page.getByLabel("From year").fill("2016");
   await page.getByLabel("From year").press("Enter");
   await expect(page).toHaveURL(/from=2016/);
@@ -86,7 +87,8 @@ journey("narrows the wall with a filter, and takes it back", ["games"], async ({
 
 journey("finds a game for two, and those that perhaps are", ["games"], async ({ page }) => {
   await open(page, "/games");
-  await page.getByLabel("With whom").selectOption("two-on-one-screen");
+  await page.getByRole("button", { name: "With whom", exact: true }).click();
+  await page.getByRole("button", { name: /^Two on one screen/ }).click();
   await shows(page, "For two on one screen");
   await still(page);
   await page.getByRole("link", { name: /perhaps$/ }).click();
@@ -98,10 +100,14 @@ journey("finds a game for two, and those that perhaps are", ["games"], async ({ 
 
 journey("says when nothing is found, and leads on", ["games"], async ({ page }) => {
   await open(page, "/games?genre=puzzle&from=1950&to=1951");
-  await expect(page.getByRole("heading", { name: "Nobody here but a ghost" })).toBeVisible();
-  await page.getByRole("link", { name: "Without 1950 to 1951" }).click();
+  await expect(page.getByText("Nothing is all of that.")).toBeVisible();
+  await page.getByRole("link", { name: /without 1950 to 1951$/ }).click();
   await shows(page, "Puzzle");
   await expect(covers(page).first()).toBeVisible();
+  await open(page, "/games?q=xqzzyqvw");
+  await expect(page.getByRole("heading", { name: "Nobody here but a ghost" })).toBeVisible();
+  await page.getByRole("link", { name: "Show all games" }).click();
+  await shows(page, "All games");
 });
 
 journey("lets a card be picked by whoever can't decide", ["start", "games", "game"], async ({ page }) => {

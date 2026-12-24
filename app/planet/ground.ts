@@ -106,3 +106,22 @@ export function nearest({ places }: Ground, where: Point): number {
   }
   return best;
 }
+
+const regions = new WeakMap<Ground, Uint8Array>();
+/** The large region that each game hangs in, by its number in the head. The map tells only where their names stand, and the nearest name is close enough. */
+export function regionsAt(ground: Ground): Uint8Array {
+  let own = regions.get(ground);
+  if (own) return own;
+  const names = ground.head.regions.flatMap(({ level, lat, lon }, number) => (level === 0 ? [{ number, middle: directionOf(lat, lon) }] : []));
+  own = new Uint8Array(ground.games.ids.length);
+  for (let index = 0; index < own.length; index += 1) {
+    const place = pointOf(ground, index);
+    let most = -2;
+    for (const { number, middle } of names) {
+      const near = dot(place, middle);
+      if (near > most) [most, own[index]] = [near, number];
+    }
+  }
+  regions.set(ground, own);
+  return own;
+}

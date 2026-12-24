@@ -8,6 +8,8 @@ export interface Spot {
   /** What stood behind "?" in the address, because another search looks at another part. */
   search: string;
   view: View;
+  /** From which side somebody looked when they found what hangs there. */
+  side: { lat: number; lon: number } | null;
   /** The cover that was opened, and where it hung. It flies back there. */
   opened?: Hanging;
 }

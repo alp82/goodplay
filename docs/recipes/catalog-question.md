@@ -2,7 +2,7 @@
 
 A filter, an order, or a list that a page needs.
 
-**Copy from:** the filter "at least … points": the field `score` in [`query.ts`](../../core/catalog/query.ts), its condition in `readFilter` in [`search.ts`](../../core/catalog/search.ts), its control in [`filters.tsx`](../../app/components/filters.tsx). For a yes or no, read `erotic` in the first two and `genre` in the third. For a list of a page's own, copy `getStartPage` in [`overview.ts`](../../core/catalog/overview.ts).
+**Copy from:** the filter "at least … points": the field `score` in [`query.ts`](../../core/catalog/query.ts), its condition in `readFilter` in [`filter.ts`](../../core/catalog/filter.ts), its control in [`panels.tsx`](../../app/components/line/panels.tsx). For a yes or no, read `erotic` in the first two and `genre` in the third. For a list of a page's own, copy `getStartPage` in [`overview.ts`](../../core/catalog/overview.ts).
 
 ## What a row of `catalog` doesn't say
 
@@ -20,7 +20,7 @@ A filter, an order, or a list that a page needs.
 2. **Name it in the address.** `readCatalogQuery` and `writeCatalogQuery` both have to know the field, and nonsense is left out rather than refused. *Done when* the test "holds the whole query and leaves out defaults" has it.
 3. **Write the condition in `readFilter`**, or the order in `ORDER`. An order ends in `c.popularity desc, c.game_id`. `/feel` and `/for-you` offer a shorter list of their own, `Among` in [`app/feel/query.ts`](../../app/feel/query.ts). They ask `readFilter` too, so a filter that `Among` names works there without another condition. Its control is the same pill, as `PlatformPill` is in [`among.tsx`](../../app/components/feel/among.tsx).
 4. **Say how many games can match**, as `terms.game_count` does for genres. Then a rare filter is applied before sorting. A yes or no has no such count and needs none.
-5. **Add the control** in `Filters`, and its words in `chosenFilters`. The words also make the page's title. What people look for by itself is a `<Pill>`. What only narrows further goes into the panel "Any score", because on a phone the pills are one row and each hides the next. *Done when* it can be taken away again on a page without results.
+5. **Add the control** to a panel of the line in [`panels.tsx`](../../app/components/line/panels.tsx) and to [`without-scripts.tsx`](../../app/components/line/without-scripts.tsx), its slot in `slotsFor`, its words in `chosenFilters`, and its name in `FILTERS` of [`find.ts`](../../core/find/find.ts), so that it can be let go of when nothing is found. The words also make the page's title. The line has five slots and room for no sixth on a phone, so put it into one of them.
 6. **Give it an index** if it sorts, or if it often leaves few games. An index ends in `game_id`. *Done when* the bench has the first page in 20 ms. A slower one reads the whole catalog, and `explain` says so with `Seq Scan`.
 
 **Does a gap in the data say something else than "no"?** Then the list is not complete, and has to say so by its look. The games of which nobody knows are a list of their own, and the number beside the title leads there: `perhaps` in `query.ts`, `Others` in [`games.tsx`](../../app/routes/games.tsx).

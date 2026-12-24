@@ -28,19 +28,6 @@ export function Grip({ list }: { list: RefObject<HTMLElement | null> }) {
   );
 }
 
-/** The filters stand in one row beside the planet. A browser leaves one that Tab reaches half out of sight. */
-export function useFilterInSight(list: RefObject<HTMLElement | null>): void {
-  useEffect(() => {
-    const element = list.current!;
-    const show = ({ target }: FocusEvent) => {
-      const filter = (target as Element).matches(":focus-visible") && (target as Element).closest(".filters .pill");
-      if (filter) filter.scrollIntoView({ block: "nearest", inline: "center" });
-    };
-    element.addEventListener("focusin", show);
-    return () => element.removeEventListener("focusin", show);
-  }, [list]);
-}
-
 /** False until somebody goes to the list below the planet. Its large covers wait for that, so that the planet's come first. */
 export function useGoesThere(list: RefObject<HTMLElement | null>): boolean {
   const [goes, setGoes] = useState(false);

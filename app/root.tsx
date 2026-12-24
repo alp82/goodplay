@@ -101,7 +101,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <span className="short">Games</span>
             </NavLink>
           </nav>
-          <SearchForm />
+          {pathname !== "/games" && <SearchForm />}
           <Door />
         </header>
         {children}

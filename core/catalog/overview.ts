@@ -1,7 +1,8 @@
 import type { Database, Fragment } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
 import type { Play, Side } from "./query.ts";
-import { bestFirst, cardColumns, type GameCard, scoreOf } from "./search.ts";
+import { scoreOf } from "./filter.ts";
+import { bestFirst, cardColumns, type GameCard } from "./search.ts";
 
 export interface FilterOption {
   name: string;
@@ -15,6 +16,8 @@ export interface FilterOptions {
   platforms: FilterOption[];
   /** How many games each wish for company leaves. Only the catalog asks for it. */
   plays?: Record<Play, number>;
+  /** How many games came out in each year since the first one. */
+  years?: { first: number; games: number[] };
 }
 
 export async function getFilterOptions(sql: Database): Promise<FilterOptions> {
@@ -24,6 +27,19 @@ export async function getFilterOptions(sql: Database): Promise<FilterOptions> {
     order by kind, name, slug`;
   const of = (kind: string) => terms.filter((term) => term.kind === kind).map(({ kind: _, ...option }) => option);
   return { genres: of("genre"), themes: of("theme"), platforms: of("platform") };
+}
+
+/** Before that hardly anybody made any. */
+const FIRST_YEAR = 1975;
+
+export async function countYears(sql: Database, today = new Date()): Promise<{ first: number; games: number[] }> {
+  const last = today.getFullYear();
+  const counts = await sql<{ year: number; games: number }[]>`
+    select extract(year from release_date)::int as year, count(*)::int as games from catalog
+    where not erotic and release_date between ${`${FIRST_YEAR}-01-01`}::date and ${`${last}-12-31`}::date group by 1`;
+  const games = Array.from({ length: last - FIRST_YEAR + 1 }, () => 0);
+  for (const { year, games: many } of counts) games[year - FIRST_YEAR] = many;
+  return { first: FIRST_YEAR, games };
 }
 
 /** The counts are from the last rebuild. They leave out erotic games, as the lists do that the start page leads to. */

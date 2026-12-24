@@ -146,6 +146,7 @@ Rebuilds give every game with a fingerprint and a cover a place on the planet be
 - **Its places are in the daily backup**, because a new planet would be another one. Whoever wants that empties the three tables `planet`, `planet_regions` and `planet_places`, and the next rebuild makes it.
 - **The site looks every five minutes** whether games or covers have changed, and makes only the sheets that show them. For the first planet it needs 20,400 covers that nobody has asked for, 14 a second, so that visitors still get theirs. That takes about 25 minutes, and the part that people see first is done first.
 - **Until then nothing is missing.** Without a planet "All games" is the list, and a cover that hasn't come is a plain color. New sheets are shown every 45 seconds.
+- **Behind each sheet lies a file with its covers one by one** (`one-….bin`), because what somebody looks for comes from all over the planet. They are cut out of the sheets, so nobody asks IGDB for them. The first time takes a minute, and until then what was found shows its small covers. They take as much room again as the sheets.
 - **The folder `planet/`, or `GOODPLAY_PLANET`, can be deleted at any time.** It comes again from `pictures/`. Sheets that nothing shows any more stay for a day.
 
 ## Backups

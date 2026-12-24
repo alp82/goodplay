@@ -1,55 +1,46 @@
-import { useRef } from "react";
-import { Link, type ShouldRevalidateFunctionArgs, useNavigation } from "react-router";
+import { type RefObject, useLayoutEffect, useRef } from "react";
+import { Link, type ShouldRevalidateFunctionArgs, useNavigation, useNavigationType } from "react-router";
 import { planetFile } from "../../core/planet/address.ts";
 import { canBeUnknown, type CatalogQuery, catalogPath, readCatalogQuery, withSide } from "../../core/catalog/query.ts";
-import { cardsOf, findGames } from "../../core/catalog/search.ts";
+import { cardsOf } from "../../core/catalog/search.ts";
+import type { FoundPage, Let } from "../../core/find/index.ts";
 import { games as countOf } from "../account/words.ts";
 import { EmptySpot } from "../components/empty-spot";
-import { chosenFilters, Filters, WithoutFilters } from "../components/filters";
+import { chosenFilters, Order, WithoutFilters } from "../components/filters";
+import { Line } from "../components/line/line";
+import { useWish } from "../components/line/use-wish.ts";
 import { PageHead } from "../components/page-head";
 import { Pages } from "../components/pages";
 import { PickOne } from "../components/pick";
 import { SideSwitch, useSide } from "../components/side";
 import { Wall } from "../components/wall";
-import { planet } from "../planet.server";
+import { onPlanet, planet } from "../planet.server";
 import { CanFly } from "../planet/can-fly";
-import { Grip, useFilterInSight, useGoesThere } from "../planet/grip";
+import { Grip, useGoesThere } from "../planet/grip";
 import { type PlanetData, Stage } from "../planet/stage";
+import { useTried } from "../planet/tried.ts";
 import { biggestFirst } from "../wall/cover-size.ts";
 import { sql } from "../database.server";
 import { readFilterOptions } from "../filter-options.server.ts";
+import { findWished } from "../wished.server.ts";
 import type { Route } from "./+types/games";
 
-export async function loader({ url }: Route.LoaderArgs) {
+export async function loader({ request, url }: Route.LoaderArgs) {
   const query = readCatalogQuery(url.searchParams);
   const isWanted = planet.shown !== null && looksFor(query);
   const [{ placed, ...result }, options, others, from] = await Promise.all([
-    findGames(sql, query, undefined, { withPlaces: isWanted }),
+    findWished(query, request, isWanted),
     readFilterOptions(),
-    canBeUnknown(query.play) ? findGames(sql, { ...query, perhaps: !query.perhaps, page: 1 }) : null,
+    canBeUnknown(query.play) ? findWished({ ...query, perhaps: !query.perhaps, page: 1 }, request, false) : null,
     comesFrom(url.searchParams.get("at")),
   ]);
-  const ground = groundFor(result.games.map(({ id }) => id), isWanted ? placed : null);
-  return { query, result, options, others: others && { total: others.total, hasMoreThanTotal: others.hasMoreThanTotal }, planet: ground && { ...ground, from } };
+  const { shown } = planet;
+  const ground = shown && { file: planetFile(shown.file), start: shown.map.start, from, ...((isWanted && onPlanet(placed)) || { found: null, first: [] }) };
+  return { query, result, options, others: others !== null && others.without === null ? { total: others.total, hasMoreThanTotal: others.hasMoreThanTotal } : null, planet: ground };
 }
 
 /** Whether somebody looks for certain games. Another order alone finds all of them. */
 const looksFor = ({ text, genre, theme, platform, from, to, score, play }: CatalogQuery): boolean => text !== "" || [genre, theme, platform, from, to, score, play].some((filter) => filter !== null);
-
-/** What the browser needs to show the list on the planet, or null as long as there is none. */
-function groundFor(listed: number[], placed: number[] | null): Omit<PlanetData, "from"> | null {
-  const { shown } = planet;
-  if (!shown) return null;
-  const { file, index, map } = shown;
-  const numbers = placed?.flatMap((id) => index.get(id) ?? []) ?? null;
-  const bits = Buffer.alloc(Math.ceil(index.size / 8));
-  for (const number of numbers ?? []) bits[number >> 3]! |= 1 << (number & 7);
-  return {
-    file: planetFile(file), start: map.start, best: numbers?.[0] ?? null,
-    found: numbers && bits.toString("base64"),
-    places: Object.fromEntries(listed.map((id) => [id, index.get(id)]).filter(([, place]) => place !== undefined)),
-  };
-}
 
 /** The game whose page somebody comes from, when it has a place. */
 async function comesFrom(id: string | null): Promise<PlanetData["from"]> {
@@ -72,39 +63,45 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 export default function Games({ loaderData }: Route.ComponentProps) {
   const { result, options, others, planet: ground } = loaderData;
   const list = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLElement>(null);
   const goesThere = useGoesThere(list);
-  useFilterInSight(list);
   const side = useSide();
   const query = { ...loaderData.query, side };
+  const wish = useWish(query);
+  const { tried, onTry, onChoose } = useTried(wish.query, catalogPath(query));
   const busy = useNavigation().state === "loading";
+  const chosenBy = catalogPath({ ...query, side: "both" });
+  useListInSight(list, chosenBy, query.page);
   // Popularity has no order that anyone could check, so there the wall may open with its biggest cover.
   const games = query.sort === "popular" ? biggestFirst(result.games, side) : result.games;
   const title = titleOf(query, chosenFilters(query, options).map(({ label }) => label));
-  // Whoever asks for something gets it beside the planet. Everybody else begins with the planet alone.
-  const isBeside = catalogPath({ ...query, side: "both" }) !== "/games";
   return (
-    <main id="content" className={ground ? "on-planet" : undefined} data-beside={(ground && isBeside) || undefined}>
+    <main id="content" className={ground ? "on-planet" : undefined}>
       <PageHead title={title} description={`${title}, the best known first, each with one score from critics and players.`} path={result.games.length > 0 ? plainListPath(query) : null} />
       <CanFly />
-      {ground && <Stage data={ground} list={list} />}
-      <div className="planet-list" ref={list} data-waits={(ground && !isBeside && !goesThere) || undefined}>
-        {ground && !isBeside && <Grip list={list} />}
+      {ground && <Stage data={ground} tried={tried} line={line} list={list} />}
+      <Line ref={line} found={result} text={query.text} wish={wish} options={options} onTry={onTry} onChoose={onChoose} />
+      <div className="planet-list" ref={list} data-waits={(ground && !goesThere) || undefined}>
+        {ground && <Grip list={list} />}
         <div className="title-line">
           <h1>{title}</h1>
           <p>
-            <output>{countText(result)}</output>
-            {result.total > 0 && others?.total ? " and " : " "}
+            <output>{result.without ? "Nothing is all of that." : countText(result)}</output>
+            {result.total > 0 && others?.total && !result.without ? " and " : " "}
             <Others query={query} others={others} />
+            {result.without && others?.total ? " or " : ""}
+            {result.without && <Without found={{ ...result, without: result.without }} query={query} options={options} />}
           </p>
         </div>
-        <Filters query={query} options={options}>
-          <PickOne games={games} />
-        </Filters>
         <section aria-label="Results" aria-busy={busy} className="results">
           {games.length > 0 ? (
             <>
-              <SideSwitch />
-              <Wall games={games} inOrder={query.sort !== "popular"} first={!ground || isBeside} note={(game) => foundAs(game, query.text)} />
+              <div className="list-tools">
+                <SideSwitch />
+                <Order query={wish.query} onOrder={(sort) => wish.ask({ sort })} />
+                <PickOne games={games} />
+              </div>
+              <Wall games={games} chosenBy={chosenBy} inOrder={query.sort !== "popular"} first={!ground} note={(game) => foundAs(game, query.text)} />
             </>
           ) : (
             <EmptySpot>
@@ -118,10 +115,34 @@ export default function Games({ loaderData }: Route.ComponentProps) {
               </p>
             </EmptySpot>
           )}
-          <Pages page={query.page} count={result.pageCount} more={result.hasMoreThanTotal} to={(page) => catalogPath({ ...query, page })} />
+          <Pages page={query.page} count={result.pageCount} more={result.hasMoreThanTotal} stays to={(page) => catalogPath({ ...query, page })} />
         </section>
       </div>
     </main>
+  );
+}
+
+/** Another page of the list begins at its top, and so does another list for whoever has read on in the one before. The planet above would hide it otherwise. */
+function useListInSight(list: RefObject<HTMLElement | null>, chosenBy: string, page: number): void {
+  const isBack = useNavigationType() === "POP";
+  const before = useRef({ chosenBy, page });
+  useLayoutEffect(() => {
+    const last = before.current;
+    before.current = { chosenBy, page };
+    if (last.chosenBy === chosenBy || isBack) return;
+    const { top } = list.current!.getBoundingClientRect();
+    if (last.page !== page || top < 0) list.current!.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [list, chosenBy, page, isBack]);
+}
+
+/** Nothing is all that was asked for. The list has the games that lack one thing, and this lets go of it. */
+function Without({ found: { without: { what, words, query: rest }, total, hasMoreThanTotal }, query, options }: { found: Pick<FoundPage, "total" | "hasMoreThanTotal"> & { without: Let }; query: CatalogQuery; options: Route.ComponentProps["loaderData"]["options"] }) {
+  const gone = chosenFilters(query, options).find((chosen) => chosen.what === what)?.label;
+  return (
+    <Link to={catalogPath({ ...rest, side: query.side })} preventScrollReset>
+      {total.toLocaleString("en")}
+      {hasMoreThanTotal && "+"} without {words === null ? gone : `“${words}”`}
+    </Link>
   );
 }
 

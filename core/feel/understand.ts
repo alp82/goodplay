@@ -19,6 +19,8 @@ export type WishedFor = FoundAspect & { degree: Degree | null };
 export interface Understood {
   /** Games to start from. */
   like: GameCard[];
+  /** The words that name some of these without saying that anything should be like them. */
+  called: string[];
   /** The degree says how far to go: "very tense" is lots of it, and "a bit of puzzling" is a little. */
   more: WishedFor[];
   less: WishedFor[];
@@ -76,7 +78,7 @@ const SIGN_WORDS = new Set([...SIGNS.keys()].flatMap((sign) => sign.split(" ")))
 const LONGEST_SIGN = 4;
 /** Reads a whole sentence. Every part of it is a game to start from or a wish, and what isn't is named. */
 export async function understand(sql: Database, text: string): Promise<Understood> {
-  const understood: Understood = { like: [], more: [], less: [], never: [], among: { play: null, platform: null, from: null, to: null }, left: [] };
+  const understood: Understood = { like: [], called: [], more: [], less: [], never: [], among: { play: null, platform: null, from: null, to: null }, left: [] };
   const feel = await readFeel(sql);
   let rest = text.slice(0, MOST_TEXT);
   if (!feel) return rest.trim() ? { ...understood, left: [rest.trim()] } : understood;
@@ -90,8 +92,9 @@ export async function understand(sql: Database, text: string): Promise<Understoo
   const vocabulary = vocabularyOf(feel);
   const known = await knownWords(sql);
   const read = async (wishes: string) => {
-    const { games, after } = await namesInside(sql, vocabulary, wishes);
+    const { games, after, called } = await namesInside(sql, vocabulary, wishes);
     understood.like.push(...games);
+    understood.called.push(...called);
     readWishes(feel, after, (word) => isSpelledRight(known, word), add, understood.left);
   };
 
@@ -112,8 +115,9 @@ export async function understand(sql: Database, text: string): Promise<Understoo
   for (const part of parts) {
     const [before, named] = isSaying(vocabulary, part) ? [part, null] : splitOnce(part, LIKE);
     if (named === null) {
-      const { games, after } = await nameFirst(sql, vocabulary, part, parts.length === 1, part === start);
+      const { games, after, called } = await nameFirst(sql, vocabulary, part, parts.length === 1, part === start);
       understood.like.push(...games);
+      if (part !== start) understood.called.push(...called);
       await read(after);
       continue;
     }

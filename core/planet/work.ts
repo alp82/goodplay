@@ -18,6 +18,8 @@ export interface Made {
   lacks: boolean;
   /** The colors of its covers, for the sheets of the first tier. */
   colors?: string;
+  /** The same covers one by one (`singles.ts`), and the sheet they were cut out of. */
+  singles?: { file: string; of: string };
 }
 
 export interface PlacedCover {
@@ -44,7 +46,7 @@ export interface Shown {
   grid: Grid;
   map: PlanetMap;
   /** By tier: what each sheet has on it, and its file once there is one. */
-  sheets: { covers: PlacedCover[]; file: string | null; size: { width: number; height: number }; tier: Tier }[][];
+  sheets: { covers: PlacedCover[]; file: string | null; singles: string | null; size: { width: number; height: number }; tier: Tier }[][];
 }
 
 export interface Row {
@@ -137,7 +139,7 @@ export class Work {
       const name = `${tier.name}-${number}`;
       const { covers = [], shows } = wanted.get(name) ?? {};
       const own = made[name];
-      return { covers, tier, size: sheetSize(tile, tier), file: own && own.shows === shows ? own.file : null };
+      return { covers, tier, size: sheetSize(tile, tier), file: own && own.shows === shows ? own.file : null, singles: (own?.shows === shows && own?.singles?.file) || null };
     }));
   }
 }

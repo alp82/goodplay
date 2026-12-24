@@ -94,11 +94,12 @@ journey("whoever reads in the list below the planet stays there", ["games"], asy
   await expect.poll(() => farDown(page)).toBeGreaterThan(700);
 });
 
-journey("years and score can be chosen wherever their buttons stand", ["games"], async ({ page }) => {
+journey("every filter opens in sight, wherever the line stands", ["games"], async ({ page }) => {
   await open(page, "/games");
-  const opens = async (button: string, field: string) => {
-    await page.getByRole("button", { name: button }).click();
-    const panel = page.locator(".panel").filter({ has: page.getByLabel(field) });
+  const opens = async (name: string) => {
+    await page.getByRole("button", { name, exact: true }).click();
+    const panel = page.getByRole("region", { name, exact: true });
+    await expect(panel.getByRole("button").first()).toBeVisible();
     await still(page);
     await expect(panel).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Escape");
@@ -106,13 +107,12 @@ journey("years and score can be chosen wherever their buttons stand", ["games"],
   };
   for (const down of [0, 300]) {
     await pullUp(page, down);
-    await opens("Any year", "From year");
-    await opens("Any score", "Score at least");
+    for (const name of ["Kind", "Platform", "Year", "With whom", "Score"]) await opens(name);
   }
   // In a low window there isn't room for all of it on either side.
   await page.setViewportSize({ width: 1366, height: 400 });
   await pullUp(page, 100);
-  await opens("Any score", "Score at least");
+  await opens("Score");
 });
 
 journey("a search from another page flies to what it finds, and going back leads there again", ["about", "games", "game"], async ({ page }) => {
@@ -122,14 +122,20 @@ journey("a search from another page flies to what it finds, and going back leads
   await shows(page, 'Games for "skerry light"');
   await expect(covers(page).first()).toContainText("Skerry Light");
   await expect(sky(page)).toBeVisible();
-  // A cover in the list leads to its place first, and then to its page.
-  const second = covers(page).nth(1);
-  const name = (await second.locator(".game-name").getAttribute("title"))!;
-  await second.locator(".tile").click();
-  await expect(looksAt(page)).toHaveText(name);
-  await shows(page, 'Games for "skerry light"');
+  // The best one is in the middle. The first press brings it closer when it is small, and the next one opens it.
   await still(page);
-  await second.locator(".tile").click();
+  await sky(page).focus();
+  for (let press = 0; press < 6 && !(await looksAt(page).isVisible()); press += 1) {
+    await page.keyboard.press("+");
+    await still(page);
+  }
+  const name = (await looksAt(page).textContent())!;
+  await page.keyboard.press("Enter");
+  await expect(async () => {
+    if (new URL(page.url()).pathname === "/games") await page.keyboard.press("Enter");
+    // A second press while the game is on its way would open it twice.
+    await page.waitForURL(/\/game\//, { timeout: 3_000 });
+  }).toPass();
   await shows(page, name);
   const before = await spot(page);
   await page.goBack();
@@ -195,10 +201,9 @@ test.describe("on a phone", () => {
   journey("on a phone what was found lies below the planet, and the way back is close to the score", ["games", "game"], async ({ page }) => {
     await open(page, "/games?q=skerry+light");
     await expect(sky(page)).toBeInViewport();
-    const first = covers(page).first();
-    await expect(first).toBeInViewport({ ratio: 0.15 });
-    await first.locator(".tile").click();
-    await expect(looksAt(page)).toContainText("Skerry Light");
+    await page.getByRole("button", { name: "Show the list" }).tap();
+    await expect(covers(page).first()).toBeInViewport({ ratio: 0.5 });
+    await expect(covers(page).first()).toContainText("Skerry Light");
     await open(page, "/game/1-ashfall-keep");
     await page.locator(".piece:visible").click();
     await expect(looksAt(page)).toHaveText("Ashfall Keep");

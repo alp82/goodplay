@@ -313,7 +313,7 @@ describe("the catalog", () => {
     expect(await names("play=two-on-one-screen&sort=name")).toEqual(["Kart Kobolds", "Kart Kobolds 2", "Two Doors Down"]);
     expect(await names("play=four-on-one-screen")).toEqual(["Kart Kobolds"]);
     expect(await names("play=four-on-one-screen&perhaps=1&sort=name")).toEqual(["Ashfall Keep II: The Thaw", "Kart Kobolds 2", "Tidelock"]);
-    expect(await names("play=four-online&platform=nintendo-switch")).toEqual(["Kart Kobolds"]);
+    expect(await names("play=four-online&platform=switch")).toEqual(["Kart Kobolds"]);
     expect(await names("play=many-online")).toEqual([]);
     for (const play of Object.keys(PLAYS).filter((one) => canBeUnknown(one as Play))) {
       const [sure, perhaps] = await Promise.all([names(`play=${play}`), names(`play=${play}&perhaps=1`)]);

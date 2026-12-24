@@ -1,0 +1,130 @@
+/* What the panels of the line hold. It comes with the first of them. */
+.line-panel section {
+  margin: 0;
+}
+.line-panel section + section {
+  margin-top: 1.1em;
+}
+.line-panel h2 {
+  margin: 0 0 0.25em;
+  color: #b9afc6;
+  font-size: 0.86em;
+  font-stretch: 100%;
+  font-weight: 560;
+  letter-spacing: 0;
+}
+.line-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.2em, 100%), 1fr));
+  column-gap: 1.4em;
+}
+.line-panel[data-kind="years"] .line-choices {
+  grid-template-columns: repeat(6, auto);
+  justify-content: space-between;
+  column-gap: 0.6em;
+  margin-top: 0.4em;
+  white-space: nowrap;
+}
+.line-choice {
+  display: block;
+  min-width: 0;
+  padding: 0.34em 0;
+  border: 0;
+  background: none;
+  color: #ddd5e8;
+  font-size: inherit;
+  font-weight: 540;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+.line-choice small {
+  display: inline-block;
+  margin-left: 0.3em;
+  color: #a99fb6;
+  font-size: 0.8em;
+  font-weight: 460;
+  white-space: nowrap;
+}
+.line-choice[aria-pressed="true"] {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline 2px #c9a8ff;
+  text-underline-offset: 0.3em;
+}
+.line-numbers {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5em 0.9em;
+  margin-top: 0.9em;
+  padding-top: 0.9em;
+  border-top: 1px solid rgb(214 196 246 / 0.16);
+}
+.line-panel[data-kind="years"] .line-numbers {
+  grid-template-columns: auto minmax(4em, 1fr) auto minmax(4em, 1fr) auto;
+}
+.line-numbers input {
+  width: 100%;
+  height: 2.5em;
+  padding: 0 0.7em;
+  border: 0;
+  border-radius: 0.7em;
+  background: rgb(8 4 14 / 0.5);
+  box-shadow: inset 0 0 0 1px rgb(196 170 244 / 0.24);
+  color: #fff;
+}
+.line-numbers input::placeholder {
+  color: #b3a8c2;
+  opacity: 1;
+}
+.line-numbers .line-choice {
+  min-height: 2.5em;
+  color: #fff;
+  font-weight: 680;
+}
+.line-panel :is(.hint, .check) {
+  font-size: 0.86em;
+}
+.line-years {
+  font-size: 1.5em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.line-bars {
+  display: flex;
+  align-items: flex-end;
+  height: 6.5em;
+  margin-top: 0.3em;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.line-bars i {
+  flex: 1;
+  margin-inline: 0.5px;
+  border-radius: 2px 2px 0 0;
+  background: #6d5a8c;
+  transition: background-color 100ms ease;
+}
+.line-bars i[data-on] {
+  background: #dcc4ff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .line-choice:hover {
+    color: #fff;
+    text-decoration: underline 1px rgb(201 168 255 / 0.7);
+    text-underline-offset: 0.3em;
+  }
+}
+@media (max-width: 760px) {
+  .line-panel[data-kind="years"] .line-numbers {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .line-choices {
+    grid-template-columns: repeat(auto-fill, minmax(min(9.4em, 100%), 1fr));
+  }
+  .line-choice {
+    min-height: 44px;
+  }
+}

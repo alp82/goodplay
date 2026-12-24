@@ -15,6 +15,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/similarity/` | Games alike by IGDB's terms, and the words for that | |
 | `core/fingerprint/` | Lists of traits, writers, their answers, and one fingerprint out of several answers. It knows no single trait | writes `fingerprint_…` tables |
 | `core/feel/` | Finding by feel, and how alike two games are. It keeps all fingerprints in memory | knows a trait by name |
+| `core/find/`, `app/wished.server.ts` | What somebody types on "All games": as names, and as what they mean. One answer for the list and for the planet, and the words that complete others | reads a search in a second way |
 | `core/taste/` | What follows from what somebody said. It stores nothing | |
 | `core/judged/` | Questions with judged answers and sentences with what they mean, and how close the recommendations come to them: `npm run judged` | |
 | `core/accounts/`, `app/account/` | Signing in, and somebody's list on the server | touches the tables `account…` |
@@ -46,7 +47,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 
 1. `app/routes.ts` finds the file for the address, and its `loader` runs on the server.
 2. `readCatalogQuery` turns the address into a query, and leaves out what makes no sense.
-3. `findGames` asks Postgres for one page of `catalog`, one flat row for each game.
+3. `findWished` in `core/find/` reads what somebody typed, and `findGames` asks Postgres for one page of `catalog`, one flat row for each game. For the planet it also gives the numbers of all that were found.
 4. `<Wall>` gives each game a size by its score (`cover-size.ts`), works out three layouts for phone, tablet and desk (`layout.ts`), and estimates the height of the words (`caption.ts`).
 5. The browser shows the layout that fits its width. It works out the same from the same numbers, so nothing jumps.
 6. Picking critics or players happens in the browser alone, and `regrow.ts` moves the covers.

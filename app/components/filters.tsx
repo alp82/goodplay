@@ -1,18 +1,15 @@
-import { type FormEvent, type ReactNode, type ToggleEvent, useEffect, useRef, useState } from "react";
-import { Form, Link, useNavigate } from "react-router";
+import { type FormEvent, type ReactNode, type ToggleEvent, useRef, useState } from "react";
+import { Link } from "react-router";
 import type { FilterOption, FilterOptions } from "../../core/catalog/overview.ts";
-import { type CatalogQuery, catalogPath, type Play, PLAYS, readCatalogQuery, type Side, SORTS } from "../../core/catalog/query.ts";
-import { GROWS_AT } from "../wall/cover-size.ts";
+import { type CatalogQuery, catalogPath, type Play, PLAYS, type Side, type Sort, SORTS } from "../../core/catalog/query.ts";
+import { noteHand } from "../wall/regrow.ts";
+import { nameOf, yearsText } from "./chosen.ts";
 import { Icon } from "./icons";
 
 /** The largest platforms come first. Nobody looks for a console among two hundred names. */
 const MAIN_PLATFORMS = 14;
 /** Arrow keys walk through a closed list one entry at a time, so the page waits until they rest. */
 const KEYS_REST = 700;
-/** Longer than the covers take to their new places, see `.brick` in the styles. */
-const REARRANGED = 800;
-/** The filter someone just used. On the way from the start page to the catalog the filters are replaced by new ones. */
-let inUse: string | undefined;
 
 /** Shows a choice at once, or for the arrow keys when they rest. `show` hears whether a mouse or a finger made it. */
 export function useChoices(show: (params: URLSearchParams, byHand: boolean) => void) {
@@ -44,83 +41,18 @@ export function useChoices(show: (params: URLSearchParams, byHand: boolean) => v
   };
 }
 
-/** Every filter as a pill that says what is chosen. A choice shows its games at once. */
-export function Filters({ query, options, children }: { query: CatalogQuery; options: FilterOptions; children?: ReactNode }) {
-  const navigate = useNavigate();
-  const { pill, onSubmit } = useChoices((params, moving) => {
-    const next = readCatalogQuery(params);
-    const path = catalogPath(next.play === query.play ? next : { ...next, perhaps: false });
-    // Covers that stay move to their new place, but not under someone's keys.
-    const page = document.documentElement;
-    page.toggleAttribute("data-rearranging", moving);
-    inUse = document.activeElement?.id;
-    void Promise.resolve(navigate(path, { viewTransition: moving, preventScrollReset: true })).then(() => {
-      setTimeout(() => {
-        page.removeAttribute("data-rearranging");
-        inUse = undefined;
-      }, REARRANGED);
-    });
+/** In which order a list stands. It belongs to the list, and says nothing about which games there are. */
+export function Order({ query, onOrder }: { query: CatalogQuery; onOrder: (sort: Sort) => void }) {
+  const { pill } = useChoices((params, byHand) => {
+    noteHand(byHand);
+    onOrder(params.get("sort") as Sort);
   });
-  useEffect(() => {
-    if (inUse && document.activeElement === document.body) document.getElementById(inUse)?.focus({ preventScroll: true });
-  }, []);
-  const more = [query.score !== null && scoreText(query.score, query.side), query.erotic && "With erotic games"].filter(Boolean).join(", ");
   return (
-    <search className="filters">
-      <Form action="/games" onSubmit={onSubmit}>
-        {query.text && <input type="hidden" name="q" value={query.text} />}
-        {query.side !== "both" && <input type="hidden" name="side" value={query.side} />}
-        {query.perhaps && <input type="hidden" name="perhaps" value="1" />}
-        {options.plays && <PlayPill chosen={query.play} games={options.plays} {...pill} />}
-        <PlatformPill platforms={options.platforms} chosen={query.platform} counted {...pill} />
-        <Pill name="genre" label="Genre" value={query.genre} shown={nameOf(options.genres, query.genre) || "Any genre"} {...pill}>
-          <option value="">Any genre</option>
-          <Options options={options.genres} chosen={query.genre} />
-        </Pill>
-        <Pill name="theme" label="Theme" value={query.theme} shown={nameOf(options.themes, query.theme) || "Any theme"} {...pill}>
-          <option value="">Any theme</option>
-          <Options options={options.themes} chosen={query.theme} />
-        </Pill>
-        <YearsPanel from={query.from} to={query.to} />
-        <Panel id="more" title={more || "Any score"} active={more !== ""}>
-          <p className="fields">
-            <label htmlFor="score">Score at least</label>
-            <input
-              key={`score ${query.score}`}
-              id="score"
-              type="number"
-              name="score"
-              min={1}
-              max={100}
-              defaultValue={query.score ?? ""}
-              placeholder={String(GROWS_AT[query.side][0])}
-              aria-describedby="score-note"
-            />
-          </p>
-          <p id="score-note" className="hint">
-            Only games that {query.side === "both" ? "both critics and players" : query.side} have scored
-          </p>
-          <label className="check">
-            <input key={`erotic ${query.erotic}`} type="checkbox" name="erotic" value="1" defaultChecked={query.erotic} /> Include erotic games
-          </label>
-        </Panel>
-        <Pill name="sort" label="Order" value={query.sort} usual={query.text ? "relevance" : "popular"} shown={SORTS[query.sort]} {...pill}>
-          {Object.entries(SORTS)
-            .filter(([sort]) => sort !== "relevance" || query.text)
-            .map(([sort, label]) => (
-              <option key={sort} value={sort}>
-                {label}
-              </option>
-            ))}
-        </Pill>
-        <noscript>
-          <button type="submit" className="pill">
-            Show games
-          </button>
-        </noscript>
-        {children}
-      </Form>
-    </search>
+    <form className="filters">
+      <Pill name="sort" label="Order" value={query.sort} usual={query.text ? "relevance" : "popular"} shown={SORTS[query.sort]} {...pill}>
+        {Object.entries(SORTS).map(([sort, label]) => (sort !== "relevance" || query.text) && <option key={sort} value={sort}>{label}</option>)}
+      </Pill>
+    </form>
   );
 }
 
@@ -207,13 +139,6 @@ export function YearsPanel({ from, to }: Pick<CatalogQuery, "from" | "to">) {
       </p>
     </Panel>
   );
-}
-
-/** "1998", "1990 to 1999", "Since 1998" or "Until 1998", and null when any year will do. */
-function yearsText(from: number | null, to: number | null): string | null {
-  if (from === null) return to === null ? null : `Until ${to}`;
-  if (to === null) return `Since ${from}`;
-  return from === to ? `${from}` : `${from} to ${to}`;
 }
 
 /** "80 points and up", and whose points when a side is picked. */
@@ -303,20 +228,18 @@ function playText(play: Play, perhaps: boolean): string {
   return perhaps ? `Perhaps ${text[0]!.toLowerCase()}${text.slice(1)}` : text;
 }
 
-const nameOf = (list: FilterOption[], slug: string | null) => list.find((option) => option.slug === slug)?.name ?? slug ?? "";
-
 /** What is filtered now, each with a way out. */
-export function chosenFilters(query: CatalogQuery, options: FilterOptions): { label: string; without: CatalogQuery }[] {
+export function chosenFilters(query: CatalogQuery, options: FilterOptions): { what: string; label: string; without: CatalogQuery }[] {
   const without = (change: Partial<CatalogQuery>): CatalogQuery => ({ ...query, page: 1, ...change });
   const years = yearsText(query.from, query.to);
   return [
-    query.play && { label: playText(query.play, query.perhaps), without: without({ play: null, perhaps: false }) },
-    query.platform && { label: nameOf(options.platforms, query.platform), without: without({ platform: null }) },
-    query.genre && { label: nameOf(options.genres, query.genre), without: without({ genre: null }) },
-    query.theme && { label: nameOf(options.themes, query.theme), without: without({ theme: null }) },
-    years && { label: years, without: without({ from: null, to: null }) },
-    query.score !== null && { label: scoreText(query.score, query.side), without: without({ score: null }) },
-  ].filter((entry) => Boolean(entry)) as { label: string; without: CatalogQuery }[];
+    query.play && { what: "play", label: playText(query.play, query.perhaps), without: without({ play: null, perhaps: false }) },
+    query.platform && { what: "platform", label: nameOf(options.platforms, query.platform), without: without({ platform: null }) },
+    query.genre && { what: "genre", label: nameOf(options.genres, query.genre), without: without({ genre: null }) },
+    query.theme && { what: "theme", label: nameOf(options.themes, query.theme), without: without({ theme: null }) },
+    years && { what: "from", label: years, without: without({ from: null, to: null }) },
+    query.score !== null && { what: "score", label: scoreText(query.score, query.side), without: without({ score: null }) },
+  ].filter((entry) => Boolean(entry)) as { what: string; label: string; without: CatalogQuery }[];
 }
 
 export function WithoutFilters({ query, options }: { query: CatalogQuery; options: FilterOptions }) {

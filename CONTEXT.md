@@ -319,6 +319,10 @@ Where a game hangs on the planet. It gets one when its fingerprint is there, and
 **Region**
 A part of the planet with a name, such as "Open worlds". The name says what the games there have more of than others.
 
+**Line**
+Where somebody asks on "All games": a field for words and five choices in one row, on the lower edge of the planet.
+_Avoid_: search bar, filter bar
+
 **Sheet**
 One picture with the covers of many neighbours on the planet.
 

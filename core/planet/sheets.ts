@@ -6,10 +6,11 @@ import type { Database } from "../db/client.ts";
 import { type Clock, systemClock } from "../limiter.ts";
 import { logFailure, logLine } from "../log.ts";
 import type { Found } from "../pictures/index.ts";
-import { isPlanetFile } from "./address.ts";
+import { COVERS_AT_ONCE, isPlanetFile, writeCovers } from "./address.ts";
 import { type Around, aroundGame } from "./around.ts";
 import { sheetSize, type Tier } from "./grid.ts";
 import { readMap } from "./map.ts";
+import { cutApart, Singles } from "./singles.ts";
 import { hashOf, type Made, marbleOf, readRows, type Shown, type Wanted, Work } from "./work.ts";
 
 export type { Around };
@@ -62,6 +63,7 @@ export class Sheets {
   #shown: Shown | null = null;
   #making: Promise<void> | null = null;
   #misses = 0;
+  #singles: Singles | null = null;
 
   constructor(options: Options) {
     this.#options = { clock: systemClock, log: logLine, ...options };
@@ -99,6 +101,13 @@ export class Sheets {
     return isPlanetFile(name) ? readFile(join(this.#files, name)).catch(() => null) : null;
   }
 
+  /** Single covers in the size of one tier, from wherever they hang, as `readCovers` takes them apart. Null for a map that visitors don't get any more. */
+  async covers({ map, tier, who }: { map: string; tier: number; who: number[] }): Promise<Uint8Array | null> {
+    if (!this.#shown || this.#shown.file !== map || (tier !== 1 && tier !== 2)) return null;
+    if (this.#singles?.shown !== this.#shown) this.#singles = new Singles(this.#shown, this.#files);
+    return writeCovers(await this.#singles.read(tier, who.slice(0, COVERS_AT_ONCE)));
+  }
+
   /** Keeps them fresh from now on. */
   lookAfter(): void {
     const look = () => void this.make();
@@ -124,9 +133,10 @@ export class Sheets {
     if (!this.#hasRead) this.#state = await this.#readState();
     this.#hasRead = true;
     const work = new Work(map, await readRows(sql, map));
-    for (const [name, { file }] of Object.entries(this.#state.sheets)) {
+    for (const [name, { file, singles }] of Object.entries(this.#state.sheets)) {
       if (work.names.has(name)) continue;
       this.#state.left[file] = Date.now();
+      if (singles) this.#state.left[singles.file] = Date.now();
       delete this.#state.sheets[name];
     }
     await this.#show(work);
@@ -142,11 +152,35 @@ export class Sheets {
       await this.#show(work);
       shownAt = clock.now();
     }
+    const isCut = await this.#cut(work);
+    if (made > 0 || isCut) await this.#show(work);
     if (made > 0) {
-      await this.#show(work);
       log(`Planet: ${made} of ${work.wanted.length} sheets are new${this.#misses >= ENOUGH_MISSING ? ". The others wait for their covers" : ""}.`);
     }
     await this.#clear();
+  }
+
+  /** Whoever looks for something gets its covers one by one. They come out of the sheets that are there, so nobody has to ask for a cover again. True when something is new. */
+  async #cut(work: Work): Promise<boolean> {
+    const { clock } = this.#options;
+    let [isNew, shownAt] = [false, clock.now()];
+    for (const { name, tier, covers, shows } of work.wanted) {
+      const made = this.#state.sheets[name];
+      if (tier.name === "far" || !made || made.shows !== shows || made.singles?.of === made.file) continue;
+      const sheet = await readFile(join(this.#files, made.file)).catch(() => null);
+      if (!sheet) continue;
+      const singles = await cutApart(sheet, tier, covers);
+      const file = `one-${name}-${hashOf(singles)}.bin`;
+      await this.#write(file, singles);
+      if (made.singles && made.singles.file !== file) this.#state.left[made.singles.file] = Date.now();
+      delete this.#state.left[file];
+      made.singles = { file, of: made.file };
+      isNew = true;
+      if (clock.now() - shownAt < SHOW_AFTER) continue;
+      await this.#show(work);
+      shownAt = clock.now();
+    }
+    return isNew;
   }
 
   async #isMissing({ name, shows }: Wanted): Promise<boolean> {
@@ -183,7 +217,7 @@ export class Sheets {
     const before = this.#state.sheets[name];
     if (before && before.file !== file) this.#state.left[before.file] = Date.now();
     delete this.#state.left[file];
-    this.#state.sheets[name] = { shows, file, lacks: missing > 0, ...(tier.name === "far" && { colors: colors.toString("base64") }) };
+    this.#state.sheets[name] = { shows, file, lacks: missing > 0, ...(before?.singles && { singles: before.singles }), ...(tier.name === "far" && { colors: colors.toString("base64") }) };
   }
 
   /** The pixels of a cover in this size, or null when it isn't to be had. */
@@ -233,7 +267,7 @@ export class Sheets {
   /** Files that nobody can still need. One that no list has comes from a site that was stopped in between. */
   async #clear(): Promise<void> {
     const state = this.#state;
-    const used = new Set([state.map, ...Object.values(state.sheets).map(({ file }) => file)]);
+    const used = new Set([state.map, ...Object.values(state.sheets).flatMap(({ file, singles }) => (singles ? [file, singles.file] : [file]))]);
     for (const file of await readdir(this.#files)) {
       if (used.has(file)) continue;
       state.left[file] ??= Date.now();

@@ -5,7 +5,7 @@ export const TABLE = 256;
 /** How far the best covers stand out of the ground, in radii. */
 export const RISE = 0.03;
 
-/** Draws one cover for each entry of `who`. Where it hangs, how high it stands and its color are read from tables. */
+/** Draws one cover for each entry of `who`. Where it hangs now, its color and how much it was found are read from tables (`crowd.ts`). */
 export const COVERS = `#version 300 es
 precision highp float;
 precision highp int;
@@ -13,7 +13,7 @@ layout(location=0) in vec2 corner;
 layout(location=1) in uvec2 who;
 uniform highp sampler2D places;
 uniform highp sampler2D looks;
-uniform highp sampler2D lights;
+uniform highp sampler2D states;
 uniform mat4 view;
 uniform vec3 eye;
 uniform float landed;
@@ -21,35 +21,37 @@ uniform float lift;
 uniform vec2 risen[2];
 uniform vec2 cover;
 uniform vec2 sheet;
-uniform float searching;
-uniform float least;
+uniform float ground;
 out vec2 uv; out vec2 cell; out float light; out float glow; out float edge; out float back; out vec3 plain;
 void main() {
   int own = int(who.x);
   ivec2 at = ivec2(own % ${TABLE}, own / ${TABLE});
   vec4 place = texelFetch(places, at, 0);
   vec4 look = texelFetch(looks, at, 0);
-  float found = texelFetch(lights, at, 0).r * searching;
+  vec4 state = texelFetch(states, at, 0);
+  float found = state.x;
   vec3 up = place.xyz;
   float seed = fract(sin(float(own) * 12.9898) * 43758.5453);
   float peak = look.a * 255. / ${HIGHEST_PEAK}.;
   float risenBy = (abs(risen[0].x - float(own)) < .5 ? risen[0].y : 0.) + (abs(risen[1].x - float(own)) < .5 ? risen[1].y : 0.);
   float t = clamp(landed * 1.34 - seed * .34, 0., 1.); t = 1. - pow(1. - t, 4.);
-  float high = peak * ${RISE} + lift + risenBy * .012 + found * (.012 + seed * .006);
+  // On a planet of its own there are no mountains.
+  float far = state.y * (1. + peak * ${RISE} * ground + lift + risenBy * .013 + found * seed * .006);
   vec3 east = normalize(cross(vec3(0., 1., 0.), up)), north = cross(up, east);
-  float h = max(place.w * (.955 + peak * .06 + risenBy * .09), least * found) * mix(.6, 1., t);
+  float h = place.w * (.955 + peak * .06 * ground + risenBy * .09) * mix(.6, 1., t);
   float swing = (1. - t) * (.9 + seed * 1.7);
-  vec3 from = up * (1. + (1. - t) * (.06 + seed * .75));
+  vec3 from = up * (far + (1. - t) * (.06 + seed * .75));
   float c = cos(swing), s = sin(swing); from = vec3(c * from.x + s * from.z, from.y, -s * from.x + c * from.z);
-  vec3 point = from + up * high + east * corner.x * h * .75 + north * corner.y * h;
-  float facing = dot(up, normalize(eye - up));
-  gl_Position = (t >= 1. && facing < .05) ? vec4(2., 2., 2., 1.) : view * vec4(point, 1.);
+  vec3 point = from + east * corner.x * h * .75 + north * corner.y * h;
+  float facing = dot(up, normalize(eye - up * far));
+  gl_Position = place.w < .0004 || (t >= 1. && facing < .05) ? vec4(2., 2., 2., 1.) : view * vec4(point, 1.);
   cell = corner; plain = look.rgb;
   float size = float(who.y >> 16u) + 1.;
   vec2 slot = vec2(float(who.y & 255u), float((who.y >> 8u) & 255u));
   vec2 inside = vec2(corner.x * .5 + .5, .5 - corner.y * .5);
   uv = cover.x > 0. ? (slot * cover + .5 + inside * (cover * size - 1.)) / sheet : inside;
-  light = mix(1., smoothstep(-.08, .62, facing), t * t); glow = risenBy; edge = smoothstep(.34, .06, facing) * step(1., t); back = searching * (1. - found);
+  light = mix(1., smoothstep(-.08, .62, facing), t * t); light = mix(light, min(1., light * 1.5 + .18), found);
+  glow = risenBy; edge = smoothstep(.34, .06, facing) * step(1., t) * (1. - found * .7); back = state.w * (1. - found);
 }`;
 
 export const COVER_COLORS = `#version 300 es
@@ -68,9 +70,9 @@ void main() {
   c = mix(c, vec3(1.), rim * (.16 + glow * .7));
   c *= mix(.1, 1., light); c = mix(vec3(.09, .067, .122) * .8, c, .12 + .88 * light);
   c *= mix(1., dim, 1. - glow);
-  c = mix(c, vec3(dot(c, vec3(.3, .5, .2))) * vec3(.27, .22, .34) + vec3(.03, .02, .045), back * (1. - glow * .8));
+  c = mix(c, vec3(dot(c, vec3(.3, .5, .2))) * vec3(.2, .16, .27) + vec3(.026, .018, .04), back * (1. - glow * .8));
   // The air lies over what one sees from the side.
-  color = vec4(mix(c, tint * 1.25, edge * .9), 1.);
+  color = vec4(mix(c, tint * mix(1.25, .7, back), edge * .9), 1.);
 }`;
 
 /** The sky, the air around the planet, and a few stars. */

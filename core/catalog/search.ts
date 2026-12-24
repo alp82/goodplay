@@ -2,10 +2,9 @@ import type { Database, Fragment, Queryable } from "../db/client.ts";
 import type { ScoreState } from "../scoring/score.ts";
 import { normalizeName } from "./names.ts";
 import { type CatalogQuery, catalogPath, COUNT_LIMIT, PAGE_SIZE, type Side, type Sort } from "./query.ts";
+import { every, type Filter, HIGHEST, readFilters, type Within } from "./filter.ts";
 import { knownWords } from "./known-words.ts";
-import { lastDayOf } from "./releases.ts";
 import { type Reading, readingsOf } from "./spelling.ts";
-import { canPlay } from "./ways.ts";
 
 /** With at least this many games found, and one of them by the whole text, no further interpretation of it is tried. */
 const ENOUGH = 10;
@@ -83,16 +82,7 @@ export const cardColumns = (sql: Queryable) => sql`
  * both that is the rank, where a missing side counts as average. A game that
  * the chosen side hasn't scored has nothing to be sorted by and comes last.
  */
-const HIGHEST: Record<Side, (sql: Queryable) => Fragment> = {
-  both: (sql) => sql`c.score_rank`,
-  critics: (sql) => sql`c.critics`,
-  players: (sql) => sql`c.players`,
-};
-/** The score that a side gave. */
-const SCORE_OF: Record<Side, (sql: Queryable) => Fragment> = { ...HIGHEST, both: (sql) => sql`c.combined` };
-
 export const bestFirst = (sql: Queryable, side: Side): Fragment => sql`${HIGHEST[side](sql)} desc nulls last, c.popularity desc, c.game_id`;
-export const scoreOf = (sql: Queryable, side: Side): Fragment => SCORE_OF[side](sql);
 
 const ORDER: Record<Exclude<Sort, "relevance">, (sql: Queryable, side: Side) => Fragment> = {
   popular: (sql) => sql`c.popularity desc, c.game_id`,
@@ -111,13 +101,29 @@ export async function cardsOf(sql: Queryable, gameIds: number[]): Promise<GameCa
   return [...(await sql<GameCard[]>`select ${cardColumns(sql)} from catalog c where c.game_id = any(${gameIds}::int[])`)];
 }
 
-export async function findGames(sql: Database, query: CatalogQuery, today = new Date(), { withPlaces = false } = {}): Promise<CatalogPage> {
-  const filter = await readFilter(sql, query.text ? { ...query, erotic: true } : query, today);
+/** Games that a text means without being in their names, and how well each fits: the quality of a name that would fit as well. */
+export interface Meant {
+  ids: number[];
+  qualities: number[];
+  /** Every word was understood, so none is misspelled. */
+  isSure: boolean;
+}
+
+export interface FindOptions {
+  withPlaces?: boolean;
+  /** They are found beside those that have the text in their names. */
+  meant?: Meant | null;
+  /** Holds beside the filters of the query. */
+  within?: Within | null;
+}
+
+export async function findGames(sql: Database, query: CatalogQuery, today = new Date(), { withPlaces = false, meant = null, within = null }: FindOptions = {}): Promise<CatalogPage> {
+  const filter = await readFilters(sql, query.text ? { ...query, erotic: true } : query, within, today);
   if (filter.mostGames === 0) return EMPTY;
   const offset = (query.page - 1) * PAGE_SIZE;
   const found = query.text
-    ? await findByText(sql, query, filter, { offset, withPlaces })
-    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, { offset, withPlaces, isWhole: isWholeList(query) });
+    ? await findByText(sql, query, filter, { offset, withPlaces, meant })
+    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, { offset, withPlaces, isWhole: within === null && isWholeList(query) });
   const total = Math.min(found.total, COUNT_LIMIT);
   return {
     games: found.games,
@@ -131,44 +137,6 @@ export async function findGames(sql: Database, query: CatalogQuery, today = new 
 
 /** Whether the list leaves out nothing but erotic games, as `catalog_counts` does. The newest games leave out those that aren't out yet. */
 const isWholeList = (query: CatalogQuery): boolean => query.sort !== "newest" && catalogPath({ ...query, sort: "popular", side: "both", page: 1 }) === "/games";
-
-export interface Filter {
-  where: Fragment;
-  /** No more games than this can match. Zero also when a filter names something that doesn't exist. */
-  mostGames: number;
-}
-
-export async function readFilter(sql: Database, query: CatalogQuery, today: Date): Promise<Filter> {
-  const wanted = (["genre", "theme", "platform"] as const).flatMap((kind) =>
-    query[kind] === null ? [] : [{ kind, slug: query[kind] }],
-  );
-  const conditions: Fragment[] = [sql`true`];
-  let mostGames = Infinity;
-  if (wanted.length > 0) {
-    const terms = await sql<{ kind: string; id: number; games: number }[]>`
-      select t.kind, t.id, t.game_count as games from terms t
-      join jsonb_to_recordset(${sql.json(wanted)}) as w(kind text, slug text) on w.kind = t.kind and w.slug = t.slug`;
-    for (const { kind } of wanted) {
-      // Several terms can share a slug, and any of them will do.
-      const chosen = terms.filter((term) => term.kind === kind);
-      mostGames = Math.min(mostGames, chosen.reduce((sum, term) => sum + term.games, 0));
-      conditions.push(sql`${sql(`c.${kind}_ids`)} && ${chosen.map((term) => term.id)}::int[]`);
-    }
-  }
-  if (query.from !== null) conditions.push(sql`c.release_year >= ${query.from}`);
-  if (query.to !== null) conditions.push(sql`c.release_year <= ${query.to}`);
-  if (query.play !== null) conditions.push(canPlay(sql, query.play, query.perhaps));
-  // Half a point less, because scores are shown rounded.
-  if (query.score !== null) conditions.push(sql`${scoreOf(sql, query.side)} >= ${query.score - 0.5}::real`);
-  if (query.sort === "newest") {
-    const day = today.toISOString().slice(0, 10);
-    // The first condition says nothing new, but lets Postgres start at today in the index.
-    conditions.push(sql`c.release_date <= ${day}::date`);
-    conditions.push(sql`${lastDayOf(sql, sql`c.release_date`, sql`c.release_precision`)} <= ${day}::date`);
-  }
-  if (!query.erotic) conditions.push(sql`not c.erotic`);
-  return { where: every(sql, conditions), mostGames };
-}
 
 /** One name that was found. */
 interface Hit {
@@ -238,7 +206,7 @@ async function countBrowsed(sql: Database, { where }: Filter, isWhole: boolean):
  * so "hollow night" finds Hollow Knight, and names that look like the whole text
  * are added. An erotic game that nobody asked for comes up only by its whole name.
  */
-async function findByText(sql: Database, query: CatalogQuery, filter: Filter, { offset, withPlaces }: Part): Promise<Found> {
+async function findByText(sql: Database, query: CatalogQuery, filter: Filter, { offset, withPlaces, meant }: Part & { meant: Meant | null }): Promise<Found> {
   const text = normalizeName(query.text);
   const words = wordsOf(text);
   if (words.length === 0) return { games: [], total: 0, placed: [] };
@@ -257,7 +225,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, { 
         with ${nearest} ${bestNames(tx, hits)}, matching as materialized (
           select c.game_id, c.popularity, c.score_rank, c.critics, c.players, c.release_date, c.sort_name, b.own, b.inside_other,
             -- Many games also go by the name of their series. That makes none of them "Call of Duty" itself.
-            case when b.kind <> 'name' and c.sort_name like ${`${text} %`} then least(b.quality, 3) else b.quality end + known.steps as closeness,
+            case when b.kind not in ('name', ${MEANT}) and c.sort_name like ${`${text} %`} then least(b.quality, 3) else b.quality end + known.steps as closeness,
             b.otherwise + known.steps as otherwise, case when b.kind <> 'name' then b.name end as matched_name
           from best b join catalog c using (game_id),
             -- Being known to a hundred people is worth one step of match quality, to thousands two.
@@ -276,7 +244,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, { 
         )
         select counted.*, page.*
         from (
-          select (select count(*)::int from matching) as total, (select count(*)::int from best) as hits, (select max(quality)::float8 from best) as closest,
+          select (select count(*)::int from matching) as total, (select count(*)::int from best) as hits, (select max(quality)::float8 from best where kind <> ${MEANT}) as closest,
             ${standsInKnownName(tx, text)} as is_known,
             ${common ? tx`(select count(*) = ${NEAREST} from nearest)` : tx`false`} as uncounted,
             case when (select count(*) from best) < ${ENOUGH} then (select jsonb_agg(jsonb_build_object('game_id', game_id, 'name', name, 'kind', kind, 'quality', raw, 'whole', whole)) from found) end as "all",
@@ -296,7 +264,9 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, { 
       };
     };
     let typed = asTyped(tx, text, words);
-    if (common) return run(tx`select * from (${typed}) typed where whole or game_id in (select game_id from nearest)`);
+    if (common) typed = tx`select * from (${typed}) typed where whole or game_id in (select game_id from nearest)`;
+    if (meant) typed = tx`${typed} union all select game_id, null, ${MEANT}, quality, false from unnest(${meant.ids}::int[], ${meant.qualities}::float8[]) as meant(game_id, quality)`;
+    if (common || meant?.isSure) return run(typed);
     const dated = /^(.+) ((?:19|20)\d\d)$/.exec(text);
     if (dated) typed = sql`${typed} union all ${ofYear(tx, dated[1]!, Number(dated[2]))}`;
     let found = await run(typed);
@@ -340,8 +310,19 @@ async function areCommon(sql: Queryable, words: string[]): Promise<boolean> {
 }
 
 const beginsWith = (sql: Queryable, word: string): Fragment => sql`(' ' || normalized) like ${`% ${word}%`}`;
-const every = (sql: Queryable, conditions: Fragment[]): Fragment =>
-  conditions.reduce((left, right) => sql`${left} and ${right}`);
+/** What stands where a kind of name does for a game that is only meant. */
+const MEANT = "meant";
+
+/** The games that have these words in their names, as the search has them before it doubts any word. */
+export const namedWith = (sql: Queryable, text: string): Fragment => asTyped(sql, text, wordsOf(text));
+
+/** How well known the best known game is that has a text in its name, and that is called just so. Null where there is none. */
+export async function knownBy(sql: Queryable, normalized: string): Promise<{ inside: number | null; whole: number | null }> {
+  const [known] = await sql<[{ inside: number | null; whole: number | null }]>`
+    select max(popularity)::float8 as inside, (max(popularity) filter (where normalized = ${normalized}))::float8 as whole
+    from search_names join catalog using (game_id) where ${beginsWith(sql, normalized)} and (' ' || normalized || ' ') like ${`% ${normalized} %`} and kind = 'name'`;
+  return known;
+}
 
 /** The better the text matches as it stands, the higher the quality: from 2 to 4. */
 function asTyped(sql: Queryable, text: string, words: string[]): Fragment {
@@ -383,9 +364,9 @@ const bestNames = (sql: Queryable, hits: Fragment): Fragment => sql`
   found as (
     select game_id, name, kind, whole, quality as raw,
       -- Another name says less about a game than its own, and a part of one says little.
-      quality - case kind when 'name' then 0 when 'alternative' then 0.2 else 0.4 end * case when whole then 1 else 4 end as quality,
+      quality - case kind when 'name' then 0 when ${MEANT} then 0 when 'alternative' then 0.2 else 0.4 end * case when whole then 1 else 4 end as quality,
       kind = 'name' and quality >= ${HAS_WORDS} and (not whole or quality >= ${IS_TEXT}) as own,
-      kind <> 'name' and quality >= ${HAS_WORDS} and quality < ${BEGINS} and not whole as inside_other
+      kind not in ('name', ${MEANT}) and quality >= ${HAS_WORDS} and quality < ${BEGINS} and not whole as inside_other
     from (${hits}) hits
   ), best as materialized (
     select distinct on (game_id) game_id, name, kind, quality, inside_other,

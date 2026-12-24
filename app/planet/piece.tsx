@@ -81,7 +81,7 @@ function useAround(piece: RefObject<HTMLElement | null>, address: string): Aroun
   useEffect(() => {
     const gone = new AbortController();
     const show = async () => {
-      const next = (await (await bring(address, gone.signal)).json()) as Around | null;
+      const next = (await (await bring(address, { signal: gone.signal })).json()) as Around | null;
       await Promise.all(next?.sheets.map(({ file }) => {
         const image = new Image();
         image.src = planetFile(file);

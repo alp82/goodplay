@@ -116,6 +116,13 @@ export function writeCatalogQuery(query: CatalogQuery): URLSearchParams {
   return params;
 }
 
+/** The first page of a query with something else in it. Without a text nothing can be sorted by how well it fits. */
+export function changed(query: CatalogQuery, change: Partial<CatalogQuery>): CatalogQuery {
+  const next = { ...query, page: 1, ...change };
+  const isUsual = query.sort === defaultSort(query.text) && change.sort === undefined;
+  return { ...next, sort: isUsual || (next.sort === "relevance" && next.text === "") ? defaultSort(next.text) : next.sort, perhaps: next.play === query.play && next.perhaps };
+}
+
 export function catalogPath(query: CatalogQuery): string {
   const params = writeCatalogQuery(query).toString();
   return params ? `/games?${params}` : "/games";

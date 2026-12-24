@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { readMapFile } from "../core/planet/address.ts";
+import { COVERS_AT_ONCE, readCovers, readMapFile } from "../core/planet/address.ts";
 import type { Around } from "../core/planet/sheets.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
@@ -77,7 +77,52 @@ test.each(["/games?q=skerry", "/games?sort=best&side=critics", "/games?sort=name
   },
 );
 
+describe("what somebody looks for", () => {
+  /** The games that the planet shows, by the bits that a page has for it. */
+  const shownBy = (bits: string, ids: Uint32Array) => {
+    const bytes = Buffer.from(bits, "base64");
+    return [...ids].filter((_, index) => bytes[index >> 3]! & (1 << (index & 7)));
+  };
+
+  test.each(["q=skerry+light", "q=horror", "genre=puzzle", "platform=switch", "q=horror&platform=switch&from=2015&to=2021", "q=horror+on+the+switch", "q=games+like+ashfall+keep", "q=horror+ps5&genre=puzzle"])(
+    "%s is the same in the list and on the planet",
+    async (search) => {
+      const first = await html(`/games?${search}`);
+      const pages = Number(/of (\d+)/.exec(/<nav[^>]*class="pages"[^>]*>.*?<\/nav>/s.exec(first)?.[0] ?? "")?.[1] ?? 1);
+      const all = [first, ...(await Promise.all(Array.from({ length: pages - 1 }, (_, page) => html(`/games?${search}&page=${page + 2}`))))].flatMap(gamesIn);
+      const { games } = readMapFile(await (await request(mapOf(first)!)).arrayBuffer());
+      const { found, first: best } = await json<{ found: string; first: number[] }>(`/games/found?${search}`);
+      const onIt = new Set(games.ids);
+      expect(all.length).toBeGreaterThan(0);
+      expect(shownBy(found, games.ids).toSorted((a, b) => a - b)).toEqual([...new Set(all)].filter((id) => onIt.has(id)).toSorted((a, b) => a - b));
+      // The best on the first page, whose biggest cover may stand in front.
+      const ahead = gamesIn(first).filter((id) => onIt.has(id));
+      expect(best.slice(0, ahead.length).map((index) => games.ids[index]!).toSorted((a, b) => a - b)).toEqual(ahead.toSorted((a, b) => a - b));
+    },
+  );
+
+  test("words that complete others are the same for everybody, so nobody says what they type", async () => {
+    const answer = await request("/games/words");
+    expect(answer.headers.get("cache-control")).toContain("public");
+    expect((await answer.json() as { known: string }).known.split("\n")).toEqual(expect.arrayContaining(["horror", "skerry light"]));
+  });
+});
+
 describe("what the browser asks for", () => {
+  test("single covers, all in one answer", async () => {
+    const map = mapOf(await html("/games"))!.replace("/planet/", "");
+    const ask = (body: unknown, method = "POST") => request("/planet/covers", { method, ...(method === "POST" && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }) });
+    expect(readCovers(await (await ask({ map, tier: 1, who: [0, 5, 3] })).arrayBuffer())).toHaveLength(3);
+    const full = await ask({ map, tier: 1, who: Array.from({ length: COVERS_AT_ONCE }, () => 0) });
+    expect(readCovers(await full.arrayBuffer())).toHaveLength(COVERS_AT_ONCE);
+    expect((await ask({ map, tier: 1, who: Array.from({ length: 5_000 }, () => 0) })).status).toBe(400);
+    expect((await request("/planet/covers")).status).toBe(405);
+    for (const wrong of [{}, { map, tier: 1 }, { map, tier: 1, who: ["0"] }, { map, tier: 7, who: [0] }, { map: "map-gone.bin", tier: 1, who: [0] }, null]) {
+      expect((await ask(wrong)).status, JSON.stringify(wrong)).toBeGreaterThanOrEqual(400);
+      expect((await ask(wrong)).status, JSON.stringify(wrong)).toBeLessThan(500);
+    }
+  });
+
   test("the neighbours of a game, and fewer on a phone", async () => {
     const [wide, narrow] = await Promise.all([json<Around>(`/planet/around/${placed}`), json<Around>(`/planet/around/${placed}?phone`)]);
     expect(wide.covers.length).toBeGreaterThan(narrow.covers.length);

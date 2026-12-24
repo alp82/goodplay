@@ -1,0 +1,393 @@
+/*
+ * The one line of "All games": dark glass with a soft edge of light, and a glow
+ * in the color of the planet when somebody uses it. It looks like glass and
+ * lets hardly anything through. A real one would blur the planet behind it for
+ * each picture, which costs Firefox half of them.
+ */
+main:has(> .line) {
+  /* What is typed, and what can be chosen. Both grow with the window. */
+  --big: clamp(1.375rem, 1.375rem + (100vw - 1300px) * 0.0087, 2.125rem);
+  --small: clamp(1.0625rem, 1.0625rem + (100vw - 1300px) * 0.0044, 1.375rem);
+  --line-high: calc(var(--big) * 2.75);
+  --line-top: 12px;
+}
+.line {
+  position: sticky;
+  z-index: 6;
+  top: var(--line-top);
+  width: 100%;
+  height: var(--line-high);
+  margin-block: 4px 18px;
+  border-radius: calc(var(--line-high) / 2);
+  background: linear-gradient(#2b2040f0, #150e20f7);
+  box-shadow:
+    inset 0 1px 0 rgb(222 204 255 / 0.36),
+    inset 0 0 0 1px rgb(196 170 244 / 0.17),
+    inset 0 -20px 32px -24px rgb(142 98 224 / 0.6),
+    0 3px 12px rgb(6 3 12 / 0.55),
+    0 22px 56px -10px rgb(6 3 12 / 0.85);
+}
+.line form::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 1.5px #c9a8ff, 0 0 26px rgb(168 116 255 / 0.6), 0 0 90px 6px rgb(130 84 232 / 0.5);
+  opacity: 0;
+  transition: opacity 260ms ease;
+  pointer-events: none;
+}
+.line form:has(.line-field :focus)::before {
+  opacity: 1;
+}
+/* What comes up below it has to stop there. */
+.planet-list {
+  scroll-margin-top: calc(var(--line-high) + var(--line-top) + 16px);
+}
+.line form {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  border-radius: inherit;
+  padding-inline: calc(var(--big) * 1.05);
+}
+.line form > label {
+  flex: none;
+  display: grid;
+  margin-right: calc(var(--big) * 0.55);
+  color: #cbb6f0;
+  font-size: var(--big);
+}
+.line form > label .icon {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* What is typed, and the rest of the word behind it */
+
+.line-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.line-field input,
+.line-rest {
+  font-size: var(--big);
+  font-weight: 640;
+  letter-spacing: -0.015em;
+}
+.line-field input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  appearance: none;
+  background: none;
+  color: #fff;
+  caret-color: #d5b8ff;
+}
+.line-field input::placeholder {
+  color: #b9afc6;
+  font-weight: 520;
+  opacity: 1;
+}
+.line-field input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.line-rest {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+}
+.line-rest i {
+  visibility: hidden;
+  font-style: normal;
+}
+.line-rest button {
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #b0a5be;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: pre;
+  cursor: text;
+  pointer-events: auto;
+}
+
+/* What can be chosen */
+
+.line-slots {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--small) * 1.5);
+  height: 48%;
+  margin-left: calc(var(--big) * 0.8);
+  padding-left: calc(var(--big) * 0.9);
+  box-shadow: inset 1px 0 0 rgb(214 196 246 / 0.2);
+  font-size: var(--small);
+}
+.line-slot {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+.line-slot > button:first-child {
+  position: relative;
+  max-width: 16em;
+  min-height: 46px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: #cfc5dc;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+.line-slot > button:first-child::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 9px;
+  height: 2px;
+  border-radius: 1px;
+  background: #c9a8ff;
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 180ms ease, transform 220ms var(--ease-out);
+}
+.line-slot > button[aria-expanded="true"],
+.line-slot[data-on] > button:first-child {
+  color: #fff;
+}
+.line-slot[data-on] > button:first-child {
+  font-weight: 680;
+}
+.line-slot > button[aria-expanded="true"]::after,
+.line-slot[data-on] > button:first-child::after {
+  opacity: 1;
+  transform: none;
+}
+/* Without this there would be games. */
+.line-slot[data-gone] > button:first-child {
+  color: #cfc5dc;
+  text-decoration: line-through 2px;
+}
+.line-close,
+.line-all {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: #bfb4cd;
+  font-size: calc(var(--small) * 1.05);
+  cursor: pointer;
+  transition: color 140ms ease, transform 140ms var(--ease-out);
+}
+.line-close {
+  width: 34px;
+  height: 46px;
+  margin-right: -14px;
+}
+.line-close .icon {
+  width: 0.9em;
+  height: 0.9em;
+}
+.line-all {
+  width: 46px;
+  height: 46px;
+  margin: 0 -12px 0 calc(var(--small) * 0.7);
+  font-size: calc(var(--small) * 1.25);
+}
+.line :is(.line-close, .line-all):active {
+  transform: scale(0.94);
+}
+
+/* The panels */
+
+.line-panel {
+  position: absolute;
+  /* `line.tsx` measures where the line is. Tied to it with CSS, the panel would stay invisible in Safari 26. All of them end with the line, and the planet moves aside. */
+  inset: var(--top, 200px) var(--right, var(--gutter)) auto auto;
+  --width: min(var(--wished, 20em), 100vw - 2 * var(--gutter));
+  width: var(--width);
+  max-height: calc(var(--room, 100vh) - var(--spare, 44px));
+  margin: 14px 0 0;
+  padding: 1.25em 1.4em;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border: 0;
+  border-radius: 1.4em;
+  background: linear-gradient(#2d2242, #1a1227);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(222 204 255 / 0.3), inset 0 0 0 1px rgb(196 170 244 / 0.17), 0 30px 80px -12px rgb(6 3 12 / 0.9);
+  font-size: var(--small);
+  /* Upwards by its own height, where there is more room above the line. */
+  translate: 0 calc(var(--up, 0) * (-100% - 28px));
+  transform-origin: calc(100% - 3em) calc(var(--up, 0) * 100%);
+}
+.line-panel[data-kind="kind"] {
+  --wished: 35em;
+}
+.line-panel[data-kind="platform"] {
+  --wished: 27em;
+}
+.line-panel[data-kind="years"] {
+  --wished: 31em;
+}
+.line-panel[data-kind="play"] {
+  --wished: 19em;
+}
+.line-panel:popover-open {
+  animation: open 180ms var(--ease-out);
+}
+/* What it holds is on its way. */
+.line-panel:empty {
+  visibility: hidden;
+}
+@supports (overlay: auto) {
+  .line-panel:not(:popover-open) {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  .line-panel {
+    transition:
+      opacity 140ms ease,
+      transform 140ms var(--ease-out),
+      display 140ms allow-discrete,
+      overlay 140ms allow-discrete;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .line :is(.line-slot > button, .line-close, .line-all):hover {
+    color: #fff;
+  }
+}
+
+/* Two rows: the words, and below them the choices. Panels come from below, where the thumb is. */
+@media (max-width: 760px) {
+  main:has(> .line) {
+    --big: 1.3125rem;
+    --small: 1rem;
+    --line-high: 102px;
+    --line-top: 8px;
+  }
+  .line {
+    border-radius: 26px;
+  }
+  .line form {
+    flex-wrap: wrap;
+    align-content: center;
+    padding: 4px 18px 6px;
+  }
+  .line-field {
+    height: 48px;
+  }
+  .line-slots {
+    order: 1;
+    flex: 0 0 calc(100% + 36px);
+    gap: 15px;
+    height: 44px;
+    margin: 0 -18px;
+    padding: 0 18px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    box-shadow: inset 0 1px 0 rgb(214 196 246 / 0.13);
+    font-size: 0.9375rem;
+  }
+  .line-slot > button:first-child {
+    min-height: 44px;
+  }
+  .line-slots button:focus-visible {
+    outline-offset: -3px;
+  }
+  .line-close {
+    width: 44px;
+    height: 44px;
+    margin-right: -14px;
+  }
+  .line-panel {
+    position: fixed;
+    inset: auto 0 0;
+    --width: 100vw;
+    max-height: 72svh;
+    margin: 0;
+    padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+    border-radius: 26px 26px 0 0;
+    translate: none;
+    transform-origin: 50% 100%;
+  }
+  .line-panel:popover-open {
+    animation: rise-up 260ms var(--ease-out);
+  }
+  .line-panel:not(:popover-open) {
+    transform: translateY(40px);
+  }
+  /* The search stands in the line, so all of the header fits in one row. */
+  body:has(.line) .site-header {
+    flex-wrap: nowrap;
+  }
+}
+@media (max-width: 480px) {
+  body:has(.line) .site-header .site-name {
+    gap: 0;
+    font-size: 0;
+  }
+}
+@keyframes rise-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Lists of the browser stand in for the panels. */
+.line-plain {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+@media (scripting: none) {
+  .line {
+    position: static;
+    height: auto;
+    border-radius: 24px;
+  }
+  .line form {
+    flex-wrap: wrap;
+    padding-block: 12px 18px;
+  }
+  .line-field {
+    height: 48px;
+  }
+  /* The order stands among the lists of the browser. */
+  .line-slots,
+  .line-all,
+  .line ~ .planet-list .filters {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line-panel:popover-open {
+    animation: appear 160ms ease;
+  }
+  .line-panel:not(:popover-open),
+  .line-slot > button:first-child::after {
+    transform: none;
+  }
+}

@@ -1,7 +1,7 @@
 {
   "scripts": {
     "routes/start": 173,
-    "routes/games": 156,
+    "routes/games": 159,
     "routes/game": 170,
     "routes/feel": 173,
     "routes/which-game": 158,
@@ -15,7 +15,7 @@
   },
   "styles": {
     "routes/start": 21,
-    "routes/games": 19,
+    "routes/games": 20,
     "routes/game": 22,
     "routes/feel": 21,
     "routes/which-game": 19,

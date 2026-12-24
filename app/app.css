@@ -1190,6 +1190,13 @@ section > .side-switch {
 .results {
   margin-top: 0;
 }
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 24px;
+}
 /* A quick answer needs no sign of waiting. Only a slow one dims what is about to change. */
 .results > .wall,
 .results > .empty-spot {
@@ -2557,7 +2564,7 @@ summary {
   }
 }
 
-/* A cover flies from the wall to its page and back. After a filter, covers move to their new places. */
+/* A cover flies from the wall to its page and back. */
 
 .game-cover .cover,
 [data-opened] .cover {
@@ -2568,13 +2575,6 @@ summary {
 }
 /* From the dialog flies the cover in it, not the same one on the wall behind. */
 :root:has(.pick [data-opened]) .wall [data-opened] .cover {
-  view-transition-name: none;
-}
-[data-rearranging] .brick {
-  view-transition-name: var(--name);
-  view-transition-class: brick;
-}
-[data-rearranging] [data-opened] .cover {
   view-transition-name: none;
 }
 /* The light behind a flying cover would be a blurred box where it is about to land. It comes on afterwards. */
@@ -2611,40 +2611,18 @@ summary {
   animation-duration: 220ms;
   animation-timing-function: ease;
 }
-/* One page goes before the next one comes, or both would be readable at once. After a filter it is the same page, and its title and pills stay. */
-:root:not([data-rearranging])::view-transition-old(root) {
+/* One page goes before the next one comes, or both would be readable at once. */
+::view-transition-old(root) {
   animation: leave 110ms ease both;
 }
-:root:not([data-rearranging])::view-transition-new(root) {
+::view-transition-new(root) {
   animation: appear 220ms ease 90ms both;
-}
-::view-transition-group(.brick) {
-  animation-duration: 420ms;
-  animation-timing-function: var(--ease-in-out);
-}
-::view-transition-old(.brick),
-::view-transition-new(.brick) {
-  animation-duration: 140ms;
-}
-/* One after the other: some leave, the rest move, new ones come into the gaps. */
-::view-transition-old(.brick):only-child {
-  animation: leave 130ms ease both;
-}
-::view-transition-new(.brick):only-child {
-  animation: arrive 260ms var(--ease-out) 170ms both;
 }
 @keyframes leave {
   to {
     opacity: 0;
   }
 }
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-}
-
 @media (hover: hover) and (pointer: fine) {
   a:hover {
     text-decoration-color: currentColor;
@@ -2853,19 +2831,9 @@ summary {
   .pick-button {
     flex: none;
   }
-  /* With whom one plays and what comes first. On most phones the second is cut at the edge, so that the row goes on. */
-  .filters:where(:not(.among)) .pill:not(:has([name="play"], [name="sort"])) {
-    order: 1;
-  }
-  .filters .pick-button {
-    padding-inline: 15px;
-  }
   /* What is chosen shows without pushing. */
   .filters .pill[data-active] {
     order: -1;
-  }
-  .pick-button {
-    order: -2;
   }
   .filters .pill {
     --longest: 220px;
@@ -3110,8 +3078,7 @@ summary {
     animation: none;
   }
   .game-cover .cover,
-  [data-opened] .cover,
-  [data-rearranging] .brick {
+  [data-opened] .cover {
     view-transition-name: none;
   }
 }
