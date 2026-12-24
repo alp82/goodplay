@@ -11,6 +11,7 @@ import { Score } from "../components/score";
 import { useSide } from "../components/side";
 import { markOpened } from "../wall/opening.ts";
 import type { View } from "./camera.ts";
+import { staysOnGround } from "./can-fly";
 import { isCovered, pushDown, stopGlide, uncover } from "./glide.ts";
 import { closeUp, middleOf, NARROW, type Room } from "./motion.ts";
 import { type Hanging, keepSpot, readSpot } from "./spot.ts";
@@ -141,7 +142,7 @@ export function Stage({ data, tried, line, list }: { data: PlanetData; tried: Pi
         addEventListener("pagehide", keep);
       })
       // Without a planet the list is the page.
-      .catch(() => document.documentElement.removeAttribute("data-planet"));
+      .catch(() => staysOnGround());
     return () => {
       isHere = false;
       stopGlide();

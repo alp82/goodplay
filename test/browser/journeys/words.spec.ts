@@ -142,6 +142,52 @@ journey("a group at the end of the list opens on the planet above it", ["feel"],
   await shows(page, "Creatures");
 });
 
+/** Types a word into the line, and waits until its games are there. */
+async function searchFor(page: Page, word: string): Promise<void> {
+  await page.getByRole("textbox", { name: /a feeling/i }).fill(word);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/feel\?more=/);
+  await shows(page, new RegExp(`^${word}$`, "i"));
+  await still(page);
+}
+
+journey("whoever had the list of a word up and goes back from a search finds it where it was", ["feel"], async ({ page }) => {
+  await openAt(page, "farming");
+  await list(page).click();
+  await expect(covers(page).first()).toBeInViewport();
+  await still(page);
+  await searchFor(page, "tension");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/feel\/farming$/);
+  await expect(waits(page)).toHaveText("farming");
+  await still(page);
+  await shows(page, "Farming");
+  await expect(covers(page).first()).toBeInViewport();
+});
+
+journey("after a page that didn't come the planet of words is there again", ["games", "feel"], async ({ page, trouble }) => {
+  trouble.expect(/\.data/, /Failed to fetch|NetworkError|Load failed|access control/i);
+  await open(page, "/feel");
+  await page.route(/\/games\.data/, (route) => route.abort("connectionrefused"));
+  const main = page.getByRole("navigation", { name: "Main" });
+  await main.getByRole("link", { name: "All games" }).click();
+  await shows(page, "Something went wrong");
+  await main.getByRole("link", { name: "Find by feel" }).click();
+  await shows(page, "What do you feel like playing?");
+  await expect(list(page)).toBeInViewport();
+  await openWord(page);
+});
+
+journey("where nothing can draw a planet the words themselves are the way in", ["feel"], async ({ page }) => {
+  await page.addInitScript(() => void Reflect.deleteProperty(window, "WebGL2RenderingContext"));
+  await open(page, "/feel");
+  await expect(sky(page)).toBeHidden();
+  await page.getByRole("navigation", { name: "Words", exact: true }).getByText("Mood", { exact: true }).click();
+  await page.getByRole("link", { name: "melancholy", exact: true }).click();
+  await expect(page).toHaveURL(/\/feel\/melancholy$/);
+  await shows(page, "Melancholy");
+});
+
 test.describe("with less motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -157,6 +203,26 @@ test.describe("with less motion", () => {
 
 test.describe("on a phone", () => {
   test.use({ phone: true });
+
+  journey("on a phone going back from a search leads to the planet before it", ["feel"], async ({ page }) => {
+    await open(page, "/feel");
+    await searchFor(page, "tension");
+    await page.goBack();
+    await expect(page).toHaveURL(/\/feel$/);
+    await shows(page, "What do you feel like playing?");
+    await expect(page.locator(".line-word")).toHaveCount(0);
+  });
+
+  journey("on a phone whoever had the list up and goes back from a search finds that list again", ["feel"], async ({ page }) => {
+    await open(page, "/feel");
+    await list(page).click();
+    await expect(covers(page).first()).toBeInViewport();
+    await still(page);
+    await searchFor(page, "tension");
+    await page.goBack();
+    await expect(page).toHaveURL(/\/feel$/);
+    await shows(page, "What do you feel like playing?");
+  });
 
   journey("on a phone a word becomes the sentence, and back leads out of it", ["feel"], async ({ page }) => {
     await open(page, "/feel");

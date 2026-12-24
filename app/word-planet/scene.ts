@@ -112,14 +112,14 @@ export class Scene {
   /** Opens the tower of a word, or the wall of what several have in common, from wherever one is. */
   show(words: Word[]): void {
     const { sky, approach } = this.#parts;
-    this.#touched();
+    this.#wakes();
     if (words.length > 1) return sky.show(words);
     if (sky.opened.isIn) sky.opened.close();
     approach.visit(words[0]!.at, performance.now(), OPEN);
   }
   /** Goes to the columns of a group. */
   showGroup(land: Land): void {
-    this.#touched();
+    this.#wakes();
     if (this.#parts.sky.opened.isIn) this.#parts.sky.opened.close();
     this.#parts.approach.toColumns(middleOf(land));
   }
@@ -127,7 +127,7 @@ export class Scene {
   goOut(): void {
     const { sky, approach } = this.#parts;
     if (!sky.opened.isIn && approach.zoom.to < OPEN) return;
-    this.#touched();
+    this.#wakes();
     if (sky.opened.isIn) sky.opened.close();
     if (approach.zoom.to >= OPEN) approach.leaves();
   }
@@ -138,9 +138,14 @@ export class Scene {
     else if (!this.#parts.sky.back()) this.#parts.approach.back(performance.now());
   }
 
-  #touched(): void {
+  /** From now on it does nothing by itself. */
+  #wakes(): void {
     [this.#isIdle, this.#begins] = [false, 0];
     this.#parts.play.hints.touch(performance.now());
+  }
+  /** Somebody steers it. Where an address leads it, the list may stay above it. */
+  #touched(): void {
+    this.#wakes();
     this.#parts.heard.onSteer();
   }
   focused(isByKey: boolean): void {

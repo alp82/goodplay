@@ -134,7 +134,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   const goesThere = useGoesThere(list) || now.comesUp;
   const { follow, wasLed } = useAddress(path, shows !== "games");
   const planet = useRef<WordPlanet>(null);
-  const goes = useSteps(path, planet);
+  const goes = useSteps(path, shows === "games", planet);
   const open = useCallback((words: Opened[]) => follow(words.map(({ slug }) => slug).toSorted()), [follow]);
   return (
     <main id="content" className={ground ? "feel on-planet" : "feel"}>

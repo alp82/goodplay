@@ -176,6 +176,19 @@ journey("whoever comes from a search engine gets from a game to its place among 
   await expect(looksAt(page)).toHaveText("Ashfall Keep");
 });
 
+journey("after the server was away the planet has its room again", ["about", "games"], async ({ page, trouble }) => {
+  trouble.expect(/\.data/, /Failed to fetch|NetworkError|Load failed|access control/i);
+  await open(page, "/about");
+  await page.route(/\/games\.data/, (route) => route.abort("connectionrefused"));
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
+  await shows(page, "Something went wrong");
+  await page.unroute(/\/games\.data/);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
+  await shows(page, "All games");
+  await expect(page.getByRole("button", { name: "Show the list" })).toBeInViewport();
+  await expect(sky(page)).toBeVisible();
+});
+
 test.describe("with less motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 

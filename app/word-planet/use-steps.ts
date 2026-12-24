@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPath, useLocation } from "react-router";
 import { hearOwnSteps } from "../own-steps.ts";
 import type { WordPlanet } from "./start.ts";
 
@@ -23,6 +24,8 @@ type Planet = { readonly current: WordPlanet | null };
 class Steps {
   readonly #planet: Planet;
   #isWord = false;
+  /** The level that the entry of the router itself stands for. */
+  #from = 0;
   #level: number | null = null;
   #steps = 0;
   /** The step that this page asked for itself is on its way. */
@@ -35,11 +38,14 @@ class Steps {
   }
 
   /** One is at that address. */
-  arrives(path: string): void {
+  arrives(path: string, isSearch: boolean, here: string): void {
     this.#isWord = path !== "/feel" && !path.startsWith("/feel/words/");
     // Another word in place of the one before: the steps below it are still there.
     if (kept().idx === this.#index && this.#steps > 0) history.replaceState({ ...kept(), planetLevel: this.#steps }, "");
-    [this.#index, this.#here, this.#steps] = [kept().idx, location.href, stepsHere()];
+    [this.#index, this.#here, this.#steps] = [kept().idx, here, stepsHere()];
+    // A search leaves the planet where it is, and "back" leads away from the search at once.
+    const ofSearch = isSearch ? Math.max(0, (this.#level ?? 0) - this.#steps) : 0;
+    this.#from = this.#isWord ? BEFORE_WORD : ofSearch;
     this.#follow();
   }
   readonly stands = (level: number): void => {
@@ -48,9 +54,9 @@ class Steps {
   };
   #follow(): void {
     if (this.#level === null || this.#isOwn) return;
-    const want = this.#isWord ? this.#level - BEFORE_WORD : this.#level;
+    const want = this.#level - this.#from;
     // The address comes along by itself, and takes its own step for that.
-    if (want < 0 || (!this.#isWord && want >= BEFORE_WORD) || want === this.#steps) return;
+    if (want < 0 || (!this.#isWord && this.#level >= BEFORE_WORD) || want === this.#steps) return;
     if (want < this.#steps) {
       this.#isOwn = true;
       history.go(want - this.#steps);
@@ -79,9 +85,11 @@ class Steps {
  * On a phone "back" leads one level out, as a thumb does: each level is a step in the browser's history.
  * The router doesn't hear of these steps, because the page stays the same.
  */
-export function useSteps(path: string, planet: Planet): (level: number) => void {
+export function useSteps(path: string, isSearch: boolean, planet: Planet): (level: number) => void {
   const [steps] = useState(() => new Steps(planet));
-  useEffect(() => steps.arrives(path), [steps, path]);
+  // A search has the path of the whole planet, and still is another entry.
+  const at = useLocation();
+  useEffect(() => steps.arrives(path, isSearch, createPath(at)), [steps, path, isSearch, at]);
   useEffect(() => hearOwnSteps(steps.went), [steps]);
   return steps.stands;
 }

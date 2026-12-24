@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigationType } from "react-router";
 import { glides, glideTo, hearGlide, isCovered } from "../planet/glide.ts";
 
@@ -35,8 +36,9 @@ export function useWay<List extends Listed>(now: List, list: RefObject<HTMLEleme
     const from = scrollY;
     const wasUp = isCovered();
     const comesUp = now.comesUp || (wasUp && last?.place === now.place);
-    if (hasPlanet() && last && wasUp && !comesUp) setLeaves(last);
-    else setLeaves(null);
+    const old = hasPlanet() && last && wasUp && !comesUp ? last : null;
+    // Going back, the browser's own place for this page may be in the list, and then nothing glides.
+    setLeaves(isBack ? null : old);
     // The browser's own place for this page is set right after this, and before anybody sees it.
     queueMicrotask(() => {
       const element = list.current;
@@ -50,6 +52,7 @@ export function useWay<List extends Listed>(now: List, list: RefObject<HTMLEleme
       if (!last) return goesUp && !isBack ? begin(element) : undefined;
       if (goesUp && wasUp) return isBack ? undefined : begin(element);
       if (goesUp === wasUp) return setLeaves(null);
+      if (isBack && old) flushSync(() => setLeaves(old));
       scrollTo({ top: from, behavior: "instant" });
       glideTo(goesUp, element);
       const stop = hearGlide(() => {

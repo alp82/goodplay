@@ -176,6 +176,8 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, isStill, button });
   const stops = [hear(element, play, scene), showReach(element), feel(moments)];
   const pictures = new Pictures(element, (now, since) => {
+    // Without any room there is nothing to see, and no place for anything.
+    if (play.wide === 0 || play.deep === 0) return;
     [drawn.hits, drawn.labels, play.hasSecret] = [[], [], false];
     veil.tick(now, since, play);
     glass.begin(now);

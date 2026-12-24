@@ -7,6 +7,7 @@ import { addressOf } from "../components/arriving.ts";
 import { Name } from "../components/name";
 import { Score } from "../components/score";
 import { useSide } from "../components/side";
+import { staysOnGround } from "../planet/can-fly";
 import { isCovered, stopGlide, uncover } from "../planet/glide.ts";
 import { markOpened } from "../wall/opening.ts";
 import type { Told } from "./book.ts";
@@ -145,7 +146,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       })
       // Without a planet the list is the page.
       .catch(() => {
-        document.documentElement.removeAttribute("data-planet");
+        staysOnGround();
         fails();
       });
     return () => {

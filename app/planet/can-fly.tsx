@@ -1,12 +1,22 @@
-import { use } from "react";
+import { use, useLayoutEffect } from "react";
 import { Nonce } from "../policy.ts";
 
 const SAYS_IT = 'if(window.WebGL2RenderingContext)document.documentElement.dataset.planet=""';
+let canFly = "WebGL2RenderingContext" in globalThis;
+const say = () => void document.documentElement.toggleAttribute("data-planet", canFly);
 // Whoever comes from another page of ours has the script below without it being run.
-if (typeof document !== "undefined" && "WebGL2RenderingContext" in window) document.documentElement.dataset.planet = "";
+if (canFly) say();
+
+/** The planet didn't start, so its pages are lists from now on. */
+export function staysOnGround(): void {
+  canFly = false;
+  say();
+}
 
 /** Says it before the first picture of the page. Without scripts or without a graphics card "All games" is a list. */
 export function CanFly() {
   const nonce = use(Nonce);
+  // The page for an error builds everything anew, and what stood on the document is gone.
+  useLayoutEffect(say, []);
   return <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SAYS_IT }} />;
 }
