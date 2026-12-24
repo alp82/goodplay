@@ -261,7 +261,7 @@ export class Scene {
     round.give = sky.opened.is ? 0 : approach.give.at;
     round.settle(sky.look(round.at(Math.max(0, zoom.at + approach.lean))));
     if (zoom.isMoving) round.keep();
-    else if (round.isHolding) round.loose();
+    else if (round.isHolding) round.stops(now);
     if (zoom.isMoving && !round.isHolding) this.#hand.follows(now);
     if (this.#isIdle && zoom.at === 0 && !play.calm && !play.hints.speaks) round.wheel.put(round.wheel.at + since * 0.012);
     // A key that is held runs on where a drag would, and leads out of the open tower as one does.

@@ -94,7 +94,7 @@ export class Keying {
     round.litArea = isOn && zoom.to < 1 ? round.areas.findIndex(({ to }) => round.center < to) : -1;
     round.litLand = isOn && zoom.level === 1 ? round.landAt[round.center]! : -1;
     round.litWord = isOn && zoom.level > 1 ? round.center : -1;
-    return this.#keys.tick(this.#turning.wheel, since);
+    return this.#keys.tick(this.#turning.keyed, since);
   }
   /** From where on the game in the middle is the one that is meant: on the way to the wall already as soon as its tower is open. */
   get nearWall(): number {

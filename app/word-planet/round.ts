@@ -138,7 +138,7 @@ export class Round extends Places {
   }
 
   // --- Coming nearer and going away: what is under the hand stays there.
-  #hold: { k: number | null; at: number; point: Point; turn: number; z: number } | null = null;
+  #hold: { k: number | null; at: number; point: Point; turn: number; z: number; isForTop?: boolean } | null = null;
   /** The place that one looks at. Whatever is further away from it comes later. */
   eye = 0;
   /** Where it is along the edge, in pixels from the front. */
@@ -161,7 +161,7 @@ export class Round extends Places {
   }
   /** The same, but it comes to a place that somebody chose. */
   bring(k: number, point = this.front): void {
-    this.#hold = { k, at: k, point, turn: this.turnOf(k), z: this.look.z };
+    this.#hold = { k, at: k, point, turn: this.turnOf(k), z: this.look.z, isForTop: true };
     this.#see(k, point);
   }
   /** Brings a place of the round to the middle. */
@@ -179,6 +179,12 @@ export class Round extends Places {
   }
   loose(): void {
     this.#hold = null;
+  }
+  /** Everything stands. A word that should come to the top and had too short a way for that goes on by itself. */
+  stops(now: number): void {
+    const hold = this.#hold;
+    this.#hold = null;
+    if (hold?.isForTop) this.wheel.fly(this.short(hold.at), now);
   }
   /** The word that stays under the hand. */
   get held(): number | null {

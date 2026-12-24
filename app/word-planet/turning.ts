@@ -1,3 +1,4 @@
+import { WALL } from "./groups.ts";
 import type { Grip } from "./hands.ts";
 import type { Parts } from "./parts.ts";
 import type { Point } from "./play.ts";
@@ -51,10 +52,15 @@ export class Turning {
     approach.turnsOut(now);
     held?.grip.takes(turn);
   }
-  /** What a key that is held runs along now, or a hand on a trackpad. */
+  /** What a hand on a trackpad runs along now. */
   get wheel(): Wheel {
     const { sky, approach, walls, round } = this.#parts;
     return sky.wheel ?? (approach.isOnWall ? walls.center.wheel : round.wheel);
+  }
+  /** What a key turns. Whoever has just left a wall turns the words already, although it is still in sight. */
+  get keyed(): Wheel {
+    const { sky, approach, round } = this.#parts;
+    return sky.wheel ?? (approach.zoom.to < WALL ? round.wheel : this.wheel);
   }
   /** Whether that is the wheels, and no wall. */
   get isOnWheels(): boolean {
@@ -63,9 +69,11 @@ export class Turning {
 
   /** One step to the side: a column of a wall, a word, a group or an area, whatever this level is made of. */
   step(by: 1 | -1, now: number): void {
+    const { keyed } = this;
     const { play: { hints }, round, approach } = this.#parts;
-    hints.did(this.isOnWheels ? "words" : "wall");
-    if (!this.isOnWheels) return this.wheel.notch(0, by, now);
+    const isOnWall = keyed !== round.wheel;
+    hints.did(isOnWall ? "wall" : "words");
+    if (isOnWall) return keyed.notch(0, by, now);
     this.lowers(now);
     approach.turned();
     const { to } = approach.zoom;
