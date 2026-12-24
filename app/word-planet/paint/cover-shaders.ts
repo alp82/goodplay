@@ -2,8 +2,10 @@ import { MIDDLE, SIDE, SMALL } from "./sheets.ts";
 
 // What the graphics side does with covers. They lie in four textures of different sizes, and each is read from the best one that is here.
 
+/** The half keeps a graphics card that divides a little short from ending up on the sheet before, where nothing lies. */
+const SHEET = "float sheetOf(float room, float each) { return floor((room + .5) / each); }";
 const PICK = `float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-vec2 cell(float k, float cols, vec2 one, vec2 u) { return (vec2(mod(k, cols), floor(k / cols)) * one + .5 + u * (one - 1.)) / ${SIDE}.; }
+vec2 cell(float k, float cols, vec2 one, vec2 u) { float row = floor((k + .5) / cols); return (vec2(k - row * cols, row) * one + .5 + u * (one - 1.)) / ${SIDE}.; }
 vec3 pick(vec2 p, vec2 dx, vec2 dy) {
   vec2 u = clamp(p / vec2(1., 1.333333) + .5, 0., 1.);
   vec3 c = own.rgb;
@@ -27,6 +29,7 @@ layout(location=5) in vec4 tone;   // its own color, and how much air lies befor
 layout(location=6) in float smear; // how far it moved, in its own widths
 uniform vec2 size;
 out vec2 at; flat out vec4 look; flat out float wide; flat out vec4 has; flat out vec4 own; flat out float moved; flat out vec2 cells; flat out vec4 layer;
+${SHEET}
 void main() {
   vec2 pad = vec2(.13 * shine.w + 1.5 / box.z) + vec2(smear * .5, 0.);
   vec2 p = corner * (vec2(.5, .666667) + pad);
@@ -34,9 +37,9 @@ void main() {
   float c = cos(box.w), s = sin(box.w);
   vec2 q = box.xy + vec2(p.x * c - p.y * s, p.x * s + p.y * c) * box.z;
   gl_Position = vec4(q.x / size.x * 2. - 1., 1. - q.y / size.y * 2., 0., 1.);
-  float smallSheet = floor(from.x / ${SMALL.each}.), middleSheet = floor(max(from.y, 0.) / ${MIDDLE.each}.);
+  float smallSheet = sheetOf(from.x, ${SMALL.each}.), middleSheet = sheetOf(from.y, ${MIDDLE.each}.);
   layer = vec4(smallSheet, middleSheet, from.z, from.w);
-  cells = vec2(from.x - smallSheet * ${SMALL.each}., max(from.y, 0.) - middleSheet * ${MIDDLE.each}.);
+  cells = vec2(from.x - smallSheet * ${SMALL.each}., from.y - middleSheet * ${MIDDLE.each}.);
 }`;
 export const COVER_F = `#version 300 es
 precision highp float; precision highp sampler2DArray;
@@ -69,6 +72,7 @@ precision highp float;
 layout(location=0) in vec2 corner; layout(location=1) in vec4 box; layout(location=2) in vec4 shine; layout(location=3) in vec4 from; layout(location=4) in vec4 here; layout(location=5) in vec4 tone; layout(location=6) in float smear;
 uniform vec2 size; uniform vec3 ball;
 out vec2 at; flat out vec4 look; flat out float wide; flat out vec4 has; flat out vec4 own; flat out float moved; flat out vec2 cells; flat out vec4 layer; out vec2 plane;
+${SHEET}
 void main() {
   vec2 pad = vec2(.13 * shine.w + 1.5 / box.z) + vec2(smear * .5, 0.);
   vec2 p = corner * (vec2(.5, .666667) + pad);
@@ -76,9 +80,9 @@ void main() {
   vec2 q = box.xy + p * box.z; plane = q / ball.z;
   float far = length(plane); vec2 s = ball.xy + (far > .0001 ? plane / far * sin(min(far, 1.5708)) : plane) * ball.z;
   gl_Position = vec4(s.x / size.x * 2. - 1., 1. - s.y / size.y * 2., 0., 1.);
-  float smallSheet = floor(from.x / ${SMALL.each}.), middleSheet = floor(max(from.y, 0.) / ${MIDDLE.each}.);
+  float smallSheet = sheetOf(from.x, ${SMALL.each}.), middleSheet = sheetOf(from.y, ${MIDDLE.each}.);
   layer = vec4(smallSheet, middleSheet, from.z, from.w);
-  cells = vec2(from.x - smallSheet * ${SMALL.each}., max(from.y, 0.) - middleSheet * ${MIDDLE.each}.);
+  cells = vec2(from.x - smallSheet * ${SMALL.each}., from.y - middleSheet * ${MIDDLE.each}.);
 }`;
 export const BALL_F = COVER_F.replace("out vec4 color;", "in vec2 plane; uniform vec3 ball; uniform vec4 clips[8]; uniform float round; uniform vec2 size;\nout vec4 color;")
   .replace("float px = 1. / (wide * ratio), r = clamp(.03, 3. / wide, 11. / wide);", "float r = clamp(.03, 3. / wide, 11. / wide), px0 = edge(at, r), px = max(length(vec2(dFdx(px0), dFdy(px0))), .0005);")
