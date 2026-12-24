@@ -19,6 +19,8 @@ export const LOCK = {
   keeper: 471_112,
   /** Held together with the number of the waiting connection, by the one that has made a backup for it. */
   handedOver: 471_113,
+  /** Held while the planet gets its games, so that no two of them take the same place. */
+  planet: 471_114,
 } as const;
 
 /** Somebody else is at work. Nothing is wrong, and later it works. */

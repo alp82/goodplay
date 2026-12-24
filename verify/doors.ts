@@ -22,6 +22,8 @@ const DOORS: Record<string, string[]> = {
   matching: ["counts", "matches", "rebuild"],
   // The pages make addresses in the browser, which must not load the rest.
   pictures: ["index", "address"],
+  // The browser works out the ground of the planet by itself. The site packs the covers, and nobody else needs that library.
+  planet: ["index", "grid", "address", "sheets"],
   scoring: ["observations", "rebuild", "score", "words"],
   similarity: ["noise", "reason", "rebuild", "similar"],
   steam: ["client", "extras", "sync"],

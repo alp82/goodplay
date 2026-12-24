@@ -85,7 +85,7 @@ describe("a daily backup", () => {
     await judge(5);
     await reject(9);
     await signUp("anna", 9);
-    expect(await back()).toEqual({ list: 1, answer: 5, decision: 1, account: 1 });
+    expect(await back()).toEqual({ list: 1, answer: 5, decision: 1, account: 1, place: 0 });
     await back({ now: new Date(NOW.getTime() + DAY) });
     expect((await readdir(folder)).toSorted()).toEqual([
       "accounts-2026-12-23T03-00-00.jsonl.gz", "accounts-2026-12-24T03-00-00.jsonl.gz",
@@ -173,6 +173,7 @@ test("a database that was lost comes back from an import, a rebuild and the back
     { part: "fingerprints", file: "fingerprints-2026-12-23T03-00-00.jsonl.gz", added: 12, alreadyThere: 0, missing: 0 },
     { part: "decisions", file: "decisions-2026-12-23T03-00-00.jsonl.gz", added: 1, alreadyThere: 0, missing: 0 },
     { part: "accounts", file: "accounts-2026-12-23T03-00-00.jsonl.gz", added: 1, alreadyThere: 0, missing: 0 },
+    { part: "planet", file: null, added: 0, alreadyThere: 0, missing: 0 },
   ]);
   expect(log.join()).toContain("fingerprints-2026-12-23T04-00-00.jsonl.gz");
   await rebuildAll(other);
@@ -187,5 +188,5 @@ test("a database that was lost comes back from an import, a rebuild and the back
   expect(await idOf(9, other)).not.toBe(await idOf(9));
   expect(await everything(other)).toEqual(await everything(sql));
   // Twice does no harm.
-  expect(await restoreDailyBackup(other, folder, { now: NOW })).toMatchObject([{ added: 0, alreadyThere: 12 }, { added: 0, alreadyThere: 1 }, { added: 0, alreadyThere: 1 }]);
+  expect(await restoreDailyBackup(other, folder, { now: NOW })).toMatchObject([{ added: 0, alreadyThere: 12 }, { added: 0, alreadyThere: 1 }, { added: 0, alreadyThere: 1 }, { part: "planet", added: 0 }]);
 }, 30_000);

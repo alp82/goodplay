@@ -9,6 +9,7 @@ import { count, Doubt, tooMany } from "./doubt.ts";
 import { sureIds } from "./matching/counts.ts";
 import { type Judge, settleMatches } from "./matching/matches.ts";
 import { judgeSteamApps } from "./matching/rebuild.ts";
+import { rebuildPlanet } from "./planet/index.ts";
 import { rebuildScores } from "./scoring/rebuild.ts";
 import { rebuildSimilarGames } from "./similarity/rebuild.ts";
 import { type MatchedSource, matchedSources, SOURCES } from "./sources.ts";
@@ -48,7 +49,7 @@ export async function takeStock(sql: Queryable): Promise<Stock> {
 
 /**
  * Calculates everything that follows from what the sources said: foldings,
- * matches, scores, the catalog, search names and similar games.
+ * matches, scores, the catalog, search names, similar games and the planet.
  */
 export async function rebuildAll(
   sql: Database,
@@ -88,6 +89,7 @@ export async function rebuildAll(
   await sql`vacuum analyze search_names`;
   await sql`vacuum analyze search_words`;
   await timed("similar games", () => rebuildSimilarGames(sql, now(), log, options.signal));
+  await timed("the planet", () => rebuildPlanet(sql, { now: now(), log, signal: options.signal }));
   return stock;
 }
 

@@ -2,6 +2,7 @@ import { ACCOUNT_BACKUP, KEEP_BACKUPS, restoreAccounts, writeAccounts } from "..
 import type { BackupKind } from "../db/backup.ts";
 import type { Database } from "../db/client.ts";
 import { restoreBackup, writeBackup } from "../fingerprint/backup.ts";
+import { PLANET_BACKUP, restorePlanet, writePlanet } from "../planet/index.ts";
 import { DECISION_BACKUP, restoreDecisions, writeDecisions } from "./decisions.ts";
 
 /** Something that is written to a file of its own every day, because no source could send it again. */
@@ -56,6 +57,7 @@ export const PARTS: Part[] = [
     // Whoever has deleted their account is gone from every file by then.
     keepDays: KEEP_BACKUPS,
   },
+  { name: "planet", kind: PLANET_BACKUP, write: writePlanet, restore: restorePlanet },
 ];
 
 /** What is lost when a migration spoils it. The last one also has what the sources send. */
@@ -66,6 +68,7 @@ export const TABLES = {
   /** Only a backup has them. */
   backup: [
     "fingerprint_lists", "fingerprint_queue", "fingerprint_handouts", "fingerprint_answers",
+    "planet", "planet_regions", "planet_places",
     "accounts", "account_ways", "account_lists", "account_verdicts", "account_leanings",
   ],
   /** The imports bring them. What a person decided in external_ids is in the backup too. */
