@@ -122,7 +122,7 @@ npm run accounts -- restore <file>      # adds the accounts that aren't there
 
 1. Set `GOODPLAY_URL`, such as `https://goodplay.example`. Links in mails and the way back from Google lead there, whatever a request claims. Without it no form works behind a proxy that ends the encryption. Browsers then ask for https only, for a year and **for all names below this one too**, such as `blog.goodplay.example`. So each of them needs https as well.
 2. Set `GOODPLAY_SECRET` to at least 32 random characters. Without it there are no accounts. A new one signs everybody out.
-3. Set `SMTP_URL` and `MAIL_FROM`. Without them the ways that need mail stay hidden. If your mail service sends fewer than 300 an hour, lower "mails of all" in `limits.ts`.
+3. Set `SMTP_URL` and `MAIL_FROM`. Without them the ways that need mail stay hidden. With them `/privacy` needs `GOODPLAY_MAILED_BY`, the company that sends the mails, and isn't there without it. If your mail service sends fewer than 300 an hour, lower "mails of all" in `limits.ts`.
 4. Register `https://goodplay.example/sign-in/callback/google` with Google, and the same with `discord` at the end with Discord.
 5. Behind a proxy, set `GOODPLAY_PROXY_HEADER` to the header to which it adds the visitor's address, such as `X-Forwarded-For`. The last address in it counts. The one that Cloudflare names counts only with `GOODPLAY_CLOUDFLARE_KEY` ([going-online.md](going-online.md#rarely)). Without the header all visitors count as one network and share its limits, and one of them can take every place in the queue for finding by feel.
 6. Let `npm run upkeep` run every hour, or make a backup every day in another way ([upkeep.md](upkeep.md#let-it-run-by-itself)).

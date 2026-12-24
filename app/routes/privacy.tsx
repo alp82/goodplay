@@ -48,7 +48,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           <li>What you said about games and what you corrected, each with its time. What you take back leaves a mark for 90 days, so that your other devices hear of it.</li>
           <li>When the account began, and the numbers of accounts that were joined with it.</li>
           <li>One entry for each browser that is signed in, and how it came in. It ends 90 days after your last visit.</li>
-          <li>Links that we sent you, in a form that nobody can read. They end after 30 minutes.</li>
+          {owner.mailedBy && <li>Links that we sent you, in a form that nobody can read. They end after 30 minutes.</li>}
         </ul>
         <p>
           With the account we don't store your name, your picture, your network address or which browser you use. A cookie keeps you signed in for
@@ -77,7 +77,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
         <ul>
           {isCounted && <li>a.alperortac.com: our own second server, which counts visits.</li>}
           <li>{owner.hostedBy}: our server is there.</li>
-          <li>{owner.mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.</li>
+          {owner.mailedBy && <li>{owner.mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.</li>}
           <li>Google, Discord or Steam, all in the USA: only when you sign in with them. They learn that you use GoodPlay, and never what you say about games.</li>
           {owner.backupsAt && <li>{owner.backupsAt}: keeps our backups, in a place that isn't public. All that we store about an account is in them.</li>}
         </ul>

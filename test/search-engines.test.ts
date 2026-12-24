@@ -112,6 +112,20 @@ describe("the page about privacy", () => {
     expect(page.html, "Pictures come from us, so nobody in the USA learns who looks at them").not.toContain("Twitch");
   });
 
+  test("says nothing about mails where none can be sent, and then needs no company for them", async () => {
+    for (const [name, value] of Object.entries(OWNER)) vi.stubEnv(name, value);
+    const aboutMails = /Links that we sent you|sends our mails/g;
+    expect((await headOf("/privacy")).html.match(aboutMails)).toHaveLength(2);
+    vi.stubEnv("SMTP_URL", "");
+    for (const company of ["", "Some Mails, France"]) {
+      vi.stubEnv("GOODPLAY_MAILED_BY", company);
+      const { html } = await headOf("/privacy");
+      expect(html).toContain("Some Servers, Germany");
+      expect(html).not.toMatch(aboutMails);
+      expect(html).not.toContain("Some Mails");
+    }
+  });
+
   test.each(["nothing", ...Object.keys(OWNER)])("never shows a gap: without %s there is no such page, and nothing leads to it", async (missing) => {
     if (missing !== "nothing") for (const [name, value] of Object.entries(OWNER)) vi.stubEnv(name, name === missing ? "" : value);
     expect((await open("/privacy")).status).toBe(404);
