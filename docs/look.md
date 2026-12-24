@@ -197,7 +197,11 @@ On `/for-you`, for whoever hasn't said three games they loved. A table of covers
 
 - **The next question is the one that tells the most** and that somebody can probably answer. Every other one follows what they love, because those are fun.
 - **A game that was answered makes room at once**, because the browser already has the next eight. Nothing else on the table moves.
-- **What it has understood so far stands at the lower edge**, from the third loved game on. "Games for you" goes on, but nobody has to: the table never ends by itself.
+- **What comes out of it lies right above the covers** ([`at-once.tsx`](../app/components/taste/at-once.tsx)), in the columns of the table: three places for loved games, the games that fit somebody, and the way on. With the third loved game the places fold together, and nothing below them moves. A bar at the lower edge came first. It was far from where people looked, and lay over the covers and the end of the page.
+- **The games for somebody are answered like any other**, and lead to their pages. There are six on a computer and four on a tablet, as large as the covers of the table, because four signs need the room. A phone shows three and a half, which can be pushed sideways.
+- **A deal changes only what no longer fits**, and never what is under a hand. So most covers keep their places, and somebody can answer several quickly. Only the answer to the last press is dealt.
+- **What was said last lies beside "Undo"**, with its sign on the cover. So "Not for me" has a place to fly to as well, and nobody has to guess what comes back. The note at the lower edge would cover the table, so it stays away here.
+- **"Games for you" goes on, but nobody has to:** the table never ends by itself. Whoever opens a game from here comes back to here.
 - **Whoever was sent here goes back from here.** From a game's page or a search by feel somebody comes for one answer, so from the third loved game on the button says "Back to the game" or "Back to your search" ([`way-back.ts`](../app/taste/way-back.ts)). Before that, they landed on a wall and had lost their question.
 
 ### What it has understood
@@ -254,7 +258,7 @@ A low, wide picture comes out of the dark ([`page-end.tsx`](../app/components/pa
 - **What the sources' terms ask for stays:** a link to each, IGDB's as "IGDB.com". That none of them stands behind GoodPlay is said on `/about`. "Data from" is a quieter gray (`--ink-3`) than the names, because only those can be pressed.
 - **The words must stay readable wherever the seam is.** `--quiet` in `app.css` makes the picture darker behind them. axe can't look through a picture, so measure it yourself when you change the picture or a size: 4.5 to 1 against the brightest pixel behind each word.
 - **Up to 1100 pixels the words stand below the picture**, and on it above that. It goes by the width of the footer and not of the page, because beside the planet it is only a column. Look at 320, 560 and 1024 too.
-- **Nothing may lie over it.** Where the dock of "For you" is, the footer has room for it below its links.
+- **Nothing may lie over it.** So no page has a bar at the lower edge.
 
 ## Names in every script
 
@@ -306,7 +310,8 @@ Something moves when it answers a person or when the score lands. Only position,
 | A wrong guess | The cover shakes and goes dark, and the next card turns over | 0.34 s |
 | The right guess | The cover comes forward with a burst, bigger for fewer cards, and the other cards turn over one after the other | 0.46 s, and the cards 90 ms apart |
 | Saying what one thinks of a game | The badge is stamped on its corner. For "Loved it", hearts burst | 0.25 s, and 0.7 s for the hearts |
-| Answering at the start | A loved game flies to the others at the lower edge, and any other one drops or rises away. The next one is dealt into its place | 0.44 s, or 0.26 s |
+| Answering at the start | A loved game flies to the others above the covers, and any other one to the button that takes it back. The next one is dealt into its place at once | 0.44 s, and 0.26 s for the next one |
+| Three loved games | Their places fold into the first column, and the games for somebody are dealt beside them one after the other | 0.32 s, and 0.04 s from one to the next |
 | "Show new games", or another kind | Covers that stay move to their new places, as with a filter | 0.5 s |
 | The page for signing in opens | Its covers come up one after the other | 0.42 s, each 26 ms after the last |
 | A link by mail is on its way | The letter lands beside the headline | 0.46 s |

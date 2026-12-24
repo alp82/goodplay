@@ -33,7 +33,7 @@ const KEEPS_UP = 0.6;
  * a wall full of horror. Where the loved games have nothing in common, each of
  * them gets one. In between hang a few long shots.
  */
-export function wallFor(taste: Taste, found: Strand[], allowed: (row: number) => boolean = () => true): Place[] {
+export function wallFor(taste: Taste, found: Strand[], allowed: (row: number) => boolean = () => true, most = MOST_PLACES): Place[] {
   const { value, known, loved, shelf } = taste;
   const strands: Strand[] = found.length > 0 ? found : loved.map((row) => ({ rows: [row], traits: [] }));
   // A remake of a game they played isn't news either.
@@ -63,7 +63,7 @@ export function wallFor(taste: Taste, found: Strand[], allowed: (row: number) =>
     for (const name of [...shelf.series[row]!, ...shelf.editions[row]!]) counts.set(name, (counts.get(name) ?? 0) + 1);
     places.push({ row, strand: found.length > 0 ? strand : null, longShot });
   };
-  while (places.length < MOST_PLACES) {
+  while (places.length < most) {
     if (places.length >= FIRST_SHOT && (places.length - FIRST_SHOT) % SHOT_EVERY === 0 && next(shots) !== undefined) {
       hang(shots, null, true);
       continue;

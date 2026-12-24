@@ -56,8 +56,14 @@ function OnCover() {
     };
     /** Its cover may be gone by now, with the page that it was on. */
     const holds = () => (latest.current?.brick.isConnected ? latest.current : null);
+    /** Where the mouse was last. */
+    let at = "";
+    const placeOf = ({ clientX, clientY }: PointerEvent) => `${clientX} ${clientY}`;
+    const move = (event: PointerEvent) => void (at = placeOf(event));
     const point = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
+      // Something changed below a mouse that lies still. The keyboard keeps its cover.
+      if (holds()?.by === "keys" && placeOf(event) === at) return;
       const brick = brickOf(event.target);
       clearTimeout(wait);
       if (brick === (holds()?.brick ?? null)) return;
@@ -74,8 +80,11 @@ function OnCover() {
       const tile = event.target instanceof Element && event.target.matches(".tile:focus-visible") ? event.target : null;
       const brick = brickOf(tile);
       const now = holds();
-      if (brick) hold({ brick, game: gameOn(brick), by: "keys" });
-      else if (now?.by === "keys" && !now.brick.contains(event.target as Node)) hold(null);
+      if (brick) {
+        // Whatever the mouse was about to do came before this.
+        clearTimeout(wait);
+        hold({ brick, game: gameOn(brick), by: "keys" });
+      } else if (now?.by === "keys" && !now.brick.contains(event.target as Node)) hold(null);
     };
     const press = (event: KeyboardEvent) => {
       const verdict = VERDICTS[Number(event.key) - 1];
@@ -87,12 +96,14 @@ function OnCover() {
       sayOf(game, verdict);
     };
     document.addEventListener("pointerover", point);
+    document.addEventListener("pointermove", move);
     document.documentElement.addEventListener("pointerleave", leave);
     document.addEventListener("focusin", focus);
     addEventListener("keydown", press);
     return () => {
       clearTimeout(wait);
       document.removeEventListener("pointerover", point);
+      document.removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);
       document.removeEventListener("focusin", focus);
       removeEventListener("keydown", press);

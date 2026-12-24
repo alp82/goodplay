@@ -23,6 +23,9 @@ function questionOf({ leant: _, ...form }: TasteForm, more: Record<string, unkno
 /** The last few answers, so that whoever comes back finds the page as they left it. */
 const known = new Map<string, unknown>();
 const MOST_KNOWN = 12;
+/** An answer that is here already, for whoever can begin with it. */
+export const answerKnown = <What extends keyof Answers>(what: What, form: TasteForm, more: Record<string, unknown>) => known.get(keyOf(what, questionOf(form, more))) as Answers[What] | undefined;
+const keyOf = (what: string, question: string) => `${what} ${question}`;
 /** For somebody who leaves. */
 export const forgetAnswers = () => known.clear();
 
@@ -39,7 +42,7 @@ export interface Answered<T> {
 /** Asks anew whenever the form or the question changes. Null asks nothing. */
 export function useAnswer<What extends keyof Answers>(what: What, form: TasteForm | null, more: Record<string, unknown> = {}): Answered<Answers[What]> {
   const question = form === null ? null : questionOf(form, more);
-  const key = question === null ? null : `${what} ${question}`;
+  const key = question === null ? null : keyOf(what, question);
   const [answer, setAnswer] = useState<{ key: string; data: Answers[What] } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // What was found in the memory is also what stays while the next answer is on its way.

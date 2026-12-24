@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
 import { useIsArriving } from "../account/keep.ts";
@@ -28,7 +28,6 @@ import { type CoverSize, coverSize } from "../wall/cover-size.ts";
 import { fillWall } from "../wall/layout.ts";
 import { noteHand } from "../wall/regrow.ts";
 import type { Route } from "./+types/for-you";
-import "../feel.css";
 
 /** The same for everybody: who they are is only known in the browser, and what is for them comes from `taste.ts`. */
 export async function loader() {
@@ -41,6 +40,9 @@ export const shouldRevalidate = () => false;
 
 const VIEWS = { games: "Games for you", want: "Want to play", rated: "Your games" } as const;
 type View = keyof typeof VIEWS;
+
+/** They opened a game from the start, and find the start again when they come back from it. */
+let wasStarting = false;
 
 /** Somebody else's list, or one that has just arrived from an account, begins the page anew. */
 export default function ForYou(props: Route.ComponentProps) {
@@ -56,8 +58,12 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   const loved = form.games.filter(({ verdict }) => verdict === "loved").length;
   /** The start stays until somebody has seen enough of it, also when three games are said. */
   const [rating, setRating] = useState<boolean | null>(null);
-  if (isHere && !isArriving && rating === null) setRating(loved < ENOUGH_LOVED);
+  const cameBack = useNavigationType() === "POP";
+  if (isHere && !isArriving && rating === null) setRating(loved < ENOUGH_LOVED || (cameBack && wasStarting));
   const starts = rating ?? true;
+  useEffect(() => {
+    if (rating !== null) wasStarting = rating;
+  }, [rating]);
   useEffect(watchTouch, []);
   const back = useWayBack();
   const goOn = (to: boolean) => {

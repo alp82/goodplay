@@ -1,20 +1,21 @@
-import { type MouseEvent, type Ref, type RefObject, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { GameCard } from "../../../core/catalog/search.ts";
-import { ENOUGH_LOVED, type Verdict, VERDICTS } from "../../../core/taste/verdicts.ts";
-import type { Portrait } from "../../taste/answers.server.ts";
-import { useAnswer } from "../../taste/ask.ts";
-import { sayOf, undo, useIsHere, useTaste } from "../../taste/store.ts";
+import { ENOUGH_LOVED, type TasteForm, type Verdict, VERDICTS } from "../../../core/taste/verdicts.ts";
+import { answerKnown, useAnswer } from "../../taste/ask.ts";
+import { sayOf, useIsHere, useTaste } from "../../taste/store.ts";
+import { leaveTable, leftTable } from "../../taste/left-table.ts";
 import { dealAnew, EMPTY_TABLE, isSame, settle, type Table, tableOf } from "../../taste/table.ts";
-import { SAYS, togetherText } from "../../taste/words.ts";
-import { EASE_IN_OUT, EASE_OUT } from "../../wall/motion.ts";
-import { moveByKey } from "../../wall/navigate.ts";
+import { SAYS } from "../../taste/words.ts";
 import { isLong } from "../../wall/caption.ts";
-import { Cover, coverAddress, coverArt, SmallCover } from "../cover";
+import { Cover, coverArt } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
-import { Pixels } from "../pixels";
+import { AtOnce } from "./at-once";
 import { FindGame } from "./find";
+import { useFlight } from "./flight.ts";
 import { type Sayable, SayCorner } from "./say";
+import { useSeatKeys } from "./seat-keys.ts";
+import { useDealt } from "./use-dealt.ts";
 
 /** The question that a tap on a cover answers. */
 const QUESTIONS: Record<Verdict, string> = {
@@ -24,8 +25,8 @@ const QUESTIONS: Record<Verdict, string> = {
   want: "What do you want to play?",
 };
 
-/** So many covers fit on the first screen: 8 by 2, 4 by 3 and 3 by 3. The styles have the same steps. */
-const SEATS = { wide: 16, middle: 12, narrow: 9 } as const;
+/** So many covers lie on the table, 8 by 2, 4 by 3 and 3 by 3, and in the row above it. The styles have the same steps. */
+const SEATS = { wide: { table: 16, row: 6 }, middle: { table: 12, row: 4 }, narrow: { table: 9, row: 6 } };
 const [WIDE, MIDDLE] = ["(min-width: 1100px)", "(min-width: 761px)"];
 const seatsNow = () => (matchMedia(WIDE).matches ? SEATS.wide : matchMedia(MIDDLE).matches ? SEATS.middle : SEATS.narrow);
 const followSeats = (listener: () => void) => {
@@ -35,13 +36,22 @@ const followSeats = (listener: () => void) => {
 };
 /** So many more are asked for than lie on the table, so that the next one is always there at once. */
 const IN_THE_DECK = 8;
-export const FIRST_GAMES = SEATS.wide + IN_THE_DECK;
+export const FIRST_GAMES = SEATS.wide.table + IN_THE_DECK;
+/** So many games for somebody are asked for. Whoever answers a few of them quickly still finds the next one there. */
+const DEALT = 16;
 
-/** The table as somebody left it, for when they come back from a game's page. */
-let left: Table | null = null;
-export const clearTable = () => void (left = null);
-/** The covers of the games that somebody has loved, as far as this page has seen them. */
+/** The covers of the games that somebody has said something about, as far as this page has seen them. */
 const coversSeen = new Map<number, string | null>();
+const see = (games: Pick<GameCard, "id" | "coverImageId">[]) => games.forEach(({ id, coverImageId }) => coversSeen.set(id, coverImageId));
+
+/** Whoever comes from their own wall finds its first games dealt already. */
+function firstRow(form: TasteForm, seats: number): Table {
+  const wall = answerKnown("games", form, { search: "", kind: null });
+  if (!wall) return EMPTY_TABLE;
+  see([...wall.portrait.kinds.flatMap(({ games }) => games), ...wall.portrait.alone]);
+  return tableOf(wall.games.filter(({ unsure, longShot }) => !unsure && !longShot).slice(0, DEALT), seats);
+}
+const idsOn = ({ places }: Table) => new Set(places.flatMap((game) => (game ? [game.id] : [])));
 
 interface StartProps {
   /** The games to begin with, which are the same for everybody. */
@@ -53,73 +63,49 @@ interface StartProps {
 
 /**
  * The start: covers on a table, and somebody picks those they have loved.
- * Each answer brings the game that tells the most next, and what GoodPlay has
- * understood so far stands at the lower edge.
+ * Each answer brings the game that tells the most next, and from the third
+ * loved one on the games that fit them lie above it.
  */
 export function Start({ first, onward, onDone }: StartProps) {
   const isHere = useIsHere();
-  const { form, verdicts, canUndo } = useTaste();
+  const { form, verdicts } = useTaste();
   const seats = useSyncExternalStore(followSeats, seatsNow, () => SEATS.wide);
   const known = useMemo(() => new Set(verdicts.keys()), [verdicts]);
   // Whoever has said something already gets a table of their own, and not the first one.
-  const [table, setTable] = useState(() => left ?? (form.games.length > 0 ? EMPTY_TABLE : tableOf(first, SEATS.wide)));
+  const [table, setTable] = useState(() => leftTable()?.table ?? (form.games.length > 0 ? EMPTY_TABLE : tableOf(first, SEATS.wide.table)));
+  const [row, setRow] = useState(() => leftTable()?.row ?? firstRow(form, seats.row));
   const [question, setQuestion] = useState<Verdict>("loved");
-  const list = useRef<HTMLUListElement>(null);
-  const dock = useRef<HTMLDivElement>(null);
-  /** Where the keyboard was when its game left the table. */
-  const goesOn = useRef<number | null>(null);
+  const start = useRef<HTMLDivElement>(null);
+  const covers = useRef<HTMLUListElement>(null);
+  const dealt = useRef<HTMLUListElement>(null);
 
-  const onTable = table.places.flatMap((game) => (game ? [game.id] : []));
+  const loved = form.games.flatMap(({ id, verdict }) => (verdict === "loved" ? [id] : []));
+  const isReady = isHere && loved.length >= ENOUGH_LOVED;
+  const [onTable, inRow] = [idsOn(table), idsOn(row)];
   const asks = isHere && (form.games.length > 0 || table.passed.length > 0);
-  const answer = useAnswer("ask", asks ? form : null, { table: onTable, passed: table.passed.slice(-400), count: seats === SEATS.narrow ? SEATS.narrow + IN_THE_DECK : 24 });
-  const next = asks && !answer.waiting ? answer.data?.games : undefined;
-  const portrait = asks ? answer.data?.portrait : null;
+  const count = seats === SEATS.narrow ? SEATS.narrow.table + IN_THE_DECK : 24;
+  const answer = useAnswer("ask", asks ? form : null, { table: [...onTable], passed: table.passed.slice(-400), count, deal: isReady ? DEALT : 0 });
+  const next = asks && !answer.waiting ? answer.data : undefined;
 
-  const settled = isHere ? settle(next ? { ...table, deck: next } : table, known, seats) : table;
+  const settled = isHere ? settle(next ? { ...table, deck: next.games } : table, known, seats.table, inRow) : table;
   if (!isSame(table, settled)) setTable(settled);
-  useEffect(() => void (left = table), [table]);
-  useEffect(() => {
-    const at = goesOn.current;
-    // While the next game is on its way there is nothing to stand on.
-    if (at === null || !table.places[at] || document.activeElement !== document.body) return;
-    goesOn.current = null;
-    list.current!.children[at]!.querySelector<HTMLElement>(".tile")!.focus({ preventScroll: true });
-  }, [table]);
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => {
-      const at = [...list.current!.children].findIndex((place) => place.contains(document.activeElement));
-      if (at >= 0) goesOn.current = at;
-      moveByKey(event, list.current!);
-    };
-    const around = list.current!;
-    around.addEventListener("keydown", listen);
-    return () => around.removeEventListener("keydown", listen);
-  }, []);
+  const deal = useDealt([row, setRow], { list: dealt, best: isReady ? next?.deal?.games : undefined, isReady, known, seats: seats.row, onTable });
+  useEffect(() => leaveTable({ table, row }), [table, row]);
 
-  const flyOff = useFlight(list, dock);
-  // However somebody says it, with a tap, the buttons on the cover or a key, the cover leaves the same way.
-  useEffect(() => {
-    flyOff(table, verdicts);
-  }, [table, verdicts, flyOff]);
+  useSeatKeys(covers, table);
+  useSeatKeys(dealt, row);
+  useFlight(start, useMemo(() => [...table.taken, ...row.taken], [table.taken, row.taken]), verdicts);
 
-  for (const game of table.places) if (game) coversSeen.set(game.id, game.coverImageId);
-  const pick = (game: GameCard) => (event: MouseEvent) => {
-    if (event.detail !== 0) goesOn.current = null;
-    sayOf(game, question);
-  };
+  see([...table.places, ...row.places].flatMap((game) => game ?? []));
+  see(next?.deal?.loved ?? []);
   /** Whoever names a game that already has this word wants it to stay so. */
   const name = (game: Sayable) => {
     coversSeen.set(game.id, game.coverImageId ?? null);
     if (verdicts.get(game.id) !== question) sayOf(game, question);
   };
-  const others = () => {
-    goesOn.current = null;
-    setTable((before) => dealAnew(before, known));
-  };
 
-  const loved = form.games.filter(({ verdict }) => verdict === "loved");
   return (
-    <div className="taste-start">
+    <div className="taste-start" ref={start}>
       <header className="start-head">
         <h1 className="headline" key={question}>
           {QUESTIONS[question]}
@@ -135,17 +121,18 @@ export function Start({ first, onward, onDone }: StartProps) {
           ))}
         </fieldset>
         <FindGame onPick={name} />
-        <button type="button" className="pill others" onClick={others} data-stop="">
+        <button type="button" className="pill others" onClick={() => setTable((before) => dealAnew(before, known, inRow))} data-stop="">
           <Icon name="again" />
           <span>Other games</span>
         </button>
       </div>
-      <ul ref={list} className="table" aria-label="Games to say something about" data-stamp={question}>
-        {Array.from({ length: seats }, (_, at) => {
+      <AtOnce list={dealt} loved={loved} covers={coversSeen} row={row} seats={seats.row} onFree={deal} onward={onward} onDone={onDone} />
+      <ul ref={covers} className="table" aria-label="Games to say something about" data-stamp={question}>
+        {Array.from({ length: seats.table }, (_, at) => {
           const game = table.places[at];
           return game ? (
             <li key={game.id} className="brick" data-game={game.id} data-size={1} style={coverArt(game.coverImageId)}>
-              <button type="button" className="tile" onClick={pick(game)} aria-label={`${SAYS[question].text}: ${game.name}`}>
+              <button type="button" className="tile" onClick={() => sayOf(game, question)} aria-label={`${SAYS[question].text}: ${game.name}`}>
                 <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 31vw, (max-width: 1099px) 24vw, 180px" first />
                 <span className="caption">
                   <span className="caption-words">
@@ -167,127 +154,6 @@ export function Start({ first, onward, onDone }: StartProps) {
           The next games didn’t arrive. <button type="button" className="link" onClick={answer.again}>Try again</button>
         </p>
       )}
-      <Dock ref={dock} loved={loved.map(({ id }) => id)} no={form.games.some(({ verdict }) => verdict === "no")} portrait={portrait ?? null} canUndo={canUndo} onNo={() => setQuestion("no")} onward={onward} onDone={onDone} />
     </div>
   );
-}
-
-interface DockProps {
-  ref: Ref<HTMLDivElement>;
-  loved: number[];
-  /** They have already said that something wasn't for them. */
-  no: boolean;
-  portrait: Portrait | null;
-  canUndo: boolean;
-  onNo: () => void;
-  onward: string;
-  onDone: () => void;
-}
-
-/** So many covers of loved games lie on the dock. */
-const ON_THE_DOCK = 5;
-const COUNTS = ["No", "One", "Two", "Three", "Four", "Five"];
-
-/** What it has understood so far, always in sight and right where the thumb is. */
-function Dock({ ref, loved, no, portrait, canUndo, onNo, onward, onDone }: DockProps) {
-  const missing = ENOUGH_LOVED - loved.length;
-  for (const { id, coverImageId } of [...(portrait?.kinds.flatMap(({ games }) => games) ?? []), ...(portrait?.alone ?? [])]) coversSeen.set(id, coverImageId);
-  const says = portrait ? togetherText(portrait) : null;
-  return (
-    <div className="dock" ref={ref} data-ready={missing <= 0 || undefined}>
-      <span className="dock-covers" data-count={loved.length} aria-hidden="true">
-        {Array.from({ length: Math.max(ENOUGH_LOVED, Math.min(ON_THE_DOCK, loved.length)) }, (_, at) => {
-          const id = loved.slice(-ON_THE_DOCK)[at];
-          const cover = id === undefined ? null : coversSeen.get(id);
-          return <span key={id ?? `free ${at}`}>{cover && <SmallCover imageId={cover} />}</span>;
-        })}
-        {loved.length > 0 && <Pixels key={loved.length} effect="love" />}
-      </span>
-      <output className="dock-says">
-        {missing > 0 ? (
-          <span key={missing}>
-            <b>{loved.length === 0 ? `${COUNTS[ENOUGH_LOVED]} games you loved` : `${COUNTS[missing]} more`}</b> and GoodPlay finds games for you.
-          </span>
-        ) : (
-          <span key={says ?? "more"}>
-            {says ? (
-              <>
-                You seem to go for <b>{says}</b>.
-              </>
-            ) : (
-              <b>{loved.length} games you loved</b>
-            )}{" "}
-            {!no && loved.length > ENOUGH_LOVED && (
-              <button type="button" className="link" onClick={onNo}>
-                What wasn’t for you?
-              </button>
-            )}
-          </span>
-        )}
-      </output>
-      {canUndo && (
-        <button type="button" className="dock-undo" onClick={undo} aria-label="Undo" data-stop="">
-          <Icon name="undo" />
-        </button>
-      )}
-      <button type="button" className="button dock-go" disabled={missing > 0} onClick={onDone} data-stop="">
-        {onward}
-      </button>
-    </div>
-  );
-}
-
-const [FLIES, FALLS] = [440, 260];
-
-/**
- * Covers leave the table in the way that fits what was said: one that somebody
- * loved or wants flies to the others at the lower edge, all others drop.
- */
-function useFlight(list: RefObject<HTMLUListElement | null>, dock: RefObject<HTMLDivElement | null>) {
-  const seen = useRef(new Map<string, DOMRect>());
-  /** The games that have left already. */
-  const flown = useRef<Set<number> | null>(null);
-  useEffect(() => {
-    // Where each cover lies is noted right before anything can change it.
-    const note = () => {
-      seen.current = new Map([...(list.current?.querySelectorAll<HTMLElement>(".brick") ?? [])].map((brick) => [brick.dataset.game!, brick.querySelector(".cover")!.getBoundingClientRect()]));
-    };
-    addEventListener("pointerdown", note, true);
-    addEventListener("keydown", note, true);
-    return () => {
-      removeEventListener("pointerdown", note, true);
-      removeEventListener("keydown", note, true);
-    };
-  }, [list]);
-
-  return useCallback(
-    (table: Table, verdicts: ReadonlyMap<number, Verdict>) => {
-      const before = flown.current;
-      flown.current = new Set(table.taken.map(({ game }) => game.id));
-      if (!before || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      for (const { game } of table.taken) {
-        const verdict = verdicts.get(game.id);
-        const from = seen.current.get(String(game.id));
-        if (!verdict || before.has(game.id) || !from || !game.coverImageId) continue;
-        fly(coverAddress(game.coverImageId), from, verdict, dock.current?.querySelector(".dock-covers")?.getBoundingClientRect());
-      }
-    },
-    [dock],
-  );
-}
-
-function fly(picture: string, from: DOMRect, verdict: Verdict, to: DOMRect | undefined) {
-  const cover = document.createElement("div");
-  cover.className = "flying";
-  cover.setAttribute("aria-hidden", "true");
-  Object.assign(cover.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, backgroundImage: `url(${picture})` });
-  document.body.append(cover);
-  const kept = verdict === "loved" && to;
-  const way = kept
-    ? [{ transform: "none" }, { transform: `translate(${to.left + to.width / 2 - from.left - from.width / 2}px, ${to.top + to.height / 2 - from.top - from.height / 2}px) scale(${to.height / from.height}) rotate(-4deg)`, opacity: 0.9 }]
-    : verdict === "want"
-      ? [{ transform: "none" }, { transform: "translateY(-26px) scale(0.96)", opacity: 0 }]
-      : [{ transform: "none" }, { transform: `translateY(56px) rotate(${verdict === "no" ? 9 : 0}deg) scale(0.94)`, opacity: 0 }];
-  const done = () => cover.remove();
-  cover.animate(way, { duration: kept ? FLIES : FALLS, easing: kept ? EASE_IN_OUT : EASE_OUT, fill: "forwards" }).finished.then(done, done);
 }

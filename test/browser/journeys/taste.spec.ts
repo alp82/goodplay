@@ -1,6 +1,9 @@
-import { covers, expect, journey, type Page, open, shows, still, test } from "../support/test.ts";
+import { covers, expect, holdBack, journey, type Page, open, shows, still, test } from "../support/test.ts";
 
 const table = (page: Page) => page.getByRole("list", { name: "Games to say something about" });
+const forThem = (page: Page) => page.getByRole("list", { name: "Games for you" }).locator(".brick");
+const inRow = (page: Page) => forThem(page).evaluateAll((all) => all.map((brick) => (brick as HTMLElement).dataset.game!));
+const words = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.taste") ?? '{"games":[]}') as { games: { id: number; verdict: string }[] }).games.map(({ id, verdict }) => [String(id), verdict]));
 const note = (page: Page) => page.locator(".taste-note output");
 const taste = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.taste") ?? '{"games":[]}') as { games: { verdict: string }[] }).games.map(({ verdict }) => verdict));
 
@@ -52,6 +55,138 @@ journey("the start goes on to somebody's own wall, and hangs anew when they say 
   await expect(anew).toBeVisible();
   await anew.click();
   await expect(covers(page).and(page.locator(`[data-game="${gone}"]`))).toHaveCount(0);
+});
+
+/** Points at a game in the row and presses one of its four buttons. */
+async function answerInRow(page: Page, at: number, button: string): Promise<string> {
+  const cover = forThem(page).nth(at);
+  const game = (await cover.getAttribute("data-game"))!;
+  await page.mouse.move(0, 0);
+  await cover.hover();
+  const { x, y, width, height } = (await cover.getByRole("button", { name: button }).boundingBox())!;
+  // `click()` waits until the button is still, and pushes the page to try again. Then the mouse is on another cover.
+  await page.mouse.click(x + width / 2, y + height / 2);
+  await expect(forThem(page).and(page.locator(`[data-game="${game}"]`))).toHaveCount(0);
+  return game;
+}
+
+journey("the games for somebody are there with the third loved one, are answered like any other, and come back", ["for-you", "game"], async ({ page }) => {
+  await open(page, "/for-you");
+  await expect(forThem(page)).toHaveCount(0);
+  await love(page, 3);
+  await expect(forThem(page)).toHaveCount(6);
+  await still(page);
+
+  const before = await inRow(page);
+  const gone = await answerInRow(page, 2, "Not for me");
+  expect(gone).toBe(before[2]);
+  // The next one is on its place, and nothing has moved away under the mouse.
+  await expect(forThem(page)).toHaveCount(6);
+  expect(await words(page)).toContainEqual([gone, "no"]);
+  await still(page);
+  await page.getByRole("button", { name: "Undo: Not for me" }).click();
+  await expect(forThem(page).nth(2)).toHaveAttribute("data-game", gone);
+  expect(await words(page)).toHaveLength(3);
+  // The games that fit by now arrive, and the one that came back stays.
+  await still(page);
+  await expect(forThem(page).nth(2)).toHaveAttribute("data-game", gone);
+
+  await page.keyboard.press("Tab");
+  await forThem(page).nth(1).locator(".tile").focus();
+  const loved = (await inRow(page))[1]!;
+  await page.keyboard.press("1");
+  await expect.poll(() => words(page)).toContainEqual([loved, "loved"]);
+  // The keyboard goes on with the next one on the same place.
+  await expect(forThem(page).nth(1).locator(".tile")).toBeFocused();
+  await page.keyboard.press("Control+z");
+  await expect(forThem(page).nth(1)).toHaveAttribute("data-game", loved);
+
+  await still(page);
+  const name = (await forThem(page).nth(0).locator(".game-name").getAttribute("title"))!;
+  const row = await inRow(page);
+  await forThem(page).nth(0).getByRole("link").click();
+  await shows(page, name);
+  await page.goBack();
+  await shows(page, "What have you loved?");
+  expect(await inRow(page), "The row is as they left it").toEqual(row);
+});
+
+journey("taking back the third loved game empties the row again", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  await love(page, 3);
+  await expect(forThem(page)).toHaveCount(6);
+  await page.keyboard.press("Control+z");
+  await expect(forThem(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Games for you" })).toBeDisabled();
+});
+
+journey("quick answers in a row have the next game at once, and only the last deal comes", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  await love(page, 3);
+  await expect(forThem(page)).toHaveCount(6);
+  await still(page);
+  const letGo = await holdBack(page, /\/taste\/ask/);
+  // Three answers, and the server hasn't said a word yet.
+  const answered = [await answerInRow(page, 0, "Loved it"), await answerInRow(page, 1, "Not for me"), await answerInRow(page, 1, "Want to play")];
+  await expect(forThem(page)).toHaveCount(6);
+  await letGo();
+  await still(page);
+  expect(await words(page)).toHaveLength(6);
+  const row = await inRow(page);
+  for (const game of answered) expect(row).not.toContain(game);
+  expect(new Set(row).size).toBe(6);
+  const onTable = await table(page).locator(".brick").evaluateAll((all) => all.map((brick) => (brick as HTMLElement).dataset.game!));
+  expect(row.filter((game) => onTable.includes(game)), "No game lies on the page twice").toEqual([]);
+});
+
+journey("an answer that was asked for before the last press is never dealt", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  await love(page, 3);
+  await expect(forThem(page)).toHaveCount(6);
+  await still(page);
+  // The first answer is slow, and brings games that nobody else would deal.
+  const slow = Promise.withResolvers<undefined>();
+  let asked = 0;
+  await page.route(/\/taste\/ask/, async (route) => {
+    asked += 1;
+    if (asked > 1) return route.continue();
+    await slow.promise;
+    const games = [901, 902, 903, 904, 905, 906].map((id) => ({ id, name: `Old ${id}`, slug: "old", coverImageId: null }));
+    await route.fulfill({ json: { games, portrait: null, deal: { games, loved: [] } } }).catch(() => {});
+  });
+  await answerInRow(page, 0, "Loved it");
+  await answerInRow(page, 3, "It was fine");
+  await expect.poll(() => asked).toBe(2);
+  slow.resolve(undefined);
+  await still(page);
+  expect((await inRow(page)).filter((game) => Number(game) > 900)).toEqual([]);
+});
+
+journey("whatever somebody says on the table shows beside the way back", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  await page.getByRole("button", { name: "Not for me", exact: true }).click();
+  const cover = table(page).getByRole("button", { name: /^Not for me: / }).first();
+  const label = (await cover.getAttribute("aria-label"))!.replace("Not for me: ", "");
+  await cover.click();
+  const back = page.getByRole("button", { name: `Undo: Not for me, ${label}` });
+  await expect(back.locator("img")).toBeVisible();
+  await back.click();
+  await expect(table(page).getByRole("button", { name: `Not for me: ${label}` })).toBeVisible();
+  expect(await taste(page)).toEqual([]);
+});
+
+journey("whoever wants to say more finds their games dealt already", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  await love(page, 3);
+  await page.getByRole("button", { name: "Games for you" }).click();
+  await shows(page, "Games for you");
+  await page.getByRole("navigation", { name: "What to show" }).getByRole("link", { name: /Your games/ }).click();
+  await still(page);
+  const letGo = await holdBack(page, /\/taste\//);
+  await page.getByRole("button", { name: "Rate more games" }).click();
+  await shows(page, "What have you loved?");
+  await expect(forThem(page)).toHaveCount(6);
+  await letGo();
 });
 
 journey("the numbers 1 to 4 say it on any cover, and Ctrl+Z takes it back", ["start"], async ({ page }) => {
@@ -123,6 +258,24 @@ test.describe("with a finger", () => {
     await expect(sheet).toBeHidden();
     await expect(cover.locator(".say-corner")).toHaveAttribute("data-verdict", "loved");
   });
+  journey("a thumb answers a game in the row with the same sheet", ["for-you"], async ({ page }) => {
+    await open(page, "/for-you");
+    for (const count of [1, 2, 3]) {
+      await table(page).getByRole("button", { name: /^Loved it: / }).first().tap();
+      await expect.poll(() => taste(page)).toHaveLength(count);
+      await still(page);
+    }
+    await expect(forThem(page)).toHaveCount(6);
+    const [first] = await inRow(page);
+    await forThem(page).first().locator(".say-corner").tap();
+    await page.locator("dialog.say-sheet").getByRole("button", { name: /^Want to play/ }).tap();
+    await expect.poll(() => words(page)).toContainEqual([first, "want"]);
+    await expect(forThem(page)).toHaveCount(6);
+    await still(page);
+    expect(await inRow(page)).not.toContain(first);
+    await page.getByRole("button", { name: "Undo: Want to play" }).tap();
+    await expect(forThem(page).first()).toHaveAttribute("data-game", first!);
+  });
   journey("a finger picks three games and gets its own wall", ["for-you"], async ({ page }) => {
     await open(page, "/for-you");
     for (const said of [1, 2, 3]) {
@@ -134,4 +287,24 @@ test.describe("with a finger", () => {
     await shows(page, "Games for you");
     await expect(covers(page).first()).toBeVisible();
   });
+});
+
+journey("the keyboard keeps its cover when something changes below a mouse that lies still", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  await love(page, 3);
+  await expect(forThem(page)).toHaveCount(6);
+  await still(page);
+  // The mouse lies on the fourth game, and the keyboard is on the first one.
+  await forThem(page).nth(3).hover();
+  await still(page);
+  await page.keyboard.press("Tab");
+  await forThem(page).nth(0).locator(".tile").focus();
+  const [first] = await inRow(page);
+  await forThem(page).nth(3).evaluate((brick) => {
+    // What a browser tells the page then: the mouse is over something new, and hasn't moved.
+    for (const what of ["pointermove", "pointerover"]) brick.querySelector(".tile")!.dispatchEvent(new PointerEvent(what, { bubbles: true, pointerType: "mouse", clientX: 400, clientY: 300 }));
+  });
+  await expect(forThem(page).nth(0).locator(".say-strip")).toBeVisible();
+  await page.keyboard.press("2");
+  await expect.poll(() => words(page)).toContainEqual([first, "fine"]);
 });

@@ -4,4 +4,4 @@ import { keep } from "../calculating/kept.ts";
 import { FIRST_GAMES } from "../components/taste/start";
 
 /** The first table, for somebody who hasn't said anything yet. */
-export const firstTable = keep(async () => (await calculateForPage("ask", { form: EMPTY_FORM, table: [], passed: [], count: FIRST_GAMES }, { isForAll: true })).games);
+export const firstTable = keep(async () => (await calculateForPage("ask", { form: EMPTY_FORM, table: [], passed: [], count: FIRST_GAMES, deal: null }, { isForAll: true })).games);

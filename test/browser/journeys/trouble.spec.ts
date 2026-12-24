@@ -101,9 +101,9 @@ for (const [how, why] of [["full", "QuotaExceededError"], ["blocked", "SecurityE
     }, { isBlocked: how === "blocked", name: why });
     await open(page, "/for-you");
     const table = page.getByRole("list", { name: "Games to say something about" });
-    for (const missing of [/Two more/, /One more/, /You seem to go for|3 games you loved/]) {
+    for (const loved of [1, 2, 3]) {
       await table.getByRole("button", { name: /^Loved it: / }).first().click();
-      await expect(page.locator(".dock-says")).toHaveText(missing);
+      await expect(page.locator(".slots img")).toHaveCount(loved);
       await still(page);
     }
     await expect(page.locator(".taste-note output")).toContainText("Gone when you close this page");
@@ -137,9 +137,9 @@ journey("a cover that doesn't come leaves the initials, and comes later by itsel
   await expect(table.locator(".cover-missing").first()).toBeVisible();
   await expect(table.locator(".cover img")).toHaveCount(0);
   await expect(table.locator(".cover img").first()).toHaveJSProperty("complete", true, { timeout: 15_000 });
-  // The small one on the dock comes from where the large one was found.
+  // The small one among the loved games comes from where the large one was found.
   await table.locator(".tile:has(.cover img)").first().click();
-  await expect(page.locator(".dock-covers img")).toHaveAttribute("src", /again=1/);
+  await expect(page.locator(".slots img")).toHaveAttribute("src", /again=1/);
 });
 
 journey("a small cover that never arrives keeps its place without a torn picture", ["for-you"], async ({ page, trouble }) => {

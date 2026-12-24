@@ -2,7 +2,7 @@ import type { Database } from "../../core/db/client.ts";
 import type { TasteForm } from "../../core/taste/verdicts.ts";
 import { askByFeel, type FeelAnswer } from "../feel/ideas.server.ts";
 import type { Among, Mix } from "../feel/query.ts";
-import { describeTaste, gamesFor, gamesToAsk, matchFor, ownFit } from "../taste/answers.server.ts";
+import { gamesFor, gamesToAsk, matchFor, ownFit } from "../taste/answers.server.ts";
 
 /** Which games to ask about: those on the table stay there, and those that were passed over don't come back. */
 interface Asking {
@@ -10,6 +10,7 @@ interface Asking {
   table: number[];
   passed: number[];
   count: number;
+  deal: number | null;
 }
 
 interface Search {
@@ -24,10 +25,7 @@ interface Search {
  */
 export const QUESTIONS = {
   games: (sql: Database, { form, among, kind }: { form: TasteForm; among: Among; kind: number | null }, signal?: AbortSignal) => gamesFor(sql, form, { among, kind, signal }),
-  ask: async (sql: Database, { form, ...asking }: Asking, signal?: AbortSignal) => {
-    const games = await gamesToAsk(sql, form, asking, signal);
-    return { games, portrait: await describeTaste(sql, form, signal) };
-  },
+  ask: (sql: Database, { form, ...asking }: Asking, signal?: AbortSignal) => gamesToAsk(sql, form, asking, signal),
   match: (sql: Database, { form, id }: { form: TasteForm; id: number }, signal?: AbortSignal) => matchFor(sql, form, id, signal),
   /** The wall of a search. */
   feel: (sql: Database, { mix, page }: Search) => askByFeel(sql, mix, page),

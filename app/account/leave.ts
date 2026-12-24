@@ -1,5 +1,5 @@
-import { clearTable } from "../components/taste/start";
 import { forgetAnswers } from "../taste/ask.ts";
+import { leaveTable } from "../taste/left-table.ts";
 import { ownList } from "../taste/store.ts";
 import { forgetInvited } from "./invited.ts";
 import { sync } from "./keep.ts";
@@ -26,7 +26,7 @@ export async function leaveHere(how: Leaving, account: string): Promise<string |
   }
   ownList.leave(how);
   forgetAnswers();
-  clearTable();
+  leaveTable(null);
   forgetInvited();
   if (how === "delete") forgetWay();
   return null;

@@ -328,6 +328,18 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `BEST_KNOWN` | 450 | Somebody can only judge a game they know | taste |
 | `AT_FIRST` | 100, 4 | The first table has only what nearly everybody has heard of | taste |
 
+### `app/taste/table.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `STAYS` | 1 | A game that has just filled a place is the next best one, and would leave again with the answer. With more, the best new ones wouldn't show | taste-words |
+
+### `app/components/taste/start.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `DEALT` | 16 | Six are shown. Ten quick answers find the next game without a pause | eye |
+
 ### `app/routes/for-you.tsx`
 
 | Name | Value | Why | Held by |
@@ -340,6 +352,7 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `MOST_BYTES` | 400_000 | A form with thousands of games is smaller | taste-pages |
+| `MOST_DEALT` | 24 | More than a row and what waits behind it | taste-pages |
 
 ### `app/calculating/ask.server.ts`
 

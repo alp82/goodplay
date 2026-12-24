@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import type { GameCard } from "../core/catalog/search.ts";
-import type { Portrait, SmallGame, Why } from "../app/taste/answers.server.ts";
-import { dealAnew, EMPTY_TABLE, isSame, settle, type Table, tableOf } from "../app/taste/table.ts";
-import { butText, moreLovedText, tasteName, togetherText, whyText } from "../app/taste/words.ts";
+import type { SmallGame, Why } from "../app/taste/answers.server.ts";
+import { dealAnew, dealBest, EMPTY_TABLE, isSame, settle, type Table, tableOf } from "../app/taste/table.ts";
+import { butText, moreLovedText, tasteName, whyText } from "../app/taste/words.ts";
 
 const game = (name: string): SmallGame => ({ id: name.length, name, slug: name.toLowerCase(), coverImageId: null });
 const why = (more: Partial<Why>): Why => ({ like: [], shared: [], but: [], ...more });
@@ -44,26 +44,6 @@ describe("what may not please", () => {
 });
 
 describe("a taste in words", () => {
-  const portrait = (...kinds: string[][]): Portrait => ({
-    kinds: kinds.map((texts) => ({ words: texts.map((text) => ({ key: text, text: text.replace("not ", ""), out: text.startsWith("not ") })), games: [], loved: 3 })), against: [], alone: [], loved: 5,
-  });
-
-  test("says two loves one after the other", () => {
-    expect(togetherText(portrait(["coziness", "gathering", "farming"], ["fear", "loneliness", "a hunter after you"]))).toBe("coziness and gathering, but also fear and loneliness");
-  });
-
-  test("has more words for a single love", () => {
-    expect(togetherText(portrait(["runs", "triumph", "jumping", "pressure"]))).toBe("runs, triumph, and jumping");
-  });
-
-  test("says nothing when the games have little in common", () => {
-    expect(togetherText(portrait([]))).toBeNull();
-  });
-
-  test("leaves out a word that they took out", () => {
-    expect(togetherText(portrait(["not fear", "sneaking", "loneliness"]))).toBe("sneaking and loneliness");
-  });
-
   test("is named after the word that says the most", () => {
     expect(tasteName("a hero with a personality")).toBe("A hero with a personality");
     expect(tasteName("“one more go”")).toBe("One more go");
@@ -117,9 +97,52 @@ describe("the table of covers at the start", () => {
     expect(next.passed).toEqual([1, 2, 3]);
   });
 
+  test("deals nothing that lies elsewhere on the page", () => {
+    expect(lies(settle(table, known(2), 3, known(4)))).toEqual([1, 5, 3]);
+    expect(lies(dealAnew(table, known(), known(5)))).toEqual([4, 6, null]);
+  });
+
   test("knows when nothing has to be drawn again", () => {
     expect(isSame(table, settle(table, known(), 3))).toBe(true);
     expect(isSame(table, settle(table, known(1), 3))).toBe(false);
     expect(isSame(EMPTY_TABLE, tableOf([], 0))).toBe(true);
+  });
+});
+
+describe("the row of games for somebody", () => {
+  const cards = (...ids: number[]) => ids.map((id) => ({ id }) as GameCard);
+  const lies = ({ places }: Table) => places.map((card) => card?.id ?? null);
+  const none = new Set<number>();
+  const now = { known: none, seats: 3, elsewhere: none, held: none };
+  const row = dealBest(EMPTY_TABLE, cards(1, 2, 3, 4, 5, 6, 7), now);
+
+  test("begins with the best ones", () => {
+    expect(lies(row)).toEqual([1, 2, 3]);
+  });
+
+  test("lets those that still fit keep their places, and the best new ones take the others", () => {
+    expect(lies(dealBest(row, cards(8, 3, 9, 1, 10), now))).toEqual([1, 8, 3]);
+  });
+
+  test("changes nothing under a hand", () => {
+    expect(lies(dealBest(row, cards(8, 9, 10, 11, 12), { ...now, held: new Set([2]) }))).toEqual([8, 2, 9]);
+  });
+
+  test("has the next one at once when a game was answered, also a few times before the new ones are known", () => {
+    const quick = [1, 4, 2].reduce((before, _, at, all) => settle(before, new Set(all.slice(0, at + 1)), 3), row);
+    expect(lies(quick)).toEqual([5, 6, 3]);
+    expect(lies(dealBest(quick, cards(1, 2, 4, 8, 6, 9), { ...now, known: new Set([1, 4, 2]) }))).toEqual([8, 6, 9]);
+  });
+
+  test("keeps the game that came back when an answer was taken back, whatever fits best by now", () => {
+    const back = settle(settle(row, new Set([2]), 3), none, 3);
+    expect(lies(back)).toEqual([1, 2, 3]);
+    expect(lies(dealBest(back, cards(8, 9, 10, 11, 12), now))).toEqual([8, 2, 9]);
+    // With the next answer it is a game like the others again.
+    expect(lies(dealBest(settle(back, new Set([1]), 3), cards(8, 9, 10, 11, 12), { ...now, known: new Set([1]) }))).toEqual([8, 9, 10]);
+  });
+
+  test("shows no game that lies on the table", () => {
+    expect(lies(dealBest(EMPTY_TABLE, cards(1, 2, 3, 4), { ...now, elsewhere: new Set([1, 3]) }))).toEqual([2, 4, null]);
   });
 });

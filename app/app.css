@@ -416,8 +416,6 @@ section {
   min-height: clamp(308px, 40px + 19.6vw, 460px);
   overflow: clip;
   view-timeline: --page-end;
-  /* Otherwise it ends too early where the page keeps room for the dock (scroll-padding). */
-  view-timeline-inset: 0px;
 }
 .two-lights {
   /* It is darker where the words are, and they are at the two ends of what is widest on a page. */

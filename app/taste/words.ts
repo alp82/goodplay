@@ -1,6 +1,6 @@
 import type { Level } from "../../core/taste/match.ts";
 import type { Verdict } from "../../core/taste/verdicts.ts";
-import type { Portrait, Why } from "./answers.server.ts";
+import type { Why } from "./answers.server.ts";
 
 /** What somebody can say about a game, in the order of the keys 1 to 4. */
 export const SAYS: Record<Verdict, { text: string; icon: "heart" | "check" | "close" | "bookmark" }> = {
@@ -28,15 +28,6 @@ export function whyText({ like, shared, but }: Why, short = false): string {
   const all = [...shared.slice(0, short ? 1 : undefined), ...(games ? [`like ${games}`] : [])].join(", ");
   const first = capital(all);
   return short ? first : [first, but[0] && `But ${but[0].word}`].filter(Boolean).join(". ");
-}
-
-/** "fear and secrets, but also coziness and one day at a time": what it has understood so far, in one breath. */
-export function togetherText({ kinds }: Portrait): string | null {
-  const said = kinds.flatMap(({ words }) => {
-    const some = words.filter(({ out }) => !out).slice(0, kinds.length > 1 ? 2 : 3);
-    return some.length > 0 ? [and.format(some.map(({ text }) => text))] : [];
-  });
-  return said.length > 0 ? said.slice(0, 2).join(", but also ") : null;
 }
 
 /** "One more game you loved": how many are missing before anything can be said. */

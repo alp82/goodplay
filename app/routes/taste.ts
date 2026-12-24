@@ -13,7 +13,7 @@ import type { Route } from "./+types/taste";
 
 /** A form with thousands of games is smaller than this. */
 const MOST_BYTES = 400_000;
-const [MOST_ON_THE_TABLE, MOST_PASSED] = [24, 400];
+const [MOST_ON_THE_TABLE, MOST_PASSED, MOST_DEALT] = [24, 400, 24];
 
 type Body = Record<string, unknown>;
 
@@ -52,10 +52,8 @@ const ANSWERS = {
   /** The portrait and the games for them. */
   games: (form: TasteForm, { search, kind }: Body, visitor: Visitor) => calculate("games", { form, among: readAmong(searchIn(search)), kind: typeof kind === "number" ? kind : null }, visitor),
   /** Which games to ask about next, and what is known so far. */
-  ask: (form: TasteForm, { table, passed, count }: Body, visitor: Visitor) => {
-    const games = Math.min(MOST_ON_THE_TABLE, Math.max(0, Math.round(Number(count) || 0)));
-    return calculate("ask", { form, table: ids(table, MOST_ON_THE_TABLE), passed: ids(passed, MOST_PASSED), count: games }, visitor);
-  },
+  ask: (form: TasteForm, { table, passed, count, deal }: Body, visitor: Visitor) =>
+    calculate("ask", { form, table: ids(table, MOST_ON_THE_TABLE), passed: ids(passed, MOST_PASSED), count: upTo(MOST_ON_THE_TABLE, count), deal: deal === undefined ? null : upTo(MOST_DEALT, deal) }, visitor),
   /** How well one game fits. */
   match: (form: TasteForm, { id }: Body, visitor: Visitor) => calculate("match", { form, id: ids([id], 1)[0] ?? 0 }, visitor),
   /** The games of a list, to show them. */
@@ -83,6 +81,8 @@ const refuse = (status: number) => new Response(null, { status, headers: status 
 const isRecord = (value: unknown): value is Body => typeof value === "object" && value !== null;
 
 const searchIn = (search: unknown) => new URLSearchParams(typeof search === "string" ? search : "");
+
+const upTo = (most: number, count: unknown) => Math.min(most, Math.max(0, Math.round(Number(count) || 0)));
 
 const ids = (from: unknown, most: number): number[] =>
   (Array.isArray(from) ? from : []).filter((id): id is number => Number.isInteger(id) && id > 0 && id < 1_000_000_000).slice(0, most);

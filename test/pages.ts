@@ -30,6 +30,16 @@ const everyGuess = async (page: Page) => {
   while ((await left.count()) > 0) await left.first().click();
 };
 
+/** The first three covers of the table, one after the other. */
+const loveThree = async (page: Page) => {
+  for (const loved of [1, 2, 3]) {
+    await page.getByRole("button", { name: /^Loved it: / }).first().click();
+    await page.getByText(`${loved} of 3 games you loved`).waitFor({ state: "attached" });
+  }
+  await page.locator(".dealt .brick").first().waitFor();
+  await page.mouse.move(0, 0);
+};
+
 /**
  * Every page of app/routes.ts by its file, with each way that it can look. The
  * tests open all of them: test/every-page.test.ts reads what the server sends,
@@ -73,6 +83,7 @@ export const PAGES: Record<string, Visit[]> = {
   ],
   "routes/for-you.tsx": [
     { address: "/for-you", shows: "What have you loved?" },
+    { address: "/for-you", shows: "What have you loved?", after: { what: "with games for them", does: loveThree } },
     { address: "/for-you", shows: "Games for you", knows: true },
     { address: "/for-you?show=rated", shows: "Your games", knows: true },
   ],

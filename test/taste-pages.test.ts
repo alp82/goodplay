@@ -196,6 +196,31 @@ describe("asking about games at the start", () => {
     expect(portrait.loved).toBe(5);
   });
 
+  test("brings the games for them along, and none that lies on the table", async () => {
+    type Answer = { games: unknown[]; portrait: null; deal: { games: { id: number }[]; loved: { id: number }[] } };
+    const { deal, portrait } = await answerTo<Answer>("ask", { form: somebody(), table: [], count: 2, deal: 5 });
+    expect(portrait).toBeNull();
+    expect(deal.games).toHaveLength(5);
+    const wall = (await answerTo<OwnWall>("games", { form: somebody() })).games.map(({ id }) => id);
+    expect(wall).toEqual(expect.arrayContaining(deal.games.map(({ id }) => id)));
+    const loved = somebody().games.filter(({ verdict }) => verdict === "loved").map(({ id }) => id);
+    expect(deal.loved.map(({ id }) => id)).toEqual(loved.slice(-3));
+    const [first] = deal.games;
+    expect((await answerTo<Answer>("ask", { form: somebody(), table: [first!.id], count: 2, deal: 5 })).deal.games.map(({ id }) => id)).not.toContain(first!.id);
+  });
+
+  test("has no games for whoever has loved too few, and never more than a row needs", async () => {
+    type Answer = { deal: { games: unknown[] } };
+    expect((await answerTo<Answer>("ask", { form: formOf({ loved: judged.slice(0, 2) }), count: 2, deal: 5 })).deal.games).toEqual([]);
+    expect((await answerTo<Answer>("ask", { form: somebody(), count: 2, deal: 100_000 })).deal.games.length).toBeLessThanOrEqual(24);
+  });
+
+  test("a page from before the row still gets what it reads", async () => {
+    const { portrait, deal } = await answerTo<{ portrait: { loved: number; kinds: unknown[] }; deal: null }>("ask", { form: somebody(), count: 2 });
+    expect(portrait.kinds.length).toBeGreaterThan(0);
+    expect(deal).toBeNull();
+  });
+
   test("never brings more than a table holds, whatever is asked for", async () => {
     expect((await answerTo<{ games: unknown[] }>("ask", { form: EMPTY_FORM, count: 100_000 })).games.length).toBeLessThanOrEqual(24);
     expect((await answerTo<{ games: unknown[] }>("ask", { form: EMPTY_FORM, count: "many", table: "all" })).games).toEqual([]);
@@ -204,7 +229,7 @@ describe("asking about games at the start", () => {
 
 describe("what somebody says about games is theirs", () => {
   const WHATS = ["games", "ask", "match", "cards", "named", "feel"];
-  const bodyFor = () => ({ form: { ...somebody(), traits: { "weather.storm": "for" } }, id: judged[9], games: judged.slice(0, 8), search: "?more=weather.storm&me=1", table: judged.slice(9, 11), count: 4, text: "Ashfall" });
+  const bodyFor = () => ({ form: { ...somebody(), traits: { "weather.storm": "for" } }, id: judged[9], games: judged.slice(0, 8), search: "?more=weather.storm&me=1", table: judged.slice(9, 11), count: 4, deal: 4, text: "Ashfall" });
 
   /** Every table with all that is in it, in one short text for each. */
   async function everything(): Promise<Record<string, string>> {

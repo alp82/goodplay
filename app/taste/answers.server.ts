@@ -10,7 +10,7 @@ import { againstOf, placesOf, type Strand, strandsOf } from "../../core/taste/st
 import { readTaste, rowsOf, type Taste } from "../../core/taste/taste.ts";
 import { ENOUGH_LOVED, type Leaning, type TasteForm } from "../../core/taste/verdicts.ts";
 import { type Place, strandOf, wallFor } from "../../core/taste/wall.ts";
-import type { Among } from "../feel/query.ts";
+import { type Among, ANY_GAME } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
 
 /**
@@ -72,11 +72,6 @@ const [MOST_ON_A_WALL, MOST_SHOWN_FOR_A_KIND] = [144, 24];
 /** So many games that fit hang for each that is a surprise. */
 const SURE_FOR_A_SURPRISE = 5;
 
-export async function describeTaste(sql: Database, form: TasteForm, signal?: AbortSignal): Promise<Portrait | null> {
-  const taste = await readTaste(sql, form, signal);
-  return taste && portraitOf(sql, taste, strandsOf(taste));
-}
-
 interface Wanted {
   among: Among;
   /** Keeps the wall to one kind of the games they love. */
@@ -89,12 +84,14 @@ export async function gamesFor(sql: Database, form: TasteForm, { among, kind, si
   const taste = await readTaste(sql, form, signal);
   if (!taste) return null;
   const strands = strandsOf(taste);
-  const allowed = await readAllowed(sql, taste.feel, { ...readCatalogQuery(new URLSearchParams()), ...among, page: 1, like: [], more: [], less: [], never: [] });
+  const allowed = await allowedIn(sql, taste, among);
   const only = kind === null ? undefined : strands[kind];
   const places = taste.loved.length < ENOUGH_LOVED ? [] : wallFor(taste, only ? [only] : strands, (row) => allowed.has(row) && (!only || strandOf(taste, strands, row) === kind)).slice(0, MOST_ON_A_WALL);
   const [portrait, games] = await Promise.all([portraitOf(sql, taste, strands), dress(sql, taste, places, { shown: (row) => allowed.get(row)!.id, signal })]);
   return { portrait, games, searched: allowed.size };
 }
+
+const allowedIn = (sql: Database, { feel }: Taste, among: Among) => readAllowed(sql, feel, { ...readCatalogQuery(new URLSearchParams()), ...among, page: 1, like: [], more: [], less: [], never: [] });
 
 /** The cards of these games and why each fits. Without those whose own page would say that it is probably not for them. */
 async function dress(sql: Database, taste: Taste, places: Place[], { shown, signal }: { shown: (row: number) => number; signal?: AbortSignal | undefined }): Promise<OwnGame[]> {
@@ -123,15 +120,54 @@ async function dress(sql: Database, taste: Taste, places: Place[], { shown, sign
   });
 }
 
-/** Which games to ask about next. */
-export async function gamesToAsk(sql: Database, form: TasteForm, { table, passed, count }: { table: number[]; passed: number[]; count: number }, signal?: AbortSignal): Promise<GameCard[]> {
+interface Asked {
+  /** Which games to ask about next. */
+  games: GameCard[];
+  /** Pages from before the row of games for somebody read this one. It is null for those that ask for a deal. */
+  portrait: Portrait | null;
+  deal: Deal | null;
+}
+
+/** What the start shows of somebody's taste while they are still at it. */
+export interface Deal {
+  /** What fits them best and doesn't lie on the table. Empty while too little is known. */
+  games: GameCard[];
+  /** The last games that they loved. */
+  loved: SmallGame[];
+}
+
+interface Asking {
+  table: number[];
+  passed: number[];
+  count: number;
+  /** So many games for them come along. Null asks for the portrait instead. */
+  deal: number | null;
+}
+
+/** Which games to ask about next, and what is known so far. */
+export async function gamesToAsk(sql: Database, form: TasteForm, { table, passed, count, deal }: Asking, signal?: AbortSignal): Promise<Asked> {
   const taste = await readTaste(sql, form, signal);
-  if (!taste) return [];
+  if (!taste) return { games: [], portrait: null, deal: null };
   const rows = await rowsOf(sql, taste.feel, [...table, ...passed]);
   const known = (ids: number[]) => ids.flatMap((id) => rows.get(id) ?? []);
   const next = askNext(taste, { table: known(table), passed: known(passed), count }).map((row) => taste.feel.prints.gameIds[row]!);
-  const cards = await readCards(sql, next);
-  return next.flatMap((id) => cards.get(id) ?? []);
+  if (deal === null) return { games: await cardsOf(sql, next), portrait: await portraitOf(sql, taste, strandsOf(taste)), deal: null };
+  const best = await bestFor(sql, taste, deal, new Set(known(table)));
+  const loved = form.games.filter(({ verdict }) => verdict === "loved").slice(-ENOUGH_LOVED).map(({ id }) => id);
+  const cards = await readCards(sql, [...new Set([...next, ...best, ...loved])]);
+  const those = (ids: number[]) => ids.flatMap((id) => cards.get(id) ?? []);
+  return { games: those(next), portrait: null, deal: { games: those(best), loved: loved.flatMap((id) => smallOf(cards.get(id))) } };
+}
+
+/** The first games of somebody's wall without its surprises, those that could go either way last. Working out why each fits would take longer than all the rest. */
+async function bestFor(sql: Database, taste: Taste, count: number, without: ReadonlySet<number>): Promise<number[]> {
+  if (taste.loved.length < ENOUGH_LOVED) return [];
+  const allowed = await allowedIn(sql, taste, ANY_GAME);
+  const best = wallFor(taste, strandsOf(taste), (row) => allowed.has(row) && !without.has(row), count * 2)
+    .map((place) => ({ ...place, level: levelOf(taste, place.row) }))
+    .filter(({ level, longShot }) => level !== "hardly" && !longShot);
+  const isSure = ({ level }: (typeof best)[number]) => level !== "open" && level !== "unknown";
+  return [...best.filter(isSure), ...best.filter((one) => !isSure(one))].slice(0, count).flatMap(({ row }) => allowed.get(row)?.id ?? []);
 }
 
 /** How well one game fits, for its own page. */

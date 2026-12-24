@@ -484,14 +484,6 @@ kbd {
   transition-duration: 180ms, 260ms, 0s;
   transition-delay: 0s;
 }
-/* The dock takes things back itself, and says how it goes on. Only what is about more than one game is said above it. */
-body:has(.dock) .taste-note {
-  bottom: 108px;
-}
-body:has(.dock) .taste-note:not([data-whole]) {
-  clip-path: inset(50%);
-  transition: none;
-}
 .note-says {
   display: flex;
   align-items: center;
@@ -536,13 +528,6 @@ body:has(.dock) .taste-note:not([data-whole]) {
 
 /* The start: covers on a table */
 
-html:has(.dock) {
-  scroll-padding-bottom: 110px;
-}
-/* It lies over the end of the page, so the end comes higher. */
-body:has(.dock) .site-footer {
-  padding-bottom: 130px;
-}
 /* The server doesn't know who comes. Somebody with games of their own must not see the start flash by. */
 .for-you[data-server][data-known] .taste-start {
   visibility: hidden;
@@ -663,6 +648,10 @@ body:has(.dock) .site-footer {
   --lines: 2;
   --line: 17px;
 }
+/* As high with one line as with two. Otherwise a new name moves the covers below it, right under a hand. */
+.table .caption {
+  min-height: 41px;
+}
 /* Here a tap on the cover itself says it. */
 .table .say-corner {
   display: none;
@@ -701,90 +690,6 @@ body:has(.dock) .site-footer {
 }
 .taste-failed {
   margin-top: 18px;
-}
-
-/* What it has understood so far, at the lower edge */
-
-.dock {
-  position: fixed;
-  z-index: 5;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  width: min(860px, 100vw - 2 * var(--gutter));
-  min-height: 76px;
-  padding: 10px 12px 10px 16px;
-  border-radius: 38px;
-  background: #3d3050;
-  box-shadow:
-    0 24px 60px -12px rgb(0 0 0 / 0.85),
-    inset 0 0 0 1px var(--edge);
-  transform: translateX(-50%);
-}
-.dock-covers {
-  position: relative;
-  flex: none;
-  display: flex;
-  padding-left: 14px;
-}
-.dock-covers > span:not(.pixels) {
-  width: 39px;
-  height: 52px;
-  margin-left: -14px;
-  border-radius: 7px;
-  overflow: hidden;
-  background: #4d3f63;
-  box-shadow: 0 0 0 2px #3d3050;
-  rotate: -3deg;
-}
-.dock-covers > span:not(.pixels):nth-child(even) {
-  rotate: 3deg;
-}
-.dock-covers .pixels-love {
-  --size: 3px;
-  --x: calc(100% - 20px);
-  /* When the cover has landed. */
-  --from: 400ms;
-}
-.dock-covers img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  /* It comes when the one from the table has landed. */
-  animation: appear 120ms ease 330ms backwards;
-}
-.dock-says {
-  flex: 1;
-  min-width: 0;
-  line-height: 1.35;
-  text-wrap: pretty;
-}
-.dock-says > span {
-  display: block;
-  animation: appear 220ms ease;
-}
-.dock-undo {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  border: 0;
-  border-radius: 23px;
-  background: none;
-  cursor: pointer;
-}
-.dock-go {
-  flex: none;
-  min-height: 52px;
-  border-radius: 26px;
-}
-.dock[data-ready] .dock-go {
-  background: var(--you);
-  color: var(--you-ink);
 }
 
 /* Somebody's own page. On a wide screen their tastes stand beside the wall, so that the games begin right at the top. */
@@ -1526,6 +1431,9 @@ fieldset {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px 9px;
   }
+  .table .caption {
+    min-height: 22px;
+  }
   .table .caption-words {
     width: 100%;
   }
@@ -1541,42 +1449,6 @@ fieldset {
   }
   [data-server] .table > :nth-child(n + 10) {
     display: none;
-  }
-  .dock {
-    gap: 10px;
-    width: calc(100vw - 16px);
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    padding: 8px 8px 8px 12px;
-    border-radius: 30px;
-    font-size: 0.875rem;
-  }
-  body:has(.dock) .taste-note {
-    bottom: calc(150px + env(safe-area-inset-bottom));
-  }
-  .dock-covers > span:not(.pixels) {
-    width: 30px;
-    height: 40px;
-    margin-left: -20px;
-  }
-  .dock-covers {
-    padding-left: 20px;
-  }
-  .dock {
-    flex-wrap: wrap;
-    min-height: 64px;
-  }
-  .dock-undo {
-    width: 40px;
-  }
-  /* The bar stays low as long as the button would do nothing, and the question about others stands above the covers. */
-  .dock:not([data-ready]) .dock-go,
-  .dock-says .link {
-    display: none;
-  }
-  .dock-go {
-    flex: 1 0 100%;
-    min-height: 48px;
-    border-radius: 24px;
   }
   .own {
     grid-template-columns: minmax(0, 1fr);
@@ -1723,9 +1595,6 @@ fieldset {
   .hang-anew,
   .hang-anew[data-shown] {
     transform: translate(-50%, 0);
-  }
-  .dock-covers img {
-    animation-delay: 0s;
   }
 }
 /* Three names beside each other on the narrowest phones. */
