@@ -92,6 +92,23 @@ test("programs are kept from what is endless or private, and led to the sitemap"
   for (const line of ["User-agent: *", "Disallow: /taste/", "Disallow: /feel?", "Disallow: /account", "Disallow: /pictures/", `Sitemap: ${HOME}/sitemap.xml`]) expect(text.split("\n")).toContain(line);
 });
 
+test("of the words by feel programs may ask for each and for its group, and never for what is mixed or searched", async () => {
+  vi.stubEnv("GOODPLAY_URL", HOME);
+  const rules = [...(await (await open("/robots.txt")).text()).matchAll(/^(Allow|Disallow): (.+)$/gm)].map(([, what, rule]) => ({
+    isAllowed: what === "Allow", long: rule!.length,
+    fits: new RegExp(`^${rule!.replace(/[.+?^{}()|[\]\\]/g, "\\$&").replaceAll("*", ".*")}`),
+  }));
+  // The longest rule counts, as in RFC 9309.
+  const may = (path: string) => rules.filter(({ fits }) => fits.test(path)).toSorted((one, other) => other.long - one.long || Number(other.isAllowed) - Number(one.isAllowed))[0]?.isAllowed ?? true;
+  const paths = [...(await (await open("/sitemap.xml")).text()).matchAll(/<loc>https:\/\/goodplay\.example([^<]*)<\/loc>/g)].map((match) => match[1]!.replaceAll("&amp;", "&"));
+  expect(paths.filter((path) => !may(path)), "The sitemap names only what programs may ask for").toEqual([]);
+  expect(["/feel", "/feel/farming", "/feel/words/feelings"].filter((path) => !may(path))).toEqual([]);
+  expect([
+    "/feel/farming/fishing", "/feel/farming/fishing/cooking", "/feel/suggest?q=a", "/feel/suggest", "/feel/games?at=1", "/feel/games", "/feel?more=make.farming",
+    "/feel/farming?side=critics", "/feel/farming?page=2", "/feel/farming.data", "/feel/words/feelings?page=2", "/feel/words/feelings.data",
+  ].filter(may)).toEqual([]);
+});
+
 test("a site that isn't public asks everybody to stay away", async () => {
   expect(await (await open("/robots.txt")).text()).toBe("User-agent: *\nDisallow: /\n");
   expect((await open("/sitemap.xml")).status).toBe(404);
