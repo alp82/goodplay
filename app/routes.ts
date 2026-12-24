@@ -29,5 +29,6 @@ export default [
   route("ready", "routes/ready.ts"),
   route("pictures/:size/:file", "routes/picture.ts"),
   route("planet/covers", "routes/planet-covers.ts"),
+  route("planet/words/:what/:of?", "routes/planet-words.ts"),
   route("planet/*", "routes/planet.ts"),
 ] satisfies RouteConfig;

@@ -60,6 +60,23 @@ export async function readFeel(sql: Database): Promise<Feel | null> {
   return own.feel;
 }
 
+/** Only the fingerprints, for whoever works with them once, in a thread of their own, and compares no games with each other. */
+export async function readPrints(sql: Database): Promise<Fingerprints | null> {
+  const version = await versionToUse(sql);
+  if (version === null) return null;
+  const rows = await sql<{ id: number }[]>`select game_id as id from fingerprints where version = ${version} order by game_id`;
+  const ids = rows.map(({ id }) => id);
+  return new Fingerprints(await readList(sql, version)).with(ids, readParts(sql, version, ids));
+}
+
+/** What changes when fingerprints do, as one short text. */
+export async function stampOfPrints(sql: Database): Promise<string | null> {
+  const version = await versionToUse(sql);
+  if (version === null) return null;
+  const [found] = await sql<{ games: number; last: string }[]>`select count(*)::int as games, coalesce(max(calculated_at)::text, '') as last from fingerprints where version = ${version}`;
+  return `${version} ${found!.games} ${found!.last}`;
+}
+
 /** The same without waiting. Right after the start there is nothing yet, and it begins to read. */
 export function feelSoFar(sql: Database): Feel | null {
   // Whoever can do without fingerprints can also do without the reason why there are none.

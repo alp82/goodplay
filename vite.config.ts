@@ -14,6 +14,6 @@ const workers: Plugin = {
 
 export default defineConfig({
   plugins: [reactRouter(), workers],
-  environments: { ssr: { build: { rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts" } } } } },
+  environments: { ssr: { build: { rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts", ordering: "app/word-planet/ordering.ts" } } } } },
   server: { host: "127.0.0.1", port: 15470, strictPort: true },
 });

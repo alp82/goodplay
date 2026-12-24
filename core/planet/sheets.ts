@@ -14,6 +14,7 @@ import { areWhole, cutApart, Singles } from "./singles.ts";
 import { hashOf, type Made, marbleOf, readRows, type Shown, singlesOf, type Wanted, Work } from "./work.ts";
 
 export type { Around };
+export { hashOf };
 
 const [MINUTE, DAY] = [60_000, 24 * 60 * 60_000];
 /** So often somebody looks whether games or covers have changed. */
