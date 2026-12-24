@@ -31,27 +31,34 @@ export class Many {
   /** How many numbers each of them takes. */
   readonly each: number;
   readonly most: number;
+  /** How many corners the thing has that is drawn for each of them. */
+  readonly corners: number;
   readonly #shape: WebGLVertexArrayObject;
+  /** The same without corners, for what draws points. */
+  readonly #bare: WebGLVertexArrayObject;
   readonly #buffer: WebGLBuffer;
   readonly #parts: number[];
   readonly #gl: WebGL2RenderingContext;
   count = 0;
 
-  constructor(gl: WebGL2RenderingContext, corners: WebGLBuffer, parts: number[], most: number) {
-    [this.#gl, this.#parts, this.most] = [gl, parts, most];
+  constructor(gl: WebGL2RenderingContext, { mesh, corners }: Mesh, parts: number[], most: number) {
+    [this.#gl, this.#parts, this.most, this.corners] = [gl, parts, most, corners];
     this.each = parts.reduce((sum, part) => sum + part, 0);
     this.data = new Float32Array(most * this.each);
-    [this.#shape, this.#buffer] = [gl.createVertexArray(), gl.createBuffer()];
-    gl.bindVertexArray(this.#shape);
-    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    [this.#shape, this.#bare, this.#buffer] = [gl.createVertexArray(), gl.createVertexArray(), gl.createBuffer()];
     gl.bindBuffer(gl.ARRAY_BUFFER, this.#buffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.STREAM_DRAW);
-    for (const k of parts.keys()) {
-      gl.enableVertexAttribArray(k + 1);
-      gl.vertexAttribDivisor(k + 1, 1);
+    for (const shape of [this.#shape, this.#bare]) {
+      gl.bindVertexArray(shape);
+      for (const k of parts.keys()) {
+        gl.enableVertexAttribArray(k + 1);
+        gl.vertexAttribDivisor(k + 1, 1);
+      }
     }
+    gl.bindVertexArray(this.#shape);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
   }
 
@@ -64,9 +71,9 @@ export class Many {
   }
 
   /** The next order draws them from this one on. */
-  ready(from: number): void {
+  ready(from: number, isBare = false): void {
     const gl = this.#gl;
-    gl.bindVertexArray(this.#shape);
+    gl.bindVertexArray(isBare ? this.#bare : this.#shape);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.#buffer);
     let own = 0;
     for (const [k, part] of this.#parts.entries()) {
@@ -76,10 +83,21 @@ export class Many {
   }
 }
 
+/** What is drawn for each of many things: its corners as one strip. */
+export interface Mesh {
+  mesh: WebGLBuffer;
+  corners: number;
+}
+export function plateOf(gl: WebGL2RenderingContext): Mesh {
+  const mesh = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, mesh);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  return { mesh, corners: 4 };
+}
 /** So many parts a cover has across and down where it has to bend. */
 const BENDS = 6;
 /** One cover as a strip that can bend. */
-export function meshOf(gl: WebGL2RenderingContext): { mesh: WebGLBuffer; corners: number } {
+export function meshOf(gl: WebGL2RenderingContext): Mesh {
   const own: number[] = [];
   const at = (k: number) => (k / BENDS) * 2 - 1;
   for (let row = 0; row < BENDS; row += 1) {

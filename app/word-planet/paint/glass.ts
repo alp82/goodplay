@@ -2,9 +2,10 @@ import { Covers, type Games } from "./covers.ts";
 import { type Batch, Drawing } from "./drawing.ts";
 import type { Letters } from "./letters.ts";
 import type { Ball, Color, CoverLook, Moon, ShapeLook, WordLook, World } from "./looks.ts";
+import type { Hiding, Seen } from "./veil/painter.ts";
 
 const WHITE: Color = [1, 1, 1];
-type Kind = "covers" | "words" | "shapes" | "tiles";
+type Kind = "covers" | "words" | "shapes" | "tiles" | "veils";
 
 /** Something with a program of its own, drawn where it was put. */
 export interface Pass {
@@ -32,6 +33,9 @@ export class Glass {
   readonly #games: Games;
   #batches: Batch[] = [];
   #ball: Ball | null = null;
+  /** The covers of a round world that hide something wait until all others are put, because what is on them flies over those. */
+  #later: { from: number; ball: Ball } | null = null;
+  #since = 16;
   #isLate = false;
   frame = 0;
   now = 0;
@@ -54,6 +58,11 @@ export class Glass {
     this.#drawing = new Drawing(gl, letters, ink, this.covers);
   }
 
+  /** Who says what the covers of a word that gives something away hide. */
+  set hiding(hiding: Hiding) {
+    this.#drawing.hiding = hiding;
+  }
+
   begin(now: number): void {
     const canvas = this.#canvas;
     this.ratio = Math.min(devicePixelRatio, 2);
@@ -63,7 +72,8 @@ export class Glass {
     this.#drawing.begin();
     this.#batches = [];
     this.frame += 1;
-    this.#isLate = now - this.now > 19;
+    this.#since = now - this.now;
+    this.#isLate = this.#since > 19;
     this.now = now;
     this.covers.begin(now);
     // Everything is used once before it is needed, because the first use is slow.
@@ -81,6 +91,7 @@ export class Glass {
 
   /** What `tile` puts from now on lies on this world. */
   ball(ball: Ball): void {
+    this.#flush();
     this.#ball = ball;
     const many = this.#drawing.many.tiles;
     this.#batches.push({ kind: "tiles", from: many.count, to: many.count, ball });
@@ -92,14 +103,17 @@ export class Glass {
   }
 
   moon(moon: Moon): void {
+    this.#flush();
     if (moon.alpha > 0.004 && moon.r > 1) this.#batches.push({ kind: "moon", moon });
   }
 
   world(world: World): void {
+    this.#flush();
     if (world.alpha > 0.004 && world.r > 1) this.#batches.push({ kind: "world", world });
   }
 
   add(pass: Pass): void {
+    this.#flush();
     this.#batches.push({ kind: "pass", pass });
   }
 
@@ -107,14 +121,26 @@ export class Glass {
   #room(kind: Kind) {
     const many = this.#drawing.many[kind];
     if (many.count >= many.most) return null;
+    if (this.#later && kind === "veils") return many;
+    if (kind !== "tiles") this.#flush();
     if (this.#batches.at(-1)?.kind !== kind) this.#batches.push({ kind, from: many.count, to: many.count, ball: kind === "tiles" ? this.#ball : null });
     return many;
   }
   #put(kind: Kind): void {
     const many = this.#drawing.many[kind];
     many.count += 1;
+    if (this.#later && kind === "veils") return;
     const last = this.#batches.at(-1)!;
     if ("to" in last) last.to = many.count;
+  }
+
+  #flush(): void {
+    const later = this.#later;
+    this.#later = null;
+    if (!later) return;
+    const { count } = this.#drawing.many.veils;
+    this.#drawing.sort(later.from, count);
+    this.#batches.push({ kind: "veils", from: later.from, to: count, ball: later.ball });
   }
 
   shape(x: number, y: number, w: number, h: number, { turn = 0, alpha = 1, color = WHITE, round = 0, soft = 0, foot = 1 }: ShapeLook = {}): void {
@@ -168,7 +194,7 @@ export class Glass {
   put(game: number, x: number, y: number, w: number, look: CoverLook = {}): void {
     const reach = w * 0.95 + (look.blur ?? 0) / 2;
     if (x < -reach || y < -reach || x > this.wide + reach || y > this.tall + reach) return;
-    this.#cover("covers", game, { x, y, w }, look);
+    this.#cover("covers", game, { x, y, w }, { look, seen: { x, y, w } });
   }
 
   /** A cover on the world that was begun last. `u` and `v` are how far it lies from its middle, along its ground. Gives where it is seen. */
@@ -179,12 +205,18 @@ export class Glass {
     const by = far < 0.0001 ? 1 : Math.sin(Math.min(far, 1.5708)) / far;
     const seen = { x: x + u * by, y: y + v * by, w: w * by };
     if (seen.x < -w || seen.y < -w || seen.x > this.wide + w || seen.y > this.tall + w) return null;
-    this.#cover("tiles", game, { x: u, y: v, w }, look);
+    this.#cover("tiles", game, { x: u, y: v, w }, { look, seen });
     return seen;
   }
 
-  #cover(kind: "covers" | "tiles", game: number, { x, y, w }: { x: number; y: number; w: number }, { turn = 0, alpha = 1, light = 1, glow = 0, shadow = 1, air = 0, blur = 0 }: CoverLook): void {
+  #cover(on: "covers" | "tiles", game: number, { x, y, w }: Seen, { look, seen }: { look: CoverLook; seen: Seen }): void {
+    const { turn = 0, alpha = 1, light = 1, glow = 0, shadow = 1, air = 0, blur = 0, secret = 0 } = look;
     if (alpha < 0.004 || w < 1) return;
+    const { hiding } = this.#drawing;
+    // One that is all open is a cover like any other.
+    const isHidden = secret !== 0 && hiding !== null && hiding.openness(secret, game, seen) < 1;
+    if (isHidden && on === "tiles") this.#later ??= { from: this.#drawing.many.veils.count, ball: this.#ball! };
+    const kind = isHidden ? "veils" : on;
     const many = this.#room(kind);
     if (!many) return;
     const [d, o, sees] = [many.data, many.count * many.each, w * this.ratio];
@@ -194,12 +226,14 @@ export class Glass {
     if (alpha > 0.3 && blur < w * 0.5) this.covers.want(game, sees);
     this.covers.describe(game, sees, air, d, o + 8);
     d[o + 20] = blur / w;
+    if (isHidden) hiding.write(d, o + 21, secret, game);
     this.#put(kind);
   }
 
   end(): void {
+    this.#flush();
     this.covers.end(this.#isLate);
-    this.#drawing.draw(this, this.#batches);
+    this.#drawing.draw(this, this.#since, this.#batches);
   }
 
   leave(): void {

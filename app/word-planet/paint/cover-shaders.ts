@@ -3,8 +3,8 @@ import { MIDDLE, SIDE, SMALL } from "./sheets.ts";
 // What the graphics side does with covers. They lie in four textures of different sizes, and each is read from the best one that is here.
 
 /** The half keeps a graphics card that divides a little short from ending up on the sheet before, where nothing lies. */
-const SHEET = "float sheetOf(float room, float each) { return floor((room + .5) / each); }";
-const PICK = `float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+export const SHEET = "float sheetOf(float room, float each) { return floor((room + .5) / each); }";
+export const PICK = `float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec2 cell(float k, float cols, vec2 one, vec2 u) { float row = floor((k + .5) / cols); return (vec2(k - row * cols, row) * one + .5 + u * (one - 1.)) / ${SIDE}.; }
 vec3 pick(vec2 p, vec2 dx, vec2 dy) {
   vec2 u = clamp(p / vec2(1., 1.333333) + .5, 0., 1.);

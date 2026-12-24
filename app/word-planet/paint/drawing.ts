@@ -4,12 +4,14 @@ import type { Pass } from "./glass.ts";
 import { type Ink, inkOf } from "./ink.ts";
 import type { Letters } from "./letters.ts";
 import type { Ball, Color, Moon, World } from "./looks.ts";
-import { makeProgram, Many, meshOf, type Program } from "./programs.ts";
+import { makeProgram, Many, meshOf, plateOf, type Program } from "./programs.ts";
 import { AIR, FLAT, MOON_F, MOON_V, SHAPE_F, SHAPE_V, WORD_F, WORD_V, WORLD } from "./shaders.ts";
+import { type Hiding, VeilPainter } from "./veil/painter.ts";
 
 type Kind = "covers" | "words" | "shapes" | "tiles";
+type Counted = Kind | "veils";
 /** One order to the graphics side. */
-export type Batch = { kind: Kind; from: number; to: number; ball: Ball | null } | { kind: "world"; world: World } | { kind: "moon"; moon: Moon } | { kind: "pass"; pass: Pass };
+export type Batch = { kind: Counted; from: number; to: number; ball: Ball | null } | { kind: "world"; world: World } | { kind: "moon"; moon: Moon } | { kind: "pass"; pass: Pass };
 
 /** What of a picture is not one of its things. */
 export interface View {
@@ -26,14 +28,16 @@ export interface View {
 
 /** The programs of the graphics side, and the orders that they get. */
 export class Drawing {
-  readonly many: Record<Kind, Many>;
+  readonly many: Record<Counted, Many>;
+  /** Says what is hidden, as soon as somebody has something to hide. */
+  hiding: Hiding | null = null;
+  #veils: VeilPainter | null = null;
   readonly #gl: WebGL2RenderingContext;
   readonly #letters: Letters;
   readonly #covers: Covers;
   readonly #ink: Ink;
   readonly #programs: Record<Kind | "moon" | "air" | "world", Program>;
   readonly #plain: WebGLVertexArrayObject;
-  readonly #bent: number;
 
   constructor(gl: WebGL2RenderingContext, letters: Letters, ink: Uint8Array, covers: Covers) {
     [this.#gl, this.#letters, this.#covers] = [gl, letters, covers];
@@ -41,16 +45,16 @@ export class Drawing {
       covers: makeProgram(gl, COVER_V, COVER_F), tiles: makeProgram(gl, BALL_V, BALL_F), words: makeProgram(gl, WORD_V, WORD_F), shapes: makeProgram(gl, SHAPE_V, SHAPE_F),
       moon: makeProgram(gl, MOON_V, MOON_F), air: makeProgram(gl, FLAT, AIR), world: makeProgram(gl, FLAT, WORLD),
     };
-    const corners = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, corners);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     this.#plain = gl.createVertexArray();
     gl.bindVertexArray(this.#plain);
+    const plate = plateOf(gl);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     const bent = meshOf(gl);
-    this.#bent = bent.corners;
-    this.many = { covers: new Many(gl, corners, [4, 4, 4, 4, 4, 1], 6000), words: new Many(gl, corners, [4, 4, 4, 1], 16000), shapes: new Many(gl, corners, [4, 4, 4], 1500), tiles: new Many(gl, bent.mesh, [4, 4, 4, 4, 4, 1], 1500) };
+    this.many = {
+      covers: new Many(gl, plate, [4, 4, 4, 4, 4, 1], 6000), words: new Many(gl, plate, [4, 4, 4, 1], 16000), shapes: new Many(gl, plate, [4, 4, 4], 1500),
+      tiles: new Many(gl, bent, [4, 4, 4, 4, 4, 1], 1500), veils: new Many(gl, bent, [4, 4, 4, 4, 4, 1, 4], 1500),
+    };
     this.#ink = inkOf(gl, letters, ink);
   }
 
@@ -58,8 +62,14 @@ export class Drawing {
     for (const many of Object.values(this.many)) many.count = 0;
   }
 
-  draw(view: View, batches: Batch[]): void {
+  /** Of the covers that hide something, in the order in which they are drawn. */
+  sort(from: number, to: number): void {
+    this.#veils?.sort(from, to);
+  }
+
+  draw(view: View, since: number, batches: Batch[]): void {
     const gl = this.#gl;
+    if (this.hiding && this.many.veils.count > 0) (this.#veils ??= new VeilPainter(gl, this.many.veils, this.#covers)).begin(view.now, since, this.hiding);
     gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
     gl.disable(gl.BLEND);
     this.#air(view);
@@ -70,7 +80,9 @@ export class Drawing {
       if (batch.kind === "world") this.#world(view, batch.world);
       else if (batch.kind === "moon") this.#moon(view, batch.moon);
       else if (batch.kind === "pass") batch.pass.draw(gl, view);
-      else if (batch.to > batch.from) this.#some(view, batch);
+      else if (batch.to <= batch.from) continue;
+      else if (batch.kind !== "veils") this.#some(view, { ...batch, kind: batch.kind });
+      else if (this.hiding) this.#veils?.draw(view, batch, this.hiding, clipsOf(batch.ball));
     }
     gl.bindVertexArray(null);
   }
@@ -123,7 +135,7 @@ export class Drawing {
       const { small, middle, sharp, large } = this.#covers;
       this.#textures(gl.TEXTURE_2D_ARRAY, at, { small: small.texture, middle: middle.texture, sharp: sharp.texture, large: large.texture });
     } else if (kind === "words") this.#halos(at, from, to);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, kind === "tiles" ? this.#bent : 4, to - from);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, this.many[kind].corners, to - from);
   }
 
   #textures(target: number, at: Program["at"], textures: Record<string, WebGLTexture>): void {
@@ -136,14 +148,11 @@ export class Drawing {
   }
 
   /** Where a round world is, and the circles inside and outside of which it is seen. */
-  #ball(at: Program["at"], { x, y, r, round = 1, within = [], without = [] }: Ball): void {
+  #ball(at: Program["at"], ball: Ball): void {
     const gl = this.#gl;
-    gl.uniform3f(at("ball"), x, y, r);
-    gl.uniform1f(at("round"), round);
-    const clips = new Float32Array(32);
-    const all = [...within.map((disc) => [...disc, 1]), ...without.map((disc) => [...disc, -1])];
-    for (const [k, clip] of all.slice(0, 8).entries()) clips.set(clip, k * 4);
-    gl.uniform4fv(at("clips"), clips);
+    gl.uniform3f(at("ball"), ball.x, ball.y, ball.r);
+    gl.uniform1f(at("round"), ball.round ?? 1);
+    gl.uniform4fv(at("clips"), clipsOf(ball));
   }
 
   /** All dark lights behind letters come first, so that none lies on a letter beside it. */
@@ -195,4 +204,12 @@ export class Drawing {
   leave(): void {
     this.#gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
+}
+
+/** The circles inside and outside of which a round world is seen, as four numbers each. */
+function clipsOf(ball: Ball | null): Float32Array {
+  const clips = new Float32Array(32);
+  const all = [...(ball?.within ?? []).map((disc) => [...disc, 1]), ...(ball?.without ?? []).map((disc) => [...disc, -1])];
+  for (const [k, clip] of all.slice(0, 8).entries()) clips.set(clip, k * 4);
+  return clips;
 }
