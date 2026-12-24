@@ -29,26 +29,27 @@ function open(): WordPlanet {
 
 export const wordPlanet = (kept.goodplayWordPlanet ??= open());
 
-/** What an address of "Find by feel" shows beside a search: all of it, one group of words, or the games of a word or of two together. */
+/** What an address of "Find by feel" shows beside a search: all of it, one group of words, or the games of a word or of two or three together. */
 export type Place = { shows: "start" } | { shows: "group"; group: Land } | { shows: "word"; words: Word[] };
 
 /** Null when nothing is called like that. */
-export function readPlace(first?: string, second?: string): Place | null {
+export function readPlace(first?: string, ...others: (string | undefined)[]): Place | null {
   if (first === undefined) return { shows: "start" };
+  const rest = others.filter((slug) => slug !== undefined);
   if (first === GROUP) {
-    const group = second === undefined ? undefined : landCalled(second);
+    const group = rest.length === 1 ? landCalled(rest[0]!) : undefined;
     return group ? { shows: "group", group } : null;
   }
-  const words = [first, ...(second === undefined ? [] : [second])].flatMap((slug) => wordCalled(slug) ?? []);
-  return words.length < (second === undefined ? 1 : 2) || words[0] === words[1] ? null : { shows: "word", words };
+  const words = new Set([first, ...rest].flatMap((slug) => wordCalled(slug) ?? []));
+  return words.size <= rest.length ? null : { shows: "word", words: [...words] };
 }
 
 /** The words of a group, as a page shows them. */
 export const wordsOf = ({ from, to }: Land) => ROUND_OF_WORDS.slice(from, to).map(({ slug, text, isFirst }) => ({ slug, text, isFirst }));
 
-/** The games of a word as they stand on the planet, the best example first. */
-export async function examplesOf(address: string): Promise<number[] | undefined> {
-  return (await wordPlanet.wall(address))?.map(({ id }) => id);
+/** The games of a word, or those that some have in common, as they stand on the planet, the best example first. */
+export async function examplesOf(addresses: string[]): Promise<number[] | undefined> {
+  return (await wordPlanet.wall(...addresses))?.map(({ id }) => id);
 }
 
 /** The addresses of all words that so many games have, and of the groups. */

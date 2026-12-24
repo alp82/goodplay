@@ -75,7 +75,7 @@ export interface WordPlanet {
 export async function startWords({ element, canvas, plate, file, map, place, at, group, bottom, isStill }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), loadInk(inkFile, letters)]);
-  const book = new Book(readWordFile(bytes), async (word) => (await bring(`${WORD_PLANET}/wall/${ROUND_OF_WORDS[word]!.address}`)).json() as Promise<WallGame[]>);
+  const book = new Book(readWordFile(bytes), async (words) => (await bring(`${WORD_PLANET}/wall/${words.map((word) => ROUND_OF_WORDS[word]!.address).toSorted().join(",")}`)).json() as Promise<WallGame[]>);
   const moments = new Moments();
   const glass = new Glass(canvas, { map, games: book.games, letters: new Letters(letters), ink });
   let hits: Hit[] = [];

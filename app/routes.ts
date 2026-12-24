@@ -7,7 +7,7 @@ export default [
   route("games/words", "routes/games-words.ts"),
   route("games/found", "routes/games-found.ts"),
   route("game/:game", "routes/game.tsx"),
-  route("feel/:first?/:second?", "routes/feel.tsx"),
+  route("feel/:first?/:second?/:third?", "routes/feel.tsx"),
   route("feel/suggest", "routes/feel-suggest.ts"),
   route("feel/games", "routes/feel-games.ts"),
   route("which-game", "routes/which-game.tsx"),

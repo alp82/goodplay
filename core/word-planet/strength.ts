@@ -22,6 +22,9 @@ export interface Order {
   best: Uint16Array;
   /** How much each game is about each word, one word after the other: from `HAS` on it has the word, from `SOME` on a little of it. */
   about: Uint8Array;
+  /** How well known and how good each game is, and a number for its series. */
+  fame: Float32Array;
+  series: Uint32Array;
 }
 /** So many games stand on the wall of a word. */
 export const LIST = 240;
@@ -30,7 +33,7 @@ export const [HAS, SOME] = [77, 46];
 /** From here on a game has a word, and from there on a little of it. */
 const [MEMBER, LITTLE] = [0.45, 0.25];
 /** How much it counts how well known a game is, and how much it is about the word. */
-const [KNOWN, ABOUT] = [1.25, 2.2];
+export const [KNOWN, ABOUT] = [1.25, 2.2];
 /** The highest that `about` gets. */
 const MOST = 1.25;
 /** The first ones are all of another series. A few more of those come then, and the rest behind. */
@@ -138,7 +141,7 @@ export function orderOf(prints: Fingerprints, games: Known[], words: { address: 
   const guess = guessers(sparse, width, columns);
   const spoken = new Spoken(games);
   const [fame, series] = [games.map(fameOf), games.map(seriesOf)];
-  const order: Order = { ids: Uint32Array.from(prints.gameIds), counts: new Uint16Array(words.length), best: new Uint16Array(words.length * LIST).fill(NONE), about: new Uint8Array(words.length * size) };
+  const order: Order = { ids: Uint32Array.from(prints.gameIds), counts: new Uint16Array(words.length), best: new Uint16Array(words.length * LIST).fill(NONE), about: new Uint8Array(words.length * size), fame: Float32Array.from(fame), series: numbered(series) };
   standOut(sparse, new Map(columns.flatMap((column, word) => (column < 0 ? [] : [[column, word] as const]))), words.length, order.about);
   const [much, about] = [new Float32Array(size), new Float32Array(size)];
   for (const [word, column] of columns.entries()) {
@@ -168,6 +171,15 @@ export function orderOf(prints: Fingerprints, games: Known[], words: { address: 
     order.best.set(spread(own.slice(0, 2 * LIST), series).filter((row, place) => place < 40 || much[row]! >= MEMBER), word * LIST);
   }
   return order;
+}
+
+/** The same series, the same number. */
+function numbered(series: string[]): Uint32Array {
+  const at = new Map<string, number>();
+  return Uint32Array.from(series, (name) => {
+    if (!at.has(name)) at.set(name, at.size);
+    return at.get(name)!;
+  });
 }
 
 /** Of the games that have the word: from 0 for the one where one would expect it least to 1. */

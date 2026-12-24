@@ -13,11 +13,12 @@ export class Book {
   readonly #told: (Told | undefined)[] = [];
   /** The number of each game here, by the one that it has on the map of all games. */
   readonly #at = new Map<number, number>();
-  readonly #walls = new Map<number, number[]>();
-  readonly #coming = new Map<number, Promise<number[] | null>>();
-  readonly #bring: (word: number) => Promise<WallGame[]>;
+  /** By their words, because some words have games in common that make a wall as well. */
+  readonly #walls = new Map<string, number[]>();
+  readonly #coming = new Map<string, Promise<number[] | null>>();
+  readonly #bring: (words: number[]) => Promise<WallGame[]>;
 
-  constructor({ places, colors, counts, best }: WordFile, bring: (word: number) => Promise<WallGame[]>) {
+  constructor({ places, colors, counts, best }: WordFile, bring: (words: number[]) => Promise<WallGame[]>) {
     [this.#counts, this.#best, this.#bring] = [counts, best, bring];
     this.games = { places: [...places], colors: [...colors], images: [] };
     for (const [game, place] of places.entries()) this.#at.set(place, game);
@@ -37,29 +38,30 @@ export class Book {
 
   /** Brings the name of a game, with all others of a word that has it. */
   async name(game: number): Promise<Told | undefined> {
-    if (!this.#told[game]) await this.come(Math.floor(this.#best.indexOf(game) / IN_TOWER));
+    if (!this.#told[game]) await this.come([Math.floor(this.#best.indexOf(game) / IN_TOWER)]);
     return this.#told[game];
   }
 
-  /** All games of a word, or undefined while they are on their way. Whoever asks for them brings them. */
-  wall(word: number): number[] | undefined {
-    const wall = this.#walls.get(word);
-    if (!wall) void this.come(word);
+  /** All games of a word, or those that some have in common, or undefined while they are on their way. Whoever asks for them brings them. */
+  wall(words: number[]): number[] | undefined {
+    const wall = this.#walls.get(keyOf(words));
+    if (!wall) void this.come(words);
     return wall;
   }
   /** The same for whoever waits. Null when they didn't come, and then the next one asks again. */
-  come(word: number): Promise<number[] | null> {
-    const known = this.#walls.get(word);
+  come(words: number[]): Promise<number[] | null> {
+    const key = keyOf(words);
+    const known = this.#walls.get(key);
     if (known) return Promise.resolve(known);
-    let coming = this.#coming.get(word);
+    let coming = this.#coming.get(key);
     if (!coming) {
-      coming = this.#bring(word).then((games) => this.#keep(word, games), () => null).finally(() => this.#coming.delete(word));
-      this.#coming.set(word, coming);
+      coming = this.#bring(words).then((games) => this.#keep(words, games), () => null).finally(() => this.#coming.delete(key));
+      this.#coming.set(key, coming);
     }
     return coming;
   }
 
-  #keep(word: number, games: WallGame[]): number[] {
+  #keep(words: number[], games: WallGame[]): number[] {
     const own = games.map(({ place, color, ...told }) => {
       const { places, colors, images } = this.games;
       // One that has no place on the map is told apart by its own number, below all places.
@@ -75,9 +77,10 @@ export class Book {
       return game;
     });
     // What stands in the open tower stays in its place.
-    const best = this.best(word);
+    const best = words.length === 1 ? this.best(words[0]!) : [];
     const wall = [...best, ...new Set(own).difference(new Set(best))];
-    this.#walls.set(word, wall);
+    this.#walls.set(keyOf(words), wall);
     return wall;
   }
 }
+const keyOf = (words: number[]): string => words.toSorted((a, b) => a - b).join();

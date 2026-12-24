@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Database } from "../db/client.ts";
 import { stampOfPrints } from "../feel/memory.ts";
@@ -8,10 +8,11 @@ import { readMapFile } from "../planet/address.ts";
 import { readMap } from "../planet/index.ts";
 import { hashOf, type Sheets } from "../planet/sheets.ts";
 import { IN_TOWER, NONE, writeWordFile } from "./address.ts";
+import { inCommon } from "./common.ts";
 import { LIST, type Order } from "./strength.ts";
 
 /** When games are put in order by another rule, all of it is worked out anew. */
-const FORMAT = 1;
+const FORMAT = 2;
 const LOOK_AFTER = 5 * 60_000;
 /** Somebody may still look at the planet from before. */
 const BEFORE = 3;
@@ -131,19 +132,34 @@ export class WordPlanet {
     return this.#order?.order.counts ?? null;
   }
 
-  /** The games of a word, the best first. Null when there is no such word. */
-  async wall(address: string): Promise<OnWall[] | null> {
-    const word = this.#at.get(address);
+  /** The games of a word, the best first, or those that several words have in common. Null when there is no such word. */
+  async wall(...addresses: string[]): Promise<OnWall[] | null> {
+    const words = addresses.flatMap((address) => this.#at.get(address) ?? []);
     const map = this.#options.planet.shown;
-    if (word === undefined || !this.#order || !map) return null;
+    if (words.length === 0 || words.length < addresses.length || !this.#order || !map) return null;
     const colors = await this.#colorsOf(map.file);
     const { best, ids } = this.#order.order;
-    return [...best.subarray(word * LIST, (word + 1) * LIST)].filter((row) => row !== NONE).map((row) => {
+    const [word] = words as [number];
+    const rows = words.length > 1 ? await this.#common(words) : [...best.subarray(word * LIST, (word + 1) * LIST)].filter((row) => row !== NONE);
+    return rows.map((row) => {
       const id = ids[row]!;
       const place = map.index.get(id) ?? null;
       const [r = 0, g = 0, b = 0] = place === null || !colors ? [] : colors.subarray(place * 3, place * 3 + 3);
       return { id, place, color: (r << 16) | (g << 8) | b };
     });
+  }
+
+  /** How much each game is about each word is a table of some thirty megabytes, so only the lines of these words are read. */
+  async #common(words: number[]): Promise<number[]> {
+    const { key, order } = this.#order!;
+    const size = order.ids.length;
+    const about = await open(join(this.#folder, `about-${key}.bin`));
+    try {
+      const lines = await Promise.all(words.map(async (word) => (await about.read(new Uint8Array(size), 0, size, word * size)).buffer));
+      return inCommon(lines, order);
+    } finally {
+      await about.close();
+    }
   }
 
   async #colorsOf(map: string): Promise<Uint8Array | null> {
@@ -163,11 +179,15 @@ export class WordPlanet {
   }
 }
 
-const bytesOf = ({ buffer, byteOffset, byteLength }: Uint16Array | Uint32Array) => new Uint8Array(buffer, byteOffset, byteLength);
-const pack = ({ ids, counts, best }: Order): Uint8Array => Buffer.concat([ids, counts, best].map(bytesOf));
+const bytesOf = ({ buffer, byteOffset, byteLength }: Uint16Array | Uint32Array | Float32Array) => new Uint8Array(buffer, byteOffset, byteLength);
+const pack = ({ ids, fame, series, counts, best }: Order): Uint8Array => Buffer.concat([ids, fame, series, counts, best].map(bytesOf));
+/** Three numbers of four bytes for each game, and then two bytes each for the words. */
 function unpack(file: Buffer, words: number): Omit<Order, "about"> {
   const all = new Uint8Array(file).buffer;
-  const [bestLong, countsLong] = [words * LIST * 2, words * 2];
-  const idsLong = all.byteLength - bestLong - countsLong;
-  return { ids: new Uint32Array(all, 0, idsLong / 4), counts: new Uint16Array(all, idsLong, words), best: new Uint16Array(all, idsLong + countsLong, words * LIST) };
+  const games = (all.byteLength - words * 2 - words * LIST * 2) / 12;
+  const counted = games * 12;
+  return {
+    ids: new Uint32Array(all, 0, games), fame: new Float32Array(all, games * 4, games), series: new Uint32Array(all, games * 8, games),
+    counts: new Uint16Array(all, counted, words), best: new Uint16Array(all, counted + words * 2, words * LIST),
+  };
 }

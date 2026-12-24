@@ -8,26 +8,44 @@ const MANY = 34;
 /** So many walls are remembered with how far they were rolled. */
 const KEPT = 24;
 
-/** The games of one word as a wall that rolls to both sides, for as long as there are any. */
+/** The games of one word, or those that some have in common, as a wall that rolls to both sides, for as long as there are any. */
 export class Wall {
   readonly wheel: Wheel;
   readonly #play: Play;
-  readonly #word: number;
-  constructor(play: Play, word: number) {
-    [this.#play, this.#word] = [play, word];
+  readonly #words: number[];
+  /** When its games came, so that they don't pop up. */
+  #since: number;
+  constructor(play: Play, words: number[]) {
+    [this.#play, this.#words] = [play, words];
     this.wheel = new Wheel(0, [plain(1)], { calm: play.calm });
+    this.#since = words.length === 1 ? 0 : Infinity;
   }
-  /** The best ones are there at once, and all others come when somebody looks at it. */
+  /** The best ones of a word are there at once, and all others come when somebody looks at it. */
   get games(): number[] {
     const { book } = this.#play;
-    return book.wall(this.#word) ?? book.best(this.#word);
+    return book.wall(this.#words) ?? (this.#words.length === 1 ? book.best(this.#words[0]!) : []);
+  }
+  /** How many there are, or null while nobody knows. */
+  get count(): number | null {
+    const { book } = this.#play;
+    return this.#words.length === 1 ? book.count(this.#words[0]!) : (book.wall(this.#words)?.length ?? null);
+  }
+  /** Few games stand together in the middle. */
+  get isFew(): boolean {
+    return (this.count ?? MANY) < MANY;
+  }
+  get rows(): number {
+    const count = this.count ?? MANY;
+    return count <= 3 ? 1 : count <= 8 ? 2 : 3;
   }
   /** How far one can roll it, in columns to each side. */
   get reach(): number {
-    const count = this.#play.book.count(this.#word);
-    if (count >= MANY) return Infinity;
-    const rows = count <= 3 ? 1 : count <= 8 ? 2 : 3;
-    return Math.floor(Math.ceil(count / rows) / 2);
+    return this.isFew ? Math.floor(Math.ceil((this.count ?? 0) / this.rows) / 2) : Infinity;
+  }
+  /** How far its games have faded in, from 0 to 1. */
+  shown(now: number): number {
+    if (this.#since === Infinity && this.games.length > 0) this.#since = now;
+    return clamp((now - this.#since) / 220, 0, 1);
   }
   tick(now: number): void {
     const { wheel, reach } = this;
@@ -47,7 +65,7 @@ export class Walls {
   }
   of(k: number): Wall {
     let wall = this.#walls.get(k);
-    if (!wall) this.#walls.set(k, (wall = new Wall(this.#play, this.#round.words[k]!.at)));
+    if (!wall) this.#walls.set(k, (wall = new Wall(this.#play, [this.#round.words[k]!.at])));
     return wall;
   }
   get center(): Wall {

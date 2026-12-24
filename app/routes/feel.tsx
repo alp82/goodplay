@@ -39,7 +39,7 @@ const WordList = lazy(() => import("../components/feel/word-list"));
 const NOTHING: Omit<FeelAnswer, "more" | "less" | "never"> = { games: [], ideas: [], like: [], labels: {}, total: 0, pageCount: 0, searched: 0 };
 
 export async function loader({ url, request, params }: Route.LoaderArgs) {
-  const place = readPlace(params.first, params.second);
+  const place = readPlace(params.first, params.second, params.third);
   if (!place) throw data(null, { status: 404 });
   const { page } = readCatalogQuery(url.searchParams);
   const mix = place.shows === "start" ? readMix(url.searchParams) : EMPTY_MIX;
@@ -65,7 +65,8 @@ async function answerFor(place: Place, { answers, page, isAsked }: { answers: Mi
   if (!isAsked) return readBeginning();
   const [only] = answers.wishes;
   const isOne = only?.amount === "more" && answers.wishes.length === 1 && answers.like.length === 0 && amongParams(answers.among).length === 0;
-  return calculateForPage("feel", { mix: answers, page, examples: isOne ? await examplesOf(only.key) : undefined }, visitorOf(request));
+  const stand = place.shows === "word" || isOne ? await examplesOf(answers.wishes.map(({ key }) => key)) : undefined;
+  return calculateForPage("feel", { mix: answers, page, examples: stand }, visitorOf(request));
 }
 
 /**
