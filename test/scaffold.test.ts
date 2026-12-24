@@ -1,18 +1,20 @@
-import { execFile } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { execFile, execFileSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { databaseUrl } from "../core/config.ts";
 import { type Kind, KINDS, scaffold } from "../scaffold/scaffold.ts";
 
-const NOT_COPIED = new Set(["node_modules", ".git", "build", "backups", ".env"]);
+/** What git knows or would take. A checkout can hold gigabytes beside it: pictures, builds, backups. */
+const files = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" }).split("\0").filter((path) => path && existsSync(path));
 let root: string;
 /** Every test writes into a copy of its own. */
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "goodplay-scaffold-"));
-  cpSync(".", root, { recursive: true, filter: (path) => !NOT_COPIED.has(relative(".", path)) });
+  for (const folder of new Set(files.map(dirname))) mkdirSync(join(root, folder), { recursive: true });
+  for (const path of files) copyFileSync(path, join(root, path));
   symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"));
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));

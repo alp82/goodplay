@@ -66,7 +66,7 @@ test.concurrent("a new container gets visitors only once its site has read the f
   expect(noted()).toBe("the one before");
   writeFileSync(read, "");
   await vi.waitFor(() => expect(isWell()).toBe(true), SOON);
-  expect(noted()).toBe(hostname());
+  await vi.waitFor(() => expect(noted()).toBe(hostname()), SOON);
 }, 60_000);
 
 test.concurrent("the same container gets them at once when it starts again, because no other one has them", async () => {
