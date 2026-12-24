@@ -82,8 +82,8 @@ export function wholeFrom({ width, height }: { width: number; height: number }, 
   return clamp(Math.sqrt((height / 2 / HALF / radius) ** 2 + 1.008) - 1, 1.2, HIGHEST);
 }
 
-/** How far the planet hangs from the middle of the stage, in shares of its width and height, so that it is in the middle of what is free. */
-export const middleOf = (width: number, height: number, { top, right, bottom, name }: Room): { aside: number; down: number } => ({ aside: -right / 2 / width, down: (top * 0.4 - bottom - name) / 2 / height });
+/** How far the planet hangs from the middle of the stage, in shares of its width and height, so that it is in the middle of what is free. A whole planet may reach below the header, and a cover in a small room may not. */
+export const middleOf = (width: number, height: number, { top, right, bottom, name }: Room): { aside: number; down: number } => ({ aside: -right / 2 / width, down: (top * (name > 0 ? 1 : 0.4) - bottom - name) / 2 / height });
 
 /** From how high a cover is as tall as one likes to see it, and how many pixels that is. `tall` is its height as an angle. */
 export function closeUp(tall: number, { width, height }: { width: number; height: number }, { top, bottom, name }: Room): { high: number; pixels: number } {
