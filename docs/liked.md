@@ -68,7 +68,8 @@ Cover art is the color of a page. Where there are no covers and much to choose f
 
 People who play made this, and one can tell by how it feels in the hand: a card with a real edge that turns to the pointer, a score that lands with a burst.
 
-- **Kept:** four small pixel effects at moments that matter, and a ghost where nothing was found.
+- **Kept:** four small pixel effects at moments that matter, and a ghost where nothing was found. On the planet of words, a drawn sign for each group, and a thin line of pixels around the smooth letters of the areas. The first try drew the letters themselves with pixels, and people wanted the smooth ones back.
+- **Energy is light, and little of it:** one hair on the edge, one glint on a cover, one ring where two moons meet. Sparks and lightning looked like an arcade.
 - **Dropped:** everything else with visible pixels. No pixel fonts, no scan lines, no low resolution, no cabinet from 1985.
 - **Also never:** a magazine, with columns, serif headlines and thin lines. And nothing ordinary: gray cards on white, a hero with three icons, a dashboard.
 

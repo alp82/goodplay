@@ -39,14 +39,14 @@ const [PULLS, DAMPS] = [56, 10.4];
 
 /** The signs that are seen: how each of them comes, stays, goes, rushes past and brakes. Who has to is up to `sky-sign.ts` and `side-sign.ts`. */
 export class Cast {
-  readonly #sheets: Sheets;
+  readonly #sheets: Pick<Sheets, "has" | "put">;
   readonly all: Actor[] = [];
   /** The one that belongs to the group in the middle. */
   own: Actor | null = null;
   /** How far the wheel pushes those that stand, in pixels. */
   #push = 0;
 
-  constructor(sheets: Sheets) {
+  constructor(sheets: Pick<Sheets, "has" | "put">) {
     this.#sheets = sheets;
   }
 

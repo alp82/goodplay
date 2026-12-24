@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, rmSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { read, SCRATCH } from "./files.ts";
@@ -12,7 +12,10 @@ export interface Budget {
   styles: Record<string, number>;
   /** By address, on the made-up catalog. test/every-page.test.ts measures them. */
   answers: Record<string, number>;
+  /** What comes only after a page is there, and that nobody waits for. */
+  later: Record<string, number>;
 }
+const SIGNS = "app/word-planet/effects/signs";
 export const readBudget = (): Budget => JSON.parse(read(BUDGET)) as Budget;
 
 export const kilobytes = (content: Buffer | string): number => gzipSync(content).length / 1000;
@@ -62,13 +65,28 @@ function weigh(): Pick<Budget, "scripts" | "styles"> {
   };
 }
 
+/** The effects of the planet of words: their script, all signs together, and the largest one. The signs are fetched one by one as they are, and the script is the one that knows their addresses. */
+function weighLater(): Budget["later"] {
+  const signs = readdirSync(SIGNS).filter((file) => file.endsWith(".webp"));
+  const sizes = signs.map((file) => statSync(join(SIGNS, file)).size / 1000);
+  const assets = join(FOLDER, "client/assets");
+  const knows = new RegExp(`${signs[0]?.replace(".webp", "")}-[\\w-]+\\.webp`);
+  const scripts = readdirSync(assets).filter((file) => file.endsWith(".js")).map((file) => readFileSync(join(assets, file), "utf8")).filter((text) => knows.test(text));
+  if (scripts.length !== 1) throw new Error(`${scripts.length} scripts know the signs of the planet of words, and it should be the one that loads later.`);
+  return { "planet effects": kilobytes(scripts[0]!), "planet signs": sizes.reduce((sum, size) => sum + size, 0), "largest planet sign": Math.max(...sizes) };
+}
+
 function overBudget(): string[] {
-  const [budget, now] = [readBudget(), weigh()];
-  return (["scripts", "styles"] as const).flatMap((kind) =>
+  const [budget, now, later] = [readBudget(), weigh(), weighLater()];
+  const late = Object.entries(later).flatMap(([what, size]) => {
+    const most = budget.later[what] ?? 0;
+    return size > most ? [`The ${what} weigh ${size.toFixed(1)} kB, and ${most} are the most`] : [];
+  });
+  return [...late, ...(["scripts", "styles"] as const).flatMap((kind) =>
     Object.entries(now[kind]).flatMap(([page, size]) => {
       const most = budget[kind][page];
       if (most === undefined) return [`${page} is new and has no budget. Its ${kind} weigh ${size.toFixed(1)} kB: write ${Math.ceil(size * 1.05)} into ${BUDGET}, below ${kind}`];
       return size > most ? [`The ${kind} of ${page} weigh ${size.toFixed(1)} kB, and ${most} are the most`] : [];
     }),
-  );
+  )];
 }

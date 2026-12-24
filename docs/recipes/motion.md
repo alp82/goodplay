@@ -28,6 +28,12 @@ There are four: `burst`, `impact`, `ghost` and `love`. Use one of them through `
 
 Text, controls, frames and covers are never pixels. No pixel fonts.
 
+## A sign for a group on the planet of words
+
+1. Write `app/word-planet/effects/signs/drawn/<name>.js`. Copy one of its neighbors: `area` and `groups` say to whom it belongs, and it draws what it does while it comes, stays, goes and rushes past. Red, green and blue are how much of the area's first color, its second one and white there is.
+2. `npm run signs -- <checkout of pixelfx> <name>` draws the sheet and writes it into `sheets.json`.
+3. *Done when* `npx vitest run test/planet-effects.test.ts` is green, the sheet is under 30 kB, and you have seen it on the page: large, on a phone, and while the wheel runs.
+
 ## Check
 
 `npx vitest run test/numbers.test.ts test/wall.test.ts`. Everything else here is judged **by eye**.

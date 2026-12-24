@@ -52,5 +52,10 @@
     "/sign-in?forgot": 7,
     "/sign-in/mail": 4,
     "/account": 7
+  },
+  "later": {
+    "planet effects": 20,
+    "planet signs": 1110,
+    "largest planet sign": 30
   }
 }

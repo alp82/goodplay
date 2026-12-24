@@ -35,6 +35,7 @@
     "audit": "node cli/audit.ts",
     "bench": "node cli/bench.ts",
     "load": "node cli/load.ts",
+    "signs": "node app/word-planet/effects/signs/draw.mjs",
     "verify": "node verify/main.ts",
     "holes": "node verify/holes.ts",
     "lint": "node verify/lint.ts",

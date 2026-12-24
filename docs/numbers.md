@@ -476,6 +476,30 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 |---|---|---|---|
 | `STAYS`, `LEAVES` | 220, 160 | Milliseconds on a choice until the planet shows it, and off all of them until it goes back | eye |
 
+### `app/word-planet/effects/later.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LATER` | 250 | Milliseconds after the first picture of the planet of words until its effects are fetched. They never hold it up | eye |
+
+### `app/word-planet/effects/names/names.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PAUSE`, `FIRST` | 1.5, 1.2 | Seconds of rest between two names that do something, and before the first one. Without a rest somebody looks at the names all the time | eye |
+
+### `app/word-planet/effects/signs/sheets.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEPT` | 20 | Sheets of signs that stay with the graphics side, of 61. A quick turn passes about ten | nobody |
+
+### `app/word-planet/effects/light/hair.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `RIM` | 0.12 | How bright the planet's own line stays while the hair of light lies on it. With all of it nobody sees the hair | eye |
+
 ### `app/components/line/field.tsx`
 
 | Name | Value | Why | Held by |
