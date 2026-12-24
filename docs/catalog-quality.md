@@ -10,14 +10,16 @@ npm run audit -- --all    # with examples for every line
 npm run audit -- --dry    # doesn't remember this run
 ```
 
-It takes 16 seconds on the real catalog. [Upkeep](upkeep.md) runs it after each of its rebuilds, and tells when a number is above its limit. After a rebuild by hand, run it yourself. It says what got worse since the last run, and it fails (exit code 1) when a number is above its limit in [`core/audit/limits.ts`](../core/audit/limits.ts). After a mend, bring the limit down, so that it can't come back.
+It takes 16 seconds on the real catalog. [Upkeep](upkeep.md) runs it after each of its rebuilds, and `status` tells when a number is above its limit. That can wait, unless [something big broke](upkeep.md#when-something-is-wrong). After a rebuild by hand, run it yourself. It says what got worse since the last run, and it fails (exit code 1) when a number is above its limit in [`core/audit/limits.ts`](../core/audit/limits.ts). After a mend, bring the limit down, so that it can't come back.
 
 | It looks at | How |
 |---|---|
 | 656 games that must be there | Each by its name, with the right year, kind, cover and, for 240 of them, Steam page. An add-on must lead to its main game. |
 | 553 searches that must work | Each has to bring its game to the first place, or among the first three where several deserve it. |
-| Faults that a program can see | The same game twice, editions and add-ons with a page of their own, no year, no cover, older than its platforms, one Steam page at two games, a high score from few votes, a name in the wrong script, a prominent game that we know little about, a Wikidata item that doesn't look like its game. |
+| Faults that a program can see | The same game twice, editions and add-ons with a page of their own, no year, no cover, older than its platforms, one Steam page at two games, a high score from few votes, a name in the wrong script, a prominent game that we know little about, a game that only Steam makes prominent and whose Steam page Wikidata doesn't confirm, a Wikidata item that doesn't look like its game. |
 | 172 first pages | The start page and the first page of every genre, theme, decade and bigger platform, by popularity and by score. Nothing erotic or cancelled may hang there, and hardly anything without a cover. |
+
+**Some numbers grow with the catalog.** Steam makes games prominent that hardly anybody has rated on IGDB. The 75 of them on 24 December 2026 were looked at: all are real games that people play on Steam, many of them from China, and none has a wrong Steam page. So being known through Steam alone is no fault, and the audit counts only those for which Wikidata doesn't name the same Steam page. Those are about 9 of the 75: seven are an edition whose page Wikidata gives to the main game, and two it doesn't know. The ten prominent games that we know little about are of the same sort. IGDB lacks their company, or once the genre.
 
 ### Where the games of the list come from
 

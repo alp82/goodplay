@@ -30,7 +30,7 @@ export function readAccountSettings(env: NodeJS.ProcessEnv = (loadEnv(), process
   if (secret === null) return null;
   if (secret.length < SHORTEST_SECRET) throw new Error(`GOODPLAY_SECRET needs at least ${SHORTEST_SECRET} characters.`);
   const smtp = optional("SMTP_URL", env);
-  const from = env.MAIL_FROM?.trim();
+  const from = withName(env.MAIL_FROM?.trim());
   if (smtp && !from) throw new Error("MAIL_FROM is not set. It is the address that mails come from, such as: GoodPlay <hello@goodplay.example>");
   return {
     home, secret,
@@ -39,6 +39,9 @@ export function readAccountSettings(env: NodeJS.ProcessEnv = (loadEnv(), process
     mail: smtp && from ? { smtp, from } : home === null ? { folder: LOCAL_MAILS } : null,
   };
 }
+
+/** A bare address would be all that people see of who writes to them. */
+const withName = (from: string | undefined) => from?.replace(/^<?([^\s<>,]+@[^\s<>,]+)>?$/, "GoodPlay <$1>");
 
 /**
  * The address that this visit runs on, for links in mails and for the way back

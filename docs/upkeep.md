@@ -4,14 +4,14 @@
 
 ```sh
 npm run upkeep                         # does what is due
-npm run upkeep -- status               # whether all is well. Ends with 1 when it isn't
+npm run upkeep -- status               # whether all is well, and what can wait. Ends with 1 when somebody has to act now
 npm run upkeep -- --now=roll-call      # does a step although it isn't due
 npm run upkeep -- --accept=full        # does a step and takes what comes out, however it looks
 npm run upkeep -- backup               # makes a backup now, and nothing else
 npm run upkeep -- restore              # puts the newest backups into a database that has a catalog
 ```
 
-`/health` tells a monitor `ok` with 200 or `not ok` with 503, and nothing more.
+`/health` tells a monitor `ok` with 200, or `not ok` with 503 when somebody has to act now, and nothing more. What can wait stands only in `status`.
 
 ## What is done when
 
@@ -72,7 +72,8 @@ Add an hour for the timer and the time that the steps take.
   - a rebuild would lose more than 3% of the listed games, or 5% of the matches, scores or names
   - five known games in a row have lost half of their Steam reviews. When it is a single one, its old total stays for about a day
   - a backup has 5% less in it than the last one
-- **The audit counts too much of something**, such as famous games that are missing. That stops nothing: `status` names it and `/health` says `not ok`, until an audit finds less. `npm run audit` shows which games it is about.
+- **The audit counts too much of something**, such as famous games that are missing. That stops nothing and can wait: `status` names it until an audit finds less, and still ends with 0. `npm run audit` shows which games it is about.
+- **Only when more than 30 of the famous games, or more than 30 of the searches, are wrong does the audit turn `/health` red.** Then a change broke something big.
 - **Look at the numbers, and when they are right**, say `--accept=` with the step. Otherwise the step tries again by itself, and goes on once the source is well again.
 
 Every run and step is kept for 400 days with its times, counts and error, in `upkeep_runs` and `upkeep_steps`.

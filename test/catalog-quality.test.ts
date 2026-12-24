@@ -330,6 +330,22 @@ test("a game that is gone from IGDB leaves the catalog, the search and the count
 });
 
 describe("the audit", () => {
+  test("doubts a game that is prominent through Steam alone, unless Wikidata names the same app for it", async () => {
+    const unconfirmed = async () => (await runAudit(sql)).lines.find(({ key }) => key === "steam-unconfirmed")!.count;
+    const before = await unconfirmed();
+    const id = await addGame(921, { name: "Loud Only There" });
+    await addVotes(id, "steam", "players", 90, 200_000, "990921");
+    await sql`
+      insert into external_ids (game_id, source, external_id, decision, decided_by, reason, decided_at)
+      values (${id}, 'steam', '990921', 'verified', 'person', 'Looked at both', now()), (${id}, 'wikidata', 'Q800921', 'verified', 'person', 'Looked at both', now())`;
+    await sql`insert into wikidata_items (item, kind, label, steam_ids, listed_version) values ('Q800921', 'game', 'Loud Only There', '{990922}', 1)`;
+    onTestFinished(async () => void (await sql`delete from wikidata_items where item = 'Q800921'`));
+    await rebuildAll(sql);
+    expect(await unconfirmed()).toBe(before + 1);
+    await sql`update wikidata_items set steam_ids = '{990921}' where item = 'Q800921'`;
+    expect(await unconfirmed()).toBe(before);
+  });
+
   test("reads lists without a slip", () => {
     const [games, searches] = [readFamousGames(), readSearches()];
     expect(games.length).toBeGreaterThan(600);

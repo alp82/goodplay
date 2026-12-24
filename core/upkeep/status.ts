@@ -13,20 +13,24 @@ const SHOWN_OF_REBUILD = ["listed games", "scores", "Steam matches"];
 export interface Problem {
   what: string;
   todo: string;
+  /** It is worth a look some day, and no reason to call anybody. */
+  canWait?: true;
 }
 
 /**
- * What somebody has to look after. It reads a few small tables, so a monitor
- * can ask often. A made-up catalog needs no upkeep and is always well.
+ * What somebody has to look after, now or when there is time. It reads a few
+ * small tables, so a monitor can ask often. A made-up catalog needs no upkeep
+ * and is always well.
  */
 export async function readProblems(sql: Queryable, now = new Date()): Promise<Problem[]> {
   const origin = await readOrigin(sql);
   if (origin === "made-up") return [];
   const [{ first }] = await sql<[{ first: Date | null }]>`select min(started_at) as first from upkeep_runs`;
   if (!first) return [{ what: "Upkeep has never run on this database.", todo: "Start it with: npm run upkeep. docs/upkeep.md says how it runs by itself." }];
-  const tooMany = (await lastOverLimit(sql)).map(({ says, count, most }) => ({
+  const tooMany = (await lastOverLimit(sql)).map(({ says, count, most, isBroken }): Problem => ({
     what: `${says}: ${count.toLocaleString("en")}, and the limit is ${most.toLocaleString("en")}.`,
     todo: "npm run audit shows which. docs/catalog-quality.md says how to mend them.",
+    ...(!isBroken && { canWait: true }),
   }));
   return [...(await readSteps(sql)).flatMap((state) => problemOf(state, first, now) ?? []), ...tooMany];
 }
@@ -54,17 +58,21 @@ function problemOf({ step, lastDone, failures, killed, last, pausedUntil }: Step
 /** All of it for a person, in about ten lines. */
 export async function describeStatus(sql: Queryable, now = new Date()): Promise<{ ok: boolean; lines: string[] }> {
   const problems = await readProblems(sql, now);
-  if ((await readOrigin(sql)) !== "igdb") return { ok: problems.length === 0, lines: ["This database doesn't hold the real catalog, so there is nothing to keep up to date."] };
+  const [urgent, waiting] = [problems.filter(({ canWait }) => !canWait), problems.filter(({ canWait }) => canWait)];
+  const ok = urgent.length === 0;
+  if ((await readOrigin(sql)) !== "igdb") return { ok, lines: ["This database doesn't hold the real catalog, so there is nothing to keep up to date."] };
   const states = await readSteps(sql);
-  const lines = [problems.length === 0 ? "All is well." : `NOT WELL: ${problems.length === 1 ? "one thing needs" : `${problems.length} things need`} you, see below.`];
+  const later = waiting.length === 0 ? "" : ` ${waiting.length === 1 ? "One thing" : `${waiting.length} things`} can wait, see below.`;
+  const lines = [ok ? `All is well.${later}` : `NOT WELL: ${urgent.length === 1 ? "one thing needs" : `${urgent.length} things need`} you, see below.${later}`];
   for (const state of states.filter(({ step }) => step !== "tidy")) lines.push(await describeStep(sql, state, now));
   const fingerprints = await describeFingerprints(sql, now);
   if (fingerprints) lines.push(`${"Fingerprints".padEnd(18)}${fingerprints}`);
   const [run] = await sql<{ state: string; started_at: Date; finished_at: Date | null; steps: number }[]>`
     select state, started_at, finished_at, (select count(*)::int from upkeep_steps where run_id = r.id) as steps from upkeep_runs r order by id desc limit 1`;
   if (run) lines.push(`${"Last run".padEnd(18)}${moment(run.started_at, now).padEnd(14)}${run.state}, ${run.steps} ${run.steps === 1 ? "step" : "steps"}${run.finished_at ? ` in ${duration(run.finished_at.getTime() - run.started_at.getTime())}` : ""}`);
-  for (const { what, todo } of problems) lines.push(`! ${what}\n  ${todo}`);
-  return { ok: problems.length === 0, lines };
+  for (const { what, todo } of urgent) lines.push(`! ${what}\n  ${todo}`);
+  for (const { what, todo } of waiting) lines.push(`- ${what}\n  This can wait. ${todo}`);
+  return { ok, lines };
 }
 
 async function describeStep(sql: Queryable, state: StepState, now: Date): Promise<string> {

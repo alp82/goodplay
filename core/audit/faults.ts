@@ -67,10 +67,15 @@ export async function findFaults(sql: Database): Promise<Fault[]> {
       catalog c where c.popularity >= ${PROMINENT} and not c.erotic and (
         c.cover_image_id is null or cardinality(c.genre_ids) = 0 or cardinality(c.platform_ids) = 0
         or not exists (select from game_companies gc where gc.game_id = c.game_id))`),
-    count("steam-alone", sql`
+    // A wrong match would give an unknown game the votes of a famous one. Wikidata says independently which app is whose.
+    count("steam-unconfirmed", sql`
       catalog c join games g on g.id = c.game_id
       left join (select game_id, sum(vote_count) as votes from ${heldVotes(sql)} held where source = 'igdb' group by game_id) v on v.game_id = c.game_id
-      where c.popularity >= ${PROMINENT} and g.hypes + coalesce(v.votes, 0) < 10`),
+      where c.popularity >= ${PROMINENT} and g.hypes + coalesce(v.votes, 0) < 10
+        and not exists (
+          select from ${sureIds(sql, "wikidata")} w join wikidata_items i on i.item = w.external_id
+          join ${sureIds(sql, "steam")} s on s.game_id = w.game_id and s.external_id = any(i.steam_ids)
+          where w.game_id = c.game_id)`),
     count("early-score", sql`catalog c where c.release_date > now() and c.score_rank is not null`, sql`'out ' || c.release_label`),
     count("wikidata", sql`
       ${sureIds(sql, "wikidata")} e join wikidata_items i on i.item = e.external_id join catalog c on c.game_id = e.game_id

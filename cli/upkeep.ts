@@ -18,7 +18,7 @@ const CONNECTIONS = 4;
 
 const usage = `Use:
   npm run upkeep                         Do everything that is due, and nothing else
-  npm run upkeep -- status               Whether all is well, in ten lines. Ends with 1 when it isn't
+  npm run upkeep -- status               Whether all is well, in ten lines. Ends with 1 when somebody has to act now
   npm run upkeep -- backup               Make a backup now, and nothing else
   npm run upkeep -- restore [folder]     Put the newest backups into a database that has a catalog
   npm run upkeep -- --now=<steps>        Do these steps too, although they aren't due

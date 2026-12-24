@@ -3,10 +3,13 @@
  * little above what was counted in the real catalog on 23 December 2026, so an
  * import may bring some new gaps, but a rule that breaks something is seen.
  * After a mend, bring the limit down. docs/catalog-quality.md says more.
+ *
+ * What is above its limit can wait. Only above `broken` does somebody have to
+ * act now. Those two count from fixed lists, so they don't grow with the catalog.
  */
-export const LIMITS: Record<string, { says: string; most: number }> = {
-  games: { says: "Famous games that are missing or wrong", most: 10 },
-  searches: { says: "Searches that don't bring up their game", most: 10 },
+export const LIMITS: Record<string, { says: string; most: number; broken?: number }> = {
+  games: { says: "Famous games that are missing or wrong", most: 10, broken: 30 },
+  searches: { says: "Searches that don't bring up their game", most: 10, broken: 30 },
 
   twice: { says: "The same game twice", most: 230 },
   package: { says: "Editions and add-ons listed as games", most: 340 },
@@ -19,8 +22,8 @@ export const LIMITS: Record<string, { says: string; most: number }> = {
   "steam-twice": { says: "Steam pages that two games link to", most: 1450 },
   "few-votes": { says: "High scores from few votes", most: 25 },
   "early-score": { says: "Scores of games that aren't out", most: 10 },
-  prominent: { says: "Prominent games we know little about", most: 10 },
-  "steam-alone": { says: "Games prominent through Steam alone", most: 70 },
+  prominent: { says: "Prominent games we know little about", most: 20 },
+  "steam-unconfirmed": { says: "Prominent through an unconfirmed Steam page", most: 20 },
   script: { says: "Names without a Latin letter", most: 10 },
   wikidata: { says: "Wikidata matches with another year and name", most: 680 },
 

@@ -58,7 +58,10 @@ export async function keepAudit(sql: Database, { lines }: Audit, at: Date): Prom
 }
 
 /** What the last audit found too many of, by the limits as they are now. It counts nothing anew, so a monitor can ask often. */
-export async function lastOverLimit(sql: Queryable): Promise<Pick<Line, "says" | "count" | "most">[]> {
+export async function lastOverLimit(sql: Queryable): Promise<(Pick<Line, "says" | "count" | "most"> & { isBroken: boolean })[]> {
   const [last] = await sql<{ counts: Record<string, number> }[]>`select counts from audits order by id desc limit 1`;
-  return Object.entries(LIMITS).map(([key, { says, most }]) => ({ says, count: last?.counts[key] ?? 0, most })).filter(({ count, most }) => count > most);
+  return Object.entries(LIMITS).map(([key, { says, most, broken = Infinity }]) => {
+    const count = last?.counts[key] ?? 0;
+    return { says, count, most, isBroken: count > broken };
+  }).filter(({ count, most }) => count > most);
 }

@@ -229,9 +229,15 @@ describe("the audit", () => {
     expect(lines).toContainEqual(expect.stringMatching(/^Audit\s+0 min ago\s+nothing to do\s+\d+ above their limit$/));
     expect(lines).toContainEqual(expect.stringMatching(/^! Famous games that are missing or wrong: \d+, and the limit is 10\./));
 
-    // Somebody mends it and runs the audit by hand.
+    // Somebody mends most of it. What is left can wait.
     const audit = await runAudit(sql, now());
-    await keepAudit(sql, { ...audit, lines: audit.lines.map((line) => ({ ...line, count: line.most })) }, now());
+    const keep = (countOf: (line: (typeof audit.lines)[number]) => number) => keepAudit(sql, { ...audit, lines: audit.lines.map((line) => ({ ...line, count: countOf(line) })) }, now());
+    await keep((line) => (["games", "prominent"].includes(line.key) ? line.most + 1 : line.most));
+    const later = await describeStatus(sql, now());
+    expect(later.ok).toBe(true);
+    expect(later.lines[0]).toBe("All is well. 2 things can wait, see below.");
+    expect(later.lines).toContainEqual(expect.stringMatching(/^- Famous games that are missing or wrong: 11, and the limit is 10\.\n  This can wait\. /));
+    await keep((line) => line.most);
     expect(await lastOverLimit(sql)).toEqual([]);
     expect(await readProblems(sql, now())).toEqual([]);
   });

@@ -291,9 +291,20 @@ test("a monitor learns whether all is well, and nothing else", async () => {
     await sql`insert into upkeep_runs (state, started_at) values ('done', now())`;
     clock.mockReturnValue(now + 40_000);
     expect(await answer()).toEqual([200, "ok\n", "no-store"]);
-    // The audit found too many games missing.
-    await sql`insert into audits (ran_at, counts) values (now(), '{"games": 11}')`;
+    // The audit counts a little too much, also of what grows with the catalog.
+    await sql`insert into audits (ran_at, counts) values (now(), '{"games": 11, "prominent": 5000}')`;
     clock.mockReturnValue(now + 60_000);
+    expect(await answer()).toEqual([200, "ok\n", "no-store"]);
+    // A mend broke the search.
+    await sql`insert into audits (ran_at, counts) values (now(), '{"searches": 31}')`;
+    clock.mockReturnValue(now + 80_000);
+    expect(await answer()).toEqual([503, "not ok\n", "no-store"]);
+    await sql`truncate audits`;
+    clock.mockReturnValue(now + 100_000);
+    expect(await answer()).toEqual([200, "ok\n", "no-store"]);
+    // A step fails and fails.
+    await sql`insert into upkeep_steps (run_id, step, state, started_at, finished_at, error) select max(r.id), 'rebuild', 'failed', now(), now(), 'made up' from upkeep_runs r, generate_series(1, 3) group by generate_series`;
+    clock.mockReturnValue(now + 120_000);
     expect(await answer()).toEqual([503, "not ok\n", "no-store"]);
   } finally {
     clock.mockRestore();

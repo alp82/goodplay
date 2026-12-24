@@ -92,6 +92,12 @@ describe("what is set up", () => {
     expect(readAccountSettings({ ...home, SMTP_URL: "smtps://mail.example", MAIL_FROM: "GoodPlay <hello@goodplay.example>" })?.mail).toMatchObject({ smtp: "smtps://mail.example" });
   });
 
+  test("mails come from GoodPlay, also when only an address is set", () => {
+    const from = (value: string) => readAccountSettings({ ...home, SMTP_URL: "smtps://mail.example", MAIL_FROM: value })?.mail;
+    for (const bare of ["hello@goodplay.example", " hello@goodplay.example ", "<hello@goodplay.example>"]) expect(from(bare)).toMatchObject({ from: "GoodPlay <hello@goodplay.example>" });
+    for (const named of ["GoodPlay <hello@goodplay.example>", '"Good, Play" <hello@goodplay.example>', "Somebody Else <hello@goodplay.example>"]) expect(from(named)).toMatchObject({ from: named });
+  });
+
   test("a way shows only with both of its keys", () => {
     expect(readAccountSettings({ ...home, GOOGLE_CLIENT_ID: "a", DISCORD_CLIENT_ID: "a", DISCORD_CLIENT_SECRET: "b" })).toMatchObject({ google: null, discord: { clientId: "a", clientSecret: "b" } });
   });
