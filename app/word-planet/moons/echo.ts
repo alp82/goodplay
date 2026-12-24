@@ -74,6 +74,7 @@ export class Echo {
     // A phone has it where the thumb is.
     const at = isPhone ? { x: wide - 62 * s, y: tall - 118 * s, r: 40 * s } : { x: wide * (isRight ? 0.885 : 0.115), y: Math.max(HEAD + 128 * s, tall * (isTaken ? 0.42 : 0.25)), r: 84 * s };
     [this.#before, this.#now] = [this.#now, { ...at, k, e: 0, left: 1, seen: 0, isOver: false }];
+    this.#play.moments.tell({ what: "offered", at: { x: at.x, y: at.y }, areas: [this.#round.words[k]!.area] });
   }
   /** In a bow from its word to where it waits. */
   #where({ k, x, y, r, e }: Trace): Orb {

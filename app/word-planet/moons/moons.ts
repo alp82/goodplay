@@ -53,7 +53,8 @@ export class Moons {
     this.merge = new Merge<Moon>({
       count: (list) => (list.length > TOGETHER ? 0 : this.wall(list).count), calm: play.calm, form: FORM, range: play.isPhone ? 1.5 : 1.15, tear: play.isPhone ? 0.62 : 1,
       felt: (what, at) => {
-        if (what === "joined") play.moments.tell({ what, at, areas: this.#areasAt(at) });
+        if (what === "parted") play.moments.tell({ what, at });
+        else play.moments.tell({ what, at, areas: this.#areasAt(at) });
       },
     });
     this.#seats = new Seats(this);
@@ -115,6 +116,7 @@ export class Moons {
     if (old) for (const one of [old, ...old.with]) this.letGo(one);
   }
   letGo(moon: Moon): void {
+    if (!moon.isGoing) this.play.moments.tell({ what: "home", at: { x: moon.seen.x, y: moon.seen.y }, areas: [moon.word.area] });
     moon.isGoing = true;
     this.merge.remove(moon);
     this.sync(false);

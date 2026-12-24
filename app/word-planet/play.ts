@@ -1,6 +1,6 @@
 import type { Book } from "./book.ts";
 import type { Hints } from "./hints.ts";
-import type { Moments } from "./moments.ts";
+import type { Label, Moments } from "./moments.ts";
 import type { Glass } from "./paint/glass.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import type { Secrets } from "./secrets.ts";
@@ -39,6 +39,8 @@ export interface Play {
   blink(): void;
   /** As `glass.put`, and also remembers where the cover lies. */
   put(game: number, x: number, y: number, w: number, look?: CoverLook): void;
+  /** Remembers where a name stands, while somebody asks for that. */
+  label(name: Label): void;
   /** The cover that lies on top there. */
   hit(at: Point): Hit | null;
 }

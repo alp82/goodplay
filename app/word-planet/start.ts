@@ -7,7 +7,7 @@ import { hitAt } from "./hits.ts";
 import { Lens } from "./lens.ts";
 import inkFile from "./letters.webp";
 import lettersFile from "./letters.json";
-import { Moments } from "./moments.ts";
+import { type Label, Moments } from "./moments.ts";
 import { Glass } from "./paint/glass.ts";
 import { Letters, type LettersFile, loadInk } from "./paint/letters.ts";
 import type { Heard } from "./parts.ts";
@@ -92,6 +92,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
   const moments = new Moments();
   const glass = new Glass(canvas, { map, games: book.games, letters: new Letters(letters), ink });
   let hits: Hit[] = [];
+  let labels: Label[] = [];
   const secrets = new Secrets((game) => book.namesOf(game));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const veil = new Veil({ secrets, moments, glass, calm });
@@ -103,6 +104,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
       glass.put(game, x, y, w, look);
       if ((look?.alpha ?? 1) > 0.5) hits.push({ game, x, y, w, turn: look?.turn ?? 0, secret: look?.secret ?? 0 });
     },
+    label: (name) => moments.isWatched && name.seen > 0.05 && void labels.push(name),
     hit: (point) => hitAt(hits, point),
     blink: () => void canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 190, easing: "ease-out" }),
   };
@@ -131,13 +133,14 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     frame = requestAnimationFrame(step);
     const since = Math.min(STEP, Math.max(0, now - last));
     last = now;
-    hits = [];
+    [hits, labels] = [[], []];
     veil.tick(now, since, play);
     glass.begin(now);
     scene.draw(now, since);
     lens.draw(scene.meant(), now);
     // A finger is never over anything, so each that it opened keeps its eye.
     if (!play.pointer && !secrets.isAllSeen) for (const hit of hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
+    if (moments.isWatched) moments.show(scene.sight({ now, since, covers: hits, labels }));
     glass.end();
   };
   frame = requestAnimationFrame(step);

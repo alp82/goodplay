@@ -36,10 +36,13 @@ export class Approach {
   #band = "";
   #asked = { now: -9999, by: 0 };
   #restedAt = 0;
+  /** The level that everybody knows of. */
+  #told: number;
 
   constructor(parts: { play: Play; round: Round; spin: Spin; walls: Walls }, z: number) {
     [this.#play, this.#round, this.#spin, this.#walls] = [parts.play, parts.round, parts.spin, parts.walls];
     this.zoom = new Levels(z, { stops: STOPS, calm: this.#play.calm, ways: [1, 1, 1, TO_WALL] });
+    this.#told = this.zoom.level;
   }
   /** A hand up there has the games of the wall. */
   get isOnWall(): boolean {
@@ -66,13 +69,8 @@ export class Approach {
     this.turned();
     this.#walls.comesBack(now);
     this.#round.tower.leaves(this.#round.center);
-    this.#go(WHEELS, 1);
+    this.zoom.go(WHEELS, 1);
   }
-  #go(to: number, long: number): void {
-    this.#play.moments.tell({ what: "level", from: this.zoom.to, to });
-    this.zoom.go(to, long);
-  }
-
   #pointed(at: Point | null): number {
     const round = this.#round;
     if (!at || this.zoom.to > OPEN || round.isOnOpen(at)) return round.center;
@@ -127,7 +125,7 @@ export class Approach {
     this.#jumped = levels > 1 ? zoom.to : null;
     if (this.#play.calm) this.#play.blink();
     round.bring(k);
-    this.#go(to, 1 + PAST * (levels - 1));
+    this.zoom.go(to, 1 + PAST * (levels - 1));
   }
   /** To a group: from the whole planet to its columns, and from there to its words on the wheels. */
   enter(land: number, now: number, at: Point | null = null): void {
@@ -138,7 +136,7 @@ export class Approach {
     if (round.look.z > 4.4) return round.wheel.fly(round.short(round.first(block.land)), now);
     round.bringTo(round.meantIn(block, at));
     this.#jumped = null;
-    this.#step(1, { now, gap: 0, isOn: false });
+    this.zoom.step(1, { now, gap: 0, isOn: false });
   }
 
   /** To the columns of the group that has this word, from wherever one is. */
@@ -147,7 +145,7 @@ export class Approach {
     this.turned();
     if (this.#play.calm) this.#play.blink();
     round.bringTo(round.middleOf(round.blocks[round.landAt[k]!]!));
-    this.#go(COLUMNS, 1);
+    this.zoom.go(COLUMNS, 1);
   }
   /** Out of the tower or the wall that is open, to the wheels. */
   leaves(): void {
@@ -155,7 +153,7 @@ export class Approach {
     this.turned();
     if (this.#play.calm) this.#play.blink();
     round.bring(round.center);
-    this.#go(WHEELS, 1);
+    this.zoom.go(WHEELS, 1);
   }
 
   /** One movement of a hand or a key. `isOn` says that it only goes on. */
@@ -190,16 +188,9 @@ export class Approach {
     }
     this.#jumped = null;
     if (by < 0) this.#walls.comesBack(beat.now);
-    const before = zoom.level;
     zoom.push(by, beat);
-    if (zoom.level !== before) this.#play.moments.tell({ what: "level", from: zoom.stops[before]!, to: zoom.stops[zoom.level]! });
   }
 
-  #step(by: 1 | -1, beat: Beat): void {
-    const from = this.zoom.to;
-    this.zoom.step(by, beat);
-    if (this.zoom.to !== from) this.#play.moments.tell({ what: "level", from, to: this.zoom.to });
-  }
   #nearer(at: Point | null, beat: Beat): void {
     const { zoom, give } = this;
     const next = zoom.next(1, beat.isOn);
@@ -209,7 +200,7 @@ export class Approach {
       if (!this.#spin.isRunning) this.#hold(at, true);
       this.#jumped = null;
     }
-    this.#step(1, beat);
+    this.zoom.step(1, beat);
   }
   #further(at: Point | null, beat: Beat): void {
     const round = this.#round;
@@ -228,7 +219,7 @@ export class Approach {
       this.#jumped = null;
       this.#walls.comesBack(beat.now);
     }
-    this.#step(-1, beat);
+    this.zoom.step(-1, beat);
   }
 
   /** One level out. Straight in is straight out. */
@@ -243,7 +234,7 @@ export class Approach {
     if (this.#play.calm) this.#play.blink();
     this.#walls.comesBack(now);
     this.#round.bringBack(own);
-    this.#go(to, 1 + PAST * (zoom.stops.filter((stop) => stop > to).length - 1));
+    this.zoom.go(to, 1 + PAST * (zoom.stops.filter((stop) => stop > to).length - 1));
     this.#jumped = null;
     this.#stood.clear();
   }
@@ -269,15 +260,21 @@ export class Approach {
   }
 
   tick(now: number, since: number, isPinching: boolean): void {
-    this.zoom.tick(now, since, isPinching);
-    if (this.zoom.to > WHEELS + 0.05) this.#round.tower.returns();
+    const { zoom } = this;
+    zoom.tick(now, since, isPinching);
+    // Under a finger it may still go back.
+    if (zoom.level !== this.#told && !zoom.isFollowed) {
+      this.#play.moments.tell({ what: "level", from: zoom.stops[this.#told]!, to: zoom.stops[zoom.level]! });
+      this.#told = zoom.level;
+    }
+    if (zoom.to > WHEELS + 0.05) this.#round.tower.returns();
     this.give.tick(since);
   }
   /** To the columns by itself, for whoever has only just come. */
   begin(word: number): void {
     const round = this.#round;
     round.bringTo(round.middleOf(round.blocks[round.landAt[word]!]!));
-    this.#go(COLUMNS, 1.15);
+    this.zoom.go(COLUMNS, 1.15);
     this.zoom.speed = 0;
   }
 }

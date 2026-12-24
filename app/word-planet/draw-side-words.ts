@@ -215,7 +215,9 @@ export class SideWords {
     const isLit = side.isLit(own);
     const rest = isLit ? 1 : mix(side.cells[own]!.size >= 19 ? 0.94 : 0.8, mix(0.74, 1, near), v);
     const color = side.litWord === own || isLit ? colorOf(side.words[own]!.area) : WHITE;
-    for (const { text, x, y, size } of lines) play.glass.say(text, x, y, size, { turn, alpha: alpha * seen * free * rest * under * over, color });
+    const shown = alpha * seen * free * rest * under * over;
+    for (const { text, x, y, size } of lines) play.glass.say(text, x, y, size, { turn, alpha: shown, color });
+    play.label({ what: "word", text: side.words[own]!.text, area: side.words[own]!.area, x: box.x, y: box.y, half: box.half, size: low - top, turn, seen: shown });
     if (seen > 0.6 && low > ceil - 10) this.#seen.push(box);
   }
 
@@ -252,6 +254,7 @@ export class SideWords {
     const shown = alpha * seen * free * (1 - smooth(0, 0.3, full)) * (1 - smooth(0.6, 1, u) * smooth(play.tall - 78, play.tall - 46, y));
     if (shown < 0.01) return;
     const how = { color: colorOf(land.area), alpha: shown, halo: u < 1 ? 0.6 : 0 };
+    if (!isHub || u >= 0.68) play.label({ what: "group", text: land.name, area: land.area, x, y, half: x - 16 * s, size, turn: 0, seen: shown });
     if (isHub && u < 0.68) return this.#drawHub(land.name, { x, y, w: 2 * (x - 16 * s), size }, how);
     play.glass.say(land.name, x, y, size, how);
     this.#titles.push({ k: index, x, y, half: x - 16 * s + 8, high: size * 0.8 });
@@ -266,6 +269,7 @@ export class SideWords {
     const first = Math.min(...lines.map((line) => side.fit(line, room, 26 * s)));
     const size = first * (Math.max(to.size, 6) / first) ** f;
     let left = to.x - to.w / 2;
+    side.play.label({ what: "group", text: name, area: side.blocks[side.hub]!.land.area, x: mix(wide / 2, to.x, f), y: mix(top + r, to.y, f), half: Math.max(...lines.map((line) => glass.measure(line, size))) / 2, size, turn: 0, seen: how.alpha });
     for (const [k, line] of lines.entries()) {
       const w = glass.measure(line, to.size);
       const down = (k - (lines.length - 1) / 2) * first * 1.06;

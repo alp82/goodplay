@@ -48,6 +48,7 @@ function drawTitle(round: Round, index: number, alpha: number): void {
   const color = colorOf(land.area);
   const halo = u < 1 ? 0.6 : 0.8 * smooth(0, 0.15, v);
   play.glass.say(land.name, spot.x, spot.y, size, { turn: spot.turn * tilt, bend: (tilt / Math.max(60, r - deep)) * (isHub ? smooth(0.5, 1, tilt) : 1), color, alpha: shown, blur: round.moved * 0.6, halo });
+  play.label({ what: "group", text: land.name, area: land.area, x: spot.x, y: spot.y, half: play.glass.measure(land.name, size) / 2, size, turn: spot.turn * tilt, seen: shown });
   if (index !== round.litLand || u < 1 || v >= 0.5) return;
   const under = round.spotAt(turn, -(deep + size * 0.72));
   play.glass.shape(under.x, under.y, play.glass.measure(land.name, size) * 0.5, 3 * s, { turn: spot.turn, color, alpha: shown * (1 - 2 * v), foot: 0 });
@@ -83,7 +84,10 @@ function drawArea(round: Round, index: number, alpha: number): void {
   const at = high + (-118 * big * s - high) * e;
   const spot = round.spotAt(turn, at);
   const isOpen = long > 2 * Math.PI * r * 1.001;
-  play.glass.say(LOOK[what].name, spot.x, spot.y, size, { turn: isBelow ? spot.turn - Math.PI : spot.turn, bend: (isBelow ? -1 : 1) / (r + at), color: colorOf(what), alpha: seen * (isOpen ? smooth(Math.PI, 2.9, Math.abs(turn)) : 1) });
+  const { name } = LOOK[what];
+  const how = { turn: isBelow ? spot.turn - Math.PI : spot.turn, alpha: seen * (isOpen ? smooth(Math.PI, 2.9, Math.abs(turn)) : 1) };
+  play.glass.say(name, spot.x, spot.y, size, { ...how, bend: (isBelow ? -1 : 1) / (r + at), color: colorOf(what) });
+  play.label({ what: "area", text: name, area: what, x: spot.x, y: spot.y, half: play.glass.measure(name, size) / 2, size, turn: how.turn, seen: how.alpha });
 }
 
 /** The names on one of the two inner wheels: groups on the outer one, areas with their signs below it. */
@@ -104,6 +108,7 @@ function drawWheelNames(round: Round, ring: 1 | 2, alpha: number): void {
     const look = { color: colorOf(area), alpha: seen * (0.74 + 0.26 * smooth(1, 0, Math.abs(x) / (long * unit)) + (isOver ? 0.14 : 0)), blur };
     const spot = round.spotAt((ring === 1 ? x : x + size * 0.8) / radius, radius - r + (ring === 1 ? 2 * s : 0));
     play.glass.say(name, spot.x, spot.y, size, { ...look, turn: spot.turn, bend: 1 / radius });
+    play.label({ what: ring === 1 ? "group" : "area", text: name, area, x: spot.x, y: spot.y, half: play.glass.measure(name, size) / 2, size, turn: spot.turn, seen: look.alpha });
     if (ring === 1) continue;
     const sign = round.spotAt((x - play.glass.measure(name, size) / 2 - size * 0.3) / radius, radius - r);
     play.glass.say(SIGNS[area], sign.x, sign.y, size * 1.35, { ...look, turn: sign.turn });

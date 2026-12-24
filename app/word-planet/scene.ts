@@ -6,6 +6,7 @@ import { drawWorld } from "./ground.ts";
 import { Hand } from "./hand.ts";
 import { Keying } from "./keying.ts";
 import { type KeptSky, Sky } from "./moons/sky.ts";
+import type { Sight } from "./moments.ts";
 import type { Color } from "./paint/looks.ts";
 import type { Heard, Parts } from "./parts.ts";
 import { placeDie } from "./place-die.ts";
@@ -13,6 +14,7 @@ import { type Hit, type Play, type Point, smooth } from "./play.ts";
 import { Round } from "./round.ts";
 import { ShowAll } from "./show-all.ts";
 import { Side } from "./side.ts";
+import { sightOf } from "./sight.ts";
 import { Spin } from "./spin.ts";
 import { Turning } from "./turning.ts";
 import { Turns } from "./turns.ts";
@@ -183,6 +185,10 @@ export class Scene {
   }
   left(): void {
     this.#hand.left();
+  }
+  /** What effects see of this picture. */
+  sight(drawn: Pick<Sight, "now" | "since" | "covers" | "labels">): Sight {
+    return sightOf(this.#parts, { ...drawn, isHeld: this.#hand.isHeld || this.#isPinching });
   }
   /** The cover that is meant and comes closer, under a mouse or for the keys. */
   meant(): Hit | null {
