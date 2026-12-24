@@ -10,10 +10,11 @@ Ask this before you build anything that people see. Every rule comes from someth
 
 Large covers that fill the width, and the better the game, the bigger its cover. Nobody else looks like that.
 
-- **Kept:** the start page as one wall, with three of the best among the popular ones, so that sizes differ at first sight.
+- **Kept:** a wall of popular games with three of the best among them, so that sizes differ at first sight. It was the start page, and hangs below the planet of words now.
 - **Kept:** all games as one planet of covers, with alike ones side by side. A grid of the same games was only a list.
 - **Kept:** what somebody looks for flies together to a smaller planet of its own. It was chosen over leaving it where it hangs and dimming the rest, and over letting it rise out of the ground.
-- **Kept:** "Find by feel" as a planet of words with towers of covers on its edge. Words in colored boxes were tried on the way there, and dropped.
+- **Kept:** a planet of words with towers of covers on its edge. It was the page "Find by feel" and became the start page. Words in colored boxes were tried on the way there, and dropped.
+- **Kept:** both planets whole at first sight. **Dropped:** a first view that goes nearer by itself, and one so near that the edge is cut off.
 - **Dropped:** two other directions, drawn at the same time. They were good pages, and they could have belonged to any shop.
 - **So:** games are shown by their covers, and large. If your idea begins with cards, a table or small pictures, begin again.
 
@@ -30,6 +31,7 @@ A sentence about how something works means that it doesn't work yet.
 - **Dropped:** the same three as rows of equal covers right above each other. It wasn't clear which were loved, which were ideas and which were questions.
 - **Kept:** one quiet line on the planet that takes words and choices. It was chosen over a large field in the middle and over choices around the planet.
 - **Kept:** an eye beside the die that shows and hides what gives an ending away. The words "Show all" were there first, and in a large window they were hard to see.
+- **Kept:** a header with two plain words, a heart and a person. It was chosen over small drawn planets beside the words.
 - **Kept:** a comet that shows a movement only until somebody has made it.
 - **So:** one sign, one meaning, everywhere. Show a picture of the page to somebody who doesn't know it, and ask what each thing does.
 

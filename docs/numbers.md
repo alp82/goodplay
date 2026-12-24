@@ -153,11 +153,17 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 | `KNOWN` | 5 | A new game needs some interest, or the list is whatever came into IGDB this morning | nobody |
 | `OF_ONE_SERIES`, `TO_CHOOSE_FROM` | 2 · 4 | Parts of one series on the start page, and how many times as many games they are chosen from | catalog-quality |
 
-### `app/routes/start.tsx`
+### `app/routes/feel.tsx`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `BEST_ON_WALL`, `BEFORE_BEST`, `LEAST_ON_WALL` | 3 · 6 · 19 | A few of the best among the popular ones, so that the wall shows how big a cover can get | eye |
+| `BEST_ON_WALL` | 3 | A few of the best among the popular ones, so that the wall shows how big a cover can get | eye |
+
+### `app/components/feel/first-games.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `BEFORE_BEST`, `LEAST_ON_WALL` | 6 · 19 | So many popular ones hang before them, and so many covers on the whole wall at least | eye |
 
 ## Which games are alike
 
@@ -446,10 +452,11 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `NEAREST`, `HIGHEST` | 0.15 · 4.2 | How close one may come, and how far away, in radii of the planet | eye |
+| `NEAREST` | 0.15 | How close one may come, in radii of the planet. The furthest away is where all of it is in sight | eye |
+| `FILLS` | 0.95 | How much of the room between the header and the line the whole planet fills | eye |
 | `NARROW` | 700 | Pixels. Below it the planet is flown over as on a phone | eye |
 
-### `app/planet/pilot.ts`
+### `app/planet/by-itself.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
@@ -538,6 +545,18 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `TO_WALL` | 0.68 | The way to a wall and from it, in parts of any other: 1.15 seconds | eye |
+
+### `app/word-planet/look.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `AROUND`, `NAMED_FROM` | 56, 237 | Pixels that the names of the areas need around the whole planet, and the radius below which they get smaller with it | word-planet |
+
+### `app/word-planet/quietly.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `AGAIN`, `AT_MOST` | 2_000, 15_000 | Milliseconds until a word that didn't come is asked for again, each time twice as long, and at most so many | nobody |
 
 ### `app/word-planet/lot.ts`
 

@@ -24,7 +24,7 @@ interface Props {
   offered: Offered[];
 }
 
-/** The one line on "Find by feel": what somebody looks for, as a sentence. It lies on the lower edge of the planet, and stays above the list when that comes up. */
+/** The one line on the planet of words: what somebody looks for, as a sentence. It lies on the lower edge of the planet, and stays above the list when that comes up. */
 export function FeelLine({ ref, changes, like, says, side, options, offered }: Props) {
   const { mix, latest, go } = changes;
   useLineHigh(ref);

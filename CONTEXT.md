@@ -320,11 +320,11 @@ Where a game hangs on the planet. It gets one when its fingerprint is there, and
 A part of the planet with a name, such as "Open worlds". The name says what the games there have more of than others.
 
 **Line**
-Where somebody asks on "All games" and on `/feel`: a field for words and some choices in one row, on the lower edge of the planet.
+Where somebody asks on the two planets, "By feel" and "All games": a field for words and some choices in one row, on the lower edge of the planet.
 _Avoid_: search bar, filter bar
 
 **Planet of words**
-All words for games as one ball, related ones side by side, each with a tower of covers. It is what `/feel` opens with.
+All words for games as one ball, related ones side by side, each with a tower of covers. It is what the start page opens with, and "By feel" in the header.
 _Avoid_: moons, word cloud
 
 **Tower**

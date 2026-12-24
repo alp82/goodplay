@@ -5,7 +5,7 @@ Two different things carry words about games. Pick the right one first:
 | You want | It lives in | Needs |
 |---|---|---|
 | A reason from IGDB's genres, themes and keywords: "shares portals" | [`core/similarity/vocabulary.ts`](../../core/similarity/vocabulary.ts) | `npm run rebuild` |
-| A word that people type on `/feel`: "cozy", "easy" | [`core/feel/other-words.ts`](../../core/feel/other-words.ts) | nothing |
+| A word that people type on the start page: "cozy", "easy" | [`core/feel/other-words.ts`](../../core/feel/other-words.ts) | nothing |
 | One word for what the list has in several places: "ships" | [`core/feel/blends.ts`](../../core/feel/blends.ts) | a measurement |
 | The word that a page shows for a trait | [`app/feel/words.ts`](../../app/feel/words.ts) | nothing |
 | Something that no writer was ever asked | [fingerprint-trait.md](fingerprint-trait.md) | thousands of new answers |
@@ -21,7 +21,7 @@ Since fingerprints decide what is alike, IGDB's terms matter only for games that
 ## A word that people type
 
 1. **Add it to `OTHER_WORDS`** under the address of its trait or blend. A minus in front means the opposite: "easy" is less of "How hard it is".
-2. *Done when* typing it on `/feel` offers the right thing, typing half of it does too, and `npm run judged` names no question that got worse.
+2. *Done when* typing it on the start page offers the right thing, typing half of it does too, and `npm run judged` names no question that got worse.
 
 ## A blend
 

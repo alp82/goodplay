@@ -29,7 +29,7 @@ function open(): WordPlanet {
 
 export const wordPlanet = (kept.goodplayWordPlanet ??= open());
 
-/** What an address of "Find by feel" shows beside a search: all of it, one group of words, or the games of a word or of two or three together. */
+/** What an address of the search by feel shows beside a search: all of it, one group of words, or the games of a word or of two or three together. */
 export type Place = { shows: "start" } | { shows: "group"; group: Land } | { shows: "word"; words: Word[] };
 
 /** Null when nothing is called like that. */

@@ -1,5 +1,5 @@
 /**
- * The planet behind "Find by feel": which games stand on each of its words, and
+ * The planet of the start page: which games stand on each of its words, and
  * in which order. `address.ts` is a door of its own, because the browser reads
  * the file, too, and `ordering.ts` for the thread that works all of it out.
  */
