@@ -334,8 +334,13 @@ html[data-planet] .on-planet .list-eye:not([data-up], :focus-visible) {
   font-size: 1.25em;
   font-weight: 760;
 }
+/* As high as its folds, so that nothing moves when they come. */
 .words {
+  min-height: calc(7 * 77px + 40px);
   padding: 8px 0 32px;
+}
+[data-planet] .on-planet > .words {
+  display: none;
 }
 .words details {
   border-top: 1px solid var(--edge);
@@ -537,6 +542,7 @@ html[data-planet] .on-planet .list-eye:not([data-up], :focus-visible) {
 }
 @media (scripting: none) {
   .feel-line .field,
+  .words,
   .unveil,
   .list-eye {
     display: none;

@@ -1,4 +1,4 @@
-import { type CSSProperties, lazy, type MouseEvent, type ReactNode } from "react";
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { type Side, withSide } from "../../../core/catalog/query.ts";
 import { GROUPS, groupPath, LOOK, type Place, PLACES, slugOf, wordPath } from "../../word-planet/groups.ts";
@@ -76,17 +76,23 @@ export function Group({ group: { name, area, words }, side }: { group: GroupShow
   );
 }
 
-function Folded({ side, words: { LANDS, ROUND_OF_WORDS } }: { side: Side; words: typeof Words }) {
+/** All words, folded by area. It stands in the place of the planet where that can't show itself, and its room is there from the first picture on. The words come later, and only where somebody can see them. */
+export function WordList({ side, isShown }: { side: Side; isShown: boolean }) {
+  const [words, setWords] = useState<typeof Words | null>(null);
+  useEffect(() => {
+    if (isShown) void import("../../word-planet/words.ts").then(setWords);
+  }, [isShown]);
+  if (!words) return <div className="words" />;
   return (
     <PlaceLinks className="words" label="Words">
       {PLACES.map((area) => (
         <details key={area} name="area" style={inColor(area)}>
           <summary><AreaName area={area} /></summary>
-          {LANDS.filter((land) => land.area === area).map(({ name, from, to }) => (
+          {words.LANDS.filter((land) => land.area === area).map(({ name, from, to }) => (
             <section key={name}>
               <h3 id={slugOf(name)}>{name}</h3>
               <ul aria-labelledby={slugOf(name)}>
-                {ROUND_OF_WORDS.slice(from, to).map(({ slug, text, isFirst }) => (
+                {words.ROUND_OF_WORDS.slice(from, to).map(({ slug, text, isFirst }) => (
                   <li key={slug}><a href={withSide(wordPath([slug]), side)} data-first={isFirst || undefined}>{text}</a></li>
                 ))}
               </ul>
@@ -97,9 +103,3 @@ function Folded({ side, words: { LANDS, ROUND_OF_WORDS } }: { side: Side; words:
     </PlaceLinks>
   );
 }
-
-/** All words, folded by area. It stands in the place of the planet where that can't show itself. Only the words come later, because a part with components would bring the styles of the page a second time. */
-export const WordList = lazy(async () => {
-  const words = await import("../../word-planet/words.ts");
-  return { default: ({ side }: { side: Side }) => <Folded side={side} words={words} /> };
-});

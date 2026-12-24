@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { readCatalogQuery, readSide, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED } from "../../core/taste/verdicts.ts";
@@ -142,7 +142,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
       <CanFly />
       {ground && <WordStage ground={ground} path={path} at={loaderData.at} group={loaderData.group?.name ?? null} wasLed={wasLed} words={changes.mix.wishes.map(({ key }) => key)} isStill={now.comesUp} line={line} list={list} onOpen={open} onOffer={setOffered} onLevel={goes} handle={planet} onFail={setFlat} />}
       <FeelLine ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} offered={offered} />
-      {isFlat && shows === "start" && <Suspense><WordList side={side} /></Suspense>}
+      {shows === "start" && <WordList side={side} isShown={isFlat} />}
       <div className="planet-list" ref={list} data-waits={(ground && !goesThere) || undefined}>
         {ground && <Grip list={list} />}
         {listed.group ? (
