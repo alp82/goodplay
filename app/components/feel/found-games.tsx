@@ -49,7 +49,7 @@ export function FoundGames({ ref, mix, page, games: found, total, pageCount, sea
     <section aria-label="Games" aria-busy={isBusy} className="results feel-wall" data-waits={own === "comes" || undefined} ref={ref}>
       <OwnWallMissing isMissing={own === "failed"} />
       {games.length > 0 ? (
-        <Wall games={games} forBoth={forBoth} chosenBy={to(page)} first noteLines={3} note={(game) => noteFor(game, mix, labels, platforms)} sign={veil ? ({ id }) => <Unveil isShut={veil.isShut(id)} onLift={() => veil.lift(id)} /> : undefined} />
+        <Wall games={games} forBoth={forBoth} chosenBy={to(page)} noteLines={3} note={(game) => noteFor(game, mix, labels, platforms)} sign={veil ? ({ id }) => <Unveil isShut={veil.isShut(id)} onLift={() => veil.lift(id)} /> : undefined} />
       ) : (
         <NothingFits mix={mix} side={side} from={like} labels={labels} onChange={onChange} />
       )}

@@ -19,6 +19,10 @@ import { keepSpot, readSpot, type Spot } from "./spot.ts";
 import type { Offer, Opened, WordPlanet } from "./start.ts";
 import "../planet.css";
 
+const bringStart = () => import("./start.ts");
+// They are on their way before the page answers to anybody, because that takes a slow phone seconds. Whoever has no planet doesn't need them.
+if (typeof document !== "undefined" && "WebGL2RenderingContext" in window) void bringStart().catch(() => {});
+
 interface Props {
   /** The file with the games of each word, and the map that their covers come from. */
   ground: { file: string; map: string };
@@ -139,7 +143,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       onSteer: () => uncover(list.current!),
     };
     const goes = () => own && keep(own);
-    void import("./start.ts")
+    void bringStart()
       .then(({ startWords }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, file, map, bottom: measure(), effects: () => import("./effects/effects.ts"), ...beginning() }, page))
       .then((started) => {
         if (!isHere) return started.leave();

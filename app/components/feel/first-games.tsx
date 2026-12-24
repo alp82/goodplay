@@ -40,7 +40,7 @@ export function FirstGames({ page: { games, scored, highest, best, newest, popul
     <>
       <OwnRow />
       <section aria-label="Games" aria-busy={isBusy} className="results feel-wall">
-        <Wall games={wall} forBoth={forBoth} first />
+        <Wall games={wall} forBoth={forBoth} />
       </section>
       <p className="more">
         <Link to={withSide("/games", side)} className="button">
