@@ -4,7 +4,7 @@
  * line.css.
  */
 
-/* Whoever uses the keyboard sees the word or the cover that they are on, which is lit. */
+/* Whoever uses the keyboard sees the word or the cover that they are on, which is lit. Until the first arrow planet.css draws a frame. */
 .word-planet {
   outline: 0;
   touch-action: none;
@@ -86,6 +86,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* What the search in the header finds lies above the line. */
+[data-planet] body:has(.on-planet) .site-header:has(.found) {
+  z-index: 7;
+}
+
 /* The sentence on the glass */
 
 .line.feel-line {
@@ -136,6 +141,11 @@
 }
 .feel-line .found {
   left: calc(var(--big) * -0.6);
+}
+
+/* A long name in two rows. */
+.feel-line .line-grip {
+  text-align: left;
 }
 
 /* What is open on the planet could be the beginning of the sentence, so it waits there. Whoever types something else has the line for themselves. */
@@ -444,6 +454,29 @@ html[data-planet] .on-planet .list-eye:not([data-up]) {
   body:has(.feel-line) .site-header search {
     flex: none;
     width: 44px;
+    height: 46px;
+  }
+  /* A round button. Whoever presses it gets the whole row to write in. */
+  body:has(.feel-line) .site-header .search-form label {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 44px;
+    padding: 0;
+    pointer-events: none;
+  }
+  body:has(.feel-line) .site-header .search-form input {
+    width: 100%;
+    padding: 0 0 0 44px;
+  }
+  body:has(.feel-line) .site-header .search-form:focus-within {
+    position: absolute;
+    z-index: 3;
+    inset-inline: var(--gutter);
+    width: auto;
+    background: #32273f;
+  }
+  body:has(.feel-line) .site-header {
+    position: relative;
   }
   body:has(.feel-line) .site-header nav {
     gap: 12px;
@@ -460,7 +493,46 @@ html[data-planet] .on-planet .list-eye:not([data-up]) {
     scrollbar-width: none;
   }
   .all-groups a {
-    padding-block: 0.5em;
+    padding-block: 0.6em;
+  }
+  /* Rows of words stand as far apart as a thumb needs. */
+  .feel-line .sentence:has(> .line-word) {
+    row-gap: 9px;
+    margin-bottom: 5px;
+  }
+  .feel-line .line-word .line-grip {
+    position: relative;
+  }
+  .feel-line .line-word .line-grip::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+  .feel .planet-grip:not([data-up]) {
+    margin-block: -14px -20px;
+  }
+  .feel .planet-grip::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+}
+@media (max-width: 359px) {
+  .feel .without .pill {
+    padding-block: 6px;
+    white-space: normal;
+    text-align: left;
+  }
+  body:has(.feel-line) .site-header {
+    column-gap: 6px;
+  }
+  body:has(.feel-line) .site-header nav {
+    gap: 8px;
+    font-size: 0.8125rem;
+  }
+  body:has(.feel-line) .site-header .door-in {
+    padding-inline: 8px;
+    font-size: 0.8125rem;
   }
 }
 @media (scripting: none) {

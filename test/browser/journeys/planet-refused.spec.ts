@@ -33,3 +33,17 @@ journey("where the browser refuses to draw the planet, the list is the page, and
   await covers(page).getByRole("link", { name: "Skerry Light", exact: false }).first().click();
   await shows(page, /Skerry Light/);
 });
+
+journey("where the browser refuses to draw the planet of words, a word's games and all other words are the page", ["feel"], async ({ page, browserName }) => {
+  if (browserName === "webkit") {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+  }
+  await open(page, "/feel/farming");
+  await shows(page, "Farming");
+  await expect(covers(page).first()).toBeInViewport();
+  await expect(page.locator(".planet")).toBeHidden();
+  await page.getByRole("link", { name: "Creatures", exact: true }).click();
+  await shows(page, "Creatures");
+});

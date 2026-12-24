@@ -1,0 +1,168 @@
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { LANDS, ROUND_OF_WORDS } from "../app/word-planet/words.ts";
+import type { Sheets } from "../core/planet/sheets.ts";
+import { readWordFile } from "../core/word-planet/address.ts";
+import { type Order, WordPlanet } from "../core/word-planet/index.ts";
+import { workOutOrder } from "../core/word-planet/ordering.ts";
+import { madeUpDatabase } from "./support/database.ts";
+import { openSite } from "./support/pages.ts";
+import { madeUpPlanet } from "./support/planet.ts";
+
+const sql = await madeUpDatabase();
+const folder = mkdtempSync(join(tmpdir(), "goodplay-words-"));
+afterAll(() => rmSync(folder, { recursive: true, force: true }));
+const HOME = "https://goodplay.example";
+
+let request: Awaited<ReturnType<typeof openSite>>;
+const htmlOf = async (path: string) => (await (await request(path)).text()).replaceAll("<!-- -->", "");
+const gamesIn = (html: string) => [...html.matchAll(/data-game="(\d+)"/g)].map(([, id]) => Number(id));
+const fileOf = (html: string) => /<link rel="preload" href="(\/planet\/words\/[^"]+)"/.exec(html)?.[1];
+const wallOf = async (words: string) => (await (await request(`/planet/words/wall/${words}`)).json()) as { id: number; name: string; place: number | null }[];
+async function headOf(path: string) {
+  vi.stubEnv("GOODPLAY_SECRET", "x".repeat(32));
+  vi.stubEnv("GOODPLAY_URL", HOME);
+  const html = await htmlOf(path);
+  const find = (pattern: RegExp) => pattern.exec(html)?.[1] ?? null;
+  return {
+    html, title: find(/<title>([^<]*)<\/title>/), heading: find(/<h1[^>]*>(.*?)<\/h1>/s)?.replaceAll(/<[^>]*>/g, ""),
+    canonical: find(/<link rel="canonical" href="([^"]*)"/), robots: find(/<meta name="robots" content="([^"]*)"/), description: find(/<meta name="description" content="([^"]*)"/),
+  };
+}
+afterEach(() => vi.unstubAllEnvs());
+
+beforeAll(async () => {
+  await madeUpPlanet(sql);
+  process.env.GOODPLAY_PLANET = folder;
+  request = await openSite(sql);
+  // Until the games of each word are in order, the page is the list.
+  await vi.waitUntil(async () => fileOf(await htmlOf("/feel")), { timeout: 60_000, interval: 500 });
+}, 90_000);
+
+test("the page names the file with which the planet begins, and that one stays for good", async () => {
+  const answer = await request(fileOf(await htmlOf("/feel"))!);
+  expect(answer.headers.get("cache-control")).toContain("immutable");
+  const { counts, places } = readWordFile(await answer.arrayBuffer());
+  expect(counts).toHaveLength(ROUND_OF_WORDS.length);
+  expect(places.length).toBeGreaterThan(20);
+  expect((await request("/planet/words/0123456789abcdef.bin")).status).toBe(404);
+});
+
+describe("a word", () => {
+  test("has a page of its own that search engines know, with the games that stand on it", async () => {
+    const page = await headOf("/feel/farming");
+    expect(page).toMatchObject({ title: "Farming: games by feel - GoodPlay", heading: "Farming", canonical: `${HOME}/feel/farming`, robots: null });
+    const wall = await wallOf("make.farming");
+    expect(gamesIn(page.html).slice(0, 5)).toEqual(wall.slice(0, 5).map(({ id }) => id));
+    expect(page.description).toContain(wall[0]!.name.replaceAll("&", "&amp;"));
+  });
+
+  test("shows the same games as the search for it", async () => {
+    expect(gamesIn(await htmlOf("/feel/farming"))).toEqual(gamesIn(await htmlOf("/feel?more=make.farming")));
+  });
+
+  test("that gives an ending away names no game in its description, and hides its covers", async () => {
+    const page = await headOf("/feel/twists");
+    const games = await wallOf("story.twists");
+    expect(games.length).toBeGreaterThan(5);
+    expect(games.filter(({ name }) => page.description!.includes(name))).toEqual([]);
+    expect(page.description).toMatch(/^Twists: \d+ games/);
+    expect(await htmlOf("/feel/farming")).not.toContain("list-eye");
+  });
+
+  test("keeps the side, and leafs through its games", async () => {
+    const html = await htmlOf("/feel/farming?side=critics");
+    expect(html).toMatch(/href="\/feel\/words\/[a-z-]+\?side=critics"/);
+    expect((await headOf("/feel/farming?side=critics")).canonical).toBe(`${HOME}/feel/farming`);
+    expect((await request("/feel/farming?page=90")).headers.get("location")).toBe("/feel/farming");
+  });
+});
+
+describe("words together", () => {
+  test("show what they have in common, whichever comes first, and stay out of search engines", async () => {
+    const [one, other] = await Promise.all([headOf("/feel/farming/calm"), headOf("/feel/calm/farming")]);
+    expect(one).toMatchObject({ canonical: null, robots: "noindex" });
+    expect(one.heading).toMatch(/farming/i);
+    expect(gamesIn(one.html).length).toBeGreaterThan(0);
+    expect(gamesIn(one.html)).toEqual(gamesIn(other.html));
+    expect((await wallOf("make.farming,feel.calm")).map(({ id }) => id).slice(0, 3)).toEqual(gamesIn(one.html).slice(0, 3));
+  });
+
+  test("can be three, and not more", async () => {
+    expect((await request("/feel/farming/calm/cooking")).status).toBe(200);
+    expect((await request("/feel/farming/calm/cooking/fear")).status).toBe(404);
+    expect((await request("/planet/words/wall/make.farming,feel.calm,make.cooking,feel.fear")).status).toBe(404);
+  });
+});
+
+test.each(["/feel/no-such-word", "/feel/farming/no-such-word", "/feel/farming/farming", "/feel/words", "/feel/words/no-such-group", "/feel/words/feelings/calm", "/planet/words/wall/no.such", "/planet/words/no-such-thing/make.farming"])("%s leads nowhere", async (path) => {
+  expect((await request(path)).status).toBe(404);
+});
+
+test("a group has a page with all of its words, each as a link", async () => {
+  const page = await headOf("/feel/words/feelings");
+  expect(page).toMatchObject({ title: "Feelings: games by feel - GoodPlay", canonical: `${HOME}/feel/words/feelings`, robots: null });
+  const { from, to } = LANDS.find(({ name }) => name === "Feelings")!;
+  for (const { slug } of ROUND_OF_WORDS.slice(from, to)) expect(page.html).toContain(`href="/feel/${slug}"`);
+});
+
+test("all groups are links at the end of the page, so nobody needs the planet to find a word", async () => {
+  for (const path of ["/feel", "/feel/farming", "/feel/words/feelings"]) {
+    const html = await htmlOf(path);
+    const links = new Set([...html.matchAll(/href="(\/feel\/words\/[^"?]+)/g)].map(([, link]) => link));
+    expect(links.size, path).toBe(LANDS.length);
+  }
+});
+
+test("the sitemap names the groups and every word with a full page, and no two together", async () => {
+  vi.stubEnv("GOODPLAY_URL", HOME);
+  const paths = [...(await (await request("/sitemap.xml")).text()).matchAll(/<loc>https:\/\/goodplay\.example(\/feel\/[^<]*)<\/loc>/g)].map(([, path]) => path!);
+  expect(paths.filter((path) => path.startsWith("/feel/words/"))).toHaveLength(LANDS.length);
+  const words = paths.filter((path) => !path.startsWith("/feel/words/"));
+  expect(words.length).toBeGreaterThan(0);
+  expect(words.filter((path) => path.split("/").length !== 3)).toEqual([]);
+});
+
+describe("the server keeps the order of the games", () => {
+  const words = ROUND_OF_WORDS.map(({ address, text }) => ({ address, text }));
+  const planet = { shown: null, read: async () => null } as unknown as Sheets;
+  const own = () => mkdtempSync(join(folder, "own-"));
+
+  test("and works it out once, also when it starts again, until a fingerprint changes", async () => {
+    const at = own();
+    let times = 0;
+    const order = (asked: typeof words): Promise<Order | null> => ((times += 1), workOutOrder(sql, asked));
+    const first = new WordPlanet({ sql, folder: at, words, planet, order });
+    expect(first.counts).toBeNull();
+    await Promise.all([first.make(), first.make()]);
+    const again = new WordPlanet({ sql, folder: at, words, planet, order });
+    await again.make();
+    expect(times).toBe(1);
+    expect(again.counts).toEqual(first.counts);
+    const before = readdirSync(join(at, "words")).toSorted();
+    await sql`update fingerprints set calculated_at = now() where game_id = (select min(game_id) from fingerprints)`;
+    await again.make();
+    expect(times).toBe(2);
+    const after = readdirSync(join(at, "words")).toSorted();
+    expect(after).toHaveLength(2);
+    expect(after).not.toEqual(before);
+  });
+
+  test("and goes on with the one before when it can't", async () => {
+    const at = own();
+    let isBroken = false;
+    const order = async (asked: typeof words) => {
+      if (isBroken) throw new Error("No room");
+      return workOutOrder(sql, asked);
+    };
+    const kept = new WordPlanet({ sql, folder: at, words, planet, order });
+    await kept.make();
+    const { counts } = kept;
+    isBroken = true;
+    await sql`update fingerprints set calculated_at = now() + interval '1 second' where game_id = (select min(game_id) from fingerprints)`;
+    await kept.make();
+    expect(kept.counts).toEqual(counts);
+  });
+});

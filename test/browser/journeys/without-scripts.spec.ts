@@ -30,10 +30,20 @@ journey("without scripts a shared sentence reads the same, and keeps to a platfo
   await page.goto("/feel?like=1&less=feel.fear");
   await shows(page, "Like Ashfall Keep, but less fear");
   await expect(covers(page).first()).toBeVisible();
-  await page.getByLabel("Platform").selectOption({ index: 1 });
+  await page.getByRole("combobox", { name: "Platform" }).selectOption({ index: 1 });
   await page.getByRole("button", { name: "Show games" }).first().click();
   await expect(page).toHaveURL(/like=1.*platform=|platform=.*like=1/);
   await shows(page, "Like Ashfall Keep, but less fear");
+});
+
+journey("without scripts every word is a link in its group", ["feel"], async ({ page }) => {
+  await page.goto("/feel");
+  await page.getByRole("link", { name: "Creatures", exact: true }).click();
+  await shows(page, "Creatures");
+  const word = page.locator("main").getByRole("link", { name: "with dragons", exact: true });
+  await word.click();
+  await expect(page).toHaveURL(/\/feel\/with-dragons$/);
+  await shows(page, "With dragons");
 });
 
 journey("without scripts the page about somebody's own games leads to one that works", ["for-you", "feel"], async ({ page }) => {

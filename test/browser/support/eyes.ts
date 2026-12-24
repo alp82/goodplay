@@ -87,9 +87,9 @@ export function openEyes(): void {
     }, true);
   }
 
-  /** Every frame and ground that somebody sees on it, on what it stands in and on what it holds. */
+  /** Every frame and ground that somebody sees on it, on what it stands in and on what it holds. A search line shows it on all of its form. */
   const framesOf = (element: Element): Set<string> => {
-    const around = [element, element.parentElement, element.parentElement?.parentElement, ...[...element.querySelectorAll("*")].slice(0, 20)].filter((one) => one instanceof Element);
+    const around = [element, element.parentElement, element.parentElement?.parentElement, element.closest("form"), ...[...element.querySelectorAll("*")].slice(0, 20)].filter((one) => one instanceof Element);
     const frames = new Set<string>();
     for (const [index, one] of around.entries()) {
       for (const part of ["", "::before", "::after"]) {

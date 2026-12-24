@@ -82,6 +82,15 @@ export const PAGES: Record<string, Visit[]> = {
     // Games from other years, and then none at all.
     { address: "/feel?lots=feel.coziness&lots=feel.fear&from=1950&to=1951", shows: "A lot of coziness and a lot of fear" },
     { address: "/feel?lots=feel.coziness&lots=feel.fear&play=many-online", shows: "A lot of coziness and a lot of fear" },
+    // Without the planet of words, as while the server still puts the games in order.
+    { address: "/feel/farming", shows: "Farming" },
+    { address: "/feel/words/feelings", shows: "Feelings" },
+    { address: "/feel", shows: "What do you feel like playing?", planet: true },
+    { address: "/feel?more=make.farming", shows: "Farming", planet: true },
+    { address: "/feel/farming", shows: "Farming", planet: true },
+    { address: "/feel/calm/farming", shows: "Calm and farming", planet: true },
+    // Its covers are hidden, and an eye beside the die shows them.
+    { address: "/feel/twists", shows: "Twists", planet: true },
   ],
   // One round of one deck. Without it, everybody gets another riddle.
   "routes/which-game.tsx": [

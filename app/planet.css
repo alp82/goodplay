@@ -29,7 +29,8 @@
 .planet canvas:active {
   cursor: grabbing;
 }
-.planet:has(canvas:focus-visible)::after {
+.planet:has(canvas:focus-visible)::after,
+.word-planet[data-reached]::after {
   content: "";
   position: absolute;
   z-index: 3;

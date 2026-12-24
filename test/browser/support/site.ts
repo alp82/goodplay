@@ -105,6 +105,15 @@ async function serve(url: string, own: Record<string, string> = {}, says = /http
   return address;
 }
 
+/** A thread of the server puts the games of each word in order. Until then "Find by feel" has no planet. */
+async function untilWordsStand(address: string): Promise<void> {
+  for (let look = 0; look < 240; look += 1) {
+    if ((await (await fetch(`${address}/feel`)).text()).includes('href="/planet/words/')) return;
+    await new Promise((resolve) => void setTimeout(resolve, 250));
+  }
+  throw new Error("The planet of words doesn't come.");
+}
+
 process.stdin.resume().on("end", () => void end(0));
 // Ctrl+C is for the run, which then lets go of this.
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => {});
@@ -115,6 +124,7 @@ try {
   const [address, withPlanet] = await Promise.all([serve(url), serve(round.url, round.settings, ITS_PLANET_IS_MADE)]);
   // The first answer of all takes longer, because all fingerprints are read for it.
   for (const path of ["/", "/feel", "/which-game", "/for-you"]) await fetch(address + path);
+  await untilWordsStand(withPlanet);
   console.log(JSON.stringify({ address, planet: withPlanet, mails: `http://127.0.0.1:${(mails.address() as AddressInfo).port}`, files: join(folder, "client") } satisfies Site));
 } catch (error) {
   console.error((error as Error).message);

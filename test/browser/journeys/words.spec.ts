@@ -1,0 +1,148 @@
+import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
+
+test.use({ planet: true });
+// Who leaves the planet gives the graphics card back at once, and Firefox tells.
+test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/));
+
+const sky = (page: Page) => page.getByRole("application", { name: "All words" });
+/** The word that is open, where the sentence would begin. */
+const waits = (page: Page) => page.locator(".line-offered .line-own");
+const eye = (page: Page) => page.locator(".spoiler-eye");
+const list = (page: Page) => page.getByRole("button", { name: "Show the list" });
+
+/** Presses a key on the planet, and waits until it has gone there. */
+async function press(page: Page, ...keys: string[]): Promise<void> {
+  await sky(page).focus();
+  for (const key of keys) {
+    await page.keyboard.press(key);
+    await still(page);
+  }
+}
+/** Comes nearer until a word is open. */
+async function openWord(page: Page): Promise<string> {
+  await expect(async () => {
+    if ((await waits(page).count()) === 0) await press(page, "ArrowUp");
+    await expect(waits(page)).toHaveCount(1, { timeout: 1_500 });
+  }).toPass();
+  return (await waits(page).textContent())!;
+}
+
+journey("with the keyboard somebody comes to a word, its address leads there, and back leads out", ["feel"], async ({ page, stranger }) => {
+  await open(page, "/feel");
+  await expect(waits(page)).toHaveCount(0);
+  const word = await openWord(page);
+  await expect(page).toHaveURL(/\/feel\/[a-z0-9-]+$/);
+  await open(stranger, page.url());
+  await expect(waits(stranger)).toHaveText(word);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/feel$/);
+  await expect(waits(page)).toHaveCount(0);
+  await page.goForward();
+  await expect(waits(page)).toHaveText(word);
+});
+
+journey("another word takes the place of the one before, and Escape leads out step by step", ["feel"], async ({ page }) => {
+  await open(page, "/feel/farming");
+  await expect(waits(page)).toHaveText("farming");
+  await press(page, "ArrowUp", "Escape", "Escape");
+  await expect(waits(page)).toHaveCount(0);
+  await press(page, "ArrowRight");
+  expect(await openWord(page)).not.toBe("farming");
+  await expect(page).not.toHaveURL(/farming/);
+});
+
+journey("the die leads out of an open word and on to another one", ["feel"], async ({ page }) => {
+  await open(page, "/feel/farming");
+  await press(page, " ");
+  await expect(page).toHaveURL(/\/feel$/);
+  await expect(page.locator(".word-planet output")).not.toHaveText("farming");
+  expect(await openWord(page)).not.toBe("farming");
+});
+
+journey("what is open on the planet becomes the sentence with one press, and back leads to the word", ["feel"], async ({ page }) => {
+  await open(page, "/feel/farming");
+  await page.locator(".line-offered button").click();
+  await expect(page).toHaveURL(/\/feel\?more=make\.farming$/);
+  await shows(page, "Farming");
+  await expect(covers(page).first()).toBeInViewport();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/feel\/farming$/);
+  await expect(waits(page)).toHaveText("farming");
+});
+
+journey("covers that give an ending away stay hidden until somebody lifts the veil, also with the keyboard", ["feel"], async ({ page }) => {
+  await open(page, "/feel/twists");
+  await expect(eye(page)).toHaveAccessibleName("Show spoilers");
+  await sky(page).focus();
+  // The one thing after the planet.
+  await page.keyboard.press("Tab");
+  await expect(eye(page)).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(eye(page)).toHaveAccessibleName("Hide spoilers");
+  await still(page);
+  await expect(page, "It throws no die").toHaveURL(/\/feel\/twists$/);
+  await page.keyboard.press("Enter");
+  await expect(eye(page)).toHaveAccessibleName("Show spoilers");
+});
+
+journey("a word without a spoiler has no eye", ["feel"], async ({ page }) => {
+  await open(page, "/feel/farming");
+  await expect(waits(page)).toHaveText("farming");
+  await expect(eye(page)).toBeHidden();
+});
+
+journey("the words on a game's page lead to their place on the planet", ["game", "feel"], async ({ page }) => {
+  await open(page, "/game/1-ashfall-keep");
+  const word = page.locator('a[href^="/feel/"]:visible').first();
+  const address = (await word.getAttribute("href"))!;
+  // A press shows some of its games first.
+  await word.click();
+  await page.getByRole("link", { name: /^All games with/ }).click();
+  await expect(page).toHaveURL(new RegExp(`${address}$`));
+  await expect(waits(page)).toHaveCount(1);
+  await page.goBack();
+  await shows(page, "Ashfall Keep");
+});
+
+journey("a group at the end of the list opens on the planet above it", ["feel"], async ({ page }) => {
+  await open(page, "/feel");
+  await list(page).click();
+  await expect(covers(page).first()).toBeInViewport();
+  await still(page);
+  await page.getByRole("link", { name: "Creatures", exact: true }).click();
+  await expect(page).toHaveURL(/\/feel\/words\/creatures$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await shows(page, "Creatures");
+});
+
+test.describe("with less motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  journey("whoever wants less motion comes to the same words", ["feel"], async ({ page }) => {
+    await open(page, "/feel");
+    await openWord(page);
+    await press(page, "ArrowRight");
+    await openWord(page);
+    await press(page, "Escape");
+    await expect(waits(page)).toHaveCount(0);
+  });
+});
+
+test.describe("on a phone", () => {
+  test.use({ phone: true });
+
+  journey("on a phone a word becomes the sentence, and back leads out of it", ["feel"], async ({ page }) => {
+    await open(page, "/feel");
+    await open(page, "/feel/farming");
+    await expect(waits(page)).toHaveText("farming");
+    await page.locator(".line-offered button").tap();
+    await shows(page, "Farming");
+    await expect(covers(page).first()).toBeInViewport();
+    await page.goBack();
+    await expect(waits(page)).toHaveText("farming");
+    await page.goBack();
+    await expect(page).toHaveURL(/\/feel$/);
+    await expect(waits(page)).toHaveCount(0);
+  });
+});

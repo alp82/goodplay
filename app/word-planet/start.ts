@@ -174,7 +174,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, isStill, button });
-  const stops = [hear(element, play, scene), feel(moments)];
+  const stops = [hear(element, play, scene), showReach(element), feel(moments)];
   const pictures = new Pictures(element, (now, since) => {
     [drawn.hits, drawn.labels, play.hasSecret] = [[], [], false];
     veil.tick(now, since, play);
@@ -219,6 +219,19 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
 
 const wordsAt = (addresses: string[]): Word[] => addresses.flatMap((address) => wordAt(address) ?? []);
 const openedOf = ({ address, slug, text, area }: Word): Opened => ({ key: address, slug, text, color: LOOK[area].color });
+
+/** Whoever comes to the planet with Tab sees that they are on it. From the first arrow on the word that is lit says where they are. */
+function showReach(element: HTMLElement): () => void {
+  const comes = ({ key, target }: KeyboardEvent) => void (key === "Tab" && target === element && element.setAttribute("data-reached", ""));
+  const goes = () => element.removeAttribute("data-reached");
+  const others = ["keydown", "pointerdown", "wheel", "blur"];
+  element.addEventListener("keyup", comes);
+  for (const what of others) element.addEventListener(what, goes, { passive: true });
+  return () => {
+    element.removeEventListener("keyup", comes);
+    for (const what of others) element.removeEventListener(what, goes);
+  };
+}
 
 /** A phone tells the finger what it turned, where it can. */
 function feel(moments: Moments): () => void {
