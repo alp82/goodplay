@@ -280,10 +280,10 @@
 .list-eye:is(:hover, :focus-visible) {
   border-color: #dcccff;
 }
-/* The planet has its own beside the die. */
-html[data-planet] .on-planet .list-eye:not([data-up]) {
-  visibility: hidden;
+/* The planet has its own beside the die. Whoever comes with the keyboard finds this one too. */
+html[data-planet] .on-planet .list-eye:not([data-up], :focus-visible) {
   opacity: 0;
+  pointer-events: none;
 }
 
 /* Words to read: a group with its words, all groups at the end of the page, and all words where there is no planet */
