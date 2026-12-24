@@ -13,7 +13,7 @@ import { placeDie } from "./place-die.ts";
 import { type Hit, type Play, type Point, smooth } from "./play.ts";
 import { Round } from "./round.ts";
 import { Side } from "./side.ts";
-import { sightOf } from "./sight.ts";
+import { type Drawn, sightOf } from "./sight.ts";
 import { Spin } from "./spin.ts";
 import { SpoilerEye } from "./spoiler-eye.ts";
 import { Turning } from "./turning.ts";
@@ -204,7 +204,7 @@ export class Scene {
     this.#hand.left();
   }
   /** What effects see of this picture. */
-  sight(drawn: Pick<Sight, "now" | "since" | "covers" | "labels">): Sight {
+  sight(drawn: Omit<Drawn, "isHeld">): Sight {
     return sightOf(this.#parts, { ...drawn, isHeld: this.#hand.isHeld || this.#isPinching });
   }
   /** The cover that is meant and comes closer, under a mouse or for the keys. */
@@ -310,7 +310,7 @@ export class Scene {
   }
 
   #ground(now: number, since: number): void {
-    const { play: { pointer }, round, spin, sky } = this.#parts;
+    const { play: { pointer, glass }, round, spin, sky } = this.#parts;
     const { look, u } = round;
     const at = pointer && !this.#hand.isHeld && !this.#keying.isOn && look.z < 0.05 && !sky.isMeant ? round.under(pointer) : null;
     // On the way what was pointed at stays the one that is meant.
@@ -322,8 +322,10 @@ export class Scene {
     round.drawCovers(now, since, rest.covers);
     sky.drawBehind(now, since);
     if (!isFace) drawWorld(round, this.#tint, pointer);
+    glass.layer("names");
     round.drawNames(since, rest.words);
     if (rest.die > 0.01) spin.draw(now, rest.die);
+    glass.layer("ground");
   }
 
   /** Tells the page what is open, and whoever listens where they are. */

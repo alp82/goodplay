@@ -43,6 +43,15 @@ export interface MoonSeen extends Point {
   r: number;
   word: Word;
   isOne: boolean;
+  bend: Bend;
+}
+/** How much longer something round is across, and along the rising diagonal, as parts of its size. */
+export type Bend = readonly [across: number, along: number];
+/** The world that several moons share, and which moons those are. */
+export interface Shared extends Point {
+  r: number;
+  bend: Bend;
+  moons: readonly MoonSeen[];
 }
 /** What one sees in this picture. All places are pixels of the window, and it is only good for as long as the picture is drawn. */
 export interface Sight {
@@ -68,10 +77,15 @@ export interface Sight {
   inMoon: number;
   /** The planet's circle. On a phone its right side stands in the middle of the window from the columns on. */
   ground: Point & { r: number };
+  /** How far the middle of its edge is turned from the top: a quarter to the right on a phone. */
+  front: number;
   /** Which place between words is at the middle of the edge, and how many words a second pass there. With more than 0 they go to the left, and up on a phone. `moved` is how many pixels everything on the edge went since the last picture, whichever way. */
   at: number;
   speed: number;
   moved: number;
+  /** Where the wheel will come to rest, and how many pixels one word is from the next. */
+  rests: number;
+  pitch: number;
   /** The word in the middle, with its area, and its group. */
   word: Word;
   group: string;
@@ -79,7 +93,13 @@ export interface Sight {
   labels: readonly Label[];
   /** Covers that can be seen, the ones on top last. */
   covers: readonly Hit[];
+  /** The one that came closer because somebody means it, as large as it is now. */
+  meant: Hit | null;
+  /** From far away: the area that a mouse points at, or that the keys would press. */
+  area: Place | null;
+  die: Point;
   moons: readonly MoonSeen[];
+  shared: readonly Shared[];
   isGround(at: Point): boolean;
   /** How high the edge of the planet is there, seen from above. */
   edge(x: number): number;

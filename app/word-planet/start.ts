@@ -185,7 +185,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     lens.draw(scene.meant(), now);
     // A finger is never over anything, so each that it opened keeps its eye.
     if (!play.pointer && !secrets.isAllSeen) for (const hit of drawn.hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
-    if (moments.isWatched) moments.show(scene.sight({ now, since, covers: drawn.hits, labels: drawn.labels }));
+    if (moments.isWatched) moments.show(scene.sight({ now, since, covers: drawn.hits, meant: lens.hit, labels: drawn.labels }));
     glass.end();
   });
   return {

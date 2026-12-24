@@ -7,6 +7,9 @@ import type { Hiding, Seen } from "./veil/painter.ts";
 const WHITE: Color = [1, 1, 1];
 type Kind = "covers" | "words" | "shapes" | "tiles" | "veils";
 
+/** Where something can lie that is put only once all else is there: behind the names, or on the ground behind the moons. */
+export type Layer = "names" | "ground";
+
 /** Something with a program of its own, drawn where it was put. */
 export interface Pass {
   draw(gl: WebGL2RenderingContext, view: { wide: number; tall: number; ratio: number; now: number }): void;
@@ -49,11 +52,16 @@ export class Glass {
   stars = 0;
   turn = 0;
   tint: Color = [0.33, 0.23, 0.5];
+  /** How bright the line on the planet's edge is. */
+  rim = 1;
+  /** The letters as distances (`letters.ts`), for whoever draws around them. */
+  readonly ink: Uint8Array;
+  readonly #layers: Record<Layer, Pass[]> = { names: [], ground: [] };
 
   constructor(canvas: HTMLCanvasElement, { map, games, letters, ink }: { map: string; games: Games; letters: Letters; ink: Uint8Array }) {
     const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
     if (!gl) throw new Error("No WebGL");
-    [this.canvas, this.#games, this.letters] = [canvas, games, letters];
+    [this.canvas, this.#games, this.letters, this.ink] = [canvas, games, letters, ink];
     this.covers = new Covers(gl, map, games);
     this.#drawing = new Drawing(gl, letters, ink, this.covers);
   }
@@ -71,6 +79,7 @@ export class Glass {
     if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
     this.#drawing.begin();
     this.#batches = [];
+    this.#layers.names.length = this.#layers.ground.length = 0;
     this.frame += 1;
     this.#since = now - this.now;
     this.#isLate = this.#since > 19;
@@ -115,6 +124,14 @@ export class Glass {
   add(pass: Pass): void {
     this.#flush();
     this.#batches.push({ kind: "pass", pass });
+  }
+
+  /** Here lies what `under` puts there until the end of this picture. */
+  layer(name: Layer): void {
+    this.add({ draw: (gl, view) => { for (const pass of this.#layers[name]) pass.draw(gl, view); } });
+  }
+  under(name: Layer, pass: Pass): void {
+    this.#layers[name].push(pass);
   }
 
   /** The next free place for one of its kind, or null when all are taken. */

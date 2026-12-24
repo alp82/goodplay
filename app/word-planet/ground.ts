@@ -61,7 +61,7 @@ const lineStrength = ({ u, v }: Round): number => smooth(0.3, 0.6, u) * (1 - smo
 /** The planet itself, without what stands on it. */
 export function drawWorld(round: Round, tint: Color, pointer: Point | null): void {
   const { look, play: { glass } } = round;
-  glass.world({ x: look.x, y: look.y, r: look.r, tint, alpha: 1, reach: look.s * clamp(look.r / 900, 0.4, 1), bands: bandsOf(round, tint), pointer, wedges: wedgesOf(round), soil: 1 - smooth(4.6, 6.2, look.z) });
+  glass.world({ x: look.x, y: look.y, r: look.r, tint, alpha: 1, edge: glass.rim, reach: look.s * clamp(look.r / 900, 0.4, 1), bands: bandsOf(round, tint), pointer, wedges: wedgesOf(round), soil: 1 - smooth(4.6, 6.2, look.z) });
   const deep = 600 * look.s * Math.min(1, look.long / look.s / 20000);
   const seen = lineStrength(round);
   if (seen < 0.01) return;
