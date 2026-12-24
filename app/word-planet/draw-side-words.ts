@@ -2,6 +2,7 @@ import { partOf } from "./draw-lots.ts";
 import { drawAreas } from "./draw-titles.ts";
 import { colorOf, Crowd, WHITE } from "./draw-words.ts";
 import { FROM_PLANET, orbit, TO_WHEELS } from "./look.ts";
+import type { Color } from "./paint/looks.ts";
 import { clamp, type Play, type Point, smooth } from "./play.ts";
 import type { Spot } from "./round.ts";
 import { mix, type Side } from "./side.ts";
@@ -13,6 +14,8 @@ const LINE = 138;
 const [SIZE, LARGE, FOOT] = [21, 30, 36];
 /** So far below the head stands the name of the group where one is. */
 const STICKS = 16;
+/** So much of its size the whole planet has free of covers in its middle, for the name of a group. */
+const MIDDLE = 0.74;
 
 /** One line of a word, and where it stands now. */
 export interface Line {
@@ -241,19 +244,34 @@ export class SideWords {
     // It is pushed out by the one that comes from below.
     if (v > 0.98 && (isTop || y < stick + 24)) y = Math.max(y, Math.min(stick, side.out(this.#titleAlong((index + 1) % side.blocks.length, 0) / r, 0).y - 27));
     const scale = Math.min(1, long / (side.span * s)) * s;
-    let size = side.fit(land.name, mix(206, 168, v), mix(18, 17.1, v)) * mix(scale, s, v);
-    let x = 16 * s + play.glass.measure(land.name, size) / 2;
-    if (isHub) {
-      const [whole, f] = [orbit(side, side.crown), smooth(0.03, 0.68, u)];
-      const first = side.fit(land.name, whole.r * 1.12, 26 * s);
-      [x, y, size] = [mix(play.wide / 2, x, f), mix(whole.top + whole.r, y, f), first * (Math.max(size, 6) / first) ** f];
-    } else seen *= smooth(6, 10, size);
+    const size = side.fit(land.name, mix(206, 168, v), mix(18, 17.1, v)) * mix(scale, s, v);
+    const x = 16 * s + play.glass.measure(land.name, size) / 2;
+    if (!isHub) seen *= smooth(6, 10, size);
     const isStuck = v > 0.98 && y <= stick + 1;
     const free = isHub && u < 0.7 ? 1 : isStuck ? smooth(ceil - 8, ceil + 10, y) : side.air(y);
     const shown = alpha * seen * free * (1 - smooth(0, 0.3, full)) * (1 - smooth(0.6, 1, u) * smooth(play.tall - 78, play.tall - 46, y));
     if (shown < 0.01) return;
-    play.glass.say(land.name, x, y, size, { color: colorOf(land.area), alpha: shown, halo: u < 1 ? 0.6 : 0 });
+    const how = { color: colorOf(land.area), alpha: shown, halo: u < 1 ? 0.6 : 0 };
+    if (isHub && u < 0.68) return this.#drawHub(land.name, { x, y, w: 2 * (x - 16 * s), size }, how);
+    play.glass.say(land.name, x, y, size, how);
     this.#titles.push({ k: index, x, y, half: x - 16 * s + 8, high: size * 0.8 });
+  }
+  /** In the free middle of the planet a long name has two lines, which come together into one on the way to `to`. */
+  #drawHub(name: string, to: { x: number; y: number; w: number; size: number }, how: { color: Color; alpha: number; halo: number }): void {
+    const side = this.#side;
+    const { play: { wide, glass }, scale: s, u } = side;
+    const [{ r, top }, f] = [orbit(side, side.crown), smooth(0.03, 0.68, u)];
+    const room = r * MIDDLE;
+    const lines = broken(side.play, name, 26 * s, room);
+    const first = Math.min(...lines.map((line) => side.fit(line, room, 26 * s)));
+    const size = first * (Math.max(to.size, 6) / first) ** f;
+    let left = to.x - to.w / 2;
+    for (const [k, line] of lines.entries()) {
+      const w = glass.measure(line, to.size);
+      const down = (k - (lines.length - 1) / 2) * first * 1.06;
+      glass.say(line, mix(wide / 2, left + w / 2, f), mix(top + r + down, to.y, f), size, how);
+      left += w + to.size * 0.26;
+    }
   }
   /** How far a name is along the edge: with its words in their group, and just above the first of them on the rows. */
   #titleAlong(index: number, place: number): number {
