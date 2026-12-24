@@ -1,7 +1,7 @@
 import type { Database, Fragment, Queryable } from "../db/client.ts";
 import type { ScoreState } from "../scoring/score.ts";
 import { normalizeName } from "./names.ts";
-import { type CatalogQuery, COUNT_LIMIT, PAGE_SIZE, type Side, type Sort } from "./query.ts";
+import { type CatalogQuery, catalogPath, COUNT_LIMIT, PAGE_SIZE, type Side, type Sort } from "./query.ts";
 import { knownWords } from "./known-words.ts";
 import { lastDayOf } from "./releases.ts";
 import { type Reading, readingsOf } from "./spelling.ts";
@@ -66,6 +66,8 @@ export interface CatalogPage {
   total: number;
   /** There are more, but nobody counted them. */
   hasMoreThanTotal: boolean;
+  /** How many games there really are, however many. Only known of the whole list, from the last rebuild. */
+  listed: number | null;
   pageCount: number;
   /** All that were found and have a place on the planet, the best match first. Only where somebody asked for them. */
   placed: number[];
@@ -101,7 +103,7 @@ const ORDER: Record<Exclude<Sort, "relevance">, (sql: Queryable, side: Side) => 
 
 const closestFirst = (sql: Queryable) => sql`least(c.closeness, c.behind) desc, c.behind is not null, c.closeness desc, c.popularity desc, c.game_id`;
 
-const EMPTY: CatalogPage = { games: [], total: 0, hasMoreThanTotal: false, pageCount: 0, placed: [] };
+const EMPTY: CatalogPage = { games: [], total: 0, hasMoreThanTotal: false, listed: null, pageCount: 0, placed: [] };
 
 /** What the pages show of these games, in no order. */
 export async function cardsOf(sql: Queryable, gameIds: number[]): Promise<GameCard[]> {
@@ -115,16 +117,20 @@ export async function findGames(sql: Database, query: CatalogQuery, today = new 
   const offset = (query.page - 1) * PAGE_SIZE;
   const found = query.text
     ? await findByText(sql, query, filter, { offset, withPlaces })
-    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, { offset, withPlaces });
+    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, { offset, withPlaces, isWhole: isWholeList(query) });
   const total = Math.min(found.total, COUNT_LIMIT);
   return {
     games: found.games,
     total,
     hasMoreThanTotal: found.total > COUNT_LIMIT || found.uncounted === true,
+    listed: found.listed ?? null,
     pageCount: Math.ceil(total / PAGE_SIZE),
     placed: found.placed,
   };
 }
+
+/** Whether the list leaves out nothing but erotic games, as `catalog_counts` does. The newest games leave out those that aren't out yet. */
+const isWholeList = (query: CatalogQuery): boolean => query.sort !== "newest" && catalogPath({ ...query, sort: "popular", side: "both", page: 1 }) === "/games";
 
 export interface Filter {
   where: Fragment;
@@ -178,6 +184,7 @@ interface Found {
   total: number;
   /** Not every game was looked at, so there can be more than the total. */
   uncounted?: boolean;
+  listed?: number | null;
   placed: number[];
 }
 
@@ -199,17 +206,27 @@ async function browse(
   sql: Database,
   order: Fragment,
   filter: Filter,
-  { offset, withPlaces }: Part,
+  { offset, withPlaces, isWhole }: Part & { isWhole: boolean },
 ): Promise<Found> {
-  const [games, [count], placed] = await Promise.all([
+  const [games, count, placed] = await Promise.all([
     sql<CatalogResult[]>`
       select ${cardColumns(sql)}, null as "matchedName", false as "comesBehind"
       from ${filtered(sql, filter)} order by ${order} limit ${PAGE_SIZE} offset ${offset}`,
-    sql<{ total: number }[]>`
-      select count(*)::int as total from (select from catalog c where ${filter.where} limit ${COUNT_LIMIT + 1}) counted`,
+    countBrowsed(sql, filter, isWhole),
     withPlaces ? sql<{ id: number }[]>`select c.game_id as id from planet_places join catalog c using (game_id) where ${filter.where} order by ${order}` : [],
   ]);
-  return { games: [...games], total: count!.total, placed: placed.map(({ id }) => id) };
+  return { games: [...games], ...count, placed: placed.map(({ id }) => id) };
+}
+
+/** The last rebuild counted the whole list. Anything else is counted here, up to the limit. */
+async function countBrowsed(sql: Database, { where }: Filter, isWhole: boolean): Promise<Pick<Found, "total" | "listed">> {
+  if (isWhole) {
+    const [counted] = await sql<{ games: number }[]>`select games from catalog_counts where games > 0`;
+    if (counted) return { total: counted.games, listed: counted.games };
+  }
+  const [count] = await sql<{ total: number }[]>`
+    select count(*)::int as total from (select from catalog c where ${where} limit ${COUNT_LIMIT + 1}) counted`;
+  return { total: count!.total };
 }
 
 /**

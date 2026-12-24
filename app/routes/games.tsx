@@ -3,6 +3,7 @@ import { Link, type ShouldRevalidateFunctionArgs, useNavigation } from "react-ro
 import { planetFile } from "../../core/planet/address.ts";
 import { canBeUnknown, type CatalogQuery, catalogPath, readCatalogQuery, withSide } from "../../core/catalog/query.ts";
 import { cardsOf, findGames } from "../../core/catalog/search.ts";
+import { games as countOf } from "../account/words.ts";
 import { EmptySpot } from "../components/empty-spot";
 import { chosenFilters, Filters, WithoutFilters } from "../components/filters";
 import { PageHead } from "../components/page-head";
@@ -181,9 +182,10 @@ function foundAs({ name, matchedName }: { name: string; matchedName: string | nu
   return rest ? `Found as … ${rest}` : `Found as ${matchedName}`;
 }
 
-function countText({ games, total, hasMoreThanTotal }: Route.ComponentProps["loaderData"]["result"]): string {
+function countText({ games, total, hasMoreThanTotal, listed }: Route.ComponentProps["loaderData"]["result"]): string {
   if (total === 0) return "No game matches.";
   if (games.length === 0) return "There is nothing on this page.";
+  if (listed !== null) return countOf(listed);
   if (hasMoreThanTotal) return `More than ${total.toLocaleString("en")} games`;
-  return `${total.toLocaleString("en")} ${total === 1 ? "game" : "games"}`;
+  return countOf(total);
 }

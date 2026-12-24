@@ -280,6 +280,35 @@ describe("the catalog", () => {
     expect(await find("q=ashfall&page=9")).toMatchObject({ games: [] });
   });
 
+  describe("the number of all games", () => {
+    const setCount = async (games: number) => void (await sql`update catalog_counts set games = ${games}`);
+    const counted = async (search: string) => {
+      const { total, listed, hasMoreThanTotal, pageCount } = await find(search);
+      return { total, listed, hasMoreThanTotal, pageCount };
+    };
+
+    test.each(["", "sort=best&side=players", "sort=name&page=2"])("is the rebuild's for '%s', and the pages still end at the limit", async (search) => {
+      expect(await counted(search)).toEqual({ total: 34, listed: 34, hasMoreThanTotal: false, pageCount: 2 });
+      onTestFinished(() => setCount(34));
+      await setCount(352_481);
+      expect(await counted(search)).toEqual({ total: 10_000, listed: 352_481, hasMoreThanTotal: true, pageCount: 417 });
+    });
+
+    test.each(["q=ashfall", "platform=pc-microsoft-windows", "from=1980", "score=1", "play=alone", "erotic=1", "sort=newest"])("isn't said of %s", async (search) => {
+      const before = await counted(search);
+      expect(before.listed).toBeNull();
+      onTestFinished(() => setCount(34));
+      await setCount(352_481);
+      expect(await counted(search)).toEqual(before);
+    });
+
+    test("is counted up to the limit while no rebuild has said it", async () => {
+      onTestFinished(() => setCount(34));
+      await setCount(0);
+      expect(await counted("")).toEqual({ total: 34, listed: null, hasMoreThanTotal: false, pageCount: 2 });
+    });
+  });
+
   test("finds games by whom one plays with, and keeps apart those of which nobody knows", async () => {
     expect(await names("play=two-on-one-screen&sort=name")).toEqual(["Kart Kobolds", "Kart Kobolds 2", "Two Doors Down"]);
     expect(await names("play=four-on-one-screen")).toEqual(["Kart Kobolds"]);

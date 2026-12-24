@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test, vi } from "vitest";
+import { beforeAll, describe, expect, onTestFinished, test, vi } from "vitest";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 
@@ -170,6 +170,17 @@ test("the start page asks with whom one plays, and all games say how many there 
 });
 
 describe("the catalog", () => {
+  test("says how many games there really are, on the start page and above all of them", async () => {
+    const [before] = await sql<{ games: number }[]>`select games from catalog_counts`;
+    onTestFinished(async () => void (await sql`update catalog_counts set games = ${before!.games}`));
+    await sql`update catalog_counts set games = 352481`;
+    expect(await textOf("/")).toContain("All 352,481 games");
+    const all = await textOf("/games");
+    expect(all).toContain("352,481 games");
+    expect(all).not.toContain("More than");
+    expect(await textOf("/games?from=1980")).not.toContain("352,481");
+  });
+
   test("keeps the filters in the form and in the links to other pages", async () => {
     const html = await (await request("/games?from=1980&sort=best")).text();
     expect(html).toMatch(/<input[^>]* name="from"[^>]* value="1980"/);
