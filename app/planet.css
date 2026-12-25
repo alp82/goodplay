@@ -60,6 +60,12 @@
   background: linear-gradient(rgb(19 13 26 / 0.86), rgb(19 13 26 / 0.6) 55%, transparent);
   pointer-events: none;
 }
+/* On a phone covers go by right behind the words, also white ones. */
+@media (max-width: 760px) {
+  [data-planet] body:has(.on-planet) .site-header::before {
+    background: linear-gradient(rgb(19 13 26 / 0.94), rgb(19 13 26 / 0.86) 58%, transparent);
+  }
+}
 
 /* The header reaches as far as the line, and its type grows with the window like that of the line. All of it counts in its own type. */
 [data-planet] body:has(:is(.on-planet, .charts)) {
