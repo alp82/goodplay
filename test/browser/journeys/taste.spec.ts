@@ -1,4 +1,4 @@
-import { covers, expect, holdBack, journey, type Page, open, shows, still, test } from "../support/test.ts";
+import { covers, expect, holdBack, journey, type Page, type Locator, open, shows, still, test } from "../support/test.ts";
 
 const table = (page: Page) => page.getByRole("list", { name: "Games to say something about" });
 const forThem = (page: Page) => page.getByRole("list", { name: "Games for you" }).locator(".brick");
@@ -400,22 +400,47 @@ test.describe("with a finger", () => {
   });
 });
 
+/** Something changes below a mouse that lies there. A browser tells the page then that the mouse is over something new, and hasn't moved. */
+const changesBelow = (page: Page, what: string[], at: { x: number; y: number }) => page.evaluate(({ types, x, y }) => {
+  for (const type of types) document.elementFromPoint(x, y)!.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "mouse", clientX: x, clientY: y }));
+}, { types: what, ...at });
+/** The middle of a cover, in whole pixels, as a mouse has them. */
+async function middleOf(cover: Locator): Promise<{ x: number; y: number }> {
+  await cover.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await cover.boundingBox())!;
+  return { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
+}
+
 journey("the keyboard keeps its cover when something changes below a mouse that lies still", ["for-you"], async ({ page }) => {
   await open(page, "/for-you");
   await love(page, 3);
   await expect(forThem(page)).toHaveCount(IDEAS);
   await still(page);
   // The mouse lies on the fourth game, and the keyboard is on the first one.
-  await forThem(page).nth(3).hover();
+  const at = await middleOf(forThem(page).nth(3));
+  await page.mouse.move(at.x, at.y);
   await still(page);
   await page.keyboard.press("Tab");
   await forThem(page).nth(0).locator(".tile").focus();
   const [first] = await inRow(page);
-  await forThem(page).nth(3).evaluate((brick) => {
-    // What a browser tells the page then: the mouse is over something new, and hasn't moved.
-    for (const what of ["pointermove", "pointerover"]) brick.querySelector(".tile")!.dispatchEvent(new PointerEvent(what, { bubbles: true, pointerType: "mouse", clientX: 400, clientY: 300 }));
-  });
+  // The browser tells of it as well, as soon as the page has moved. So it has to be where the mouse really is.
+  await changesBelow(page, ["pointermove", "pointerover"], at);
   await expect(forThem(page).nth(0).locator(".say-strip")).toBeVisible();
   await page.keyboard.press("2");
   await expect.poll(() => words(page)).toContainEqual([first, "fine"]);
+});
+
+journey("the keyboard keeps its cover also when the mouse hasn't moved since the page came", ["games"], async ({ page }) => {
+  await open(page, "/games");
+  const strip = (at: number) => covers(page).nth(at).locator(".say-strip");
+  await page.keyboard.press("Tab");
+  await covers(page).nth(0).locator(".tile").focus();
+  await expect(strip(0)).toBeVisible();
+  const at = await middleOf(covers(page).nth(1));
+  await changesBelow(page, ["pointerover"], at);
+  await still(page);
+  await expect(strip(0)).toBeVisible();
+  // Whoever takes the mouse has it.
+  await page.mouse.move(at.x, at.y, { steps: 3 });
+  await expect(strip(1)).toBeVisible();
 });

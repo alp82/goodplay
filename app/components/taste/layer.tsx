@@ -56,14 +56,14 @@ function OnCover() {
     };
     /** Its cover may be gone by now, with the page that it was on. */
     const holds = () => (latest.current?.brick.isConnected ? latest.current : null);
-    /** Where the mouse was last. */
+    /** Where the mouse was last, or nothing as long as it hasn't moved on this page. */
     let at = "";
     const placeOf = ({ clientX, clientY }: PointerEvent) => `${clientX} ${clientY}`;
     const move = (event: PointerEvent) => void (at = placeOf(event));
     const point = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
       // Something changed below a mouse that lies still. The keyboard keeps its cover.
-      if (holds()?.by === "keys" && placeOf(event) === at) return;
+      if (holds()?.by === "keys" && (!at || placeOf(event) === at)) return;
       const brick = brickOf(event.target);
       clearTimeout(wait);
       if (brick === (holds()?.brick ?? null)) return;

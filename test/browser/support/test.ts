@@ -9,7 +9,7 @@ import { pictureFor } from "./pictures.ts";
 import { NETWORK, type Site } from "./start.ts";
 
 export { expect } from "@playwright/test";
-export type { Page } from "@playwright/test";
+export type { Locator, Page } from "@playwright/test";
 
 interface Options {
   /** A phone in the hand instead of a window on a computer. */
