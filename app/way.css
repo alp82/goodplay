@@ -97,12 +97,12 @@
   }
 }
 
-@media (max-width: 1240px) and (min-width: 761px) {
+@media (max-width: 1240px) and (min-width: 1001px) {
   .way-count {
     display: none;
   }
 }
-@media (max-width: 760px) {
+@media (max-width: 1000px) {
   .way {
     gap: 0.5em;
     height: 48px;
@@ -118,5 +118,10 @@
   .way-sign {
     min-width: 44px;
     height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .way-count b {
+    animation: none;
   }
 }

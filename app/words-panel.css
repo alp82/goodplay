@@ -256,8 +256,12 @@
     font-weight: 480;
     white-space: normal;
   }
+  /* The comma belongs to its word, so that no line begins with one. */
+  .words-panel:not([data-open]) .words-areas li:not(:last-child) button::after {
+    content: ",";
+  }
   .words-panel:not([data-open]) .words-areas li:not(:last-child)::after {
-    content: ", ";
+    content: " ";
   }
   .words-panel[data-open] .words-areas {
     display: flex;

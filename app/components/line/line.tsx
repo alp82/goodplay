@@ -10,7 +10,7 @@ import { Icon } from "../icons";
 import { Field } from "./field";
 import { type Kind, Slot, usePanel } from "./slot";
 import { chosenNow, WordsSlot } from "./words-slot";
-import type { Wish } from "./use-wish.ts";
+import type { Change, Wish } from "./use-wish.ts";
 import "../../line.css";
 
 const WithoutScripts = lazy(() => import("./without-scripts"));
@@ -60,7 +60,10 @@ export function Line({ ref, found, text, wish, options, feels, address, onTry = 
         </label>
         <Field text={text} wish={wish} />
         <div className="line-slots" onPointerEnter={bring} onFocus={bring}>
-          <WordsSlot query={query} chosen={words} isTooMuch={found.without?.what === "words"} onTry={onTry} onChoose={(change) => choose(change, undefined)} />
+          <WordsSlot query={query} chosen={words} isTooMuch={found.without?.what === "words"} onTry={onTry} onChoose={(change: Change) => {
+            onChoose();
+            ask(change);
+          }} />
           {slots.map(({ kind, name, chosen, letGo, typed }) => (
             <Slot key={kind} {...{ kind, name, chosen }} isTooMuch={found.without !== null && kindOf(found.without.what) === kind} onLetGo={letGo && (() => choose(letGo, typed))} onClose={() => onTry(null)}>
               {(close) => Panel && (

@@ -3,11 +3,14 @@ import { useLocation, useNavigate, useNavigation } from "react-router";
 import { type CatalogQuery, changed } from "../../../core/catalog/query.ts";
 import { type Address, GAMES } from "../../charts/address.ts";
 
+/** What somebody changes. What depends on the wish so far asks for that one, because several changes can come before the page follows. */
+export type Change = Partial<CatalogQuery> | ((last: CatalogQuery) => Partial<CatalogQuery>);
+
 export interface Wish {
   /** What is asked for now, also while its page is still on the way. */
   query: CatalogQuery;
   /** Changes a part of it, and leaves the rest as it was asked for last. `isTyped` is for what somebody may still be typing. Gives back what is asked for then. */
-  ask: (change: Partial<CatalogQuery>, isTyped?: boolean) => CatalogQuery;
+  ask: (change: Change, isTyped?: boolean) => CatalogQuery;
   /** What was typed is meant so. The next letters are another wish, and "back" leads to this one. */
   settle: () => void;
 }
@@ -34,8 +37,8 @@ export function useWish(shown: CatalogQuery, { base, read, write }: Address = GA
     before.current = path;
     last.current = query;
   });
-  const ask = useCallback((change: Partial<CatalogQuery>, isTyped = false) => {
-    const wished = changed(last.current, change);
+  const ask = useCallback((change: Change, isTyped = false) => {
+    const wished = changed(last.current, typeof change === "function" ? change(last.current) : change);
     const to = write(wished);
     if (to === write(last.current)) return wished;
     last.current = wished;

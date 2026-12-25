@@ -70,7 +70,7 @@ main:has(> .line) {
 
 .line-field {
   position: relative;
-  flex: 1;
+  flex: 1 0 7em;
   min-width: 0;
   height: 100%;
 }
@@ -131,14 +131,19 @@ main:has(> .line) {
 /* What can be chosen */
 
 .line-slots {
-  flex: none;
+  /* Many chosen ones can be wider than the line. Then they glide. */
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   gap: calc(var(--small) * 1.5);
-  height: 48%;
+  min-width: 0;
+  height: 100%;
   margin-left: calc(var(--big) * 0.8);
-  padding-left: calc(var(--big) * 0.9);
-  box-shadow: inset 1px 0 0 rgb(214 196 246 / 0.2);
+  padding-inline: calc(var(--big) * 0.9) 4px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  background: linear-gradient(rgb(214 196 246 / 0.2) 0 0) 0 50% / 1px 48% no-repeat;
   font-size: var(--small);
 }
 .line-slot {
@@ -160,6 +165,10 @@ main:has(> .line) {
   white-space: nowrap;
   cursor: pointer;
   transition: color 140ms ease;
+}
+/* What glides cuts off what lies outside. */
+.line-slots button:focus-visible {
+  outline-offset: -3px;
 }
 .line-slot > button:first-child::after {
   content: "";
@@ -282,7 +291,8 @@ main:has(> .line) {
 }
 
 /* Two rows: the words, and below them the choices. Panels come from below, where the thumb is. */
-@media (max-width: 760px) {
+/* Two rows, where the field and everything that can be chosen don't fit beside each other. */
+@media (max-width: 1000px) {
   main:has(> .line) {
     --big: 1.3125rem;
     --small: 1rem;
@@ -303,21 +313,21 @@ main:has(> .line) {
   .line-slots {
     order: 1;
     flex: 0 0 calc(100% + 36px);
-    gap: 15px;
+    gap: 26px;
     height: 44px;
     margin: 0 -18px;
     padding: 0 18px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
+    background: none;
     box-shadow: inset 0 1px 0 rgb(214 196 246 / 0.13);
     font-size: 0.9375rem;
   }
   .line-slot > button:first-child {
     min-height: 44px;
   }
-  .line-slots button:focus-visible {
-    outline-offset: -3px;
+}
+@media (max-width: 760px) {
+  .line-slots {
+    gap: 15px;
   }
   .line-close {
     width: 44px;

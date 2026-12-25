@@ -5,14 +5,14 @@ import { LOOK, type Place, PLACES } from "../../word-planet/groups.ts";
 import { type Land, LANDS, ROUND_OF_WORDS, type Word } from "../../word-planet/words.ts";
 import { Icon } from "../icons";
 import { askCatalog } from "./ask.ts";
+import type { Change } from "./use-wish.ts";
 import type { ChosenNow } from "./words-slot";
 import "../../words-panel.css";
 
-type Change = Partial<CatalogQuery>;
 interface Props {
   query: CatalogQuery;
   chosen: ChosenNow[];
-  onTry: (change: Change | null) => void;
+  onTry: (change: Partial<CatalogQuery> | null) => void;
   onChoose: (change: Change) => void;
 }
 
@@ -63,7 +63,7 @@ export default function WordsPanel({ query, chosen, onTry, onChoose }: Props) {
   useLayoutEffect(() => {
     if (land) panel.current?.querySelector(".words-lands [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
   }, [land, panel]);
-  const turn = (word: Word) => onChoose({ words: has.has(word.slug) ? withoutWord(query.words, word.slug) : withWord(query.words, word.slug) });
+  const turn = ({ slug }: Word) => onChoose(({ words }) => ({ words: has.has(slug) ? withoutWord(words, slug) : withWord(words, slug) }));
   return (
     <div ref={panel} className="words-panel" data-open={land ? "" : undefined}>
       <div className="words-areas">
@@ -89,7 +89,7 @@ export default function WordsPanel({ query, chosen, onTry, onChoose }: Props) {
           <Words key={land.name} land={land} counts={counts} has={has} isFull={has.size >= MOST_WORDS} onTry={(word) => onTry(word && !has.has(word.slug) ? { words: withWord(query.words, word.slug) } : null)} onTurn={turn} />
         </div>
       )}
-      <Chosen query={query} chosen={chosen} own={own} counts={counts} onChoose={onChoose} />
+      <Chosen chosen={chosen} own={own} counts={counts} onChoose={onChoose} />
     </div>
   );
 }
@@ -137,7 +137,7 @@ function Words({ land, counts, has, isFull, onTry, onTurn }: WordsProps) {
 }
 
 /** What is chosen, always in the same place, and how many games have all of it. */
-function Chosen({ query, chosen, own, counts, onChoose }: Pick<Props, "query" | "chosen" | "onChoose"> & { own: Word[]; counts: number[] | null }) {
+function Chosen({ chosen, own, counts, onChoose }: Pick<Props, "chosen" | "onChoose"> & { own: Word[]; counts: number[] | null }) {
   if (chosen.length === 0) return null;
   const areaOf = new Map(own.map(({ slug, area }) => [slug, area]));
   const [first] = own;
@@ -148,7 +148,7 @@ function Chosen({ query, chosen, own, counts, onChoose }: Pick<Props, "query" | 
       <ul aria-label="Chosen">
         {chosen.map(({ slug, text }) => (
           <li key={slug ?? ""} style={colorOf(areaOf.get(slug ?? "") ?? "good")}>
-            <button type="button" aria-label={`Without ${text}`} onClick={() => onChoose(slug === null ? { feel: null } : { words: withoutWord(query.words, slug) })}>
+            <button type="button" aria-label={`Without ${text}`} onClick={() => onChoose(slug === null ? { feel: null } : ({ words }) => ({ words: withoutWord(words, slug) }))}>
               {text}
               <Icon name="close" />
             </button>

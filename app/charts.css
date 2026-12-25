@@ -171,6 +171,11 @@
     --wide: 54px;
   }
 }
+@media (max-height: 800px) and (min-width: 761px) {
+  .years {
+    height: calc(var(--wide) * 4 / 3 + 36px);
+  }
+}
 
 .podium {
   --room: calc(100svh - var(--head, 90px) - var(--second-row, 0px) - 250px - var(--under-line, 0px) - var(--line-high) - 136px);
@@ -182,6 +187,11 @@
   margin: 26px 0 44px;
   padding: 0;
   list-style: none;
+}
+@media (max-height: 800px) and (min-width: 761px) {
+  .podium {
+    margin-top: 8px;
+  }
 }
 .podium li {
   position: relative;
@@ -247,6 +257,24 @@
 }
 .podium li:nth-child(1) .score-ring {
   --ring: 68px;
+}
+/* A name needs the whole width of its cover here. */
+@media (max-width: 1240px) and (min-width: 761px) {
+  .podium .caption,
+  .podium li:nth-child(1) .caption {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 8px 0.6em;
+    height: auto;
+    font-size: 0.9375rem;
+  }
+  .podium .caption > :last-child {
+    grid-column: 1 / -1;
+  }
+  .podium .score-ring,
+  .podium li:nth-child(1) .score-ring {
+    --ring: 44px;
+  }
 }
 .place {
   position: absolute;

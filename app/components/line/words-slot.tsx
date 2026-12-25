@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type { CatalogQuery } from "../../../core/catalog/query.ts";
 import type { Feels } from "../../charts/charts.server.ts";
 import { Slot } from "./slot";
+import type { Change } from "./use-wish.ts";
 import type WordsPanelType from "./words-panel";
 
 /** One thing that somebody has chosen of how a game feels. The sentence has no slug. */
@@ -24,7 +25,7 @@ interface Props {
   chosen: ChosenNow[];
   isTooMuch: boolean;
   onTry: (change: Partial<CatalogQuery> | null) => void;
-  onChoose: (change: Partial<CatalogQuery>) => void;
+  onChoose: (change: Change) => void;
 }
 
 /** What a game has to feel like. Its panel has all words of the planet of words, and they come when somebody goes near it. */
