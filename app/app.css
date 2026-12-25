@@ -3024,28 +3024,29 @@ summary {
 @media (max-width: 40em) {
   .site-header .site-name {
     gap: 0;
-    min-width: 44px;
+    min-width: var(--thumb);
     min-height: 44px;
     font-size: 0;
   }
-  /* A sign has air of its own inside its 44 pixels, so none stands around it. */
+  /* A sign has air of its own inside its place, so none stands around it. */
   .site-header {
+    --thumb: 44px;
     column-gap: 0;
   }
   /*
-   * The words are 13.25 of their own type wide, or 44 pixels and 10.05 where a
+   * The words are 13.25 of their own type wide, or a thumb and 10.05 where a
    * thumb is wider than "By feel". They get what the three signs leave, less
    * the air between them. So they are as large as fits, also where somebody has
    * chosen large type.
    */
   .site-header nav {
-    --room: calc(100vw - var(--bar, 0px) - 2 * var(--gutter) - var(--signs, 124px));
+    --room: calc(100vw - var(--bar, 0px) - 2 * var(--gutter) - var(--signs, 3 * var(--thumb) - 8px));
     --air: 0.85;
     gap: calc(var(--air) * 1em);
-    font-size: min(1rem, var(--room) / (13.25 + 2 * var(--air)), (var(--room) - 44px) / (10.05 + 2 * var(--air)));
+    font-size: min(1rem, var(--room) / (13.25 + 2 * var(--air)), (var(--room) - var(--thumb)) / (10.05 + 2 * var(--air)));
   }
   .site-header nav a {
-    min-width: 44px;
+    min-width: var(--thumb);
   }
   .site-header .nav-you {
     margin-left: calc(var(--air) * -1em);
@@ -3058,8 +3059,8 @@ summary {
     height: 22px;
   }
   .site-header nav + .door {
-    min-width: 44px;
-    height: 44px;
+    min-width: var(--thumb);
+    height: var(--thumb);
     margin: 0 -8px 0 0;
   }
 }
@@ -3079,6 +3080,16 @@ summary {
   }
   .site-header nav {
     --air: 0.55;
+  }
+}
+/* So narrow is a phone only where everything on it is larger, a thumb's place too. */
+@media (max-width: 310px) {
+  .site-header {
+    --thumb: 34px;
+    --signs: 94px;
+  }
+  .site-header .site-name {
+    min-width: 34px;
   }
 }
 
