@@ -7,12 +7,15 @@ import { Book, type Told } from "./book.ts";
 import { type Effects, playLater } from "./effects/later.ts";
 import { Hints } from "./hints.ts";
 import { hitAt } from "./hits.ts";
+import { INK_FILES } from "./ink-files.ts";
 import { Lens } from "./lens.ts";
-import inkFile from "./letters.webp";
 import lettersFile from "./letters.json";
 import { type Label, Moments } from "./moments.ts";
-import { Glass } from "./paint/glass.ts";
-import { Letters, type LettersFile, loadInk } from "./paint/letters.ts";
+import { FIRST_PROGRAMS } from "./paint/first-programs.ts";
+import { Glass, graphicsOf } from "./paint/glass.ts";
+import { Letters, type LettersFile } from "./paint/letters.ts";
+import { buildAhead } from "./paint/programs.ts";
+import { bringInk, openWorkers } from "./paint/workers.ts";
 import type { Ground } from "./newest.ts";
 import type { Heard } from "./parts.ts";
 import type { Hit, Play, Point } from "./play.ts";
@@ -162,10 +165,15 @@ class Pictures {
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
 export async function startWords({ element, canvas, plate, button, file, map, place, at, group, bottom, effects }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
-  const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), loadInk(inkFile, letters)]);
+  const gl = graphicsOf(canvas);
+  const workers = openWorkers();
+  const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), bringInk(workers[0]!, letters, INK_FILES), buildAhead(gl, FIRST_PROGRAMS)]).catch((error: unknown) => {
+    for (const worker of workers) worker.terminate();
+    throw error;
+  });
   const book = bookOf(bytes, map, page.onOther);
   seenOn(map);
-  const { play, drawn } = layPlay(new Glass(canvas, { map, games: book.games, letters: new Letters(letters), ink }), book, element, bottom);
+  const { play, drawn } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, bottom);
   const { moments, veil, secrets, glass } = play;
   glass.covers.onOther = page.onOther;
   const lens = new Lens(play, plate, page.onShow);

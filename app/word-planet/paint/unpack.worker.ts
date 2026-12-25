@@ -1,12 +1,16 @@
 import { OTHER_MAP, readCovers } from "../../../core/planet/address.ts";
 import { bring, Refused } from "../../planet/bring.ts";
+import type { LettersFile } from "./letters.ts";
+import { readInk } from "./read-ink.ts";
 
 // Fetches and unpacks covers beside the page and hands over plain bytes, each with its smaller versions, so that the page only copies them.
 
 export type Asked =
   /** Many small ones in one answer. `keys` are what each is called when it comes. */
   | { kind: "small"; keys: number[]; address: string; body: string; wide: number; tall: number }
-  | { kind: "large"; key: number; address: string; wide: number; tall: number };
+  | { kind: "large"; key: number; address: string; wide: number; tall: number }
+  /** The letters. They have an ear of their own, because nobody listens for covers yet. */
+  | { kind: "ink"; file: LettersFile; pictures: Blob[]; tell: MessagePort };
 /** One cover, or null when it didn't come. Small ones have 16 bits for each point, large ones 32. */
 export interface Came {
   key: number;
@@ -75,4 +79,9 @@ async function large({ key, address, wide, tall }: Extract<Asked, { kind: "large
   tell({ key, levels: image && levelsOf(image, wide, tall, 2).map(({ buffer }) => new Uint8Array(buffer)) });
 }
 
-onmessage = ({ data: asked }: MessageEvent<Asked>) => void (asked.kind === "small" ? small(asked) : large(asked));
+async function ink({ file, pictures, tell: port }: Extract<Asked, { kind: "ink" }>): Promise<void> {
+  const own = await readInk(file, pictures).catch(() => null);
+  port.postMessage(own, own ? [own.points.buffer, own.sums.buffer] : []);
+}
+
+onmessage = ({ data: asked }: MessageEvent<Asked>) => void (asked.kind === "small" ? small(asked) : asked.kind === "large" ? large(asked) : ink(asked));

@@ -17,8 +17,8 @@ export interface Games {
 const [BRING, LATE] = [2.5, 0.5];
 /** A cover comes in over this long. */
 const FADE = 200;
-/** So many requests for small covers go out together, and so many for large ones. */
-const [SMALL_ONES, LARGE_ONES] = [4, 14];
+/** So many requests for small covers go out together, so many of them for covers that nobody sees yet, and so many for large ones. */
+const [SMALL_ONES, AHEAD_ONES, LARGE_ONES] = [4, 2, 14];
 /** Milliseconds that a large one has to be in sight before it is worth asking for, and so many for the largest. */
 const [STAYS, STAYS_LONG] = [45, 260];
 /** As many points of the screen as each size has across: whoever sees more of it needs the next one. */
@@ -42,22 +42,22 @@ export class Covers {
   readonly #way = new Map<number, Way>();
   #key = 0;
   #next = 0;
-  #batches = { small: 0, large: 0 };
-  readonly #left = new Map<number, { left: number }>();
+  #batches = { small: 0, large: 0, ahead: 0 };
+  readonly #left = new Map<number, { left: number; isAhead: boolean }>();
   readonly #wanted = new Map<number, number>();
   readonly #seen = new Map<number, number>();
   readonly #came: Came[] = [];
   #frame = 0;
   #now = 0;
-  /** Those that somebody may see soon, the likeliest first. They come in their smallest size as soon as nothing else is on its way. */
+  /** Those that somebody may see soon, the likeliest first. They come in their smallest size as soon as nothing that is in sight is on its way. */
   ahead: number[] = [];
   /** Called when one has arrived, because somebody has to draw it. */
   onCome: () => void = () => {};
   /** Called when the server numbers the games in another way by now. */
   onOther: () => void = () => {};
 
-  constructor(gl: WebGL2RenderingContext, map: string, games: Games) {
-    [this.#gl, this.#map, this.#games] = [gl, map, games];
+  constructor(gl: WebGL2RenderingContext, { map, games, workers }: { map: string; games: Games; workers: Worker[] }) {
+    [this.#gl, this.#map, this.#games, this.#workers] = [gl, map, games, workers];
     const isSmall = Math.min(innerWidth, innerHeight) < 600;
     const sheets = (own: typeof SMALL, many: number) => new Shelf(this.#array(SIDE, SIDE, many, 3), { ...own, many: many * own.each });
     const single = (wide: number, tall: number, many: number) => new Shelf(this.#array(wide, tall, many, 2), { wide, tall, many });
@@ -65,7 +65,6 @@ export class Covers {
     this.middle = sheets(MIDDLE, isSmall ? 3 : 6);
     this.sharp = single(264, 352, isSmall ? 90 : 240);
     this.large = single(528, 704, isSmall ? 10 : 40);
-    this.#workers = Array.from({ length: 3 }, () => new Worker(new URL("./unpack.worker.ts", import.meta.url), { type: "module" }));
     for (const worker of this.#workers) worker.onmessage = ({ data }: MessageEvent<Came>) => this.#hears(data);
   }
 
@@ -142,17 +141,19 @@ export class Covers {
       this.#askSheet(shelf, tier, games.map(([game]) => game));
       if (this.#batches.small >= SMALL_ONES) return;
     }
-    if (this.#batches.small > 0 || this.#batches.large > 0 || this.#came.length > 0) return;
+    const { small, large, ahead } = this.#batches;
+    if (small > ahead || large > 0 || ahead >= AHEAD_ONES) return;
     const soon = this.ahead.filter((game) => this.#games.places[game] !== null && this.#lacks(this.small, game));
-    this.#askSheet(this.small, SMALL.tier, soon.slice(0, COVERS_AT_ONCE));
+    this.#askSheet(this.small, SMALL.tier, soon.slice(0, COVERS_AT_ONCE), true);
   }
-  #askSheet(shelf: Shelf, tier: 1 | 2, games: number[]): void {
+  #askSheet(shelf: Shelf, tier: 1 | 2, games: number[], isAhead = false): void {
     const taken = games.filter((game) => shelf.take(game, this.#frame));
     if (taken.length === 0) return;
     const keys = taken.map((game) => this.#send(shelf, game));
-    const batch = { left: keys.length };
+    const batch = { left: keys.length, isAhead };
     for (const key of keys) this.#left.set(key, batch);
     this.#batches.small += 1;
+    if (isAhead) this.#batches.ahead += 1;
     this.#ask({ kind: "small", keys, address: `${PLANET}/covers`, body: JSON.stringify({ map: this.#map, tier, who: taken.map((game) => this.#games.places[game]) }), wide: shelf.wide, tall: shelf.tall });
   }
 
@@ -186,7 +187,10 @@ export class Covers {
   #hears(came: Came): void {
     const batch = this.#left.get(came.key);
     if (!batch) this.#batches.large -= 1;
-    else if ((batch.left -= 1) === 0) this.#batches.small -= 1;
+    else if ((batch.left -= 1) === 0) {
+      this.#batches.small -= 1;
+      if (batch.isAhead) this.#batches.ahead -= 1;
+    }
     this.#left.delete(came.key);
     this.#came.push(came);
     this.onCome();

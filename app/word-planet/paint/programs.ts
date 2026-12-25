@@ -31,7 +31,25 @@ function read(gl: WebGL2RenderingContext, own: WebGLProgram): Program {
   }
   return { own, at: (value) => places.get(value) ?? null };
 }
-export const makeProgram = (gl: WebGL2RenderingContext, vertex: string, fragment: string): Program => read(gl, begin(gl, vertex, fragment));
+/** Those that were begun before anybody needs them, by their texts. */
+const ahead = new WeakMap<WebGL2RenderingContext, Map<string, WebGLProgram>>();
+/** Milliseconds until it looks again whether one is built. */
+const LOOKS_AGAIN = 8;
+
+/** Builds all of these beside each other and beside the page, and is done when they are. `makeProgram` has them at once then. */
+export async function buildAhead(gl: WebGL2RenderingContext, all: readonly (readonly [vertex: string, fragment: string])[]): Promise<void> {
+  const sideways = gl.getExtension("KHR_parallel_shader_compile");
+  const begun = new Map(all.map(([vertex, fragment]) => [vertex + fragment, begin(gl, vertex, fragment)]));
+  ahead.set(gl, begun);
+  for (const own of sideways ? begun.values() : []) {
+    while (!gl.getProgramParameter(own, sideways!.COMPLETION_STATUS_KHR)) await new Promise((then) => setTimeout(then, LOOKS_AGAIN));
+  }
+}
+export function makeProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string): Program {
+  const own = ahead.get(gl)?.get(vertex + fragment);
+  ahead.get(gl)?.delete(vertex + fragment);
+  return read(gl, own ?? begin(gl, vertex, fragment));
+}
 
 /** For what comes while the planet is already seen: gives the program once it is built, and null until then, so that no picture waits for it. */
 export function programSoon(gl: WebGL2RenderingContext, vertex: string, fragment: string): () => Program | null {

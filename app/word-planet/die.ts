@@ -11,10 +11,10 @@ import { clamp, type Point } from "./play.ts";
  *   die.draw()                        at `x`, `y`, in the order of the picture
  */
 type Turn = [x: number, y: number, z: number, w: number];
-const V = `#version 300 es
+export const DIE_V = `#version 300 es
 layout(location=0) in vec2 corner; uniform vec2 size; uniform vec4 place; out vec2 at;
 void main() { at = corner * 2.6; vec2 q = place.xy + at * place.z; gl_Position = vec4(q.x / size.x * 2. - 1., 1. - q.y / size.y * 2., 0., 1.); }`;
-const F = `#version 300 es
+export const DIE_F = `#version 300 es
 precision highp float; in vec2 at; uniform vec4 place; uniform mat3 turn; uniform vec3 inks[6]; uniform vec3 how; uniform float ratio; out vec4 color;
 const float HALF = .70, ROUND = .17;
 float box(vec3 p) { vec3 q = abs(p) - (HALF - ROUND); return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - ROUND; }
@@ -181,7 +181,7 @@ export class Die {
 }
 
 function made(gl: WebGL2RenderingContext): { program: Program; shape: WebGLVertexArrayObject } {
-  const program = makeProgram(gl, V, F);
+  const program = makeProgram(gl, DIE_V, DIE_F);
   const [shape, buffer] = [gl.createVertexArray(), gl.createBuffer()];
   gl.bindVertexArray(shape);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);

@@ -1,8 +1,8 @@
 import { BALL_F, BALL_V, COVER_F, COVER_V } from "./cover-shaders.ts";
 import type { Covers } from "./covers.ts";
 import type { Pass } from "./glass.ts";
-import { type Ink, inkOf } from "./ink.ts";
-import type { Letters } from "./letters.ts";
+import { type Inks, inksOf } from "./ink.ts";
+import type { Ink, Letters } from "./letters.ts";
 import type { Ball, Color, Moon, World } from "./looks.ts";
 import { makeProgram, Many, meshOf, plateOf, type Program } from "./programs.ts";
 import { AIR, FLAT, MOON_F, MOON_V, SHAPE_F, SHAPE_V, WORD_F, WORD_V, WORLD } from "./shaders.ts";
@@ -35,11 +35,11 @@ export class Drawing {
   readonly #gl: WebGL2RenderingContext;
   readonly #letters: Letters;
   readonly #covers: Covers;
-  readonly #ink: Ink;
+  readonly #inks: Inks;
   readonly #programs: Record<Kind | "moon" | "air" | "world", Program>;
   readonly #plain: WebGLVertexArrayObject;
 
-  constructor(gl: WebGL2RenderingContext, letters: Letters, ink: Uint8Array, covers: Covers) {
+  constructor(gl: WebGL2RenderingContext, letters: Letters, ink: Ink, covers: Covers) {
     [this.#gl, this.#letters, this.#covers] = [gl, letters, covers];
     this.#programs = {
       covers: makeProgram(gl, COVER_V, COVER_F), tiles: makeProgram(gl, BALL_V, BALL_F), words: makeProgram(gl, WORD_V, WORD_F), shapes: makeProgram(gl, SHAPE_V, SHAPE_F),
@@ -55,7 +55,7 @@ export class Drawing {
       covers: new Many(gl, plate, [4, 4, 4, 4, 4, 1], 6000), words: new Many(gl, plate, [4, 4, 4, 1], 16000), shapes: new Many(gl, plate, [4, 4, 4], 1500),
       tiles: new Many(gl, bent, [4, 4, 4, 4, 4, 1], 1500), veils: new Many(gl, bent, [4, 4, 4, 4, 4, 1, 4], 1500),
     };
-    this.#ink = inkOf(gl, letters, ink);
+    this.#inks = inksOf(gl, letters, ink);
   }
 
   begin(): void {
@@ -159,7 +159,7 @@ export class Drawing {
   #halos(at: Program["at"], from: number, to: number): void {
     const gl = this.#gl;
     const { wide, tall, em, pad, up, down } = this.#letters.file;
-    const [letters, sums, table] = this.#ink;
+    const [letters, sums, table] = this.#inks;
     this.#textures(gl.TEXTURE_2D, at, { letters, sums, table });
     gl.uniform2f(at("sheet"), wide, tall);
     gl.uniform4f(at("em"), em, pad, up, down);

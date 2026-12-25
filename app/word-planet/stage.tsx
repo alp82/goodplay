@@ -15,15 +15,17 @@ import { hearLoss } from "../planet/lost.ts";
 import { markOpened } from "../wall/opening.ts";
 import type { Told } from "./book.ts";
 import { WHEELS } from "./groups.ts";
+import { INK_FILES } from "./ink-files.ts";
 import { type Ground, newestGround } from "./newest.ts";
 import type { Hit } from "./play.ts";
+import WORKER_FILE from "./paint/unpack.worker.ts?worker&url";
 import { keepSpot, readSpot, type Spot } from "./spot.ts";
 import type { Offer, Opened, WordPlanet } from "./start.ts";
 import "../planet.css";
 
 const bringStart = () => import("./start.ts");
 // They are on their way before the page answers to anybody, because that takes a slow phone seconds. Whoever has no planet doesn't need them.
-if (typeof document !== "undefined" && "WebGL2RenderingContext" in window) void bringStart().catch(() => {});
+if (typeof document !== "undefined" && "WebGL2RenderingContext" in window) for (const comes of [bringStart(), fetch(WORKER_FILE)]) void comes.catch(() => {});
 
 interface Props {
   /** The one that the page came with. After a rebuild the stage takes the newest by itself. */
@@ -81,8 +83,8 @@ function letGo(ghost: HTMLImageElement): void {
 /** All words on a planet, alike ones together, each with the games that are about it. It fills the screen behind the line and the list. */
 export function WordStage({ ground: first, path, at, group, wasLed, words, isStill, line, list, onOpen, onOffer, onLevel, handle, onFlat }: Props) {
   const [ground, takesNewest] = useGround(first);
-  // The programs that draw it come first, and would ask for it only then.
-  preload(ground.file, { as: "fetch", crossOrigin: "anonymous" });
+  // The programs that draw it come first, and would ask for these only then. What the page itself needs goes before them.
+  for (const file of [ground.file, ...INK_FILES]) preload(file, { as: "fetch", crossOrigin: "anonymous", fetchPriority: "low" });
   const stage = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const plate = useRef<HTMLDivElement>(null);

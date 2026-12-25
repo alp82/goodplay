@@ -1,6 +1,6 @@
 import { Covers, type Games } from "./covers.ts";
 import { type Batch, Drawing } from "./drawing.ts";
-import type { Letters, SetText } from "./letters.ts";
+import type { Ink, Letters, SetText } from "./letters.ts";
 import type { Ball, Color, CoverLook, Moon, ShapeLook, WordLook, World } from "./looks.ts";
 import type { Hiding, Seen } from "./veil/painter.ts";
 
@@ -13,6 +13,13 @@ export type Layer = "names" | "ground";
 /** Something with a program of its own, drawn where it was put. */
 export interface Pass {
   draw(gl: WebGL2RenderingContext, view: { wide: number; tall: number; ratio: number; now: number }): void;
+}
+
+/** The graphics side of a canvas. */
+export function graphicsOf(canvas: HTMLCanvasElement): WebGL2RenderingContext {
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+  if (!gl) throw new Error("No WebGL");
+  return gl;
 }
 
 /**
@@ -58,11 +65,9 @@ export class Glass {
   readonly ink: Uint8Array;
   readonly #layers: Record<Layer, Pass[]> = { names: [], ground: [] };
 
-  constructor(canvas: HTMLCanvasElement, { map, games, letters, ink }: { map: string; games: Games; letters: Letters; ink: Uint8Array }) {
-    const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
-    if (!gl) throw new Error("No WebGL");
-    [this.canvas, this.#games, this.letters, this.ink] = [canvas, games, letters, ink];
-    this.covers = new Covers(gl, map, games);
+  constructor(gl: WebGL2RenderingContext, { map, games, letters, ink, workers }: { map: string; games: Games; letters: Letters; ink: Ink; workers: Worker[] }) {
+    [this.canvas, this.#games, this.letters, this.ink] = [gl.canvas as HTMLCanvasElement, games, letters, ink.points];
+    this.covers = new Covers(gl, { map, games, workers });
     this.#drawing = new Drawing(gl, letters, ink, this.covers);
   }
 

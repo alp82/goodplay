@@ -104,8 +104,14 @@ const made = await page.evaluate(async ({ chars, pairs, signs, looks, sizes: [EM
 }, { chars: ownChars, pairs: ownPairs, signs: ownSigns, looks: LOOKS, sizes: [72, 5, 0.3, 2048, 0.98, 0.3] });
 await browser.close();
 const { bytes, ...rest } = made;
-const { data, info } = { data: Buffer.from(bytes, "base64"), info: { width: rest.wide, height: rest.tall, channels: 3 } };
-const picture = await sharp(data, { raw: info }).webp({ lossless: true, effort: 6 }).toBuffer();
-writeFileSync(here("letters.webp"), picture);
+// The distance has to be right, because every edge is read from it, and what is near to it is as good. The light around is soft, so it may lose more.
+const data = Buffer.from(bytes, "base64");
+const kinds = { distance: { nearLossless: true, quality: 60 }, light: { quality: 90 } };
+const sizes = await Promise.all(Object.entries(kinds).map(async ([kind, how], channel) => {
+  const grey = Buffer.from(Uint8Array.from({ length: rest.wide * rest.tall }, (_, k) => data[k * 3 + channel]));
+  const picture = await sharp(grey, { raw: { width: rest.wide, height: rest.tall, channels: 1 } }).toColourspace("b-w").webp({ ...how, effort: 6 }).toBuffer();
+  writeFileSync(here(`letters-${kind}.webp`), picture);
+  return `${kind} ${Math.round(picture.length / 1024)} kB`;
+}));
 writeFileSync(here("letters.json"), `${JSON.stringify(rest)}\n`);
-console.log(`${ownChars.length} letters, ${ownPairs.length} pairs, ${rest.wide} x ${rest.tall}, ${Math.round(picture.length / 1024)} kB`);
+console.log(`${ownChars.length} letters, ${ownPairs.length} pairs, ${rest.wide} x ${rest.tall}, ${sizes.join(", ")}`);

@@ -1,5 +1,3 @@
-import { bring } from "../../planet/bring.ts";
-
 /** Where every baked letter lies, and how far apart letters stand. Two cuts of one font: the loud one for large words, the quiet one for small ones, and anything between. */
 interface Face {
   glyphs: Record<string, [x: number, y: number, advance: number]>;
@@ -95,19 +93,8 @@ export class Letters {
 }
 const plain = (letter: string) => letter.normalize("NFD").replace(/\p{M}/gu, "");
 
-/** The letters as distances: two bytes for each point, how far it is from the edge and how much light lies around it. */
-export async function loadInk(address: string, { wide, tall }: LettersFile): Promise<Uint8Array<ArrayBuffer>> {
-  // They are numbers and no colors, so nothing may adjust them.
-  const image = await createImageBitmap(await (await bring(address)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-  const canvas = new OffscreenCanvas(wide, tall).getContext("2d");
-  if (!canvas) throw new Error("No canvas");
-  canvas.drawImage(image, 0, 0);
-  image.close();
-  const { data } = canvas.getImageData(0, 0, wide, tall);
-  const ink = new Uint8Array(wide * tall * 2);
-  for (let k = 0, o = 0; k < ink.length; k += 2, o += 4) {
-    ink[k] = data[o]!;
-    ink[k + 1] = data[o + 1]!;
-  }
-  return ink;
+/** The letters as distances: two bytes for each point, how far it is from the edge and how much light lies around it. And their running sums along each line, of which two reads give any blur. */
+export interface Ink {
+  points: Uint8Array<ArrayBuffer>;
+  sums: Float32Array<ArrayBuffer>;
 }
