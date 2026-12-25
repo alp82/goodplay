@@ -49,7 +49,7 @@ export function Line({ ref, found, text, wish, options, onTry, onChoose }: Props
         <Field text={text} wish={wish} />
         <div className="line-slots" onPointerEnter={bring} onFocus={bring}>
           {slots.map(({ kind, name, chosen, letGo, typed }) => (
-            <Slot key={kind} {...{ kind, name, chosen }} isTooMuch={found.without !== null && kindOf(found.without.what) === kind} onLetGo={letGo && (() => choose(letGo, typed))} onClose={() => onTry(null)}>
+            <Slot key={kind} {...{ kind, name, chosen }} isTooMuch={found.without !== null && kindOf(found.without.what) === kind} onLetGo={letGo && (() => choose(letGo, typed))} onOpen={bring} onClose={() => onTry(null)}>
               {(close) => Panel && (
                 <Panel kind={kind} query={query} options={options} onTry={(change) => onTry(change && { ...change, ...(typed !== undefined && { text: typed }) })} onChoose={(change) => {
                   choose(change, typed);

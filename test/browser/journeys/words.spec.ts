@@ -345,11 +345,29 @@ test.describe("on a phone", () => {
     });
   }
 
+  journey("on a phone a press takes a word also while the field still moves out of its way", ["feel"], async ({ page }) => {
+    // The field stops where it sets off, over the word.
+    await page.addInitScript(() => {
+      const { animate } = Element.prototype;
+      Element.prototype.animate = function (...how) {
+        const moves = animate.apply(this, how);
+        if (this.matches(".field")) moves.pause();
+        return moves;
+      };
+    });
+    await openAt(page, "farming");
+    await still(page);
+    const { x, y, height } = (await waits(page).boundingBox())!;
+    await page.touchscreen.tap(x + 10, y + height / 2);
+    await expect(page).toHaveURL(/\/feel\?more=make\.farming$/);
+  });
+
   journey("on a phone a word becomes the sentence, and back leads out of it", ["feel"], async ({ page }) => {
     await open(page, "/");
     await openAt(page, "farming");
     await expect(waits(page)).toHaveText("farming");
     await page.locator(".line-offered button").tap();
+    await expect(page, "The word has the same heading as its search").toHaveURL(/\/feel\?more=make\.farming$/);
     await shows(page, "Farming");
     await expect(covers(page).first()).toBeInViewport();
     await page.goBack();

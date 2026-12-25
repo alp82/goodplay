@@ -1,14 +1,20 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useLate } from "./late.ts";
 
 /** What the buttons do comes with the first controller, because few people have one here. */
-const Controller = lazy(() => import("./controller"));
+const bringController = () => import("./controller");
 
 /** Nothing until a game controller is connected. */
 export function WaitForController() {
   const [connected, setConnected] = useState(false);
+  const { Part: Controller, bring } = useLate(bringController);
 
   useEffect(() => {
-    const count = () => setConnected(navigator.getGamepads?.().some((pad) => pad?.mapping === "standard") ?? false);
+    const count = () => {
+      const isThere = navigator.getGamepads?.().some((pad) => pad?.mapping === "standard") ?? false;
+      setConnected(isThere);
+      if (isThere) bring();
+    };
     count();
     addEventListener("gamepadconnected", count);
     addEventListener("gamepaddisconnected", count);
@@ -16,15 +22,11 @@ export function WaitForController() {
       removeEventListener("gamepadconnected", count);
       removeEventListener("gamepaddisconnected", count);
     };
-  }, []);
+  }, [bring]);
 
   return (
     <output className="controller-note">
-      {connected && (
-        <Suspense>
-          <Controller />
-        </Suspense>
-      )}
+      {connected && Controller && <Controller />}
     </output>
   );
 }

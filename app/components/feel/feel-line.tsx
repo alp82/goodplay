@@ -84,7 +84,7 @@ function Slots({ among, options, onPick }: { among: Among; options: FilterOption
   return (
     <div className="line-slots" onPointerEnter={bring} onFocus={bring}>
       {SLOTS.map(([kind, name, any]) => (
-        <Slot key={kind} kind={kind} name={name} chosen={chosen[kind] ?? ""} isTooMuch={false} onLetGo={chosen[kind] ? () => change(any) : null}>
+        <Slot key={kind} kind={kind} name={name} chosen={chosen[kind] ?? ""} isTooMuch={false} onLetGo={chosen[kind] ? () => change(any) : null} onOpen={bring}>
           {(close) => Panel && (
             <Panel kind={kind} query={query} options={options} onTry={() => {}} onChoose={(choice) => {
               change(choice);

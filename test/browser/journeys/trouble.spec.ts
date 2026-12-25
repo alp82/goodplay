@@ -126,6 +126,51 @@ journey("covers that never arrive leave the names", ["games", "game"], async ({ 
   await shows(page, name!);
 });
 
+/** Lets nothing of what has this name arrive, until the test lets it go. */
+async function keepAway(page: Page, name: string): Promise<() => Promise<void>> {
+  const files = new RegExp(`/assets/${name}-`);
+  await page.route(files, (route) => route.abort("connectionrefused"));
+  return () => page.unroute(files);
+}
+const DOES_NOT_COME = (name: string) => [new RegExp(`/assets/${name}-`), /Failed to load resource/];
+
+for (const [address, through] of [["/", "feel"], ["/games", "games"]] as const) {
+  journey(`what a word of the line on ${address} opens comes with the next press when it didn't come at first`, [through], async ({ page, trouble }) => {
+    trouble.expect(...DOES_NOT_COME("panels"));
+    await open(page, address);
+    const comes = await keepAway(page, "panels");
+    const [word, panel] = [page.getByRole("button", { name: "Platform", exact: true }), page.getByRole("region", { name: "Platform", exact: true })];
+    const missed = page.waitForEvent("requestfailed");
+    await word.click();
+    await missed;
+    await still(page);
+    await expect(panel).toBeHidden();
+    await comes();
+    await word.click();
+    await expect(panel.getByRole("button").first()).toBeVisible();
+    await word.click();
+    await expect(panel).toBeHidden();
+  });
+}
+
+journey("the search of the header works without the games that it would show, and shows them later", ["about", "games"], async ({ page, trouble }) => {
+  trouble.expect(...DOES_NOT_COME("games-named"));
+  await open(page, "/about");
+  const comes = await keepAway(page, "games-named");
+  const search = page.getByRole("searchbox", { name: "Search for a game" });
+  const missed = page.waitForEvent("requestfailed");
+  await search.click();
+  await missed;
+  await search.fill("skerry");
+  await still(page);
+  await shows(page, "How the score works");
+  await comes();
+  await search.blur();
+  await search.click();
+  await search.fill("skerry l");
+  await expect(page.getByRole("list", { name: "Games with this name" }).getByRole("link", { name: /Skerry Light/ })).toBeVisible();
+});
+
 /** What the server says while IGDB doesn't give it a picture. */
 const NOT_NOW = { status: 503, contentType: "image/png", headers: { "Cache-Control": "no-store" }, body: Buffer.from(PANEL.split(",")[1]!, "base64") };
 

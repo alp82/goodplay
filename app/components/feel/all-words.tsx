@@ -79,7 +79,8 @@ export function Group({ group: { name, area, words }, side }: { group: GroupShow
 /** All words, folded by area, where the planet can't show itself. They come later, because nobody else needs them. */
 export function WordList({ side }: { side: Side }) {
   const [words, setWords] = useState<typeof Words | null>(null);
-  useEffect(() => void import("../../word-planet/words.ts").then(setWords), []);
+  // Whoever leaves while they are on their way needs them no more.
+  useEffect(() => void import("../../word-planet/words.ts").then(setWords).catch(() => {}), []);
   if (!words) return <div className="words" />;
   return (
     <PlaceLinks className="words" label="Words">
