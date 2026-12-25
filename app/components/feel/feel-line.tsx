@@ -57,7 +57,10 @@ export function FeelLine({ ref, changes, like, says, side, options, offered }: P
   );
 }
 
-/** The field moves aside for a word that comes from the planet, and back when it goes. */
+/**
+ * The field moves aside for a word that comes from the planet, and back when it goes.
+ * On its way back it only gets longer to the left. Moved as a whole it would reach past the edge of a phone, which then makes the page and the planet that much wider.
+ */
 function useRoom(line: RefObject<HTMLElement | null>, offered: string, says: string): void {
   const before = useRef<{ left: number; offered: string; says: string } | null>(null);
   useLayoutEffect(() => {
@@ -65,7 +68,7 @@ function useRoom(line: RefObject<HTMLElement | null>, offered: string, says: str
     if (!field) return;
     const { left } = field.getBoundingClientRect();
     const last = before.current;
-    if (last && last.offered !== offered && last.says === says && last.left !== left && !wantsStillness()) field.animate([{ transform: `translateX(${last.left - left}px)` }, { transform: "none" }], MOVE);
+    if (last && last.offered !== offered && last.says === says && last.left !== left && !wantsStillness()) field.animate({ [last.left > left ? "paddingLeft" : "translate"]: [`${last.left - left}px`, "0px"] }, MOVE);
     before.current = { left, offered, says };
   }, [line, offered, says]);
 }

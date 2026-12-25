@@ -14,6 +14,24 @@ async function openAt(page: Page, word: string): Promise<void> {
   await open(page, `/feel/${word}`);
   await expect(waits(page)).toHaveText(word);
 }
+/** Looks at every picture from now on. Gives what has stuck out at the right since then, because a phone makes the page and its planet as wide as that. */
+async function watchWidth(page: Page): Promise<() => Promise<string[]>> {
+  const found = await page.evaluateHandle(() => {
+    const own = document.documentElement.clientWidth;
+    const all = new Set<string>();
+    const look = () => {
+      if (Math.max(innerWidth, document.documentElement.scrollWidth) > own) {
+        const { clientWidth } = document.querySelector(".word-planet")!;
+        for (const { className, right } of [...document.querySelectorAll<HTMLElement>(".line *")].map((one) => ({ className: one.className, right: one.getBoundingClientRect().right }))) if (right > own + 1) all.add(`"${className}" sticks out, and the planet is ${clientWidth} pixels wide instead of ${own}`);
+        if (all.size === 0) all.add(`Something outside of the line makes the page wider than ${own} pixels`);
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+    return all;
+  });
+  return () => found.evaluate((all) => [...all].slice(0, 3));
+}
 /** Presses a key on the planet, and waits until it has gone there. */
 async function press(page: Page, ...keys: string[]): Promise<void> {
   await allWords(page).focus();
@@ -302,6 +320,26 @@ test.describe("on a phone", () => {
     await expect(page).toHaveURL("/");
     await shows(page, "What do you feel like playing?");
   });
+
+  for (const [width, height] of [[390, 664], [412, 915]] as const) {
+    journey(`on a phone of ${width} by ${height} nothing makes the page wider while words and a moon open and close`, ["feel"], async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, "/");
+      const stuckOut = await watchWidth(page);
+      await comeNearer(page);
+      await press(page, "ArrowUp", "Escape", "Escape");
+      await expect(waits(page)).toHaveCount(0);
+      expect(await stuckOut(), "A word opens and closes").toEqual([]);
+
+      await open(page, "/feel/farming/coziness");
+      await expect(waits(page)).toHaveCount(2);
+      const stuckOutAtMoon = await watchWidth(page);
+      await press(page, " ");
+      await expect(waits(page), "The die leads from the moon to a word").toHaveCount(1);
+      await press(page, "Escape", "Escape");
+      expect(await stuckOutAtMoon(), "A moon goes, and then the word").toEqual([]);
+    });
+  }
 
   journey("on a phone a word becomes the sentence, and back leads out of it", ["feel"], async ({ page }) => {
     await open(page, "/");
