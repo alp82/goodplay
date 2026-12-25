@@ -143,7 +143,7 @@ export class OwnList {
     if (link?.is !== "in" || asked.is !== "in" || link.account !== asked.account || account !== link.account || revision < link.revision) return;
     // An older version of the server has heard nothing about states. They wait for the next one.
     const heard = answer.states ? sent : { ...sent, states: [] };
-    const states = hasStates(answer, asked) ? revision : link.states;
+    const states = hasStates(answer, asked, sent) ? revision : link.states;
     // Nothing new on either side, which is what most answers say.
     if (!form && revision === link.revision && states === link.states && !hasChanges(heard)) return;
     const left = withoutChanges(link.waiting, heard);
@@ -273,8 +273,13 @@ const stateOf = ({ form, link }: Kept): ListState => ({
   ...NOTHING, form, link, verdicts: new Map(form.games.map(({ id, verdict }) => [id, verdict])), states: new Map(form.states?.map(({ id, state }) => [id, state])),
 });
 
-/** Whether the states here are those of this answer: it brought them, or it said that there was nothing new. */
-const hasStates = ({ states, form, revision }: ListAnswer, asked: Extract<Link, { is: "in" }>) => states === true && (form !== undefined || revision === 0 || asked.states === asked.revision);
+/**
+ * Whether the states here are those of this answer: it brought them, or it said
+ * that there was nothing new. A word from an older page says nothing about
+ * them, and the server may have ended one for it.
+ */
+const hasStates = ({ states, form, revision }: ListAnswer, asked: Extract<Link, { is: "in" }>, sent: Changes) =>
+  states === true && (form !== undefined || revision === 0 || (asked.states === asked.revision && sent.games.every(({ opinion }) => opinion !== undefined)));
 
 /** The list of an answer. One from an older version says nothing about states, so those stay that are known here. */
 const statesOf = ({ form, states }: ListAnswer, here: TasteForm): Partial<TasteForm> => (form && !states ? withStates({ ...EMPTY_FORM, ...form }, here.states ?? []) : (form ?? {}));

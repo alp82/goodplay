@@ -1,11 +1,11 @@
 {
   "scripts": {
     "start": 188,
-    "routes/games": 162,
+    "routes/games": 163,
     "routes/game": 173,
     "routes/feel": 188,
     "routes/which-game": 158,
-    "routes/for-you": 173,
+    "routes/for-you": 174,
     "routes/about": 143,
     "routes/sign-in": 148,
     "sign-up": 148,

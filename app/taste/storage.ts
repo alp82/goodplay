@@ -1,4 +1,4 @@
-import { type Changes, changesOf, NO_CHANGES, readChanges, type StateChange } from "../../core/taste/changes.ts";
+import { addChanges, type Changes, changesOf, NO_CHANGES, readChanges, type StateChange } from "../../core/taste/changes.ts";
 import { EMPTY_FORM, isRecord, readForm, readStates, type SaidState, type TasteForm, withStates } from "../../core/taste/verdicts.ts";
 
 /**
@@ -60,7 +60,7 @@ export function readKept(storage: () => Keeper): Kept {
   const isTheirs = own !== null && link?.is !== "ended" && (own.of === null || own.of === account);
   if (own?.of && link === null) drop(storage);
   const form = withStates(readForm(read(FORM)) ?? EMPTY_FORM, isTheirs ? own.states : []);
-  return { form, link: own ? withWaiting(link, own) : link };
+  return { form, link: own ? withWaiting(link, own, form) : link };
 }
 
 /** Nobody is signed in any more, and an older version knew nothing of this entry. */
@@ -72,15 +72,25 @@ function drop(storage: () => Keeper) {
   }
 }
 
-/** Puts what is waiting about states back to the rest of it. */
-function withWaiting(link: Link | null, own: KeptStates): Link | null {
-  const add = (one: Waiting): Waiting => (own.waiting?.account === one.account ? { ...one, waiting: { ...one.waiting, states: own.waiting.states } } : one);
-  if (link?.is === "joining") return { ...link, left: link.left && add(link.left) };
-  if (link?.is === "ended") return { ...link, ...add(link) };
+/**
+ * Puts what is waiting about states back to the rest of it. An older page can
+ * have said something else since, which `form` shows and which waits as its own
+ * word. Then the state from before must not be sent after it.
+ */
+function withWaiting(link: Link | null, own: KeptStates, form: TasteForm): Link | null {
+  const waitingFor = (account: string) => (own.waiting?.account === account ? own.waiting.states : []);
+  const add = (one: Waiting, states: StateChange[]): Waiting => ({ ...one, waiting: { ...one.waiting, states } });
+  if (link?.is === "joining") return { ...link, left: link.left && add(link.left, waitingFor(link.left.account)) };
+  if (link?.is === "ended") return { ...link, ...add(link, waitingFor(link.account)) };
   if (link?.is !== "in") return link;
-  if (own.of === link.account) return { ...link, ...add(link), states: own.revision };
-  // An older version has signed them in here, and left the states of this browser behind.
-  return own.of === null ? { ...link, waiting: { ...link.waiting, states: changesOf({ ...EMPTY_FORM, states: own.states }).states } } : link;
+  const now = new Map(form.states?.map(({ id, state }) => [id, state]));
+  if (own.of === link.account) return { ...link, ...add(link, waitingFor(link.account).filter(({ id, state }) => (now.get(id) ?? null) === state)), states: own.revision };
+  if (own.of !== null) return link;
+  // An older version has signed them in here. It left the states of this browser behind, and what had waited since their time was over.
+  const said = new Set(form.games.map(({ id }) => id));
+  const left = waitingFor(link.account).filter(({ id, state }) => state !== "want" || said.has(id));
+  const here = changesOf({ ...EMPTY_FORM, states: own.states.filter(({ id, state }) => now.get(id) === state) });
+  return { ...link, ...add(link, addChanges({ ...NO_CHANGES, states: left }, here).states) };
 }
 
 export function keepIn(storage: Keeper, { form, link }: Kept) {

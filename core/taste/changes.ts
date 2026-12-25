@@ -190,7 +190,11 @@ export function apart({ games, states }: Pick<Changes, "games" | "states">): { o
     if (verdict === "want") words.set(change.id, { ...change, state: verdict });
     if (verdict === null) words.set(change.id, { ...change, state: null, isMark: true });
   }
-  for (const change of states) if ((words.get(change.id)?.changed ?? 0) <= change.changed) words.set(change.id, change);
+  for (const change of states) {
+    const word = words.get(change.id);
+    // What an older version took back was the opinion or "want to play". It never saw any other state.
+    if (!word || word.changed <= change.changed || (word.isMark && change.state !== "want")) words.set(change.id, change);
+  }
   return { opinions, states: words };
 }
 

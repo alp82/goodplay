@@ -320,6 +320,80 @@ describe("a page of the version before", () => {
   });
 });
 
+describe("a page of the version before that says something after a new one", () => {
+  const older = (...games: [number, string, number][]) => ({ goodplay: "taste", version: 1, games: games.map(([id, verdict, at]) => ({ id, verdict, at })), traits: {} });
+  const nothing = { forget: null, games: [], traits: [] };
+
+  test("takes back “want to play” before the account has heard of it, and it comes back nowhere", async () => {
+    const [phone, computer] = await two();
+    phone.isOnline = false;
+    phone.list.sayState(HADES, "want");
+    await later();
+    const at = Date.now();
+    phone.entries.delete("goodplay.taste");
+    // It has sent its own word already, and the new page still has the one from before.
+    phone.write("goodplay.account", { ...phone.read("goodplay.account"), waiting: nothing });
+    phone.isOnline = true;
+    await syncList(sql, me, readListQuestion({ account: me, since: 0, now: at, changes: { games: [{ id: 2, verdict: null, at, changed: at, base: 0 }] } })!);
+    await settle(phone, computer);
+    expect([phone.both(), computer.both(), await stored()]).toEqual([[{}, {}], [{}, {}], [{}, {}]]);
+  });
+
+  test("takes it back without an account and signs in, and it isn't in the account", async () => {
+    const browser = new Browser();
+    browser.list.sayState(HADES, "want");
+    browser.list.sayState(CELESTE, "playing");
+    browser.account = me;
+    browser.entries.delete("goodplay.taste");
+    browser.write("goodplay.account", { is: "in", account: me, revision: 0, waiting: nothing });
+    await settle(browser);
+    expect([browser.both(), await stored()]).toEqual([[{}, { 1: "playing" }], [{}, { 1: "playing" }]]);
+  });
+
+  test("takes back an opinion, and a state that still waits is sent all the same", async () => {
+    const [phone] = await two();
+    phone.list.say(CELESTE, "loved");
+    await phone.sync.now();
+    phone.isOnline = false;
+    phone.list.sayState(CELESTE, "playing");
+    await later();
+    const at = Date.now();
+    phone.entries.delete("goodplay.taste");
+    phone.write("goodplay.account", { ...phone.read("goodplay.account"), waiting: { ...nothing, games: [{ id: 1, verdict: null, at, changed: at, base: 1 }] } });
+    phone.isOnline = true;
+    await settle(phone);
+    expect([phone.both(), await stored()]).toEqual([[{}, { 1: "playing" }], [{}, { 1: "playing" }]]);
+  });
+
+  test("ends “want to play” on a computer whose clock is an hour behind, and the new page hears of it", async () => {
+    const [phone] = await two();
+    phone.list.sayState(HADES, "want");
+    await phone.sync.now();
+    const [at, base] = [Date.now() - 3_600_000, 1];
+    phone.write("goodplay.taste", older([2, "loved", at]));
+    phone.write("goodplay.account", { ...phone.read("goodplay.account"), waiting: { ...nothing, games: [{ id: 2, verdict: "loved", at, changed: at, base }] } });
+    await settle(phone);
+    expect([phone.both(), await stored()]).toEqual([[{ 2: "loved" }, {}], [{ 2: "loved" }, {}]]);
+  });
+
+  test("signs somebody in again whose time was over, and the states that had waited are sent", async () => {
+    const [phone] = await two();
+    phone.isOnline = false;
+    phone.list.say(CELESTE, "loved");
+    phone.list.sayState(CELESTE, "want");
+    phone.list.sayState(HADES, "playing");
+    phone.list.sayState(TUNIC, "want");
+    phone.list.end();
+    const at = Date.now();
+    phone.isOnline = true;
+    // Since then it has taken back what they wanted to play.
+    phone.write("goodplay.taste", older([1, "loved", at - 1]));
+    phone.write("goodplay.account", { is: "in", account: me, revision: 0, waiting: { ...nothing, games: [{ id: 1, verdict: "loved", at: at - 100, changed: at - 100, base: 0 }] } });
+    await settle(phone);
+    expect([phone.both(), await stored()]).toEqual(Array.from({ length: 2 }, () => [{ 1: "loved" }, { 1: "want", 2: "playing" }]));
+  });
+});
+
 describe("a server of the version before", () => {
   test("hears that somebody wants to play something, and all other states wait for the next one", async () => {
     const [phone, computer] = await two();
