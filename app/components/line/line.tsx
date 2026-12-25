@@ -52,11 +52,11 @@ export function Line({ ref, found, text, wish, options, feels, address, onTry = 
     ask(replaces === undefined ? change : { ...change, text: replaces });
   };
   return (
-    <search className="line" ref={ref}>
+    <search className="line" aria-label="Filter the games" ref={ref}>
       <Form action={address.base} onSubmit={(event) => event.preventDefault()}>
         <label htmlFor="search">
-          <Icon name="search" />
-          <span className="visually-hidden">Search for a game</span>
+          <Icon name="filter" />
+          <span className="visually-hidden">Filter the games</span>
         </label>
         <Field text={text} wish={wish} />
         <div className="line-slots" onPointerEnter={bring} onFocus={bring}>

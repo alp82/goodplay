@@ -1,21 +1,18 @@
 import { covers, expect, heading, journey, open, shows, still } from "../support/test.ts";
 
-journey("finds a game by its name from any page and opens it", ["about", "games", "game"], async ({ page }) => {
+journey("finds a game by its name from any page and opens it", ["about", "game"], async ({ page }) => {
   await open(page, "/about");
   await page.keyboard.press("/");
-  await expect(page.getByRole("searchbox", { name: "Search for a game" })).toBeFocused();
+  await expect(page.getByRole("searchbox", { name: "Find a game" })).toBeFocused();
   await page.keyboard.type("skerry");
   await page.keyboard.press("Enter");
-  await shows(page, 'Games for "skerry"');
-  await expect(covers(page)).toHaveCount(1);
-  await covers(page).getByRole("link", { name: /Skerry Light/ }).click();
   await shows(page, "Skerry Light");
   await expect(page.getByText("Keep the lamp burning.")).toBeVisible();
 });
 
 journey("shows games with their scores while somebody types, and all of them on its last line", ["about", "games", "game"], async ({ page, trouble }) => {
   await open(page, "/about");
-  const field = page.getByRole("searchbox", { name: "Search for a game" });
+  const field = page.getByRole("searchbox", { name: "Find a game" });
   const list = page.getByRole("list", { name: "Games with this name" });
   await field.pressSequentially("skerry");
   await expect(list.getByRole("link", { name: /Skerry Light/ })).toContainText(/\d\d/);

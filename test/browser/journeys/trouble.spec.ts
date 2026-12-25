@@ -158,7 +158,7 @@ journey("the search of the header works without the games that it would show, an
   trouble.expect(...DOES_NOT_COME("games-named"));
   await open(page, "/about");
   const comes = await keepAway(page, "games-named");
-  const search = page.getByRole("searchbox", { name: "Search for a game" });
+  const search = page.getByRole("searchbox", { name: "Find a game" });
   const missed = page.waitForEvent("requestfailed");
   await search.click();
   await missed;

@@ -30,7 +30,6 @@
 }
 .sign-alone .sign-desk {
   max-width: var(--desk);
-  margin: 0 auto;
   padding-top: clamp(32px, 14vh, 160px);
 }
 .sign h1 {
@@ -337,7 +336,7 @@
 /* One's account */
 
 .account:not([data-shelf]) {
-  max-width: calc(640px + 2 * var(--gutter));
+  padding-right: calc(100% - var(--begin) - min(var(--reach), 640px));
 }
 .account section {
   margin-top: 36px;

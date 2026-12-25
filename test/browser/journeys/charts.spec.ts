@@ -212,7 +212,7 @@ for (const [width, height] of [[390, 844], [412, 915]] as const) {
       await expect(page).toHaveURL(/\/top-games$/);
       await page.keyboard.press("Escape");
       await expect(podium(page).first()).toBeInViewport({ ratio: 0.6 });
-      await expect(page.getByRole("search")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("search", { name: "Filter the games" })).toBeInViewport({ ratio: 1 });
     });
   });
 }

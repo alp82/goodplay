@@ -5,10 +5,11 @@ import { pieces, room, SPACE } from "./letters.ts";
 /** On a phone every row is as high as its words, so nobody has to guess there. */
 type EqualRows = Exclude<Screen, "phone">;
 
-/** As wide as a wall gets, on any screen. */
-export const WIDEST = 1500;
-/** The walls of each kind of screen, as narrow and as wide as they get. */
-const WALL_WIDTHS: Record<EqualRows, number[]> = { desk: [1110, 1376, WIDEST], tablet: [625, 800, 1095] };
+/** So far a page reaches in a window that has more room than it needs: these pixels, and a part of the window. The same as `--reach` in the styles. */
+export const REACH = { least: 640, part: 0.45 };
+const reachIn = (window: number) => REACH.least + REACH.part * window;
+/** The walls of each kind of screen, from the narrowest on. */
+const WALL_WIDTHS: Record<EqualRows, number[]> = { desk: [1110, reachIn(1440), reachIn(1920), reachIn(2560)], tablet: [625, 800, 1095] };
 const GAP: Record<EqualRows, number> = { desk: 14, tablet: 12 };
 
 /** The average letter is about half as wide as the type is high, and wider when it is bold. */

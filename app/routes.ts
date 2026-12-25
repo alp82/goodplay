@@ -34,4 +34,6 @@ export default [
   route("planet/covers", "routes/planet-covers.ts"),
   route("planet/words/:what/:of?", "routes/planet-words.ts"),
   route("planet/*", "routes/planet.ts"),
+  // Every other address. As a page of its own it has all that the root knows, such as whether somebody is signed in.
+  route("*", "routes/nowhere.tsx"),
 ] satisfies RouteConfig;

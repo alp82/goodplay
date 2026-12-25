@@ -20,7 +20,7 @@ export interface Visit {
 
 /** The list below the search, which is the same on every page. */
 const search = async (page: Page) => {
-  await page.getByRole("searchbox", { name: "Search for a game" }).fill("keep");
+  await page.getByRole("searchbox", { name: "Find a game" }).fill("keep");
   await page.getByRole("list", { name: "Games with this name" }).waitFor();
 };
 
@@ -126,12 +126,10 @@ export const PAGES: Record<string, Visit[]> = {
   ],
   "routes/open-mail.tsx": [{ address: "/sign-in/mail", shows: "This link is used up" }],
   "routes/account.tsx": [{ address: "/account", shows: "Your account", signedIn: true }],
+  "routes/nowhere.tsx": [{ address: "/no-such-page", shows: "We don't know this page", status: 404 }],
 };
 
 /** Pages that nobody looks at yet, each with what to write here. Both tests fail as long as there is one. */
 export const FORGOTTEN = new Map(
   routes.map(({ file }) => file).filter((file) => file.endsWith(".tsx") && !PAGES[file]).map((file) => [file, `Nobody looks at app/${file} yet. Add it to PAGES in test/pages.ts, such as\n  "${file}": [{ address: "/…", shows: "its heading" }],`]),
 );
-
-/** What stands there when an address leads nowhere. It belongs to no route. */
-export const NOWHERE: Visit = { address: "/no-such-page", shows: "We don't know this page", status: 404 };
