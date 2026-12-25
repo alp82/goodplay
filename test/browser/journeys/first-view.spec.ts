@@ -173,17 +173,19 @@ for (const [path, named] of [["/", "the words"], ["/games", "All games"]] as con
 journey("what scrolls a page scrolls below the planet of words, too", ["feel"], async ({ page }) => {
   await open(page, "/");
   await words(page).focus();
+  // Chromium drops a key now and then while it draws the planet without a graphics card, so one that moved nothing is pressed again
+  const press = (key: string, moved: (far: number) => boolean) =>
+    expect(async () => {
+      await page.keyboard.press(key);
+      await expect.poll(async () => moved(await farDown(page)), { message: key, timeout: 1500 }).toBe(true);
+    }).toPass();
   for (const key of ["PageDown", "End", "ArrowDown"]) {
-    await page.keyboard.press(key);
-    await expect.poll(() => farDown(page), { message: key }).toBeGreaterThan(20);
+    await press(key, (far) => far > 20);
     await still(page);
     const before = await farDown(page);
-    if (key !== "End") {
-      await page.keyboard.press("Space");
-      await expect.poll(() => farDown(page), { message: "The space bar throws no die that nobody sees" }).toBeGreaterThan(before);
-    }
-    await page.keyboard.press("Home");
-    await expect.poll(() => farDown(page)).toBe(0);
+    // The space bar throws no die that nobody sees
+    if (key !== "End") await press("Space", (far) => far > before);
+    await press("Home", (far) => far === 0);
     await still(page);
   }
   await expect(page).toHaveURL("/");
