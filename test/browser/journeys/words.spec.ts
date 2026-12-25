@@ -331,6 +331,7 @@ test.describe("on a phone", () => {
       await expect(waits(page)).toHaveCount(0);
       expect(await stuckOut(), "A word opens and closes").toEqual([]);
 
+      await expect(page, "While its address still changes, the browser drops the next one").toHaveURL("/");
       await open(page, "/feel/farming/coziness");
       await expect(waits(page)).toHaveCount(2);
       const stuckOutAtMoon = await watchWidth(page);

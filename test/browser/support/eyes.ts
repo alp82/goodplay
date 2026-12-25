@@ -141,8 +141,8 @@ export function openEyes(): void {
         [...document.images].every((image) => image.complete || image.loading === "lazy");
       stillFor = isReady && scrollY === stoodAt ? stillFor + 1 : 0;
       stoodAt = scrollY;
-      // What has just arrived is shown a moment later, and may ask for more.
-      return stillFor >= 3;
+      // What has just arrived is shown a moment later, and may ask for more. On a busy computer that takes some pictures more.
+      return stillFor >= 6;
     },
 
     sideways() {
