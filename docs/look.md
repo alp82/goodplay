@@ -139,7 +139,7 @@ One line of dark glass lies on the lower edge of the window, on both planets and
 "Feel" is the first choice in the line, on All games and in Charts. Its panel has all 1,537 words of [the planet of words](#the-planet-of-words), in the same order and with the same names ([`words-panel.tsx`](../app/components/line/words-panel.tsx)).
 
 - **First the seven areas, each with its groups below it, in columns.** Not one word is there yet. All words at once were overwhelming, and these are 62 names.
-- **A press on a group opens its words**, and the groups of its area stay beside them. The other areas shrink to their signs, so any of them is one press away.
+- **A press on a group opens its words**, and the groups of its area stay beside them. The other areas step back to their names above, on a phone to their signs, so any of them is one press away.
 - **A word is there as long as it leaves games, and says how many.** The numbers follow whatever else is chosen, so nobody runs into nothing.
 - **The panel stays open**, because people choose several. Everything behind it follows at once: title, years, covers, number and address. Up to six words go together.
 - **What is chosen always stands in the same place**, in the last row of the panel, with how many games have all of it. A press takes a word away there, and so does one on the word in the list, on the cross in the line and on the word in the title.

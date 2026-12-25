@@ -65,7 +65,9 @@ journey("words are chosen by looking and pressing, several at once, and each is 
   await expect(page).toHaveURL(/\/charts\?words=calm$/);
   await page.keyboard.press("Escape");
   await expect(panel(page)).toBeHidden();
-  await page.getByRole("heading", { level: 1 }).getByRole("link").click();
+  const inTitle = page.getByRole("heading", { level: 1 }).getByRole("link");
+  await expect(inTitle, "The answer has come").toHaveCount(1);
+  await inTitle.click();
   await expect(page).toHaveURL(/\/charts$/);
   await shows(page, "The best games");
   await expect.poll(() => countOf(page)).toBe(all);
@@ -208,14 +210,14 @@ journey("a word that gives an ending away hides its covers, also that of a year,
 });
 
 test.describe("for somebody who has said something", () => {
-  test.use({ said: { loved: [1], fine: [2], want: [3] } });
+  test.use({ said: { loved: [1], fine: [2], want: [12] } });
 
   journey("the games that somebody has played light up, and those that they only want don't", ["charts"], async ({ page }) => {
-    await open(page, "/charts?q=ashfall");
+    await open(page, "/charts");
     const lit = (id: number) => page.locator(`.charts [data-game="${id}"] .lit`);
     for (const id of [1, 2]) await expect(lit(id), `Game ${id}`).toBeAttached();
-    await expect(page.locator('.charts [data-game="3"]')).toHaveCount(1);
-    await expect(lit(3)).toHaveCount(0);
+    await expect(page.locator('.charts [data-game="12"]')).toHaveCount(1);
+    await expect(lit(12)).toHaveCount(0);
   });
 });
 

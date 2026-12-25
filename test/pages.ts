@@ -24,6 +24,12 @@ const search = async (page: Page) => {
   await page.getByRole("list", { name: "Games with this name" }).waitFor();
 };
 
+/** Charts read on by themselves. The last one there is the oldest. */
+const toTheEnd = async (page: Page) => {
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await page.locator('.charts [data-game="35"]').waitFor({ state: "attached" });
+};
+
 /** One cover after the other, until the right one is a link. */
 const everyGuess = async (page: Page) => {
   const left = page.locator(".guess:not([data-found]) .guess-games button:not([aria-disabled])");
@@ -66,9 +72,9 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/charts?side=critics", shows: "The best games" },
     // Lit up are the ones that they have played.
     { address: "/charts", shows: "The best games", knows: true },
-    { address: "/charts?sort=newest", shows: "The newest games" },
-    { address: "/charts?q=nothing-like-this", shows: 'The best games for "nothing-like-this"' },
-    { address: "/charts?play=two-on-one-screen&genre=adventure", shows: "The best" },
+    { address: "/charts?sort=newest", shows: "The newest games", after: { what: "read to its end", does: toTheEnd } },
+    { address: "/charts?q=nothing-like-this", shows: "The best games for “nothing-like-this”" },
+    { address: "/charts?play=two-on-one-screen&genre=adventure", shows: "The best adventure games for two on one screen" },
     { address: "/charts?words=farming", shows: "The best games with farming", planet: true },
   ],
   "routes/game.tsx": [
