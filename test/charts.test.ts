@@ -137,6 +137,8 @@ describe("the title", () => {
     expect(says("words=coziness+building")).toBe("The best cozy games to build things in");
     expect(says("words=coziness+farming&from=2020&to=2020&platform=switch")).toBe("The best cozy games of 2020 on Nintendo Switch with farming");
     expect(says("words=roguelikes&sort=newest")).toBe("The newest roguelikes");
+    expect(says("sort=name&words=coziness")).toBe("All cozy games from A to Z");
+    expect(says("q=zelda&sort=relevance")).toBe("All games for “zelda”");
     expect(says("play=two-on-one-screen&perhaps=1")).toBe("The best games perhaps for two on one screen");
     expect(says("score=80&sort=popular")).toBe("The most popular games that have 80 and up");
   });

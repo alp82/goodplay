@@ -42,7 +42,7 @@ function roleOf(word: Word): Role {
 
 const said = (...texts: (string | false | null)[]): Part[][] => texts.flatMap((text) => (text ? [[{ text }]] : []));
 
-const FIRST: Partial<Record<Sort, string>> = { popular: "The most popular", newest: "The newest" };
+const FIRST: Record<Sort, string> = { best: "The best", popular: "The most popular", newest: "The newest", name: "All", relevance: "All" };
 
 const shown = ({ slug, address, text, area }: Word): ChosenWord => ({ slug, address, text, area });
 export const chosenWords = (slugs: string[] | null): ChosenWord[] =>
@@ -71,7 +71,7 @@ export function titleOf(query: CatalogQuery, options: FilterOptions, feeling = "
   const terms = [theme && nameOf(options.themes, theme), genre && nameOf(options.genres, genre)].filter(Boolean).join(" ").toLowerCase();
   const between = (parts: Part[]): Part[] => parts.flatMap((part, at) => (at === 0 ? [part] : [{ text: at === parts.length - 1 ? " and " : ", " }, part]));
   const phrases: Part[][] = [
-    [{ text: FIRST[query.sort] ?? "The best" }],
+    [{ text: FIRST[query.sort] }],
     ...some("before").map((part) => [part]),
     ...(terms ? [[{ text: terms }]] : []),
     [kind ?? { text: "games" }],
@@ -84,7 +84,7 @@ export function titleOf(query: CatalogQuery, options: FilterOptions, feeling = "
     ),
     ...some("after").map((part) => [part]),
     ...(some("with").length > 0 ? [[{ text: "with " }, ...between(some("with"))]] : []),
-    ...said(feeling, score !== null && `that have ${score} and up`),
+    ...said(feeling, score !== null && `that have ${score} and up`, query.sort === "name" && "from A to Z"),
   ];
   return phrases.flatMap((phrase, at) => (at === 0 ? phrase : [{ text: " " }, ...phrase]));
 }

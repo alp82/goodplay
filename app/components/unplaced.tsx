@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { gamePath } from "../../core/catalog/names.ts";
 import { withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
-import { Cover } from "./cover";
+import { Cover, SmallCover } from "./cover";
 import { Name } from "./name";
 import { Score } from "./score";
 import { useSide } from "./side";
@@ -25,6 +25,20 @@ export function Unplaced({ games }: { games: GameCard[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The game that was named has no place, while others that were found have one. It stands beside the planet. */
+export function Named({ game }: { game: GameCard }) {
+  const side = useSide();
+  return (
+    <Link to={withSide(gamePath(game), side)} className="named">
+      {game.coverImageId && <SmallCover imageId={game.coverImageId} width={48} height={64} />}
+      <span>
+        <strong><Name>{game.name}</Name></strong>
+        <span>{game.releaseYear} <Score game={game} side={side} /></span>
+      </span>
+    </Link>
   );
 }
 

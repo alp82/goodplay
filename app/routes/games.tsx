@@ -2,7 +2,8 @@ import { lazy, useRef } from "react";
 import { redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import type { Left } from "../../core/catalog/charts.ts";
 import { type CatalogQuery, catalogPath, looksFor, readCatalogQuery } from "../../core/catalog/query.ts";
-import { cardsOf } from "../../core/catalog/search.ts";
+import { normalizeName } from "../../core/catalog/names.ts";
+import { cardsOf, type GameCard } from "../../core/catalog/search.ts";
 import type { FoundPage } from "../../core/find/index.ts";
 import { CHARTS, GAMES, movedToCharts } from "../charts/address.ts";
 import { chosenFeel } from "../charts/charts.server.ts";
@@ -13,7 +14,7 @@ import { Line } from "../components/line/line";
 import { useWish } from "../components/line/use-wish.ts";
 import { PageHead } from "../components/page-head";
 import { useSide } from "../components/side";
-import { Nothing, Unplaced } from "../components/unplaced";
+import { Named, Nothing, Unplaced } from "../components/unplaced";
 import { WayToCharts } from "../components/way";
 import { onPlanet, planet } from "../planet.server";
 import { CanFly } from "../planet/can-fly";
@@ -39,7 +40,14 @@ export async function loader({ request, url }: Route.LoaderArgs) {
     comesFrom(url.searchParams.get("at")),
   ]);
   const ground = onPlanet(isWanted ? placed : null);
-  return { query, result, options, feels, left: leftOf(result), hasPlaces: !isWanted || placed.length > 0, planet: ground && { ...ground, from } };
+  const named = isWanted && query.page === 1 ? namedWithoutPlace(query.text, result.games[0], placed) : null;
+  return { query, result, options, feels, left: leftOf(result), named, hasPlaces: !isWanted || placed.length > 0, planet: ground && { ...ground, from } };
+}
+
+/** What was typed is the name of a game that isn't on the planet. Whoever typed it shouldn't see only others there. */
+function namedWithoutPlace(text: string, first: GameCard | undefined, placed: number[]): GameCard | null {
+  const name = normalizeName(text);
+  return first && placed.length > 0 && !placed.includes(first.id) && name !== "" && normalizeName(first.name).includes(name) ? first : null;
 }
 
 /** What stands on the door to Charts. The best known games are here already, and the best ones of them are good enough for it. */
@@ -66,7 +74,7 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 }
 
 export default function Games({ loaderData }: Route.ComponentProps) {
-  const { result, options, feels, hasPlaces, planet: ground } = loaderData;
+  const { result, options, feels, hasPlaces, named, planet: ground } = loaderData;
   const line = useRef<HTMLElement>(null);
   const side = useSide();
   const query = { ...loaderData.query, side };
@@ -81,6 +89,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
       {ground && <Stage data={ground} tried={tried} line={line} />}
       <Line ref={line} found={result} text={query.text} wish={wish} options={options} feels={feels} address={GAMES} onTry={onTry} onChoose={onChoose} way={<WayToCharts query={wish.query} left={loaderData.left} without={without} />} />
       {ground && !hasPlaces && result.games.length > 0 && <Unplaced games={result.games} />}
+      {ground && named && <Named game={named} />}
       {ground && result.games.length === 0 && <Nothing text={query.text} />}
       <h1 className="planet-title">{title}</h1>
       <OnGround hasPlanet={ground !== null}><GamesList data={loaderData} query={query} order={wish.query.sort} /></OnGround>
