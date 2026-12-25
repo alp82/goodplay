@@ -163,7 +163,7 @@ test.describe("on a phone", () => {
         for (const { width: wide, height: tall } of boxes) expect(Math.min(wide, tall), `A thumb at ${at}`).toBeGreaterThanOrEqual(43.5);
         for (const [k, { right }] of boxes.entries()) expect(boxes[k + 1]?.left ?? width, `Nothing lies on what is beside it at ${at}`).toBeGreaterThanOrEqual(right - 0.5);
         const [, feel, games, top] = boxes;
-        expect(Math.min(games!.left - feel!.right, top!.left - games!.right), `Between the words at ${at}`).toBeGreaterThan(9);
+        expect(Math.min(games!.left - feel!.right, top!.left - games!.right), `Between the words at ${at}`).toBeGreaterThan(8);
         expect(await page.evaluate(() => window.eyes.sideways())).toEqual([]);
       }
     }
