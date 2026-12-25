@@ -3,22 +3,39 @@ import { MOST_RESULTS } from "../core/feel/index.ts";
 import { type FoundPage, findWished as find } from "../core/find/index.ts";
 import { calculateForPage, type Visitor, visitorOf } from "./calculating/ask.server.ts";
 import { sql } from "./database.server.ts";
-import { readMix } from "./feel/query.ts";
+import { type Mix, mixPath, readMix } from "./feel/query.ts";
 import { gamesWith } from "./word-planet.server.ts";
 
-type Feels = Pick<CatalogQuery, "words" | "feel">;
+/** What a sentence is compared for: the words and the sentence, and which games may hang at all. */
+type Feels = Pick<CatalogQuery, "words" | "feel" | "play" | "platform" | "from" | "to" | "perhaps">;
+
+/** A page asks for the same games several times: for its list, its count and its door. The workers are asked once. */
+const asked = new WeakMap<AbortSignal, Map<string, Promise<number[]>>>();
+
+/** All games that fit a sentence, the best first. Only the best of them are named, so the platform and the years have to be known to whoever compares. */
+export function allThatFit(mix: Mix, visitor: Visitor): Promise<number[]> {
+  const known = asked.get(visitor.signal) ?? new Map<string, Promise<number[]>>();
+  asked.set(visitor.signal, known);
+  const key = mixPath(mix);
+  const games = known.get(key) ?? calculateForPage("allOf", { mix }, visitor);
+  known.set(key, games);
+  return games;
+}
+
+const sentenceOf = (feel: string, { play, platform, from, to, perhaps }: Feels): Mix => ({ ...readMix(new URLSearchParams(feel)), among: { play: perhaps ? null : play, platform, from, to } });
 
 /** The games that have all of the words, and fit the sentence. What a sentence means is compared with all games, so a worker does that. */
-export async function gamesThatFeel({ words, feel }: Feels, visitor: Visitor): Promise<number[]> {
+export async function gamesThatFeel(query: Feels, visitor: Visitor): Promise<number[]> {
+  const { words, feel } = query;
   const having = words && ((await gamesWith(words)) ?? []);
   if (!feel) return having ?? [];
-  const fit = await calculateForPage("allOf", { mix: readMix(new URLSearchParams(feel)) }, visitor);
+  const fit = await allThatFit(sentenceOf(feel, query), visitor);
   const has = having && new Set(having);
   return has ? fit.filter((id) => has.has(id)) : fit;
 }
 
 /** A sentence names the games that fit best, and more would fit. Then nobody knows how many there are. */
-export const hasMoreThatFeel = async ({ feel }: Pick<CatalogQuery, "feel">, visitor: Visitor): Promise<boolean> => feel !== null && (await gamesThatFeel({ words: null, feel }, visitor)).length >= MOST_RESULTS;
+export const hasMoreThatFeel = async (query: Feels, visitor: Visitor): Promise<boolean> => query.feel !== null && (await allThatFit(sentenceOf(query.feel, query), visitor)).length >= MOST_RESULTS;
 
 /** The games that somebody asks for on "All games" and in Charts. */
 export const findWished = (query: CatalogQuery, request: Request, options: { withPlaces?: boolean; scored?: boolean } = {}): Promise<FoundPage> =>

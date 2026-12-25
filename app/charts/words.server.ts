@@ -1,10 +1,9 @@
 import { passing } from "../../core/catalog/charts.ts";
 import type { CatalogQuery } from "../../core/catalog/query.ts";
 import { sql } from "../database.server.ts";
-import { calculateForPage, visitorOf } from "../calculating/ask.server.ts";
-import { readMix } from "../feel/query.ts";
+import { visitorOf } from "../calculating/ask.server.ts";
 import { wordPlanet } from "../word-planet.server.ts";
-import { findWished } from "../wished.server.ts";
+import { findWished, gamesThatFeel } from "../wished.server.ts";
 import { wordCalled } from "../word-planet/words.ts";
 import { CHARTS } from "./address.ts";
 
@@ -29,7 +28,7 @@ async function readBeside(query: CatalogQuery, request: Request): Promise<number
   await wordPlanet.started;
   const all = [...(wordPlanet.games ?? [])];
   if (query.text) return (await findWished({ ...query, sort: "relevance" }, request)).placed;
-  const fit = query.feel ? new Set(await calculateForPage("allOf", { mix: readMix(new URLSearchParams(query.feel)) }, visitorOf(request))) : null;
+  const fit = query.feel ? new Set(await gamesThatFeel(query, visitorOf(request))) : null;
   return passing(sql, query, fit ? all.filter((id) => fit.has(id)) : all);
 }
 

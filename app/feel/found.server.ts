@@ -1,10 +1,10 @@
 import { countLeft, type Left } from "../../core/catalog/charts.ts";
 import { type CatalogQuery, MOST_WORDS, readCatalogQuery, type Side } from "../../core/catalog/query.ts";
-import { calculateForPage, type Visitor } from "../calculating/ask.server.ts";
+import type { Visitor } from "../calculating/ask.server.ts";
 import { sql } from "../database.server.ts";
 import { onPlanet } from "../planet.server.ts";
 import type { PlanetData } from "../planet/stage";
-import { gamesThatFeel, hasMoreThatFeel } from "../wished.server.ts";
+import { allThatFit, gamesThatFeel, hasMoreThatFeel } from "../wished.server.ts";
 import { gamesWith } from "../word-planet.server.ts";
 import { wordAt } from "../word-planet/words.ts";
 import { amongParams, isEmptyMix, type Mix, mixPath } from "./query.ts";
@@ -42,7 +42,7 @@ export interface FoundByFeel {
 /** Everything that a sentence finds, for the planet of all games. `first` are the games that belong into its middle, and otherwise those that fit best. */
 export async function foundByFeel(mix: Mix, side: Side, visitor: Visitor, first: { id: number }[] = []): Promise<FoundByFeel> {
   const query = queryOf(mix, [], side);
-  const [fit, left] = await Promise.all([calculateForPage("allOf", { mix }, visitor), leftByFeel(query, visitor)]);
+  const [fit, left] = await Promise.all([allThatFit(mix, visitor), leftByFeel(query, visitor)]);
   const having = query.words && new Set(await gamesThatFeel(query, visitor));
   const all = having ? [...new Set([...fit.filter((id) => having.has(id)), ...having])] : fit;
   const own = first.map(({ id }) => id);

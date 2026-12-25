@@ -30,7 +30,7 @@ interface Options extends Pick<Beside, "scored"> {
   /** How to find what feels like a game. It compares with all of them, so the site has it done elsewhere. */
   byFeel?: (query: FeelQuery) => Promise<number[]>;
   /** The games that feel as the query says. None when it names something that nobody knows, or when nobody can say it right now. */
-  gamesThatFeel?: (query: Pick<CatalogQuery, "words" | "feel">) => Promise<number[]>;
+  gamesThatFeel?: (query: CatalogQuery) => Promise<number[]>;
 }
 
 /** The quality of a name that fits as well as a game that is just barely, or altogether, what somebody means. */

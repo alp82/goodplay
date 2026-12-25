@@ -1,4 +1,4 @@
-import { bestOfYears, countLeft, sceneOf } from "../../core/catalog/charts.ts";
+import { bestOfYears, countLeft, sceneOf, type YearBest } from "../../core/catalog/charts.ts";
 import type { FilterOptions } from "../../core/catalog/overview.ts";
 import { canBeUnknown, type CatalogQuery, looksFor } from "../../core/catalog/query.ts";
 import { cardsOf, type GameCard } from "../../core/catalog/search.ts";
@@ -64,7 +64,7 @@ export async function readCharts(query: CatalogQuery, options: FilterOptions, re
   const [first] = found.games;
   const places = placesOf([...found.games, ...(isLast ? rest.games : [])]);
   return {
-    query, found, years, rest: isLast ? rest : NO_REST, feels, places,
+    query, found, years: withFirst(years, query, first), rest: isLast ? rest : NO_REST, feels, places,
     count: all ?? { count: found.total + rest.total, isMore: isCut || found.hasMoreThanTotal || rest.hasMoreThanTotal },
     others: someOf(others),
     title: titleOf(query, options, feels.feeling),
@@ -76,4 +76,10 @@ type Read = Awaited<ReturnType<typeof findWished>> | null;
 const restOf = (read: Read): Rest => (read?.without === null ? { games: read.games, total: read.total, hasMoreThanTotal: read.hasMoreThanTotal } : NO_REST);
 const someOf = (read: Read) => (read?.without === null && read.total > 0 ? { total: read.total, hasMoreThanTotal: read.hasMoreThanTotal } : null);
 
-const readYears = async (query: CatalogQuery, request: Request) => bestOfYears(sql, query, { only: query.words || query.feel ? await gamesThatFeel(query, visitorOf(request)) : null });
+/** Each year has its winner, whichever years were chosen. */
+const readYears = async (query: CatalogQuery, request: Request) =>
+  bestOfYears(sql, query, { only: query.words || query.feel ? await gamesThatFeel({ ...query, from: null, to: null }, visitorOf(request)) : null });
+
+/** Asked for one year alone, a sentence finds more games of it. The first of those is its winner. */
+const withFirst = (years: YearBest[], { feel, from, to, sort }: CatalogQuery, first: GameCard | undefined): YearBest[] =>
+  feel && first && sort === "best" ? years.map((one) => (one.year === from && from === to ? { ...one, id: first.id, coverImageId: first.coverImageId } : one)) : years;
