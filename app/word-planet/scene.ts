@@ -243,7 +243,7 @@ export class Scene {
     this.#ground(now, since);
     sky.draw(now, since, { to: this.#parts.approach.zoom.to, isRolling: spin.isRunning });
     this.#keying.finds();
-    placeDie(this.#parts);
+    placeDie(this.#parts, this.#eye.seen);
     this.#eye.draw(this.#parts, now, since);
     spin.die.draw(play.pointer, play.calm);
     const dark = spin.dark(now);

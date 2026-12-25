@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { Camera } from "../app/planet/camera.ts";
 import { middleOf, type Room, wholeFrom } from "../app/planet/motion.ts";
-import { aroundOf, orbit } from "../app/word-planet/look.ts";
+import { aroundOf, belowWhole, DIE, orbit } from "../app/word-planet/look.ts";
 import type { Places } from "../app/word-planet/places.ts";
 import { clamp } from "../app/word-planet/play.ts";
 
@@ -31,5 +31,17 @@ describe.each(WINDOWS)("a window of %i by %i", (width, height, top, bottom) => {
     expect(above - names).toBeGreaterThanOrEqual(top - 1);
     expect(above + 2 * r + names).toBeLessThanOrEqual(tall);
     expect(r + names).toBeLessThanOrEqual(width / 2);
+  });
+});
+
+describe.each(WINDOWS.filter(([width]) => width < 700))("a phone of %i by %i", (width, height, top, bottom) => {
+  test.each([0, 0.5, 1])("has the die and the eye below the planet of words and above the line, on no cover, and with moons (%d) as well", (crown) => {
+    const [tall, s] = [height - bottom, width / 390];
+    const places = { play: { wide: width, tall, isPhone: true }, scale: s } as Places;
+    const { r, top: above } = orbit(places, crown);
+    const [y, half] = [belowWhole(places, crown), DIE * s];
+    expect(y - half).toBeGreaterThan(above + 2 * r + 30 * s);
+    expect(y + half).toBeLessThan(tall);
+    expect(above - 30).toBeGreaterThanOrEqual(top - 1);
   });
 });

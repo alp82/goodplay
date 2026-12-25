@@ -1,11 +1,11 @@
 import type { Color } from "./paint/looks.ts";
 import { Rings } from "./paint/ring.ts";
 import type { Parts } from "./parts.ts";
-import { isSpoilerWall } from "./place-die.ts";
+import { ASIDE, isSpoilerWall } from "./place-die.ts";
 import { clamp, type Play, smooth } from "./play.ts";
 
-/** How far it is from the middle of the die to that of the eye, and how large the eye and its glass are, in sizes of the die. */
-const [ASIDE, LONG, AROUND] = [2.24, 1.22, 0.94];
+/** How large the eye and its glass are, in sizes of the die. */
+const [LONG, AROUND] = [1.22, 0.94];
 /** A finger needs that much room, in pixels. */
 const FINGER = 48;
 /** So long it stays after the last cover that gives something away has gone, in milliseconds. So it doesn't flicker while somebody turns. */

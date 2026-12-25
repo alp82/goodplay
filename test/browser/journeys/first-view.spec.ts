@@ -1,3 +1,5 @@
+import { belowWhole } from "../../../app/word-planet/look.ts";
+import type { Places } from "../../../app/word-planet/places.ts";
 import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 // What people see first on both planets, what leads back to it, and that one planet of words goes on from page to page.
@@ -203,5 +205,23 @@ test.describe("on a phone", () => {
     await expect(waits(page)).toHaveCount(0);
     await still(page);
     expect(await height(page, "feel-planet")).toBe(0);
+  });
+
+  test.describe("that turns nothing by itself", () => {
+    // Then only a throw brings another group.
+    test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+    journey("on a phone the die lies in the free sky below all of the words, and a thumb throws it there", ["feel"], async ({ page }) => {
+      await open(page, "/");
+      const sky = (await words(page).boundingBox())!;
+      const line = (await page.getByRole("search").boundingBox())!;
+      const room = { play: { wide: sky.width, tall: line.y - 10 - sky.y, isPhone: true }, scale: sky.width / 390 } as Places;
+      const told = words(page).locator("output");
+      await expect(told).not.toBeEmpty();
+      const before = (await told.textContent())!;
+      await page.touchscreen.tap(sky.x + sky.width / 2, sky.y + belowWhole(room));
+      await expect(told).not.toHaveText(before);
+      await expect(page).toHaveURL("/");
+    });
   });
 });

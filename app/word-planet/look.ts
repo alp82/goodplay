@@ -2,6 +2,7 @@ import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
 import { clamp, type Point, smooth } from "./play.ts";
 import type { Places } from "./places.ts";
 import type { Round } from "./round.ts";
+import { HEAD } from "./sizes.ts";
 
 /** Where the planet stands and how large everything on it is, seen from one height: 0 the whole planet, 3 the columns of words, 5 the wheels of one group, 6 an open tower, 8 its wall. */
 export interface Look {
@@ -53,11 +54,19 @@ const [AROUND, NAMED_FROM] = [56, 237];
 /** How large things around the whole planet are: smaller on a small one, so that it stays the largest. */
 export const aroundOf = (r: number, s: number): number => Math.min(s, r / NAMED_FROM);
 
+/** On a phone the die and the eye stand below the whole planet: how far its names reach out there, how large the die is, and the air around it. For a window that is 390 wide. */
+export const [NAMES, DIE] = [32, 25];
+const AIR = 6;
+/** How far below the page's head the names begin, and where they do when moons stand between them. */
+const [BELOW_HEAD, BELOW_MOONS] = [30, 80];
+
 /** How large the whole planet is, and where its top stands: as large as it fits with its names between the header and the line. `crown` makes room for moons above it. */
 export function orbit({ play: { wide, tall, isPhone }, scale: s }: Places, crown = 0): { r: number; top: number } {
   if (isPhone) {
-    const [head, r] = [118, Math.min(wide * 0.4, (tall - 118) * 0.36) * (1 - 0.2 * crown)];
-    return { r, top: head + (tall - head) * (0.46 + 0.045 * crown) - r };
+    const [head, foot] = [118, tall - (NAMES + 2 * (DIE + AIR)) * phoneOf(wide)];
+    const least = HEAD + BELOW_HEAD + (BELOW_MOONS - BELOW_HEAD) * crown;
+    const r = Math.min(Math.min(wide * 0.4, (tall - head) * 0.36) * (1 - 0.2 * crown), (foot - least) / 2);
+    return { r, top: Math.min(head + (tall - head) * (0.46 + 0.045 * crown) - r, foot - 2 * r) };
   }
   // The header grows with the window.
   const head = 86 + 14 * smooth(1300, 2550, wide);
@@ -65,6 +74,14 @@ export function orbit({ play: { wide, tall, isPhone }, scale: s }: Places, crown
   const whole = Math.max(half - AROUND * s, half / (1 + AROUND / NAMED_FROM));
   const r = whole + (Math.min((tall - head) * 0.324, wide * 0.224) - whole) * crown;
   return { r, top: head + (tall - head) * (0.5 + 0.06 * crown) - r };
+}
+/** How large a phone is, against the one that all of this was drawn for. */
+const phoneOf = (wide: number): number => wide / 390;
+/** The height in the middle of the free sky below the whole planet of a phone, where the die and the eye stand. */
+export function belowWhole(places: Places, crown = 0): number {
+  const { r, top } = orbit(places, crown);
+  const { wide, tall } = places.play;
+  return (top + 2 * r + NAMES * phoneOf(wide) + tall) / 2;
 }
 
 /** How much is there of something at the lower side, where the round is closed only from far away. It opens little by little, so that nothing is gone at once when a hint leans the whole planet. */
