@@ -1,7 +1,7 @@
 /** What a test can ask about the page that it looks at. */
 export interface Eyes {
-  /** Nothing is on its way and nothing moves any more. */
-  isStill(): boolean;
+  /** Nothing is on its way and nothing moves any more. Each wait has a number of its own. */
+  isStill(wait: number): boolean;
   /** What sticks out of the window on the left or right. */
   sideways(): string[];
   /** Remembers how everything looks that can have the focus. Gives how many there are. */
@@ -33,6 +33,9 @@ export function openEyes(): void {
   let isAwake = false;
   let asked = 0;
   let stillFor = 0;
+  let waits = 0;
+  /** The page has asked the browser for a step back or forward, and that hasn't come yet. An address that is opened in this moment is called off. */
+  let isStepping = false;
   /** How far down the page was at the last look. While it glides that changes. */
   let stoodAt = 0;
   const moved = new Set<string>();
@@ -43,6 +46,13 @@ export function openEyes(): void {
     if (type === "keydown") isAwake = true;
     listen(type, ...rest);
   };
+  const { go } = History.prototype;
+  History.prototype.go = function (by) {
+    isStepping = true;
+    go.call(this, by);
+  };
+  // It hears of a step before the page does, which may ask for the next one right then.
+  for (const type of ["popstate", "pagehide"]) listen(type, () => (isStepping = false));
   const { fetch } = window;
   window.fetch = async (...question) => {
     asked += 1;
@@ -133,10 +143,12 @@ export function openEyes(): void {
   const focusable = () => [...document.querySelectorAll<HTMLElement>(CAN_FOCUS)].filter((element) => element.tabIndex >= 0 && !(element as HTMLButtonElement).disabled && isSeen(element));
 
   window.eyes = {
-    isStill() {
+    isStill(wait) {
+      // What was just pressed shows in the next picture, so none from before that counts as the last one.
+      if (wait !== waits) [waits, stillFor] = [wait, Math.min(stillFor, 4)];
       // oxlint-disable-next-line no-underscore-dangle -- the router calls it so
       const state = window.__reactRouterDataRouter?.state;
-      const isReady = isAwake && asked === 0 && state?.initialized === true && state.navigation.state === "idle" && document.fonts.status === "loaded" && document.readyState === "complete" &&
+      const isReady = isAwake && asked === 0 && !isStepping && state?.initialized === true && state.navigation.state === "idle" && document.fonts.status === "loaded" && document.readyState === "complete" &&
         document.getAnimations().every((animation) => animation.playState !== "running" || isSkipped(animation) || isSlow(animation) || followsTheHand(animation)) &&
         [...document.images].every((image) => image.complete || image.loading === "lazy");
       stillFor = isReady && scrollY === stoodAt ? stillFor + 1 : 0;
