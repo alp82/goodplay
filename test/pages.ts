@@ -56,11 +56,20 @@ const openShelf = async (page: Page) => {
 export const PAGES: Record<string, Visit[]> = {
   "routes/games.tsx": [
     { address: "/games", shows: "All games" },
-    { address: "/games?sort=best&side=critics", shows: "The highest scores from critics" },
     { address: "/games?q=nothing-like-this", shows: 'Games for "nothing-like-this"' },
     { address: "/games?play=two-on-one-screen", shows: "For two on one screen" },
     { address: "/games", shows: "All games", planet: true },
     { address: "/games?q=skerry", shows: 'Games for "skerry"', planet: true },
+  ],
+  "routes/charts.tsx": [
+    { address: "/charts", shows: "The best games" },
+    { address: "/charts?side=critics", shows: "The best games" },
+    // Lit up are the ones that they have played.
+    { address: "/charts", shows: "The best games", knows: true },
+    { address: "/charts?sort=newest", shows: "The newest games" },
+    { address: "/charts?q=nothing-like-this", shows: 'The best games for "nothing-like-this"' },
+    { address: "/charts?play=two-on-one-screen&genre=adventure", shows: "The best" },
+    { address: "/charts?words=farming", shows: "The best games with farming", planet: true },
   ],
   "routes/game.tsx": [
     { address: "/game/1-ashfall-keep", shows: "Ashfall Keep" },
@@ -73,8 +82,6 @@ export const PAGES: Record<string, Visit[]> = {
   ],
   "routes/feel.tsx": [
     { address: "/", shows: "What do you feel like playing?" },
-    // With a row of their own games above the wall.
-    { address: "/", shows: "What do you feel like playing?", knows: true },
     { address: "/feel?like=1&more=feel.tension&less=fight.amount", shows: "Like Ashfall Keep, but more tension and less fighting" },
     // Games from other years, and then none at all.
     { address: "/feel?lots=feel.coziness&lots=feel.fear&from=1950&to=1951", shows: "A lot of coziness and a lot of fear" },

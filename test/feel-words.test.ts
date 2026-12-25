@@ -14,11 +14,15 @@ describe("the address of a search", () => {
     expect(mixPath(read(address.split("?")[1]!))).toBe(address);
   });
 
-  test("keeps the side and the page, and leaves out what is usual", () => {
+  test("keeps the side, and leaves out what is usual", () => {
     const calm = mix([wish("feel.calm")]);
     expect(mixPath(calm)).toBe("/feel?more=feel.calm");
-    expect(mixPath(calm, { side: "players", page: 2 })).toBe("/feel?more=feel.calm&page=2&side=players");
+    expect(mixPath(calm, { side: "players" })).toBe("/feel?more=feel.calm&side=players");
     expect(mixPath(EMPTY_MIX)).toBe("/");
+  });
+
+  test("without a word is the start page, for the same platform and years", () => {
+    expect(mixPath(read("platform=mac&from=2005"), { side: "critics" })).toBe("/?platform=mac&from=2005&side=critics");
   });
 
   test("leaves out what makes no sense, and what is asked for twice", () => {

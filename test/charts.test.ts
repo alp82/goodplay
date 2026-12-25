@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { CHARTS } from "../app/charts/address.ts";
-import { feelingOf, plain, titleOf } from "../app/charts/title.server.ts";
+import { feelingOf, titleOf } from "../app/charts/title.server.ts";
+import { plain } from "../app/charts/title.ts";
 import { ROUND_OF_WORDS } from "../app/word-planet/words.ts";
 import { bestOfYears, countLeft, passing } from "../core/catalog/charts.ts";
 import { catalogPath, readCatalogQuery } from "../core/catalog/query.ts";

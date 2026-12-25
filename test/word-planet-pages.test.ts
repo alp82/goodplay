@@ -84,11 +84,15 @@ describe("a word", () => {
     expect(await htmlOf("/feel/farming")).not.toContain("list-eye");
   });
 
-  test("keeps the side, and leafs through its games", async () => {
+  test("keeps the side, and leads to all of its games in Charts", async () => {
     const html = await htmlOf("/feel/farming?side=critics");
     expect(html).toMatch(/href="\/feel\/words\/[a-z-]+\?side=critics"/);
     expect((await headOf("/feel/farming?side=critics")).canonical).toBe(`${HOME}/feel/farming`);
-    expect((await request("/feel/farming?page=90")).headers.get("location")).toBe("/feel/farming");
+    expect(html).toContain('href="/charts?words=farming&amp;side=critics"');
+    const page = await request("/feel/farming?page=2");
+    expect([page.status, page.headers.get("location")]).toEqual([301, "/charts?words=farming"]);
+    // It has a page of its own already, and search engines need only one.
+    expect((await headOf("/charts?words=farming")).canonical).toBe(`${HOME}/feel/farming`);
   });
 });
 
@@ -183,19 +187,19 @@ describe("the server keeps the order of the games", () => {
     const kept = open();
     await kept.make();
     const pair = [words[0]!.address, words[1]!.address];
-    const games = await kept.wall(...pair);
+    const games = await kept.wall(pair);
     expect(games).not.toBeNull();
     rmSync(about());
-    expect(await kept.wall(...pair)).toBeNull();
-    expect(await kept.wall(pair[0]!)).not.toBeNull();
-    await vi.waitFor(async () => expect(await kept.wall(...pair)).toEqual(games), { timeout: 20_000 });
+    expect(await kept.wall(pair)).toBeNull();
+    expect(await kept.wall([pair[0]!])).not.toBeNull();
+    await vi.waitFor(async () => expect(await kept.wall(pair)).toEqual(games), { timeout: 20_000 });
     expect(times).toBe(2);
     // Half of it, as after a full disk, and a server that begins with it.
     truncateSync(about(), 10);
     const next = open();
     await next.make();
     expect(times).toBe(3);
-    expect(await next.wall(...pair)).toEqual(games);
+    expect(await next.wall(pair)).toEqual(games);
   });
 
   test("and goes on with the one before when it can't", async () => {

@@ -39,7 +39,7 @@ beforeAll(async () => {
 
 test("All games comes as a list from the server, with the planet in front of it", async () => {
   const page = await html("/games");
-  expect(page).toContain("<h1>All games</h1>");
+  expect(page).toMatch(/<h1[^>]*>All games<\/h1>/);
   expect(page.match(/class="brick/g)!.length).toBeGreaterThan(20);
   const response = await request(mapOf(page)!);
   expect(response.headers.get("cache-control")).toContain("immutable");
@@ -61,7 +61,7 @@ test("a game without a place is found by its name and by a filter, and its page 
   const [{ name }] = await sql<[{ name: string }]>`select name from games where id = ${without}`;
   const [{ genre }] = await sql<[{ genre: string }]>`select terms.slug as genre from terms join games on terms.id = genre_ids[1] and kind = 'genre' where games.id = ${without}`;
   expect(gamesIn(await html(`/games?q=${encodeURIComponent(name)}`))[0]).toBe(without);
-  const pages = await Promise.all([1, 2, 3, 4, 5, 6].map(async (page) => (await request(`/games?genre=${genre}&page=${page}`)).text()));
+  const pages = await Promise.all([1, 2, 3, 4, 5, 6].map(async (page) => (await request(`/charts?genre=${genre}&sort=popular&page=${page}`)).text()));
   expect(pages.flatMap(gamesIn)).toContain(without);
   const page = await html(await pathOf(without));
   expect(page).toContain(`<h1`);
@@ -72,14 +72,14 @@ test("a game with a place shows the way to it, from a search engine too, and tha
   const page = await html(await pathOf(placed));
   expect(page).toContain(`href="/games?at=${placed}"`);
   const there = await html(`/games?at=${placed}`);
-  expect(there).toContain("<h1>All games</h1>");
+  expect(there).toMatch(/<h1[^>]*>All games<\/h1>/);
   // Whoever is flown there needs its place and its cover at once.
   expect(there).toContain(`<img class="planet-ghost"`);
   expect(there).not.toContain(`<link rel="canonical" href="/games?at`);
 });
 
-test.each(["/games?q=skerry", "/games?sort=best&side=critics", "/games?sort=name&page=2", "/games?from=2015&to=2020", "/games?play=two-on-one-screen", "/games?genre=puzzle", "/games?at=nobody", "/games?at=999999999", "/games?q=nothing-like-this"])(
-  "%s answers as it did before there was a planet",
+test.each(["/games?q=skerry", "/games?from=2015&to=2020", "/games?play=two-on-one-screen", "/games?genre=puzzle", "/games?at=nobody", "/games?at=999999999", "/games?q=nothing-like-this"])(
+  "%s answers with a planet",
   async (path) => {
     expect(await html(path)).toMatch(/<h1[ >]/);
   },
@@ -97,7 +97,9 @@ describe("what somebody looks for", () => {
     async (search) => {
       const first = await html(`/games?${search}`);
       const pages = Number(/of (\d+)/.exec(/<nav[^>]*class="pages"[^>]*>.*?<\/nav>/s.exec(first)?.[0] ?? "")?.[1] ?? 1);
-      const all = [first, ...(await Promise.all(Array.from({ length: pages - 1 }, (_, page) => html(`/games?${search}&page=${page + 2}`))))].flatMap(gamesIn);
+      // The first page is on the ground below the planet, and Charts have the others.
+      const next = async (page: number) => html((await request(`/games?${search}&page=${page}`)).headers.get("location")!);
+      const all = [first, ...(await Promise.all(Array.from({ length: pages - 1 }, (_, page) => next(page + 2))))].flatMap(gamesIn);
       const { games } = readMapFile(await (await request(mapOf(first)!)).arrayBuffer());
       const { found, first: best } = await json<{ found: string; first: number[] }>(`/games/found?${search}`);
       const onIt = new Set(games.ids);

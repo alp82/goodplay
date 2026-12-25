@@ -30,7 +30,7 @@ describe("finding a game by feel", () => {
   });
 
   test("a search has the answers alone, and no list of the start page", async () => {
-    expect(await htmlOf("/feel?more=weather.storm")).not.toMatch(/High scores|Just out|class="own-row"/);
+    expect(await htmlOf("/feel?more=weather.storm")).not.toMatch(/High scores|Just out/);
   });
 
   test.each([["/feel", "/"], ["/feel?side=players", "/?side=players"], ["/feel?play=&platform=&from=&to=", "/"], ["/feel?no-such=word", "/"]])("%s asks for nothing, and is the start page for good", async (path, to) => {
@@ -40,14 +40,6 @@ describe("finding a game by feel", () => {
 
   test("the start page asks for nothing, whatever stands behind its address", async () => {
     expect(headingOf(await htmlOf("/?more=weather.storm&page=2"))).toBe("What do you feel like playing?");
-  });
-
-  test("the start page has a hidden place for somebody's own games, and names none", async () => {
-    const html = await htmlOf("/");
-    const place = html.slice(html.indexOf('<div class="own-row"'), html.indexOf('aria-label="Games"'));
-    expect(place).toMatch(/^<div class="own-row" data-server="true"><script nonce="[^"]+">/);
-    expect(place).toContain('href="/for-you"');
-    expect(hungIn(place)).toEqual([]);
   });
 
   test("says how many games fit, and when the others only come closest", async () => {
@@ -66,22 +58,22 @@ describe("finding a game by feel", () => {
     expect(lots).not.toEqual(some);
   });
 
-  test("goes on after the first page with other games", async () => {
+  test("goes on after the first page in Charts, where all of them are", async () => {
     // Only a few games of one series are listed, and without that rule enough are left for two pages.
     await sql`update games set series_ids = '{}', franchise_ids = '{}'`;
     const first = await htmlOf("/feel?never=weather.seasons.summer");
     expect(hungIn(first)).toHaveLength(24);
-    const next = linksIn(first).find((path) => path.includes("page=2"))!;
-    expect(next).toBe("/feel?never=weather.seasons.summer&page=2");
-    const second = hungIn(await htmlOf(next));
-    expect(second.length).toBeGreaterThan(0);
-    expect(second.filter((id) => hungIn(first).includes(id))).toEqual([]);
+    expect(first).toContain('href="/charts?never=weather.seasons.summer"');
+    const pages = await Promise.all([1, 2].map(async (page) => hungIn(await htmlOf(`/charts?never=weather.seasons.summer&sort=popular&page=${page}`))));
+    expect(new Set(pages.flat()).size).toBeGreaterThan(24);
+    expect(hungIn(first).filter((id) => !pages.flat().includes(id))).toEqual([]);
   });
 
-  test("a page that is gone leads to the first one", async () => {
+  test("an old address of a later page leads to Charts for good", async () => {
     const response = await request("/feel?more=weather.storm&page=99&side=critics");
-    expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe("/feel?more=weather.storm&side=critics");
+    expect([response.status, response.headers.get("location")]).toEqual([301, "/charts?more=weather.storm&side=critics"]);
+    expect((await request("/feel?never=weather.storm&page=2")).headers.get("location")).toBe("/charts?never=weather.storm");
+    expect((await request("/feel?page=2")).headers.get("location")).toBe("/charts?sort=popular");
   });
 
   test("a game that is gone leaves the rest of the search", async () => {
@@ -97,7 +89,7 @@ describe("finding a game by feel", () => {
       where c.release_year is not null group by t.id, t.slug order by count(*) desc, t.id limit 1`;
     const { id, slug, from, to } = common!;
     for (const search of ["never=creatures.bees&", ""]) {
-      const html = await htmlOf(`/feel?${search}platform=${slug}&from=${from}&to=${to}`);
+      const html = await htmlOf(`${search ? "/feel" : "/"}?${search}platform=${slug}&from=${from}&to=${to}`);
       const hung = hungIn(html);
       expect(hung.length).toBeGreaterThan(0);
       const wrong = await sql<{ platform: boolean; year: number | null }[]>`
@@ -118,7 +110,7 @@ describe("finding a game by feel", () => {
       select play, count(*)::int as fit from fingerprints join catalog using (game_id), unnest(plays) as play
       where play <> 'alone' and play not like 'perhaps-%' group by play order by fit desc, play limit 1`;
     for (const search of ["never=creatures.bees&", ""]) {
-      const html = await htmlOf(`/feel?${search}play=${play}`);
+      const html = await htmlOf(`${search ? "/feel" : "/"}?${search}play=${play}`);
       expect(html).toMatch(new RegExp(`<option value="${play}" selected=""`));
       const hung = hungIn(html);
       expect(hung.length).toBeGreaterThan(0);
