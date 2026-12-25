@@ -16,9 +16,10 @@ import { Cast } from "../app/word-planet/effects/signs/cast.ts";
 import type { Melted } from "../app/word-planet/effects/signs/melt.ts";
 import { outlineOf } from "../app/word-planet/effects/signs/outline.ts";
 import { type Picture, SHEETS, Sheets, sheetOf } from "../app/word-planet/effects/signs/sheets.ts";
+import { SideSign } from "../app/word-planet/effects/signs/side-sign.ts";
 import { SkySign } from "../app/word-planet/effects/signs/sky-sign.ts";
 import { COLUMNS, GROUPS, OPEN, PLACES, WALL, WHEELS } from "../app/word-planet/groups.ts";
-import type { MoonSeen, Sight } from "../app/word-planet/moments.ts";
+import type { Label, MoonSeen, Sight } from "../app/word-planet/moments.ts";
 import type { Pass } from "../app/word-planet/paint/glass.ts";
 import { type Word, wordCalled } from "../app/word-planet/words.ts";
 
@@ -210,6 +211,76 @@ describe("the one sign while the wheel is quick", () => {
     pixels[3] = 40;
     const { top, low, rows } = outlineOf(pixels, { w, h, x: 6, y: 8 });
     expect([top, low, ...rows.slice(0, 2)]).toEqual([-6, -1, -3, 2]);
+  });
+});
+
+describe("the sign of one group", () => {
+  /** Which step it shows in each picture while somebody moves, or null where none is seen. */
+  const played = (isPhone: boolean, sights: Partial<Sight>[]): (number | null)[] => {
+    const pictures: Picture[] = [];
+    const melt: { now: Melted | null } = { now: null };
+    const cast = new Cast({ has: () => true, put: (picture) => pictures.push(picture) });
+    const [moving, sign] = [new Moving(), isPhone ? new SideSign(cast) : new SkySign(cast, melt)];
+    return sights.map((own) => {
+      const sight = sightOf({ since: 16, isPhone, ...own });
+      pictures.length = 0;
+      moving.tick(sight);
+      sign.tick(sight, moving);
+      cast.tick(sight, isPhone ? 0 : moving.drift);
+      return melt.now ? -1 : (pictures[0]?.step ?? null);
+    });
+  };
+  /** What is wrong with it. Where it is seen it should show what it would show if nobody had moved, and it should be seen at the end, and most of the time before. */
+  const faultsOf = (isPhone: boolean, sights: Partial<Sight>[]): string[] => {
+    const [seen, calm] = [played(isPhone, sights), played(isPhone, sights.map(() => sights[0]!))];
+    const faults = seen.flatMap((step, k) => (step === null || step === calm[k] ? [] : `picture ${k} shows step ${step} instead of ${calm[k]}`)).slice(0, 3);
+    if (seen.at(-1) === null) faults.push("it isn't there at the end");
+    if (seen.filter((step) => step !== null).length < sights.length * 0.6) faults.push("it is hardly ever seen");
+    return faults;
+  };
+  const REST = 150;
+  /** A wheel that goes at these speeds, in pixels a second, each for so many pictures. Gives how far it has gone in each of them. */
+  const wheel = (...parts: [speed: number, pictures: number][]) => {
+    let far = 0;
+    return parts.flatMap(([speed, pictures]) => Array.from({ length: pictures }, () => (far += speed * 0.016)));
+  };
+
+  const high = 700;
+  /** A phone: the name of the group with its words below it, all of them moved by that much. */
+  const phone = (far: number, own: Partial<Sight> = {}): Partial<Sight> => {
+    const label = (what: Label["what"], text: string, y: number): Label => ({ what, text, area: "mood", x: 90, y, half: 50, size: 16, turn: 0, seen: 1 });
+    return {
+      wide: 390, tall: high, scale: 1, pitch: 40, at: -far / 40, covers: [], ground: { x: -1700, y: 330, r: 2000 }, die: { x: 30, y: 650 }, sky: () => ({ from: 76, to: 76 }),
+      labels: [label("group", "Feelings", 250 + far), ...[1, 2, 3, 4].map((k) => label("word", `word ${k}`, 250 + k * 40 + far))], ...own,
+    };
+  };
+  test("plays on when a phone scrolls slowly or quickly within the group", () => {
+    expect(faultsOf(true, wheel([0, REST], [120, 40], [0, 30], [-1100, 12], [0, 30], [1100, 10], [-300, 20], [0, 60]).map((far) => phone(far)))).toEqual([]);
+  });
+  test("plays on when it was out of sight below the head of a phone", () => {
+    expect(faultsOf(true, wheel([0, REST], [-900, 14], [0, 20], [900, 14], [0, 60]).map((far) => phone(far)))).toEqual([]);
+  });
+  test("plays on when somebody comes a little nearer and lets go again, on a phone and on a computer", () => {
+    const way = [...Array.from({ length: REST }, () => 0), ...Array.from({ length: 12 }, (_, k) => 0.2 * Math.sin((k / 12) * Math.PI)), ...Array.from({ length: 80 }, () => 0)];
+    expect(faultsOf(true, way.map((by) => phone(0, { z: WHEELS + by })))).toEqual([]);
+    expect(faultsOf(false, way.map((by) => ({ z: WHEELS + by })))).toEqual([]);
+  });
+  test("plays on when the wheel of a computer turns quickly within the group", () => {
+    expect(faultsOf(false, wheel([0, REST], [2600, 25], [0, 40], [-1500, 40], [0, 90]).map((far) => ({ at: -far / 180 })))).toEqual([]);
+  });
+  test("plays on while higher covers pass below it, and stands on none of them", () => {
+    const covers = [...Array.from({ length: REST }, () => 800), ...Array.from({ length: 60 }, () => 640), ...Array.from({ length: 80 }, () => 800)];
+    expect(faultsOf(false, covers.map((y, k) => ({ at: Math.min(Math.max(0, k - REST), 60) / 30, covers: [{ game: 1, x: 1225, y, w: 180 }] })))).toEqual([]);
+  });
+  test("isn't seen while there is no room for it, and doesn't flicker", () => {
+    const covers = [...Array.from({ length: REST }, () => 800), ...Array.from({ length: 60 }, () => 230), ...Array.from({ length: 80 }, () => 800)];
+    const steps = played(false, covers.map((y) => ({ covers: [{ game: 1, x: 1225, y, w: 180 }] })));
+    const changes = steps.filter((step, k) => k > 0 && (step === null) !== (steps[k - 1] === null));
+    expect([changes.length, steps[REST + 40], steps.at(-1)! > 0]).toEqual([2, null, true]);
+  });
+  test("begins anew when it is that of another group", () => {
+    const steps = played(true, [...wheel([0, REST]).map((far) => phone(far)), ...wheel([0, 200]).map(() => phone(0, { group: "Humor", labels: phone(0).labels!.map((label) => (label.what === "group" ? { ...label, text: "Humor" } : label)) }))]);
+    expect(steps.slice(REST).filter((step) => step === 0).length).toBeGreaterThan(0);
   });
 });
 

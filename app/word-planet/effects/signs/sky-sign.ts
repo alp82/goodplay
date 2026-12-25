@@ -1,7 +1,7 @@
 import type { Sight } from "../../moments.ts";
 import { clamp } from "../../play.ts";
 import type { Moving } from "../moving.ts";
-import { type Cast, footOf, LIGHT, type Stand, WIDE } from "./cast.ts";
+import { type Actor, type Cast, footOf, LIGHT, type Stand, WIDE } from "./cast.ts";
 import type { Melted } from "./melt.ts";
 import { Melting } from "./melting.ts";
 import { SHEETS, sheetOf } from "./sheets.ts";
@@ -20,9 +20,12 @@ const [MANY, WITHIN, FAST] = [2, 480, 300];
 const [ALL, MIDDLE] = [0.5, 0.16];
 /** Slower than this the wheel rests. */
 const RESTS = 40;
+/** How quickly it makes way for a cover, in milliseconds. */
+const MAKES_WAY = 90;
 
 /**
  * The group in the middle has a sign in the free sky above its covers.
+ * As long as that group stays its sign plays on, whatever moves: a cover that needs the room pushes it up, and where it finds none nobody sees it for a while.
  * The wheel pushes it: turned slowly the old one goes and the new one comes. Turned quickly there is only one, which melts from the sign of each group into that of the next (`melting.ts`), and becomes the one of the group where the wheel stops.
  */
 export class SkySign {
@@ -35,8 +38,8 @@ export class SkySign {
   readonly #changes = Array.from({ length: MANY }, () => -9999);
   /** Which way the wheel goes: 1 is to the right. */
   #way = 1;
-  /** Covers have pushed one away. The next one comes when the wheel rests. */
-  #waits = false;
+  /** Where covers have pushed it. When the wheel rests it looks for its place anew. */
+  #aim: Stand | null = null;
 
   constructor(cast: Cast, melt: { now: Melted | null }) {
     [this.#cast, this.#melt] = [cast, melt];
@@ -48,28 +51,22 @@ export class SkySign {
     if (Math.abs(runs) > 20) this.#way = Math.sign(runs);
     if (sight.group !== this.#group) {
       this.#group = sight.group;
+      this.#aim = null;
       this.#changes.unshift(this.#now);
       this.#changes.pop();
     }
     const isResting = Math.abs(runs) < RESTS * sight.scale;
-    if (isResting) this.#waits = false;
-    if (!mayStand) this.#leaves(goes > 0 ? 0.07 * sight.scale : 0);
-    else if (sight.calm) this.#still(sight, isResting);
-    else if (!this.#isOne(sight, runs / sight.scale)) {
-      this.#settle(sight);
-      if (this.#cast.own && this.#isPushed(sight)) this.#makesWay();
-    }
+    if (sight.calm) this.#still(sight, mayStand && isResting);
+    else if (!mayStand) this.#leaves(sight, goes > 0 ? 0.07 * sight.scale : 0);
+    else if (!this.#isOne(sight, runs / sight.scale)) this.#settle(sight, Math.abs(runs) > SLOW * sight.scale, isResting);
     this.#melts(sight, runs / sight.scale);
   }
   /** On the way in the covers come up behind it. */
-  #leaves(lift: number): void {
-    this.#cast.leaves({ haste: 3, lift });
+  #leaves(sight: Sight, lift: number): void {
+    if (this.#cast.own?.name === sheetOf(sight.group)) this.#cast.hides(lift);
+    else this.#cast.leaves({ haste: 3 });
     this.#melting.goes(lift);
-    this.#waits = false;
-  }
-  #makesWay(): void {
-    this.#cast.leaves({ haste: 2 });
-    this.#waits = true;
+    this.#aim = null;
   }
   /** Without movement it is there or it isn't. */
   #still(sight: Sight, isResting: boolean): void {
@@ -86,23 +83,28 @@ export class SkySign {
     const [cast, melting, name] = [this.#cast, this.#melting, sheetOf(sight.group)];
     const isFast = Math.abs(runs) > QUICK || (this.#now - this.#changes.at(-1)! < WITHIN && Math.abs(runs) > FAST);
     if (!melting.isOn) {
-      if (!isFast) return false;
-      const shown = cast.takes();
-      const stand = shown ?? (name && cast.has(name) ? standFor(sight, name, ALL) : null);
-      const from = shown?.name ?? name;
-      if (from && stand) melting.begins(from, { x: stand.x, y: shown ? stand.y : footOf(from, stand), cell: stand.cell }, shown);
-      for (const actor of cast.all) actor.haste = 3;
-      return true;
+      // Within one group its sign plays on, however quick the wheel is.
+      const isMelting = isFast && cast.own?.name !== name;
+      if (isMelting) this.#begins(sight, name);
+      return isMelting;
     }
     if (isFast || Math.abs(runs) > SLOW) return true;
     // One that didn't come yet can't be there at the end.
     if (!name || !cast.has(name)) melting.goes();
     else if (melting.rested === name) {
-      const { x, y, cell } = melting.picture;
-      cast.own = cast.enters(name, { x, y, cell }, "stay");
+      const { x, y, cell, to } = melting.picture;
+      cast.resumes(name, { x, y, cell }, to.step);
       melting.isOn = false;
     }
     return true;
+  }
+  #begins(sight: Sight, name: string | undefined): void {
+    const cast = this.#cast;
+    const shown = cast.takes();
+    const stand = shown ?? (name && cast.has(name) ? standFor(sight, name, ALL) : null);
+    const from = shown?.name ?? name;
+    if (from && stand) this.#melting.begins(from, { x: stand.x, y: shown ? stand.y : footOf(from, stand), cell: stand.cell }, shown);
+    for (const actor of cast.all) actor.haste = 3;
   }
   #melts(sight: Sight, runs: number): void {
     const [melting, name] = [this.#melting, sheetOf(sight.group)];
@@ -115,19 +117,36 @@ export class SkySign {
     this.#melt.now = melting.isOn ? { ...picture, x: picture.x + this.#cast.push } : null;
   }
   /** The one of the group in the middle comes, unless it is there. */
-  #settle(sight: Sight): void {
+  #settle(sight: Sight, isQuick: boolean, isResting: boolean): void {
     const [cast, way, name] = [this.#cast, this.#way, sheetOf(sight.group)];
-    const { scale, z, group } = sight;
+    const { scale, group } = sight;
     const { own } = cast;
-    if (own && own.name === name) {
-      // On the last piece of the way out the covers still sink, and it stands on them.
-      if (z - Math.round(z) > 0.01) own.stand = standFor(sight, name, MIDDLE) ?? own.stand;
-      return;
-    }
+    if (own && own.name === name) return this.#stays(sight, own, { isQuick, isResting });
     cast.leaves({ speed: way * 1050 * scale });
-    if (!name || this.#waits || group === "") return;
+    if (!name || group === "") return;
     const stand = standFor(sight, name, MIDDLE);
     if (stand) cast.own = cast.enters(name, stand, "come", own ? -way * 250 * scale : 0);
+  }
+
+  /** Its group is still the one in the middle. */
+  #stays(sight: Sight, own: Actor, { isQuick, isResting }: { isQuick: boolean; isResting: boolean }): void {
+    const [cast, { name, stand, isShown }] = [this.#cast, own];
+    if (!isShown) {
+      const next = standFor(sight, name, MIDDLE);
+      const isSame = next && Math.hypot(next.x - stand.x, next.y - stand.y) < stand.cell;
+      if (next && (isSame || cast.isHidden)) cast.shows(next);
+      return;
+    }
+    // On the last piece of the way out the covers still sink, and it stands on them.
+    if (sight.z - Math.round(sight.z) > 0.01) {
+      own.stand = standFor(sight, name, MIDDLE) ?? stand;
+      return;
+    }
+    const isPushed = this.#isPushed(sight);
+    if (isPushed || (this.#aim && isResting)) this.#aim = standFor(sight, name, isQuick ? ALL : MIDDLE);
+    // Beside a moon there is another place, and it doesn't walk across to that.
+    if (isPushed && (!this.#aim || Math.abs(this.#aim.x - stand.x) > stand.cell)) cast.hides();
+    else if (this.#aim) own.stand = between(stand, this.#aim, 1 - Math.exp(-sight.since / MAKES_WAY));
   }
 
   /** Whether a moon or a cover needs the room. */
@@ -138,6 +157,12 @@ export class SkySign {
     if (moons.some((moon) => Math.abs(moon.x - stand.x) < moon.r + half && Math.abs(moon.y - stand.y) < moon.r + tall)) return true;
     return covers.some(({ x, y, w }) => Math.abs(x - stand.x) < w / 2 + half && y - w / 1.5 < stand.y + tall * 0.8);
   }
+}
+
+/** A part of the way from where it stands to there. */
+function between(from: Stand, to: Stand, part: number): Stand {
+  const goes = (a: number, b: number) => a + (b - a) * part;
+  return { x: goes(from.x, to.x), y: goes(from.y, to.y), cell: goes(from.cell, to.cell), ...(to.from !== undefined && to.to !== undefined && { from: to.from, to: to.to }) };
 }
 
 /** Where there is room for that sign over the covers, or null. `across` is how far to both sides the covers count, in parts of the window. */

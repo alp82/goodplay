@@ -39,6 +39,8 @@ export interface Picture {
   x: number;
   y: number;
   cell: number;
+  /** How much of it is there, from 0 to 1. */
+  seen: number;
 }
 
 /** What the graphics side has of a sheet, and the outline of its sign as it stands. */
@@ -64,11 +66,11 @@ void main() {
 }`;
 /** Red and green are how much of the area's two colors there is, blue how much white, and what is left is the night. */
 const F = `#version 300 es
-precision highp float; in vec2 at; uniform sampler2D sheet; uniform vec2 from; uniform vec3 a; uniform vec3 b; out vec4 color;
+precision highp float; in vec2 at; uniform sampler2D sheet; uniform vec2 from; uniform vec3 a; uniform vec3 b; uniform float seen; out vec4 color;
 void main() {
   vec4 t = texelFetch(sheet, ivec2(from + floor(at)), 0);
   vec3 c = a * t.r + b * t.g + pow(vec3(t.b), vec3(1.3, 1.5, 1.)) + vec3(.0902, .0667, .1216) * (1. - max(t.r, max(t.g, t.b)));
-  color = vec4(min(c, 1.), 1.) * t.a;
+  color = vec4(min(c, 1.), 1.) * t.a * seen;
 }`;
 
 /**
@@ -152,7 +154,7 @@ export class Sheets implements Pass {
     gl.uniform2f(at("screen"), Math.round(wide * ratio), Math.round(tall * ratio));
     gl.uniform1i(at("sheet"), 0);
     gl.activeTexture(gl.TEXTURE0);
-    for (const { name, step, x, y, cell } of this.#pictures) {
+    for (const { name, step, x, y, cell, seen } of this.#pictures) {
       const texture = this.#drawn.get(name)?.texture;
       if (!texture) continue;
       const { w, h, x: footX, y: footY, cols, order, area } = SHEETS[name]!;
@@ -163,6 +165,7 @@ export class Sheets implements Pass {
       gl.uniform2f(at("from"), (k % cols) * w, Math.floor(k / cols) * h);
       gl.uniform3f(at("a"), ...a);
       gl.uniform3f(at("b"), ...b);
+      gl.uniform1f(at("seen"), seen);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }
