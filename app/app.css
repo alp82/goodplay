@@ -3034,16 +3034,19 @@ summary {
     column-gap: 0;
   }
   /*
-   * The words are 13.25 of their own type wide, or a thumb and 10.05 where a
+   * The words are 13.4 of their own type wide, or a thumb and 10.15 where a
    * thumb is wider than "By feel". They get what the three signs leave, less
    * the air between them. So they are as large as fits, also where somebody has
-   * chosen large type.
+   * chosen large type. A pixel more or less never makes a second line of it.
    */
   .site-header nav {
+    flex: 1 1 0;
+    justify-content: flex-end;
+    min-width: 0;
     --room: calc(100vw - var(--bar, 0px) - 2 * var(--gutter) - var(--signs, 3 * var(--thumb)));
     --air: 0.75;
     gap: calc(var(--air) * 1em);
-    font-size: min(1rem, var(--room) / (13.25 + 2 * var(--air)), (var(--room) - var(--thumb)) / (10.05 + 2 * var(--air)));
+    font-size: min(1rem, var(--room) / (13.4 + 2 * var(--air)), (var(--room) - var(--thumb)) / (10.15 + 2 * var(--air)));
   }
   .site-header nav a {
     min-width: var(--thumb);
