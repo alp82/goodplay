@@ -3,7 +3,8 @@ import { expect, journey, open, type Page, still, test } from "../support/test.t
 
 // On a phone the planet of words is one wheel that only comes nearer: areas, groups, words, one word, its wall.
 
-test.use({ planet: true });
+// Each step takes as many pictures of the planet as its way is long. In half as many pixels a slow computer draws them more than twice as fast, and they lead to the same place.
+test.use({ planet: true, deviceScaleFactor: 0.5 });
 // Who leaves the planet gives the graphics card back at once, and Firefox tells. The other two are about covers there, see words.spec.ts.
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
 
