@@ -24,6 +24,10 @@ body:has(> .page[data-framed]:not([data-sleeps])) > :is(.site-header, .made-up-n
   position: relative;
   z-index: 4;
 }
+/* The footer moves down when a page lands, and a browser that keeps still what is in sight would scroll along with it. */
+body:has(> .page[data-framed]:not([data-sleeps])) {
+  overflow-anchor: none;
+}
 /* It is kept as it is, and costs nothing. Nothing here is handed down to what is on the page, or each part of it would have to be looked at again on the way back. */
 .page[data-sleeps] {
   content-visibility: hidden;

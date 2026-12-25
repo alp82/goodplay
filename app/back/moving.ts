@@ -7,6 +7,8 @@ export interface Left {
   scroll: number;
   /** How far below the upper edge of the document a page begins. */
   down: number;
+  /** How much of the document follows below a page, such as the footer. Somebody can stand as far down as that. */
+  under: number;
   wide: number;
   high: number;
   /** Where the keyboard was. */
@@ -56,10 +58,11 @@ export class Moving {
    * once more, and four of those are a picture that comes too late.
    */
   leaves(): Left {
-    const { clientWidth, clientHeight } = document.documentElement;
-    const awake = document.querySelector(".page:not([data-lies])");
-    const down = awake?.hasAttribute("data-framed") ? parseFloat(insideOf(awake as HTMLElement).style.paddingTop) : (awake?.getBoundingClientRect().top ?? 0) + scrollY;
-    return { scroll: scrollY, down, wide: clientWidth, high: clientHeight, focused: document.activeElement };
+    const { clientWidth, clientHeight, scrollHeight } = document.documentElement;
+    const awake = document.querySelector<HTMLElement>(".page:not([data-lies])");
+    const { top = 0, bottom = 0 } = awake?.getBoundingClientRect() ?? {};
+    const { down, under } = (awake && this.#framed.get(awake)) ?? { down: top + scrollY, under: scrollHeight - bottom - scrollY };
+    return { scroll: scrollY, down, under, wide: clientWidth, high: clientHeight, focused: document.activeElement };
   }
   stays({ scroll }: Left): void {
     queueMicrotask(() => scrollTo({ top: scroll, behavior: "instant" }));
@@ -135,7 +138,7 @@ export class Moving {
 
   /** A page goes into the frame, and not a pixel of it moves. */
   #holds(page: HTMLElement, left: Left): void {
-    if (!this.#framed.has(page)) insideOf(page).style.paddingTop = `${left.down}px`;
+    if (!this.#framed.has(page)) insideOf(page).style.paddingBlock = `${left.down}px ${Math.max(0, left.under)}px`;
     this.#framed.set(page, left);
     page.dataset.framed = "";
     Object.assign(page.style, { width: `${left.wide}px`, height: `${left.high}px` });

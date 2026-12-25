@@ -38,9 +38,10 @@ const heights = ({ cover: { height }, words: { name } }: Head): number[] =>
 export function breathOf(head: Head): string {
   const { wide, cover: { left, width, height }, words, isPhone } = head;
   const right = left + width;
-  const ends = (x: number) => (isPhone ? (x > right ? wide - right : Math.max(left * 1.3, 22)) : x > right ? Math.min(width * 0.4, Math.max(width * 0.22, words.left - right + 34)) : width * 0.4);
+  const ends = (x: number) => (isPhone ? (x > right ? wide - right : Math.max(left * 1.3, 22)) : x > right ? Math.min(width * 0.4, Math.max(width * 0.2, words.left - right + 28)) : width * 0.4);
   const much = (x: number, away: number) => BREATH * (1 - smooth(isPhone ? width * 0.1 : width * 0.12, ends(x), away));
-  const low = (y: number) => smooth(0, height * 0.24, y) * (1 - smooth(height * 0.7, height - 4, y));
+  // The small words below the name begin right at its edge.
+  const low = (y: number) => smooth(0, height * 0.24, y) * (1 - smooth(height * 0.7, height - 4, y)) * (isPhone ? 1 : mix(1, 0.5, smooth(words.name - 24, words.name + 92, y)));
   return `${across(head, much)}, ${line(heights(head).map((y) => [y, low(y)]), "180deg")}`;
 }
 

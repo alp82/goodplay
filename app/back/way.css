@@ -45,7 +45,7 @@
   z-index: -1;
   inset: -14px -30px;
   border-radius: 40px;
-  background: rgb(23 17 31 / 0.64);
+  background: rgb(23 17 31 / 0.7);
   filter: blur(14px);
 }
 .way-says > b {
