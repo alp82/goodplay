@@ -55,10 +55,12 @@ The game's own cover leads back to where somebody found it. Above it stand a sma
 - **Words stay as readable as without it.** Where they stand the row is as dark as the page's own picture is there, measured with white covers: 5.2 to 1 or better ([`veil.ts`](../app/back/veil.ts)).
 - **The page before waits below the game's page, asleep** ([`pages.tsx`](../app/back/pages.tsx)). So the way back is there at once, at the same spot, without asking the server. Asleep it draws nothing and hears no key. Only one page waits, and none on a device with up to 2 GB of memory.
 - **The way there and back is one zoom around the cover** ([`flight.ts`](../app/back/flight.ts)). Everything around it comes along, so one sees where one goes. A press on the way counts, and turns it round where it is.
+- **No picture waits for both pages.** The parts of a game's page below its head carry `data-later`, and one of them comes with each picture. [`moving.ts`](../app/back/moving.ts) asks the browser for all sizes before it changes anything, because each question after a change costs a whole look at both pages. Before that, one picture took 80 to 120 ms, and that was seen as a jerk.
+- **The page that waits keeps its styles** ([`styles.tsx`](../app/back/styles.tsx)). The router takes the styles of a page away with it, and the planet or the wall would fly back bare. So each rule in the styles of a page has to belong to a name of that page.
 - **Where somebody came from is kept in the history of their tab** and nowhere else. So the name is right after a reload, and no server hears of it. Whoever opens a game from outside or in a new tab came from nowhere: they get the planet's sign and the region where the game hangs, and a game without a place says "All games".
 - **What a veil hides is never beside another game.**
 - **Escape goes back, too**, after it has closed what is open. Whoever has scrolled past the cover gets the same way as a round arrow in the lower corner.
-- **A finger is never above anything**, so on a phone the row stays dark, and the arrow says it all.
+- **A finger is never above anything**, so on a phone the row stays dark, and the arrow says it all. Arrow and name stand above the small cover, and the signs beside it. A large cover in the middle with the signs below it pushed the game's name to the lower edge of a small phone.
 
 ## How to play it
 

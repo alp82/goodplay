@@ -25,7 +25,7 @@ async function openFrom(page: Page, cover: Locator): Promise<string> {
 
 for (const { path, name, through } of [
   { path: "/top-games", name: "Top games", through: "charts" },
-  { path: "/games?genre=puzzle", name: "Puzzle games", through: "games" },
+  { path: "/games?genre=puzzle", name: "Puzzle", through: "games" },
 ]) {
   journey(`from "${name}" a game's page says so, and its cover leads back to the very same spot`, [through, "game"], async ({ page }) => {
     await open(page, path);

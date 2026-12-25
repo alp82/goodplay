@@ -4,7 +4,7 @@ import { isRealWidth } from "../../core/pictures/address.ts";
 import { addressOf } from "../components/arriving.ts";
 import { bring } from "../planet/bring.ts";
 import { type Beside, type From, isWhole } from "./from.ts";
-import { breathOf, type Head, lightOf } from "./veil.ts";
+import { breathOf, darkOf, type Head, lightOf } from "./veil.ts";
 
 /** Up to this width the words stand below the cover. */
 const PHONE = 760;
@@ -30,8 +30,12 @@ export default function Row({ game, from, hasPlace, isMeant }: { game: number; f
         </span>
       )}
       {isThere && (hasHand || isMeant) && (
-        <span className="row-lit" style={{ maskImage: lightOf(head) }}>
-          {beside.map((one) => <Neighbour key={`${one.x} ${one.y}`} {...one} />)}
+        <span className="row-lit">
+          {(["dark", "bright"] as const).map((layer) => (
+            <span key={layer} className={`row-${layer}`} style={{ maskImage: layer === "dark" ? darkOf(head) : lightOf(head) }}>
+              {beside.map((one) => <Neighbour key={`${one.x} ${one.y}`} {...one} />)}
+            </span>
+          ))}
         </span>
       )}
     </span>

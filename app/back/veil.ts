@@ -44,18 +44,31 @@ export function breathOf(head: Head): string {
   return `${across(head, much)}, ${line(heights(head).map((y) => [y, low(y)]), "180deg")}`;
 }
 
+/** Where words stand beside the cover, from left to right. */
+function writtenOn({ wide, words: { left: from, reach } }: Head): string {
+  const ends = Math.max(160, wide * 0.1);
+  const written = (x: number) => smooth(from - 64, from - 8, x) * (1 - smooth(reach + 14, reach + ends, x));
+  const xs = [-64, -50, -36, -22, -8].map((by) => from + by).concat([0, 0.25, 0.5, 0.75, 1].map((part) => reach + mix(14, ends, part)));
+  return line(xs.map((x) => [x, written(x)]), "90deg");
+}
+/** At both ends it fades, and below the name it is as strong as it gets. */
+const rises = (height: number, y: number) => smooth(0, 28, y) * (1 - smooth(height * 0.76, height, y));
+
+/** Where words stand each lit cover hangs on a dark one. It takes as much light away from the page's own picture as the lit one brings, so the words are as easy to read as before. */
+export function darkOf(head: Head): string {
+  const { cover: { height }, words: { name } } = head;
+  return `${writtenOn(head)}, ${line(heights(head).map((y) => [y, UNDER * rises(height, y) * smooth(name - 100, name - 24, y)]), "180deg")}`;
+}
+const UNDER = 0.62;
+
 /**
  * Under a hand it is bright up to the edges of the window. Where words stand it is as dark as the page's own picture
  * is there: that was measured with white covers, so words can be read above every other one too.
  */
 export function lightOf(head: Head): string {
-  const { wide, cover: { left, width, height }, words: { left: from, reach, name } } = head;
+  const { wide, cover: { left, width, height }, words: { name } } = head;
   const much = (x: number) => BRIGHT * smooth(-wide * 0.03, wide * 0.12, x < left ? x : wide) * (1 - smooth(wide * 0.78, wide * 1.01, x > left + width ? x : 0));
-  const rises = (y: number) => smooth(0, 28, y) * (1 - smooth(height * 0.76, height, y));
   const dark = (y: number) => (y < name ? 0.66 * smooth(name - 100, name - 4, y) : mix(0.66, 0.9, smooth(name - 4, name + 88, y)));
-  const ends = Math.max(160, wide * 0.1);
-  const written = (x: number) => smooth(from - 64, from - 8, x) * (1 - smooth(reach + 14, reach + ends, x));
-  const xs = [-64, -50, -36, -22, -8].map((by) => from + by).concat([0, 0.25, 0.5, 0.75, 1].map((part) => reach + mix(14, ends, part)));
   const ys = heights(head);
-  return [across(head, much), line(ys.map((y) => [y, rises(y)]), "180deg"), "linear-gradient(#000, #000)", line(xs.map((x) => [x, written(x)]), "90deg"), line(ys.map((y) => [y, dark(y)]), "180deg")].join(", ");
+  return [across(head, much), line(ys.map((y) => [y, rises(height, y)]), "180deg"), "linear-gradient(#000, #000)", writtenOn(head), line(ys.map((y) => [y, dark(y)]), "180deg")].join(", ");
 }

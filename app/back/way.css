@@ -36,7 +36,17 @@
   height: 34px;
   font-size: 1.0625rem;
   white-space: nowrap;
-  text-shadow: 0 0 2px rgb(23 17 31 / 0.7), 0 1px 10px rgb(23 17 31 / 0.75), 0 0 24px rgb(23 17 31 / 0.6);
+  text-shadow: 0 0 3px rgb(23 17 31 / 0.6);
+}
+/* It stands above the darker part of the page's picture, and that may be white there. */
+[data-scene] .way-says::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -14px -30px;
+  border-radius: 40px;
+  background: rgb(23 17 31 / 0.64);
+  filter: blur(14px);
 }
 .way-says > b {
   overflow: hidden;
@@ -60,6 +70,9 @@
   .way-says {
     max-width: calc(100vw - 48px);
   }
+  [data-scene] .way-says::before {
+    inset-block: -7px;
+  }
 }
 
 /* The covers beside it. What of them is seen where is said by `veil.ts`. */
@@ -80,8 +93,20 @@
 }
 .row-lit {
   visibility: hidden;
-  mask-composite: intersect, intersect, exclude, intersect, add;
   transition: visibility 0s 220ms;
+}
+.row-lit > span {
+  position: absolute;
+  inset: 0;
+}
+.row-dark {
+  mask-composite: intersect;
+}
+.row-dark img {
+  filter: brightness(0);
+}
+.row-bright {
+  mask-composite: intersect, intersect, exclude, intersect, add;
 }
 .row img {
   position: absolute;
