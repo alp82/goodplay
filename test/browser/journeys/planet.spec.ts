@@ -97,14 +97,6 @@ journey("one press on the planet gets all of it back, also when the list has onl
   await isBack(page);
 });
 
-journey("whoever reads in the list below the planet stays there", ["games"], async ({ page }) => {
-  await open(page, "/games");
-  await sky(page).focus();
-  await pullUp(page, 700);
-  await still(page);
-  await scrolls(page, () => page.keyboard.press("ArrowDown"), (far) => far > 700);
-});
-
 journey("every filter opens in sight, wherever the line stands", ["games"], async ({ page }) => {
   await open(page, "/games");
   const opens = async (name: string) => {

@@ -33,10 +33,9 @@ export async function comeNearer(page: Page): Promise<string> {
 }
 
 /**
- * A key or a turn of the wheel that scrolls the page, until the page is where
- * it should be. A busy Chromium sometimes drops a scroll of its own, and people
- * press again. It is only for those: a key that the page itself hears always
- * arrives, so one that does nothing is a fault of the page.
+ * Turns the wheel until the page is where it should be. A busy Chromium
+ * sometimes drops the glide after it, and people turn it again. A key is pressed
+ * once: see keys.spec.ts.
  */
 export async function scrolls(page: Page, how: () => Promise<void>, isThere: (far: number) => boolean): Promise<void> {
   await expect(async () => {

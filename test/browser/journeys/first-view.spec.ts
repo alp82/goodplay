@@ -157,23 +157,6 @@ for (const [path, named] of [["/", "the words"], ["/games", "All games"]] as con
   });
 }
 
-journey("what scrolls a page scrolls below the planet of words, too", ["feel"], async ({ page }) => {
-  await open(page, "/");
-  await words(page).focus();
-  const press = (key: string, moved: (far: number) => boolean) => scrolls(page, () => page.keyboard.press(key), moved);
-  for (const key of ["PageDown", "End", "ArrowDown"]) {
-    await press(key, (far) => far > 20);
-    await still(page);
-    const before = await farDown(page);
-    // The space bar throws no die that nobody sees
-    if (key !== "End") await press("Space", (far) => far > before);
-    await press("Home", (far) => far === 0);
-    await still(page);
-  }
-  await expect(page).toHaveURL("/");
-  await expect(waits(page)).toHaveCount(0);
-});
-
 test.describe("on a phone", () => {
   test.use({ phone: true });
 
