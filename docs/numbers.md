@@ -99,7 +99,6 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 |---|---|---|---|
 | `FIRST_YEAR` | 1970 | Before that a year has one or two games that anybody has rated | eye |
 | `KNOWN` | 5 | In the most popular ones a year's first game has at least so much popularity. Below that nobody knows it | eye |
-| `COVERS`, `WELL_KNOWN` | 3, 20 | Covers on the door to Charts, and from which popularity on they are looked for. Among all 350,000 games that took too long | bench |
 
 ### `core/find/read.ts`
 
@@ -184,19 +183,13 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `PODIUM` | 5 | The first games of a chart, each larger than the next. They fill one row of a wide window | eye |
+| `PODIUM` | 5 | The first games of "Top games", each larger than the next. They fill one row of a wide window | eye |
 
 ### `app/components/charts/use-more.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `AHEAD` | "1400px" | The next page is asked for so far before somebody reaches it. In a window of 1950 pixels nobody saw an end | eye |
-
-### `app/crossing/wall.ts`
-
-| Name | Value | Why | Held by |
-|---|---|---|---|
-| `MOST` | 46 | So many covers fly between a planet and a wall. More cost a phone pictures | eye |
 
 ## Which games are alike
 
@@ -480,12 +473,6 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `TOGETHER` | 6 | Covers that are read at once. More take memory and are no faster | nobody |
 | `ENOUGH_MISSING` | 24 | Covers in a row that didn't come. Then IGDB is away, and the next look goes on | planet-sheets |
 | `QUALITY` | 60 · 66 · 72 | Of the pictures, from far to near. Ten less saves a tenth and can be seen | eye |
-
-### `app/planet/crossing.ts`
-
-| Name | Value | Why | Held by |
-|---|---|---|---|
-| `EDGE` | 0.02 | A cover that faces us less than this lies on the edge of the planet, and flies from nowhere | eye |
 
 ### `app/planet/motion.ts`
 

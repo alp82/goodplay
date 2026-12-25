@@ -277,9 +277,6 @@
     min-height: 40px;
     font-size: 1.15em;
   }
-  .feel-line .way {
-    order: 0;
-  }
   .line.feel-line form > .line-sign {
     display: none;
   }
@@ -290,7 +287,7 @@
   .feel-line .line-all {
     margin-right: -14px;
   }
-  /* A sentence has the width to itself, and the door stands beside what can be chosen. */
+  /* A sentence has the width to itself, and the number stands beside what can be chosen. */
   .feel-line .sentence:has(> .line-word) {
     flex: 1 0 100%;
   }
@@ -302,7 +299,7 @@
   .feel-line .sentence:has(> .line-word) ~ .line-all {
     order: 2;
   }
-  .feel-line .sentence:has(> .line-word) ~ .way {
+  .feel-line .sentence:has(> .line-word) ~ .line-count {
     order: 3;
   }
   .feel-line .field,

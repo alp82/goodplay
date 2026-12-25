@@ -1,6 +1,6 @@
 import sharp from "sharp";
 import { readMapFile } from "../../../core/planet/address.ts";
-import { door, fillsTheWindow } from "../support/planets.ts";
+import { left, fillsTheWindow } from "../support/planets.ts";
 import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
@@ -19,7 +19,7 @@ async function isPainted(page: Page): Promise<boolean> {
   return Math.max(...channels.map(({ stdev }) => stdev)) > 20;
 }
 
-journey("All games is a planet that has all of the window, and the best of it are one press away", ["feel", "games", "charts"], async ({ page }) => {
+journey("All games is a planet that has all of the window, and the menu leads to the best of them and back", ["feel", "games", "charts"], async ({ page }) => {
   await open(page, "/");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
   await expect(sky(page)).toBeVisible();
@@ -27,13 +27,14 @@ journey("All games is a planet that has all of the window, and the best of it ar
   await expect.poll(() => isPainted(page), { message: "Covers are on the planet" }).toBe(true);
   await fillsTheWindow(page);
   await expect(page.locator(".credits").getByRole("link", { name: "IGDB" })).toBeVisible();
-  await expect(door(page)).toHaveAccessibleName(/^[\d,]+ games\. The best of them$/);
-  await door(page).click();
-  await expect(page).toHaveURL(/\/charts$/);
+  await expect(left(page)).toHaveText(/^[\d,]+ games$/);
+  await expect(left(page).locator("xpath=ancestor-or-self::*[self::a or self::button]"), "Nobody presses it").toHaveCount(0);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Top games" }).click();
+  await expect(page).toHaveURL(/\/top-games$/);
   await shows(page, "The best games");
-  await page.goBack();
-  await expect(sky(page)).toBeVisible();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
   await expect(page).toHaveURL(/\/games$/);
+  await expect(sky(page)).toBeVisible();
 });
 
 journey("every filter opens in sight, also in a low window", ["games"], async ({ page }) => {
@@ -214,13 +215,11 @@ test.describe("with less motion", () => {
 test.describe("on a phone", () => {
   test.use({ phone: true });
 
-  journey("on a phone what was found is in Charts, and the way back to the planet is close to the score", ["games", "charts", "game"], async ({ page }) => {
+  journey("on a phone the line says how many were found, and the way back to the planet is close to the score", ["games", "game"], async ({ page }) => {
     await open(page, "/games?q=skerry+light");
     await expect(sky(page)).toBeInViewport();
     await fillsTheWindow(page);
-    await door(page).tap();
-    await expect(page.locator(".podium li").first()).toBeInViewport({ ratio: 0.5 });
-    await expect(page.locator(".podium")).toContainText("Skerry Light");
+    await expect(left(page)).toHaveText(/^\d+ games?$/);
     await open(page, "/game/1-ashfall-keep");
     await page.locator(".piece:visible").click();
     await expect(looksAt(page)).toHaveText("Ashfall Keep");

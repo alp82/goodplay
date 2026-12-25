@@ -17,13 +17,13 @@ A filter, an order, or a list that a page needs.
 ## A filter or an order
 
 1. **Does `catalog` have the column?** It is one flat row per listed game. If not, add it: [table-and-command.md](table-and-command.md#a-column-in-catalog). Joining another table for every row makes a list slow. If it relies on one of IGDB's ids, name the id in [`terms.ts`](../../core/igdb/terms.ts), and put it into `EXPECTED_NAMES` in [`check.ts`](../../core/igdb/check.ts).
-2. **Name it in the address.** All games and Charts share it. `readCatalogQuery` and `writeCatalogQuery` both have to know the field, and nonsense is left out rather than refused. *Done when* the test "holds the whole query and leaves out defaults" has it.
+2. **Name it in the address.** All games and Top games share it. `readCatalogQuery` and `writeCatalogQuery` both have to know the field, and nonsense is left out rather than refused. *Done when* the test "holds the whole query and leaves out defaults" has it.
 3. **Write the condition in `readFilter`**, or the order in `ORDER`. An order ends in `c.popularity desc, c.game_id`. `/feel` and `/for-you` offer a shorter list of their own, `Among` in [`app/feel/query.ts`](../../app/feel/query.ts). They ask `readFilter` too, so a filter that `Among` names works there without another condition. Its control is the same pill, as `PlatformPill` is in [`among.tsx`](../../app/components/feel/among.tsx).
 4. **Say how many games can match**, as `terms.game_count` does for genres. Then a rare filter is applied before sorting. A yes or no has no such count and needs none.
 5. **Add the control** to a panel of the line in [`panels.tsx`](../../app/components/line/panels.tsx) and to [`without-scripts.tsx`](../../app/components/line/without-scripts.tsx), its slot in `slotsFor`, its words in `chosenFilters`, and its name in `FILTERS` of [`find.ts`](../../core/find/find.ts), so that it can be let go of when nothing is found. The words also make the page's title. The line has six slots and room for no seventh, so put it into one of them.
 6. **Give it an index** if it sorts, or if it often leaves few games. An index ends in `game_id`. *Done when* the bench has the first page in 20 ms. A slower one reads the whole catalog, and `explain` says so with `Seq Scan`.
 
-**Does a gap in the data say something else than "no"?** Then the list is not complete, and has to say so by its look. The games of which nobody knows are a list of their own, and the number below the title of Charts leads there: `perhaps` in `query.ts`, `Others` in [`found-count.tsx`](../../app/components/found-count.tsx).
+**Does a gap in the data say something else than "no"?** Then the list is not complete, and has to say so by its look. The games of which nobody knows are a list of their own, and the number below the title of Top games leads there: `perhaps` in `query.ts`, `Others` in [`found-count.tsx`](../../app/components/found-count.tsx).
 
 ## A list for one page
 

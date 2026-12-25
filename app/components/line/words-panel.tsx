@@ -23,7 +23,7 @@ const isIn = ({ from, to }: Land, { at }: Word) => at >= from && at < to;
 /** How many games each word would leave, beside everything that is chosen. The last answer stands until the next one is there. */
 function useCounts(query: CatalogQuery): number[] | null {
   const [counts, setCounts] = useState<number[] | null>(null);
-  const asks = `/charts/words${CHARTS.write({ ...query, page: 1 }).slice(CHARTS.base.length)}`;
+  const asks = `${CHARTS.base}/words${CHARTS.write({ ...query, page: 1 }).slice(CHARTS.base.length)}`;
   useEffect(() => {
     let isLast = true;
     void askCatalog<number[]>(asks).then((next) => isLast && setCounts(next), () => {});

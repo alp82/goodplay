@@ -1,5 +1,5 @@
 import { Component, type ReactNode, type RefObject } from "react";
-import { type Before, readWall, rehang } from "../../crossing/wall.ts";
+import { type Before, readWall, rehang } from "../../charts/rehang.ts";
 
 interface Props {
   root: RefObject<HTMLElement | null>;

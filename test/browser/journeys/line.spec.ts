@@ -1,3 +1,4 @@
+import { left } from "../support/planets.ts";
 import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
@@ -69,7 +70,7 @@ journey("Tab, Enter and the arrow take the rest and search at once, and Tab goes
 });
 
 journey("words and choices are one wish, and the address says it", ["games"], async ({ page, stranger }) => {
-  const found = page.locator(".way-count b");
+  const found = page.locator(".line-count b");
   await open(page, "/games");
   await field(page).fill("horror");
   await field(page).press("Enter");
@@ -84,7 +85,7 @@ journey("words and choices are one wish, and the address says it", ["games"], as
   const both = await found.textContent();
 
   await stranger.goto(page.url());
-  await expect(stranger.locator(".way-count b")).toHaveText(both!);
+  await expect(stranger.locator(".line-count b")).toHaveText(both!);
   await expect(stranger.getByRole("searchbox", { name: "Search for a game" })).toHaveValue("horror");
 
   await page.goBack();
@@ -108,10 +109,10 @@ journey("what words say shows among the choices, and is let go of there", ["game
 
 journey("nothing is all of it, the line says what is too much, and one press lets go of it", ["games"], async ({ page }) => {
   await open(page, "/games?q=lamp+black+ps5");
-  await expect(page.locator(".way")).toHaveAccessibleName(/^\d+ without “ps5”/);
+  await expect(left(page)).toHaveText(/^\d+ without “ps5”/);
   await page.getByRole("button", { name: "Without PlayStation 5" }).click();
   await shows(page, 'Games for "lamp black"');
-  await expect(page.locator(".way")).toHaveAccessibleName(/games?\./);
+  await expect(left(page)).toHaveText(/ games?$/);
 });
 
 journey("whoever stays on a choice sees on the planet what it would leave, and whoever passes moves nothing", ["games"], async ({ page }) => {

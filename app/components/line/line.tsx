@@ -34,14 +34,14 @@ interface Props {
   onTry?: (change: Partial<CatalogQuery> | null) => void;
   /** They have chosen it. */
   onChoose?: () => void;
-  /** What stands at its right end. */
-  way?: ReactNode;
+  /** How many games are left, at its right end. */
+  count?: ReactNode;
 }
 
 const nothing = () => {};
 
-/** The one line on "All games" and in Charts: what somebody looks for, in words or by choosing. It lies on the lower edge of the window. */
-export function Line({ ref, found, text, wish, options, feels, address, onTry = nothing, onChoose = nothing, way }: Props) {
+/** The one line on "All games" and in "Top games": what somebody looks for, in words or by choosing. It lies on the lower edge of the window. */
+export function Line({ ref, found, text, wish, options, feels, address, onTry = nothing, onChoose = nothing, count }: Props) {
   const { query, ask } = wish;
   const { Panel, bring } = usePanel();
   const slots = slotsFor(query, found, options);
@@ -80,7 +80,7 @@ export function Line({ ref, found, text, wish, options, feels, address, onTry = 
             <Icon name="close" />
           </button>
         )}
-        {way}
+        {count}
         {query.words && <input type="hidden" name="words" value={query.words.join(" ")} />}
         {[...new URLSearchParams(query.feel ?? "")].map(([name, value]) => <input key={`${name} ${value}`} type="hidden" name={name} value={value} />)}
         {query.side !== "both" && <input type="hidden" name="side" value={query.side} />}

@@ -15,11 +15,9 @@ import { staysOnGround } from "./can-fly";
 import { useComesBack } from "./comes-back.ts";
 import { hearLoss } from "./lost.ts";
 import { useMissing, useNewest, useNext } from "./newest.ts";
-import { useCrossing } from "./crossing.ts";
 import { closeUp, middleOf, NARROW, type Room } from "./motion.ts";
 import { type Hanging, keepSpot, readSpot } from "./spot.ts";
 import type { Listener, Planet } from "./start.ts";
-import "../crossing.css";
 import "../planet.css";
 
 /** What the server says about a planet with certain games on it. */
@@ -106,7 +104,6 @@ export function Stage({ data: asked, tried, line }: { data: PlanetData; tried: P
   /** Lets another planet go on for the one that is there. */
   const takesPlace = useRef<(next: Planet) => void>(({ leave }) => leave());
   const listener = useMemo((): Listener => ({ onShow: setShown, onOpen: open, onOther: () => now.current.asks() }), [open]);
-  const crossing = useCrossing(planetNow);
 
   // Before the first picture of this page, so that the cover from the page before finds its place. The line stands there, but `line` has it only later.
   useLayoutEffect(() => {
@@ -164,23 +161,19 @@ export function Stage({ data: asked, tried, line }: { data: PlanetData; tried: P
         measure();
         for (const element of [stage.current!, line.current!]) watch.observe(element);
         edge?.addEventListener("toggle", measure, { capture: true });
-        started.begin({ ...now.current, cameBack: now.current.cameBack || turned > 0, isFromWall: crossing.current !== null }, ghost.current!);
-        crossing.current?.isThere(started.pilot.globe);
+        started.begin({ ...now.current, cameBack: now.current.cameBack || turned > 0 }, ghost.current!);
         setPlanet(started);
         addEventListener("pagehide", keep);
       })
       // Without a planet the page is a list.
-      .catch(() => {
-        crossing.current?.isOver();
-        if (isHere) staysOnGround();
-      });
+      .catch(() => isHere && staysOnGround());
     return () => {
       isHere = false;
       // We give it back ourselves, and that is no loss.
       stops();
       ends();
     };
-  }, [line, listener, crossing, turned]);
+  }, [line, listener, turned]);
 
   useNext(planet, { newest, data, sky, listener }, useCallback((next: Planet) => {
     takesPlace.current(next);

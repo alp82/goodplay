@@ -18,6 +18,7 @@ import { homeAddress, readOwner } from "../core/config.ts";
 import type { Route } from "./+types/root";
 import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
+import { CHARTS } from "./charts/address.ts";
 import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
 import { ANEW } from "./components/anew.ts";
@@ -31,7 +32,6 @@ import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
 import { WaitForController } from "./components/wait-for-controller";
 import { inTurn } from "./crowd.server";
-import { Leaving } from "./crossing/leaving.ts";
 import { isMadeUp } from "./database.server";
 import { Visits } from "./visits.tsx";
 import mark from "./mark.svg?url";
@@ -92,7 +92,6 @@ export function Layout({ children }: { children: ReactNode }) {
         <Header pathname={pathname} />
         {children}
         <PageEnd hasOwner={page?.hasOwner ?? false} />
-        <Leaving from={pathname} />
         <Arrival />
         <WaitForController />
         <TasteLayer />
@@ -114,12 +113,12 @@ function Header({ pathname }: { pathname: string }) {
         <Mark />
         GoodPlay
       </HomeLink>
-      {/* The planets and Charts have a line of their own. Without scripts that of the planet of words isn't there. */}
-      {isByFeel(pathname) ? <noscript><SearchForm /></noscript> : pathname !== "/games" && pathname !== "/charts" && <SearchForm />}
+      {/* The planets and Top games have a line of their own. Without scripts that of the planet of words isn't there. */}
+      {isByFeel(pathname) ? <noscript><SearchForm /></noscript> : pathname !== "/games" && pathname !== CHARTS.base && <SearchForm />}
       <nav aria-label="Main">
         <HomeLink aria-current={isHere ? (pathname === HOME ? "page" : "true") : undefined}>By feel</HomeLink>
         <NavLink to={withSide("/games", side)} state={ANEW}>All games</NavLink>
-        <NavLink to={withSide("/charts", side)}>Charts</NavLink>
+        <NavLink to={withSide(CHARTS.base, side)}>Top games</NavLink>
         <NavLink to={withSide("/for-you", side)} className="nav-you" aria-label="For you">
           <Icon name="heart" />
           <span>For you</span>

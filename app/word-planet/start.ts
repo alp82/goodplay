@@ -1,8 +1,6 @@
 import { OTHER_MAP } from "../../core/planet/address.ts";
 import { readWordFile, WORD_PLANET } from "../../core/word-planet/address.ts";
 import { bring, Refused } from "../planet/bring.ts";
-import { pictureOf } from "../crossing/picture.ts";
-import type { Disc } from "../crossing/left.ts";
 import type { WallGame } from "../routes/planet-words.ts";
 import { Book, type Told } from "./book.ts";
 import { type Effects, playLater } from "./effects/later.ts";
@@ -70,13 +68,6 @@ export interface Page extends Omit<Heard, "onGame" | "onOpen" | "onOffer"> {
   /** The server numbers the games in another way by now, so this planet gets no more names and covers. */
   onOther(): void;
 }
-/** What one sees of the planet now, for covers that go elsewhere or come from there. */
-export interface Seen {
-  picture: () => HTMLCanvasElement;
-  disc: Disc;
-  /** Where each cover lies, by the number of its game on the map of all games. */
-  covers: { place: number; x: number; y: number; w: number; turn: number }[];
-}
 export interface WordPlanet {
   readonly place: Place;
   moments: Moments;
@@ -94,8 +85,6 @@ export interface WordPlanet {
   lift(): void;
   /** Only these games stand there from now on, said as in an address. */
   only(among: string): Promise<void>;
-  /** Draws once more, and says what one sees. */
-  see(): Seen;
   /** These words stand in the sentence, so they shine. */
   light(addresses: string[]): void;
   resize(bottom: number): void;
@@ -263,11 +252,6 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     startOver: () => scene.startOver(),
     lift: () => veil.all({ x: play.wide / 2, y: play.tall / 2 }),
     only: onlyThose({ book, shift, scene, among, map, onOther: page.onOther }),
-    see() {
-      paint(performance.now(), 0);
-      const { places } = book.games;
-      return { picture: () => pictureOf(canvas), disc: scene.disc, covers: drawn.hits.flatMap(({ game, x, y, w, turn = 0 }) => (places[game] == null ? [] : [{ place: places[game], x, y, w, turn }])) };
-    },
     light: (addresses) => void (scene.lit = wordsAt(addresses)),
     resize(room) {
       [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];

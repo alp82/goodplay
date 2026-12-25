@@ -39,30 +39,23 @@ export async function sceneOf(sql: Database, gameId: number): Promise<Scene | nu
   return scene ?? null;
 }
 
-/** What a door to some games says: how many there are, and the covers of the best ones. */
+/** How many games a query leaves. */
 export interface Left {
   count: number;
   /** There are more, but nobody counted them. */
   isMore: boolean;
-  covers: string[];
 }
-const COVERS = 3;
-/** Only these are looked at for the covers on a door. The best of all games are well known, and there are hundreds of thousands. */
-const WELL_KNOWN = 20;
-
 export async function countLeft(sql: Database, query: CatalogQuery, { only = null }: Pick<Beside, "only"> = {}, today = new Date()): Promise<Left> {
-  const { where, mostGames } = await readFilters(sql, { ...query, text: "", sort: "popular" }, { only }, today);
-  if (mostGames === 0) return { count: 0, isMore: false, covers: [] };
   // The last rebuild has counted all of them.
-  const isAll = only === null && !looksFor(query);
-  const [[counted], covers] = await Promise.all([
-    isAll ? sql<{ count: number }[]>`select games as count from catalog_counts` : sql<{ count: number }[]>`select count(*)::int as count from (select from catalog c where ${where} limit ${COUNT_LIMIT + 1}) counted`,
-    sql<{ cover: string }[]>`
-      select cover_image_id as cover from (select * from catalog c where ${where} and c.popularity >= ${WELL_KNOWN} offset 0) c
-      where c.cover_image_id is not null and c.combined is not null order by ${bestFirst(sql, query.side)} limit ${COVERS}`,
-  ]);
+  if (only === null && !looksFor(query)) {
+    const [all] = await sql<{ count: number }[]>`select games as count from catalog_counts`;
+    return { count: all?.count ?? 0, isMore: false };
+  }
+  const { where, mostGames } = await readFilters(sql, { ...query, text: "", sort: "popular" }, { only }, today);
+  if (mostGames === 0) return { count: 0, isMore: false };
+  const [counted] = await sql<{ count: number }[]>`select count(*)::int as count from (select from catalog c where ${where} limit ${COUNT_LIMIT + 1}) counted`;
   const count = counted?.count ?? 0;
-  return { count: isAll ? count : Math.min(count, COUNT_LIMIT), isMore: !isAll && count > COUNT_LIMIT, covers: covers.map(({ cover }) => cover) };
+  return { count: Math.min(count, COUNT_LIMIT), isMore: count > COUNT_LIMIT };
 }
 
 /** Which of these games a query lets through. Its order and its text say nothing about that. */

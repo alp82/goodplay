@@ -7,7 +7,7 @@ import { LANDS, ROUND_OF_WORDS } from "../word-planet/words.ts";
  * and mixes without end, each of which has to be worked out. Covers aren't ours
  * to pass on, and whoever collects pictures would have us fetch all of them.
  */
-const NOT_FOR_PROGRAMS = ["/*.data", "/taste/", "/account", "/sign-", "/feel/", "/feel?", "/games?q=", "/games?at=", "/games?*&", ...["q=", "words=", "like=", "more=", "lots=", "less=", "never=", "*&"].map((asked) => `/charts?${asked}`), "/charts/", "/*side=", "/pictures/", "/planet/"];
+const NOT_FOR_PROGRAMS = ["/*.data", "/taste/", "/account", "/sign-", "/feel/", "/feel?", "/games?q=", "/games?at=", "/games?*&", ...["q=", "words=", "like=", "more=", "lots=", "less=", "never=", "*&"].map((asked) => `/top-games?${asked}`), "/top-games/", "/*side=", "/pictures/", "/planet/"];
 /** Below an address that is forbidden, and longer than it, so they go first. Of the words by feel each one and each group has its page, and nothing comes after it. */
 const STILL_FOR_PROGRAMS = [...ROUND_OF_WORDS.map(({ slug }) => wordPath([slug])), ...LANDS.map(({ name }) => groupPath(name))];
 

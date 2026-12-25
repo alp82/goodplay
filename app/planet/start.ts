@@ -21,8 +21,6 @@ interface Beginning {
   data: PlanetData;
   search: string;
   cameBack: boolean;
-  /** The covers of Charts are on their way here, so the planet is there already. */
-  isFromWall: boolean;
 }
 
 /** Everything that draws and flies. It comes after the page, so that no page waits for it. */
@@ -121,7 +119,7 @@ function readBits(bits: string): number[] {
   return found;
 }
 
-function beginAt(pilot: Pilot, { data, search, cameBack, isFromWall }: Beginning, ghost: HTMLImageElement): void {
+function beginAt(pilot: Pilot, { data, search, cameBack }: Beginning, ghost: HTMLImageElement): void {
   const spot = readSpot();
   const fade = () => ghost.animate({ opacity: [1, 0] }, { duration: 220, fill: "forwards" }).finished.then(() => {
     ghost.getAnimations().forEach((animation) => animation.cancel());
@@ -139,7 +137,7 @@ function beginAt(pilot: Pilot, { data, search, cameBack, isFromWall }: Beginning
     }, RESTS);
   } else {
     const view: View = { ...data.start, high: pilot.whole };
-    if (data.found === null && !isFromWall) pilot.begin(view);
+    if (data.found === null) pilot.begin(view);
     else pilot.resume(view);
   }
 }

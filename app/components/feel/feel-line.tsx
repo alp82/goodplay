@@ -22,14 +22,14 @@ interface Props {
   side: Side;
   options: FilterOptions;
   offered: Offered[];
-  /** What stands at its right end. */
-  way: ReactNode;
+  /** How many games are left, at its right end. */
+  count: ReactNode;
   /** What comes up over the empty field. */
   begin: ReactNode;
 }
 
 /** The one line on the planet of words: what somebody looks for, as a sentence. It lies on the lower edge of the window. */
-export function FeelLine({ ref, changes, like, says, side, options, offered, way, begin }: Props) {
+export function FeelLine({ ref, changes, like, says, side, options, offered, count, begin }: Props) {
   const { mix, latest, go } = changes;
   useLineHigh(ref);
   const pick = (among: Among) => go({ ...latest.current, among });
@@ -53,7 +53,7 @@ export function FeelLine({ ref, changes, like, says, side, options, offered, way
             <Icon name="close" />
           </Link>
         )}
-        {way}
+        {count}
         {begin}
       </form>
       <noscript>

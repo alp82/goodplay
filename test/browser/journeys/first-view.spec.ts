@@ -1,7 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { belowWhole } from "../../../app/word-planet/look.ts";
 import type { Places } from "../../../app/word-planet/places.ts";
-import { allWords as words, comeNearer, door, farDown, fillsTheWindow, waits } from "../support/planets.ts";
+import { allWords as words, comeNearer, farDown, fillsTheWindow, waits } from "../support/planets.ts";
 import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 // What people see first on both planets, what leads back to it, and that one planet of words goes on from page to page.
@@ -163,7 +163,6 @@ test.describe("on a phone", () => {
       const [above, last] = places as [(typeof places)[number], (typeof places)[number]];
       expect(last.y - above.y - above.height, "Between the line and the links").toBeGreaterThanOrEqual(0);
       expect(tall - last.y - last.height, "Below the last of them").toBeGreaterThanOrEqual(0);
-      await expect(door(page)).toBeInViewport({ ratio: 1 });
       await fillsTheWindow(page);
     });
   }

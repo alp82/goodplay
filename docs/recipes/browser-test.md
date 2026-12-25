@@ -22,7 +22,7 @@ Give it an entry in `PAGES` for each way that it can look: with games, without a
 - `trouble.expect(/…/)` when a request should fail. Anything else in the console, or any other request that fails, fails the test.
 - `stranger` is a second person with a browser of their own.
 - `signIn(page, anyMailbox())` on `/sign-in` asks for a link by mail and opens it. Every test has an address and a network of its own.
-- [`planets.ts`](../../test/browser/support/planets.ts) has what people do on a planet: `planetIsThere(page)`, `comeNearer(page)` until a word is open, `door(page)` to Charts, and `fillsTheWindow(page)`: nothing lies below a planet.
+- [`planets.ts`](../../test/browser/support/planets.ts) has what people do on a planet: `planetIsThere(page)`, `comeNearer(page)` until a word is open, `left(page)` for how many games the line says are left, and `fillsTheWindow(page)`: nothing lies below a planet.
 - `npm run test:browser -- --headed --project=chromium --workers=1` to watch it.
 
 ## What went wrong before

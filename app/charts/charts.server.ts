@@ -4,7 +4,6 @@ import { canBeUnknown, type CatalogQuery, looksFor } from "../../core/catalog/qu
 import { cardsOf, type GameCard } from "../../core/catalog/search.ts";
 import { visitorOf } from "../calculating/ask.server.ts";
 import { sql } from "../database.server.ts";
-import { planet } from "../planet.server.ts";
 import { findWished, gamesThatFeel, hasMoreThatFeel } from "../wished.server.ts";
 import { chosenWords, feelingOf, titleOf } from "./title.server.ts";
 import type { ChosenWord } from "./title.ts";
@@ -21,12 +20,6 @@ export interface Feels {
   feeling: string;
 }
 const NO_REST: Rest = { games: [], total: 0, hasMoreThanTotal: false };
-
-/** Where a game lies on the planet of all games, so that its cover can fly from there. */
-const placesOf = (games: { id: number }[]): Record<number, number> => Object.fromEntries(games.flatMap(({ id }) => {
-  const place = planet.shown?.index.get(id);
-  return place === undefined ? [] : [[id, place]];
-}));
 
 /** The names of the games that a sentence by feel begins with. */
 async function namesIn(feel: string | null): Promise<Map<number, string>> {
@@ -62,9 +55,8 @@ export async function readCharts(query: CatalogQuery, options: FilterOptions, re
   const found = scored.without !== null && rest.total > 0 ? { ...scored, games: [], total: 0, hasMoreThanTotal: false, pageCount: 0, without: null } : scored;
   const isLast = query.page >= found.pageCount;
   const [first] = found.games;
-  const places = placesOf([...found.games, ...(isLast ? rest.games : [])]);
   return {
-    query, found, years: withFirst(years, query, first), rest: isLast ? rest : NO_REST, feels, places,
+    query, found, years: withFirst(years, query, first), rest: isLast ? rest : NO_REST, feels,
     count: all ?? { count: found.total + rest.total, isMore: isCut || found.hasMoreThanTotal || rest.hasMoreThanTotal },
     others: someOf(others),
     title: titleOf(query, options, feels.feeling),

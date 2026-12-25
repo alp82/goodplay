@@ -1,4 +1,4 @@
-/* Charts: the best of whatever somebody has chosen, from one large cover to the wall. */
+/* Top games: the best of whatever somebody has chosen, from one large cover to the wall. */
 [data-planet] .charts {
   max-width: none;
   padding-inline: calc((100% - var(--reach, 90%)) / 2);
@@ -411,4 +411,37 @@
   .podium-place {
     font-size: 2.1em;
   }
+}
+
+/* Covers that travel to their new places */
+.flock {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.flock :is(img, canvas) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  aspect-ratio: 3 / 4;
+  height: auto;
+  border-radius: 5%;
+  object-fit: cover;
+  box-shadow: 0 8px 26px rgb(4 2 8 / 0.5);
+  will-change: transform, opacity;
+}
+[data-flies] :is(.cover, .tile::before) {
+  visibility: hidden;
+}
+[data-flies=""] :is(.caption, .place, .lit) {
+  opacity: 0;
+}
+[data-game] :is(.caption, .place) {
+  transition: opacity 260ms ease;
+}
+/* Its words already stand at the new place, so they go at once. */
+[data-game][data-flies=""] :is(.caption, .place) {
+  transition: none;
 }

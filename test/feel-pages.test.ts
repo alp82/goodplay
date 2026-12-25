@@ -58,22 +58,22 @@ describe("finding a game by feel", () => {
     expect(lots).not.toEqual(some);
   });
 
-  test("goes on after the first page in Charts, where all of them are", async () => {
+  test("goes on after the first page in Top games, where all of them are", async () => {
     // Only a few games of one series are listed, and without that rule enough are left for two pages.
     await sql`update games set series_ids = '{}', franchise_ids = '{}'`;
     const first = await htmlOf("/feel?never=weather.seasons.summer");
     expect(hungIn(first)).toHaveLength(24);
-    expect(first).toContain('href="/charts?never=weather.seasons.summer"');
-    const pages = await Promise.all([1, 2].map(async (page) => hungIn(await htmlOf(`/charts?never=weather.seasons.summer&sort=popular&page=${page}`))));
+    expect(first).toContain('href="/top-games?never=weather.seasons.summer"');
+    const pages = await Promise.all([1, 2].map(async (page) => hungIn(await htmlOf(`/top-games?never=weather.seasons.summer&sort=popular&page=${page}`))));
     expect(new Set(pages.flat()).size).toBeGreaterThan(24);
     expect(hungIn(first).filter((id) => !pages.flat().includes(id))).toEqual([]);
   });
 
-  test("an old address of a later page leads to Charts for good", async () => {
+  test("an old address of a later page leads to Top games for good", async () => {
     const response = await request("/feel?more=weather.storm&page=99&side=critics");
-    expect([response.status, response.headers.get("location")]).toEqual([301, "/charts?more=weather.storm&side=critics"]);
-    expect((await request("/feel?never=weather.storm&page=2")).headers.get("location")).toBe("/charts?never=weather.storm");
-    expect((await request("/feel?page=2")).headers.get("location")).toBe("/charts?sort=popular");
+    expect([response.status, response.headers.get("location")]).toEqual([301, "/top-games?more=weather.storm&side=critics"]);
+    expect((await request("/feel?never=weather.storm&page=2")).headers.get("location")).toBe("/top-games?never=weather.storm");
+    expect((await request("/feel?page=2")).headers.get("location")).toBe("/top-games?sort=popular");
   });
 
   test("a game that is gone leaves the rest of the search", async () => {

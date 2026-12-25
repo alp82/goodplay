@@ -133,7 +133,7 @@ describe("a game's page", () => {
 });
 
 describe("whose scores count", () => {
-  test.each(["/", "/games", "/charts", "/feel?more=weather.storm", "/game/1-ashfall-keep"])("%s lets you pick critics, both or players", async (path) => {
+  test.each(["/", "/games", "/top-games", "/feel?more=weather.storm", "/game/1-ashfall-keep"])("%s lets you pick critics, both or players", async (path) => {
     const html = await (await request(path)).text();
     expect(html).toMatch(/aria-current="[^"]+"[^>]*>(?:(?!<\/a>).)*Both/s);
     expect(html).toContain("side=critics");
@@ -141,9 +141,9 @@ describe("whose scores count", () => {
   });
 
   test("stays picked in every link and form that leads to other games", async () => {
-    const html = await (await request("/charts?side=critics")).text();
+    const html = await (await request("/top-games?side=critics")).text();
     expect(html).toMatch(/<input[^>]* name="side"[^>]* value="critics"/);
-    expect(html.match(/href="\/charts[^"]*sort=[^"]+"/g)!.filter((link) => !link.includes("side=critics"))).toEqual([]);
+    expect(html.match(/href="\/top-games[^"]*sort=[^"]+"/g)!.filter((link) => !link.includes("side=critics"))).toEqual([]);
     const games = html.match(/href="\/game\/[^"]+"/g)!;
     expect(games.length).toBeGreaterThan(10);
     expect(games.filter((link) => !link.includes("side=critics"))).toEqual([]);
@@ -182,10 +182,10 @@ describe("the catalog", () => {
   });
 
   test("keeps the filters in the form and in the links to other pages", async () => {
-    const html = await (await request("/charts?from=1980&sort=newest")).text();
+    const html = await (await request("/top-games?from=1980&sort=newest")).text();
     expect(html).toMatch(/<input[^>]* name="from"[^>]* value="1980"/);
     expect(html).toMatch(/<option value="newest" selected="">/);
-    expect(html).toContain("/charts?from=1980&amp;page=2&amp;sort=newest");
+    expect(html).toContain("/top-games?from=1980&amp;page=2&amp;sort=newest");
   });
 
   test("narrows to a platform", async () => {
@@ -194,26 +194,26 @@ describe("the catalog", () => {
     expect(html).toContain("20 games");
   });
 
-  test("finds games for two on one screen, and Charts say at their top that there may be more", async () => {
+  test("finds games for two on one screen, and Top games says at its top that there may be more", async () => {
     const html = await (await request("/games?play=two-on-one-screen")).text();
     expect(html).toMatch(/<button[^>]* aria-label="With whom: Two on one screen"/);
     expect(html).toMatch(/<h1[^>]*>For two on one screen<\/h1>/);
     expect(html).toMatch(/<option value="four-online">Four online \(\d+\)<\/option>/);
-    expect(await textOf("/charts?play=two-on-one-screen")).toMatch(/3 games and \d+ perhaps/);
-    expect(await (await request("/charts?play=two-on-one-screen")).text()).toContain('href="/charts?play=two-on-one-screen&amp;perhaps=1"');
+    expect(await textOf("/top-games?play=two-on-one-screen")).toMatch(/3 games and \d+ perhaps/);
+    expect(await (await request("/top-games?play=two-on-one-screen")).text()).toContain('href="/top-games?play=two-on-one-screen&amp;perhaps=1"');
   });
 
   test("shows the games of which nobody knows as a list of their own, with a way back", async () => {
-    const html = await (await request("/charts?play=two-on-one-screen&perhaps=1&side=critics")).text();
+    const html = await (await request("/top-games?play=two-on-one-screen&perhaps=1&side=critics")).text();
     expect(html).toMatch(/<h1[^>]*>.*perhaps for two on one screen/i);
     expect(html).toMatch(/<input[^>]* name="perhaps"[^>]* value="1"/);
-    expect(html).toMatch(/<a href="\/charts\?play=two-on-one-screen&amp;side=critics"[^>]*>3(?:<!-- -->| )*for sure<\/a>/);
+    expect(html).toMatch(/<a href="\/top-games\?play=two-on-one-screen&amp;side=critics"[^>]*>3(?:<!-- -->| )*for sure<\/a>/);
   });
 
   test("leads on where nothing is known for sure, and can give the wish back", async () => {
-    const html = await (await request("/charts?play=four-on-one-screen&genre=adventure")).text();
-    expect(html).toMatch(/<a href="\/charts\?play=four-on-one-screen&amp;genre=adventure&amp;perhaps=1"[^>]*>\d+(?:<!-- -->| )*perhaps<\/a>/);
-    expect(await textOf("/charts?play=four-on-one-screen&genre=adventure")).toMatch(/Nothing is all of that\. \d+ perhaps or \d+ without \w+/);
+    const html = await (await request("/top-games?play=four-on-one-screen&genre=adventure")).text();
+    expect(html).toMatch(/<a href="\/top-games\?play=four-on-one-screen&amp;genre=adventure&amp;perhaps=1"[^>]*>\d+(?:<!-- -->| )*perhaps<\/a>/);
+    expect(await textOf("/top-games?play=four-on-one-screen&genre=adventure")).toMatch(/Nothing is all of that\. \d+ perhaps or \d+ without \w+/);
     // They hang below, and nobody stands in front of an empty wall.
     expect(html).toContain("data-game=");
   });

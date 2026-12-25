@@ -177,11 +177,6 @@ export class Scene {
     const isGoing = zoom.isAway && Math.sign(zoom.to - zoom.at) === Math.sign(asked.by);
     if (!isGoing && !(asked.by > 0 && zoom.isLast)) zoom.lean(asked.by);
   }
-  /** Where the planet stands in the window. */
-  get disc(): Point & { r: number } {
-    const { x, y, r } = this.#parts.round.look;
-    return { x, y, r };
-  }
   /** Other games stand on the words from now on. */
   forget(): void {
     this.#parts.round.forget();
