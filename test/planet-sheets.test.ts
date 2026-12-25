@@ -89,6 +89,22 @@ test("a single cover can be had in both sizes, wherever it hangs, and a wish for
   expect(await sheets.covers({ map: file, tier: 0, who })).toBeNull();
 });
 
+test("a map that got another name with a new sheet has the same numbers, so whoever looks at it goes on getting covers", async () => {
+  const old = sheets.shown!.file;
+  const change = (image: string) => sql`update catalog set cover_image_id = ${image} where game_id = (select max(game_id) from planet_places)`;
+  // All covers look alike here, so only a sheet that lacks one gets another name.
+  igdb.answer = (id) => (id === "renewed" ? { is: "there", bytes: Buffer.from("no picture") } : { is: "there", bytes: red });
+  await change("renewed");
+  await sheets.make();
+  igdb.answer = () => ({ is: "there", bytes: red });
+  expect(sheets.shown!.file).not.toBe(old);
+  expect(await sheets.isNumberedLike(old)).toBe(true);
+  expect(readCovers((await sheets.covers({ map: old, tier: 1, who: [0] }))!.slice().buffer)[0]!.length).toBeGreaterThan(0);
+  for (const no of ["map-gone.bin", "../state.json", ""]) expect(await sheets.isNumberedLike(no)).toBe(false);
+  await change("whole");
+  await sheets.make();
+});
+
 test("nothing is made again as long as nothing has changed, not even by a new server", async () => {
   igdb.asked.length = 0;
   await sheets.make();
@@ -100,6 +116,8 @@ test("nothing is made again as long as nothing has changed, not even by a new se
 
 test("another cover and a new game change only the sheets that show them", async () => {
   const before = new Set(files());
+  const old = sheets.shown!.file;
+  const single = async () => sheets.covers({ map: old, tier: 1, who: [0] });
   const [{ id }] = await sql<[{ id: number }]>`update catalog set cover_image_id = 'another' where game_id = (select min(game_id) from planet_places) returning game_id as id`;
   await sql`delete from planet_places where game_id = (select max(game_id) from planet_places)`;
   await rebuildPlanet(sql, { now: new Date() });
@@ -112,6 +130,10 @@ test("another cover and a new game change only the sheets that show them", async
   // Whoever has the planet open still gets the old ones for a day.
   expect(files()).toEqual(expect.arrayContaining([...before]));
   expect(sheets.shown?.index.has(id)).toBe(true);
+  // Its numbers would lead to other games now.
+  expect(sheets.shown!.file).not.toBe(old);
+  expect(await sheets.isNumberedLike(old)).toBe(false);
+  expect(await single()).toBeNull();
 });
 
 describe("single covers that no longer fit their sheet", () => {

@@ -5,6 +5,9 @@ const FILE = /^(?:map|far|mid|near)-[a-z0-9-]{1,40}\.(?:bin|webp)$/;
 export const isPlanetFile = (name: string): boolean => FILE.test(name);
 export const planetFile = (name: string): string => `${PLANET}/${name}`;
 
+/** What the server answers about a map that numbers its games in another way than the newest one. */
+export const OTHER_MAP = 409;
+
 /** What stands before the lists of a map. */
 export interface MapHead {
   rings: number;

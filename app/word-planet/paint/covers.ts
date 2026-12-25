@@ -53,6 +53,8 @@ export class Covers {
   ahead: number[] = [];
   /** Called when one has arrived, because somebody has to draw it. */
   onCome: () => void = () => {};
+  /** Called when the server numbers the games in another way by now. */
+  onOther: () => void = () => {};
 
   constructor(gl: WebGL2RenderingContext, map: string, games: Games) {
     [this.#gl, this.#map, this.#games] = [gl, map, games];
@@ -188,6 +190,7 @@ export class Covers {
     this.#left.delete(came.key);
     this.#came.push(came);
     this.onCome();
+    if (came.isOther) this.onOther();
   }
 
   #bring(isLate: boolean): void {

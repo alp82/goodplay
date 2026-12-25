@@ -1,8 +1,10 @@
 import { cardsOf } from "../../core/catalog/search.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
+import { OTHER_MAP } from "../../core/planet/address.ts";
 import { PLANET_HEADERS } from "../../core/planet/sheets.ts";
 import { sql } from "../database.server";
-import { wordPlanet } from "../word-planet.server";
+import { planet } from "../planet.server";
+import { readGround, wordPlanet } from "../word-planet.server";
 import type { Route } from "./+types/planet-words";
 
 /** A game on the wall of a word: what its cover needs, and what stands below it. */
@@ -11,12 +13,16 @@ export type WallGame = Pick<GameCard, "id" | "name" | "slug" | "coverImageId" | 
 /** So many words can be one moon. */
 const TOGETHER = 3;
 
-/** What the planet of words asks for: the file that it begins with, and the wall of one word, or of those that a moon joins. */
-export async function loader({ params: { what, of } }: Route.LoaderArgs) {
+/** What the planet of words asks for: the file that it begins with, which one is the newest, and the wall of one word, or of those that a moon joins. */
+export async function loader({ params: { what, of }, url }: Route.LoaderArgs) {
   if (of === undefined) {
+    if (what === "now") return Response.json(await readGround(), { headers: { "Cache-Control": "no-store" } });
     const file = wordPlanet.read(what);
     return file ? new Response(new Uint8Array(file), { headers: { ...PLANET_HEADERS, "Content-Type": "application/octet-stream" } }) : gone();
   }
+  // A page that has been open since before would put other games' names below its covers.
+  const map = url.searchParams.get("map");
+  if (map !== null && !(await planet.isNumberedLike(map))) return new Response(null, { status: OTHER_MAP, headers: { "Cache-Control": "no-store" } });
   const words = [...new Set(of.split(","))];
   const wall = what === "wall" && words.length <= TOGETHER ? await wordPlanet.wall(...words) : null;
   if (!wall) return gone();

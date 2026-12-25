@@ -564,6 +564,12 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 |---|---|---|---|
 | `PAUSE`, `LONGER` | 1_000, 5 | Milliseconds until a wall that didn't come is asked for again, each time twice as long, and how often it doubles: at most 32 seconds. Whoever turns to the word doesn't wait | word-planet |
 
+### `app/word-planet/stage.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ASKS_AGAIN` | 60_000 | Milliseconds until an open tab asks again for a newer planet. While a new version of the site comes, two servers can have different ones, and nobody shall go back and forth between them | nobody |
+
 ### `app/word-planet/quietly.ts`
 
 | Name | Value | Why | Held by |

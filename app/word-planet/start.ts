@@ -1,5 +1,6 @@
+import { OTHER_MAP } from "../../core/planet/address.ts";
 import { readWordFile, WORD_PLANET } from "../../core/word-planet/address.ts";
-import { bring } from "../planet/bring.ts";
+import { bring, Refused } from "../planet/bring.ts";
 import { Onward } from "../planet/onward.ts";
 import type { WallGame } from "../routes/planet-words.ts";
 import { Book, type Told } from "./book.ts";
@@ -12,10 +13,12 @@ import lettersFile from "./letters.json";
 import { type Label, Moments } from "./moments.ts";
 import { Glass } from "./paint/glass.ts";
 import { Letters, type LettersFile, loadInk } from "./paint/letters.ts";
+import type { Ground } from "./newest.ts";
 import type { Heard } from "./parts.ts";
 import type { Hit, Play, Point } from "./play.ts";
 import { type Place, Scene } from "./scene.ts";
 import { Secrets } from "./secrets.ts";
+import { seenOn } from "./seen.ts";
 import { LOOK } from "./groups.ts";
 import { Veil } from "./veil.ts";
 import { LANDS, ROUND_OF_WORDS, type Word, wordAt } from "./words.ts";
@@ -27,16 +30,13 @@ const STEP = 50;
 /** Milliseconds that it takes to go out of sight. The styles say 240. */
 const FADES = 300;
 
-export interface Stand {
+export interface Stand extends Ground {
   /** What listens to hands and keys. */
   element: HTMLElement;
   canvas: HTMLCanvasElement;
   plate: HTMLElement;
   /** What shows all spoilers. */
   button: HTMLButtonElement;
-  /** The file with the games of each word, and the map of all games that its covers come from. */
-  file: string;
-  map: string;
   /** Where somebody was, or the words that they asked for. */
   place: Place | null;
   at: string[];
@@ -61,6 +61,8 @@ export interface Page extends Omit<Heard, "onGame" | "onOpen" | "onOffer"> {
   onOffer(words: Offer[]): void;
   onShow(game: Told | null): void;
   onGame(game: Told, hit: Hit): void;
+  /** The server numbers the games in another way by now, so this planet gets no more names and covers. */
+  onOther(): void;
 }
 export interface WordPlanet {
   readonly place: Place;
@@ -87,8 +89,14 @@ export interface WordPlanet {
   leave(): void;
 }
 
-const bookOf = (bytes: ArrayBuffer): Book =>
-  new Book(readWordFile(bytes), async (words) => (await bring(`${WORD_PLANET}/wall/${words.map((word) => ROUND_OF_WORDS[word]!.address).toSorted().join(",")}`)).json() as Promise<WallGame[]>);
+const bookOf = (bytes: ArrayBuffer, map: string, onOther: () => void): Book => new Book(readWordFile(bytes), async (words) => {
+  const names = words.map((word) => ROUND_OF_WORDS[word]!.address).toSorted().join(",");
+  const response = await bring(`${WORD_PLANET}/wall/${names}?map=${map}`).catch((error: unknown) => {
+    if (error instanceof Refused && error.status === OTHER_MAP) onOther();
+    throw error;
+  });
+  return response.json() as Promise<WallGame[]>;
+});
 
 /** What everything shares, and the covers and names that were drawn last. */
 function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number): { play: Play; drawn: { hits: Hit[]; labels: Label[] } } {
@@ -155,9 +163,11 @@ class Pictures {
 export async function startWords({ element, canvas, plate, button, file, map, place, at, group, bottom, effects }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), loadInk(inkFile, letters)]);
-  const book = bookOf(bytes);
+  const book = bookOf(bytes, map, page.onOther);
+  seenOn(map);
   const { play, drawn } = layPlay(new Glass(canvas, { map, games: book.games, letters: new Letters(letters), ink }), book, element, bottom);
   const { moments, veil, secrets, glass } = play;
+  glass.covers.onOther = page.onOther;
   const lens = new Lens(play, plate, page.onShow);
   const open = async (hit: Hit) => {
     // The first press lifts the birds, and the next one opens the game.

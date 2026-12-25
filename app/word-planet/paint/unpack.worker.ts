@@ -1,5 +1,5 @@
-import { readCovers } from "../../../core/planet/address.ts";
-import { bring } from "../../planet/bring.ts";
+import { OTHER_MAP, readCovers } from "../../../core/planet/address.ts";
+import { bring, Refused } from "../../planet/bring.ts";
 
 // Fetches and unpacks covers beside the page and hands over plain bytes, each with its smaller versions, so that the page only copies them.
 
@@ -11,6 +11,8 @@ export type Asked =
 export interface Came {
   key: number;
   levels: (Uint16Array<ArrayBuffer> | Uint8Array<ArrayBuffer>)[] | null;
+  /** The server numbers the games in another way by now. */
+  isOther?: boolean;
 }
 
 const tell = (came: Came) => (postMessage as (message: unknown, moved: Transferable[]) => void)(came, came.levels?.map(({ buffer }) => buffer) ?? []);
@@ -57,12 +59,13 @@ function packed(data: Uint8ClampedArray): Uint16Array<ArrayBuffer> {
 }
 
 async function small({ keys, address, body, wide, tall }: Extract<Asked, { kind: "small" }>): Promise<void> {
-  const response = await bring(address, { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(() => null);
-  const covers = response ? readCovers(await response.arrayBuffer()) : [];
+  const response = await bring(address, { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch((error: unknown) => error);
+  const isOther = response instanceof Refused && response.status === OTHER_MAP;
+  const covers = response instanceof Response ? readCovers(await response.arrayBuffer()) : [];
   for (const [k, key] of keys.entries()) {
     const cover = covers[k];
     const image = cover?.length ? await unpacked(cover.slice(), "image/webp").catch(() => null) : null;
-    tell({ key, levels: image && levelsOf(image, wide, tall, 3).map(packed) });
+    tell({ key, levels: image && levelsOf(image, wide, tall, 3).map(packed), isOther });
   }
 }
 

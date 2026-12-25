@@ -7,14 +7,16 @@ export type Named = number | `game ${number}`;
 export interface Seen {
   readonly isAll: boolean;
   readonly but: ReadonlyMap<string, ReadonlySet<Named>>;
+  /** The map that the numbers of covers belong to. */
+  readonly map: string | null;
 }
 const KEPT = "goodplay-feel-seen";
-const NOTHING: Seen = { isAll: false, but: new Map() };
+const NOTHING: Seen = { isAll: false, but: new Map(), map: null };
 
 function read(): Seen {
   try {
-    const { isAll, but } = JSON.parse(sessionStorage.getItem(KEPT) ?? "") as { isAll: boolean; but: [string, Named[]][] };
-    return { isAll, but: new Map(but.map(([word, games]) => [word, new Set(games)])) };
+    const { isAll, but, map = null } = JSON.parse(sessionStorage.getItem(KEPT) ?? "") as { isAll: boolean; but: [string, Named[]][]; map?: string | null };
+    return { isAll, but: new Map(but.map(([word, games]) => [word, new Set(games)])), map };
   } catch {
     // Then all of them are hidden.
     return NOTHING;
@@ -30,15 +32,22 @@ function keep(next: Seen): void {
   now = next;
   const but = [...next.but].map(([word, games]) => [word, [...games]]);
   try {
-    sessionStorage.setItem(KEPT, JSON.stringify({ isAll: next.isAll, but }));
+    sessionStorage.setItem(KEPT, JSON.stringify({ ...next, but }));
   } catch {
     // Without room it is forgotten with the page.
   }
   for (const hears of listeners) hears();
 }
-export const seeAll = (isAll: boolean): void => keep({ isAll, but: new Map() });
+export const seeAll = (isAll: boolean): void => keep({ ...seenNow(), isAll, but: new Map() });
+/** From now on covers have the numbers of this map. On another one the same number is another game, so only what is known by its number in the catalog stays. */
+export function seenOn(map: string): void {
+  const { isAll, but, map: before } = seenNow();
+  if (map === before) return;
+  const known = [...but].map(([word, games]) => [word, new Set([...games].filter((name) => typeof name === "string"))] as const);
+  keep({ isAll, but: new Map(known.filter(([, games]) => games.size > 0)), map });
+}
 export function see(words: string[], names: Named[], isSeen: boolean): void {
-  const { isAll, but } = seenNow();
+  const { isAll, but, map } = seenNow();
   const next = new Map(but);
   for (const word of words) {
     const own = new Set(but.get(word));
@@ -49,12 +58,12 @@ export function see(words: string[], names: Named[], isSeen: boolean): void {
     if (own.size > 0) next.set(word, own);
     else next.delete(word);
   }
-  keep({ isAll, but: next });
+  keep({ isAll, but: next, map });
 }
 /** Whether nothing at all is hidden any more. */
-export const isAllOf = ({ isAll, but }: Seen): boolean => isAll && but.size === 0;
+export const isAllOf = ({ isAll, but }: Pick<Seen, "isAll" | "but">): boolean => isAll && but.size === 0;
 /** Under two words that give something away a game stays hidden until both are known. */
-export const isShut = ({ isAll, but }: Seen, words: string[], names: Named[]): boolean => words.some((word) => isAll === names.some((name) => but.get(word)?.has(name)));
+export const isShut = ({ isAll, but }: Pick<Seen, "isAll" | "but">, words: string[], names: Named[]): boolean => words.some((word) => isAll === names.some((name) => but.get(word)?.has(name)));
 
 function listen(hears: () => void): () => void {
   listeners.add(hears);

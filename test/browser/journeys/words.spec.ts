@@ -169,6 +169,35 @@ journey("after a page that didn't come the planet of words is there again", ["ga
   await openWord(page);
 });
 
+journey("when the games get other numbers a tab that stayed open takes the new planet, at the same word", ["feel"], async ({ page, trouble }) => {
+  trouble.expect(/409/);
+  await openAt(page, "farming");
+  await press(page, "ArrowRight");
+  await expect(page).toHaveURL("/");
+  const old = (await (await page.request.get("/planet/words/now")).json()) as { file: string; map: string };
+  const named: string[] = [];
+  // Another name does for another planet, because the numbers behind it don't show.
+  await page.route(/\/planet\/words\/now$/, (route) => route.fulfill({ json: { ...old, map: "map-new.bin" } }));
+  await page.route(/\/planet\/words\/wall\//, (route) => {
+    const address = new URL(route.request().url());
+    if (address.searchParams.get("map") !== "map-new.bin") return route.fulfill({ status: 409 });
+    named.push(address.pathname);
+    address.searchParams.set("map", old.map);
+    return route.continue({ url: address.href });
+  });
+  await page.route(/\/planet\/covers$/, (route) => route.continue({ postData: route.request().postData()!.replace("map-new.bin", old.map) }));
+  const passed: string[] = [];
+  page.on("framenavigated", () => passed.push(new URL(page.url()).pathname));
+  await page.keyboard.press("ArrowUp");
+  await expect.poll(() => named).toContain("/planet/words/wall/any.fishing");
+  await expect(waits(page)).toHaveText("fishing");
+  await still(page);
+  await expect(waits(page)).toHaveText("fishing");
+  await expect(page).toHaveURL(/\/feel\/fishing$/);
+  // WebKit tells of it twice.
+  expect(new Set(passed)).toEqual(new Set(["/feel/fishing"]));
+});
+
 journey("where nothing can draw a planet the words themselves are the way in", ["feel"], async ({ page }) => {
   await page.addInitScript(() => void Reflect.deleteProperty(window, "WebGL2RenderingContext"));
   await open(page, "/");

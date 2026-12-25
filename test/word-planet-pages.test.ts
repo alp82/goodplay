@@ -50,6 +50,18 @@ test("the page names the file with which the planet begins, and that one stays f
   expect((await request("/planet/words/0123456789abcdef.bin")).status).toBe(404);
 });
 
+test("a wall that belongs to another map isn't given out, and the server says which one is the newest", async () => {
+  const newest = await request("/planet/words/now");
+  expect(newest.headers.get("cache-control")).toBe("no-store");
+  const { file, map } = (await newest.json()) as { file: string; map: string };
+  expect(file).toBe(fileOf(await htmlOf("/")));
+  expect(await wallOf(`make.farming?map=${map}`)).toEqual(await wallOf("make.farming"));
+  const other = await request("/planet/words/wall/make.farming?map=map-0123456789abcdef.bin");
+  expect([other.status, other.headers.get("cache-control")]).toEqual([409, "no-store"]);
+  const covers = await request("/planet/covers", { method: "POST", body: JSON.stringify({ map: "map-0123456789abcdef.bin", tier: 1, who: [0] }), headers: { "Content-Type": "application/json" } });
+  expect(covers.status).toBe(409);
+});
+
 describe("a word", () => {
   test("has a page of its own that search engines know, with the games that stand on it", async () => {
     const page = await headOf("/feel/farming");

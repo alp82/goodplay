@@ -9,7 +9,7 @@ import { Moments } from "../app/word-planet/moments.ts";
 import { Merge } from "../app/word-planet/moons/merge.ts";
 import { FORM } from "../app/word-planet/moons/shape.ts";
 import { Secrets } from "../app/word-planet/secrets.ts";
-import { seeAll } from "../app/word-planet/seen.ts";
+import { isShut, see, seeAll, seenNow, seenOn } from "../app/word-planet/seen.ts";
 import { isSpoiler } from "../app/word-planet/spoilers.ts";
 import { LANDS, ROUND_OF_WORDS, type Word, wordAt, wordCalled } from "../app/word-planet/words.ts";
 import { IN_TOWER, NONE, readWordFile, writeWordFile } from "../core/word-planet/address.ts";
@@ -68,6 +68,17 @@ test("the file for the browser reads as it was written", () => {
   best.set([2], IN_TOWER);
   const file = { places: Uint32Array.from([7, 70_000, 9]), colors: Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8, 9]), counts: Uint16Array.from([240, 1]), best };
   expect(readWordFile(new Uint8Array(writeWordFile(file)).buffer)).toEqual(file);
+});
+
+test("on a map with other numbers only games that are known by their number in the catalog stay seen", () => {
+  onTestFinished(() => seeAll(false));
+  seenOn("one");
+  see(["story.twists"], [3, "game 30"], true);
+  see(["story.sad"], [4], true);
+  seenOn("one");
+  expect(isShut(seenNow(), ["story.sad"], [4])).toBe(false);
+  seenOn("other");
+  expect([isShut(seenNow(), ["story.sad"], [4]), isShut(seenNow(), ["story.twists"], [3]), isShut(seenNow(), ["story.twists"], [5, "game 30"])]).toEqual([true, true, false]);
 });
 
 describe("a wall that doesn't come", () => {

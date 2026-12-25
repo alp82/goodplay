@@ -14,6 +14,7 @@ import { isCovered, pushDown, stopGlide, uncover } from "../planet/glide.ts";
 import { markOpened } from "../wall/opening.ts";
 import type { Told } from "./book.ts";
 import { WHEELS } from "./groups.ts";
+import { type Ground, newestGround } from "./newest.ts";
 import type { Hit } from "./play.ts";
 import { keepSpot, readSpot, type Spot } from "./spot.ts";
 import type { Offer, Opened, WordPlanet } from "./start.ts";
@@ -24,8 +25,8 @@ const bringStart = () => import("./start.ts");
 if (typeof document !== "undefined" && "WebGL2RenderingContext" in window) void bringStart().catch(() => {});
 
 interface Props {
-  /** The file with the games of each word, and the map that their covers come from. */
-  ground: { file: string; map: string };
+  /** The one that the page came with. After a rebuild the stage takes the newest by itself. */
+  ground: Ground;
   /** The place on the planet that the address names, and the words or the group there. */
   path: string;
   at: string[];
@@ -51,6 +52,8 @@ interface Props {
 
 /** Milliseconds that a cover is looked at before the planet moves on around it. */
 const RESTS = 380;
+/** Milliseconds until the server is asked again for a newer planet, if it had none, or if the next one is old as well. */
+const ASKS_AGAIN = 60_000;
 /** Pixels between the planet and the line on its lower edge. */
 const ABOVE_LINE = 10;
 
@@ -75,9 +78,10 @@ function letGo(ghost: HTMLImageElement): void {
 }
 
 /** All words on a planet, alike ones together, each with the games that are about it. It fills the screen behind the line and the list. */
-export function WordStage({ ground: { file, map }, path, at, group, wasLed, words, isStill, line, list, onOpen, onOffer, onLevel, handle, onFail }: Props) {
+export function WordStage({ ground: first, path, at, group, wasLed, words, isStill, line, list, onOpen, onOffer, onLevel, handle, onFail }: Props) {
+  const [ground, takesNewest] = useGround(first);
   // The programs that draw it come first, and would ask for it only then.
-  preload(file, { as: "fetch", crossOrigin: "anonymous" });
+  preload(ground.file, { as: "fetch", crossOrigin: "anonymous" });
   const stage = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const plate = useRef<HTMLDivElement>(null);
@@ -88,6 +92,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
   const [told, setTold] = useState("");
   /** Counts up when a window becomes so narrow or so wide that it needs another planet. */
   const [turned, setTurned] = useState(0);
+  const hadOne = useRef(false);
   const { pathname, search: behind } = useLocation();
   const search = pathname + behind;
   const navigate = useNavigate();
@@ -102,22 +107,16 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
     void navigate(withSide(gamePath(game), side), { viewTransition: true });
   });
   const beginning = useEffectEvent(() => {
-    // Another planet for another width goes on where the one before was.
-    const spot = cameBack || turned > 0 ? readSpot() : null;
-    const isSame = spot?.search === search;
-    const place = spot && (isSame || (at.length === 0 && group === null)) ? spot.place : null;
-    // No word is open at an address that names none.
-    if (place && at.length === 0 && !isStill) {
-      place.z = Math.min(place.z, WHEELS);
-      place.sky.open = [];
-    }
-    return { place, at: isSame ? [] : at, group: isSame ? null : group };
+    // Another planet for another width, or with newer games, goes on where the one before was.
+    const spot = cameBack || hadOne.current ? readSpot() : null;
+    return { ...ground, ...standAt(spot, { search, at, group, staysOpen: isStill || (hadOne.current && spot?.search === search) }) };
   });
   const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
   const hears = useEffectEvent((now: Opened[]) => onOpen(now));
   const offers = useEffectEvent((now: Offer[]) => onOffer(now));
   const hearsLevel = useEffectEvent((level: number) => onLevel(level));
   const fails = useEffectEvent(() => onFail());
+  const changes = useEffectEvent(() => takesNewest());
 
   const comesBack = useEffectEvent(() => cameBack);
   // Before the first picture of this page, so that the cover from the page before finds its place.
@@ -141,13 +140,15 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       onGame: (game: Told, hit: Hit) => own && open(own, game, hit),
       onCursor: (cursor: string) => void (element.style.cursor = cursor),
       onSteer: () => uncover(list.current!), isCovered, onSpread: pushDown,
+      onOther: () => isHere && changes(),
     };
     const goes = () => own && keep(own);
     void bringStart()
-      .then(({ startWords }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, file, map, bottom: measure(), effects: () => import("./effects/effects.ts"), ...beginning() }, page))
+      .then(({ startWords }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, bottom: measure(), effects: () => import("./effects/effects.ts"), ...beginning() }, page))
       .then((started) => {
         if (!isHere) return started.leave();
         own = handle.current = started;
+        hadOne.current = true;
         watch.observe(element);
         setPlanet(started);
         setTimeout(() => ghost.current && letGo(ghost.current), RESTS);
@@ -155,6 +156,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       })
       // Without a planet the list is the page.
       .catch(() => {
+        if (!isHere) return;
         staysOnGround();
         fails();
       });
@@ -167,11 +169,11 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       if (!own) return;
       // Whoever opened a game has said already where they were.
       if (isByFeel(location.pathname) || !readSpot()?.opened) keep(own);
-      hears([]);
+      // What is open isn't taken back, or the address would lead out of the word before the next planet opens it.
       offers([]);
       own.leave();
     };
-  }, [canvas, file, map, line, list, handle]);
+  }, [canvas, line, list, handle]);
 
   const last = useRef(path);
   const goes = useEffectEvent(() => {
@@ -194,7 +196,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
     <div className="planet word-planet" ref={stage} tabIndex={0} role="application" aria-label="All words">
       {/* A painter keeps its canvas for good, so another planet needs another one. */}
-      <canvas key={turned} ref={setCanvas} aria-hidden="true" />
+      <canvas key={`${turned} ${ground.map}`} ref={setCanvas} aria-hidden="true" />
       <img className="planet-ghost" ref={ghost} alt="" onError={({ currentTarget }) => (currentTarget.style.visibility = "hidden")} />
       <div className="word-plate" ref={plate} data-on={shown ? "" : undefined}>
         {shown && <LookedAt game={shown} side={side} />}
@@ -204,6 +206,28 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       <output className="visually-hidden">{told}</output>
     </div>
   );
+}
+
+/** Where a planet begins: where somebody was, or at what the address names. `staysOpen`: a word that is open there stays so, also when the address doesn't name it yet. */
+function standAt(spot: Spot | null, { search, at, group, staysOpen }: { search: string; at: string[]; group: string | null; staysOpen: boolean }) {
+  const isSame = spot?.search === search;
+  const place = spot && (isSame || (at.length === 0 && group === null)) ? spot.place : null;
+  if (place && at.length === 0 && !staysOpen) {
+    place.z = Math.min(place.z, WHEELS);
+    place.sky.open = [];
+  }
+  return { place, at: isSame ? [] : at, group: isSame ? null : group };
+}
+
+/** The planet that the page came with, and later the newest one, for whoever hears that the server has another. */
+function useGround(first: Ground): [Ground, takesNewest: () => void] {
+  const [ground, setGround] = useState(first);
+  const askedAt = useRef(-Infinity);
+  return [ground, () => {
+    if (performance.now() - askedAt.current < ASKS_AGAIN) return;
+    askedAt.current = performance.now();
+    newestGround().then((newest) => newest && newest.map !== ground.map && setGround(newest), () => (askedAt.current = -Infinity));
+  }];
 }
 
 /** The game whose cover one looks at. */

@@ -6,7 +6,7 @@ import type { Database } from "../db/client.ts";
 import { type Clock, systemClock } from "../limiter.ts";
 import { logFailure, logLine } from "../log.ts";
 import type { Found } from "../pictures/index.ts";
-import { COVERS_AT_ONCE, isPlanetFile, writeCovers } from "./address.ts";
+import { COVERS_AT_ONCE, isPlanetFile, readMapFile, writeCovers } from "./address.ts";
 import { type Around, aroundGame } from "./around.ts";
 import { sheetSize, type Tier } from "./grid.ts";
 import { readMap } from "./map.ts";
@@ -65,6 +65,8 @@ export class Sheets {
   #making: Promise<void> | null = null;
   #misses = 0;
   #singles: Singles | null = null;
+  /** Of older maps, whether they number the games as this one does. */
+  #alike: { index: Shown["index"]; maps: Map<string, boolean> } | null = null;
 
   constructor(options: Options) {
     this.#options = { clock: systemClock, log: logLine, ...options };
@@ -102,9 +104,26 @@ export class Sheets {
     return isPlanetFile(name) ? readFile(join(this.#files, name)).catch(() => null) : null;
   }
 
-  /** Single covers in the size of one tier, from wherever they hang, as `readCovers` takes them apart. Null for a map that visitors don't get any more. */
+  /** Whether the numbers on that map mean the same games as on the one that visitors get now. It gets another name with every sheet, and other numbers only when games come or go. */
+  async isNumberedLike(map: string): Promise<boolean> {
+    const { shown } = this;
+    if (!shown) return false;
+    if (map === shown.file) return true;
+    if (this.#alike?.index !== shown.index) this.#alike = { index: shown.index, maps: new Map() };
+    const { maps } = this.#alike;
+    const known = maps.get(map);
+    if (known !== undefined) return known;
+    const file = await this.read(map);
+    if (!file) return false;
+    const { ids } = readMapFile(new Uint8Array(file).buffer).games;
+    const isAlike = ids.length === shown.index.size && ids.every((id, at) => shown.index.get(id) === at);
+    maps.set(map, isAlike);
+    return isAlike;
+  }
+
+  /** Single covers in the size of one tier, from wherever they hang, as `readCovers` takes them apart. Null for a map with other numbers than the one that visitors get now. */
   async covers({ map, tier, who }: { map: string; tier: number; who: number[] }): Promise<Uint8Array | null> {
-    if (!this.#shown || this.#shown.file !== map || (tier !== 1 && tier !== 2)) return null;
+    if ((tier !== 1 && tier !== 2) || !(await this.isNumberedLike(map)) || !this.#shown) return null;
     if (this.#singles?.shown !== this.#shown) this.#singles = new Singles(this.#shown, this.#files);
     return writeCovers(await this.#singles.read(tier, who.slice(0, COVERS_AT_ONCE)));
   }

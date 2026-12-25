@@ -6,6 +6,7 @@ import { type Order, type Told, WordPlanet } from "../core/word-planet/index.ts"
 import { sql } from "./database.server.ts";
 import { planet } from "./planet.server.ts";
 import { GROUP, groupPath, wordPath } from "./word-planet/groups.ts";
+import type { Ground } from "./word-planet/newest.ts";
 import { type Land, landCalled, LANDS, ROUND_OF_WORDS, type Word, wordAt, wordCalled } from "./word-planet/words.ts";
 
 // The development server loads this module again after every change, and two would write the same files.
@@ -66,7 +67,7 @@ export const calledThere = (addresses: string[]): Record<string, string> => Obje
 }));
 
 /** The file that the browser draws it from, and the name of the map whose server hands out its covers. Null as long as there are none, and then the page is a list. */
-export async function readGround(): Promise<{ file: string; map: string } | null> {
+export async function readGround(): Promise<Ground | null> {
   const shown = await wordPlanet.shown();
   return shown && { file: `${WORD_PLANET}/${shown.file}`, map: shown.map };
 }
