@@ -7,6 +7,10 @@ export const saidOn = (cover: Locator, word: string): Locator => cover.locator(`
 export const openSigns = (page: Page): Locator => page.locator(".corners-open");
 export const sign = (page: Page, word: string): Locator => openSigns(page).locator(`[data-say="${word}"]`);
 
+/** This visitor knows what a hand can do on the planet of words. Its hints would lower the cover for a moment, like any that nobody is busy with. */
+export const knowsHands = (page: Page) =>
+  page.addInitScript((did) => localStorage.setItem("goodplay.hands", JSON.stringify({ did, shown: {} })), ["words", "lands", "areas", "wall", "nearer", "further", "keep", "join", "part", "throw"]);
+
 /** The cover with the open signs. */
 export const heldCover = (page: Page): Locator => page.locator(".corners[data-held]");
 /** A planet is one picture and glides on after a hand has let go, which `still(page)` can't know. The signs lie on their cover in every frame, so they tell. */

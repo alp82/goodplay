@@ -1,9 +1,8 @@
-import { coverRests, heldCover, openCorners, openSigns, ownWords, pressSign, saidOn, sign, touchSign } from "../support/corners.ts";
+import { coverRests, heldCover, knowsHands, openCorners, openSigns, ownWords, pressSign, saidOn, sign, touchSign } from "../support/corners.ts";
 import { covers, expect, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
-// They know what a hand can do on the planet of words. Its hints would lower the cover for a moment, like any that nobody is busy with.
-test.beforeEach(({ page }) => page.addInitScript((did) => localStorage.setItem("goodplay.hands", JSON.stringify({ did, shown: {} })), ["words", "lands", "areas", "wall", "nearer", "further", "keep", "join", "part", "throw"]));
+test.beforeEach(({ page }) => knowsHands(page));
 // Who leaves the planet gives the graphics card back at once, and Firefox tells.
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
 

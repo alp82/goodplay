@@ -1,3 +1,4 @@
+import { knowsHands } from "../support/corners.ts";
 import { allWords, comeNearer, farDown, waits } from "../support/planets.ts";
 import { covers, expect, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
 
@@ -262,29 +263,46 @@ test.describe("on the planets", () => {
     await expect(page).toHaveURL(/\/games\?at=1$/);
     await expect(page.locator(".planet-plate > strong")).toHaveText("Ashfall Keep");
   });
+});
 
-  journey("a cover that gives an ending away isn't shown beside another one, until somebody has lifted the veil", ["feel", "game"], async ({ page }) => {
-    const beside = async ({ isVeiled }: { isVeiled: boolean }) => {
-      const { width, height } = page.viewportSize()!;
-      await page.mouse.move(width / 2, height / 2 - 40, { steps: 3 });
-      // Only a cover without its veil has a name. Another press before that would let the veil down again.
-      if (isVeiled) await page.mouse.click(width / 2, height / 2 - 40);
-      await expect(page.locator(".word-plate div > strong")).toBeVisible();
-      await page.mouse.click(width / 2, height / 2 - 40);
-      await expect(page).toHaveURL(/\/game\//);
+test.describe("on the planet of words, where no birds fly", () => {
+  // Without movement a veil is off at once. A computer that draws without a graphics card takes many seconds for the birds.
+  test.use({ planet: true, contextOptions: { reducedMotion: "reduce" } });
+
+  journey("a cover that gives an ending away isn't shown beside another one, unless somebody has lifted the veil", ["feel", "game"], async ({ page }) => {
+    const name = page.locator(".word-plate div > strong");
+    const all = page.getByRole("button", { name: /^(?:Show|Hide) spoilers$/ });
+    const { width, height } = page.viewportSize()!;
+    let up = 40;
+    const beside = async () => {
+      await expect(async () => {
+        if (page.url().includes("/game/")) return;
+        // Between two covers there is a gap. Before the tower a press only comes nearer.
+        if ((await name.count()) === 0) up = up === 40 ? 75 : 40;
+        await page.mouse.click(width / 2, height / 2 - up);
+        await page.waitForURL(/\/game\//, { timeout: 3_000 });
+      }).toPass();
       await still(page);
-      return page.evaluate(() => (history.state as { usr: { from: { beside: { image: string }[] } } }).usr.from.beside.map(({ image }) => image));
+      const there = await page.evaluate(() => (history.state as { usr: { from: { beside: { x: number; y: number }[] } } }).usr.from.beside);
+      // Those right beside it belong to the same word. Further away hang those of others, which hide nothing.
+      return there.filter(({ x, y }) => Math.hypot(x, y) < 1.6).length;
     };
+    await knowsHands(page);
     await open(page, "/feel/twists");
-    await expect(waits(page)).toHaveText("twists");
-    const veiled = await beside({ isVeiled: true });
+    await all.click();
+    await expect(all).toHaveAccessibleName("Hide spoilers");
+    expect(await beside()).toBeGreaterThan(1);
     await arrow(page).click();
     await expect(page).toHaveURL("/feel/twists");
     await still(page);
-    await page.locator(".spoiler-eye").click();
+    await all.click();
+    await expect(all).toHaveAccessibleName("Show spoilers");
+    await page.mouse.move(width / 2, height / 2 - up);
     await still(page);
-    const lifted = await beside({ isVeiled: false });
-    expect(lifted.length).toBeGreaterThan(veiled.length);
-    expect(lifted).toEqual(expect.arrayContaining(veiled));
+    await expect(name, "What is veiled has no name").toHaveCount(0);
+    // This lifts the veil off one of them, and the next press opens its game.
+    await page.mouse.click(width / 2, height / 2 - up);
+    await expect(name).toBeVisible();
+    expect(await beside()).toBe(0);
   });
 });
