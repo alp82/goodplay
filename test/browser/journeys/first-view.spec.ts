@@ -71,9 +71,9 @@ journey("All games opens with the whole planet, and only back leads to where som
   await still(page);
   expect(await height(page, "planet")).toBeCloseTo(near, 2);
 
+  // On a busy computer the planet sets off a while after the press.
   await place(page, "All games").click();
-  await still(page);
-  expect(await height(page, "planet")).toBeCloseTo(whole, 2);
+  await expect.poll(() => height(page, "planet")).toBeCloseTo(whole, 2);
 });
 
 journey("a word that doesn't come leaves the planet alone, and comes later by itself", ["feel"], async ({ page, trouble }) => {

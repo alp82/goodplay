@@ -163,7 +163,8 @@
 }
 .years a[aria-current].years-all {
   text-decoration: underline 2px;
-  text-underline-offset: 6px;
+  /* The row ends below the letters and cuts what hangs lower. */
+  text-underline-offset: 4px;
 }
 @media (hover: hover) and (pointer: fine) {
   .years a:hover {
