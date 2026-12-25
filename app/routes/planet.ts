@@ -11,6 +11,8 @@ export async function loader({ params, url }: Route.LoaderArgs) {
   if (name === "games") return answer(await cardsOf(sql, planet.gamesOn(Number(number))));
   // The piece around one game, for that game's page.
   if (name === "around") return answer(planet.around(Number(number), url.searchParams.has("phone")));
+  // The covers beside it, behind the head of its page.
+  if (name === "beside") return answer(planet.beside(Number(number)));
   return number === undefined ? fileOf(name) : gone();
 }
 

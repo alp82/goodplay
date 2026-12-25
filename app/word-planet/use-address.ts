@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { useLocation, useNavigate, useNavigation } from "react-router";
 import { withSide } from "../../core/catalog/query.ts";
+import { useIsAsleep } from "../back/pages";
 import { useSide } from "../components/side";
 import { HOME } from "../feel/path.ts";
 import { wordPath } from "./groups.ts";
@@ -24,6 +25,7 @@ export function useAddress(path: string, { follows, among }: { follows: boolean;
   const navigation = useNavigation();
   const { state } = useLocation() as { state: Partial<typeof LED> | null };
   const side = useSide();
+  const isAsleep = useIsAsleep();
   const [led] = useState(() => new Led());
   /** What is open now, once the planet has said it. */
   const [open, follow] = useState<string[] | null>(null);
@@ -41,10 +43,10 @@ export function useAddress(path: string, { follows, among }: { follows: boolean;
     void navigate(withSide(among ? `${to}?${among}` : to, side), { replace: !isFirst, preventScrollReset: true, state: isFirst ? LED : state });
   });
   useEffect(() => {
-    if (!open) return;
+    if (!open || isAsleep) return;
     const timer = setTimeout(() => says(open), STAYS);
     return () => clearTimeout(timer);
-  }, [open]);
+  }, [open, isAsleep]);
   /** Whether it was the planet that led to this address. It is asked once for each. */
   const wasLed = useCallback((to: string): boolean => led.shows(to), [led]);
   // The planet has asked by then, because what stands inside the page comes first.

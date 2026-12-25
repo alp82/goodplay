@@ -30,7 +30,7 @@ const NEAR = 60;
 export const isCalm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Painted at once from where it already hangs. Otherwise loaded. */
-function pictureOf(from: HTMLImageElement, wide: number): HTMLElement {
+export function pictureOf(from: HTMLImageElement, wide: number): HTMLElement {
   if (!from.complete || from.naturalWidth === 0) return Object.assign(document.createElement("img"), { decoding: "sync", alt: "", src: from.currentSrc || from.src });
   const w = Math.min(from.naturalWidth, Math.ceil(wide * devicePixelRatio));
   const canvas = Object.assign(document.createElement("canvas"), { width: w, height: Math.round((w * 4) / 3) });

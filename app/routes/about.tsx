@@ -1,9 +1,8 @@
-import { Link } from "react-router";
-import { gamePath } from "../../core/catalog/names.ts";
 import { readCatalogQuery } from "../../core/catalog/query.ts";
 import { findGames, type GameCard } from "../../core/catalog/search.ts";
 import { RULES } from "../../core/scoring/score.ts";
 import { SOURCES } from "../../core/sources.ts";
+import { GameLink } from "../back/game-link";
 import { Cover } from "../components/cover";
 import { Name } from "../components/name";
 import { PageHead } from "../components/page-head";
@@ -143,7 +142,7 @@ function Example({ game, points }: { game: GameCard | null; points: string }) {
     );
   }
   return (
-    <Link to={gamePath(game)} className="example">
+    <GameLink game={game} list="examples" className="example">
       <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 45vw, 300px" />
       <span>
         <strong>{points}</strong>
@@ -152,6 +151,6 @@ function Example({ game, points }: { game: GameCard | null; points: string }) {
         </span>
         <Score game={game} />
       </span>
-    </Link>
+    </GameLink>
   );
 }

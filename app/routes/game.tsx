@@ -9,6 +9,7 @@ import { GAME_TYPE } from "../../core/igdb/terms.ts";
 import { missingScoreText, wholeScore } from "../../core/scoring/words.ts";
 import { entryOf, SOURCES } from "../../core/sources.ts";
 import { RECENT_DAYS } from "../../core/steam/extras.ts";
+import { WayBack, WayRound } from "../back/way";
 import { Cover, coverArt } from "../components/cover";
 import { Awards } from "../components/awards";
 import { Critics } from "../components/critics";
@@ -96,6 +97,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
           <div className="game-side">
             <div className="game-cover" style={coverArt(game.coverImageId)}>
               <Cover imageId={game.coverImageId} name={game.name} sizes={game.scene ? "(max-width: 760px) 36vw, 400px" : "(max-width: 760px) 66vw, 540px"} first />
+              <WayBack game={game} region={region} />
             </div>
             <OwnTake game={game} own={own} />
           </div>
@@ -129,14 +131,14 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
               </div>
               <Verdict game={game} />
               <HowToPlay ways={ways} offered={offered} forReader={reader} />
-              {region && <Piece game={game} region={region.name} on="phone" />}
+              {region && <Piece game={game} region={region} on="phone" />}
               <Awards awards={awards} />
               <Sources sources={sources} scored={game.scoreState === "complete"} />
               <Critics critics={critics} />
             </section>
           </div>
         </header>
-        {region && <Piece game={game} region={region.name} on="desk" />}
+        {region && <Piece game={game} region={region} on="desk" />}
 
         <div className="game-about">
           {game.summary && (
@@ -191,6 +193,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
           <Elsewhere igdbUrl={game.igdbUrl} websites={websites} stores={stores} wikidataLinks={wikidataLinks} />
         </div>
       </article>
+      <WayRound game={game} region={region} />
     </main>
   );
 }

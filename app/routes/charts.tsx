@@ -79,7 +79,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
     )} />
   );
   return (
-    <main id="content" className="charts">
+    <main id="content" data-place="Top games" className="charts">
       <PageHead title={title} description={`${title}, each with one score from critics and players.`} path={first ? plainPath(query) : null} />
       <CanFly />
       <Hung root={root} hungFor={hungFor} isBack={isBack}>

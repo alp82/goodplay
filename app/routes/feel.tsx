@@ -180,7 +180,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   const open = useCallback((words: Opened[]) => follow(words.map(({ slug }) => slug).toSorted()), [follow]);
   const title = titleOf(loaderData, says);
   return (
-    <main id="content" className={ground ? "feel on-planet" : "feel"}>
+    <main id="content" className={ground ? "feel on-planet" : "feel"} data-place={shows === "start" ? "By feel" : (loaderData.group?.name ?? title)}>
       <Head of={loaderData} says={says} />
       <CanFly />
       {ground && isSearch && <Found data={loaderData} line={line} />}

@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { data, Link, redirect } from "react-router";
-import { gamePath } from "../../core/catalog/names.ts";
-import { readSide, withSide } from "../../core/catalog/query.ts";
+import { readSide } from "../../core/catalog/query.ts";
+import { GameLink } from "../back/game-link";
 import { Cover } from "../components/cover";
 import { isTouched, watchTouch } from "../components/feel/flow";
 import { PlayCard } from "../components/feel/play-card";
@@ -17,7 +17,6 @@ import { useIsHere } from "../taste/store.ts";
 import { withItsNumber } from "../wall/caption.ts";
 import type { CoverSize } from "../wall/cover-size.ts";
 import { longestPiece } from "../wall/letters.ts";
-import { isLastOpened, markOpened } from "../wall/opening.ts";
 import type { Route } from "./+types/which-game";
 import "../which-game.css";
 
@@ -71,9 +70,8 @@ function Round({ round, riddle: { cards, games, answer } }: { round: RoundName; 
   const missed = games.find(({ id }) => id === now?.wrong.at(-1));
   /** Once it is found, the other cards turn over by themselves. */
   const order = isFound ? [...up, ...cards.map((_, place) => place).filter((place) => !up.includes(place))] : up;
-  const open = () => markOpened(right.current!, LIST, answer);
   return (
-    <main id="content" className="guess" data-found={isFound ? (isNews ? "now" : "before") : undefined} data-still={before !== null || undefined}>
+    <main id="content" data-place="Which game is it?" className="guess" data-found={isFound ? (isNews ? "now" : "before") : undefined} data-still={before !== null || undefined}>
       <h1 aria-live="polite">{isFound ? <Name>{game.name}</Name> : "Which game is it?"}</h1>
       <output className="visually-hidden">
         {!isFound && missed && `Not ${missed.name}. `}
@@ -102,9 +100,9 @@ function Round({ round, riddle: { cards, games, answer } }: { round: RoundName; 
               Next game
               <Icon name="next" />
             </Link>
-            <Link to={withSide(gamePath(game), side)} className="button quiet" viewTransition onClick={open} data-stop="">
+            <GameLink game={game} list={LIST} hangs={() => right.current} className="button quiet" data-stop="">
               See this game
-            </Link>
+            </GameLink>
           </>
         ) : (
           up.length < cards.length && (
@@ -121,9 +119,9 @@ function Round({ round, riddle: { cards, games, answer } }: { round: RoundName; 
           return (
             <li key={one.id} style={{ "--index": index } as CSSProperties} data-wrong={wrong.includes(one.id) || undefined} data-right={isRight || undefined} data-still={before?.wrong.includes(one.id) || undefined}>
               {isRight ? (
-                <Link ref={right} to={withSide(gamePath(one), side)} viewTransition data-opened={isLastOpened(LIST, one.id) || undefined} onClick={open} data-stop="">
+                <GameLink ref={right} game={one} list={LIST} data-stop="">
                   <Choice game={one} />
-                </Link>
+                </GameLink>
               ) : (
                 <button type="button" onClick={() => choose(one.id)} aria-disabled={isFound || wrong.includes(one.id) || undefined} data-stop="">
                   <Choice game={one} />

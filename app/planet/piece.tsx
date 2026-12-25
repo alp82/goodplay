@@ -1,12 +1,12 @@
 import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { GameCard } from "../../core/catalog/search.ts";
-import { withSide } from "../../core/catalog/query.ts";
 import { planetFile } from "../../core/planet/address.ts";
 import type { Around } from "../../core/planet/sheets.ts";
 import { SmallCover } from "../components/cover";
-import { useSide } from "../components/side";
-import { markOpened } from "../wall/opening.ts";
+import { HOME, isWhole } from "../back/from.ts";
+import { useWayBack } from "../back/way";
+import { fliesFrom } from "../wall/opening.ts";
 import { bring } from "./bring.ts";
 import { CanFly } from "./can-fly";
 import { Sign } from "./sign";
@@ -16,22 +16,33 @@ import "../planet-piece.css";
 const SOON = "250px";
 
 /** The part of the planet where this game hangs, and the way there. On a phone it stands right below the score, so a page has it twice and shows one. */
-export function Piece({ game, region, on }: { game: Pick<GameCard, "id" | "coverImageId">; region: string | null; on: "desk" | "phone" }) {
+export function Piece({ game, region, on }: { game: Pick<GameCard, "id" | "coverImageId">; region: { name: string | null }; on: "desk" | "phone" }) {
   const piece = useRef<HTMLAnchorElement>(null);
   const own = useRef<HTMLSpanElement>(null);
-  const side = useSide();
+  const { from, goes, away } = useWayBack(game, region);
   const around = useAround(piece, `/planet/around/${game.id}${on === "phone" ? "?phone" : ""}`);
   return (
     <>
       {on === "phone" && <CanFly />}
-      <Link ref={piece} className="piece" data-on={on} to={withSide(`/games?at=${game.id}`, side)} viewTransition onClick={() => markOpened(own.current!, "planet", game.id)}>
+      <Link
+        ref={piece}
+        className="piece"
+        data-on={on}
+        to={away}
+        state={HOME}
+        onClick={(event) => {
+          fliesFrom(own.current);
+          // Whoever has come from there finds it as they left it.
+          if (isWhole(from)) goes(event);
+        }}
+      >
         <span className="piece-window" aria-hidden="true">
           {around && <Ball around={around} />}
           <span ref={own} className="piece-own">
             {game.coverImageId && <SmallCover className="cover" imageId={game.coverImageId} loading="lazy" />}
           </span>
         </span>
-        <strong>{region ?? "All games"}</strong>
+        <strong>{region.name ?? "All games"}</strong>
         <span className="piece-sign">
           <Sign name="planet" />
         </span>
@@ -95,9 +106,11 @@ function useAround(piece: RefObject<HTMLElement | null>, address: string): Aroun
       // Without its neighbours the cover and the name still show the way.
       show().catch(() => {});
     }, { rootMargin: SOON });
-    if (piece.current) near.observe(piece.current);
+    // Out of sight it doesn't sway.
+    const sight = new IntersectionObserver(([entry]) => entry?.target.toggleAttribute("data-seen", entry.isIntersecting));
+    for (const eye of [near, sight]) if (piece.current) eye.observe(piece.current);
     return () => {
-      near.disconnect();
+      for (const eye of [near, sight]) eye.disconnect();
       gone.abort();
     };
   }, [piece, address]);

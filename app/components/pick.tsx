@@ -1,11 +1,10 @@
-import { type CSSProperties, type MouseEvent as Click, type PointerEvent as Point, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent as Click, type PointerEvent as Point, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Link } from "react-router";
-import { gamePath } from "../../core/catalog/names.ts";
-import { type Side, withSide } from "../../core/catalog/query.ts";
+import type { Side } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
+import { GameLink } from "../back/game-link";
+import { useIsAsleep } from "../back/pages";
 import { newDeck, PASSING, refill, WAITING } from "../wall/deck.ts";
-import { markOpened } from "../wall/opening.ts";
 import { Cover, coverArt, hasArrived } from "./cover";
 import { Icon } from "./icons";
 import { Name } from "./name";
@@ -56,6 +55,12 @@ export function PickOne({ games }: { games: GameCard[] }) {
   const next = (way: "left" | "right" = "left") =>
     setDeal((now) => now && { ...now, deck: refill(now.deck, now.at + 1, games), at: now.at + 1, right: way === "right" ? [...now.right, now.at] : now.right });
   const hold = useHold(top, tilt, next);
+
+  // The game's page lies above the wall now, and a dialog would lie above that.
+  const isAsleep = useIsAsleep();
+  useLayoutEffect(() => {
+    if (isAsleep) dialog.current?.close();
+  }, [isAsleep]);
 
   // The button that stopped the cards is gone, so the keyboard goes on at the link in its place.
   useEffect(() => {
@@ -172,9 +177,9 @@ export function PickOne({ games }: { games: GameCard[] }) {
             </div>
             <div className="pick-actions">
               {stays ? (
-                <Link ref={see} to={withSide(gamePath(pick), side)} viewTransition className="button" onClick={() => markOpened(top()!, "wall", pick.id)}>
+                <GameLink ref={see} game={pick} list="wall" hangs={() => document.querySelector<HTMLElement>(`.page:not([data-lies]) .wall [data-game="${pick.id}"] .tile`)} flies={top} className="button">
                   See this game
-                </Link>
+                </GameLink>
               ) : (
                 <button ref={stop} type="button" className="button" onClick={stay}>
                   Stop

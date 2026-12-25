@@ -1,4 +1,5 @@
 import { useRouteLoaderData } from "react-router";
+import { useIsAsleep } from "../back/pages";
 import type { loader } from "../root.tsx";
 
 interface PageHeadProps {
@@ -11,7 +12,9 @@ interface PageHeadProps {
 /** What a page is called, in a tab, in a search engine and where somebody shares its link. The picture for that is in the root. */
 export function PageHead({ title, description, path }: PageHeadProps) {
   const home = useRouteLoaderData<typeof loader>("root")?.home;
+  const isAsleep = useIsAsleep();
   const address = path !== null && home ? new URL(path, home).href : null;
+  if (isAsleep) return null;
   return (
     <>
       <title>{title.startsWith("GoodPlay") ? title : `${title} - GoodPlay`}</title>

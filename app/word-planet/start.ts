@@ -1,7 +1,9 @@
 import { OTHER_MAP } from "../../core/planet/address.ts";
 import { readWordFile, WORD_PLANET } from "../../core/word-planet/address.ts";
 import { bring, Refused } from "../planet/bring.ts";
+import { type Beside, besideOf } from "../back/from.ts";
 import type { WallGame } from "../routes/planet-words.ts";
+import { handOn } from "../planet/steer.ts";
 import { Book, type Told } from "./book.ts";
 import { type Effects, playLater } from "./effects/later.ts";
 import { Hints } from "./hints.ts";
@@ -70,6 +72,8 @@ export interface Page extends Omit<Heard, "onGame" | "onOpen" | "onOffer"> {
 }
 export interface WordPlanet {
   readonly place: Place;
+  /** What stands before somebody: the words that are open, or a group, or all of it. */
+  readonly called: string;
   moments: Moments;
   /** Opens the tower of a word, or the wall of what several have in common. */
   show(addresses: string[]): void;
@@ -88,6 +92,10 @@ export interface WordPlanet {
   /** These words stand in the sentence, so they shine. */
   light(addresses: string[]): void;
   resize(bottom: number): void;
+  /** Below another page it draws nothing. */
+  sleep(isAsleep: boolean): void;
+  /** What hangs around a cover, without what a veil hides. */
+  beside(hit: Hit): Beside[];
   /** Whether a window of that width would need another one, because a phone has its own. */
   fits(wide: number): boolean;
   leave(): void;
@@ -141,6 +149,11 @@ class Pictures {
   #last = performance.now();
   constructor(draw: (now: number, since: number) => void) {
     this.#draw = draw;
+    this.goOn();
+  }
+  goOn(): void {
+    this.stop();
+    this.#last = performance.now();
     this.#frame = requestAnimationFrame(this.#step);
   }
   readonly #step = (now: number): void => {
@@ -239,6 +252,9 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     get place() {
       return scene.place;
     },
+    get called() {
+      return scene.called;
+    },
     show(addresses) {
       const words = wordsAt(addresses);
       if (words.length > 0) scene.show(words);
@@ -256,6 +272,12 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     resize(room) {
       [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];
     },
+    sleep(isAsleep) {
+      play.pointer = null;
+      if (isAsleep) pictures.stop();
+      else pictures.goOn();
+    },
+    beside: (hit) => besideOf(hit, drawn.hits.filter(({ game, secret }) => game !== hit.game && !secrets.isShut(secret ?? 0, game)).map((one) => ({ ...one, image: book.games.images[one.game] }))),
     fits: (wide) => play.isPhone === wide < PHONE,
     leave() {
       pictures.stop();
@@ -305,7 +327,7 @@ function hear(element: HTMLElement, { play, scene }: { play: Play; scene: Scene 
   const fingers = new Map<number, { from: Point; at: Point; hasMoved: boolean }>();
   /** How far two fingers are apart, or null while there is only one. */
   let pair: number | null = null;
-  const place = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => ({ x: clientX, y: clientY });
+  const place = (event: MouseEvent): Point => handOn(element, event);
   const apart = () => {
     const [a, b] = [...fingers.values()].map(({ at }) => at) as [Point, Point];
     return { far: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), around: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };

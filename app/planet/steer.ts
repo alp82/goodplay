@@ -2,10 +2,11 @@ import type { View } from "./camera.ts";
 import type { Globe } from "./globe.ts";
 import { clamp, closeUp, type Hand, NEAREST, type Room, STEEPEST, tilted, wholeFrom, wishedFor } from "./motion.ts";
 
-/** Where on a stage a pointer is. */
+/** Where on a stage a pointer is, also while the stage is larger on its way back from a game's page. */
 export function handOn(stage: HTMLElement, { clientX, clientY }: MouseEvent): Hand {
-  const { left, top } = stage.getBoundingClientRect();
-  return { x: clientX - left, y: clientY - top };
+  const { left, top, width } = stage.getBoundingClientRect();
+  const by = stage.clientWidth / width || 1;
+  return { x: (clientX - left) * by, y: (clientY - top) * by };
 }
 
 /** What the arrow keys that are held push in so many milliseconds, in pixels. A small planet would spin with what a large one needs. */

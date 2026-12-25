@@ -47,6 +47,19 @@ A game's page stands in front of its own wide picture. [`core/igdb/scene.ts`](..
 - **Without a picture** the page has the glow of its cover and a larger cover. That is a page of its own and not a hole where something is missing.
 - **There are widths of 1280, 1920 and 3840 pixels**, as IGDB makes them. `sources` offers only those that the picture really has.
 
+## The way back from a game
+
+The game's own cover leads back to where somebody found it. Above it stand a small arrow and the name of that place, in the words that the place uses itself: an open word, "Top games", what was searched for, another game. [`way.tsx`](../app/back/way.tsx) puts it on the page.
+
+- **At rest there is almost nothing.** Of the covers that hang beside this one there, only dark slivers are seen next to it. Under a hand, or with the keyboard on the cover, they light up behind the words, from the cover outwards and after a short pause ([`row.tsx`](../app/back/row.tsx)). Nothing moves or makes room for them. A row that was always bright was too noisy, and so was a cut-out with an edge.
+- **Words stay as readable as without it.** Where they stand the row is as dark as the page's own picture is there, measured with white covers: 5.2 to 1 or better ([`veil.ts`](../app/back/veil.ts)).
+- **The page before waits below the game's page, asleep** ([`pages.tsx`](../app/back/pages.tsx)). So the way back is there at once, at the same spot, without asking the server. Asleep it draws nothing and hears no key. Only one page waits, and none on a device with up to 2 GB of memory.
+- **The way there and back is one zoom around the cover** ([`flight.ts`](../app/back/flight.ts)). Everything around it comes along, so one sees where one goes. A press on the way counts, and turns it round where it is.
+- **Where somebody came from is kept in the history of their tab** and nowhere else. So the name is right after a reload, and no server hears of it. Whoever opens a game from outside or in a new tab came from nowhere: they get the planet's sign and the region where the game hangs, and a game without a place says "All games".
+- **What a veil hides is never beside another game.**
+- **Escape goes back, too**, after it has closed what is open. Whoever has scrolled past the cover gets the same way as a round arrow in the lower corner.
+- **A finger is never above anything**, so on a phone the row stays dark, and the arrow says it all.
+
 ## How to play it
 
 Below the score stands a row of signs, each with a word: with whom one plays, in which language, and from what age ([`how-to-play.tsx`](../app/components/how-to-play.tsx)). It answers "can we play this tonight?" before anybody reads the rest.
@@ -97,7 +110,7 @@ Three places and the person ([`root.tsx`](../app/root.tsx)): "By feel", "All gam
 - **Everybody sets off from where they are.** So a wish can change while the covers still fly to the last one, and no hand has to wait for them.
 - **Top games and the planet have the same answer**, from one question to the server. The number in the line has the games without a place too. When nothing else was found, they stand in front of the planet, up to five. When somebody typed the name of one of them, and others were found that do have a place, it stands beside the planet with its cover: most games have no place, and whoever types a name wants that game ([`unplaced.tsx`](../app/components/unplaced.tsx)).
 - **Only one game in seventeen has a fingerprint, and all others are in Top games.** The server still sends the first page of the list with the planet. Search engines, screen readers and browsers without WebGL get nothing else.
-- **The way back to it is a piece of the planet on the game's page** ([`piece.tsx`](../app/planet/piece.tsx)): the game among its neighbours, with the name of its region. On a phone it stands right below the score. A press flies from the cover to its place. The piece is drawn with styles alone, so the page doesn't bring the planet along. A game without a place has none.
+- **A piece of the planet stands on the game's page** ([`piece.tsx`](../app/planet/piece.tsx)): the game among its neighbours, with the name of its region. On a phone it stands right below the score. A press flies from its cover to its place, and whoever came from there finds the planet as they left it. The [arrow above the cover](#the-way-back-from-a-game) names the same region then. The piece is drawn with styles alone, so the page doesn't bring the planet along. A game without a place has none.
 - **Going back leads to the same spot**, and the cover flies back to where it hung.
 - **It opens in plain colors** after half a megabyte, and the covers come by what is in sight. Nobody waits for all of them.
 - **The two holes at its poles are where new games go.** Hands don't turn it that far, and a flight does.
@@ -384,12 +397,11 @@ Nothing on the wall moves when a cover arrives, because its place is known befor
 
 ## Browsers
 
-Checked in Chrome 140 and 161, Firefox 141 and 162, and the engine of Safari 26.0 and 27.2, on 23 December 2026. Five things to know before changing something:
+Checked in Chrome 140 and 161, Firefox 141 and 162, and the engine of Safari 26.0 and 27.2, on 23 December 2026. Four things to know before changing something:
 
 - **The menus of the filters and the panels of the line are placed by script**, not with CSS anchor positioning. With it Safari 26.0 starts the opening animation anew without end, and the menu stays invisible. Safari 27 no longer does.
 - **Safari doesn't focus a button that is clicked**, and then frames whatever a script focuses next. `focusOn` in `pick.tsx` says whether the keyboard was used.
 - **Safari on a phone gives a tap to the nearest button** that is there when the finger leaves. So buttons that a tap brings up, like the menu of a word on `/feel`, have to wait for its `click`. With `pointerup` the first tap pressed one of them.
-- **Firefox before version 144 can't fly covers.** It shows the finished page at once.
 - **In Firefox a click on a link made with Enter looks like one made with the mouse.** `SideSwitch` listens to what was pressed instead, because covers move only for a mouse or a finger.
 
 ## Motion
@@ -398,13 +410,14 @@ Something moves when it answers a person or when the score lands. Only position,
 
 | Moment | What happens | Time |
 |---|---|---|
-| Opening a game, and going back | Its cover flies to its place on the other page | 420 ms |
+| Opening a game, and going back | Its cover flies to its place on the other page, and everything around it comes along | 460 ms |
+| A hand on the cover of a game's page | The covers that hang beside it light up, from the cover outwards | after 0.12 s, within 0.4 s |
 | A game's page appears | Critics and players climb their halves of the ring, then the number lands with a burst, larger for a better score | 0.9 s, and the sparks fade for another 0.6 s |
 | The end of a page comes up | Its picture rises a little slower than the page. A browser that can't tie this to scrolling shows it in its place | As fast as somebody scrolls |
 | The pointer is on the end of a page | The seam between blue and amber follows it, and goes back to the middle afterwards. With a finger, or with "reduce motion", it stays there | 0.7 s |
 | "All games" opens | The covers come together to a planet | 1.8 s |
 | Flying over the planet | It turns to the place, a little higher on the way when that is far | 0.6 to 1.7 s |
-| The way from a game to its place | Its cover flies to the middle, and then the planet opens around it | 420 ms, a rest of 0.4 s, then the flight |
+| The way from a game to its place | Its cover flies to the middle, and then the planet opens around it | 460 ms, a rest of 0.4 s, then the flight |
 | A filter changes on the planet of words | Covers that have no place any more shrink in a wave from the left, and those that are left grow in their places | 0.35 s, and 0.45 s |
 | Another word, year or order in Top games | Covers that stay travel to their new places, those that leave go first, and new ones come into the gaps | about 0.5 s |
 | A group of words opens | The groups of its area travel to the left, and its words come up beside them | 0.3 s |
@@ -442,7 +455,7 @@ Something moves when it answers a person or when the score lands. Only position,
 
 - A score lands once per visit. On a small screen it waits until someone can see it.
 - Changes made with the keyboard don't move.
-- Between two pages the header stays, and the old page is gone before the new one comes. Two texts are never readable on top of each other.
+- Between two pages the header stays. Without a flight the new page is there at once.
 - A page that opens without a reload says its title to a screen reader, see `app/components/arrival.tsx`.
 - With "reduce motion" switched on, both planets stand still and are at once where somebody wants to be, one page fades into the next, cards don't fly or turn, and the pixels stay still or away.
 

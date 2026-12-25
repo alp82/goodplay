@@ -1,0 +1,281 @@
+import { allWords, comeNearer, farDown, waits } from "../support/planets.ts";
+import { covers, expect, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
+
+// A game's page leads back to where somebody opened it: by its cover, by the arrow above that, by the round one further down, and with Escape.
+
+// Who leaves a planet gives the graphics card back at once, and Firefox tells. The others are about covers there, see words.spec.ts.
+test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
+
+const here = (page: Page) => page.locator(".page:not([data-lies])");
+const arrow = (page: Page) => here(page).locator(".way-back");
+const round = (page: Page) => here(page).locator(".way-round");
+const row = (page: Page) => here(page).locator(".row-lit img");
+/** How much of the first cover beside it is seen. */
+const light = (page: Page) => row(page).first().evaluate((one) => Number(getComputedStyle(one).opacity));
+
+/** Opens the page of a game from a wall, and says which it was. */
+async function openFrom(page: Page, cover: Locator): Promise<string> {
+  const id = (await cover.getAttribute("data-game"))!;
+  await cover.locator("a").first().click();
+  await expect(page).toHaveURL(/\/game\//);
+  await expect(arrow(page)).toBeVisible();
+  await still(page);
+  return id;
+}
+
+for (const { path, name, through } of [
+  { path: "/top-games", name: "Top games", through: "charts" },
+  { path: "/games?q=skerry", name: "skerry", through: "games" },
+]) {
+  journey(`from "${name}" a game's page says so, and its cover leads back to the very same spot`, [through, "game"], async ({ page }) => {
+    await open(page, path);
+    const cover = here(page).locator("[data-game]:has(a[href^='/game/'])").nth(3);
+    await cover.scrollIntoViewIfNeeded();
+    const wall = await cover.elementHandle();
+    const before = await farDown(page);
+    const id = await openFrom(page, cover);
+    await expect(arrow(page)).toHaveAccessibleName(`Back to ${name}`);
+    await arrow(page).click();
+    await expect(page).toHaveURL(path);
+    await still(page);
+    expect(await farDown(page)).toBe(before);
+    expect(await wall!.evaluate((one) => one.isConnected), "It is the page that waited there").toBe(true);
+    await expect(here(page).locator("[data-opened]")).toHaveCount(1);
+    expect(await wall!.getAttribute("data-game")).toBe(id);
+    await expect(page.locator(".page")).toHaveCount(1);
+    await expect(page.locator(".flying")).toHaveCount(0);
+  });
+}
+
+journey("the name stays the same after a reload, and still leads back there", ["charts", "game"], async ({ page }) => {
+  await open(page, "/top-games");
+  await openFrom(page, here(page).locator("[data-game]:has(a[href^='/game/'])").nth(2));
+  await page.reload();
+  await still(page);
+  await expect(arrow(page)).toHaveAccessibleName("Back to Top games");
+  await arrow(page).click();
+  await expect(page).toHaveURL("/top-games");
+  await still(page);
+  await page.goForward();
+  await expect(arrow(page)).toHaveAccessibleName("Back to Top games");
+});
+
+journey("in a new tab a game shows its place among all others, and doesn't say that somebody came from anywhere", ["game", "games"], async ({ page }) => {
+  await open(page, "/game/1-ashfall-keep");
+  await expect(arrow(page)).toHaveAccessibleName("To All games");
+  await arrow(page).click();
+  await expect(page).toHaveURL("/games");
+  await shows(page, "All games");
+});
+
+journey("a similar game leads back to the game before it, and that one to where it was found", ["charts", "game"], async ({ page }) => {
+  await open(page, "/top-games");
+  await openFrom(page, here(page).locator("[data-game]:has(a[href^='/game/'])").first());
+  const first = (await here(page).locator("h1").textContent())!;
+  await openFrom(page, here(page).locator(".wall .brick:not([inert])").nth(1));
+  await expect(arrow(page)).toHaveAccessibleName(`Back to ${first}`);
+  await arrow(page).click();
+  await expect(here(page).locator("h1")).toHaveText(first);
+  await still(page);
+  expect(await farDown(page), "At the wall with the similar games").toBeGreaterThan(300);
+  await expect(round(page)).toBeVisible();
+  await expect(arrow(page)).toHaveAccessibleName("Back to Top games");
+  await round(page).click();
+  await expect(page).toHaveURL("/top-games");
+});
+
+journey("whoever has scrolled down goes back with the round arrow, and at the top it isn't there", ["charts", "game"], async ({ page }) => {
+  await open(page, "/top-games");
+  await openFrom(page, here(page).locator("[data-game]:has(a[href^='/game/'])").first());
+  await expect(round(page)).toBeHidden();
+  await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+  await expect(round(page)).toHaveAccessibleName("Back to Top games");
+  await round(page).click();
+  await expect(page).toHaveURL("/top-games");
+  await still(page);
+  await expect(round(page)).toHaveCount(0);
+});
+
+journey("Escape leads back, and closes first what is open", ["charts", "game"], async ({ page }) => {
+  await open(page, "/top-games");
+  await openFrom(page, here(page).locator("[data-game]:has(a[href^='/game/'])").first());
+  const search = page.getByRole("searchbox", { name: "Search for a game" });
+  await search.focus();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/game\//);
+  await search.blur();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL("/top-games");
+});
+
+journey("under a hand the covers beside it light up after a short pause, and nothing moves for it", ["charts", "game"], async ({ page }) => {
+  await open(page, "/top-games");
+  await openFrom(page, here(page).locator("[data-game]:has(a[href^='/game/'])").nth(3));
+  await expect(row(page).first()).toBeAttached();
+  await still(page);
+  expect(await light(page)).toBe(0);
+  const cover = here(page).locator(".game-cover .cover");
+  const [title, before] = [await here(page).locator("h1").boundingBox(), await cover.boundingBox()];
+  await arrow(page).hover();
+  await expect.poll(() => light(page)).toBe(1);
+  expect([await here(page).locator("h1").boundingBox(), await cover.boundingBox()]).toEqual([title, before]);
+  await page.mouse.move(5, 5);
+  await expect.poll(() => light(page)).toBe(0);
+  // The keyboard gets the same light.
+  await arrow(page).focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(arrow(page)).toBeFocused();
+  await expect.poll(() => light(page)).toBe(1);
+});
+
+journey("a press while something flies counts: back at once, and on again", ["charts", "game"], async ({ page }) => {
+  await open(page, "/top-games");
+  const link = here(page).locator("[data-game] a[href^='/game/']").nth(2);
+  const address = (await link.getAttribute("href"))!;
+  await link.click();
+  // The page is there as soon as the server has answered, and the flight has only begun.
+  await arrow(page).dispatchEvent("click");
+  await expect(page).toHaveURL("/top-games");
+  await here(page).locator(`[data-game] a[href="${address}"]`).first().dispatchEvent("click");
+  await expect(page).toHaveURL(address);
+  await still(page);
+  await expect(page.locator(".flying")).toHaveCount(0);
+  await expect(page.locator(".page")).toHaveCount(2);
+  await expect(here(page).locator(".game-cover .cover")).toBeVisible();
+});
+
+journey("two presses at once go back once", ["about", "charts", "game"], async ({ page }) => {
+  await open(page, "/about");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Top games" }).click();
+  await still(page);
+  await openFrom(page, here(page).locator("[data-game]:has(a[href^='/game/'])").first());
+  await arrow(page).evaluate((one: HTMLElement) => {
+    one.click();
+    one.click();
+  });
+  await expect(page).toHaveURL("/top-games");
+  await still(page);
+  await expect(page).toHaveURL("/top-games");
+});
+
+journey("the wall below a game can be scrolled as soon as it is back, and nothing jumps when the server has answered", ["games", "game"], async ({ page }) => {
+  await open(page, "/games");
+  await openFrom(page, covers(page).nth(6));
+  let letGo = () => {};
+  const held = new Promise<void>((resolve) => (letGo = resolve));
+  await page.route(/\/games\.data/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await arrow(page).click();
+  await expect(covers(here(page) as unknown as Page).first()).toBeVisible();
+  await page.evaluate(() => scrollTo({ top: 400, behavior: "instant" }));
+  await expect.poll(() => farDown(page)).toBe(400);
+  letGo();
+  await still(page);
+  expect(await farDown(page)).toBe(400);
+});
+
+test.describe("without its pictures", () => {
+  journey("a page whose neighbours don't arrive is simply the page with its arrow", ["charts", "game"], async ({ page, trouble }) => {
+    trouble.expect(/pictures/, /404/);
+    await open(page, "/top-games");
+    await page.route(/\/pictures\/cover_big\//, (route) => route.fulfill({ status: 404 }));
+    await openFrom(page, here(page).locator("[data-game]:has(a[href^='/game/'])").nth(3));
+    await arrow(page).hover();
+    await expect(arrow(page)).toHaveAccessibleName("Back to Top games");
+    await arrow(page).click();
+    await expect(page).toHaveURL("/top-games");
+  });
+});
+
+test.describe("with less motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  journey("one page fades into the other, and nothing flies", ["charts", "game"], async ({ page }) => {
+    await open(page, "/top-games");
+    await still(page);
+    await page.evaluate(() => window.eyes.moved());
+    await openFrom(page, here(page).locator("[data-game]:has(a[href^='/game/'])").nth(3));
+    await arrow(page).click();
+    await expect(page).toHaveURL("/top-games");
+    await still(page);
+    await expect(page.locator(".flying")).toHaveCount(0);
+  });
+});
+
+test.describe("on a phone", () => {
+  test.use({ phone: true });
+
+  journey("the name of a game is on the first screen, and the arrow above its cover leads back", ["charts", "game"], async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await open(page, "/top-games");
+    await here(page).locator("[data-game] a[href^='/game/']").nth(1).tap();
+    await expect(arrow(page)).toBeVisible();
+    await still(page);
+    await expect(here(page).locator("h1")).toBeInViewport({ ratio: 1 });
+    await arrow(page).tap();
+    await expect(page).toHaveURL("/top-games");
+  });
+});
+
+test.describe("on the planets", () => {
+  test.use({ planet: true });
+
+  journey("from an open word a game says that word, and leads back into the same tower on the same planet", ["feel", "game"], async ({ page }) => {
+    await open(page, "/");
+    const word = await comeNearer(page);
+    const canvas = await allWords(page).locator("canvas").elementHandle();
+    await expect(page).toHaveURL(/\/feel\//);
+    await page.keyboard.press("Enter");
+    await expect(async () => {
+      if (!page.url().includes("/game/")) await page.keyboard.press("Enter");
+      await page.waitForURL(/\/game\//, { timeout: 3_000 });
+    }).toPass();
+    await expect(arrow(page)).toHaveAccessibleName(`Back to ${word}`);
+    await still(page);
+    await arrow(page).click();
+    await expect(page).toHaveURL(/\/feel\//);
+    await still(page);
+    await expect(waits(page)).toHaveText(word);
+    expect(await canvas!.evaluate((one) => one.isConnected)).toBe(true);
+    // It hears the keys again.
+    await page.keyboard.press("Escape");
+    await expect(waits(page)).toHaveCount(0);
+  });
+
+  journey("the piece of the planet and the arrow of a game from outside say the same place, and both lead there", ["game", "games"], async ({ page }) => {
+    await open(page, "/game/1-ashfall-keep");
+    const piece = here(page).locator(".piece:visible");
+    const name = (await piece.locator("strong").textContent())!;
+    await expect(arrow(page)).toHaveAccessibleName(`To ${name}`);
+    await arrow(page).click();
+    await expect(page).toHaveURL(/\/games\?at=1$/);
+    await expect(page.locator(".planet-plate > strong")).toHaveText("Ashfall Keep");
+    await page.goBack();
+    await shows(page, "Ashfall Keep");
+    await still(page);
+    await piece.click();
+    await expect(page).toHaveURL(/\/games\?at=1$/);
+    await expect(page.locator(".planet-plate > strong")).toHaveText("Ashfall Keep");
+  });
+
+  journey("a cover that gives an ending away isn't shown beside another one", ["feel", "game"], async ({ page }) => {
+    await open(page, "/feel/twists");
+    await expect(waits(page)).toHaveText("twists");
+    const eye = page.locator(".spoiler-eye");
+    await eye.click();
+    await still(page);
+    const opens = async () => {
+      await allWords(page).focus();
+      await expect(async () => {
+        if (!page.url().includes("/game/")) await page.keyboard.press("Enter");
+        await page.waitForURL(/\/game\//, { timeout: 3_000 });
+      }).toPass();
+      await still(page);
+      return page.evaluate(() => (history.state as { usr: { from: { beside: unknown[] } } }).usr.from.beside.length);
+    };
+    expect(await opens(), "Nothing is hidden").toBeGreaterThan(0);
+  });
+});

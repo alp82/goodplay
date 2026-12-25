@@ -24,6 +24,11 @@ export class Cards {
     return card ?? null;
   }
 
+  /** Only what is known already. */
+  known(index: number): GameCard | undefined {
+    return this.#cards.get(index);
+  }
+
   async bring(index: number): Promise<GameCard | null> {
     if (!this.#cards.has(index)) await this.#ask(this.#sheetOf[index]!);
     return this.#cards.get(index) ?? null;

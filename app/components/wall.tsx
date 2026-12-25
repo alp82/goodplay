@@ -1,13 +1,12 @@
 import { Component, type CSSProperties, type ReactNode, type RefObject, useEffect, useRef } from "react";
-import { Link, useNavigationType } from "react-router";
-import { gamePath } from "../../core/catalog/names.ts";
-import { type Side, withSide } from "../../core/catalog/query.ts";
+import { useNavigationType } from "react-router";
+import { type Side } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
+import { GameLink } from "../back/game-link";
 import { type CoverSize, coverSize } from "../wall/cover-size.ts";
 import { captionStrip, heldTogether, isLong, WIDEST } from "../wall/caption.ts";
 import { layoutLike, layoutWall, type Screen } from "../wall/layout.ts";
 import { moveByKey } from "../wall/navigate.ts";
-import { isLastOpened, markOpened } from "../wall/opening.ts";
 import { type HungBefore, hungBefore, regrow } from "../wall/regrow.ts";
 import { Cover, coverArt } from "./cover";
 import { Name } from "./name";
@@ -157,7 +156,6 @@ interface BrickProps {
 }
 
 function Brick({ game, list, size, places, note, sign, isSaid, more, first, side }: BrickProps) {
-  const path = withSide(gamePath(game), side);
   const style: Record<string, string> = {};
   for (const { screen, columns, column, row, span, down, alone } of places) {
     style[`--at-${screen}`] = `${row} / ${column} / span ${down} / span ${alone ? columns : span}`;
@@ -165,13 +163,7 @@ function Brick({ game, list, size, places, note, sign, isSaid, more, first, side
   const alone = places.some((place) => place.alone);
   return (
     <li className="brick" data-game={game.id} data-mute={isSaid ? undefined : ""} data-size={size} data-alone={alone || undefined} style={{ ...(style as CSSProperties), ...coverArt(game.coverImageId) }}>
-      <Link
-        to={path}
-        viewTransition
-        className="tile"
-        data-opened={isLastOpened(list, game.id) || undefined}
-        onClick={(event) => markOpened(event.currentTarget, list, game.id)}
-      >
+      <GameLink game={game} list={list} className="tile">
         <Cover imageId={game.coverImageId} name={game.name} sizes={pictureSizes(places)} first={first} lit={size === 4} />
         <span className="caption">
           <span className="caption-words">
@@ -187,7 +179,7 @@ function Brick({ game, list, size, places, note, sign, isSaid, more, first, side
           </span>
           <Score game={game} side={side} look={size === 1 ? "line" : "ring"} />
         </span>
-      </Link>
+      </GameLink>
       {sign}
       {isSaid && <SayCorner game={game} />}
     </li>

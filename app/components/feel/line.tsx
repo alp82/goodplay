@@ -1,8 +1,7 @@
 import { type CSSProperties, type KeyboardEvent, type RefObject, useState } from "react";
-import { Link } from "react-router";
-import { gamePath } from "../../../core/catalog/names.ts";
-import { type Side, withSide } from "../../../core/catalog/query.ts";
+import { type Side } from "../../../core/catalog/query.ts";
 import type { GameCard } from "../../../core/catalog/search.ts";
+import { GameLink } from "../../back/game-link";
 import { areaOf } from "../../feel/areas.ts";
 import { type Amount, type Labels, leadIn, scaleOf, type Wish, wishText, wordFor } from "../../feel/query.ts";
 import { SmallCover } from "../cover";
@@ -112,7 +111,7 @@ interface LineGameProps {
 }
 
 /** A game that the sentence starts from, with its cover. */
-export function LineGame({ game, lead, after, side, onDrop }: LineGameProps) {
+export function LineGame({ game, lead, after, onDrop }: LineGameProps) {
   const [open, setOpen] = useState(false);
   const box = useClosing(open, () => setOpen(false));
   return (
@@ -128,10 +127,10 @@ export function LineGame({ game, lead, after, side, onDrop }: LineGameProps) {
       {after && <span className="line-lead"> {after}</span>}
       {open && (
         <span ref={intoSight} role="menu" tabIndex={-1} className="line-menu" aria-label={game.name} onKeyDown={walk} data-closes="">
-          <Link role="menuitem" to={withSide(gamePath(game), side)}>
+          <GameLink role="menuitem" game={game}>
             Open its page
             <Icon name="next" />
-          </Link>
+          </GameLink>
           <button type="button" role="menuitem" onClick={onDrop}>
             Remove
             <Icon name="close" />

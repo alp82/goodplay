@@ -73,6 +73,10 @@ export class Crowd {
   pointOf(index: number): Point {
     return at(this.places, index);
   }
+  /** The numbers of all games. */
+  get all(): Iterable<number> {
+    return Array(this.count).keys();
+  }
   halfOf(index: number): number {
     return this.places[index * 4 + 3]!;
   }

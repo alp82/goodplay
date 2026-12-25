@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
-import { gamePath } from "../../core/catalog/names.ts";
 import { withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
+import { GameLink } from "../back/game-link";
 import { Cover, SmallCover } from "./cover";
 import { Name } from "./name";
 import { Score } from "./score";
@@ -17,11 +17,11 @@ export function Unplaced({ games }: { games: GameCard[] }) {
     <ul className="unplaced" style={{ "--many": Math.min(MOST, games.length) } as CSSProperties}>
       {games.slice(0, MOST).map((game) => (
         <li key={game.id}>
-          <Link to={withSide(gamePath(game), side)}>
+          <GameLink game={game} list="unplaced">
             <Cover imageId={game.coverImageId} name={game.name} sizes="300px" />
             <strong><Name>{game.name}</Name></strong>
             <span>{game.releaseYear} <Score game={game} side={side} /></span>
-          </Link>
+          </GameLink>
         </li>
       ))}
     </ul>
@@ -32,13 +32,13 @@ export function Unplaced({ games }: { games: GameCard[] }) {
 export function Named({ game }: { game: GameCard }) {
   const side = useSide();
   return (
-    <Link to={withSide(gamePath(game), side)} className="named">
+    <GameLink game={game} list="named" className="named">
       {game.coverImageId && <SmallCover imageId={game.coverImageId} width={48} height={64} />}
       <span>
         <strong><Name>{game.name}</Name></strong>
         <span>{game.releaseYear} <Score game={game} side={side} /></span>
       </span>
-    </Link>
+    </GameLink>
   );
 }
 

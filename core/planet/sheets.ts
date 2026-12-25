@@ -7,7 +7,7 @@ import { type Clock, systemClock } from "../limiter.ts";
 import { logFailure, logLine } from "../log.ts";
 import type { Found } from "../pictures/index.ts";
 import { COVERS_AT_ONCE, isPlanetFile, readMapFile, writeCovers } from "./address.ts";
-import { type Around, aroundGame } from "./around.ts";
+import { type Around, aroundGame, type Beside, besideGame } from "./around.ts";
 import { sheetSize, type Tier } from "./grid.ts";
 import { readMap } from "./map.ts";
 import { areWhole, cutApart, Singles } from "./singles.ts";
@@ -98,6 +98,11 @@ export class Sheets {
   /** What hangs around a game, or null when it has no place. */
   around(gameId: number, isPhone = false): Around | null {
     return this.#shown && aroundGame(this.#shown, gameId, isPhone);
+  }
+
+  /** The covers beside a game, as pictures of their own. */
+  beside(gameId: number): Beside[] {
+    return this.#shown ? besideGame(this.#shown, gameId) : [];
   }
 
   async read(name: string): Promise<Buffer | null> {

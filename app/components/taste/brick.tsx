@@ -1,13 +1,9 @@
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
-import { Link } from "react-router";
-import { gamePath } from "../../../core/catalog/names.ts";
-import { withSide } from "../../../core/catalog/query.ts";
 import type { GameCard } from "../../../core/catalog/search.ts";
+import { GameLink } from "../../back/game-link";
 import { isLong } from "../../wall/caption.ts";
-import { isLastOpened, markOpened } from "../../wall/opening.ts";
 import { Cover, coverArt } from "../cover";
 import { Name } from "../name";
-import { useSide } from "../side";
 import { outOfTheShelf } from "./flight.ts";
 import { SayCorner } from "./say";
 
@@ -42,17 +38,16 @@ interface BrickProps {
 
 /** A game at the start that leads to its page and is answered like any other cover. */
 export function Brick({ game, pile, sizes = SMALL, came: now, at: place = 0, ...marks }: BrickProps) {
-  const side = useSide();
   const { id, name, coverImageId } = game;
   const tile = useRef<HTMLAnchorElement>(null);
   const [[came, at]] = useState([now, place] as const);
   useLayoutEffect(() => (came === "first" ? outOfTheShelf(tile.current!, at) : undefined), [came, at]);
   return (
     <li className="brick" data-game={id} data-size={1} style={coverArt(coverImageId) as CSSProperties} data-came={came} {...marks}>
-      <Link ref={tile} to={withSide(gamePath(game), side)} viewTransition className="tile" data-opened={isLastOpened(pile, id) || undefined} onClick={(event) => markOpened(event.currentTarget, pile, id)}>
+      <GameLink ref={tile} game={game} list={pile} className="tile">
         <Cover imageId={coverImageId} name={name} sizes={sizes} first={came !== undefined} />
         <CoverName name={name} />
-      </Link>
+      </GameLink>
       {name && <SayCorner game={game} />}
     </li>
   );

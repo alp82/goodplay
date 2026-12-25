@@ -1,0 +1,66 @@
+/* Two pages at once: one is the document, and the other one is held in a frame as large as the window (`moving.ts`). */
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.page[data-framed] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--wide);
+  height: var(--high);
+  padding-top: var(--down);
+  overflow: hidden;
+}
+.page[data-lies] {
+  pointer-events: none;
+}
+.page[data-lies="leaves"] {
+  z-index: 2;
+}
+/* The header is on both, so it stays where it is. */
+body:has(> .page[data-framed]:not([data-sleeps])) > :is(.site-header, .made-up-notice) {
+  position: relative;
+  z-index: 4;
+}
+/* It is kept as it is, and costs nothing. */
+.page[data-sleeps] {
+  visibility: hidden;
+  content-visibility: hidden;
+}
+:root {
+  /* The page in the frame holds its place in the document. */
+  --page-high: 0px;
+}
+body::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  top: 0;
+  width: 1px;
+  height: var(--page-high);
+  pointer-events: none;
+}
+.page[data-flies] .game-cover .cover,
+.page[data-flies] .row {
+  visibility: hidden;
+}
+.flying {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  aspect-ratio: 3 / 4;
+  pointer-events: none;
+  will-change: transform;
+}
+.flying > :is(img, canvas) {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  object-fit: cover;
+  box-shadow: 0 30px 70px -14px rgb(0 0 0 / 0.75);
+}

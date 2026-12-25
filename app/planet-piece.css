@@ -32,6 +32,9 @@
   transform-style: preserve-3d;
   animation: piece-sway 16s ease-in-out infinite alternate;
 }
+.piece:not([data-seen]) .piece-ball {
+  animation-play-state: paused;
+}
 @keyframes piece-sway {
   from {
     transform: translateZ(calc(var(--radius) * var(--high) * -1)) rotateX(-0.012rad) rotateY(-0.045rad);

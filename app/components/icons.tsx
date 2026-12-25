@@ -18,6 +18,7 @@ const PATHS = {
   close: "M6 6l12 12M18 6 6 18",
   next: "m9.5 6 6 6-6 6",
   previous: "m14.5 6-6 6 6 6",
+  back: "M20 12H4.5M11 5.5 4.5 12l6.5 6.5",
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
   never: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M6.6 6.6l10.8 10.8",

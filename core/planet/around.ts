@@ -1,4 +1,4 @@
-import { placeOf } from "./grid.ts";
+import { COVER_SHAPE, placeOf } from "./grid.ts";
 import type { Shown } from "./work.ts";
 
 /** A cover beside a game: which part of which sheet it is, and where it hangs. */
@@ -44,6 +44,32 @@ export function aroundGame(shown: Shown, gameId: number, isPhone: boolean): Arou
     return near;
   }));
   return { sheets, covers };
+}
+
+/** A cover beside a game, measured in widths of that game's cover, from the middle of one to the middle of the other. */
+export interface Beside {
+  image: string;
+  x: number;
+  y: number;
+  w: number;
+}
+/** So many of the nearest are enough for the widest window, and so much of its place a cover fills. */
+const [MOST, WIDE, HIGH, FILLS] = [16, 7, 1.6, 0.97];
+
+/** The covers in the row of a game and right above and below it, the nearest first. */
+export function besideGame(shown: Shown, gameId: number): Beside[] {
+  const own = shown.index.get(gameId);
+  if (own === undefined) return [];
+  const { grid, map: { places } } = shown;
+  const spotOf = (index: number) => placeOf(grid, places[index]!.cell, places[index]!.isLarge);
+  const middle = spotOf(own);
+  const width = grid.height * (places[own]!.isLarge ? 2 : 1) * COVER_SHAPE;
+  return shown.sheets[0]!.flatMap(({ covers }) => covers).flatMap(({ index, imageId, isLarge }): Beside[] => {
+    const { lat, lon } = spotOf(index);
+    const [x, y] = [(Math.atan2(Math.sin(lon - middle.lon), Math.cos(lon - middle.lon)) * Math.cos(lat)) / width, (middle.lat - lat) / width];
+    if (index === own || !imageId || Math.abs(x) > WIDE || Math.abs(y) > HIGH) return [];
+    return [{ image: imageId, x: round(x), y: round(y), w: round((grid.height * (isLarge ? 2 : 1) * COVER_SHAPE * FILLS) / width) }];
+  }).toSorted((a, b) => Math.hypot(a.x, a.y * 2) - Math.hypot(b.x, b.y * 2)).slice(0, MOST);
 }
 
 const round = (value: number) => Math.round(value * 1e3) / 1e3;

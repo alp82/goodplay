@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router";
-import { gamePath } from "../../../core/catalog/names.ts";
-import { type Side, withSide } from "../../../core/catalog/query.ts";
+import { type Side } from "../../../core/catalog/query.ts";
 import type { GameCard } from "../../../core/catalog/search.ts";
-import { isLastOpened, markOpened } from "../../wall/opening.ts";
+import { GameLink } from "../../back/game-link";
 import { usePlayed } from "../../taste/played.ts";
 import { Cover } from "../cover";
 import { Name } from "../name";
@@ -25,7 +23,7 @@ export function Podium({ games, side, veil }: { games: GameCard[]; side: Side; v
 function First({ game, place, side, veil }: { game: GameCard; place: number; side: Side; veil: ReactNode }) {
   return (
     <li data-game={game.id}>
-      <Link to={withSide(gamePath(game), side)} viewTransition className="tile" data-opened={isLastOpened(LIST, game.id) || undefined} onClick={({ currentTarget }) => markOpened(currentTarget, LIST, game.id)}>
+      <GameLink game={game} list={LIST} className="tile">
         <Cover imageId={game.coverImageId} name={game.name} sizes={place === 1 ? "(max-width: 760px) 56vw, 26vw" : "(max-width: 760px) 46vw, 18vw"} first />
         <span className="caption">
           <b className="podium-place">{place}</b>
@@ -35,7 +33,7 @@ function First({ game, place, side, veil }: { game: GameCard; place: number; sid
           </span>
           <Score game={game} side={side} look="ring" />
         </span>
-      </Link>
+      </GameLink>
       {veil}
       <Lit id={game.id} />
     </li>

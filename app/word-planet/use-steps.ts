@@ -1,5 +1,6 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { createPath, type Location, UNSAFE_DataRouterContext as RouterContext, useLocation } from "react-router";
+import { useIsAsleep } from "../back/pages";
 import { hearOwnSteps } from "../own-steps.ts";
 import { HOME, isByFeel, SEARCH } from "../feel/path.ts";
 import { groupPath } from "./groups.ts";
@@ -53,9 +54,14 @@ class Steps {
     const { location, navigation: { location: next } } = this.#router.state;
     return location.key !== this.#key || (next !== undefined && (next.pathname === SEARCH || !isByFeel(next.pathname)));
   }
+  /** The page has come back below the hand, and the router hears of it only once the server has answered. */
+  #isBack = false;
+  wakes(): void {
+    this.#isBack = true;
+  }
   /** One is at that address. */
   arrives(path: string, isSearch: boolean, at: Location): void {
-    this.#isWord = isWord(path);
+    [this.#isWord, this.#isBack] = [isWord(path), false];
     // Another word in place of the one before: the steps below it are still there.
     if (kept().idx === this.#index && this.#steps > 0) history.replaceState({ ...kept(), planetLevel: this.#steps }, "");
     [this.#index, this.#here, this.#key, this.#steps] = [kept().idx, createPath(at), at.key, stepsHere()];
@@ -83,7 +89,7 @@ class Steps {
   readonly went = (event: PopStateEvent): void => {
     const to = (event.state as Kept | null) ?? {};
     // Another page, or another address of this one.
-    if (this.#level === null || this.#isLeft || to.idx !== this.#index) return void (this.#isOwn = false);
+    if (this.#level === null || (this.#isLeft && !this.#isBack) || to.idx !== this.#index) return void (this.#isOwn = false);
     event.stopImmediatePropagation();
     // It was made at the word before this one.
     history.replaceState(to, "", this.#here);
@@ -108,6 +114,12 @@ export function useSteps(path: string, isSearch: boolean, planet: Planet): (leve
   // A search has the path of the whole planet, and still is another entry.
   const at = useLocation();
   useEffect(() => steps.arrives(path, isSearch, at), [steps, path, isSearch, at]);
+  const isAsleep = useIsAsleep();
+  const slept = useRef(false);
+  useEffect(() => {
+    if (slept.current && !isAsleep) steps.wakes();
+    slept.current = isAsleep;
+  }, [steps, isAsleep]);
   useEffect(() => hearOwnSteps(steps.went), [steps]);
   return steps.stands;
 }

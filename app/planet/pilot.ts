@@ -60,6 +60,7 @@ export class Pilot {
   #last = performance.now();
   #frame = 0;
   #isWanted = true;
+  #isAsleep = false;
 
   constructor(globe: Globe, { labels, names }: { labels: Labels; names: Names }, told: Told) {
     this.globe = globe;
@@ -84,6 +85,22 @@ export class Pilot {
     this.#labels.leave();
     this.#names.leave();
     this.globe.leave();
+  }
+
+  /** Another page lies above it. It draws nothing and hears no key, and goes on as it was left. */
+  readonly sleep = (isAsleep: boolean): void => {
+    cancelAnimationFrame(this.#frame);
+    this.#isAsleep = isAsleep;
+    if (isAsleep) return this.#lets();
+    this.#last = performance.now();
+    this.#frame = requestAnimationFrame(this.#step);
+    this.wake();
+  };
+  /** Nobody holds anything any more. */
+  #lets(): void {
+    this.#fingers.clear();
+    this.#held.clear();
+    this.#pointer = null;
   }
 
   /** Something has changed that has to be drawn. */
@@ -300,6 +317,7 @@ export class Pilot {
   }
 
   #press(event: KeyboardEvent): void {
+    if (this.#isAsleep) return;
     const { target, key } = event;
     const isOurs = target === this.globe.canvas || target === document.body;
     if (!isOurs || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

@@ -31,6 +31,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `app/visits.tsx` | Counting visits on the real site, and what may leave the browser for it | sends anything to another server |
 | `app/crowd.server.ts` | Whose turn it is. No page waits for ever, and nobody can take all places | |
 | `app/wall/` | How big a cover is and where it hangs. The same on the server and in the browser | sizes a cover |
+| `app/back/` | [The way back from a game](look.md#the-way-back-from-a-game): the page that waits below it, the flight between both, and what a game's page knows about where it was opened | links to a game's page (`game-link.tsx`), or keeps two pages |
 | `app/planet/` | Drawing the planet and flying over it, and the piece of it on a game's page. No page waits for it | draws with WebGL |
 | `app/word-planet/` | Drawing the planet of words and moving on it. `words.ts` has the words, `scene.ts` brings the parts together, `paint/` draws, `moons/` is the sky, and `phone/` is where everything stands on a phone. `moments.ts` says what happens, for effects. No page waits for it | draws words with WebGL |
 | `app/charts/`, `app/components/charts/` | [Top games](look.md#top-games): what is chosen as an address and as a title, the winners of the years, how many games each word leaves, and covers that travel when the wall changes | writes an address of Top games |

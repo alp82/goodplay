@@ -1471,7 +1471,7 @@ section > p + .strip {
  * and around the cover, and darker where words stand. How dark that is was
  * measured on a white picture, so words can be read on every other one too.
  */
-body:has(.scene) {
+body:has(.page:not([data-lies]) .scene) {
   background: none;
 }
 .scene {
@@ -1539,7 +1539,7 @@ body:has(.scene) {
   padding-top: calc(var(--clear) * 0.58);
 }
 /* The field brings its own shade, because it reaches further down than that of the header. */
-body:has(.scene) .search-form {
+body:has(.page:not([data-lies]) .scene) .search-form {
   background: rgb(23 17 31 / 0.7);
 }
 [data-scene] .game-cover .cover {
@@ -2594,24 +2594,8 @@ summary {
   }
 }
 
-/* A cover flies from the wall to its page and back. */
+/* Where one page takes the place of another by itself, as between signing in and signing up. */
 
-.game-cover .cover,
-[data-opened] .cover {
-  view-transition-name: cover;
-}
-.game:has([data-opened]) .game-cover .cover {
-  view-transition-name: none;
-}
-/* From the dialog flies the cover in it, not the same one on the wall behind. */
-:root:has(.pick [data-opened]) .wall [data-opened] .cover {
-  view-transition-name: none;
-}
-/* The light behind a flying cover would be a blurred box where it is about to land. It comes on afterwards. */
-:root:active-view-transition .brick [data-opened]::before,
-:root:active-view-transition .game-cover::before {
-  opacity: 0;
-}
 ::view-transition {
   pointer-events: none;
   background: var(--night);
@@ -2619,22 +2603,6 @@ summary {
 /* The header is on every page, so it stays where it is. */
 .site-header {
   view-transition-name: header;
-}
-::view-transition-group(cover) {
-  animation-duration: 420ms;
-  animation-timing-function: var(--ease-in-out);
-  z-index: 1;
-}
-::view-transition-image-pair(cover) {
-  isolation: auto;
-}
-::view-transition-old(cover),
-::view-transition-new(cover) {
-  height: 100%;
-  border-radius: 20px;
-  overflow: clip;
-  animation-duration: 200ms;
-  mix-blend-mode: normal;
 }
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -3151,9 +3119,5 @@ summary {
   /* Nothing flies: one page fades into the next. The header fades in place too when the page before was scrolled. */
   ::view-transition-group(header) {
     animation: none;
-  }
-  .game-cover .cover,
-  [data-opened] .cover {
-    view-transition-name: none;
   }
 }

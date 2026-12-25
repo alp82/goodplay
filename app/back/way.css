@@ -1,0 +1,160 @@
+/* The way back from a game: its cover, and above it a small arrow with the name of the place. */
+
+.game-side {
+  position: relative;
+}
+.game-cover .cover {
+  z-index: 1;
+}
+.way-back {
+  position: absolute;
+  z-index: 2;
+  inset: -44px 0 0;
+  color: var(--ink);
+  text-decoration: none;
+  outline-offset: 5px;
+  border-radius: 12px;
+}
+/* Until the browser has said where somebody came from, the page says nothing about it. */
+[data-from] .way-back:not([data-known]) {
+  visibility: hidden;
+}
+.way-says {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: min(100%, 420px);
+  height: 34px;
+  font-size: 1.0625rem;
+  white-space: nowrap;
+  text-shadow: 0 0 2px rgb(23 17 31 / 0.7), 0 1px 10px rgb(23 17 31 / 0.75), 0 0 24px rgb(23 17 31 / 0.6);
+}
+.way-says > b {
+  overflow: hidden;
+  /* Its shadow isn't cut. */
+  margin: -12px;
+  padding: 12px;
+  text-overflow: ellipsis;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+.way-says > .icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 4px rgb(23 17 31 / 0.7));
+  transition: translate 200ms var(--ease-out);
+}
+
+/* The covers beside it. What of them is seen where is said by `veil.ts`. */
+.row {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: calc(var(--at) * -1);
+  overflow: clip;
+  pointer-events: none;
+}
+.row > span {
+  position: absolute;
+  inset: 0;
+}
+.row-breath {
+  mask-composite: intersect;
+}
+.row-lit {
+  visibility: hidden;
+  mask-composite: intersect, intersect, exclude, intersect, add;
+  transition: visibility 0s 220ms;
+}
+.row img {
+  position: absolute;
+  left: calc(var(--at) + var(--cover) * (0.5 + var(--x)));
+  top: calc(var(--cover) * (0.66667 + var(--y)));
+  width: calc(var(--cover) * var(--w));
+  aspect-ratio: 3 / 4;
+  border-radius: calc(var(--cover) * 0.06 * var(--w));
+  object-fit: cover;
+  translate: -50% -50%;
+  opacity: 0;
+}
+.row-breath img {
+  transition: opacity 500ms ease;
+}
+.row-breath img[data-there] {
+  opacity: 1;
+}
+.row-lit img {
+  transition: opacity 200ms ease;
+}
+.way-back:focus-visible ~ .row .row-lit {
+  visibility: visible;
+  transition: none;
+}
+/* The light runs from the cover outwards, and only when somebody stays. */
+.way-back:focus-visible ~ .row .row-lit img[data-there] {
+  opacity: 1;
+  transition: opacity 260ms ease calc(120ms + var(--away) * 42ms);
+}
+@media (hover: hover) and (pointer: fine) {
+  .way-back:hover ~ .row .row-lit {
+    visibility: visible;
+    transition: none;
+  }
+  .way-back:hover ~ .row .row-lit img[data-there] {
+    opacity: 1;
+    transition: opacity 260ms ease calc(120ms + var(--away) * 42ms);
+  }
+  .way-back:hover .way-says > .icon {
+    translate: -3px;
+  }
+}
+
+/* The same way once the cover is out of sight. */
+.way-round {
+  position: fixed;
+  z-index: 5;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  background: #e9e2f2;
+  color: var(--night);
+  box-shadow: 0 6px 20px rgb(10 6 16 / 0.5);
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.8;
+  transition: opacity 160ms ease, scale 220ms var(--ease-out), visibility 0s 220ms;
+}
+.way-round[data-on] {
+  opacity: 1;
+  visibility: visible;
+  scale: 1;
+  transition: opacity 160ms ease, scale 220ms var(--ease-out);
+}
+.way-round:active {
+  scale: 0.94;
+}
+.way-round .icon {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .way-round,
+  .way-says > .icon {
+    transition-property: opacity, visibility;
+    scale: none;
+    translate: none;
+  }
+  .way-back:is(:hover, :focus-visible) ~ .row .row-lit img[data-there] {
+    transition: opacity 200ms ease 120ms;
+  }
+}

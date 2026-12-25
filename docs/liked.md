@@ -77,11 +77,12 @@ People who play made this, and one can tell by how it feels in the hand: a card 
 - **Kept:** four small pixel effects at moments that matter, and a ghost where nothing was found. On the planet of words, a drawn sign for each group, and a thin line of pixels around the smooth letters of the areas. The first try drew the letters themselves with pixels, and people wanted the smooth ones back.
 - **Energy is light, and little of it:** one hair on the edge, one glint on a cover, one ring where two moons meet. Sparks and lightning looked like an arcade.
 - **Dropped:** everything else with visible pixels. No pixel fonts, no scan lines, no low resolution, no cabinet from 1985.
+- **Kept:** a way back that is hardly to be seen until a hand comes: dark slivers of the covers beside the game, which light up behind its name. **Dropped:** a bar at the top, a small planet in the corner, a cut-out of the wall around the cover, and a row that was always bright. "Too noisy. See less."
 - **Also never:** a magazine, with columns, serif headlines and thin lines. And nothing ordinary: gray cards on white, a hero with three icons, a dashboard.
 
 ## 7. It answers at once
 
-- **Kept:** a cover that flies to its page in 420 ms, a word that grows under the finger, an undo for every step.
+- **Kept:** a cover that flies to its page in less than half a second, a word that grows under the finger, an undo for every step.
 - **Dropped:** questions such as "are you sure", files to save and open again, and everything that one has to wait for.
 - **Kept:** a planet that takes the next press while it still flies. The way has a limit for its speed, and the hand has none.
 - **Kept:** two moons that melt into one and swing for less than a second. They swung longer at first, and that was too much.

@@ -1,6 +1,8 @@
 import type { GameCard } from "../../core/catalog/search.ts";
+import { type Beside, besideOf } from "../back/from.ts";
 import { addressOf } from "../components/arriving.ts";
 import { Cards } from "./cards.ts";
+import { letGo } from "./ghost.ts";
 import { Globe } from "./globe.ts";
 import { type Ground, readGround } from "./ground.ts";
 import { Labels } from "./labels.ts";
@@ -43,7 +45,7 @@ export interface Planet {
 
 export interface Listener extends Pick<Told, "onOther"> {
   onShow: (card: GameCard | null) => void;
-  onOpen: (card: GameCard, hanging: Hanging) => void;
+  onOpen: (card: GameCard, hanging: Hanging, beside: Beside[]) => void;
 }
 
 export async function startPlanet({ file, sky, isSilent = false }: { file: string; sky: HTMLElement; isSilent?: boolean }, { onShow, onOpen, ...page }: Listener): Promise<Planet> {
@@ -62,7 +64,7 @@ export async function startPlanet({ file, sky, isSilent = false }: { file: strin
       shown = index;
       tell();
     },
-    onOpen: (index) => void cards.bring(index).then((card) => card && onOpen(card, hangingOf(globe, index, card))),
+    onOpen: (index) => void cards.bring(index).then((card) => card && onOpen(card, hangingOf(globe, index, card), besideOn(globe, index, cards))),
   });
   globe.imageOf = (index) => {
     const image = cards.get(index)?.coverImageId;
@@ -121,18 +123,14 @@ function readBits(bits: string): number[] {
 
 function beginAt(pilot: Pilot, { data, search, cameBack }: Beginning, ghost: HTMLImageElement): void {
   const spot = readSpot();
-  const fade = () => ghost.animate({ opacity: [1, 0] }, { duration: 220, fill: "forwards" }).finished.then(() => {
-    ghost.getAnimations().forEach((animation) => animation.cancel());
-    ghost.style.visibility = "hidden";
-  }, () => {});
   if (cameBack && spot?.search === search) {
     pilot.resume(spot.view);
-    setTimeout(() => void fade(), RESTS);
+    setTimeout(() => void letGo(ghost), RESTS);
   } else if (data.from) {
     const { index } = data.from;
     pilot.resume(pilot.viewOf(index));
     setTimeout(() => {
-      void fade();
+      void letGo(ghost);
       pilot.flyTo(index, AROUND);
     }, RESTS);
   } else {
@@ -180,6 +178,19 @@ function newCanvas(): HTMLCanvasElement {
   canvas.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight + - Enter Escape");
   return canvas;
 }
+
+/** What hangs around a cover, as somebody sees it. */
+function besideOn(globe: Globe, index: number, cards: Cards): Beside[] {
+  const hungAt = (one: number) => ({ ...globe.spotOf(one), w: globe.tallOf(one) * 0.75 });
+  const own = hungAt(index);
+  const near = (one: number) => {
+    const { x, y, w, facing } = hungAt(one);
+    return one !== index && facing > SIDEWAYS && Math.abs(x - own.x) < own.w * 7 && Math.abs(y - own.y) < own.w * 1.6 ? [{ x, y, w, image: cards.known(one)?.coverImageId }] : [];
+  };
+  return besideOf(own, [...(globe.crowd.found?.length ? globe.crowd.found : globe.crowd.all)].flatMap(near));
+}
+/** One that is seen so much from the side stands no more beside it. */
+const SIDEWAYS = 0.4;
 
 function hangingOf(globe: Globe, index: number, card: GameCard): Hanging {
   const { x, y } = globe.spotOf(index);

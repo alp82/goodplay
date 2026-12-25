@@ -4,7 +4,7 @@
   padding-inline: calc((100% - var(--reach, 90%)) / 2);
   padding-bottom: calc(var(--under-line, 0px) + var(--line-high) + 48px);
 }
-[data-planet] body:has(.charts) .site-header {
+[data-planet] body:has(.page:not([data-lies]) .charts) .site-header {
   position: relative;
   z-index: 3;
 }

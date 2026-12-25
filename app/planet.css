@@ -42,17 +42,17 @@
 }
 
 /* Everything else lies above it, and lets through whatever it doesn't need itself. */
-[data-planet] body:has(.on-planet) :is(.site-header, .site-footer, .made-up-notice) {
+[data-planet] body:has(.page:not([data-lies]) .on-planet) :is(.site-header, .site-footer, .made-up-notice) {
   position: relative;
   z-index: 2;
 }
-[data-planet] body:has(.on-planet) .site-header {
+[data-planet] body:has(.page:not([data-lies]) .on-planet) .site-header {
   pointer-events: none;
 }
-[data-planet] body:has(.on-planet) .site-header > * {
+[data-planet] body:has(.page:not([data-lies]) .on-planet) .site-header > * {
   pointer-events: auto;
 }
-[data-planet] body:has(.on-planet) .site-header::before {
+[data-planet] body:has(.page:not([data-lies]) .on-planet) .site-header::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -62,20 +62,20 @@
 }
 /* On a phone covers go by right behind the words, also white ones. */
 @media (max-width: 760px) {
-  [data-planet] body:has(.on-planet) .site-header::before {
+  [data-planet] body:has(.page:not([data-lies]) .on-planet) .site-header::before {
     background: linear-gradient(rgb(19 13 26 / 0.94), rgb(19 13 26 / 0.86) 58%, transparent);
   }
 }
 
 /* The header reaches as far as the line, and its type grows with the window like that of the line. All of it counts in its own type. */
-[data-planet] body:has(:is(.on-planet, .charts)) {
+[data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) {
   --reach: min(100% - 2 * var(--gutter), 640px + 45vw);
   --head-type: clamp(1rem, 1rem + (100vw - 1300px) * 0.004, 1.3125rem);
   /* The header is so high. */
   --head: calc(40px + 2.875 * var(--head-type));
 }
 @media (min-width: 761px) {
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header {
+  [data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .site-header {
     width: var(--reach);
     max-width: none;
     padding-inline: 0;
@@ -83,32 +83,32 @@
   }
 }
 @media (min-width: 1301px) {
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header {
+  [data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .site-header {
     column-gap: 2em;
   }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .site-name {
+  [data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .site-header .site-name {
     gap: 0.4em;
     font-size: 1.5625em;
   }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .mark {
+  [data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .site-header .mark {
     width: 1.36em;
     height: 1.36em;
   }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header nav {
+  [data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .site-header nav {
     gap: 1.75em;
   }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header nav a {
+  [data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .site-header nav a {
     height: 2.875em;
   }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .nav-you {
+  [data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .site-header .nav-you {
     gap: 0.5625em;
     margin-left: 1em;
   }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .nav-you .icon {
+  [data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .site-header .nav-you .icon {
     width: 1.1875em;
     height: 1.1875em;
   }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .door {
+  [data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .site-header .door {
     min-width: 2.875em;
     height: 2.875em;
     margin-left: -0.875em;
@@ -117,7 +117,7 @@
 }
 
 /* The line lies on the lower edge of the window, wider than the page's text where the window is, and the credits below it. */
-[data-planet] body:has(:is(.on-planet, .charts)) {
+[data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) {
   --credits: 36px;
   --under-line: var(--credits);
 }
@@ -131,12 +131,12 @@
   width: var(--reach);
   margin: 0 auto;
 }
-[data-planet] body:has(:is(.on-planet, .charts)) .site-footer {
+[data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .site-footer {
   display: none;
 }
 
 [data-planet]:has(.on-planet),
-[data-planet] body:has(.on-planet) {
+[data-planet] body:has(.page:not([data-lies]) .on-planet) {
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -182,12 +182,12 @@
   text-decoration: underline 2px;
   text-underline-offset: 6px;
 }
-[data-planet] body:has(.on-planet) {
+[data-planet] body:has(.page:not([data-lies]) .on-planet) {
   background: #130d1a;
 }
 
 /* What was just said about a game stands above the line. */
-[data-planet] body:has(:is(.on-planet, .charts)) .taste-note {
+[data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) .taste-note {
   bottom: calc(var(--under-line) + 92px);
 }
 
@@ -307,10 +307,6 @@
   border-radius: 8px;
   object-fit: cover;
   pointer-events: none;
-  view-transition-name: cover;
-}
-.planet-ghost:not([style*="visible"]) {
-  view-transition-name: none;
 }
 
 /* The game that one points at, or that is in the middle */
@@ -382,7 +378,7 @@
   }
 }
 @media (max-width: 760px) {
-  [data-planet] body:has(:is(.on-planet, .charts)) {
+  [data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) {
     --credits: 30px;
   }
   [data-planet] .on-planet {
@@ -405,9 +401,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .planet-ghost {
-    view-transition-name: none;
-  }
   .planet-tools button:active {
     transform: none;
   }

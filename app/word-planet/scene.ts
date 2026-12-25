@@ -34,6 +34,8 @@ export interface Place {
 const NIGHT: Color = [0.33, 0.23, 0.5];
 /** Where a planet begins that nobody asked for a word. */
 const START = "feel.calm";
+/** As the header says it. */
+const ALL = "By feel";
 /** So long a mouse has to lie still until somebody is taken to look and not to do, in milliseconds. */
 const REST = 700;
 /** On a phone the wall of a moon counts as this level, which is that of an open word. */
@@ -108,6 +110,13 @@ export class Scene {
     // On a phone a hint or the way to a word may have many words in the middle.
     const at = side ? round.goal : round.center;
     return { word: round.words[at]!.address, z: approach.zoom.to, rolled: at === round.center ? walls.center.wheel.at : 0, sky: sky.kept };
+  }
+  /** The words that are open, the group that one stands before, or the name of the whole planet. */
+  get called(): string {
+    const { round, approach: { zoom }, sky: { opened } } = this.#parts;
+    if (opened.isIn) return opened.list.map(({ word }) => word.text).join(" + ");
+    if (this.#isOpen) return round.words[round.goal]!.text;
+    return zoom.to < 1 ? ALL : round.blocks[round.landAt[round.center]!]!.land.name;
   }
   /** These words stand in the sentence, so they shine. */
   set lit(words: Word[]) {

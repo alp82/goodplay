@@ -77,7 +77,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   };
 
   return (
-    <main id="content" className="for-you" data-server={!isHere || undefined} suppressHydrationWarning>
+    <main id="content" data-place="For you" className="for-you" data-server={!isHere || undefined} suppressHydrationWarning>
       <PageHead title="Games for you" description="Say what you think of a few games you have played, and GoodPlay finds the ones for you." path="/for-you" />
       {!isHere && <KnownBefore />}
       {learns && (

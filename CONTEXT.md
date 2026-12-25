@@ -323,6 +323,13 @@ _Avoid_: charts, ranking, leaderboard, top list, results
 **Place in Top games**
 A game's number in one of these lists, counted from its top. It is not the `rank`, which only sorts and is never shown.
 
+**Way back**
+What leads from a game's page to where somebody opened it: the game's own cover, with an arrow and the name of that place above it. Whoever comes from outside gets the place where the game hangs on the planet. Two old files called `way-back.ts` are about other things: signing in, and the start of "For you".
+
+**Row**
+The covers that hang beside a game where somebody found it, behind the words of its page. At rest only slivers of them are seen.
+_Avoid_: strip (the versions and mods of a game stand in one)
+
 **Planet**
 All games with a fingerprint and a cover as one ball, alike ones side by side. It is what "All games" opens with.
 _Avoid_: globe, map (the map is the file that says where each cover hangs)

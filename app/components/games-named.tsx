@@ -1,7 +1,6 @@
 import { type MouseEvent, type RefObject, useEffect, useState } from "react";
-import { Link } from "react-router";
-import { gamePath } from "../../core/catalog/names.ts";
-import { type Side, withSide } from "../../core/catalog/query.ts";
+import { type Side } from "../../core/catalog/query.ts";
+import { GameLink } from "../back/game-link";
 import type { loader } from "../routes/games-named";
 import { SmallCover } from "./cover";
 import { useAnswer } from "./feel/use-answer.ts";
@@ -28,7 +27,7 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
         <ul className="found" aria-label="Games with this name">
           {games.map((game) => (
             <li key={game.id}>
-              <Link to={withSide(gamePath(game), side)} onMouseDown={keepFocus}>
+              <GameLink game={game} onMouseDown={keepFocus}>
                 <span className="found-cover">{game.coverImageId && <SmallCover imageId={game.coverImageId} width={36} height={48} />}</span>
                 <span className="found-text">
                   <b>
@@ -36,7 +35,7 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
                   </b>
                 </span>
                 <Score game={game} side={side} />
-              </Link>
+              </GameLink>
             </li>
           ))}
           {total > games.length && (

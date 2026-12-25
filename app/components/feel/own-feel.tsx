@@ -1,7 +1,7 @@
 import { type CSSProperties, type MouseEvent, type RefObject, useState } from "react";
 import { Link } from "react-router";
-import { gamePath } from "../../../core/catalog/names.ts";
 import { type Side, withSide } from "../../../core/catalog/query.ts";
+import { GameLink } from "../../back/game-link";
 import { AREA } from "../../feel/areas.ts";
 import type { FeltWord, OwnArea } from "../../feel/own-areas.server.ts";
 import { EMPTY_MIX, mixPath } from "../../feel/query.ts";
@@ -110,9 +110,9 @@ function Shared({ word, without, side }: { word: FeltWord; without: number; side
           return (
             <li key={place} style={{ "--index": place } as CSSProperties}>
               {game && (
-                <Link to={withSide(gamePath(game), side)} title={game.name} data-stop="">
-                  <SmallCover imageId={game.coverImageId} alt={game.name} width={132} height={176} />
-                </Link>
+                <GameLink game={game} list="shared" title={game.name} data-stop="">
+                  <SmallCover className="cover" imageId={game.coverImageId} alt={game.name} width={132} height={176} />
+                </GameLink>
               )}
             </li>
           );

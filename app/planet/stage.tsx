@@ -1,18 +1,21 @@
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { preload } from "react-dom";
-import { useLocation, useNavigate } from "react-router";
-import { gamePath } from "../../core/catalog/names.ts";
-import { type Side, withSide } from "../../core/catalog/query.ts";
+import { useLocation } from "react-router";
+import type { Side } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
+import { type Beside, nameAt } from "../back/from.ts";
+import { useOpens } from "../back/game-link";
 import { useAnew } from "../components/anew.ts";
 import { addressOf } from "../components/arriving.ts";
 import { Icon } from "../components/icons";
 import { Name } from "../components/name";
 import { Score } from "../components/score";
 import { useSide } from "../components/side";
-import { markOpened } from "../wall/opening.ts";
+import { takesOpened } from "../wall/opening.ts";
+import { useSleep } from "./use-sleep.ts";
 import { staysOnGround } from "./can-fly";
 import { useComesBack } from "./comes-back.ts";
+import { hang } from "./ghost.ts";
 import { hearLoss } from "./lost.ts";
 import { useMissing, useNewest, useNext } from "./newest.ts";
 import { closeUp, middleOf, NARROW, type Room } from "./motion.ts";
@@ -61,12 +64,6 @@ function hangingInMiddle(stage: HTMLElement, room: Room, { image, tall }: { imag
   return { image, left: size.width * (0.5 + aside) - pixels * 0.375, top: size.height * (0.5 + down) - pixels / 2, width: pixels * 0.75 };
 }
 
-/** The cover that flies between a game's page and the planet. The browser only moves elements, and the planet is one picture. */
-function hang(ghost: HTMLImageElement, { image, left, top, width }: Hanging): void {
-  Object.assign(ghost.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, visibility: "visible", opacity: "1" });
-  ghost.src = image;
-}
-
 /** All games on a planet, alike ones together. It fills the window, and `line` lies on its lower edge. */
 export function Stage({ data: asked, tried, line }: { data: PlanetData; tried: PlanetGround | null; line: RefObject<HTMLElement | null> }) {
   // The programs that draw it come first, and would ask for it only then.
@@ -85,21 +82,21 @@ export function Stage({ data: asked, tried, line }: { data: PlanetData; tried: P
   /** Counts up when the browser gives the graphics card back, because everything on it is gone. The next planet goes on where the one before was. */
   const [turned, setTurned] = useState(0);
   const cameBack = useComesBack();
-  const navigate = useNavigate();
+  const opens = useOpens();
   const side = useSide();
-  const now = useRef({ search, side, data, cameBack, asks });
+  const now = useRef({ search, data, cameBack, asks, opens });
   // It comes before all others that read from it.
-  useLayoutEffect(() => void (now.current = { search, side, data, cameBack, asks }));
+  useLayoutEffect(() => void (now.current = { search, data, cameBack, asks, opens }));
   // Whoever points at a choice sees what that would leave.
   const { found, first } = tried?.file === data.file ? tried : data;
 
-  const open = useCallback((card: GameCard, hanging: Hanging) => {
+  const open = useCallback((card: GameCard, hanging: Hanging, beside: Beside[]) => {
     const at = now.current;
     keepSpot({ search: at.search, view: { ...planetNow.current!.pilot.globe.view }, side: planetNow.current!.pilot.side, opened: hanging });
-    markOpened(ghost.current!, "planet", card.id);
+    takesOpened("planet", card.id);
     if (hanging.image) hang(ghost.current!, hanging);
-    void navigate(withSide(gamePath(card), at.side), { viewTransition: true });
-  }, [navigate]);
+    at.opens(card, { list: "planet", name: at.data.found ? nameAt(stage.current!) : "", beside });
+  }, []);
   const planetNow = useRef<Planet | null>(null);
   /** Lets another planet go on for the one that is there. */
   const takesPlace = useRef<(next: Planet) => void>(({ leave }) => leave());
@@ -174,6 +171,8 @@ export function Stage({ data: asked, tried, line }: { data: PlanetData; tried: P
       ends();
     };
   }, [line, listener, turned]);
+
+  useSleep(planet?.pilot.sleep, ghost);
 
   useNext(planet, { newest, data, sky, listener }, useCallback((next: Planet) => {
     takesPlace.current(next);

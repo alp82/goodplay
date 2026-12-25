@@ -5,7 +5,6 @@ import {
   Links,
   Meta,
   NavLink,
-  Outlet,
   Scripts,
   ScrollRestoration,
   useLocation,
@@ -19,6 +18,7 @@ import type { Route } from "./+types/root";
 import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
 import { CHARTS } from "./charts/address.ts";
+import { Pages } from "./back/pages";
 import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
 import { ANEW } from "./components/anew.ts";
@@ -39,6 +39,7 @@ import share from "./share.png?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
 import { listenFirst } from "./own-steps.ts";
 import "./app.css";
+import "./back/pages.css";
 import "./taste.css";
 
 listenFirst();
@@ -153,7 +154,7 @@ function Door() {
 
 export default function App({ loaderData }: Route.ComponentProps) {
   useSync(loaderData);
-  return <Outlet />;
+  return <Pages />;
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

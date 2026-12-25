@@ -19,11 +19,11 @@
   visibility: hidden;
 }
 /* What the note says and takes back stands here already. Only what is about more than one game is said there. */
-body:has(.taste-start) .taste-note:not([data-whole]) {
+body:has(.page:not([data-lies]) .taste-start) .taste-note:not([data-whole]) {
   clip-path: inset(50%);
   transition: none;
 }
-body:has(.taste-start) .taste-note:not([data-whole]) button {
+body:has(.page:not([data-lies]) .taste-start) .taste-note:not([data-whole]) button {
   display: none;
 }
 .taste-start :is(h1, h2) {
