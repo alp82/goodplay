@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { useLocation, useNavigate, useNavigation } from "react-router";
 import { withSide } from "../../core/catalog/query.ts";
 import { useSide } from "../components/side";
 import { HOME } from "../feel/path.ts";
 import { wordPath } from "./groups.ts";
+import { Led } from "./led.ts";
 import { isWord, stepsHere } from "./use-steps.ts";
 
 /** A word has to stay open for so many milliseconds before the address says it. Whoever turns past it was never there. */
@@ -22,19 +23,18 @@ export function useAddress(path: string, follows: boolean) {
   const navigation = useNavigation();
   const { state } = useLocation() as { state: Partial<typeof LED> | null };
   const side = useSide();
-  /** Where the planet itself has led last. It is there already. */
-  const led = useRef<string | null>(null);
+  const [led] = useState(() => new Led());
   /** What is open now, once the planet has said it. */
   const [open, follow] = useState<string[] | null>(null);
   const says = useEffectEvent((slugs: string[]) => {
     const to = slugs.length > 0 ? wordPath(slugs) : HOME;
     const goes = navigation.location?.pathname;
     // Whoever has opened a game or gone forward is on the way there, and the planet follows.
-    if (goes !== undefined && goes !== led.current) return;
+    if (goes !== undefined && goes !== led.last) return;
     if (!follows || to === (goes ?? path)) return;
     // The word has closed because somebody goes to a group, and that has its own address.
     if (slugs.length === 0 && !isWord(goes ?? path)) return;
-    led.current = to;
+    led.leads(to);
     const isFirst = slugs.length > 0 && !isWord(path);
     if (slugs.length === 0 && state?.led && !navigation.location) return void navigate(-1 - stepsHere());
     void navigate(withSide(to, side), { replace: !isFirst, preventScrollReset: true, state: isFirst ? LED : state });
@@ -45,10 +45,10 @@ export function useAddress(path: string, follows: boolean) {
     return () => clearTimeout(timer);
   }, [open]);
   /** Whether it was the planet that led to this address. It is asked once for each. */
-  const wasLed = useCallback((to: string): boolean => {
-    const isIt = led.current === to;
-    led.current = null;
-    return isIt;
-  }, []);
+  const wasLed = useCallback((to: string): boolean => led.shows(to), [led]);
+  // The planet has asked by then, because what stands inside the page comes first.
+  useEffect(() => {
+    if (!navigation.location) led.rests(path);
+  }, [led, path, navigation.location]);
   return { follow, wasLed };
 }

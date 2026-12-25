@@ -184,11 +184,17 @@ test.describe("with less motion", () => {
 
   journey("whoever wants less motion comes to the same words", ["feel"], async ({ page }) => {
     await open(page, "/");
-    await openWord(page);
+    const first = await openWord(page);
     await press(page, "ArrowRight");
-    await openWord(page);
-    await press(page, "Escape");
+    // The word before goes first, or it would be taken for the next one
     await expect(waits(page)).toHaveCount(0);
+    // Its address may come only now, and doesn't open it again
+    expect(await openWord(page)).not.toBe(first);
+    // While the page is slow it came one step nearer than the open word
+    await expect(async () => {
+      await press(page, "Escape");
+      await expect(waits(page)).toHaveCount(0, { timeout: 1_500 });
+    }).toPass();
   });
 });
 
