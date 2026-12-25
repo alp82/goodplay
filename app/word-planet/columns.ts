@@ -9,7 +9,7 @@ export interface Column {
   size: number;
   /** Where its middle is along the edge. */
   middle: number;
-  /** Half of how long it is there, and half of how wide it is written. On a phone each stands on its middle, and both are 0. */
+  /** Half of how long it is there, and half of how wide it is written. */
   half: number;
   wide: number;
 }

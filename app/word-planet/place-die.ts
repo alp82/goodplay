@@ -39,17 +39,17 @@ export class DiePlace {
 }
 const halfOf = (round: Round): number => round.play.glass.measure(round.words[round.center]!.text, round.wordSpot(round.center).size) / 2;
 
-/** On a phone below the whole planet, then where a left thumb is, and before a wall where a right one is. */
+/** On a phone below the whole planet, and before a wall where a right thumb is. Between those every place has something to read, and beside the names of groups as well. */
 function placeAtThumb(parts: Parts, side: Side): void {
-  const { look: { s }, u } = side;
+  const { frame: { s }, count, whole } = side;
   const { play: { wide, tall }, spin: { die }, sky: { opened: { m } } } = parts;
-  const e = smooth(0.1, 0.8, Math.max(u, Math.min(1, m)));
+  const [leaves, wall, e] = [smooth(0.05, 0.35, count), smooth(0.4, 1.1, m), count > 1 ? 1 : smooth(0.1, 0.8, m)];
   die.r = DIE * s;
-  const to = { x: 44 * s + (wide - 86 * s) * wallOf(parts, side), y: tall - 40 * s };
-  const from = { x: wide / 2, y: belowWhole(side, side.crown) };
+  die.alpha = (1 - whole.asides * (1 - wall)) * Math.max((1 - leaves) * (1 - smooth(0.05, 0.4, m) * (1 - wall)), wall, smooth(3.4, 3.9, count));
+  // It goes down with the planet, which comes nearer.
+  const from = { x: whole.ball().x, y: belowWhole(side, side.crown) + 40 * s * leaves };
+  const to = { x: wide - 70 * s, y: tall - 40 * s };
   [die.x, die.y] = [from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e];
 }
-/** On a phone: how far it is on its way to the wall, from 0 to 1. */
-const wallOf = ({ sky: { opened: { m } } }: Parts, { tower: { full } }: Side): number => Math.max(smooth(0.05, 0.6, full), smooth(0.2, 1.1, m));
-/** How far the eye is to the right of the die, in sizes of the die. Before the wall of a phone the die has the corner, and the eye stands to the left of it. */
-export const besideDie = (parts: Parts): number => ASIDE * (parts.side ? 1 - 2 * wallOf(parts, parts.side) : 1);
+/** How far the eye is to the right of the die, in sizes of the die. On a phone the die has the corner, and the eye stands to the left of it. */
+export const besideDie = ({ side }: Parts): number => (side ? -ASIDE : ASIDE);

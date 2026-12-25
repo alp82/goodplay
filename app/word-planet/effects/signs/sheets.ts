@@ -66,15 +66,19 @@ void main() {
 }`;
 /** Red and green are how much of the area's two colors there is, blue how much white, and what is left is the night. */
 const F = `#version 300 es
-precision highp float; in vec2 at; uniform sampler2D sheet; uniform vec2 from; uniform vec3 a; uniform vec3 b; uniform float seen; out vec4 color;
-void main() {
-  vec4 t = texelFetch(sheet, ivec2(from + floor(at)), 0);
+precision highp float; in vec2 at; uniform sampler2D sheet; uniform vec2 from; uniform vec3 a; uniform vec3 b; uniform float seen; uniform float quarter; out vec4 color;
+vec4 inked(vec2 p) {
+  vec4 t = texelFetch(sheet, ivec2(from + floor(p)), 0);
   vec3 c = a * t.r + b * t.g + pow(vec3(t.b), vec3(1.3, 1.5, 1.)) + vec3(.0902, .0667, .1216) * (1. - max(t.r, max(t.g, t.b)));
-  color = vec4(min(c, 1.), 1.) * t.a * seen;
+  return vec4(min(c, 1.), 1.) * t.a;
+}
+void main() {
+  vec2 q = vec2(quarter, -quarter);
+  color = (inked(at + q.xx) + inked(at + q.xy) + inked(at + q.yx) + inked(at + q.yy)) * .25 * seen;
 }`;
 
 /**
- * The sheets of the signs: fetches them before they are needed and draws pictures of them. A pixel of a sheet is always a whole number of pixels of the screen and stands on whole ones.
+ * The sheets of the signs: fetches them before they are needed and draws pictures of them. A pixel of a sheet is always a whole number of pixels of the screen and stands on whole ones. On a phone with very fine ones it may be one and a half, and then shares the one between.
  * As long as one doesn't come its group has no sign.
  */
 export class Sheets implements Pass {
@@ -161,7 +165,9 @@ export class Sheets implements Pass {
       const [k, [a, b]] = [order[step]!, INKS[area]];
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.uniform4f(at("box"), Math.round(x * ratio), Math.round(y * ratio), w, h);
-      gl.uniform3f(at("foot"), footX, footY, Math.max(1, Math.round(cell * ratio)));
+      const large = Math.max(1, Math.round(cell * ratio * 2) / 2);
+      gl.uniform3f(at("foot"), footX, footY, large);
+      gl.uniform1f(at("quarter"), 0.25 / large);
       gl.uniform2f(at("from"), (k % cols) * w, Math.floor(k / cols) * h);
       gl.uniform3f(at("a"), ...a);
       gl.uniform3f(at("b"), ...b);

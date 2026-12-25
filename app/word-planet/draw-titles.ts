@@ -19,7 +19,7 @@ export function drawTitles(round: Round, alpha: number): void {
 }
 
 /** Whether a group's name stands in the middle of the whole planet. It goes to its columns when one goes there, and otherwise makes room. */
-export function hubAt(round: Round, index: number): { isHub: boolean; isAside: boolean } {
+function hubAt(round: Round, index: number): { isHub: boolean; isAside: boolean } {
   const { hub, u, landAt, eye, n } = round;
   const isAside = index === hub && u < 1 && landAt[clamp(Math.round(round.wrap(eye)), 0, n - 1)] !== index;
   return { isHub: index === hub && u < (isAside ? 0.24 : 1), isAside };
@@ -78,12 +78,12 @@ const isNear = ({ play: { wide, deep } }: Round, { x, y }: Point) => x >= -320 &
 /** Which names of areas stand on their feet in the lower half. It stays so on the way. */
 const below = new WeakMap<Round, boolean[]>();
 
-export function drawAreas(round: Round, alpha: number): void {
+function drawAreas(round: Round, alpha: number): void {
   for (const index of round.areas.keys()) drawArea(round, index, alpha);
 }
 /** An area's name stands around the planet, and goes over the edge into its ground. */
 function drawArea(round: Round, index: number, alpha: number): void {
-  const { play, look, u, litArea, outer: big } = round;
+  const { play, look, u, litArea } = round;
   const { s, r, front } = look;
   const { what, start, long: wide } = round.areas[index]!;
   const eye = round.inColumns(round.along(round.eye));
@@ -97,7 +97,7 @@ function drawArea(round: Round, index: number, alpha: number): void {
   if (eye > from && eye < to) middle += (clamp(eye, from + (to - from) * 0.12, to - (to - from) * 0.12) - middle) * e * 0.8;
   const turn = (round.near(middle - round.unit(round.wheel.at)) * round.pitch) / r;
   if (Math.abs(turn) > Math.PI) return;
-  const around = aroundOf(r, big * s);
+  const around = aroundOf(r, s);
   const size = 38 * around * (1 + 0.35 * e);
   const high = 34 * around;
   const sides = below.get(round) ?? [];

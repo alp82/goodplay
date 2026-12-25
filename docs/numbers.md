@@ -601,6 +601,7 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 |---|---|---|---|
 | `PACE` | 1.7 | Seconds from one step to the next | eye |
 | `THROUGH`, `HALF` | 0.13, 0.5 | Whoever goes on this near to a step goes through it, and a new movement of a hand means the next one from halfway on. A key always does | eye |
+| `THERE` | 0.04 | So near to a step on a phone somebody is there: the rest of the way is too short to see. Then a turn means what lies there now, and turning round leads back there | word-planet-phone |
 | `PART`, `AHEAD` | 0.34, 0.62 | How much of the way a movement of the hand is worth, and how far ahead of the picture the hand may be | eye |
 
 ### `app/word-planet/approach.ts`
@@ -608,6 +609,25 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `TO_WALL` | 0.68 | The way to a wall and from it, in parts of any other: 1.15 seconds | eye |
+| `PHONE` | 1.2, 1, 1 · 1.65 | The same for each way on a phone, where the first one has the furthest to go, and how far two fingers go apart for one step | eye |
+
+### `app/word-planet/phone/thumb.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `STAYS`, `MOVES` | 190, 7 | Milliseconds that a thumb stays on the marks, or pixels that it goes along them, until it holds them. A shorter press means the area | eye |
+
+### `app/word-planet/phone/marks.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `APART`, `BESIDE` | 47, 7 | Pixels from one name to the next beside the thumb, and how many stand there. A finger covers less than that | eye |
+
+### `app/word-planet/phone/near.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MANY` | 2 | Covers beside each word of a group. With three the longest names didn't fit at 360 pixels | word-planet-phone |
 
 ### `app/word-planet/look.ts`
 
@@ -700,6 +720,12 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 |---|---|---|---|
 | `MOST` | 3 | Whoever has seen a hint so often and never made the movement doesn't want it | word-planet |
 | `WAITS` | 1_500, 4_200, 7_500, 12_000 | Milliseconds that everything has to be still before the first hint, and before each one after it | eye |
+
+### `app/word-planet/ways.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LEANS` | 0.42 | So far, in words, a hint leans an open word on a phone. From half a word on its neighbor would open | word-planet-phone |
 
 ### `app/word-planet/spoiler-eye.ts`
 

@@ -17,6 +17,7 @@ Large covers that fill the width, and the better the game, the bigger its cover.
 - **Kept:** both planets with all of the window, and Top games beside them for whoever wants a list. **Dropped:** a list below each planet. "It gets in the way more often than it is useful."
 - **Kept:** Top games: the best of whatever is chosen, with the winner of each year. **Dropped:** a pile of covers and a colored ball in the line that led there and back. "I think we should have a new top games main nav."
 - **Kept:** both planets whole at first sight. **Dropped:** a first view that goes nearer by itself, and one so near that the edge is cut off.
+- **Kept:** on a phone, the planet of words as one wheel that only comes nearer, from the areas to the wall. **Dropped:** a phone that went from the whole planet to two words in one step ("from very far outside to very little to choose from"). Then words in a list with straight lines, which "breaks the wheel immersion".
 - **Dropped:** two other directions, drawn at the same time. They were good pages, and they could have belonged to any shop.
 - **So:** games are shown by their covers, and large. If your idea begins with cards, a table or small pictures, begin again.
 

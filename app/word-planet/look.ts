@@ -23,6 +23,8 @@ export interface Look {
   lands: [from: number, to: number];
   areas: [from: number, to: number];
 }
+/** Where it stands in the window, and how large it is. */
+export type Ball = Pick<Look, "x" | "y" | "r" | "front">;
 /** The heights at which it rests. */
 export const STOPS = [0, COLUMNS, WHEELS, OPEN, WALL];
 
@@ -41,9 +43,9 @@ const [WALL_AT, WALL_AT_LOW] = [0.832, 0.84];
 export const seat = (edge: Point, r: number, front = 0) => ({ x: edge.x - Math.sin(front) * r, y: edge.y + Math.cos(front) * r, r, front });
 
 /** Between two looks at the same planet: its edge goes straight, and its size evenly. */
-export function between(a: Look, b: Look, t: number): Look {
+export function between<T extends Ball>(a: T, b: Ball, t: number): T {
   if (t <= 0) return a;
-  const edge = ({ x, y, r, front }: Look) => ({ x: x + Math.sin(front) * r, y: y - Math.cos(front) * r });
+  const edge = ({ x, y, r, front }: Ball) => ({ x: x + Math.sin(front) * r, y: y - Math.cos(front) * r });
   const [from, to, by] = [edge(a), edge(b), Math.min(1, t)];
   const middle = { x: from.x + (to.x - from.x) * by, y: from.y + (to.y - from.y) * by };
   return { ...a, ...seat(middle, a.r * (b.r / a.r) ** by, a.front + (b.front - a.front) * by) };
@@ -87,6 +89,9 @@ export function belowWhole(places: Places, crown = 0): number {
 /** How much is there of something at the lower side, where the round is closed only from far away. It opens little by little, so that nothing is gone at once when a hint leans the whole planet. */
 export const atSeam = ({ long, r }: Look, turn: number): number => 1 - smooth(1.001, 1.3, long / (2 * Math.PI * r)) * (1 - smooth(Math.PI, 2.8, Math.abs(turn)));
 
+/** How large the columns are when one stands before them, against how they were laid out. */
+export const WIDE_COLUMNS = 0.74;
+
 export function lookAt(round: Round, z: number): Look {
   const { n, crown, isLow, play: { wide, tall } } = round;
   const s = round.scale;
@@ -95,7 +100,7 @@ export function lookAt(round: Round, z: number): Look {
   const way = (...steps: number[]) => through(steps, z);
   const open = 146 * s * n;
   const r = Math.exp(way(...[whole.r, 1850 * s, 2350 * s, 2500 * s, 6200 * s].map(Math.log)));
-  const long = Math.exp(way(...[2 * Math.PI * whole.r, round.span * s * round.wideColumns, n * 128 * s, open, open * 1.2].map(Math.log)));
+  const long = Math.exp(way(...[2 * Math.PI * whole.r, round.span * s * WIDE_COLUMNS, n * 128 * s, open, open * 1.2].map(Math.log)));
   const tops = isLow ? [0.5, 0.61, OPEN_AT_LOW, WALL_AT_LOW] : [0.29, 0.55, OPEN_AT, WALL_AT];
   const y = way(whole.top, ...tops.map((part) => part * tall));
   const near = { deep: 56, size: 84, lands: [146, 208], areas: [212, 272] };

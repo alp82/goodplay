@@ -14,7 +14,7 @@
   <a href="https://github.com/alp82/goodplay/actions/workflows/verify.yml"><img src="https://shieldcn.dev/github/ci/alp82/goodplay.svg?variant=secondary&workflow=verify.yml&branch=main&label=checks" alt="Checks on GitHub"></a>
 </p>
 
-[By feel](https://goodplay.gg) · [All games](https://goodplay.gg/games) · [For you](https://goodplay.gg/for-you) · [How the score works](https://goodplay.gg/about)
+[By feel](https://goodplay.gg) · [All games](https://goodplay.gg/games) · [Top games](https://goodplay.gg/top-games) · [For you](https://goodplay.gg/for-you) · [How the score works](https://goodplay.gg/about)
 
 </div>
 

@@ -1,7 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { belowWhole } from "../../../app/word-planet/look.ts";
 import type { Places } from "../../../app/word-planet/places.ts";
-import { allWords as words, comeNearer, farDown, fillsTheWindow, waits } from "../support/planets.ts";
+import { allWords as words, comeNearer, farDown, fillsTheWindow, height, waits } from "../support/planets.ts";
 import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 // What people see first on both planets, what leads back to it, and that one planet of words goes on from page to page.
@@ -13,24 +13,6 @@ test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incur
 const ASKS = "What do you feel like playing?";
 const header = (page: Page) => page.getByRole("banner");
 const place = (page: Page, name: string) => header(page).getByRole("link", { name, exact: true });
-/** How near somebody is, once the planet rests. Each keeps it for whoever comes back. */
-async function height(page: Page, planet: "feel-planet" | "planet"): Promise<number> {
-  const read = () =>
-    page.evaluate((name) => {
-      sessionStorage.removeItem(name);
-      dispatchEvent(new PageTransitionEvent("pagehide"));
-      const kept = JSON.parse(sessionStorage.getItem(name) ?? "null") as { place?: { z: number }; view?: { high: number } } | null;
-      return kept?.place?.z ?? kept?.view?.high ?? NaN;
-    }, planet);
-  let found = NaN;
-  const rests = async () => {
-    const before = found;
-    found = await read();
-    return Math.abs(found - before) < 0.0005;
-  };
-  await expect.poll(rests, { intervals: [400] }).toBe(true);
-  return found;
-}
 
 journey("one planet goes on between the start page, a word and a search, and the name leads back to all of it", ["feel"], async ({ page }) => {
   await open(page, "/");
