@@ -172,6 +172,8 @@
   transition: rotate 260ms var(--ease-out);
 }
 .line-offered .line-own {
+  /* On its way into the line it flies over the planet and the eye there, and takes no press from them. The button around it has its own. */
+  pointer-events: none;
   overflow: hidden;
   padding-block: 0.1em;
   color: var(--area);

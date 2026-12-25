@@ -292,6 +292,36 @@ test.describe("on a phone", () => {
     await eyeGoesWithTheWord(page);
   });
 
+  journey("on a phone the eye takes a press also while the word flies over it into the line", ["feel"], async ({ page }) => {
+    // The word stops where it covers the eye.
+    await page.addInitScript(() => {
+      const { animate } = Element.prototype;
+      Element.prototype.animate = function (...how) {
+        const flight = animate.apply(this, how);
+        if (!this.matches(".line-offered .line-own")) return flight;
+        flight.pause();
+        return Object.assign(window, { flight: Object.assign(flight, { word: this }) }).flight;
+      };
+    });
+    await openAt(page, "twists");
+    await still(page);
+    const isOverIt = await page.evaluate(() => {
+      const { flight } = window as unknown as { flight: Animation & { word: Element } };
+      const { left, top, width, height } = document.querySelector(".spoiler-eye")!.getBoundingClientRect();
+      const [x, y] = [left + width / 2, top + height / 2];
+      for (let at = 0; at < 640; at += 5) {
+        flight.currentTime = at;
+        const word = flight.word.getBoundingClientRect();
+        if (word.left < x && x < word.right && word.top < y && y < word.bottom) return true;
+      }
+      return false;
+    });
+    expect(isOverIt, "The word flies over the eye").toBe(true);
+    const { x, y, width, height } = (await eye(page).boundingBox())!;
+    await page.touchscreen.tap(x + width / 2, y + height / 2);
+    await expect(eye(page)).toHaveAccessibleName("Hide spoilers");
+  });
+
   journey("on a phone the die brings the wall of another word", ["feel"], async ({ page }) => {
     await openAt(page, "farming");
     await press(page, "ArrowUp", " ");
