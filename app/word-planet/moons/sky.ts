@@ -112,7 +112,7 @@ export class Sky {
       return true;
     }
     if (!this.opened.hasHand) return false;
-    this.#held = { ...base, what: "wall", hit: this.#play.hit(at), grip: new Grip(this.opened.wall.wheel, { ring: 0, turn: this.#along(at), now, far: (x) => (x * 1000) / this.#across }) };
+    this.#held = { ...base, what: "wall", hit: this.#play.raised(at) ?? this.#play.hit(at), grip: new Grip(this.opened.wall.wheel, { ring: 0, turn: this.#along(at), now, far: (x) => (x * 1000) / this.#across }) };
     return true;
   }
   /** Where a hand is along a wall, in thousands of pixels, and how far one of its columns is from the next. On a phone it goes on upwards and downwards. */

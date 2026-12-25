@@ -1,3 +1,4 @@
+import { isAtSigns } from "../corners/held.ts";
 import { Ahead } from "./ahead.ts";
 import { Approach } from "./approach.ts";
 import { colorOf } from "./draw-words.ts";
@@ -231,6 +232,19 @@ export class Scene {
     return isStill ? this.#hand.meant() : null;
   }
 
+  /** So near that a press on a cover opens its game. */
+  get isNear(): boolean {
+    return this.#parts.approach.zoom.at > OPEN - 0.25 || this.#parts.sky.opened.hasHand;
+  }
+  /** The keys lead, and the mouse waits. */
+  get isByKeys(): boolean {
+    return this.#keying.isOn;
+  }
+  /** Whether the ground lies over that place. On a phone the covers of a tower lie on it. */
+  isBelowGround({ x, y }: Point): boolean {
+    return (!this.#parts.side || this.#parts.approach.zoom.at > WALL - 0.6) && y > this.#horizon(x);
+  }
+
   // --- Drawing.
   /** How high the edge stands there. */
   #horizon(x: number): number {
@@ -258,7 +272,7 @@ export class Scene {
     const { round: { wheel }, approach: { zoom }, spin, sky: { opened } } = this.#parts;
     const isQuiet = !this.#hand.isHeld && !this.#isPinching && now - this.#movedAt > REST;
     const moves = zoom.isMoving || spin.isRunning || wheel.isRunning || (opened.is && (opened.way.isMoving || opened.wall.wheel.isRunning));
-    return isQuiet && !moves && !(document.activeElement instanceof HTMLInputElement);
+    return isQuiet && !moves && !isAtSigns() && !(document.activeElement instanceof HTMLInputElement);
   }
 
   /** Everything goes on by one picture. */

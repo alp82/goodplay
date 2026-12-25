@@ -778,11 +778,29 @@ More times are in the table [Motion](look.md#motion).
 |---|---|---|---|
 | `PASSING` | 7 | Cards that fly past before one stays, in 1.5 s | wall |
 
+### `app/corners/held.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `STAYS`, `IS_DONE` | 6000, 1800 | Milliseconds until the signs that a finger has opened close by themselves, and after an answer. Nothing tells that a finger has left | corners |
+
+### `app/corners/hands.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOVES`, `FINGER` | 6, 44 | A press that moves further is a drag, and so wide is a finger, in pixels | corners |
+| `RESTS`, `LEAVES` | 60, 90 | Milliseconds before the signs of a wall come up, and until they go. Whoever only crosses a cover wants to see it | eye |
+
+### `app/corners/stage.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SHOWS`, `HEARS` | 64, 96 | On a planet a cover of so many pixels shows what was said, and on a larger one it can be said. `corners.css` has the same steps | eye |
+
 ### `app/components/taste/layer.tsx`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `RESTS` | 60 | Milliseconds before the words come up. Whoever only crosses a cover wants to see it | eye |
 | `NOTE_STAYS` | 6000 | Time to read the note and to press "Undo" | eye |
 
 ## Fingerprints

@@ -129,7 +129,7 @@ One line of dark glass lies on the lower edge of the window, on both planets and
 - **The number of a place is not the `rank` of the catalog.** It counts from the top of this very list.
 - **Each year shows its best game**, of what was chosen. A press keeps to that year, and "All time" leads back. The strip begins in 1970, because before that hardly anything has votes.
 - **Three orders and the alphabet**: best, most popular, newest. Only in the first two somebody has won, so only there are places.
-- **A game that somebody has played lights up**, in their pink and quietly: a thin line and a glow around the cover, and around the year that it won. An opinion says so, and so does any state but "Want to play" (`isPlayed` in [`verdicts.ts`](../core/taste/verdicts.ts)). Nothing here asks for an opinion, because one looks something up. A game's own page does.
+- **A game that somebody has played lights up**, in their pink and quietly: a thin line and a glow around the cover, and around the year that it won. An opinion says so, and so does any state but "Want to play" (`isPlayed` in [`verdicts.ts`](../core/taste/verdicts.ts)). At rest nothing here asks for an opinion, because one looks something up.
 - **What was chosen goes along to either planet and back** ([`ways.ts`](../app/charts/ways.ts)). The door at the end of the line leads to the planet that somebody came from. What only the other one can show, such as a genre, leads there.
 - **Covers that stay travel to their new places**, and those that leave fade first, so that a change never looks like another page ([`crossing/wall.ts`](../app/crossing/wall.ts)).
 - **Search engines know one address for each list:** Charts for a genre, a theme, a platform or a wish for company, and [the planet of words](#the-planet-of-words) for a word. The same list on "All games" names the one in Charts.
@@ -266,13 +266,22 @@ What somebody says about games, and what GoodPlay learns from it. How it learns 
 
 ### Saying what one thinks
 
-**Four words and no number:** "Loved it", "It was fine", "Not for me" and "Want to play". They say in one tap what five stars don't: whether somebody wants more of it.
+**Two corners at the foot of every cover, and no number.** At the left is how far somebody is with a game: "Want to play", "Playing", "Finished", "Stopped" and "Played". At the right is what they think of it: "Loved it", "It was fine" and "Not for me". One is no answer to the other, so both can stand there. What the words mean is in [taste.md](taste.md#what-is-said-about-a-game).
 
-- **On every cover, everywhere.** With a mouse they come up along its lower edge after 60 ms of rest. With the keyboard on a cover the keys 1 to 4 do the same. On a phone the heart on a cover's corner opens a sheet with four large buttons, down where the thumb is.
-- **The numbers 1 to 4 stand on the buttons only for the keyboard.** Beside a mouse "Loved it 1" reads as a count.
-- **On a phone every sign has its word below it**, on a game's page too. A heart, a check, a cross and a bookmark alone leave open what the check means.
-- **There is one strip for all covers**, and it goes to the one that somebody points at ([`layer.tsx`](../app/components/taste/layer.tsx)). It sticks to the lower edge of the window while a tall cover goes on below it.
-- **Every word can be taken back**, with "Undo" in the note at the lower edge, with Ctrl+Z, or by pressing it again. So nothing asks "are you sure".
+- **One part for all covers** ([`corners.tsx`](../app/corners/corners.tsx)): every wall, the podium, the shelf, and both planets as soon as a press would open the game. A cover that is hidden because it gives a story away has none.
+- **At rest a cover shows only what was said**, as the same sign in the same corner, filled and pink. A check and a cross have nothing to fill, and get a stronger line. Nothing said, nothing there.
+- **A pointer on the cover brings the bookmark and the heart**, after 60 ms. On one of them its row unfolds out of the corner, with the word above it. So the most common answers are one press, and all others two short ways. What was said lies first, so a second press there takes it back. No sign changes its place under a hand.
+- **"Finished" asks "How was it?"** and has the opinions right above it. Nobody has to answer.
+- **Every sign is one family:** the same line, one size, the same distance to both edges. Size and distance follow the cover in five steps, at 96, 180, 240, 360 and 640 pixels of width, and the word above is never below 13 pixels. The dark plate below a sign is the same on every cover, because a white one, a black one and a busy one hold together only like that.
+- **Two bars are "Stopped", the partner of the triangle for "Playing".** A square said nothing. "Finished" is a flag, and "Played" a controller.
+- **While a tall cover goes on below the window** they keep to its lower edge, and in Charts to the line.
+- **On a small cover the five stand in two lines**, so that they stay on it. Below 96 pixels a cover only shows what was said, and below 64 nothing.
+- **On a phone there is one quiet heart in the right corner** of a cover without an answer. A touch opens both rows, with the word below each sign, and says nothing yet. They reach over a small cover and stay in the window, because each sign is as large as a thumb. Where a cover on a planet is wider than half of the window, its signs stay in the part that one sees. They close by themselves, soon after an answer.
+- **With the keyboard on a cover all signs are there at once**, with their keys 1 to 8. Beside a mouse "Loved it 1" would read as a count, so the numbers are only for the keyboard.
+- **The signs take nothing away from the page or a planet.** The white frame stays around the cover while a hand is on them. A raised cover on a planet stays under the hand on all of it, although its neighbors lie below. No hint of the planet comes while a hand is on them. One drags, turns, zooms and scrolls through them, and a press beside them opens the game ([`hands.ts`](../app/corners/hands.ts)).
+- **On a game's page they stand below the cover with their words**, and beside it on a phone. Their size follows the cover too, and below a small one they stand four and four. Never on it, because the cover leads back.
+- **Every word can be taken back**, with "Undo" in the note at the lower edge, with Ctrl+Z, or by pressing it again. So nothing asks "are you sure". Where the note would lie on the signs that were just pressed, it stands at the top.
+- **Dropped:** a strip of four along the lower edge, and a sheet from below on a phone. Then signs as glass, pins, a glowing frame and a folded corner, and a row that turned like a wheel. They tried hard, and none was easier to read or to press.
 
 ### The start
 
@@ -327,7 +336,7 @@ So a cover goes down onto the shelf, and what comes out of the shelf lies below 
 
 ### On a game's page
 
-The four words stand by the cover, and below them how well the game fits, in words such as "Your kind of game", with the reason. It has no number and no ring, and it is far from the score. Without three loved games it says what is missing. The words that say what the game feels like get the signs of a cover's badges: a pink heart where somebody goes for it, a red cross where it puts them off.
+[What somebody can say](#saying-what-one-thinks) stands by the cover with all its words, and below it how well the game fits, in words such as "Your kind of game", with the reason. It has no number and no ring, and it is far from the score. Without three loved games it says what is missing. The words that say what the game feels like get the signs of a cover's badges: a pink heart where somebody goes for it, a red cross where it puts them off.
 
 ### In a search by feel
 
@@ -426,7 +435,9 @@ Something moves when it answers a person or when the score lands. Only position,
 | Turning over a card on `/which-game` | It rises a little and turns | 0.5 s |
 | A wrong guess | The cover shakes and goes dark, and the next card turns over | 0.34 s |
 | The right guess | The cover comes forward with a burst, bigger for fewer cards, and the other cards turn over one after the other | 0.46 s, and the cards 90 ms apart |
-| Saying what one thinks of a game | The badge is stamped on its corner. For "Loved it", hearts burst | 0.25 s, and 0.7 s for the hearts |
+| Pointing at a cover | The two signs come out of its corners | 0.16 s |
+| Going to one of them | Its row unfolds out of the corner, and folds back from wherever it is | 0.18 s |
+| Saying something about a game | Its sign fills and swings into its size. For "Loved it", hearts fly from it. When the row closes, the sign goes to the corner | 0.24 s, and 0.7 s for the hearts |
 | Answering at the start | A loved game flies to its place on the shelf, and any other one to the button that takes it back. The next one is dealt into its place at once | 0.44 s, and 0.26 s for the next one |
 | Three loved games | The light on the wall below goes on, and the first games for somebody come out of the shelf, each to its card that lies face down | 0.4 s after a wait of 0.36 s, and 0.035 s from one to the next |
 | Other games for somebody after that | They appear at their place | 0.24 s |

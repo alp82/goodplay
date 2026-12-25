@@ -50,7 +50,7 @@ const loveThree = async (page: Page) => {
 const openShelf = async (page: Page) => {
   await loveThree(page);
   await page.getByRole("button", { name: "You loved 3" }).click();
-  await page.locator(".opened .say-corner").first().waitFor();
+  await page.locator(".opened .corners").first().waitFor();
 };
 
 /**

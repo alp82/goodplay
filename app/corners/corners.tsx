@@ -1,0 +1,143 @@
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
+import type { OwnWord, OwnWords } from "../../core/taste/verdicts.ts";
+import { Icon } from "../components/icons";
+import { Pixels } from "../components/pixels";
+import { useJustSaid, useOwnWords } from "../taste/store.ts";
+import { SAYS, shortOf } from "../taste/words.ts";
+import { type Held, hold, knows, type Sayable, useHeld, useOver } from "./held.ts";
+import { BY_KEY, type Corner, cornerOf, CORNERS, opinionsFor, saidIn, statesFor } from "./order.ts";
+import { Sign } from "./sign";
+
+const wordsOf = ({ state, opinion }: OwnWords) => [state, opinion].flatMap((word) => (word ? SAYS[word].text : [])).join(", ");
+
+/**
+ * The two corners of a cover, wherever it hangs. They show what somebody has
+ * said about the game, and there they say it. While nobody points at the cover
+ * nothing else is there, and on a phone one quiet sign that opens them.
+ *
+ * `hands.ts` hears the hands. The signs take no event away from a page or a
+ * planet, so one scrolls, turns and zooms right through them.
+ */
+export function Corners({ game }: { game: Sayable }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const own = useOwnWords(game.id);
+  const held = useHeld(box);
+  const said = wordsOf(own);
+  return (
+    <span
+      ref={(element) => {
+        box.current = element;
+        if (element) knows(element, game);
+      }}
+      className="corners"
+      data-held={held?.by}
+      data-opinion={own.opinion}
+      data-played={own.isPlayed || undefined}
+    >
+      {held ? <Open key={held.number} held={held} own={own} /> : (
+        <>
+          {(["left", "right"] as const).map((corner) => {
+            const word = saidIn(corner, own);
+            return word && <span key={corner} className="said-sign" data-at={corner} data-say={word} aria-hidden="true"><Icon name={SAYS[word].icon} /></span>;
+          })}
+          <button
+            type="button"
+            tabIndex={-1}
+            className="corners-more"
+            data-quiet={said ? undefined : ""}
+            aria-expanded={false}
+            aria-label={said ? `You said: ${said}. Change it for ${game.name}` : `Say something about ${game.name}`}
+            onClick={() => opens(box.current!)}
+          >
+            {!said && <span><Icon name="heart" /></span>}
+          </button>
+        </>
+      )}
+    </span>
+  );
+}
+
+/** Whoever presses it without a mouse goes on from the first sign. */
+function opens(box: HTMLElement): void {
+  hold(box, "finger");
+  requestAnimationFrame(() => box.querySelector<HTMLElement>(".own-sign")?.focus({ preventScroll: true }));
+}
+
+function Open({ held: { game, by }, own }: { held: Held; own: OwnWords }) {
+  const over = useOver();
+  /** Somebody has just finished it, and may say how it was. */
+  const [asks, setAsks] = useState(false);
+  // Without a mouse nothing can be pointed at, so both rows stand there, one above the other.
+  const isBoth = by !== "mouse" || asks;
+  const room = useRoom(by === "finger");
+  const open = { left: isBoth || (over !== null && cornerOf(over) === "left"), right: isBoth || (over !== null && cornerOf(over) === "right") };
+  const says = asks && (over === null || over === "finished") && !own.opinion ? "How was it?" : over && SAYS[over].text;
+  const rows = { game, own, over, by, isBoth };
+  return (
+    <fieldset ref={room} className="corners-open" data-by={by} data-both={isBoth || undefined} data-open={open.left ? (open.right ? "both" : "left") : open.right ? "right" : undefined} aria-label={`You and ${game.name}`}>
+      <Row {...rows} corner="left" isOpen={open.left} onSaid={(word) => setAsks(by === "mouse" && word === "finished" && own.state !== "finished" && !own.opinion)} />
+      <Row {...rows} key={isBoth ? "row" : "column"} corner="right" isOpen={open.right} />
+      {by === "mouse" && says && <span className="corners-word" data-at={open.left ? "left" : "right"} aria-hidden="true">{says}</span>}
+    </fieldset>
+  );
+}
+
+/** With a finger the signs are wider than a small cover. They stay in the window. */
+function useRoom(isFinger: boolean) {
+  const room = useRef<HTMLFieldSetElement>(null);
+  useLayoutEffect(() => {
+    const open = room.current;
+    if (!isFinger || !open) return;
+    // They still come out of their corner, so a rectangle would say how small they are at the start of that.
+    const rows = [...open.querySelectorAll<HTMLElement>(".corners-row")].map(({ offsetLeft }) => offsetLeft);
+    const cover = open.parentElement?.getBoundingClientRect().left ?? 0;
+    open.style.setProperty("--by", `${Math.max(EDGE - cover - Math.min(...rows), 0)}px`);
+  }, [isFinger]);
+  return room;
+}
+const EDGE = 8;
+
+interface RowProps {
+  corner: Corner;
+  game: Sayable;
+  own: OwnWords;
+  over: OwnWord | null;
+  by: Held["by"];
+  isOpen: boolean;
+  isBoth: boolean;
+  onSaid?: (word: OwnWord) => void;
+}
+
+/** The signs of one corner. Closed it is the one at the corner, and open it is all of them. */
+function Row({ corner, game, own, over, by, isOpen, isBoth, onSaid }: RowProps) {
+  const orderNow = (): OwnWord[] => (corner === "left" ? statesFor(own) : opinionsFor(own));
+  const [order, setOrder] = useState(orderNow);
+  // No sign goes away under a hand. When the row closes, what was said goes to the corner.
+  if (!isOpen && order[0] !== orderNow()[0]) setOrder(orderNow());
+  const loved = useJustSaid(game.id, "loved");
+  const latest = useJustSaid(game.id, saidIn(corner, own));
+  const [before] = useState({ loved, latest });
+  const isNew = latest > 0 && latest !== before.latest;
+  return (
+    <span className="corners-row" data-at={corner} data-open={isOpen || undefined} data-as={corner === "right" && !isBoth ? "column" : "row"}>
+      <span className="corners-clip">
+        <span className="corners-plate">
+          {CORNERS[corner].map((word) => {
+            const at = order.indexOf(word);
+            const isSaid = saidIn(corner, own) === word;
+            return (
+              <Sign key={word} word={word} game={game} isSaid={isSaid} isNew={isSaid && isNew} hasTab={false} onSaid={onSaid} isShut={!isOpen && at > 0} isOver={over === word} style={placeOf(at)}>
+                {by === "finger" && <small aria-hidden="true">{shortOf(word)}</small>}
+                {by === "keys" && <kbd aria-hidden="true">{BY_KEY.indexOf(word) + 1}</kbd>}
+              </Sign>
+            );
+          })}
+        </span>
+      </span>
+      {corner === "right" && loved > 0 && loved !== before.loved && <span className="corners-love" style={placeOf(order.indexOf("loved"))}><Pixels key={loved} effect="love" /></span>}
+    </span>
+  );
+}
+
+/** Its place in the row, and where three are the most that fit beside each other. */
+const placeOf = (at: number) => ({ "--at": at, "--at-3": at % 3, "--line-3": Math.floor(at / 3) }) as CSSProperties;

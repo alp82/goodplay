@@ -1,4 +1,5 @@
 import { type FocusEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import type { GameCard } from "../../../core/catalog/search.ts";
 import { EMPTY_FORM } from "../../../core/taste/verdicts.ts";
 import type { Answers } from "../../routes/taste";
 import { askOnce } from "../../taste/ask.ts";
@@ -7,13 +8,12 @@ import { SAYS } from "../../taste/words.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
-import type { Sayable } from "./say";
 
 /** So long somebody has to stop typing before the server is asked, in milliseconds. */
 const PAUSE = 90;
 
 /** For a loved game that doesn't lie on the table: somebody types a few letters of its name and takes it. */
-export function FindGame({ onPick }: { onPick: (game: Sayable) => void }) {
+export function FindGame({ onPick }: { onPick: (game: Pick<GameCard, "id" | "name" | "coverImageId">) => void }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const around = useRef<HTMLDivElement>(null);

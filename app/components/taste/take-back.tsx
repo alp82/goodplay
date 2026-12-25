@@ -10,15 +10,16 @@ export function TakeBack({ covers }: { covers: ReadonlyMap<number, string | null
   const { step, canUndo } = useTaste();
   const [last, setLast] = useState<Step | null>(step);
   if (step && step !== last) setLast(step);
-  const { number, game, verdict, about } = last ?? {};
+  const { number, game, verdict, state, about } = last ?? {};
+  const word = verdict ?? state;
   const cover = game ? covers.get(game) : null;
   return (
-    <button type="button" className="take-back" onClick={undo} disabled={!canUndo} aria-label={verdict && about ? `Undo: ${SAYS[verdict].text}, ${about}` : "Undo"} data-stop="">
-      {verdict && (
-        <span className="last" key={number} data-verdict={verdict}>
+    <button type="button" className="take-back" onClick={undo} disabled={!canUndo} aria-label={word && about ? `Undo: ${SAYS[word].text}, ${about}` : "Undo"} data-stop="">
+      {word && (
+        <span className="last" key={number} data-verdict={word}>
           {cover && <SmallCover imageId={cover} />}
           <span className="say-badge">
-            <Icon name={SAYS[verdict].icon} />
+            <Icon name={SAYS[word].icon} />
           </span>
         </span>
       )}

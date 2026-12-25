@@ -17,3 +17,9 @@ export function hitAt(hits: Hit[], { x, y }: Point): Hit | null {
   }
   return best;
 }
+
+/** Where the cover hangs that is drawn there. The same game can hang more than once. */
+export function placeOf(raised: Hit, hits: Hit[]): Hit | null {
+  const away = ({ x, y }: Hit) => Math.hypot(x - raised.x, y - raised.y);
+  return hits.filter(({ game }) => game === raised.game).reduce<Hit | null>((best, one) => (best && away(best) <= away(one) ? best : one), null);
+}

@@ -4,7 +4,7 @@ import { gamePath } from "../../../core/catalog/names.ts";
 import { type Side, withSide } from "../../../core/catalog/query.ts";
 import type { GameCard } from "../../../core/catalog/search.ts";
 import { isLastOpened, markOpened } from "../../wall/opening.ts";
-import { usePlayed } from "../../taste/played.ts";
+import { Corners } from "../../corners/corners";
 import { Cover } from "../cover";
 import { Name } from "../name";
 import { Score, Sides } from "../score";
@@ -13,16 +13,24 @@ import { Score, Sides } from "../score";
 export const PODIUM = 5;
 const LIST = "podium";
 
+interface PodiumProps {
+  games: GameCard[];
+  side: Side;
+  /** Something lies over its cover, because that would give a story away. */
+  isShut: ((game: GameCard) => boolean) | undefined;
+  veil: ((game: GameCard) => ReactNode) | undefined;
+}
+
 /** The first games of a chart, each larger than the next. */
-export function Podium({ games, side, veil }: { games: GameCard[]; side: Side; veil: ((game: GameCard) => ReactNode) | undefined }) {
+export function Podium({ games, side, isShut, veil }: PodiumProps) {
   return (
     <ol className="podium">
-      {games.map((game, at) => <First key={game.id} game={game} place={at + 1} side={side} veil={veil?.(game)} />)}
+      {games.map((game, at) => <First key={game.id} game={game} place={at + 1} side={side} hasCorners={!isShut?.(game)} veil={veil?.(game)} />)}
     </ol>
   );
 }
 
-function First({ game, place, side, veil }: { game: GameCard; place: number; side: Side; veil: ReactNode }) {
+function First({ game, place, side, hasCorners, veil }: { game: GameCard; place: number; side: Side; hasCorners: boolean; veil: ReactNode }) {
   return (
     <li data-game={game.id}>
       <Link to={withSide(gamePath(game), side)} viewTransition className="tile" data-opened={isLastOpened(LIST, game.id) || undefined} onClick={({ currentTarget }) => markOpened(currentTarget, LIST, game.id)}>
@@ -37,15 +45,10 @@ function First({ game, place, side, veil }: { game: GameCard; place: number; sid
         </span>
       </Link>
       {veil}
-      <Lit id={game.id} />
+      {hasCorners && <Corners game={game} />}
     </li>
   );
 }
 
 /** Where a game stands in its chart. */
 export const Place = ({ at }: { at: number }) => <b className="place">{at}</b>;
-
-/** The light around the cover of a game that whoever looks has played. */
-export function Lit({ id }: { id: number }) {
-  return usePlayed(id) && <span className="lit"><span className="visually-hidden">You played it</span></span>;
-}

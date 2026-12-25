@@ -35,6 +35,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `app/word-planet/` | Drawing the planet of words and moving on it. `words.ts` has the words, `scene.ts` brings the parts together, `paint/` draws and `moons/` is the sky. `moments.ts` says what happens, for effects. No page waits for it | draws words with WebGL |
 | `app/charts/`, `app/components/charts/` | [Charts](look.md#charts): what is chosen as an address and as a title, the winners of the years, and how many games each word leaves | writes an address of Charts |
 | `app/crossing/` | Covers that fly between a planet and Charts, and to their new places when the wall changes | |
+| `app/corners/` | What somebody says about a game on its cover, and who hears it: `corners.tsx` draws the signs, `hands.ts` hears mouse, finger and keys, and `stage.ts` lays the signs on the covers that a planet draws | puts something to press on a cover |
 | `app/feel/`, `app/taste/` | Words, addresses and state for those pages | |
 | `cli/` | Commands. They read arguments and call `core/` | |
 | `made-up/` | Invented games, and made-up versions of every service, for tests and the demo | |

@@ -1046,7 +1046,7 @@ a.pill:active {
   inset-inline: 1%;
 }
 /* A light that is off has no picture. The browser would load it at once, even for covers that wait far below. */
-.brick:not([data-size="4"]) .tile:not(:hover, :focus)::before {
+.brick:not([data-size="4"]) .tile:not(:hover, :focus, :has(~ .corners[data-held="mouse"]))::before {
   background-image: none;
   transition: opacity 260ms ease, background-image 0s 260ms allow-discrete;
 }
@@ -2672,10 +2672,11 @@ summary {
   .strip a:hover {
     background: rgb(255 255 255 / 0.1);
   }
-  .tile:hover::before {
+  /* On the signs in its corners somebody still points at the cover. */
+  .tile:is(:hover, :has(~ .corners[data-held="mouse"]))::before {
     opacity: 0.85;
   }
-  .tile:hover::after {
+  .tile:is(:hover, :has(~ .corners[data-held="mouse"]))::after {
     opacity: 1;
     box-shadow: 0 0 0 3px var(--ink);
   }

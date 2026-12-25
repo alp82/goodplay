@@ -1,6 +1,6 @@
 # Something that moves, and pixel effects
 
-**Copy from:** `.said` and `stamped` in [`app/taste.css`](../../app/taste.css) for something small that answers a press. [`regrow.ts`](../../app/wall/regrow.ts) for things that go from place to place. The table [Motion](../look.md#motion) has every moment that moves today.
+**Copy from:** `.own-sign` and `said` in [`app/corners/corners.css`](../../app/corners/corners.css) for something small that answers a press, and `.corners-clip` there for a row that unfolds without `width` or `clip-path`. [`regrow.ts`](../../app/wall/regrow.ts) for things that go from place to place. The table [Motion](../look.md#motion) has every moment that moves today.
 
 ## When something may move
 

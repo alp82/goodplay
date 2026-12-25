@@ -180,7 +180,7 @@ describe("one game and somebody", () => {
   test("on the game's page there is nothing about anybody until the browser asks", async () => {
     const response = await get(`/game/${judged[0]}-x`);
     const html = await (await get(response.headers.get("location")!)).text();
-    expect(html).toContain("What do you think of it?");
+    expect(html).toContain("You and this game");
     expect(html).not.toMatch(/Made for you|Your kind of game|Probably not for you/);
   });
 });

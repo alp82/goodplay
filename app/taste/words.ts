@@ -1,22 +1,21 @@
 import type { Level } from "../../core/taste/match.ts";
-import type { PlayState, Verdict } from "../../core/taste/verdicts.ts";
+import type { OwnWord } from "../../core/taste/verdicts.ts";
 import type { Why } from "./answers.server.ts";
 
-/** What somebody can say about a game, in the order of the keys 1 to 4. */
-export const SAYS: Record<Verdict, { text: string; icon: "heart" | "check" | "close" | "bookmark" }> = {
+/** What somebody can say about a game: what they think of it, and where they are with it. The short one is for the row of five. */
+export const SAYS = {
   loved: { text: "Loved it", icon: "heart" },
-  fine: { text: "It was fine", icon: "check" },
+  fine: { text: "It was fine", short: "Fine", icon: "check" },
   no: { text: "Not for me", icon: "close" },
-  want: { text: "Want to play", icon: "bookmark" },
-};
-
-/** Where somebody can be with a game. */
-export const STATE_SAYS: Record<PlayState, string> = {
-  want: SAYS.want.text,
-  playing: "Playing",
-  finished: "Finished",
-  stopped: "Stopped",
-  played: "Played",
+  want: { text: "Want to play", short: "Want", icon: "bookmark" },
+  playing: { text: "Playing", icon: "play" },
+  finished: { text: "Finished", icon: "flag" },
+  stopped: { text: "Stopped", icon: "pause" },
+  played: { text: "Played", icon: "controller" },
+} as const satisfies Record<OwnWord, { text: string; short?: string; icon: string }>;
+export const shortOf = (word: OwnWord): string => {
+  const says: { text: string; short?: string } = SAYS[word];
+  return says.short ?? says.text;
 };
 
 /** The games that somebody loved, wherever they lie together. */

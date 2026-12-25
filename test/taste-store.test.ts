@@ -32,7 +32,7 @@ const said = ({ games }: TasteForm) => games.map(({ id, verdict }) => [id, verdi
 
 describe("what somebody says", () => {
   test("is kept in this browser, with the name", async () => {
-    store.sayOf(celeste, "loved");
+    store.sayWord(celeste, "loved");
     expect(JSON.parse(kept.get(KEY)!)).toMatchObject({ goodplay: "taste", version: FORM_VERSION, games: [{ id: 7, name: "Celeste", verdict: "loved" }] });
     expect([...kept.keys()]).toEqual([KEY]);
     await open();
@@ -40,10 +40,10 @@ describe("what somebody says", () => {
   });
 
   test("the same word again takes it back, and another one takes its place", () => {
-    store.sayOf(celeste, "loved");
-    store.sayOf(celeste, "fine");
+    store.sayWord(celeste, "loved");
+    store.sayWord(celeste, "fine");
     expect(said(store.formNow())).toEqual([[7, "fine"]]);
-    store.sayOf(celeste, "fine");
+    store.sayWord(celeste, "fine");
     expect(store.formNow().games).toEqual([]);
   });
 
@@ -57,7 +57,7 @@ describe("what somebody says", () => {
 
   test("still counts on this page when the browser keeps nothing", () => {
     isFull = true;
-    store.sayOf(celeste, "loved");
+    store.sayWord(celeste, "loved");
     expect(said(store.formNow())).toEqual([[7, "loved"]]);
     expect(kept.size).toBe(0);
   });
@@ -94,7 +94,7 @@ describe("the two things about a game", () => {
   });
 
   test("the note says which one it was, and undo goes back through both", () => {
-    store.sayOf(celeste, "want");
+    store.sayWord(celeste, "want");
     expect(store.ownList.state.step).toMatchObject({ says: "Want to play", verdict: "want", state: "want" });
     store.sayState(celeste, "stopped");
     expect(store.ownList.state.step).toMatchObject({ says: "Stopped", about: "Celeste", verdict: null, state: "stopped" });
@@ -108,10 +108,10 @@ describe("the two things about a game", () => {
 describe("taking it back", () => {
   test("goes step by step, also over a word that was taken out", () => {
     const fear = { key: "feel.fear", text: "fear" };
-    store.sayOf(celeste, "loved");
+    store.sayWord(celeste, "loved");
     store.turnWord(fear);
     expect(store.formNow().traits).toEqual({ "feel.fear": "either" });
-    store.sayOf(rust, "no");
+    store.sayWord(rust, "no");
     store.undo();
     expect(said(store.formNow())).toEqual([[7, "loved"]]);
     store.undo();
@@ -124,7 +124,7 @@ describe("taking it back", () => {
   test("a word that was taken out can come back later, too", () => {
     const fear = { key: "feel.fear", text: "fear" };
     store.turnWord(fear);
-    store.sayOf(celeste, "loved");
+    store.sayWord(celeste, "loved");
     store.turnWord(fear);
     expect(store.formNow().traits).toEqual({});
     expect(said(store.formNow())).toEqual([[7, "loved"]]);

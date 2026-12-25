@@ -7,7 +7,7 @@ import { readCharts } from "../charts/charts.server.ts";
 import { type Part, plain } from "../charts/title.ts";
 import { Behind } from "../components/charts/behind";
 import { Hung } from "../components/charts/hung";
-import { Lit, Podium, PODIUM, Place } from "../components/charts/podium";
+import { Podium, PODIUM, Place } from "../components/charts/podium";
 import { useMore } from "../components/charts/use-more.ts";
 import { Years } from "../components/charts/years";
 import { EmptySpot } from "../components/empty-spot";
@@ -54,6 +54,15 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
   return isOnlySide && next.sort === "popular" && next.score === null ? false : defaultShouldRevalidate;
 }
 
+/** What a wall has to know about covers that give a story away. */
+function coversOf(veil: ReturnType<typeof useVeil>) {
+  if (!veil) return {};
+  return {
+    isShut: ({ id }: { id: number }) => veil.isShut(id),
+    veiled: ({ id }: { id: number }) => <Unveil isShut={veil.isShut(id)} onLift={() => veil.lift(id)} />,
+  };
+}
+
 export default function Charts({ loaderData }: Route.ComponentProps) {
   const { found, options, years, scene, feels } = loaderData;
   const side = useSide();
@@ -67,7 +76,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
   const title = plain(loaderData.title);
   const to = (change: Partial<CatalogQuery>) => CHARTS.write(changed(wish.query, change));
   const veil = useVeil(feels.words.map(({ address }) => address));
-  const veiled = veil ? ({ id }: { id: number }) => <Unveil isShut={veil.isShut(id)} onLift={() => veil.lift(id)} /> : undefined;
+  const { isShut, veiled } = coversOf(veil);
   // The newest games, and those from A to Z, are in an order that nobody has won.
   const isInOrder = query.sort === "best" || query.sort === "popular";
   const isFirst = query.page === 1;
@@ -75,10 +84,9 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
   const rest = more.rest ?? loaderData.rest;
   const [first] = found.games;
   const wallOf = (games: GameCard[], name: string, placesFrom: number | null) => games.length > 0 && (
-    <Wall key={name} games={games} name={name} inOrder isSaid={false} first={isFirst && onPodium === 0 && name === "charts"} sign={(game) => (
+    <Wall key={name} games={games} name={name} inOrder isShut={isShut} first={isFirst && onPodium === 0 && name === "charts"} sign={(game) => (
       <>
         {placesFrom !== null && <Place at={placesFrom + games.indexOf(game)} />}
-        <Lit id={game.id} />
         {veiled?.(game)}
       </>
     )} />
@@ -104,7 +112,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
           </header>
           <Years years={years} at={wish.query.from !== null && wish.query.from === wish.query.to ? wish.query.from : null} isAll={wish.query.from === null && wish.query.to === null} isShut={(id) => veil?.isShut(id) ?? false} to={(year) => to({ from: year, to: year })} />
           <section aria-label="Results" aria-busy={isBusy}>
-            {onPodium > 0 && first && <Podium games={found.games.slice(0, onPodium)} side={side} veil={veiled} />}
+            {onPodium > 0 && first && <Podium games={found.games.slice(0, onPodium)} side={side} isShut={isShut} veil={veiled} />}
             {wallOf(found.games.slice(onPodium), "charts", isInOrder ? (query.page - 1) * PAGE_SIZE + onPodium + 1 : null)}
             {more.pages.map((games, at) => wallOf(games, `charts-${at}`, isInOrder ? (query.page + at) * PAGE_SIZE + 1 : null))}
             <div ref={more.end} />

@@ -40,6 +40,7 @@ import font from "./fonts/mona-sans-latin.woff2?url";
 import { listenFirst } from "./own-steps.ts";
 import "./app.css";
 import "./taste.css";
+import "./corners/corners.css";
 
 listenFirst();
 

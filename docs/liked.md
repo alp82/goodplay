@@ -80,6 +80,7 @@ People who play made this, and one can tell by how it feels in the hand: a card 
 
 ## 7. It answers at once
 
+- **Kept:** two dark signs in the corners of a cover, for how far somebody is and what they think, each with its row that unfolds. Thin lines, filled when said. **Dropped:** the same as glass, as pins, as a frame of light and as a folded corner. "They try too hard." So a control is plain, exact and quick, and looks the same on every cover.
 - **Kept:** a cover that flies to its page in 420 ms, a word that grows under the finger, an undo for every step.
 - **Dropped:** questions such as "are you sure", files to save and open again, and everything that one has to wait for.
 - **Kept:** a planet that takes the next press while it still flies. The way has a limit for its speed, and the hand has none.

@@ -1,7 +1,7 @@
 import { addChanges, applyChanges, type Changes, changesBetween, changesOf, clockIsBehind, hasChanges, type ListAnswer, NO_CHANGES, statesLeft, stepBetween, takeBack, type Taken, withoutChanges } from "../../core/taste/changes.ts";
 import { EMPTY_FORM, idsIn, lean, opinionsIn, type PlayState, say, sayState, type TasteForm, type Verdict, withStates } from "../../core/taste/verdicts.ts";
 import { type Keeper, type Kept, KEYS, keepIn, type Link, readKept, type Waiting } from "./storage.ts";
-import { SAYS, STATE_SAYS } from "./words.ts";
+import { SAYS } from "./words.ts";
 
 /** So many steps can be taken back. */
 const MOST_STEPS = 50;
@@ -85,7 +85,7 @@ export class OwnList {
     const next = before === state ? null : state;
     if (next === null && before === undefined) return;
     this.#step((form) => sayState(form, game, next, this.#tick()), {
-      game: game.id, says: next ? STATE_SAYS[next] : "Taken back", about: game.name, verdict: next === "want" ? next : null, state: next,
+      game: game.id, says: next ? SAYS[next].text : "Taken back", about: game.name, verdict: next === "want" ? next : null, state: next,
     });
   }
 

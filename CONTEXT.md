@@ -219,7 +219,10 @@ Where somebody is with a game, whatever they think of it: _want_ (to play it, or
 _Avoid_: status, progress
 
 **Verdict**
-The one word that a cover shows: the opinion, or _want_ for a game without one that somebody wants to play. Before there were states that was all one could say.
+The one word by which the lists of somebody's games sort a game: the opinion, or _want_ for a game without one that somebody wants to play. Before there were states that was all one could say.
+
+**Corners**
+The two lower corners of a cover, where somebody says a word about the game and sees what they said: the state at the left, the opinion at the right.
 
 **Form**
 All opinions, states and corrected traits of one person, as their browser keeps them. It is sent along with a question. The server stores it only in their account.

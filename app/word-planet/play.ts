@@ -37,6 +37,8 @@ export interface Play {
   hasSecret: boolean;
   /** Where a mouse is, or null for a finger. */
   pointer: Point | null;
+  /** The cover that has come closer, as it is drawn and not where it hangs. */
+  near: Hit | null;
   /** Without movement: the next picture fades in instead of flying there. */
   blink(): void;
   /** As `glass.put`, and also remembers where the cover lies. */
@@ -45,6 +47,8 @@ export interface Play {
   label(name: Label): void;
   /** The cover that lies on top there. */
   hit(at: Point): Hit | null;
+  /** Where the near one hangs, when that place is on it. It is larger than its place, and lies over its neighbors and the ground. */
+  raised(at: Point): Hit | null;
 }
 
 export const clamp = (value: number, from: number, to: number): number => Math.min(to, Math.max(from, value));

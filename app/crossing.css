@@ -27,7 +27,7 @@
 [data-flies] :is(.cover, .tile::before) {
   visibility: hidden;
 }
-[data-flies=""] :is(.caption, .place, .lit) {
+[data-flies=""] :is(.caption, .place, .corners) {
   opacity: 0;
 }
 [data-game] :is(.caption, .place) {

@@ -220,8 +220,9 @@
   color: inherit;
   text-decoration: none;
 }
-/* The frame of a pointer goes around the cover and not around its words. */
-.podium .tile::after {
+/* The frame of a pointer goes around the cover and not around its words, and so do its corners. */
+.podium .tile::after,
+.podium .corners {
   --round: 14px;
   inset: 0 auto auto 0;
   width: min(100%, var(--unit) * var(--share));
@@ -331,14 +332,8 @@
   font-size: clamp(1.375rem, 1rem + 1vw, 2rem);
 }
 
-/* A game that whoever looks has played, by the light around its cover. */
-.lit {
-  display: none;
-}
-[data-game]:has(> .lit) .cover {
-  box-shadow: 0 0 0 2px var(--you), 0 0 30px 3px color-mix(in srgb, var(--you) 62%, transparent);
-}
-[data-game]:has(> .lit) .place {
+/* A game that whoever looks has played. The light around its cover is in corners.css. */
+[data-game]:has(> .corners[data-played]) .place {
   color: var(--you);
 }
 .years a[data-lit] :is(img, i) {
@@ -386,10 +381,12 @@
     width: calc(50% - 7px);
   }
   .podium li .cover,
-  .podium .tile::after {
+  .podium .tile::after,
+  .podium .corners {
     width: 100%;
   }
-  .podium li:nth-child(1) .tile::after {
+  .podium li:nth-child(1) .tile::after,
+  .podium li:nth-child(1) .corners {
     width: 58%;
   }
   .podium li:nth-child(1) {

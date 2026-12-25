@@ -166,7 +166,7 @@ body:has(.taste-start) .taste-note:not([data-whole]) button {
   gap: 8px var(--between);
 }
 /* Here a tap on the cover itself says it. */
-.table .say-corner {
+.table .corners-more {
   display: none;
 }
 .table .tile {
