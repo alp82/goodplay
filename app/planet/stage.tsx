@@ -15,6 +15,7 @@ import type { View } from "./camera.ts";
 import { staysOnGround } from "./can-fly";
 import { useComesBack } from "./comes-back.ts";
 import { isCovered, pushDown, stopGlide, uncover } from "./glide.ts";
+import { hearLoss } from "./lost.ts";
 import { closeUp, middleOf, NARROW, type Room } from "./motion.ts";
 import { type Hanging, keepSpot, readSpot } from "./spot.ts";
 import type { Planet } from "./start.ts";
@@ -85,6 +86,8 @@ export function Stage({ data, tried, line, list }: { data: PlanetData; tried: Pi
   const [planet, setPlanet] = useState<Planet | null>(null);
   const [shown, setShown] = useState<GameCard | null>(null);
   const { search } = useLocation();
+  /** Counts up when the browser gives the graphics card back, because everything on it is gone. The next planet goes on where the one before was. */
+  const [turned, setTurned] = useState(0);
   const cameBack = useComesBack();
   const navigate = useNavigate();
   const side = useSide();
@@ -125,28 +128,12 @@ export function Stage({ data, tried, line, list }: { data: PlanetData; tried: Pi
   useEffect(() => {
     let isHere = true;
     let own: Planet | null = null;
+    let stops = () => {};
     const edge = line.current;
     const watch = new ResizeObserver(() => measure());
     const measure = () => own?.pilot.resize(stage.current!.clientWidth, stage.current!.clientHeight, roomAbove(stage.current!, line.current!, list.current!));
     const keep = () => own && own.pilot.globe.landed === 1 && keepSpot({ search: now.current.search, view: { ...own.pilot.globe.view }, side: own.pilot.side });
-    const page = { onSteer: () => uncover(list.current!), isCovered, onSpread: pushDown };
-    void import("./start.ts")
-      .then(({ startPlanet }) => startPlanet({ file: data.file, sky: sky.current! }, { onShow: setShown, onOpen: open, ...page }))
-      .then((started) => {
-        if (!isHere) return started.pilot.leave();
-        planetNow.current = own = started;
-        window.current!.replaceChildren(started.pilot.globe.canvas);
-        measure();
-        for (const element of [stage.current!, line.current!, list.current!]) watch.observe(element);
-        edge?.addEventListener("toggle", measure, { capture: true });
-        beginAt(started, now.current, ghost.current!);
-        setPlanet(started);
-        addEventListener("pagehide", keep);
-      })
-      // Without a planet the list is the page.
-      .catch(() => staysOnGround());
-    return () => {
-      isHere = false;
+    const ends = () => {
       stopGlide();
       watch.disconnect();
       removeEventListener("pagehide", keep);
@@ -156,10 +143,34 @@ export function Stage({ data, tried, line, list }: { data: PlanetData; tried: Pi
       if (location.pathname === "/games" || !readSpot()?.opened) keep();
       planetNow.current = null;
       own.pilot.leave();
+      own = null;
     };
-  }, [data.file, line, list, open]);
+    const page = { onSteer: () => uncover(list.current!), isCovered, onSpread: pushDown };
+    void import("./start.ts")
+      .then(({ startPlanet }) => startPlanet({ file: data.file, sky: sky.current! }, { onShow: setShown, onOpen: open, ...page }))
+      .then((started) => {
+        if (!isHere) return started.pilot.leave();
+        planetNow.current = own = started;
+        window.current!.replaceChildren(started.pilot.globe.canvas);
+        stops = hearLoss(started.pilot.globe.canvas, { ends, again: () => setTurned((times) => times + 1), gone: () => setPlanet(null) });
+        measure();
+        for (const element of [stage.current!, line.current!, list.current!]) watch.observe(element);
+        edge?.addEventListener("toggle", measure, { capture: true });
+        beginAt(started, { ...now.current, cameBack: now.current.cameBack || turned > 0 }, ghost.current!);
+        setPlanet(started);
+        addEventListener("pagehide", keep);
+      })
+      // Without a planet the list is the page.
+      .catch(() => isHere && staysOnGround());
+    return () => {
+      isHere = false;
+      // We give it back ourselves, and that is no loss.
+      stops();
+      ends();
+    };
+  }, [data.file, line, list, open, turned]);
 
-  useFound(planet, found, cameBack);
+  useFound(planet, found, cameBack || turned > 0);
   useAnew(() => {
     uncover(list.current!);
     planet?.pilot.startOver({ ...data.start, high: planet.pilot.whole });

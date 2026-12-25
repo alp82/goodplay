@@ -205,6 +205,10 @@ export class Drawing {
     gl.uniform3fv(at("colors"), colors);
   }
 
+  get isLost(): boolean {
+    return this.#gl.isContextLost();
+  }
+
   leave(): void {
     this.#gl.getExtension("WEBGL_lose_context")?.loseContext();
   }

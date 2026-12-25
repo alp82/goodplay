@@ -66,6 +66,11 @@ export class Glass {
     this.#drawing = new Drawing(gl, letters, ink, this.covers);
   }
 
+  /** Whether the browser has taken the graphics card away. Then nothing can be drawn, and no program made. */
+  get isLost(): boolean {
+    return this.#drawing.isLost;
+  }
+
   /** Who says what the covers of a word that gives something away hide. */
   set hiding(hiding: Hiding) {
     this.#drawing.hiding = hiding;

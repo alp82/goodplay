@@ -13,6 +13,12 @@ export function staysOnGround(): void {
   say();
 }
 
+/** The graphics card is back, or another page may try. */
+export function fliesAgain(): void {
+  canFly = "WebGL2RenderingContext" in globalThis;
+  say();
+}
+
 /** Says it before the first picture of the page. Without scripts or without a graphics card "All games" is a list. */
 export function CanFly() {
   const nonce = use(Nonce);

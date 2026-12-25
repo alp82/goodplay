@@ -172,7 +172,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
     <main id="content" className={ground ? "feel on-planet" : "feel"}>
       <Head of={loaderData} says={says} />
       <CanFly />
-      {ground && <WordStage ground={ground} path={path} at={loaderData.at} group={loaderData.group?.name ?? null} wasLed={wasLed} words={changes.mix.wishes.map(({ key }) => key)} isStill={now.comesUp} line={line} list={list} onOpen={open} onOffer={setOffered} onLevel={goes} handle={planet} onFail={setFlat} />}
+      {ground && <WordStage ground={ground} path={path} at={loaderData.at} group={loaderData.group?.name ?? null} wasLed={wasLed} words={changes.mix.wishes.map(({ key }) => key)} isStill={now.comesUp} line={line} list={list} onOpen={open} onOffer={setOffered} onLevel={goes} handle={planet} onFlat={setFlat} />}
       <FeelLine ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} offered={offered} />
       <div className="planet-list" ref={list} data-waits={(ground && !goesThere) || undefined}>
         {ground && <Grip list={list} />}
@@ -193,11 +193,11 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
 
 const neverChanges = () => () => {};
 /** True where the planet can't show itself, and all words stand at the end of the page instead. Nobody knows that before the browser has looked. */
-function useFlat(hasGround: boolean): [isFlat: boolean, setFlat: () => void] {
+function useFlat(hasGround: boolean): [isFlat: boolean, setFlat: (isFlat: boolean) => void] {
   const [hasFailed, setFailed] = useState(false);
   const isBare = useSyncExternalStore(neverChanges, () => !("planet" in document.documentElement.dataset), () => false);
   const isHere = useSyncExternalStore(neverChanges, () => true, () => false);
-  return [hasFailed || isBare || (isHere && !hasGround), useCallback(() => setFailed(true), [])];
+  return [hasFailed || isBare || (isHere && !hasGround), setFailed];
 }
 
 const ASKS = "What do you feel like playing?";

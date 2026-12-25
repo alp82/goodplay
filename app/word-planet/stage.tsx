@@ -11,6 +11,7 @@ import { isByFeel } from "../feel/path.ts";
 import { staysOnGround } from "../planet/can-fly";
 import { useComesBack } from "../planet/comes-back.ts";
 import { isCovered, pushDown, stopGlide, uncover } from "../planet/glide.ts";
+import { hearLoss } from "../planet/lost.ts";
 import { markOpened } from "../wall/opening.ts";
 import type { Told } from "./book.ts";
 import { WHEELS } from "./groups.ts";
@@ -46,8 +47,8 @@ interface Props {
   onLevel: (level: number) => void;
   /** For whoever leads the planet from outside. */
   handle: RefObject<WordPlanet | null>;
-  /** There is no planet after all. */
-  onFail: () => void;
+  /** There is no planet after all, or there is one again. */
+  onFlat: (isFlat: boolean) => void;
 }
 
 /** Milliseconds that a cover is looked at before the planet moves on around it. */
@@ -78,7 +79,7 @@ function letGo(ghost: HTMLImageElement): void {
 }
 
 /** All words on a planet, alike ones together, each with the games that are about it. It fills the screen behind the line and the list. */
-export function WordStage({ ground: first, path, at, group, wasLed, words, isStill, line, list, onOpen, onOffer, onLevel, handle, onFail }: Props) {
+export function WordStage({ ground: first, path, at, group, wasLed, words, isStill, line, list, onOpen, onOffer, onLevel, handle, onFlat }: Props) {
   const [ground, takesNewest] = useGround(first);
   // The programs that draw it come first, and would ask for it only then.
   preload(ground.file, { as: "fetch", crossOrigin: "anonymous" });
@@ -90,7 +91,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
   const [planet, setPlanet] = useState<WordPlanet | null>(null);
   const [shown, setShown] = useState<Told | null>(null);
   const [told, setTold] = useState("");
-  /** Counts up when a window becomes so narrow or so wide that it needs another planet. */
+  /** Counts up when a window becomes so narrow or so wide that it needs another planet, and when the graphics card is back. */
   const [turned, setTurned] = useState(0);
   const hadOne = useRef(false);
   const { pathname, search: behind } = useLocation();
@@ -107,7 +108,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
     void navigate(withSide(gamePath(game), side), { viewTransition: true });
   });
   const beginning = useEffectEvent(() => {
-    // Another planet for another width, or with newer games, goes on where the one before was.
+    // Another planet in the same place goes on where the one before was.
     const spot = cameBack || hadOne.current ? readSpot() : null;
     return { ...ground, ...standAt(spot, { search, at, group, staysOpen: isStill || (hadOne.current && spot?.search === search) }) };
   });
@@ -115,7 +116,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
   const hears = useEffectEvent((now: Opened[]) => onOpen(now));
   const offers = useEffectEvent((now: Offer[]) => onOffer(now));
   const hearsLevel = useEffectEvent((level: number) => onLevel(level));
-  const fails = useEffectEvent(() => onFail());
+  const flat = useEffectEvent((isFlat: boolean) => onFlat(isFlat));
   const changes = useEffectEvent(() => takesNewest());
 
   const comesBack = useEffectEvent(() => cameBack);
@@ -143,6 +144,30 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
       onOther: () => isHere && changes(),
     };
     const goes = () => own && keep(own);
+    const ends = () => {
+      stopGlide();
+      watch.disconnect();
+      removeEventListener("pagehide", goes);
+      handle.current = null;
+      if (!own) return;
+      // Whoever opened a game has said already where they were.
+      if (isByFeel(location.pathname) || !readSpot()?.opened) keep(own);
+      // What is open isn't taken back, or the address would lead out of the word before the next planet opens it.
+      offers([]);
+      own.leave();
+      own = null;
+    };
+    const stops = hearLoss(canvas, {
+      ends,
+      again() {
+        flat(false);
+        setTurned((times) => times + 1);
+      },
+      gone() {
+        setPlanet(null);
+        flat(true);
+      },
+    });
     void bringStart()
       .then(({ startWords }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, bottom: measure(), effects: () => import("./effects/effects.ts"), ...beginning() }, page))
       .then((started) => {
@@ -158,37 +183,17 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
       .catch(() => {
         if (!isHere) return;
         staysOnGround();
-        fails();
+        flat(true);
       });
     return () => {
       isHere = false;
-      stopGlide();
-      watch.disconnect();
-      removeEventListener("pagehide", goes);
-      handle.current = null;
-      if (!own) return;
-      // Whoever opened a game has said already where they were.
-      if (isByFeel(location.pathname) || !readSpot()?.opened) keep(own);
-      // What is open isn't taken back, or the address would lead out of the word before the next planet opens it.
-      offers([]);
-      own.leave();
+      // We give it back ourselves, and that is no loss.
+      stops();
+      ends();
     };
   }, [canvas, line, list, handle]);
 
-  const last = useRef(path);
-  const goes = useEffectEvent(() => {
-    if (wasLed(path) || !planet) return;
-    if (at.length > 0) planet.show(at);
-    else if (group) planet.showGroup(group);
-    else if (!isStill) planet.goOut();
-  });
-  useEffect(() => {
-    if (last.current === path) return;
-    last.current = path;
-    goes();
-  }, [path]);
-  const lit = words.join(" ");
-  useEffect(() => planet?.light(lit.split(" ")), [planet, lit]);
+  useAlong(planet, { path, at, group, wasLed, words, isStill });
   useRest(planet, list);
   useKeys(stage);
   return (
@@ -240,6 +245,24 @@ function LookedAt({ game, side }: { game: Told; side: Side }) {
       </span>
     </div>
   );
+}
+
+/** The planet goes to where the address leads, unless it has led there itself, and lights the words of the sentence. */
+function useAlong(planet: WordPlanet | null, { path, at, group, wasLed, words, isStill }: Pick<Props, "path" | "at" | "group" | "wasLed" | "words" | "isStill">): void {
+  const last = useRef(path);
+  const goes = useEffectEvent(() => {
+    if (wasLed(path) || !planet) return;
+    if (at.length > 0) planet.show(at);
+    else if (group) planet.showGroup(group);
+    else if (!isStill) planet.goOut();
+  });
+  useEffect(() => {
+    if (last.current === path) return;
+    last.current = path;
+    goes();
+  }, [path]);
+  const lit = words.join(" ");
+  useEffect(() => planet?.light(lit.split(" ")), [planet, lit]);
 }
 
 /** Below a list that has all of the window nobody sees the planet. */

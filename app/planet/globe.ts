@@ -161,6 +161,8 @@ export class Globe extends Camera {
   }
 
   draw(now: number): void {
+    // The browser has taken the graphics card away.
+    if (this.#gl.isContextLost()) return;
     const [gl, { canvas }] = [this.#gl, this];
     const ratio = Math.min(devicePixelRatio, 2);
     const [width, height] = [Math.round(this.width * ratio), Math.round(this.height * ratio)];

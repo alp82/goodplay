@@ -564,6 +564,12 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 |---|---|---|---|
 | `PAUSE`, `LONGER` | 1_000, 5 | Milliseconds until a wall that didn't come is asked for again, each time twice as long, and how often it doubles: at most 32 seconds. Whoever turns to the word doesn't wait | word-planet |
 
+### `app/planet/lost.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `GIVES_BACK` | 4_000 | Milliseconds in which a browser has to give the graphics card back, before the page becomes the list. Most do it within one second | planet-lost |
+
 ### `app/word-planet/stage.tsx`
 
 | Name | Value | Why | Held by |
