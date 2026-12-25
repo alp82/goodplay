@@ -47,6 +47,18 @@ test("the version of the site before states has no right to them, and what it sa
   expect(await sql`select game_id, state from account_states where account_id = 'older'`).toEqual([{ game_id: 1, state: "want" }]);
 });
 
+test("upkeep of the version before gives only the rights that it knows, and the site can still write states", async () => {
+  await sql`insert into accounts (id, email, email_verified) values ('newer', 'newer@example.com', true)`;
+  await sql`insert into account_lists (account_id) values ('newer')`;
+  // As its giveRights does with a table that it doesn't know.
+  await sql.unsafe(`revoke all on account_states from ${SITE}; grant select on account_states to ${SITE}`);
+  onTestFinished(async () => void (await giveRights(sql)));
+  const own = site();
+  await own`insert into account_states (account_id, game_id, state, said_at, changed_at, revision) values ('newer', 1, 'playing', now(), now(), 1)`;
+  await own`update account_states set state = 'finished' where account_id = 'newer'`;
+  expect(await own`delete from account_states where account_id = 'newer' returning state`).toEqual([{ state: "finished" }]);
+});
+
 test("a migration gives the site its rights to a new table, and takes back what was too much", async () => {
   await sql`create table newcomers (id int)`;
   await sql.unsafe(`grant all on games to ${SITE}; revoke insert on accounts from ${SITE}`);

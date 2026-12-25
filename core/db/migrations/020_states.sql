@@ -12,6 +12,10 @@ create table account_states (
   revision int not null,
   primary key (account_id, game_id)
 );
+-- For the site, whose own rights core/db/rights.ts gives. When upkeep goes back to the version before this one, that
+-- takes them away, because it doesn't know the table, and a site that knows it could write no list any more. Nobody
+-- else can log in to the database of a server.
+grant select, insert, update, delete on account_states to public;
 comment on column account_verdicts.verdict is 'The opinion. "want" is a mark for older versions, and account_states counts (core/accounts/marks.ts)';
 
 -- The version before this one still runs while this one starts, and somebody may go back to it.
