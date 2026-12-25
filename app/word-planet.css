@@ -467,7 +467,7 @@ html[data-planet] .on-planet .list-eye:not([data-up], :focus-visible) {
     position: absolute;
     inset: -4px 0;
   }
-  .feel .planet-grip:not([data-up]) {
+  [data-planet] .feel .planet-grip {
     margin-block: -14px -20px;
   }
   .feel .planet-grip::after {

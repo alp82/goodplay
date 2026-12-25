@@ -206,6 +206,7 @@ test.describe("on a phone", () => {
 
   journey("on a phone whoever had the list up and goes back from a search finds that list again", ["feel"], async ({ page }) => {
     await open(page, "/");
+    await expect(list(page), "Otherwise the browser scrolls to it, and the press leads back").toBeInViewport({ ratio: 1 });
     await list(page).click();
     await expect(covers(page).first()).toBeInViewport();
     await still(page);

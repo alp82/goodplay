@@ -143,6 +143,15 @@
 [data-planet] body:has(.on-planet) .site-footer {
   background: var(--night);
 }
+/* What stands above the header doesn't push the list out of the window. */
+[data-planet] body:has(.made-up-notice) .on-planet {
+  margin-top: -45px;
+}
+@media (max-width: 560px) {
+  [data-planet] body:has(.made-up-notice) .on-planet {
+    margin-top: -70px;
+  }
+}
 [data-planet] body:has(.on-planet) {
   background: #130d1a;
 }
@@ -153,28 +162,38 @@
   padding-top: 12px;
 }
 
+/* Its room is always the same, and only what is drawn in it grows. Otherwise the list would move with it. */
 [data-planet] .planet-grip {
   position: sticky;
   z-index: 5;
-  top: calc(var(--line-high) + 24px);
+  top: calc(var(--line-high) + 31px);
   display: grid;
   place-items: center;
   width: 64px;
   height: 34px;
   margin: -17px auto -17px;
   border: 0;
-  border-radius: 17px;
-  background: #e9e2f2;
+  border-radius: 24px;
+  background: none;
   color: var(--night);
   cursor: pointer;
+  transition: width 220ms var(--ease-out), transform 140ms var(--ease-out);
+}
+.planet-grip::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 24px;
+  background: #e9e2f2;
   box-shadow: 0 6px 20px rgb(10 6 16 / 0.5);
-  transition: width 220ms var(--ease-out), height 220ms var(--ease-out), margin-bottom 220ms var(--ease-out), border-radius 220ms var(--ease-out), transform 140ms var(--ease-out);
+  transition: inset 220ms var(--ease-out);
 }
 [data-planet] .planet-grip[data-up] {
   width: 48px;
-  height: 48px;
-  margin-bottom: -31px;
-  border-radius: 24px;
+}
+.planet-grip[data-up]::before {
+  inset: -7px 0;
 }
 .planet-grip:active {
   transform: scale(0.95);
