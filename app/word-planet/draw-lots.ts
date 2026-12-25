@@ -114,7 +114,7 @@ function drawOne(round: Round, { k, nth, down, lot }: OnFace, place: Place, { v,
 }
 
 /** Whether the covers of a word would give something away. */
-export const secretOf = ({ play: { secrets }, words }: Round, k: number): number => secrets.ofWord(words[k]!);
+export const secretOf = ({ play: { secrets }, words, guest }: Round, k: number): number => (guest?.k === k ? secrets.of(guest.words) : secrets.ofWord(words[k]!));
 
 /** From far away the planet is a ball that has light from above. */
 function lightOf(round: Round, { land, turn, down, risen }: { land: number; turn: number; down: number; risen: number }): number {

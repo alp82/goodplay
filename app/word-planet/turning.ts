@@ -1,4 +1,5 @@
 import { WALL } from "./groups.ts";
+import type { Moon } from "./moons/moon.ts";
 import type { Grip } from "./hands.ts";
 import type { Parts } from "./parts.ts";
 import type { Point } from "./play.ts";
@@ -6,6 +7,9 @@ import type { Wheel } from "./wheel.ts";
 
 /** From so many pixels on a drag or a swipe is a turn, which leads out of an open tower. */
 const TURN = 14;
+
+/** From so far inside a moon on all of it stands where the games of any word do. */
+const INSIDE = 1.9;
 
 /** Every way to turn what is there, with a hand, a key, a swipe or the die. A turn belongs to the wheels: on the open tower it goes out to them first, and goes on there as one movement. */
 export class Turning {
@@ -16,6 +20,10 @@ export class Turning {
   #pin: number | null = null;
   /** How far two fingers went aside on the open tower. A little of it isn't a turn yet. */
   #swiped = { now: 0, by: 0 };
+  /** Where somebody was who threw the die in a moon, for as long as its wall is still in sight. */
+  #inside: { list: Moon[]; level: number } | null = null;
+  /** The die was thrown on the way into a moon, and goes as soon as one is there. */
+  #waits = false;
   constructor(parts: Parts) {
     this.#parts = parts;
   }
@@ -97,16 +105,46 @@ export class Turning {
     // Beside an open tower words lie further apart, and still go as far as the hand.
     round.wheel.nudge(0, (by * round.wheel.rings[0]!.size) / round.pitch, now);
   }
-  /** The die turns the wheels that are there, wherever one is. How near one is stays as it is, except on the open tower. */
+  /** The die turns the wheels that are there, wherever one is. How near one is stays as it is, except on the open tower. Before a wall that of another word comes, and out of a moon it leads there as well. */
   throw(now: number): void {
-    const { play, approach, spin, sky, walls, round } = this.#parts;
+    const { play, approach, spin, sky: { opened }, walls, round } = this.#parts;
     play.hints.did("throw");
     approach.moved(null);
-    const { opened } = sky;
-    if (opened.isIn) return spin.roll(now, opened.wall.wheel, opened.list[0]!.word.area, opened.wall.reach);
-    if (approach.isOnWall) return spin.roll(now, walls.center.wheel, round.words[round.center]!.area, walls.center.reach);
+    this.#waits = opened.isIn && opened.m < INSIDE;
+    if (this.#waits) return;
+    if (opened.isIn) this.#leavesMoon();
+    if (approach.zoom.due === WALL && round.v === 1) {
+      // Whoever has only just asked for the wall gets that of the new word.
+      if (approach.zoom.isFree) approach.zoom.go(WALL);
+      approach.turned();
+      return walls.passes(spin.throw(now, true));
+    }
     this.lowers(now);
     approach.turned();
     spin.throw(now);
+  }
+  /** The wall of a moon stands where that of any word does. So the planet takes it over, the moon stands in the sky again, and nobody sees any of it. */
+  #leavesMoon(): void {
+    const { approach, sky, round } = this.#parts;
+    const { list, wall } = sky.opened;
+    this.#inside = { list, level: approach.zoom.to };
+    sky.leaves();
+    round.wheel.put(Math.round(round.wheel.at));
+    round.guest = { k: round.center, wall, words: list.map(({ word }) => word) };
+    approach.put(WALL);
+  }
+  /** Once in every picture. A hand that caught the wheels while the wall of the moon was still there is before that moon again. */
+  tick(now: number): void {
+    const { approach, spin, sky: { opened }, round } = this.#parts;
+    if (this.#waits && !opened.isIn) this.#waits = false;
+    if (this.#waits && opened.m >= INSIDE) this.throw(now);
+    if (!round.guest) return void (this.#inside = null);
+    if (spin.isRunning || round.wheel.isRunning || this.held || !this.#inside) return;
+    const { list, level } = this.#inside;
+    if (approach.zoom.to === WALL && round.center === round.guest.k) {
+      approach.put(level);
+      opened.put(list, round.guest.wall.wheel.at);
+    }
+    round.guest = null;
   }
 }

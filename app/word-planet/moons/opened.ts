@@ -108,6 +108,11 @@ export class Opened {
     if (this.#play.calm) this.#play.blink();
     this.way.go(0, 1.1);
   }
+  /** What stands before one is a wall of the planet from now on, and these stand in the sky again. */
+  leaves(): void {
+    this.way.put(0);
+    this.list = [];
+  }
   /** Goes on to what one of them is one with now. */
   follows(): void {
     const [one] = this.list;

@@ -612,6 +612,12 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 |---|---|---|---|
 | `AGAIN`, `AT_MOST` | 2_000, 15_000 | Milliseconds until a word that didn't come is asked for again, each time twice as long, and at most so many | nobody |
 
+### `app/word-planet/spin.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LEAST`, `MOST` | 3, 5 | So many walls stream past when the die brings that of another word. With fewer it looks like a step, and more are over before anybody sees one | word-planet-die |
+
 ### `app/word-planet/lot.ts`
 
 | Name | Value | Why | Held by |

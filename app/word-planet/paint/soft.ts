@@ -129,6 +129,8 @@ export class SoftPainter implements Pass {
     gl.activeTexture(gl.TEXTURE4);
     gl.bindTexture(gl.TEXTURE_2D, table);
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, COLS * 3, ROWS * SLOTS);
+    // All of it once. Firefox has to clear what was never filled, and says so.
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, COLS * 3, ROWS * SLOTS, gl.RGBA, gl.FLOAT, this.#data);
     for (const key of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, key, gl.NEAREST);
     return { program: makeProgram(gl, SOFT_V, SOFT_F), table, shape: gl.createVertexArray() };
   }

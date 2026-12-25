@@ -1,0 +1,192 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { OPEN, WALL, WHEELS } from "../app/word-planet/groups.ts";
+import { Lot } from "../app/word-planet/lot.ts";
+import { Levels } from "../app/word-planet/levels.ts";
+import { Moments } from "../app/word-planet/moments.ts";
+import type { Play } from "../app/word-planet/play.ts";
+import { Round } from "../app/word-planet/round.ts";
+import { Seam } from "../app/word-planet/seam.ts";
+import { Side } from "../app/word-planet/side.ts";
+import { Spin } from "../app/word-planet/spin.ts";
+import { wordAt } from "../app/word-planet/words.ts";
+
+describe("a seam between two parts of the round", () => {
+  const seam = new Seam(100);
+  beforeEach(() => {
+    seam.isOn = false;
+  });
+  test("without one every word stands where it is, on the round that is closest", () => {
+    expect([seam.placeOf(7, 5), seam.placeOf(7, 98), seam.offAt(40)]).toEqual([7, 107, 0]);
+  });
+  test("behind it other words follow, and each says where it stands now", () => {
+    seam.join(11.5, 1, 40);
+    expect([seam.offAt(11), seam.offAt(12), seam.beyond(10), seam.beyond(13)]).toEqual([0, 40, 12, 11]);
+    expect([seam.placeOf(11, 10), seam.placeOf(52, 10), seam.placeOf(60, 10)]).toEqual([11, 12, 20]);
+  });
+  test("the same the other way around", () => {
+    seam.join(-1.5, -1, -40);
+    expect([seam.offAt(-1), seam.offAt(-2), seam.placeOf(58, 0), seam.placeOf(99, 0)]).toEqual([0, -40, -2, -1]);
+  });
+  test("a word that the seam leaves out still stands somewhere, but not in sight", () => {
+    seam.join(11.5, 1, 40);
+    expect(Math.abs(seam.placeOf(12, 11) - 11)).toBeGreaterThan(50);
+  });
+});
+
+test("a press nearer means the next place at once, also while it still holds the way itself", () => {
+  const zoom = new Levels(OPEN, { stops: [0, 3, WHEELS, OPEN, WALL], ways: [1, 1, 1, 0.68] });
+  zoom.push(1, { now: 0, gap: 9999, isOn: false, isPress: true });
+  expect([zoom.to === WALL, zoom.due]).toEqual([false, WALL]);
+  zoom.push(-1, { now: 20, gap: 9999, isOn: false });
+  expect(zoom.due).toBe(WHEELS);
+});
+
+/** The planet before the wall of a word, with a window but without a picture. */
+function wallOf(kind: "computer" | "phone") {
+  const isPhone = kind === "phone";
+  const [wide, tall] = isPhone ? [412, 700] : [1440, 780];
+  const play = {
+    book: { count: () => 100, best: () => [] },
+    glass: { measure: (text: string, size: number) => text.length * size * 0.55, soon: () => {} },
+    moments: new Moments(), wide, tall, deep: tall + 100, isPhone, calm: false, pointer: null, label: () => {}, put: () => {},
+  } as unknown as Play;
+  const start = wordAt("feel.tension")!.at;
+  const round = isPhone ? new Side(play, start) : new Round(play, start);
+  const spin = new Spin(play, round);
+  round.jumps(WALL);
+  let now = 0;
+  return {
+    round, spin, start,
+    throws: () => spin.throw(now, true),
+    /** One picture. Gives the words in sight, and how far each is from the middle, in pixels. */
+    goes(level: number = WALL, since = 1000 / 60, isWall = level === WALL) {
+      now += since;
+      if (level !== round.look.z) round.settle(round.at(level));
+      round.wheel.tick(now);
+      spin.tick(now, since, isWall);
+      round.tick();
+      const middle = Math.round(round.wheel.at);
+      return new Map([-1, 0, 1].map((by) => round.wordAt(middle + by)).map((k) => [k, round.turnOf(k) * round.look.r] as const).filter(([, away]) => Math.abs(away) < round.play.wide / 2 + round.tower.half));
+    },
+  };
+}
+/** How far the words that both pictures have went between them, and how many of the first ones that stood well in sight are gone. */
+function between(before: Map<number, number>, after: Map<number, number>) {
+  const both = [...before].flatMap(([k, away]) => (after.has(k) ? [after.get(k)! - away] : []));
+  return { both, most: Math.max(...both.map(Math.abs)) };
+}
+
+describe.each(["computer", "phone"] as const)("the die before a wall, on a %s", (kind) => {
+  beforeEach(() => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) });
+    return () => vi.unstubAllGlobals();
+  });
+
+  test("brings another word there, past a few walls and without a jump", () => {
+    const { round, throws, goes, start, spin } = wallOf(kind);
+    const aim = throws()[0]!;
+    expect(aim).not.toBe(start);
+    let before = goes();
+    const passed = new Set<number>(before.keys());
+    for (let k = 0; k < 240; k += 1) {
+      const after = goes();
+      const { both, most } = between(before, after);
+      // There is always a wall that both pictures have, and all of them go the same way.
+      expect(both.length).toBeGreaterThan(0);
+      expect(most).toBeLessThan(round.play.wide * 0.4);
+      expect(Math.max(...both) - Math.min(...both)).toBeLessThan(1);
+      for (const own of after.keys()) passed.add(own);
+      before = after;
+    }
+    expect([round.center, Number.isInteger(round.wheel.at), spin.isRunning, round.seam.isOn]).toEqual([aim, true, false, false]);
+    expect(passed.size).toBeGreaterThan(3);
+    // All words stand where they belong again.
+    expect(round.wrap(round.wheel.at)).toBe(aim);
+  });
+
+  test("thrown five times quickly it goes on each time from where it is, and ends at the last word", () => {
+    const { round, throws, goes, spin } = wallOf(kind);
+    const areas: string[] = [];
+    let [aim, before] = [-1, goes()];
+    for (let k = 0; k < 330; k += 1) {
+      if ([0, 4, 15, 21, 60].includes(k)) {
+        aim = throws()[0]!;
+        areas.push(round.words[aim]!.area);
+      }
+      const after = goes();
+      expect(between(before, after).most).toBeLessThan(round.play.wide * 0.6);
+      before = after;
+    }
+    expect([round.center, spin.isRunning]).toEqual([aim, false]);
+    expect(new Set(areas).size).toBe(5);
+  });
+
+  test("a hand stops it between two words, and both stay", () => {
+    const { round, throws, goes, spin } = wallOf(kind);
+    throws();
+    let before = goes();
+    for (let k = 0; k < 14; k += 1) before = goes();
+    expect(spin.stop(0)).toBe(true);
+    for (let k = 0; k < 20; k += 1) {
+      const after = goes();
+      expect(between(before, after).most).toBeLessThan(1);
+      before = after;
+    }
+    expect(round.words[round.center]).toBeDefined();
+  });
+
+  test("whoever goes away from the wall meanwhile comes to the same word", () => {
+    for (const first of [3, 12, 26, 34, 40, 70]) {
+      const { round, throws, goes } = wallOf(kind);
+      const aim = throws()[0]!;
+      for (let k = 0; k < first; k += 1) goes();
+      for (let k = 0; k < 30; k += 1) goes(WALL - ((WALL - WHEELS) * k) / 30);
+      for (let k = 0; k < 200; k += 1) goes(WHEELS);
+      expect([round.center, round.seam.isOn]).toEqual([aim, false]);
+    }
+  });
+
+  test.each([-5, -4, -3, 3, 4, 5])("a word that stands %i walls further on by itself needs no seam, and stays when somebody goes", (far) => {
+    const draw = vi.spyOn(Lot.prototype, "draw");
+    for (let n = 0; n < 36; n += 1) {
+      const { round, throws, goes, start, spin } = wallOf(kind);
+      const aim = round.wrap(start + far);
+      draw.mockReturnValue(aim);
+      throws();
+      for (let k = 0; k < [20, 150, 190][n % 3]!; k += 1) goes();
+      const there = new Set<number>();
+      for (let k = 0; k < 260; k += 1) {
+        goes(Math.max(WHEELS, WALL - k / 10), 1000 / 60, false);
+        if (!spin.isOnWay) there.add(round.goal);
+      }
+      expect([...there, spin.isRunning, round.seam.isOn]).toEqual([aim, false, false]);
+    }
+    draw.mockRestore();
+  });
+
+  test("on a computer that takes long for each picture they come to it as well, whenever they go", () => {
+    const wrong: string[] = [];
+    /** Throws at these moments and goes away at that one, with so many milliseconds for each picture. `comes` is for how long the wall still comes nearer. */
+    const ends = (since: number, moments: number[], { leaves, comes }: { leaves: number; comes: number }) => {
+      const { round, throws, goes, spin } = wallOf(kind);
+      const left = moments.filter((at) => at < leaves);
+      let aim = round.center;
+      for (let now = 0, step = since; now < leaves + 9000; now += step) {
+        // One picture takes four times as long as another one.
+        step = since * (0.4 + Math.random() * 1.2);
+        while (left.length > 0 && left[0]! <= now) {
+          left.shift();
+          aim = throws()[0]!;
+        }
+        const z = Math.min(comes > now ? OPEN + (now / comes) * (WALL - OPEN) : WALL, now > leaves ? WALL - Math.min(1, (now - leaves) / 600) * (WALL - OPEN) : WALL);
+        goes(z, step, now <= leaves);
+        // As soon as it is there, it is that one that opens, and it stays.
+        if (!spin.isOnWay && round.goal !== aim) wrong.push(`${since} ${moments.join("+")} ${leaves} ${comes}: ${round.words[round.goal]!.text}, not ${round.words[aim]!.text}, at ${now}`);
+      }
+      if (round.center !== aim || spin.isRunning || round.seam.isOn) wrong.push(`${since} ${moments.join("+")} ${leaves} ${comes}: ends at ${round.words[round.center]!.text}, not ${round.words[aim]!.text}`);
+    };
+    for (const since of [60, 170, 420, 900]) for (const moments of [[0], [0, 1, 2], [0, 700, 1400], [0, 900, 901]]) for (let leaves = 5; leaves < 5000; leaves += 290) for (const comes of [0, 1150]) ends(since, moments, { leaves, comes });
+    expect(wrong).toEqual([]);
+  });
+});

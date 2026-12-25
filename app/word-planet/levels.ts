@@ -72,6 +72,10 @@ export class Levels {
     for (const [k, stop] of this.stops.entries()) if (Math.abs(stop - this.to) < Math.abs(this.stops[best]! - this.to)) best = k;
     return best;
   }
+  /** The resting place that draws it in, also while a hand still holds it. */
+  get due(): number {
+    return this.isFree ? this.stops[this.#due(this.#by)]! : this.to;
+  }
   get isLast() {
     return this.level === this.stops.length - 1;
   }

@@ -18,6 +18,8 @@ import { Worlds } from "./worlds.ts";
 
 /** Whoever has just joined two can take that back, or go into them, for so many seconds. */
 const FRESH = 4.5;
+/** So many milliseconds they take to come back. */
+const BACK = 480;
 
 /** What a hand has in the sky. */
 interface Held {
@@ -55,6 +57,8 @@ export class Sky {
   #held: Held | null = null;
   /** Those that a mouse points at. */
   #over: Moon[] = [];
+  /** How far they have come back, from 0 to 1. */
+  #there = 1;
 
   constructor(play: Play, round: Round, give: Spring) {
     [this.#play, this.#round] = [play, round];
@@ -290,6 +294,11 @@ export class Sky {
     this.#round.crown = moons.length > 0 ? 1 : 0;
   }
 
+  /** The planet has taken over the wall of the moon that is open. The moons come back into the sky before it. */
+  leaves(): void {
+    this.opened.leaves();
+    if (!this.#play.isPhone) this.#there = this.#round.inner = 0;
+  }
   /** Whatever is open closes, and all moons go home. */
   clear(): void {
     if (this.opened.isIn) this.opened.close();
@@ -352,11 +361,13 @@ export class Sky {
     const { opened } = this;
     const { m } = opened;
     const { calm, isPhone } = this.#play;
+    this.#there = calm ? 1 : Math.min(1, this.#there + since / BACK);
+    const there = (this.#round.inner = smooth(0.2, 1, this.#there));
     this.#echo.draw(now, since, { to, isAside: opened.hasHand || isRolling });
     opened.draw(now, since, false);
     const sway = calm ? 0 : Math.sin(now / 9000) * 0.55 * (isPhone ? 1 : 1 - smooth(0, 1, m));
-    this.#worlds.draw({ now, place: opened.camera(now), opened: isPhone ? [] : opened.list, fade: 1 - smooth(0.02, 0.32, m), sway });
-    this.#names.draw(since, isPhone ? 1 : 1 - smooth(0.15, 0.7, m));
+    this.#worlds.draw({ now, place: opened.camera(now), opened: isPhone ? [] : opened.list, fade: isPhone ? 1 : there * (1 - smooth(0.02, 0.32, m)), sway });
+    this.#names.draw(since, isPhone ? 1 : there * (1 - smooth(0.15, 0.7, m)));
     opened.drawWords(now);
   }
 }

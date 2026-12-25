@@ -86,7 +86,9 @@ export class Side extends Round {
     // Three rows of the wall stand between the head and the ground.
     const tile = mix((wide - 197 * s) / 2, this.wallTile, full) * (1 + 0.03 * this.give);
     const three = 1.5 * (tile / 0.75) + 12 * s;
-    return { opened, full, tile, half: three + Math.max(0, tall * 0.66 - three) * full, gap: 0.2 };
+    const half = three + Math.max(0, tall * 0.66 - three) * full;
+    // On the way the wall needs all of the window. Once it fills it the ground lies across, and the next wall stands right beside it.
+    return { opened, full, tile, half: mix(half, (wide / 2 + 5 * s) / Math.cos(look.front), smooth(0.85, 1, full)), gap: 0.2 };
   }
 
   // --- Where things are.
@@ -94,7 +96,7 @@ export class Side extends Round {
     return Math.max(1, this.tower.tile / 0.75 + this.tower.tile * 0.055);
   }
   override isOnOpen(at: Point): boolean {
-    return this.tower.opened > 0.5 && !this.isGround(at) && Math.abs(at.y - this.middleY) < this.tower.half + 8;
+    return this.tower.opened > 0.5 && !this.isGround(at) && (this.tower.full > 0.85 || Math.abs(at.y - this.middleY) < this.tower.half + 8);
   }
   isGround(at: Point): boolean {
     return this.polar(at).under > -4;

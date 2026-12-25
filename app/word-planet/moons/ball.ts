@@ -26,6 +26,9 @@ export interface BallLook {
 }
 /** Which row holds the best game of a column. */
 const LINES = [1, 0, 2];
+/** Which game stands there: in the how manieth column from the middle, and in which row from above. Above the first row and below the last one it goes on with others. */
+export const orderOf = (nth: number, row: number, { all, rows }: { all: number; rows: number }): number =>
+  row < 0 || row >= rows ? nth * 4 + ((row + 2) % 4) + Math.floor(all * 0.45) : nth * rows + (rows === 3 ? LINES[row]! : row);
 
 /** One cover of it: which column and line, how far from the middle along its ground, and how much of it is there. */
 interface One {
@@ -87,7 +90,7 @@ function drawColumn(play: Play, ground: Ground, { games, rows, isFew }: Wall, { 
   const nth = col <= 0 ? -2 * col : 2 * col - 1;
   const u = (col - ground.at) * across;
   for (let row = 0; row < rows; row += 1) {
-    const index = nth * rows + (rows === 3 ? LINES[row]! : row);
+    const index = orderOf(nth, row, { all, rows });
     if ((isFew || all < 40) && index >= all) continue;
     putOne(play, ground, games[index % all]!, { col, line: rows - 1 - row, u, v: (row - (rows - 1) / 2) * down, alpha: seen });
   }
@@ -95,6 +98,6 @@ function drawColumn(play: Play, ground: Ground, { games, rows, isFew }: Wall, { 
   // Above and below them it goes on.
   for (const row of [-3, -2, 2, 3]) {
     const alpha = row > 0 ? seen * foot : seen;
-    if (alpha > 0.01) putOne(play, ground, games[(nth * 4 + ((row + 3) % 4) + Math.floor(all * 0.45)) % all]!, { col, line: row < 0 ? 1 - row : -1, u, v: row * down, alpha });
+    if (alpha > 0.01) putOne(play, ground, games[orderOf(nth, row + 1, { all, rows }) % all]!, { col, line: row < 0 ? 1 - row : -1, u, v: row * down, alpha });
   }
 }

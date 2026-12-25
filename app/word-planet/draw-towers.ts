@@ -1,5 +1,6 @@
 import { partOf, secretOf, shownOn, TOWER } from "./draw-lots.ts";
 import { TO_WHEELS } from "./look.ts";
+import { orderOf } from "./moons/ball.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import { clamp, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
@@ -32,7 +33,7 @@ export function drawTowers(round: Round, since: number, alpha: number): void {
   // The one in the middle lies on top.
   for (let far = Math.ceil(round.reach(round.pitch * 0.6) + 0.5); far >= 0; far -= 1) for (const side of far === 0 ? ONE : BOTH) {
     const k = middle + side * far;
-    const own = round.wrap(k);
+    const own = round.wordAt(k);
     const grown = growing(round, own, slow);
     if (round.tower.full > 0 && Math.abs(round.turnOf(own)) * r - round.tower.half > play.wide * 0.6) continue;
     const g = v < 1 ? 0 : round.tower.openAt(k - here);
@@ -94,6 +95,8 @@ interface Wall extends Tower {
   g: number;
   games: number[];
   isFew: boolean;
+  /** It is that of a moon, which has its games in another order (`moons/ball.ts`). */
+  isMoon: boolean;
   rows: number;
   /** So many rows more than three the window holds. */
   above: number;
@@ -108,15 +111,15 @@ function wallOf(round: Round, tower: Tower, g: number): Wall {
   const { look: { s }, tower: { full, tile, half } } = round;
   const { own } = tower;
   const known = round.rolled(own);
-  const isFew = round.play.book.count(round.words[own]!.at) < MANY;
-  const rows = round.rowsOf(own);
+  const isFew = round.countOf(own) < MANY;
+  const [rows, isMoon] = [round.rowsOf(own), round.guest?.k === own];
   const [across, down] = [tile * (1 + GAP), tile / 0.75 + tile * GAP];
   // As many rows above the third as the window holds.
   const rise = Math.max(0, round.edge.y - 4 * s - rows * down);
   const rolls = known ? Math.min(tile * 2, Math.abs(known.wheel.speed) * 0.0167 * across) * full : 0;
   return {
-    ...tower, g, games: known?.games ?? round.games(own), isFew, rows, across, down, reach: half - tile / 2, roll: known ? known.wheel.at * full : 0,
-    above: isFew || full === 0 || round.isLow ? 0 : Math.min(3, Math.ceil(rise / down)), look: { ...tower.look, blur: round.moved + rolls },
+    ...tower, g, games: known?.games ?? round.games(own), isFew, isMoon, rows, across, down, reach: half - tile / 2, roll: known ? known.wheel.at * full : 0,
+    above: isFew || full === 0 || round.isLow ? 0 : Math.min(isMoon ? 2 : 3, Math.ceil(rise / down)), look: { ...tower.look, blur: round.moved + rolls },
   };
 }
 
@@ -144,9 +147,10 @@ function drawWide(round: Round, tower: Tower, g: number): void {
 }
 
 /** Which game stands in this line of a column, the best one in the middle on the ground. Null when there is none. */
-function indexOf({ games: { length: all }, isFew, rows }: Wall, c: number, line: number, isAny = false): number | null {
+function indexOf({ games: { length: all }, isFew, isMoon, rows }: Wall, c: number, line: number, isAny = false): number | null {
   const isMore = line >= rows;
-  const index = isMore ? rankOf(c) * 2 + line - rows + Math.floor(all * 0.45) : rankOf(c) * rows + lineOf(c, line, rows);
+  const own = isMore ? rankOf(c) * 2 + line - rows + Math.floor(all * 0.45) : rankOf(c) * rows + lineOf(c, line, rows);
+  const index = isMoon ? orderOf(rankOf(c), rows - 1 - line, { all, rows }) : own;
   return !isAny && index >= all && (isFew || (all < 40 && !isMore)) ? null : index;
 }
 

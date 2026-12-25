@@ -1,7 +1,7 @@
 import { Ahead } from "./ahead.ts";
 import { Approach } from "./approach.ts";
 import { colorOf } from "./draw-words.ts";
-import { COLUMNS, OPEN, WHEELS } from "./groups.ts";
+import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
 import { drawWorld } from "./ground.ts";
 import { Hand } from "./hand.ts";
 import { Keying } from "./keying.ts";
@@ -224,7 +224,7 @@ export class Scene {
   meant(): Hit | null {
     const { play, approach: { zoom }, spin, sky } = this.#parts;
     const { way } = sky.opened;
-    if (play.hints.speaks) return null;
+    if (play.hints.speaks || spin.isOnWay) return null;
     const isStill = !zoom.isMoving && !spin.isRunning && !this.#hand.isHeld && !(sky.opened.hasHand && way.isMoving);
     if (this.#keying.isOn) return isStill || zoom.at > this.#keying.nearWall || sky.opened.isIn ? this.#keying.lit : null;
     return isStill ? this.#hand.meant() : null;
@@ -294,7 +294,8 @@ export class Scene {
     const { play, round, approach: { zoom }, spin, walls, sky } = this.#parts;
     const before = Math.round(round.wheel.at);
     round.wheel.tick(now);
-    spin.tick(now, since);
+    spin.tick(now, since, zoom.to === WALL);
+    this.#turning.tick(now);
     const passed = Math.round(round.wheel.at);
     if (passed !== before && zoom.at > 4.6 && !zoom.isMoving) play.moments.tell({ what: "notch", at: round.edge, ring: 0 });
     round.sees();
@@ -316,7 +317,7 @@ export class Scene {
     glass.ground = [look.x, look.y, look.r, 1];
     // Moons stand in a sky with stars, wherever one is.
     glass.stars = Math.max(1 - smooth(2, 5, look.z), 0.75 * round.crown);
-    glass.turn = (round.wheel.at / round.n) * 6;
+    glass.turn = ((round.wheel.at - round.skipped) / round.n) * 6;
   }
 
   #ground(now: number, since: number): void {
@@ -346,18 +347,25 @@ export class Scene {
     // While a thumb still holds it, it hasn't gone anywhere.
     const now = opened.isIn ? MOON_LEVEL : zoom.level;
     if (side && !this.#isPinching && !this.#hand.isHeld && now !== said.level) heard.onLevel((said.level = now));
+    // Before a wall the word where one was stays the one that is open until the die has brought another one.
+    if (zoom.to === WALL && (spin.isOnWay || round.guest)) return;
     // On the way nearer it is the word that opens, and none that passes the top before it.
     const word = round.words[zoom.to >= OPEN ? round.goal : round.wrap(Math.round(round.wheel.rest))]!;
-    const open = opened.isIn ? opened.list.map((moon) => moon.word) : zoom.to >= OPEN && !spin.isRunning ? [word] : [];
+    const open = opened.isIn ? opened.list.map((moon) => moon.word) : zoom.to === WALL || (zoom.to >= OPEN && !spin.isOnWay) ? [word] : [];
     const offer = open.length > 0 ? open : sky.words;
     if (keyOf(open) !== said.open) heard.onOpen(open);
     // The same words in another order are the same offer.
     const offered = keyOf(offer.toSorted((a, b) => a.at - b.at));
     if (offered !== said.offer) heard.onOffer(offer);
     [said.open, said.offer] = [keyOf(open), offered];
-    const land = round.blocks[round.landAt[round.center]!]!.land.name;
-    const text = opened.isIn ? open.map((one) => one.text).join(", ") : spin.isRunning ? said.text : zoom.level < 2 && zoom.at < WHEELS ? land : word.text;
+    const text = opened.isIn ? open.map((one) => one.text).join(", ") : this.#here(word);
     if (text !== said.text) heard.onTell((said.text = text));
+  }
+  /** What is in the middle, for whoever listens. While the wheels turn that is still what was there before. */
+  #here(word: Word): string {
+    const { round, approach: { zoom }, spin } = this.#parts;
+    if (spin.isOnWay) return this.#said.text;
+    return zoom.level < 2 && zoom.at < WHEELS ? round.blocks[round.landAt[round.center]!]!.land.name : word.text;
   }
   /** Where a word stands now, by its middle, and how large it is: on its moon, or on the ground. */
   spotOf({ at }: Word): Point & { size: number } {

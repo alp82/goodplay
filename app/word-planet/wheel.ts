@@ -187,6 +187,23 @@ export class Wheel {
     if (this.#hand) this.#hand.unit = this.rings[this.held]!.of(at);
   }
 
+  /** The shaft goes on from another word as if it had always been there: whatever it does, and what a hand does to it, stays the same. */
+  skip(by: number) {
+    const [hand, run] = [this.#hand, this.#run];
+    const at = this.at;
+    [this.at, this.#lastAt] = [at + by, this.#lastAt + by];
+    const further = (ring: number) => this.rings[ring]!.of(at + by) - this.rings[ring]!.of(at);
+    if (run) {
+      run.from += further(run.ring);
+      run.to += by;
+      run.way = this.rings[run.ring]!.of(run.to) - run.from;
+    }
+    if (!hand) return;
+    for (const one of hand.seen) one[1] += further(this.held);
+    // It counts from there now, as after `put`.
+    hand.unit = this.rings[this.held]!.of(this.at);
+  }
+
   #drive = 0;
   #follow(now: number) {
     const run = this.#run;

@@ -3,8 +3,9 @@ import { partOf } from "./draw-lots.ts";
 import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { Color } from "./paint/looks.ts";
 import type { Spot } from "./places.ts";
-import { clamp, type Play, smooth } from "./play.ts";
+import { clamp, type Play, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
+import type { Word } from "./words.ts";
 import { LOOK, type Place, PLACES } from "./groups.ts";
 
 /** Where a word lies, for whoever points at it: how far around it is, how deep below the edge, and half of how wide and high it is. */
@@ -63,7 +64,7 @@ export function placeWord(round: Round, own: number, eye: number): WordPlace {
   const { look: { r, long }, n, u, v, place: out } = round;
   if (v === 1) {
     out.turn = round.turnOf(own);
-    [out.deep, out.size] = laneOf(round, own, round.tower.opened === 0 ? 0 : round.tower.openAt(round.near(own - round.wrap(round.wheel.at))));
+    [out.deep, out.size] = laneOf(round, own, round.tower.opened === 0 ? 0 : round.tower.openAt(round.awayOf(own)));
     [out.seen, out.own] = [1, out.size];
     return out;
   }
@@ -154,7 +155,7 @@ export function drawWords(round: Round, since: number, alpha: number): void {
   for (let j = 0; j < (isOnWay ? 2 * count : count); j += 1) {
     // On the way from the one that is meant outwards, so that the others make room for it.
     const k = isOnWay ? first + (j % 2 === 0 ? j / 2 : -(j + 1) / 2) : from + j;
-    if (k >= from && k < from + count) drawWord(round, round.wrap(k), way);
+    if (k >= from && k < from + count) drawWord(round, round.wordAt(k), way);
   }
 }
 
@@ -163,6 +164,7 @@ function drawWord(round: Round, own: number, { eye, slow, alpha, crowd }: { eye:
   const { turn, deep, size, seen, own: inColumn } = placeWord(round, own, eye);
   const isLit = round.isLit(own);
   if ((v === 0 && inColumn < LEAST && !isLit) || seen < 0.02 || Math.abs(turn) > 1.62) return;
+  if (round.guest?.k === own) return void sayTogether(play, round.guest.words, { ...round.look, r: r - deep, size, turn, alpha: alpha * seen, blur: round.moved });
   const spot = round.spotAt(turn, -deep);
   const g = swelling(round, own, slow);
   const big = size * (1 + 0.09 * g + (isLit ? 0.1 : 0));
@@ -181,13 +183,28 @@ function drawWord(round: Round, own: number, { eye, slow, alpha, crowd }: { eye:
   if (size >= 9 && there > 0.6) round.told.push({ k: own, turn, deep, half, high: big * 0.5 });
 }
 
+/** Words side by side on an arc, as large as they fit. Gives how far they reach to each side, and how large they are. */
+export function sayTogether({ glass, wide }: Play, words: Word[], { x, y, r, size, turn = 0, alpha, blur = 0 }: Point & { r: number; size: number; turn?: number; alpha: number; blur?: number }): { half: number; size: number } {
+  const gap = size * 0.62;
+  const long = words.reduce((sum, { text }) => sum + glass.measure(text, size), 0) + gap * (words.length - 1);
+  const by = Math.min(1, (wide * 0.8) / long);
+  let at = -(long * by) / 2;
+  for (const { text, area } of words) {
+    const w = glass.measure(text, size * by);
+    const own = turn + (at + w / 2) / r;
+    glass.say(text, x + Math.sin(own) * r, y - Math.cos(own) * r, size * by, { turn: own, bend: 1 / r, alpha, halo: 0, blur, color: colorOf(area) });
+    at += w + gap * by;
+  }
+  return { half: (long * by) / 2, size: size * by };
+}
+
 const isInSight = ({ wide, deep }: Play, { x, y }: Spot, size: number, s: number) => y <= deep + size && y >= -size && x >= -260 * s && x <= wide + 260 * s;
 const mixed = (color: Color, much: number): Color => [1 + (color[0] - 1) * much, 1 + (color[1] - 1) * much, 1 + (color[2] - 1) * much];
 
 /** Well known words are louder in their columns, and on the wheels the one in the middle is. */
 function loudness(round: Round, own: number): number {
   const { look: { row }, cells } = round;
-  const far = Math.abs(round.near(own - round.wrap(round.wheel.at)));
+  const far = Math.abs(round.awayOf(own));
   const inColumn = 0.62 + 0.3 * clamp((cells[own]!.size - 16) / 12, 0, 1);
   return inColumn * (1 - row) + (0.68 + 0.32 * smooth(0.6, 0.2, far)) * row;
 }

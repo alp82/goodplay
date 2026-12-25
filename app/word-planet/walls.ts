@@ -5,6 +5,8 @@ import { plain, Wheel } from "./wheel.ts";
 
 /** A word with fewer games has a wall that ends. */
 const MANY = 34;
+/** So many of a word's games are the first thing that one sees of its wall. */
+const SEEN = 18;
 /** So many walls are remembered with how far they were rolled. */
 const KEPT = 24;
 
@@ -63,15 +65,25 @@ export class Walls {
   #turnedTo = -1;
   constructor(play: Play, round: Round) {
     [this.#play, this.#round] = [play, round];
-    round.rolled = (k) => this.#walls.get(k) ?? null;
+    round.rolled = (k) => (round.guest?.k === k ? round.guest.wall : (this.#walls.get(k) ?? null));
   }
   of(k: number): Wall {
+    const { guest } = this.#round;
+    if (guest?.k === k) return guest.wall;
     let wall = this.#walls.get(k);
     if (!wall) this.#walls.set(k, (wall = new Wall(this.#play, [this.#round.words[k]!.at])));
     return wall;
   }
   get center(): Wall {
     return this.of(this.#round.center);
+  }
+
+  /** The die goes past these. Their games are on their way before anybody sees them. */
+  passes(words: number[]): void {
+    for (const k of words) {
+      const { games } = this.of(k);
+      for (const game of games.slice(0, SEEN)) this.#play.glass.soon(game, this.#round.wallTile);
+    }
   }
 
   /** `brings` says whether the word in the middle and those beside it are going to be looked at. `isOpen`: somebody stands before a wall. */
@@ -85,6 +97,11 @@ export class Walls {
       this.#play.book.turnedTo([round.words[center]!.at]);
     }
     for (const away of brings) void this.of(round.wrap(center + away)).games;
+    if (round.guest) {
+      const { wheel } = round.guest.wall;
+      wheel.rings[0]!.size = round.across;
+      round.guest.wall.tick(now);
+    }
     for (const [k, wall] of this.#walls) {
       const { wheel } = wall;
       wheel.rings[0]!.size = round.across;

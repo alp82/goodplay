@@ -51,7 +51,7 @@ export class Worlds {
       const bodies = list.map((one) => merge.body(one));
       const group = bodies.find((body) => body?.group)?.group ?? null;
       const first = list[0]!;
-      this.#family({ list, bodies, group, by: first.seen.r / Math.max(1, first.r), alpha: seeing.opened.length > 0 ? seeing.fade : 1 }, seeing);
+      this.#family({ list, bodies, group, by: first.seen.r / Math.max(1, first.r), alpha: seeing.fade }, seeing);
     }
   }
   #around(moon: Moon): Moon[] {

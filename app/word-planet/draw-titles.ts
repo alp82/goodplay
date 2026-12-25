@@ -13,8 +13,8 @@ export function drawTitles(round: Round, alpha: number): void {
   if (v < TO_WHEELS.leave[1]) for (const index of round.blocks.keys()) drawTitle(round, index, alpha);
   if (u < FROM_PLANET.fade[1] + 0.1) drawAreas(round, alpha);
   if (v > TO_WHEELS.named[0]) {
-    drawWheelNames(round, 1, alpha);
-    drawWheelNames(round, 2, alpha);
+    drawWheelNames(round, 1, alpha * round.inner);
+    drawWheelNames(round, 2, alpha * round.inner);
   }
 }
 

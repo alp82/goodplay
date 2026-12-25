@@ -86,7 +86,7 @@ function drawRows(side: Side, alpha: number): void {
   // The one in the middle lies on top.
   for (let far = Math.ceil(side.reach(side.pitch) + 0.5); far >= 0; far -= 1) for (const way of far === 0 ? ONE : BOTH) {
     const k = middle + way * far;
-    const own = side.wrap(k);
+    const own = side.wordAt(k);
     const o = k - here;
     if (tower.full > 0 && Math.abs(o) > 1.7) continue;
     const along = v < 1 ? side.onWheels(own) : side.turnOf(own) * r;
@@ -127,8 +127,8 @@ function drawOpen(side: Side, { own, along, g }: { own: number; along: number; g
   const [ax, ay] = [Math.cos(front) * along, Math.sin(front) * along];
   const slim = SMALL * s;
   drawWall(side, known?.games ?? side.games(own), {
-    ...look, roll: known ? known.wheel.at * full : 0, isFew: side.play.book.count(side.words[own]!.at) < MANY, most: full > 0 ? 6 : 1,
-    by: swap.k === own && swap.t < 1 ? swap.by : 0, secret: secretOf(side, own),
+    ...look, roll: known ? known.wheel.at * full : 0, isFew: side.countOf(own) < MANY, most: full > 0 ? 6 : 1,
+    by: swap.k === own && swap.t < 1 ? swap.by : 0, secret: secretOf(side, own), blur: side.moved * smooth(0.85, 1, full),
     place(j, c, out) {
       const first = rowX(side, j);
       const row = full > 0 ? c : clamp(c, -1, 1);
@@ -164,13 +164,15 @@ export interface WallLook {
   by: number;
   /** Whether these words give something away (`secrets.ts`). */
   secret: number;
+  /** By how many pixels it went aside in this picture. */
+  blur?: number;
   place(j: number, c: number, out: Tile): void;
 }
 const tile: Tile = { x: 0, y: 0, w: 0, seen: 1, turn: 0 };
 /** Three beside each other, the best ones in the row that one begins at. */
 const indexOf = (c: number, j: number) => (c <= 0 ? -2 * c : 2 * c - 1) * 3 + j;
 
-export function drawWall(side: Side, games: number[], { roll, alpha, light, isFew, most, by, secret, place }: WallLook): void {
+export function drawWall(side: Side, games: number[], { roll, alpha, light, isFew, most, by, secret, blur = 0, place }: WallLook): void {
   const { play, scale: s } = side;
   const full = Math.max(side.tower.full, side.walled);
   const all = games.length;
@@ -186,7 +188,7 @@ export function drawWall(side: Side, games: number[], { roll, alpha, light, isFe
     // A row that rolls away under the page's head stays until it is almost gone, so that no dark strip opens there. Below moons it goes sooner, because one sees past them.
     const seen = alpha * tile.seen * side.air(y + mix(-w * 0.55, w * 0.667 - (40 + 62 * side.crown) * s, full));
     if (seen < 0.02) continue;
-    const look: CoverLook = { turn, light, alpha: seen, shadow: 0.7, secret };
+    const look: CoverLook = { turn, light, alpha: seen, shadow: 0.7, secret, blur };
     if (by !== 0) play.put(games[indexOf(c + by, j) % all]!, x, y, w, look);
     play.put(games[index % all]!, x, y, w, by === 0 ? look : { ...look, shadow: 0, alpha: seen * side.swap.t });
   }

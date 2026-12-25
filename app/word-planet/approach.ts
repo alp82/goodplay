@@ -65,7 +65,7 @@ export class Approach {
   }
   /** Whether a turn leads out first, because a tower is open or opens. */
   get isOnTower(): boolean {
-    return this.zoom.to > WHEELS + 0.05 && this.zoom.to < OPEN + 1;
+    return this.zoom.to > WHEELS + 0.05 && Math.min(this.zoom.to, this.zoom.due) < OPEN + 1;
   }
   /** Every turn on the open tower leads out of it first and goes on there as one movement. Only the tower that one leaves closes on the way. */
   turnsOut(now: number): void {
@@ -156,6 +156,13 @@ export class Approach {
     this.#spin.stop(now, false);
     this.toColumns(k);
     this.zoom.go(0, 1);
+  }
+  /** It stands on another level already, without a way there, because everything looks the same from both. */
+  put(level: number): void {
+    this.turned();
+    this.zoom.put(level);
+    this.#round.jumps(level);
+    this.#told = this.zoom.level;
   }
   /** Out of the tower or the wall that is open, to the wheels. */
   leaves(): void {

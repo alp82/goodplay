@@ -24,9 +24,9 @@ export class Lot {
   }
 
   isGood(k: number): boolean {
-    const { words, blocks, landAt, lit, play } = this.#round;
+    const { words, blocks, landAt, lit, play, center } = this.#round;
     const { worth, address, at } = words[k]!;
-    return worth > 0 && play.book.count(at) >= LEAST && !NEVER.has(blocks[landAt[k]!]!.land.name) && !isSpoiler(address) && !lit.has(k);
+    return worth > 0 && play.book.count(at) >= LEAST && !NEVER.has(blocks[landAt[k]!]!.land.name) && !isSpoiler(address) && !lit.has(k) && k !== center;
   }
 
   #area(): Place {

@@ -8,9 +8,11 @@ import { type Look, lookAt, OPEN_AT, OPEN_AT_LOW } from "./look.ts";
 import type { Room } from "./opening.ts";
 import { endOf, Places, type Spot } from "./places.ts";
 import { clamp, type Point, smooth } from "./play.ts";
+import type { Way } from "./seam.ts";
 import { FIVE, GAP } from "./sizes.ts";
+import type { Wall } from "./walls.ts";
 import type { Ring, Wheel } from "./wheel.ts";
-import type { Land } from "./words.ts";
+import type { Land, Word } from "./words.ts";
 
 /** Which word's games stand on the edge of a group in place of its best ones, which stood there before, and since when. */
 export interface Peek {
@@ -22,6 +24,12 @@ export interface Peek {
 export type Under = { what: "word"; k: number } | { what: "land"; land: number } | { what: "area"; area: number } | null;
 /** The games of a word as far as they are known, and how far somebody has rolled them. */
 export type Rolled = { games: number[]; wheel: Wheel } | null;
+/** The wall of a moon that stands in the place of a word until it is out of sight, because the die goes on from there. */
+export interface Guest {
+  k: number;
+  wall: Wall;
+  words: Word[];
+}
 
 /** How much larger covers are before the wall than in the open tower. */
 const LARGER = 1.3;
@@ -43,6 +51,8 @@ export class Round extends Places {
   crown = 0;
   flat = 0;
   low = 0;
+  /** How much of the names on the two inner wheels is there. */
+  inner = 1;
   /** Words that shine, because they stand in the sentence, or because they are up there as moons. */
   lit = new Set<number>();
   caught = new Set<number>();
@@ -81,6 +91,13 @@ export class Round extends Places {
     [words.size, lands.size, areas.size] = [this.pitch + this.tower.more, look.s, look.s];
     // A key that is held passes about one screen in a second.
     this.wheel.fastest = clamp((this.inSight / words.size) * 1.1, 24, 420);
+  }
+
+  /** The same without a way there, so nothing has moved. */
+  jumps(z: number): void {
+    this.settle(this.at(z));
+    [this.eye, this.eyeAt, this.#last] = [this.wheel.at, 0, this.unit(this.wheel.at)];
+    for (const k of [0, 1] as const) this.#were[k] = this.wheel.rings[k + 1]!.of(this.wheel.at) + this.slip[k];
   }
 
   /** How much of its edge a window shows, in pixels. */
@@ -125,8 +142,13 @@ export class Round extends Places {
   isOnOpen(at: Point): boolean {
     return this.tower.opened > 0.5 && this.polar(at).under < 0 && Math.abs(this.aside(at)) < this.tower.half + 8;
   }
+  guest: Guest | null = null;
+  /** How many games a word has here. */
+  countOf(k: number): number {
+    return this.guest?.k === k ? (this.guest.wall.count ?? Infinity) : this.play.book.count(this.words[k]!.at);
+  }
   rowsOf(k: number): number {
-    const all = this.play.book.count(this.words[k]!.at);
+    const all = this.countOf(k);
     if (all <= 3) return 1;
     return this.isLow || all <= 8 ? 2 : 3;
   }
@@ -156,16 +178,19 @@ export class Round extends Places {
   hold(point: Point, k: number | null = null): void {
     const { turn } = this.polar(point);
     const at = this.#under(turn);
+    this.mends(true);
     this.#hold = { k, at, point, turn: k === null ? turn : this.turnOf(k), z: this.look.z };
     this.#see(k ?? at, point);
   }
   /** The same, but it comes to a place that somebody chose. */
   bring(k: number, point = this.front): void {
+    this.mends(true);
     this.#hold = { k, at: k, point, turn: this.turnOf(k), z: this.look.z, isForTop: true };
     this.#see(k, point);
   }
   /** Brings a place of the round to the middle. */
   bringTo(at: number): void {
+    this.mends(true);
     this.#hold = { k: null, at, point: this.edge, turn: this.turnAt(at), z: this.look.z };
     this.#see(at);
   }
@@ -174,6 +199,7 @@ export class Round extends Places {
     return { k, at: k ?? this.wheel.at, point: k === null ? this.edge : this.spotAt(this.turnOf(k), 0) };
   }
   bringBack({ k, at, point }: { k: number | null; at: number; point: Point }): void {
+    this.mends(true);
     this.#hold = { k, at, point, turn: k === null ? this.turnAt(at) : this.turnOf(k), z: this.look.z };
     this.#see(at, point);
   }
@@ -192,7 +218,7 @@ export class Round extends Places {
   }
   /** The word that will be at the top once everything stands. Whoever is quick means that one, and not the one that is on its way out. */
   get goal(): number {
-    return this.held ?? this.wrap(Math.round(this.wheel.rest));
+    return this.held ?? this.wordAt(Math.round(this.wheel.rest));
   }
   get isHolding(): boolean {
     return this.#hold !== null;
@@ -207,7 +233,7 @@ export class Round extends Places {
   /** Which word stands there, by how far around it is. */
   byTurn(point: Point): number {
     const { turn } = this.polar(point);
-    let best = this.wrap(Math.round(this.#under(turn)));
+    let best = this.wordAt(Math.round(this.#under(turn)));
     if (this.tower.isWide) for (let o = -9; o <= 9; o += 1) if (Math.abs(this.turnOf(this.center + o) - turn) < Math.abs(this.turnOf(best) - turn)) best = this.wrap(this.center + o);
     return best;
   }
@@ -293,11 +319,45 @@ export class Round extends Places {
     return this.atAlong(start + long / 2);
   }
 
+  // --- Two parts of the round that the die has joined.
+  /** Whether anything of the word at a place of the wheels is in sight. */
+  #isSeen(place: number): boolean {
+    const { tower, pitch, wheel } = this;
+    const o = place - wheel.at;
+    const half = pitch + (tower.half - pitch) * tower.openAt(o);
+    return Math.abs(o * pitch + tower.aside(o)) - half < this.reach() * pitch;
+  }
+  /** Where a seam has to lie so that nobody sees it come, if the wheels turn that way. */
+  seamAt(way: Way): number {
+    let place = Math.round(this.wheel.at) + way;
+    while (this.#isSeen(place)) place += way;
+    return place - way / 2;
+  }
+  /** Once only one part is in sight, all words stand in their own places again, and the wheel with them. */
+  mends(isNow = false): void {
+    const { seam, wheel } = this;
+    if (!seam.isOn || (!isNow && this.#isSeen(seam.beyond(wheel.at)))) return;
+    const by = seam.offAt(wheel.at);
+    if (by === 0 && seam.isMeant && !isNow) return;
+    seam.isOn = false;
+    if (by === 0) return;
+    // The two inner wheels stay where they are.
+    const [, lands, areas] = wheel.rings as [Ring, Ring, Ring];
+    this.slip[0] += lands.of(wheel.at) - lands.of(wheel.at + by);
+    this.slip[1] += areas.of(wheel.at) - areas.of(wheel.at + by);
+    wheel.skip(by);
+    this.skipped += by;
+    this.#last += by;
+    [this.eye, this.guest] = [this.eye + by, null];
+  }
+
   tick(): void {
+    this.mends();
     this.tower.follow(this.wrap(this.wheel.at), this.n);
     const unit = this.unit(this.wheel.at);
     const by = Math.abs(unit - this.#last);
-    this.moved = by > this.n / 2 || this.isHolding ? 0 : by * this.pitch;
+    // Before a wall one word is as far from the next as the window is wide.
+    this.moved = by > this.n / 2 || this.isHolding ? 0 : by * (this.pitch + this.tower.full * this.tower.more);
     this.#last = unit;
     for (const k of [0, 1] as const) {
       const own = this.wheel.rings[k + 1]!;

@@ -67,6 +67,37 @@ journey("the die leads out of an open word and on to another one", ["feel"], asy
   expect(await comeNearer(page)).not.toBe("farming");
 });
 
+/** Before a wall the die brings the wall of another word, and a press on Escape leads to its tower as it does from any wall. */
+async function dieGoesFromWallToWall(page: Page, throws: () => Promise<void>): Promise<void> {
+  await open(page, "/");
+  const first = await comeNearer(page);
+  await press(page, "ArrowUp");
+  await throws();
+  await expect(waits(page), "It stays until another one is there").toHaveText(first);
+  await still(page);
+  await expect(waits(page)).not.toHaveText(first);
+  const word = (await waits(page).textContent())!;
+  await expect(page).toHaveURL(new RegExp(`/feel/${word.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}$`));
+  await press(page, "Escape");
+  await expect(waits(page), "It was before a wall").toHaveText(word);
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(waits(page)).toHaveCount(0);
+}
+journey("before a wall the die brings that of another word, also thrown three times at once", ["feel"], async ({ page }) => {
+  await dieGoesFromWallToWall(page, async () => {
+    for (let k = 0; k < 3; k += 1) await page.keyboard.press(" ");
+  });
+});
+
+journey("the die leads from the wall of a moon to that of a word", ["feel"], async ({ page }) => {
+  await open(page, "/feel/farming/coziness");
+  await expect(waits(page)).toHaveCount(2);
+  await press(page, " ");
+  await expect(waits(page)).toHaveCount(1);
+  await expect(page).toHaveURL(/\/feel\/[a-z0-9-]+$/);
+});
+
 journey("what is open on the planet becomes the sentence with one press, and back leads to the word", ["feel"], async ({ page }) => {
   await openAt(page, "farming");
   await page.locator(".line-offered button").click();
@@ -241,6 +272,14 @@ test.describe("on a phone", () => {
 
   journey("on a phone the eye is there only where a single word can be made out", ["feel"], async ({ page }) => {
     await eyeGoesWithTheWord(page);
+  });
+
+  journey("on a phone the die brings the wall of another word", ["feel"], async ({ page }) => {
+    await openAt(page, "farming");
+    await press(page, "ArrowUp", " ");
+    await expect(waits(page)).toHaveCount(1);
+    await expect(waits(page)).not.toHaveText("farming");
+    await expect(page).not.toHaveURL(/farming|\/$/);
   });
 
   journey("on a phone going back from a search leads to the planet before it", ["feel"], async ({ page }) => {

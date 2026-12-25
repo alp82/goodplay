@@ -3,6 +3,7 @@ import { LOOK, OPEN, type Place } from "./groups.ts";
 import type { Look } from "./look.ts";
 import { Opening } from "./opening.ts";
 import { clamp, type Play, type Point } from "./play.ts";
+import { Seam } from "./seam.ts";
 import { plain, type Ring, uneven, Wheel } from "./wheel.ts";
 import { LANDS, ROUND_OF_WORDS, type Word } from "./words.ts";
 
@@ -25,6 +26,10 @@ export class Places {
   readonly landAt: Uint8Array;
   readonly areas: { what: Place; from: number; to: number; start: number; long: number }[] = [];
   readonly wheel: Wheel;
+  /** While the die brings a word from far away to a wall. */
+  readonly seam = new Seam(ROUND_OF_WORDS.length);
+  /** How many places the wheel has left out that way in all. */
+  skipped = 0;
   /** The place of each word in its column. */
   cells: Column[] = [];
   /** How long all columns are together. */
@@ -166,7 +171,7 @@ export class Places {
   }
   /** How far a word is turned from the top, the short way around. */
   turnOf(k: number): number {
-    const o = this.near(this.unitOf(this.wrap(k)) - this.unit(this.wheel.at));
+    const o = this.seam.isOn ? this.awayOf(k) : this.near(this.unitOf(this.wrap(k)) - this.unit(this.wheel.at));
     return (o * this.pitch + this.tower.aside(o)) / this.look.r;
   }
   turnAt(at: number): number {
@@ -175,9 +180,17 @@ export class Places {
   wrap(k: number): number {
     return ((k % this.n) + this.n) % this.n;
   }
+  /** The word that stands at a place of the wheel. */
+  wordAt(place: number): number {
+    return this.wrap(place + this.seam.offAt(place));
+  }
   /** The same word, on the round where it is closest. */
   short(k: number, from = this.wheel.at): number {
-    return k + Math.round((from - k) / this.n) * this.n;
+    return this.seam.placeOf(k, from);
+  }
+  /** How many words lie between the middle and that one, the short way around. */
+  awayOf(k: number): number {
+    return this.short(k) - this.wheel.at;
   }
   spotAt(turn: number, high: number): Spot {
     const { x, y, r, front } = this.look;
@@ -205,7 +218,7 @@ export class Places {
 
   /** The word at the top. */
   get center(): number {
-    return this.wrap(Math.round(this.wheel.at));
+    return this.wordAt(Math.round(this.wheel.at));
   }
   /** From which place to which words may be in sight. */
   reach(more = 0): number {

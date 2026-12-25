@@ -105,7 +105,7 @@ export class SideWords {
     const out = this.#word;
     if (v === 0 && cell.size === 0) return false;
     const middle = side.inColumns(cell.middle);
-    const g = v < 1 ? 0 : side.tower.openAt(side.near(own - side.wrap(side.wheel.at)));
+    const g = v < 1 ? 0 : side.tower.openAt(side.awayOf(own));
     const e = v === 0 ? 0 : v === 1 ? 1 : partOf(v, TO_WHEELS.word, 0.06 * side.offV(own));
     const along = v === 1 ? side.turnOf(own) * side.look.r : v === 0 ? side.near(middle - side.unit(side.wheel.at)) * side.pitch : mix(side.fromColumns(middle), side.onWheels(own), e);
     out.seen = 1;
@@ -147,11 +147,11 @@ export class SideWords {
   }
   /** Before the wall it stands large on the ground. */
   #toFoot(own: number, along: number): void {
-    const { tower: { full }, look: { front }, scale: s, play: { glass }, wheel } = this.#side;
+    const { tower: { full }, look: { front }, scale: s, play: { glass } } = this.#side;
     const foot = this.#footOf(own);
     const { many } = this.#word;
     const [ax, ay] = [Math.cos(front) * along, Math.sin(front) * along];
-    const isMiddle = Math.abs(this.#side.near(own - this.#side.wrap(wheel.at))) < 0.5;
+    const isMiddle = Math.abs(this.#side.awayOf(own)) < 0.5;
     for (let k = 0; k < many; k += 1) {
       const line = this.#lines[k]!;
       // A word may need fewer lines there. Then its parts come together into one.
@@ -192,7 +192,7 @@ export class SideWords {
       for (let j = 0; j < (isOnWay ? 2 * count : count); j += 1) {
         // On the way from the one that is meant outwards, so that the others make room for it.
         const k = isOnWay ? first + (j % 2 === 0 ? j / 2 : -(j + 1) / 2) : from + j;
-        if (k >= from && k < from + count) this.#draw(side.wrap(k), eye, crowd, alpha);
+        if (k >= from && k < from + count) this.#draw(side.wordAt(k), eye, crowd, alpha);
       }
     }
     this.#drawTitles(alpha);
@@ -200,6 +200,7 @@ export class SideWords {
 
   #draw(own: number, eye: number, crowd: Crowd | null, alpha: number): void {
     const side = this.#side;
+    if (side.guest?.k === own) return this.#drawGuest(side.guest.words, own, alpha);
     if (!this.#place(own, eye)) return;
     const { v, tower: { full }, ceil, play } = side;
     const { seen, turn, many } = this.#word;
@@ -212,14 +213,21 @@ export class SideWords {
     const first = lines[0]!.y;
     const under = v < 0.6 ? side.air(first, 6) : mix(side.air(first, 6), smooth(ceil + 30, ceil + 52, first), smooth(0.6, 1, v) * (1 - full));
     const over = 1 - (1 - full) * smooth(0.5, 1, side.u) * smooth(play.tall - 108, play.tall - 78, lines.at(-1)!.y);
-    const near = smooth(0.75, 0.15, Math.abs(side.near(own - side.wrap(side.wheel.at))));
+    const near = smooth(0.75, 0.15, Math.abs(side.awayOf(own)));
     const isLit = side.isLit(own);
     const rest = isLit ? 1 : mix(side.cells[own]!.size >= 19 ? 0.94 : 0.8, mix(0.74, 1, near), v);
     const color = side.litWord === own || isLit ? colorOf(side.words[own]!.area) : WHITE;
     const shown = alpha * seen * free * rest * under * over;
-    for (const { text, x, y, size } of lines) play.glass.say(text, x, y, size, { turn, alpha: shown, color });
+    for (const { text, x, y, size } of lines) play.glass.say(text, x, y, size, { turn, alpha: shown, color, blur: side.moved * full });
     play.label({ what: "word", text: side.words[own]!.text, area: side.words[own]!.area, x: box.x, y: box.y, half: box.half, size: low - top, turn, seen: shown });
     if (seen > 0.6 && low > ceil - 10) this.#seen.push(box);
+  }
+
+  /** The words of a moon that the die leaves stand on the ground where they stood before its wall. */
+  #drawGuest(words: Word[], own: number, alpha: number): void {
+    const { play, look: { r, front }, tower: { full } } = this.#side;
+    const along = this.#side.turnOf(own) * r;
+    for (const { text, x, y, size, word } of this.foot(words)) play.glass.say(text, x + Math.cos(front) * along, y + Math.sin(front) * along, size, { alpha: alpha * full, color: colorOf(word.area) });
   }
 
   /** The names of groups stand in a line at the left. That of the one where one is stays below the head until the next one comes. */

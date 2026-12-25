@@ -1,10 +1,9 @@
-import { colorOf } from "../draw-words.ts";
+import { colorOf, sayTogether } from "../draw-words.ts";
 import { COLUMNS, OPEN, WALL, WHEELS } from "../groups.ts";
 import { type Look, seat } from "../look.ts";
 import type { Band, Color } from "../paint/looks.ts";
 import { clamp, type Hit, type Play, smooth } from "../play.ts";
 import type { Round } from "../round.ts";
-import type { Word } from "../words.ts";
 import { drawBall } from "./ball.ts";
 import type { Orb } from "./moon.ts";
 import type { Foot, Inside, Opening } from "./opened.ts";
@@ -77,24 +76,10 @@ export class InSky implements Opening {
     const step = ((look.long / n) * ((r - deep / 2) / r)) / 20;
     const bands: Band[] = late > 0 ? [{ from: 2, to: deep, alpha: late, phase: 0, step, mark: 9 * s, color: tint, hover: 0 }] : [];
     glass.world({ x, y, r, tint, alpha: 1, reach: s, bands, pointer: this.#play.pointer, soil: 0 });
-    this.#title(list.map(({ word }) => word), { x, y, r: r - look.word.deep - 6 * s, size: 50 * s, alpha: smooth(0.35, 0.9, m) });
+    const at = { x, y, r: r - look.word.deep - 6 * s };
+    this.foot = { ...at, ...sayTogether(this.#play, list.map(({ word }) => word), { ...at, size: 50 * s, alpha: smooth(0.35, 0.9, m) }) };
   }
   foot: Foot | null = null;
-  /** Side by side on the edge, as large as they fit. */
-  #title(words: Word[], { x, y, r, size, alpha }: Orb & { size: number; alpha: number }): void {
-    const { glass, wide } = this.#play;
-    const gap = size * 0.62;
-    const long = words.reduce((sum, { text }) => sum + glass.measure(text, size), 0) + gap * (words.length - 1);
-    const by = Math.min(1, (wide * 0.8) / long);
-    this.foot = { x, y, r, half: (long * by) / 2, size: size * by };
-    let at = -this.foot.half;
-    for (const { text, area } of words) {
-      const w = glass.measure(text, size * by);
-      const turn = (at + w / 2) / r;
-      glass.say(text, x + Math.sin(turn) * r, y - Math.cos(turn) * r, size * by, { turn, bend: 1 / r, alpha, halo: 0, color: colorOf(area) });
-      at += w + gap * by;
-    }
-  }
   coverAt(row: number): Hit | null {
     const { look: { x, y, r, s }, tile } = this.#arc();
     const top = y - r;
