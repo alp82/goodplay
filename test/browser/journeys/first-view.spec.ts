@@ -1,5 +1,6 @@
 import { belowWhole } from "../../../app/word-planet/look.ts";
 import type { Places } from "../../../app/word-planet/places.ts";
+import { allWords as words, comeNearer, farDown, scrolls, waits } from "../support/planets.ts";
 import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 // What people see first on both planets, what leads back to it, and that one planet of words goes on from page to page.
@@ -9,11 +10,8 @@ test.use({ planet: true });
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
 
 const ASKS = "What do you feel like playing?";
-const words = (page: Page) => page.getByRole("application", { name: "All words" });
-const waits = (page: Page) => page.locator(".line-offered .line-own");
 const header = (page: Page) => page.getByRole("banner");
 const place = (page: Page, name: string) => header(page).getByRole("link", { name, exact: true });
-const farDown = (page: Page) => page.evaluate(() => scrollY);
 /** How near somebody is, once the planet rests. Each keeps it for whoever comes back. */
 async function height(page: Page, planet: "feel-planet" | "planet"): Promise<number> {
   const read = () =>
@@ -33,16 +31,6 @@ async function height(page: Page, planet: "feel-planet" | "planet"): Promise<num
   return found;
 }
 
-async function comeNearer(page: Page): Promise<void> {
-  await words(page).focus();
-  await expect(async () => {
-    if ((await waits(page).count()) === 0) await page.keyboard.press("ArrowUp");
-    await still(page);
-    await expect(waits(page)).toHaveCount(1, { timeout: 2_500 });
-  }).toPass();
-  await still(page);
-}
-
 journey("one planet goes on between the start page, a word and a search, and the name leads back to all of it", ["feel"], async ({ page }) => {
   await open(page, "/");
   const canvas = await words(page).locator("canvas").elementHandle();
@@ -55,13 +43,10 @@ journey("one planet goes on between the start page, a word and a search, and the
   await expect(waits(page)).toHaveCount(1);
   expect(await isSame(), "It is the planet from the beginning").toBe(true);
 
-  await still(page);
   await page.getByRole("button", { name: "Show the list" }).click();
   await expect(covers(page).first()).toBeInViewport();
-  // On its way to the list the page doesn't take a single turn of the wheel.
-  await still(page);
   await page.mouse.move(600, 500);
-  await page.mouse.wheel(0, -2_000);
+  await scrolls(page, () => page.mouse.wheel(0, -2_000), (far) => far === 0);
   await expect(place(page, "GoodPlay")).toBeInViewport();
   await still(page);
   await place(page, "GoodPlay").click();
@@ -77,8 +62,7 @@ journey("one planet goes on between the start page, a word and a search, and the
 journey("the first view of the words stands still, and only back leads nearer again", ["feel", "for-you"], async ({ page }) => {
   await open(page, "/");
   expect(await height(page, "feel-planet")).toBe(0);
-  await comeNearer(page);
-  const word = (await waits(page).textContent())!;
+  const word = await comeNearer(page);
   await place(page, "For you").click();
   await expect(page).toHaveURL("/for-you");
   await page.goBack();
@@ -153,18 +137,15 @@ for (const [path, named] of [["/", "the words"], ["/games", "All games"]] as con
     const kept = path === "/" ? "feel-planet" : "planet";
     const whole = await height(page, kept);
     await page.mouse.move(600, 300);
-    await page.mouse.wheel(0, 120);
-    await expect.poll(() => farDown(page), { message: "The first turn already moves the page" }).toBeGreaterThan(60);
+    const goesOn = page.evaluate(() => new Promise<boolean>((resolve) => void addEventListener("wheel", ({ defaultPrevented }) => resolve(!defaultPrevented), { once: true, passive: true })));
+    await scrolls(page, () => page.mouse.wheel(0, 120), (far) => far > 60);
+    expect(await goesOn, "The first turn is already for the page").toBe(true);
     await expect(async () => {
       await page.mouse.wheel(0, 120);
       await expect(covers(page).first()).toBeInViewport({ timeout: 500 });
     }).toPass();
     await still(page);
-    await expect(async () => {
-      const before = await farDown(page);
-      if (before > 0) await page.mouse.wheel(0, -Math.min(before, 200));
-      await expect.poll(() => farDown(page), { timeout: 1_000 }).toBe(0);
-    }).toPass();
+    await scrolls(page, async () => page.mouse.wheel(0, -Math.min(await farDown(page), 200)), (far) => far === 0);
     await expect(page.getByRole("button", { name: "Show the list" })).toBeInViewport();
     await expect(page).toHaveURL(path);
     expect(await height(page, kept), "The planet is as it was").toBeCloseTo(whole, 2);
@@ -178,12 +159,7 @@ for (const [path, named] of [["/", "the words"], ["/games", "All games"]] as con
 journey("what scrolls a page scrolls below the planet of words, too", ["feel"], async ({ page }) => {
   await open(page, "/");
   await words(page).focus();
-  // Chromium drops a key now and then while it draws the planet without a graphics card, so one that moved nothing is pressed again
-  const press = (key: string, moved: (far: number) => boolean) =>
-    expect(async () => {
-      await page.keyboard.press(key);
-      await expect.poll(async () => moved(await farDown(page)), { message: key, timeout: 1500 }).toBe(true);
-    }).toPass();
+  const press = (key: string, moved: (far: number) => boolean) => scrolls(page, () => page.keyboard.press(key), moved);
   for (const key of ["PageDown", "End", "ArrowDown"]) {
     await press(key, (far) => far > 20);
     await still(page);

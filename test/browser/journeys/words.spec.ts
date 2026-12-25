@@ -1,3 +1,4 @@
+import { allWords, comeNearer, waits } from "../support/planets.ts";
 import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
@@ -5,9 +6,6 @@ test.use({ planet: true });
 // their room on it one by one, and a cover on its way to a page that somebody has left is given up.
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
 
-const sky = (page: Page) => page.getByRole("application", { name: "All words" });
-/** The word that is open, where the sentence would begin. */
-const waits = (page: Page) => page.locator(".line-offered .line-own");
 const eye = (page: Page) => page.locator(".spoiler-eye");
 const list = (page: Page) => page.getByRole("button", { name: "Show the list" });
 
@@ -18,25 +16,16 @@ async function openAt(page: Page, word: string): Promise<void> {
 }
 /** Presses a key on the planet, and waits until it has gone there. */
 async function press(page: Page, ...keys: string[]): Promise<void> {
-  await sky(page).focus();
+  await allWords(page).focus();
   for (const key of keys) {
     await page.keyboard.press(key);
     await still(page);
   }
 }
-/** Comes nearer until a word is open. */
-async function openWord(page: Page): Promise<string> {
-  await expect(async () => {
-    if ((await waits(page).count()) === 0) await press(page, "ArrowUp");
-    await expect(waits(page)).toHaveCount(1, { timeout: 1_500 });
-  }).toPass();
-  return (await waits(page).textContent())!;
-}
-
 journey("with the keyboard somebody comes to a word, its address leads there, and back leads out", ["feel"], async ({ page }) => {
   await open(page, "/");
   await expect(waits(page)).toHaveCount(0);
-  const word = await openWord(page);
+  const word = await comeNearer(page);
   await expect(page).toHaveURL(/\/feel\/[a-z0-9-]+$/);
   const other = await page.context().newPage();
   await open(other, page.url());
@@ -55,7 +44,7 @@ journey("another word takes the place of the one before, and Escape leads out st
   await press(page, "ArrowUp", "Escape", "Escape");
   await expect(waits(page)).toHaveCount(0);
   await press(page, "ArrowRight");
-  expect(await openWord(page)).not.toBe("farming");
+  expect(await comeNearer(page)).not.toBe("farming");
   await expect(page).not.toHaveURL(/farming/);
 });
 
@@ -75,7 +64,7 @@ journey("the die leads out of an open word and on to another one", ["feel"], asy
   await press(page, " ");
   await expect(page).toHaveURL("/");
   await expect(page.locator(".word-planet output")).not.toHaveText("farming");
-  expect(await openWord(page)).not.toBe("farming");
+  expect(await comeNearer(page)).not.toBe("farming");
 });
 
 journey("what is open on the planet becomes the sentence with one press, and back leads to the word", ["feel"], async ({ page }) => {
@@ -92,7 +81,7 @@ journey("what is open on the planet becomes the sentence with one press, and bac
 journey("covers that give an ending away stay hidden until somebody lifts the veil, also with the keyboard", ["feel"], async ({ page }) => {
   await open(page, "/feel/twists");
   await expect(eye(page)).toHaveAccessibleName("Show spoilers");
-  await sky(page).focus();
+  await allWords(page).focus();
   // The one thing after the planet.
   await page.keyboard.press("Tab");
   await expect(eye(page)).toBeFocused();
@@ -166,7 +155,7 @@ journey("after a page that didn't come the planet of words is there again", ["ga
   await main.getByRole("link", { name: "By feel" }).click();
   await shows(page, "What do you feel like playing?");
   await expect(list(page)).toBeInViewport();
-  await openWord(page);
+  await comeNearer(page);
 });
 
 journey("when the games get other numbers a tab that stayed open takes the new planet, at the same word", ["feel"], async ({ page, trouble }) => {
@@ -201,7 +190,7 @@ journey("when the games get other numbers a tab that stayed open takes the new p
 journey("where nothing can draw a planet the words themselves are the way in", ["feel"], async ({ page }) => {
   await page.addInitScript(() => void Reflect.deleteProperty(window, "WebGL2RenderingContext"));
   await open(page, "/");
-  await expect(sky(page)).toBeHidden();
+  await expect(allWords(page)).toBeHidden();
   await page.getByRole("navigation", { name: "Words", exact: true }).getByText("Mood", { exact: true }).click();
   await page.getByRole("link", { name: "melancholy", exact: true }).click();
   await expect(page).toHaveURL(/\/feel\/melancholy$/);
@@ -213,12 +202,12 @@ test.describe("with less motion", () => {
 
   journey("whoever wants less motion comes to the same words", ["feel"], async ({ page }) => {
     await open(page, "/");
-    const first = await openWord(page);
+    const first = await comeNearer(page);
     await press(page, "ArrowRight");
     // The word before goes first, or it would be taken for the next one
     await expect(waits(page)).toHaveCount(0);
     // Its address may come only now, and doesn't open it again
-    expect(await openWord(page)).not.toBe(first);
+    expect(await comeNearer(page)).not.toBe(first);
     // While the page is slow it came one step nearer than the open word
     await expect(async () => {
       await press(page, "Escape");

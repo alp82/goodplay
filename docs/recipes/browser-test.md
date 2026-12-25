@@ -22,6 +22,7 @@ Give it an entry in `PAGES` for each way that it can look: with games, without a
 - `trouble.expect(/…/)` when a request should fail. Anything else in the console, or any other request that fails, fails the test.
 - `stranger` is a second person with a browser of their own.
 - `signIn(page, anyMailbox())` on `/sign-in` asks for a link by mail and opens it. Every test has an address and a network of its own.
+- [`planets.ts`](../../test/browser/support/planets.ts) has what people do on a planet: `planetIsThere(page)`, `comeNearer(page)` until a word is open, and `scrolls(page, …)`.
 - `npm run test:browser -- --headed --project=chromium --workers=1` to watch it.
 
 ## What went wrong before
@@ -35,4 +36,6 @@ Give it an entry in `PAGES` for each way that it can look: with games, without a
 | A change was built on the sentence as it was last drawn, and a page that draws late lost the step before it. On a fast computer nobody noticed | Build on what was asked for last: `go(change(latest.current))`. `slowToDraw(page)` holds back what the page draws until the test lets it go | A run on GitHub |
 | A button shows only while the mouse is on its cover. `click()` found it moving, pushed the page to try again, and it was gone | Push the page first, then `hover()`, then `await still(page)` | By running it twenty times |
 | "Back to the planet" was pressed while the page still glided. `click()` found it moving, took the page to the top by itself, and there the button says "Show the list" | `click({ scroll: "none" })` presses where somebody would | By pressing sixty times and writing down each scroll |
+| A key moved nothing, because a busy Chromium had dropped its own scroll | `scrolls(page, …)` in [`planets.ts`](../../test/browser/support/planets.ts) presses again. Only for what the browser scrolls. A key that the page itself hears always arrives, so when that does nothing, mend the page | By pressing a hundred times and writing down each scroll |
+| A look began before the planet was there, and the line moved below it | `planetIsThere(page)`, which every page with `planet: true` waits for | A run on GitHub |
 | Something is there for a second only, and a slow browser came too late | `page.clock` holds the time still: "lets a card be picked by whoever can't decide" | By running it twenty times |

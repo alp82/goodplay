@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import type axe from "axe-core";
 import { FORGOTTEN, NOWHERE, PAGES, type Visit } from "../pages.ts";
+import { planetIsThere } from "./support/planets.ts";
 import { anyMailbox, fail, nameOfPage, open, type Page, shows, signIn, still, tagOf, test } from "./support/test.ts";
 
 /** Loved, disliked and wanted games of the made-up catalog. */
@@ -31,7 +32,11 @@ async function broken(page: Page): Promise<string[]> {
   await page.evaluate(AXE);
   return page.evaluate(async ([values, not]) => {
     const { violations } = await window.axe.run(document, { runOnly: { type: "tag", values }, rules: { [not]: { enabled: false } }, resultTypes: ["violations"] });
-    return violations.flatMap(({ help, nodes }) => nodes.map(({ target, any, all, none }) => `${help}: ${target.join(" ")}. ${[...any, ...all, ...none][0]?.message ?? ""}`));
+    return violations.flatMap(({ help, nodes }) => nodes.map(({ target, any, all, none }) => {
+      const [why] = [...any, ...all, ...none];
+      const others = why?.relatedNodes?.map((other) => other.target.join(" ")) ?? [];
+      return `${help}: ${target.join(" ")}. ${why?.message ?? ""}${others.length > 0 ? ` It is about ${others.join(", ")}` : ""}`;
+    }));
   }, [RULES, NOT_THIS] as const);
 }
 
@@ -61,7 +66,7 @@ async function byKeyboard(page: Page): Promise<string[]> {
 }
 
 /** Opens it and looks whether it is the right page. */
-async function visit(page: Page, { address, shows: words, status = 200, signedIn, after }: Visit): Promise<string[]> {
+async function visit(page: Page, { address, shows: words, status = 200, signedIn, after, planet }: Visit): Promise<string[]> {
   if (signedIn) {
     await open(page, "/sign-in");
     await signIn(page, anyMailbox());
@@ -69,6 +74,7 @@ async function visit(page: Page, { address, shows: words, status = 200, signedIn
   const answer = page.waitForResponse((response) => response.request().isNavigationRequest() && response.status() < 300 === status < 300);
   await open(page, address);
   await shows(page, words);
+  if (planet) await planetIsThere(page);
   const given = (await answer).status();
   if (after) {
     await after.does(page);
