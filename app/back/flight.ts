@@ -96,11 +96,11 @@ const between = ({ home, page }: Both, p: number) => {
   const [[ax, ay], [bx, by]] = [middle(home), middle(page)];
   return { x: mix(ax, bx, p), y: mix(ay, by, p) };
 };
-/** The place as a whole, enlarged around the cover until that is as large as on the page. A cover that leans stands straight there. */
+/** The place as a whole, enlarged around the cover until that is as large as on the page. A cover that leans stands straight there. `pages.css` says that it grows from its upper left corner. */
 const zooms = (both: Both, from: number, to: number): Keyframe[] =>
   [from, to].map((p) => {
     const [[hx, hy], { x, y }] = [middle(both.home), between(both, p)];
-    return { transformOrigin: "0 0", transform: `translate(${x}px, ${y}px) rotate(${-both.home.turn * p}rad) scale(${mix(1, both.page.width / both.home.width, p)}) translate(${-hx}px, ${-hy}px)` };
+    return { transform: `translate(${x}px, ${y}px) rotate(${-both.home.turn * p}rad) scale(${mix(1, both.page.width / both.home.width, p)}) translate(${-hx}px, ${-hy}px)` };
   });
 const travels = (both: Both, from: number, to: number): Keyframe[] =>
   [from, to].map((p) => {
@@ -111,7 +111,7 @@ const travels = (both: Both, from: number, to: number): Keyframe[] =>
 const widest = ({ home, page }: Both) => Math.max(home.width, page.width);
 const comesNearer = (from: number, to: number): Keyframe[] => {
   const [x, y] = [innerWidth / 2, innerHeight * 0.4];
-  return [from, to].map((p) => ({ transformOrigin: "0 0", transform: `translate(${x}px, ${y}px) scale(${mix(1, NEARER, p)}) translate(${-x}px, ${-y}px)` }));
+  return [from, to].map((p) => ({ transform: `translate(${x}px, ${y}px) scale(${mix(1, NEARER, p)}) translate(${-x}px, ${-y}px)` }));
 };
 
 /** The cover above both pages, with the row that hangs beside it. */
