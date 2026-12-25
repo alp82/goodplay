@@ -50,15 +50,17 @@ function readBits(bits: string): number[] {
 
 /** Pixels between the planet and the line on its lower edge. */
 const ABOVE_LINE = 10;
+/** From this part of a phone's window on, what lies at its lower edge leaves too little for a name on the planet. */
+const MUCH = 0.37;
 
 /** What of the stage is free. The list looks up from below, and the line lies above it, wherever the page stands. Beside an open panel one sees what its choices would leave. */
 function roomAbove(stage: HTMLElement, line: HTMLElement, list: HTMLElement): Room {
   const { top } = list.getBoundingClientRect();
   const head = document.querySelector(".site-header")?.clientHeight ?? 0;
   const [width, height] = [stage.clientWidth, stage.clientHeight];
-  const bottom = Math.max(0, height - top - scrollY + line.offsetHeight + ABOVE_LINE);
+  const bottom = Math.max(0, height - top - scrollY + line.offsetHeight + parseFloat(getComputedStyle(line).marginBottom) + ABOVE_LINE);
   const panel = width < NARROW ? null : line.querySelector<HTMLElement>(":popover-open");
-  return { top: head, right: panel ? width - panel.offsetLeft : 0, bottom, name: width < NARROW && bottom > height / 3 ? NAME : 0 };
+  return { top: head, right: panel ? width - panel.offsetLeft : 0, bottom, name: width < NARROW && bottom > height * MUCH ? NAME : 0 };
 }
 
 /** Where a cover hangs that is looked at from close up. */

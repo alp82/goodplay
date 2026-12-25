@@ -442,6 +442,7 @@ html[data-planet] .on-planet .list-eye:not([data-up], :focus-visible) {
     margin: -12px 0 -12px -14px;
   }
   .feel .title-line .pill {
+    min-height: 40px;
     margin-left: 0;
   }
   .feel-tools {
@@ -466,9 +467,6 @@ html[data-planet] .on-planet .list-eye:not([data-up], :focus-visible) {
     content: "";
     position: absolute;
     inset: -4px 0;
-  }
-  [data-planet] .feel .planet-grip {
-    margin-block: -14px -20px;
   }
   .feel .planet-grip::after {
     content: "";

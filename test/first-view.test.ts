@@ -7,7 +7,7 @@ import { clamp } from "../app/word-planet/play.ts";
 
 /** Windows with the pixels that the header, the line and the list take of them. */
 const WINDOWS: [width: number, height: number, top: number, bottom: number][] = [
-  [2450, 1950, 100, 226], [1920, 1080, 93, 196], [1300, 900, 86, 198], [1440, 700, 87, 196], [820, 1180, 86, 196], [844, 390, 86, 196], [390, 844, 74, 208], [360, 640, 74, 208],
+  [2450, 1950, 100, 226], [1920, 1080, 93, 196], [1300, 900, 86, 198], [1440, 700, 87, 196], [820, 1180, 86, 196], [844, 390, 86, 196], [390, 844, 74, 254], [390, 664, 74, 234], [360, 640, 74, 234],
 ];
 
 describe.each(WINDOWS)("a window of %i by %i", (width, height, top, bottom) => {

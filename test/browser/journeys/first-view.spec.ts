@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { belowWhole } from "../../../app/word-planet/look.ts";
 import type { Places } from "../../../app/word-planet/places.ts";
 import { allWords as words, comeNearer, farDown, scrolls, waits } from "../support/planets.ts";
@@ -185,6 +186,22 @@ test.describe("on a phone", () => {
     await still(page);
     expect(await height(page, "feel-planet")).toBe(0);
   });
+
+  for (const [width, height] of [[390, 844], [412, 915]] as const) {
+    journey(`on a phone of ${width} by ${height} what looks up from below stands calmly under the line, and all of it is in sight`, ["feel"], async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, "/");
+      const box = async (found: Locator) => (await found.boundingBox())!;
+      const below = [page.getByRole("search"), page.getByRole("button", { name: "Show the list" }), page.getByRole("heading", { name: ASKS }), page.getByRole("link", { name: "Guess the game" })];
+      const places = await Promise.all(below.map(box));
+      for (const [k, { y }] of places.slice(1).entries()) {
+        const above = places[k]!;
+        expect(y - above.y - above.height, `Between ${["line and grip", "grip and question", "question and game"][k]}`).toBeGreaterThanOrEqual(8);
+      }
+      const last = places.at(-1)!;
+      expect(height - last.y - last.height, "Below the last of them").toBeGreaterThanOrEqual(8);
+    });
+  }
 
   test.describe("that turns nothing by itself", () => {
     // Then only a throw brings another group.
