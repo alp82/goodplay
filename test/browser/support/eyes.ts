@@ -36,8 +36,8 @@ export function openEyes(): void {
   let waits = 0;
   /** The page has asked the browser for a step back or forward, and that hasn't come yet. An address that is opened in this moment is called off. */
   let isStepping = false;
-  /** How far down the page was at the last look. While it glides that changes. */
-  let stoodAt = 0;
+  /** How far down the page was at the last look, and how large the window. While it glides the first changes. After the second has changed, whatever a script puts in its place follows some pictures later. */
+  let stoodAt = "";
   const moved = new Set<string>();
 
   // Every page listens for keys as soon as its scripts have taken it over, and does all else that it does then in the same moment.
@@ -151,8 +151,9 @@ export function openEyes(): void {
       const isReady = isAwake && asked === 0 && !isStepping && state?.initialized === true && state.navigation.state === "idle" && document.fonts.status === "loaded" && document.readyState === "complete" &&
         document.getAnimations().every((animation) => animation.playState !== "running" || isSkipped(animation) || isSlow(animation) || followsTheHand(animation)) &&
         [...document.images].every((image) => image.complete || image.loading === "lazy");
-      stillFor = isReady && scrollY === stoodAt ? stillFor + 1 : 0;
-      stoodAt = scrollY;
+      const standsAt = `${scrollY} ${innerWidth} ${innerHeight}`;
+      stillFor = isReady && standsAt === stoodAt ? stillFor + 1 : 0;
+      stoodAt = standsAt;
       // What has just arrived is shown a moment later, and may ask for more. On a busy computer that takes some pictures more.
       return stillFor >= 6;
     },

@@ -44,8 +44,8 @@ async function sideways(page: Page, ...widths: number[]): Promise<string[]> {
   const faults: string[] = [];
   for (const width of widths) {
     await page.setViewportSize({ width, height: page.viewportSize()!.height });
-    // A menu that is placed by script follows in the next frame.
-    await page.evaluate(() => new Promise(requestAnimationFrame));
+    // What a script puts in its place, such as the eye on the planet, follows only when the next picture is drawn.
+    await still(page);
     const out = await page.evaluate(() => window.eyes.sideways());
     faults.push(...out.slice(0, MOST_NAMED).map((fault) => `At ${width} pixels ${fault}`), ...(out.length > MOST_NAMED ? [`and ${out.length - MOST_NAMED} more there`] : []));
   }
