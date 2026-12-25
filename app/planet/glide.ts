@@ -2,6 +2,8 @@
 
 /** A page that hasn't moved for so long, in milliseconds, doesn't glide any more. Where it should be that is sure sooner. */
 const [OVER, THERE] = [1000, 300];
+/** So often a glide that a browser has dropped begins again. The last time the page is there at once. */
+const AGAIN = 3;
 
 let goesUp: boolean | null = null;
 const heardBy = new Set<() => void>();
@@ -23,21 +25,37 @@ export function glideTo(up: boolean, list: HTMLElement): void {
   stopGlide();
   // The line stays above the list.
   const left = () => (up ? list.getBoundingClientRect().top - parseFloat(getComputedStyle(list).scrollMarginTop) : -scrollY);
-  const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-  const glide = () => scrollTo({ top: scrollY + left(), behavior });
-  let timer = setTimeout(() => stopGlide(), OVER);
+  const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let again = AGAIN;
+  const glide = () => scrollTo({ top: scrollY + left(), behavior: isCalm || again === 0 ? "instant" : "smooth" });
+  // A short list ends before it reaches the line.
+  const isThere = () => Math.abs(left()) < 2 || (up && scrollY + innerHeight > document.documentElement.scrollHeight - 2);
+  const look = () => {
+    if (isThere() || again === 0) return stopGlide();
+    again -= 1;
+    glide();
+    timer = setTimeout(look, OVER);
+  };
+  let timer = setTimeout(look, OVER);
+  // Chromium drops a glide that begins while it still tells of another movement, and would drop the next one here as well.
+  const ends = () => {
+    if (isThere()) return;
+    clearTimeout(timer);
+    timer = setTimeout(look);
+  };
   let before = Math.abs(left());
   const follow = () => {
     const now = Math.abs(left());
     // A browser that is turned round in the first moments of a glide believes that it is there already, and stops a little further on.
     if (now > before) glide();
+    else again = AGAIN;
     before = now;
     clearTimeout(timer);
-    timer = setTimeout(() => stopGlide(), now < 2 ? THERE : OVER);
+    timer = setTimeout(look, now < 2 ? THERE : OVER);
   };
   // Somebody's own hand goes first. One that turns the planet doesn't move the page.
   const hand = ({ target }: Event) => (target as Element).tagName !== "CANVAS" && stopGlide();
-  const heard = [["scroll", follow], ["wheel", () => stopGlide()], ["touchmove", hand]] as const;
+  const heard = [["scroll", follow], ["scrollend", ends], ["wheel", () => stopGlide()], ["touchmove", hand]] as const;
   for (const [what, then] of heard) addEventListener(what, then, { passive: true });
   stopGlide = () => {
     stopGlide = () => {};

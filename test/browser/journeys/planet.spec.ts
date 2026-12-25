@@ -1,5 +1,6 @@
 import sharp from "sharp";
 import { readMapFile } from "../../../core/planet/address.ts";
+import { scrolls } from "../support/planets.ts";
 import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
@@ -61,16 +62,15 @@ journey("a press leads back to the planet also when the button glides away below
 
 /** Pulls the list up over a part of the planet, as a wheel does. */
 const pullUp = (page: Page, by: number) => page.evaluate((top) => scrollTo({ top, behavior: "instant" }), by);
-const farDown = (page: Page) => page.evaluate(() => scrollY);
 
 journey("whoever steers the planet gets all of it back from the list", ["games"], async ({ page }) => {
   await open(page, "/games");
   await page.mouse.move(500, 200);
 
   await pullUp(page, 300);
-  await page.mouse.wheel(0, -100);
-  await expect.poll(() => farDown(page), { message: "The wheel pushes the list down first" }).toBeLessThan(250);
-  await page.mouse.wheel(0, -300);
+  // The wheel pushes the list down first.
+  await scrolls(page, () => page.mouse.wheel(0, -100), (far) => far < 250);
+  await scrolls(page, () => page.mouse.wheel(0, -300), (far) => far === 0);
   await isBack(page);
 
   await pullUp(page, 300);
@@ -85,16 +85,24 @@ journey("whoever steers the planet gets all of it back from the list", ["games"]
   await isBack(page);
 });
 
+journey("one press on the planet gets all of it back, also when the list has only just gone", ["games"], async ({ page }) => {
+  await open(page, "/games");
+  for (let time = 0; time < 5; time += 1) {
+    await pullUp(page, 300);
+    await sky(page).focus();
+    await page.keyboard.press("ArrowRight");
+    // In the next picture, because a moment later the page has forgotten that it was on its way.
+    await page.waitForFunction(() => scrollY === 0);
+  }
+  await isBack(page);
+});
+
 journey("whoever reads in the list below the planet stays there", ["games"], async ({ page }) => {
   await open(page, "/games");
   await sky(page).focus();
   await pullUp(page, 700);
   await still(page);
-  // A busy Chromium drops a single press now and then, and people press again.
-  await expect(async () => {
-    await page.keyboard.press("ArrowDown");
-    expect(await farDown(page)).toBeGreaterThan(700);
-  }).toPass({ timeout: 20_000 });
+  await scrolls(page, () => page.keyboard.press("ArrowDown"), (far) => far > 700);
 });
 
 journey("every filter opens in sight, wherever the line stands", ["games"], async ({ page }) => {
