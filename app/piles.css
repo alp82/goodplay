@@ -166,7 +166,7 @@ body:has(.page:not([data-lies]) .taste-start) .taste-note:not([data-whole]) butt
   gap: 8px var(--between);
 }
 /* Here a tap on the cover itself says it. */
-.table .say-corner {
+.table .corners-more {
   display: none;
 }
 .table .tile {

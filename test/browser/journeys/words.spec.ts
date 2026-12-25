@@ -1,3 +1,4 @@
+import { slugOf } from "../../../app/word-planet/groups.ts";
 import { allWords, comeNearer, fillsTheWindow, waits } from "../support/planets.ts";
 import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
@@ -95,7 +96,7 @@ async function dieGoesFromWallToWall(page: Page, throws: () => Promise<void>): P
   await still(page);
   await expect(waits(page)).not.toHaveText(first);
   const word = (await waits(page).textContent())!;
-  await expect(page).toHaveURL(new RegExp(`/feel/${word.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}$`));
+  await expect(page).toHaveURL(new RegExp(`/feel/${slugOf(word)}$`));
   await press(page, "Escape");
   await expect(waits(page), "It was before a wall").toHaveText(word);
   await page.goBack();

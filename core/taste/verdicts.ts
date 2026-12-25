@@ -29,6 +29,9 @@ export type Opinion = (typeof OPINIONS)[number];
 export const STATES = ["want", "playing", "finished", "stopped", "played"] as const;
 export type PlayState = (typeof STATES)[number];
 
+/** Everything that somebody can say about a game with one press. Of each kind one thing holds at a time. */
+export type OwnWord = Opinion | PlayState;
+
 /**
  * The one word about a game that older versions know: the opinion, or "want"
  * for a game that somebody wants to play and has no opinion about.

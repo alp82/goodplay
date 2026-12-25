@@ -20,6 +20,7 @@ import type { Told } from "./book.ts";
 import { INK_FILES, WORKER_FILE } from "./files.ts";
 import { type Ground, newestGround } from "./newest.ts";
 import type { Hit } from "./play.ts";
+import { CornersRoom } from "../corners/room";
 import { keepSpot, readSpot } from "./spot.ts";
 import type { Offer, Opened, standAt as StandAt, WordPlanet } from "./start.ts";
 import "../planet.css";
@@ -179,6 +180,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, among
       {/* A painter keeps its canvas for good, so another planet needs another one. */}
       <canvas key={`${turned} ${ground.map}`} ref={setCanvas} aria-hidden="true" />
       <img className="planet-ghost" ref={ghost} alt="" onError={({ currentTarget }) => (currentTarget.style.visibility = "hidden")} />
+      <CornersRoom />
       <div className="word-plate" ref={plate} data-on={shown ? "" : undefined}>
         {shown && <LookedAt game={shown} side={side} />}
       </div>

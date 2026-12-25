@@ -5,9 +5,10 @@ import { type Beside, besideOf } from "../back/from.ts";
 import type { WallGame } from "../routes/planet-words.ts";
 import { handOn } from "../planet/steer.ts";
 import { Book, type Told } from "./book.ts";
+import { cornersGo, cornersOn } from "./corners.ts";
 import { type Effects, playLater } from "./effects/later.ts";
 import { Hints } from "./hints.ts";
-import { hitAt } from "./hits.ts";
+import { hitAt, placeOf } from "./hits.ts";
 import { INK_FILES } from "./files.ts";
 import { Lens } from "./lens.ts";
 import lettersFile from "./letters.json";
@@ -124,7 +125,7 @@ function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number)
   const shift = new Shift(calm, () => element.clientWidth);
   const play: Play = {
     book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
-    calm, hasSecret: false, pointer: null,
+    calm, hasSecret: false, pointer: null, near: null,
     put(game, x, y, full, look) {
       const w = full * shift.of(game, x);
       // Some words have no games at all behind a filter.
@@ -137,6 +138,7 @@ function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number)
     },
     label: (name) => moments.isWatched && name.seen > 0.05 && void drawn.labels.push(name),
     hit: (point) => hitAt(drawn.hits, point),
+    raised: (point) => (play.near && hitAt([play.near], point) ? placeOf(play.near, drawn.hits) : null),
     blink: () => void glass.canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 190, easing: "ease-out" }),
   };
   return { play, shift, drawn };
@@ -231,7 +233,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button });
-  const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book)];
+  const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book), () => cornersGo(element)];
   const paint = (now: number, since: number) => {
     // Without any room there is nothing to see, and no place for anything.
     if (play.wide === 0 || play.deep === 0 || glass.isLost) return;
@@ -243,6 +245,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     lens.draw(scene.meant(), now);
     // A finger is never over anything, so each that it opened keeps its eye.
     if (!play.pointer && !secrets.isAllSeen) for (const hit of drawn.hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
+    cornersOn({ element, play, scene }, { hits: drawn.hits, meant: lens.hit });
     if (moments.isWatched) moments.show(scene.sight({ now, since, covers: drawn.hits, meant: lens.hit, labels: drawn.labels }));
     glass.end();
   };

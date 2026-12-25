@@ -21,6 +21,7 @@ import { useMissing, useNewest, useNext } from "./newest.ts";
 import { closeUp, middleOf, NARROW, type Room } from "./motion.ts";
 import { type Hanging, keepSpot, readSpot } from "./spot.ts";
 import type { Listener, Planet } from "./start.ts";
+import { CornersRoom } from "../corners/room";
 import "../planet.css";
 
 /** What the server says about a planet with certain games on it. */
@@ -186,6 +187,7 @@ export function Stage({ data: asked, tried, line }: { data: PlanetData; tried: P
   return (
     <div className="planet" ref={stage}>
       <div className="planet-window" ref={window} />
+      <CornersRoom />
       <div className="planet-names" ref={sky} aria-hidden="true" />
       <img className="planet-ghost" ref={ghost} alt="" onError={({ currentTarget }) => (currentTarget.style.visibility = "hidden")} />
       <div className="planet-plate" data-on={shown ? "" : undefined} aria-live="polite">

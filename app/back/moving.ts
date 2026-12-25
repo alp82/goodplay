@@ -1,3 +1,4 @@
+import { letGo } from "../corners/held.ts";
 import type { Pile } from "./lying.ts";
 import type { Flying, Lies } from "./flight.ts";
 
@@ -51,6 +52,8 @@ export class Moving {
     const [last, next, below] = [pageOf(before.now.id), pageOf(pile.now.id), pageOf(pile.below?.id)];
     const at = this.#now?.leaves() ?? null;
     this.#now = null;
+    // What was held there would hear the keys for its game here.
+    letGo();
     if (last && next && last === below) {
       this.letsGo();
       this.#holds(last, left);

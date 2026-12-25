@@ -7,8 +7,9 @@ import { type Answered, useAnswer } from "../../taste/ask.ts";
 import { useIsHere, useTaste, useVerdict } from "../../taste/store.ts";
 import type { CameFrom } from "../../taste/way-back.ts";
 import { butText, LEVEL_WORDS, whyText } from "../../taste/words.ts";
+import type { Sayable } from "../../corners/held.ts";
+import { SignsOnPage } from "../../corners/on-page";
 import { useSide } from "../side";
-import { type Sayable, SayButtons } from "./say";
 
 /** How well a game fits whoever is looking at it. Before they have said anything there is nothing to ask. */
 export function useOwnMatch(id: number): Answered<OwnMatch | null> {
@@ -28,10 +29,7 @@ export function OwnTake({ game, own }: { game: Sayable; own: Answered<OwnMatch |
   const verdict = useVerdict(game.id);
   return (
     <section className="own-take" aria-label="You and this game">
-      <fieldset className="say-row" data-say-page={game.id} data-name={game.name}>
-        <legend className="visually-hidden">What do you think of it?</legend>
-        <SayButtons game={game} keys />
-      </fieldset>
+      <SignsOnPage key={game.id} game={game} />
       <output className="take-words">
         <Words match={own.data ?? null} waiting={own.waiting} failed={own.failed} again={own.again} verdict={verdict} />
       </output>

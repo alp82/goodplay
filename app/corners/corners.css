@@ -1,0 +1,669 @@
+/*
+ * The two corners of every cover: at the left how far somebody is with a game,
+ * at the right what they think of it. `corners.tsx` says what is there, and
+ * `hands.ts` who hears it. On a game's own page the same signs stand in rows.
+ */
+.corners {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  aspect-ratio: 3 / 4;
+  container: cover / inline-size;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-game]:has(> .corners) {
+  position: relative;
+}
+/* What reaches over the edge lies above the next cover. */
+[data-game]:has(> .corners[data-held]) {
+  z-index: 4;
+}
+
+/* Everything follows the width of the cover in five steps: how large a sign is, what is drawn in it, and how far it keeps from the edge, which is the same on all sides. */
+.corners > * {
+  --s: 28px;
+  --drawn: 17px;
+  --apart: 5px;
+  --wide: var(--s);
+  --high: var(--s);
+  --plate: rgb(24 17 33 / 0.92);
+}
+@container cover (min-width: 180px) {
+  .corners > * {
+    --s: 32px;
+    --drawn: 19px;
+    --apart: 7px;
+  }
+}
+@container cover (min-width: 240px) {
+  .corners > * {
+    --s: 40px;
+    --drawn: 23px;
+    --apart: 9px;
+  }
+}
+@container cover (min-width: 360px) {
+  .corners > * {
+    --s: 48px;
+    --drawn: 27px;
+    --apart: 12px;
+  }
+}
+@container cover (min-width: 640px) {
+  .corners > * {
+    --s: 62px;
+    --drawn: 34px;
+    --apart: 18px;
+  }
+}
+
+/* What was said, while nobody points at the cover. It stands where the sign is that said it, and looks the same. */
+.said-sign,
+.corners-more > span {
+  position: absolute;
+  bottom: var(--apart);
+  display: grid;
+  place-items: center;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: var(--plate);
+  color: #fff;
+}
+.said-sign[data-at="left"] {
+  left: var(--apart);
+}
+.said-sign[data-at="right"],
+.corners-more > span {
+  right: var(--apart);
+}
+:is(.said-sign, .own-sign, .corners-more) .icon {
+  width: var(--drawn);
+  height: var(--drawn);
+  stroke-width: 2;
+}
+
+/* Somebody's own word is filled with their own color. Two signs have nothing to fill, and get a stronger line. */
+:is(.said-sign, .own-sign[aria-pressed="true"]) {
+  color: var(--you);
+}
+:is(.said-sign, .own-sign[aria-pressed="true"]) .icon {
+  fill: currentColor;
+}
+:is(.said-sign, .own-sign[aria-pressed="true"]):is([data-say="fine"], [data-say="no"]) .icon {
+  fill: none;
+  stroke-width: 3.2;
+}
+:is(.said-sign, .own-sign[aria-pressed="true"])[data-say="fine"] {
+  color: #fff;
+}
+:is(.said-sign, .own-sign[aria-pressed="true"])[data-say="no"] {
+  color: var(--off);
+}
+
+/* A sign that can be pressed. A finger is wider than it, and `hands.ts` knows. */
+.own-sign,
+.corners-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.corners .own-sign {
+  position: absolute;
+  bottom: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  width: var(--wide);
+  height: var(--high);
+  pointer-events: auto;
+}
+.corners .own-sign[data-shut] {
+  pointer-events: none;
+}
+.own-sign .icon {
+  transition:
+    scale 140ms var(--ease-out),
+    fill 120ms ease;
+}
+.corners .own-sign[data-over]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.2);
+}
+.own-sign[data-down] .icon,
+.own-sign:active .icon {
+  scale: 0.84;
+}
+.own-sign[data-just] .icon {
+  animation: said 240ms var(--ease-out);
+}
+@keyframes said {
+  from {
+    scale: 0.7;
+  }
+}
+
+/* In Top games the line lies over the lower edge of the window. */
+.charts {
+  --above-line: calc(var(--under-line, 0px) + var(--line-high, 0px) + 8px);
+}
+
+/* The signs of a corner. Closed one sees the first of them, and they unfold out of the corner. */
+/* Where a tall cover goes on below the window, they stay in sight. */
+.corners-open {
+  position: sticky;
+  bottom: var(--above-line, 0px);
+  flex: none;
+  width: 100%;
+  height: calc(var(--apart) + var(--high));
+}
+.corners-row {
+  --columns: 4;
+  --lines: 1;
+  position: absolute;
+  bottom: var(--apart);
+  width: calc(var(--columns) * var(--wide));
+  height: calc(var(--lines) * var(--high));
+  transition: opacity 120ms ease;
+}
+.corners-row[data-at="left"] {
+  left: var(--apart);
+}
+/* A game that was once called "Played" still has that sign, and only it. */
+.corners-open[data-five] .corners-row[data-at="left"] {
+  --columns: 5;
+}
+.corners-row[data-at="right"] {
+  --columns: 3;
+  right: var(--apart);
+}
+.corners-row[data-as="column"] {
+  --columns: 1;
+  --lines: 3;
+}
+/* The box that cuts them off goes one way and what is in it as far back, so that the signs stay in their places. */
+.corners-clip,
+.corners-plate {
+  --round: calc(min(var(--s), var(--high)) / 2);
+  position: absolute;
+  inset: 0;
+  border-radius: var(--round);
+  transition: translate 180ms var(--ease-out);
+}
+.corners-clip {
+  overflow: hidden;
+}
+.corners-plate {
+  isolation: isolate;
+  background: var(--plate);
+}
+.corners-row:not([data-open]) .corners-clip {
+  translate: calc(-1 * var(--fold)) calc(100% - var(--high));
+}
+.corners-row:not([data-open]) .corners-plate {
+  translate: var(--fold) calc(var(--high) - 100%);
+}
+.corners-row {
+  --fold: calc((var(--columns) - 1) * var(--wide));
+}
+.corners-row[data-at="right"] {
+  --fold: calc((1 - var(--columns)) * var(--wide));
+}
+.corners-row .own-sign {
+  left: 0;
+  translate: calc(var(--at) * var(--wide)) 0;
+  transition: translate 180ms var(--ease-out);
+}
+.corners-row[data-as="column"] .own-sign {
+  translate: 0 calc(-1 * var(--at) * var(--high));
+}
+/* On a small cover they don't fit beside each other, so there they stand in two lines. */
+@container cover (max-width: 123px) {
+  .corners-open:not([data-by="finger"], [data-five]) {
+    --lines-below: 2;
+  }
+  .corners-open:not([data-by="finger"], [data-five]) .corners-row[data-at="left"] {
+    --columns: 2;
+    --lines: 2;
+  }
+  .corners-open:not([data-by="finger"], [data-five]) .corners-row[data-at="left"] .own-sign {
+    translate: calc(var(--across) * var(--wide)) calc(-1 * var(--line) * var(--high));
+  }
+}
+@container cover (max-width: 149px) {
+  .corners-open[data-five]:not([data-by="finger"]) {
+    --lines-below: 2;
+  }
+  .corners-open[data-five]:not([data-by="finger"]) .corners-row[data-at="left"] {
+    --columns: 3;
+    --lines: 2;
+  }
+  .corners-open[data-five]:not([data-by="finger"]) .corners-row[data-at="left"] .own-sign {
+    translate: calc(var(--across) * var(--wide)) calc(-1 * var(--line) * var(--high));
+  }
+}
+/* Where the whole row needs the other corner, that one makes room. */
+@container cover (max-width: 189px) {
+  .corners-open[data-open="left"] .corners-row[data-at="right"] {
+    opacity: 0;
+  }
+}
+@container cover (max-width: 263px) {
+  .corners-open[data-five][data-open="left"] .corners-row[data-at="right"] {
+    opacity: 0;
+  }
+}
+/* They come out of their corner when a hand is on the cover. One that is there already stays as it is. */
+.corners-open[data-by="mouse"] .corners-row:not(:has([aria-pressed="true"])) {
+  animation: corner-comes 160ms var(--ease-out);
+}
+@keyframes corner-comes {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+.corners-row[data-at="left"] {
+  transform-origin: 0 100%;
+}
+.corners-row[data-at="right"] {
+  transform-origin: 100% 100%;
+}
+
+/* Both rows, one above the other: for the keyboard, for a finger, and when somebody has just finished a game. */
+.corners-open[data-both] .corners-row[data-at="right"] {
+  right: auto;
+  left: var(--apart);
+  bottom: calc(var(--apart) + var(--lines-below, 1) * var(--high) + 6px);
+  transform-origin: 0 100%;
+}
+.corners-open[data-by="keys"] {
+  --high: calc(var(--s) + 14px);
+}
+.corners-open[data-by="keys"] .own-sign {
+  gap: 0;
+}
+.corners-open kbd {
+  font-size: 0.8125rem;
+  font-weight: 640;
+  line-height: 14px;
+  color: #fff;
+}
+/* A finger hides what it is on, so each sign has its word below it. They reach over a small cover, and stay in the window. */
+.corners-open[data-by="finger"] {
+  --s: 52px;
+  --wide: 60px;
+  --high: 54px;
+  --drawn: 22px;
+  animation: corner-comes 160ms var(--ease-out);
+  transform-origin: 100% 100%;
+}
+.corners-open[data-by="finger"] .corners-row:is([data-at="left"], [data-at="right"]) {
+  right: var(--apart);
+  left: auto;
+  translate: var(--by, 0) var(--down, 0);
+}
+/* Both are as wide as each other, and three signs have room for longer words. */
+.corners-open[data-by="finger"] .corners-row[data-at="right"] {
+  --wide: 80px;
+}
+.corners-open[data-by="finger"][data-five] .corners-row[data-at="right"] {
+  --wide: 100px;
+}
+.corners-open small {
+  font-size: 0.8125rem;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #fff;
+  white-space: nowrap;
+}
+.own-sign[aria-pressed="true"] :is(small, kbd) {
+  color: inherit;
+}
+
+/* What the sign says that a hand is on, above its row. */
+.corners-word {
+  position: absolute;
+  bottom: calc(var(--apart) + var(--lines-below, 1) * var(--high) + 5px);
+  padding: 0.3em 0.72em 0.34em;
+  border-radius: 1em;
+  background: var(--plate);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 660;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  animation: appear 120ms ease;
+}
+.corners-word[data-at="left"] {
+  left: var(--apart);
+}
+.corners-word[data-at="right"] {
+  right: var(--apart);
+  bottom: calc(var(--apart) + 3 * var(--high) + 5px);
+}
+.corners-open[data-both] .corners-word {
+  bottom: calc(var(--apart) + (var(--lines-below, 1) + 1) * var(--high) + 11px);
+}
+@container cover (min-width: 180px) {
+  .corners-word {
+    font-size: 0.875rem;
+  }
+}
+@container cover (min-width: 240px) {
+  .corners-word {
+    font-size: 1rem;
+  }
+}
+@container cover (min-width: 360px) {
+  .corners-word {
+    font-size: 1.125rem;
+  }
+}
+@container cover (min-width: 640px) {
+  .corners-word {
+    font-size: 1.375rem;
+  }
+}
+
+/* Hearts fly from the sign that was pressed, also over the covers beside it. */
+.corners-love {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--wide);
+  height: var(--high);
+  translate: calc(var(--at) * var(--wide)) 0;
+}
+.corners-row[data-as="column"] .corners-love {
+  translate: 0 calc(-1 * var(--at) * var(--high));
+}
+
+/* The way in for a screen reader and for a finger. With a mouse it isn't seen, because the corners come by themselves. */
+.corners-more {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  opacity: 0;
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .corners-more[data-quiet] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .corners-more[data-quiet] > span {
+    background: rgb(24 17 33 / 0.66);
+  }
+}
+/* Too small to press, and smaller ones have no room for a sign at all. */
+@container cover (max-width: 95px) {
+  .corners > * {
+    --s: 24px;
+    --drawn: 14px;
+    --apart: 4px;
+  }
+  .corners-open,
+  .corners-more {
+    display: none;
+  }
+}
+@container cover (max-width: 63px) {
+  .said-sign {
+    display: none;
+  }
+}
+
+/* A game that isn't for them steps back on every wall. */
+[data-game] > * > .cover img {
+  transition:
+    opacity 240ms ease,
+    filter 240ms ease;
+}
+[data-game]:has(> .corners[data-opinion="no"]) .cover img {
+  opacity: 0.32;
+  filter: grayscale(0.85);
+}
+/* What they have played glows, wherever it hangs among others. */
+:not(.for-you) [data-game]:has(> .corners[data-played]:not([data-opinion="no"])) .cover,
+.corners-spot:has(> .corners[data-played]:not([data-opinion="no"]))::before {
+  box-shadow:
+    0 0 0 2px var(--you),
+    0 0 30px 3px color-mix(in srgb, var(--you) 62%, transparent);
+}
+
+/* On a planet each of them lies on the picture of its cover. */
+.corners-room {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.corners-spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  aspect-ratio: 3 / 4;
+  will-change: transform;
+}
+.corners-spot:has(> .corners[data-held]) {
+  z-index: 1;
+}
+.corners-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 6%/4.5%;
+}
+.corners-spot:has(> .corners[data-opinion="no"])::before {
+  background: rgb(18 12 26 / 0.6);
+}
+/* `stage.ts` keeps them in sight here. */
+.corners-spot .corners-open {
+  position: relative;
+}
+.corners-spot > .corners {
+  left: var(--from-left, 0px);
+  width: calc(100% - var(--from-left, 0px) - var(--from-right, 0px));
+  height: 100%;
+  aspect-ratio: auto;
+  translate: 0 calc(-1 * var(--lift, 0px));
+}
+.corners-room .corners :is(.own-sign, .corners-more[data-quiet]) {
+  pointer-events: none;
+}
+
+.word-planet .corners-room {
+  z-index: 3;
+}
+/* The name on the foot of a cover stands above its signs, and makes room for what they say. */
+.word-plate {
+  container-type: inline-size;
+}
+.planet .word-plate > div {
+  padding-bottom: 38px;
+}
+@container (min-width: 180px) {
+  .planet .word-plate > div {
+    padding-bottom: 46px;
+  }
+}
+@container (min-width: 240px) {
+  .planet .word-plate > div {
+    padding-bottom: 58px;
+  }
+}
+@container (min-width: 360px) {
+  .planet .word-plate > div {
+    padding-bottom: 72px;
+  }
+}
+.word-plate > div > * {
+  transition: opacity 120ms ease;
+}
+.planet:has(.corners-word) .word-plate > div > span,
+.planet:has(.corners-open[data-both]) .word-plate > div > * {
+  opacity: 0;
+}
+
+/* On a game's own page */
+
+.page-signs {
+  container-type: inline-size;
+}
+.page-signs-rows {
+  display: grid;
+  gap: 6px;
+}
+.page-signs-row {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.page-signs .own-sign {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5px;
+  min-height: 62px;
+  padding: 6px 2px;
+  --drawn: 24px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 0.08);
+  transition: background-color 150ms ease;
+}
+.page-signs small {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: inherit;
+}
+.page-signs .own-sign:not([aria-pressed="true"]) small {
+  color: var(--ink);
+}
+.page-signs .own-sign[aria-pressed="true"] {
+  background: rgb(255 255 255 / 0.17);
+}
+.page-signs:not(:has(:focus-visible)) kbd {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .page-signs .own-sign:hover {
+    background: rgb(255 255 255 / 0.17);
+  }
+}
+/* Like those on a cover they follow its width in steps. */
+@container (min-width: 360px) {
+  .page-signs .own-sign {
+    min-height: 70px;
+    --drawn: 27px;
+  }
+  .page-signs small {
+    font-size: 0.875rem;
+  }
+}
+@container (min-width: 520px) {
+  .page-signs-rows,
+  .page-signs-row {
+    gap: 8px;
+  }
+  .page-signs .own-sign {
+    min-height: 88px;
+    gap: 7px;
+    --drawn: 32px;
+  }
+  .page-signs small {
+    font-size: 1.0625rem;
+  }
+}
+/* Below a small cover each row fills the width, and its signs are as wide as their words need: "Stopped" is much longer than "Want". */
+@container (max-width: 299px) {
+  .page-signs-rows,
+  .page-signs-row {
+    gap: 4px;
+  }
+  .page-signs-row {
+    grid-auto-columns: minmax(min-content, 1fr);
+  }
+  /* With "Played" five would be in one row, so four and four stand there: what they think and that they want it, and below it the rest. */
+  .page-signs[data-five] .page-signs-rows {
+    grid-template-columns: repeat(4, minmax(min-content, 1fr));
+  }
+  .page-signs[data-five] .page-signs-row {
+    display: contents;
+  }
+}
+/* On a phone they stand beside the cover. */
+@media (max-width: 760px) {
+  .page-signs {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 0;
+  }
+  .page-signs-rows {
+    height: 100%;
+    grid-auto-rows: minmax(56px, 1fr);
+  }
+  .page-signs .own-sign {
+    min-width: 44px;
+    min-height: 0;
+    padding: 0 2px;
+    --drawn: 22px;
+    border-radius: 14px;
+    background: rgb(24 17 33 / 0.8);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+  .page-signs .own-sign[aria-pressed="true"] {
+    background: rgb(62 48 78 / 0.92);
+  }
+  .page-signs small {
+    /* In a browser with large type they grow only as far as there is room. */
+    font-size: max(12px, min(5.3cqw, 0.8125rem));
+    letter-spacing: -0.02em;
+  }
+  .page-signs small {
+    white-space: nowrap;
+  }
+  .page-signs[data-five] [data-say="no"] small {
+    white-space: normal;
+  }
+}
+
+/* Less motion: things appear in place. */
+@media (prefers-reduced-motion: reduce) {
+  .corners-open,
+  .corners-open[data-by] .corners-row {
+    animation-name: appear;
+  }
+  .corners-clip,
+  .corners-plate,
+  .corners-row .own-sign,
+  .own-sign .icon {
+    transition: none;
+  }
+  .own-sign[data-just] .icon {
+    animation: none;
+  }
+}

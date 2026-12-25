@@ -1,3 +1,4 @@
+import { openCorners, openSigns, pressSign, saidOn, touchSign } from "../support/corners.ts";
 import { covers, expect, holdBack, journey, type Page, type Locator, open, shows, still, test } from "../support/test.ts";
 
 const table = (page: Page) => page.getByRole("list", { name: "Games to say something about" });
@@ -39,6 +40,8 @@ journey("three loved games, there are games for somebody, and each word can be t
   await said.first().locator(".tile").focus();
   await page.keyboard.press("1");
   await expect(note(page)).toContainText("Taken back");
+  await expect(said, "It keeps its place while they are on a cover").toHaveCount(3);
+  await page.getByRole("button", { name: "Rate more games" }).focus();
   await expect(said).toHaveCount(2);
   await page.locator(".taste-note").getByRole("button", { name: "Undo" }).click();
   await expect.poll(() => taste(page)).toHaveLength(3);
@@ -56,22 +59,20 @@ journey("the start goes on to somebody's own wall, and hangs anew when they say 
   await page.keyboard.press("Tab");
   await cover.locator(".tile").focus();
   await page.keyboard.press("3");
-  await expect(cover.locator(".say-corner")).toHaveAttribute("data-verdict", "no");
+  await expect(saidOn(cover, "no")).toHaveCount(1);
   const anew = page.getByRole("button", { name: "Show new games" });
   await expect(anew).toBeVisible();
   await anew.click();
   await expect(covers(page).and(page.locator(`[data-game="${gone}"]`))).toHaveCount(0);
 });
 
-/** Points at a game in the row and presses one of its four buttons. */
-async function answerInRow(page: Page, at: number, button: string): Promise<string> {
+/** Points at a game in the row and presses one of its signs. */
+async function answerInRow(page: Page, at: number, word: string): Promise<string> {
   const cover = forThem(page).nth(at);
   const game = (await cover.getAttribute("data-game"))!;
   await page.mouse.move(0, 0);
   await cover.hover();
-  const { x, y, width, height } = (await cover.getByRole("button", { name: button }).boundingBox())!;
-  // `click()` waits until the button is still, and pushes the page to try again. Then the mouse is on another cover.
-  await page.mouse.click(x + width / 2, y + height / 2);
+  await pressSign(page, word);
   await expect(forThem(page).and(page.locator(`[data-game="${game}"]`))).toHaveCount(0);
   return game;
 }
@@ -86,7 +87,7 @@ journey("the games for somebody are there with the third loved one, are answered
   const before = await inRow(page);
   const placeOf = (at: number) => forThem(page).nth(at).evaluate((one) => one.getBoundingClientRect().top + scrollY);
   const place = await placeOf(2);
-  const gone = await answerInRow(page, 2, "Not for me");
+  const gone = await answerInRow(page, 2, "no");
   expect(gone).toBe(before[2]);
   expect(Math.abs((await placeOf(2)) - place), "The next one appears at its place, and doesn't fly there").toBeLessThan(10);
   // The next one is on its place, and nothing has moved away under the mouse.
@@ -136,7 +137,7 @@ journey("quick answers in a row have the next game at once, and only the last de
   await still(page);
   const letGo = await holdBack(page, /\/taste\/ask/);
   // Three answers, and the server hasn't said a word yet.
-  const answered = [await answerInRow(page, 0, "Loved it"), await answerInRow(page, 1, "Not for me"), await answerInRow(page, 1, "Want to play")];
+  const answered = [await answerInRow(page, 0, "loved"), await answerInRow(page, 1, "no"), await answerInRow(page, 1, "want")];
   await expect(forThem(page)).toHaveCount(IDEAS);
   await letGo();
   await still(page);
@@ -163,8 +164,8 @@ journey("an answer that was asked for before the last press is never dealt", ["f
     const games = [901, 902, 903, 904, 905, 906].map((id) => ({ id, name: `Old ${id}`, slug: "old", coverImageId: null }));
     await route.fulfill({ json: { games, portrait: null, deal: { games, loved: [] } } }).catch(() => {});
   });
-  await answerInRow(page, 0, "Loved it");
-  await answerInRow(page, 3, "It was fine");
+  await answerInRow(page, 0, "loved");
+  await answerInRow(page, 3, "fine");
   await expect.poll(() => asked).toBe(2);
   slow.resolve(undefined);
   await still(page);
@@ -286,31 +287,27 @@ journey("the numbers 1 to 4 say it on any cover, and Ctrl+Z takes it back", ["fe
   await cover.locator(".tile").focus();
   await page.keyboard.press("1");
   await expect(note(page)).toContainText("Loved it");
-  await expect(cover.locator(".say-corner")).toHaveAttribute("data-verdict", "loved");
+  await expect(saidOn(cover, "loved")).toHaveCount(1);
   await page.keyboard.press("4");
-  await expect(cover.locator(".say-corner")).toHaveAttribute("data-verdict", "want");
+  await expect(saidOn(cover, "want")).toHaveCount(1);
   // They love it still, and want to play it once more.
-  await expect(cover.locator(".say-corner .pixels")).toHaveCount(0);
+  await expect(saidOn(cover, "loved")).toHaveCount(1);
   expect([await taste(page), await states(page)]).toEqual([["loved"], ["want"]]);
   await page.keyboard.press("Control+z");
-  await expect(cover.locator(".say-corner")).toHaveAttribute("data-verdict", "loved");
+  await expect(saidOn(cover, "loved")).toHaveCount(1);
   await page.keyboard.press("Control+z");
   await expect(note(page)).toContainText("Taken back");
   expect([await taste(page), await states(page)]).toEqual([[], []]);
 });
 
-journey("the mouse finds the same four buttons on a cover", ["feel"], async ({ page }) => {
+journey("the mouse finds the same signs in the corners of a cover", ["feel"], async ({ page }) => {
   await open(page, "/");
   const cover = covers(page).first();
-  // The buttons are at its lower edge. If the page were pushed for them, the cover would leave the mouse and take them along.
+  // The signs are at its lower edge. If the page were pushed for them, the cover would leave the mouse and take them along.
   await cover.locator(".game-name").scrollIntoViewIfNeeded();
   await cover.hover();
-  const button = cover.getByRole("button", { name: /^Not for me/ });
-  await expect(button).toBeVisible();
-  // A click that finds it moving tries again, and pushes the page each time.
-  await still(page);
-  await button.click();
-  await expect(cover.locator(".say-corner")).toHaveAttribute("data-verdict", "no");
+  await pressSign(page, "no");
+  await expect(saidOn(cover, "no")).toHaveCount(1);
   expect(await taste(page)).toEqual(["no"]);
 });
 
@@ -333,25 +330,24 @@ journey("what another tab says is there at once", ["feel"], async ({ page, conte
   await other.keyboard.press("Tab");
   await covers(other).first().locator(".tile").focus();
   await other.keyboard.press("2");
-  await expect(covers(page).first().locator(".say-corner")).toHaveAttribute("data-verdict", "fine");
+  await expect(saidOn(covers(page).first(), "fine")).toHaveCount(1);
 });
 
 test.describe("with a finger", () => {
   test.use({ phone: true });
-  journey("the sheet comes up where the thumb is", ["feel"], async ({ page }) => {
+  journey("a touch in the corner opens the signs where the thumb is", ["feel"], async ({ page }) => {
     await open(page, "/");
     const cover = covers(page).first();
-    await cover.locator(".say-corner").tap();
-    const sheet = page.locator("dialog.say-sheet");
-    await expect(sheet).toBeVisible();
-    await sheet.getByRole("button", { name: "Never mind" }).tap();
-    await expect(sheet).toBeHidden();
-    await cover.locator(".say-corner").tap();
-    await sheet.getByRole("button", { name: /^Loved it/ }).tap();
-    await expect(sheet).toBeHidden();
-    await expect(cover.locator(".say-corner")).toHaveAttribute("data-verdict", "loved");
+    await openCorners(page, cover);
+    expect(await taste(page), "It only opens").toEqual([]);
+    // WebKit moves a touch near a cover onto it, so this one is far from all of them.
+    await page.getByRole("heading", { level: 1 }).tap();
+    await expect(openSigns(page)).toHaveCount(0);
+    await openCorners(page, cover);
+    await touchSign(page, "loved");
+    await expect(saidOn(cover, "loved")).toHaveCount(1);
   });
-  journey("a thumb answers a game in the row with the same sheet", ["for-you"], async ({ page }) => {
+  journey("a thumb answers a game in the row with the same signs", ["for-you"], async ({ page }) => {
     await open(page, "/for-you");
     for (const count of [1, 2, 3]) {
       await table(page).getByRole("button", { name: /^Loved it: / }).first().tap();
@@ -360,8 +356,8 @@ test.describe("with a finger", () => {
     }
     await expect(forThem(page)).toHaveCount(6);
     const [first] = await inRow(page);
-    await forThem(page).first().locator(".say-corner").tap();
-    await page.locator("dialog.say-sheet").getByRole("button", { name: /^Want to play/ }).tap();
+    await openCorners(page, forThem(page).first());
+    await touchSign(page, "want");
     await expect.poll(() => words(page)).toContainEqual([first, "want"]);
     await expect(forThem(page)).toHaveCount(6);
     await still(page);
@@ -388,8 +384,8 @@ test.describe("with a finger", () => {
     await expect.poll(() => taste(page)).toEqual(["loved"]);
     await still(page);
     await shelf(page).tap();
-    await onShelf(page).first().locator(".say-corner").tap();
-    await page.locator("dialog.say-sheet").getByRole("button", { name: /^Loved it/ }).tap();
+    await openCorners(page, onShelf(page).first());
+    await touchSign(page, "loved");
     await expect.poll(() => taste(page)).toEqual([]);
     await page.getByRole("button", { name: /^Undo/ }).tap();
     await expect.poll(() => taste(page)).toEqual(["loved"]);
@@ -432,14 +428,14 @@ journey("the keyboard keeps its cover when something changes below a mouse that 
   const [first] = await inRow(page);
   // The browser tells of it as well, as soon as the page has moved. So it has to be where the mouse really is.
   await changesBelow(page, ["pointermove", "pointerover"], at);
-  await expect(forThem(page).nth(0).locator(".say-strip")).toBeVisible();
+  await expect(forThem(page).nth(0).locator(".corners-open")).toBeVisible();
   await page.keyboard.press("2");
   await expect.poll(() => words(page)).toContainEqual([first, "fine"]);
 });
 
 journey("the keyboard keeps its cover also when the mouse hasn't moved since the page came", ["games"], async ({ page }) => {
   await open(page, "/games");
-  const strip = (at: number) => covers(page).nth(at).locator(".say-strip");
+  const strip = (at: number) => covers(page).nth(at).locator(".corners-open");
   await page.keyboard.press("Tab");
   await covers(page).nth(0).locator(".tile").focus();
   await expect(strip(0)).toBeVisible();

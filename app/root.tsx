@@ -41,6 +41,7 @@ import { listenFirst } from "./own-steps.ts";
 import "./app.css";
 import "./back/pages.css";
 import "./taste.css";
+import "./corners/corners.css";
 
 listenFirst();
 

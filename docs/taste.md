@@ -20,11 +20,12 @@ Two things, and each is changed and taken back for itself:
 | | Words | Says |
 |---|---|---|
 | **Opinion** | Loved it, It was fine, Not for me | What they think of it |
-| **State** | Want to play, Playing, Finished, Stopped, Played | Where they are with it. "Played" is for games without an end |
+| **State** | Want to play, Playing, Finished, Stopped | Where they are with it |
 
-- **Whoever has an opinion has played it**, also without a state. So an opinion ends "Want to play". Who says that afterwards wants to play it once more, and the opinion stays. A cover's corner shows the later of the two.
+- **Whoever has an opinion has played it**, also without a state. So an opinion ends "Want to play". Who says that afterwards wants to play it once more, and the opinion stays. A cover shows both, the state in its left corner and the opinion in its right one.
+- **"Played" was a fifth state, and is no longer offered** since 25 December 2026. What was saved stays, counts as played, and can still be sent by a page that was open before. Only such a game shows the sign, so that it can be taken back. Any other state replaces it.
 - **A state alone says nothing about love**, so nothing is learned from it. But a game that somebody plays or has played is no longer suggested. It can still be asked about at the start.
-- **A page needs three functions** from [`store.ts`](../app/taste/store.ts): `useOwnWords(id)` gives `opinion`, `state` and `isPlayed`, and `sayOpinion` and `sayState` change them. The same word again takes it back. The words for a state are `STATE_SAYS` in [`words.ts`](../app/taste/words.ts). For a whole list there is `playedIn(form)`.
+- **A cover needs one part**, `<Corners game>` from [`corners.tsx`](../app/corners/corners.tsx), and `<Wall>` and `<Brick>` have it already. For anything else [`store.ts`](../app/taste/store.ts) has two functions: `useOwnWords(id)` gives `opinion`, `state` and `isPlayed`, and `sayWord` changes them. The same word again takes it back. The text and the sign of all eight are `SAYS` in [`words.ts`](../app/taste/words.ts). For a whole list there is `playedIn(form)`, and `ownLists(form)` for the lists of "Your games".
 
 **"Want to play" was one of four opinions until December 2026**, and a page from then can stay open for weeks. It writes the list anew and drops what it doesn't know. So:
 

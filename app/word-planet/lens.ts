@@ -18,7 +18,9 @@ export class Lens {
   #game = -1;
   #since = 0;
   /** Where it lies now, for whoever opens it. */
-  hit: Hit | null = null;
+  get hit(): Hit | null {
+    return this.#play.near;
+  }
 
   constructor(play: Play, plate: HTMLElement, onShow: (game: Told | null) => void) {
     [this.#play, this.#plate, this.#onShow] = [play, plate, onShow];
@@ -33,7 +35,7 @@ export class Lens {
       [this.#game, this.#since] = [game, now];
       this.#names(game);
     }
-    this.hit = null;
+    this.#play.near = null;
     // A large one that is hidden stays where it is, under the hand that the birds see.
     if (!under || (isHidden && under.w > LARGE_ENOUGH)) return;
     const { wide, tall, isPhone, calm, glass } = this.#play;
@@ -42,9 +44,10 @@ export class Lens {
     const x = clamp(under.x, w / 2 + EDGE, wide - w / 2 - EDGE);
     const y = under.w > LARGE ? under.y : clamp(under.y, w / 1.5 + HEAD, tall - w / 1.5 - EDGE);
     const turn = (under.turn ?? 0) * (under.w > 100 ? 1 : 1 - grown);
-    this.hit = { game: under.game, x, y, w, turn, secret: under.secret };
+    const near = { game: under.game, x, y, w, turn, secret: under.secret };
+    this.#play.near = near;
     glass.put(under.game, x, y, w, { turn, light: 1.06, glow: 0.6 * grown, shadow: 1, secret: under.secret });
-    veil.corner(this.hit);
+    veil.corner(near);
     Object.assign(this.#plate.style, { left: `${x - w / 2}px`, top: `${y + w / 1.5 - 1}px`, width: `${w}px`, fontSize: `${clamp(w / 13.5, 11, 23)}px`, transform: `rotate(${turn}rad)`, transformOrigin: `${w / 2}px ${-w / 1.5}px` });
   }
 

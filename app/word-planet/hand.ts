@@ -23,6 +23,8 @@ interface Held {
   isCatch: boolean;
   hasMoved: boolean;
   hit: Hit | null;
+  /** The cover lay over everything else there. */
+  isRaised?: boolean;
 }
 
 /** A mouse or a finger on the planet of words. */
@@ -45,19 +47,20 @@ export class Hand {
     if (spin.die.isAt(at, event.pointerType === "mouse" ? 6 : 16)) return void (this.#held = { ...base, what: "die" });
     const wasRunning = spin.stop(now);
     approach.moved(null);
-    const hit = play.hit(at);
+    const raised = play.raised(at);
+    const [hit, isRaised] = [raised ?? play.hit(at), raised !== null];
     const { under } = round.polar(at);
     if (sky.down(at, now)) this.#held = { ...base, what: "sky" };
     else if (this.#thumb?.down(at, now)) this.#held = { ...base, what: "marks" };
     else if (approach.isOnWall && under < -4) {
       const grip = new Grip(walls.center.wheel, { ring: 0, turn: this.#turning.onWall(at), now, far: (x) => (x * 1000) / round.across });
-      this.#held = { ...base, what: "wall", grip, isCatch: grip.isCatch, hit };
+      this.#held = { ...base, what: "wall", grip, isCatch: grip.isCatch, hit, isRaised };
     } else {
       round.loose();
       const ring = round.ringAt(under);
       const grip = new Grip(round.wheel, { ring, turn: this.#turning.turnOf(at, at), now, far: this.#turning.farOn(ring) });
       if (ring === 0) this.#turning.held = { grip, from: at, at };
-      this.#held = { ...base, what: "words", grip, ring, isCatch: grip.isCatch || wasRunning, hit };
+      this.#held = { ...base, what: "words", grip, ring, isCatch: grip.isCatch || wasRunning, hit, isRaised };
     }
     round.point(-1, now);
     heard.onCursor("grabbing");
@@ -119,13 +122,13 @@ export class Hand {
       return typeof hit === "object" ? heard.onGame(hit) : undefined;
     }
     held.grip?.release(now, held.hasMoved);
-    if (wasTap && !held.isCatch) this.#press(at, held.hit, now);
+    if (wasTap && !held.isCatch) this.#press(at, held, now);
   }
-  #press(at: Point, hit: Hit | null, now: number): void {
+  #press(at: Point, { hit, isRaised = false }: Held, now: number): void {
     const { round, side, heard, approach } = this.#parts;
     const { zoom } = approach;
-    const below = round.under(at);
-    if (side && this.#pressesSide(side, { at, below, hit }, now)) return;
+    const below = isRaised ? null : round.under(at);
+    if (side && this.#pressesSide(side, { at, below, hit, isRaised }, now)) return;
     if (!below) return hit && zoom.at > 1.9 ? heard.onGame(hit) : undefined;
     if (below.what === "word") {
       if (zoom.to < WALL || below.k !== round.center) approach.visit(below.k, now);
@@ -139,12 +142,12 @@ export class Hand {
     }
   }
   /** On a phone a press leads one step on, to what lies there: from a group to its words, from a word to its games, and from that word itself to its wall. The ground before the wall leads out again. */
-  #pressesSide(side: Side, { at, below, hit }: { at: Point; below: Under; hit: Hit | null }, now: number): boolean {
+  #pressesSide(side: Side, { at, below, hit, isRaised }: { at: Point; below: Under; hit: Hit | null; isRaised: boolean }, now: number): boolean {
     const { approach } = this.#parts;
     const { to } = approach.zoom;
     if (below?.what === "area") approach.toArea(side, below.area, now);
     else if (to === WALL) {
-      if (!side.isGround(at) || (below?.what === "word" && below.k !== side.center)) return false;
+      if (isRaised || !side.isGround(at) || (below?.what === "word" && below.k !== side.center)) return false;
       approach.steps(-1, null, now);
     } else if (below?.what === "word") approach.visit(below.k, now, to < OPEN || below.k !== side.goal ? OPEN : WALL);
     else if (!below && !hit && to === OPEN) approach.steps(1, null, now);
@@ -161,10 +164,10 @@ export class Hand {
       round.point(-1, now);
       return heard.onCursor("pointer");
     }
-    const below = die.isOver || sky.opened.hasHand ? null : round.under(at);
+    const below = die.isOver || sky.opened.hasHand || play.raised(at) ? null : round.under(at);
     this.#marks(below);
     round.point(below?.what === "word" ? below.k : -1, now);
-    heard.onCursor(die.isOver || below || (approach.zoom.at > 1.9 || sky.opened.hasHand) && play.hit(at) ? "pointer" : "grab");
+    heard.onCursor(die.isOver || below || (approach.zoom.at > 1.9 || sky.opened.hasHand) && (play.raised(at) ?? play.hit(at)) ? "pointer" : "grab");
   }
   #marks(below: Under): void {
     const { round } = this.#parts;
@@ -189,9 +192,9 @@ export class Hand {
     const { play: { pointer }, play, round, walls, approach, spin, sky } = this.#parts;
     if (!pointer || spin.die.isAt(pointer) || sky.isMeant) return null;
     const isFast = (speed: number, size: number) => Math.abs(speed) * size > 90;
-    if (sky.opened.hasHand) return sky.opened.m > 1.8 && !isFast(sky.opened.wall.wheel.speed, round.across) ? play.hit(pointer) : null;
+    if (sky.opened.hasHand) return sky.opened.m > 1.8 && !isFast(sky.opened.wall.wheel.speed, round.across) ? (play.raised(pointer) ?? play.hit(pointer)) : null;
     const { wheel } = round;
     if (approach.zoom.at < 1.9 || isFast(wheel.speed, wheel.rings[0]!.size) || (approach.isOnWall && isFast(walls.center.wheel.speed, round.across))) return null;
-    return round.under(pointer) ? null : play.hit(pointer);
+    return play.raised(pointer) ?? (round.under(pointer) ? null : play.hit(pointer));
   }
 }

@@ -3,9 +3,9 @@ import type { GameCard } from "../../../core/catalog/search.ts";
 import { GameLink } from "../../back/game-link";
 import { isLong } from "../../wall/caption.ts";
 import { Cover, coverArt } from "../cover";
+import { Corners } from "../../corners/corners";
 import { Name } from "../name";
 import { outOfTheShelf } from "./flight.ts";
-import { SayCorner } from "./say";
 
 /** The name below a cover at the start. */
 export function CoverName({ name }: { name: string }) {
@@ -48,7 +48,7 @@ export function Brick({ game, pile, sizes = SMALL, came: now, at: place = 0, ...
         <Cover imageId={coverImageId} name={name} sizes={sizes} first={came !== undefined} />
         <CoverName name={name} />
       </GameLink>
-      {name && <SayCorner game={game} />}
+      {name && <Corners game={game} />}
     </li>
   );
 }

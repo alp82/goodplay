@@ -4,7 +4,7 @@ What somebody loves is theirs. The server works something out from it, answers, 
 
 **Copy from:** `match` in [`app/routes/taste.ts`](../../app/routes/taste.ts), with `matchFor` in [`answers.server.ts`](../../app/taste/answers.server.ts), and how `<OwnTake>` in [`own-take.tsx`](../../app/components/taste/own-take.tsx) asks for it.
 
-**Only what somebody said about one game?** That needs no server: `useOwnWords`, `sayOpinion` and `sayState` in [`store.ts`](../../app/taste/store.ts), see [taste.md](../taste.md#what-is-said-about-a-game).
+**Only what somebody said about one game?** That needs no server. On a cover it is `<Corners game>` ([`corners.tsx`](../../app/corners/corners.tsx)), beside a `<Cover>` in the element with `data-game`. Elsewhere it is `useOwnWords` and `sayWord` in [`store.ts`](../../app/taste/store.ts), see [taste.md](../taste.md#what-is-said-about-a-game).
 
 ## Steps
 

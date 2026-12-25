@@ -3,6 +3,7 @@ import { type Beside, besideOf } from "../back/from.ts";
 import { addressOf } from "../components/arriving.ts";
 import { Cards } from "./cards.ts";
 import { letGo } from "./ghost.ts";
+import { cornersOn } from "./corners.ts";
 import { Globe } from "./globe.ts";
 import { type Ground, readGround } from "./ground.ts";
 import { Labels } from "./labels.ts";
@@ -74,12 +75,17 @@ export async function startPlanet({ file, sky, isSilent = false }: { file: strin
     if (shown >= 0) tell();
     pilot.wake();
   };
+  // While it waits out of sight for its turn, the corners belong to the one before it.
+  const hangs = () => cornersOn({ pilot, cards, games: ground.games });
+  let goes = isSilent ? null : hangs();
   const speak = () => {
     isSilent = false;
+    goes ??= hangs();
     tell();
   };
   const leave = () => {
     isSilent = true;
+    goes?.();
     pilot.leave();
     names.remove();
   };

@@ -495,7 +495,8 @@
     width: clamp(100px, 28svh - 72px, 46%);
   }
   [data-scene] .game-head:has(.own-feel) {
-    padding-top: clamp(16px, 13.5svh - 70px, 44px);
+    gap: 10px;
+    padding-top: clamp(8px, 13.5svh - 80px, 44px);
   }
   [data-scene] .game-head:has(.own-feel) .game-cover {
     width: clamp(92px, 15.5svh, 36%);

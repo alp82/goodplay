@@ -22,27 +22,10 @@
   cursor: pointer;
 }
 
-/* What somebody said, on the corner of a cover */
+/* The round sign beside a word or a cover that somebody has said something about */
 
 .brick {
   position: relative;
-}
-.say-corner {
-  --badge: clamp(26px, 13cqw, 38px);
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  right: 0;
-  display: grid;
-  justify-items: end;
-  /* Larger than what it shows, so that a thumb hits it. */
-  width: max(46px, var(--badge) + 14px);
-  height: max(46px, var(--badge) + 14px);
-  padding: 7px;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 .say-badge {
   display: grid;
@@ -50,39 +33,22 @@
   width: var(--badge);
   height: var(--badge);
   border-radius: 50%;
-  background: rgb(23 17 31 / 0.72);
+  background: rgb(23 17 31 / 0.88);
   box-shadow: 0 0 0 1px var(--edge);
-  color: var(--ink);
+  color: var(--you);
   transition: transform 140ms var(--ease-out);
 }
 .say-badge .icon {
   width: 60%;
   height: 60%;
 }
-.say-corner:active .say-badge {
-  transform: scale(0.9);
-}
-.say-corner[data-just] .say-badge {
-  animation: stamped 240ms var(--ease-out);
-}
-@keyframes stamped {
-  from {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-}
 [data-verdict="loved"] > .say-badge {
   background: var(--you);
   color: var(--you-ink);
   box-shadow: 0 3px 12px -2px rgb(0 0 0 / 0.6);
 }
-[data-verdict="loved"] > .say-badge .icon {
+:not([data-verdict="fine"], [data-verdict="no"])[data-verdict] > .say-badge .icon {
   fill: currentColor;
-}
-[data-verdict="want"] > .say-badge {
-  color: var(--you);
-  background: rgb(23 17 31 / 0.88);
-  box-shadow: 0 0 0 2px var(--you);
 }
 [data-verdict="fine"] > .say-badge {
   background: #d8cfe4;
@@ -91,28 +57,6 @@
 [data-verdict="no"] > .say-badge {
   background: rgb(23 17 31 / 0.92);
   color: var(--off);
-}
-/* A game that isn't for them steps back on every wall. */
-.brick .cover img {
-  transition:
-    opacity 240ms ease,
-    filter 240ms ease;
-}
-.brick:has(> .say-corner[data-verdict="no"]) .cover img {
-  opacity: 0.32;
-  filter: grayscale(0.85);
-}
-/* With a mouse the four buttons come by themselves, and the corner only shows what was said. */
-@media (hover: hover) and (pointer: fine) {
-  .say-corner {
-    pointer-events: none;
-  }
-  .say-corner:not([data-verdict]) {
-    opacity: 0;
-  }
-  .say-corner .pixels {
-    display: none;
-  }
 }
 
 /* Hearts fly when somebody loves a game. */
@@ -131,322 +75,12 @@
 .pixels-love i {
   visibility: hidden;
 }
-.say-corner .pixels-love {
-  --x: calc(100% - 7px - var(--badge) / 2);
-  --y: calc(7px + var(--badge) / 2);
-}
-/* They also fly over the covers next to it. */
-.brick:has(.pixels-love) {
-  z-index: 2;
-}
-
-/* The four buttons along the lower edge of a cover. Where that is out of sight, they are at the edge of the screen. */
-
-.say-place {
-  position: absolute;
-  z-index: 3;
-  inset: 0 0 auto;
-  /* The cover is as wide as the brick, and a third higher. */
-  height: calc(100cqw * 4 / 3);
-  display: flex;
-  align-items: flex-end;
-  pointer-events: none;
-}
-.say-strip {
-  --strip: clamp(36px, 14cqw, 60px);
-  position: sticky;
-  bottom: 0;
-  flex: 1;
-  height: var(--strip);
-  display: flex;
-  pointer-events: auto;
-  border-radius: 0 0 var(--round, 10px) var(--round, 10px);
-  background: rgb(23 17 31 / 0.92);
-  animation: strip-comes 150ms var(--ease-out);
-}
-.say-strip[data-by="keys"] {
-  animation: none;
-}
-@keyframes strip-comes {
-  from {
-    opacity: 0;
-    transform: translateY(7px);
-  }
-}
-.say-strip .say-button {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-2);
-  cursor: pointer;
-  transition: color 120ms ease;
-}
-.say-sign {
-  position: relative;
-  display: grid;
-  place-items: center;
-  transition: transform 140ms var(--ease-out);
-}
-.say-button:active .say-sign {
-  transform: scale(0.86);
-}
-.say-strip .icon {
-  width: clamp(18px, 8.5cqw, 30px);
-  height: clamp(18px, 8.5cqw, 30px);
-}
-.say-button[data-just] .say-sign {
-  animation: said 260ms var(--ease-out);
-}
-@keyframes said {
-  from {
-    transform: scale(0.7);
-  }
-}
-.say-button[aria-pressed="true"]:is([data-verdict="loved"], [data-verdict="want"]) .say-sign {
-  color: var(--you);
-}
-.say-button[aria-pressed="true"]:is([data-verdict="loved"], [data-verdict="want"]) .icon {
-  fill: currentColor;
-}
-.say-button[aria-pressed="true"][data-verdict="fine"] .say-sign {
-  color: var(--ink);
-}
-.say-button[aria-pressed="true"][data-verdict="no"] .say-sign {
-  color: var(--off);
-}
-/* Which of the four it is stands above them. */
-.say-strip[data-by="mouse"] .say-word {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 6px;
-  padding: 18px 4px 3px;
-  background: linear-gradient(transparent, rgb(23 17 31 / 0.92) 62%);
-  font-size: clamp(0.8125rem, 6cqw, 1.0625rem);
-  font-weight: 640;
-  line-height: 1.2;
-  color: var(--ink);
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-}
 kbd {
   font: inherit;
   font-size: 0.8em;
   font-weight: 560;
   font-variant-numeric: tabular-nums;
   color: var(--ink-2);
-}
-/* A number beside a word reads as how many said so. It is there for the keyboard only. */
-.say-strip[data-by="mouse"] kbd,
-.say-row:not(:has(:focus-visible)) kbd {
-  display: none;
-}
-.say-strip[data-by="keys"] .say-button {
-  align-content: center;
-  gap: 1px;
-}
-.say-strip[data-by="keys"] .say-word > span {
-  display: none;
-}
-.say-strip[data-by="keys"] .say-word {
-  line-height: 1;
-}
-.say-strip[data-by="keys"] .icon {
-  width: clamp(16px, 7cqw, 24px);
-  height: clamp(16px, 7cqw, 24px);
-}
-@media (hover: hover) and (pointer: fine) {
-  .say-strip .say-button:hover {
-    color: var(--ink);
-  }
-  .say-strip .say-button:hover .say-word {
-    opacity: 1;
-  }
-}
-@container wall (max-width: 620px) {
-  .brick[data-alone] .say-place {
-    right: auto;
-    width: calc(66.67% - 3px);
-    height: calc((66.67cqw - 3px) * 4 / 3);
-  }
-  .brick[data-alone] .say-corner {
-    right: calc(33.33% + 3px);
-  }
-}
-
-/* The sheet on a phone */
-
-.say-sheet {
-  width: 100%;
-  max-width: 520px;
-  margin: auto auto 0;
-  padding: 0;
-  border: 0;
-  border-radius: 26px 26px 0 0;
-  outline: 0;
-  background: #32273f;
-  color: var(--ink);
-  box-shadow:
-    0 -24px 60px -12px rgb(0 0 0 / 0.7),
-    inset 0 0 0 1px var(--edge);
-  transform: translateY(var(--pulled, 0));
-  overflow: visible;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.say-sheet::backdrop {
-  background: rgb(17 12 24 / 0.72);
-}
-.say-sheet[open] {
-  animation: sheet-comes 380ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-.say-sheet[open]::backdrop {
-  animation: appear 220ms ease;
-}
-@keyframes sheet-comes {
-  from {
-    transform: translateY(100%);
-  }
-}
-/* As with the panels of the filters. */
-@supports (overlay: auto) {
-  .say-sheet:not([open]) {
-    transform: translateY(100%);
-  }
-  .say-sheet:not([open])::backdrop {
-    opacity: 0;
-  }
-  .say-sheet:not([data-pulled]),
-  .say-sheet::backdrop {
-    transition:
-      transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
-      opacity 200ms ease,
-      display 220ms allow-discrete,
-      overlay 220ms allow-discrete;
-  }
-}
-.say-panel {
-  position: relative;
-  padding: 26px 16px calc(10px + env(safe-area-inset-bottom));
-}
-/* What it can be pulled down by. */
-.say-panel::before {
-  content: "";
-  position: absolute;
-  top: 9px;
-  left: calc(50% - 20px);
-  width: 40px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgb(255 255 255 / 0.28);
-}
-.say-game {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 64px;
-}
-.say-game img {
-  flex: none;
-  border-radius: 8px;
-  object-fit: cover;
-}
-.say-game p {
-  min-width: 0;
-  font-size: 1.1875rem;
-  font-stretch: 108%;
-  font-weight: 720;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-}
-.say-four {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 16px;
-}
-.say-four .say-button {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 5px;
-  height: 92px;
-  padding: 0;
-  border: 0;
-  border-radius: 20px;
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--edge);
-  font-size: 1.0625rem;
-  font-weight: 640;
-  line-height: 1.2;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 140ms var(--ease-out);
-}
-.say-four .say-button:active {
-  transform: scale(0.96);
-}
-.say-four .icon {
-  width: 30px;
-  height: 30px;
-}
-.say-four :is([data-verdict="loved"], [data-verdict="want"]) .icon {
-  color: var(--you);
-}
-.say-four [data-verdict="loved"] .icon {
-  fill: currentColor;
-}
-.say-four [data-verdict="no"] .icon {
-  color: var(--off);
-}
-.say-four .say-button[aria-pressed="true"] {
-  background: rgb(255 255 255 / 0.2);
-  box-shadow: inset 0 0 0 3px var(--ink);
-}
-.say-four .say-button[data-verdict="loved"][aria-pressed="true"] {
-  background: var(--you);
-  color: var(--you-ink);
-  box-shadow: none;
-}
-.say-four .say-button[data-verdict="loved"][aria-pressed="true"] .icon {
-  color: inherit;
-}
-.say-four .say-button[data-verdict="loved"][aria-pressed="true"] .say-sign {
-  color: inherit;
-}
-.say-close {
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  margin-top: 6px;
-  border: 0;
-  background: none;
-  font-weight: 560;
-  color: var(--ink-2);
-  cursor: pointer;
-}
-@media (min-width: 761px) {
-  .say-sheet {
-    margin-block: auto;
-    border-radius: 26px;
-  }
-  .say-sheet[open] {
-    animation: open 180ms var(--ease-out);
-  }
-  .say-panel {
-    padding-bottom: 12px;
-  }
 }
 
 /* The note about the last step */
@@ -484,6 +118,11 @@ kbd {
   transition-duration: 180ms, 260ms, 0s;
   transition-delay: 0s;
 }
+/* Never over the signs that somebody has just pressed. */
+.taste-note[data-high] {
+  top: calc(84px + env(safe-area-inset-top));
+  bottom: auto;
+}
 .note-says {
   display: flex;
   align-items: center;
@@ -494,11 +133,9 @@ kbd {
   width: 22px;
   height: 22px;
 }
-.note-says:is([data-verdict="loved"], [data-verdict="want"]) > .icon {
-  color: var(--you);
-}
-.note-says[data-verdict="loved"] > .icon {
+.note-says[data-verdict]:not([data-verdict="fine"], [data-verdict="no"]) > .icon {
   fill: currentColor;
+  color: var(--you);
 }
 .note-says[data-verdict="no"] > .icon {
   color: var(--off);
@@ -919,6 +556,12 @@ button.taste-tile:active {
   background: var(--glass);
   box-shadow: inset 0 0 0 1px var(--edge);
 }
+/* Above the start. */
+.for-you > .views {
+  width: max-content;
+  max-width: 100%;
+  margin: 4px 0 18px;
+}
 .views a {
   display: flex;
   align-items: center;
@@ -982,8 +625,8 @@ button.taste-tile:active {
   --sign: clamp(24px, 12cqw, 32px);
   position: absolute;
   z-index: 2;
-  /* At the lower edge of the cover, because the corner above is taken. */
-  top: calc(100cqw * 4 / 3 - var(--sign) - 7px);
+  /* The lower corners are taken. */
+  top: 7px;
   left: 7px;
   display: inline-flex;
   align-items: center;
@@ -1084,60 +727,9 @@ fieldset {
   border: 0;
 }
 .own-take {
-  container: take / inline-size;
   position: relative;
   z-index: 1;
   margin-top: 14px;
-}
-.say-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-.say-row .say-button {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 3px;
-  min-height: 62px;
-  padding: 6px 2px;
-  border: 0;
-  border-radius: 16px;
-  background: rgb(255 255 255 / 0.1);
-  box-shadow: inset 0 0 0 1px var(--edge);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.15;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    transform 140ms var(--ease-out),
-    background-color 150ms ease;
-}
-.say-row .say-button:active {
-  transform: scale(0.96);
-}
-.say-row .icon {
-  width: 24px;
-  height: 24px;
-}
-.say-row .say-word {
-  text-align: center;
-}
-.say-row kbd {
-  margin-left: 4px;
-}
-.say-row .say-button[aria-pressed="true"] {
-  background: rgb(255 255 255 / 0.2);
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-.say-row [data-verdict="loved"][aria-pressed="true"] {
-  background: var(--you);
-  color: var(--you-ink);
-  box-shadow: none;
-}
-.say-row [data-verdict="loved"][aria-pressed="true"] :is(.say-sign, kbd) {
-  color: inherit;
 }
 .take-words {
   display: block;
@@ -1171,11 +763,6 @@ fieldset {
 .take:is([data-level="made"], [data-level="yours"]) > b {
   color: var(--you);
 }
-@container take (max-width: 330px) {
-  .say-row kbd {
-    display: none;
-  }
-}
 @media (min-width: 761px) {
   /* In a low window the cover gives way, so that what stands below it is in sight as well. */
   .game-side {
@@ -1187,15 +774,6 @@ fieldset {
     grid-template-columns: clamp(220px, min(29vw, (100svh - 372px) * 0.75), 400px) minmax(0, 1fr);
   }
 }
-@media (hover: hover) and (pointer: fine) {
-  .say-row .say-button:hover {
-    background: rgb(255 255 255 / 0.2);
-  }
-  .say-row [data-verdict="loved"][aria-pressed="true"]:hover {
-    background: #ffb1e4;
-  }
-}
-
 /* Finding by feel, for somebody */
 
 .for-me .icon {
@@ -1219,59 +797,42 @@ fieldset {
 /* Smaller screens */
 
 @media (max-width: 760px) {
-  /* Beside the small cover there is room, and the score stays on the first screen. */
+  /* The signs stand beside the small cover, four beside each other, and how well it fits in a line below. So the score stays on the first screen. */
   .game-side {
     display: flex;
-    align-items: stretch;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 8px 10px;
   }
   .game-side .game-cover {
     flex: none;
+    /* The words of the signs need this much, also beside a game that nobody has described, whose cover would be larger. */
+    max-width: min(100% - 216px, 240px);
     margin: 0;
+  }
+  @media (max-width: 374px) {
+    .game-side .game-cover {
+      max-width: calc(100% - 220px);
+    }
   }
   .own-take {
-    flex: 1;
-    display: flex;
-    flex-direction: column-reverse;
-    justify-content: space-between;
-    gap: 6px;
-    min-width: 0;
-    margin: 0;
-    padding: 10px 8px 8px 12px;
-    border-radius: 16px;
-    background: rgb(23 17 31 / 0.8);
-    box-shadow: inset 0 0 0 1px var(--edge);
+    display: contents;
   }
   .take-words {
-    min-height: 58px;
-    margin: 0;
+    position: relative;
+    z-index: 1;
+    flex: 0 0 100%;
+    min-height: 1.35em;
+    /* A thumb that means the link must not press a sign above it. */
+    margin: 7px 0 0;
+    font-size: 0.875rem;
   }
   .take {
-    font-size: 0.8125rem;
     line-height: 1.35;
   }
   .take > b {
-    margin-bottom: 2px;
+    display: inline;
+    margin-right: 0.3em;
     font-size: 1.0625rem;
-  }
-  .say-row {
-    gap: 4px;
-    margin-left: -4px;
-  }
-  .say-row .say-button {
-    min-height: 58px;
-    padding: 0 5px;
-    border-radius: 13px;
-    font-size: 0.6875rem;
-    line-height: 1.1;
-  }
-  /* Room for two lines, so that all four signs stand at one height. */
-  .say-row .say-word {
-    min-height: 2.2em;
-  }
-  .say-row .icon {
-    width: 20px;
-    height: 20px;
   }
 }
 @media (max-width: 760px) {
@@ -1301,13 +862,25 @@ fieldset {
   .own-wall > h2 {
     margin: 22px 0 12px;
   }
+  .for-you > .views {
+    width: auto;
+    height: 46px;
+    margin-bottom: 14px;
+  }
   .views a {
     flex: 1;
     justify-content: center;
     padding: 0 6px;
     font-size: 0.9375rem;
   }
-  /* All three names need the room. */
+  /* All three names need the room, and each may have a number. */
+  .views:has(a:nth-child(3)) a {
+    flex-basis: auto;
+    gap: 4px;
+    padding: 0 3px;
+    font-size: clamp(0.8125rem, 3.75vw, 0.9375rem);
+    letter-spacing: -0.02em;
+  }
   .views .mark {
     display: none;
   }
@@ -1403,21 +976,8 @@ fieldset {
 
 /* Less motion: things appear in place. */
 @media (prefers-reduced-motion: reduce) {
-  .say-strip,
-  .say-corner[data-just] .say-badge,
-  .say-sheet[open] {
-    animation-name: appear;
-    animation-delay: 0s;
-  }
-  .say-button[data-just] .say-sign {
-    animation: none;
-  }
   .pixels-love {
     display: none;
-  }
-  .say-sheet:not([open]) {
-    transform: none;
-    opacity: 0;
   }
   .taste-note,
   .taste-note[data-shown] {

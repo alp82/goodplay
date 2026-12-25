@@ -185,7 +185,7 @@ test.describe("for somebody who has said something", () => {
 
   journey("the games that somebody has played light up, and those that they only want don't", ["charts"], async ({ page }) => {
     await open(page, "/top-games");
-    const lit = (id: number) => page.locator(`.charts [data-game="${id}"] .lit`);
+    const lit = (id: number) => page.locator(`.charts [data-game="${id}"] > .corners[data-played]`);
     for (const id of [1, 2]) await expect(lit(id), `Game ${id}`).toBeAttached();
     await expect(page.locator('.charts [data-game="12"]')).toHaveCount(1);
     await expect(lit(12)).toHaveCount(0);

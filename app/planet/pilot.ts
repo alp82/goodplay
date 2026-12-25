@@ -248,8 +248,23 @@ export class Pilot {
   /** A small cover comes closer, and one that is large enough to be read opens. */
   press(index: number): void {
     if (index < 0) return;
-    if (this.globe.tallOf(index) < (this.isPhone ? 100 : 122)) this.flyTo(index);
-    else this.#told.onOpen(index);
+    if (this.opens(index)) this.#told.onOpen(index);
+    else this.flyTo(index);
+  }
+  /** Whether it is so near that a press opens it. */
+  opens(index: number): boolean {
+    return this.globe.tallOf(index) >= (this.isPhone ? 100 : 122);
+  }
+
+  /** Hears after each picture which cover the hand is on, and which one stands out. */
+  onDrawn: (at: { hovered: number; shown: number }) => void = () => {};
+  /** Whether a hand is on a cover as it is drawn. */
+  isOn: (index: number, at: Hand) => boolean = () => false;
+  /** Where a press began. It means that cover until the hand lets go. */
+  #pressed = -1;
+  /** The one that stands out is drawn larger than its place, and lies over its neighbors. */
+  #below(at: Hand): number {
+    return this.#shown >= 0 && this.isOn(this.#shown, at) ? this.#shown : under(this.globe, at);
   }
 
   #listen(canvas: HTMLCanvasElement): void {
@@ -258,13 +273,14 @@ export class Pilot {
     canvas.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       canvas.setPointerCapture(event.pointerId);
+      this.#pressed = this.#below(place(event));
       this.#fingers.set(event.pointerId, place(event));
       this.#stop();
       if (this.#fingers.size === 1) this.#moved = 0;
       this.#spread = apart(this.#fingers);
     }, { signal });
     canvas.addEventListener("pointermove", (event) => this.#push(event, place(event)), { signal });
-    for (const end of ["pointerup", "pointercancel"] as const) canvas.addEventListener(end, (event) => this.#letGo(event, place(event)), { signal });
+    for (const end of ["pointerup", "pointercancel"] as const) canvas.addEventListener(end, (event) => this.#letGo(event), { signal });
     canvas.addEventListener("pointerleave", () => {
       this.#pointer = null;
       this.wake();
@@ -298,13 +314,13 @@ export class Pilot {
     this.#moved += STILL;
   }
 
-  #letGo(event: PointerEvent, at: Hand): void {
+  #letGo(event: PointerEvent): void {
     if (!this.#fingers.delete(event.pointerId)) return;
     this.#spread = apart(this.#fingers);
     if (this.#fingers.size > 0) return;
     // Who holds still before letting go doesn't throw.
     if (event.timeStamp - this.#movedAt > 90) this.#speed.lat = this.#speed.lon = 0;
-    if (this.#moved < STILL && event.type === "pointerup") this.press(under(this.globe, at));
+    if (this.#moved < STILL && event.type === "pointerup") this.press(this.#pressed);
   }
 
   #wheel(event: WheelEvent, at: Hand): void {
@@ -346,6 +362,7 @@ export class Pilot {
     this.#point();
     globe.heading = headingOf(this.#flight, this.#aim, globe.view);
     globe.draw(now);
+    this.onDrawn({ hovered: this.#hovered, shown: this.#shown });
     const { crowd } = globe;
     if (now >= this.#namesAt) {
       this.#namesAt = Infinity;
@@ -396,8 +413,10 @@ export class Pilot {
   /** The cover below the pointer stands out, or the one in the middle when one is close: whoever has no pointer reads its name, too. */
   #point(): void {
     const { globe } = this;
-    const pointer = this.#fingers.size === 0 && !this.#flight ? this.#pointer : null;
-    const below = pointer ? under(globe, pointer) : -1;
+    // While a button is only pressed, its cover still stands out.
+    const isAbove = this.#fingers.size === 0 || (this.#fingers.size === 1 && this.#moved < STILL);
+    const pointer = isAbove && !this.#flight ? this.#pointer : null;
+    const below = pointer ? this.#below(pointer) : -1;
     if (below !== this.#hovered) globe.canvas.style.cursor = below >= 0 ? "pointer" : "grab";
     this.#hovered = below;
     const isClose = globe.view.high < CLOSE || globe.crowd.found?.length === 1;

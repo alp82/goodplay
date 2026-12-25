@@ -11,8 +11,8 @@ const SOMEBODY = { loved: [1, 10, 12, 19], no: [16], want: [9] };
 const THUMB = 40;
 /** And so big is each of them at least itself, because nobody aims at less. */
 const TARGET = 24;
-/** What Tab may pass by, because the keys 1 to 4 do the same on every cover. test/browser/journeys/taste.spec.ts presses them. */
-const KEYS_DO_IT = ".say-corner, .say-strip";
+/** What Tab may pass by, because the keys 1 to 7 do the same on every cover. test/browser/journeys/taste.spec.ts presses them. */
+const KEYS_DO_IT = ".corners";
 /** The words of a game stand close, so that its score is on the first screen of a phone, as docs/look.md asks. Whoever hits the wrong one sees other games and presses again. */
 const TIGHT = ".own-areas";
 /** When something is too wide, nearly everything around it sticks out as well. */

@@ -12,7 +12,7 @@ import { Cover, coverArt } from "./cover";
 import { Name } from "./name";
 import { Score, Sides } from "./score";
 import { useSide } from "./side";
-import { SayCorner } from "./taste/say";
+import { Corners } from "../corners/corners";
 
 const SCREENS: Screen[] = ["desk", "tablet", "phone"];
 /** Roughly what the first screen of a computer holds. */
@@ -44,15 +44,15 @@ interface WallProps<Game extends GameCard> {
   beside?: boolean;
   /** Something that sets a game apart from the others here, as a sign on its cover. */
   sign?: (game: Game) => ReactNode;
-  /** Whether somebody can say here what they think of a game. */
-  isSaid?: boolean;
+  /** Something lies over its cover, because that would give a story away. Then nothing can be said about it. */
+  isShut?: ((game: Game) => boolean) | undefined;
   /** What stands below the note. Only the biggest covers have room for it. */
   more?: (game: Game) => ReactNode;
 }
 
 /** Games as covers on a wall. The better the score of the chosen side, the bigger the cover. */
 export function Wall<Game extends GameCard>(props: WallProps<Game>) {
-  const { games, name = "wall", note, noteLines = 2, inOrder = false, first = false, forBoth = games, chosenBy = "", sizeOf, beside = false, sign, isSaid = true, more } = props;
+  const { games, name = "wall", note, noteLines = 2, inOrder = false, first = false, forBoth = games, chosenBy = "", sizeOf, beside = false, sign, isShut, more } = props;
   const list = useRef<HTMLUListElement>(null);
   // The arrow keys are a shortcut. Every cover is a link that Tab reaches too.
   useEffect(() => {
@@ -101,7 +101,7 @@ export function Wall<Game extends GameCard>(props: WallProps<Game>) {
               places={places}
               note={words[index]!.note}
               sign={sign?.(game)}
-              isSaid={isSaid}
+              hasCorners={!isShut?.(game)}
               more={more?.(game)}
               side={side}
               first={first && index < FIRST_SCREEN}
@@ -149,20 +149,20 @@ interface BrickProps {
   places: BrickPlace[];
   note: string | null;
   sign: ReactNode;
-  isSaid: boolean;
+  hasCorners: boolean;
   more: ReactNode;
   first: boolean;
   side: Side;
 }
 
-function Brick({ game, list, size, places, note, sign, isSaid, more, first, side }: BrickProps) {
+function Brick({ game, list, size, places, note, sign, hasCorners, more, first, side }: BrickProps) {
   const style: Record<string, string> = {};
   for (const { screen, columns, column, row, span, down, alone } of places) {
     style[`--at-${screen}`] = `${row} / ${column} / span ${down} / span ${alone ? columns : span}`;
   }
   const alone = places.some((place) => place.alone);
   return (
-    <li className="brick" data-game={game.id} data-mute={isSaid ? undefined : ""} data-size={size} data-alone={alone || undefined} style={{ ...(style as CSSProperties), ...coverArt(game.coverImageId) }}>
+    <li className="brick" data-game={game.id} data-size={size} data-alone={alone || undefined} style={{ ...(style as CSSProperties), ...coverArt(game.coverImageId) }}>
       <GameLink game={game} list={list} className="tile">
         <Cover imageId={game.coverImageId} name={game.name} sizes={pictureSizes(places)} first={first} lit={size === 4} />
         <span className="caption">
@@ -181,7 +181,7 @@ function Brick({ game, list, size, places, note, sign, isSaid, more, first, side
         </span>
       </GameLink>
       {sign}
-      {isSaid && <SayCorner game={game} />}
+      {hasCorners && <Corners game={game} />}
     </li>
   );
 }

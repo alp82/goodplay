@@ -2,18 +2,18 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { GameCard } from "../../../core/catalog/search.ts";
 import { ENOUGH_LOVED, type TasteForm, type Verdict, VERDICTS } from "../../../core/taste/verdicts.ts";
 import { answerKnown, useAnswer } from "../../taste/ask.ts";
-import { sayOf, useIsHere, useTaste } from "../../taste/store.ts";
+import { sayOpinion, sayWord, useIsHere, useTaste } from "../../taste/store.ts";
 import { leaveTable, leftTable } from "../../taste/left-table.ts";
 import { dealAnew, EMPTY_TABLE, isSame, settle, type Table, tableOf } from "../../taste/table.ts";
 import { SAYS } from "../../taste/words.ts";
 import { Cover, coverArt } from "../cover";
+import { Corners } from "../../corners/corners";
 import { Icon } from "../icons";
 import { CoverName } from "./brick";
 import { Failed } from "./failed";
 import { FindGame } from "./find";
 import { useFlight } from "./flight.ts";
 import { Ideas } from "./ideas";
-import { type Sayable, SayCorner } from "./say";
 import { useSeatKeys } from "./seat-keys.ts";
 import { Shelf } from "./shelf";
 import { TakeBack } from "./take-back";
@@ -105,9 +105,9 @@ export function Start({ first, onward, onDone }: StartProps) {
   see([...table.places, ...row.places].flatMap((game) => game ?? []));
   see(next?.deal?.loved ?? []);
   /** Whoever names a game that they loved already wants it to stay so. */
-  const name = (game: Sayable) => {
-    see([{ id: game.id, coverImageId: game.coverImageId ?? null }]);
-    if (!loved.includes(game.id)) sayOf(game, "loved");
+  const name = (game: Pick<GameCard, "id" | "name" | "coverImageId">) => {
+    see([{ id: game.id, coverImageId: game.coverImageId }]);
+    if (!loved.includes(game.id)) sayOpinion(game, "loved");
   };
   const dealOthers = () => {
     setTable((before) => dealAnew(before, known, inRow));
@@ -142,11 +142,11 @@ export function Start({ first, onward, onDone }: StartProps) {
           const game = table.places[at];
           return game ? (
             <li key={game.id} className="brick" data-game={game.id} data-size={1} style={coverArt(game.coverImageId)}>
-              <button type="button" className="tile" onClick={() => sayOf(game, question)} aria-label={`${SAYS[question].text}: ${game.name}`}>
+              <button type="button" className="tile" onClick={() => sayWord(game, question)} aria-label={`${SAYS[question].text}: ${game.name}`}>
                 <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 31vw, 180px" first />
                 <CoverName name={game.name} />
               </button>
-              <SayCorner game={game} />
+              <Corners game={game} />
             </li>
           ) : (
             <li key={`seat ${at}`} className="seat" aria-hidden="true" />
