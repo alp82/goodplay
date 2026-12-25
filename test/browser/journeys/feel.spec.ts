@@ -20,6 +20,9 @@ journey("a sentence grows word by word, loses one, and opens the same for somebo
   await expect(menu.getByRole("menuitemradio", { checked: true })).toHaveText(/less fear/);
   await menu.getByRole("menuitemradio", { name: "no fear" }).click();
   await shows(page, "Like Skerry Light, but no fear and more tension");
+  // The answer brings the list up again, and a press on the way there goes past the word
+  await expect(page).toHaveURL(/never=feel\.fear/);
+  await still(page);
   await page.getByRole("button", { name: "no fear" }).click();
   await menu.getByRole("menuitem", { name: "Remove" }).click();
   await shows(page, "Like Skerry Light, but more tension");
