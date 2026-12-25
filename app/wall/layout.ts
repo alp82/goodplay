@@ -298,10 +298,13 @@ function bands(all: CoverSize[]): WallLayout {
   return { columns: BAND_COLUMNS, rows: row - 1, places, holes: 0 };
 }
 
+/** Nobody chooses among more games than this. */
+const REACH = 5;
+
 /** Which of the next games that fit is taken. The first attempt always takes the next one. */
 function choices(attempt: number, columns: number): (fitting: number) => number {
   if (attempt === 0) return () => 0;
-  const reach = [2, 3, 5][attempt % 3]!;
+  const reach = [2, 3, REACH][attempt % 3]!;
   let state = attempt * 7919 + columns;
   return (fitting) => {
     state = (state * 1_664_525 + 1_013_904_223) >>> 0;
@@ -309,35 +312,48 @@ function choices(attempt: number, columns: number): (fitting: number) => number 
   };
 }
 
-/** Hangs one cover after the other. It gives up when more cells stay empty than allowed. */
+/**
+ * Hangs one cover after the other. It gives up when more cells stay empty than
+ * allowed. A page asks this some thousand times before a phone shows it, so it
+ * goes through its lists by hand and looks at no more games than it needs.
+ */
 function hang(spans: number[], columns: number, choose: (fitting: number) => number, mostHoles = 0) {
   const filled = new Array<number>(columns).fill(0);
   const waiting = spans.map((_, index) => index);
-  const places = new Array<Place>(spans.length);
+  const lefts = new Array<number>(spans.length);
+  const tops = new Array<number>(spans.length);
+  const fitting = new Array<number>(REACH);
+  let many = spans.length;
   let holes = 0;
-  while (waiting.length > 0) {
-    const top = Math.min(...filled);
-    const left = filled.indexOf(top);
+  while (many > 0) {
+    let left = 0;
+    for (let column = 1; column < columns; column++) if (filled[column]! < filled[left]!) left = column;
+    const top = filled[left]!;
     let width = 1;
     while (left + width < columns && filled[left + width] === top) width++;
 
-    const fitting = waiting.flatMap((game, at) => (spans[game]! <= width ? [at] : []));
-    if (fitting.length === 0) {
+    let fit = 0;
+    for (let at = 0; at < many && fit < REACH; at++) if (spans[waiting[at]!]! <= width) fitting[fit++] = at;
+    if (fit === 0) {
       // Nothing left is small enough for this spot, so it stays empty.
       const lift = Math.min(filled[left - 1] ?? Infinity, filled[left + width] ?? Infinity);
-      filled.fill(lift, left, left + width);
+      for (let column = left; column < left + width; column++) filled[column] = lift;
       holes += width * (lift - top);
       if (holes > mostHoles) return null;
       continue;
     }
-    const at = waiting.length === spans.length ? 0 : fitting[choose(fitting.length)]!;
-    const [game] = waiting.splice(at, 1);
-    const span = spans[game!]!;
-    places[game!] = { column: left + 1, row: top + 1, span, down: span };
-    filled.fill(top + span, left, left + span);
+    const at = many === spans.length ? 0 : fitting[choose(fit)]!;
+    const game = waiting[at]!;
+    many--;
+    for (let k = at; k < many; k++) waiting[k] = waiting[k + 1]!;
+    const span = spans[game]!;
+    lefts[game] = left;
+    tops[game] = top;
+    for (let column = left; column < left + span; column++) filled[column] = top + span;
   }
   const rows = Math.max(...filled);
   const below = filled.reduce((sum, height) => sum + rows - height, 0);
+  const places = spans.map((span, game): Place => ({ column: lefts[game]! + 1, row: tops[game]! + 1, span, down: span }));
   return { layout: { columns, rows, places, holes }, below, deepest: rows - Math.min(...filled) };
 }
 
