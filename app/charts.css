@@ -88,7 +88,7 @@
   box-shadow: inset 0 -2px #fff;
 }
 /* The orders have a row of their own where a title leaves no room beside it. */
-@media (max-width: 1700px) {
+@media (min-width: 1241px) and (max-width: 1700px) {
   .charts {
     --second-row: 46px;
   }
@@ -273,6 +273,19 @@
 }
 .podium li:nth-child(1) .score-ring {
   --ring: 68px;
+}
+/* The smaller covers leave a long word little room beside their score. */
+@media (min-width: 1241px) and (max-width: 1700px) {
+  .podium li:nth-child(n + 2) .caption {
+    gap: 0.45em;
+    hyphens: auto;
+  }
+  .podium li:nth-child(n + 2) .podium-place {
+    font-size: 2.1em;
+  }
+  .podium li:nth-child(n + 2) .score-ring {
+    --ring: 38px;
+  }
 }
 /* A name needs the whole width of its cover here. */
 @media (max-width: 1240px) {
