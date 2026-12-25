@@ -29,7 +29,7 @@ type Side = (typeof AMOUNTS)[number]["side"];
  * How far to go is in the name: `lots=` and `bit=` are kinds of more,
  * `slightly=` and `hardly=` are kinds of less.
  */
-export interface FeelQuery extends Omit<CatalogQuery, "text" | "sort"> {
+export interface FeelQuery extends Omit<CatalogQuery, "text" | "sort" | "words" | "feel"> {
   /** Games to start from, by their number in the catalog. */
   like: number[];
   /**
@@ -59,7 +59,7 @@ export const ASPECT_ADDRESS = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/;
 
 /** Reads a search from the URL. Whatever makes no sense is left out rather than refused. */
 export function readFeelQuery(params: URLSearchParams): FeelQuery {
-  const { text: _, sort: __, ...filters } = readCatalogQuery(params);
+  const { text: _, sort: __, words: ___, feel: ____, ...filters } = readCatalogQuery(params);
   const several = (name: string) => [...new Set(params.getAll(name).flatMap((value) => value.split(",")))];
   // Who asks for a thing in two ways gets the stricter one.
   const chosen = new Map<string, (typeof AMOUNTS)[number]>();
@@ -87,7 +87,7 @@ export function writeFeelQuery({ like, more, less, never, degrees = {}, ...filte
   for (const address of more) params.append(nameOf("more", address), address);
   for (const address of less) params.append(nameOf("less", address), address);
   for (const address of never) params.append("never", address);
-  for (const [name, value] of writeCatalogQuery({ ...filters, text: "", sort: "popular" })) params.append(name, value);
+  for (const [name, value] of writeCatalogQuery({ ...filters, text: "", sort: "popular", words: null, feel: null })) params.append(name, value);
   return params;
 }
 

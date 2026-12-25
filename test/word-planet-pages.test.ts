@@ -96,6 +96,33 @@ describe("a word", () => {
   });
 });
 
+describe("only some of the games", () => {
+  test("make a planet of their own, whose numbers and walls have no others", async () => {
+    const { map } = (await (await request("/planet/words/now")).json()) as { map: string };
+    const left = await request(`/planet/words/only?map=${map}&from=2015`);
+    expect(left.status).toBe(200);
+    const [some, all] = [readWordFile(await left.arrayBuffer()), readWordFile(await (await request(fileOf(await htmlOf("/"))!)).arrayBuffer())];
+    expect(some.counts).toHaveLength(all.counts.length);
+    expect(some.counts.every((count, word) => count <= all.counts[word]!)).toBe(true);
+    expect(some.counts.some((count, word) => count < all.counts[word]!)).toBe(true);
+    const wall = (await (await request("/planet/words/wall/make.farming?from=2015")).json()) as { releaseYear: number | null }[];
+    expect(wall.length).toBeGreaterThan(0);
+    expect(wall.filter(({ releaseYear }) => releaseYear === null || releaseYear < 2015)).toEqual([]);
+    expect((await request("/planet/words/only?from=2015&map=map-0123456789abcdef.bin")).status).toBe(409);
+    expect((await request("/planet/words/only?from=2015")).status).toBe(409);
+  });
+
+  test("say for each word how many would be left, and with a word that is chosen as many as Charts find", async () => {
+    const countsOf = async (search: string) => (await (await request(`/charts/words?${search}`)).json()) as number[];
+    const at = (slug: string) => ROUND_OF_WORDS.findIndex((word) => word.slug === slug);
+    const [all, farming] = await Promise.all([countsOf(""), countsOf("words=farming")]);
+    expect(all).toHaveLength(ROUND_OF_WORDS.length);
+    expect(farming.every((count, word) => count <= all[word]!)).toBe(true);
+    // Another word of the same kind leaves as many as both together find.
+    expect(await htmlOf("/charts?words=farming+calm&sort=popular")).toContain(`<output>${farming[at("calm")]} games</output>`);
+  });
+});
+
 describe("words together", () => {
   test("show what they have in common, whichever comes first, and stay out of search engines", async () => {
     const [one, other] = await Promise.all([headOf("/feel/farming/calm"), headOf("/feel/calm/farming")]);

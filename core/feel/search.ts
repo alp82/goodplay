@@ -340,7 +340,7 @@ export async function readAllowed(sql: Database, { prints }: Feel, query: FeelQu
 async function findAllowed(sql: Database, prints: Fingerprints, query: FeelQuery): Promise<Allowed> {
   const isTimed = query.from !== null || query.to !== null;
   const [from, to] = [query.from ?? ANY_YEAR.from, query.to ?? ANY_YEAR.to];
-  const { where, mostGames } = await readFilter(sql, { ...query, from: null, to: null, text: "", sort: "popular" }, new Date());
+  const { where, mostGames } = await readFilter(sql, { ...query, from: null, to: null, text: "", sort: "popular", words: null, feel: null }, new Date());
   if (mostGames === 0) return new Map();
   const { version } = prints.list;
   const catalog = isTimed ? sql`(select judged, c.*, min(c.release_year) over (partition by judged) as made from forms join catalog c using (game_id))` : sql`(forms join catalog using (game_id))`;

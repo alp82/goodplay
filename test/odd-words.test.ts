@@ -50,12 +50,14 @@ describe("the site", () => {
   test.each(ODD_WORDS)("shows a page for %s, wherever it stands", async (word) => {
     const [text, key] = [encodeURIComponent(word), word.toLowerCase().replace(/^_+/, "")];
     const paths = [
-      `/games?q=${text}`, `/games?platform=${text}&genre=${text}&theme=${text}&play=${text}&sort=${text}&side=${text}&score=${text}`,
+      `/games?q=${text}`, `/charts?q=${text}`, `/charts?words=${text}&${text}=feel.calm&more=${text}&sort=${text}&genre=${text}`, `/games?platform=${text}&genre=${text}&theme=${text}&play=${text}&sort=${text}&side=${text}&score=${text}`,
       `/feel?${text}=feel.calm&more=${text}&like=${text}&platform=${text}&play=${text}`, `/feel?more=weather.storm&never=feel.${key}`,
       `/games/named?q=${text}`, `/feel/suggest?q=${text}`, `/feel/suggest?q=${encodeURIComponent(`like ${word}, but more ${word} and no ${word}`)}`, `/for-you?show=${text}&kind=${text}`,
     ];
     for (const path of paths) {
-      const response = await request(path);
+      const first = await request(path);
+      // Where nothing of it makes sense, a search is the start page.
+      const response = first.status === 301 ? await request(first.headers.get("location")!) : first;
       expect([path, response.status]).toEqual([path, 200]);
       expect(await response.text()).not.toMatch(/native code|\[object /);
     }

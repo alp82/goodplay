@@ -94,7 +94,7 @@ interface Hung {
 
 /** Where nothing is asked for yet, the wall shows what there is. */
 async function bestKnown(sql: Database, { prints }: Feel, query: FeelQuery): Promise<FeelResult[]> {
-  const { where } = await readFilter(sql, { ...query, text: "", sort: "popular" }, new Date());
+  const { where } = await readFilter(sql, { ...query, text: "", sort: "popular", words: null, feel: null }, new Date());
   const cards = await sql<GameCard[]>`
     select ${cardColumns(sql)} from catalog c where c.game_id = any(${prints.gameIds}::int[]) and ${where} order by c.popularity desc, c.game_id limit ${FULL_WALL}`;
   return cards.map((card) => ({ ...card, fit: 0, reasons: [], lacks: [], unsure: [], outside: [] }));

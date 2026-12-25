@@ -143,7 +143,7 @@ describe("whose scores count", () => {
   test("stays picked in every link and form that leads to other games", async () => {
     const html = await (await request("/charts?side=critics")).text();
     expect(html).toMatch(/<input[^>]* name="side"[^>]* value="critics"/);
-    expect(html.match(/href="\/charts\?sort=[^"]+"/g)?.filter((link) => !link.includes("side=critics"))).toEqual([]);
+    expect(html.match(/href="\/charts[^"]*sort=[^"]+"/g)!.filter((link) => !link.includes("side=critics"))).toEqual([]);
     const games = html.match(/href="\/game\/[^"]+"/g)!;
     expect(games.length).toBeGreaterThan(10);
     expect(games.filter((link) => !link.includes("side=critics"))).toEqual([]);
@@ -185,7 +185,7 @@ describe("the catalog", () => {
     const html = await (await request("/charts?from=1980&sort=newest")).text();
     expect(html).toMatch(/<input[^>]* name="from"[^>]* value="1980"/);
     expect(html).toMatch(/<option value="newest" selected="">/);
-    expect(html).toContain("/charts?from=1980&amp;sort=newest&amp;page=2");
+    expect(html).toContain("/charts?from=1980&amp;page=2&amp;sort=newest");
   });
 
   test("narrows to a platform", async () => {
@@ -215,7 +215,7 @@ describe("the catalog", () => {
     expect(html).toMatch(/<a href="\/charts\?play=four-on-one-screen&amp;genre=adventure&amp;perhaps=1"[^>]*>\d+(?:<!-- -->| )*perhaps<\/a>/);
     expect(await textOf("/charts?play=four-on-one-screen&genre=adventure")).toMatch(/Nothing is all of that\. \d+ perhaps or \d+ without \w+/);
     // They hang below, and nobody stands in front of an empty wall.
-    expect(html).toContain('class="brick');
+    expect(html).toContain("data-game=");
   });
 
   test("says years as one would", async () => {

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { CHARTS } from "../app/charts/address.ts";
+import { CHARTS, movedToCharts } from "../app/charts/address.ts";
 import { feelingOf, titleOf } from "../app/charts/title.server.ts";
 import { plain } from "../app/charts/title.ts";
+import { chartsPath, notePlanet, planetPath } from "../app/charts/ways.ts";
 import { ROUND_OF_WORDS } from "../app/word-planet/words.ts";
 import { bestOfYears, countLeft, passing } from "../core/catalog/charts.ts";
 import { catalogPath, readCatalogQuery } from "../core/catalog/query.ts";
@@ -32,6 +33,41 @@ describe("the address", () => {
     expect(CHARTS.write(read("sort=popular"))).toBe("/charts?sort=popular");
     expect(CHARTS.write({ ...readCatalogQuery(new URLSearchParams("sort=best&genre=puzzle")) })).toBe("/charts?genre=puzzle");
     expect(catalogPath({ ...read("q=zelda"), sort: "relevance" })).toBe("/games?q=zelda");
+  });
+});
+
+describe("an address of the list that All games had", () => {
+  const moved = (address: string) => movedToCharts(readCatalogQuery(new URLSearchParams(address)));
+  test("leads to the same games in the same order in Charts", () => {
+    expect(moved("sort=best")).toBe("/charts");
+    expect(moved("sort=newest&side=critics")).toBe("/charts?side=critics&sort=newest");
+    expect(moved("page=3")).toBe("/charts?page=3&sort=popular");
+    expect(moved("genre=puzzle&page=2")).toBe("/charts?genre=puzzle&page=2&sort=popular");
+    expect(moved("q=zelda&page=2")).toBe("/charts?q=zelda&page=2&sort=relevance");
+    expect(moved("play=two-online&perhaps=1")).toBe("/charts?play=two-online&perhaps=1&sort=popular");
+  });
+  test("stays where the planet shows it", () => {
+    for (const address of ["", "genre=puzzle", "q=zelda", "side=players&from=2020"]) expect(moved(address), address).toBeNull();
+  });
+});
+
+describe("the way between a planet and Charts", () => {
+  test("keeps everything that somebody has chosen, there and back", () => {
+    notePlanet("games");
+    for (const address of ["/games", "/games?q=zelda", "/games?genre=puzzle&platform=switch&from=2020&side=critics", "/games?words=coziness+farming"]) {
+      const there = chartsPath(readCatalogQuery(new URL(address, "https://goodplay.example").searchParams));
+      expect(planetPath(CHARTS.read(new URL(there, "https://goodplay.example").searchParams)), address).toBe(address);
+    }
+  });
+  test("leads back to the planet of words as long as that can show it", () => {
+    notePlanet("words");
+    expect(planetPath(read(""))).toBe("/");
+    expect(planetPath(read("words=coziness+farming&platform=switch"))).toBe("/feel/coziness/farming?platform=switch");
+    expect(planetPath(read("more=weather.storm&side=critics"))).toBe("/feel?more=weather.storm&side=critics");
+    // It has no genres, and no room for four words.
+    expect(planetPath(read("words=coziness&genre=puzzle"))).toBe("/games?genre=puzzle&words=coziness");
+    expect(planetPath(read("words=coziness+farming+calm+cooking"))).toMatch(/^\/games\?words=/);
+    notePlanet("games");
   });
 });
 
@@ -101,6 +137,7 @@ describe("the title", () => {
     expect(says("words=coziness+building")).toBe("The best cozy games to build things in");
     expect(says("words=coziness+farming&from=2020&to=2020&platform=switch")).toBe("The best cozy games of 2020 on Nintendo Switch with farming");
     expect(says("words=roguelikes&sort=newest")).toBe("The newest roguelikes");
+    expect(says("play=two-on-one-screen&perhaps=1")).toBe("The best games perhaps for two on one screen");
     expect(says("score=80&sort=popular")).toBe("The most popular games that have 80 and up");
   });
 
