@@ -7,7 +7,7 @@ import { readCharts } from "../charts/charts.server.ts";
 import { type Part, plain } from "../charts/title.ts";
 import { Behind } from "../components/charts/behind";
 import { Hung } from "../components/charts/hung";
-import { Lit, Podium, PODIUM, Rank } from "../components/charts/podium";
+import { Lit, Podium, PODIUM, Place } from "../components/charts/podium";
 import { useMore } from "../components/charts/use-more.ts";
 import { Years } from "../components/charts/years";
 import { EmptySpot } from "../components/empty-spot";
@@ -69,15 +69,15 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
   const veil = useVeil(feels.words.map(({ address }) => address));
   const veiled = veil ? ({ id }: { id: number }) => <Unveil isShut={veil.isShut(id)} onLift={() => veil.lift(id)} /> : undefined;
   // The newest games, and those from A to Z, are in an order that nobody has won.
-  const isRanked = query.sort === "best" || query.sort === "popular";
+  const isInOrder = query.sort === "best" || query.sort === "popular";
   const isFirst = query.page === 1;
-  const onPodium = isRanked && isFirst ? PODIUM : 0;
+  const onPodium = isInOrder && isFirst ? PODIUM : 0;
   const rest = more.rest ?? loaderData.rest;
   const [first] = found.games;
-  const wallOf = (games: GameCard[], name: string, ranksFrom: number | null) => games.length > 0 && (
+  const wallOf = (games: GameCard[], name: string, placesFrom: number | null) => games.length > 0 && (
     <Wall key={name} games={games} name={name} inOrder isSaid={false} first={isFirst && onPodium === 0 && name === "charts"} sign={(game) => (
       <>
-        {ranksFrom !== null && <Rank at={ranksFrom + games.indexOf(game)} />}
+        {placesFrom !== null && <Place at={placesFrom + games.indexOf(game)} />}
         <Lit id={game.id} />
         {veiled?.(game)}
       </>
@@ -105,8 +105,8 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
           <Years years={years} at={wish.query.from !== null && wish.query.from === wish.query.to ? wish.query.from : null} isAll={wish.query.from === null && wish.query.to === null} isShut={(id) => veil?.isShut(id) ?? false} to={(year) => to({ from: year, to: year })} />
           <section aria-label="Results" aria-busy={isBusy}>
             {onPodium > 0 && first && <Podium games={found.games.slice(0, onPodium)} side={side} veil={veiled} />}
-            {wallOf(found.games.slice(onPodium), "charts", isRanked ? (query.page - 1) * PAGE_SIZE + onPodium + 1 : null)}
-            {more.pages.map((games, at) => wallOf(games, `charts-${at}`, isRanked ? (query.page + at) * PAGE_SIZE + 1 : null))}
+            {wallOf(found.games.slice(onPodium), "charts", isInOrder ? (query.page - 1) * PAGE_SIZE + onPodium + 1 : null)}
+            {more.pages.map((games, at) => wallOf(games, `charts-${at}`, isInOrder ? (query.page + at) * PAGE_SIZE + 1 : null))}
             <div ref={more.end} />
             <noscript><Pages page={query.page} count={found.pageCount} more={found.hasMoreThanTotal} to={(page) => CHARTS.write({ ...query, page })} /></noscript>
             {rest.games.length > 0 && <h2 className="charts-rest">Without a complete score</h2>}

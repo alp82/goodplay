@@ -17,21 +17,21 @@ const LIST = "podium";
 export function Podium({ games, side, veil }: { games: GameCard[]; side: Side; veil: ((game: GameCard) => ReactNode) | undefined }) {
   return (
     <ol className="podium">
-      {games.map((game, at) => <First key={game.id} game={game} rank={at + 1} side={side} veil={veil?.(game)} />)}
+      {games.map((game, at) => <First key={game.id} game={game} place={at + 1} side={side} veil={veil?.(game)} />)}
     </ol>
   );
 }
 
-function First({ game, rank, side, veil }: { game: GameCard; rank: number; side: Side; veil: ReactNode }) {
+function First({ game, place, side, veil }: { game: GameCard; place: number; side: Side; veil: ReactNode }) {
   return (
     <li data-game={game.id}>
       <Link to={withSide(gamePath(game), side)} viewTransition className="tile" data-opened={isLastOpened(LIST, game.id) || undefined} onClick={({ currentTarget }) => markOpened(currentTarget, LIST, game.id)}>
-        <Cover imageId={game.coverImageId} name={game.name} sizes={rank === 1 ? "(max-width: 760px) 56vw, 26vw" : "(max-width: 760px) 46vw, 18vw"} first />
+        <Cover imageId={game.coverImageId} name={game.name} sizes={place === 1 ? "(max-width: 760px) 56vw, 26vw" : "(max-width: 760px) 46vw, 18vw"} first />
         <span className="caption">
-          <b className="podium-place">{rank}</b>
+          <b className="podium-place">{place}</b>
           <span>
             <strong><Name>{game.name}</Name> <small>{game.releaseYear}</small></strong>
-            {rank === 1 && <Sides game={game} side={side} />}
+            {place === 1 && <Sides game={game} side={side} />}
           </span>
           <Score game={game} side={side} look="ring" />
         </span>
@@ -43,7 +43,7 @@ function First({ game, rank, side, veil }: { game: GameCard; rank: number; side:
 }
 
 /** Where a game stands in its chart. */
-export const Rank = ({ at }: { at: number }) => <b className="place">{at}</b>;
+export const Place = ({ at }: { at: number }) => <b className="place">{at}</b>;
 
 /** The light around the cover of a game that whoever looks has played. */
 export function Lit({ id }: { id: number }) {
