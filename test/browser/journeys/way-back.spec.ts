@@ -264,25 +264,26 @@ test.describe("on the planets", () => {
   });
 
   journey("a cover that gives an ending away isn't shown beside another one, until somebody has lifted the veil", ["feel", "game"], async ({ page }) => {
-    const beside = async () => {
-      await allWords(page).focus();
-      // Where the cover in the middle is veiled itself, the first press lifts that.
-      await expect(async () => {
-        if (!page.url().includes("/game/")) await page.keyboard.press("Enter");
-        await page.waitForURL(/\/game\//, { timeout: 3_000 });
-      }).toPass();
+    const beside = async ({ isVeiled }: { isVeiled: boolean }) => {
+      const { width, height } = page.viewportSize()!;
+      await page.mouse.move(width / 2, height / 2 - 40, { steps: 3 });
+      // Only a cover without its veil has a name. Another press before that would let the veil down again.
+      if (isVeiled) await page.mouse.click(width / 2, height / 2 - 40);
+      await expect(page.locator(".word-plate div > strong")).toBeVisible();
+      await page.mouse.click(width / 2, height / 2 - 40);
+      await expect(page).toHaveURL(/\/game\//);
       await still(page);
       return page.evaluate(() => (history.state as { usr: { from: { beside: { image: string }[] } } }).usr.from.beside.map(({ image }) => image));
     };
     await open(page, "/feel/twists");
     await expect(waits(page)).toHaveText("twists");
-    const veiled = await beside();
+    const veiled = await beside({ isVeiled: true });
     await arrow(page).click();
     await expect(page).toHaveURL("/feel/twists");
     await still(page);
     await page.locator(".spoiler-eye").click();
     await still(page);
-    const lifted = await beside();
+    const lifted = await beside({ isVeiled: false });
     expect(lifted.length).toBeGreaterThan(veiled.length);
     expect(lifted).toEqual(expect.arrayContaining(veiled));
   });

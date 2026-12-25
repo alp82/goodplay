@@ -1,7 +1,8 @@
 import { OTHER_MAP } from "../../core/planet/address.ts";
 import { readWordFile, WORD_PLANET } from "../../core/word-planet/address.ts";
 import { bring, Refused } from "../planet/bring.ts";
-import { type Beside, besideOf } from "../back/from.ts";
+import { besideOf } from "../back/around.ts";
+import type { Beside } from "../back/from.ts";
 import type { WallGame } from "../routes/planet-words.ts";
 import { handOn } from "../planet/steer.ts";
 import { Book, type Told } from "./book.ts";

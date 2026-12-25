@@ -1,5 +1,6 @@
 import type { GameCard } from "../../core/catalog/search.ts";
-import { type Beside, besideOf } from "../back/from.ts";
+import { besideOf } from "../back/around.ts";
+import type { Beside } from "../back/from.ts";
 import { addressOf } from "../components/arriving.ts";
 import { Cards } from "./cards.ts";
 import { letGo } from "./ghost.ts";

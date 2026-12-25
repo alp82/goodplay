@@ -1,6 +1,6 @@
 import { letGo } from "../corners/held.ts";
 import type { Pile } from "./lying.ts";
-import type { Flying, Lies } from "./flight.ts";
+import { fly, type Flying, type Lies } from "./flight.ts";
 
 /** How a page was left. */
 export interface Left {
@@ -19,9 +19,6 @@ export interface Left {
 const insideOf = (page: HTMLElement) => page.firstElementChild as HTMLElement;
 const pageOf = (id: number | undefined): HTMLElement | null => (id === undefined ? null : document.querySelector(`.page[data-page="${id}"]`));
 
-/** Milliseconds after which the flight is brought at the latest. */
-const SOON = 1_500;
-
 /**
  * Two pages at once: one of them is the document, and the other one is held in a frame as large as the window, as far
  * down as somebody was. In that frame it can sleep, or move as a whole.
@@ -29,10 +26,9 @@ const SOON = 1_500;
 export class Moving {
   readonly #onLand: (id: number) => void;
   readonly #framed = new WeakMap<HTMLElement, Left>();
-  #flights: typeof import("./flight.ts") | null = null;
   #now: Flying | null = null;
   /** Holds the place of a page in the document while that is in its frame. */
-  #stands: HTMLElement | null = null;
+  readonly #stands: HTMLElement;
   /** Which pages in frames still have to go down to where they were. */
   readonly #scrolls = new Map<HTMLElement, number>();
   /** The browser itself has shown the way back already, as below a finger that swipes. */
@@ -41,13 +37,6 @@ export class Moving {
 
   constructor(onLand: (id: number) => void) {
     this.#onLand = onLand;
-  }
-
-  /** No page waits for it. Until it is there, or when it doesn't come, one page takes the place of the other. */
-  prepares(): void {
-    const bring = () => void import("./flight.ts").then((module) => (this.#flights = module), () => {});
-    if ("requestIdleCallback" in globalThis) requestIdleCallback(bring, { timeout: SOON });
-    else setTimeout(bring, SOON);
     addEventListener("popstate", this.#hears, { capture: true });
     // From the beginning, because a new part of the document would make the browser look at all others again.
     this.#stands = Object.assign(document.createElement("div"), { className: "page-stands" });
@@ -115,7 +104,7 @@ export class Moving {
       place.querySelector("[data-opened]")?.scrollIntoView({ block: "center", behavior: "instant" });
     }
     const { scrollHeight, scrollTop } = insideOf(place);
-    if (this.#stands) this.#stands.style.height = `${scrollHeight}px`;
+    this.#stands.style.height = `${scrollHeight}px`;
     scrollTo({ top: scrollTop, behavior: "instant" });
     addEventListener("scroll", this.#follows);
   }
@@ -125,7 +114,7 @@ export class Moving {
   };
 
   #flies(lies: Lies, to: 0 | 1, at: number | null, land: () => void): void {
-    const flying = this.#wasShown ? null : (this.#flights?.fly(lies, to, at) ?? null);
+    const flying = this.#wasShown ? null : fly(lies, to, at);
     this.#wasShown = false;
     this.#now = flying;
     if (!flying) return land();
@@ -158,12 +147,12 @@ export class Moving {
   /** The document is as long as its own page again. */
   letsGo(): void {
     removeEventListener("scroll", this.#follows);
-    if (this.#stands) this.#stands.style.height = "";
+    this.#stands.style.height = "";
   }
   ends(): void {
     this.#now?.leaves();
     this.letsGo();
-    this.#stands?.remove();
+    this.#stands.remove();
     removeEventListener("popstate", this.#hears, { capture: true });
   }
 }

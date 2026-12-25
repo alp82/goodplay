@@ -6,7 +6,8 @@ import type { GameCard } from "../../core/catalog/search.ts";
 import { staysHere } from "../components/feel/press.ts";
 import { useSide } from "../components/side";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
-import { type Beside, besideOnWall, type From, nameAt } from "./from.ts";
+import { besideOnWall, nameAt } from "./beside.ts";
+import type { Beside, From } from "./from.ts";
 import { keyOf } from "./lying.ts";
 
 type Opened = Pick<GameCard, "id" | "slug">;

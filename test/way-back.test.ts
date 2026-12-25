@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { besideOf, type From, fromOf, isWhole } from "../app/back/from.ts";
-import { firstPile, goTo, type Pile, type Stop, turnTo } from "../app/back/lying.ts";
+import { besideOf } from "../app/back/around.ts";
+import { type From, fromOf, isWhole } from "../app/back/from.ts";
+import { firstPile, type Pile, replaced, type Stop } from "../app/back/lying.ts";
+import { goTo, turnTo } from "../app/back/pile.ts";
 import { breathOf, type Head, lightOf } from "../app/back/veil.ts";
 
 const from = (at: string): From => ({ at, path: "/", name: "calm", list: "words", beside: [] });
@@ -43,6 +45,16 @@ describe("the pages that lie there", () => {
     expect(walk(HOME, GAME).now.comes).toBe(true);
     expect(walk(HOME, { ...GAME, isNew: false }).now.comes).toBe(false);
     expect(goTo(walk(HOME), GAME, false).now.comes).toBe(false);
+  });
+
+  test("until two pages can lie there, the next one takes the place of the one before", () => {
+    const first = firstPile(HOME);
+    const game = replaced(first, GAME);
+    expect(lies(game)).toEqual(["3", null, null]);
+    expect(game.now.from?.at, "Its arrow is right all the same").toBe("1");
+    expect(replaced(game, { ...GAME, key: "3#", from: null }).now, "A jump on the page is no other page").toMatchObject({ id: game.now.id, from: { at: "1" } });
+    expect(replaced(first, ALL).now.id, "All that is no game shares one page").toBe(first.now.id);
+    expect(lies(goTo(game, HOME, true)), "From then on it goes home as always").toEqual(["1", null, "3"]);
   });
 
   test("a game from outside flies to its place on the planet, and back into its page", () => {

@@ -1,5 +1,5 @@
 import { isRealWidth } from "../../core/pictures/address.ts";
-import { pictureOf } from "../charts/flock.ts";
+import { pictureOf } from "../charts/picture-of.ts";
 import { rectOf, takePressed } from "../wall/opening.ts";
 import { readTurn, type Rect } from "./rect.ts";
 
