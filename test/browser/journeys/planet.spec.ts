@@ -82,7 +82,8 @@ journey("a search from another page flies to what it finds, and going back leads
 });
 
 for (const { path, what } of [
-  { path: "/games?q=skerry", what: "with what was found" },
+  // So many that the first look doesn't need all of their covers.
+  { path: "/games?from=2015", what: "with what was found" },
   { path: "/games", what: "at the same place" },
 ]) {
   journey(`after a rebuild a planet that was open goes on with the newest map, ${what}`, ["games"], async ({ page, trouble }) => {
@@ -157,8 +158,8 @@ journey("a game at the very top or bottom of the planet can be looked at like an
 journey("a game without a place is found as well, and opens at once", ["games", "game"], async ({ page }) => {
   await open(page, "/games?q=brick+drop+40");
   await expect(sky(page)).toBeVisible();
-  // It stands before the planet, because it has no place there.
-  await page.locator(".unplaced a").first().click();
+  // Others that were found hang on the planet. This one has no place there, and stands beside it.
+  await page.locator(".named").click();
   await shows(page, "Brick Drop 40");
   await expect(page.locator(".piece")).toHaveCount(0);
 });

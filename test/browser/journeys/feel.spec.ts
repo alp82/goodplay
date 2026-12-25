@@ -148,7 +148,7 @@ journey("where nothing fits, two words are taken away faster than the wall follo
   await without.nth(1).click();
   await shows(page, "What do you feel like playing?");
   await letGo();
-  await expect(page).toHaveURL(/\/feel\?play=many-online$/);
+  await expect(page).toHaveURL(/\/\?play=many-online$/);
 });
 
 journey("where nothing fits, a word is taken away and then the filter, faster than the wall follows", ["feel"], async ({ page }) => {

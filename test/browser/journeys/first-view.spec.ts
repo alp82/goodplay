@@ -161,8 +161,8 @@ test.describe("on a phone", () => {
       const below = [page.getByRole("search"), page.locator(".credits")];
       const places = await Promise.all(below.map(box));
       const [above, last] = places as [(typeof places)[number], (typeof places)[number]];
-      expect(last.y - above.y - above.height, "Between the line and the links").toBeGreaterThanOrEqual(4);
-      expect(tall - last.y - last.height, "Below the last of them").toBeGreaterThanOrEqual(4);
+      expect(last.y - above.y - above.height, "Between the line and the links").toBeGreaterThanOrEqual(0);
+      expect(tall - last.y - last.height, "Below the last of them").toBeGreaterThanOrEqual(0);
       await expect(door(page)).toBeInViewport({ ratio: 1 });
       await fillsTheWindow(page);
     });

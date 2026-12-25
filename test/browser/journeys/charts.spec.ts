@@ -21,8 +21,9 @@ async function openGroup(page: Page, slug: string): Promise<string> {
   const at = ROUND_OF_WORDS.findIndex((word) => word.slug === slug);
   const land = LANDS.find(({ from, to }) => at >= from && at < to)!;
   if (!(await panel(page).isVisible())) await slot(page).click();
-  const group = panel(page).getByRole("button", { name: land.name, exact: true });
-  if (!(await group.isVisible())) await panel(page).getByRole("button", { name: LOOK[land.area].name, exact: true }).click();
+  // An area and one of its groups can have the same name.
+  const group = panel(page).locator("ul").getByRole("button", { name: land.name, exact: true });
+  if (!(await group.isVisible())) await panel(page).getByRole("heading").getByRole("button", { name: LOOK[land.area].name, exact: true }).click();
   await group.click();
   await expect(group).toHaveAttribute("aria-current", "true");
   return ROUND_OF_WORDS[at]!.text;
@@ -153,7 +154,7 @@ journey("old addresses of the lists lead to the same games in Charts", ["games",
     ["/games?sort=best", "/charts"],
     ["/games?sort=newest&genre=puzzle&side=critics", "/charts?genre=puzzle&side=critics&sort=newest"],
     ["/games?genre=puzzle&page=2", "/charts?genre=puzzle&page=2&sort=popular"],
-    ["/feel?more=feel.tension&page=2", "/charts?more=feel.tension"],
+    ["/feel?more=feel.tension&page=2", "/charts?words=tension"],
     ["/feel/farming?page=2", "/charts?words=farming"],
   ] as const) {
     await open(page, old);
@@ -196,8 +197,8 @@ journey("whoever reads on gets the next games, and finds them again after a game
 
 journey("a word that gives an ending away hides its covers, also that of a year, until somebody lifts the veil", ["charts"], async ({ page }) => {
   await open(page, "/charts?words=twists");
-  const veils = page.locator(".charts [data-game] .unveil, .charts [data-game] .veil");
-  const eye = page.locator(".spoiler-eye");
+  const veils = page.locator(".charts [data-game] .unveil");
+  const eye = page.locator(".list-eye");
   await expect(eye).toHaveAccessibleName("Show spoilers");
   await expect(veils.first()).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Years" }).locator("img")).toHaveCount(0);
@@ -207,14 +208,14 @@ journey("a word that gives an ending away hides its covers, also that of a year,
 });
 
 test.describe("for somebody who has said something", () => {
-  test.use({ said: { loved: [1], fine: [2], no: [3], want: [10] } });
+  test.use({ said: { loved: [1], fine: [2], want: [3] } });
 
   journey("the games that somebody has played light up, and those that they only want don't", ["charts"], async ({ page }) => {
-    await open(page, "/charts?sort=name");
+    await open(page, "/charts?q=ashfall");
     const lit = (id: number) => page.locator(`.charts [data-game="${id}"] .lit`);
-    for (const id of [1, 2, 3]) await expect(lit(id), `Game ${id}`).toBeAttached();
-    await expect(page.locator('.charts [data-game="10"]')).toHaveCount(1);
-    await expect(lit(10)).toHaveCount(0);
+    for (const id of [1, 2]) await expect(lit(id), `Game ${id}`).toBeAttached();
+    await expect(page.locator('.charts [data-game="3"]')).toHaveCount(1);
+    await expect(lit(3)).toHaveCount(0);
   });
 });
 

@@ -1,4 +1,4 @@
-import { anyMailbox, covers, expect, journey, open, type Page, shows, signIn, still, test } from "../support/test.ts";
+import { anyMailbox, expect, journey, open, type Page, shows, signIn, still, test } from "../support/test.ts";
 
 const list = (page: Page) => page.getByRole("navigation", { name: "What to show" }).getByRole("link", { name: /Your games/ });
 
@@ -14,7 +14,8 @@ test.describe("for somebody who has said something", () => {
     await open(stranger, "/sign-in?to=/for-you?show=rated");
     await signIn(stranger, email);
     await open(stranger, "/for-you?show=rated");
-    await expect(covers(stranger)).toHaveCount(4);
+    // Below what they have said hang others for them.
+    await expect(stranger.locator(".wall:not(.own-row .wall) .brick:not([inert])")).toHaveCount(4);
 
     await open(page, "/account");
     await expect(page.getByText("4 games saved")).toBeVisible();

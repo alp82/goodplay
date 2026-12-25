@@ -31,13 +31,15 @@ journey("three loved games, there are games for somebody, and each word can be t
   await expect(covers(page).first()).toBeVisible();
   await still(page);
   await page.getByRole("navigation", { name: "What to show" }).getByRole("link", { name: /Your games/ }).click();
-  await expect(covers(page)).toHaveCount(3);
+  // The row of games for somebody below them doesn't count.
+  const said = page.locator(".wall:not(.own-row *) .brick:not([inert])");
+  await expect(said).toHaveCount(3);
 
   await page.keyboard.press("Tab");
-  await covers(page).first().locator(".tile").focus();
+  await said.first().locator(".tile").focus();
   await page.keyboard.press("1");
   await expect(note(page)).toContainText("Taken back");
-  await expect(covers(page)).toHaveCount(2);
+  await expect(said).toHaveCount(2);
   await page.locator(".taste-note").getByRole("button", { name: "Undo" }).click();
   await expect.poll(() => taste(page)).toHaveLength(3);
 });

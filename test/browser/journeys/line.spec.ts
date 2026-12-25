@@ -65,7 +65,7 @@ journey("Tab, Enter and the arrow take the rest and search at once, and Tab goes
     await expect(field(page)).toHaveValue("");
   }
   await page.keyboard.press("Tab");
-  await expect(kind(page, "Kind")).toBeFocused();
+  await expect(kind(page, "Feel")).toBeFocused();
 });
 
 journey("words and choices are one wish, and the address says it", ["games"], async ({ page, stranger }) => {
