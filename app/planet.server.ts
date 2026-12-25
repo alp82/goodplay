@@ -1,7 +1,9 @@
 import { planetFolder } from "../core/config.ts";
+import { planetFile } from "../core/planet/address.ts";
 import { Sheets } from "../core/planet/sheets.ts";
 import { sql } from "./database.server.ts";
 import { pictures } from "./pictures.server.ts";
+import type { PlanetGround } from "./planet/stage";
 
 // The development server loads this module again after every change, and two would write the same files.
 const kept = globalThis as { goodplayPlanet?: Sheets };
@@ -19,14 +21,16 @@ function open(): Sheets {
   return sheets;
 }
 
-/** What the browser needs to show certain games on the planet: a bit for each one on the map, and the first of them in their order. Without a planet nothing. */
-export function onPlanet(ids: number[]): { found: string; first: number[] } | null {
+/** What the browser needs to show certain games on the planet: the map, a bit for each of them on it, and the first of them in their order. With null nobody looks for any. Without a planet nothing. */
+export function onPlanet(ids: number[] | null): PlanetGround | null {
   if (!planet.shown) return null;
-  const { index } = planet.shown;
+  const { index, file, map } = planet.shown;
+  const ground = { file: planetFile(file), start: map.start };
+  if (ids === null) return { ...ground, found: null, first: [] };
   const numbers = ids.flatMap((id) => index.get(id) ?? []);
   const bits = Buffer.alloc(Math.ceil(index.size / 8));
   for (const number of numbers) bits[number >> 3]! |= 1 << (number & 7);
-  return { found: bits.toString("base64"), first: numbers.slice(0, IN_ORDER) };
+  return { ...ground, found: bits.toString("base64"), first: numbers.slice(0, IN_ORDER) };
 }
 
 export const planet = (kept.goodplayPlanet ??= open());

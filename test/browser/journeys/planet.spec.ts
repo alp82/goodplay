@@ -9,7 +9,7 @@ test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incur
 
 /** The game in the middle of the planet, or below the pointer. */
 const looksAt = (page: Page) => page.locator(".planet-plate > strong");
-const sky = (page: Page) => page.locator(".planet canvas");
+const sky = (page: Page) => page.getByRole("application", { name: "Planet of all games" });
 const spot = (page: Page) => page.evaluate(() => (JSON.parse(sessionStorage.getItem("planet") ?? "null") as { view: { lat: number; lon: number; high: number } } | null)?.view);
 const search = (page: Page) => page.getByRole("searchbox", { name: "Search for a game" });
 
@@ -154,6 +154,70 @@ journey("a search from another page flies to what it finds, and going back leads
   await expect(looksAt(page)).toHaveText(name);
   expect(await spot(page)).toEqual(before);
 });
+
+for (const { path, what } of [
+  { path: "/games?q=skerry", what: "with what was found" },
+  { path: "/games", what: "at the same place" },
+]) {
+  journey(`after a rebuild a planet that was open goes on with the newest map, ${what}`, ["games"], async ({ page, trouble }) => {
+    trouble.expect(/404|409/);
+    const NEW = "/planet/map-new.bin";
+    const file = /\/planet\/map-[a-z0-9]+\.bin/.exec(await (await page.request.get("/games")).text())![0];
+    const nameOf = (address: string) => address.split("/").at(-1)!;
+    let now: "before" | "rebuilt" | "taken" = "before";
+    const asked: string[] = [];
+    let letGo = () => {};
+    const isLetGo = new Promise<void>((resolve) => (letGo = resolve));
+    // Another name does for another map. After the rebuild nothing is left of the one before.
+    await page.route(/\/games\/found/, async (route) => {
+      asked.push(new URL(route.request().url()).search);
+      const answer = await route.fetch();
+      await isLetGo;
+      await route.fulfill({ response: answer, json: { ...((await answer.json()) as object), file: NEW } });
+    });
+    await page.route(NEW, async (route) => {
+      now = "taken";
+      await route.fulfill({ response: await route.fetch({ url: new URL(file, page.url()).href }) });
+    });
+    await page.route(/\/planet\/(far|mid)/, (route) => (now === "rebuilt" ? route.fulfill({ status: 404 }) : route.continue()));
+    await page.route(/\/planet\/covers$/, (route) => {
+      const body = route.request().postData()!;
+      if (body.includes(nameOf(NEW))) return route.continue({ postData: body.replace(nameOf(NEW), nameOf(file)) });
+      return now === "before" ? route.continue() : route.fulfill({ status: 409 });
+    });
+    await open(page, path);
+    now = "rebuilt";
+    const before = await sky(page).elementHandle();
+    const at = async () => {
+      await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide")));
+      return spot(page);
+    };
+    await sky(page).focus();
+    await expect(async () => {
+      await page.keyboard.press("+");
+      await expect.poll(() => asked, { timeout: 1_000 }).toEqual([new URL(path, page.url()).search]);
+    }).toPass();
+    // It flies nowhere any more. The page as a whole isn't still, because an answer is held back.
+    let last = await at();
+    await expect.poll(async () => {
+      await page.evaluate(async () => {
+        for (let frame = 0; frame < 6; frame += 1) await new Promise(requestAnimationFrame);
+      });
+      const [one, other] = [last, (last = await at())];
+      return one !== undefined && one.high === other!.high && one.lat === other!.lat;
+    }).toBe(true);
+    letGo();
+    await expect.poll(() => page.evaluate((old) => old!.isConnected, before), { message: "The one before has gone" }).toBe(false);
+    await expect(sky(page)).toHaveCount(1);
+    await expect(sky(page)).toBeFocused();
+    const there = await at();
+    expect(there!.high).toBeCloseTo(last!.high, 3);
+    expect(there!.lat).toBeCloseTo(last!.lat, 2);
+    await expect.poll(() => isPainted(page)).toBe(true);
+    expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(path);
+    await isBack(page);
+  });
+}
 
 journey("a game at the very top or bottom of the planet can be looked at like any other", ["games"], async ({ page, request }) => {
   const map = readMapFile(new Uint8Array(await (await request.get(/\/planet\/map-[^"]+/.exec(await (await request.get("/games")).text())![0])).body()).buffer);

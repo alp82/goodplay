@@ -1,9 +1,9 @@
 import { useCallback, useRef, useState } from "react";
 import { type CatalogQuery, changed, writeCatalogQuery } from "../../core/catalog/query.ts";
 import { askCatalog } from "../components/line/ask.ts";
-import type { PlanetData } from "./stage";
+import type { PlanetGround } from "./stage";
 
-type Tried = Pick<PlanetData, "found" | "first">;
+type Tried = PlanetGround;
 
 /** So long somebody has to stay on a choice until the planet shows it, and away from all of them until it goes back. Whoever only passes over a panel moves nothing. */
 const [STAYS, LEAVES] = [220, 160];

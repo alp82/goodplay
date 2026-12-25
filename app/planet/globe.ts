@@ -65,6 +65,9 @@ export class Globe extends Camera {
   /** The sheets of the first tier that have something of what was found. */
   #foundOn: { found: readonly number[] | null; sheets: Set<Sheet> } = { found: null, sheets: new Set() };
   isAppearing = false;
+  /** Some sheet that is in sight wasn't made yet when this map was. */
+  lacks = false;
+  hasDrawn = false;
   imageOf: (index: number) => string | null = () => null;
 
   constructor(canvas: HTMLCanvasElement, ground: Ground) {
@@ -154,6 +157,11 @@ export class Globe extends Camera {
     return x > -around && y > -around && x < this.width + around && y < this.height + around;
   }
 
+  /** Whether pictures of what is in sight are still on their way. */
+  get isBusy(): boolean {
+    return this.isAppearing || this.album.isBusy || this.faces.some(({ isBusy }) => isBusy);
+  }
+
   leave(): void {
     this.album.close();
     for (const faces of this.faces) faces.close();
@@ -168,7 +176,7 @@ export class Globe extends Camera {
     const [width, height] = [Math.round(this.width * ratio), Math.round(this.height * ratio)];
     if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
     this.#now = now;
-    this.isAppearing = false;
+    this.isAppearing = this.lacks = false;
     this.album.unpack(now);
     for (const faces of this.faces) faces.unpack(now);
     this.radius = this.crowd.radius;
@@ -190,6 +198,7 @@ export class Globe extends Camera {
     if (this.landed < 1) this.#paint({ tier: 0, from: 0, count: this.land.games.ids.length, pictured: 0, lift: 0 });
     if (this.heading && this.crowd.isHome) this.#askAhead(this.heading, ratio);
     this.album.tidy(this.#limits.pictures);
+    this.hasDrawn = true;
   }
 
   /** The sharp pictures of the place that somebody will see next. */
@@ -259,6 +268,7 @@ export class Globe extends Camera {
       if (left === 0) return;
       const picture = sheet.file ? this.album.get(planetFile(sheet.file), level === 0 || !this.heading) : null;
       if (sheet.file) left -= 1;
+      else this.lacks = true;
       if (!picture) {
         // Until its picture is there, a cover is a plain color.
         if (level === 0) this.#paint({ tier: 0, from: sheet.from, count: sheet.count, pictured: 0, lift: 0 });
@@ -282,6 +292,7 @@ export class Globe extends Camera {
     for (const sheet of sheets) {
       if (sheet.count === 0 || (crowd.isStill && !this.#foundOn.sheets.has(sheet))) continue;
       const picture = sheet.file ? this.album.get(planetFile(sheet.file), this.#needsSmall) : null;
+      if (!sheet.file) this.lacks = true;
       if (picture) this.#gl.bindTexture(this.#gl.TEXTURE_2D, picture.texture);
       this.#paint({ tier: 0, from: sheet.from, count: sheet.count, pictured: picture ? 1 : 0, lift: LIFT, ...(picture && { sheet }) });
     }

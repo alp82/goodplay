@@ -72,7 +72,8 @@ export class Pilot {
     this.#told = told;
     this.#onward = new Onward(told);
     globe.album.onCome = () => this.wake();
-    for (const faces of globe.faces) faces.onCome = () => this.wake();
+    globe.album.onOther = told.onOther;
+    for (const faces of globe.faces) [faces.onCome, faces.onOther] = [() => this.wake(), told.onOther];
     this.#listen(globe.canvas);
     this.#frame = requestAnimationFrame(this.#step);
   }
@@ -127,6 +128,25 @@ export class Pilot {
   startOver(view: View): void {
     this.fly(view);
     this.#byItself.turns();
+  }
+
+  /** Nobody steers, and it flies nowhere. */
+  get isAtRest(): boolean {
+    const { lat, lon } = this.#speed;
+    return this.#fingers.size === 0 && this.#held.size === 0 && !this.#flight && this.#aim === null && Math.abs(lat) + Math.abs(lon) < 1e-5 && this.globe.landed === 1;
+  }
+
+  /** Has the same window and the same room in it. */
+  sizeLike(other: Pilot): void {
+    this.resize(other.globe.width, other.globe.height, other.#room);
+  }
+
+  /** Stands where that one does, below the same pointer, and turns on if it does. */
+  takeOver(from: Pilot): void {
+    this.resume(from.globe.view);
+    this.globe.dim = from.globe.dim;
+    this.#pointer = from.#pointer;
+    if (from.#byItself.isTurning) this.#byItself.turns();
   }
 
   /** Is there at once, where somebody left it. */

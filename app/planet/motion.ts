@@ -72,6 +72,8 @@ export interface Told {
   isCovered: () => boolean;
   /** Two fingers move apart by so many pixels. True when that has moved the page and not the planet. */
   onSpread: (by: number) => boolean;
+  /** The server has another map by now, so this planet gets no more pictures. */
+  onOther: () => void;
 }
 
 /** The part of the stage that nothing else covers, in pixels from its edges. */

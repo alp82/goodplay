@@ -1,4 +1,5 @@
-import { bring } from "./bring.ts";
+import { PLANET } from "../../core/planet/address.ts";
+import { bring, Refused } from "./bring.ts";
 
 /** A picture that is on its way to the graphics card, or there. */
 interface Picture {
@@ -30,6 +31,8 @@ export class Album {
   #isClosed = false;
   /** Called when one has arrived, because somebody has to draw it. */
   onCome: () => void = () => {};
+  /** Called when the server has no such sheet any more. It has made others by now. */
+  onOther: () => void = () => {};
 
   constructor(gl: WebGL2RenderingContext) {
     this.#gl = gl;
@@ -51,7 +54,10 @@ export class Album {
     this.#loading += 1;
     const picture: Picture = { texture: null, usedAt: this.#frame, since: 0, failed: 0, again: 0 };
     this.#pictures.set(address, picture);
-    const image = await bring(address).then(async (response) => createImageBitmap(await response.blob())).catch(() => null);
+    const image = await bring(address).then(async (response) => createImageBitmap(await response.blob())).catch((error: unknown) => {
+      if (!this.#isClosed && error instanceof Refused && error.status === 404 && address.startsWith(`${PLANET}/`)) this.onOther();
+      return null;
+    });
     this.#loading -= 1;
     if (this.#isClosed) return image?.close();
     if (image) this.#came.push([picture, image]);
@@ -65,6 +71,10 @@ export class Album {
     this.onCome();
   }
 
+  /** Whether something is on its way. */
+  get isBusy(): boolean {
+    return this.#loading > 0 || this.isWaiting;
+  }
   /** Whether something waits for the next frame. */
   get isWaiting(): boolean {
     return this.#came.length > 0;

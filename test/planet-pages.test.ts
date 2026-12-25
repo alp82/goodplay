@@ -49,6 +49,14 @@ test("All games comes as a list from the server, with the planet in front of it"
   expect(head.regions.length).toBeGreaterThan(0);
 });
 
+test("a tab that stayed open hears of the newest map, also when nobody looks for anything", async () => {
+  const file = mapOf(await html("/games"));
+  const all = await json<Record<string, unknown>>("/games/found");
+  expect(all).toEqual({ file, start: { lat: expect.any(Number) as number, lon: expect.any(Number) as number }, found: null, first: [] });
+  expect(await json("/games/found?sort=name")).toEqual(all);
+  expect(await json("/games/found?q=skerry")).toMatchObject({ file, start: all.start, found: expect.any(String) as string });
+});
+
 test("a game without a place is found by its name and by a filter, and its page opens", async () => {
   const [{ name }] = await sql<[{ name: string }]>`select name from games where id = ${without}`;
   const [{ genre }] = await sql<[{ genre: string }]>`select terms.slug as genre from terms join games on terms.id = genre_ids[1] and kind = 'genre' where games.id = ${without}`;

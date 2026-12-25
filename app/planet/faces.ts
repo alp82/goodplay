@@ -1,6 +1,6 @@
-import { COVERS_AT_ONCE, readCovers } from "../../core/planet/address.ts";
+import { COVERS_AT_ONCE, OTHER_MAP, readCovers } from "../../core/planet/address.ts";
 import { TIERS } from "../../core/planet/grid.ts";
-import { bring } from "./bring.ts";
+import { bring, Refused } from "./bring.ts";
 
 /** So many requests go out together, and so many covers reach the graphics card for each frame. */
 const [TOGETHER, EACH_FRAME] = [3, 24];
@@ -43,6 +43,8 @@ export class Faces {
   #smoothedAt = 0;
   #ready: Uint32Array | null = null;
   onCome: () => void = () => {};
+  /** Called when the server numbers the games in another way by now. */
+  onOther: () => void = () => {};
 
   constructor(gl: WebGL2RenderingContext, map: string, tier: 1 | 2, [columns, rows]: readonly [number, number]) {
     [this.#gl, this.#map, this.#tier, this.#columns, this.#rows] = [gl, map, tier, columns, rows];
@@ -60,6 +62,10 @@ export class Faces {
   /** Whether something that is wanted won't come soon. */
   get lacks(): boolean {
     return this.#failed > 0 || this.#lacking.size > 0;
+  }
+  /** Whether something is on its way. */
+  get isBusy(): boolean {
+    return this.#loading > 0 || this.isWaiting;
   }
   /** Whether something waits for the next frame. */
   get isWaiting(): boolean {
@@ -108,7 +114,10 @@ export class Faces {
 
   async #bring(indexes: number[]): Promise<void> {
     const body = JSON.stringify({ map: this.#map, tier: this.#tier, who: indexes });
-    const covers = await bring("/planet/covers", { method: "POST", body, headers: { "Content-Type": "application/json" } }).then(async (response) => readCovers(await response.arrayBuffer())).catch(() => null);
+    const covers = await bring("/planet/covers", { method: "POST", body, headers: { "Content-Type": "application/json" } }).then(async (response) => readCovers(await response.arrayBuffer())).catch((error: unknown) => {
+      if (!this.#isClosed && error instanceof Refused && error.status === OTHER_MAP) this.onOther();
+      return null;
+    });
     const images = await Promise.all((covers ?? []).map((bytes) => (bytes.length > 0 ? createImageBitmap(new Blob([bytes], { type: "image/webp" })).catch(() => null) : null)));
     this.#loading -= 1;
     if (this.#isClosed) return images.forEach((image) => image?.close());

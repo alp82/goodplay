@@ -123,6 +123,9 @@ export function changed(query: CatalogQuery, change: Partial<CatalogQuery>): Cat
   return { ...next, sort: isUsual || (next.sort === "relevance" && next.text === "") ? defaultSort(next.text) : next.sort, perhaps: next.play === query.play && next.perhaps };
 }
 
+/** Whether somebody looks for certain games. Another order alone finds all of them. */
+export const looksFor = ({ text, genre, theme, platform, from, to, score, play }: CatalogQuery): boolean => text !== "" || [genre, theme, platform, from, to, score, play].some((filter) => filter !== null);
+
 export function catalogPath(query: CatalogQuery): string {
   const params = writeCatalogQuery(query).toString();
   return params ? `/games?${params}` : "/games";

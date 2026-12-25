@@ -456,6 +456,24 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `FILLS` | 0.95 | How much of the room between the header and the line the whole planet fills | eye |
 | `NARROW` | 700 | Pixels. Below it the planet is flown over as on a phone | eye |
 
+### `app/planet/stage.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MUCH` | 0.37 | From this part of a phone's window on, what lies at its lower edge leaves too little for a name on the planet, and the planet moves up for it | eye |
+
+### `app/planet/newest.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `ASKS_AGAIN` | 60_000 | Milliseconds until an open tab asks again for a newer map, for the same reason as on the planet of words | nobody |
+
+### `app/planet/start.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LOOKS_AGAIN`, `LONG_ENOUGH` | 80, 6_000 | Milliseconds between two looks whether a planet with a newer map can take over, and after so many it does so without all of its pictures | nobody |
+
 ### `app/planet/by-itself.ts`
 
 | Name | Value | Why | Held by |

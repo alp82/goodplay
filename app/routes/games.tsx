@@ -1,7 +1,6 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
 import { Link, type ShouldRevalidateFunctionArgs, useNavigation, useNavigationType } from "react-router";
-import { planetFile } from "../../core/planet/address.ts";
-import { canBeUnknown, type CatalogQuery, catalogPath, readCatalogQuery, withSide } from "../../core/catalog/query.ts";
+import { canBeUnknown, type CatalogQuery, catalogPath, looksFor, readCatalogQuery, withSide } from "../../core/catalog/query.ts";
 import { cardsOf } from "../../core/catalog/search.ts";
 import type { FoundPage, Let } from "../../core/find/index.ts";
 import { games as countOf } from "../account/words.ts";
@@ -34,13 +33,9 @@ export async function loader({ request, url }: Route.LoaderArgs) {
     canBeUnknown(query.play) ? findWished({ ...query, perhaps: !query.perhaps, page: 1 }, request, false) : null,
     comesFrom(url.searchParams.get("at")),
   ]);
-  const { shown } = planet;
-  const ground = shown && { file: planetFile(shown.file), start: shown.map.start, from, ...((isWanted && onPlanet(placed)) || { found: null, first: [] }) };
-  return { query, result, options, others: others !== null && others.without === null ? { total: others.total, hasMoreThanTotal: others.hasMoreThanTotal } : null, planet: ground };
+  const ground = onPlanet(isWanted ? placed : null);
+  return { query, result, options, others: others !== null && others.without === null ? { total: others.total, hasMoreThanTotal: others.hasMoreThanTotal } : null, planet: ground && { ...ground, from } };
 }
-
-/** Whether somebody looks for certain games. Another order alone finds all of them. */
-const looksFor = ({ text, genre, theme, platform, from, to, score, play }: CatalogQuery): boolean => text !== "" || [genre, theme, platform, from, to, score, play].some((filter) => filter !== null);
 
 /** The game whose page somebody comes from, when it has a place. */
 async function comesFrom(id: string | null): Promise<PlanetData["from"]> {

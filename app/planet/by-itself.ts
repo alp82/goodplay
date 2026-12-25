@@ -21,6 +21,9 @@ export class ByItself {
     this.#globe = globe;
   }
 
+  get isTurning(): boolean {
+    return performance.now() < this.#turnsUntil;
+  }
   turns(): void {
     this.#turnsUntil = performance.now() + TURNS_FOR;
   }
