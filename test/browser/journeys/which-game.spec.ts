@@ -1,4 +1,4 @@
-import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
+import { expect, holdBack, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 /** One deck and not any, so that every run plays the same riddle. */
 const ROUND = "/which-game?round=abc123-1";
@@ -73,9 +73,17 @@ journey("the keyboard plays from one round to the next", ["which-game"], async (
   await expect(turned(page)).toHaveCount(1);
 });
 
-journey("the page for finding by feel leads to a riddle", ["feel", "which-game"], async ({ page }) => {
-  await open(page, "/");
-  await page.getByRole("link", { name: "Guess the game" }).click();
+journey("the page for finding by feel leads to a riddle, and the way there stays in its place when the words come", ["feel", "which-game"], async ({ page }) => {
+  const letGo = await holdBack(page, /\/assets\/words-/);
+  await page.goto("/");
+  const way = page.getByRole("link", { name: "Guess the game" });
+  await page.evaluate(() => document.fonts.ready);
+  const before = await way.boundingBox();
+  await letGo();
+  await expect(page.getByRole("navigation", { name: "Words", exact: true })).toContainText("Mood");
+  await still(page);
+  expect(await way.boundingBox()).toEqual(before);
+  await way.click();
   await shows(page, QUESTION);
   await expect(games(page)).toHaveCount(5);
 });
