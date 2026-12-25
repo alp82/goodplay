@@ -1,7 +1,7 @@
 /*
- * The start page and everything by feel: the planet of words, the sentence on the glass line, and all
- * words as a list below. What it shares with "All games" is in planet.css and
- * line.css.
+ * The start page and everything by feel: the planet of words, the sentence on
+ * the glass line, and what comes up over its empty field. What it shares with
+ * "All games" is in planet.css and line.css. feel-list.css has the same as a list.
  */
 
 /* Whoever uses the keyboard sees the word or the cover that they are on, which is lit. Until the first arrow planet.css draws a frame. */
@@ -18,14 +18,6 @@
   cursor: inherit;
   touch-action: inherit;
   transition: opacity 240ms ease;
-}
-.word-planet[data-rests] canvas {
-  opacity: 0;
-}
-/* Then all of it goes: in a high window Chromium leaves pieces of the list standing above the line otherwise. */
-.word-planet[data-rests] {
-  visibility: hidden;
-  transition: visibility 0s 240ms;
 }
 .word-planet canvas:active {
   cursor: inherit;
@@ -191,206 +183,101 @@
   display: none;
 }
 
-/* Above the games */
+/* What a field that is still empty offers */
 
-.feel-tools {
+.begin {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 14px);
+  left: 0;
+  width: min(100%, 62em);
+  padding: 1.4em 1.7em 1.5em;
+  border-radius: 1.4em;
+  background: linear-gradient(#2d2242, #1a1227);
+  box-shadow:
+    inset 0 1px 0 rgb(222 204 255 / 0.3),
+    inset 0 0 0 1px rgb(196 170 244 / 0.17),
+    0 30px 80px -12px rgb(6 3 12 / 0.9);
+  font-size: var(--small);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(10px) scale(0.985);
+  transform-origin: 12% 100%;
+  transition:
+    opacity 150ms ease,
+    transform 200ms var(--ease-out),
+    visibility 0s 200ms;
+}
+.feel-line:has(.field input:focus:placeholder-shown) .begin,
+.begin:focus-within {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 150ms ease,
+    transform 200ms var(--ease-out);
+}
+.begin h2 {
+  margin: 0 0 0.5em;
+  font-size: 1.35em;
+}
+.begin ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.15em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.begin li button {
   display: flex;
   align-items: center;
-  gap: 8px 20px;
-}
-.feel-tools :is(.pill, .side-switch) {
-  flex: none;
-  height: 38px;
-  min-height: 38px;
-  font-size: 0.9375rem;
-}
-.feel-tools .side-switch {
-  width: 268px;
-}
-.feel-tools .side-switch a {
-  gap: 6px;
-}
-.feel-tools .halves {
-  width: 16px;
-  height: 16px;
-}
-
-/* Over a cover that would give a story away the list has the planet's night with closed lashes, without its birds. */
-
-.unveil {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  aspect-ratio: 3 / 4;
+  gap: 0.3em;
+  min-height: 1.9em;
   padding: 0;
   border: 0;
-  border-radius: var(--round, 10px);
-  background: radial-gradient(90% 70% at 72% 18%, #17455a, transparent), radial-gradient(80% 70% at 18% 88%, #35205f, transparent), #0b0d22;
-  cursor: pointer;
-  transition: opacity 320ms ease;
-}
-.unveil[data-open] {
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 320ms ease, visibility 0s 320ms;
-}
-.unveil svg {
-  width: 34%;
-  fill: none;
-  stroke: #c9a563;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  transition: stroke 160ms ease;
-}
-.unveil:is(:hover, :focus-visible) svg {
-  stroke: #ffe2a8;
-}
-/* Its name says as much as its cover. */
-.brick:has(> .unveil:not([data-open])) > :not(.unveil) {
-  visibility: hidden;
-}
-.list-eye {
-  display: grid;
-  flex: none;
-  place-items: center;
-  align-self: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 1px solid #dcccff6b;
-  border-radius: 50%;
-  background: #130e1c;
-  cursor: pointer;
-  transition: opacity 240ms ease, border-color 160ms ease;
-}
-.list-eye svg {
-  width: 30px;
-  fill: none;
-  stroke: #dcccff;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-.list-eye:is(:hover, :focus-visible) {
-  border-color: #dcccff;
-}
-/* The planet has its own beside the die. Whoever comes with the keyboard finds this one too. */
-html[data-planet] .on-planet .list-eye:not([data-up], :focus-visible) {
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Words to read: a group with its words, all groups at the end of the page, and all words where there is no planet */
-
-.feel .title-line .pill {
-  margin-left: auto;
-}
-.feel .title-line h1 {
-  font-size: clamp(1.5rem, 2.9vw, 3.25rem);
-}
-.group h1,
-.words summary,
-.all-groups h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
+  background: none;
   color: var(--area);
+  font-size: 1.35em;
+  font-stretch: 112%;
+  font-weight: 780;
+  letter-spacing: -0.025em;
+  cursor: pointer;
 }
-.group .sign,
-.words .sign {
-  flex: none;
-  width: 1.1em;
-  height: 1.1em;
+.begin li button .icon {
+  width: 0.7em;
+  height: 0.7em;
+  stroke-width: 3.2;
 }
-.group-words ul,
-.words ul {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35em 1.4em;
-  max-width: 1200px;
-  padding: 0;
-  list-style: none;
+.begin li button:is(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--area) 55%, white);
 }
-.group-words {
-  padding: 12px 0 96px;
-  font-size: clamp(1.25rem, 1.6vw, 1.75rem);
-}
-:is(.group-words, .words, .all-groups) a {
-  display: inline-block;
-  padding-block: 0.25em;
-  color: #d3c9df;
-  font-weight: 560;
+.begin-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 44px;
+  margin-top: 0.6em;
+  color: #fff;
+  font-weight: 640;
   text-decoration: none;
 }
-:is(.group-words, .words) a[data-first] {
-  color: #fff;
-  font-size: 1.25em;
-  font-weight: 760;
-}
-/* As high as its folds, so that nothing moves when they come. */
-.words {
-  min-height: calc(7 * 77px + 40px);
-  padding: 8px 0 32px;
-}
-.words details {
-  border-top: 1px solid var(--edge);
-}
-.words summary {
-  min-height: 76px;
-  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
-  font-stretch: 112%;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  list-style: none;
-  cursor: pointer;
-}
-.words summary::-webkit-details-marker {
-  display: none;
-}
-.words section {
-  margin: 0;
-  padding-bottom: 28px;
-}
-.words h3 {
-  margin: 0 0 4px;
-  font-size: 1.125rem;
-}
-.all-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 32px 48px;
-  margin-top: 96px;
-  padding: 40px 0 72px;
-  border-top: 1px solid var(--edge);
-}
-.all-groups section {
-  margin: 0;
-}
-.all-groups h2 {
-  margin: 0 0 6px;
-  font-size: 1.0625rem;
-  font-weight: 760;
-}
-.all-groups ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.1em;
-  padding: 0;
-  font-size: 0.9375rem;
-  list-style: none;
-}
-.all-groups a {
-  color: #a79bb8;
-}
-@media (hover: hover) and (pointer: fine) {
-  :is(.group-words, .words, .all-groups) a:hover {
-    color: var(--area);
-  }
+.begin-more .icon {
+  width: 1.3em;
+  height: 1.3em;
 }
 
 @media (max-width: 760px) {
+  .begin {
+    padding: 1em 1.1em;
+  }
+  .begin li button {
+    min-height: 40px;
+    font-size: 1.15em;
+  }
+  .feel-line .way {
+    order: 0;
+  }
   .feel-line form > .line-sign {
     display: none;
   }
@@ -415,59 +302,15 @@ html[data-planet] .on-planet .list-eye:not([data-up], :focus-visible) {
     min-width: 2.4em;
   }
   .line-offered .line-grip {
-    flex-wrap: wrap;
-    gap: 0 0.42em;
+    gap: 0.3em;
     --offer-size: 1.75rem;
-    --offer-room: calc(100vw - 150px);
+    --offer-room: calc(100vw - 268px);
   }
   .line-offered .line-own {
     padding: 0;
     line-height: 1.16;
     text-align: left;
     white-space: normal;
-  }
-  [data-planet] .feel.on-planet .title-line h1 {
-    font-size: min(1.5rem, 5.2vw);
-  }
-  .feel .title-line:has(.list-eye) {
-    flex-wrap: nowrap;
-    align-items: center;
-    padding-right: 52px;
-  }
-  [data-planet] .feel.on-planet .title-line:has(.list-eye) h1 {
-    min-width: 0;
-    padding-right: 0;
-  }
-  .list-eye {
-    margin: -12px 0 -12px -14px;
-  }
-  .feel .title-line .pill {
-    min-height: 40px;
-    margin-left: 0;
-  }
-  .feel-tools {
-    flex-wrap: nowrap;
-    margin-inline: calc(-1 * var(--gutter));
-    padding-inline: var(--gutter) !important;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .all-groups a {
-    padding-block: 0.6em;
-  }
-  /* What lies some windows below the games is laid out only when somebody comes near, because a slow phone stands still for it twice. The sizes are about those that it will have. Whoever comes back needs the right ones at once. */
-  [data-planet]:not([data-been]) .feel.on-planet .results {
-    & ~ section,
-    & ~ .all-groups {
-      content-visibility: auto;
-      contain-intrinsic-block-size: auto 1790px;
-    }
-    & ~ section ~ section {
-      contain-intrinsic-block-size: auto 1080px;
-    }
-    & ~ .all-groups {
-      contain-intrinsic-block-size: auto 1140px;
-    }
   }
   /* Rows of words stand as far apart as a thumb needs. */
   .feel-line .sentence:has(> .line-word) {
@@ -482,34 +325,18 @@ html[data-planet] .on-planet .list-eye:not([data-up], :focus-visible) {
     position: absolute;
     inset: -4px 0;
   }
-  .feel .planet-grip::after {
-    content: "";
-    position: absolute;
-    inset: -4px 0;
-  }
-}
-@media (max-width: 359px) {
-  .feel .without .pill {
-    padding-block: 6px;
-    white-space: normal;
-    text-align: left;
-  }
 }
 @media (scripting: none) {
-  .feel-line .field,
-  .unveil,
-  .list-eye {
+  .feel-line .field {
     display: none;
-  }
-  .brick:has(> .unveil) > :not(.unveil) {
-    visibility: visible !important;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .line-offered .line-grip > .icon,
-  .unveil,
-  .unveil[data-open] {
+  .begin {
+    transform: none;
+  }
+  .line-offered .line-grip > .icon {
     transition: none;
   }
 }

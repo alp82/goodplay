@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { Link } from "react-router";
 import type { FilterOptions } from "../../../core/catalog/overview.ts";
 import { type CatalogQuery, PLAYS, readCatalogQuery, type Side } from "../../../core/catalog/query.ts";
@@ -22,10 +22,14 @@ interface Props {
   side: Side;
   options: FilterOptions;
   offered: Offered[];
+  /** What stands at its right end. */
+  way: ReactNode;
+  /** What comes up over the empty field. */
+  begin: ReactNode;
 }
 
-/** The one line on the planet of words: what somebody looks for, as a sentence. It lies on the lower edge of the planet, and stays above the list when that comes up. */
-export function FeelLine({ ref, changes, like, says, side, options, offered }: Props) {
+/** The one line on the planet of words: what somebody looks for, as a sentence. It lies on the lower edge of the window. */
+export function FeelLine({ ref, changes, like, says, side, options, offered, way, begin }: Props) {
   const { mix, latest, go } = changes;
   useLineHigh(ref);
   const pick = (among: Among) => go({ ...latest.current, among });
@@ -49,6 +53,8 @@ export function FeelLine({ ref, changes, like, says, side, options, offered }: P
             <Icon name="close" />
           </Link>
         )}
+        {way}
+        {begin}
       </form>
       <noscript>
         <AmongFilters mix={mix} side={side} platforms={options.platforms} onChange={pick} />

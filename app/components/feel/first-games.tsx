@@ -8,7 +8,6 @@ import { columnsOf, fillWall } from "../../wall/layout.ts";
 import { Icon } from "../icons";
 import { SideSwitch, useSide } from "../side";
 import { Strip } from "../strip";
-import { OwnRow } from "../taste/own-row";
 import { Wall } from "../wall";
 
 const BEFORE_BEST = 6;
@@ -21,7 +20,7 @@ function chooseWall(popular: GameCard[], best: GameCard[], side: Side, columns?:
   return fillWall(games.map((game) => coverSize(game, side)), { keep: BEFORE_BEST + best.length, least: LEAST_ON_WALL }, { columns }).map((index) => games[index]!);
 }
 
-/** What hangs on the start page before anybody asks for something: their own games, then what everybody plays, what is best and what is new. */
+/** What hangs on the start page before anybody asks for something: what everybody plays, what is best and what is new. */
 export function FirstGames({ page: { games, scored, highest, best, newest, popular }, isBusy }: { page: StartPage; isBusy: boolean }) {
   const side = useSide();
   const forBoth = useMemo(() => chooseWall(popular, best, "both"), [popular, best]);
@@ -38,7 +37,6 @@ export function FirstGames({ page: { games, scored, highest, best, newest, popul
   }
   return (
     <>
-      <OwnRow />
       <section aria-label="Games" aria-busy={isBusy} className="results feel-wall">
         <Wall games={wall} forBoth={forBoth} />
       </section>
@@ -53,7 +51,7 @@ export function FirstGames({ page: { games, scored, highest, best, newest, popul
           <header className="section-head">
             <h2>High scores</h2>
             <p>
-              <Link to={withSide("/games?score=1&sort=best", side)}>All {scored.toLocaleString("en")} games with a score</Link> from{" "}
+              <Link to={withSide("/charts", side)}>All {scored.toLocaleString("en")} games with a score</Link> from{" "}
               {side === "both" ? "critics and players" : side}
             </p>
           </header>
@@ -65,7 +63,7 @@ export function FirstGames({ page: { games, scored, highest, best, newest, popul
           <header className="section-head">
             <h2>Just out</h2>
             <p>
-              <Link to={withSide("/games?sort=newest", side)}>All new releases</Link>
+              <Link to={withSide("/charts?sort=newest", side)}>All new releases</Link>
             </p>
           </header>
           <SideSwitch label="Whose scores count for new games" />

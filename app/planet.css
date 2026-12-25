@@ -1,9 +1,10 @@
 /*
- * The planet behind "All games". Without it (no scripts, no graphics card, no
- * map yet) nothing in here applies, and the page is the list.
+ * The planets, which have the whole window, and what they share with Charts:
+ * the line on the lower edge, and the credits below it. Without a planet (no
+ * scripts, no graphics card, no map yet) nothing in here applies, and the page
+ * is a list.
  */
-.planet,
-.planet-grip {
+.planet {
   display: none;
 }
 
@@ -61,14 +62,14 @@
 }
 
 /* The header reaches as far as the line, and its type grows with the window like that of the line. All of it counts in its own type. */
-[data-planet] body:has(.on-planet) {
+[data-planet] body:has(:is(.on-planet, .charts)) {
   --reach: min(100% - 2 * var(--gutter), 640px + 45vw);
   --head-type: clamp(1rem, 1rem + (100vw - 1300px) * 0.004, 1.3125rem);
   /* The header is so high. */
   --head: calc(40px + 2.875 * var(--head-type));
 }
 @media (min-width: 761px) {
-  [data-planet] body:has(.on-planet) .site-header {
+  [data-planet] body:has(:is(.on-planet, .charts)) .site-header {
     width: var(--reach);
     max-width: none;
     padding-inline: 0;
@@ -76,32 +77,32 @@
   }
 }
 @media (min-width: 1301px) {
-  [data-planet] body:has(.on-planet) .site-header {
+  [data-planet] body:has(:is(.on-planet, .charts)) .site-header {
     column-gap: 2em;
   }
-  [data-planet] body:has(.on-planet) .site-header .site-name {
+  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .site-name {
     gap: 0.4em;
     font-size: 1.5625em;
   }
-  [data-planet] body:has(.on-planet) .site-header .mark {
+  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .mark {
     width: 1.36em;
     height: 1.36em;
   }
-  [data-planet] body:has(.on-planet) .site-header nav {
+  [data-planet] body:has(:is(.on-planet, .charts)) .site-header nav {
     gap: 1.75em;
   }
-  [data-planet] body:has(.on-planet) .site-header nav a {
+  [data-planet] body:has(:is(.on-planet, .charts)) .site-header nav a {
     height: 2.875em;
   }
-  [data-planet] body:has(.on-planet) .site-header .nav-you {
+  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .nav-you {
     gap: 0.5625em;
     margin-left: 1em;
   }
-  [data-planet] body:has(.on-planet) .site-header .nav-you .icon {
+  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .nav-you .icon {
     width: 1.1875em;
     height: 1.1875em;
   }
-  [data-planet] body:has(.on-planet) .site-header .door {
+  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .door {
     min-width: 2.875em;
     height: 2.875em;
     margin-left: -0.875em;
@@ -109,109 +110,123 @@
   }
 }
 
-[data-planet] .on-planet {
-  /* So much of the list looks up from below: its title. */
-  --peek: 100px;
+/* The line lies on the lower edge of the window, wider than the page's text where the window is, and the credits below it. */
+[data-planet] body:has(:is(.on-planet, .charts)) {
+  --credits: 36px;
+  --under-line: var(--credits);
+}
+[data-planet] :is(.on-planet, .charts) {
   /* A panel leaves the header free. */
   --spare: calc(var(--head) + 18px);
-  /* Between the line and the list. */
-  --apart: 28px;
+}
+[data-planet] :is(.on-planet, .charts) > .line {
+  position: fixed;
+  inset: auto 0 var(--under-line);
+  width: var(--reach);
+  margin: 0 auto;
+}
+[data-planet] body:has(:is(.on-planet, .charts)) .site-footer {
+  display: none;
+}
+
+[data-planet]:has(.on-planet),
+[data-planet] body:has(.on-planet) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+[data-planet] .on-planet {
   max-width: none;
   padding: 0;
   pointer-events: none;
 }
-/* On the lower edge of the planet, wider than the page's text where the window is. */
 [data-planet] .on-planet > .line {
-  width: var(--reach);
-  margin: calc(100svh - var(--head) - var(--peek) - var(--apart) - var(--line-high)) auto var(--apart);
   pointer-events: auto;
 }
-[data-planet] .planet-list {
-  display: flow-root;
-  position: relative;
-  z-index: 1;
-  padding: 0 max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter))) 1px;
-  border-radius: 28px 28px 0 0;
-  background: var(--night);
-  pointer-events: auto;
-}
-/*
- * Its shadow on the planet has a layer of its own. Where Chromium paints through ANGLE and Vulkan, a piece of a layer can come out over what
- * another piece of the same layer has left behind, and then pieces of the list stood in the shadow and cut the planet off.
- */
-[data-planet] .planet-list::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 auto;
-  height: 56px;
-  border-radius: inherit;
-  box-shadow: 0 -1px 0 var(--edge), 0 -30px 70px rgb(12 8 18 / 0.5);
-  clip-path: inset(-140px 0 0);
-  pointer-events: none;
-  will-change: transform;
-}
-/* Nobody has gone there yet, and even a lazy browser would bring its covers before those of the planet. */
-[data-planet] .planet-list[data-waits] :is(.wall, .strip) img {
+/* The same games for whoever has no planet. */
+[data-planet] .on-planet > .planet-list {
   display: none;
 }
-[data-planet] body:has(.on-planet) .site-footer {
-  background: var(--night);
+[data-planet] .on-planet > .planet-title {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-/* What stands above the header doesn't push the list out of the window. */
-[data-planet] body:has(.made-up-notice) .on-planet {
-  margin-top: -45px;
+.planet-title {
+  margin: 26px 0 4px;
 }
-@media (max-width: 560px) {
-  [data-planet] body:has(.made-up-notice) .on-planet {
-    margin-top: -70px;
-  }
+.planet-count {
+  margin: 0 0 22px;
+  color: var(--ink-2);
+}
+.orders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-weight: 600;
+}
+.orders a {
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.orders [aria-current] {
+  color: var(--ink);
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
 }
 [data-planet] body:has(.on-planet) {
   background: #130d1a;
 }
-[data-planet] .on-planet .title-line {
-  padding: 26px 0 16px;
-}
-[data-planet] .on-planet .results {
-  padding-top: 12px;
+
+/* What was just said about a game stands above the line. */
+[data-planet] body:has(:is(.on-planet, .charts)) .taste-note {
+  bottom: calc(var(--under-line) + 92px);
 }
 
-/* Its room is always the same, and only what is drawn in it grows. Otherwise the list would move with it. */
-[data-planet] .planet-grip {
-  position: sticky;
-  z-index: 5;
-  top: calc(var(--line-high) + 31px);
+/* Found, but none of them has a place on the planet: they stand before it. */
+.unplaced {
+  position: fixed;
+  z-index: 3;
+  inset: var(--head) 0 calc(var(--under-line) + var(--line-high) + 20px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  margin: 0;
+  padding: 0 24px;
+  list-style: none;
+}
+[data-planet] .unplaced {
+  display: flex;
+}
+.unplaced li a {
   display: grid;
-  place-items: center;
-  width: 64px;
-  height: 34px;
-  margin: -17px auto -17px;
-  border: 0;
-  border-radius: 24px;
-  background: none;
-  color: var(--night);
-  cursor: pointer;
-  transition: width 220ms var(--ease-out), transform 140ms var(--ease-out);
+  gap: 8px;
+  width: min(300px, calc((100vw - 120px) / var(--many)));
+  color: inherit;
+  text-decoration: none;
+  pointer-events: auto;
 }
-.planet-grip::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: 24px;
-  background: #e9e2f2;
-  box-shadow: 0 6px 20px rgb(10 6 16 / 0.5);
-  transition: inset 220ms var(--ease-out);
+.unplaced li a > span:last-child {
+  display: flex;
+  gap: 10px;
 }
-[data-planet] .planet-grip[data-up] {
-  width: 48px;
+.nothing {
+  flex-direction: column;
+  gap: 18px;
 }
-.planet-grip[data-up]::before {
-  inset: -7px 0;
+.nothing p {
+  margin: 0;
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.75rem);
+  font-stretch: 112%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
 }
-.planet-grip:active {
-  transform: scale(0.95);
+.nothing a {
+  pointer-events: auto;
 }
 
 /* The names of the regions */
@@ -267,7 +282,7 @@
   position: absolute;
   z-index: 2;
   left: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
-  bottom: calc(100lvh - 100svh + var(--peek) + var(--apart) + var(--line-high) + 26px);
+  bottom: calc(100lvh - 100svh + var(--under-line) + var(--line-high) + 26px);
   max-width: min(46ch, calc(50% - 170px));
   display: grid;
   gap: 4px;
@@ -304,7 +319,7 @@
   position: absolute;
   z-index: 2;
   right: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
-  bottom: calc(100lvh - 100svh + var(--peek) + var(--apart) + var(--line-high) + 26px);
+  bottom: calc(100lvh - 100svh + var(--under-line) + var(--line-high) + 26px);
   display: grid;
   gap: 10px;
 }
@@ -330,43 +345,21 @@
   }
 }
 @media (max-width: 760px) {
+  [data-planet] body:has(:is(.on-planet, .charts)) {
+    --credits: 30px;
+  }
   [data-planet] .on-planet {
     --head: 70px;
-    /* In a low window the planet needs the room more than the last few pixels of what looks up. */
-    --peek: clamp(96px, 12svh + 14px, 116px);
-    --apart: 26px;
   }
-  [data-planet] .on-planet > .line {
+  [data-planet] :is(.on-planet, .charts) > .line {
     width: calc(100% - 20px);
-  }
-  /* 12 pixels below the grip, whose lower half lies on the list. */
-  [data-planet] .on-planet .title-line {
-    row-gap: 12px;
-    padding: 29px 0 10px;
   }
   .planet-plate {
     max-width: calc(100% - 100px);
   }
   .planet-plate,
   .planet-tools:not([hidden]) {
-    bottom: calc(100lvh - 100svh + var(--peek) + var(--apart) + var(--line-high) + 18px);
-  }
-  /* The title begins at the left, and has the whole line. More than that stands in the line above. */
-  [data-planet] .planet-grip[data-up] {
-    margin-right: -6px;
-  }
-  [data-planet] .on-planet .title-line h1 {
-    max-width: 100%;
-    margin-bottom: -0.15em;
-    padding: 0 38px 0.15em 0;
-    overflow: hidden;
-    font-size: min(2rem, 8vw);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* Only the title looks up from below. */
-  [data-planet] .on-planet .results {
-    padding-top: 44px;
+    bottom: calc(100lvh - 100svh + var(--under-line) + var(--line-high) + 18px);
   }
   .planet-tools button {
     width: 44px;
@@ -378,7 +371,6 @@
   .planet-ghost {
     view-transition-name: none;
   }
-  .planet-grip:active,
   .planet-tools button:active {
     transform: none;
   }

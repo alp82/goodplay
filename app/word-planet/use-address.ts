@@ -17,8 +17,9 @@ const LED = { led: true };
  * The first word is one step. From one word to the next no step comes to it, or
  * "back" would lead through all the words that somebody has passed.
  * `follows` is false while the address says something else, such as a search.
+ * `among` says which games may stand there, and goes along.
  */
-export function useAddress(path: string, follows: boolean) {
+export function useAddress(path: string, { follows, among }: { follows: boolean; among: string }) {
   const navigate = useNavigate();
   const navigation = useNavigation();
   const { state } = useLocation() as { state: Partial<typeof LED> | null };
@@ -37,7 +38,7 @@ export function useAddress(path: string, follows: boolean) {
     led.leads(to);
     const isFirst = slugs.length > 0 && !isWord(path);
     if (slugs.length === 0 && state?.led && !navigation.location) return void navigate(-1 - stepsHere());
-    void navigate(withSide(to, side), { replace: !isFirst, preventScrollReset: true, state: isFirst ? LED : state });
+    void navigate(withSide(among ? `${to}?${among}` : to, side), { replace: !isFirst, preventScrollReset: true, state: isFirst ? LED : state });
   });
   useEffect(() => {
     if (!open) return;

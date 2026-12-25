@@ -151,7 +151,6 @@ export class Scene {
   /** Somebody steers it. Where an address leads it, the list may stay above it. */
   #touched(): void {
     this.#wakes();
-    this.#parts.heard.onSteer();
   }
   focused(isByKey: boolean): void {
     this.#keying.isOn = isByKey;
@@ -178,13 +177,15 @@ export class Scene {
     const isGoing = zoom.isAway && Math.sign(zoom.to - zoom.at) === Math.sign(asked.by);
     if (!isGoing && !(asked.by > 0 && zoom.isLast)) zoom.lean(asked.by);
   }
-  /** The page had this turn of the wheel. Its run-out leads nowhere here. */
-  passes(event: WheelEvent): void {
-    this.#turns.read(event);
+  /** Where the planet stands in the window. */
+  get disc(): Point & { r: number } {
+    const { x, y, r } = this.#parts.round.look;
+    return { x, y, r };
   }
-  /** Nobody can go further out. */
-  get isWhole(): boolean {
-    return this.#parts.approach.isWhole && !this.#parts.sky.opened.isIn;
+  /** Other games stand on the words from now on. */
+  forget(): void {
+    this.#parts.round.forget();
+    this.#parts.side?.forget();
   }
   #stepped = -9999;
   pinch(by: number, around: Point): void {
@@ -262,7 +263,7 @@ export class Scene {
 
   /** Everything goes on by one picture. */
   #moves(now: number, since: number): void {
-    const { play, round, approach, spin, sky, heard } = this.#parts;
+    const { play, round, approach, spin, sky } = this.#parts;
     const { zoom } = approach;
     const isTurning = this.#keying.tick(now, since);
     play.hints.tick(now, since, this.#isStill(now), () => waysOf(this.#parts, (by) => (approach.lean = by)));
@@ -280,7 +281,6 @@ export class Scene {
     if (this.#isIdle && zoom.at === 0 && !play.calm && !play.hints.speaks) round.wheel.put(round.wheel.at + since * 0.012);
     // A key that is held runs on where a drag would, and leads out of the open tower as one does.
     if (isTurning) {
-      heard.onSteer();
       if (this.#turning.isOnWheels) this.#turning.lowers(now);
     }
     this.#rolls(now, since);

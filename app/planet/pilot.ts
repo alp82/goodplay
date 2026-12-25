@@ -4,7 +4,6 @@ import type { Globe } from "./globe.ts";
 import type { Labels } from "./labels.ts";
 import type { Names } from "./names.ts";
 import { apart, clamp, type Flight, flightTo, flying, type Hand, headingOf, middleOf, NARROW, NEAREST, type Room, type Told, wholeFrom } from "./motion.ts";
-import { Onward } from "./onward.ts";
 import { above, closeTo, handOn, pushOf, riseTo, settle, swing, turnBy } from "./steer.ts";
 import { under } from "./under.ts";
 
@@ -58,11 +57,9 @@ export class Pilot {
   /** From which side somebody looked when they found this. It hangs there again when they come back to it. */
   readonly #sides = new WeakMap<readonly number[], Side>();
   readonly #byItself: ByItself;
-  readonly #onward: Onward;
   #last = performance.now();
   #frame = 0;
   #isWanted = true;
-  #rests = false;
 
   constructor(globe: Globe, { labels, names }: { labels: Labels; names: Names }, told: Told) {
     this.globe = globe;
@@ -70,7 +67,6 @@ export class Pilot {
     this.#labels = labels;
     this.#names = names;
     this.#told = told;
-    this.#onward = new Onward(told);
     globe.album.onCome = () => this.wake();
     globe.album.onOther = told.onOther;
     for (const faces of globe.faces) [faces.onCome, faces.onOther] = [() => this.wake(), told.onOther];
@@ -93,12 +89,6 @@ export class Pilot {
   /** Something has changed that has to be drawn. */
   wake(): void {
     this.#isWanted = true;
-  }
-
-  /** It draws nothing while something else lies above all of it. Whoever reads there and presses a key doesn't mean the planet. */
-  rest(rests: boolean): void {
-    this.#rests = rests;
-    if (rests) this.globe.canvas.blur();
   }
 
   resize(width: number, height: number, room: Room): void {
@@ -207,7 +197,6 @@ export class Pilot {
   zoom(by: number): void {
     const from = this.#aim ?? this.globe.view.high;
     this.#touch();
-    this.#told.onSteer();
     [this.#aim, this.#anchor] = [clamp(from * by, NEAREST, this.whole), null];
   }
 
@@ -235,7 +224,6 @@ export class Pilot {
   }
 
   #turn(dx: number, dy: number): { lat: number; lon: number } {
-    this.#told.onSteer();
     this.#steeredAt = performance.now();
     return turnBy(this.globe, dx, dy);
   }
@@ -243,10 +231,8 @@ export class Pilot {
   /** A small cover comes closer, and one that is large enough to be read opens. */
   press(index: number): void {
     if (index < 0) return;
-    if (this.globe.tallOf(index) < (this.isPhone ? 100 : 122)) {
-      this.#told.onSteer();
-      this.flyTo(index);
-    } else this.#told.onOpen(index);
+    if (this.globe.tallOf(index) < (this.isPhone ? 100 : 122)) this.flyTo(index);
+    else this.#told.onOpen(index);
   }
 
   #listen(canvas: HTMLCanvasElement): void {
@@ -283,11 +269,6 @@ export class Pilot {
     this.#moved += Math.hypot(dx, dy);
     if (this.#moved < STILL && many === 1) return;
     const now = apart(this.#fingers);
-    if (many === 2 && now > this.#spread && this.#told.onSpread(now - this.#spread)) {
-      this.#spread = now;
-      this.#moved += STILL;
-      return;
-    }
     const by = this.#turn(dx, dy);
     const since = Math.max(8, event.timeStamp - this.#movedAt);
     this.#movedAt = event.timeStamp;
@@ -304,7 +285,6 @@ export class Pilot {
     if (!this.#fingers.delete(event.pointerId)) return;
     this.#spread = apart(this.#fingers);
     if (this.#fingers.size > 0) return;
-    if (this.#moved >= STILL) this.#told.onSteer();
     // Who holds still before letting go doesn't throw.
     if (event.timeStamp - this.#movedAt > 90) this.#speed.lat = this.#speed.lon = 0;
     if (this.#moved < STILL && event.type === "pointerup") this.press(under(this.globe, at));
@@ -312,9 +292,6 @@ export class Pilot {
 
   #wheel(event: WheelEvent, at: Hand): void {
     const by = event.ctrlKey ? event.deltaY * 0.01 : event.deltaY * (event.deltaMode === 1 ? 0.05 : WHEEL);
-    if (this.#onward.takes(event, this.globe.view.high >= this.whole * SAME)) return;
-    if (this.#told.isCovered()) this.#told.onSteer();
-    // Not once the same push has moved the page.
     if (event.cancelable) event.preventDefault();
     const from = this.#aim ?? this.globe.view.high;
     this.#touch();
@@ -324,12 +301,10 @@ export class Pilot {
 
   #press(event: KeyboardEvent): void {
     const { target, key } = event;
-    // The keys belong to the page once somebody reads on below, or is somewhere else on it.
-    const isOurs = target === this.globe.canvas || (target === document.body && scrollY < 8);
+    const isOurs = target === this.globe.canvas || target === document.body;
     if (!isOurs || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (/^Arrow/.test(key)) {
       this.#touch();
-      this.#told.onSteer();
       this.#aim = null;
       this.#held.add(key);
     } else if (key === "+" || key === "=") this.zoom(0.62);
@@ -345,7 +320,7 @@ export class Pilot {
     this.#frame = requestAnimationFrame(this.#step);
     const since = Math.min(100, now - this.#last);
     this.#last = now;
-    if (this.#rests || this.globe.height < 2) return;
+    if (this.globe.height < 2) return;
     const moves = [this.#byItself.comeTogether(now, this.#flight !== null), this.globe.crowd.step(since), this.#fly(now, since), this.#drift(now, since), this.#settle(since)].some(Boolean);
     const { globe } = this;
     if (!moves && !this.#isWanted && !globe.isAppearing && !globe.album.isWaiting && !globe.faces.some(({ isWaiting }) => isWaiting) && !this.#labels.isMoving && !this.#names.isMoving && now < this.#namesAt) return;

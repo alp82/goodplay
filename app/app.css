@@ -3032,7 +3032,7 @@ summary {
     column-gap: 8px;
   }
   .site-header nav {
-    gap: clamp(4px, 25vw - 75px, 18px);
+    gap: clamp(2px, 33vw - 121px, 18px);
   }
   .site-header nav a {
     min-width: 44px;
@@ -3045,7 +3045,14 @@ summary {
     height: 22px;
   }
   .site-header nav + .door {
+    min-width: 44px;
+    height: 44px;
     margin-left: 0;
+  }
+}
+@media (max-width: 380px) {
+  .site-header nav {
+    font-size: 0.875rem;
   }
 }
 

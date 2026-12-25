@@ -72,6 +72,10 @@ export class Places {
     this.look = { z: OPEN, x: 0, y: 0, r: 1, front: 0, long: 1, row: 1, s: 1, word: { deep: 0, size: 0 }, lands: [0, 0], areas: [0, 0] };
   }
 
+  /** Other games stand on the words from now on. */
+  forget(): void {
+    this.#games.length = 0;
+  }
   /** The best games of a word, by its place here. */
   games(k: number): number[] {
     return (this.#games[k] ??= this.play.book.best(this.words[k]!.at));

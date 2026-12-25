@@ -1,0 +1,292 @@
+/*
+ * The planet of words as a list, for whoever has no planet: the games of a
+ * word or a sentence with their tools, and all words to read.
+ */
+
+/* What stands between the line and the wall */
+
+.seek-rest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+}
+
+.ideas {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  margin-left: -10px;
+}
+/* What has no room goes to a second line that nobody sees, so no word is ever cut. */
+.ideas ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-width: 0;
+  height: 38px;
+  overflow: hidden;
+}
+.ideas li {
+  flex: none;
+}
+.ideas li span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  animation: idea 260ms var(--ease-out) calc(var(--index) * 30ms) backwards;
+}
+@keyframes idea {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+.ideas button {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 38px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 19px;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+.ideas button:focus-visible {
+  outline-offset: -3px;
+  border-radius: 19px;
+}
+.ideas button:active {
+  transform: scale(0.96);
+}
+.ideas .icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+  color: var(--area, var(--ink-2));
+}
+.ideas :is([data-amount="less"], [data-amount="never"]) .icon {
+  color: var(--off);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ideas button:hover {
+    background: var(--glass);
+  }
+}
+
+/* The wall answers: what an idea would bring stays bright. */
+
+.feel-wall {
+  margin-top: 14px;
+}
+.feel-wall .wall > ul {
+  /* A cover that leaves fades in its old place, which is measured from here. */
+  position: relative;
+}
+.feel-wall .brick {
+  transition: opacity 200ms ease;
+}
+.feel-wall .brick[data-away] {
+  opacity: 0.22;
+}
+.searched {
+  margin-top: 40px;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+
+/* Above the games */
+
+.feel-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+}
+.feel-tools :is(.pill, .side-switch) {
+  flex: none;
+  height: 38px;
+  min-height: 38px;
+  font-size: 0.9375rem;
+}
+.feel-tools .side-switch {
+  width: 268px;
+}
+.feel-tools .side-switch a {
+  gap: 6px;
+}
+.feel-tools .halves {
+  width: 16px;
+  height: 16px;
+}
+
+/* Words to read: a group with its words, all groups at the end of the page, and all words where there is no planet */
+
+.feel .title-line .pill {
+  margin-left: auto;
+}
+.feel .title-line h1 {
+  font-size: clamp(1.5rem, 2.9vw, 3.25rem);
+}
+.group h1,
+.words summary,
+.all-groups h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--area);
+}
+.group .sign,
+.words .sign {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+.group-words ul,
+.words ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35em 1.4em;
+  max-width: 1200px;
+  padding: 0;
+  list-style: none;
+}
+.group-words {
+  padding: 12px 0 96px;
+  font-size: clamp(1.25rem, 1.6vw, 1.75rem);
+}
+:is(.group-words, .words, .all-groups) a {
+  display: inline-block;
+  padding-block: 0.25em;
+  color: #d3c9df;
+  font-weight: 560;
+  text-decoration: none;
+}
+:is(.group-words, .words) a[data-first] {
+  color: #fff;
+  font-size: 1.25em;
+  font-weight: 760;
+}
+/* As high as its folds, so that nothing moves when they come. */
+.words {
+  min-height: calc(7 * 77px + 40px);
+  padding: 8px 0 32px;
+}
+.words details {
+  border-top: 1px solid var(--edge);
+}
+.words summary {
+  min-height: 76px;
+  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+  font-stretch: 112%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  list-style: none;
+  cursor: pointer;
+}
+.words summary::-webkit-details-marker {
+  display: none;
+}
+.words section {
+  margin: 0;
+  padding-bottom: 28px;
+}
+.words h3 {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+}
+.all-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 32px 48px;
+  margin-top: 96px;
+  padding: 40px 0 72px;
+  border-top: 1px solid var(--edge);
+}
+.all-groups section {
+  margin: 0;
+}
+.all-groups h2 {
+  margin: 0 0 6px;
+  font-size: 1.0625rem;
+  font-weight: 760;
+}
+.all-groups ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1em;
+  padding: 0;
+  font-size: 0.9375rem;
+  list-style: none;
+}
+.all-groups a {
+  color: #a79bb8;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.group-words, .words, .all-groups) a:hover {
+    color: var(--area);
+  }
+}
+
+@media (max-width: 1180px) {
+  .ideas {
+    flex-basis: 60%;
+  }
+  .seek-rest {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+}
+@media (max-width: 760px) {
+  .ideas {
+    flex: none;
+    margin-left: -8px;
+  }
+  .ideas ul {
+    flex-wrap: nowrap;
+    overflow: visible;
+  }
+  .seek-rest {
+    display: contents;
+  }
+  .feel-wall {
+    margin-top: 12px;
+  }
+  .feel-tools {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter) !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .all-groups a {
+    padding-block: 0.6em;
+  }
+}
+@media (max-width: 359px) {
+  .feel .without .pill {
+    padding-block: 6px;
+    white-space: normal;
+    text-align: left;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ideas li span {
+    animation: none;
+  }
+  .ideas button {
+    transition-property: background-color;
+  }
+  .ideas button:active {
+    transform: none;
+  }
+}

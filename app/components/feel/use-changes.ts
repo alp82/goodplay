@@ -1,8 +1,8 @@
 import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigation } from "react-router";
-import type { Side } from "../../../core/catalog/query.ts";
-import { HOME, SEARCH } from "../../feel/path.ts";
-import { type Labels, type Mix, mixPath, readMix } from "../../feel/query.ts";
+import { type Side, withSide } from "../../../core/catalog/query.ts";
+import { isByFeel, SEARCH } from "../../feel/path.ts";
+import { amongParams, isEmptyMix, type Labels, type Mix, mixPath, readMix } from "../../feel/query.ts";
 import { noteHand } from "../../wall/regrow.ts";
 import { useNextSide } from "../side";
 import { isByHand, isTouched } from "./flow";
@@ -38,7 +38,7 @@ export function useChanges(answered: Mix, named: Labels) {
   const side = useNextSide();
   // The words answer at once. The wall follows when the search has.
   const coming = navigation.location;
-  const next = coming?.pathname === SEARCH ? coming.search : coming?.pathname === HOME ? "" : null;
+  const next = coming && isByFeel(coming.pathname) ? coming.search : null;
   const mix = useMemo(() => (next === null ? answered : readMix(new URLSearchParams(next))), [next, answered]);
   const [learned, setLearned] = useState<Labels>({});
   const labels = useMemo(() => ({ ...learned, ...named }), [learned, named]);
@@ -94,7 +94,7 @@ export function useChanges(answered: Mix, named: Labels) {
       focus.current = focusOn === undefined ? null : { step: steps.current, on: focusOn };
       underway.current = steps.current;
       comes(steps.current);
-      void navigate(mixPath(to, { side: picked.current }), { replace, preventScrollReset: true, state: { ...CHANGED, step: steps.current } satisfies Step });
+      void navigate(pathFor(to, picked.current), { replace, preventScrollReset: true, state: { ...CHANGED, step: steps.current } satisfies Step });
     },
     [navigate, comes],
   );
@@ -109,6 +109,14 @@ export function useChanges(answered: Mix, named: Labels) {
   };
 
   return { mix, labels, latest, go, pickSide };
+}
+
+/** Without a sentence, a platform or a year leaves somebody at the word where they are on the planet. */
+function pathFor(mix: Mix, side: Side): string {
+  const { pathname } = location;
+  if (!isEmptyMix(mix) || pathname === SEARCH || !isByFeel(pathname)) return mixPath(mix, { side });
+  const among = String(new URLSearchParams(amongParams(mix.among)));
+  return withSide(among ? `${pathname}?${among}` : pathname, side);
 }
 
 /** Ctrl+Z takes back one change for each press, also those that are still on their way. Give what it returns the number of each change. */

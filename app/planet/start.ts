@@ -17,6 +17,13 @@ const AROUND = 0.44;
 const RESTS = 380;
 
 type Found = Pick<PlanetGround, "found" | "first">;
+interface Beginning {
+  data: PlanetData;
+  search: string;
+  cameBack: boolean;
+  /** The covers of Charts are on their way here, so the planet is there already. */
+  isFromWall: boolean;
+}
 
 /** Everything that draws and flies. It comes after the page, so that no page waits for it. */
 export interface Planet {
@@ -26,7 +33,7 @@ export interface Planet {
   /** Where the names of its regions stand. */
   names: HTMLElement;
   /** Stands where somebody was, or where the page says. */
-  begin: (at: { data: PlanetData; search: string; cameBack: boolean }, ghost: HTMLImageElement) => void;
+  begin: (at: Beginning, ghost: HTMLImageElement) => void;
   /** Shows what was found. Another page of the same list finds the same games, and moves nothing. `from` is the address for whoever comes back to it. */
   show: (ground: Found, from: string | null) => void;
   /** The same for one that goes on for another one, and stays where that one is. */
@@ -36,7 +43,7 @@ export interface Planet {
   leave: () => void;
 }
 
-export interface Listener extends Pick<Told, "onSteer" | "isCovered" | "onSpread" | "onOther"> {
+export interface Listener extends Pick<Told, "onOther"> {
   onShow: (card: GameCard | null) => void;
   onOpen: (card: GameCard, hanging: Hanging) => void;
 }
@@ -114,7 +121,7 @@ function readBits(bits: string): number[] {
   return found;
 }
 
-function beginAt(pilot: Pilot, { data, search, cameBack }: { data: PlanetData; search: string; cameBack: boolean }, ghost: HTMLImageElement): void {
+function beginAt(pilot: Pilot, { data, search, cameBack, isFromWall }: Beginning, ghost: HTMLImageElement): void {
   const spot = readSpot();
   const fade = () => ghost.animate({ opacity: [1, 0] }, { duration: 220, fill: "forwards" }).finished.then(() => {
     ghost.getAnimations().forEach((animation) => animation.cancel());
@@ -132,7 +139,7 @@ function beginAt(pilot: Pilot, { data, search, cameBack }: { data: PlanetData; s
     }, RESTS);
   } else {
     const view: View = { ...data.start, high: pilot.whole };
-    if (data.found === null) pilot.begin(view);
+    if (data.found === null && !isFromWall) pilot.begin(view);
     else pilot.resume(view);
   }
 }

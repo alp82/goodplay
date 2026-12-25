@@ -1,9 +1,8 @@
 @import "./found.css";
 
 /*
- * Finding a game by feel: one calm line that says what somebody is looking for,
- * a few ideas for how it could go on, and the wall. And a game's own feel, on
- * its page.
+ * Finding a game by feel: one calm line that says what somebody is looking for.
+ * And a game's own feel, on its page.
  */
 
 /* The line */
@@ -204,106 +203,6 @@
   background: rgb(255 255 255 / 0.14);
   box-shadow: 0 0 0 3px var(--ink);
 }
-/* What stands between the line and the wall */
-
-.seek-rest {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: none;
-  margin-left: auto;
-}
-
-.ideas {
-  display: flex;
-  align-items: center;
-  flex: 1 1 0;
-  min-width: 0;
-  margin-left: -10px;
-}
-/* What has no room goes to a second line that nobody sees, so no word is ever cut. */
-.ideas ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  min-width: 0;
-  height: 38px;
-  overflow: hidden;
-}
-.ideas li {
-  flex: none;
-}
-.ideas li span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  animation: idea 260ms var(--ease-out) calc(var(--index) * 30ms) backwards;
-}
-@keyframes idea {
-  from {
-    opacity: 0;
-    transform: translateX(10px);
-  }
-}
-.ideas button {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  height: 38px;
-  padding: 0 11px 0 9px;
-  border: 0;
-  border-radius: 19px;
-  background: none;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  white-space: nowrap;
-  transition:
-    background-color 140ms ease,
-    transform 140ms var(--ease-out);
-}
-.ideas button:focus-visible {
-  outline-offset: -3px;
-  border-radius: 19px;
-}
-.ideas button:active {
-  transform: scale(0.96);
-}
-.ideas .icon {
-  width: 18px;
-  height: 18px;
-  stroke-width: 3;
-  color: var(--area, var(--ink-2));
-}
-.ideas :is([data-amount="less"], [data-amount="never"]) .icon {
-  color: var(--off);
-}
-@media (hover: hover) and (pointer: fine) {
-  .ideas button:hover {
-    background: var(--glass);
-  }
-}
-
-/* The wall answers: what an idea would bring stays bright. */
-
-.feel-wall {
-  margin-top: 14px;
-}
-.feel-wall .wall > ul {
-  /* A cover that leaves fades in its old place, which is measured from here. */
-  position: relative;
-}
-.feel-wall .brick {
-  transition: opacity 200ms ease;
-}
-.feel-wall .brick[data-away] {
-  opacity: 0.22;
-}
-.searched {
-  margin-top: 40px;
-  font-size: 0.9375rem;
-  color: var(--ink-2);
-}
-
 /*
  * A game's own feel, on its page: between its name and its score, inside the
  * game's wide art and all of it on the first screen.
@@ -548,17 +447,6 @@
   }
 }
 
-@media (max-width: 1180px) {
-  .ideas {
-    flex-basis: 60%;
-  }
-  .seek-rest {
-    flex-basis: 100%;
-    flex-wrap: wrap;
-    margin-left: 0;
-  }
-}
-
 @media (max-width: 760px) {
   .field[data-alone] input {
     height: 48px;
@@ -589,21 +477,6 @@
     border-radius: 9px;
     font-size: 1rem;
   }
-  .ideas {
-    flex: none;
-    margin-left: -8px;
-  }
-  .ideas ul {
-    flex-wrap: nowrap;
-    overflow: visible;
-  }
-  .seek-rest {
-    display: contents;
-  }
-  .feel-wall {
-    margin-top: 12px;
-  }
-
   .own-feel {
     margin-top: 12px;
   }
@@ -651,16 +524,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   .line-menu,
-  .ideas li span,
   .shared,
   .shared li:has(a) {
     animation: none;
   }
-  .ideas button,
   .shared img {
     transition-property: background-color, filter;
   }
-  .ideas button:active,
   .shared li a:hover img {
     transform: none;
   }

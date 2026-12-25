@@ -1,9 +1,19 @@
-import { use, useLayoutEffect } from "react";
+import { use, useLayoutEffect, useSyncExternalStore } from "react";
 import { Nonce } from "../policy.ts";
 
 const SAYS_IT = 'if(window.WebGL2RenderingContext)document.documentElement.dataset.planet=""';
 let canFly = "WebGL2RenderingContext" in globalThis;
-const say = () => void document.documentElement.toggleAttribute("data-planet", canFly);
+const heardBy = new Set<() => void>();
+const say = () => {
+  document.documentElement.toggleAttribute("data-planet", canFly);
+  for (const hears of heardBy) hears();
+};
+const hear = (change: () => void) => {
+  heardBy.add(change);
+  return () => void heardBy.delete(change);
+};
+/** Whether a planet can be there. On the server nobody knows it. */
+export const useCanFly = (): boolean => useSyncExternalStore(hear, () => canFly, () => canFly);
 // Whoever comes from another page of ours has the script below without it being run.
 if (canFly) say();
 

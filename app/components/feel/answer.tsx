@@ -17,13 +17,9 @@ import { SpoilerEye } from "./veil";
 interface Props {
   /** The search that these games answer. A word that is open on the planet is one, too, and doesn't stand in the sentence. */
   answers: Mix;
-  answer: Pick<FeelAnswer, "games" | "ideas" | "like" | "total" | "pageCount" | "searched">;
+  answer: Pick<FeelAnswer, "games" | "ideas" | "like" | "total" | "searched">;
   /** What hangs there before anybody asks for something. */
   first: StartPage | null;
-  page: number;
-  /** What stands above the games, and whether anybody can see it: the sentence on the line says it already. */
-  title: string;
-  isTitled: boolean;
   /** There is a game to guess. It stands where nothing is asked for yet. */
   guesses: boolean;
   changes: ReturnType<typeof useChanges>;
@@ -33,12 +29,12 @@ interface Props {
   open: string[];
   /** Shows all that is hidden, or hides it again. */
   onLift: () => void;
-  /** The address of another page of the same games. */
-  to: (page: number) => string;
+  /** Where the others of the same games are. Null when there are no others. */
+  more: string | null;
 }
 
 /** The games, with a few ideas for how the search could go on. Before anybody asks for something these are well-known ones, and the ideas are good places to begin. */
-export function Answer({ answers, answer: { games, ideas, like, total, pageCount, searched }, first, page, title, isTitled, guesses, changes, platforms, taste: { suits, isStranger, own }, open, onLift, to }: Props) {
+export function Answer({ answers, answer: { games, ideas, like, total, searched }, first, guesses, changes, platforms, taste: { suits, isStranger, own }, open, onLift, more }: Props) {
   const { mix, labels, latest, go, pickSide } = changes;
   const side = useSide();
   const isBusy = useNavigation().state === "loading";
@@ -46,8 +42,7 @@ export function Answer({ answers, answer: { games, ideas, like, total, pageCount
   const veil = useVeil(open);
   return (
     <>
-      <div className={isTitled ? "title-line" : "visually-hidden"}>
-        <h1>{title}</h1>
+      <div className="title-line">
         {veil && <SpoilerEye isAll={veil.isAll} onPress={onLift} />}
         {guesses && (
           <Link to={guessPath(side)} className="pill" data-stop="">
@@ -67,8 +62,8 @@ export function Answer({ answers, answer: { games, ideas, like, total, pageCount
         <FirstGames page={first} isBusy={isBusy} />
       ) : (
         <FoundGames
-          ref={wall} mix={answers} page={page} games={games} total={total} pageCount={pageCount} searched={searched} like={like} labels={labels} platforms={platforms} side={side}
-          own={own} isBusy={isBusy} to={to} onChange={(change) => go(change(latest.current), { focus: null })} veil={veil}
+          ref={wall} mix={answers} games={games} total={total} searched={searched} like={like} labels={labels} platforms={platforms} side={side}
+          own={own} isBusy={isBusy} more={more} onChange={(change) => go(change(latest.current), { focus: null })} veil={veil}
         />
       )}
     </>

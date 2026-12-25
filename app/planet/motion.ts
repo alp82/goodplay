@@ -66,12 +66,6 @@ export interface Told {
   onShow: (index: number) => void;
   /** Somebody wants to see this game's page. */
   onOpen: (index: number) => void;
-  /** Somebody steers: turns, flies, or comes closer. */
-  onSteer: () => void;
-  /** Whether something of the page lies over the planet. Then the wheel moves the page. */
-  isCovered: () => boolean;
-  /** Two fingers move apart by so many pixels. True when that has moved the page and not the planet. */
-  onSpread: (by: number) => boolean;
   /** The server has another map by now, so this planet gets no more pictures. */
   onOther: () => void;
 }

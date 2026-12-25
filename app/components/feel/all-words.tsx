@@ -62,9 +62,6 @@ export interface GroupShown {
 export function Group({ group: { name, area, words }, side }: { group: GroupShown; side: Side }) {
   return (
     <div className="group" style={inColor(area)}>
-      <div className="title-line">
-        <h1><AreaName area={area}>{name}</AreaName></h1>
-      </div>
       <PlaceLinks className="group-words" label={name}>
         <ul>
           {words.map(({ slug, text, isFirst }) => (

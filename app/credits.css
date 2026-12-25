@@ -1,0 +1,59 @@
+/* The credits below the line, as small as on a map, where a page has all of the window or never ends. */
+.credits {
+  display: none;
+}
+[data-planet] .credits {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25em;
+  height: var(--credits);
+  color: #8f849e;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.credits a {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  white-space: pre;
+  pointer-events: auto;
+}
+.credits a:is(:hover, :focus-visible) {
+  color: #fff;
+}
+.credits b {
+  width: 0.5em;
+}
+.credits i {
+  font-style: normal;
+}
+/* Covers go under the line and away, so the credits stay readable. */
+[data-planet] .charts::after {
+  content: "";
+  position: fixed;
+  z-index: 4;
+  inset: auto 0 0;
+  height: calc(var(--under-line) + var(--line-high) + 34px);
+  background: linear-gradient(transparent, rgb(20 13 28 / 0.86) 55%, rgb(20 13 28) calc(100% - var(--under-line)));
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  [data-planet] .credits {
+    gap: 0.9em;
+    font-size: 0.6875rem;
+  }
+  .credits .long,
+  .credits b {
+    display: none;
+  }
+  .credits i {
+    text-transform: capitalize;
+  }
+}

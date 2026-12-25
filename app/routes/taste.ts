@@ -1,11 +1,11 @@
-import { readCatalogQuery } from "../../core/catalog/query.ts";
+import { readSide } from "../../core/catalog/query.ts";
 import { logFailure } from "../../core/log.ts";
 import { MOST_GAMES, readForm, type TasteForm } from "../../core/taste/verdicts.ts";
 import { calculate, isBusyFor, TRY_AGAIN_AFTER, type Visitor, visitorOf } from "../calculating/ask.server.ts";
 import { NoAnswer } from "../calculating/crew.ts";
 import { sql } from "../database.server";
+import { foundByFeel } from "../feel/found.server.ts";
 import { gamesNamed } from "../feel/named.server.ts";
-import { readPlatforms } from "../feel/platforms.server.ts";
 import { readAmong, readMix } from "../feel/query.ts";
 import { readJson } from "../read-json.server.ts";
 import { cardsOf } from "../taste/answers.server.ts";
@@ -62,9 +62,11 @@ const ANSWERS = {
   named: (_form: TasteForm, { text }: Body) => gamesNamed(sql, typeof text === "string" ? text : ""),
   /** Finding by feel, with their taste. Null while too little is known about it. */
   feel: async (form: TasteForm, { search }: Body, visitor: Visitor) => {
-    const query = searchIn(search);
-    const [answer, platforms] = await Promise.all([calculate("feelForMe", { mix: readMix(query), page: readCatalogQuery(query).page, form }, visitor), readPlatforms()]);
-    return answer && { ...answer, platforms };
+    const params = searchIn(search);
+    const [mix, side] = [readMix(params), readSide(params)];
+    const answer = await calculate("feelForMe", { mix, page: 1, form }, visitor);
+    // Those that suit them best come into the middle of the planet.
+    return answer && { ...answer, ...(await foundByFeel(mix, side, visitor, answer.games)) };
   },
 };
 

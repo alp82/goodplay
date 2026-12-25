@@ -10,12 +10,12 @@ import { useSide } from "../components/side";
 import { isByFeel } from "../feel/path.ts";
 import { staysOnGround } from "../planet/can-fly";
 import { useComesBack } from "../planet/comes-back.ts";
-import { isCovered, pushDown, stopGlide, uncover } from "../planet/glide.ts";
 import { bring } from "../planet/bring.ts";
 import { hearLoss } from "../planet/lost.ts";
 import { markOpened } from "../wall/opening.ts";
 import type { Told } from "./book.ts";
 import { INK_FILES, WORKER_FILE } from "./files.ts";
+import { useCrossing } from "./crossing.ts";
 import { type Ground, newestGround } from "./newest.ts";
 import type { Hit } from "./play.ts";
 import { keepSpot, readSpot, type Spot } from "./spot.ts";
@@ -37,10 +37,9 @@ interface Props {
   wasLed: (path: string) => boolean;
   /** The words of the sentence. */
   words: string[];
-  /** Somebody reads what was found, and the planet waits behind it. */
-  isStill: boolean;
+  /** Which games may stand there, as an address says it. */
+  among: string;
   line: RefObject<HTMLElement | null>;
-  list: RefObject<HTMLElement | null>;
   onOpen: (words: Opened[]) => void;
   /** What could become the sentence. */
   onOffer: (words: Offer[]) => void;
@@ -48,8 +47,6 @@ interface Props {
   onLevel: (level: number) => void;
   /** For whoever leads the planet from outside. */
   handle: RefObject<WordPlanet | null>;
-  /** There is no planet after all, or there is one again. */
-  onFlat: (isFlat: boolean) => void;
 }
 
 /** Milliseconds that a cover is looked at before the planet moves on around it. */
@@ -59,10 +56,9 @@ const ASKS_AGAIN = 60_000;
 /** Pixels between the planet and the line on its lower edge. */
 const ABOVE_LINE = 10;
 
-/** What the line and the list need of the stage, wherever the page stands. A sentence of two rows moves nothing. */
-function bottomOf(stage: HTMLElement, line: HTMLElement, list: HTMLElement): number {
-  const apart = parseFloat(getComputedStyle(line).marginBottom);
-  const top = list.getBoundingClientRect().top + scrollY - apart - parseFloat(getComputedStyle(line).minHeight);
+/** What the line needs of the stage. A sentence of two rows moves nothing. */
+function bottomOf(stage: HTMLElement, line: HTMLElement): number {
+  const top = line.getBoundingClientRect().bottom - parseFloat(getComputedStyle(line).minHeight);
   return Math.max(0, stage.clientHeight - top + ABOVE_LINE);
 }
 
@@ -79,11 +75,8 @@ function letGo(ghost: HTMLImageElement): void {
   }, () => {});
 }
 
-/** From the second page on somebody can come back to a place far down, and all that is above it has to be there at once (`word-planet.css`). */
-const canComeBack = () => void (document.documentElement.dataset.been = "");
-
-/** All words on a planet, alike ones together, each with the games that are about it. It fills the screen behind the line and the list. */
-export function WordStage({ ground: first, path, at, group, wasLed, words, isStill, line, list, onOpen, onOffer, onLevel, handle, onFlat }: Props) {
+/** All words on a planet, alike ones together, each with the games that are about it. It fills the window behind the line. */
+export function WordStage({ ground: first, path, at, group, wasLed, words, among, line, onOpen, onOffer, onLevel, handle }: Props) {
   const [ground, takesNewest] = useGround(first);
   // The programs that draw it come first, and would ask for these only then. What the page itself needs goes before them.
   for (const file of [ground.file, ...INK_FILES]) preload(file, { as: "fetch", crossOrigin: "anonymous", fetchPriority: "low" });
@@ -114,15 +107,15 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
   const beginning = useEffectEvent((standAt: typeof StandAt) => {
     // Another planet in the same place goes on where the one before was.
     const spot = cameBack || hadOne.current ? readSpot() : null;
-    return { ...ground, ...standAt(spot, { search, at, group, staysOpen: isStill || (hadOne.current && spot?.search === search) }) };
+    return { ...ground, among, ...standAt(spot, { search, at, group, staysOpen: hadOne.current && spot?.search === search }) };
   });
   const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
   const hears = useEffectEvent((now: Opened[]) => onOpen(now));
   const offers = useEffectEvent((now: Offer[]) => onOffer(now));
   const hearsLevel = useEffectEvent((level: number) => onLevel(level));
-  const flat = useEffectEvent((isFlat: boolean) => onFlat(isFlat));
   const changes = useEffectEvent(() => takesNewest());
 
+  const crossing = useCrossing(handle);
   const comesBack = useEffectEvent(() => cameBack);
   // Before the first picture of this page, so that the cover from the page before finds its place.
   useLayoutEffect(() => {
@@ -135,7 +128,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
     let isHere = true;
     let own: WordPlanet | null = null;
     const element = stage.current!;
-    const measure = () => bottomOf(element, line.current!, list.current!);
+    const measure = () => bottomOf(element, line.current!);
     const watch = new ResizeObserver(() => {
       // The browser may tell a size when the page is gone already, and its planet hasn't heard of that yet.
       if (!stage.current) return;
@@ -146,12 +139,10 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
       onShow: setShown, onTell: setTold, onOpen: hears, onOffer: offers, onLevel: hearsLevel,
       onGame: (game: Told, hit: Hit) => own && open(own, game, hit),
       onCursor: (cursor: string) => void (element.style.cursor = cursor),
-      onSteer: () => uncover(list.current!), isCovered, onSpread: pushDown,
       onOther: () => isHere && changes(),
     };
     const goes = () => own && keep(own);
     const ends = () => {
-      stopGlide();
       watch.disconnect();
       removeEventListener("pagehide", goes);
       handle.current = null;
@@ -165,14 +156,8 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
     };
     const stops = hearLoss(canvas, {
       ends,
-      again() {
-        flat(false);
-        setTurned((times) => times + 1);
-      },
-      gone() {
-        setPlanet(null);
-        flat(true);
-      },
+      again: () => setTurned((times) => times + 1),
+      gone: () => setPlanet(null),
     });
     void bringStart()
       .then(({ startWords, standAt }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, bottom: measure(), effects: () => import("./effects/effects.ts"), ...beginning(standAt) }, page))
@@ -182,25 +167,21 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
         hadOne.current = true;
         watch.observe(element);
         setPlanet(started);
+        crossing.current?.(started, canvas);
         setTimeout(() => ghost.current && letGo(ghost.current), RESTS);
         addEventListener("pagehide", goes);
       })
-      // Without a planet the list is the page.
-      .catch(() => {
-        if (!isHere) return;
-        staysOnGround();
-        flat(true);
-      });
+      // Without a planet the page is a list.
+      .catch(() => isHere && staysOnGround());
     return () => {
       isHere = false;
       // We give it back ourselves, and that is no loss.
       stops();
       ends();
     };
-  }, [canvas, line, list, handle]);
+  }, [canvas, line, handle, crossing]);
 
-  useAlong(planet, { path, at, group, wasLed, words, isStill });
-  useRest(planet, list);
+  useAlong(planet, { path, at, group, wasLed, words, among });
   useKeys(stage);
   return (
     // Whoever is on it turns the planet with the arrows, as an application does. The rule knows no role for that.
@@ -243,35 +224,22 @@ function LookedAt({ game, side }: { game: Told; side: Side }) {
 }
 
 /** The planet goes to where the address leads, unless it has led there itself, and lights the words of the sentence. */
-function useAlong(planet: WordPlanet | null, { path, at, group, wasLed, words, isStill }: Pick<Props, "path" | "at" | "group" | "wasLed" | "words" | "isStill">): void {
+function useAlong(planet: WordPlanet | null, { path, at, group, wasLed, words, among }: Pick<Props, "path" | "at" | "group" | "wasLed" | "words" | "among">): void {
   const last = useRef(path);
   const goes = useEffectEvent(() => {
     if (wasLed(path) || !planet) return;
     if (at.length > 0) planet.show(at);
     else if (group) planet.showGroup(group);
-    else if (!isStill) planet.goOut();
+    else planet.goOut();
   });
   useEffect(() => {
     if (last.current === path) return;
     last.current = path;
-    canComeBack();
     goes();
   }, [path]);
-  useEffect(() => canComeBack, []);
   const lit = words.join(" ");
   useEffect(() => planet?.light(lit.split(" ")), [planet, lit]);
-}
-
-/** Below a list that has all of the window nobody sees the planet. */
-function useRest(planet: WordPlanet | null, list: RefObject<HTMLElement | null>): void {
-  useEffect(() => {
-    const element = list.current;
-    if (!planet || !element) return;
-    const seen = () => planet.rest(isCovered() && element.getBoundingClientRect().top <= parseFloat(getComputedStyle(element).scrollMarginTop) + 1);
-    seen();
-    addEventListener("scroll", seen, { passive: true });
-    return () => removeEventListener("scroll", seen);
-  }, [planet, list]);
+  useEffect(() => void planet?.only(among), [planet, among]);
 }
 
 const KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", " "]);
@@ -279,7 +247,7 @@ const KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"
 /** Whoever hasn't gone anywhere with the keyboard yet has the planet in front of them. */
 function useKeys(stage: RefObject<HTMLElement | null>): void {
   const press = useCallback((event: KeyboardEvent) => {
-    if (event.target !== document.body || !KEYS.has(event.key) || isCovered() || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target !== document.body || !KEYS.has(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const { key, code } = event;
     stage.current!.focus({ preventScroll: true });
     if (!stage.current!.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true }))) event.preventDefault();

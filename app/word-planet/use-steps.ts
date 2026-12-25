@@ -48,9 +48,9 @@ class Steps {
     // Another word in place of the one before: the steps below it are still there.
     if (kept().idx === this.#index && this.#steps > 0) history.replaceState({ ...kept(), planetLevel: this.#steps }, "");
     [this.#index, this.#here, this.#steps] = [kept().idx, here, stepsHere()];
-    // A search leaves the planet where it is, and "back" leads away from the search at once.
-    const ofSearch = isSearch ? Math.max(0, (this.#level ?? 0) - this.#steps) : 0;
-    this.#from = this.#isWord ? BEFORE_WORD : ofSearch;
+    // What a search finds hangs on another planet, and that one has no levels.
+    if (isSearch) this.#level = null;
+    this.#from = this.#isWord ? BEFORE_WORD : 0;
     this.#follow();
   }
   readonly stands = (level: number): void => {

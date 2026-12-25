@@ -10,7 +10,7 @@ import { sql } from "../database.server";
 import { canGuess } from "../feel/riddle.server.ts";
 import { placesWith } from "../word-planet.server";
 
-const PAGES = ["/", "/games", "/for-you", "/about"];
+const PAGES = ["/", "/games", "/charts", "/for-you", "/about"];
 /** The lists leave its games out, so this one is empty. */
 const EMPTY_THEME = "erotic";
 /** It has megabytes, and changes with the scores. */
@@ -20,7 +20,7 @@ const readMap = keep(async () => {
   const [options, plays, games, hasRiddles] = await Promise.all([getFilterOptions(sql), countPlays(sql), findableGames(sql), canGuess(sql)]);
   const company = Object.entries(plays).map(([slug, count]) => ({ slug, games: count }));
   const lists = Object.entries({ play: company, genre: options.genres, theme: options.themes, platform: options.platforms })
-    .flatMap(([kind, all]) => all.filter(({ slug, games: count }) => count >= PAGE_SIZE && slug !== EMPTY_THEME).map(({ slug }) => `/games?${kind}=${slug}`));
+    .flatMap(([kind, all]) => all.filter(({ slug, games: count }) => count >= PAGE_SIZE && slug !== EMPTY_THEME).map(({ slug }) => `/charts?${kind}=${slug}`));
   const paths = [...PAGES, ...(hasRiddles ? ["/which-game"] : []), ...(readOwner() ? ["/privacy"] : []), ...lists, ...placesWith(PAGE_SIZE), ...games.map(gamePath)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((path) => `<url><loc>${new URL(path, homeAddress() ?? undefined).href.replaceAll("&", "&amp;")}</loc></url>`).join("\n")}\n</urlset>\n`;
 }, GOOD_FOR);

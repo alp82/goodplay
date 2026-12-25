@@ -61,13 +61,13 @@ export function forMe({ me: _, ...mix }: Mix, on: boolean): Mix {
   return on && !isEmptyMix(mix) ? { ...mix, me: true } : mix;
 }
 
-/** The address of a search. Another word means another wall, so it opens on the first page. Without any it is the start page. */
-export function mixPath({ like, wishes, among, me }: Mix, { side = "both", page = 1 }: { side?: Side; page?: number } = {}): string {
+/** The address of a search. Without any word it is the start page, where a platform or a year still says which games hang there. */
+export function mixPath({ like, wishes, among, me }: Mix, { side = "both" }: { side?: Side } = {}): string {
   const params = new URLSearchParams([...like.map((id) => ["like", String(id)]), ...wishes.map(({ key, amount }) => [amount, key])]);
   if (me && params.size > 0) params.set("me", "1");
   for (const [name, value] of amongParams(among)) params.set(name, value);
-  if (page > 1) params.set("page", String(page));
-  return withSide(params.size > 0 ? `${SEARCH}?${params}` : HOME, side);
+  const path = like.length + wishes.length > 0 ? SEARCH : HOME;
+  return withSide(params.size > 0 ? `${path}?${params}` : path, side);
 }
 
 /** Nothing is asked for. Which games may hang says nothing about how they should feel. */
