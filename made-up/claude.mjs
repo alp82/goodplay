@@ -7,6 +7,7 @@
 //   invents  every answer names a choice that the list lacks
 //   week     how much of the week's limit is used, from 0 to 1, or "hidden"
 //   stubborn the answers for the game with this number are always refused
+import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
@@ -19,14 +20,16 @@ for await (const part of process.stdin.setEncoding("utf8")) prompt += part;
 const facts = JSON.parse(prompt.split("\n").find((line) => line.startsWith("{")));
 const isCorrection = prompt.includes("This answer was refused:");
 const calls = join(account, "calls.jsonl");
-appendFileSync(calls, `${JSON.stringify({ game: facts.game, model: option("--model"), effort: option("--effort"), isCorrection, prompt, variables: Object.keys(process.env) })}\n`);
+const id = randomUUID();
+appendFileSync(calls, `${JSON.stringify({ id, game: facts.game, model: option("--model"), effort: option("--effort"), isCorrection, prompt, variables: Object.keys(process.env) })}\n`);
 
 const say = (event) => console.log(JSON.stringify(event));
 if (read("limit") !== null) {
   say({ type: "result", subtype: "success", is_error: true, api_error_status: 429, result: "You've hit your weekly limit · resets 3am (Europe/Berlin)", modelUsage: {} });
   process.exit(1);
 }
-const number = readFileSync(calls, "utf8").trim().split("\n").length;
+// The place of its own line. Others may have written theirs since, and with all lines counted two calls could have the same number.
+const number = readFileSync(calls, "utf8").split("\n").findIndex((line) => line.includes(id)) + 1;
 while (number > Number(read("hold") ?? Infinity)) await setTimeout(20);
 const isWrong = read("stubborn") === String(facts.game) || (read("wrong") !== null && !isCorrection);
 const answer = { game: facts.game, version: "0.0.1-made-up", knows: "well", scores: { creatures: isWrong ? { dragons: 5 } : { birds: 5 } }, ...(read("invents") === null ? {} : { choices: { weather: { seasons: ["monsoon"] } } }) };
