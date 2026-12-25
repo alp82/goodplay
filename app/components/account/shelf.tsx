@@ -1,6 +1,7 @@
 import { type CSSProperties, useMemo } from "react";
 import type { TasteForm } from "../../../core/taste/verdicts.ts";
 import { useAnswer } from "../../taste/ask.ts";
+import { ownLists, wantedIn } from "../../taste/own-lists.ts";
 import { useIsHere } from "../../taste/store.ts";
 import { Cover, coverArt } from "../cover";
 import { Icon } from "../icons";
@@ -23,15 +24,17 @@ interface Hung {
 export function OwnShelf({ form, others }: { form: TasteForm; others: Omit<Hung, "isLoved">[] }) {
   const isHere = useIsHere();
   const said = useMemo(() => {
-    const newest = form.games.toReversed();
-    const loved = newest.filter(({ verdict }) => verdict === "loved");
-    return [...loved, ...newest.filter(({ verdict }) => verdict === "fine" || verdict === "want")].slice(0, SHELF);
+    const loved = new Set(form.games.flatMap(({ id, verdict }) => (verdict === "loved" ? [id] : [])));
+    const names = new Map([...form.games, ...(form.states ?? [])].map(({ id, name = "" }) => [id, name]));
+    const { no: _, ...lists } = ownLists(form);
+    const all = [...new Set([...Object.values(lists).flat(), ...wantedIn(form)])];
+    return [...all.filter((id) => loved.has(id)), ...all.filter((id) => !loved.has(id))].slice(0, SHELF).map((id) => ({ id, name: names.get(id) ?? "", isLoved: loved.has(id) }));
   }, [form]);
   const isOwn = isHere && said.length > 0;
   const { data } = useAnswer("cards", isOwn ? form : null, { games: said.map(({ id }) => id).toSorted((a, b) => a - b) });
   const cards = new Map(data?.map((card) => [card.id, card]));
   const hung: (Hung | null)[] = isOwn
-    ? said.map(({ id, name = "", verdict }) => ({ id, name, coverImageId: null, ...cards.get(id), isLoved: verdict === "loved" })).map((game) => (data && !cards.has(game.id) ? null : game))
+    ? said.map((game) => ({ coverImageId: null, ...game, ...cards.get(game.id) })).map((game) => (data && !cards.has(game.id) ? null : game))
     : others.map((game) => ({ ...game, isLoved: false }));
   const places = Array.from({ length: SHELF }, (_, index) => hung[index] ?? null);
   return (

@@ -40,6 +40,8 @@ journey("three loved games, there are games for somebody, and each word can be t
   await said.first().locator(".tile").focus();
   await page.keyboard.press("1");
   await expect(note(page)).toContainText("Taken back");
+  await expect(said, "It keeps its place while they are on a cover").toHaveCount(3);
+  await page.getByRole("button", { name: "Rate more games" }).focus();
   await expect(said).toHaveCount(2);
   await page.locator(".taste-note").getByRole("button", { name: "Undo" }).click();
   await expect.poll(() => taste(page)).toHaveLength(3);

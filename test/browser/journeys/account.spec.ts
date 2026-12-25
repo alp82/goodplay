@@ -16,6 +16,15 @@ test.describe("for somebody who has said something", () => {
     await open(stranger, "/for-you?show=rated");
     // Below what they have said hang others for them.
     await expect(stranger.locator(".wall:not(.own-row .wall) .brick:not([inert])")).toHaveCount(4);
+    // What has only a state now goes along as well.
+    await stranger.locator(".said-list .tile").last().focus();
+    await stranger.keyboard.press("3");
+    await stranger.keyboard.press("5");
+    await expect(async () => {
+      await open(page, "/for-you?show=rated");
+      await expect(page.locator(".said-list h2").first()).toHaveText("Playing 1", { timeout: 2_000 });
+      await expect(page.locator(".said-list h2").nth(1)).toHaveText("You loved 3", { timeout: 1_000 });
+    }).toPass();
 
     await open(page, "/account");
     await expect(page.getByText("4 games saved")).toBeVisible();

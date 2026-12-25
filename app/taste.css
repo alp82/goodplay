@@ -556,6 +556,12 @@ button.taste-tile:active {
   background: var(--glass);
   box-shadow: inset 0 0 0 1px var(--edge);
 }
+/* Above the start. */
+.for-you > .views {
+  width: max-content;
+  max-width: 100%;
+  margin: 4px 0 18px;
+}
 .views a {
   display: flex;
   align-items: center;
@@ -802,6 +808,11 @@ fieldset {
     max-width: calc(100% - 214px);
     margin: 0;
   }
+  @media (max-width: 374px) {
+    .game-side .game-cover {
+      max-width: calc(100% - 220px);
+    }
+  }
   .own-take {
     display: contents;
   }
@@ -850,13 +861,25 @@ fieldset {
   .own-wall > h2 {
     margin: 22px 0 12px;
   }
+  .for-you > .views {
+    width: auto;
+    height: 46px;
+    margin-bottom: 14px;
+  }
   .views a {
     flex: 1;
     justify-content: center;
     padding: 0 6px;
     font-size: 0.9375rem;
   }
-  /* All three names need the room. */
+  /* All three names need the room, and each may have a number. */
+  .views:has(a:nth-child(3)) a {
+    flex-basis: auto;
+    gap: 4px;
+    padding: 0 3px;
+    font-size: clamp(0.8125rem, 3.75vw, 0.9375rem);
+    letter-spacing: -0.02em;
+  }
   .views .mark {
     display: none;
   }

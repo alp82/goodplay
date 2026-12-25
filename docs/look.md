@@ -270,7 +270,7 @@ What somebody says about games, and what GoodPlay learns from it. How it learns 
 
 - **One part for all covers** ([`corners.tsx`](../app/corners/corners.tsx)): every wall, the podium, the shelf, and both planets as soon as a press would open the game. A cover that is hidden because it gives a story away has none.
 - **At rest a cover shows only what was said**, as the same sign in the same corner, filled and pink. A check and a cross have nothing to fill, and get a stronger line. Nothing said, nothing there.
-- **A pointer on the cover brings the bookmark and the heart**, after 60 ms. On one of them its row unfolds out of the corner, with the word above it. So the most common answers are one press, and all others two short ways. What was said lies first, so a second press there takes it back. No sign changes its place under a hand.
+- **A pointer on the cover brings the bookmark and the heart**, after 60 ms. On one of them its row unfolds out of the corner, with the word above it. The word is no sign, so a press on it opens the game. So the most common answers are one press, and all others two short ways. What was said lies first, so a second press there takes it back. No sign changes its place under a hand.
 - **"Finished" asks "How was it?"** and has the opinions right above it. Nobody has to answer.
 - **Every sign is one family:** the same line, one size, the same distance to both edges. Size and distance follow the cover in five steps, at 96, 180, 240, 360 and 640 pixels of width, and the word above is never below 13 pixels. The dark plate below a sign is the same on every cover, because a white one, a black one and a busy one hold together only like that.
 - **Two bars are "Stopped", the partner of the triangle for "Playing".** A square said nothing. "Finished" is a flag, and "Played" a controller.
@@ -279,7 +279,7 @@ What somebody says about games, and what GoodPlay learns from it. How it learns 
 - **On a phone there is one quiet heart in the right corner** of a cover without an answer. A touch opens both rows, with the word below each sign, and says nothing yet. They reach over a small cover and stay in the window, because each sign is as large as a thumb. Where a cover on a planet is wider than half of the window, its signs stay in the part that one sees. They close by themselves, soon after an answer.
 - **With the keyboard on a cover all signs are there at once**, with their keys 1 to 8. Beside a mouse "Loved it 1" would read as a count, so the numbers are only for the keyboard.
 - **The signs take nothing away from the page or a planet.** The white frame stays around the cover while a hand is on them. A raised cover on a planet stays under the hand on all of it, although its neighbors lie below. No hint of the planet comes while a hand is on them. One drags, turns, zooms and scrolls through them, and a press beside them opens the game ([`hands.ts`](../app/corners/hands.ts)).
-- **On a game's page they stand below the cover with their words**, and beside it on a phone. Their size follows the cover too, and below a small one they stand four and four. Never on it, because the cover leads back.
+- **On a game's page they stand below the cover with their words**, and beside it on a phone, never below 12 pixels there and each as wide as its word needs. Their size follows the cover too, and below a small one they stand four and four. Never on it, because the cover leads back.
 - **Every word can be taken back**, with "Undo" in the note at the lower edge, with Ctrl+Z, or by pressing it again. So nothing asks "are you sure". Where the note would lie on the signs that were just pressed, it stands at the top.
 - **Dropped:** a strip of four along the lower edge, and a sheet from below on a phone. Then signs as glass, pins, a glowing frame and a folded corner, and a row that turned like a wheel. They tried hard, and none was easier to read or to press.
 
@@ -329,6 +329,14 @@ So a cover goes down onto the shelf, and what comes out of the shelf lies below 
 - **The wall stays as it is while they say something about its games.** Otherwise a cover would be gone from under the hand. "Show new games" appears instead.
 - **On a wide screen the wall has the eight columns of a computer**, although it is narrower than one beside the tiles (`beside` in [`wall.tsx`](../app/components/wall.tsx)).
 - **The address has the kind only as a number** (`?kind=2`), so "back" shows all of them again and nothing in it says what somebody loves.
+
+### Your games
+
+**Every game that somebody has played is here, once** ([`own-lists.ts`](../app/taste/own-lists.ts), [`your-games.tsx`](../app/components/taste/your-games.tsx)): "Playing", "You loved", "It was fine", "Finished", "Played", "Stopped" and "Not for me", each with its sign and the newest first. An empty list isn't there. "Want to play" has a view of its own.
+
+- **"Playing" comes first and has everything they play right now**, loved or not, because that is what somebody looks for. Of any other game the opinion says more than where they stopped, so "Finished", "Played" and "Stopped" have only games without one. The corners of the cover say the rest. So a loved game that they play counts under "Playing", and the number beside "You loved" is lower by it here.
+- **A game keeps its place while a hand is on any cover.** "Finished" would otherwise take it out of "Playing" before they can say how it was.
+- **The lists are there from the first game on.** Above the start stand the same views as soon as somebody has said more than what they loved, which lies on the shelf. They come with the next visit and not while somebody answers, because they push the covers down.
 
 ### Below what they have said
 

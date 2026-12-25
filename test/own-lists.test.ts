@@ -1,0 +1,25 @@
+import { expect, test } from "vitest";
+import { ownLists, wantedIn } from "../app/taste/own-lists.ts";
+import { EMPTY_FORM, type Opinion, type PlayState, say, sayState, type TasteForm } from "../core/taste/verdicts.ts";
+
+/** One press after the other, as somebody says them. */
+const after = (...said: [id: number, word: PlayState | Opinion][]): TasteForm =>
+  said.reduce((form, [id, word], at) => (word === "loved" || word === "fine" || word === "no" ? say(form, { id, name: "" }, word, at + 1) : sayState(form, { id, name: "" }, word, at + 1)), EMPTY_FORM);
+const filled = (form: TasteForm) => Object.fromEntries(Object.entries(ownLists(form)).filter(([, ids]) => ids.length > 0));
+
+test("a game with only a state has its list, the newest first, and what they play stands on top", () => {
+  const form = after([1, "stopped"], [2, "finished"], [3, "played"], [4, "playing"], [5, "finished"]);
+  expect(filled(form)).toEqual({ playing: [4], finished: [5, 2], played: [3], stopped: [1] });
+  expect(Object.keys(ownLists(form))[0]).toBe("playing");
+});
+
+test("a game with a state and an opinion stands in one list: where they play it, and else by the opinion", () => {
+  const form = after([1, "loved"], [1, "playing"], [2, "finished"], [2, "loved"], [3, "stopped"], [3, "no"], [4, "playing"], [4, "fine"]);
+  expect(filled(form)).toEqual({ playing: [4, 1], loved: [2], no: [3] });
+});
+
+test("what they want to play has a list of its own, and once more doesn't take it out of the others", () => {
+  const form = after([1, "want"], [2, "loved"], [2, "want"], [3, "want"], [3, "playing"]);
+  expect(wantedIn(form)).toEqual([2, 1]);
+  expect(filled(form)).toEqual({ playing: [3], loved: [2] });
+});

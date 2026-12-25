@@ -71,6 +71,8 @@ export function pointAt(word: OwnWord | null): void {
 
 /** These two change only for the cover that is meant, so a wall of hundreds doesn't hear of every move. */
 export const useHeld = (own: { current: HTMLElement | null }): Held | null => useSyncExternalStore(subscribe, () => (held && held.box === own.current ? held : null), () => null);
+/** Whether a hand is on any cover of the page. */
+export const useIsHeld = (): boolean => useSyncExternalStore(subscribe, () => heldNow() !== null, () => false);
 export const useOver = (): OwnWord | null => useSyncExternalStore(subscribe, () => over, () => null);
 
 export const isCoarse = () => !matchMedia("(hover: hover) and (pointer: fine)").matches;

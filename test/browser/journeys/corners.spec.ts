@@ -80,10 +80,40 @@ journey("on both planets a press beside the signs opens the game, and a hand tha
     for (const across of [0.1, 0.5, 0.9]) await page.mouse.move(cover.x + cover.width * across, foot.y + foot.height * 0.4, { steps: 6 });
     await still(page);
     expect(await nameOf(page), "It stays under the hand from one corner to the other").toBe(other);
-    // On a small cover the word above the heart reaches to the middle, and a press on it says it.
-    await page.mouse.click(cover.x + cover.width * 0.15, foot.y - 12);
+    // The word above the signs is none of them, also where it takes half of a small cover.
+    const heart = (await sign(page, "loved").boundingBox())!;
+    await page.mouse.move(heart.x + heart.width / 2, heart.y + heart.height / 2, { steps: 4 });
+    await expect(openSigns(page)).toContainText("Loved it");
+    const word = (await openSigns(page).locator(".corners-word").boundingBox())!;
+    await page.mouse.click(word.x + word.width / 2, word.y + word.height / 2);
+    expect(await ownWords(page), "It says nothing").toEqual([]);
     await shows(page, other);
   }
+});
+
+journey("a game that somebody only plays has its list, and stays there until they can say how it was", ["for-you"], async ({ page }) => {
+  await open(page, "/for-you");
+  await page.locator(".table .brick").first().locator(".cover").hover({ position: { x: 40, y: 40 } });
+  await pressSign(page, "playing");
+  // The way to the lists is there from the next visit on, so that it pushes nothing away now.
+  const views = page.getByRole("navigation", { name: "What to show" });
+  await expect(views).toHaveCount(0);
+  await page.reload();
+  await views.getByRole("link", { name: "Your games 1" }).click();
+  const lists = page.locator(".said-list h2");
+  await expect(lists).toHaveText(["Playing 1"]);
+  await still(page);
+  await page.locator(".said-list .cover").hover({ position: { x: 40, y: 40 } });
+  await pressSign(page, "finished");
+  await expect(openSigns(page)).toContainText("How was it?");
+  await pressSign(page, "loved");
+  await expect(lists, "It keeps its place under the hand").toHaveText(["Playing 1"]);
+  await page.mouse.move(640, 20);
+  await expect(lists).toHaveText(["You loved 1"]);
+  await page.getByRole("button", { name: "Rate more games" }).click();
+  await shows(page, "What have you loved?");
+  await page.goBack();
+  await expect(lists).toHaveText(["You loved 1"]);
 });
 
 journey("the keys say all eight words on a planet as on a wall", ["games", "charts"], async ({ page }) => {

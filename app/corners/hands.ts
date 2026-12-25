@@ -57,7 +57,7 @@ const asFinger = ({ width, height }: DOMRect) => [Math.max(FINGER, width) / 2, M
 const anywhere = () => [Infinity, Infinity] as const;
 const isIn = ({ left, right, top, bottom }: DOMRect, x: number, y: number, more = 0) => x >= left - more && x <= right + more && y >= top - more && y <= bottom + more;
 
-/** The sign that a mouse there means. An open row means its nearest one everywhere, also between two of them and on the word above. */
+/** The sign that a mouse there means. An open row means its nearest one everywhere, also between two of them. The word above it is no sign: a press there means the game. */
 function signUnder(x: number, y: number): HTMLElement | null {
   const box = heldNow()?.box;
   if (!box) return null;
@@ -68,8 +68,7 @@ function signUnder(x: number, y: number): HTMLElement | null {
   if (!open || !over) return null;
   const row = open.querySelector(`[data-say="${over}"]`)?.closest(".corners-row");
   if (!row) return null;
-  const parts = [row, ...open.querySelectorAll(".corners-word")];
-  return parts.some((part) => isIn(part.getBoundingClientRect(), x, y)) ? nearest(row.querySelectorAll<HTMLElement>(SIGNS), x, y, anywhere) : null;
+  return isIn(row.getBoundingClientRect(), x, y) ? nearest(row.querySelectorAll<HTMLElement>(SIGNS), x, y, anywhere) : null;
 }
 /** The one that a finger means. Where a cover is closed, that is whatever stands in its corners. */
 function signTouched(x: number, y: number, target: EventTarget | null): HTMLElement | null {
