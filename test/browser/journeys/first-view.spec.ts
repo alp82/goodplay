@@ -45,6 +45,8 @@ journey("one planet goes on between the start page, a word and a search, and the
   expect(await isSame(), "It is the planet from the beginning").toBe(true);
 
   await page.getByRole("button", { name: "Show the list" }).click();
+  await expect.poll(() => farDown(page), "A busy browser sets out late, and would be taken for one that is back at the top").toBeGreaterThan(0);
+  await still(page);
   await expect(covers(page).first()).toBeInViewport();
   await page.mouse.move(600, 500);
   await scrolls(page, () => page.mouse.wheel(0, -2_000), (far) => far === 0);
