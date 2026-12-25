@@ -1,10 +1,93 @@
-# GoodPlay
+<div align="center">
 
-GoodPlay helps you find a video game worth playing. It has a page for every game that [IGDB](https://www.igdb.com/) knows, with one score from critics and players, the sources behind that score, and similar games with a reason for each. It is a sibling of [GoodWatch](https://goodwatch.app), which does the same for movies and shows.
+<a href="https://goodplay.gg"><picture><source media="(prefers-reduced-motion: reduce)" srcset=".github/readme/banner.webp"><source type="image/avif" srcset=".github/readme/banner.avif"><img src=".github/readme/banner.webp" alt="GoodPlay: find your next game by how it feels. A planet turns slowly, with words such as adrenaline and puzzles on its edge, and on each word a tower of covers." width="100%"></picture></a>
 
-It runs on your own computer. There is no public version yet, but [a short list of steps](docs/going-online.md) puts it on a server with Coolify.
+**Find your next game by how it feels. Every video game, with one score from critics and players.**
 
-## Start it
+<p>
+  <a href="https://goodplay.gg"><img src="https://shieldcn.dev/badge/Open-goodplay.gg-7c3aed.svg?logo=lu:Gamepad2&height=48&fontSize=18&iconSize=20&padX=18&radius=10" alt="Open goodplay.gg"></a>
+</p>
+
+<p>
+  <a href="https://github.com/alp82/goodplay"><img src="https://shieldcn.dev/github/stars/alp82/goodplay.svg?variant=secondary" alt="GitHub stars"></a>
+  <a href="https://github.com/alp82/goodplay/commits/main"><img src="https://shieldcn.dev/github/last-commit/alp82/goodplay.svg?variant=secondary" alt="Last commit"></a>
+  <a href="https://github.com/alp82/goodplay/actions/workflows/verify.yml"><img src="https://shieldcn.dev/github/ci/alp82/goodplay.svg?variant=secondary&workflow=verify.yml&branch=main&label=checks" alt="Checks on GitHub"></a>
+</p>
+
+[By feel](https://goodplay.gg) · [All games](https://goodplay.gg/games) · [For you](https://goodplay.gg/for-you) · [How the score works](https://goodplay.gg/about)
+
+</div>
+
+## Why GoodPlay
+
+You know what you are in the mood for, but not which game that is. Say how it should feel, and GoodPlay shows you the games.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<img src="https://shieldcn.dev/badge/By%20feel-7c3aed.svg?logo=lu:Sparkles&size=xs" alt="By feel"><br>
+**[Start with a feeling](https://goodplay.gg)**<br>
+Calm, adrenaline, “one more go”. Pick a word and see its best games.
+
+</td>
+<td width="50%" valign="top">
+
+<img src="https://shieldcn.dev/badge/Search-7c3aed.svg?logo=lu:Search&size=xs" alt="Search"><br>
+**[Say it in a sentence](https://goodplay.gg/feel?more=feel.calm)**<br>
+“Like Portal 2, but a lot more loneliness and no guns.”
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+<img src="https://shieldcn.dev/badge/Score-7c3aed.svg?logo=lu:Star&size=xs" alt="Score"><br>
+**[One score, and where it comes from](https://goodplay.gg/about)**<br>
+Critics count half, players count half. Every source is named.
+
+</td>
+<td valign="top">
+
+<img src="https://shieldcn.dev/badge/For%20you-7c3aed.svg?logo=lu:Heart&size=xs" alt="For you"><br>
+**[Games for your taste](https://goodplay.gg/for-you)**<br>
+Say which games you loved. You don’t need an account.
+
+</td>
+</tr>
+</table>
+
+## A closer look
+
+### A planet of words
+
+Turn it, come closer, and every word has a tower of games. Or throw the die and see where you land. [Pick a feeling →](https://goodplay.gg)
+
+<a href="https://goodplay.gg"><img src=".github/readme/by-feel.webp" alt="The planet of words: covers stand on its edge, and below them the words of one group" width="100%"></a>
+
+### A planet of games
+
+Games that feel alike hang side by side, and the best have the largest covers. Filter by platform, year or with whom you play. [See all games →](https://goodplay.gg/games)
+
+<a href="https://goodplay.gg/games"><img src=".github/readme/all-games.webp" alt="The planet of games: a globe of covers, the best ones largest" width="100%"></a>
+
+### Picked for you
+
+“Made for you” or “Worth a look”: how well a game fits you is said in words and with reasons, never as a number. [Find yours →](https://goodplay.gg/for-you)
+
+<a href="https://goodplay.gg/for-you"><img src=".github/readme/for-you.webp" alt="For you: the games that somebody loved, and below them large covers of games that fit their taste" width="100%"></a>
+
+<sub>The games in these pictures are invented.</sub>
+
+GoodPlay has a page for every game that [IGDB](https://www.igdb.com/) knows. It is a sibling of [GoodWatch](https://goodwatch.app), which does the same for movies and shows.
+
+## How the score works
+
+Critics count half and players count half. Sources with few votes are pulled toward the average of all games, and a source with very few votes doesn't count. When one side is missing, the page says so instead of showing a combined score. Most games have too few votes for a score, and that is a normal state.
+
+The details are on [goodplay.gg/about](https://goodplay.gg/about). The numbers behind it are in [`core/scoring/score.ts`](core/scoring/score.ts), and `npm run rebuild` applies a change to every game.
+
+## Run it on your own computer
 
 You need Node 24 or newer and Docker.
 
@@ -25,6 +108,8 @@ GOODPLAY_DATABASE=goodplay_demo npm run dev
 
 Open http://127.0.0.1:15470. Every page says that these games are made up. The demo needs no account and no real data.
 
+To put a copy on a server, follow [the steps for Coolify](docs/going-online.md).
+
 ## Import the real catalog
 
 IGDB asks for a free Twitch developer account:
@@ -43,6 +128,9 @@ npm run rebuild
 npm run dev
 ```
 
+<details>
+<summary><b>What each command does, and how long it takes</b></summary>
+
 | Command | What it does | How long it takes |
 |---|---|---|
 | `npm run import` | Reads all games from IGDB, then calculates scores and similar games. | About 7 minutes of reading and 3 of calculating for 397,000 games |
@@ -53,6 +141,8 @@ npm run dev
 | `npm run wikipedia` | Reads what single magazines and sites gave a game, from the review tables of English Wikipedia. Run it after `npm run wikidata`, which knows the article of each game. It needs no account, and asks 8 times a minute. The first run reads 16,800 articles, and later ones only those that changed. | About 45 minutes the first time, then 5 to 10 |
 | `npm run rebuild` | Calculates matches, scores, search, similar games and the planet again from what is stored. Run it after Steam totals, Wikidata's items or Wikipedia's reviews came in. | About 3 minutes |
 | `npm run audit` | Counts what is wrong in the catalog, against a list of games and searches that must be right, and says what got worse since the last time. Upkeep runs it after each of its rebuilds. [`docs/catalog-quality.md`](docs/catalog-quality.md) explains it. | Half a minute |
+
+</details>
 
 You can stop the first six at any time with Ctrl+C. The same command goes on where it stopped.
 
@@ -104,12 +194,6 @@ npm run accounts -- backup    # everybody with an account and their lists, in on
 
 [`docs/accounts.md`](docs/accounts.md) explains how it works, what is stored about somebody, and what a public site needs.
 
-## How the score works
-
-Critics count half and players count half. Sources with few votes are pulled toward the average of all games, and a source with very few votes doesn't count. When one side is missing, the page says so instead of showing a combined score. Most games have too few votes for a score, and that is a normal state.
-
-The app explains the details on its page "How the score works". The numbers behind it are in [`core/scoring/score.ts`](core/scoring/score.ts), and `npm run rebuild` applies a change to every game.
-
 ## Work on it
 
 ```sh
@@ -125,6 +209,9 @@ npm run build -- back     # makes the version before it the current one
 
 To add something, start with [`docs/recipes/`](docs/recipes/README.md). `npm run new` makes the files that are always the same, with their test: a page, a source, a command or a table.
 
+<details>
+<summary><b>All documents</b></summary>
+
 - [`docs/map.md`](docs/map.md) shows the parts, and how data and requests flow through them.
 - [`docs/liked.md`](docs/liked.md) says what people like here, with pictures.
 - [`docs/numbers.md`](docs/numbers.md) lists every number that somebody chose, and why.
@@ -139,10 +226,14 @@ To add something, start with [`docs/recipes/`](docs/recipes/README.md). `npm run
 - [`docs/going-online.md`](docs/going-online.md) has the steps to a public site, what it withstands, and what its owner has to decide.
 - [`docs/performance.md`](docs/performance.md) shows how fast pages and searches are with 400,000 games.
 
+</details>
+
+The banner and the pictures above come from [`.github/readme/`](.github/readme), where `render.mjs` and `shots.mjs` make them again. Every game and cover in them is invented.
+
 `npm run db:down` stops the database and keeps its data. `docker compose down --volumes` deletes the data too.
 
 ## Data and credits
 
-Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. What single critics gave a game comes from [Wikipedia](https://en.wikipedia.org/) and [Wikidata](https://www.wikidata.org/), and awards and some names and links from Wikidata. Its data is free for everyone to use. GoodPlay is not affiliated with or endorsed by any of them. GoodPlay is non-commercial, and IGDB's free terms depend on that. Before it goes public, read the open questions about Steam's permission in the research document.
+Game data comes from [IGDB.com](https://www.igdb.com/). Review totals come from the Steam Web API by Valve. What single critics gave a game comes from [Wikipedia](https://en.wikipedia.org/) and [Wikidata](https://www.wikidata.org/), and awards and some names and links from Wikidata. Its data is free for everyone to use. GoodPlay is not affiliated with or endorsed by any of them. GoodPlay is non-commercial, and IGDB's free terms depend on that. What each source allows, and what is still open with Steam, is in [the research document](docs/research/game-data-sources.md).
 
 The typeface is [Mona Sans](https://github.com/github/mona-sans) under the [SIL Open Font License](app/fonts/OFL.txt). The pixel effects and the signs on the planet of words are drawn with [pixelfx](https://github.com/patch-gg/pixelfx) under the [MIT License](app/fx/NOTICE.md).
