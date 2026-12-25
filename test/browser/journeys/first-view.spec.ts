@@ -55,8 +55,11 @@ journey("one planet goes on between the start page, a word and a search, and the
   await expect(waits(page)).toHaveCount(1);
   expect(await isSame(), "It is the planet from the beginning").toBe(true);
 
+  await still(page);
   await page.getByRole("button", { name: "Show the list" }).click();
   await expect(covers(page).first()).toBeInViewport();
+  // On its way to the list the page doesn't take a single turn of the wheel.
+  await still(page);
   await page.mouse.move(600, 500);
   await page.mouse.wheel(0, -2_000);
   await expect(place(page, "GoodPlay")).toBeInViewport();
