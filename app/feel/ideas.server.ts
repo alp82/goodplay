@@ -52,7 +52,7 @@ export async function askByFeel(sql: Database, mix: Mix, page: number, order?: O
   return { ...answer, games, labels, ideas: rows.map((row) => row.map((wish) => ({ ...wish, has: haveIt(feel, hung, wish.key) }))) };
 }
 
-function queryFor({ like, wishes, among }: Mix, page: number): FeelQuery {
+export function queryFor({ like, wishes, among }: Mix, page: number): FeelQuery {
   const having = (...amounts: Amount[]) => wishes.filter(({ amount }) => amounts.includes(amount)).map(({ key }) => key);
   return {
     ...readCatalogQuery(new URLSearchParams()), ...among, page, like,

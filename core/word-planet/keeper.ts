@@ -9,6 +9,7 @@ import { readMap } from "../planet/index.ts";
 import { hashOf, type Sheets } from "../planet/sheets.ts";
 import { IN_TOWER, NONE, writeWordFile } from "./address.ts";
 import { inCommon } from "./common.ts";
+import { Having } from "./having.ts";
 import { LIST, type Order } from "./strength.ts";
 
 /** When games are put in order by another rule, all of it is worked out anew. */
@@ -54,6 +55,7 @@ export class WordPlanet {
   readonly #folder: string;
   readonly #at: Map<string, number>;
   #order: { key: string; order: Omit<Order, "about"> } | null = null;
+  #having: { key: string; having: Having } | null = null;
   #making: Promise<void> | null = null;
   #missedAt = -Infinity;
   #colors: { map: string; colors: Uint8Array } | null = null;
@@ -82,13 +84,17 @@ export class WordPlanet {
     if (stamp === null || !map) return void (this.#order = null);
     const key = hashOf(JSON.stringify([FORMAT, stamp, map.changedAt, words.map(({ address, text }) => `${address} ${text}`)]));
     const known = this.#order?.key === key ? this.#order : await this.#kept(key);
-    if (known && (await this.#isWhole(known))) return void (this.#order = known);
+    if (known && (await this.#isWhole(known))) {
+      await this.#learn(known);
+      return void (this.#order = known);
+    }
     const start = performance.now();
     const order = await workOut(words);
     if (!order) return;
     await mkdir(this.#folder, { recursive: true });
     await this.#write(`about-${key}.bin`, order.about);
     await this.#write(`order-${key}.bin`, pack(order));
+    await this.#learn({ key, order });
     this.#order = { key, order };
     await this.#forgetOld(key);
     logLine(`Planet of words: the games of ${words.length} words are in order after ${Math.round((performance.now() - start) / 1000)} s.`);
@@ -102,6 +108,23 @@ export class WordPlanet {
   async #isWhole({ key, order }: { key: string; order: Omit<Order, "about"> }): Promise<boolean> {
     const about = await stat(this.#aboutOf(key)).catch(() => null);
     return about?.size === this.#options.words.length * order.ids.length;
+  }
+  /** Which game has which word stays in memory, because every choice of words asks for all of them. The table that it comes from is eight times as large. */
+  async #learn({ key, order }: { key: string; order: Omit<Order, "about"> }): Promise<void> {
+    if (this.#having?.key === key) return;
+    const [size, words] = [order.ids.length, this.#options.words.length];
+    const having = new Having(order.ids, words);
+    const about = await open(this.#aboutOf(key));
+    try {
+      const line = new Uint8Array(size);
+      for (let word = 0; word < words; word += 1) {
+        await about.read(line, 0, size, word * size);
+        having.learn(word, line);
+      }
+    } finally {
+      await about.close();
+    }
+    this.#having = { key, having };
   }
   #aboutOf = (key: string) => join(this.#folder, `about-${key}.bin`);
 
@@ -153,6 +176,32 @@ export class WordPlanet {
   /** How many games have each word, or null while nobody has counted yet. */
   get counts(): Uint16Array | null {
     return this.#order?.order.counts ?? null;
+  }
+
+  /** The games that have all of these words, in no order. Null when one of them is no word, or when nobody can say it right now. */
+  gamesWith(addresses: string[]): number[] | null {
+    const words = this.#wordsAt(addresses);
+    const having = this.#having?.having;
+    return words && having ? having.idsOf(having.all(words)) : null;
+  }
+
+  /** For each word how many games would have it as well as these. `among` keeps to certain games. */
+  countsWith(addresses: string[], among: Iterable<number> | null): number[] | null {
+    const words = this.#wordsAt(addresses);
+    const having = this.#having?.having;
+    if (!words || !having) return null;
+    const all = having.all(words);
+    return having.counts(among ? having.among(all, among) : all);
+  }
+
+  /** All games that have words at all. */
+  get games(): Uint32Array | null {
+    return this.#having?.having.ids ?? null;
+  }
+
+  #wordsAt(addresses: string[]): number[] | null {
+    const words = addresses.flatMap((address) => this.#at.get(address) ?? []);
+    return words.length < addresses.length ? null : words;
   }
 
   /** The games of a word, the best first, or those that several words have in common. Null when there is no such word, or when nobody can say it right now. */

@@ -2,7 +2,7 @@ import type { Database, Fragment, Queryable } from "../db/client.ts";
 import type { ScoreState } from "../scoring/score.ts";
 import { normalizeName } from "./names.ts";
 import { type CatalogQuery, catalogPath, COUNT_LIMIT, PAGE_SIZE, type Side, type Sort } from "./query.ts";
-import { every, type Filter, HIGHEST, readFilters, type Within } from "./filter.ts";
+import { type Beside, every, type Filter, HIGHEST, readFilters } from "./filter.ts";
 import { knownWords } from "./known-words.ts";
 import { type Reading, readingsOf } from "./spelling.ts";
 
@@ -109,21 +109,19 @@ export interface Meant {
   isSure: boolean;
 }
 
-export interface FindOptions {
+export interface FindOptions extends Beside {
   withPlaces?: boolean;
   /** They are found beside those that have the text in their names. */
   meant?: Meant | null;
-  /** Holds beside the filters of the query. */
-  within?: Within | null;
 }
 
-export async function findGames(sql: Database, query: CatalogQuery, today = new Date(), { withPlaces = false, meant = null, within = null }: FindOptions = {}): Promise<CatalogPage> {
-  const filter = await readFilters(sql, query.text ? { ...query, erotic: true } : query, within, today);
+export async function findGames(sql: Database, query: CatalogQuery, today = new Date(), { withPlaces = false, meant = null, ...beside }: FindOptions = {}): Promise<CatalogPage> {
+  const filter = await readFilters(sql, query.text ? { ...query, erotic: true } : query, beside, today);
   if (filter.mostGames === 0) return EMPTY;
   const offset = (query.page - 1) * PAGE_SIZE;
   const found = query.text
     ? await findByText(sql, query, filter, { offset, withPlaces, meant })
-    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, { offset, withPlaces, isWhole: within === null && isWholeList(query) });
+    : await browse(sql, ORDER[query.sort === "relevance" ? "popular" : query.sort](sql, query.side), filter, { offset, withPlaces, isWhole: !beside.within && beside.scored === undefined && isWholeList(query) });
   const total = Math.min(found.total, COUNT_LIMIT);
   return {
     games: found.games,

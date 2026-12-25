@@ -54,12 +54,21 @@ export async function readFilter(sql: Database, query: CatalogQuery, today: Date
   return { where: every(sql, conditions), mostGames };
 }
 
+/** What has to hold beside the filters of a query. */
+export interface Beside {
+  within?: Within | null;
+  /** Only these games: what a query asks for in words is known outside of the database. */
+  only?: number[] | null;
+  /** Whether the chosen side, or both, have scored them. */
+  scored?: boolean;
+}
+
 /** The filters of a query, and what else has to hold. */
-export async function readFilters(sql: Database, query: CatalogQuery, within: Within | null, today: Date): Promise<Filter> {
-  const own = readFilter(sql, query, today);
-  if (!within) return own;
-  const [{ where, mostGames }, other] = await Promise.all([own, readFilter(sql, { ...NO_FILTER, ...within }, today)]);
-  return { where: sql`${where} and ${other.where}`, mostGames: Math.min(mostGames, other.mostGames) };
+export async function readFilters(sql: Database, query: CatalogQuery, { within = null, only = null, scored }: Beside, today: Date): Promise<Filter> {
+  const filters = await Promise.all([readFilter(sql, query, today), ...(within ? [readFilter(sql, { ...NO_FILTER, ...within }, today)] : [])]);
+  if (only) filters.push({ where: sql`c.game_id = any(${only}::int[])`, mostGames: only.length });
+  if (scored !== undefined) filters.push({ where: sql`${scoreOf(sql, query.side)} is ${scored ? sql`not null` : sql`null`}`, mostGames: Infinity });
+  return { where: every(sql, filters.map(({ where }) => where)), mostGames: Math.min(...filters.map(({ mostGames }) => mostGames)) };
 }
 
 const NO_FILTER: CatalogQuery = { ...readCatalogQuery(new URLSearchParams()), erotic: true };

@@ -28,9 +28,9 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   const query = readCatalogQuery(url.searchParams);
   const isWanted = planet.shown !== null && looksFor(query);
   const [{ placed, ...result }, options, others, from] = await Promise.all([
-    findWished(query, request, isWanted),
+    findWished(query, request, { withPlaces: isWanted }),
     readFilterOptions(),
-    canBeUnknown(query.play) ? findWished({ ...query, perhaps: !query.perhaps, page: 1 }, request, false) : null,
+    canBeUnknown(query.play) ? findWished({ ...query, perhaps: !query.perhaps, page: 1 }, request, { withPlaces: false }) : null,
     comesFrom(url.searchParams.get("at")),
   ]);
   const ground = onPlanet(isWanted ? placed : null);

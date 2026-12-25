@@ -1,7 +1,7 @@
 import type { Database } from "../../core/db/client.ts";
 import { allByFeel, type FeelQuery } from "../../core/feel/index.ts";
 import type { TasteForm } from "../../core/taste/verdicts.ts";
-import { askByFeel, type FeelAnswer } from "../feel/ideas.server.ts";
+import { askByFeel, type FeelAnswer, queryFor } from "../feel/ideas.server.ts";
 import type { Among, Mix } from "../feel/query.ts";
 import { gamesFor, gamesToAsk, matchFor, ownFit } from "../taste/answers.server.ts";
 
@@ -32,6 +32,8 @@ export const QUESTIONS = {
   feel: (sql: Database, { mix, page, examples }: Search & { examples?: number[] }) => askByFeel(sql, mix, page, { examples }),
   /** What a search like "games like Zelda" finds: the games by their number, the likest first. */
   alike: (sql: Database, query: FeelQuery) => allByFeel(sql, query),
+  /** All games that fit a sentence, for the planet of all games and for Charts. */
+  allOf: (sql: Database, { mix }: { mix: Mix }) => allByFeel(sql, queryFor(mix, 1)),
   /** The same for somebody. Null while too little is known about them. */
   feelForMe: async (sql: Database, { mix, page, form }: Search & { form: TasteForm }, signal?: AbortSignal): Promise<FeelAnswer | null> => {
     const own = await ownFit(sql, form, signal);

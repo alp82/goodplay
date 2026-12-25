@@ -71,3 +71,9 @@ export async function readGround(): Promise<Ground | null> {
   const shown = await wordPlanet.shown();
   return shown && { file: `${WORD_PLANET}/${shown.file}`, map: shown.map };
 }
+
+/** The games that have all of these words, which stand in an address by their slugs. */
+export function gamesWith(slugs: string[]): number[] | null {
+  const words = slugs.map(wordCalled);
+  return words.every((word) => word !== undefined) ? wordPlanet.gamesWith(words.map(({ address }) => address)) : null;
+}

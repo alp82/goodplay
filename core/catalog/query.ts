@@ -2,6 +2,8 @@ export const PAGE_SIZE = 24;
 /** Results beyond this many are not counted or paged through. A filter gets there faster. */
 export const COUNT_LIMIT = 10_000;
 const MAX_TEXT = 100;
+/** More words than this leave hardly a game, and no title could say them. */
+export const MOST_WORDS = 6;
 
 export const SORTS = {
   relevance: "Best match",
@@ -46,6 +48,10 @@ export interface CatalogQuery {
   /** The lowest score to show, 0 to 100. */
   score: number | null;
   play: Play | null;
+  /** What it has to feel like, as slugs of the words on the planet of words. A game has to have all of them. */
+  words: string[] | null;
+  /** Whatever else a sentence of the search by feel says, as it stands in its address: `like=17379&never=feel.fear`. */
+  feel: string | null;
   /** Instead of the games that can be played that way, those of which nobody says so, and nobody the opposite. */
   perhaps: boolean;
   sort: Sort;
@@ -70,6 +76,8 @@ export function readCatalogQuery(params: URLSearchParams): CatalogQuery {
     to: whole(params.get("to"), 1950, 2100),
     score: whole(params.get("score"), 1, 100),
     play,
+    words: readWords(params),
+    feel: readFeeling(params),
     perhaps: params.get("perhaps") === "1" && canBeUnknown(play),
     sort: isSort(sort) && (sort !== "relevance" || text !== "") ? sort : defaultSort(text),
     page: whole(params.get("page"), 1, Math.ceil(COUNT_LIMIT / PAGE_SIZE)) ?? 1,
@@ -81,6 +89,22 @@ export function readCatalogQuery(params: URLSearchParams): CatalogQuery {
 export function readPlay(params: URLSearchParams): Play | null {
   const play = params.get("play");
   return play !== null && Object.hasOwn(PLAYS, play) ? (play as Play) : null;
+}
+
+/** They stand in the address like words in a sentence: `words=coziness+farming`. */
+function readWords(params: URLSearchParams): string[] | null {
+  const words = [...new Set((params.get("words") ?? "").split(" "))].filter((word) => /^[a-z0-9][a-z0-9-]{0,80}$/.test(word)).slice(0, MOST_WORDS);
+  return words.length > 0 ? words : null;
+}
+
+const [MOST_LIKE, MOST_WISHES] = [3, 12];
+const FEELINGS = new Set(["lots", "more", "less", "never"]);
+/** The search by feel reads the same names. */
+function readFeeling(params: URLSearchParams): string | null {
+  const said = [...params];
+  const like = said.filter(([name, value]) => name === "like" && /^[1-9]\d{0,8}$/.test(value)).slice(0, MOST_LIKE);
+  const wishes = said.filter(([name, value]) => FEELINGS.has(name) && /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){1,2}$/.test(value)).slice(0, MOST_WISHES);
+  return like.length + wishes.length > 0 ? String(new URLSearchParams([...like, ...wishes])) : null;
 }
 
 /** IGDB has a word of its own for one online world with many others, so a game without it has none. */
@@ -108,6 +132,8 @@ export function writeCatalogQuery(query: CatalogQuery): URLSearchParams {
   for (const name of ["play", "genre", "theme", "platform", "from", "to", "score"] as const) {
     if (query[name] !== null) params.set(name, String(query[name]));
   }
+  if (query.words) params.set("words", query.words.join(" "));
+  for (const [name, value] of new URLSearchParams(query.feel ?? "")) params.append(name, value);
   if (query.perhaps) params.set("perhaps", "1");
   if (query.sort !== defaultSort(query.text)) params.set("sort", query.sort);
   if (query.erotic) params.set("erotic", "1");
@@ -124,7 +150,7 @@ export function changed(query: CatalogQuery, change: Partial<CatalogQuery>): Cat
 }
 
 /** Whether somebody looks for certain games. Another order alone finds all of them. */
-export const looksFor = ({ text, genre, theme, platform, from, to, score, play }: CatalogQuery): boolean => text !== "" || [genre, theme, platform, from, to, score, play].some((filter) => filter !== null);
+export const looksFor = ({ text, genre, theme, platform, from, to, score, play, words, feel }: CatalogQuery): boolean => text !== "" || [genre, theme, platform, from, to, score, play, words, feel].some((filter) => filter !== null);
 
 export function catalogPath(query: CatalogQuery): string {
   const params = writeCatalogQuery(query).toString();
