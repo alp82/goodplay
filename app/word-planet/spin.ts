@@ -15,6 +15,8 @@ const AREAS = ["mood", "action", "brains", "building", "story", "world"] as cons
 const FACE: Record<Place, number> = { mood: 0, action: 1, brains: 2, building: 3, story: 4, world: 5, good: 0 };
 /** Seconds after the last wheel until nothing swings any more. */
 const REST = 1.25;
+/** Seconds after the wheel of the words until its word counts as being there, and how far that one still swings at most, in words. Further would be its neighbor. */
+const [LANDS, SWINGS] = [0.1, 0.4];
 const WARM: Color = [0.86, 0.78, 1];
 /** From wall to wall it passes at least and at most so many, and one that runs faster than this, in pixels a second, runs on that way. */
 const [LEAST, MOST, RUNS] = [3, 5, 200];
@@ -285,7 +287,7 @@ export class Spin {
     const here = Math.round(wheel.at);
     if (here !== this.#passed && t > 0.5) this.#ticks = 1;
     this.#passed = here;
-    if (!this.#hasLanded && t > words.reel.end + 0.1) this.#lands(now);
+    if (!this.#hasLanded && t > words.reel.end + LANDS) this.#lands(now);
     if (t <= words.reel.end + REST) return;
     [this.#isOn, this.#road] = [false, null];
     wheel.put(words.aim);
@@ -325,7 +327,9 @@ export class Spin {
       thrown.at += (reel.way * (ring === 0 ? Math.min(by, round.look.long * 1.15 * s) : by)) / size;
       return;
     }
-    let at = thrown.aim - (reel.way * (reel.far - gone)) / size;
+    const left = (reel.way * (reel.far - gone)) / size;
+    // Where words are close together, as on the way from the columns, a swing would lead past more than one.
+    let at = thrown.aim - (ring === 0 && t > reel.end + LANDS ? clamp(left, -SWINGS, SWINGS) : left);
     // At its fastest nobody can say which word flies by. That is when it goes over to the way that ends where it should.
     if (!thrown.hasTurned) {
       const all = round.round(ring);

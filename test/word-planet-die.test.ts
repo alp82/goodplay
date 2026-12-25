@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { OPEN, WALL, WHEELS } from "../app/word-planet/groups.ts";
+import { COLUMNS, OPEN, WALL, WHEELS } from "../app/word-planet/groups.ts";
 import { Lot } from "../app/word-planet/lot.ts";
 import { Approach } from "../app/word-planet/approach.ts";
 import { Levels } from "../app/word-planet/levels.ts";
@@ -199,14 +199,14 @@ describe.each(["computer", "phone"] as const)("out of the wall that the die has 
     vi.stubGlobal("sessionStorage", { getItem: () => null, setItem: () => {} });
     return () => vi.unstubAllGlobals();
   });
-  /** Twice nearer from the words, with so many milliseconds for each picture, then the die, and out as soon as its word is there. */
-  const leadsTo = (each: number, key: (approach: Approach, now: number) => void) => {
+  /** Nearer from the words or from further out until the wall is asked for, with so many milliseconds for each picture, then the die, and out as soon as its word is there. */
+  const leadsTo = (each: number, key: (approach: Approach, now: number) => void, from: number = WHEELS) => {
     const { round, spin } = wallOf(kind);
-    round.jumps(WHEELS);
+    round.jumps(from);
     const { play } = round;
     Object.assign(play, { hints: { did: () => {} } });
     const walls = { passes: () => {}, comesBack: () => {} } as unknown as Parts["walls"];
-    const approach = new Approach({ play, round, spin, walls }, WHEELS);
+    const approach = new Approach({ play, round, spin, walls }, from);
     const turning = new Turning({ play, round, spin, walls, approach, side: null, sky: { opened: { isIn: false, m: 0 } } } as unknown as Parts);
     let now = 0;
     const goes = (since: number) => {
@@ -221,7 +221,7 @@ describe.each(["computer", "phone"] as const)("out of the wall that the die has 
       turning.tick(now);
       round.tick();
     };
-    for (let k = 0; k < 2; k += 1) {
+    while (approach.zoom.to !== WALL) {
       approach.asks(1, false, null, now, true);
       goes(each);
     }
@@ -236,6 +236,10 @@ describe.each(["computer", "phone"] as const)("out of the wall that the die has 
   test.each([16, 100, 250, 500, 900])("one press leads to its tower, also with a picture every %i milliseconds", (each) => {
     expect(leadsTo(each, (approach, now) => approach.back(now))).toEqual({ level: OPEN, isSame: true });
     expect(leadsTo(each, (approach, now) => approach.asks(-1, false, null, now, true))).toEqual({ level: OPEN, isSame: true });
+  });
+  // Which word it is, and how it swings, is up to chance.
+  test.each([16, 100, 250, 500, 900])("also when the wheels weren't quite there yet at the throw, with a picture every %i milliseconds", (each) => {
+    for (let n = 0; n < 12; n += 1) expect(leadsTo(each, (approach, now) => approach.back(now), COLUMNS)).toEqual({ level: OPEN, isSame: true });
   });
   test("two presses lead to the words", () => {
     expect(leadsTo(500, (approach, now) => [0, 1].forEach(() => approach.back(now)))).toEqual({ level: WHEELS, isSame: true });
