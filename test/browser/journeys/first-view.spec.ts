@@ -44,6 +44,7 @@ journey("the first view of the words stands still, and only back leads nearer ag
   await page.goBack();
   await expect(waits(page)).toHaveText(word);
   await page.goForward();
+  await expect(place(page, "For you"), "The next page is there").toHaveAttribute("aria-current", "page");
   await place(page, "By feel").click();
   await expect(words(page)).toBeVisible();
   await still(page);
