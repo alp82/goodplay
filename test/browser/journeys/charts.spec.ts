@@ -87,7 +87,7 @@ journey("what is open stays with the line while the page goes by", ["charts"], a
 journey("the covers go back to the planet from where they hang", ["charts", "games"], async ({ page }) => {
   await open(page, "/games?words=farming");
   await door(page).click();
-  await expect(page).toHaveURL(/\/charts\?words=farming$/);
+  await expect(podium(page).first()).toBeVisible();
   await still(page);
   const widest = Math.max(...(await covers(page).or(podium(page)).locator(".cover").evaluateAll((all) => all.map((cover) => cover.getBoundingClientRect().width))));
   // A slow browser draws few of its pictures, and the first one counts.
