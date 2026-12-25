@@ -30,7 +30,7 @@ journey("where the browser refuses to draw the planet, the list is the page, and
   await expect(page.locator(".planet canvas")).toHaveCount(0);
   await open(page, "/games?q=skerry+light");
   await expect(covers(page).first()).toBeInViewport();
-  await page.getByRole("navigation", { name: "Order" }).getByRole("link", { name: "Best" }).click();
+  await page.getByRole("navigation", { name: "Order" }).getByRole("link", { name: "Best", exact: true }).click();
   await shows(page, 'The best games for “skerry light”');
   await page.goBack();
   await shows(page, 'Games for "skerry light"');
