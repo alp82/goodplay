@@ -1,7 +1,8 @@
 import { OTHER_MAP } from "../../core/planet/address.ts";
 import { readWordFile, WORD_PLANET } from "../../core/word-planet/address.ts";
 import { bring, Refused } from "../planet/bring.ts";
-import { Onward } from "../planet/onward.ts";
+import { pictureOf } from "../crossing/picture.ts";
+import type { Disc } from "../crossing/left.ts";
 import type { WallGame } from "../routes/planet-words.ts";
 import { Book, type Told } from "./book.ts";
 import { type Effects, playLater } from "./effects/later.ts";
@@ -24,6 +25,7 @@ import { type Place, Scene } from "./scene.ts";
 import { Secrets } from "./secrets.ts";
 import { seenOn } from "./seen.ts";
 import { LOOK, WHEELS } from "./groups.ts";
+import { Shift } from "./shift.ts";
 import { Veil } from "./veil.ts";
 import { LANDS, ROUND_OF_WORDS, type Word, wordAt } from "./words.ts";
 
@@ -31,8 +33,6 @@ import { LANDS, ROUND_OF_WORDS, type Word, wordAt } from "./words.ts";
 const PHONE = 700;
 /** The longest step between two pictures, in milliseconds. After a pause nothing jumps. */
 const STEP = 50;
-/** Milliseconds that it takes to go out of sight. The styles say 240. */
-const FADES = 300;
 
 export interface Stand extends Ground {
   /** What listens to hands and keys. */
@@ -45,6 +45,8 @@ export interface Stand extends Ground {
   place: Place | null;
   at: string[];
   group: string | null;
+  /** Which games may stand there, as an address says it. "" is all of them. */
+  among: string;
   /** Pixels at the lower edge that something else needs. */
   bottom: number;
   effects: Effects;
@@ -68,6 +70,13 @@ export interface Page extends Omit<Heard, "onGame" | "onOpen" | "onOffer"> {
   /** The server numbers the games in another way by now, so this planet gets no more names and covers. */
   onOther(): void;
 }
+/** What one sees of the planet now, for covers that go elsewhere or come from there. */
+export interface Seen {
+  picture: () => HTMLCanvasElement;
+  disc: Disc;
+  /** Where each cover lies, by the number of its game on the map of all games. */
+  covers: { place: number; x: number; y: number; w: number; turn: number }[];
+}
 export interface WordPlanet {
   readonly place: Place;
   moments: Moments;
@@ -83,19 +92,24 @@ export interface WordPlanet {
   startOver(): void;
   /** Shows all that is hidden, or hides it again. */
   lift(): void;
+  /** Only these games stand there from now on, said as in an address. */
+  only(among: string): Promise<void>;
+  /** Draws once more, and says what one sees. */
+  see(): Seen;
   /** These words stand in the sentence, so they shine. */
   light(addresses: string[]): void;
   resize(bottom: number): void;
   /** Whether a window of that width would need another one, because a phone has its own. */
   fits(wide: number): boolean;
-  /** Nobody sees it, so nothing has to be drawn. */
-  rest(isCovered: boolean): void;
   leave(): void;
 }
 
-const bookOf = (bytes: ArrayBuffer, map: string, onOther: () => void): Book => new Book(readWordFile(bytes), async (words) => {
+/** The same planet for certain games only. */
+const bringOnly = async (among: string, map: string) => readWordFile(await (await bring(`${WORD_PLANET}/only?${among}&map=${map}`)).arrayBuffer());
+
+const bookOf = (bytes: ArrayBuffer, map: string, among: { now: string }, onOther: () => void): Book => new Book(readWordFile(bytes), async (words) => {
   const names = words.map((word) => ROUND_OF_WORDS[word]!.address).toSorted().join(",");
-  const response = await bring(`${WORD_PLANET}/wall/${names}?map=${map}`).catch((error: unknown) => {
+  const response = await bring(`${WORD_PLANET}/wall/${names}?map=${map}${among.now && `&${among.now}`}`).catch((error: unknown) => {
     if (error instanceof Refused && error.status === OTHER_MAP) onOther();
     throw error;
   });
@@ -103,17 +117,21 @@ const bookOf = (bytes: ArrayBuffer, map: string, onOther: () => void): Book => n
 });
 
 /** What everything shares, and the covers and names that were drawn last. */
-function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number): { play: Play; drawn: { hits: Hit[]; labels: Label[] } } {
+function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number): { play: Play; shift: Shift; drawn: { hits: Hit[]; labels: Label[] } } {
   const drawn: { hits: Hit[]; labels: Label[] } = { hits: [], labels: [] };
   const moments = new Moments();
   const secrets = new Secrets((game) => book.namesOf(game));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const veil = new Veil({ secrets, moments, glass, calm });
   glass.hiding = veil;
+  const shift = new Shift(calm, () => element.clientWidth);
   const play: Play = {
     book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
     calm, hasSecret: false, pointer: null,
-    put(game, x, y, w, look) {
+    put(game, x, y, full, look) {
+      const w = full * shift.of(game, x);
+      // Some words have no games at all behind a filter.
+      if (!(game >= 0) || w < 1) return;
       glass.put(game, x, y, w, look);
       if ((look?.alpha ?? 1) <= 0.5) return;
       const secret = look?.secret ?? 0;
@@ -124,19 +142,16 @@ function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number)
     hit: (point) => hitAt(drawn.hits, point),
     blink: () => void glass.canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 190, easing: "ease-out" }),
   };
-  return { play, drawn };
+  return { play, shift, drawn };
 }
 
 /** One picture after the other, for as long as somebody can see them. */
 class Pictures {
-  readonly #element: HTMLElement;
   readonly #draw: (now: number, since: number) => void;
   #frame = 0;
   #last = performance.now();
-  #isResting = false;
-  #sleeps: ReturnType<typeof setTimeout> | undefined;
-  constructor(element: HTMLElement, draw: (now: number, since: number) => void) {
-    [this.#element, this.#draw] = [element, draw];
+  constructor(draw: (now: number, since: number) => void) {
+    this.#draw = draw;
     this.#frame = requestAnimationFrame(this.#step);
   }
   readonly #step = (now: number): void => {
@@ -145,39 +160,59 @@ class Pictures {
     this.#last = now;
     this.#draw(now, since);
   };
-  rest(isCovered: boolean): void {
-    if (isCovered === this.#isResting) return;
-    this.#isResting = isCovered;
-    // It goes out of sight before it stands still: what isn't drawn again, a browser may forget.
-    this.#element.toggleAttribute("data-rests", isCovered);
-    clearTimeout(this.#sleeps);
-    if (isCovered) this.#sleeps = setTimeout(() => cancelAnimationFrame(this.#frame), FADES);
-    else {
-      cancelAnimationFrame(this.#frame);
-      this.#frame = requestAnimationFrame(this.#step);
-    }
-  }
   stop(): void {
-    clearTimeout(this.#sleeps);
     cancelAnimationFrame(this.#frame);
   }
 }
 
+interface Filtered {
+  book: Book;
+  shift: Shift;
+  scene: Scene;
+  /** Which games stand there, and which were asked for last. */
+  among: { now: string; asked: string };
+  map: string;
+  onOther: () => void;
+}
+/** Leaves only the games that a filter gives. Those that go leave first, and then the others come. */
+function onlyThose({ book, shift, scene, among, map, onOther }: Filtered): (next: string) => Promise<void> {
+  return async (next) => {
+    if (among.asked === next && among.now === next) return;
+    among.asked = next;
+    const only = next ? await bringOnly(next, map).catch((error: unknown) => {
+      if (error instanceof Refused && error.status === OTHER_MAP) onOther();
+      return undefined;
+    }) : null;
+    // It didn't come, or somebody has chosen something else since.
+    if (only === undefined || among.asked !== next) return;
+    const standing = book.only(only);
+    shift.begin(book.against(standing).leave, () => {
+      const { come } = book.against(standing);
+      among.now = next;
+      book.takes(standing);
+      scene.forget();
+      return come;
+    });
+  };
+}
+
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, button, file, map, place, at, group, bottom, effects }: Stand, page: Page): Promise<WordPlanet> {
+export async function startWords({ element, canvas, plate, button, file, map, place, at, group, among: first, bottom, effects }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   // WebKit gets its own side of the graphics card when a page unpacks its first picture. When a planet draws by then, some drivers end the whole page with
   // the next frame, and the pictures of the signs come at such a moment. So one of a single point goes first.
   await createImageBitmap(new ImageData(1, 1));
   const gl = graphicsOf(canvas);
   const workers = openWorkers();
-  const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), bringInk(workers[0]!, letters, INK_FILES), buildAhead(gl, FIRST_PROGRAMS)]).catch((error: unknown) => {
+  const [bytes, ink, , left] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), bringInk(workers[0]!, letters, INK_FILES), buildAhead(gl, FIRST_PROGRAMS), first ? bringOnly(first, map).catch(() => null) : null]).catch((error: unknown) => {
     for (const worker of workers) worker.terminate();
     throw error;
   });
-  const book = bookOf(bytes, map, page.onOther);
+  const among = { now: left ? first : "", asked: first };
+  const book = bookOf(bytes, map, among, page.onOther);
+  if (left) book.takes(book.only(left));
   seenOn(map);
-  const { play, drawn } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, bottom);
+  const { play, shift, drawn } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, bottom);
   const { moments, veil, secrets, glass } = play;
   glass.covers.onOther = page.onOther;
   const lens = new Lens(play, plate, page.onShow);
@@ -190,21 +225,17 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
   };
   const scene = new Scene(play, element, {
     ...page,
-    // From far away a finger that goes up or down moves the page. Whoever went nearer has the planet in the hand.
-    onLevel(level) {
-      element.style.touchAction = level === 0 ? "pan-y" : "none";
-      page.onLevel(level);
-    },
     onGame: (hit) => void open(hit),
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button });
-  const stops = [hear(element, { play, scene, page }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book)];
-  const pictures = new Pictures(element, (now, since) => {
+  const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book)];
+  const paint = (now: number, since: number) => {
     // Without any room there is nothing to see, and no place for anything.
     if (play.wide === 0 || play.deep === 0 || glass.isLost) return;
     [drawn.hits, drawn.labels, play.hasSecret] = [[], [], false];
     veil.tick(now, since, play);
+    shift.tick();
     glass.begin(now);
     scene.draw(now, since);
     lens.draw(scene.meant(), now);
@@ -212,7 +243,8 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     if (!play.pointer && !secrets.isAllSeen) for (const hit of drawn.hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
     if (moments.isWatched) moments.show(scene.sight({ now, since, covers: drawn.hits, meant: lens.hit, labels: drawn.labels }));
     glass.end();
-  });
+  };
+  const pictures = new Pictures(paint);
   return {
     moments,
     get place() {
@@ -230,12 +262,17 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     goOut: () => scene.goOut(),
     startOver: () => scene.startOver(),
     lift: () => veil.all({ x: play.wide / 2, y: play.tall / 2 }),
+    only: onlyThose({ book, shift, scene, among, map, onOther: page.onOther }),
+    see() {
+      paint(performance.now(), 0);
+      const { places } = book.games;
+      return { picture: () => pictureOf(canvas), disc: scene.disc, covers: drawn.hits.flatMap(({ game, x, y, w, turn = 0 }) => (places[game] == null ? [] : [{ place: places[game], x, y, w, turn }])) };
+    },
     light: (addresses) => void (scene.lit = wordsAt(addresses)),
     resize(room) {
       [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];
     },
     fits: (wide) => play.isPhone === wide < PHONE,
-    rest: (isCovered) => pictures.rest(isCovered),
     leave() {
       pictures.stop();
       for (const stop of stops) stop();
@@ -280,7 +317,7 @@ function feel(moments: Moments): () => void {
 }
 
 /** Leads mouse, fingers and the wheel to the planet. */
-function hear(element: HTMLElement, { play, scene, page }: { play: Play; scene: Scene; page: Page }): () => void {
+function hear(element: HTMLElement, { play, scene }: { play: Play; scene: Scene }): () => void {
   const fingers = new Map<number, { from: Point; at: Point; hasMoved: boolean }>();
   /** How far two fingers are apart, or null while there is only one. */
   let pair: number | null = null;
@@ -316,8 +353,6 @@ function hear(element: HTMLElement, { play, scene, page }: { play: Play; scene: 
     if (pair === null) return scene.move(at, event);
     if (fingers.size < 2) return;
     const { far, around } = apart();
-    // Two fingers push the list down before they come nearer.
-    if (far > pair && page.onSpread(far - pair)) return void (pair = far);
     scene.pinch(far / pair, around);
     pair = far;
   };
@@ -335,10 +370,7 @@ function hear(element: HTMLElement, { play, scene, page }: { play: Play; scene: 
     play.veil.point(null);
     scene.left();
   };
-  const onward = new Onward(page);
   const wheel = (event: WheelEvent) => {
-    if (onward.takes(event, scene.isWhole)) return scene.passes(event);
-    // Not once the same push has moved the page.
     if (event.cancelable) event.preventDefault();
     element.focus({ preventScroll: true });
     scene.wheel(event, place(event));

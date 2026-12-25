@@ -8,7 +8,7 @@ import { readMapFile } from "../planet/address.ts";
 import { readMap } from "../planet/index.ts";
 import { hashOf, type Sheets } from "../planet/sheets.ts";
 import { IN_TOWER, NONE, writeWordFile } from "./address.ts";
-import { inCommon } from "./common.ts";
+import { bestAmong, inCommon } from "./common.ts";
 import { Having } from "./having.ts";
 import { LIST, type Order } from "./strength.ts";
 
@@ -57,6 +57,7 @@ export class WordPlanet {
   #order: { key: string; order: Omit<Order, "about"> } | null = null;
   #having: { key: string; having: Having } | null = null;
   #making: Promise<void> | null = null;
+  readonly #start = Promise.withResolvers<void>();
   #missedAt = -Infinity;
   #colors: { map: string; colors: Uint8Array } | null = null;
   #shown: { map: string; key: string; shown: ShownWords } | null = null;
@@ -74,8 +75,16 @@ export class WordPlanet {
     setInterval(look, LOOK_AFTER).unref();
   }
 
+  /** After a start it takes a moment until the files are read. Whoever asks before that waits, and nobody waits until an order is worked out. */
+  get started(): Promise<void> {
+    return this.#start.promise;
+  }
+
   make(): Promise<void> {
-    return (this.#making ??= this.#make().catch((error: unknown) => logFailure("Making the planet of words", error)).finally(() => (this.#making = null)));
+    return (this.#making ??= this.#make().catch((error: unknown) => logFailure("Making the planet of words", error)).finally(() => {
+      this.#making = null;
+      this.#start.resolve();
+    }));
   }
 
   async #make(): Promise<void> {
@@ -88,6 +97,7 @@ export class WordPlanet {
       await this.#learn(known);
       return void (this.#order = known);
     }
+    this.#start.resolve();
     const start = performance.now();
     const order = await workOut(words);
     if (!order) return;
@@ -147,26 +157,34 @@ export class WordPlanet {
     const { key, order } = this.#order;
     const colors = await this.#colorsOf(map.file);
     if (!colors) return null;
-    const number = new Map<number, number>();
-    const best = new Uint16Array(order.counts.length * IN_TOWER).fill(NONE);
-    for (let word = 0; word < order.counts.length; word += 1) {
-      let at = word * IN_TOWER;
-      for (let k = 0; k < LIST && at < (word + 1) * IN_TOWER; k += 1) {
-        const row = order.best[word * LIST + k]!;
-        const place = row === NONE ? undefined : map.index.get(order.ids[row]!);
-        if (place === undefined) continue;
-        let own = number.get(place);
-        if (own === undefined) number.set(place, (own = number.size));
-        best[at++] = own;
-      }
-    }
-    const places = Uint32Array.from(number.keys());
-    const bytes = writeWordFile({ places, best, counts: order.counts, colors: Uint8Array.from([...places].flatMap((place) => [...colors.subarray(place * 3, place * 3 + 3)])) });
+    const hasPlace = (row: number) => row !== NONE && map.index.has(order.ids[row]!);
+    const bytes = fileOf({ order, colors, index: map.index, counts: order.counts }, (word) => {
+      const rows: number[] = [];
+      for (let k = word * LIST; k < (word + 1) * LIST && rows.length < IN_TOWER; k += 1) if (hasPlace(order.best[k]!)) rows.push(order.best[k]!);
+      return rows;
+    });
     const shown = { file: `${hashOf(bytes)}.bin`, bytes, map: map.file };
     this.#shown = { map: map.file, key, shown };
     this.#before.set(shown.file, bytes);
     for (const file of [...this.#before.keys()].slice(0, -BEFORE)) this.#before.delete(file);
     return shown;
+  }
+
+  /** The same planet with only these games on it: how many of them have each word, and the best of those. */
+  async only(ids: ReadonlySet<number>): Promise<Uint8Array | null> {
+    const map = this.#options.planet.shown;
+    const having = this.#having?.having;
+    if (!this.#order || !map || !having) return null;
+    const { key, order } = this.#order;
+    const [colors, about] = await Promise.all([this.#colorsOf(map.file), readFile(this.#aboutOf(key)).catch(() => null)]);
+    if (!colors || !about) return this.#misses();
+    const counts = Uint16Array.from(having.counts(having.among(having.all([]), ids)));
+    const { rows, fits } = leftOf(order, (id) => ids.has(id) && map.index.has(id));
+    const size = order.ids.length;
+    return fileOf({ order, colors, index: map.index, counts }, (word) => {
+      const most = Math.min(IN_TOWER, counts[word]!);
+      return bestAmong(order.best.subarray(word * LIST, (word + 1) * LIST), about.subarray(word * size, (word + 1) * size), { rows, fits, fame: order.fame, most });
+    });
   }
 
   read(file: string): Uint8Array | null {
@@ -204,15 +222,14 @@ export class WordPlanet {
     return words.length < addresses.length ? null : words;
   }
 
-  /** The games of a word, the best first, or those that several words have in common. Null when there is no such word, or when nobody can say it right now. */
-  async wall(...addresses: string[]): Promise<OnWall[] | null> {
-    const words = addresses.flatMap((address) => this.#at.get(address) ?? []);
+  /** The games of a word, the best first, or those that several words have in common. `only` keeps to certain games. Null when there is no such word, or when nobody can say it right now. */
+  async wall(addresses: string[], only: ReadonlySet<number> | null = null): Promise<OnWall[] | null> {
+    const words = this.#wordsAt(addresses);
     const map = this.#options.planet.shown;
-    if (words.length === 0 || words.length < addresses.length || !this.#order || !map) return null;
+    if (!words || words.length === 0 || !this.#order || !map) return null;
     const colors = await this.#colorsOf(map.file);
-    const { best, ids } = this.#order.order;
-    const [word] = words as [number];
-    const rows = words.length > 1 ? await this.#common(words) : [...best.subarray(word * LIST, (word + 1) * LIST)].filter((row) => row !== NONE);
+    const { ids } = this.#order.order;
+    const rows = await this.#wallOf(words, only);
     if (!rows) return null;
     return rows.map((row) => {
       const id = ids[row]!;
@@ -222,17 +239,27 @@ export class WordPlanet {
     });
   }
 
-  /** How much each game is about each word is a table of some thirty megabytes, so only the lines of these words are read. Null when it is gone, and then it is made anew. */
-  async #common(words: number[]): Promise<number[] | null> {
+  async #wallOf(words: number[], only: ReadonlySet<number> | null): Promise<number[] | null> {
     if (!this.#order) return null;
     const { key, order } = this.#order;
+    const [word] = words as [number];
+    const best = order.best.subarray(word * LIST, (word + 1) * LIST);
+    if (words.length === 1 && !only) return [...best].filter((row) => row !== NONE);
+    const lines = await this.#linesOf(words, key, order);
+    if (!lines) return null;
+    const { rows, fits } = leftOf(order, (id) => only?.has(id) ?? true);
+    return words.length > 1 ? inCommon(lines, order, fits) : bestAmong(best, lines[0]!, { rows, fits, fame: order.fame, most: LIST });
+  }
+
+  /** How much each game is about each word is a table of some thirty megabytes, so only the lines of these words are read. Null when it is gone, and then it is made anew. */
+  async #linesOf(words: number[], key: string, order: Omit<Order, "about">): Promise<Uint8Array[] | null> {
     const size = order.ids.length;
     const about = await open(this.#aboutOf(key)).catch(() => null);
     if (!about) return this.#misses();
     try {
       const lines = await Promise.all(words.map((word) => about.read(new Uint8Array(size), 0, size, word * size)));
       if (lines.some(({ bytesRead }) => bytesRead < size)) return this.#misses();
-      return inCommon(lines.map(({ buffer }) => buffer), order);
+      return lines.map(({ buffer }) => buffer);
     } finally {
       await about.close();
     }
@@ -261,6 +288,27 @@ export class WordPlanet {
     await writeFile(coming, bytes);
     await rename(coming, join(this.#folder, name));
   }
+}
+
+/** The games that a filter leaves, by their row. */
+function leftOf({ ids }: Omit<Order, "about">, isLeft: (id: number) => boolean): { rows: number[]; fits: (row: number) => boolean } {
+  const own = Uint8Array.from(ids, (id) => (isLeft(id) ? 1 : 0));
+  return { rows: [...own.keys()].filter((row) => own[row] === 1), fits: (row) => own[row] === 1 };
+}
+
+/** What the browser draws a planet from. `rowsOf` gives the best games of a word, all of which have a place on the map. */
+function fileOf({ order: { ids }, colors, index, counts }: { order: Omit<Order, "about">; colors: Uint8Array; index: ReadonlyMap<number, number>; counts: Uint16Array }, rowsOf: (word: number) => number[]): Uint8Array {
+  const number = new Map<number, number>();
+  const best = new Uint16Array(counts.length * IN_TOWER).fill(NONE);
+  for (let word = 0; word < counts.length; word += 1) for (const [k, row] of rowsOf(word).entries()) {
+    const place = index.get(ids[row]!);
+    if (place === undefined) continue;
+    const own = number.get(place) ?? number.size;
+    number.set(place, own);
+    best[word * IN_TOWER + k] = own;
+  }
+  const places = Uint32Array.from(number.keys());
+  return writeWordFile({ places, best, counts, colors: Uint8Array.from([...places].flatMap((place) => [...colors.subarray(place * 3, place * 3 + 3)])) });
 }
 
 const bytesOf = ({ buffer, byteOffset, byteLength }: Uint16Array | Uint32Array | Float32Array) => new Uint8Array(buffer, byteOffset, byteLength);

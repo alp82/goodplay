@@ -97,6 +97,12 @@ function readWords(params: URLSearchParams): string[] | null {
   return words.length > 0 ? words : null;
 }
 
+export const withWord = (words: string[] | null, word: string): string[] => [...(words ?? []).filter((other) => other !== word), word].slice(-MOST_WORDS);
+export function withoutWord(words: string[] | null, word: string): string[] | null {
+  const rest = (words ?? []).filter((other) => other !== word);
+  return rest.length > 0 ? rest : null;
+}
+
 const [MOST_LIKE, MOST_WISHES] = [3, 12];
 const FEELINGS = new Set(["lots", "more", "less", "never"]);
 /** The search by feel reads the same names. */

@@ -61,7 +61,8 @@ export interface FeelPage {
   searched: number;
 }
 
-const MOST_RESULTS = 240;
+/** No search by feel names more games than these, so with as many there may be others. */
+export const MOST_RESULTS = 240;
 const MOST_REASONS = 3;
 const MOST_IDEAS = 8;
 /** Games below this don't fit. When hardly any game does, those that come closest fill the first page. */

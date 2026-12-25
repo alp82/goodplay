@@ -9,11 +9,15 @@ export type Told = Omit<WallGame, "place" | "color">;
 /** Milliseconds until a wall that didn't come is asked for again, twice as long each time, and how often it gets longer. Whoever draws would ask for it in every picture. */
 const [PAUSE, LONGER] = [1_000, 5];
 
+/** How many games have each word, and the best of them, as in the file. */
+type Standing = Pick<WordFile, "counts" | "best">;
+
 /** Which games stand on which word. The best of each are there from the beginning, and all others and every name come when somebody looks at a word. */
 export class Book {
   readonly games: Games;
-  readonly #counts: Uint16Array;
-  readonly #best: Uint16Array;
+  #standing: Standing;
+  /** What stands there without a filter. */
+  readonly #all: Standing;
   readonly #told: (Told | undefined)[] = [];
   /** The number of each game here, by the one that it has on the map of all games. */
   readonly #at = new Map<number, number>();
@@ -25,17 +29,47 @@ export class Book {
   readonly #bring: (words: number[]) => Promise<WallGame[]>;
 
   constructor({ places, colors, counts, best }: WordFile, bring: (words: number[]) => Promise<WallGame[]>) {
-    [this.#counts, this.#best, this.#bring] = [counts, best, bring];
+    this.#bring = bring;
+    this.#standing = this.#all = { counts, best };
     this.games = { places: [...places], colors: [...colors], images: [] };
     for (const [game, place] of places.entries()) this.#at.set(place, game);
   }
 
+  /** What a filter leaves, in the numbers that games have here. Null is all of them again. */
+  only(file: WordFile | null): Standing {
+    if (!file) return this.#all;
+    const own = [...file.places].map((place, k) => {
+      const known = this.#at.get(place);
+      if (known !== undefined) return known;
+      const game = this.games.places.push(place) - 1;
+      this.games.colors.push(...file.colors.subarray(k * 3, k * 3 + 3));
+      this.#at.set(place, game);
+      return game;
+    });
+    return { counts: file.counts, best: file.best.map((game) => (game === NONE ? NONE : own[game]!)) };
+  }
+  /** Which games would have to go for those, and which would come. */
+  against({ best }: Standing): { leave: Set<number>; come: Set<number> } {
+    const [leave, come] = [new Set<number>(), new Set<number>()];
+    for (const [at, game] of best.entries()) {
+      if (this.#standing.best[at] === game) continue;
+      leave.add(this.#standing.best[at]!);
+      come.add(game);
+    }
+    return { leave, come };
+  }
+  /** From now on these stand there. The walls are asked for again. */
+  takes(standing: Standing): void {
+    this.#standing = standing;
+    for (const kept of [this.#walls, this.#coming, this.#failed]) kept.clear();
+  }
+
   /** How many games have a word. */
   count(word: number): number {
-    return this.#counts[word]!;
+    return this.#standing.counts[word]!;
   }
   best(word: number): number[] {
-    return [...this.#best.subarray(word * IN_TOWER, (word + 1) * IN_TOWER)].filter((game) => game !== NONE);
+    return [...this.#standing.best.subarray(word * IN_TOWER, (word + 1) * IN_TOWER)].filter((game) => game !== NONE);
   }
   /** What a game is known by the next time as well: its place on the map, and its number in the catalog as soon as that is here. */
   namesOf(game: number): Named[] {
@@ -51,7 +85,7 @@ export class Book {
 
   /** Brings the name of a game, with all others of a word that has it. `isPressed`: somebody wants it now. */
   async name(game: number, isPressed = false): Promise<Told | undefined> {
-    const words = [Math.floor(this.#best.indexOf(game) / IN_TOWER)];
+    const words = [Math.floor(this.#standing.best.indexOf(game) / IN_TOWER)];
     if (!this.#told[game] && (isPressed || !this.#rests(words))) await this.come(words);
     return this.#told[game];
   }
@@ -83,7 +117,10 @@ export class Book {
     if (known) return Promise.resolve(known);
     let coming = this.#coming.get(key);
     if (!coming) {
-      coming = this.#bring(words).then((games) => this.#keep(words, games), () => this.#lacks(key)).finally(() => this.#coming.delete(key));
+      const asked = this.#standing;
+      // Of what a filter has left since then, nobody needs an answer.
+      const isStill = () => asked === this.#standing;
+      coming = this.#bring(words).then((games) => (isStill() ? this.#keep(words, games) : null), () => (isStill() ? this.#lacks(key) : null)).finally(() => isStill() && this.#coming.delete(key));
       this.#coming.set(key, coming);
     }
     return coming;

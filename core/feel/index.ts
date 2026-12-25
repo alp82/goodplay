@@ -10,7 +10,7 @@ export { pickTelling } from "./correlation.ts";
 export type { FeelIdea } from "./ideas.ts";
 export { type Degree, type FeelQuery, isEmptyFeelQuery, MOST_START_GAMES, MOST_WISHES, readFeelQuery, writeFeelQuery } from "./query.ts";
 export { gamesThatAre } from "./meant.ts";
-export { allByFeel, type FeelPage, type FeelReason, type FeelResult, findByFeel, type WishedAspect } from "./search.ts";
+export { allByFeel, type FeelPage, type FeelReason, type FeelResult, findByFeel, MOST_RESULTS, type WishedAspect } from "./search.ts";
 export { saysNothing } from "./vocabulary.ts";
 export { understand, type Understood, type WishedFor } from "./understand.ts";
 export { findAspects, type FoundAspect, getAspects } from "./words.ts";

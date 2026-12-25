@@ -48,9 +48,9 @@ export function readPlace(first?: string, ...others: (string | undefined)[]): Pl
 /** The words of a group, as a page shows them. */
 export const wordsOf = ({ from, to }: Land) => ROUND_OF_WORDS.slice(from, to).map(({ slug, text, isFirst }) => ({ slug, text, isFirst }));
 
-/** The games of a word, or those that some have in common, as they stand on the planet, the best example first. */
-export async function examplesOf(addresses: string[]): Promise<number[] | undefined> {
-  return (await wordPlanet.wall(...addresses))?.map(({ id }) => id);
+/** The games of a word, or those that some have in common, as they stand on the planet, the best example first. `only` keeps to certain games. */
+export async function examplesOf(addresses: string[], only: ReadonlySet<number> | null = null): Promise<number[] | undefined> {
+  return (await wordPlanet.wall(addresses, only))?.map(({ id }) => id);
 }
 
 /** The addresses of all words that so many games have, and of the groups. */
@@ -68,12 +68,14 @@ export const calledThere = (addresses: string[]): Record<string, string> => Obje
 
 /** The file that the browser draws it from, and the name of the map whose server hands out its covers. Null as long as there are none, and then the page is a list. */
 export async function readGround(): Promise<Ground | null> {
+  await wordPlanet.started;
   const shown = await wordPlanet.shown();
   return shown && { file: `${WORD_PLANET}/${shown.file}`, map: shown.map };
 }
 
 /** The games that have all of these words, which stand in an address by their slugs. */
-export function gamesWith(slugs: string[]): number[] | null {
+export async function gamesWith(slugs: string[]): Promise<number[] | null> {
+  await wordPlanet.started;
   const words = slugs.map(wordCalled);
   return words.every((word) => word !== undefined) ? wordPlanet.gamesWith(words.map(({ address }) => address)) : null;
 }
