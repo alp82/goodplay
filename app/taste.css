@@ -1037,6 +1037,17 @@ button.taste-tile:active {
 .said-list > .traits {
   margin-bottom: 18px;
 }
+/* The surest games for somebody, below what they have said. */
+.own-row {
+  margin-top: 72px;
+}
+.own-row h2 {
+  margin: 0 0 16px;
+  font-size: clamp(1.375rem, 1rem + 1vw, 2rem);
+}
+.own-row h2 a {
+  text-decoration: none;
+}
 .hang-anew {
   position: fixed;
   z-index: 6;
