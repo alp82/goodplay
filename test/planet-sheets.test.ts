@@ -1,14 +1,14 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
-import { afterAll, beforeAll, expect, onTestFinished, test, vi } from "vitest";
-import { readCovers, readMapFile } from "../core/planet/address.ts";
+import { afterAll, beforeAll, describe, expect, onTestFinished, test, vi } from "vitest";
+import { COVERS_AT_ONCE, readCovers, readMapFile } from "../core/planet/address.ts";
 import type { Found } from "../core/pictures/index.ts";
 import { gridOf, slotsOf, TIERS, tilesOf } from "../core/planet/grid.ts";
 import { rebuildPlanet } from "../core/planet/index.ts";
 import { Sheets } from "../core/planet/sheets.ts";
-import { hashOf } from "../core/planet/work.ts";
+import { hashOf, type Made } from "../core/planet/work.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { COPY, madeUpPlanet } from "./support/planet.ts";
 import { fastClock } from "./support/world.ts";
@@ -112,6 +112,185 @@ test("another cover and a new game change only the sheets that show them", async
   // Whoever has the planet open still gets the old ones for a day.
   expect(files()).toEqual(expect.arrayContaining([...before]));
   expect(sheets.shown?.index.has(id)).toBe(true);
+});
+
+describe("single covers that no longer fit their sheet", () => {
+  /** A folder of its own with the planet as it is, and what stands in its list. */
+  const copyOf = () => {
+    const own = mkdtempSync(join(tmpdir(), "goodplay-planet-"));
+    onTestFinished(() => rmSync(own, { recursive: true, force: true }));
+    cpSync(folder, own, { recursive: true });
+    const list = join(own, "state.json");
+    const read = () => JSON.parse(readFileSync(list, "utf8")) as { sheets: Record<string, Made> };
+    return {
+      own, read,
+      change(by: (sheets: Record<string, Made>) => void) {
+        const state = read();
+        by(state.sheets);
+        writeFileSync(list, JSON.stringify(state));
+      },
+      files: () => Object.fromEntries(Object.entries(read().sheets).flatMap(([name, { singles }]) => (singles ? [[name, singles.file]] : []))),
+    };
+  };
+  /** How large each cover of a tier is, as a browser gets them. */
+  const coversOf = async (from: Sheets, tier = 1) => {
+    const { file, sheets: shown } = from.shown!;
+    const who = shown[tier]!.flatMap(({ covers }) => covers.map(({ index }) => index));
+    const all: number[] = [];
+    for (let at = 0; at < who.length; at += COVERS_AT_ONCE) all.push(...readCovers((await from.covers({ map: file, tier, who: who.slice(at, at + COVERS_AT_ONCE) }))!.slice().buffer).map(({ length }) => length));
+    return all;
+  };
+  /** Stops at the first sheet that has to be made, so what is there before the round ends can be seen. */
+  const stopped = async (into: string, then: (sheets: Sheets) => Promise<void>) => {
+    let [reached, goOn] = [() => {}, () => {}];
+    const isThere = new Promise<void>((done) => (reached = done));
+    const waits = new Promise<void>((done) => (goOn = done));
+    const own = new Sheets({ sql, folder: into, clock: fastClock, log: () => {}, covers: { isHere: async () => true, get: async () => {
+      reached();
+      await waits;
+      return { is: "there", bytes: red };
+    } } });
+    const round = own.make();
+    await isThere;
+    try {
+      await then(own);
+    } finally {
+      goOn();
+      await round;
+    }
+    return own;
+  };
+  const NEAR = "mid-0";
+
+  test("those from before it was written down what they show stay, and nothing is cut again", async () => {
+    const copy = copyOf();
+    copy.change((all) => Object.values(all).forEach(({ singles }) => delete singles?.shows));
+    const before = copy.files();
+    expect(Object.keys(before).length).toBeGreaterThan(5);
+    const own = open(copy.own);
+    await own.make();
+    expect(copy.files()).toEqual(before);
+    expect(Object.values(copy.read().sheets).every(({ singles }) => singles?.shows === undefined)).toBe(true);
+    expect(await coversOf(own)).not.toContain(0);
+  });
+
+  test("while a sheet gets one more game, nobody gets other covers for its own, and nothing takes memory", async () => {
+    const copy = copyOf();
+    const hang = (image: string | null) => sql`update catalog set cover_image_id = ${image} where game_id = (select max(game_id) from planet_places)`;
+    await hang(null);
+    await open(copy.own).make();
+    const before = copy.read().sheets;
+    await hang("yet-another");
+    const taken = vi.spyOn(Buffer, "alloc");
+    onTestFinished(() => taken.mockRestore());
+    const isNew = (name: string) => copy.read().sheets[name]!.shows !== before[name]!.shows;
+    const asked: { gone: number; missing: number; most: number }[] = [];
+    // With a clock that says every sheet took a minute, visitors get each at once, long before anything is cut.
+    let time = 0;
+    const own = new Sheets({ sql, folder: copy.own, clock: { ...fastClock, now: () => (time += 60_000) }, log: () => {}, covers: { isHere: async () => true, get: async () => {
+      // Whichever of its two sheets with single covers was made first.
+      const tier = ["far", "mid", "near"].findIndex((one) => one !== "far" && Object.keys(before).some((name) => name.startsWith(one) && isNew(name)));
+      if (tier > 0) {
+        taken.mockClear();
+        const covers = await coversOf(own, tier);
+        asked.push({ gone: own.shown!.sheets[tier]!.filter(({ singles }) => !singles).length, missing: covers.filter((length) => length === 0).length, most: Math.max(...taken.mock.calls.map(([size]) => size)) });
+      }
+      return { is: "there", bytes: red };
+    } } });
+    await own.make();
+    expect(asked.length).toBeGreaterThan(0);
+    for (const { gone, missing, most } of asked) {
+      expect(gone).toBe(1);
+      expect(missing).toBeGreaterThan(0);
+      expect(most).toBeLessThan(20_000_000);
+    }
+    const now = copy.read().sheets;
+    const changed = Object.keys(now).filter(isNew);
+    expect(changed).toHaveLength(3);
+    for (const { file, shows, singles } of changed.filter((name) => !name.startsWith("far")).map((name) => now[name]!)) expect(singles).toMatchObject({ of: file, shows });
+    expect(await coversOf(own)).not.toContain(0);
+  });
+
+  test("a list from the version before that says so wrongly is not believed, and they are cut anew", async () => {
+    const copy = copyOf();
+    // As that version left it: the sheet is new, and its single covers are those of another one.
+    copy.change((all) => {
+      all[NEAR]!.singles = { file: all["mid-1"]!.singles!.file, of: "mid-0-of-yesterday.webp" };
+      all["mid-2"]!.lacks = true;
+    });
+    const own = await stopped(copy.own, async (now) => expect(now.shown!.sheets[1]![0]!.singles).toBeNull());
+    expect(copy.read().sheets[NEAR]!.singles).toMatchObject({ of: copy.read().sheets[NEAR]!.file });
+    expect(own.shown!.sheets[1]![0]!.singles).toMatch(/^one-mid-0-/);
+    expect(await coversOf(own)).not.toContain(0);
+  });
+
+  test("a sheet that got a cover which was missing keeps them until they are cut again", async () => {
+    const copy = copyOf();
+    const file = copy.files()[NEAR]!;
+    copy.change((all) => {
+      Object.assign(all[NEAR]!, { lacks: true, file: "without-one.webp", singles: { file, of: "without-one.webp" } });
+      all["near-0"]!.lacks = true;
+    });
+    const seen = new Set<string | null>();
+    let time = 0;
+    const own: Sheets = new Sheets({ sql, folder: copy.own, clock: { ...fastClock, now: () => (time += 60_000) }, log: () => {}, covers: { isHere: async () => true, get: async () => {
+      seen.add(own.shown!.sheets[1]![0]!.singles);
+      return { is: "there", bytes: red };
+    } } });
+    await own.make();
+    expect([...seen]).toEqual([file]);
+    const { file: sheet, shows, singles } = copy.read().sheets[NEAR]!;
+    expect(singles).toEqual({ file, of: sheet, shows });
+  });
+
+  test.each([
+    ["is cut off", (whole: Buffer) => whole.subarray(0, whole.length - 9)],
+    ["is cut off within its numbers", (whole: Buffer) => whole.subarray(0, 6)],
+    ["is empty", () => Buffer.alloc(0)],
+    ["has nothing but zeros", (whole: Buffer) => Buffer.alloc(whole.length)],
+    ["has one cover less than the sheet", (whole: Buffer) => {
+      const [length, first] = [whole.readUInt32LE(0), whole.readUInt32LE(4)];
+      const starts = Buffer.from(whole.subarray(4, length));
+      for (let at = 0; at < starts.length; at += 4) starts.writeUInt32LE(starts.readUInt32LE(at) - first + starts.length, at);
+      return Buffer.concat([starts, whole.subarray(first)]);
+    }],
+    ["has a cover that begins behind the next one", (whole: Buffer) => {
+      const other = Buffer.from(whole);
+      other.writeUInt32LE(0xfffffff0, 4);
+      return other;
+    }],
+  ])("a file that %s takes no memory and stops nobody, and is cut anew by itself", async (_, broken) => {
+    const copy = copyOf();
+    const path = join(copy.own, "files", copy.files()[NEAR]!);
+    const whole = readFileSync(path);
+    writeFileSync(path, broken(whole));
+    copy.change((all) => (all["mid-2"]!.lacks = true));
+    const alloc = vi.spyOn(Buffer, "alloc");
+    onTestFinished(() => alloc.mockRestore());
+    const own = await stopped(copy.own, async (now) => {
+      const { file, sheets: shown } = now.shown!;
+      const who = shown[1]![0]!.covers.map(({ index }) => index);
+      const covers = readCovers((await now.covers({ map: file, tier: 1, who: who.slice(0, COVERS_AT_ONCE) }))!.slice().buffer);
+      expect(covers.every(({ length }) => length === 0)).toBe(true);
+      expect(Math.max(...alloc.mock.calls.map(([size]) => size))).toBeLessThan(20_000_000);
+    });
+    expect(readFileSync(path).equals(whole)).toBe(true);
+    expect(await coversOf(own)).not.toContain(0);
+  });
+
+  test("a broken sheet keeps no other from being cut, and is made again by the next look", async () => {
+    const copy = copyOf();
+    const { file } = copy.read().sheets[NEAR]!;
+    writeFileSync(join(copy.own, "files", file), "no picture");
+    copy.change((all) => Object.values(all).forEach((made) => delete made.singles));
+    const own = open(copy.own);
+    await own.make();
+    expect(Object.keys(copy.files()).length).toBeGreaterThan(5);
+    expect(copy.files()[NEAR]).toBeUndefined();
+    await own.make();
+    expect(copy.files()[NEAR]).toMatch(/^one-mid-0-/);
+    expect(await coversOf(own)).not.toContain(0);
+  });
 });
 
 test("a game that IGDB has no picture of, or a broken one, keeps nobody else away", async () => {

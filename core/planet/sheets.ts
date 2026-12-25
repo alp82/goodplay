@@ -10,8 +10,8 @@ import { COVERS_AT_ONCE, isPlanetFile, writeCovers } from "./address.ts";
 import { type Around, aroundGame } from "./around.ts";
 import { sheetSize, type Tier } from "./grid.ts";
 import { readMap } from "./map.ts";
-import { cutApart, Singles } from "./singles.ts";
-import { hashOf, type Made, marbleOf, readRows, type Shown, type Wanted, Work } from "./work.ts";
+import { areWhole, cutApart, Singles } from "./singles.ts";
+import { hashOf, type Made, marbleOf, readRows, type Shown, singlesOf, type Wanted, Work } from "./work.ts";
 
 export type { Around };
 
@@ -166,15 +166,21 @@ export class Sheets {
     let [isNew, shownAt] = [false, clock.now()];
     for (const { name, tier, covers, shows } of work.wanted) {
       const made = this.#state.sheets[name];
-      if (tier.name === "far" || !made || made.shows !== shows || made.singles?.of === made.file) continue;
+      if (tier.name === "far" || !made || made.shows !== shows) continue;
+      if (made.singles?.of === made.file && (await areWhole(join(this.#files, made.singles.file), covers.length))) continue;
       const sheet = await readFile(join(this.#files, made.file)).catch(() => null);
       if (!sheet) continue;
-      const singles = await cutApart(sheet, tier, covers);
+      const singles = await cutApart(sheet, tier, covers).catch(() => null);
+      if (!singles) {
+        // The sheet itself is broken, so the next look makes it again.
+        made.lacks = true;
+        continue;
+      }
       const file = `one-${name}-${hashOf(singles)}.bin`;
       await this.#write(file, singles);
       if (made.singles && made.singles.file !== file) this.#state.left[made.singles.file] = Date.now();
       delete this.#state.left[file];
-      made.singles = { file, of: made.file };
+      made.singles = { file, of: made.file, shows };
       isNew = true;
       if (clock.now() - shownAt < SHOW_AFTER) continue;
       await this.#show(work);
@@ -215,9 +221,11 @@ export class Sheets {
     const file = `${name}-${hashOf(sheet)}.webp`;
     await this.#write(file, sheet);
     const before = this.#state.sheets[name];
+    // Where other games hang now, the old ones would be taken for them.
+    const singles = before?.shows === shows ? singlesOf(before) : null;
     if (before && before.file !== file) this.#state.left[before.file] = Date.now();
     delete this.#state.left[file];
-    this.#state.sheets[name] = { shows, file, lacks: missing > 0, ...(before?.singles && { singles: before.singles }), ...(tier.name === "far" && { colors: colors.toString("base64") }) };
+    this.#state.sheets[name] = { shows, file, lacks: missing > 0, ...(singles && { singles: { ...singles, shows } }), ...(tier.name === "far" && { colors: colors.toString("base64") }) };
   }
 
   /** The pixels of a cover in this size, or null when it isn't to be had. */

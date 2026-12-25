@@ -18,9 +18,12 @@ export interface Made {
   lacks: boolean;
   /** The colors of its covers, for the sheets of the first tier. */
   colors?: string;
-  /** The same covers one by one (`singles.ts`), and the sheet they were cut out of. */
-  singles?: { file: string; of: string };
+  /** The same covers one by one (`singles.ts`), the sheet they were cut out of, and what that showed. Those from before that was written down don't say it. */
+  singles?: { file: string; of: string; shows?: string };
 }
+
+/** The single covers of a sheet, unless they were cut while other games hung there. */
+export const singlesOf = ({ shows, file, singles }: Made) => (singles && (singles.of === file || singles.shows === shows) ? singles : null);
 
 export interface PlacedCover {
   index: number;
@@ -138,8 +141,8 @@ export class Work {
     return TIERS.map((tier, level) => this.#tiles[level]!.map((tile, number) => {
       const name = `${tier.name}-${number}`;
       const { covers = [], shows } = wanted.get(name) ?? {};
-      const own = made[name];
-      return { covers, tier, size: sheetSize(tile, tier), file: own && own.shows === shows ? own.file : null, singles: (own?.shows === shows && own?.singles?.file) || null };
+      const own = made[name]?.shows === shows ? made[name] : undefined;
+      return { covers, tier, size: sheetSize(tile, tier), file: own?.file ?? null, singles: (own && singlesOf(own)?.file) ?? null };
     }));
   }
 }

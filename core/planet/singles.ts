@@ -1,4 +1,4 @@
-import { open } from "node:fs/promises";
+import { type FileHandle, open } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import type { Tier } from "./grid.ts";
@@ -27,6 +27,26 @@ export async function cutApart(sheet: Buffer, { width, height }: Tier, covers: P
   }
   starts.writeUInt32LE(at, covers.length * 4);
   return Buffer.concat([starts, ...all]);
+}
+
+/** Where each cover begins and the last one ends. Null when the file isn't whole or has another number of covers, because then its numbers can be anything, also gigabytes. */
+async function startsIn(file: FileHandle, covers: number): Promise<number[] | null> {
+  const table = Buffer.alloc((covers + 1) * 4);
+  await file.read(table, 0, table.length, 0);
+  const starts = Array.from({ length: covers + 1 }, (_, place) => table.readUInt32LE(place * 4));
+  const isWhole = starts[0] === table.length && starts.at(-1) === (await file.stat()).size && starts.every((at, place) => place === 0 || at > starts[place - 1]!);
+  return isWhole ? starts : null;
+}
+
+/** Whether a file is there and has so many covers. */
+export async function areWhole(name: string, covers: number): Promise<boolean> {
+  const file = await open(name).catch(() => null);
+  if (!file) return false;
+  try {
+    return (await startsIn(file, covers)) !== null;
+  } finally {
+    await file.close();
+  }
 }
 
 /** Reads single covers of one planet, wherever they lie. */
@@ -58,11 +78,11 @@ export class Singles {
       const file = name && (await open(join(this.#folder, name)).catch(() => null));
       if (!file) return;
       try {
-        const starts = Buffer.alloc((covers.length + 1) * 4);
-        await file.read(starts, 0, starts.length, 0);
+        const starts = await startsIn(file, covers.length);
+        if (!starts) return;
         for (const { at, place } of wanted) {
-          const from = starts.readUInt32LE(place * 4);
-          const cover = Buffer.alloc(starts.readUInt32LE((place + 1) * 4) - from);
+          const from = starts[place]!;
+          const cover = Buffer.alloc(starts[place + 1]! - from);
           await file.read(cover, 0, cover.length, from);
           found[at] = cover;
         }
