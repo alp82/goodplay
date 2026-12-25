@@ -4,8 +4,8 @@ import { left, fillsTheWindow } from "../support/planets.ts";
 import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
-// Who leaves the planet gives the graphics card back at once, and Firefox tells.
-test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/));
+// Who leaves the planet gives the graphics card back at once, and Firefox tells. The other two are about covers there, see words.spec.ts.
+test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
 
 /** The game in the middle of the planet, or below the pointer. */
 const looksAt = (page: Page) => page.locator(".planet-plate > strong");
