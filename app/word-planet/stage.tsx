@@ -85,6 +85,8 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, among
   const plate = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLImageElement>(null);
   const eye = useRef<HTMLButtonElement>(null);
+  const left = useRef<HTMLButtonElement>(null);
+  const right = useRef<HTMLButtonElement>(null);
   const [planet, setPlanet] = useState<WordPlanet | null>(null);
   const [shown, setShown] = useState<Told | null>(null);
   const [told, setTold] = useState("");
@@ -159,7 +161,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, among
       gone: () => setPlanet(null),
     });
     void bringStart()
-      .then(({ startWords, standAt }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, bottom: measure(), effects: () => import("./effects/effects.ts"), ...beginning(standAt) }, page))
+      .then(({ startWords, standAt }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, arrows: [left.current!, right.current!], bottom: measure(), effects: () => import("./effects/effects.ts"), ...beginning(standAt) }, page))
       .then((started) => {
         if (!isHere) return started.leave();
         own = handle.current = started;
@@ -194,6 +196,8 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, among
       </div>
       {/* The planet says when it is there, where, and what it says. */}
       <button type="button" className="spoiler-eye" aria-label="Show spoilers" ref={eye} hidden />
+      <button type="button" className="wall-arrow" aria-label="Games to the left" ref={left} hidden />
+      <button type="button" className="wall-arrow" aria-label="Games to the right" ref={right} hidden />
       <output className="visually-hidden">{told}</output>
     </div>
   );

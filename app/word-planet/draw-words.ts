@@ -175,7 +175,7 @@ function drawWord(round: Round, own: number, { eye, slow, alpha, crowd }: { eye:
   if (there < 0.02) return;
   // On the way they cross each other and both wheels. Whoever is closer to the pointer goes in front.
   const free = crowd ? crowd.yields(turn * (r - deep), deep, { half, size: big, seen: there }) : 1;
-  const shown = there * free * (v === 0 ? smooth(LEAST, 9.4, inColumn) : 1) * Math.max(loudness(round, own), g, isLit ? 1 : 0) * quiet(round, own);
+  const shown = there * free * (v === 0 ? smooth(LEAST, 9.4, inColumn) : 1) * Math.max(loudness(round, own), g, isLit ? 1 : 0);
   const color = colorOf(word.area);
   const tint = isLit ? color : g > 0.02 && round.look.row < 0.5 ? mixed(color, g) : WHITE;
   play.glass.say(word.text, spot.x, spot.y, big, { turn: spot.turn, bend: 1 / (r - deep), alpha: alpha * shown, color: tint, blur: round.moved });
@@ -184,10 +184,10 @@ function drawWord(round: Round, own: number, { eye, slow, alpha, crowd }: { eye:
 }
 
 /** Words side by side on an arc, as large as they fit. Gives how far they reach to each side, and how large they are. */
-export function sayTogether({ glass, wide }: Play, words: Word[], { x, y, r, size, turn = 0, alpha, blur = 0 }: Point & { r: number; size: number; turn?: number; alpha: number; blur?: number }): { half: number; size: number } {
+export function sayTogether({ glass, wide }: Play, words: Word[], { x, y, r, size, turn = 0, alpha, blur = 0, room = wide * 0.8 }: Point & { r: number; size: number; turn?: number; alpha: number; blur?: number; room?: number }): { half: number; size: number } {
   const gap = size * 0.62;
   const long = words.reduce((sum, { text }) => sum + glass.measure(text, size), 0) + gap * (words.length - 1);
-  const by = Math.min(1, (wide * 0.8) / long);
+  const by = Math.min(1, room / long);
   let at = -(long * by) / 2;
   for (const { text, area } of words) {
     const w = glass.measure(text, size * by);
@@ -207,10 +207,6 @@ function loudness(round: Round, own: number): number {
   const far = Math.abs(round.awayOf(own));
   const inColumn = 0.62 + 0.3 * clamp((cells[own]!.size - 16) / 12, 0, 1);
   return inColumn * (1 - row) + (0.68 + 0.32 * smooth(0.6, 0.2, far)) * row;
-}
-/** The words of other groups are quieter while the keys are on one. */
-function quiet({ litLand, landAt, u, v }: Round, own: number): number {
-  return litLand >= 0 && u === 1 && landAt[own] !== litLand ? 1 - 0.35 * (1 - v) : 1;
 }
 
 /** The words on their way, from the closest one outwards: where each is, and how much of it is there. */

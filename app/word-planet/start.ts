@@ -20,7 +20,8 @@ import type { Ground } from "./newest.ts";
 import type { Heard } from "./parts.ts";
 import type { Hit, Play, Point } from "./play.ts";
 import type { Spot } from "./spot.ts";
-import { type Place, Scene } from "./scene.ts";
+import type { Place } from "./begins.ts";
+import { Scene } from "./scene.ts";
 import { Secrets } from "./secrets.ts";
 import { seenOn } from "./seen.ts";
 import { LOOK, WHEELS } from "./groups.ts";
@@ -40,6 +41,8 @@ export interface Stand extends Ground {
   plate: HTMLElement;
   /** What shows all spoilers. */
   button: HTMLButtonElement;
+  /** What rolls a wall to the left and to the right. */
+  arrows: readonly [left: HTMLButtonElement, right: HTMLButtonElement];
   /** Where somebody was, or the words that they asked for. */
   place: Place | null;
   at: string[];
@@ -188,7 +191,7 @@ function onlyThose({ book, shift, scene, among, map, onOther }: Filtered): (next
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, button, file, map, place, at, group, among: first, bottom, effects }: Stand, page: Page): Promise<WordPlanet> {
+export async function startWords({ element, canvas, plate, button, arrows, file, map, place, at, group, among: first, bottom, effects }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   // WebKit gets its own side of the graphics card when a page unpacks its first picture. When a planet draws by then, some drivers end the whole page with
   // the next frame, and the pictures of the signs come at such a moment. So one of a single point goes first.
@@ -219,7 +222,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     onGame: (hit) => void open(hit),
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
-  }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button });
+  }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button, arrows });
   const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book), () => cornersGo(element)];
   const paint = (now: number, since: number) => {
     // Without any room there is nothing to see, and no place for anything.
@@ -319,7 +322,8 @@ function hear(element: HTMLElement, { play, scene }: { play: Play; scene: Scene 
     element.focus({ preventScroll: true });
     const at = place(event);
     fingers.set(event.pointerId, { from: at, at, hasMoved: false });
-    if (event.pointerType === "mouse") play.pointer = at;
+    // A finger is over nothing once it has left, whatever a mouse did before it.
+    play.pointer = event.pointerType === "mouse" ? at : null;
     play.veil.point(at, event.pointerType !== "mouse");
     if (fingers.size === 1) return scene.down(at, event);
     if (fingers.size !== 2) return;

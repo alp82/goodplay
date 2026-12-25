@@ -1,4 +1,5 @@
 import { type Block, LOT, type OnFace } from "./columns.ts";
+import { litBy } from "./lanes.ts";
 import { atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import { clamp, smooth } from "./play.ts";
@@ -106,7 +107,9 @@ function drawOne(round: Round, { k, nth, down, lot }: OnFace, place: Place, { v,
   const { x, y, turn: all } = round.spotAt(turn, place.high);
   if (x < -wide || y < -wide || x > play.wide + wide || y > play.deep + wide) return;
   const land = round.landAt[k]!;
-  const how = { turn: all, alpha: seen, light: lightOf(round, { land, turn, down, risen }), shadow: 0.2 + 0.7 * risen, blur: round.moved, secret: secretOf(round, k) };
+  // On the planet the light falls on what lies in the lane, and above its edge on the covers that belong to it.
+  const [lies, own] = [risen < 1 ? round.lanes.at(all, wide / 2 / (look.r + place.high)) : 0, round.lanes.of(land)];
+  const how = { turn: all, alpha: seen, ...litBy((lies + (own - lies) * risen) * (1 - v), lightOf({ turn, down, risen })), shadow: 0.2 + 0.7 * risen, blur: round.moved, secret: secretOf(round, k) };
   const peek = lot >= 0 ? round.peeks.get(land) : undefined;
   if (peek) return drawPeek(round, { k, lot, land, peek }, { x, y, wide, now }, how);
   const game = round.games(k)[nth];
@@ -117,13 +120,10 @@ function drawOne(round: Round, { k, nth, down, lot }: OnFace, place: Place, { v,
 export const secretOf = ({ play: { secrets }, words, guest }: Round, k: number): number => (guest?.k === k ? secrets.of(guest.words) : secrets.ofWord(words[k]!));
 
 /** From far away the planet is a ball that has light from above. */
-function lightOf(round: Round, { land, turn, down, risen }: { land: number; turn: number; down: number; risen: number }): number {
-  const { u, v, overLand, litLand } = round;
+function lightOf({ turn, down, risen }: { turn: number; down: number; risen: number }): number {
   const d = 1 + down;
   const ball = 0.56 + 0.6 * Math.max(0, Math.cos(turn + 0.5) * d * 0.62 + Math.sqrt(Math.max(0, 1 - d * d)) * 0.78);
-  const light = ball + (0.96 - ball) * risen;
-  if (overLand >= 0 && u < 1) return light * (1 + ((land === overLand ? 1.16 : 0.72) - 1) * (1 - smooth(0.02, 0.3, u)));
-  return litLand >= 0 && u === 1 && land !== litLand ? light * (1 - 0.3 * (1 - v)) : light;
+  return ball + (0.96 - ball) * risen;
 }
 
 /** Under the hand a word already shows its games on the edge of its group. */

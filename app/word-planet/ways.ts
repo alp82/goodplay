@@ -52,7 +52,6 @@ function rolls(kind: Kind, wheel: Wheel, pixels: number): Pick<Way, "kind" | "mo
     },
   };
 }
-const acrossWall = ({ play: { wide, tall } }: Parts, s: number): Path => (t, out) => put(out, wide / 2 + (0.5 - t) * 720 * s, tall * 0.44 - Math.sin(Math.PI * t) * 16);
 
 /** Light opens from a point to all sides, or closes towards it: two fingers, or the whole picture coming nearer. */
 function opens({ play: { wide, tall, pointer } }: Parts, { x, y }: Point, by: 1 | -1): Path[] {
@@ -71,7 +70,7 @@ function opens({ play: { wide, tall, pointer } }: Parts, { x, y }: Point, by: 1 
 }
 
 function onPlanet(parts: Parts, { color, leans }: { color: Color; leans: Leans }): Way[] {
-  const { play: { wide, tall }, round, walls, approach: { zoom } } = parts;
+  const { play: { wide, tall }, round, approach: { zoom } } = parts;
   const { z, s, r, y, word, lands, areas } = round.look;
   const base = { color, isOnCovers: true };
   // All of it stays in sight.
@@ -81,7 +80,6 @@ function onPlanet(parts: Parts, { color, leans }: { color: Color; leans: Leans }
     return { ...base, kind: by > 0 ? "nearer" : "further", long: 640, paths: opens(parts, at, by), move: (x) => leans(x * (by < 0 ? -0.3 : isWhole ? 0.1 : 0.34)) };
   };
   if (zoom.to === WALL) return [
-    { ...base, ...rolls("wall", walls.center.wheel, 130 * s), long: 560 * s, paths: [acrossWall(parts, s)] },
     { ...base, ...rolls("words", round.wheel, 118 * s), long: 480 * s, paths: [arcOf(round, -word.deep, 310 * s)] },
     lean({ x: wide / 2, y: tall * 0.42 }),
   ];
@@ -158,7 +156,8 @@ function alongMarks({ marks, frame: { s, mid, wide }, focus: { g }, wheel }: Sid
 function inMoon(parts: Parts, color: Color): Way[] {
   const { side, sky: { opened }, play: { wide } } = parts;
   const base = { color, isOnCovers: true };
-  if (!side) return [{ ...base, ...rolls("wall", opened.wall.wheel, 130 * parts.round.look.s), long: 560 * parts.round.look.s, paths: [acrossWall(parts, parts.round.look.s)] }];
+  // Arrows lie below any other wall.
+  if (!side) return [];
   const { scale: s, middleY } = side;
   return [{ ...base, ...rolls("wall", opened.wall.wheel, 120 * s), long: 420 * s, paths: [(t, out) => put(out, wide * 0.8 + Math.sin(Math.PI * t) * 10, middleY + (0.5 - t) * 330 * s)] }];
 }

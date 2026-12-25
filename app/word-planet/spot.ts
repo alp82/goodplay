@@ -1,5 +1,5 @@
 import type { Hanging } from "../planet/spot.ts";
-import type { Place } from "./scene.ts";
+import type { Place } from "./begins.ts";
 
 /** Where somebody was on the planet of words, so that going back leads to the same spot. It stays in this tab and is never sent anywhere. */
 export interface Spot {
