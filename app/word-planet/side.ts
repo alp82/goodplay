@@ -71,7 +71,7 @@ export class Side extends Round {
   }
   override forget(): void {
     super.forget();
-    this.frame.ranks();
+    this.frame.counts();
   }
   override lay(): void {
     super.lay();

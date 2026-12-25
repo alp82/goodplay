@@ -22,7 +22,7 @@ export class Frame {
   /** The place of a word among those, or -1. */
   topOf = new Int16Array(0);
   /** From 0 to 1: how many words are better known. */
-  readonly rank: number[] = [];
+  readonly share: number[] = [];
   /** The groups of each area. */
   readonly areas: { from: number; to: number }[];
   readonly areaOf: number[] = [];
@@ -36,21 +36,21 @@ export class Frame {
     this.areaWords = side.areas.map(({ from, to }) => ({ from, to }));
     this.areas = side.areas.map(({ from, to }) => ({ from: landAt[from]!, to: landAt[to - 1]! + 1 }));
     for (const [i, { from, to }] of this.areas.entries()) for (let g = from; g < to; g += 1) this.areaOf[g] = i;
-    this.ranks();
+    this.counts();
   }
   /** Which words are known best. That depends on the games that stand on them. */
-  ranks(): void {
+  counts(): void {
     const { side } = this;
     const { n, blocks } = side;
     const known = knownOf(side);
-    for (const [at, k] of known.map((_, own) => own).toSorted((a, b) => known[b]! - known[a]!).entries()) this.rank[k] = at / n;
+    for (const [at, k] of known.map((_, own) => own).toSorted((a, b) => known[b]! - known[a]!).entries()) this.share[k] = at / n;
     this.topOf = new Int16Array(n).fill(-1);
     this.tops = blocks.map(({ land }) => this.#best(land));
   }
   #best({ from, to }: Land): number[] {
     const had = new Set<number>();
     const best: number[] = [];
-    for (const k of Array.from({ length: to - from }, (_, at) => from + at).toSorted((a, b) => this.rank[a]! - this.rank[b]!)) {
+    for (const k of Array.from({ length: to - from }, (_, at) => from + at).toSorted((a, b) => this.share[a]! - this.share[b]!)) {
       const [game] = this.side.games(k);
       if (game === undefined || had.has(game) || best.length === TOPS) continue;
       had.add(game);

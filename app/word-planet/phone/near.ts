@@ -121,16 +121,16 @@ export class Near implements Step {
   }
   /** How large a word can be so that it has room wherever it goes. */
   #fit(k: number): Fit {
-    const { s, high, rank } = this.#frame;
+    const { s, high, share } = this.#frame;
     const most = Math.asin(clamp((high / 2 - 40 * s) / this.#far, 0, 0.9));
     const room = this.#ring.from - 9 * s - this.#left / Math.cos(most);
-    return this.#frame.fit(this.#frame.text(k), room, { most: (rank[k]! < 0.12 ? 20 : rank[k]! < 0.4 ? 18.5 : 17.5) * s, least: 15.2 * s });
+    return this.#frame.fit(this.#frame.text(k), room, { most: (share[k]! < 0.12 ? 20 : share[k]! < 0.4 ? 18.5 : 17.5) * s, least: 15.2 * s });
   }
   word(k: number): Place {
     const a = this.#a(this.units.of(k));
     const at = this.#leftAt(a);
     const { size, stack } = this.#fit(k);
-    return { ...at, size, stack, turn: a, seen: this.#air(at.y) * (this.#frame.rank[k]! < 0.4 ? 1 : 0.9) };
+    return { ...at, size, stack, turn: a, seen: this.#air(at.y) * (this.#frame.share[k]! < 0.4 ? 1 : 0.9) };
   }
   /** The name of a group has the spoke before its words. Up at the top it stays as long as they do, and stands level there. */
   name(g: number): Place {
