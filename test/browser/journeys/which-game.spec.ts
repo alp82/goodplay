@@ -75,7 +75,8 @@ journey("the keyboard plays from one round to the next", ["which-game"], async (
 
 journey("the page for finding by feel leads to a riddle, and the way there stays in its place when the words come", ["feel", "which-game"], async ({ page }) => {
   const letGo = await holdBack(page, /\/assets\/words-/);
-  await page.goto("/");
+  // Firefox lets "load" wait for the words, too
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const way = page.getByRole("link", { name: "Guess the game" });
   await page.evaluate(() => document.fonts.ready);
   const before = await way.boundingBox();
