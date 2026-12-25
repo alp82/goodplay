@@ -9,7 +9,7 @@ import { type KeptSky, Sky } from "./moons/sky.ts";
 import type { Sight } from "./moments.ts";
 import type { Color } from "./paint/looks.ts";
 import type { Heard, Parts } from "./parts.ts";
-import { placeDie } from "./place-die.ts";
+import { DiePlace } from "./place-die.ts";
 import { type Hit, type Play, type Point, smooth } from "./play.ts";
 import { Round } from "./round.ts";
 import { Side } from "./side.ts";
@@ -64,6 +64,7 @@ export class Scene {
   readonly #turning: Turning;
   readonly #turns = new Turns();
   readonly #eye: SpoilerEye;
+  readonly #diePlace = new DiePlace();
   #isPinching = false;
   /** Nobody has touched it yet, so it turns by itself. */
   #isIdle = false;
@@ -243,7 +244,7 @@ export class Scene {
     this.#ground(now, since);
     sky.draw(now, since, { to: this.#parts.approach.zoom.to, isRolling: spin.isRunning });
     this.#keying.finds();
-    placeDie(this.#parts, this.#eye.seen);
+    this.#diePlace.put(this.#parts, since);
     this.#eye.draw(this.#parts, now, since);
     spin.die.draw(play.pointer, play.calm);
     const dark = spin.dark(now);

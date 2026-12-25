@@ -1,7 +1,8 @@
 import type { Color } from "./paint/looks.ts";
 import { Rings } from "./paint/ring.ts";
 import type { Parts } from "./parts.ts";
-import { ASIDE, isSpoilerWall } from "./place-die.ts";
+import { COLUMNS, WHEELS } from "./groups.ts";
+import { besideDie, isSpoilerWall } from "./place-die.ts";
 import { clamp, type Play, smooth } from "./play.ts";
 
 /** How large the eye and its glass are, in sizes of the die. */
@@ -10,9 +11,13 @@ const [LONG, AROUND] = [1.22, 0.94];
 const FINGER = 48;
 /** So long it stays after the last cover that gives something away has gone, in milliseconds. So it doesn't flicker while somebody turns. */
 const STAYS = 2000;
+/** Between these heights it comes. Further away a cover on the edge says only which group it belongs to, so nobody can tell what is hidden there. */
+const [FROM, TO] = [COLUMNS + 0.9, WHEELS - 0.2];
+/** Nearer to the die than so many of its sizes it isn't there, because it goes past it. */
+const [TOUCHES, FREE] = [1.7, 2.2];
 const [LILAC, WHITE]: [Color, Color] = [[0.86, 0.8, 1], [1, 1, 1]];
 
-/** The eye to the right of the die: closed while spoilers are covered, and open when they are shown. It is there only where there are any. It is drawn with everything else, and `button` lies where one presses it. */
+/** The eye beside the die: closed while spoilers are covered, and open when they are shown. It is there only where one can see which word hides something. It is drawn with everything else, and `button` lies where one presses it. */
 export class SpoilerEye {
   readonly #play: Play;
   readonly #button: HTMLButtonElement;
@@ -22,8 +27,9 @@ export class SpoilerEye {
   readonly #stop: () => void;
   #isOver = false;
   #lastAt = -STAYS;
-  /** From 0 to 1, how much of it is there. */
-  seen = 0;
+  /** From 0 to 1: how much of it is there for what is in sight, and how much room it has. */
+  #seen = 0;
+  #room = 1;
 
   constructor(play: Play, button: HTMLButtonElement) {
     [this.#play, this.#button, this.#ring, this.#lid.at] = [play, button, new Rings(play.glass), play.veil.isAllSeen ? 1 : 0];
@@ -48,15 +54,15 @@ export class SpoilerEye {
 
   draw(parts: Parts, now: number, since: number): void {
     const { veil, glass } = this.#play;
-    // What only comes past on the way to another level doesn't bring it.
-    if (isInSight(parts) && (this.seen > 0.5 || !isOnWay(parts))) this.#lastAt = now;
-    const aim = now - this.#lastAt < STAYS ? 1 : 0;
-    this.seen = veil.calm ? aim : this.seen + (aim - this.seen) * (1 - Math.exp(-since / 150));
     this.#opens(since);
+    const near = nearness(parts);
+    if (near === 0) [this.#seen, this.#lastAt] = [0, -STAYS];
+    else this.#follows(parts, now, since);
     const { die } = parts.spin;
-    const alpha = this.seen * die.alpha * roomFor(parts);
+    const aside = besideDie(parts);
+    const alpha = this.#seen * this.#room * near * die.alpha * smooth(TOUCHES, FREE, Math.abs(aside));
     if (alpha < 0.01) return this.#hide();
-    const [x, y, size] = [die.x + die.r * ASIDE, die.y, die.r * LONG];
+    const [x, y, size] = [die.x + die.r * aside, die.y, die.r * LONG];
     const big = die.r * AROUND * (this.#isOver ? 1.08 : 1);
     glass.shape(x, y, big * 2, big * 2, { color: [0.075, 0.055, 0.11], alpha: 0.78 * alpha, round: 999 });
     this.#ring.begin();
@@ -64,6 +70,14 @@ export class SpoilerEye {
     veil.eyes.put({ x, y, size, color: this.#isOver ? WHITE : LILAC, alpha, open: this.#lid.at, gaze: veil.gaze({ x, y }) });
     if (alpha > 0.5) this.#place(x, y, Math.max(FINGER, big * 2));
     else this.#hide();
+  }
+  #follows(parts: Parts, now: number, since: number): void {
+    // What only comes past on the way to another level doesn't bring it.
+    if (isInSight(parts) && (this.#seen > 0.5 || !isOnWay(parts) || isMeant(parts))) this.#lastAt = now;
+    const [aim, room] = [now - this.#lastAt < STAYS ? 1 : 0, roomFor(parts)];
+    const by = this.#play.veil.calm ? 1 : 1 - Math.exp(-since / 150);
+    this.#seen += (aim - this.#seen) * by;
+    this.#room += (room - this.#room) * by;
   }
   #opens(since: number): void {
     const { veil } = this.#play;
@@ -95,6 +109,14 @@ export class SpoilerEye {
 /** Whether anything gives something away here: a cover, or a moon. */
 function isInSight({ play, sky }: Parts): boolean {
   return play.hasSecret || sky.moons.list.some(({ word, up }) => up > 0.3 && play.secrets.ofWord(word) !== 0);
+}
+/** How near one is, from 0, where no single word can be made out, to 1. Its own wall is as near as any other one. */
+export const nearness = ({ approach: { zoom }, sky: { opened } }: Pick<Parts, "approach" | "sky">): number => Math.max(smooth(FROM, TO, zoom.at), smooth(0.9, 1.7, opened.m));
+/** Whether somebody comes nearer to what hides something. */
+function isMeant(parts: Parts): boolean {
+  const { play: { secrets }, round, approach: { zoom }, sky: { opened } } = parts;
+  if (opened.is) return opened.isIn && isSpoilerWall(parts);
+  return zoom.to > zoom.at && (zoom.to <= WHEELS || secrets.ofWord(round.words[round.goal]!) !== 0);
 }
 const isOnWay = ({ approach: { zoom }, sky: { opened } }: Parts): boolean => zoom.isAway || (opened.is && opened.way.isAway);
 /** Before a wall of harmless words the die of a phone has gone to the edge of the window, and nothing there is covered. */

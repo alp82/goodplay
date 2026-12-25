@@ -30,7 +30,7 @@ A sentence about how something works means that it doesn't work yet.
 - **Kept:** three kinds of games on one page that look like what they are: a row that asks, a shelf with what somebody loved, and a lit wall with the games for them. It was chosen over a hand of cards, three columns and a stage above the question.
 - **Dropped:** the same three as rows of equal covers right above each other. It wasn't clear which were loved, which were ideas and which were questions.
 - **Kept:** one quiet line on the planet that takes words and choices. It was chosen over a large field in the middle and over choices around the planet.
-- **Kept:** an eye beside the die that shows and hides what gives an ending away. The words "Show all" were there first, and in a large window they were hard to see.
+- **Kept:** an eye beside the die that shows and hides what gives an ending away. The words "Show all" were there first, and in a large window they were hard to see. **Dropped:** the same eye before the whole planet, where nobody can see what it would open.
 - **Kept:** a header with two plain words, a heart and a person. It was chosen over small drawn planets beside the words.
 - **Kept:** a comet that shows a movement only until somebody has made it.
 - **So:** one sign, one meaning, everywhere. Show a picture of the page to somebody who doesn't know it, and ask what each thing does.

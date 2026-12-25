@@ -35,7 +35,7 @@ describe.each(WINDOWS)("a window of %i by %i", (width, height, top, bottom) => {
 });
 
 describe.each(WINDOWS.filter(([width]) => width < 700))("a phone of %i by %i", (width, height, top, bottom) => {
-  test.each([0, 0.5, 1])("has the die and the eye below the planet of words and above the line, on no cover, and with moons (%d) as well", (crown) => {
+  test.each([0, 0.5, 1])("has the die below the planet of words and above the line, on no cover, and with moons (%d) as well", (crown) => {
     const [tall, s] = [height - bottom, width / 390];
     const places = { play: { wide: width, tall, isPhone: true }, scale: s } as Places;
     const { r, top: above } = orbit(places, crown);

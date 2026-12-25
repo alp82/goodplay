@@ -93,6 +93,26 @@ journey("covers that give an ending away stay hidden until somebody lifts the ve
   await expect(eye(page)).toHaveAccessibleName("Show spoilers");
 });
 
+/** The eye is there where one can see which word hides something, and what was chosen with it stays chosen. */
+async function eyeGoesWithTheWord(page: Page): Promise<void> {
+  await openAt(page, "twists");
+  await eye(page).click();
+  await expect(eye(page)).toHaveAccessibleName("Hide spoilers");
+  await press(page, "Escape");
+  await expect(eye(page), "Before the words").toBeVisible();
+  await press(page, "Escape");
+  await expect(eye(page), "Before the groups").toBeHidden();
+  await press(page, "Escape");
+  await expect(eye(page), "Before the whole planet").toBeHidden();
+  await page.keyboard.press("Tab");
+  await expect(eye(page)).not.toBeFocused();
+  await openAt(page, "twists");
+  await expect(eye(page)).toBeVisible();
+}
+journey("the eye is there only where a single word can be made out", ["feel"], async ({ page }) => {
+  await eyeGoesWithTheWord(page);
+});
+
 journey("a word without a spoiler has no eye", ["feel"], async ({ page }) => {
   await openAt(page, "farming");
   await expect(eye(page)).toBeHidden();
@@ -218,6 +238,10 @@ test.describe("with less motion", () => {
 
 test.describe("on a phone", () => {
   test.use({ phone: true });
+
+  journey("on a phone the eye is there only where a single word can be made out", ["feel"], async ({ page }) => {
+    await eyeGoesWithTheWord(page);
+  });
 
   journey("on a phone going back from a search leads to the planet before it", ["feel"], async ({ page }) => {
     await open(page, "/");

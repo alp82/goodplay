@@ -54,7 +54,7 @@ const [AROUND, NAMED_FROM] = [56, 237];
 /** How large things around the whole planet are: smaller on a small one, so that it stays the largest. */
 export const aroundOf = (r: number, s: number): number => Math.min(s, r / NAMED_FROM);
 
-/** On a phone the die and the eye stand below the whole planet: how far its names reach out there, how large the die is, and the air around it. For a window that is 390 wide. */
+/** On a phone the die stands below the whole planet: how far its names reach out there, how large the die is, and the air around it. For a window that is 390 wide. */
 export const [NAMES, DIE] = [32, 25];
 const AIR = 6;
 /** How far below the page's head the names begin, and where they do when moons stand between them. */
@@ -77,7 +77,7 @@ export function orbit({ play: { wide, tall, isPhone }, scale: s }: Places, crown
 }
 /** How large a phone is, against the one that all of this was drawn for. */
 const phoneOf = (wide: number): number => wide / 390;
-/** The height in the middle of the free sky below the whole planet of a phone, where the die and the eye stand. */
+/** The height in the middle of the free sky below the whole planet of a phone, where the die stands. */
 export function belowWhole(places: Places, crown = 0): number {
   const { r, top } = orbit(places, crown);
   const { wide, tall } = places.play;
