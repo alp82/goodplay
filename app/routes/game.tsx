@@ -140,7 +140,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
         </header>
         {region && <Piece game={game} region={region} on="desk" />}
 
-        <div className="game-about">
+        <div className="game-about" data-later="">
           {game.summary && (
             <section aria-labelledby="about-heading">
               <h2 id="about-heading">About</h2>
@@ -150,7 +150,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
           <Facts facts={facts} languages={offered.languages} alternativeNames={game.alternativeNames} />
         </div>
 
-        <section>
+        <section data-later="">
           <header className="section-head">
             <h2>Similar games</h2>
             {areas.length > 0 && (
@@ -170,13 +170,13 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
         </section>
 
         {versions.length > 0 && (
-          <section>
+          <section data-later="">
             <h2>Other versions</h2>
             <Strip games={versions} name="versions" note={(version) => version.type && `, ${version.type}`} />
           </section>
         )}
         {mods.total > 0 && (
-          <section>
+          <section data-later="">
             <h2>Mods</h2>
             {mods.total > mods.games.length && (
               <p>
@@ -186,7 +186,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
             <Strip games={mods.games} name="mods" />
           </section>
         )}
-        <div className="game-more">
+        <div className="game-more" data-later="">
           <Releases releases={releases} />
           <Folded title="Editions" games={editions} />
           <Folded title="Add-ons" games={addons} />
@@ -212,24 +212,30 @@ function shortReason(reason: string): string {
 /** On a small screen the score may be further down. It lands when someone can see it. */
 function useWaitUntilSeen(element: RefObject<HTMLElement | null>) {
   useEffect(() => {
-    const landing = element.current!.getAnimations({ subtree: true });
-    if (landing.length === 0) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry!.isIntersecting) {
-          observer.disconnect();
-          for (const animation of landing) animation.play();
-        } else {
+    let observer: IntersectionObserver | undefined;
+    // Only the next picture knows of its animations without being made for it.
+    const soon = requestAnimationFrame(() => {
+      const landing = element.current?.getAnimations({ subtree: true }) ?? [];
+      if (landing.length === 0) return;
+      observer = new IntersectionObserver(
+        ([entry]) => {
           for (const animation of landing) {
-            animation.pause();
-            animation.currentTime = 0;
+            if (entry?.isIntersecting) animation.play();
+            else {
+              animation.pause();
+              animation.currentTime = 0;
+            }
           }
-        }
-      },
-      { threshold: 0.6 },
-    );
-    observer.observe(element.current!);
-    return () => observer.disconnect();
+          if (entry?.isIntersecting) observer?.disconnect();
+        },
+        { threshold: 0.6 },
+      );
+      if (element.current) observer.observe(element.current);
+    });
+    return () => {
+      cancelAnimationFrame(soon);
+      observer?.disconnect();
+    };
   }, [element]);
 }
 

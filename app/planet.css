@@ -68,7 +68,8 @@
 }
 
 /* The header reaches as far as the line, and its type grows with the window like that of the line. All of it counts in its own type. */
-[data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) {
+/* They stand on the page as well, so that it keeps them while another one lies above it. */
+[data-planet] :is(body:has(.page:not([data-lies]) :is(.on-planet, .charts)), .page:has(:is(.on-planet, .charts))) {
   --reach: min(100% - 2 * var(--gutter), 640px + 45vw);
   --head-type: clamp(1rem, 1rem + (100vw - 1300px) * 0.004, 1.3125rem);
   /* The header is so high. */
@@ -117,7 +118,7 @@
 }
 
 /* The line lies on the lower edge of the window, wider than the page's text where the window is, and the credits below it. */
-[data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) {
+[data-planet] :is(body:has(.page:not([data-lies]) :is(.on-planet, .charts)), .page:has(:is(.on-planet, .charts))) {
   --credits: 36px;
   --under-line: var(--credits);
 }
@@ -135,7 +136,7 @@
   display: none;
 }
 
-[data-planet]:has(.on-planet),
+[data-planet]:has(.page:not([data-lies]) .on-planet),
 [data-planet] body:has(.page:not([data-lies]) .on-planet) {
   overflow: hidden;
   overscroll-behavior: none;
@@ -378,7 +379,7 @@
   }
 }
 @media (max-width: 760px) {
-  [data-planet] body:has(.page:not([data-lies]) :is(.on-planet, .charts)) {
+  [data-planet] :is(body:has(.page:not([data-lies]) :is(.on-planet, .charts)), .page:has(:is(.on-planet, .charts))) {
     --credits: 30px;
   }
   [data-planet] .on-planet {

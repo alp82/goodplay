@@ -190,8 +190,9 @@ export async function open(page: Page, address: string): Promise<void> {
 }
 
 /** The covers on the wall, or on another one of the page. */
-export const covers = (page: Page) => page.locator(".wall .brick:not([inert])");
-export const heading = (page: Page) => page.getByRole("heading", { level: 1 });
+export const covers = (page: Page) => page.locator(".page:not([data-lies]) .wall .brick:not([inert])");
+/** Of the page that somebody is on. Another one may lie below it, or be on its way out. */
+export const heading = (page: Page) => page.getByRole("heading", { level: 1 }).and(page.locator(":not([data-lies] *)"));
 export const shows = (page: Page, words: string | RegExp) => expect(heading(page)).toHaveText(words);
 
 /** Holds back what the page asks for until the test lets it go. */

@@ -59,3 +59,13 @@ function areaOf(round: Round): Place | null {
   const at = round.wrap(Math.round(round.placeBy(turn)));
   return areas.find(({ from, to }) => at >= from && at < to)?.what ?? null;
 }
+
+/** As the header says it. */
+const ALL = "By feel";
+/** The words that are open, the group that one stands before, or the name of the whole planet. */
+export function calledBy({ round, approach: { zoom }, sky: { opened } }: Parts, isOpen: boolean): string {
+  if (opened.isIn) return opened.list.map(({ word }) => word.text).join(" + ");
+  if (isOpen) return round.words[round.goal]?.text ?? ALL;
+  const block = zoom.to < 1 ? undefined : round.blocks[round.landAt[round.center] ?? -1];
+  return block?.land.name ?? ALL;
+}

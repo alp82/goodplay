@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import {
   isRouteErrorResponse,
   Link,
-  Links,
   Meta,
   NavLink,
   Scripts,
@@ -19,6 +18,7 @@ import { accountsFor, hasSession } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
 import { CHARTS } from "./charts/address.ts";
 import { Pages } from "./back/pages";
+import { Styles } from "./back/styles";
 import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
 import { ANEW } from "./components/anew.ts";
@@ -82,7 +82,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="twitter:card" content="summary_large_image" />
         <Visits />
         <Meta />
-        <Links />
+        <Styles />
       </head>
       <body data-loading={loading || undefined}>
         <a href="#content" className="skip">

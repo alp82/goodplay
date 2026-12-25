@@ -63,14 +63,14 @@ export function fly({ place, game }: Lies, to: 0 | 1, at: number | null): Flying
 
 function runs(moves: Animation[], { from, to, takes }: { from: number; to: number; takes: number }, ends: () => void): Flying {
   const duration = Math.max(80, takes * Math.sqrt(Math.abs(to - from)));
-  for (const move of moves) move.effect!.updateTiming({ duration, easing: takes === TAKES ? EASE : "ease" });
+  for (const move of moves) move.effect?.updateTiming({ duration, easing: takes === TAKES ? EASE : "ease" });
   const stop = () => {
     for (const move of moves) move.cancel();
     ends();
   };
   const done = Promise.all(moves.map(({ finished }) => finished)).then(() => (stop(), true), () => false);
   const leaves = () => {
-    const where = mix(from, to, moves[0]!.effect!.getComputedTiming().progress ?? 1);
+    const where = mix(from, to, moves[0]?.effect?.getComputedTiming().progress ?? 1);
     stop();
     return where;
   };
@@ -122,11 +122,24 @@ function rises(images: (HTMLImageElement | null | undefined)[], both: Both, game
   const poster = Object.assign(document.createElement("div"), { className: "flying" });
   poster.setAttribute("aria-hidden", "true");
   poster.style.width = `${widest(both)}px`;
-  const row = game.querySelector(".row-lit")?.cloneNode(true);
+  const row = litRow(game, widest(both) / both.page.width);
   if (row) poster.append(row);
   poster.append(pictureOf(image, widest(both)));
   document.body.append(poster);
   return poster;
+}
+/** What a hand has lit flies along, and becomes the place. */
+function litRow(game: HTMLElement, larger: number): HTMLElement | null {
+  const lit = game.querySelector(".row-lit");
+  if (!lit?.parentElement || getComputedStyle(lit).visibility !== "visible") return null;
+  const row = lit.parentElement.cloneNode(true) as HTMLElement;
+  row.querySelector(".row-breath")?.remove();
+  row.dataset.lit = "";
+  Object.assign(row.style, { transformOrigin: "var(--at) 0", scale: String(larger) });
+  // Whatever has lit up by then goes on from there.
+  const now = [...lit.querySelectorAll("img")].map((one) => getComputedStyle(one).opacity);
+  for (const [k, one] of row.querySelectorAll("img").entries()) one.style.opacity = now[k] ?? "0";
+  return row;
 }
 /** The place brings the same covers along, so the row is needed only until those are to be seen. */
 const rowGoes = (poster: HTMLElement, from: number, to: number): Animation[] => [...poster.querySelectorAll<HTMLElement>(".row-lit")].map((row) => fades(row, from, to, [0.45, 0.95]));

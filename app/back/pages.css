@@ -1,5 +1,6 @@
 /* Two pages at once: one is the document, and the other one is held in a frame as large as the window (`moving.ts`). */
-.page {
+.page,
+.page-in {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -8,13 +9,12 @@
   position: fixed;
   top: 0;
   left: 0;
-  width: var(--wide);
-  height: var(--high);
-  padding-top: var(--down);
-  overflow: hidden;
 }
-.page[data-lies] {
-  pointer-events: none;
+/* It scrolls by itself, so that what is fixed to the window stays where it is while the page as a whole moves. */
+.page[data-framed] > .page-in {
+  flex: none;
+  height: 100%;
+  overflow: hidden;
 }
 .page[data-lies="leaves"] {
   z-index: 2;
@@ -24,27 +24,29 @@ body:has(> .page[data-framed]:not([data-sleeps])) > :is(.site-header, .made-up-n
   position: relative;
   z-index: 4;
 }
-/* It is kept as it is, and costs nothing. */
+/* It is kept as it is, and costs nothing. Nothing here is handed down to what is on the page, or each part of it would have to be looked at again on the way back. */
 .page[data-sleeps] {
-  visibility: hidden;
   content-visibility: hidden;
 }
-:root {
-  /* The page in the frame holds its place in the document. */
-  --page-high: 0px;
+/* A game's page comes in parts, one with each picture, so that no picture has to wait for all of them (`moving.ts`). */
+.page[data-comes] [data-later]:not([data-come]) {
+  content-visibility: hidden;
+  contain-intrinsic-block-size: 640px;
 }
-body::after {
-  content: "";
+/* The page in the frame holds its place in the document. */
+.page-stands {
   position: absolute;
   z-index: -2;
   top: 0;
   width: 1px;
-  height: var(--page-high);
   pointer-events: none;
 }
-.page[data-flies] .game-cover .cover,
-.page[data-flies] .row {
+.page[data-flies] .game-cover .cover {
   visibility: hidden;
+}
+.page[data-flies] .way-back ~ .row .row-lit {
+  visibility: hidden;
+  transition: none;
 }
 .flying {
   position: fixed;

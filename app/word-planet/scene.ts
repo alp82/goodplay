@@ -15,7 +15,7 @@ import { DiePlace } from "./place-die.ts";
 import { type Hit, type Play, type Point, smooth } from "./play.ts";
 import { Round } from "./round.ts";
 import { Side } from "./side.ts";
-import { type Drawn, sightOf } from "./sight.ts";
+import { calledBy, type Drawn, sightOf } from "./sight.ts";
 import { Spin } from "./spin.ts";
 import { SpoilerEye } from "./spoiler-eye.ts";
 import { Turning } from "./turning.ts";
@@ -35,8 +35,6 @@ export interface Place {
 const NIGHT: Color = [0.33, 0.23, 0.5];
 /** Where a planet begins that nobody asked for a word. */
 const START = "feel.calm";
-/** As the header says it. */
-const ALL = "By feel";
 /** So long a mouse has to lie still until somebody is taken to look and not to do, in milliseconds. */
 const REST = 700;
 /** On a phone the wall of a moon counts as this level, which is that of an open word. */
@@ -112,13 +110,7 @@ export class Scene {
     const at = side ? round.goal : round.center;
     return { word: round.words[at]!.address, z: approach.zoom.to, rolled: at === round.center ? walls.center.wheel.at : 0, sky: sky.kept };
   }
-  /** The words that are open, the group that one stands before, or the name of the whole planet. */
-  get called(): string {
-    const { round, approach: { zoom }, sky: { opened } } = this.#parts;
-    if (opened.isIn) return opened.list.map(({ word }) => word.text).join(" + ");
-    if (this.#isOpen) return round.words[round.goal]!.text;
-    return zoom.to < 1 ? ALL : round.blocks[round.landAt[round.center]!]!.land.name;
-  }
+  readonly called = (): string => calledBy(this.#parts, this.#isOpen);
   /** These words stand in the sentence, so they shine. */
   set lit(words: Word[]) {
     this.#parts.round.lit = new Set(words.map(({ at }) => at));
@@ -411,8 +403,7 @@ export class Scene {
   }
   /** Where a word stands now, by its middle, and how large it is: on its moon, or on the ground. */
   spotOf({ at }: Word): Point & { size: number } {
-    const { round, sky } = this.#parts;
-    const { x, y, size } = sky.spotOf(at) ?? round.wordSpot(at);
+    const { x, y, size } = this.#parts.sky.spotOf(at) ?? this.#parts.round.wordSpot(at);
     return { x, y, size };
   }
 

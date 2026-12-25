@@ -9,7 +9,7 @@ const FIRST = 12;
 export function Critics({ critics: { said, from } }: { critics: GamePage["critics"] }) {
   if (said.length === 0) return null;
   return (
-    <section aria-labelledby="critics-heading" className="magazines">
+    <section aria-labelledby="critics-heading" className="magazines" data-later="">
       <h3 id="critics-heading">
         Critics one by one
         <MadeUp />

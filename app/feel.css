@@ -214,7 +214,7 @@
   margin-top: 22px;
 }
 /* The words need room on the first screen. The art above the name and the ring give some of theirs. */
-:root:has(.own-feel) {
+.page:has(.own-feel) {
   --clear: clamp(84px, 42dvh - 200px, 250px);
 }
 .own-feel + .game-score {
@@ -496,7 +496,8 @@
   }
   [data-scene] .game-head:has(.own-feel) {
     gap: 10px;
-    padding-top: clamp(8px, 13.5svh - 80px, 44px);
+    /* The way back stands above the cover, and takes a thumb. */
+    padding-top: 42px;
   }
   [data-scene] .game-head:has(.own-feel) .game-cover {
     width: clamp(92px, 15.5svh, 36%);

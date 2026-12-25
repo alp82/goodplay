@@ -5,12 +5,16 @@ import type { Flying, Lies } from "./flight.ts";
 /** How a page was left. */
 export interface Left {
   scroll: number;
+  /** How far below the upper edge of the document a page begins. */
+  down: number;
   wide: number;
   high: number;
   /** Where the keyboard was. */
   focused: Element | null;
 }
 
+/** What scrolls in a page that is held in a frame. */
+const insideOf = (page: HTMLElement) => page.firstElementChild as HTMLElement;
 const pageOf = (id: number | undefined): HTMLElement | null => (id === undefined ? null : document.querySelector(`.page[data-page="${id}"]`));
 
 /** Milliseconds after which the flight is brought at the latest. */
@@ -25,6 +29,10 @@ export class Moving {
   readonly #framed = new WeakMap<HTMLElement, Left>();
   #flights: typeof import("./flight.ts") | null = null;
   #now: Flying | null = null;
+  /** Holds the place of a page in the document while that is in its frame. */
+  #stands: HTMLElement | null = null;
+  /** Which pages in frames still have to go down to where they were. */
+  readonly #scrolls = new Map<HTMLElement, number>();
   /** The browser itself has shown the way back already, as below a finger that swipes. */
   #wasShown = false;
   readonly #hears = (event: PopStateEvent) => void (this.#wasShown = event.hasUAVisualTransition === true);
@@ -39,10 +47,19 @@ export class Moving {
     if ("requestIdleCallback" in globalThis) requestIdleCallback(bring, { timeout: SOON });
     else setTimeout(bring, SOON);
     addEventListener("popstate", this.#hears, { capture: true });
+    // From the beginning, because a new part of the document would make the browser look at all others again.
+    this.#stands = Object.assign(document.createElement("div"), { className: "page-stands" });
+    document.body.append(this.#stands);
   }
+  /**
+   * Everything is asked before anything changes. Each question after a change makes the browser go through both pages
+   * once more, and four of those are a picture that comes too late.
+   */
   leaves(): Left {
     const { clientWidth, clientHeight } = document.documentElement;
-    return { scroll: scrollY, wide: clientWidth, high: clientHeight, focused: document.activeElement };
+    const awake = document.querySelector(".page:not([data-lies])");
+    const down = awake?.hasAttribute("data-framed") ? parseFloat(insideOf(awake as HTMLElement).style.paddingTop) : (awake?.getBoundingClientRect().top ?? 0) + scrollY;
+    return { scroll: scrollY, down, wide: clientWidth, high: clientHeight, focused: document.activeElement };
   }
   stays({ scroll }: Left): void {
     queueMicrotask(() => scrollTo({ top: scroll, behavior: "instant" }));
@@ -59,8 +76,12 @@ export class Moving {
       this.#holds(last, left);
       setIds(last, false);
       if (this.#framed.has(next)) this.#letsLoose(next);
+      if (pile.now.comes) comesInParts(next);
       // Where the router scrolls to is decided by then.
-      return queueMicrotask(() => this.#flies({ place: last, game: next }, 1, at, () => (last.dataset.sleeps = "")));
+      return queueMicrotask(() => {
+        this.#goesDown();
+        this.#flies({ place: last, game: next }, 1, at, () => (last.dataset.sleeps = ""));
+      });
     }
     if (last && next && pile.leaves?.id === before.now.id) return this.#goesHome({ place: next, game: last }, left, at);
     this.letsGo();
@@ -70,7 +91,6 @@ export class Moving {
     this.#holds(game, left);
     setIds(place, true);
     delete place.dataset.sleeps;
-    if (was) givesBack(place, was.focused);
     const land = () => {
       this.#letsLoose(place);
       this.#onLand(Number(game.dataset.page));
@@ -78,6 +98,8 @@ export class Moving {
     queueMicrotask(() => {
       if (was) this.#standsFor(place, was, left);
       else this.#holds(place, this.leaves());
+      this.#goesDown();
+      if (was) givesBack(place, was.focused);
       this.#flies({ place, game }, 0, at, land);
     });
   }
@@ -86,15 +108,17 @@ export class Moving {
     const isSame = was.wide === wide && was.high === high;
     if (!isSame) {
       this.#holds(place, { ...was, wide, high });
+      this.#goesDown();
       place.querySelector("[data-opened]")?.scrollIntoView({ block: "center", behavior: "instant" });
     }
-    document.documentElement.style.setProperty("--page-high", `${place.scrollHeight}px`);
-    scrollTo({ top: place.scrollTop, behavior: "instant" });
+    const { scrollHeight, scrollTop } = insideOf(place);
+    if (this.#stands) this.#stands.style.height = `${scrollHeight}px`;
+    scrollTo({ top: scrollTop, behavior: "instant" });
     addEventListener("scroll", this.#follows);
   }
   readonly #follows = () => {
     const place = document.querySelector<HTMLElement>(".page[data-framed]:not([data-lies])");
-    if (place) place.scrollTop = scrollY;
+    if (place) insideOf(place).scrollTop = scrollY;
   };
 
   #flies(lies: Lies, to: 0 | 1, at: number | null, land: () => void): void {
@@ -111,31 +135,46 @@ export class Moving {
 
   /** A page goes into the frame, and not a pixel of it moves. */
   #holds(page: HTMLElement, left: Left): void {
-    const isNew = !this.#framed.has(page);
-    if (isNew) page.style.setProperty("--down", `${page.getBoundingClientRect().top + scrollY}px`);
+    if (!this.#framed.has(page)) insideOf(page).style.paddingTop = `${left.down}px`;
     this.#framed.set(page, left);
     page.dataset.framed = "";
-    page.style.setProperty("--wide", `${left.wide}px`);
-    page.style.setProperty("--high", `${left.high}px`);
-    page.scrollTop = left.scroll;
+    Object.assign(page.style, { width: `${left.wide}px`, height: `${left.high}px` });
+    this.#scrolls.set(page, left.scroll);
+  }
+  #goesDown(): void {
+    for (const [page, scroll] of this.#scrolls) insideOf(page).scrollTop = scroll;
+    this.#scrolls.clear();
   }
   #letsLoose(page: HTMLElement): void {
     this.letsGo();
     this.#framed.delete(page);
     delete page.dataset.framed;
     delete page.dataset.sleeps;
-    page.removeAttribute("style");
+    for (const one of [page, insideOf(page)]) one.removeAttribute("style");
   }
   /** The document is as long as its own page again. */
   letsGo(): void {
     removeEventListener("scroll", this.#follows);
-    document.documentElement.style.removeProperty("--page-high");
+    if (this.#stands) this.#stands.style.height = "";
   }
   ends(): void {
     this.#now?.leaves();
     this.letsGo();
+    this.#stands?.remove();
     removeEventListener("popstate", this.#hears, { capture: true });
   }
+}
+
+/** One part of a new page with each picture. */
+function comesInParts(page: HTMLElement): void {
+  const parts = [...page.querySelectorAll<HTMLElement>("[data-later]")];
+  const next = () => {
+    const part = parts.shift();
+    if (!part) return page.removeAttribute("data-comes");
+    part.dataset.come = "";
+    requestAnimationFrame(next);
+  };
+  requestAnimationFrame(next);
 }
 
 /** The keyboard goes on where it was, or at the cover when that is gone, as in a dialog. */

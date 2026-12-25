@@ -28,6 +28,7 @@ export function Piece({ game, region, on }: { game: Pick<GameCard, "id" | "cover
         ref={piece}
         className="piece"
         data-on={on}
+        data-later=""
         to={away}
         state={HOME}
         onClick={(event) => {

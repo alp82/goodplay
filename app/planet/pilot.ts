@@ -90,18 +90,10 @@ export class Pilot {
   /** Another page lies above it. It draws nothing and hears no key, and goes on as it was left. */
   readonly sleep = (isAsleep: boolean): void => {
     cancelAnimationFrame(this.#frame);
-    this.#isAsleep = isAsleep;
-    if (isAsleep) return this.#lets();
-    this.#last = performance.now();
-    this.#frame = requestAnimationFrame(this.#step);
-    this.wake();
+    for (const held of [this.#fingers, this.#held]) held.clear();
+    [this.#isAsleep, this.#pointer, this.#isWanted, this.#last] = [isAsleep, null, true, performance.now()];
+    if (!isAsleep) this.#frame = requestAnimationFrame(this.#step);
   };
-  /** Nobody holds anything any more. */
-  #lets(): void {
-    this.#fingers.clear();
-    this.#held.clear();
-    this.#pointer = null;
-  }
 
   /** Something has changed that has to be drawn. */
   wake(): void {

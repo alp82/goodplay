@@ -4,7 +4,7 @@ import { firstPile, goTo, type Pile, type Stop, turnTo } from "../app/back/lying
 import { breathOf, type Head, lightOf } from "../app/back/veil.ts";
 
 const from = (at: string): From => ({ at, path: "/", name: "calm", list: "words", beside: [] });
-const stop = (key: string, path = key, more: Partial<Stop> = {}): Stop => ({ key, path, from: null, isHome: false, ...more });
+const stop = (key: string, path = key, more: Partial<Stop> = {}): Stop => ({ key, path, from: null, isHome: false, isNew: true, ...more });
 const walk = (first: Stop, ...stops: Stop[]): Pile => stops.reduce((pile, next) => goTo(pile, next, true), firstPile(first));
 const lies = ({ now, below, leaves }: Pile) => [now, below, leaves].map((one) => one?.key ?? null);
 
@@ -37,6 +37,12 @@ describe("the pages that lie there", () => {
 
   test("whoever goes on from a game to anywhere else has left the page below", () => {
     expect(lies(walk(HOME, GAME, ALL))).toEqual(["2", null, null]);
+  });
+
+  test("only a page that opens above another one comes in parts, because whoever goes back or forward may be further down on it", () => {
+    expect(walk(HOME, GAME).now.comes).toBe(true);
+    expect(walk(HOME, { ...GAME, isNew: false }).now.comes).toBe(false);
+    expect(goTo(walk(HOME), GAME, false).now.comes).toBe(false);
   });
 
   test("a game from outside flies to its place on the planet, and back into its page", () => {

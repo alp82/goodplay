@@ -164,6 +164,11 @@ class Pictures {
     this.#last = now;
     this.#draw(now, since);
   };
+  sleep(isAsleep: boolean, play: Play): void {
+    play.pointer = null;
+    if (isAsleep) this.stop();
+    else this.goOn();
+  }
   stop(): void {
     cancelAnimationFrame(this.#frame);
   }
@@ -256,7 +261,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
       return scene.place;
     },
     get called() {
-      return scene.called;
+      return scene.called();
     },
     show(addresses) {
       const words = wordsAt(addresses);
@@ -275,11 +280,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     resize(room) {
       [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];
     },
-    sleep(isAsleep) {
-      play.pointer = null;
-      if (isAsleep) pictures.stop();
-      else pictures.goOn();
-    },
+    sleep: (isAsleep) => pictures.sleep(isAsleep, play),
     beside: (hit) => besideOf(hit, drawn.hits.filter(({ game, secret }) => game !== hit.game && !secrets.isShut(secret ?? 0, game)).map((one) => ({ ...one, image: book.games.images[one.game] }))),
     fits: (wide) => play.isPhone === wide < PHONE,
     leave() {

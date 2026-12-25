@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { COVERS_AT_ONCE, readCovers, readMapFile } from "../core/planet/address.ts";
+import type { Beside } from "../core/planet/around.ts";
 import type { Around } from "../core/planet/sheets.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
@@ -76,6 +77,21 @@ test("a game with a place shows the way to it, from a search engine too, and tha
   // Whoever is flown there needs its place and its cover at once.
   expect(there).toContain(`<img class="planet-ghost"`);
   expect(there).not.toContain(`<link rel="canonical" href="/games?at`);
+});
+
+test("a game's page learns which covers hang beside it on the planet, and nothing about one without a place", async () => {
+  const beside = await json<Beside[]>(`/planet/beside/${placed}`);
+  expect(beside.length).toBeGreaterThan(3);
+  expect(beside.length).toBeLessThanOrEqual(16);
+  const [{ image }] = await sql<[{ image: string }]>`select cover_image_id as image from games where id = ${placed}`;
+  expect(beside.map((one) => one.image)).not.toContain(image);
+  // Measured in widths of its own cover: beside it, and none on it.
+  for (const { x, y, w } of beside) {
+    expect(w).toBeGreaterThan(0.3);
+    expect(Math.max(Math.abs(x), Math.abs(y))).toBeGreaterThan(0.4);
+    expect(Math.abs(x)).toBeLessThanOrEqual(7);
+  }
+  for (const other of [without, "nobody"]) expect(await json(`/planet/beside/${other}`)).toEqual([]);
 });
 
 test.each(["/games?q=skerry", "/games?from=2015&to=2020", "/games?play=two-on-one-screen", "/games?genre=puzzle", "/games?at=nobody", "/games?at=999999999", "/games?q=nothing-like-this"])(

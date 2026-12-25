@@ -3,6 +3,12 @@
 .game-side {
   position: relative;
 }
+/* The row lies behind all that is written or pressed beside the cover. */
+.game-words,
+.page-signs {
+  position: relative;
+  z-index: 1;
+}
 .game-cover .cover {
   z-index: 1;
 }
@@ -26,7 +32,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  max-width: min(100%, 420px);
+  max-width: 420px;
   height: 34px;
   font-size: 1.0625rem;
   white-space: nowrap;
@@ -48,6 +54,12 @@
   stroke-width: 2.2;
   filter: drop-shadow(0 0 4px rgb(23 17 31 / 0.7));
   transition: translate 200ms var(--ease-out);
+}
+
+@media (max-width: 760px) {
+  .way-says {
+    max-width: calc(100vw - 48px);
+  }
 }
 
 /* The covers beside it. What of them is seen where is said by `veil.ts`. */
@@ -94,6 +106,9 @@
 .way-back:focus-visible ~ .row .row-lit {
   visibility: visible;
   transition: none;
+}
+.row[data-lit] .row-lit {
+  visibility: visible;
 }
 /* The light runs from the cover outwards, and only when somebody stays. */
 .way-back:focus-visible ~ .row .row-lit img[data-there] {

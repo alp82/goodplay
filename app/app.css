@@ -1447,8 +1447,9 @@ section > p + .strip {
   display: grid;
   grid-template-columns: minmax(0, 0.78fr) minmax(0, 1fr);
   gap: 32px clamp(32px, 4.6vw, 72px);
-  align-items: center;
-  padding-top: 16px;
+  align-items: start;
+  /* Above the cover stands where it leads back to. */
+  padding-top: 52px;
 }
 .game-cover {
   position: relative;
@@ -1535,7 +1536,7 @@ body:has(.page:not([data-lies]) .scene) {
 [data-scene] .game-head {
   grid-template-columns: clamp(220px, 29vw, 400px) minmax(0, 1fr);
   align-items: start;
-  padding-top: calc(var(--clear) * 0.42);
+  padding-top: max(var(--clear) * 0.42, 50px);
 }
 [data-scene] .game-words {
   padding-top: calc(var(--clear) * 0.58);
@@ -2726,9 +2727,6 @@ summary {
   .pick-button {
     margin-left: 0;
   }
-  .game-head {
-    align-items: start;
-  }
   /* Side by side the smallest would be too small to see. */
   .about-sizes {
     display: grid;
@@ -2823,7 +2821,7 @@ summary {
   }
   .game-head {
     grid-template-columns: minmax(0, 1fr);
-    padding-top: 4px;
+    padding-top: 46px;
   }
   .game-cover {
     width: 66%;

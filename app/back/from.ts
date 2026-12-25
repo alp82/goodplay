@@ -74,9 +74,9 @@ export function nameAt(element: Element): string {
   return said ?? (tidy(page?.querySelector("h1")?.textContent) || "GoodPlay");
 }
 
-/** The covers before and after it in its list, in the order in which they are read. What a veil hides stays hidden here, too. */
+/** The covers before and after it in its list, or in several that are one, in the order in which they are read. What a veil hides stays hidden here, too. */
 export function besideOnWall(link: Element): Beside[] {
-  const list = link.closest("ul, ol");
+  const list = link.closest("[data-one-row]") ?? link.closest("ul, ol");
   if (!list) return [];
   const all = [...list.querySelectorAll<HTMLElement>('a[href^="/game/"]')].filter((one) => one === link || (one.querySelector(".cover") !== null && !isVeiled(one)));
   const own = all.indexOf(link as HTMLElement);

@@ -25,7 +25,7 @@ async function openFrom(page: Page, cover: Locator): Promise<string> {
 
 for (const { path, name, through } of [
   { path: "/top-games", name: "Top games", through: "charts" },
-  { path: "/games?q=skerry", name: "skerry", through: "games" },
+  { path: "/games?genre=puzzle", name: "Puzzle games", through: "games" },
 ]) {
   journey(`from "${name}" a game's page says so, and its cover leads back to the very same spot`, [through, "game"], async ({ page }) => {
     await open(page, path);
@@ -169,7 +169,7 @@ journey("the wall below a game can be scrolled as soon as it is back, and nothin
     await route.continue();
   });
   await arrow(page).click();
-  await expect(covers(here(page) as unknown as Page).first()).toBeVisible();
+  await expect(covers(page).first()).toBeVisible();
   await page.evaluate(() => scrollTo({ top: 400, behavior: "instant" }));
   await expect.poll(() => farDown(page)).toBe(400);
   letGo();
@@ -240,7 +240,9 @@ test.describe("on the planets", () => {
     await still(page);
     await expect(waits(page)).toHaveText(word);
     expect(await canvas!.evaluate((one) => one.isConnected)).toBe(true);
-    // It hears the keys again.
+    // It hears the keys again: the first press leaves the cover that somebody was at, and the next one the word.
+    await page.keyboard.press("Escape");
+    await still(page);
     await page.keyboard.press("Escape");
     await expect(waits(page)).toHaveCount(0);
   });
@@ -261,21 +263,27 @@ test.describe("on the planets", () => {
     await expect(page.locator(".planet-plate > strong")).toHaveText("Ashfall Keep");
   });
 
-  journey("a cover that gives an ending away isn't shown beside another one", ["feel", "game"], async ({ page }) => {
-    await open(page, "/feel/twists");
-    await expect(waits(page)).toHaveText("twists");
-    const eye = page.locator(".spoiler-eye");
-    await eye.click();
-    await still(page);
-    const opens = async () => {
+  journey("a cover that gives an ending away isn't shown beside another one, until somebody has lifted the veil", ["feel", "game"], async ({ page }) => {
+    const beside = async () => {
       await allWords(page).focus();
+      // Where the cover in the middle is veiled itself, the first press lifts that.
       await expect(async () => {
         if (!page.url().includes("/game/")) await page.keyboard.press("Enter");
         await page.waitForURL(/\/game\//, { timeout: 3_000 });
       }).toPass();
       await still(page);
-      return page.evaluate(() => (history.state as { usr: { from: { beside: unknown[] } } }).usr.from.beside.length);
+      return page.evaluate(() => (history.state as { usr: { from: { beside: { image: string }[] } } }).usr.from.beside.map(({ image }) => image));
     };
-    expect(await opens(), "Nothing is hidden").toBeGreaterThan(0);
+    await open(page, "/feel/twists");
+    await expect(waits(page)).toHaveText("twists");
+    const veiled = await beside();
+    await arrow(page).click();
+    await expect(page).toHaveURL("/feel/twists");
+    await still(page);
+    await page.locator(".spoiler-eye").click();
+    await still(page);
+    const lifted = await beside();
+    expect(lifted.length).toBeGreaterThan(veiled.length);
+    expect(lifted).toEqual(expect.arrayContaining(veiled));
   });
 });

@@ -33,7 +33,7 @@ export function Pages() {
   const outlet = useOutlet();
   const known = useKnown();
   const { key, pathname: path, state } = known.location.location;
-  const stop: Stop = { key: keyOf(key, path), path, from: fromOf(state), isHome: isHome(state) };
+  const stop: Stop = { key: keyOf(key, path), path, from: fromOf(state), isHome: isHome(state), isNew: known.location.navigationType === "PUSH" };
   const [pile, setPile] = useState(() => firstPile(stop));
   const next = goTo(pile, stop, keepsTwo());
   if (next !== pile) setPile(next);
@@ -76,12 +76,14 @@ function Page({ lying, pile, known, outlet }: { lying: Lying; pile: Pile; known:
   const isAsleep = role !== "now";
   const here = useMemo(() => ({ lying, isAsleep }), [lying, isAsleep]);
   return (
-    <div className="page" data-page={lying.id} data-lies={isAsleep ? role : undefined} inert={isAsleep}>
-      <HereContext value={here}>
-        <AsLeft isKnown={lying.key === pile.heard && !isAsleep} known={known}>
-          {outlet}
-        </AsLeft>
-      </HereContext>
+    <div className="page" data-page={lying.id} data-lies={isAsleep ? role : undefined} data-comes={lying.comes || undefined} inert={isAsleep}>
+      <div className="page-in">
+        <HereContext value={here}>
+          <AsLeft isKnown={lying.key === pile.heard && !isAsleep} known={known}>
+            {outlet}
+          </AsLeft>
+        </HereContext>
+      </div>
     </div>
   );
 }
