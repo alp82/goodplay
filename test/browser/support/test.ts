@@ -46,7 +46,7 @@ const NETWORK_CHANGED = /ERR_NETWORK_CHANGED/;
 const NOTE = "network-changed";
 
 /** Firefox says the first about being driven by a program. The second comes only where a page takes seconds, so it tells of a busy computer. The third is about a computer without a graphics card, where Chromium has to read back what WebGL has drawn. */
-const NOT_OURS = /execution of microtasks on this page was reordered|was preloaded using link preload but not used within a few seconds|GPU stall due to ReadPixels/;
+const NOT_OURS = /execution of microtasks on this page was reordered|preload (but|was) not used within a few seconds|GPU stall due to ReadPixels/;
 
 function watch(context: BrowserContext, site: string): Trouble {
   const said: string[] = [];
