@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, open, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Database } from "../db/client.ts";
 import { stampOfPrints } from "../feel/memory.ts";
@@ -16,6 +16,8 @@ const FORMAT = 2;
 const LOOK_AFTER = 5 * 60_000;
 /** Somebody may still look at the planet from before. */
 const BEFORE = 3;
+/** Another version of the site can run beside this one, with an order of its own, so the files of the last ones stay. */
+const BESIDE = 2;
 
 export interface Told {
   address: string;
@@ -53,6 +55,7 @@ export class WordPlanet {
   readonly #at: Map<string, number>;
   #order: { key: string; order: Omit<Order, "about"> } | null = null;
   #making: Promise<void> | null = null;
+  #missedAt = -Infinity;
   #colors: { map: string; colors: Uint8Array } | null = null;
   #shown: { map: string; key: string; shown: ShownWords } | null = null;
   readonly #before = new Map<string, Uint8Array>();
@@ -78,9 +81,8 @@ export class WordPlanet {
     const [stamp, map] = [await stampOfPrints(sql), await readMap(sql)];
     if (stamp === null || !map) return void (this.#order = null);
     const key = hashOf(JSON.stringify([FORMAT, stamp, map.changedAt, words.map(({ address, text }) => `${address} ${text}`)]));
-    if (this.#order?.key === key) return;
-    const kept = await readFile(join(this.#folder, `order-${key}.bin`)).catch(() => null);
-    if (kept) return void (this.#order = { key, order: unpack(kept, words.length) });
+    const known = this.#order?.key === key ? this.#order : await this.#kept(key);
+    if (known && (await this.#isWhole(known))) return void (this.#order = known);
     const start = performance.now();
     const order = await workOut(words);
     if (!order) return;
@@ -88,8 +90,29 @@ export class WordPlanet {
     await this.#write(`about-${key}.bin`, order.about);
     await this.#write(`order-${key}.bin`, pack(order));
     this.#order = { key, order };
-    for (const file of await readdir(this.#folder)) if (!file.includes(key)) await rm(join(this.#folder, file), { force: true });
+    await this.#forgetOld(key);
     logLine(`Planet of words: the games of ${words.length} words are in order after ${Math.round((performance.now() - start) / 1000)} s.`);
+  }
+
+  async #kept(key: string): Promise<{ key: string; order: Omit<Order, "about"> } | null> {
+    const file = await readFile(join(this.#folder, `order-${key}.bin`)).catch(() => null);
+    return file && { key, order: unpack(file, this.#options.words.length) };
+  }
+  /** Whether the table that belongs to it is there as well, and all of it. */
+  async #isWhole({ key, order }: { key: string; order: Omit<Order, "about"> }): Promise<boolean> {
+    const about = await stat(this.#aboutOf(key)).catch(() => null);
+    return about?.size === this.#options.words.length * order.ids.length;
+  }
+  #aboutOf = (key: string) => join(this.#folder, `about-${key}.bin`);
+
+  async #forgetOld(own: string): Promise<void> {
+    const files = await Promise.all((await readdir(this.#folder)).map(async (name) => {
+      const path = join(this.#folder, name);
+      return { path, key: /-(.+)\.bin$/.exec(name)?.[1], at: (await stat(path).catch(() => null))?.mtimeMs ?? 0 };
+    }));
+    const others = new Set(files.toSorted((a, b) => b.at - a.at).flatMap(({ key }) => (key && key !== own ? [key] : [])));
+    const stay = new Set<string | undefined>([own, ...[...others].slice(0, BESIDE)]);
+    for (const { path, key } of files) if (!stay.has(key)) await rm(path, { force: true });
   }
 
   /** The file for the browser, or null while there is none. */
@@ -132,7 +155,7 @@ export class WordPlanet {
     return this.#order?.order.counts ?? null;
   }
 
-  /** The games of a word, the best first, or those that several words have in common. Null when there is no such word. */
+  /** The games of a word, the best first, or those that several words have in common. Null when there is no such word, or when nobody can say it right now. */
   async wall(...addresses: string[]): Promise<OnWall[] | null> {
     const words = addresses.flatMap((address) => this.#at.get(address) ?? []);
     const map = this.#options.planet.shown;
@@ -141,6 +164,7 @@ export class WordPlanet {
     const { best, ids } = this.#order.order;
     const [word] = words as [number];
     const rows = words.length > 1 ? await this.#common(words) : [...best.subarray(word * LIST, (word + 1) * LIST)].filter((row) => row !== NONE);
+    if (!rows) return null;
     return rows.map((row) => {
       const id = ids[row]!;
       const place = map.index.get(id) ?? null;
@@ -149,18 +173,28 @@ export class WordPlanet {
     });
   }
 
-  /** How much each game is about each word is a table of some thirty megabytes, so only the lines of these words are read. */
-  async #common(words: number[]): Promise<number[]> {
-    if (!this.#order) return [];
+  /** How much each game is about each word is a table of some thirty megabytes, so only the lines of these words are read. Null when it is gone, and then it is made anew. */
+  async #common(words: number[]): Promise<number[] | null> {
+    if (!this.#order) return null;
     const { key, order } = this.#order;
     const size = order.ids.length;
-    const about = await open(join(this.#folder, `about-${key}.bin`));
+    const about = await open(this.#aboutOf(key)).catch(() => null);
+    if (!about) return this.#misses();
     try {
-      const lines = await Promise.all(words.map(async (word) => (await about.read(new Uint8Array(size), 0, size, word * size)).buffer));
-      return inCommon(lines, order);
+      const lines = await Promise.all(words.map((word) => about.read(new Uint8Array(size), 0, size, word * size)));
+      if (lines.some(({ bytesRead }) => bytesRead < size)) return this.#misses();
+      return inCommon(lines.map(({ buffer }) => buffer), order);
     } finally {
       await about.close();
     }
+  }
+
+  /** At once, but where it can't be written not for everybody who asks. */
+  #misses(): null {
+    if (performance.now() - this.#missedAt < LOOK_AFTER) return null;
+    this.#missedAt = performance.now();
+    void this.make();
+    return null;
   }
 
   async #colorsOf(map: string): Promise<Uint8Array | null> {

@@ -526,6 +526,12 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | `MEMBER`, `LITTLE` | 0.45, 0.25 | From here on a game has a word, and a little of it | eye |
 | `ALL_DIFFER`, `THEN` | 24, 6 | So many first ones are each of another series, and then so many more of the same | nobody |
 
+### `core/word-planet/keeper.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `BESIDE` | 2 | Orders of other versions that stay on the disk, some 30 megabytes each. While the site changes over, the old version still reads its own | word-planet-pages |
+
 ### `core/word-planet/common.ts`
 
 | Name | Value | Why | Held by |

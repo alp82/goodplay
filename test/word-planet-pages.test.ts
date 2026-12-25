@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, truncateSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
@@ -145,9 +145,42 @@ describe("the server keeps the order of the games", () => {
     await sql`update fingerprints set calculated_at = now() where game_id = (select min(game_id) from fingerprints)`;
     await again.make();
     expect(times).toBe(2);
-    const after = readdirSync(join(at, "words")).toSorted();
-    expect(after).toHaveLength(2);
-    expect(after).not.toEqual(before);
+    // Another version of the site may still read the one before.
+    const after = readdirSync(join(at, "words"));
+    expect(after).toHaveLength(4);
+    expect(after).toEqual(expect.arrayContaining(before));
+    for (const seconds of [2, 3]) {
+      await sql`update fingerprints set calculated_at = now() + ${`${seconds} seconds`}::interval where game_id = (select min(game_id) from fingerprints)`;
+      await again.make();
+    }
+    expect(times).toBe(4);
+    const last = readdirSync(join(at, "words"));
+    expect(last).toHaveLength(6);
+    expect(last.filter((file) => before.includes(file))).toEqual([]);
+  });
+
+  test("and makes it anew when a part of it is gone, and says until then that it doesn't know", async () => {
+    const at = own();
+    const shown = { shown: { file: "none", index: new Map() }, read: async () => null } as unknown as Sheets;
+    let times = 0;
+    const open = () => new WordPlanet({ sql, folder: at, words, planet: shown, order: (asked) => ((times += 1), workOutOrder(sql, asked)) });
+    const about = () => join(at, "words", readdirSync(join(at, "words")).find((file) => file.startsWith("about-"))!);
+    const kept = open();
+    await kept.make();
+    const pair = [words[0]!.address, words[1]!.address];
+    const games = await kept.wall(...pair);
+    expect(games).not.toBeNull();
+    rmSync(about());
+    expect(await kept.wall(...pair)).toBeNull();
+    expect(await kept.wall(pair[0]!)).not.toBeNull();
+    await vi.waitFor(async () => expect(await kept.wall(...pair)).toEqual(games), { timeout: 20_000 });
+    expect(times).toBe(2);
+    // Half of it, as after a full disk, and a server that begins with it.
+    truncateSync(about(), 10);
+    const next = open();
+    await next.make();
+    expect(times).toBe(3);
+    expect(await next.wall(...pair)).toEqual(games);
   });
 
   test("and goes on with the one before when it can't", async () => {
