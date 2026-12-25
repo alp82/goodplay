@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { hasChanges } from "../../core/taste/changes.ts";
+import { idsIn } from "../../core/taste/verdicts.ts";
 import type { Link } from "../taste/list.ts";
 import { followList, ownList } from "../taste/store.ts";
 import { askServer, Sync } from "./sync.ts";
@@ -58,7 +59,7 @@ const PATIENCE = 5000;
 
 /** Somebody has just signed in here, and their list isn't here yet. A page for them would believe that they have said nothing. */
 export function useIsArriving(page: { signedIn: boolean } | undefined): boolean {
-  const isEmpty = useSyncExternalStore(followList, () => ownList.state.form.games.length === 0, () => true);
+  const isEmpty = useSyncExternalStore(followList, () => idsIn(ownList.state.form).size === 0, () => true);
   const is = useSyncExternalStore(followList, linkNow, () => undefined);
   const [isOver, setIsOver] = useState(false);
   useEffect(() => {

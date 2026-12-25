@@ -1,7 +1,8 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { type Side, withSide } from "../../core/catalog/query.ts";
-import { ENOUGH_LOVED, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
+import { changesBetween, hasChanges } from "../../core/taste/changes.ts";
+import { ENOUGH_LOVED, idsIn, type TasteForm, type Verdict } from "../../core/taste/verdicts.ts";
 import { useIsArriving } from "../account/keep.ts";
 import { SaveThem, SaveThemOnce } from "../components/account/save-them";
 import { SmallCover } from "../components/cover";
@@ -127,9 +128,10 @@ function Own({ form, platforms, onRate }: OwnProps) {
   const [hungFor, setHungFor] = useState(form);
   const traits = JSON.stringify(form.traits);
   if (JSON.stringify(hungFor.traits) !== traits) setHungFor(form);
-  const changed = form.games.length !== hungFor.games.length || form.games.some(({ id, verdict }, index) => hungFor.games[index]?.id !== id || hungFor.games[index]?.verdict !== verdict);
+  const changed = hasChanges(changesBetween(hungFor, form, 1, 0));
   const answer = useAnswer("games", hungFor, { search, kind });
-  const count = (...verdicts: Verdict[]) => form.games.filter((said) => verdicts.includes(said.verdict)).length;
+  const count = (...opinions: Verdict[]) => form.games.filter((said) => opinions.includes(said.verdict)).length;
+  const wanted = form.states?.filter(({ state }) => state === "want").length ?? 0;
   const go = (to: Partial<Place>) => {
     noteHand(isByHand());
     void navigate(pathOf({ ...place, ...to }, side), { preventScrollReset: scrollY < STILL_AT_THE_TOP });
@@ -141,7 +143,7 @@ function Own({ form, platforms, onRate }: OwnProps) {
   };
 
   const { data } = answer;
-  const counts: Record<View, number> = { games: 0, want: count("want"), rated: count("loved", "fine", "no") };
+  const counts: Record<View, number> = { games: 0, want: wanted, rated: count("loved", "fine", "no") };
 const lovedOnes = <LovedOnes loved={count("loved")} to={pathOf({ view: "rated", among, kind: null }, side)} />;
   return (
     <div className="own" data-view={view}>
@@ -315,12 +317,13 @@ const MOST_IN_A_LIST = 60;
 
 /** The games that somebody has said this about, the newest first. It has the sign of the button that said it. */
 function SaidList({ form, verdict, words = [] }: { form: TasteForm; verdict: Verdict; words?: Portrait["against"] | undefined }) {
-  const ids = useMemo(() => form.games.map(({ id }) => id), [form]);
+  const ids = useMemo(() => [...idsIn(form)], [form]);
   // The order doesn't matter here, so taking something back asks for nothing new.
   const answer = useAnswer("cards", form, { games: ids.toSorted((a, b) => a - b) });
   const cards = useMemo(() => new Map(answer.data?.map((card) => [card.id, card])), [answer.data]);
   const [all, setAll] = useState(false);
-  const said = form.games.filter((one) => one.verdict === verdict).toReversed();
+  // Somebody can want to play a game once more that they have an opinion about.
+  const said = (verdict === "want" ? (form.states ?? []).filter(({ state }) => state === "want") : form.games.filter((one) => one.verdict === verdict)).toReversed();
   const games = said.slice(0, all ? undefined : MOST_IN_A_LIST).flatMap(({ id }) => cards.get(id) ?? []);
   if (said.length === 0) return null;
   return (

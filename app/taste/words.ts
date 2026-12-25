@@ -1,5 +1,5 @@
 import type { Level } from "../../core/taste/match.ts";
-import type { Verdict } from "../../core/taste/verdicts.ts";
+import type { PlayState, Verdict } from "../../core/taste/verdicts.ts";
 import type { Why } from "./answers.server.ts";
 
 /** What somebody can say about a game, in the order of the keys 1 to 4. */
@@ -8,6 +8,15 @@ export const SAYS: Record<Verdict, { text: string; icon: "heart" | "check" | "cl
   fine: { text: "It was fine", icon: "check" },
   no: { text: "Not for me", icon: "close" },
   want: { text: "Want to play", icon: "bookmark" },
+};
+
+/** Where somebody can be with a game. */
+export const STATE_SAYS: Record<PlayState, string> = {
+  want: SAYS.want.text,
+  playing: "Playing",
+  finished: "Finished",
+  stopped: "Stopped",
+  played: "Played",
 };
 
 /** The games that somebody loved, wherever they lie together. */

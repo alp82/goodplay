@@ -291,7 +291,7 @@ describe("a question", () => {
     for (const since of [2 ** 31, 1e300, -1, 0.5, "1", null]) expect(asked({}, { since })).toBeNull();
     // What came before such a number counts, and the word with it doesn't.
     const question = asked({ forget: { changed: 5, base: 2 ** 31 }, games: [word(1, { base: 2 ** 31 }), word(2, { base: 2 ** 31 - 1 })], traits: [trait("for", { base: 1e300 })] }, { since: 2 ** 31 - 1 })!;
-    expect(question.changes).toEqual({ forget: null, games: [word(2, { base: 2 ** 31 - 1 })], traits: [] } as unknown as Changes);
+    expect(question.changes).toEqual({ forget: null, states: [], games: [word(2, { base: 2 ** 31 - 1 })], traits: [] } as unknown as Changes);
     await syncList(sql, me, question);
     expect(await stored()).toEqual({ 2: "loved" });
   });
@@ -468,7 +468,7 @@ describe("two devices", () => {
     expect(phone.asked).toBe(before + 1);
     const { link } = phone.list.state;
     if (link?.is !== "in") throw new Error("Not signed in.");
-    expect(await syncList(sql, me, { account: me, since: link.revision, changes: { forget: null, games: [], traits: [] }, now: 1 })).toEqual({ account: me, revision: link.revision, now: expect.any(Number) });
+    expect(await syncList(sql, me, { account: me, since: link.revision, changes: { forget: null, states: [], games: [], traits: [] }, now: 1 })).toEqual({ account: me, revision: link.revision, now: expect.any(Number), states: true });
   });
 
   test("changing many things at once on both ends the same", async () => {
@@ -697,9 +697,9 @@ describe("the tables", () => {
   test("hold no more games for one person than a browser does", async () => {
     const at = Date.now() - 1e7;
     const games = Array.from({ length: MOST_GAMES }, (_, index) => ({ id: index + 1, verdict: "fine" as const, at: at + index, changed: at + index, base: 0 }));
-    await syncList(sql, me, { account: null, since: 0, changes: { forget: null, games, traits: [] }, now: Date.now() });
+    await syncList(sql, me, { account: null, since: 0, changes: { forget: null, states: [], games, traits: [] }, now: Date.now() });
     const more = Array.from({ length: 10 }, (_, index) => ({ id: 90_000 + index, verdict: "loved" as const, at: at + 6000 + index, changed: at + 6000 + index, base: 1 }));
-    const { form } = await syncList(sql, me, { account: me, since: 0, changes: { forget: null, games: more, traits: [] }, now: Date.now() });
+    const { form } = await syncList(sql, me, { account: me, since: 0, changes: { forget: null, states: [], games: more, traits: [] }, now: Date.now() });
     expect(form!.games).toHaveLength(MOST_GAMES);
     expect(form!.games.at(-1)).toMatchObject({ id: 90_009 });
     expect(form!.games[0]).toMatchObject({ id: 11 });

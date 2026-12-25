@@ -3,7 +3,7 @@ import type { Database } from "../db/client.ts";
 import { CATALOG_KEPT_FOR, type Feel, readFeel } from "../feel/memory.ts";
 import { type Fit, type Known, learn, MOST_LOOKED_AT } from "./learn.ts";
 import { type TasteSpace, spaceOf } from "./space.ts";
-import type { Leaning, TasteForm } from "./verdicts.ts";
+import { idsIn, type Leaning, playedIn, type TasteForm } from "./verdicts.ts";
 
 /**
  * A well-made game is a little more likely to please whoever plays it. This is
@@ -38,6 +38,8 @@ export interface Taste {
   known: Known[];
   loved: number[];
   no: number[];
+  /** What they have played, also without a word about how it was. It says nothing about their taste, and they don't need to hear of it. */
+  played: number[];
   leanings: ReadonlyMap<number, Leaning>;
   fit: Fit;
   /** How well each game fits, and a little of how good it is. By row. */
@@ -50,7 +52,7 @@ export interface Taste {
 export async function readTaste(sql: Database, form: TasteForm, signal?: AbortSignal): Promise<Taste | null> {
   const feel = await readFeel(sql);
   if (!feel) return null;
-  const [shelf, rows] = await Promise.all([readShelf(sql, feel), rowsOf(sql, feel, form.games.map(({ id }) => id))]);
+  const [shelf, rows] = await Promise.all([readShelf(sql, feel), rowsOf(sql, feel, [...idsIn(form)])]);
   const known = new Map<number, Known>();
   const waiting: number[] = [];
   for (const { id, verdict } of form.games) {
@@ -68,7 +70,8 @@ export async function readTaste(sql: Database, form: TasteForm, signal?: AbortSi
     return column === undefined ? [] : [[column, leaning] as const];
   }));
   await spaceOf(feel).compareAhead([...known.keys()].slice(-MOST_LOOKED_AT), signal);
-  return { ...tasteOf(feel, shelf, [...known.values()], leanings), waiting };
+  const played = [...playedIn(form)].flatMap((id) => rows.get(id) ?? []);
+  return { ...tasteOf(feel, shelf, [...known.values()], leanings), played: [...new Set(played)], waiting };
 }
 
 /** The same without a database, for whoever has everything at hand. */
@@ -77,7 +80,7 @@ export function tasteOf(feel: Feel, shelf: Shelf, known: Known[], leanings: Read
   const fit = learn(space, shelf, known, leanings);
   const having = (verdict: Known["verdict"]) => known.filter((one) => one.verdict === verdict).map(({ row }) => row);
   return {
-    feel, space, shelf, known, leanings, fit, waiting: [], loved: having("loved"), no: having("no"),
+    feel, space, shelf, known, leanings, fit, waiting: [], loved: having("loved"), no: having("no"), played: known.filter(({ verdict }) => verdict !== "want").map(({ row }) => row),
     value: fit.value.map((one, row) => one + QUALITY * shelf.quality[row]!),
   };
 }

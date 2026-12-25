@@ -1,7 +1,8 @@
 import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { type BackupKind, readLines, writeLines } from "../db/backup.ts";
-import type { Database } from "../db/client.ts";
+import type { Database, Transaction } from "../db/client.ts";
+import { knowsStates } from "./marks.ts";
 
 export const ACCOUNT_BACKUP: BackupKind = { kind: "goodplay-accounts", format: 1 };
 const BATCH = 200;
@@ -23,6 +24,8 @@ interface AccountLine {
   revision: number;
   forgotten: { at: string; in: number } | null;
   games: { igdb: number; verdict: string | null; said: string; changed: string; revision: number }[];
+  /** Missing in a backup from before there were states. */
+  states?: { igdb: number; state: string | null; said: string; changed: string; revision: number }[];
   traits: { trait: string; leaning: string | null; changed: string; revision: number }[];
 }
 
@@ -39,6 +42,8 @@ export async function writeAccounts(sql: Database, path: string, now = new Date(
           case when l.forgotten_at is not null then jsonb_build_object('at', l.forgotten_at, 'in', l.forgotten_in) end as forgotten,
           coalesce((select jsonb_agg(jsonb_build_object('igdb', g.igdb_id, 'verdict', v.verdict, 'said', v.said_at, 'changed', v.changed_at, 'revision', v.revision) order by v.said_at)
             from account_verdicts v join games g on g.id = v.game_id where v.account_id = a.id), '[]') as games,
+          coalesce((select jsonb_agg(jsonb_build_object('igdb', g.igdb_id, 'state', s.state, 'said', s.said_at, 'changed', s.changed_at, 'revision', s.revision) order by s.said_at)
+            from account_states s join games g on g.id = s.game_id where s.account_id = a.id), '[]') as states,
           coalesce((select jsonb_agg(jsonb_build_object('trait', t.trait, 'leaning', t.leaning, 'changed', t.changed_at, 'revision', t.revision) order by t.trait)
             from account_leanings t where t.account_id = a.id), '[]') as traits
         from accounts a left join account_lists l on l.account_id = a.id order by a.created_at, a.id`.cursor(BATCH);
@@ -78,12 +83,19 @@ export function restoreAccounts(sql: Database, path: string): Promise<RestoredAc
       await tx`
         insert into account_lists (account_id, revision, forgotten_at, forgotten_in)
         values (${line.id}, ${line.revision + NEWER_BY}, ${line.forgotten?.at ?? null}, ${line.forgotten?.in ?? null})`;
+      // Without states "want to play" is still a verdict, and the database makes a state of it.
+      await knowsStates(tx, line.states !== undefined);
       const games = await tx`
         insert into account_verdicts (account_id, game_id, verdict, said_at, changed_at, revision)
         select ${line.id}, g.id, v.verdict, v.said, v.changed, v.revision
         from jsonb_to_recordset(${tx.json(line.games as never)}) as v(igdb int, verdict text, said timestamptz, changed timestamptz, revision int)
         join games g on g.igdb_id = v.igdb`;
-      restored.missing += line.games.length - games.count;
+      const states = await tx`
+        insert into account_states (account_id, game_id, state, said_at, changed_at, revision)
+        select ${line.id}, g.id, s.state, s.said, s.changed, s.revision
+        from jsonb_to_recordset(${tx.json((line.states ?? []) as never)}) as s(igdb int, state text, said timestamptz, changed timestamptz, revision int)
+        join games g on g.igdb_id = s.igdb`;
+      if (games.count < line.games.length || states.count < (line.states?.length ?? 0)) restored.missing += await wordsMissing(tx, line);
       await tx`
         insert into account_leanings (account_id, trait, leaning, changed_at, revision)
         select ${line.id}, t.trait, t.leaning, t.changed, t.revision
@@ -91,6 +103,13 @@ export function restoreAccounts(sql: Database, path: string): Promise<RestoredAc
     }
     return restored;
   });
+}
+
+/** The mark of "want to play" is no word of its own. */
+async function wordsMissing(tx: Transaction, { games, states = [] }: AccountLine): Promise<number> {
+  const words = [...games.filter(({ igdb, verdict }) => verdict !== "want" || !states.some((said) => said.igdb === igdb)), ...states].map(({ igdb }) => igdb);
+  const [{ missing }] = await tx<[{ missing: number }]>`select count(*)::int as missing from unnest(${words}::int[]) as word(igdb) where not exists (select from games g where g.igdb_id = word.igdb)`;
+  return missing;
 }
 
 /** Throws away our own backups that are too old. Gives their names. */

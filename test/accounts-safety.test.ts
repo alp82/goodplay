@@ -18,7 +18,7 @@ afterEach(() => vi.restoreAllMocks());
 const PASSWORD = "a long and good password";
 /** What a cookie says, without what shows that it came from us. */
 const withoutSignature = (cookie: string) => decodeURIComponent(cookie).split(".")[0]!;
-const loved = (id: number, at = Date.now()) => ({ forget: null, games: [{ id, verdict: "loved" as const, at, changed: at, base: 0 }], traits: [] });
+const loved = (id: number, at = Date.now()) => ({ forget: null, states: [], games: [{ id, verdict: "loved" as const, at, changed: at, base: 0 }], traits: [] });
 
 describe("nobody finds out who has an account", () => {
   /** What two people see who do the same, one with an address that is known here and one with an address that isn't. */

@@ -56,8 +56,8 @@ const ANSWERS = {
     calculate("ask", { form, table: ids(table, MOST_ON_THE_TABLE), passed: ids(passed, MOST_PASSED), count: upTo(MOST_ON_THE_TABLE, count), deal: deal === undefined ? null : upTo(MOST_DEALT, deal) }, visitor),
   /** How well one game fits. */
   match: (form: TasteForm, { id }: Body, visitor: Visitor) => calculate("match", { form, id: ids([id], 1)[0] ?? 0 }, visitor),
-  /** The games of a list, to show them. */
-  cards: (_form: TasteForm, { games }: Body) => cardsOf(sql, ids(games, MOST_GAMES)),
+  /** The games of a list, to show them: as many as can have an opinion and as many as can have a state. */
+  cards: (_form: TasteForm, { games }: Body) => cardsOf(sql, ids(games, 2 * MOST_GAMES)),
   /** The games with a name that somebody types, to say something about one of them. */
   named: (_form: TasteForm, { text }: Body) => gamesNamed(sql, typeof text === "string" ? text : ""),
   /** Finding by feel, with their taste. Null while too little is known about it. */

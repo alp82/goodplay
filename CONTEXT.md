@@ -210,12 +210,19 @@ Open ones may be looked at while something is mended. Blind ones are read by nob
 
 ## Somebody's own taste
 
-**Verdict**
-What somebody says about a game: _loved_, _fine_, _no_ (it isn't for them) or _want_ (not played yet, and they would like to). Pages say "Loved it", "It was fine", "Not for me" and "Want to play".
+**Opinion**
+What somebody thinks of a game: _loved_, _fine_ or _no_ (it isn't for them). Pages say "Loved it", "It was fine" and "Not for me". Whoever has one has played the game.
 _Avoid_: rating (that is a number on IGDB)
 
+**State**
+Where somebody is with a game, whatever they think of it: _want_ (to play it, or once more), _playing_, _finished_, _stopped_, or _played_, which says nothing more. Pages say "Want to play", "Playing", "Finished", "Stopped" and "Played".
+_Avoid_: status, progress
+
+**Verdict**
+The one word that a cover shows: the opinion, or _want_ for a game without one that somebody wants to play. Before there were states that was all one could say.
+
 **Form**
-All verdicts and corrected traits of one person, as their browser keeps them. It is sent along with a question. The server stores it only in their account.
+All opinions, states and corrected traits of one person, as their browser keeps them. It is sent along with a question. The server stores it only in their account.
 
 **Taste**
 What follows from a form: how well every game fits. It lives as long as one request.

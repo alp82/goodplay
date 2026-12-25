@@ -37,8 +37,8 @@ export function wallFor(taste: Taste, found: Strand[], allowed: (row: number) =>
   const { value, known, loved, shelf } = taste;
   const strands: Strand[] = found.length > 0 ? found : loved.map((row) => ({ rows: [row], traits: [] }));
   // A remake of a game they played isn't news either.
-  const said = new Set(known.map(({ row }) => row));
-  const played = new Set(known.flatMap(({ row }) => shelf.editions[row]!));
+  const said = new Set([...known.map(({ row }) => row), ...taste.played]);
+  const played = new Set([...said].flatMap((row) => shelf.editions[row]!));
   const best = [...value.keys()]
     .filter((row) => !said.has(row) && !shelf.editions[row]!.some((name) => played.has(name)) && allowed(row))
     .toSorted((a, b) => value[b]! - value[a]! || a - b);

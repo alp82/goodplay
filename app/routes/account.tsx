@@ -3,6 +3,7 @@ import { data, Link, redirect, useFetcher, useLoaderData, useNavigate, useRevali
 import type { Accounts, Caller, Somebody } from "../../core/accounts/index.ts";
 import { OUTSIDE_WAYS, type OutsideWay } from "../../core/accounts/ways.ts";
 import { logFailure } from "../../core/log.ts";
+import { idsIn } from "../../core/taste/verdicts.ts";
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
 import { leaveHere, type Leaving } from "../account/leave.ts";
 import { games, mailboxOf, OUTSIDE_NAMES, PROBLEMS, toWait } from "../account/words.ts";
@@ -109,7 +110,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   /** Without another way in, the last one can't be taken away. */
   const isLast = (one: OutsideWay) => (email === null || !ways.mail) && outside.every((other) => other === one);
   // The server counts them until the browser has its own list open, so that nothing changes its place.
-  const count = isHere ? form.games.length : loaderData.games;
+  const count = isHere ? idsIn(form).size : loaderData.games;
   return (
     <main id="content" className="account" data-shelf={count > 0 || undefined}>
       <PageHead title="Your account" path={null} />

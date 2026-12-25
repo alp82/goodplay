@@ -46,9 +46,11 @@ The browser's copy is the one that the pages use, with or without an account. [`
 - **Without a connection** the changes wait in the browser, also when the page is closed.
 - **A clock can be wrong.** Every question says what time it is on the device. A difference of more than 10 seconds is taken off.
 - **Something that was taken back leaves a mark for 90 days**, or a device that was offline would bring it back.
+- **What somebody thinks of a game and where they are with it are two words.** The later one counts for each, so "Finished" on the phone and "Loved it" on the computer both stay.
+- **A server or a page from before there were states** goes on with the four words that it knows ([taste.md](taste.md#what-is-said-about-a-game)). States wait in the browser until a server answers that knows them, which it says with `states: true`.
 - **"Undo" takes back one's own step.** What another device has said about the same game since then stays.
 
-**Signing in with a list in the browser** joins it with the one in the account. Nothing is lost and nothing is asked: of two words about one game the newer one counts, and the note at the lower edge has "Undo".
+**Signing in with a list in the browser** joins it with the one in the account. Nothing is lost and nothing is asked: of two opinions about one game the newer one counts, and of two states as well, and the note at the lower edge has "Undo".
 
 **Signing out empties the browser**, because the next person at it may be somebody else. What the account hasn't heard yet is sent first. Without a connection the page says so and nobody is signed out. When a session ends from somewhere else, the list goes too, and changes that weren't sent wait until the same person is back, also when their account has become part of another one. When somebody else signs in first, they are gone.
 
@@ -65,7 +67,7 @@ The browser's copy is the one that the pages use, with or without an account. [`
 | `account_sessions` | One row for each browser that is signed in, until 90 days after the last visit, and which way it came in |
 | `account_proofs` | Hashes of links that were sent, for 30 minutes, and visits to Google and the others that aren't finished |
 | `account_tries` | How often something was tried, under a keyed hash. No address and no network can be read from it |
-| `account_lists`, `account_verdicts`, `account_leanings` | What they said about games, and what they corrected |
+| `account_lists`, `account_verdicts`, `account_states`, `account_leanings` | What they think of games, where they are with them, and what they corrected |
 
 Names, pictures, network addresses, the name of the browser and the keys that Google and Discord hand out are dropped before anything is stored.
 

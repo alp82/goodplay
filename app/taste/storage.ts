@@ -1,0 +1,129 @@
+import { type Changes, changesOf, NO_CHANGES, readChanges, type StateChange } from "../../core/taste/changes.ts";
+import { EMPTY_FORM, isRecord, readForm, readStates, type SaidState, type TasteForm, withStates } from "../../core/taste/verdicts.ts";
+
+/**
+ * Where the browser keeps somebody's list. States have an entry of their own,
+ * because a page of an older version that is still open writes the other two
+ * anew, without everything that it doesn't know. What it said there counts,
+ * and `withStates` finds it.
+ */
+const FORM = "goodplay.taste";
+/** The account that the list belongs to, and what it doesn't know yet. */
+const ACCOUNT = "goodplay.account";
+const STATES = "goodplay.states";
+export const KEYS = [FORM, ACCOUNT, STATES];
+
+export type Keeper = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** What an account doesn't know yet. */
+export interface Waiting {
+  account: string;
+  waiting: Changes;
+}
+export type Link =
+  /** Somebody has only just signed in here. `left` is from before, when their time was over. */
+  | { is: "joining"; left: Waiting | null }
+  /**
+   * The list is the one of revision `revision`, with what is waiting on top of
+   * it. The states are the ones of revision `states`: an older version takes a
+   * newer list without them. Null when they have never come.
+   */
+  | ({ is: "in"; revision: number; states: number | null } & Waiting)
+  /** They were signed out from somewhere else. Their list isn't here any more, and what the account had missed waits until they are back. */
+  | ({ is: "ended" } & Waiting);
+
+export interface Kept {
+  form: TasteForm;
+  link: Link | null;
+}
+
+/** What stands in the entry of the states. */
+interface KeptStates {
+  /** The account that they belong to. An older version that signs somebody out leaves them here, and then they are nobody's. */
+  of: string | null;
+  revision: number | null;
+  states: SaidState[];
+  waiting: { account: string; states: StateChange[] } | null;
+}
+
+export function readKept(storage: () => Keeper): Kept {
+  const read = (key: string): unknown => {
+    try {
+      return JSON.parse(storage().getItem(key) ?? "null");
+    } catch {
+      return null;
+    }
+  };
+  const link = readLink(read(ACCOUNT));
+  const own = readOwn(read(STATES));
+  const account = link?.is === "in" ? link.account : null;
+  const isTheirs = own !== null && link?.is !== "ended" && (own.of === null || own.of === account);
+  if (own?.of && link === null) drop(storage);
+  const form = withStates(readForm(read(FORM)) ?? EMPTY_FORM, isTheirs ? own.states : []);
+  return { form, link: own ? withWaiting(link, own) : link };
+}
+
+/** Nobody is signed in any more, and an older version knew nothing of this entry. */
+function drop(storage: () => Keeper) {
+  try {
+    storage().removeItem(STATES);
+  } catch {
+    // Where nothing can be removed, nothing was kept.
+  }
+}
+
+/** Puts what is waiting about states back to the rest of it. */
+function withWaiting(link: Link | null, own: KeptStates): Link | null {
+  const add = (one: Waiting): Waiting => (own.waiting?.account === one.account ? { ...one, waiting: { ...one.waiting, states: own.waiting.states } } : one);
+  if (link?.is === "joining") return { ...link, left: link.left && add(link.left) };
+  if (link?.is === "ended") return { ...link, ...add(link) };
+  if (link?.is !== "in") return link;
+  if (own.of === link.account) return { ...link, ...add(link), states: own.revision };
+  // An older version has signed them in here, and left the states of this browser behind.
+  return own.of === null ? { ...link, waiting: { ...link.waiting, states: changesOf({ ...EMPTY_FORM, states: own.states }).states } } : link;
+}
+
+export function keepIn(storage: Keeper, { form, link }: Kept) {
+  const { states = [], ...older } = form;
+  if (form.games.length === 0 && Object.keys(form.traits).length === 0) storage.removeItem(FORM);
+  else storage.setItem(FORM, JSON.stringify(older));
+  if (link === null) storage.removeItem(ACCOUNT);
+  else storage.setItem(ACCOUNT, JSON.stringify(withoutStates(link)));
+  // The last one, because it is dropped when it belongs to an account that isn't there.
+  const waits = link?.is === "joining" ? link.left : link;
+  const own: KeptStates = {
+    of: link?.is === "in" ? link.account : null, revision: link?.is === "in" ? link.states : null, states,
+    waiting: waits && waits.waiting.states.length > 0 ? { account: waits.account, states: waits.waiting.states } : null,
+  };
+  if (states.length === 0 && own.waiting === null && own.revision === null) storage.removeItem(STATES);
+  else storage.setItem(STATES, JSON.stringify(own));
+}
+
+function withoutStates(link: Link): unknown {
+  const strip = ({ account, waiting: { states: _, ...waiting } }: Waiting) => ({ account, waiting });
+  if (link.is === "joining") return { is: link.is, left: link.left && strip(link.left) };
+  return { is: link.is, ...(link.is === "in" && { revision: link.revision }), ...strip(link) };
+}
+
+function readOwn(from: unknown): KeptStates | null {
+  if (!isRecord(from)) return null;
+  const { of, revision, states, waiting } = from;
+  return {
+    of: typeof of === "string" ? of : null, revision: Number.isInteger(revision) ? (revision as number) : null, states: readStates(states),
+    waiting: isRecord(waiting) && typeof waiting.account === "string" ? { account: waiting.account, states: (readChanges({ states: waiting.states }) ?? NO_CHANGES).states } : null,
+  };
+}
+
+function readLink(from: unknown): Link | null {
+  if (!isRecord(from)) return null;
+  const { is, account, waiting, left, revision } = from;
+  const readWaiting = (one: unknown): Waiting | null => {
+    const changes = isRecord(one) ? readChanges(one.waiting) : null;
+    return changes && isRecord(one) && typeof one.account === "string" ? { account: one.account, waiting: changes } : null;
+  };
+  if (is === "joining") return { is, left: readWaiting(left) };
+  const mine = readWaiting({ account, waiting });
+  if (is === "ended" && mine) return { is, ...mine };
+  if (is === "in" && mine && Number.isInteger(revision)) return { is, revision: revision as number, states: null, ...mine };
+  return null;
+}
