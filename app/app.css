@@ -3040,8 +3040,8 @@ summary {
    * chosen large type.
    */
   .site-header nav {
-    --room: calc(100vw - var(--bar, 0px) - 2 * var(--gutter) - var(--signs, 3 * var(--thumb) - 8px));
-    --air: 0.85;
+    --room: calc(100vw - var(--bar, 0px) - 2 * var(--gutter) - var(--signs, 3 * var(--thumb)));
+    --air: 0.75;
     gap: calc(var(--air) * 1em);
     font-size: min(1rem, var(--room) / (13.25 + 2 * var(--air)), (var(--room) - var(--thumb)) / (10.05 + 2 * var(--air)));
   }
@@ -3061,7 +3061,7 @@ summary {
   .site-header nav + .door {
     min-width: var(--thumb);
     height: var(--thumb);
-    margin: 0 -8px 0 0;
+    margin-left: 0;
   }
 }
 /* Here the bar for scrolling takes some of the width. */
@@ -3073,7 +3073,7 @@ summary {
 @media (max-width: 350px) {
   .site-header {
     --gutter: 10px;
-    --signs: 116px;
+    --signs: 124px;
   }
   .site-header .site-name {
     min-width: 36px;
@@ -3086,7 +3086,7 @@ summary {
 @media (max-width: 310px) {
   .site-header {
     --thumb: 34px;
-    --signs: 94px;
+    --signs: 102px;
   }
   .site-header .site-name {
     min-width: 34px;
