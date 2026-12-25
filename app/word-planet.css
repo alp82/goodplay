@@ -278,7 +278,7 @@
   .feel-line .way {
     order: 0;
   }
-  .feel-line form > .line-sign {
+  .line.feel-line form > .line-sign {
     display: none;
   }
   .feel-line .sentence {
@@ -287,6 +287,21 @@
   }
   .feel-line .line-all {
     margin-right: -14px;
+  }
+  /* A sentence has the width to itself, and the door stands beside what can be chosen. */
+  .feel-line .sentence:has(> .line-word) {
+    flex: 1 0 100%;
+  }
+  .feel-line .sentence:has(> .line-word) ~ .line-slots {
+    flex: 1 1 0;
+    margin-right: 0;
+    box-shadow: none;
+  }
+  .feel-line .sentence:has(> .line-word) ~ .line-all {
+    order: 2;
+  }
+  .feel-line .sentence:has(> .line-word) ~ .way {
+    order: 3;
   }
   .feel-line .field,
   .feel-line .field[data-alone] {

@@ -100,6 +100,15 @@
     margin-right: auto;
   }
 }
+@media (max-width: 1000px) and (min-width: 761px) {
+  .charts {
+    --second-row: 100px;
+  }
+  .charts-tools {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+}
 .years {
   --wide: 66px;
   display: flex;
@@ -259,16 +268,17 @@
   --ring: 68px;
 }
 /* A name needs the whole width of its cover here. */
-@media (max-width: 1240px) and (min-width: 761px) {
+@media (max-width: 1240px) {
   .podium .caption,
   .podium li:nth-child(1) .caption {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 8px 0.6em;
     height: auto;
     font-size: 0.9375rem;
   }
-  .podium .caption > :last-child {
+  .podium .caption > :nth-child(2) {
+    order: 1;
     grid-column: 1 / -1;
   }
   .podium .score-ring,
@@ -363,12 +373,14 @@
   }
   .podium li:nth-child(1) a {
     display: grid;
-    grid-template-columns: 58% 1fr;
+    grid-template-columns: 58% minmax(0, 1fr);
     align-items: end;
     gap: 14px;
   }
   .podium li:nth-child(1) .caption {
-    grid-template-columns: 1fr;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    grid-template-columns: minmax(0, 1fr);
     height: auto;
     padding: 0;
   }

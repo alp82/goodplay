@@ -46,8 +46,14 @@
 }
 @media (max-width: 760px) {
   [data-planet] .credits {
-    gap: 0.9em;
+    gap: clamp(0px, (100vw - 330px) * 0.1, 7px);
     font-size: 0.6875rem;
+  }
+  /* As wide as a thumb needs. */
+  .credits a {
+    justify-content: center;
+    min-width: 40px;
+    padding-inline: 4px;
   }
   .credits .long,
   .credits b {

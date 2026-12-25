@@ -79,6 +79,8 @@ export default function WordsPanel({ query, chosen, onTry, onChoose }: Props) {
                 </button>
               </h2>
               {!land && <Lands lands={landsOf(area)} own={own} open={null} onOpen={open} />}
+              {/* On a phone they only say what is in there. Nobody could press so many small words, and all of it opens the area. */}
+              {!land && <p aria-hidden="true">{landsOf(area).map(({ name }) => name).join(", ")}</p>}
             </section>
           );
         })}

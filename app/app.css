@@ -3055,6 +3055,17 @@ summary {
     font-size: 0.875rem;
   }
 }
+@media (max-width: 350px) {
+  .site-header {
+    column-gap: 4px;
+  }
+  .site-header .site-name {
+    min-width: 32px;
+  }
+  .site-header nav {
+    font-size: 0.8125rem;
+  }
+}
 
 /* Less motion: things appear in place. The pixels stay still or away. */
 @media (prefers-reduced-motion: reduce) {

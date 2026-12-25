@@ -68,6 +68,9 @@
 .words-areas ul {
   padding-top: 0.55em;
 }
+.words-areas p {
+  display: none;
+}
 .words-panel li button {
   display: block;
   max-width: 100%;
@@ -239,29 +242,20 @@
     inset: 0;
   }
   .words-panel:not([data-open]) .words-areas ul {
+    display: none;
+  }
+  .words-panel:not([data-open]) .words-areas p {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 4;
+    margin: 0;
     padding-top: 5px;
     color: #b9afc6;
     font-size: 0.9375rem;
+    font-weight: 480;
     line-height: 1.35;
     pointer-events: none;
-  }
-  .words-panel:not([data-open]) .words-areas :is(li, li button) {
-    display: inline;
-    padding: 0;
-    color: inherit;
-    font-weight: 480;
-    white-space: normal;
-  }
-  /* The comma belongs to its word, so that no line begins with one. */
-  .words-panel:not([data-open]) .words-areas li:not(:last-child) button::after {
-    content: ",";
-  }
-  .words-panel:not([data-open]) .words-areas li:not(:last-child)::after {
-    content: " ";
   }
   .words-panel[data-open] .words-areas {
     display: flex;
