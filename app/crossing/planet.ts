@@ -44,22 +44,35 @@ export function bringOut(canvas: HTMLElement, disc: Disc): void {
   canvas.animate([{ clipPath: roundOf(core, core.r * 1.02) }, { clipPath: roundOf(core, core.r * 1.03), offset: 0.55 }, { clipPath: roundOf(core, everything()) }], { duration: 900, easing: "ease-in-out", fill: "backwards" });
 }
 
+interface Coming {
+  isThere: (of: LeftPlanet["of"], canvas: HTMLElement, disc: Disc) => void;
+  /** The planet didn't start, or somebody went on before it did. What still waits for it goes out. */
+  isOver: () => void;
+}
+
 /** A planet comes out of the line. The covers of the grid lift off and wait until it knows where they belong. */
-export function comeFromWall(): { isThere: (of: LeftPlanet["of"], canvas: HTMLElement, disc: Disc) => void } | null {
+export function comeFromWall(): Coming | null {
   const left = wallLeft.take();
-  if (!left || isCalm()) return null;
+  if (!left || isCalm() || !("planet" in document.documentElement.dataset)) return null;
   let there: { of: LeftPlanet["of"]; disc: Disc } | null = null;
+  let isOver = false;
   document.documentElement.dataset.planetComes = "";
   const [x, y] = [innerWidth / 2, innerHeight * 0.45];
   for (const [k, { id, place, image, element, from }] of left.games.entries()) {
     const lifted: Perch = { x: x + (from.x - x) * 0.72, y: y + (from.y - y) * 0.72, w: from.w * 0.62, waits: true };
-    flock.send({ id, image, element, from, goal: () => (there ? (real(there.of(place)) ?? { x: there.disc.x, y: there.disc.y, w: 14, isHidden: true }) : lifted), wait: Math.min(120, k * 6), fades: true });
+    flock.send({ id, image, element, from, goal: () => (there ? (real(there.of(place)) ?? { x: there.disc.x, y: there.disc.y, w: 14, isHidden: true }) : isOver ? { ...lifted, isHidden: true } : lifted), wait: Math.min(120, k * 6), fades: true });
   }
+  const letNames = () => delete document.documentElement.dataset.planetComes;
   return {
+    isOver() {
+      if (there) return;
+      isOver = true;
+      letNames();
+    },
     isThere(of, canvas, disc) {
       there = { of, disc };
       bringOut(canvas, disc);
-      setTimeout(() => delete document.documentElement.dataset.planetComes, 420);
+      setTimeout(letNames, 420);
     },
   };
 }

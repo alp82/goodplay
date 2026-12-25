@@ -167,12 +167,15 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, among
         hadOne.current = true;
         watch.observe(element);
         setPlanet(started);
-        crossing.current?.(started, canvas);
+        crossing.current?.isThere(started, canvas);
         setTimeout(() => ghost.current && letGo(ghost.current), RESTS);
         addEventListener("pagehide", goes);
       })
       // Without a planet the page is a list.
-      .catch(() => isHere && staysOnGround());
+      .catch(() => {
+        crossing.current?.isOver();
+        if (isHere) staysOnGround();
+      });
     return () => {
       isHere = false;
       // We give it back ourselves, and that is no loss.

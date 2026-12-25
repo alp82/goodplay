@@ -16,18 +16,24 @@ const whereOn = (globe: Globe): LeftPlanet["of"] => (index) => {
   return { x, y, w: globe.tallOf(index) * 0.75, isHidden: facing < EDGE };
 };
 
+interface Coming {
+  isThere: (globe: Globe) => void;
+  isOver: () => void;
+}
+
 /**
  * The covers of Charts come to this planet, and those of the planet go to
  * Charts. Null when nothing is on its way here.
  */
-export function useCrossing(planet: RefObject<Planet | null>): RefObject<{ isThere: (globe: Globe) => void } | null> {
-  const coming = useRef<{ isThere: (globe: Globe) => void }>(null);
+export function useCrossing(planet: RefObject<Planet | null>): RefObject<Coming | null> {
+  const coming = useRef<Coming>(null);
   useLayoutEffect(() => {
     if (location.pathname === GAMES.base) notePlanet("games");
     const come = comeFromWall();
-    coming.current = come && { isThere: (globe) => come.isThere(whereOn(globe), globe.canvas, discOf(globe)) };
+    coming.current = come && { ...come, isThere: (globe) => come.isThere(whereOn(globe), globe.canvas, discOf(globe)) };
     const now = () => planet.current?.pilot.globe;
     return () => {
+      come?.isOver();
       const globe = now();
       if (location.pathname !== CHARTS.base || !globe || globe.width < 2) return;
       globe.draw(performance.now());

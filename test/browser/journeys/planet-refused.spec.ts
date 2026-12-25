@@ -33,6 +33,8 @@ journey("where the browser refuses to draw the planet, the list is the page, and
   await page.locator(".way").click();
   await shows(page, 'The best games for “skerry light”');
   await page.goBack();
+  await shows(page, 'Games for "skerry light"');
+  await expect(page.locator(".flock > *")).toHaveCount(0);
   await covers(page).getByRole("link", { name: "Skerry Light", exact: false }).first().click();
   await shows(page, /Skerry Light/);
 });

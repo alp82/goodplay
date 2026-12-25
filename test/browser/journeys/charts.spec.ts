@@ -1,7 +1,7 @@
 import { LANDS, ROUND_OF_WORDS } from "../../../app/word-planet/words.ts";
 import { LOOK } from "../../../app/word-planet/groups.ts";
 import { allWords, comeNearer, door, waits } from "../support/planets.ts";
-import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
+import { covers, expect, holdBack, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
 // Who leaves the planet gives the graphics card back at once, and Firefox tells. The other two are about covers there, see words.spec.ts.
@@ -102,6 +102,19 @@ journey("the covers go back to the planet from where they hang", ["charts", "gam
   await still(page);
   // Nearer to the eye it is a little larger on its way.
   expect(Math.max(...(await flew()))).toBeLessThan(widest * 1.35);
+});
+
+journey("whoever goes on before the planet is there takes no covers along", ["charts", "games", "for-you"], async ({ page }) => {
+  await open(page, "/charts");
+  const letGo = await holdBack(page, /\/start-[^/]+\.js/);
+  await page.getByRole("link", { name: "All games", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/games$/);
+  const flying = page.locator(".flock > *");
+  await expect(flying).not.toHaveCount(0);
+  await page.getByRole("link", { name: "For you" }).first().click();
+  await expect(page).toHaveURL(/\/for-you$/);
+  await expect(flying).toHaveCount(0);
+  await letGo();
 });
 
 journey("back and forward go through everything that was chosen", ["charts"], async ({ page }) => {

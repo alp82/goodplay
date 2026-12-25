@@ -170,7 +170,10 @@ export function Stage({ data: asked, tried, line }: { data: PlanetData; tried: P
         addEventListener("pagehide", keep);
       })
       // Without a planet the page is a list.
-      .catch(() => isHere && staysOnGround());
+      .catch(() => {
+        crossing.current?.isOver();
+        if (isHere) staysOnGround();
+      });
     return () => {
       isHere = false;
       // We give it back ourselves, and that is no loss.

@@ -10,18 +10,27 @@ function whereOn({ covers }: Seen): LeftPlanet["of"] {
   return (place) => at.get(place) ?? null;
 }
 
+interface Coming {
+  isThere: (started: WordPlanet, canvas: HTMLCanvasElement) => void;
+  isOver: () => void;
+}
+
 /** The covers of Charts come to this planet, and those of the planet go to Charts. Gives what has to happen as soon as the planet is there. */
-export function useCrossing(planet: RefObject<WordPlanet | null>): RefObject<((started: WordPlanet, canvas: HTMLCanvasElement) => void) | null> {
-  const coming = useRef<(started: WordPlanet, canvas: HTMLCanvasElement) => void>(null);
+export function useCrossing(planet: RefObject<WordPlanet | null>): RefObject<Coming | null> {
+  const coming = useRef<Coming>(null);
   useLayoutEffect(() => {
     notePlanet("words");
     const come = comeFromWall();
-    coming.current = come && ((started, canvas) => {
-      const seen = started.see();
-      come.isThere(whereOn(seen), canvas, seen.disc);
-    });
+    coming.current = come && {
+      ...come,
+      isThere(started, canvas) {
+        const seen = started.see();
+        come.isThere(whereOn(seen), canvas, seen.disc);
+      },
+    };
     const now = () => planet.current;
     return () => {
+      come?.isOver();
       const left = now();
       if (location.pathname !== CHARTS.base || !left) return;
       const seen = left.see();
