@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { BY_KEY, cornerOf, opinionsFor, saidIn, statesFor } from "../app/corners/order.ts";
+import { BY_KEY, cornerOf, orderIn, saidIn, wordsIn } from "../app/corners/order.ts";
 import { SAYS, shortOf } from "../app/taste/words.ts";
 import { isOn } from "../app/planet/corners.ts";
 
@@ -11,10 +11,16 @@ test("each word has a key, a sign and a corner of its own", () => {
 });
 
 test("what was said lies at the corner, and the others keep their order", () => {
-  expect(statesFor({})).toEqual(["want", "playing", "finished", "stopped", "played"]);
-  expect(statesFor({ state: "stopped" })).toEqual(["stopped", "want", "playing", "finished", "played"]);
-  expect(opinionsFor({ opinion: "no" })).toEqual(["no", "loved", "fine"]);
+  expect(orderIn("left", {})).toEqual(["want", "playing", "finished", "stopped"]);
+  expect(orderIn("left", { state: "stopped" })).toEqual(["stopped", "want", "playing", "finished"]);
+  expect(orderIn("right", { opinion: "no" })).toEqual(["no", "loved", "fine"]);
   expect([saidIn("left", { state: "played", opinion: "fine" }), saidIn("right", { state: "played", opinion: "fine" }), saidIn("right", { state: "played" })]).toEqual(["played", "fine", undefined]);
+});
+
+test("only a game that was once called played has a sign for that, so that it can be taken back", () => {
+  expect(wordsIn("left", false)).not.toContain("played");
+  expect(orderIn("left", { state: "played" })).toEqual(["played", "want", "playing", "finished", "stopped"]);
+  expect(orderIn("left", {}, true), "It stays while they are here").toEqual(["want", "playing", "finished", "stopped", "played"]);
 });
 
 test("a hand is on a cover of the planet as it is drawn, also where that is turned", () => {

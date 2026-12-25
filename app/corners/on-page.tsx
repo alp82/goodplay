@@ -3,30 +3,32 @@ import { Pixels } from "../components/pixels";
 import { useJustSaid, useOwnWords } from "../taste/store.ts";
 import { shortOf } from "../taste/words.ts";
 import type { Sayable } from "./held.ts";
-import { BY_KEY, CORNERS, saidIn } from "./order.ts";
+import { useHasPlayed } from "./has-played.ts";
+import { BY_KEY, type Corner, saidIn, wordsIn } from "./order.ts";
 import { Sign } from "./sign";
 
 /** The same signs on a game's own page, where there is room for all of them and their words. They stand beside its cover and never on it, because the cover leads back. */
 export function SignsOnPage({ game }: { game: Sayable }) {
+  const hasPlayed = useHasPlayed(useOwnWords(game.id).state);
   return (
-    <fieldset className="page-signs" data-say-page={game.id} data-name={game.name}>
+    <fieldset className="page-signs" data-five={hasPlayed || undefined} data-say-page={game.id} data-name={game.name}>
       <legend className="visually-hidden">You and this game</legend>
       <div className="page-signs-rows">
-        <PageRow corner="right" game={game} />
-        <PageRow corner="left" game={game} />
+        <PageRow corner="right" game={game} hasPlayed={hasPlayed} />
+        <PageRow corner="left" game={game} hasPlayed={hasPlayed} />
       </div>
     </fieldset>
   );
 }
 
-function PageRow({ corner, game }: { corner: keyof typeof CORNERS; game: Sayable }) {
+function PageRow({ corner, game, hasPlayed }: { corner: Corner; game: Sayable; hasPlayed: boolean }) {
   const said = saidIn(corner, useOwnWords(game.id));
   const just = useJustSaid(game.id, said);
   const [before] = useState(just);
   const isNew = just > 0 && just !== before;
   return (
     <span className="page-signs-row">
-      {CORNERS[corner].map((word) => (
+      {wordsIn(corner, hasPlayed).map((word) => (
         <Sign key={word} word={word} game={game} isSaid={said === word} isNew={said === word && isNew} hasTab>
           <small aria-hidden="true">{shortOf(word)} <kbd>{BY_KEY.indexOf(word) + 1}</kbd></small>
           {word === "loved" && said === word && isNew && <Pixels key={just} effect="love" />}

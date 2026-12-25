@@ -116,7 +116,7 @@ journey("a game that somebody only plays has its list, and stays there until the
   await expect(lists).toHaveText(["You loved 1"]);
 });
 
-journey("the keys say all eight words on a planet as on a wall", ["games", "charts"], async ({ page }) => {
+journey("the keys say all words on a planet as on a wall", ["games", "charts"], async ({ page }) => {
   await open(page, "/games");
   await globe(page).focus();
   await expect(async () => {
@@ -129,6 +129,37 @@ journey("the keys say all eight words on a planet as on a wall", ["games", "char
   expect(await ownWords(page)).toEqual(["playing", "loved"]);
   await page.keyboard.press("5");
   expect(await ownWords(page)).toEqual(["loved"]);
+  await page.keyboard.press("8");
+  expect(await ownWords(page), "Nobody can say \"Played\" any more").toEqual(["loved"]);
+});
+
+journey("a game that was once called played keeps its sign until that is taken back or something else is said", ["for-you", "game"], async ({ page }) => {
+  await open(page, "/for-you");
+  const [first, second] = await page.locator(".brick").evaluateAll((all) => all.slice(0, 2).map((at) => Number(at.getAttribute("data-game"))));
+  await page.evaluate((ids) => localStorage.setItem("goodplay.states", JSON.stringify({ goodplay: "states", version: 1, states: ids.map((id, at) => ({ id, name: `Game ${id}`, state: "played", at: 9 - at })) })), [first, second]);
+  await page.reload();
+  await page.getByRole("link", { name: "Your games 2" }).click();
+  const lists = page.locator(".said-list h2");
+  await expect(lists).toHaveText(["Played 2"]);
+  await still(page);
+  const cover = page.locator(".said-list .cover").first();
+  await cover.hover({ position: { x: 40, y: 40 } });
+  await pressSign(page, "played");
+  expect(await ownWords(page)).toEqual(["played"]);
+  await pressSign(page, "stopped");
+  expect((await ownWords(page)).toSorted()).toEqual(["played", "stopped"]);
+  await page.mouse.move(640, 20);
+  await expect(lists).toHaveText(["Played 1", "Stopped 1"]);
+
+  await cover.click({ position: { x: 40, y: 40 } });
+  const signs = page.locator(".page-signs .own-sign");
+  await expect(signs).toHaveCount(8);
+  const played = signs.and(page.locator('[data-say="played"]'));
+  await expect(played).toHaveAttribute("aria-pressed", "true");
+  await played.click();
+  await expect(played, "Nothing moves under the hand").toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await expect(signs).toHaveCount(7);
 });
 
 test.describe("with a finger", () => {

@@ -5,7 +5,8 @@ import { Pixels } from "../components/pixels";
 import { useJustSaid, useOwnWords } from "../taste/store.ts";
 import { SAYS, shortOf } from "../taste/words.ts";
 import { type Held, hold, knows, type Sayable, useHeld, useOver } from "./held.ts";
-import { BY_KEY, type Corner, cornerOf, CORNERS, opinionsFor, saidIn, statesFor } from "./order.ts";
+import { useHasPlayed } from "./has-played.ts";
+import { BY_KEY, type Corner, cornerOf, orderIn, saidIn, wordsIn } from "./order.ts";
 import { Sign } from "./sign";
 
 const wordsOf = ({ state, opinion }: OwnWords) => [state, opinion].flatMap((word) => (word ? SAYS[word].text : [])).join(", ");
@@ -67,15 +68,16 @@ function Open({ held: { game, by }, own }: { held: Held; own: OwnWords }) {
   const over = useOver();
   /** Somebody has just finished it, and may say how it was. */
   const [asks, setAsks] = useState(false);
+  const hasPlayed = useHasPlayed(own.state);
   // Without a mouse nothing can be pointed at, so both rows stand there, one above the other.
   const isBoth = by !== "mouse" || asks;
   const room = useRoom(by === "finger");
   const open = { left: isBoth || (over !== null && cornerOf(over) === "left"), right: isBoth || (over !== null && cornerOf(over) === "right") };
   const says = asks && (over === null || over === "finished") && !own.opinion ? "How was it?" : over && SAYS[over].text;
-  const rows = { game, own, over, by, isBoth };
+  const rows = { game, own, over, by, isBoth, hasPlayed };
   return (
-    <fieldset ref={room} className="corners-open" data-by={by} data-both={isBoth || undefined} data-open={open.left ? (open.right ? "both" : "left") : open.right ? "right" : undefined} aria-label={`You and ${game.name}`}>
-      <Row {...rows} corner="left" isOpen={open.left} onSaid={(word) => setAsks(by === "mouse" && word === "finished" && own.state !== "finished" && !own.opinion)} />
+    <fieldset ref={room} className="corners-open" data-by={by} data-both={isBoth || undefined} data-five={hasPlayed || undefined} data-open={openOf(open)} aria-label={`You and ${game.name}`}>
+      <Row {...rows} key={hasPlayed ? "five" : "four"} corner="left" isOpen={open.left} onSaid={(word) => setAsks(by === "mouse" && word === "finished" && own.state !== "finished" && !own.opinion)} />
       <Row {...rows} key={isBoth ? "row" : "column"} corner="right" isOpen={open.right} />
       {by === "mouse" && says && <span className="corners-word" data-at={open.left ? "left" : "right"} aria-hidden="true">{says}</span>}
     </fieldset>
@@ -105,12 +107,13 @@ interface RowProps {
   by: Held["by"];
   isOpen: boolean;
   isBoth: boolean;
+  hasPlayed: boolean;
   onSaid?: (word: OwnWord) => void;
 }
 
 /** The signs of one corner. Closed it is the one at the corner, and open it is all of them. */
-function Row({ corner, game, own, over, by, isOpen, isBoth, onSaid }: RowProps) {
-  const orderNow = (): OwnWord[] => (corner === "left" ? statesFor(own) : opinionsFor(own));
+function Row({ corner, game, own, over, by, isOpen, isBoth, hasPlayed, onSaid }: RowProps) {
+  const orderNow = () => orderIn(corner, own, hasPlayed);
   const [order, setOrder] = useState(orderNow);
   // No sign goes away under a hand. When the row closes, what was said goes to the corner.
   if (!isOpen && order[0] !== orderNow()[0]) setOrder(orderNow());
@@ -122,11 +125,11 @@ function Row({ corner, game, own, over, by, isOpen, isBoth, onSaid }: RowProps) 
     <span className="corners-row" data-at={corner} data-open={isOpen || undefined} data-as={corner === "right" && !isBoth ? "column" : "row"}>
       <span className="corners-clip">
         <span className="corners-plate">
-          {CORNERS[corner].map((word) => {
+          {wordsIn(corner, hasPlayed).map((word) => {
             const at = order.indexOf(word);
             const isSaid = saidIn(corner, own) === word;
             return (
-              <Sign key={word} word={word} game={game} isSaid={isSaid} isNew={isSaid && isNew} hasTab={false} onSaid={onSaid} isShut={!isOpen && at > 0} isOver={over === word} style={placeOf(at)}>
+              <Sign key={word} word={word} game={game} isSaid={isSaid} isNew={isSaid && isNew} hasTab={false} onSaid={onSaid} isShut={!isOpen && at > 0} isOver={over === word} style={placeOf(at, hasPlayed ? 3 : 2)}>
                 {by === "finger" && <small aria-hidden="true">{shortOf(word)}</small>}
                 {by === "keys" && <kbd aria-hidden="true">{BY_KEY.indexOf(word) + 1}</kbd>}
               </Sign>
@@ -139,5 +142,7 @@ function Row({ corner, game, own, over, by, isOpen, isBoth, onSaid }: RowProps) 
   );
 }
 
-/** Its place in the row, and where three are the most that fit beside each other. */
-const placeOf = (at: number) => ({ "--at": at, "--at-3": at % 3, "--line-3": Math.floor(at / 3) }) as CSSProperties;
+const openOf = ({ left, right }: Record<Corner, boolean>) => (left && right ? "both" : left ? "left" : right ? "right" : undefined);
+
+/** Its place in the row, and where there is room for only some of them beside each other. */
+const placeOf = (at: number, beside = 1) => ({ "--at": at, "--across": at % beside, "--line": Math.floor(at / beside) }) as CSSProperties;

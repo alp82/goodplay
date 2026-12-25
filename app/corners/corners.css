@@ -174,7 +174,7 @@
   height: calc(var(--apart) + var(--high));
 }
 .corners-row {
-  --columns: 5;
+  --columns: 4;
   --lines: 1;
   position: absolute;
   bottom: var(--apart);
@@ -184,6 +184,10 @@
 }
 .corners-row[data-at="left"] {
   left: var(--apart);
+}
+/* A game that was once called "Played" still has that sign, and only it. */
+.corners-open[data-five] .corners-row[data-at="left"] {
+  --columns: 5;
 }
 .corners-row[data-at="right"] {
   --columns: 3;
@@ -229,19 +233,39 @@
 .corners-row[data-as="column"] .own-sign {
   translate: 0 calc(-1 * var(--at) * var(--high));
 }
-/* Five don't fit beside each other on a small cover, so there they stand in two lines. */
+/* On a small cover they don't fit beside each other, so there they stand in two lines. */
+@container cover (max-width: 123px) {
+  .corners-open:not([data-by="finger"], [data-five]) {
+    --lines-below: 2;
+  }
+  .corners-open:not([data-by="finger"], [data-five]) .corners-row[data-at="left"] {
+    --columns: 2;
+    --lines: 2;
+  }
+  .corners-open:not([data-by="finger"], [data-five]) .corners-row[data-at="left"] .own-sign {
+    translate: calc(var(--across) * var(--wide)) calc(-1 * var(--line) * var(--high));
+  }
+}
 @container cover (max-width: 149px) {
-  .corners-open:not([data-by="finger"]) .corners-row[data-at="left"] {
+  .corners-open[data-five]:not([data-by="finger"]) {
+    --lines-below: 2;
+  }
+  .corners-open[data-five]:not([data-by="finger"]) .corners-row[data-at="left"] {
     --columns: 3;
     --lines: 2;
   }
-  .corners-open:not([data-by="finger"]) .corners-row[data-at="left"] .own-sign {
-    translate: calc(var(--at-3) * var(--wide)) calc(-1 * var(--line-3) * var(--high));
+  .corners-open[data-five]:not([data-by="finger"]) .corners-row[data-at="left"] .own-sign {
+    translate: calc(var(--across) * var(--wide)) calc(-1 * var(--line) * var(--high));
   }
 }
 /* Where the whole row needs the other corner, that one makes room. */
-@container cover (max-width: 263px) {
+@container cover (max-width: 189px) {
   .corners-open[data-open="left"] .corners-row[data-at="right"] {
+    opacity: 0;
+  }
+}
+@container cover (max-width: 263px) {
+  .corners-open[data-five][data-open="left"] .corners-row[data-at="right"] {
     opacity: 0;
   }
 }
@@ -268,11 +292,6 @@
   left: var(--apart);
   bottom: calc(var(--apart) + var(--lines-below, 1) * var(--high) + 6px);
   transform-origin: 0 100%;
-}
-@container cover (max-width: 149px) {
-  .corners-open[data-both]:not([data-by="finger"]) {
-    --lines-below: 2;
-  }
 }
 .corners-open[data-by="keys"] {
   --high: calc(var(--s) + 14px);
@@ -302,6 +321,9 @@
 }
 /* Both are as wide as each other, and three signs have room for longer words. */
 .corners-open[data-by="finger"] .corners-row[data-at="right"] {
+  --wide: 80px;
+}
+.corners-open[data-by="finger"][data-five] .corners-row[data-at="right"] {
   --wide: 100px;
 }
 .corners-open small {
@@ -340,11 +362,6 @@
 }
 .corners-open[data-both] .corners-word {
   bottom: calc(var(--apart) + (var(--lines-below, 1) + 1) * var(--high) + 11px);
-}
-@container cover (max-width: 149px) {
-  .corners-open:not([data-by="finger"]) {
-    --lines-below: 2;
-  }
 }
 @container cover (min-width: 180px) {
   .corners-word {
@@ -581,13 +598,20 @@
     font-size: 1.0625rem;
   }
 }
-/* Five words don't fit beside each other below a small cover, so four and four stand there: what they think and that they want it, and below it the rest. */
+/* Below a small cover each row fills the width, and its signs are as wide as their words need: "Stopped" is much longer than "Want". */
 @container (max-width: 299px) {
-  .page-signs-rows {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .page-signs-rows,
+  .page-signs-row {
     gap: 4px;
   }
   .page-signs-row {
+    grid-auto-columns: minmax(min-content, 1fr);
+  }
+  /* With "Played" five would be in one row, so four and four stand there: what they think and that they want it, and below it the rest. */
+  .page-signs[data-five] .page-signs-rows {
+    grid-template-columns: repeat(4, minmax(min-content, 1fr));
+  }
+  .page-signs[data-five] .page-signs-row {
     display: contents;
   }
 }
@@ -600,8 +624,6 @@
   }
   .page-signs-rows {
     height: 100%;
-    /* As wide as their words need. "Stopped" is much longer than "Want". */
-    grid-template-columns: repeat(4, minmax(min-content, 1fr));
     grid-auto-rows: minmax(56px, 1fr);
   }
   .page-signs .own-sign {
@@ -619,8 +641,11 @@
     font-size: clamp(0.75rem, 5.3cqw, 0.8125rem);
     letter-spacing: -0.02em;
   }
-  .page-signs .own-sign:not([data-say="no"]) small {
+  .page-signs small {
     white-space: nowrap;
+  }
+  .page-signs[data-five] [data-say="no"] small {
+    white-space: normal;
   }
 }
 

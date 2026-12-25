@@ -215,7 +215,7 @@ What somebody thinks of a game: _loved_, _fine_ or _no_ (it isn't for them). Pag
 _Avoid_: rating (that is a number on IGDB)
 
 **State**
-Where somebody is with a game, whatever they think of it: _want_ (to play it, or once more), _playing_, _finished_, _stopped_, or _played_, which says nothing more. Pages say "Want to play", "Playing", "Finished", "Stopped" and "Played".
+Where somebody is with a game, whatever they think of it: _want_ (to play it, or once more), _playing_, _finished_ or _stopped_. Pages say "Want to play", "Playing", "Finished" and "Stopped". A fifth one, _played_, says nothing more than that. Nobody can choose it any more, but games from before keep it, and pages say "Played".
 _Avoid_: status, progress
 
 **Verdict**

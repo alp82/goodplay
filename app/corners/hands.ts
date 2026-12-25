@@ -1,5 +1,5 @@
 import type { OwnWord } from "../../core/taste/verdicts.ts";
-import { sayWord } from "../taste/store.ts";
+import { ownList, sayWord } from "../taste/store.ts";
 import { closeIn, heldNow, hold, IS_DONE, isCoarse, letGo, overNow, pointAt, STAYS } from "./held.ts";
 import { BY_KEY } from "./order.ts";
 import { press, stageNow } from "./stage.ts";
@@ -194,7 +194,7 @@ function key(event: KeyboardEvent): void {
   if (!word || event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target) || document.querySelector("dialog[open]")) return;
   const page = document.querySelector<HTMLElement>("[data-say-page]");
   const game = heldNow()?.game ?? (page && { id: Number(page.dataset.sayPage), name: page.dataset.name ?? "" });
-  if (!game) return;
+  if (!game || (word === "played" && ownList.state.states.get(game.id) !== word)) return;
   event.preventDefault();
   sayWord(game, word);
 }

@@ -29,7 +29,7 @@ export function OwnTake({ game, own }: { game: Sayable; own: Answered<OwnMatch |
   const verdict = useVerdict(game.id);
   return (
     <section className="own-take" aria-label="You and this game">
-      <SignsOnPage game={game} />
+      <SignsOnPage key={game.id} game={game} />
       <output className="take-words">
         <Words match={own.data ?? null} waiting={own.waiting} failed={own.failed} again={own.again} verdict={verdict} />
       </output>
