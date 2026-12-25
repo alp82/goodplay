@@ -77,6 +77,7 @@ Two places and the person ([`root.tsx`](../app/root.tsx)): "By feel" and "All ga
 
 - **It is one page with everything below `/feel`.** The same planet goes on between `/`, a word and a search, forwards and back, also while it moves. Bare `/feel` leads to `/`.
 - **The question, the line and the first covers are in the server's page**, and nothing moves when the planet comes. Without WebGL or without scripts the page begins with the games.
+- **The covers below the planet wait until somebody comes near them.** They came first, and a slow phone had the planet twice as late for it.
 - **A word that somebody takes stands in the line at once**, while its games are still on their way. Ctrl+Z and "back" lead to the start page again, and whoever types goes on in the field.
 - **A word that doesn't come leaves the planet alone.** The page asks again by itself, a little later each time, and never becomes an error page because of it ([`quietly.ts`](../app/word-planet/quietly.ts)).
 - **"Pick one for me", genre, theme, score and order are on the page with all games**, one press away in the header. The filters that the search by feel has are here too: with whom, on what, and from which years.

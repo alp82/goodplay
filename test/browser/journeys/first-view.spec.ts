@@ -55,6 +55,9 @@ journey("one planet goes on between the start page, a word and a search, and the
 
   await page.getByRole("button", { name: "Show the list" }).click();
   await expect(covers(page).first()).toBeInViewport();
+  await page.mouse.move(600, 500);
+  await page.mouse.wheel(0, -2_000);
+  await expect(place(page, "GoodPlay")).toBeInViewport();
   await still(page);
   await place(page, "GoodPlay").click();
   await expect(page).toHaveURL("/");
