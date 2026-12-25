@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
+import { Approach } from "../app/word-planet/approach.ts";
 import { Cast } from "../app/word-planet/effects/signs/cast.ts";
 import { SHEETS, type Picture } from "../app/word-planet/effects/signs/sheets.ts";
 import { SideSign } from "../app/word-planet/effects/signs/side-sign.ts";
@@ -11,7 +12,9 @@ import { Letters, type LettersFile } from "../app/word-planet/paint/letters.ts";
 import { rowsFor } from "../app/word-planet/phone/order.ts";
 import { type Place, wordOf } from "../app/word-planet/phone/place.ts";
 import type { Play } from "../app/word-planet/play.ts";
+import type { Parts } from "../app/word-planet/parts.ts";
 import { Side } from "../app/word-planet/side.ts";
+import { waysOf } from "../app/word-planet/ways.ts";
 
 const letters = new Letters(JSON.parse(readFileSync("app/word-planet/letters.json", "utf8")) as LettersFile);
 /** The windows of phones, without what the page has at the bottom: 122 pixels for the line, its filters and the links. */
@@ -190,6 +193,64 @@ describe("on the way between two steps", () => {
   });
 });
 
+/** One picture of the way, as the planet itself makes them. */
+function goesOn(side: Side, approach: Approach, now: number): void {
+  approach.tick(now, 16, false);
+  side.settle(side.at(approach.zoom.at));
+  if (approach.zoom.isMoving) side.keep();
+  else if (side.isHolding) side.stops(now);
+  side.wheel.tick(now);
+  side.tick();
+  side.follows(16);
+}
+test("whoever turns round on a phone, however soon, is where they were", () => {
+  const { side } = phoneOf([390, 722]);
+  const [hears, still] = [{ hints: { did: () => {} }, moments: { tell: () => {} }, blink: () => {} }, { isRunning: false, stop: () => {}, comesBack: () => {} }];
+  const play = Object.assign(side.play, hears) as unknown as Play;
+  const parts = { play, round: side, side, spin: still, walls: still } as unknown as Parts;
+  const wrong: string[] = [];
+  const all = [100, 900].flatMap((start) => [180, 420].flatMap((y) => [1, 3, 12, 25, 60].map((pictures) => ({ start, y, pictures }))));
+  for (const { start, y, pictures } of all) {
+    side.wheel.put(start);
+    side.jumps(0);
+    const approach = new Approach(parts, 0);
+    const [{ zoom }, at] = [approach, { x: 200, y }];
+    let now = 1000;
+    const goes = (many: number) => {
+      for (let k = 0; k < many; k += 1) goesOn(side, approach, (now += 16));
+    };
+    for (const step of [0, COLUMNS, WHEELS, OPEN]) {
+      goes(300);
+      const was = side.wheel.at;
+      approach.asks(1, false, at, now);
+      goes(pictures);
+      approach.asks(-1, false, at, now);
+      goes(300);
+      // Before the whole planet a few words more or less are nothing that anybody sees.
+      if (zoom.at !== step || Math.abs(side.wheel.at - was) > (step === 0 ? 4 : 0.01)) wrong.push(`${start} ${y} ${pictures}: from ${step} at ${was} to ${zoom.at} at ${side.wheel.at}`);
+      approach.asks(1, false, at, now);
+    }
+  }
+  expect(wrong).toEqual([]);
+});
+
+test("a hint on a phone leans an open word, and never opens the one beside it", () => {
+  const { side, jumps } = phoneOf([390, 542]);
+  jumps(OPEN, side.words.find(({ text }) => text === "farming")!.at);
+  const { goal } = side;
+  const wall = { wheel: { at: 0, rings: [{ size: 100 }], put: () => {} } };
+  const sky = { waiting: null, moons: { here: [], merge: { groups: [] } }, opened: { list: [], isIn: false, hasHand: false } };
+  const parts = { play: side.play, round: side, side, spin: { die: { x: 0, y: 0, r: 10 } }, sky, walls: { center: wall }, approach: { zoom: { to: OPEN } } } as unknown as Parts;
+  const ways = waysOf(parts, () => {});
+  expect(ways.map(({ kind }) => kind)).toEqual(["words", "further", "throw"]);
+  // As it swings back it goes a little to the other side.
+  for (const { move } of ways) for (const x of [0.5, 1, 1.05, -0.4]) {
+    move(x);
+    expect(side.goal).toBe(goal);
+    move(0);
+  }
+});
+
 describe("a wheel of a mouse in a narrow window", () => {
   const ways = [1.2, 1, 1, 0.68];
   /** The step where it rests after two turns, so many milliseconds apart. */
@@ -205,8 +266,8 @@ describe("a wheel of a mouse in a narrow window", () => {
     waits(6000);
     return levels.level;
   };
-  test("never falls back: a second turn means the next step as soon as the first one is nearly there", () => {
-    expect([1500, 1700, 1900, 2200, 2400, 2600, 2800, 4000].map((gap) => after(gap, 1))).toEqual([2, 2, 2, 2, 2, 2, 2, 2]);
+  test("never falls back: a second turn means the next step from halfway on", () => {
+    expect([1100, 1500, 1700, 1900, 2200, 2400, 2600, 2800, 4000].map((gap) => after(gap, 1))).toEqual([2, 2, 2, 2, 2, 2, 2, 2, 2]);
   });
   test("leads back where somebody turns round", () => {
     expect([300, 600, 900, 2600].map((gap) => after(gap, -1))).toEqual([0, 0, 0, 0]);

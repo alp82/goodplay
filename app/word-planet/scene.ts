@@ -104,8 +104,10 @@ export class Scene {
     this.#keying = new Keying(element, { parts: this.#parts, turning: this.#turning, onTouch: () => this.#touched(), isBusy: () => this.#hand.isHeld });
   }
   get place(): Place {
-    const { round, approach, walls, sky } = this.#parts;
-    return { word: round.words[round.center]!.address, z: approach.zoom.to, rolled: walls.center.wheel.at, sky: sky.kept };
+    const { round, side, approach, walls, sky } = this.#parts;
+    // On a phone a hint or the way to a word may have many words in the middle.
+    const at = side ? round.goal : round.center;
+    return { word: round.words[at]!.address, z: approach.zoom.to, rolled: at === round.center ? walls.center.wheel.at : 0, sky: sky.kept };
   }
   /** These words stand in the sentence, so they shine. */
   set lit(words: Word[]) {

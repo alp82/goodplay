@@ -733,6 +733,12 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | `MOST` | 3 | Whoever has seen a hint so often and never made the movement doesn't want it | word-planet |
 | `WAITS` | 1_500, 4_200, 7_500, 12_000 | Milliseconds that everything has to be still before the first hint, and before each one after it | eye |
 
+### `app/word-planet/ways.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LEANS` | 0.42 | So far, in words, a hint leans an open word on a phone. From half a word on its neighbor would open | word-planet-phone |
+
 ### `app/word-planet/spoiler-eye.ts`
 
 | Name | Value | Why | Held by |

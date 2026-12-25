@@ -18,8 +18,6 @@ const [THROUGH, HALF] = [0.13, 0.5];
 const [PART, ALONE] = [0.34, 0.31];
 /** The hand never holds a place further ahead than this, in levels. */
 const AHEAD = 0.62;
-/** So near to a resting place, in levels, it counts as there on a phone: a new turn of a wheel means the one after it. */
-const SETTLES = 0.3;
 /** And how much nearer the place seems that the hand was going to, so that one movement never falls back. */
 const LEANS = 0.2;
 
@@ -63,6 +61,8 @@ export class Levels {
   isFree = false;
   /** The resting place that a hand means at least, counted in levels. */
   #least: number | null = null;
+  /** Whoever turns round goes back to that one and no further, even if it has hardly moved from there. */
+  #turned: number | null = null;
   #by: 1 | -1 = 1;
   constructor(at: number, { stops, grows = 1.32, isEven = false, calm = false, ways = stops.slice(1).map(() => 1) }: { stops: number[]; grows?: number; isEven?: boolean; calm?: boolean; ways?: number[] }) {
     [this.#ways, this.#isEven] = [ways, isEven];
@@ -146,13 +146,14 @@ export class Levels {
   #goes(by: 1 | -1): boolean {
     return this.isAway && Math.sign(this.to - this.at) === by;
   }
-  /** Whether it is as good as there, and somebody who goes on means the place after it. */
+  /** Whether it is there, or has less than half of the way left, so that a new turn means the place after it. */
   #settles(by: 1 | -1): boolean {
     const left = (this.#count(this.to) - this.#count(this.at)) * by;
-    return this.#isEven && !this.isFree && left > -0.02 && left < SETTLES;
+    return this.#isEven && !this.isFree && left > -0.02 && left < HALF;
   }
   /** Where it comes to rest once the hand is gone, counted in levels. */
   #due(by: 1 | -1): number {
+    if (this.isFree && this.#turned !== null) return this.#turned;
     const due = Math.round(this.#count(this.to) + (this.isFree ? by * LEANS : 0));
     const least = this.isFree && this.#least !== null ? this.#least : due;
     return clamp(by > 0 ? Math.max(due, least) : Math.min(due, least), 0, this.stops.length - 1);
@@ -179,12 +180,14 @@ export class Levels {
     const { now, gap, isOn } = beat;
     const { stops } = this;
     const at = this.#count(this.at);
+    this.#turned = this.#isEven && this.#goes(-by as 1 | -1) ? (by > 0 ? Math.ceil(at) : Math.floor(at)) : null;
     if (!isOn || by !== this.#by) this.#least = this.#settles(by) ? this.#count(this.to) + by : null;
     this.#by = by;
     const from = this.isFree && (this.to - this.at) * by > 0 ? this.#count(this.to) : at;
     const quick = this.#quick(from);
     const ahead = AHEAD / quick;
-    this.to = this.#place(clamp(from + by * Math.max(PART / quick, ALONE), Math.max(0, at - ahead), Math.min(stops.length - 1, at + ahead)));
+    const [low, high] = [Math.max(0, at - ahead, by < 0 ? (this.#turned ?? 0) : 0), Math.min(stops.length - 1, at + ahead, by > 0 ? (this.#turned ?? Infinity) : Infinity)];
+    this.to = this.#place(clamp(from + by * Math.max(PART / quick, ALONE), low, high));
     [this.#from, this.#isRide, this.isPinched, this.isFree] = [this.at, true, false, true];
     [this.#until, this.#brake] = [now + (isOn ? clamp(gap * 1.6 + 40, 160, 300) : 300), 0];
   }

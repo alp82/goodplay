@@ -264,8 +264,17 @@ test.describe("with less motion", () => {
 test.describe("on a phone", () => {
   test.use({ phone: true });
 
-  journey("on a phone the eye is there only where a single word can be made out", ["feel"], async ({ page }) => {
-    await eyeGoesWithTheWord(page);
+  journey("on a phone the eye is there before a wall, where the die is, and what it opened stays open", ["feel"], async ({ page }) => {
+    await openAt(page, "twists");
+    await expect(eye(page), "Beside the games of one word").toBeHidden();
+    await press(page, "ArrowUp");
+    await eye(page).tap();
+    await expect(eye(page)).toHaveAccessibleName("Hide spoilers");
+    await expect(page, "It throws no die").toHaveURL(/\/feel\/twists$/);
+    await press(page, "Escape");
+    await expect(eye(page)).toBeHidden();
+    await press(page, "ArrowUp");
+    await expect(eye(page)).toHaveAccessibleName("Hide spoilers");
   });
 
   journey("on a phone the die brings the wall of another word", ["feel"], async ({ page }) => {

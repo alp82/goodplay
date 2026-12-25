@@ -13,6 +13,9 @@ import type { Wheel } from "./wheel.ts";
 /** What a movement does to the height that somebody is at: nearer above 0, and further below it. */
 type Leans = (by: number) => void;
 
+/** So far, in words, a hint leans an open word on a phone. From half a word on its neighbor would open. */
+const LEANS = 0.42;
+
 /** What a hand could do right now where somebody is, for the hints that show it. */
 export function waysOf(parts: Parts, leans: Leans): Way[] {
   const { play, round, side, spin: { die }, sky, approach } = parts;
@@ -126,15 +129,18 @@ function onPhone({ play: { wide }, round: { wheel }, walls, approach: { zoom } }
   const marks = { ...base, ...alongMarks(side) };
   const turns: Way = zoom.to < WHEELS
     ? { ...base, kind: "words", ...up(wide * 0.62), move: (e) => (slide.pull = e * 0.26), take: () => (slide.taken(), true) }
-    : { ...base, ...rolls("words", wheel, 110 * s), ...up(wide * (zoom.to < OPEN ? 0.76 : 0.68)) };
+    : { ...base, ...rolls("words", wheel, zoom.to < OPEN ? 110 * s : LEANS * wheel.rings[0]!.size), ...up(wide * (zoom.to < OPEN ? 0.76 : 0.68)) };
   return zoom.to < OPEN ? [marks, turns, further] : [turns, further];
 }
 /** Along the marks at the right edge, from the group that is there. The names come out, and what is behind them follows. */
 function alongMarks({ marks, frame: { s, mid, wide }, focus: { g }, wheel }: Side): Pick<Way, "kind" | "long" | "paths" | "move" | "take"> {
   const [from, at] = [marks.yOf(g), wheel.at];
   const far = (from > mid ? -230 : 230) * s;
-  const drops = () => {
-    if (marks.isOn) marks.drop();
+  // Whoever comes meanwhile finds what was there before the hint.
+  const goesHome = () => {
+    if (!marks.isOn) return true;
+    marks.drop();
+    wheel.fly(Math.round(at), performance.now());
     return true;
   };
   return {
@@ -143,9 +149,9 @@ function alongMarks({ marks, frame: { s, mid, wide }, focus: { g }, wheel }: Sid
       const now = performance.now();
       if (x > 0.03 && !marks.isOn) marks.take(from, now);
       if (x > 0.03) return marks.move(from + x * far, now);
-      if (marks.isOn && drops()) wheel.fly(Math.round(at), now);
+      goesHome();
     },
-    take: drops,
+    take: goesHome,
   };
 }
 

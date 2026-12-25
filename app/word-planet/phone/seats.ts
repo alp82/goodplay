@@ -61,8 +61,9 @@ export class Seats {
       const isAhead = (step - left) * by > 0;
       this.#sets(step, isAhead ? to : this.placeOf(step));
     }
-    const rest = Math.abs(left + by - count);
-    this.#way = { from: wheel.at, to, count, long: 0.86 * clamp(rest, 0.3, 1) };
+    // Nearer it never turns all at once, and out again it is back in time, even if somebody turns round when they have hardly come nearer.
+    const rest = clamp(Math.abs(left + by - count), by > 0 ? 0.3 : 0.02, 1);
+    this.#way = { from: wheel.at, to, count, long: 0.86 * rest };
   }
   /** Back to what the step showed from which one comes nearer. */
   turnsBack(): void {

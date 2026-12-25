@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { createPath, useLocation } from "react-router";
+import { createPath, useLocation, useNavigation } from "react-router";
 import { hearOwnSteps } from "../own-steps.ts";
-import { HOME } from "../feel/path.ts";
+import { HOME, isByFeel, SEARCH } from "../feel/path.ts";
 import { groupPath } from "./groups.ts";
 import type { WordPlanet } from "./start.ts";
 
@@ -38,10 +38,15 @@ class Steps {
   /** The entry of the router that they come after, and its address. */
   #index: number | undefined;
   #here = "";
+  /** Somebody goes to where this planet isn't: another page, or a search. The address says so a moment before this one is gone, and then "back" is the router's. */
+  #isLeaving = false;
   constructor(planet: Planet) {
     this.#planet = planet;
   }
 
+  leaves(isLeaving: boolean): void {
+    this.#isLeaving = isLeaving;
+  }
   /** One is at that address. */
   arrives(path: string, isSearch: boolean, here: string): void {
     this.#isWord = isWord(path);
@@ -72,7 +77,7 @@ class Steps {
   readonly went = (event: PopStateEvent): void => {
     const to = (event.state as Kept | null) ?? {};
     // Another page, or another address of this one.
-    if (this.#level === null || to.idx !== this.#index) return void (this.#isOwn = false);
+    if (this.#level === null || this.#isLeaving || to.idx !== this.#index) return void (this.#isOwn = false);
     event.stopImmediatePropagation();
     // It was made at the word before this one.
     history.replaceState(to, "", this.#here);
@@ -96,5 +101,8 @@ export function useSteps(path: string, isSearch: boolean, planet: Planet): (leve
   const at = useLocation();
   useEffect(() => steps.arrives(path, isSearch, createPath(at)), [steps, path, isSearch, at]);
   useEffect(() => hearOwnSteps(steps.went), [steps]);
+  const { location: next } = useNavigation();
+  const isLeaving = next !== undefined && (next.pathname === SEARCH || !isByFeel(next.pathname));
+  useEffect(() => steps.leaves(isLeaving), [steps, isLeaving]);
   return steps.stands;
 }
