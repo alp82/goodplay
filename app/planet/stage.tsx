@@ -131,7 +131,8 @@ export function Stage({ data, tried, line, list }: { data: PlanetData; tried: Pi
     let stops = () => {};
     const edge = line.current;
     const watch = new ResizeObserver(() => measure());
-    const measure = () => own?.pilot.resize(stage.current!.clientWidth, stage.current!.clientHeight, roomAbove(stage.current!, line.current!, list.current!));
+    // The browser may tell a size when the page is gone already, and its planet hasn't heard of that yet.
+    const measure = () => stage.current && own?.pilot.resize(stage.current.clientWidth, stage.current.clientHeight, roomAbove(stage.current, line.current!, list.current!));
     const keep = () => own && own.pilot.globe.landed === 1 && keepSpot({ search: now.current.search, view: { ...own.pilot.globe.view }, side: own.pilot.side });
     const ends = () => {
       stopGlide();

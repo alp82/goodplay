@@ -1,4 +1,5 @@
 import sharp from "sharp";
+import { planetIsThere } from "../support/planets.ts";
 import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
@@ -55,5 +56,40 @@ for (const { path, title, name, pages } of [
     await expect(next(page)).toBeVisible();
     await expect.poll(() => isPainted(page)).toBe(true);
     await expect(page).toHaveURL(path);
+  });
+}
+
+for (const { path, name, pages } of [
+  { path: "/feel/farming", name: "the planet of words", pages: ["feel"] },
+  { path: "/games", name: "the planet of all games", pages: ["games"] },
+] as const) {
+  journey(`whoever leaves ${name} breaks nothing when the browser tells its size only then`, [...pages, "for-you"], async ({ page }) => {
+    // The browser may tell a size after the page is gone and before the planet has heard of that. Here it always does.
+    await page.addInitScript(() => {
+      const tell = new Set<() => void>();
+      window.ResizeObserver = class extends ResizeObserver {
+        private readonly again: () => void;
+        constructor(hears: ResizeObserverCallback) {
+          super(hears);
+          this.again = () => hears([], this);
+          tell.add(this.again);
+        }
+        override disconnect() {
+          super.disconnect();
+          tell.delete(this.again);
+        }
+      };
+      const remove = Node.prototype.removeChild;
+      Node.prototype.removeChild = function <T extends Node>(this: Node, gone: T): T {
+        remove.call(this, gone);
+        if (gone instanceof Element && (gone.matches(".planet") || gone.querySelector(".planet"))) for (const again of tell) again();
+        return gone;
+      };
+    });
+    await open(page, path);
+    await planetIsThere(page);
+    await page.getByRole("banner").getByRole("link", { name: "For you" }).click();
+    await expect(page).toHaveURL("/for-you");
+    await still(page);
   });
 }

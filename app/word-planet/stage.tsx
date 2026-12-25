@@ -133,6 +133,8 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
     const element = stage.current!;
     const measure = () => bottomOf(element, line.current!, list.current!);
     const watch = new ResizeObserver(() => {
+      // The browser may tell a size when the page is gone already, and its planet hasn't heard of that yet.
+      if (!stage.current) return;
       if (own && !own.fits(element.clientWidth)) return setTurned((times) => times + 1);
       own?.resize(measure());
     });
