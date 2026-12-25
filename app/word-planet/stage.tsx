@@ -24,7 +24,7 @@ import "../planet.css";
 
 const bringStart = () => import("./start.ts");
 // They are on their way before the page answers to anybody, because that takes a slow phone seconds. Whoever has no planet doesn't need them.
-if (typeof document !== "undefined" && "WebGL2RenderingContext" in window) for (const comes of [bringStart(), bring(WORKER_FILE)]) void comes.catch(() => {});
+if (typeof document !== "undefined" && "WebGL2RenderingContext" in window && document.querySelector(".word-planet")) for (const comes of [bringStart(), bring(WORKER_FILE)]) void comes.catch(() => {});
 
 interface Props {
   /** The one that the page came with. After a rebuild the stage takes the newest by itself. */
@@ -78,6 +78,9 @@ function letGo(ghost: HTMLImageElement): void {
     for (const animation of ghost.getAnimations()) animation.cancel();
   }, () => {});
 }
+
+/** From the second page on somebody can come back to a place far down, and all that is above it has to be there at once (`word-planet.css`). */
+const canComeBack = () => void (document.documentElement.dataset.been = "");
 
 /** All words on a planet, alike ones together, each with the games that are about it. It fills the screen behind the line and the list. */
 export function WordStage({ ground: first, path, at, group, wasLed, words, isStill, line, list, onOpen, onOffer, onLevel, handle, onFlat }: Props) {
@@ -251,8 +254,10 @@ function useAlong(planet: WordPlanet | null, { path, at, group, wasLed, words, i
   useEffect(() => {
     if (last.current === path) return;
     last.current = path;
+    canComeBack();
     goes();
   }, [path]);
+  useEffect(() => canComeBack, []);
   const lit = words.join(" ");
   useEffect(() => planet?.light(lit.split(" ")), [planet, lit]);
 }

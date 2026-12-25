@@ -455,6 +455,20 @@ html[data-planet] .on-planet .list-eye:not([data-up], :focus-visible) {
   .all-groups a {
     padding-block: 0.6em;
   }
+  /* What lies some windows below the games is laid out only when somebody comes near, because a slow phone stands still for it twice. The sizes are about those that it will have. Whoever comes back needs the right ones at once. */
+  [data-planet]:not([data-been]) .feel.on-planet .results {
+    & ~ section,
+    & ~ .all-groups {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 1790px;
+    }
+    & ~ section ~ section {
+      contain-intrinsic-block-size: auto 1080px;
+    }
+    & ~ .all-groups {
+      contain-intrinsic-block-size: auto 1140px;
+    }
+  }
   /* Rows of words stand as far apart as a thumb needs. */
   .feel-line .sentence:has(> .line-word) {
     row-gap: 9px;

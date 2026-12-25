@@ -115,6 +115,8 @@ export function openEyes(): void {
     const bright = light([red, 0.2126]) + light([green, 0.7152]) + light([blue, 0.0722]);
     return alpha > 0.5 && (bright + 0.05) / (0.0094 + 0.05) >= 3;
   };
+  /** Far from the window, where the browser draws nothing yet. There Firefox stops what moves until somebody comes near. */
+  const isSkipped = ({ effect }: Animation) => effect instanceof KeyframeEffect && effect.target?.checkVisibility({ contentVisibilityAuto: true }) === false;
   const looked = new Map<Element, Set<string>>();
   const reached = new Set<Element>();
   /** Whoever stands in for it: a covered checkbox has a label that shows it. */
@@ -135,7 +137,7 @@ export function openEyes(): void {
       // oxlint-disable-next-line no-underscore-dangle -- the router calls it so
       const state = window.__reactRouterDataRouter?.state;
       const isReady = isAwake && asked === 0 && state?.initialized === true && state.navigation.state === "idle" && document.fonts.status === "loaded" && document.readyState === "complete" &&
-        document.getAnimations().every((animation) => animation.playState !== "running" || isSlow(animation) || followsTheHand(animation)) &&
+        document.getAnimations().every((animation) => animation.playState !== "running" || isSkipped(animation) || isSlow(animation) || followsTheHand(animation)) &&
         [...document.images].every((image) => image.complete || image.loading === "lazy");
       stillFor = isReady && scrollY === stoodAt ? stillFor + 1 : 0;
       stoodAt = scrollY;

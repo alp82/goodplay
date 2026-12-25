@@ -187,6 +187,33 @@ test.describe("on a phone", () => {
     expect(await height(page, "feel-planet")).toBe(0);
   });
 
+  journey("on a phone what lies far below the games is there for whoever comes near, and whoever comes back stands at the same place", ["feel", "game"], async ({ page }) => {
+    await open(page, "/");
+    const last = page.getByRole("navigation", { name: "All words" });
+    // The first time a phone lays it out only now.
+    await expect(async () => {
+      // Whoever jumps there in one go comes past nothing, and the lists above it get their sizes only then. The made-up ones are far shorter than the real ones.
+      // Playwright finds no way to a part of it that WebKit hasn't laid out yet.
+      await last.scrollIntoViewIfNeeded();
+      await still(page);
+      await last.getByRole("link").first().scrollIntoViewIfNeeded();
+      await expect(last.getByRole("link").first()).toBeInViewport({ timeout: 500 });
+    }).toPass();
+    const cover = page.locator(".results ~ section a[data-game], .results ~ section [data-game] a").first();
+    await cover.scrollIntoViewIfNeeded();
+    await still(page);
+    const [before, far] = [(await cover.boundingBox())!, await farDown(page)];
+    await cover.tap();
+    await expect(page).toHaveURL(/\/game\//);
+    // The address changes while the page before is still seen.
+    await expect.poll(() => farDown(page)).toBe(0);
+    await still(page);
+    await page.goBack();
+    await expect(page).toHaveURL("/");
+    await expect.poll(() => farDown(page)).toBe(far);
+    expect((await cover.boundingBox())!.y).toBeCloseTo(before.y, 0);
+  });
+
   for (const [wide, tall] of [[390, 844], [412, 915]] as const) {
     journey(`on a phone of ${wide} by ${tall} what looks up from below stands calmly under the line, and all of it is in sight`, ["feel"], async ({ page }) => {
       await page.setViewportSize({ width: wide, height: tall });
