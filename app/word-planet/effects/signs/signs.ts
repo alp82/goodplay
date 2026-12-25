@@ -4,6 +4,7 @@ import type { Pass } from "../../paint/glass.ts";
 import type { Kit } from "../later.ts";
 import type { Moving } from "../moving.ts";
 import { Cast } from "./cast.ts";
+import { Melt } from "./melt.ts";
 import { Sheets, sheetOf } from "./sheets.ts";
 import { SideSign } from "./side-sign.ts";
 import { SkySign } from "./sky-sign.ts";
@@ -18,6 +19,7 @@ export class Signs {
   readonly #lands: Kit["lands"];
   readonly #sheets: Sheets;
   readonly #cast: Cast;
+  readonly #melt: Melt;
   #stage: SkySign | SideSign | null = null;
   #rested = 0;
   #group = "";
@@ -26,18 +28,20 @@ export class Signs {
     this.#lands = lands;
     this.#sheets = new Sheets(bring);
     this.#cast = new Cast(this.#sheets);
+    this.#melt = new Melt(this.#sheets);
   }
 
   get passes(): Pass[] {
-    return [this.#sheets];
+    return [this.#sheets, this.#melt];
   }
   tick(sight: Sight, moving: Moving): void {
     this.#sheets.begin();
-    this.#stage ??= sight.isPhone ? new SideSign(this.#cast) : new SkySign(this.#cast);
+    this.#stage ??= sight.isPhone ? new SideSign(this.#cast) : new SkySign(this.#cast, this.#melt);
     if (sight.z > COLUMNS - 1 && sight.z < OPEN + 0.2) this.#asks(sight, moving);
     this.#stage.tick(sight, moving);
     this.#cast.tick(sight, sight.isPhone ? 0 : moving.drift);
     if (this.#sheets.isBusy) sight.glass.under("ground", this.#sheets);
+    if (this.#melt.now) sight.glass.under("ground", this.#melt);
   }
   /** The one in the middle, those that come next, and the one at which the wheel will rest. */
   #asks({ group, rests, since, scale }: Sight, { runs }: Moving): void {

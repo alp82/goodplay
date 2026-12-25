@@ -3,9 +3,10 @@ import type { Pass } from "../../paint/glass.ts";
 import { type Program, programSoon } from "../../paint/programs.ts";
 import { INKS } from "../colors.ts";
 import type { Kit } from "../later.ts";
+import { type Outline, outlineOf } from "./outline.ts";
 import list from "./sheets.json";
 
-/** What a sign does: it comes, stays, goes, and rushes past when the wheel is quick. */
+/** What a sign does: it comes, stays and goes. `fast` is drawn on the sheets as well, for one that rushes past, which none does any more. */
 export type Part = "come" | "stay" | "go" | "fast";
 /** One sheet as `draw.mjs` made it: how large a picture is, where its foot lies on it, from which step to which one each part goes, and which picture a step shows. */
 export interface Sheet {
@@ -38,13 +39,27 @@ export interface Picture {
   x: number;
   y: number;
   cell: number;
-  isFlipped: boolean;
+}
+
+/** What the graphics side has of a sheet, and the outline of its sign as it stands. */
+interface Drawn {
+  texture: WebGLTexture;
+  outline: Outline;
+}
+/** That of a sign as it stands. */
+function outlined(name: string, image: ImageBitmap): Outline {
+  const { w, h, cols, order, parts } = SHEETS[name]!;
+  const picture = order[parts.stay[0]]!;
+  const paper = new OffscreenCanvas(w, h).getContext("2d", { willReadFrequently: true });
+  if (!paper) throw new Error("No paper");
+  paper.drawImage(image, (picture % cols) * w, Math.floor(picture / cols) * h, w, h, 0, 0, w, h);
+  return outlineOf(paper.getImageData(0, 0, w, h).data, SHEETS[name]!);
 }
 
 const V = `#version 300 es
-uniform vec2 screen; uniform vec4 box; uniform vec4 foot; out vec2 at;
+uniform vec2 screen; uniform vec4 box; uniform vec3 foot; out vec2 at;
 void main() {
-  at = vec2(gl_VertexID & 1, gl_VertexID >> 1) * box.zw; vec2 p = (at - foot.xy) * foot.z; p.x *= foot.w;
+  at = vec2(gl_VertexID & 1, gl_VertexID >> 1) * box.zw; vec2 p = (at - foot.xy) * foot.z;
   vec2 q = box.xy + p; gl_Position = vec4(q.x / screen.x * 2. - 1., 1. - q.y / screen.y * 2., 0., 1.);
 }`;
 /** Red and green are how much of the area's two colors there is, blue how much white, and what is left is the night. */
@@ -64,7 +79,7 @@ export class Sheets implements Pass {
   /** Those that were asked for, the last one first. */
   readonly #asked: string[] = [];
   readonly #came = new Map<string, ImageBitmap>();
-  readonly #textures = new Map<string, WebGLTexture>();
+  readonly #drawn = new Map<string, Drawn>();
   /** When one of them didn't come. */
   readonly #failed = new Map<string, number>();
   readonly #gone: WebGLTexture[] = [];
@@ -100,12 +115,16 @@ export class Sheets implements Pass {
   #forget(name: string): void {
     this.#came.get(name)?.close();
     this.#came.delete(name);
-    const texture = this.#textures.get(name);
-    if (texture) this.#gone.push(texture);
-    this.#textures.delete(name);
+    const drawn = this.#drawn.get(name);
+    if (drawn) this.#gone.push(drawn.texture);
+    this.#drawn.delete(name);
   }
   has(name: string): boolean {
-    return this.#textures.has(name) || this.#came.has(name);
+    return this.#drawn.has(name) || this.#came.has(name);
+  }
+  /** That sheet, as soon as the graphics side has it. */
+  drawn(name: string): Drawn | undefined {
+    return this.#drawn.get(name);
   }
 
   begin(): void {
@@ -133,14 +152,14 @@ export class Sheets implements Pass {
     gl.uniform2f(at("screen"), Math.round(wide * ratio), Math.round(tall * ratio));
     gl.uniform1i(at("sheet"), 0);
     gl.activeTexture(gl.TEXTURE0);
-    for (const { name, step, x, y, cell, isFlipped } of this.#pictures) {
-      const texture = this.#textures.get(name);
+    for (const { name, step, x, y, cell } of this.#pictures) {
+      const texture = this.#drawn.get(name)?.texture;
       if (!texture) continue;
       const { w, h, x: footX, y: footY, cols, order, area } = SHEETS[name]!;
       const [k, [a, b]] = [order[step]!, INKS[area]];
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.uniform4f(at("box"), Math.round(x * ratio), Math.round(y * ratio), w, h);
-      gl.uniform4f(at("foot"), footX, footY, Math.max(1, Math.round(cell * ratio)), isFlipped ? -1 : 1);
+      gl.uniform3f(at("foot"), footX, footY, Math.max(1, Math.round(cell * ratio)));
       gl.uniform2f(at("from"), (k % cols) * w, Math.floor(k / cols) * h);
       gl.uniform3f(at("a"), ...a);
       gl.uniform3f(at("b"), ...b);
@@ -155,8 +174,9 @@ export class Sheets implements Pass {
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, image.width, image.height);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, image);
     for (const key of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, key, gl.NEAREST);
+    const outline = outlined(name, image);
     image.close();
     this.#came.delete(name);
-    this.#textures.set(name, texture);
+    this.#drawn.set(name, { texture, outline });
   }
 }

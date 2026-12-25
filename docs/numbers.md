@@ -519,6 +519,19 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 |---|---|---|---|
 | `KEPT` | 20 | Sheets of signs that stay with the graphics side, of 61. A quick turn passes about ten | nobody |
 
+### `app/word-planet/effects/signs/sky-sign.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `QUICK`, `SLOW` | 640, 260 | Faster than so many pixels a second there is only one sign, which melts from group to group, until the wheel is slower than the other number. Between them it stays as it is, so nothing flickers | eye |
+
+### `app/word-planet/effects/signs/melting.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TAKES`, `HURRY` | 300, 1.7 | Milliseconds until one sign has become the next one, and so many times quicker when another one waits. At full speed three groups pass in that time, and it leaves some of them out | eye |
+| `BLUR`, `LEAST` | 12, 5 | Over so many of its own pixels it is blurred at full speed, and at least while it is between two signs. With more it is a smear, and with less one sees single rows move | eye |
+
 ### `app/word-planet/effects/light/hair.ts`
 
 | Name | Value | Why | Held by |

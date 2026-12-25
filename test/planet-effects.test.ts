@@ -13,6 +13,8 @@ import type { Shape } from "../app/word-planet/effects/names/shape.ts";
 import { LONG } from "../app/word-planet/effects/names/tools.ts";
 import { Moving } from "../app/word-planet/effects/moving.ts";
 import { Cast } from "../app/word-planet/effects/signs/cast.ts";
+import type { Melted } from "../app/word-planet/effects/signs/melt.ts";
+import { outlineOf } from "../app/word-planet/effects/signs/outline.ts";
 import { type Picture, SHEETS, Sheets, sheetOf } from "../app/word-planet/effects/signs/sheets.ts";
 import { SkySign } from "../app/word-planet/effects/signs/sky-sign.ts";
 import { COLUMNS, GROUPS, OPEN, PLACES, WALL, WHEELS } from "../app/word-planet/groups.ts";
@@ -70,7 +72,7 @@ describe("when signs stand", () => {
   const seenAt = (own: Partial<Sight>) => {
     const pictures: Picture[] = [];
     const cast = new Cast({ has: () => true, put: (picture) => pictures.push(picture) });
-    const [moving, sign] = [new Moving(), new SkySign(cast)];
+    const [moving, sign] = [new Moving(), new SkySign(cast, { now: null })];
     for (let k = 0; k < 150; k += 1) {
       const sight = sightOf(own);
       pictures.length = 0;
@@ -108,7 +110,7 @@ describe("when signs stand", () => {
   test("without movement they show one and the same picture", () => {
     const steps = new Set<number>();
     const cast = new Cast({ has: () => true, put: ({ step }) => steps.add(step) });
-    const [moving, sign] = [new Moving(), new SkySign(cast)];
+    const [moving, sign] = [new Moving(), new SkySign(cast, { now: null })];
     for (let k = 0; k < 100; k += 1) {
       const sight = sightOf({ calm: true });
       moving.tick(sight);
@@ -116,6 +118,98 @@ describe("when signs stand", () => {
       cast.tick(sight, moving.drift);
     }
     expect([...steps]).toEqual([SHEETS[sheetOf("Feelings")!]!.parts.stay[0]]);
+  });
+});
+
+describe("the one sign while the wheel is quick", () => {
+  const [FIRST, SECOND, THIRD] = groups.slice(4, 7).map(({ name }) => name) as [string, string, string];
+  const [first, second, third] = [FIRST, SECOND, THIRD].map((name) => sheetOf(name)!) as [string, string, string];
+  /** A wheel that somebody turns: `runs` pixels a second for so many milliseconds, with that group in the middle. Gives what each picture showed. */
+  const wheel = (has: (name: string) => boolean = () => true) => {
+    const pictures: Picture[] = [];
+    const melt: { now: Melted | null } = { now: null };
+    const cast = new Cast({ has, put: (picture) => pictures.push(picture) });
+    const [moving, sign] = [new Moving(), new SkySign(cast, melt)];
+    let at = 0;
+    const turn = (group: string, runs: number, takes: number, own: Partial<Sight> = {}) => Array.from({ length: Math.round(takes / 16) }, () => {
+      at -= (runs * 0.016) / 180;
+      const sight = sightOf({ since: 16, scale: 1, at, group, ...own });
+      pictures.length = 0;
+      moving.tick(sight);
+      sign.tick(sight, moving);
+      cast.tick(sight, moving.drift);
+      return { still: pictures.map((picture) => ({ ...picture })), melted: melt.now };
+    });
+    return { turn };
+  };
+
+  test("is alone, goes from group to group, and becomes the one where the wheel stops", () => {
+    const { turn } = wheel();
+    turn(FIRST, 0, 2000);
+    turn(FIRST, 3000, 300);
+    const fast = [...turn(SECOND, 3000, 300), ...turn(THIRD, 3000, 300)];
+    expect(fast.every(({ still, melted }) => still.length === 0 && melted !== null)).toBe(true);
+    expect(new Set(fast.map(({ melted }) => `${melted!.from.name} ${melted!.to.name}`))).toEqual(new Set([`${first} ${second}`, `${second} ${third}`]));
+    const slow = turn(THIRD, 0, 1500);
+    expect(slow.at(-1)!.melted).toBeNull();
+    expect(slow.at(-1)!.still.map(({ name }) => name)).toEqual([third]);
+    // While it stops there is never none, and never more than one.
+    expect(slow.every(({ still, melted }) => still.length + (melted ? 1 : 0) === 1)).toBe(true);
+  });
+
+  test("begins as what stood there and ends as what stands there, without a jump", () => {
+    const { turn } = wheel();
+    const all = [...turn(FIRST, 0, 1500), ...turn(FIRST, 1600, 400), ...turn(SECOND, 1600, 200), ...turn(SECOND, 0, 1500)];
+    const [begins, ends] = [all.findIndex(({ melted }) => melted), all.findLastIndex(({ melted }) => melted)];
+    const [stood, starts, last, stands] = [all[begins - 1]!.still[0]!, all[begins]!.melted!, all[ends]!.melted!, all[ends + 1]!.still[0]!];
+    expect(starts.from.name).toBe(stood.name);
+    expect([starts.t, last.t, last.to.step]).toEqual([expect.closeTo(0, 1), 1, stands.step]);
+    for (const [one, other] of [[stood, starts], [last, stands]] as const) {
+      expect(Math.abs(one.x - other.x)).toBeLessThan(12);
+      expect(Math.abs(one.y - other.y)).toBeLessThan(6);
+    }
+    expect(last.cell).toBe(stands.cell);
+    // A blur of less than one pixel is none.
+    expect([starts.blur, last.blur].map((blur) => blur < 0.69)).toEqual([true, true]);
+  });
+
+  test("turns round with the wheel, in the middle of its way too", () => {
+    const { turn } = wheel();
+    turn(FIRST, 0, 1500);
+    const way = [...turn(FIRST, 1800, 300), ...turn(SECOND, 1800, 130), ...turn(FIRST, -1800, 300), ...turn(FIRST, 0, 1200)].flatMap(({ melted }) => melted ?? []);
+    const steps = (key: "t" | "blur" | "lean" | "x" | "y") => Math.max(...way.slice(1).map((one, k) => Math.abs(one[key] - way[k]![key]) * (one.from.name === way[k]!.from.name && one.to.name === way[k]!.to.name ? 1 : key === "t" ? 0 : 1)));
+    expect(steps("t")).toBeLessThan(0.1);
+    expect(steps("lean")).toBeLessThan(0.3);
+    expect(steps("blur")).toBeLessThan(3);
+    expect(steps("x")).toBeLessThan(24);
+    expect(way.at(-1)!.t === 1 ? way.at(-1)!.to.name : way.at(-1)!.from.name).toBe(first);
+  });
+
+  test("stays what it is as long as the next sheet isn't there, and never ends as a wrong one", () => {
+    const { turn } = wheel((name) => name !== second);
+    turn(FIRST, 0, 1500);
+    turn(FIRST, 2000, 200);
+    expect(turn(SECOND, 2000, 400).every(({ melted }) => melted?.to.name === first)).toBe(true);
+    const { still, melted } = turn(SECOND, 0, 1000).at(-1)!;
+    expect([still, melted]).toEqual([[], null]);
+  });
+
+  test("goes quickly when somebody goes into a tower", () => {
+    const { turn } = wheel();
+    turn(FIRST, 0, 1500);
+    turn(FIRST, 2000, 300);
+    const seen = turn(FIRST, 0, 400, { z: WHEELS + 0.3, to: OPEN }).map(({ still, melted }) => still.length + (melted?.seen ?? 0));
+    expect(seen[0]).toBeGreaterThan(0.5);
+    expect(seen.at(-1)).toBe(0);
+  });
+
+  test("the outline of a sign follows its rows, and its soft light doesn't count", () => {
+    const [w, h] = [12, 10];
+    const pixels = new Uint8ClampedArray(w * h * 4);
+    for (let y = 2; y < 8; y += 1) for (let x = 3; x < 9; x += 1) pixels[(y * w + x) * 4 + 3] = 255;
+    pixels[3] = 40;
+    const { top, low, rows } = outlineOf(pixels, { w, h, x: 6, y: 8 });
+    expect([top, low, ...rows.slice(0, 2)]).toEqual([-6, -1, -3, 2]);
   });
 });
 
