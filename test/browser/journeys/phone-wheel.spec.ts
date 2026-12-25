@@ -3,7 +3,8 @@ import { expect, journey, open, type Page, still, test } from "../support/test.t
 
 // On a phone the planet of words is one wheel that only comes nearer: areas, groups, words, one word, its wall.
 
-test.use({ planet: true });
+// Each step takes as many pictures of the planet as its way is long. In half as many pixels a slow computer draws them more than twice as fast, and they lead to the same place.
+test.use({ planet: true, deviceScaleFactor: 0.5 });
 // Who leaves the planet gives the graphics card back at once, and Firefox tells. The other two are about covers there, see words.spec.ts.
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
 
@@ -11,6 +12,10 @@ test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incur
 const [WHOLE, FAN, WORDS, WORD, WALL] = [0, 3, 5, 6, 8];
 const WAY_IN = [FAN, WORDS, WORD, WALL];
 const WAY_OUT = [WORD, WORDS, FAN, WHOLE];
+/** Milliseconds of the planet's clock that the longest way takes, the one between the whole planet and an area, and a little more. */
+const LONGEST = 2300;
+/** The same for one step. A slow computer needs up to a third of a second for each picture, so nobody waits longer than the way takes. */
+const takes = (from: number, to: number) => (Math.max(from, to) === WALL ? 1500 : Math.min(from, to) === WHOLE ? LONGEST : 2000);
 
 /** Goes there. On a slow computer the way may begin only a while after the hand has moved. */
 const goesTo = (page: Page, step: number, why?: string) => expect.poll(() => height(page, "feel-planet"), why).toBeCloseTo(step, 2);
@@ -25,9 +30,26 @@ const lets = (page: Page, long: number) => page.evaluate((all) => new Promise<vo
   requestAnimationFrame(next);
 }), long);
 /** Goes there and is there. */
-async function restsAt(page: Page, step: number): Promise<void> {
+async function restsAt(page: Page, step: number, long = LONGEST): Promise<void> {
   await goesTo(page, step);
-  await lets(page, 2800);
+  await lets(page, long);
+}
+/** One step after the other, each from where the one before came to rest. */
+async function goesAlong(page: Page, [first, ...steps]: number[], goesOn: () => Promise<void>): Promise<void> {
+  let from = first!;
+  for (const step of steps) {
+    await goesOn();
+    await restsAt(page, step, takes(from, step));
+    await expect(waits(page)).toHaveCount(step >= WORD ? 1 : 0);
+    from = step;
+  }
+}
+/** From the whole planet to the wall of a word, each key a step, without a rest between them. */
+async function comesToWall(page: Page): Promise<void> {
+  await allWords(page).focus();
+  for (const _ of WAY_IN) await page.keyboard.press("ArrowUp");
+  await restsAt(page, WALL, 3500);
+  await expect(waits(page)).toHaveCount(1);
 }
 const told = async (page: Page) => (await page.locator(".word-planet output").textContent())!;
 async function begins(page: Page, path = "/"): Promise<void> {
@@ -55,21 +77,19 @@ const FURTHER = [[0.3, 0.3], [0.75, 0.31]] as const;
 test.describe("on a phone", () => {
   test.use({ phone: true });
 
-  journey("on a phone a thumb goes from the whole planet to a wall step by step, and all the way back", ["feel"], async ({ page }) => {
+  journey("on a phone a thumb goes from the whole planet to a wall step by step", ["feel"], async ({ page }) => {
     await begins(page);
-    await restsAt(page, WHOLE);
     await pressesArea(page);
-    for (const step of WAY_IN.slice(1)) {
-      await goes(page, ...NEARER);
-      await restsAt(page, step);
-    }
+    await goesAlong(page, WAY_IN, () => goes(page, ...NEARER));
     const word = (await waits(page).textContent())!;
     await expect(page).toHaveURL(new RegExp(`/feel/${word.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}$`));
-    for (const step of WAY_OUT) {
-      await goes(page, ...FURTHER);
-      await restsAt(page, step);
-      await expect(waits(page)).toHaveCount(step >= WORD ? 1 : 0);
-    }
+  });
+
+  journey("on a phone a thumb goes from a wall all the way back to the whole planet step by step", ["feel"], async ({ page }) => {
+    await begins(page);
+    await comesToWall(page);
+    await expect(page).toHaveURL(/\/feel\/[a-z0-9-]+$/);
+    await goesAlong(page, [WALL, ...WAY_OUT], () => goes(page, ...FURTHER));
     await expect(page).toHaveURL("/");
   });
 
@@ -157,28 +177,29 @@ test.describe("in a narrow window", () => {
     await page.mouse.wheel(0, by * -120);
   }
 
-  journey("in a narrow window each turn of the wheel is one step, in and out again to where it began", ["feel"], async ({ page }) => {
+  journey("in a narrow window each turn of the wheel is one step nearer", ["feel"], async ({ page }) => {
     await begins(page);
-    for (const step of WAY_IN) {
-      await turns(page, 1);
-      await restsAt(page, step);
-    }
-    const word = await waits(page).textContent();
+    await goesAlong(page, [WHOLE, ...WAY_IN], () => turns(page, 1));
+  });
+
+  journey("in a narrow window each turn of the wheel the other way is one step out, to where it began", ["feel"], async ({ page }) => {
+    await begins(page);
+    await comesToWall(page);
+    const word = (await waits(page).textContent())!;
     await turns(page, -1);
-    await restsAt(page, WORD);
-    await expect(waits(page)).toHaveText(word!);
-    for (const step of WAY_OUT.slice(1)) {
-      await turns(page, -1);
-      await restsAt(page, step);
-    }
+    await restsAt(page, WORD, takes(WALL, WORD));
+    await expect(waits(page)).toHaveText(word);
+    await goesAlong(page, WAY_OUT, () => turns(page, -1));
   });
 
   journey("in a narrow window somebody can turn round on every way, and is where they were", ["feel"], async ({ page }) => {
     // A hint shows other groups for a moment, and this one reads their names.
     await page.addInitScript(() => localStorage.setItem("goodplay.hands", JSON.stringify({ did: ["words", "marks", "nearer", "further"], shown: {} })));
     await begins(page);
+    let from = WHOLE;
     for (const step of [WHOLE, ...WAY_IN.slice(0, -1)]) {
-      await restsAt(page, step);
+      if (step !== from) await restsAt(page, step, takes(from, step));
+      from = step;
       const before = await told(page);
       await turns(page, 1);
       await lets(page, 400);
