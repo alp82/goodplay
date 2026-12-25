@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { readMapFile } from "../../../core/planet/address.ts";
 import { left, fillsTheWindow } from "../support/planets.ts";
-import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
+import { expect, heading, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
 // Who leaves the planet gives the graphics card back at once, and Firefox tells. The other two are about covers there, see words.spec.ts.
@@ -208,7 +208,7 @@ test.describe("with less motion", () => {
     await page.keyboard.press("Enter");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/game\//);
-    await expect(page.getByRole("heading", { level: 1 })).not.toBeEmpty();
+    await expect(heading(page)).not.toBeEmpty();
   });
 });
 
