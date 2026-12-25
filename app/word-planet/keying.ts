@@ -56,7 +56,7 @@ export class Keying {
     this.isOn = true;
     if (key === "Enter") this.#enter(now, wasOn);
     // The whole wall is there, so it leads through the three rows.
-    else if (key === "ArrowUp" && (sky.opened.isIn || (zoom.to === WALL && !zoom.isAway))) this.#row = (this.#row + 2) % 3;
+    else if (key === "ArrowUp" && (sky.opened.isIn || (zoom.to === WALL && zoom.isThere))) this.#row = (this.#row + 2) % 3;
     else this.asks(key === "ArrowUp" || key === "+" ? 1 : -1, false, now);
     return true;
   }

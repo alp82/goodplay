@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { OPEN, WALL, WHEELS } from "../app/word-planet/groups.ts";
 import { Lot } from "../app/word-planet/lot.ts";
+import { Approach } from "../app/word-planet/approach.ts";
 import { Levels } from "../app/word-planet/levels.ts";
 import { Moments } from "../app/word-planet/moments.ts";
+import type { Parts } from "../app/word-planet/parts.ts";
 import type { Play } from "../app/word-planet/play.ts";
 import { Round } from "../app/word-planet/round.ts";
 import { Seam } from "../app/word-planet/seam.ts";
 import { Side } from "../app/word-planet/side.ts";
 import { Spin } from "../app/word-planet/spin.ts";
+import { Turning } from "../app/word-planet/turning.ts";
 import { wordAt } from "../app/word-planet/words.ts";
 
 describe("a seam between two parts of the round", () => {
@@ -188,5 +191,53 @@ describe.each(["computer", "phone"] as const)("the die before a wall, on a %s", 
     };
     for (const since of [60, 170, 420, 900]) for (const moments of [[0], [0, 1, 2], [0, 700, 1400], [0, 900, 901]]) for (let leaves = 5; leaves < 5000; leaves += 290) for (const comes of [0, 1150]) ends(since, moments, { leaves, comes });
     expect(wrong).toEqual([]);
+  });
+});
+
+describe.each(["computer", "phone"] as const)("out of the wall that the die has brought, on a %s", (kind) => {
+  beforeEach(() => {
+    vi.stubGlobal("sessionStorage", { getItem: () => null, setItem: () => {} });
+    return () => vi.unstubAllGlobals();
+  });
+  /** Twice nearer from the words, with so many milliseconds for each picture, then the die, and out as soon as its word is there. */
+  const leadsTo = (each: number, key: (approach: Approach, now: number) => void) => {
+    const { round, spin } = wallOf(kind);
+    round.jumps(WHEELS);
+    const { play } = round;
+    Object.assign(play, { hints: { did: () => {} } });
+    const walls = { passes: () => {}, comesBack: () => {} } as unknown as Parts["walls"];
+    const approach = new Approach({ play, round, spin, walls }, WHEELS);
+    const turning = new Turning({ play, round, spin, walls, approach, side: null, sky: { opened: { isIn: false, m: 0 } } } as unknown as Parts);
+    let now = 0;
+    const goes = (since: number) => {
+      now += since;
+      // A picture never moves anything further than this, however long it took.
+      approach.tick(now, Math.min(50, since), false);
+      round.settle(round.at(approach.zoom.at));
+      if (approach.zoom.isMoving) round.keep();
+      else if (round.isHolding) round.stops(now);
+      round.wheel.tick(now);
+      spin.tick(now, Math.min(50, since), approach.zoom.to === WALL);
+      turning.tick(now);
+      round.tick();
+    };
+    for (let k = 0; k < 2; k += 1) {
+      approach.asks(1, false, null, now, true);
+      goes(each);
+    }
+    turning.throw(now);
+    while (spin.isOnWay) goes(each);
+    const word = round.goal;
+    key(approach, now);
+    for (let k = 0; k < 400; k += 1) goes(16);
+    return { level: approach.zoom.at, isSame: round.center === word };
+  };
+
+  test.each([16, 100, 250, 500, 900])("one press leads to its tower, also with a picture every %i milliseconds", (each) => {
+    expect(leadsTo(each, (approach, now) => approach.back(now))).toEqual({ level: OPEN, isSame: true });
+    expect(leadsTo(each, (approach, now) => approach.asks(-1, false, null, now, true))).toEqual({ level: OPEN, isSame: true });
+  });
+  test("two presses lead to the words", () => {
+    expect(leadsTo(500, (approach, now) => [0, 1].forEach(() => approach.back(now)))).toEqual({ level: WHEELS, isSame: true });
   });
 });

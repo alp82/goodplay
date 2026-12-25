@@ -24,6 +24,8 @@ export class Turning {
   #inside: { list: Moon[]; level: number } | null = null;
   /** The die was thrown on the way into a moon, and goes as soon as one is there. */
   #waits = false;
+  /** It was thrown before a wall, and its word isn't there yet. */
+  #brings = false;
   constructor(parts: Parts) {
     this.#parts = parts;
   }
@@ -117,6 +119,7 @@ export class Turning {
       // Whoever has only just asked for the wall gets that of the new word.
       if (approach.zoom.isFree) approach.zoom.go(WALL);
       approach.turned();
+      this.#brings = true;
       return walls.passes(spin.throw(now, true));
     }
     this.lowers(now);
@@ -138,6 +141,11 @@ export class Turning {
     const { approach, spin, sky: { opened }, round } = this.#parts;
     if (this.#waits && !opened.isIn) this.#waits = false;
     if (this.#waits && opened.m >= INSIDE) this.throw(now);
+    if (this.#brings && !spin.isOnWay) {
+      this.#brings = false;
+      // The wall of the word is open. So a press leads out of that, however far the way to it still is.
+      if (approach.zoom.to === WALL) approach.zoom.reaches();
+    }
     if (!round.guest) return void (this.#inside = null);
     if (spin.isRunning || round.wheel.isRunning || this.held || !this.#inside) return;
     const { list, level } = this.#inside;

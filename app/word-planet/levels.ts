@@ -46,6 +46,8 @@ export class Levels {
   readonly #ways: number[];
   #pinchedAt = -9999;
   isPinched = false;
+  /** The place that counts as reached although it is still on the way there. */
+  #reached: number | null = null;
   /** Where a swipe took hold of it, or null. */
   #held: number | null = null;
   /** It goes at an even speed and brakes, instead of the one soft way from rest to rest. */
@@ -65,6 +67,14 @@ export class Levels {
   /** Whether it is still on the way, as somebody who looks at it would say. */
   get isAway() {
     return Math.abs(this.at - this.to) > Math.max(0.012, 0.014 * Math.abs(this.to - this.#from));
+  }
+  /** Whoever goes there has already seen what is there. On a slow computer that can come long before the way ends, because no picture moves far. */
+  reaches(): void {
+    this.#reached = this.to;
+  }
+  /** Whether somebody counts as being there, so that one press leads one level on from there. */
+  get isThere(): boolean {
+    return !this.isAway || this.#reached === this.to;
   }
   /** The resting place where it is, or where it goes. */
   get level() {
@@ -119,8 +129,8 @@ export class Levels {
     const isSame = this.#goes(by);
     if (isSame && isPress) return stops[clamp(this.#due(by) + by, 0, stops.length - 1)];
     // The other way at once leads back to where it began, even if it has hardly moved from there.
-    if (isPress && this.isAway) return by > 0 ? stops.find((stop) => stop >= at) : stops.findLast((stop) => stop <= at);
-    const from = this.#count(this.isAway ? at : to) + by * (isSame ? (isOn ? this.#through : HALF) : 0.01);
+    if (isPress && !this.isThere) return by > 0 ? stops.find((stop) => stop >= at) : stops.findLast((stop) => stop <= at);
+    const from = this.#count(this.isThere ? to : at) + by * (isSame ? (isOn ? this.#through : HALF) : 0.01);
     const next = by > 0 ? stops.find((_, k) => k > from) : stops.findLast((_, k) => k < from);
     if (!isSame) return next;
     return next === undefined || (to - next) * by > 0 ? to : next;
@@ -214,6 +224,7 @@ export class Levels {
     [this.at, this.to, this.#aim, this.#from, this.speed, this.isPinched, this.#isRide, this.isFree] = [at, at, at, at, 0, false, false, false];
   }
   tick(now: number, since: number, isHeld = false) {
+    if (this.#reached !== this.to) this.#reached = null;
     if (this.#held !== null) return;
     if (this.isPinched && !isHeld && now - this.#pinchedAt > 170) this.rest();
     if (this.isFree && now > this.#until) {
