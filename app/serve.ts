@@ -124,16 +124,23 @@ const picturesFrom = (folder: string): RequestHandler => express.static(folder, 
   },
 });
 
+/** Below these stands which words somebody has opened. */
+const WITH_WORDS = /^\/+(feel|planet\/+words)(?![\w-])/i;
+const withoutWords = (path: string) => {
+  const found = WITH_WORDS.exec(path)?.[1];
+  return found ? `/${found.toLowerCase().replace(/\/+/, "/")}` : path.slice(0, LONGEST_PATH);
+};
+
 /**
- * Only the path. What somebody searches for, and what Google sends them back
- * with, stands behind it. "left" means that somebody didn't wait for the answer.
+ * Only the path, and of the words that somebody has opened not even that. What
+ * they search for, and what Google sends them back with, stands behind it. "left" means that somebody didn't wait for the answer.
  */
 const oneLineEach = (log: (line: string) => void): RequestHandler => (request, response, next) => {
   const start = performance.now();
   const { method, path } = request;
   // A page brings a hundred of them along. What is wrong with them says `core/pictures/`.
   if (isPicture(request)) return next();
-  response.on("close", () => log(`${method} ${path.slice(0, LONGEST_PATH)} ${response.writableFinished ? response.statusCode : "left"} ${Math.round(performance.now() - start)} ms`));
+  response.on("close", () => log(`${method} ${withoutWords(path)} ${response.writableFinished ? response.statusCode : "left"} ${Math.round(performance.now() - start)} ms`));
   next();
 };
 

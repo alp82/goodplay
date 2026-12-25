@@ -79,6 +79,20 @@ describe("what leaves the browser", () => {
     expect(plain.sent[0]!.body).toMatchObject({ page_title: "All games - GoodPlay" });
   });
 
+  test("has no word that somebody has opened, in no page and not in where they come from", async () => {
+    const { says, sent, url } = await browserOn("/feel/scary/story-rich");
+    await says("pageview", { referrer: `${REAL}/feel/scary?words=secret` });
+    await says("outbound", { referrer: `${REAL}/feel/scary`, properties: JSON.stringify({ url: "https://www.igdb.com/" }) });
+    // Another word is no new visit, like another search.
+    url.pathname = "/feel/cozy";
+    await says("pageview");
+    url.pathname = "/games";
+    await says("pageview", { referrer: "https://other.example/feel/a-story" });
+    expect(sent.map(({ body }) => [body!.type, body!.pathname, body!.referrer])).toEqual([
+      ["pageview", "/feel", `${REAL}/feel`], ["outbound", "/feel", `${REAL}/feel`], ["pageview", "/games", "https://other.example/feel/a-story"]]);
+    expect(sent.slice(0, 2).map(({ body }) => body!.page_title)).toEqual(["GoodPlay", "GoodPlay"]);
+  });
+
   test("is one view for each page, however often it is searched there", async () => {
     const { says, sent, url } = await browserOn("/games");
     await says("pageview");

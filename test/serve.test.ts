@@ -20,6 +20,7 @@ afterEach(async () => {
 const madeUpSite = (says: string) => `
 const answer = (id, path, loader) => ({ [id]: { id, path, module: { loader } } });
 export const routes = {
+  ...answer("feel", "feel/*", () => new Response("feel")),
   ...answer("name", "name", () => new Response(${JSON.stringify(says)})),
   ...answer("slow", "slow", () => new Promise((resolve) => setTimeout(() => resolve(new Response("finished by ${says}")), 700))),
   ...answer("die", "die", () => process.kill(process.pid, "SIGKILL")),
@@ -180,8 +181,10 @@ describe.skipIf(process.platform !== "linux")("the site", () => {
     build(builds, OLD);
     const site = await start(builds);
     await vi.waitFor(async () => expect(await site.name()).toBe(OLD), SOON);
+    for (const path of ["/feel/secret/secret-2?words=secret", "/feel/secret.data", "/Feel//secret", "/planet/words/wall/secret", "/Planet/words/secret"]) await site.get(path);
     await site.get("/name?q=a+secret+wish&genre=secret");
     await vi.waitFor(() => expect(site.said().match(/GET \/name 200/g)?.length).toBeGreaterThan(1), SOON);
+    expect(site.said().match(/GET \/feel 200/g)).toHaveLength(3);
     expect(site.said()).not.toMatch(/secret|\?/);
   }, 40_000);
 
