@@ -73,6 +73,37 @@ journey("words are chosen by looking and pressing, several at once, and each is 
   await expect.poll(() => countOf(page)).toBe(all);
 });
 
+journey("what is open stays with the line while the page goes by", ["charts"], async ({ page }) => {
+  await open(page, "/charts");
+  await slot(page).click();
+  await still(page);
+  const before = await panel(page).boundingBox();
+  await page.evaluate(() => scrollTo({ top: 300, behavior: "instant" }));
+  await still(page);
+  expect(await page.evaluate(() => scrollY)).toBe(300);
+  expect(await panel(page).boundingBox()).toEqual(before);
+});
+
+journey("the covers go back to the planet from where they hang", ["charts", "games"], async ({ page }) => {
+  await open(page, "/games?words=farming");
+  await door(page).click();
+  await expect(page).toHaveURL(/\/charts\?words=farming$/);
+  await still(page);
+  const widest = Math.max(...(await covers(page).or(podium(page)).locator(".cover").evaluateAll((all) => all.map((cover) => cover.getBoundingClientRect().width))));
+  // A slow browser draws few of its pictures, and the first one counts.
+  await page.evaluate(() => {
+    const seen = ((window as { flew?: number[] }).flew = []) as number[];
+    new MutationObserver(() => seen.push(...[...document.querySelectorAll(".flock :is(img, canvas)")].map((bird) => bird.getBoundingClientRect().width))).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style"] });
+  });
+  await page.getByRole("link", { name: "Show these games on the planet" }).click();
+  await expect(globe(page)).toBeVisible();
+  const flew = () => page.evaluate(() => (window as { flew?: number[] }).flew!);
+  await expect.poll(async () => (await flew()).length).toBeGreaterThan(0);
+  await still(page);
+  // Nearer to the eye it is a little larger on its way.
+  expect(Math.max(...(await flew()))).toBeLessThan(widest * 1.35);
+});
+
 journey("back and forward go through everything that was chosen", ["charts"], async ({ page }) => {
   await open(page, "/charts");
   await choose(page, "farming");

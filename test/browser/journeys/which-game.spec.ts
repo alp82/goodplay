@@ -78,7 +78,8 @@ journey("the page for finding by feel leads to a riddle, and the way there stays
   // Firefox lets "load" wait for the words, too
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const way = page.getByRole("link", { name: "Guess the game" });
-  await page.evaluate(() => document.fonts.ready);
+  // Safari promises its fonts only when everything else has come, too.
+  await expect.poll(() => page.evaluate(() => document.fonts.status)).toBe("loaded");
   const before = await way.boundingBox();
   await letGo();
   await expect(page.getByRole("navigation", { name: "Words", exact: true })).toContainText("Mood");
