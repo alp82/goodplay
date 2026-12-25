@@ -290,8 +290,9 @@
   .line.feel-line form > .line-sign {
     display: none;
   }
+  /* From nothing on it would fit beside the choices where no number stands behind it. */
   .feel-line .sentence {
-    flex: 1 1 0;
+    flex: 1 1 4em;
     min-height: 48px;
     padding-block: 2px;
   }
