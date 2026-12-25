@@ -1,6 +1,6 @@
 # A wall of covers, and why each game hangs there
 
-**Copy from:** the similar games in [`app/routes/game.tsx`](../../app/routes/game.tsx), where the page chooses the games and each says why. [`app/routes/games.tsx`](../../app/routes/games.tsx) is the wall for a list that somebody asked for.
+**Copy from:** the similar games in [`app/routes/game.tsx`](../../app/routes/game.tsx), where the page chooses the games and each says why. [`app/routes/charts.tsx`](../../app/routes/charts.tsx) is the wall for a list that somebody asked for.
 
 ## Steps
 

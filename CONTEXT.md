@@ -316,6 +316,16 @@ _Avoid_: reel
 A change of a search by feel that makes sense now, such as "less talk". A row of them stands below the search, and taking one puts its word into it.
 _Avoid_: card, hand (a row of ideas was a hand of cards once)
 
+**Charts**
+The best of whatever somebody chooses, in order, with the best game of each year. The other two orders are the most popular and the newest. Only a game with a complete score has a place among the best.
+_Avoid_: ranking, leaderboard, top list, results
+
+**Place in Charts**
+A game's number in one of these lists, counted from its top. It is not the `rank`, which only sorts and is never shown.
+
+**Door**
+The number of games that are left, at the right end of the line. It leads from a planet to Charts with everything that was chosen, and back.
+
 **Planet**
 All games with a fingerprint and a cover as one ball, alike ones side by side. It is what "All games" opens with.
 _Avoid_: globe, map (the map is the file that says where each cover hangs)
@@ -327,7 +337,7 @@ Where a game hangs on the planet. It gets one when its fingerprint is there, and
 A part of the planet with a name, such as "Open worlds". The name says what the games there have more of than others.
 
 **Line**
-Where somebody asks on the two planets, "By feel" and "All games": a field for words and some choices in one row, on the lower edge of the planet.
+Where somebody asks on the two planets and in Charts: a field for words and some choices in one row, on the lower edge of the window.
 _Avoid_: search bar, filter bar
 
 **Planet of words**
@@ -347,7 +357,7 @@ A word that somebody has kept in the sky of the planet of words. Two that are on
 The word that waits in the sky for a moment after somebody has left its wall. Caught, it becomes a moon.
 
 **Veil**
-Starlings, or a sleeping eye in the list, on a cover that would give an ending away.
+Starlings, or a sleeping eye in Charts, on a cover that would give an ending away.
 _Avoid_: spoiler tag, blur
 
 **Sheet**

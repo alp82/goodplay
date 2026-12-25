@@ -91,6 +91,15 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 | `PAGE_SIZE` | 24 | Fills a wall, and pages stay quick | catalog |
 | `COUNT_LIMIT` | 10_000 | Nobody pages further, and a filter gets there faster | bench |
 | `MAX_TEXT` | 100 | Longer than any name that somebody types | nobody |
+| `MOST_WORDS` | 6 | Words of the planet of words at once. With more hardly any game is left, and the title is a paragraph | eye |
+
+### `core/catalog/charts.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `FIRST_YEAR` | 1970 | Before that a year has one or two games that anybody has rated | eye |
+| `KNOWN` | 5 | In the most popular ones a year's first game has at least so much popularity. Below that nobody knows it | eye |
+| `COVERS`, `WELL_KNOWN` | 3, 20 | Covers on the door to Charts, and from which popularity on they are looked for. Among all 350,000 games that took too long | bench |
 
 ### `core/find/read.ts`
 
@@ -164,6 +173,30 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `BEFORE_BEST`, `LEAST_ON_WALL` | 6 · 19 | So many popular ones hang before them, and so many covers on the whole wall at least | eye |
+
+### `app/charts/words.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEPT`, `FRESH` | 80, 600_000 | So many choices are remembered with the games that they leave, and for how many milliseconds. Whoever chooses one word after the other asks for the same ones each time | nobody |
+
+### `app/components/charts/podium.tsx`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PODIUM` | 5 | The first games of a chart, each larger than the next. They fill one row of a wide window | eye |
+
+### `app/components/charts/use-more.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `AHEAD` | "1400px" | The next page is asked for so far before somebody reaches it. In a window of 1950 pixels nobody saw an end | eye |
+
+### `app/crossing/wall.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST` | 46 | So many covers fly between a planet and a wall. More cost a phone pictures | eye |
 
 ## Which games are alike
 
@@ -448,6 +481,12 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `ENOUGH_MISSING` | 24 | Covers in a row that didn't come. Then IGDB is away, and the next look goes on | planet-sheets |
 | `QUALITY` | 60 · 66 · 72 | Of the pictures, from far to near. Ten less saves a tenth and can be seen | eye |
 
+### `app/planet/crossing.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `EDGE` | 0.02 | A cover that faces us less than this lies on the edge of the planet, and flies from nowhere | eye |
+
 ### `app/planet/motion.ts`
 
 | Name | Value | Why | Held by |
@@ -594,6 +633,18 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `PAUSE`, `LONGER` | 1_000, 5 | Milliseconds until a wall that didn't come is asked for again, each time twice as long, and how often it doubles: at most 32 seconds. Whoever turns to the word doesn't wait | word-planet |
+
+### `app/word-planet/shift.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `GOES`, `COMES`, `WAVE` | 170, 260, 180 | Milliseconds in which a cover goes and another one comes when a filter changes, and how much later the right edge of the window is | eye |
+
+### `app/word-planet/among.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEPT`, `FRESH` | 60, 600_000 | Answers for a platform, some years or a company that are remembered, some 80 kB each, and for how many milliseconds | nobody |
 
 ### `app/word-planet/paint/covers.ts`
 

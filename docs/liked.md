@@ -10,10 +10,12 @@ Ask this before you build anything that people see. Every rule comes from someth
 
 Large covers that fill the width, and the better the game, the bigger its cover. Nobody else looks like that.
 
-- **Kept:** a wall of popular games with three of the best among them, so that sizes differ at first sight. It was the start page, and hangs below the planet of words now.
+- **Kept:** a wall of popular games with three of the best among them, so that sizes differ at first sight. It was the start page, and is in Charts now.
 - **Kept:** all games as one planet of covers, with alike ones side by side. A grid of the same games was only a list.
 - **Kept:** what somebody looks for flies together to a smaller planet of its own. It was chosen over leaving it where it hangs and dimming the rest, and over letting it rise out of the ground.
 - **Kept:** a planet of words with towers of covers on its edge. It was the page "Find by feel" and became the start page. Words in colored boxes were tried on the way there, and dropped.
+- **Kept:** both planets with all of the window, and Charts beside them for whoever wants a list. **Dropped:** a list below each planet. "It gets in the way more often than it is useful."
+- **Kept:** Charts: the best of whatever is chosen, with the winner of each year.
 - **Kept:** both planets whole at first sight. **Dropped:** a first view that goes nearer by itself, and one so near that the edge is cut off.
 - **Dropped:** two other directions, drawn at the same time. They were good pages, and they could have belonged to any shop.
 - **So:** games are shown by their covers, and large. If your idea begins with cards, a table or small pictures, begin again.
@@ -31,7 +33,7 @@ A sentence about how something works means that it doesn't work yet.
 - **Dropped:** the same three as rows of equal covers right above each other. It wasn't clear which were loved, which were ideas and which were questions.
 - **Kept:** one quiet line on the planet that takes words and choices. It was chosen over a large field in the middle and over choices around the planet.
 - **Kept:** an eye beside the die that shows and hides what gives an ending away. The words "Show all" were there first, and in a large window they were hard to see. **Dropped:** the same eye before the whole planet, where nobody can see what it would open.
-- **Kept:** a header with two plain words, a heart and a person. It was chosen over small drawn planets beside the words.
+- **Kept:** a header with plain words, a heart and a person. It was chosen over small drawn planets beside the words.
 - **Kept:** a comet that shows a movement only until somebody has made it.
 - **So:** one sign, one meaning, everywhere. Show a picture of the page to somebody who doesn't know it, and ask what each thing does.
 
@@ -51,6 +53,7 @@ On the first screen one thing is much larger than all others, and it is the one 
 - **Dropped:** a form with sliders for hundreds of traits, and rows of small tags. Then words as big as a headline: six of them filled a phone, and the games were out of sight.
 - **Kept:** a footer that is one picture in the two colors of the score, blue on the left and amber on the right, with the name, two links and the credits as names. It shows a controller of our own, like a photo in the dark. It was chosen over misty mountains, a map in fine lines and a print of dots.
 - **Dropped:** a footer of small print, with a sentence for each source. Then the score's two halves, larger than the page. Then a picture from a game with that game's name on it: the end of a page is about GoodPlay.
+- **Kept:** all 1,537 words behind seven areas and their groups, in columns. **Dropped:** all words at once ("overwhelming and unstructured"), and a choice that only ever narrows down ("I have to remember to remove things again"). So what is chosen stands in one place, and one press takes it away.
 - **So:** cut every text in half, then once more. What stays is about games: "Melancholy, like Silent Hill 2", and not "Based on your preferences". Nobody reads a paragraph here.
 
 ## 5. Color where there is much to show
@@ -62,7 +65,7 @@ Cover art is the color of a page. Where there are no covers and much to choose f
 - **Kept:** six areas for hundreds of traits, each with a name, a color and a sign: mood, action, brains, building, story and world.
 - **Dropped:** the same six colors on the tiles of somebody's tastes. "Cozy" and "Fear" are both moods, so two tastes looked the same.
 - **Dropped:** a filled box in one of these colors with a word in it, on a game's page. Beside a cover it was ugly. Now the sign, the name of the area and the line below a word have the color, and the word itself stands plain. The row below the score, with whom one plays and in which language, has the same columns in white.
-- **So:** a color means one thing. Blue is critics, amber is players, pink is the person. Take no fourth meaning for these.
+- **So:** a color means one thing. Blue is critics, amber is players, pink is the person. Take no fourth meaning for these. A game that somebody has played glows in their pink, for the same reason.
 
 ## 6. Modern, with soul, and never retro
 

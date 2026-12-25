@@ -15,7 +15,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/similarity/` | Games alike by IGDB's terms, and the words for that | |
 | `core/fingerprint/` | Lists of traits, writers, their answers, and one fingerprint out of several answers. It knows no single trait | writes `fingerprint_…` tables |
 | `core/feel/` | Finding by feel, and how alike two games are. It keeps all fingerprints in memory | knows a trait by name |
-| `core/find/`, `app/wished.server.ts` | What somebody types on "All games": as names, and as what they mean. One answer for the list and for the planet, and the words that complete others | reads a search in a second way |
+| `core/find/`, `app/wished.server.ts` | What somebody types on "All games" and in Charts: as names, and as what they mean. One answer for both, and the words that complete others | reads a search in a second way |
 | `core/taste/` | What follows from what somebody said. It stores nothing | |
 | `core/judged/` | Questions with judged answers and sentences with what they mean, and how close the recommendations come to them: `npm run judged` | |
 | `core/accounts/`, `app/account/` | Signing in, and somebody's list on the server | touches the tables `account…` |
@@ -33,6 +33,8 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `app/wall/` | How big a cover is and where it hangs. The same on the server and in the browser | sizes a cover |
 | `app/planet/` | Drawing the planet and flying over it, and the piece of it on a game's page. No page waits for it | draws with WebGL |
 | `app/word-planet/` | Drawing the planet of words and moving on it. `words.ts` has the words, `scene.ts` brings the parts together, `paint/` draws and `moons/` is the sky. `moments.ts` says what happens, for effects. No page waits for it | draws words with WebGL |
+| `app/charts/`, `app/components/charts/` | [Charts](look.md#charts): what is chosen as an address and as a title, the winners of the years, and how many games each word leaves | writes an address of Charts |
+| `app/crossing/` | Covers that fly between a planet and Charts, and to their new places when the wall changes | |
 | `app/feel/`, `app/taste/` | Words, addresses and state for those pages | |
 | `cli/` | Commands. They read arguments and call `core/` | |
 | `made-up/` | Invented games, and made-up versions of every service, for tests and the demo | |

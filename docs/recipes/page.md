@@ -1,6 +1,6 @@
 # A page, or a block on a page
 
-**Copy from:** [`app/routes/games.tsx`](../../app/routes/games.tsx) for a page with a wall, [`app/components/feel/first-games.tsx`](../../app/components/feel/first-games.tsx) for several blocks below each other.
+**Copy from:** [`app/routes/charts.tsx`](../../app/routes/charts.tsx) for a page with a wall, [`app/components/feel/first-games.tsx`](../../app/components/feel/first-games.tsx) for several blocks below each other.
 
 First ask [will they like this?](../liked.md) A page answers one question. If you can't say it in a few words, it is a block on another page. From [look.md](../look.md) a new page needs only "Nothing needs explaining" and "How big a cover is".
 

@@ -61,40 +61,41 @@ Below the score stands a row of signs, each with a word: with whom one plays, in
 
 ## The header
 
-Two places and the person ([`root.tsx`](../app/root.tsx)): "By feel" and "All games" stand together, and "For you" with a small heart stands apart from them, beside a round button with a person.
+Three places and the person ([`root.tsx`](../app/root.tsx)): "By feel", "All games" and "Charts" stand together, and "For you" with a small heart stands apart from them, beside a round button with a person.
 
 - **Plain words, and no small planets as signs.** Both were drawn, and the words were clear at once.
 - **"By feel" shines on everything that belongs to it**: the start page, a word, a search and the guessing game. A game's page belongs to neither.
 - **A person as an outline is signed out, and a filled one in the two colors of the score is signed in.** Without a word it has to be seen at a glance.
-- **Both planets go without the search**, because they have a line of their own. Every other page has it.
+- **Both planets and Charts go without the search**, because they have a line of their own. Every other page has it.
 - **On a phone "For you" is the heart alone**, so that everything fits into one row at 360 pixels, a finger wide each.
 - **Above a planet it reaches exactly as far as the line below**, and its type grows with it a little from 1300 pixels on. In a window of 2450 it was small and narrow otherwise, and the two didn't look like one piece.
 - **The name and both places show the first view of their planet**, also for whoever is on it already: all of it, nothing open and nothing typed ([`anew.ts`](../app/components/anew.ts)). Only "back" and a reload lead to where somebody was ([`comes-back.ts`](../app/planet/comes-back.ts)).
 
 ## The start page
 
-`/` is [the planet of words](#the-planet-of-words), and what stands below it asks "What do you feel like playing?" with a few ideas and the guessing game. Then come the popular games, high scores, what is just out, and every word as a link. As soon as somebody asks for something, the answer takes their place ([`feel.tsx`](../app/routes/feel.tsx)).
+`/` is [the planet of words](#the-planet-of-words), and nothing else. Whoever goes to its empty field is asked "What do you feel like playing?", with twelve ideas and the guessing game ([`begin.tsx`](../app/components/feel/begin.tsx)). As soon as somebody asks for something, the answer takes its place ([`feel.tsx`](../app/routes/feel.tsx)).
 
 - **It is one page with everything below `/feel`.** The same planet goes on between `/`, a word and a search, forwards and back, also while it moves. Bare `/feel` leads to `/`.
-- **The question, the line and the first covers are in the server's page**, and nothing moves when the planet comes. Without WebGL or without scripts the page begins with the games.
-- **The covers below the planet wait until somebody comes near them.** They came first, and a slow phone had the planet twice as late for it.
+- **The question, the line and a list of games are in the server's page**, and nothing moves when the planet comes. With one, the browser never builds the list and never loads its covers. Without WebGL or without scripts it is the page: popular games, high scores, what is just out, and every word as a link ([`on-ground.tsx`](../app/planet/on-ground.tsx)).
 - **A word that somebody takes stands in the line at once**, while its games are still on their way. Ctrl+Z and "back" lead to the start page again, and whoever types goes on in the field.
 - **A word that doesn't come leaves the planet alone.** The page asks again by itself, a little later each time, and never becomes an error page because of it ([`quietly.ts`](../app/word-planet/quietly.ts)).
-- **"Pick one for me", genre, theme, score and order are on the page with all games**, one press away in the header. The filters that the search by feel has are here too: with whom, on what, and from which years.
-- **Whoever has loved three games sees the first ones for them**, six in a row and three on a phone, above those for everybody ([`own-row.tsx`](../app/components/taste/own-row.tsx)). Only their browser knows it, so a script holds the place before the page shows, and the row is as high before its games are there. Nobody else sees a place for it. The surest tips come first, and surprises and those that could go either way only fill what they leave free. That was needed for none of 60 made-up people with three to eight loved games. Where three games say too little, such as a game and its remake, the place asks for one more.
-- **Whether the row is there is decided when somebody comes.** After the third heart on this page it waits for the next visit, because it would push the wall away under their hands.
+- **"Pick one for me", the sides and the orders are in [Charts](#charts)**, one press away in the header. The filters that the search by feel has are here too: with whom, on what, and from which years. They change the planet itself: the towers keep only games that are left, and each word says how many it has.
+- **Somebody's own games are on [For you](#games-for-you)** and not here. A row of six stood below the planet, where nobody scrolls any more.
 
 ## The planet
 
-"All games" is a planet of covers. Every game with a fingerprint hangs beside those that feel like it, the best have large covers, and names stand over what lies together. The list of all games looks up from below. [`stage.tsx`](../app/planet/stage.tsx) puts it on the page, [`pilot.ts`](../app/planet/pilot.ts) flies and [`globe.ts`](../app/planet/globe.ts) draws.
+"All games" is a planet of covers. Every game with a fingerprint hangs beside those that feel like it, the best have large covers, and names stand over what lies together. It has all of the window. [`stage.tsx`](../app/planet/stage.tsx) puts it on the page, [`pilot.ts`](../app/planet/pilot.ts) flies and [`globe.ts`](../app/planet/globe.ts) draws.
 
-- **It opens with all of it in sight**, between the header and the line in every window, and as large as it fits ([`motion.ts`](../app/planet/motion.ts)). It opened so near that its edge was cut off, and nobody saw that it is a ball. Nobody goes further away than that: the wheel leads on to the list from there.
+- **It opens with all of it in sight**, between the header and the line in every window, and as large as it fits ([`motion.ts`](../app/planet/motion.ts)). It opened so near that its edge was cut off, and nobody saw that it is a ball. Nobody goes further away than that.
 - **The planet is the one clear first thing.** It turns until somebody touches it. Wheel, two fingers, plus and minus lead closer, and a press on a small cover, too. A press on a large one opens the game.
-- **The planet and its list never share the window by accident.** Whoever turns the planet, comes closer or flies with the keys gets all of it back, and the list glides down. The wheel and two fingers push it down first, as far as they go, and only then lead closer. Whoever reads in the list is left alone ([`glide.ts`](../app/planet/glide.ts)).
+- **Nothing lies below either planet.** A list of the same games looked up from there until December 2026, and it got in the way more often than it was useful: every wheel turned outwards led into it. What it could do is in [Charts](#charts) now, and every old address leads there for good (`movedToCharts` in [`address.ts`](../app/charts/address.ts)).
+- **The number of games that are left stands in the line, and is the door to Charts** ([`way.tsx`](../app/components/way.tsx)). Three of the best stand on it. The covers in sight fly along to the wall there, and back again.
+- **Up to 1,000 px the line has two rows**, as on a phone: the field and the door above, what can be chosen below. In one row a few chosen filters pushed the door out of the window. Above that they glide where they don't fit.
+- **The links of the footer are one small row** below the line ([`credits.tsx`](../app/components/credits.tsx)). IGDB is a link there, and so are all others.
 - **What somebody asks for becomes a planet of its own.** The covers that were found leave their neighbours and gather on a smaller one, and all others go. Up to 40 hang side by side in front of us, the best in the middle ([`crowd.ts`](../app/planet/crowd.ts)). Dimming the others was tried first: a hundred games among 20,000 were still hard to see.
 - **Everybody sets off from where they are.** So a wish can change while the covers still fly to the last one, and no hand has to wait for them.
-- **The list and the planet have the same answer**, from one question to the server. The number stands above the list, because that has the games without a place too.
-- **Only one game in seventeen has a fingerprint, and all others are in the list.** The list comes from the server as it always did. Search engines, screen readers and browsers without WebGL get nothing else, and every address leads where it led before.
+- **Charts and the planet have the same answer**, from one question to the server. The number in the line has the games without a place too. When nothing else was found, they stand in front of the planet, up to five. When somebody typed the name of one of them, and others were found that do have a place, it stands beside the planet with its cover: most games have no place, and whoever types a name wants that game ([`unplaced.tsx`](../app/components/unplaced.tsx)).
+- **Only one game in seventeen has a fingerprint, and all others are in Charts.** The server still sends the first page of the list with the planet. Search engines, screen readers and browsers without WebGL get nothing else.
 - **The way back to it is a piece of the planet on the game's page** ([`piece.tsx`](../app/planet/piece.tsx)): the game among its neighbours, with the name of its region. On a phone it stands right below the score. A press flies from the cover to its place. The piece is drawn with styles alone, so the page doesn't bring the planet along. A game without a place has none.
 - **Going back leads to the same spot**, and the cover flies back to where it hung.
 - **It opens in plain colors** after half a megabyte, and the covers come by what is in sight. Nobody waits for all of them.
@@ -106,7 +107,7 @@ Two places and the person ([`root.tsx`](../app/root.tsx)): "By feel" and "All ga
 
 ## The line on the planet
 
-One line of dark glass lies on the planet's lower edge, and stays above the list when that comes up. It takes words, and behind them stand five choices: kind, platform, year, with whom and score ([`line.tsx`](../app/components/line/line.tsx)). "All games" has no other search and no other filters. Sides, order and "Pick one for me" belong to the list and stand there.
+One line of dark glass lies on the lower edge of the window, on both planets and in Charts. It takes words, and behind them stand six choices: feel, kind, platform, year, with whom and score ([`line.tsx`](../app/components/line/line.tsx)). These pages have no other search and no other filters.
 
 - **Words mean something.** "Horror on the Switch", "games like Zelda" and "cozy" are read as on `/feel`, and beside that they are looked for in names. How that goes stands in [feel.md](feel.md#words-on-all-games).
 - **The rest of a word stands behind it in grey, and stays there.** Tab and the right arrow take it, and on a phone a press on it. A rest that went away after half a second looked like a fault. It answers each letter, because the words for it are in the browser already ([`complete.ts`](../core/find/complete.ts)).
@@ -114,15 +115,40 @@ One line of dark glass lies on the planet's lower edge, and stays above the list
 - **Tab and Enter search at once.** Enter takes the rest along when there is only half a word. "Port" is a word, so there Enter means "port", although "portal" stands there.
 - **What the words say lights up among the choices.** "On the Switch" shows as "Nintendo Switch", with a cross that takes it out of the text.
 - **Pointing at a choice shows on the planet what it would leave**, after 0.2 seconds, so that nothing jumps when somebody only passes. The planet moves aside for an open panel, because it would hide the answer otherwise.
-- **When nothing is all of it, the games hang there that lack one thing**, and the line above them says which: "307 without “ps5”". A press lets go of it.
+- **When nothing is all of it, the games hang there that lack one thing**, and the number in the line says which: "307 without “ps5”". That choice is marked, and a press on its cross lets go of it.
 - **The glass is painted.** `backdrop-filter` above WebGL cost Firefox pictures. A dark ground at 94% and more, a light edge and a shadow look the same, and white words have a contrast of 14:1 even over plain white.
-- **The shadow of the list on the planet is a layer of its own.** As one layer with the list, some computers with Chromium showed pieces of the list in it, and the planet was cut off above the line. `journeys/planet-cut` looks for that.
+- **No straight edge may run across the planet.** Some computers with Chromium cut it off above the line. `journeys/planet-cut` looks for that.
 - **It grows with the window**, what is typed from 22 to 34 pixels and the choices from 17 to 22, and its panels grow along.
 - **Without scripts it is a form** with the lists of the browser.
 
+## Charts
+
+`/charts` answers "What is the best …?" for whatever somebody chooses ([`charts.tsx`](../app/routes/charts.tsx)). The title says the question as one sentence: "The best cozy games to build things in". Below it stand the years, then the first five games, each larger than the next, and then all others as a wall that goes on for as long as somebody reads.
+
+- **Only games with a complete score have a place.** "Best" says that one is better than another, and a game with one half of a score can't take part. Those stand behind the last page, under "Without a complete score", without a number.
+- **The number of a place is not the `rank` of the catalog.** It counts from the top of this very list.
+- **Each year shows its best game**, of what was chosen. A press keeps to that year, and "All time" leads back. The strip begins in 1970, because before that hardly anything has votes.
+- **Three orders and the alphabet**: best, most popular, newest. Only in the first two somebody has won, so only there are places.
+- **A game that somebody has played lights up**, in their pink and quietly: a thin line and a glow around the cover, and around the year that it won. An opinion says so, and so does any state but "Want to play" (`isPlayed` in [`verdicts.ts`](../core/taste/verdicts.ts)). Nothing here asks for an opinion, because one looks something up. A game's own page does.
+- **What was chosen goes along to either planet and back** ([`ways.ts`](../app/charts/ways.ts)). The door at the end of the line leads to the planet that somebody came from. What only the other one can show, such as a genre, leads there.
+- **Covers that stay travel to their new places**, and those that leave fade first, so that a change never looks like another page ([`crossing/wall.ts`](../app/crossing/wall.ts)).
+- **Search engines know one address for each list:** Charts for a genre, a theme, a platform or a wish for company, and [the planet of words](#the-planet-of-words) for a word. The same list on "All games" names the one in Charts.
+
+### Choosing by how it feels
+
+"Feel" is the first choice in the line, on All games and in Charts. Its panel has all 1,537 words of [the planet of words](#the-planet-of-words), in the same order and with the same names ([`words-panel.tsx`](../app/components/line/words-panel.tsx)).
+
+- **First the seven areas, each with its groups below it, in columns.** Not one word is there yet. All words at once were overwhelming, and these are 62 names.
+- **A press on a group opens its words**, and the groups of its area stay beside them. The other areas shrink to their signs, so any of them is one press away.
+- **A word is there as long as it leaves games, and says how many.** The numbers follow whatever else is chosen, so nobody runs into nothing.
+- **The panel stays open**, because people choose several. Everything behind it follows at once: title, years, covers, number and address. Up to six words go together.
+- **What is chosen always stands in the same place**, in the last row of the panel, with how many games have all of it. A press takes a word away there, and so does one on the word in the list, on the cross in the line and on the word in the title.
+- **A word is a word, and no box.** What is chosen shines in the color of its area with a line below, as on a game's page.
+- **Drawn and not taken:** a strip through the words like the wheel of the planet, which showed eleven of 1,537 at a time, and a wheel of areas around a middle, which was pretty and slow.
+
 ## Finding a game by its name
 
-On every page but the two planets the field in the header shows five games while somebody types, each with its cover, year and score ([`games-named.tsx`](../app/components/games-named.tsx)). "Is it any good?" is answered there, without a page.
+On every page but the two planets and Charts the field in the header shows five games while somebody types, each with its cover, year and score ([`games-named.tsx`](../app/components/games-named.tsx)). "Is it any good?" is answered there, without a page.
 
 - **It is the same list as on `/feel` and `/for-you`** ([`found.css`](../app/found.css)): the arrow keys go through it, and Escape closes it.
 - **Enter without a choice goes to all games of that name on [the planet](#the-planet)**, as the last line of the list does.
@@ -134,7 +160,7 @@ On every page but the two planets the field in the header shows five games while
 
 - **Six, because each leaves enough and says something else.** On 23 December 2026, 244,500 games could be played alone, 10,800 by two and 2,500 by four on one screen, 14,000 by two and 10,800 by four online, and 5,300 with many others. A wish for three would add 130 games to that for four, and one for six on one screen would leave 350.
 - **Nobody is asked whether as a team or against each other.** For half of the games only the genre says it. A game's own page has it.
-- **What nobody knows is a list of its own.** IGDB says of 34,000 more games that others can join, and names no place. Where it names one, the other is taken as a no: Rust is online, and isn't perhaps for one screen. So the line beside the title goes on: "2,506 games and 10,000+ perhaps". That is a link, and "2,506 for sure" leads back. Mixed into one list they would be most of it, and left out without a word the list would look complete.
+- **What nobody knows is a list of its own.** IGDB says of 34,000 more games that others can join, and names no place. Where it names one, the other is taken as a no: Rust is online, and isn't perhaps for one screen. So the line below the title of [Charts](#charts) goes on: "2,506 games and 10,000+ perhaps". That is a link, and "2,506 for sure" leads back. Mixed into one list they would be most of it, and left out without a word the list would look complete.
 - **The search by feel and "For you" have the same wishes in a pill, without the second list.** Both already say "maybe" about something else: how a game feels, and whether it is for somebody. So their walls hang only games for sure. A sentence in the search by feel sets it too, see [feel.md](feel.md).
 
 ## Awards
@@ -187,19 +213,19 @@ Rows on a computer are equally high, so the room for the words must be known bef
 All 1,537 words that GoodPlay has for games, related ones side by side, and each with the covers of its best games as a tower on the edge. It is for whoever has no wish yet. [`stage.tsx`](../app/word-planet/stage.tsx) puts it on the page, [`scene.ts`](../app/word-planet/scene.ts) brings its parts together, and [`glass.ts`](../app/word-planet/paint/glass.ts) draws.
 
 - **It opens with all of it in sight**: seven areas around it, between the header and the line in every window ([`look.ts`](../app/word-planet/look.ts)). It turns slowly and goes nowhere by itself. It went nearer after a second at first, and the first thing that people wanted was to have it back.
-- **From there the wheel leads on to the list**, as on All games, and the other way it takes the list down again ([`onward.ts`](../app/planet/onward.ts)). Whoever doesn't know the planet yet turns the wheel to read on, and nothing moved. Page Down, End and the arrow down do the same, and with the list up the space bar throws no die.
+- **From there the wheel leads nowhere, and nearer the other way.** With the arrow keys somebody turns it, and the space bar throws the die.
 - **One comes nearer in five steps:** the whole planet, columns with all words of a group, one group with a small tower for each word, the open tower of a word, and its wall. The covers and the words are the same ones all the way. None is swapped for another, and none gets smaller on the way in.
 - **The speed has a limit, and the hand has none.** Whatever somebody does while something moves counts at once: it goes on from where everything is and as fast as it was ([`levels.ts`](../app/word-planet/levels.ts), [`wheel.ts`](../app/word-planet/wheel.ts)). Never wait for a movement to end before you listen.
 - **The die turns the wheels of the step one is on**, and never brings anybody nearer or further. Only on an open tower every turn goes out one step first and turns there, in one movement. Before a wall it brings the wall of another word: a few walls stream past, and what is open stays open until the new one is there. From then on somebody is before that wall, and one press leads to its tower, even if a slow computer still draws the way there. That one may stand far away on the planet, so the round is joined anew where nobody sees it ([`seam.ts`](../app/word-planet/seam.ts)). From the wall of a moon it leads to the wall of a word as well, and the moon stands in the sky again. A word comes again only after all others have ([`lot.ts`](../app/word-planet/lot.ts)).
 - **What is open waits in the line**, dim and with a plus, in the color of its area. One press and it is the sentence, and "back" leads to the word again. So a word on the planet and one in the sentence are the same thing. What the sentence says shines on the planet.
 - **A word that somebody has looked at waits in the sky** for a moment when they leave its wall. Caught, it stays as a moon. The second moon flies to the first, and in the skin of both lie the games that have both. With fewer than six in common they stay two, and so do those that somebody has pulled apart, until a hand joins them ([`moons.ts`](../app/word-planet/moons/moons.ts)).
-- **Covers that give an ending away sleep under starlings** ([`spoilers.ts`](../app/word-planet/spoilers.ts) says which words those are). A press on one lifts its veil, and an eye right beside the die lifts all of them, there and in the list. It is there only while one of them is in sight, and only from the towers of single words on: from further away nobody can tell which word hides something. The die has its place for itself, with the eye and without it. Whoever searches for such a word gets its covers open: they have asked. A word on the page or in an address is no secret, only the cover beside it.
+- **Covers that give an ending away sleep under starlings** ([`spoilers.ts`](../app/word-planet/spoilers.ts) says which words those are). A press on one lifts its veil, and an eye right beside the die lifts all of them, there and in Charts. It is there only while one of them is in sight, and only from the towers of single words on: from further away nobody can tell which word hides something. The die has its place for itself, with the eye and without it. Whoever searches for such a word gets its covers open: they have asked. A word on the page or in an address is no secret, only the cover beside it.
 - **A comet shows a movement that somebody hasn't made yet**, when everything has been still for a while. After the movement was made once it never comes again, and after three times without it neither ([`hints.ts`](../app/word-planet/hints.ts)). There is no text about how anything works.
 - **Arrow keys turn it and lead nearer or further**, Enter opens, Escape goes out and space throws the die. Each press is a level or a word of its own, also while the one before it is still on its way. A gamepad can do the same. Tab leads on to the eye and then into the line.
 - **A phone looks at the right side of the planet:** words on the left, covers on the right, and the die, the eye and what waits in the sky at the thumb. Before the whole planet the die stands in the free sky below it, on no cover. Before the wall it has the right corner, and the eye stands to the left of it. A swipe to the right goes out, and so does "back".
 - **With "reduce motion"** the steps fade, the veil lifts in 0.2 seconds, and moons sit beside each other.
-- **Every word has an address**, `/feel/farming`, every group has one, `/feel/words/feelings`, and so has what two or three words share, `/feel/calm/farming`. The words on a game's page lead there. An address with a wish in it, `/feel?more=…`, opens what was found, with the planet above.
-- **The list below it is the page.** It has the games of the open word and all words as links in their groups. Search engines, screen readers and whoever has no scripts get that, and a browser without WebGL2 too.
+- **Every word has an address**, `/feel/farming`, every group has one, `/feel/words/feelings`, and so has what two or three words share, `/feel/calm/farming`. The words on a game's page lead there. An address with a wish in it, `/feel?more=…`, shows what was found on the planet of all games, and the door in its line leads to all of it.
+- **The server's page is a list.** It has the games of the open word and all words as links in their groups. Search engines, screen readers and whoever has no scripts get that, and a browser without WebGL2 too.
 - **What pixels need to know stands in one place:** [`moments.ts`](../app/word-planet/moments.ts) says what has just happened and where, and what is in sight. Nothing else on the planet knows that there are effects.
 
 **A new word** goes into [`words.ts`](../app/word-planet/words.ts), beside those that it is related to. Then run `node app/word-planet/letters.mjs`, because its letters are drawn ahead of time. Which games stand on a word, and in what order, is in [feel.md](feel.md#the-games-of-a-word).
@@ -295,6 +321,10 @@ So a cover goes down onto the shelf, and what comes out of the shelf lies below 
 - **On a wide screen the wall has the eight columns of a computer**, although it is narrower than one beside the tiles (`beside` in [`wall.tsx`](../app/components/wall.tsx)).
 - **The address has the kind only as a number** (`?kind=2`), so "back" shows all of them again and nothing in it says what somebody loves.
 
+### Below what they have said
+
+"Want to play" and "Your games" end with the six surest games for somebody, under "Games for you" ([`first-ones.tsx`](../app/components/taste/first-ones.tsx)). A press on that leads to all of them. Surprises and games that could go either way only fill what the sure ones leave free. The wall of "Games for you" itself has nothing above it and no such row, because the same games are its first ones.
+
 ### On a game's page
 
 The four words stand by the cover, and below them how well the game fits, in words such as "Your kind of game", with the reason. It has no number and no ring, and it is far from the score. Without three loved games it says what is missing. The words that say what the game feels like get the signs of a cover's badges: a pink heart where somebody goes for it, a red cross where it puts them off.
@@ -371,6 +401,10 @@ Something moves when it answers a person or when the score lands. Only position,
 | "All games" opens | The covers come together to a planet | 1.8 s |
 | Flying over the planet | It turns to the place, a little higher on the way when that is far | 0.6 to 1.7 s |
 | The way from a game to its place | Its cover flies to the middle, and then the planet opens around it | 420 ms, a rest of 0.4 s, then the flight |
+| A filter changes on the planet of words | Covers that have no place any more shrink in a wave from the left, and those that are left grow in their places | 0.35 s, and 0.45 s |
+| From a planet to Charts, and back | The covers in sight fly to where they hang there, up to 46 of them. The others come up in their places | about 0.6 s |
+| Another word, year or order in Charts | Covers that stay travel to their new places, those that leave go first, and new ones come into the gaps | about 0.5 s |
+| A group of words opens | The groups of its area travel to the left, and its words come up beside them | 0.3 s |
 | Asking for something on the planet, and letting go of it | What was found flies together, everything else goes. All of them set off from where they are | about 0.6 s, and with "reduce motion" a fade of 0.2 s |
 | `/feel` opens | The planet of words comes up, and its covers after it | 0.3 s |
 | Going one step nearer or further on it | The same words and covers move to their new places. A press on the way answers at once | 1.7 s, and 1.15 s to a wall and from it |
