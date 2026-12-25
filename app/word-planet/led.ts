@@ -1,3 +1,6 @@
+/** A word has to stay open for so many milliseconds before the address says it. Whoever turns past it was never there. */
+export const STAYS = 450;
+
 /**
  * The addresses that the planet itself has led to and that the page hasn't
  * shown yet. There can be several: a slow page still shows the first one after
@@ -17,6 +20,10 @@ export class Led {
     const at = this.#to.indexOf(path);
     this.#to = at < 0 ? [] : this.#to.slice(at + 1);
     return at >= 0;
+  }
+  /** Somebody went back to what the page still shows, so nothing of it comes any more. */
+  forgets(): void {
+    this.#to = [];
   }
   /** The page rests at that address, so nothing is on its way there. Of what somebody took back at once it never shows anything. */
   rests(path: string): void {

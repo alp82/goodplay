@@ -38,3 +38,10 @@ test("whoever goes somewhere else ends what the planet had asked for", () => {
   expect(led.shows("/feel/farming")).toBe(false);
   expect(led.shows("/feel/calm")).toBe(false);
 });
+
+test("whoever comes back to what the page still shows has overruled the planet, and a later step there is their own", () => {
+  const led = after("/");
+  led.forgets();
+  expect(led.last).toBeNull();
+  expect(led.shows("/")).toBe(false);
+});
