@@ -20,6 +20,8 @@ const [PART, ALONE] = [0.34, 0.31];
 const AHEAD = 0.62;
 /** And how much nearer the place seems that the hand was going to, so that one movement never falls back. */
 const LEANS = 0.2;
+/** So near to a place, in levels, whoever comes there is there: the rest of the way is too short to see. */
+export const THERE = 0.04;
 
 /**
  * A place that moves between a few resting places.
@@ -149,7 +151,14 @@ export class Levels {
   /** Whether it is there, or has less than half of the way left, so that a new turn means the place after it. */
   #settles(by: 1 | -1): boolean {
     const left = (this.#count(this.to) - this.#count(this.at)) * by;
-    return this.#isEven && !this.isFree && left > -0.02 && left < HALF;
+    return this.#isEven && !this.isFree && left > -THERE && left < HALF;
+  }
+  /** The place that it has left last, for whoever turns round that way. It counts as left also when the way there wasn't quite over. */
+  #left(by: 1 | -1): number {
+    const [at, to] = [this.#count(this.at), this.#count(this.to)];
+    const near = by > 0 ? Math.ceil(at - THERE) : Math.floor(at + THERE);
+    if ((near - to) * by > THERE) return near;
+    return by > 0 ? Math.ceil(at) : Math.floor(at);
   }
   /** Where it comes to rest once the hand is gone, counted in levels. */
   #due(by: 1 | -1): number {
@@ -180,7 +189,7 @@ export class Levels {
     const { now, gap, isOn } = beat;
     const { stops } = this;
     const at = this.#count(this.at);
-    this.#turned = this.#isEven && this.#goes(-by as 1 | -1) ? (by > 0 ? Math.ceil(at) : Math.floor(at)) : null;
+    this.#turned = this.#isEven && this.#goes(-by as 1 | -1) ? this.#left(by) : null;
     if (!isOn || by !== this.#by) this.#least = this.#settles(by) ? this.#count(this.to) + by : null;
     this.#by = by;
     const from = this.isFree && (this.to - this.at) * by > 0 ? this.#count(this.to) : at;

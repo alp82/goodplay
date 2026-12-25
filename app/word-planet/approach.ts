@@ -123,14 +123,14 @@ export class Approach {
   /** On a phone what somebody points at comes to stand on the next step, and out again everything goes back to where it came from. */
   #follows(side: Side, at: Point | null, isIn: boolean): void {
     const { zoom } = this;
-    const own = this.#stood.get(zoom.stops[Math.max(0, Math.ceil(side.count - 0.001) - 1)]!);
+    const own = this.#stood.get(zoom.stops[Math.max(0, side.leaves(-1) - 1)]!);
     if (!isIn) return own ? side.bringBack(own) : side.turnsBack();
     const aimed = this.#aimed;
     const isSame = at && aimed && Math.hypot(at.x - aimed.point.x, at.y - aimed.point.y) < SAME;
     // Whoever goes on without a rest goes on to the same thing. After one they mean what lies there now.
     const k = isSame && (zoom.isAway || side.count > 1.5) ? aimed.k : side.meantAt(at, side.goal);
     this.#aimed = at && { k, point: at };
-    this.#stood.set(zoom.stops[Math.floor(side.count + 0.001)]!, side.stands(null));
+    this.#stood.set(zoom.stops[side.leaves(1)]!, side.stands(null));
     side.leads(k, 1);
   }
   /** On a phone: to a place of the wheel and a height, from wherever one is. */
@@ -323,7 +323,7 @@ export class Approach {
   }
   /** Between two steps nothing changes when the fingers turn round, because both keep what they show. */
   #pinches(side: Side, by: number, around: Point): void {
-    const from = by > 1 ? Math.floor(side.count + 0.001) : Math.ceil(side.count - 0.001) - 1;
+    const from = by > 1 ? side.leaves(1) : side.leaves(-1) - 1;
     const isOn = from >= 0 && from < STOPS.length - 1;
     if (isOn && !this.#spin.isRunning && (this.#band !== `pinch/${from}` || !side.isHolding)) {
       this.#band = `pinch/${from}`;

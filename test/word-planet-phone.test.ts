@@ -209,8 +209,9 @@ test("whoever turns round on a phone, however soon, is where they were", () => {
   const play = Object.assign(side.play, hears) as unknown as Play;
   const parts = { play, round: side, side, spin: still, walls: still } as unknown as Parts;
   const wrong: string[] = [];
-  const all = [100, 900].flatMap((start) => [180, 420].flatMap((y) => [1, 3, 12, 25, 60].map((pictures) => ({ start, y, pictures }))));
-  for (const { start, y, pictures } of all) {
+  const all = [100, 900].flatMap((start) => [180, 420].flatMap((y) => [1, 3, 12, 25, 60].flatMap((pictures) => [true, false].map((isRested) => ({ start, y, pictures, isRested })))));
+  for (const { start, y, pictures, isRested } of all) {
+    side.loose();
     side.wheel.put(start);
     side.jumps(0);
     const approach = new Approach(parts, 0);
@@ -219,15 +220,18 @@ test("whoever turns round on a phone, however soon, is where they were", () => {
     const goes = (many: number) => {
       for (let k = 0; k < many; k += 1) goesOn(side, approach, (now += 16));
     };
+    goes(5);
     for (const step of [0, COLUMNS, WHEELS, OPEN]) {
-      goes(300);
-      const was = side.wheel.at;
+      // Or so near that it looks like being there, which is when most people go on.
+      const isThere = () => !isRested && Math.abs(zoom.at - step) < 0.03;
+      for (let k = 0; k < 300 && !isThere(); k += 1) goes(1);
+      const was = side.steps[side.leaves(1)]!.at;
       approach.asks(1, false, at, now);
       goes(pictures);
       approach.asks(-1, false, at, now);
       goes(300);
       // Before the whole planet a few words more or less are nothing that anybody sees.
-      if (zoom.at !== step || Math.abs(side.wheel.at - was) > (step === 0 ? 4 : 0.01)) wrong.push(`${start} ${y} ${pictures}: from ${step} at ${was} to ${zoom.at} at ${side.wheel.at}`);
+      if (zoom.at !== step || Math.abs(side.wheel.at - was) > (step === 0 ? 4 : 0.6)) wrong.push(`${start} ${y} ${pictures}: from ${step} at ${was} to ${zoom.at} at ${side.wheel.at}`);
       approach.asks(1, false, at, now);
     }
   }

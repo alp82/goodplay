@@ -1,4 +1,5 @@
 import type { Side } from "../side.ts";
+import { THERE } from "../levels.ts";
 import { clamp } from "../play.ts";
 import { nearest } from "./place.ts";
 import { turnedAt } from "./whole.ts";
@@ -8,6 +9,8 @@ const SOFT = 110;
 
 /** Somebody comes nearer to a place of the wheel, or goes away to one: from which place and which step, and over how much of a step the wheel turns there. */
 interface Way {
+  step: number;
+  by: 1 | -1;
   from: number;
   to: number;
   count: number;
@@ -52,22 +55,29 @@ export class Seats {
     seat.late = this.#isSeen(step) ? nearest(was - (at ?? this.#side.wheel.at), this.#side.n) : 0;
   }
 
+  /** From which step somebody goes on that way now. Whoever turns round when they have hardly left a step comes back to it from the next one. */
+  leaves(by: 1 | -1): number {
+    const { count } = this.#side;
+    const way = this.#way;
+    if (way && way.by !== by && Math.abs(count - way.step) <= THERE) return way.step + way.by;
+    return by > 0 ? Math.floor(count + THERE) : Math.ceil(count - THERE);
+  }
   /** `by` is 1 nearer, and -1 away. The step that one leaves goes on showing what it shows. */
   leads(place: number, by: 1 | -1): void {
     const { count, wheel, n } = this.#side;
     const to = wheel.at + nearest(place - wheel.at, n);
-    const left = by > 0 ? Math.floor(count + 0.001) : Math.ceil(count - 0.001);
+    const left = this.leaves(by);
     for (const step of this.#seats.keys()) {
       const isAhead = (step - left) * by > 0;
       this.#sets(step, isAhead ? to : this.placeOf(step));
     }
     // Nearer it never turns all at once, and out again it is back in time, even if somebody turns round when they have hardly come nearer.
     const rest = clamp(Math.abs(left + by - count), by > 0 ? 0.3 : 0.02, 1);
-    this.#way = { from: wheel.at, to, count, long: 0.86 * rest };
+    this.#way = { step: left, by, from: wheel.at, to, count, long: 0.86 * rest };
   }
   /** Back to what the step showed from which one comes nearer. */
   turnsBack(): void {
-    this.leads(this.placeOf(Math.max(0, Math.ceil(this.#side.count - 0.001) - 1)), -1);
+    this.leads(this.placeOf(Math.max(0, this.leaves(-1) - 1)), -1);
   }
   loose(): void {
     if (!this.#way) return;

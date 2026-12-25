@@ -1,4 +1,5 @@
 import type { Block, Laid } from "./columns.ts";
+import { THERE } from "./levels.ts";
 import { between, type Look, STOPS } from "./look.ts";
 import type { Room } from "./opening.ts";
 import { Fan } from "./phone/fan.ts";
@@ -167,6 +168,10 @@ export class Side extends Round {
     this.mends(true);
     this.#seats.leads(place, by);
   }
+  /** From which step somebody goes on that way now. */
+  leaves(by: 1 | -1): number {
+    return this.#seats.leaves(by);
+  }
   /** Out again to where they came from. */
   turnsBack(): void {
     this.mends(true);
@@ -176,7 +181,7 @@ export class Side extends Round {
   meantAt(at: Point | null, goal: number): number {
     const step = Math.round(this.count);
     // Whoever turns round midway goes back to what comes there already.
-    if (Math.abs(this.count - step) > 0.02) return this.#seats.placeOf(Math.ceil(this.count));
+    if (Math.abs(this.count - step) > THERE) return this.#seats.placeOf(Math.ceil(this.count));
     if (step === 0) return at ? this.#middleOf(this.whole.groupAt(at)) : this.wheel.at;
     if (step === 1) return this.group.startOf(at ? this.fan.groupAt(at) : this.landAt[goal]!);
     return step === 2 && at ? (this.picture.wordNear(at, 140 * this.scale) ?? goal) : goal;
