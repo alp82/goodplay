@@ -1,17 +1,24 @@
-import { bestOfYears, sceneOf } from "../../core/catalog/charts.ts";
+import { bestOfYears, countLeft, sceneOf } from "../../core/catalog/charts.ts";
 import type { FilterOptions } from "../../core/catalog/overview.ts";
-import type { CatalogQuery } from "../../core/catalog/query.ts";
-import type { GameCard } from "../../core/catalog/search.ts";
+import { canBeUnknown, type CatalogQuery, looksFor } from "../../core/catalog/query.ts";
+import { cardsOf, type GameCard } from "../../core/catalog/search.ts";
+import { visitorOf } from "../calculating/ask.server.ts";
 import { sql } from "../database.server.ts";
 import { planet } from "../planet.server.ts";
-import { findWished, gamesThatFeel } from "../wished.server.ts";
-import { chosenWords, titleOf } from "./title.server.ts";
+import { findWished, gamesThatFeel, hasMoreThatFeel } from "../wished.server.ts";
+import { chosenWords, feelingOf, titleOf } from "./title.server.ts";
+import type { ChosenWord } from "./title.ts";
 
 /** Games that nobody can say yet how good they are, however many there are. */
 export interface Rest {
   games: GameCard[];
   total: number;
   hasMoreThanTotal: boolean;
+}
+/** What a page shows of the words that somebody has chosen, and of a sentence by feel. */
+export interface Feels {
+  words: ChosenWord[];
+  feeling: string;
 }
 const NO_REST: Rest = { games: [], total: 0, hasMoreThanTotal: false };
 
@@ -21,6 +28,17 @@ const placesOf = (games: { id: number }[]): Record<number, number> => Object.fro
   return place === undefined ? [] : [[id, place]];
 }));
 
+/** The names of the games that a sentence by feel begins with. */
+async function namesIn(feel: string | null): Promise<Map<number, string>> {
+  const like = new URLSearchParams(feel ?? "").getAll("like").map(Number);
+  return new Map((await cardsOf(sql, like)).map(({ id, name }) => [id, name]));
+}
+
+/** What somebody has chosen of how a game feels: the words, and whatever else a sentence says. */
+export async function chosenFeel({ words, feel }: Pick<CatalogQuery, "words" | "feel">): Promise<Feels> {
+  return { words: chosenWords(words), feeling: feel ? feelingOf(feel, await namesIn(feel)) : "" };
+}
+
 /**
  * What Charts show for a query. Among the best ones stand only games with a
  * complete score. The others that somebody asked for come behind the last of
@@ -29,23 +47,33 @@ const placesOf = (games: { id: number }[]): Record<number, number> => Object.fro
 export async function readCharts(query: CatalogQuery, options: FilterOptions, request: Request) {
   const isBest = query.sort === "best";
   const isStart = query.page === 1;
-  const [{ placed: _, ...scored }, unscored, years] = await Promise.all([
+  const mayAsk = isStart && canBeUnknown(query.play);
+  const [{ placed: _, ...scored }, unscored, years, others, feels, all, isCut] = await Promise.all([
     findWished(query, request, { withPlaces: false, ...(isBest && { scored: true }) }),
     isBest ? findWished({ ...query, sort: query.text ? "relevance" : "popular", page: 1 }, request, { withPlaces: false, scored: false }) : null,
     isStart ? readYears(query, request) : [],
+    mayAsk ? findWished({ ...query, perhaps: !query.perhaps }, request, { withPlaces: false }) : null,
+    chosenFeel(query),
+    looksFor(query) ? null : countLeft(sql, query),
+    hasMoreThatFeel(query, visitorOf(request)),
   ]);
-  const rest: Rest = unscored && unscored.without === null ? { games: unscored.games, total: unscored.total, hasMoreThanTotal: unscored.hasMoreThanTotal } : NO_REST;
+  const rest = restOf(unscored);
   // Letting go of something that was asked for is the last way out, and with games in the rest nobody needs it.
   const found = scored.without !== null && rest.total > 0 ? { ...scored, games: [], total: 0, hasMoreThanTotal: false, pageCount: 0, without: null } : scored;
   const isLast = query.page >= found.pageCount;
   const [first] = found.games;
+  const places = placesOf([...found.games, ...(isLast ? rest.games : [])]);
   return {
-    query, found, years, rest: isLast ? rest : NO_REST,
-    count: { games: Math.max(found.total + rest.total, found.listed ?? 0), isMore: found.hasMoreThanTotal || rest.hasMoreThanTotal },
-    title: titleOf(query, options), words: chosenWords(query.words),
+    query, found, years, rest: isLast ? rest : NO_REST, feels, places,
+    count: all ?? { count: found.total + rest.total, isMore: isCut || found.hasMoreThanTotal || rest.hasMoreThanTotal },
+    others: someOf(others),
+    title: titleOf(query, options, feels.feeling),
     scene: first && isStart ? await sceneOf(sql, first.id) : null,
-    places: placesOf([...found.games, ...(isLast ? rest.games : [])]),
   };
 }
 
-const readYears = async (query: CatalogQuery, request: Request) => bestOfYears(sql, query, { only: query.words || query.feel ? await gamesThatFeel(query, request) : null });
+type Read = Awaited<ReturnType<typeof findWished>> | null;
+const restOf = (read: Read): Rest => (read?.without === null ? { games: read.games, total: read.total, hasMoreThanTotal: read.hasMoreThanTotal } : NO_REST);
+const someOf = (read: Read) => (read?.without === null && read.total > 0 ? { total: read.total, hasMoreThanTotal: read.hasMoreThanTotal } : null);
+
+const readYears = async (query: CatalogQuery, request: Request) => bestOfYears(sql, query, { only: query.words || query.feel ? await gamesThatFeel(query, visitorOf(request)) : null });

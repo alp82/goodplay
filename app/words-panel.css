@@ -1,0 +1,323 @@
+/* All words of the planet of words in a panel of the line. It is as wide as the line, and comes with the first look at it. */
+.line-panel[data-kind="words"] {
+  --width: calc(100vw - 2 * var(--right, var(--gutter)));
+  overflow: hidden;
+  padding: 1.5em 1.9em 0;
+}
+.words-panel {
+  --gap: 1.6em;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  /* It keeps its height, so that nothing moves below the hand. */
+  height: min(29em, var(--room, 100vh) - var(--spare, 44px) - 1.5em);
+}
+.words-panel:not([data-open]) {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.words-panel button {
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.words-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.words-areas {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--gap);
+  min-height: 0;
+}
+.line-panel .words-areas > section {
+  margin: 0;
+  transition: opacity 180ms ease;
+}
+.words-areas > [data-away] {
+  opacity: 0.6;
+}
+.line-panel .words-areas h2 {
+  margin: 0;
+  color: var(--area);
+  font-size: 1.05em;
+  font-stretch: 112%;
+  font-weight: 760;
+  letter-spacing: -0.015em;
+}
+.words-areas h2 button {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  width: 100%;
+  padding: 0.2em 0 0.55em;
+  color: inherit;
+  box-shadow: inset 0 -2px var(--area);
+  white-space: nowrap;
+}
+.words-areas [data-away] h2 button {
+  box-shadow: inset 0 -1px var(--area);
+}
+.words-areas .sign {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+}
+.words-areas ul {
+  padding-top: 0.55em;
+}
+.words-panel li button {
+  display: block;
+  max-width: 100%;
+  padding: 0.24em 0;
+  color: #ddd5e8;
+  font-weight: 540;
+  line-height: 1.25;
+}
+.words-areas li button,
+.words-lands li button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.words-panel li button:is([aria-current], [aria-pressed="true"], [data-has]) {
+  color: #fff;
+  font-weight: 700;
+}
+.words-panel li button:is([aria-current], [aria-pressed="true"]) {
+  text-decoration: underline 2px var(--area);
+  text-underline-offset: 0.3em;
+}
+/* A group that has some of the chosen words. */
+.words-panel li button[data-has]:not([aria-current]) {
+  color: var(--area);
+}
+
+/* One group: the others of its area stay beside it. */
+.words-open {
+  display: grid;
+  grid-template-columns: calc((100% - 6 * var(--gap)) / 7) minmax(0, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+  padding-top: 0.55em;
+}
+.words-lands {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.words-list,
+.words-none {
+  animation: words-come 260ms var(--ease-out) backwards;
+}
+.words-list {
+  columns: 11.5em auto;
+  column-gap: var(--gap);
+  min-height: 0;
+  padding-bottom: 1em !important;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  font-size: 1.06em;
+}
+.words-list li {
+  break-inside: avoid;
+}
+.words-list small {
+  color: #a99fb6;
+  font-size: 0.76em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 460;
+  white-space: nowrap;
+}
+.words-list button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.words-none {
+  margin: 0;
+  color: #b9afc6;
+}
+@keyframes words-come {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* What is chosen, along the lower edge. */
+.words-chosen {
+  display: flex;
+  align-items: center;
+  gap: 1.4em;
+  margin: 0 -1.9em;
+  padding: 0.35em 1.9em;
+  box-shadow: inset 0 1px rgb(214 196 246 / 0.16);
+  font-size: 1.12em;
+}
+.words-chosen ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.3em;
+}
+.words-panel .words-chosen button {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: 2.5em;
+  padding: 0;
+  color: var(--area);
+  font-weight: 720;
+}
+.words-chosen .icon {
+  width: 0.8em;
+  height: 0.8em;
+  opacity: 0.8;
+}
+.words-chosen output {
+  margin-left: auto;
+  color: #b9afc6;
+  white-space: nowrap;
+}
+.words-chosen b {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) and (pointer: fine) {
+  .words-panel li button:not(:disabled):hover {
+    color: #fff;
+  }
+  .words-areas > [data-away]:hover {
+    opacity: 1;
+  }
+  .words-chosen button:hover .icon {
+    opacity: 1;
+  }
+}
+@media (max-width: 1600px) and (min-width: 1101px) {
+  .words-panel {
+    --gap: 1.1em;
+  }
+  .words-areas ul {
+    font-size: 0.96em;
+  }
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  .words-areas h2 button {
+    gap: 0.3em;
+  }
+  .words-panel {
+    --gap: 0.9em;
+    font-size: 0.86em;
+  }
+}
+
+/* On a phone: the areas in two columns with a few of their groups, and then the groups in a row above the words. */
+@media (max-width: 760px) {
+  .line-panel[data-kind="words"] {
+    --width: 100vw;
+    padding: 14px 18px env(safe-area-inset-bottom);
+  }
+  .words-panel {
+    height: min(68svh, 580px);
+    font-size: 1.0625rem;
+  }
+  .words-panel:not([data-open]) .words-areas {
+    grid-template-columns: 1fr 1fr;
+    align-content: space-between;
+    gap: 6px 22px;
+    overflow-y: auto;
+  }
+  .words-panel:not([data-open]) .words-areas > section {
+    position: relative;
+  }
+  /* All of it opens the area. */
+  .words-panel:not([data-open]) .words-areas h2 button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .words-panel:not([data-open]) .words-areas ul {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    padding-top: 5px;
+    color: #b9afc6;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    pointer-events: none;
+  }
+  .words-panel:not([data-open]) .words-areas :is(li, li button) {
+    display: inline;
+    padding: 0;
+    color: inherit;
+    font-weight: 480;
+    white-space: normal;
+  }
+  .words-panel:not([data-open]) .words-areas li:not(:last-child)::after {
+    content: ", ";
+  }
+  .words-panel[data-open] .words-areas {
+    display: flex;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .words-panel[data-open] h2 button {
+    justify-content: center;
+    min-width: 42px;
+    min-height: 44px;
+    box-shadow: none;
+  }
+  .words-panel[data-open] [data-away] h2 span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  .words-open {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 4px;
+    padding-top: 0;
+  }
+  .words-lands {
+    margin: 0 -18px;
+    padding: 0 18px;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    box-shadow: inset 0 -1px rgb(214 196 246 / 0.16);
+  }
+  .words-lands ul {
+    display: flex;
+    gap: 20px;
+  }
+  .words-lands li button {
+    min-height: 44px;
+  }
+  .words-list {
+    columns: 2;
+    column-gap: 16px;
+    font-size: 1.0625rem;
+  }
+  .words-list li button {
+    min-height: 44px;
+    padding: 4px 0;
+  }
+  .words-chosen {
+    margin: 0 -18px;
+    padding: 0 18px;
+    font-size: 1rem;
+  }
+  .words-panel .words-chosen button {
+    min-height: 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .words-list,
+  .words-none {
+    animation: none;
+  }
+}

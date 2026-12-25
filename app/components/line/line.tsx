@@ -1,12 +1,15 @@
-import { lazy, type Ref } from "react";
+import { lazy, type ReactNode, type Ref } from "react";
 import { Form } from "react-router";
 import type { FilterOptions } from "../../../core/catalog/overview.ts";
-import { type CatalogQuery, PLAYS } from "../../../core/catalog/query.ts";
+import { type CatalogQuery, PLAYS, type Sort, SORTS } from "../../../core/catalog/query.ts";
 import type { FoundPage } from "../../../core/find/index.ts";
+import { type Address, CHARTS, ordersFor } from "../../charts/address.ts";
+import type { Feels } from "../../charts/charts.server.ts";
 import { nameOf, yearsText } from "../chosen.ts";
 import { Icon } from "../icons";
 import { Field } from "./field";
 import { type Kind, Slot, usePanel } from "./slot";
+import { chosenNow, WordsSlot } from "./words-slot";
 import type { Wish } from "./use-wish.ts";
 import "../../line.css";
 
@@ -17,37 +20,47 @@ const KINDS: [Kind, name: string][] = [["kind", "Kind"], ["platform", "Platform"
 export const kindOf = (what: string): Kind | null => ({ genre: "kind", theme: "kind", platform: "platform", from: "years", play: "play", score: "score" } as const)[what] ?? null;
 
 interface Props {
-  ref: Ref<HTMLElement>;
+  ref?: Ref<HTMLElement>;
   /** What the page shows now. */
   found: Pick<FoundPage, "said" | "unsaid" | "without">;
   text: string;
   wish: Wish;
   options: FilterOptions;
+  /** What the page knows of the words in the query. */
+  feels: Feels;
+  /** Where the line asks. */
+  address: Address;
   /** Somebody points at a choice, or at none any more. */
-  onTry: (change: Partial<CatalogQuery> | null) => void;
+  onTry?: (change: Partial<CatalogQuery> | null) => void;
   /** They have chosen it. */
-  onChoose: () => void;
+  onChoose?: () => void;
+  /** What stands at its right end. */
+  way?: ReactNode;
 }
 
-/** The one line on "All games": what somebody looks for, in words or by choosing. It lies on the lower edge of the planet, and stays above the list when that comes up. */
-export function Line({ ref, found, text, wish, options, onTry, onChoose }: Props) {
+const nothing = () => {};
+
+/** The one line on "All games" and in Charts: what somebody looks for, in words or by choosing. It lies on the lower edge of the window. */
+export function Line({ ref, found, text, wish, options, feels, address, onTry = nothing, onChoose = nothing, way }: Props) {
   const { query, ask } = wish;
   const { Panel, bring } = usePanel();
   const slots = slotsFor(query, found, options);
-  const isAsked = text !== "" || slots.some(({ chosen }) => chosen);
+  const words = chosenNow(query, feels);
+  const isAsked = text !== "" || words.length > 0 || slots.some(({ chosen }) => chosen);
   const choose = (change: Partial<CatalogQuery>, replaces: string | undefined) => {
     onChoose();
     ask(replaces === undefined ? change : { ...change, text: replaces });
   };
   return (
     <search className="line" ref={ref}>
-      <Form action="/games" onSubmit={(event) => event.preventDefault()}>
+      <Form action={address.base} onSubmit={(event) => event.preventDefault()}>
         <label htmlFor="search">
           <Icon name="search" />
           <span className="visually-hidden">Search for a game</span>
         </label>
         <Field text={text} wish={wish} />
         <div className="line-slots" onPointerEnter={bring} onFocus={bring}>
+          <WordsSlot query={query} chosen={words} isTooMuch={found.without?.what === "words"} onTry={onTry} onChoose={(change) => choose(change, undefined)} />
           {slots.map(({ kind, name, chosen, letGo, typed }) => (
             <Slot key={kind} {...{ kind, name, chosen }} isTooMuch={found.without !== null && kindOf(found.without.what) === kind} onLetGo={letGo && (() => choose(letGo, typed))} onClose={() => onTry(null)}>
               {(close) => Panel && (
@@ -60,13 +73,16 @@ export function Line({ ref, found, text, wish, options, onTry, onChoose }: Props
           ))}
         </div>
         {isAsked && (
-          <button type="button" className="line-all" aria-label="Let go of everything" onClick={() => choose({ text: "", genre: null, theme: null, platform: null, from: null, to: null, score: null, play: null }, undefined)}>
+          <button type="button" className="line-all" aria-label="Let go of everything" onClick={() => choose({ text: "", genre: null, theme: null, platform: null, from: null, to: null, score: null, play: null, words: null, feel: null }, undefined)}>
             <Icon name="close" />
           </button>
         )}
+        {way}
+        {query.words && <input type="hidden" name="words" value={query.words.join(" ")} />}
+        {[...new URLSearchParams(query.feel ?? "")].map(([name, value]) => <input key={`${name} ${value}`} type="hidden" name={name} value={value} />)}
         {query.side !== "both" && <input type="hidden" name="side" value={query.side} />}
         <noscript>
-          <WithoutScripts query={query} options={options} />
+          <WithoutScripts query={query} options={options} orders={address === CHARTS ? ordersFor({ text: "any" }) : (Object.entries(SORTS) as [Sort, string][])} />
         </noscript>
       </Form>
     </search>

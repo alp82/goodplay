@@ -1,7 +1,9 @@
 import { type FormEvent, type ReactNode, type ToggleEvent, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { FilterOption, FilterOptions } from "../../core/catalog/overview.ts";
-import { type CatalogQuery, catalogPath, type Play, PLAYS, type Side, type Sort, SORTS } from "../../core/catalog/query.ts";
+import { type CatalogQuery, type Play, PLAYS, type Side, type Sort, SORTS, withoutWord } from "../../core/catalog/query.ts";
+import type { Address } from "../charts/address.ts";
+import type { Feels } from "../charts/charts.server.ts";
 import { noteHand } from "../wall/regrow.ts";
 import { nameOf, yearsText } from "./chosen.ts";
 import { Icon } from "./icons";
@@ -228,8 +230,16 @@ function playText(play: Play, perhaps: boolean): string {
   return perhaps ? `Perhaps ${text[0]!.toLowerCase()}${text.slice(1)}` : text;
 }
 
+interface Chosen {
+  what: string;
+  label: string;
+  /** The slug of a word, when it is one of those that a game has to feel like. */
+  word?: string;
+  without: CatalogQuery;
+}
+
 /** What is filtered now, each with a way out. */
-export function chosenFilters(query: CatalogQuery, options: FilterOptions): { what: string; label: string; without: CatalogQuery }[] {
+export function chosenFilters(query: CatalogQuery, options: FilterOptions, { words, feeling }: Feels): Chosen[] {
   const without = (change: Partial<CatalogQuery>): CatalogQuery => ({ ...query, page: 1, ...change });
   const years = yearsText(query.from, query.to);
   return [
@@ -239,17 +249,19 @@ export function chosenFilters(query: CatalogQuery, options: FilterOptions): { wh
     query.theme && { what: "theme", label: nameOf(options.themes, query.theme), without: without({ theme: null }) },
     years && { what: "from", label: years, without: without({ from: null, to: null }) },
     query.score !== null && { what: "score", label: scoreText(query.score, query.side), without: without({ score: null }) },
-  ].filter((entry) => Boolean(entry)) as { what: string; label: string; without: CatalogQuery }[];
+    feeling && { what: "feel", label: feeling, without: without({ feel: null }) },
+    ...words.map(({ slug, text }) => ({ what: "words", label: text, word: slug, without: without({ words: withoutWord(query.words, slug) }) })),
+  ].filter((entry) => Boolean(entry)) as Chosen[];
 }
 
-export function WithoutFilters({ query, options }: { query: CatalogQuery; options: FilterOptions }) {
-  const chosen = chosenFilters(query, options);
+export function WithoutFilters({ query, options, feels, address }: { query: CatalogQuery; options: FilterOptions; feels: Feels; address: Address }) {
+  const chosen = chosenFilters(query, options, feels);
   if (chosen.length === 0) return null;
   return (
     <ul className="without">
       {chosen.map(({ label, without }) => (
         <li key={label}>
-          <Link to={catalogPath(without)} className="pill">
+          <Link to={address.write(without)} className="pill">
             <Icon name="close" />
             <span className="visually-hidden">Without </span>
             {label}

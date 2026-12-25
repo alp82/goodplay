@@ -22,6 +22,7 @@ import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
 import { ANEW } from "./components/anew.ts";
 import { HomeLink } from "./components/home-link";
+import { useMadeUp } from "./components/made-up.ts";
 import { Icon, Mark } from "./components/icons";
 import { HOME, isByFeel } from "./feel/path.ts";
 import { PageEnd } from "./components/page-end";
@@ -57,11 +58,6 @@ export async function loader({ request }: Route.LoaderArgs) {
 /** The planet asks for another address with each word that somebody opens, and none of this is another one there. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
   return isByFeel(currentUrl.pathname) && isByFeel(nextUrl.pathname) ? false : defaultShouldRevalidate;
-}
-
-/** Whether everything on the page is invented. Scores say so wherever they appear. */
-export function useMadeUp(): boolean {
-  return useRouteLoaderData<typeof loader>("root")?.madeUp ?? false;
 }
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -116,12 +112,12 @@ function Header({ pathname }: { pathname: string }) {
         <Mark />
         GoodPlay
       </HomeLink>
-      {/* The planets have a line of their own. Without scripts only that of "All games" is there. */}
-      {isByFeel(pathname) ? <noscript><SearchForm /></noscript> : pathname !== "/games" && <SearchForm />}
+      {/* The planets and Charts have a line of their own. Without scripts that of the planet of words isn't there. */}
+      {isByFeel(pathname) ? <noscript><SearchForm /></noscript> : pathname !== "/games" && pathname !== "/charts" && <SearchForm />}
       <nav aria-label="Main">
         <HomeLink aria-current={isHere ? (pathname === HOME ? "page" : "true") : undefined}>By feel</HomeLink>
-        {/* Its own list goes down in one movement with the planet. */}
-        <NavLink to={withSide("/games", side)} state={ANEW} preventScrollReset={pathname === "/games"}>All games</NavLink>
+        <NavLink to={withSide("/games", side)} state={ANEW}>All games</NavLink>
+        <NavLink to={withSide("/charts", side)}>Charts</NavLink>
         <NavLink to={withSide("/for-you", side)} className="nav-you" aria-label="For you">
           <Icon name="heart" />
           <span>For you</span>

@@ -2,7 +2,7 @@ import { isFindable } from "../../core/catalog/findable.ts";
 import type { GamePage } from "../../core/catalog/game.ts";
 import { gamePath } from "../../core/catalog/names.ts";
 import { wholeScore } from "../../core/scoring/words.ts";
-import { useMadeUp } from "../root";
+import { useMadeUp } from "./made-up.ts";
 import { PageHead } from "./page-head";
 
 /** As much as search engines show. */

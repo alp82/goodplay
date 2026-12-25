@@ -1,8 +1,8 @@
 import type { FilterOption, FilterOptions } from "../../../core/catalog/overview.ts";
-import { type CatalogQuery, PLAYS, SORTS } from "../../../core/catalog/query.ts";
+import { type CatalogQuery, PLAYS, type Sort } from "../../../core/catalog/query.ts";
 
 /** The same choices as lists of the browser, for whoever has no scripts. */
-export default function WithoutScripts({ query, options }: { query: CatalogQuery; options: FilterOptions }) {
+export default function WithoutScripts({ query, options, orders }: { query: CatalogQuery; options: FilterOptions; orders: [sort: Sort, name: string][] }) {
   const plays = Object.entries(PLAYS).map(([slug, [name]]) => ({ slug, name, games: options.plays?.[slug as keyof typeof PLAYS] ?? 0 }));
   return (
     <div className="line-plain">
@@ -18,7 +18,7 @@ export default function WithoutScripts({ query, options }: { query: CatalogQuery
       <label>
         Order{" "}
         <select name="sort" defaultValue={query.sort}>
-          {Object.entries(SORTS).map(([sort, label]) => <option key={sort} value={sort}>{label}</option>)}
+          {orders.map(([sort, label]) => <option key={sort} value={sort}>{label}</option>)}
         </select>
       </label>
       <label>

@@ -45,13 +45,15 @@ interface WallProps<Game extends GameCard> {
   beside?: boolean;
   /** Something that sets a game apart from the others here, as a sign on its cover. */
   sign?: (game: Game) => ReactNode;
+  /** Whether somebody can say here what they think of a game. */
+  isSaid?: boolean;
   /** What stands below the note. Only the biggest covers have room for it. */
   more?: (game: Game) => ReactNode;
 }
 
 /** Games as covers on a wall. The better the score of the chosen side, the bigger the cover. */
 export function Wall<Game extends GameCard>(props: WallProps<Game>) {
-  const { games, name = "wall", note, noteLines = 2, inOrder = false, first = false, forBoth = games, chosenBy = "", sizeOf, beside = false, sign, more } = props;
+  const { games, name = "wall", note, noteLines = 2, inOrder = false, first = false, forBoth = games, chosenBy = "", sizeOf, beside = false, sign, isSaid = true, more } = props;
   const list = useRef<HTMLUListElement>(null);
   // The arrow keys are a shortcut. Every cover is a link that Tab reaches too.
   useEffect(() => {
@@ -100,6 +102,7 @@ export function Wall<Game extends GameCard>(props: WallProps<Game>) {
               places={places}
               note={words[index]!.note}
               sign={sign?.(game)}
+              isSaid={isSaid}
               more={more?.(game)}
               side={side}
               first={first && index < FIRST_SCREEN}
@@ -147,12 +150,13 @@ interface BrickProps {
   places: BrickPlace[];
   note: string | null;
   sign: ReactNode;
+  isSaid: boolean;
   more: ReactNode;
   first: boolean;
   side: Side;
 }
 
-function Brick({ game, list, size, places, note, sign, more, first, side }: BrickProps) {
+function Brick({ game, list, size, places, note, sign, isSaid, more, first, side }: BrickProps) {
   const path = withSide(gamePath(game), side);
   const style: Record<string, string> = {};
   for (const { screen, columns, column, row, span, down, alone } of places) {
@@ -160,7 +164,7 @@ function Brick({ game, list, size, places, note, sign, more, first, side }: Bric
   }
   const alone = places.some((place) => place.alone);
   return (
-    <li className="brick" data-game={game.id} data-size={size} data-alone={alone || undefined} style={{ ...(style as CSSProperties), ...coverArt(game.coverImageId) }}>
+    <li className="brick" data-game={game.id} data-mute={isSaid ? undefined : ""} data-size={size} data-alone={alone || undefined} style={{ ...(style as CSSProperties), ...coverArt(game.coverImageId) }}>
       <Link
         to={path}
         viewTransition
@@ -185,7 +189,7 @@ function Brick({ game, list, size, places, note, sign, more, first, side }: Bric
         </span>
       </Link>
       {sign}
-      <SayCorner game={game} />
+      {isSaid && <SayCorner game={game} />}
     </li>
   );
 }

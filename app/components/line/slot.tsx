@@ -3,6 +3,7 @@ import { Icon } from "../icons";
 import type PanelType from "./panels";
 import "../../line.css";
 
+/** A slot whose panel is in `panels.tsx`. */
 export type Kind = "kind" | "platform" | "years" | "play" | "score";
 
 /** What the panels hold comes when somebody goes near them. */
@@ -13,7 +14,7 @@ export function usePanel() {
 }
 
 interface SlotProps {
-  kind: Kind;
+  kind: Kind | "words";
   name: string;
   /** What was chosen or typed, in words. */
   chosen: string;

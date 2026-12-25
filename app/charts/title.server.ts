@@ -3,19 +3,8 @@ import { type CatalogQuery, PLAYS, type Sort } from "../../core/catalog/query.ts
 import { nameOf } from "../components/chosen.ts";
 import { type Labels, readMix, sentence } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
+import type { ChosenWord, Part } from "./title.ts";
 import { LANDS, type Word, wordAt, wordCalled } from "../word-planet/words.ts";
-
-/** A word that somebody has chosen, as a page shows it. */
-export interface ChosenWord {
-  slug: string;
-  text: string;
-  area: Word["area"];
-}
-/** A part of a title. One that says a chosen word takes it back when it is pressed. */
-export interface Part {
-  text: string;
-  word?: ChosenWord;
-}
 
 /** Words that stand before "games", with what they say there. */
 const BEFORE: Record<string, string> = {
@@ -55,10 +44,11 @@ const said = (...texts: (string | false | null)[]): Part[][] => texts.flatMap((t
 
 const FIRST: Partial<Record<Sort, string>> = { popular: "The most popular", newest: "The newest" };
 
+const shown = ({ slug, address, text, area }: Word): ChosenWord => ({ slug, address, text, area });
 export const chosenWords = (slugs: string[] | null): ChosenWord[] =>
   (slugs ?? []).flatMap((slug) => {
     const word = wordCalled(slug);
-    return word ? [{ slug, text: word.text, area: word.area }] : [];
+    return word ? [shown(word)] : [];
   });
 
 /** What the sentence of a search by feel says after "games": "like The Legend of Zelda, but less fear". */
@@ -75,7 +65,7 @@ export function feelingOf(feel: string | null, names: ReadonlyMap<number, string
 /** Everything that somebody has chosen as one sentence: "The best cozy games of 2020 on Nintendo Switch with farming". `feeling` is what `feelingOf` says. */
 export function titleOf(query: CatalogQuery, options: FilterOptions, feeling = ""): Part[] {
   const { genre, theme, platform, from, to, play, text, score } = query;
-  const words = (query.words ?? []).flatMap((slug) => wordCalled(slug) ?? []).map((word) => ({ ...roleOf(word), word: { slug: word.slug, text: word.text, area: word.area } }));
+  const words = (query.words ?? []).flatMap((slug) => wordCalled(slug) ?? []).map((word) => ({ ...roleOf(word), word: shown(word) }));
   const some = (as: Role["as"]) => words.filter((one) => one.as === as).map(({ text: says, word }): Part => ({ text: says, word }));
   const [kind, ...otherKinds] = some("kind");
   const terms = [theme && nameOf(options.themes, theme), genre && nameOf(options.genres, genre)].filter(Boolean).join(" ").toLowerCase();
@@ -98,5 +88,3 @@ export function titleOf(query: CatalogQuery, options: FilterOptions, feeling = "
   ];
   return phrases.flatMap((phrase, at) => (at === 0 ? phrase : [{ text: " " }, ...phrase]));
 }
-
-export const plain = (parts: Part[]): string => parts.map(({ text }) => text).join("");

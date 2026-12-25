@@ -1,0 +1,75 @@
+/* Over a cover that would give a story away the list has the planet's night with closed lashes, without its birds. */
+
+.unveil {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 0;
+  border-radius: var(--round, 10px);
+  background: radial-gradient(90% 70% at 72% 18%, #17455a, transparent), radial-gradient(80% 70% at 18% 88%, #35205f, transparent), #0b0d22;
+  cursor: pointer;
+  transition: opacity 320ms ease;
+}
+.unveil[data-open] {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 320ms ease, visibility 0s 320ms;
+}
+.unveil svg {
+  width: 34%;
+  fill: none;
+  stroke: #c9a563;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  transition: stroke 160ms ease;
+}
+.unveil:is(:hover, :focus-visible) svg {
+  stroke: #ffe2a8;
+}
+/* Its name says as much as its cover. */
+[data-game]:has(> .unveil:not([data-open])) > :not(.unveil) {
+  visibility: hidden;
+}
+.list-eye {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid #dcccff6b;
+  border-radius: 50%;
+  background: #130e1c;
+  cursor: pointer;
+  transition: opacity 240ms ease, border-color 160ms ease;
+}
+.list-eye svg {
+  width: 30px;
+  fill: none;
+  stroke: #dcccff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.list-eye:is(:hover, :focus-visible) {
+  border-color: #dcccff;
+}
+@media (scripting: none) {
+  .unveil,
+  .list-eye {
+    display: none;
+  }
+  [data-game]:has(> .unveil) > :not(.unveil) {
+    visibility: visible !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unveil,
+  .unveil[data-open] {
+    transition: none;
+  }
+}

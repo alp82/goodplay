@@ -36,7 +36,7 @@ function gameOn(brick: HTMLElement): Sayable {
   return { id: Number(brick.dataset.game), name: brick.querySelector<HTMLElement>(".game-name")?.title ?? "" };
 }
 
-const brickOf = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(".brick[data-game]:not([inert])") : null);
+const brickOf = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>(".brick[data-game]:not([inert], [data-mute])") : null);
 const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || target.matches("input:not([type=range], [type=checkbox], [type=radio]), textarea, select"));
 
 /**

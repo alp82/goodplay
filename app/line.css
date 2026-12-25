@@ -91,6 +91,9 @@ main:has(> .line) {
   color: #fff;
   caret-color: #d5b8ff;
 }
+.line-field input:placeholder-shown {
+  text-overflow: ellipsis;
+}
 .line-field input::placeholder {
   color: #b9afc6;
   font-weight: 520;

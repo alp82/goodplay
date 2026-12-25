@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { type Side, SIDES } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { missingScoreText, missingSideText, wholeScore } from "../../core/scoring/words.ts";
-import { useMadeUp } from "../root";
+import { useMadeUp } from "./made-up.ts";
 
 type Scored = Pick<GameCard, "scoreState" | "combined" | "critics" | "players">;
 type ScoredCard = Scored & Partial<Pick<GameCard, "criticVotes" | "playerVotes">>;
