@@ -105,7 +105,7 @@ export const test = base.extend<Options & Tools>({
       const { GOODPLAY_NO_WEBKIT: trouble } = process.env;
       skip(browserName === "webkit" && Boolean(trouble), `WebKit doesn't start on this computer: ${trouble}`);
       // Only a network that changed is a reason for another try. Everything else that fails only sometimes has to be mended.
-      const before = outputDir.replace(/-retry\d+$/, retry > 1 ? `-retry${retry - 1}` : "");
+      const before = outputDir.replace(/-retry\d+(?=$|-repeat\d+$)/, retry > 1 ? `-retry${retry - 1}` : "");
       if (retry > 0 && !existsSync(join(before, NOTE))) throw new Error("It has failed already");
       await use();
     },

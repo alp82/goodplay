@@ -145,6 +145,7 @@ journey("covers that give an ending away stay hidden until somebody lifts the ve
 /** The eye is there where one can see which word hides something, and what was chosen with it stays chosen. */
 async function eyeGoesWithTheWord(page: Page): Promise<void> {
   await openAt(page, "twists");
+  await still(page);
   await eye(page).click();
   await expect(eye(page)).toHaveAccessibleName("Hide spoilers");
   await press(page, "Escape");
