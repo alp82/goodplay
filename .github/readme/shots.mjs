@@ -2,10 +2,9 @@
 // npm run db:test && node .github/readme/shots.mjs
 // It builds the site first. GOODPLAY_BUILT names a build that is there already.
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 import { connect, dropDatabase, withDatabase } from "../../core/db/client.ts";
@@ -25,7 +24,9 @@ const FACE = `@font-face{font-family:"Mona Sans";font-weight:200 900;font-stretc
 const only = process.argv.slice(2);
 Object.assign(process.env, TEST_SETTINGS);
 
-const folder = mkdtempSync(join(tmpdir(), "goodplay-readme-"));
+// Inside the project, or the server doesn't find its packages.
+mkdirSync("node_modules/.cache", { recursive: true });
+const folder = mkdtempSync(resolve("node_modules/.cache/readme-"));
 const built = process.env.GOODPLAY_BUILT ?? join(folder, "build");
 if (!process.env.GOODPLAY_BUILT) execFileSync("node_modules/.bin/react-router", ["build"], { env: { ...process.env, GOODPLAY_BUILD: built, NODE_ENV: "production" }, stdio: ["ignore", "ignore", "inherit"] });
 
