@@ -4,6 +4,7 @@ import type { Globe } from "./globe.ts";
 import type { Labels } from "./labels.ts";
 import type { Names } from "./names.ts";
 import { apart, clamp, type Flight, flightTo, flying, type Hand, headingOf, middleOf, NARROW, NEAREST, type Room, type Told, wholeFrom } from "./motion.ts";
+import { Onward } from "./onward.ts";
 import { above, closeTo, handOn, pushOf, riseTo, settle, swing, turnBy } from "./steer.ts";
 import { under } from "./under.ts";
 
@@ -13,8 +14,6 @@ const STILL = 5;
 const CLOSE = 0.62;
 /** How much further away one pixel of the wheel leads. */
 const WHEEL = 0.0016;
-/** What throws a wheel before the whole planet is meant for the page, once it has rested there for so many milliseconds. */
-const RESTED = 260;
 /** From so much of the greatest height on it is the greatest. */
 const SAME = 0.995;
 /** So long after somebody has steered, in milliseconds, what was found doesn't steer. */
@@ -59,7 +58,7 @@ export class Pilot {
   /** From which side somebody looked when they found this. It hangs there again when they come back to it. */
   readonly #sides = new WeakMap<readonly number[], Side>();
   readonly #byItself: ByItself;
-  #outAt = 0;
+  readonly #onward: Onward;
   #last = performance.now();
   #frame = 0;
   #isWanted = true;
@@ -71,6 +70,7 @@ export class Pilot {
     this.#labels = labels;
     this.#names = names;
     this.#told = told;
+    this.#onward = new Onward(told);
     globe.album.onCome = () => this.wake();
     for (const faces of globe.faces) faces.onCome = () => this.wake();
     this.#listen(globe.canvas);
@@ -292,19 +292,8 @@ export class Pilot {
 
   #wheel(event: WheelEvent, at: Hand): void {
     const by = event.ctrlKey ? event.deltaY * 0.01 : event.deltaY * (event.deltaMode === 1 ? 0.05 : WHEEL);
-    // What brought the list up takes it down again, and only then comes closer. A pinch on a touchpad says that it is a wheel with Ctrl, and would enlarge the page.
-    if (this.#told.isCovered()) {
-      if (!event.ctrlKey) return;
-      event.preventDefault();
-      if (by < 0 && this.#told.onSpread(-by / WHEEL)) return;
-      this.#told.onSteer();
-    }
-    // From the whole planet it goes on to the list below, as on any page.
-    const isOut = by > 0 && this.globe.view.high >= this.whole * SAME && !event.ctrlKey;
-    const goesOn = isOut && event.timeStamp - this.#outAt > RESTED;
-    if (!goesOn) this.#outAt = event.timeStamp;
-    else this.#outAt = -Infinity;
-    if (goesOn) return;
+    if (this.#onward.takes(event, this.globe.view.high >= this.whole * SAME)) return;
+    if (this.#told.isCovered()) this.#told.onSteer();
     // Not once the same push has moved the page.
     if (event.cancelable) event.preventDefault();
     const from = this.#aim ?? this.globe.view.high;

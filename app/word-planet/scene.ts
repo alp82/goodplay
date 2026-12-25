@@ -177,6 +177,14 @@ export class Scene {
     const isGoing = zoom.isAway && Math.sign(zoom.to - zoom.at) === Math.sign(asked.by);
     if (!isGoing && !(asked.by > 0 && zoom.isLast)) zoom.lean(asked.by);
   }
+  /** The page had this turn of the wheel. Its run-out leads nowhere here. */
+  passes(event: WheelEvent): void {
+    this.#turns.read(event);
+  }
+  /** Nobody can go further out. */
+  get isWhole(): boolean {
+    return this.#parts.approach.isWhole && !this.#parts.sky.opened.isIn;
+  }
   #stepped = -9999;
   pinch(by: number, around: Point): void {
     this.#touched();

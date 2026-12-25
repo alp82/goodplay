@@ -44,7 +44,7 @@ export class Keying {
     const { approach, sky } = this.#parts;
     const { zoom } = approach;
     const wasOn = this.isOn;
-    if (!KEYS.has(key)) return false;
+    if (!KEYS.has(key) || this.#isForPage(key)) return false;
     this.#parts.play.veil.keyed();
     if (key === "Escape") return this.#escapes(now);
     this.#onTouch();
@@ -59,6 +59,13 @@ export class Keying {
     else if (key === "ArrowUp" && (sky.opened.isIn || (zoom.to === WALL && !zoom.isAway))) this.#row = (this.#row + 2) % 3;
     else this.asks(key === "ArrowUp" || key === "+" ? 1 : -1, false, now);
     return true;
+  }
+  /** Below the planet the page goes on. What scrolls a page does so from the whole planet, and once the list is up. */
+  #isForPage(key: string): boolean {
+    const { approach, sky, heard } = this.#parts;
+    const isUp = heard.isCovered();
+    if (key === " ") return isUp;
+    return approach.isWhole && !sky.opened.isIn && (key === "ArrowDown" || (key === "ArrowUp" && isUp));
   }
   /** At the very outside there is nothing to leave, and the page may have it. */
   #escapes(now: number): boolean {

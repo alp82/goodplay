@@ -1,3 +1,4 @@
+import type { Told } from "../planet/motion.ts";
 import type { Approach } from "./approach.ts";
 import type { Sky } from "./moons/sky.ts";
 import type { Hit, Play } from "./play.ts";
@@ -8,7 +9,7 @@ import type { Walls } from "./walls.ts";
 import type { Word } from "./words.ts";
 
 /** What the page hears. */
-export interface Heard {
+export interface Heard extends Pick<Told, "isCovered" | "onSpread"> {
   /** The word whose tower or wall is open, or those that a moon joins whose wall is. None: nothing is. */
   onOpen(words: Word[]): void;
   /** What could become the sentence: what is open, or else what somebody has caught. */

@@ -142,6 +142,54 @@ journey("a group from the list opens also while a word is open", ["feel"], async
   await expect(page).toHaveURL(/\/feel\/words\/creatures$/);
 });
 
+for (const [path, named] of [["/", "the words"], ["/games", "All games"]] as const) {
+  journey(`from all of ${named} a wheel turned outwards leads to the list, and back the other way`, [path === "/" ? "feel" : "games"], async ({ page }) => {
+    await open(page, path);
+    const kept = path === "/" ? "feel-planet" : "planet";
+    const whole = await height(page, kept);
+    await page.mouse.move(600, 300);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => farDown(page), { message: "The first turn already moves the page" }).toBeGreaterThan(60);
+    await expect(async () => {
+      await page.mouse.wheel(0, 120);
+      await expect(covers(page).first()).toBeInViewport({ timeout: 500 });
+    }).toPass();
+    await still(page);
+    await expect(async () => {
+      const before = await farDown(page);
+      if (before > 0) await page.mouse.wheel(0, -Math.min(before, 200));
+      await expect.poll(() => farDown(page), { timeout: 1_000 }).toBe(0);
+    }).toPass();
+    await expect(page.getByRole("button", { name: "Show the list" })).toBeInViewport();
+    await expect(page).toHaveURL(path);
+    expect(await height(page, kept), "The planet is as it was").toBeCloseTo(whole, 2);
+    // The way nearer is still the wheel's.
+    await page.mouse.wheel(0, -120);
+    await expect.poll(async () => Math.abs((await height(page, kept)) - whole)).toBeGreaterThan(0.1);
+    expect(await farDown(page)).toBe(0);
+  });
+}
+
+journey("what scrolls a page scrolls below the planet of words, too", ["feel"], async ({ page }) => {
+  await open(page, "/");
+  await words(page).focus();
+  for (const key of ["PageDown", "End", "ArrowDown"]) {
+    await page.keyboard.press(key);
+    await expect.poll(() => farDown(page), { message: key }).toBeGreaterThan(20);
+    await still(page);
+    const before = await farDown(page);
+    if (key !== "End") {
+      await page.keyboard.press("Space");
+      await expect.poll(() => farDown(page), { message: "The space bar throws no die that nobody sees" }).toBeGreaterThan(before);
+    }
+    await page.keyboard.press("Home");
+    await expect.poll(() => farDown(page)).toBe(0);
+    await still(page);
+  }
+  await expect(page).toHaveURL("/");
+  await expect(waits(page)).toHaveCount(0);
+});
+
 test.describe("on a phone", () => {
   test.use({ phone: true });
 

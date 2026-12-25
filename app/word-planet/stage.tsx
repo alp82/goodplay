@@ -10,7 +10,7 @@ import { useSide } from "../components/side";
 import { isByFeel } from "../feel/path.ts";
 import { staysOnGround } from "../planet/can-fly";
 import { useComesBack } from "../planet/comes-back.ts";
-import { isCovered, stopGlide, uncover } from "../planet/glide.ts";
+import { isCovered, pushDown, stopGlide, uncover } from "../planet/glide.ts";
 import { markOpened } from "../wall/opening.ts";
 import type { Told } from "./book.ts";
 import { WHEELS } from "./groups.ts";
@@ -140,7 +140,7 @@ export function WordStage({ ground: { file, map }, path, at, group, wasLed, word
       onShow: setShown, onTell: setTold, onOpen: hears, onOffer: offers, onLevel: hearsLevel,
       onGame: (game: Told, hit: Hit) => own && open(own, game, hit),
       onCursor: (cursor: string) => void (element.style.cursor = cursor),
-      onSteer: () => uncover(list.current!),
+      onSteer: () => uncover(list.current!), isCovered, onSpread: pushDown,
     };
     const goes = () => own && keep(own);
     void bringStart()

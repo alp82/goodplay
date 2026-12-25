@@ -1,5 +1,6 @@
 import { readWordFile, WORD_PLANET } from "../../core/word-planet/address.ts";
 import { bring } from "../planet/bring.ts";
+import { Onward } from "../planet/onward.ts";
 import type { WallGame } from "../routes/planet-words.ts";
 import { Book, type Told } from "./book.ts";
 import { type Effects, playLater } from "./effects/later.ts";
@@ -176,7 +177,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button });
-  const stops = [hear(element, play, scene), showReach(element), feel(moments), playLater(moments, effects)];
+  const stops = [hear(element, { play, scene, page }), showReach(element), feel(moments), playLater(moments, effects)];
   const pictures = new Pictures(element, (now, since) => {
     // Without any room there is nothing to see, and no place for anything.
     if (play.wide === 0 || play.deep === 0) return;
@@ -250,7 +251,7 @@ function feel(moments: Moments): () => void {
 }
 
 /** Leads mouse, fingers and the wheel to the planet. */
-function hear(element: HTMLElement, play: Play, scene: Scene): () => void {
+function hear(element: HTMLElement, { play, scene, page }: { play: Play; scene: Scene; page: Page }): () => void {
   const fingers = new Map<number, { from: Point; at: Point; hasMoved: boolean }>();
   /** How far two fingers are apart, or null while there is only one. */
   let pair: number | null = null;
@@ -286,6 +287,8 @@ function hear(element: HTMLElement, play: Play, scene: Scene): () => void {
     if (pair === null) return scene.move(at, event);
     if (fingers.size < 2) return;
     const { far, around } = apart();
+    // Two fingers push the list down before they come nearer.
+    if (far > pair && page.onSpread(far - pair)) return void (pair = far);
     scene.pinch(far / pair, around);
     pair = far;
   };
@@ -303,8 +306,11 @@ function hear(element: HTMLElement, play: Play, scene: Scene): () => void {
     play.veil.point(null);
     scene.left();
   };
+  const onward = new Onward(page);
   const wheel = (event: WheelEvent) => {
-    event.preventDefault();
+    if (onward.takes(event, scene.isWhole)) return scene.passes(event);
+    // Not once the same push has moved the page.
+    if (event.cancelable) event.preventDefault();
     element.focus({ preventScroll: true });
     scene.wheel(event, place(event));
   };

@@ -44,6 +44,10 @@ export class Approach {
     this.zoom = new Levels(z, { stops: STOPS, calm: this.#play.calm, ways: [1, 1, 1, TO_WALL] });
     this.#told = this.zoom.level;
   }
+  /** It rests where nobody can go further out. */
+  get isWhole(): boolean {
+    return this.zoom.to === 0 && !this.zoom.isMoving;
+  }
   /** A hand up there has the games of the wall. */
   get isOnWall(): boolean {
     return this.zoom.to === WALL ? this.zoom.at > OPEN - 0.7 : this.zoom.at > OPEN + 0.7;
