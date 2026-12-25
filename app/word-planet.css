@@ -138,6 +138,8 @@
 /* What is open on the planet could be the beginning of the sentence, so it waits there. Whoever types something else has the line for themselves. */
 
 .line-offered {
+  /* The field makes room by moving away over it, and a press on the word means the word. */
+  z-index: 1;
   flex: 0 1 auto;
   min-width: 0;
 }

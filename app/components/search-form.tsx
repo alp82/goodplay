@@ -1,10 +1,11 @@
-import { lazy, type RefObject, Suspense, useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import { Form, useLocation } from "react-router";
 import { Icon } from "./icons";
+import { useLate } from "./late.ts";
 import { useSide } from "./side";
 
 /** It comes when somebody goes to the field, so that no page waits for it. */
-const GamesNamed = lazy(() => import("./games-named"));
+const bringGamesNamed = () => import("./games-named");
 
 /** "/" jumps to the search, on every page. */
 export function useSlash(input: RefObject<HTMLInputElement | null>): void {
@@ -26,7 +27,7 @@ export function SearchForm() {
   const { pathname } = useLocation();
   const side = useSide();
   const input = useRef<HTMLInputElement>(null);
-  const [isUsed, setIsUsed] = useState(false);
+  const { Part: GamesNamed, bring } = useLate(bringGamesNamed);
   useSlash(input);
 
   return (
@@ -37,16 +38,12 @@ export function SearchForm() {
           <Icon name="search" />
           <span className="visually-hidden">Search for a game</span>
         </label>
-        <input ref={input} id="search" type="search" name="q" maxLength={100} placeholder="Find a game" autoComplete="off" onFocus={() => setIsUsed(true)} />
+        <input ref={input} id="search" type="search" name="q" maxLength={100} placeholder="Find a game" autoComplete="off" onFocus={bring} />
         {side !== "both" && <input type="hidden" name="side" value={side} />}
         <button type="submit" className="visually-hidden">
           Search
         </button>
-        {isUsed && (
-          <Suspense>
-            <GamesNamed input={input} side={side} />
-          </Suspense>
-        )}
+        {GamesNamed && <GamesNamed input={input} side={side} />}
       </Form>
     </search>
   );

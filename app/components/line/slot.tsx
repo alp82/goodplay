@@ -1,15 +1,15 @@
-import { type FocusEvent, type PointerEvent, type ReactNode, type ToggleEvent, useCallback, useState } from "react";
+import { type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode, type ToggleEvent, useState } from "react";
 import { Icon } from "../icons";
-import type PanelType from "./panels";
+import { useLate } from "../late.ts";
 import "../../line.css";
 
 /** A slot whose panel is in `panels.tsx`. */
 export type Kind = "kind" | "platform" | "years" | "play" | "score";
 
+const bringPanels = () => import("./panels");
 /** What the panels hold comes when somebody goes near them. */
 export function usePanel() {
-  const [Panel, setPanel] = useState<typeof PanelType | null>(null);
-  const bring = useCallback(() => void import("./panels").then((module) => setPanel(() => module.default), () => {}), []);
+  const { Part: Panel, bring } = useLate(bringPanels);
   return { Panel, bring };
 }
 
@@ -21,12 +21,13 @@ interface SlotProps {
   /** Without it there would be games. */
   isTooMuch: boolean;
   onLetGo: (() => void) | null;
+  onOpen: () => void;
   onClose?: () => void;
   children: (close: () => void) => ReactNode;
 }
 
 /** One word of the line. It opens a panel, and says afterwards what was chosen there. */
-export function Slot({ kind, name, chosen, isTooMuch, onLetGo, onClose, children }: SlotProps) {
+export function Slot({ kind, name, chosen, isTooMuch, onLetGo, onOpen, onClose, children }: SlotProps) {
   const [isOpen, setOpen] = useState(false);
   const id = `line-${kind}`;
   const place = ({ currentTarget, newState }: ToggleEvent<HTMLElement>) => {
@@ -43,16 +44,24 @@ export function Slot({ kind, name, chosen, isTooMuch, onLetGo, onClose, children
   };
   /** A row that is pushed aside on a phone leaves what Tab reaches half out of sight. */
   const show = ({ currentTarget }: FocusEvent<HTMLElement>) => currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const held = isOpen && children(() => document.getElementById(id)?.hidePopover());
+  /** What didn't come is asked for again. Nobody sees that the empty panel is open, so a press that closed it would do nothing. */
+  const press = (event: MouseEvent) => {
+    if (!isOpen || held) return;
+    event.preventDefault();
+    onOpen();
+  };
   return (
     <span className="line-slot" data-on={chosen ? "" : undefined} data-gone={isTooMuch || undefined}>
-      <button type="button" popoverTarget={id} aria-expanded={isOpen} onFocus={show} aria-label={chosen ? `${name}: ${chosen}` : name}>
+      <button type="button" popoverTarget={id} aria-expanded={isOpen} onClick={press} onFocus={show} aria-label={chosen ? `${name}: ${chosen}` : name}>
         {chosen || name}
       </button>
       <section id={id} popover="auto" className="line-panel" data-kind={kind} aria-label={name} onBeforeToggle={place} onToggle={({ newState }) => {
         setOpen(newState === "open");
-        if (newState !== "open") onClose?.();
+        if (newState === "open") onOpen();
+        else onClose?.();
       }} onPointerLeave={({ pointerType }: PointerEvent) => pointerType === "mouse" && onClose?.()}>
-        {isOpen && children(() => document.getElementById(id)?.hidePopover())}
+        {held}
       </section>
       {onLetGo && (
         <button type="button" className="line-close" aria-label={`Without ${chosen}`} onClick={onLetGo}>
