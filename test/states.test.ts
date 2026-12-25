@@ -395,6 +395,16 @@ describe("a page of the version before that says something after a new one", () 
 });
 
 describe("a server of the version before", () => {
+  test("forgets everything, and with it what somebody wants to play", async () => {
+    const [phone] = await two();
+    phone.list.sayState(CELESTE, "want");
+    phone.list.say(HADES, "loved");
+    phone.list.sayState(HADES, "want");
+    await phone.sync.now();
+    await sql`delete from account_verdicts where account_id = ${me}`;
+    expect(await stored()).toEqual([{}, {}]);
+  });
+
   test("hears that somebody wants to play something, and all other states wait for the next one", async () => {
     const [phone, computer] = await two();
     phone.isServerOlder = computer.isServerOlder = true;
@@ -439,7 +449,7 @@ describe("a server of the version before", () => {
 });
 
 test("the migration makes a state of every “want to play” that was a verdict", async () => {
-  await sql.unsafe("drop trigger account_states_follow on account_verdicts; drop function account_states_follow; drop table account_states; delete from migrations where name = '020_states.sql'");
+  await sql.unsafe("drop function account_states_follow cascade; drop table account_states; delete from migrations where name = '020_states.sql'");
   await sql`insert into account_lists (account_id, revision) values (${me}, 3)`;
   await sql`insert into account_verdicts (account_id, game_id, verdict, said_at, changed_at, revision) values
     (${me}, 1, 'want', now(), now(), 1), (${me}, 2, 'loved', now(), now(), 2), (${me}, 3, null, now(), now(), 3)`;

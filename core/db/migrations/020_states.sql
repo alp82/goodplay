@@ -28,6 +28,11 @@ declare
   word text := new.verdict;
 begin
   if current_setting('goodplay.states', true) = 'known' then return new; end if;
+  if tg_op = 'DELETE' then
+    -- Everything was forgotten, or the list was too long. This comes after it, so nothing waits for an answer.
+    delete from account_states where account_id = old.account_id and game_id = old.game_id and state = 'want';
+    return null;
+  end if;
   -- An insert that meets a row goes on as an update of it.
   if tg_op = 'INSERT' and exists (select from account_verdicts where account_id = new.account_id and game_id = new.game_id) then return new; end if;
   select * into stood from account_states where account_id = new.account_id and game_id = new.game_id;
@@ -50,6 +55,7 @@ begin
   return new;
 end $$;
 create trigger account_states_follow before insert or update on account_verdicts for each row execute function account_states_follow();
+create trigger account_states_follow_gone after delete on account_verdicts for each row execute function account_states_follow();
 
 insert into account_states (account_id, game_id, state, said_at, changed_at, revision)
 select account_id, game_id, verdict, said_at, changed_at, revision from account_verdicts where verdict = 'want';
