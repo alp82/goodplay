@@ -2,6 +2,7 @@ import { OTHER_MAP, readCovers } from "../../../core/planet/address.ts";
 import { bring, Refused } from "../../planet/bring.ts";
 import type { LettersFile } from "./letters.ts";
 import { readInk } from "./read-ink.ts";
+import { unpacked } from "./unpacked.ts";
 
 // Fetches and unpacks covers beside the page and hands over plain bytes, each with its smaller versions, so that the page only copies them.
 
@@ -30,18 +31,6 @@ function inkOf(wide: number, tall: number): OffscreenCanvasRenderingContext2D {
     ink.imageSmoothingQuality = "high";
   }
   return ink;
-}
-
-/**
- * Firefox unpacks what `createImageBitmap` is given on the thread of the page, also when a worker asks.
- * An `ImageDecoder` works beside it, in every browser that has one, and those have it only over https or on the own computer.
- */
-async function unpacked(bytes: ArrayBuffer | Uint8Array<ArrayBuffer>, type: string): Promise<VideoFrame | ImageBitmap> {
-  if (!("ImageDecoder" in self) || !(await ImageDecoder.isTypeSupported(type))) return await createImageBitmap(new Blob([bytes], { type }));
-  const decoder = new ImageDecoder({ data: bytes, type });
-  const { image } = await decoder.decode();
-  decoder.close();
-  return image;
 }
 
 /** It and its smaller versions, each half as large as the one before. */

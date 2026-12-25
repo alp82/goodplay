@@ -166,6 +166,9 @@ class Pictures {
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
 export async function startWords({ element, canvas, plate, button, file, map, place, at, group, bottom, effects }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
+  // WebKit gets its own side of the graphics card when a page unpacks its first picture. When a planet draws by then, some drivers end the whole page with
+  // the next frame, and the pictures of the signs come at such a moment. So one of a single point goes first.
+  await createImageBitmap(new ImageData(1, 1));
   const gl = graphicsOf(canvas);
   const workers = openWorkers();
   const [bytes, ink] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), bringInk(workers[0]!, letters, INK_FILES), buildAhead(gl, FIRST_PROGRAMS)]).catch((error: unknown) => {

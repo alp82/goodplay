@@ -1,4 +1,5 @@
 import { type Ink, Letters, type LettersFile } from "./letters.ts";
+import { unpacked } from "./unpacked.ts";
 
 /** Makes the letters out of their two pictures (`letters.mjs`). It takes a while, so a worker does it. */
 export async function readInk(file: LettersFile, pictures: readonly Blob[]): Promise<Ink> {
@@ -10,8 +11,7 @@ export async function readInk(file: LettersFile, pictures: readonly Blob[]): Pro
 }
 
 async function greyOf(picture: Blob, { wide, tall }: LettersFile): Promise<Uint8ClampedArray> {
-  // They are numbers and no colors, so nothing may adjust them.
-  const image = await createImageBitmap(picture, { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+  const image = await unpacked(await picture.arrayBuffer(), picture.type, true);
   const canvas = new OffscreenCanvas(wide, tall).getContext("2d", { willReadFrequently: true });
   if (!canvas) throw new Error("No canvas");
   canvas.drawImage(image, 0, 0);
