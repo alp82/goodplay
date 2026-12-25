@@ -31,6 +31,7 @@ import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
 import { WaitForController } from "./components/wait-for-controller";
 import { inTurn } from "./crowd.server";
+import { Leaving } from "./crossing/leaving.ts";
 import { isMadeUp } from "./database.server";
 import { Visits } from "./visits.tsx";
 import mark from "./mark.svg?url";
@@ -91,6 +92,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <Header pathname={pathname} />
         {children}
         <PageEnd hasOwner={page?.hasOwner ?? false} />
+        <Leaving from={pathname} />
         <Arrival />
         <WaitForController />
         <TasteLayer />

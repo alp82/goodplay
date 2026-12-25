@@ -37,7 +37,9 @@ export function Slot({ kind, name, chosen, isTooMuch, onLetGo, onClose, children
     const below = innerHeight - bottom;
     // It opens to the side with more room.
     const up = top > below ? 1 : 0;
-    currentTarget.style.cssText = `--right:${document.documentElement.clientWidth - right}px;--top:${scrollY + (up ? top : bottom)}px;--up:${up};--room:${up ? top : below}px`;
+    // Where the line stays in the window while the page goes by, its panel stays with it.
+    const isFixed = getComputedStyle(line).position === "fixed";
+    currentTarget.style.cssText = `${isFixed ? "position:fixed;" : ""}--right:${document.documentElement.clientWidth - right}px;--top:${(isFixed ? 0 : scrollY) + (up ? top : bottom)}px;--up:${up};--room:${up ? top : below}px`;
   };
   /** A row that is pushed aside on a phone leaves what Tab reaches half out of sight. */
   const show = ({ currentTarget }: FocusEvent<HTMLElement>) => currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });

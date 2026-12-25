@@ -220,6 +220,12 @@
   color: inherit;
   text-decoration: none;
 }
+/* The frame of a pointer goes around the cover and not around its words. */
+.podium .tile::after {
+  --round: 14px;
+  inset: 0 auto auto 0;
+  width: min(100%, var(--unit) * var(--share));
+}
 .podium .cover {
   border-radius: 14px;
   box-shadow: 0 24px 60px rgb(5 2 10 / 0.6);
@@ -227,7 +233,8 @@
 .podium .caption {
   position: static;
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  overflow-wrap: break-word;
   align-items: start;
   gap: 0.6em;
   height: 5.6em;
@@ -365,8 +372,12 @@
     flex: none;
     width: calc(50% - 7px);
   }
-  .podium li .cover {
+  .podium li .cover,
+  .podium .tile::after {
     width: 100%;
+  }
+  .podium li:nth-child(1) .tile::after {
+    width: 58%;
   }
   .podium li:nth-child(1) {
     width: 100%;

@@ -24,6 +24,7 @@ import { PickOne } from "../components/pick";
 import { SideSwitch, useSide } from "../components/side";
 import { Wall } from "../components/wall";
 import { isByFeel } from "../feel/path.ts";
+import { beforeLeaving } from "../crossing/leaving.ts";
 import { hangFromPlanet, keepWall } from "../crossing/wall.ts";
 import { readFilterOptions } from "../filter-options.server.ts";
 import { Credits } from "../components/credits";
@@ -150,9 +151,11 @@ function useCrossing(places: Record<number, number>) {
     const element = root.current;
     if (!element) return;
     hangFromPlanet(element, (id) => placeOf.current(id));
-    return () => {
+    const leaves = () => {
       if (location.pathname === GAMES.base || isByFeel(location.pathname)) keepWall(element, (id) => placeOf.current(id));
     };
+    beforeLeaving.add(leaves);
+    return () => void beforeLeaving.delete(leaves);
   }, []);
   return root;
 }
