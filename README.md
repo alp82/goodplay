@@ -9,7 +9,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/alp82/goodplay"><img src="https://shieldcn.dev/github/stars/alp82/goodplay.svg?variant=secondary" alt="GitHub stars"></a>
+  <a href="https://goodplay.gg/games"><img src="https://shieldcn.dev/badge/games-about%20340%2C000.svg?variant=secondary&logo=lu:Gamepad2" alt="About 340,000 games"></a>
   <a href="https://github.com/alp82/goodplay/commits/main"><img src="https://shieldcn.dev/github/last-commit/alp82/goodplay.svg?variant=secondary" alt="Last commit"></a>
   <a href="https://github.com/alp82/goodplay/actions/workflows/verify.yml"><img src="https://shieldcn.dev/github/ci/alp82/goodplay.svg?variant=secondary&workflow=verify.yml&branch=main&label=checks" alt="Checks on GitHub"></a>
 </p>
