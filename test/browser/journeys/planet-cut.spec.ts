@@ -2,7 +2,7 @@ import sharp from "sharp";
 import { planetIsThere } from "../support/planets.ts";
 import { expect, journey, open, type Page, test } from "../support/test.ts";
 
-// The planet goes on down to the line. Chromium has cut it off there, and pieces of the list stood below the cut.
+// The planet goes on down to the line. Chromium has cut it off there.
 
 test.use({
   planet: true,
@@ -37,27 +37,11 @@ async function edgeAbove(page: Page): Promise<{ row: number; differs: number }> 
   return Array.from({ length: info.height - 1 }, (_, n) => ({ row: top + n + 1, differs: differs(n + 1) })).reduce((most, one) => (one.differs > most.differs ? one : most));
 }
 
-/** How high the layers are that Chromium paints the page in. */
-async function layersOf(page: Page): Promise<number[]> {
-  const session = await page.context().newCDPSession(page);
-  const layers = new Promise<number[]>((resolve) => session.on("LayerTree.layerTreeDidChange", (now) => now.layers && resolve(now.layers.filter((layer) => layer.drawsContent).map((layer) => layer.height))));
-  await session.send("DOM.enable");
-  await session.send("LayerTree.enable");
-  const found = await layers;
-  await session.detach();
-  return found;
-}
-
 for (const [path, name] of PAGES) {
-  journey(`the planet of ${path} goes on down to the line without an edge across the window`, [name], async ({ page, browserName }) => {
+  journey(`the planet of ${path} goes on down to the line without an edge across the window`, [name], async ({ page }) => {
     await open(page, path);
     await planetIsThere(page);
     const { row, differs } = await edgeAbove(page);
     expect(differs, `A straight edge runs across the planet at ${row} pixels`).toBeLessThan(CUT);
-    if (browserName !== "chromium") return;
-    // The picture shows it only where the time is just right. It could happen because the list and its shadow on the planet were one layer.
-    const [list, all] = await page.evaluate(() => [document.querySelector(".planet-list")!.getBoundingClientRect().height, document.documentElement.scrollHeight]);
-    const heights = await layersOf(page);
-    expect(heights.filter((height) => height > list! + 40 && height < all!), "What is painted with the list reaches out of it over the planet").toEqual([]);
   });
 }

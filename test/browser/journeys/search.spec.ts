@@ -55,16 +55,6 @@ journey("comes back from a game to the same place on the wall", ["games", "game"
   await expect.poll(async () => Math.round((await cover.boundingBox())!.y - before!.y), { message: "The wall stands where it stood" }).toBe(0);
 });
 
-journey("goes to the next games and back with the page in the address", ["games"], async ({ page }) => {
-  await open(page, "/games");
-  const first = await covers(page).first().getAttribute("data-game");
-  await page.getByRole("link", { name: "Next page" }).click();
-  await expect(page).toHaveURL(/page=2/);
-  await expect(page.locator(`.brick[data-game="${first}"]`)).toHaveCount(0);
-  await page.getByRole("link", { name: "Previous page" }).click();
-  await expect(page.locator(`.brick[data-game="${first}"]`)).toBeVisible();
-});
-
 journey("narrows the wall with a filter, and takes it back", ["games"], async ({ page }) => {
   await open(page, "/games");
   await page.getByRole("button", { name: "Kind", exact: true }).click();
@@ -85,17 +75,17 @@ journey("narrows the wall with a filter, and takes it back", ["games"], async ({
   await shows(page, "All games");
 });
 
-journey("finds a game for two, and those that perhaps are", ["games"], async ({ page }) => {
-  await open(page, "/games");
+journey("finds a game for two, and those that perhaps are", ["charts"], async ({ page }) => {
+  await open(page, "/charts");
   await page.getByRole("button", { name: "With whom", exact: true }).click();
   await page.getByRole("button", { name: /^Two on one screen/ }).click();
-  await shows(page, "For two on one screen");
+  await shows(page, "The best games for two on one screen");
   await still(page);
   await page.getByRole("link", { name: /perhaps$/ }).click();
-  await shows(page, "Perhaps for two on one screen");
-  await expect(covers(page).first()).toBeVisible();
+  await shows(page, "The best games perhaps for two on one screen");
+  await expect(page.locator("[data-game]").first()).toBeVisible();
   await page.getByRole("link", { name: /for sure$/ }).click();
-  await shows(page, "For two on one screen");
+  await shows(page, "The best games for two on one screen");
 });
 
 journey("says when nothing is found, and leads on", ["games"], async ({ page }) => {
@@ -110,10 +100,10 @@ journey("says when nothing is found, and leads on", ["games"], async ({ page }) 
   await shows(page, "All games");
 });
 
-journey("lets a card be picked by whoever can't decide", ["feel", "games", "game"], async ({ page }) => {
+journey("lets a card be picked by whoever can't decide", ["feel", "charts", "game"], async ({ page }) => {
   await open(page, "/");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
-  await shows(page, "All games");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Charts" }).click();
+  await shows(page, "The best games");
   await still(page);
   // The cards fly past for a second. Here they wait for whoever stops them, however slow the computer is.
   await page.clock.install();

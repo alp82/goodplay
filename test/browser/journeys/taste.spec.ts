@@ -449,3 +449,18 @@ journey("the keyboard keeps its cover also when the mouse hasn't moved since the
   await page.mouse.move(at.x, at.y, { steps: 3 });
   await expect(strip(1)).toBeVisible();
 });
+
+test.describe("for somebody who has said a few things", () => {
+  test.use({ said: { loved: [1, 10, 12, 19], want: [7] } });
+
+  journey("the surest games for somebody stand below what they have said, and lead to all of them", ["for-you"], async ({ page }) => {
+    await open(page, "/for-you?show=want");
+    const row = page.locator(".own-row");
+    await expect(row.locator(".brick").filter({ visible: true })).toHaveCount(6);
+    const ids = await row.locator(".brick").evaluateAll((bricks) => bricks.map((brick) => Number((brick as HTMLElement).dataset.game)));
+    expect(ids.filter((id) => [1, 7, 10, 12, 19].includes(id)), "They have said something about none of them").toEqual([]);
+    await row.getByRole("link", { name: "Games for you" }).click();
+    await shows(page, "Games for you");
+    await expect(row, "There the wall has them").toHaveCount(0);
+  });
+});

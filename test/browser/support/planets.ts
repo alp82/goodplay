@@ -5,8 +5,18 @@ export const allWords = (page: Page) => page.getByRole("application", { name: "A
 /** The word that is open there, where the sentence would begin. */
 export const waits = (page: Page) => page.locator(".line-offered .line-own");
 export const farDown = (page: Page) => page.evaluate(() => scrollY);
+/** The door between a planet and Charts. It says how many games are left. */
+export const door = (page: Page) => page.locator(".way");
 
-/** What the planet of words says to whoever doesn't see it. Until it is there that is nothing, and nobody hears a key. Below a list that is up it goes on. */
+/** A planet has all of the window: nothing waits below it, and every link of the footer is in sight. */
+export async function fillsTheWindow(page: Page): Promise<void> {
+  await expect(page.locator(".planet-list")).toBeHidden();
+  await expect(door(page)).toBeInViewport({ ratio: 1 });
+  for (const link of await page.locator(".credits a").all()) await expect(link).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), "Nobody can scroll").toBeLessThanOrEqual(0);
+}
+
+/** What the planet of words says to whoever doesn't see it. Until it is there that is nothing, and nobody hears a key. */
 const told = (page: Page) => page.locator(".word-planet output");
 
 /** The planet comes a moment after its page, and brings the word of the address into the line. For a page that has just opened. */
@@ -30,16 +40,4 @@ export async function comeNearer(page: Page): Promise<string> {
   }).toPass();
   await still(page);
   return (await waits(page).textContent())!;
-}
-
-/**
- * Turns the wheel until the page is where it should be. A busy Chromium
- * sometimes drops the glide after it, and people turn it again. A key is pressed
- * once: see keys.spec.ts.
- */
-export async function scrolls(page: Page, how: () => Promise<void>, isThere: (far: number) => boolean): Promise<void> {
-  await expect(async () => {
-    if (!isThere(await farDown(page))) await how();
-    await expect.poll(async () => isThere(await farDown(page)), { timeout: 1_500 }).toBe(true);
-  }).toPass({ timeout: 20_000 });
 }

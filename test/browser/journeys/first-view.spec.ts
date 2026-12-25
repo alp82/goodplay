@@ -1,8 +1,8 @@
 import type { Locator } from "@playwright/test";
 import { belowWhole } from "../../../app/word-planet/look.ts";
 import type { Places } from "../../../app/word-planet/places.ts";
-import { allWords as words, comeNearer, farDown, scrolls, waits } from "../support/planets.ts";
-import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
+import { allWords as words, comeNearer, door, farDown, fillsTheWindow, waits } from "../support/planets.ts";
+import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 // What people see first on both planets, what leads back to it, and that one planet of words goes on from page to page.
 
@@ -44,17 +44,10 @@ journey("one planet goes on between the start page, a word and a search, and the
   await expect(waits(page)).toHaveCount(1);
   expect(await isSame(), "It is the planet from the beginning").toBe(true);
 
-  await page.getByRole("button", { name: "Show the list" }).click();
-  await expect(covers(page).first()).toBeInViewport();
-  await page.mouse.move(600, 500);
-  await scrolls(page, () => page.mouse.wheel(0, -2_000), (far) => far === 0);
-  await expect(place(page, "GoodPlay")).toBeInViewport();
-  await still(page);
   await place(page, "GoodPlay").click();
   await expect(page).toHaveURL("/");
   await expect(waits(page)).toHaveCount(0);
   await shows(page, ASKS);
-  await expect.poll(() => farDown(page)).toBe(0);
   await still(page);
   expect(await height(page, "feel-planet"), "All of it is in sight").toBe(0);
   expect(await isSame()).toBe(true);
@@ -122,38 +115,28 @@ journey("a word that doesn't come leaves the planet alone, and comes later by it
   await expect(waits(page)).toHaveCount(1);
 });
 
-journey("a group from the list opens also while a word is open", ["feel"], async ({ page }) => {
-  await open(page, "/");
-  await comeNearer(page);
-  await page.getByRole("link", { name: "Creatures", exact: true }).click();
-  await expect(page).toHaveURL(/\/feel\/words\/creatures$/);
-  await still(page);
+journey("the address of a group opens it on the planet, and from there somebody comes to its words", ["feel"], async ({ page }) => {
+  await open(page, "/feel/words/creatures");
   await shows(page, "Creatures");
-  await expect(page).toHaveURL(/\/feel\/words\/creatures$/);
+  await fillsTheWindow(page);
+  await comeNearer(page);
+  await expect(page).toHaveURL(/\/feel\/[a-z0-9-]+$/);
 });
 
 for (const [path, named] of [["/", "the words"], ["/games", "All games"]] as const) {
-  journey(`from all of ${named} a wheel turned outwards leads to the list, and back the other way`, [path === "/" ? "feel" : "games"], async ({ page }) => {
+  journey(`from all of ${named} a wheel turned outwards leads nowhere, and the other way nearer`, [path === "/" ? "feel" : "games"], async ({ page }) => {
     await open(page, path);
     const kept = path === "/" ? "feel-planet" : "planet";
     const whole = await height(page, kept);
     await page.mouse.move(600, 300);
-    const goesOn = page.evaluate(() => new Promise<boolean>((resolve) => void addEventListener("wheel", ({ defaultPrevented }) => resolve(!defaultPrevented), { once: true, passive: true })));
-    await scrolls(page, () => page.mouse.wheel(0, 120), (far) => far > 60);
-    expect(await goesOn, "The first turn is already for the page").toBe(true);
-    await expect(async () => {
-      await page.mouse.wheel(0, 120);
-      await expect(covers(page).first()).toBeInViewport({ timeout: 500 });
-    }).toPass();
+    for (let turn = 0; turn < 3; turn += 1) await page.mouse.wheel(0, 120);
     await still(page);
-    await scrolls(page, async () => page.mouse.wheel(0, -Math.min(await farDown(page), 200)), (far) => far === 0);
-    await expect(page.getByRole("button", { name: "Show the list" })).toBeInViewport();
+    expect(await farDown(page)).toBe(0);
+    await fillsTheWindow(page);
     await expect(page).toHaveURL(path);
     expect(await height(page, kept), "The planet is as it was").toBeCloseTo(whole, 2);
-    // The way nearer is still the wheel's.
     await page.mouse.wheel(0, -120);
     await expect.poll(async () => Math.abs((await height(page, kept)) - whole)).toBeGreaterThan(0.1);
-    expect(await farDown(page)).toBe(0);
   });
 }
 
@@ -170,46 +153,18 @@ test.describe("on a phone", () => {
     expect(await height(page, "feel-planet")).toBe(0);
   });
 
-  journey("on a phone what lies far below the games is there for whoever comes near, and whoever comes back stands at the same place", ["feel", "game"], async ({ page }) => {
-    await open(page, "/");
-    const last = page.getByRole("navigation", { name: "All words" });
-    // The first time a phone lays it out only now.
-    await expect(async () => {
-      // Whoever jumps there in one go comes past nothing, and the lists above it get their sizes only then. The made-up ones are far shorter than the real ones.
-      // Playwright finds no way to a part of it that WebKit hasn't laid out yet.
-      await last.scrollIntoViewIfNeeded();
-      await still(page);
-      await last.getByRole("link").first().scrollIntoViewIfNeeded();
-      await expect(last.getByRole("link").first()).toBeInViewport({ timeout: 500 });
-    }).toPass();
-    const cover = page.locator(".results ~ section a[data-game], .results ~ section [data-game] a").first();
-    await cover.scrollIntoViewIfNeeded();
-    await still(page);
-    const [before, far] = [(await cover.boundingBox())!, await farDown(page)];
-    await cover.tap();
-    await expect(page).toHaveURL(/\/game\//);
-    // The address changes while the page before is still seen.
-    await expect.poll(() => farDown(page)).toBe(0);
-    await still(page);
-    await page.goBack();
-    await expect(page).toHaveURL("/");
-    await expect.poll(() => farDown(page)).toBe(far);
-    expect((await cover.boundingBox())!.y).toBeCloseTo(before.y, 0);
-  });
-
   for (const [wide, tall] of [[390, 844], [412, 915]] as const) {
-    journey(`on a phone of ${wide} by ${tall} what looks up from below stands calmly under the line, and all of it is in sight`, ["feel"], async ({ page }) => {
+    journey(`on a phone of ${wide} by ${tall} the line and the links below it stand calmly, and all of it is in sight`, ["feel"], async ({ page }) => {
       await page.setViewportSize({ width: wide, height: tall });
       await open(page, "/");
       const box = async (found: Locator) => (await found.boundingBox())!;
-      const below = [page.getByRole("search"), page.getByRole("button", { name: "Show the list" }), page.getByRole("heading", { name: ASKS }), page.getByRole("link", { name: "Guess the game" })];
+      const below = [page.getByRole("search"), page.locator(".credits")];
       const places = await Promise.all(below.map(box));
-      for (const [k, { y }] of places.slice(1).entries()) {
-        const above = places[k]!;
-        expect(y - above.y - above.height, `Between ${["line and grip", "grip and question", "question and game"][k]}`).toBeGreaterThanOrEqual(8);
-      }
-      const last = places.at(-1)!;
-      expect(tall - last.y - last.height, "Below the last of them").toBeGreaterThanOrEqual(8);
+      const [above, last] = places as [(typeof places)[number], (typeof places)[number]];
+      expect(last.y - above.y - above.height, "Between the line and the links").toBeGreaterThanOrEqual(4);
+      expect(tall - last.y - last.height, "Below the last of them").toBeGreaterThanOrEqual(4);
+      await expect(door(page)).toBeInViewport({ ratio: 1 });
+      await fillsTheWindow(page);
     });
   }
 

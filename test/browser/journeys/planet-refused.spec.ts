@@ -16,7 +16,7 @@ test.beforeEach(({ browserName, trouble }) => {
   if (browserName === "firefox") trouble.expect(/Failed to create WebGL context: WebGL is currently disabled/);
 });
 
-journey("where the browser refuses to draw the planet, the list is the page, and a search and a game open as ever", ["games", "game"], async ({ page, browserName }) => {
+journey("where the browser refuses to draw the planet, the list is the page, and a search and a game open as ever", ["games", "charts", "game"], async ({ page, browserName }) => {
   // WebKit has no switch for it.
   if (browserName === "webkit") {
     await page.addInitScript(() => {
@@ -30,6 +30,9 @@ journey("where the browser refuses to draw the planet, the list is the page, and
   await expect(page.locator(".planet canvas")).toHaveCount(0);
   await open(page, "/games?q=skerry+light");
   await expect(covers(page).first()).toBeInViewport();
+  await page.locator(".way").click();
+  await shows(page, 'The best games for "skerry light"');
+  await page.goBack();
   await covers(page).getByRole("link", { name: "Skerry Light", exact: false }).first().click();
   await shows(page, /Skerry Light/);
 });

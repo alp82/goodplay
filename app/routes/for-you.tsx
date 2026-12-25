@@ -13,6 +13,7 @@ import { Icon, Mark } from "../components/icons";
 import { PageHead } from "../components/page-head";
 import { useSide } from "../components/side";
 import { Failed } from "../components/taste/failed";
+import { FirstOnes } from "../components/taste/first-ones";
 import { KnownBefore } from "../components/taste/known-before";
 import { LovedOnes, OwnPortrait, Words } from "../components/taste/portrait";
 import { Start } from "../components/taste/start";
@@ -169,7 +170,7 @@ const lovedOnes = <LovedOnes loved={count("loved")} to={pathOf({ view: "rated", 
       )}
       {view === "want" && (counts.want > 0 ? <SaidList form={form} verdict="want" /> : <EmptySpot><h2>Nothing saved yet</h2></EmptySpot>)}
       {view === "rated" && <YourGames form={form} portrait={data?.portrait} onRate={onRate} />}
-      <FirstOnes beside={view} games={data?.games} form={form} to={pathOf({ view: "games", among, kind: null }, side)} />
+      <FirstOnes beside={view} from={data} form={form} to={pathOf({ view: "games", among, kind: null }, side)} />
       <div className="hang-anew" data-shown={(view === "games" && changed) || undefined} inert={!(view === "games" && changed)}>
         <button type="button" className="button" onClick={hangAnew} data-stop="">
           <Icon name="again" />
@@ -294,22 +295,6 @@ function OwnWall({ games, name, hungFor, first }: { games: OwnGame[]; name: stri
         )
       }
     />
-  );
-}
-
-const FIRST_ONES = 6;
-const doubt = ({ unsure, longShot }: OwnGame) => (unsure ? 2 : Number(longShot));
-
-/** Below what somebody has said stand the surest games for them. */
-function FirstOnes({ beside, games = [], form, to }: { beside: View; games: OwnGame[] | undefined; form: TasteForm; to: string }) {
-  const said = idsIn(form);
-  const first = games.filter(({ id }) => !said.has(id)).toSorted((one, other) => doubt(one) - doubt(other)).slice(0, FIRST_ONES);
-  if (beside === "games" || first.length === 0) return null;
-  return (
-    <section className="own-row">
-      <h2><Link to={to}>{VIEWS.games}</Link></h2>
-      <Wall games={first} name="own-row" inOrder sizeOf={() => 1} />
-    </section>
   );
 }
 

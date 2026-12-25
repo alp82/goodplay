@@ -1,5 +1,5 @@
-import { allWords, comeNearer, waits } from "../support/planets.ts";
-import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
+import { allWords, comeNearer, fillsTheWindow, waits } from "../support/planets.ts";
+import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
 // Firefox tells of three things that are meant: who leaves the planet gives the graphics card back at once, covers fill
@@ -7,7 +7,7 @@ test.use({ planet: true });
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
 
 const eye = (page: Page) => page.locator(".spoiler-eye");
-const list = (page: Page) => page.getByRole("button", { name: "Show the list" });
+const globe = (page: Page) => page.getByRole("application", { name: "Planet of all games" });
 
 /** Opens a word by its address, and waits until the planet is there. */
 async function openAt(page: Page, word: string): Promise<void> {
@@ -121,7 +121,7 @@ journey("what is open on the planet becomes the sentence with one press, and bac
   await page.locator(".line-offered button").click();
   await expect(page).toHaveURL(/\/feel\?more=make\.farming$/);
   await shows(page, "Farming");
-  await expect(covers(page).first()).toBeInViewport();
+  await expect(globe(page), "What a sentence finds gathers on the planet of all games").toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/feel\/farming$/);
   await expect(waits(page)).toHaveText("farming");
@@ -180,17 +180,6 @@ journey("the words on a game's page lead to their place on the planet", ["game",
   await shows(page, "Ashfall Keep");
 });
 
-journey("a group at the end of the list opens on the planet above it", ["feel"], async ({ page }) => {
-  await open(page, "/");
-  await list(page).click();
-  await expect(covers(page).first()).toBeInViewport();
-  await still(page);
-  await page.getByRole("link", { name: "Creatures", exact: true }).click();
-  await expect(page).toHaveURL(/\/feel\/words\/creatures$/);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-  await shows(page, "Creatures");
-});
-
 /** Types a word into the line, and waits until its games are there. */
 async function searchFor(page: Page, word: string): Promise<void> {
   await page.getByRole("textbox", { name: /a feeling/i }).fill(word);
@@ -199,20 +188,6 @@ async function searchFor(page: Page, word: string): Promise<void> {
   await shows(page, new RegExp(`^${word}$`, "i"));
   await still(page);
 }
-
-journey("whoever had the list of a word up and goes back from a search finds it where it was", ["feel"], async ({ page }) => {
-  await openAt(page, "farming");
-  await list(page).click();
-  await expect(covers(page).first()).toBeInViewport();
-  await still(page);
-  await searchFor(page, "tension");
-  await page.goBack();
-  await expect(page).toHaveURL(/\/feel\/farming$/);
-  await expect(waits(page)).toHaveText("farming");
-  await still(page);
-  await shows(page, "Farming");
-  await expect(covers(page).first()).toBeInViewport();
-});
 
 journey("after a page that didn't come the planet of words is there again", ["games", "feel"], async ({ page, trouble }) => {
   trouble.expect(/\.data/, /Failed to fetch|NetworkError|Load failed|access control/i);
@@ -223,7 +198,7 @@ journey("after a page that didn't come the planet of words is there again", ["ga
   await shows(page, "Something went wrong");
   await main.getByRole("link", { name: "By feel" }).click();
   await shows(page, "What do you feel like playing?");
-  await expect(list(page)).toBeInViewport();
+  await fillsTheWindow(page);
   await comeNearer(page);
 });
 
@@ -309,18 +284,6 @@ test.describe("on a phone", () => {
     await expect(page.locator(".line-word")).toHaveCount(0);
   });
 
-  journey("on a phone whoever had the list up and goes back from a search finds that list again", ["feel"], async ({ page }) => {
-    await open(page, "/");
-    await expect(list(page), "Otherwise the browser scrolls to it, and the press leads back").toBeInViewport({ ratio: 1 });
-    await list(page).click();
-    await expect(covers(page).first()).toBeInViewport();
-    await still(page);
-    await searchFor(page, "tension");
-    await page.goBack();
-    await expect(page).toHaveURL("/");
-    await shows(page, "What do you feel like playing?");
-  });
-
   for (const [width, height] of [[390, 664], [412, 915]] as const) {
     journey(`on a phone of ${width} by ${height} nothing makes the page wider while words and a moon open and close`, ["feel"], async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -348,7 +311,7 @@ test.describe("on a phone", () => {
     await expect(waits(page)).toHaveText("farming");
     await page.locator(".line-offered button").tap();
     await shows(page, "Farming");
-    await expect(covers(page).first()).toBeInViewport();
+    await expect(globe(page)).toBeVisible();
     await page.goBack();
     await expect(waits(page)).toHaveText("farming");
     await page.goBack();

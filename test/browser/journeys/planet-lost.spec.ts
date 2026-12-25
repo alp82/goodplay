@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { planetIsThere } from "../support/planets.ts";
+import { fillsTheWindow, planetIsThere } from "../support/planets.ts";
 import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
@@ -41,7 +41,7 @@ for (const { path, title, name, pages } of [
     await expect(next(page)).toBeVisible();
     await expect.poll(() => isPainted(page)).toBe(true);
     await expect(page).toHaveURL(path);
-    await expect(page.getByRole("button", { name: "Show the list" })).toBeInViewport();
+    await fillsTheWindow(page);
   });
 
   journey(`where the browser keeps the graphics card, ${name} becomes the list, until it comes back`, [...pages], async ({ page }) => {

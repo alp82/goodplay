@@ -1,7 +1,7 @@
 import sharp from "sharp";
 import { readMapFile } from "../../../core/planet/address.ts";
-import { scrolls } from "../support/planets.ts";
-import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
+import { door, fillsTheWindow } from "../support/planets.ts";
+import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
 // Who leaves the planet gives the graphics card back at once, and Firefox tells.
@@ -13,91 +13,30 @@ const sky = (page: Page) => page.getByRole("application", { name: "Planet of all
 const spot = (page: Page) => page.evaluate(() => (JSON.parse(sessionStorage.getItem("planet") ?? "null") as { view: { lat: number; lon: number; high: number } } | null)?.view);
 const search = (page: Page) => page.getByRole("searchbox", { name: "Search for a game" });
 
-/** The planet has the window again, and the list waits below it. */
-async function isBack(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-  await expect(page.getByRole("button", { name: "Show the list" })).toBeInViewport();
-}
-
 /** Whether covers are on it, and not one color or nothing. */
 async function isPainted(page: Page): Promise<boolean> {
   const { channels } = await sharp(await page.screenshot()).stats();
   return Math.max(...channels.map(({ stdev }) => stdev)) > 20;
 }
 
-journey("All games is a planet, and its list is one press away", ["feel", "games"], async ({ page }) => {
+journey("All games is a planet that has all of the window, and the best of it are one press away", ["feel", "games", "charts"], async ({ page }) => {
   await open(page, "/");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
   await expect(sky(page)).toBeVisible();
   await expect(page.getByRole("button", { name: "Closer" })).toBeVisible();
   await expect.poll(() => isPainted(page), { message: "Covers are on the planet" }).toBe(true);
-  await page.getByRole("button", { name: "Show the list" }).click();
-  await expect(covers(page).first()).toBeInViewport();
-  // Playwright would scroll by itself to a button that still glides, and press it somewhere else.
-  await page.getByRole("button", { name: "Back to the planet" }).click({ scroll: "none" });
-  await isBack(page);
+  await fillsTheWindow(page);
+  await expect(page.locator(".credits").getByRole("link", { name: "IGDB" })).toBeVisible();
+  await expect(door(page)).toHaveAccessibleName(/^[\d,]+ games\. The best of them$/);
+  await door(page).click();
+  await expect(page).toHaveURL(/\/charts$/);
+  await shows(page, "The best games");
+  await page.goBack();
+  await expect(sky(page)).toBeVisible();
+  await expect(page).toHaveURL(/\/games$/);
 });
 
-journey("another press leads back to the planet while the list still comes up", ["games"], async ({ page }) => {
-  await open(page, "/games");
-  await page.getByRole("button", { name: "Show the list" }).focus();
-  await page.keyboard.press("Enter");
-  await page.keyboard.press("Enter");
-  await still(page);
-  await isBack(page);
-});
-
-journey("a press leads back to the planet also when the button glides away below it", ["games"], async ({ page }) => {
-  await open(page, "/games");
-  await page.getByRole("button", { name: "Show the list" }).click();
-  await expect(covers(page).first()).toBeInViewport();
-  await still(page);
-  const { x, y, width, height } = (await page.getByRole("button", { name: "Back to the planet" }).boundingBox())!;
-  await page.mouse.move(x + width / 2, y + height / 2);
-  await page.mouse.down();
-  await page.evaluate(() => scrollBy({ top: -200, behavior: "instant" }));
-  await page.mouse.up();
-  await isBack(page);
-});
-
-/** Pulls the list up over a part of the planet, as a wheel does. */
-const pullUp = (page: Page, by: number) => page.evaluate((top) => scrollTo({ top, behavior: "instant" }), by);
-
-journey("whoever steers the planet gets all of it back from the list", ["games"], async ({ page }) => {
-  await open(page, "/games");
-  await page.mouse.move(500, 200);
-
-  await pullUp(page, 300);
-  // The wheel pushes the list down first.
-  await scrolls(page, () => page.mouse.wheel(0, -100), (far) => far < 250);
-  await scrolls(page, () => page.mouse.wheel(0, -300), (far) => far === 0);
-  await isBack(page);
-
-  await pullUp(page, 300);
-  await page.mouse.down();
-  await page.mouse.move(560, 200, { steps: 4 });
-  await page.mouse.up();
-  await isBack(page);
-
-  await pullUp(page, 300);
-  await sky(page).focus();
-  await page.keyboard.press("ArrowRight");
-  await isBack(page);
-});
-
-journey("one press on the planet gets all of it back, also when the list has only just gone", ["games"], async ({ page }) => {
-  await open(page, "/games");
-  for (let time = 0; time < 5; time += 1) {
-    await pullUp(page, 300);
-    await sky(page).focus();
-    await page.keyboard.press("ArrowRight");
-    // In the next picture, because a moment later the page has forgotten that it was on its way.
-    await page.waitForFunction(() => scrollY === 0);
-  }
-  await isBack(page);
-});
-
-journey("every filter opens in sight, wherever the line stands", ["games"], async ({ page }) => {
+journey("every filter opens in sight, also in a low window", ["games"], async ({ page }) => {
   await open(page, "/games");
   const opens = async (name: string) => {
     await page.getByRole("button", { name, exact: true }).click();
@@ -108,13 +47,9 @@ journey("every filter opens in sight, wherever the line stands", ["games"], asyn
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
   };
-  for (const down of [0, 300]) {
-    await pullUp(page, down);
-    for (const name of ["Kind", "Platform", "Year", "With whom", "Score"]) await opens(name);
-  }
+  for (const name of ["Feel", "Kind", "Platform", "Year", "With whom", "Score"]) await opens(name);
   // In a low window there isn't room for all of it on either side.
   await page.setViewportSize({ width: 1366, height: 400 });
-  await pullUp(page, 100);
   await opens("Score");
 });
 
@@ -123,7 +58,6 @@ journey("a search from another page flies to what it finds, and going back leads
   await search(page).fill("skerry light");
   await search(page).press("Enter");
   await shows(page, 'Games for "skerry light"');
-  await expect(covers(page).first()).toContainText("Skerry Light");
   await expect(sky(page)).toBeVisible();
   // The best one is in the middle. The first press brings it closer when it is small, and the next one opens it.
   await still(page);
@@ -207,7 +141,7 @@ for (const { path, what } of [
     expect(there!.lat).toBeCloseTo(last!.lat, 2);
     await expect.poll(() => isPainted(page)).toBe(true);
     expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(path);
-    await isBack(page);
+    await fillsTheWindow(page);
   });
 }
 
@@ -223,7 +157,8 @@ journey("a game at the very top or bottom of the planet can be looked at like an
 journey("a game without a place is found as well, and opens at once", ["games", "game"], async ({ page }) => {
   await open(page, "/games?q=brick+drop+40");
   await expect(sky(page)).toBeVisible();
-  await covers(page).filter({ has: page.locator('[title="Brick Drop 40"]') }).locator(".tile").click();
+  // It stands before the planet, because it has no place there.
+  await page.locator(".unplaced a").first().click();
   await shows(page, "Brick Drop 40");
   await expect(page.locator(".piece")).toHaveCount(0);
 });
@@ -252,8 +187,8 @@ journey("after the server was away the planet has its room again", ["about", "ga
   await page.unroute(/\/games\.data/);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "All games" }).click();
   await shows(page, "All games");
-  await expect(page.getByRole("button", { name: "Show the list" })).toBeInViewport();
   await expect(sky(page)).toBeVisible();
+  await fillsTheWindow(page);
 });
 
 test.describe("with less motion", () => {
@@ -278,12 +213,13 @@ test.describe("with less motion", () => {
 test.describe("on a phone", () => {
   test.use({ phone: true });
 
-  journey("on a phone what was found lies below the planet, and the way back is close to the score", ["games", "game"], async ({ page }) => {
+  journey("on a phone what was found is in Charts, and the way back to the planet is close to the score", ["games", "charts", "game"], async ({ page }) => {
     await open(page, "/games?q=skerry+light");
     await expect(sky(page)).toBeInViewport();
-    await page.getByRole("button", { name: "Show the list" }).tap();
-    await expect(covers(page).first()).toBeInViewport({ ratio: 0.5 });
-    await expect(covers(page).first()).toContainText("Skerry Light");
+    await fillsTheWindow(page);
+    await door(page).tap();
+    await expect(page.locator(".podium li").first()).toBeInViewport({ ratio: 0.5 });
+    await expect(page.locator(".podium")).toContainText("Skerry Light");
     await open(page, "/game/1-ashfall-keep");
     await page.locator(".piece:visible").click();
     await expect(looksAt(page)).toHaveText("Ashfall Keep");
