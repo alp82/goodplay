@@ -32,7 +32,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `app/crowd.server.ts` | Whose turn it is. No page waits for ever, and nobody can take all places | |
 | `app/wall/` | How big a cover is and where it hangs. The same on the server and in the browser | sizes a cover |
 | `app/planet/` | Drawing the planet and flying over it, and the piece of it on a game's page. No page waits for it | draws with WebGL |
-| `app/word-planet/` | Drawing the planet of words and moving on it. `words.ts` has the words, `scene.ts` brings the parts together, `paint/` draws and `moons/` is the sky. `moments.ts` says what happens, for effects. No page waits for it | draws words with WebGL |
+| `app/word-planet/` | Drawing the planet of words and moving on it. `words.ts` has the words, `scene.ts` brings the parts together, `paint/` draws, `moons/` is the sky, and `phone/` is where everything stands on a phone. `moments.ts` says what happens, for effects. No page waits for it | draws words with WebGL |
 | `app/charts/`, `app/components/charts/` | [Charts](look.md#charts): what is chosen as an address and as a title, the winners of the years, and how many games each word leaves | writes an address of Charts |
 | `app/crossing/` | Covers that fly between a planet and Charts, and to their new places when the wall changes | |
 | `app/feel/`, `app/taste/` | Words, addresses and state for those pages | |

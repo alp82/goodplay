@@ -1,5 +1,5 @@
 import { colorOf } from "./draw-words.ts";
-import { OPEN, WALL } from "./groups.ts";
+import { OPEN, WALL, WHEELS } from "./groups.ts";
 import type { Kind, Way } from "./hints.ts";
 import type { Path } from "./light.ts";
 import type { Moon } from "./moons/moon.ts";
@@ -112,17 +112,41 @@ function slips(round: Round, ring: 1 | 2): Pick<Way, "kind" | "move" | "take"> {
 
 /** The same for a thumb: along the covers at the right, so that no light crosses a word. */
 function onPhone({ play: { wide }, round: { wheel }, walls, approach: { zoom } }: Parts, side: Side, { color, leans }: { color: Color; leans: Leans }): Way[] {
-  const { scale: s, middleY, look: { x, y, r } } = side;
+  const { scale: s, middleY, slide, look: { x, y, r } } = side;
   const base = { color, isOnCovers: true };
   const up = (at: number): Pick<Way, "long" | "paths"> => ({ long: 420 * s, paths: [(t, out) => put(out, at + Math.sin(Math.PI * t) * 10, middleY + (0.5 - t) * 330 * s)] });
   if (zoom.to === 0) return [
     // From far away the round itself shows that it turns, and that it can be pressed.
     { ...base, ...rolls("words", wheel, -46), isOnCovers: false, long: 380, paths: [(t, out) => put(out, x + Math.sin(-0.9 + 1.8 * t) * (r + 6), y - Math.cos(-0.9 + 1.8 * t) * (r + 6))] },
     { ...base, kind: "nearer", long: 300, paths: [-0.7, Math.PI - 0.7].map((turn): Path => (t, out) => put(out, x + Math.cos(turn) * (24 + 80 * t), y + Math.sin(turn) * (24 + 80 * t))), move: (e) => leans(0.3 * e) },
+    { ...base, ...alongMarks(side) },
   ];
   const further: Way = { ...base, kind: "further", long: 420 * s, paths: [(t, out) => put(out, wide * (0.52 + 0.4 * t), middleY + 150 * s - Math.sin(Math.PI * t) * 12)], move: (e) => leans(-0.36 * e) };
-  if (zoom.to === WALL) return [{ ...base, ...rolls("wall", walls.center.wheel, 120 * s), ...up(wide * 0.8) }, further];
-  return [{ ...base, ...rolls("words", wheel, 110 * s), ...up(wide * 0.84) }, further];
+  if (zoom.to === WALL) return [{ ...base, ...rolls("wall", walls.center.wheel, 120 * s), ...up(wide * 0.62) }, further];
+  const marks = { ...base, ...alongMarks(side) };
+  const turns: Way = zoom.to < WHEELS
+    ? { ...base, kind: "words", ...up(wide * 0.62), move: (e) => (slide.pull = e * 0.26), take: () => (slide.taken(), true) }
+    : { ...base, ...rolls("words", wheel, 110 * s), ...up(wide * (zoom.to < OPEN ? 0.76 : 0.68)) };
+  return zoom.to < OPEN ? [marks, turns, further] : [turns, further];
+}
+/** Along the marks at the right edge, from the group that is there. The names come out, and what is behind them follows. */
+function alongMarks({ marks, frame: { s, mid, wide }, focus: { g }, wheel }: Side): Pick<Way, "kind" | "long" | "paths" | "move" | "take"> {
+  const [from, at] = [marks.yOf(g), wheel.at];
+  const far = (from > mid ? -230 : 230) * s;
+  const drops = () => {
+    if (marks.isOn) marks.drop();
+    return true;
+  };
+  return {
+    kind: "marks", long: Math.abs(far), paths: [(t, out) => put(out, wide - 25 * s, from + t * far)],
+    move(x) {
+      const now = performance.now();
+      if (x > 0.03 && !marks.isOn) marks.take(from, now);
+      if (x > 0.03) return marks.move(from + x * far, now);
+      if (marks.isOn && drops()) wheel.fly(Math.round(at), now);
+    },
+    take: drops,
+  };
 }
 
 function inMoon(parts: Parts, color: Color): Way[] {

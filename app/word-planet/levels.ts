@@ -14,10 +14,12 @@ const PACE = 1.7;
 const TRAVEL = 1.5;
 /** Whoever goes on this near to a place, in levels, goes through it. A new movement means the next one from halfway on. */
 const [THROUGH, HALF] = [0.13, 0.5];
-/** How much of the way a movement of the hand is worth when it holds the place itself. */
-const PART = 0.34;
+/** How much of the way a movement of the hand is worth when it holds the place itself. On a slow way it is less, but one alone is always enough. */
+const [PART, ALONE] = [0.34, 0.31];
 /** The hand never holds a place further ahead than this, in levels. */
 const AHEAD = 0.62;
+/** So near to a resting place, in levels, it counts as there on a phone: a new turn of a wheel means the one after it. */
+const SETTLES = 0.3;
 /** And how much nearer the place seems that the hand was going to, so that one movement never falls back. */
 const LEANS = 0.2;
 
@@ -42,6 +44,9 @@ export class Levels {
   /** How many times as long as the pace says it takes. */
   #long = 1;
   readonly #grows: number;
+  /** Every step counts, as on a phone. Two fingers go as far on every way from one place to the next, and at most to the one beside that where they began, and one turn of a wheel never falls back. */
+  readonly #isEven: boolean;
+  #pinchedFrom = 0;
   /** How long each way from one place to the next takes, in parts of the pace. */
   readonly #ways: number[];
   #pinchedAt = -9999;
@@ -56,9 +61,11 @@ export class Levels {
   #until = -1;
   #brake = 0;
   isFree = false;
+  /** The resting place that a hand means at least, counted in levels. */
+  #least: number | null = null;
   #by: 1 | -1 = 1;
-  constructor(at: number, { stops, grows = 1.32, calm = false, ways = stops.slice(1).map(() => 1) }: { stops: number[]; grows?: number; calm?: boolean; ways?: number[] }) {
-    this.#ways = ways;
+  constructor(at: number, { stops, grows = 1.32, isEven = false, calm = false, ways = stops.slice(1).map(() => 1) }: { stops: number[]; grows?: number; isEven?: boolean; calm?: boolean; ways?: number[] }) {
+    [this.#ways, this.#isEven] = [ways, isEven];
     [this.at, this.to, this.#aim, this.#from, this.stops, this.#grows, this.calm] = [at, at, at, at, stops, grows, calm];
   }
   get isMoving() {
@@ -139,9 +146,16 @@ export class Levels {
   #goes(by: 1 | -1): boolean {
     return this.isAway && Math.sign(this.to - this.at) === by;
   }
+  /** Whether it is as good as there, and somebody who goes on means the place after it. */
+  #settles(by: 1 | -1): boolean {
+    const left = (this.#count(this.to) - this.#count(this.at)) * by;
+    return this.#isEven && !this.isFree && left > -0.02 && left < SETTLES;
+  }
   /** Where it comes to rest once the hand is gone, counted in levels. */
   #due(by: 1 | -1): number {
-    return clamp(Math.round(this.#count(this.to) + (this.isFree ? by * LEANS : 0)), 0, this.stops.length - 1);
+    const due = Math.round(this.#count(this.to) + (this.isFree ? by * LEANS : 0));
+    const least = this.isFree && this.#least !== null ? this.#least : due;
+    return clamp(by > 0 ? Math.max(due, least) : Math.min(due, least), 0, this.stops.length - 1);
   }
   #through = THROUGH;
   /** False when it stays where it is. */
@@ -165,11 +179,12 @@ export class Levels {
     const { now, gap, isOn } = beat;
     const { stops } = this;
     const at = this.#count(this.at);
+    if (!isOn || by !== this.#by) this.#least = this.#settles(by) ? this.#count(this.to) + by : null;
     this.#by = by;
     const from = this.isFree && (this.to - this.at) * by > 0 ? this.#count(this.to) : at;
     const quick = this.#quick(from);
     const ahead = AHEAD / quick;
-    this.to = this.#place(clamp(from + (by * PART) / quick, Math.max(0, at - ahead), Math.min(stops.length - 1, at + ahead)));
+    this.to = this.#place(clamp(from + by * Math.max(PART / quick, ALONE), Math.max(0, at - ahead), Math.min(stops.length - 1, at + ahead)));
     [this.#from, this.#isRide, this.isPinched, this.isFree] = [this.at, true, false, true];
     [this.#until, this.#brake] = [now + (isOn ? clamp(gap * 1.6 + 40, 160, 300) : 300), 0];
   }
@@ -191,8 +206,13 @@ export class Levels {
   lean(by: number) {
     if (!this.isMoving || (this.to - this.at) * by < 0) this.speed += clamp(by * 0.02, -0.25, 0.25);
   }
-  pinch(by: number, most = this.stops.at(-1)!) {
-    this.to = clamp(this.to + Math.log(by) / Math.log(this.#grows), this.stops[0]!, most);
+  pinch(by: number) {
+    const { stops } = this;
+    const more = Math.log(by) / Math.log(this.#grows);
+    if (this.#isEven) {
+      if (!this.isPinched) this.#pinchedFrom = this.level;
+      this.to = this.#place(clamp(this.#count(this.to) + more, Math.max(0, this.#pinchedFrom - 1), Math.min(stops.length - 1, this.#pinchedFrom + 1)));
+    } else this.to = clamp(this.to + more, stops[0]!, stops.at(-1)!);
     [this.isPinched, this.#pinchedAt, this.#isRide, this.isFree] = [true, performance.now(), false, false];
   }
   /** To the nearest one, or the next one in the direction in which it still goes. */

@@ -4,7 +4,7 @@ import { drawTowers } from "./draw-towers.ts";
 import { drawTitles } from "./draw-titles.ts";
 import { drawWords, type Told, type WordPlace, wordSpot } from "./draw-words.ts";
 import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
-import { type Look, lookAt, OPEN_AT, OPEN_AT_LOW } from "./look.ts";
+import { type Look, lookAt, OPEN_AT, OPEN_AT_LOW, WIDE_COLUMNS } from "./look.ts";
 import type { Room } from "./opening.ts";
 import { endOf, Places, type Spot } from "./places.ts";
 import { clamp, type Point, smooth } from "./play.ts";
@@ -70,6 +70,8 @@ export class Round extends Places {
   /** How far everything has moved along the edge since the last picture, in pixels. */
   moved = 0;
   #last = 0;
+  /** The word that the die brings, while it is on its way. */
+  thrown: number | null = null;
   /** The group whose name stands in the middle of the planet, and goes from there to its columns. */
   hub = -1;
   readonly place: WordPlace = { turn: 0, deep: 0, size: 0, seen: 1, own: 0 };
@@ -227,9 +229,6 @@ export class Round extends Places {
   #under(turn: number): number {
     return this.back(this.unit(this.wheel.at) + (turn * this.look.r) / this.pitch);
   }
-  placeAt(point: Point): number {
-    return this.#under(this.polar(point).turn);
-  }
   /** Which word stands there, by how far around it is. */
   byTurn(point: Point): number {
     const { turn } = this.polar(point);
@@ -237,16 +236,12 @@ export class Round extends Places {
     if (this.tower.isWide) for (let o = -9; o <= 9; o += 1) if (Math.abs(this.turnOf(this.center + o) - turn) < Math.abs(this.turnOf(best) - turn)) best = this.wrap(this.center + o);
     return best;
   }
-  /** Where a point has to be along the edge, in pixels from the front. */
-  aim(point: Point): number {
-    return this.aside(point);
-  }
   /** After each change of height. */
   keep(): void {
     const hold = this.#hold;
     if (!hold) return;
     const { r, z } = this.look;
-    const aim = Math.asin(clamp(this.aim(hold.point) / r, -0.94, 0.94));
+    const aim = Math.asin(clamp(this.aside(hold.point) / r, -0.94, 0.94));
     // From far away the planet turns towards the hand while one comes closer.
     // Whoever turns round between a tower and its wheels has less way left for that.
     const long = hold.z > WHEELS && hold.z < OPEN - 0.05 && z > hold.z ? Math.max(0.1, 0.86 * (OPEN - hold.z)) : 0.86;
@@ -311,7 +306,7 @@ export class Round extends Places {
     return best;
   }
   /** The place of a group that a press on it means. */
-  meantIn(block: Block, _at: Point | null): number {
+  meantIn(block: Block): number {
     return this.middleOf(block);
   }
   /** The place in the middle of a group or an area. */
@@ -368,6 +363,26 @@ export class Round extends Places {
     }
   }
 
+  /** Once in every picture, when everything has gone on and before anything is drawn. */
+  follows(_since: number): void {}
+  /** Whether covers lie on its ground, and not behind its edge. */
+  get isFace(): boolean {
+    return this.u < 1;
+  }
+  /** The games that rise out of the ground when somebody comes nearer. */
+  get rising(): number[] {
+    return this.face.flatMap(({ k, nth, isLate }) => (isLate ? this.games(k).slice(nth, nth + 1) : []));
+  }
+  /** Where each area begins on the ground, also on the rounds before and after. */
+  wedges(): { area: number; turn: number }[] {
+    const { look: { row, r, front }, n } = this;
+    const here = this.unit(this.wheel.at);
+    return this.areas.flatMap(({ start, from }, area) => {
+      const near = this.near(((1 - row) * n * start) / this.span + row * from - 0.5 - here);
+      return [near - n, near, near + n].map((one) => ({ area, turn: (one * this.pitch) / r + front }));
+    });
+  }
+
   // --- The way between the resting places. `u` goes from the whole planet to the columns, and `v` from there to the wheels.
   get u(): number {
     return clamp(this.look.z / COLUMNS, 0, 1);
@@ -389,12 +404,8 @@ export class Round extends Places {
     const isWord = Number.isInteger(this.eye);
     this.#way.from = this.inColumns(isWord ? this.cells[eye]!.middle : this.along(eye));
     this.#way.x = this.near((isWord ? this.unitOf(eye) : this.unit(eye)) - this.unit(this.wheel.at)) * this.pitch;
-    this.#way.p = Math.max(this.span * this.look.s * this.wideColumns, 1) / this.n;
+    this.#way.p = Math.max(this.span * this.look.s * WIDE_COLUMNS, 1) / this.n;
   }
-  /** How large the columns are when one stands before them, against how they were laid out. */
-  readonly wideColumns: number = 0.74;
-  /** How large the names of the areas are around the whole planet. */
-  readonly outer: number = 1;
   /** Among the columns, in pixels from the front. */
   fromColumns(unit: number): number {
     return this.#way.x + this.near(unit - this.#way.from) * this.#way.p;

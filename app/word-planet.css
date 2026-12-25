@@ -129,6 +129,16 @@
 .feel-line .found {
   left: calc(var(--big) * -0.6);
 }
+/* On a phone what is offered lies over the whole line. Beside words that stand before the field it would stick out of the window. */
+@media (max-width: 760px) {
+  .feel-line .field {
+    position: static;
+  }
+  .feel-line .found {
+    left: 0;
+    width: 100%;
+  }
+}
 
 /* A long name in two rows. */
 .feel-line .line-grip {

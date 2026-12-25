@@ -1,6 +1,7 @@
 import { Grip } from "./hands.ts";
-import { WALL } from "./groups.ts";
+import { OPEN, WALL } from "./groups.ts";
 import type { Parts } from "./parts.ts";
+import type { Thumb } from "./phone/thumb.ts";
 import type { Hit, Point } from "./play.ts";
 import type { Under } from "./round.ts";
 import type { Side } from "./side.ts";
@@ -12,7 +13,7 @@ const MOVES = 7;
 
 /** One press, from the moment it begins. */
 interface Held {
-  what: "words" | "wall" | "die" | "swipe" | "sky";
+  what: "words" | "wall" | "die" | "swipe" | "sky" | "marks";
   from: Point;
   grip: Grip | null;
   /** Which of the wheels it has. */
@@ -28,9 +29,10 @@ interface Held {
 export class Hand {
   readonly #parts: Parts;
   readonly #turning: Turning;
+  readonly #thumb: Thumb | null;
   #held: Held | null = null;
-  constructor(parts: Parts, turning: Turning) {
-    [this.#parts, this.#turning] = [parts, turning];
+  constructor(parts: Parts, turning: Turning, thumb: Thumb | null) {
+    [this.#parts, this.#turning, this.#thumb] = [parts, turning, thumb];
   }
   get isHeld(): boolean {
     return this.#held !== null;
@@ -46,6 +48,7 @@ export class Hand {
     const hit = play.hit(at);
     const { under } = round.polar(at);
     if (sky.down(at, now)) this.#held = { ...base, what: "sky" };
+    else if (this.#thumb?.down(at, now)) this.#held = { ...base, what: "marks" };
     else if (approach.isOnWall && under < -4) {
       const grip = new Grip(walls.center.wheel, { ring: 0, turn: this.#turning.onWall(at), now, far: (x) => (x * 1000) / round.across });
       this.#held = { ...base, what: "wall", grip, isCatch: grip.isCatch, hit };
@@ -65,6 +68,7 @@ export class Hand {
     const now = event.timeStamp;
     if (!held) return this.hover(at, now);
     if (held.what === "sky") return void this.#parts.sky.move(at, now);
+    if (held.what === "marks" && this.#thumb?.move(at, now) !== "across") return;
     if (this.#turning.held) this.#turning.held.at = at;
     if (!held.hasMoved && Math.hypot(at.x - held.from.x, at.y - held.from.y) > MOVES) {
       held.hasMoved = true;
@@ -84,14 +88,14 @@ export class Hand {
     const { from, grip, what } = held;
     const [dx, dy] = [at.x - from.x, at.y - from.y];
     const { zoom } = approach;
-    if (!side || !grip || zoom.to === 0 || Math.abs(dx) < Math.abs(dy) * 1.2) return false;
+    if (!side || !(grip || what === "marks") || zoom.to === 0 || Math.abs(dx) < Math.abs(dy) * 1.2) return false;
     // Before the wall the ground turns sideways, and leads to the next word.
     if (what === "words" && zoom.at > 7) return false;
-    grip.release(now, false);
+    grip?.release(now, false);
     this.#turning.held = null;
     const by = dx > 0 ? -1 : 1;
     Object.assign(held, { what: "swipe", grip: null });
-    approach.asks(by, false, by > 0 ? at : null, now);
+    approach.steps(by, by > 0 && grip ? at : null, now);
     if (zoom.at !== zoom.to) held.swipe = new Swipe(zoom, { x: at.x, by, wide: play.wide, now });
     return true;
   }
@@ -109,6 +113,7 @@ export class Hand {
     }
     heard.onCursor("grab");
     if (held.what === "swipe") return void held.swipe?.release(at.x, now, isLost);
+    if (held.what === "marks") return this.#thumb?.up(now, { isLost, wasTap });
     if (held.what === "sky") {
       const hit = sky.up(at, now, { wasTap, isLost });
       return typeof hit === "object" ? heard.onGame(hit) : undefined;
@@ -120,25 +125,29 @@ export class Hand {
     const { round, side, heard, approach } = this.#parts;
     const { zoom } = approach;
     const below = round.under(at);
-    if (side && !below && this.#pressesSide(side, at, now)) return;
+    if (side && this.#pressesSide(side, { at, below, hit }, now)) return;
     if (!below) return hit && zoom.at > 1.9 ? heard.onGame(hit) : undefined;
     if (below.what === "word") {
       if (zoom.to < WALL || below.k !== round.center) approach.visit(below.k, now);
     } else if (below.what === "land") {
       if (round.look.z > 4.4) this.#turning.lowers(now);
-      approach.enter(below.land, now, at);
+      approach.enter(below.land, now);
     } else {
       this.#turning.lowers(now);
       approach.turned();
       round.wheel.fly(round.short(round.first(round.areas[below.area]!)), now);
     }
   }
-  /** The ground before the wall leads back to its rows, and the small covers of a group to the group. */
-  #pressesSide(side: Side, at: Point, now: number): boolean {
-    const { play, approach } = this.#parts;
-    const { to, at: z } = approach.zoom;
-    if (to === WALL && side.isGround(at)) approach.asks(-1, false, null, now);
-    else if (z > 1.9 && to < 4 && play.hit(at)) approach.asks(1, false, { x: side.edge.x - 60, y: at.y }, now);
+  /** On a phone a press leads one step on, to what lies there: from a group to its words, from a word to its games, and from that word itself to its wall. The ground before the wall leads out again. */
+  #pressesSide(side: Side, { at, below, hit }: { at: Point; below: Under; hit: Hit | null }, now: number): boolean {
+    const { approach } = this.#parts;
+    const { to } = approach.zoom;
+    if (below?.what === "area") approach.toArea(side, below.area, now);
+    else if (to === WALL) {
+      if (!side.isGround(at) || (below?.what === "word" && below.k !== side.center)) return false;
+      approach.steps(-1, null, now);
+    } else if (below?.what === "word") approach.visit(below.k, now, to < OPEN || below.k !== side.goal ? OPEN : WALL);
+    else if (!below && !hit && to === OPEN) approach.steps(1, null, now);
     else return false;
     return true;
   }

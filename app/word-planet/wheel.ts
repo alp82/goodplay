@@ -99,6 +99,10 @@ export class Wheel {
   get isRunning(): boolean {
     return this.#run !== null || this.#push !== 0;
   }
+  /** A key or a stick turns it, so nobody knows yet where it will stop. */
+  get isPushed(): boolean {
+    return this.#push !== 0 || this.#drive !== 0;
+  }
   /** Seconds until it stands. */
   left(now: number): number {
     return this.#run ? Math.max(0, this.#run.start / 1000 + this.#run.takes - now / 1000) : 0;

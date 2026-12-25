@@ -34,16 +34,11 @@ function bandsOf(round: Round, tint: Color): Band[] {
   ];
 }
 
-/** Where each area begins on the ground, with its color. */
+/** Where each area begins on the ground, with its color. The painter takes eight of them. */
 function wedgesOf(round: Round): { turn: number; color: Color }[] {
-  const { look, n } = round;
-  const here = round.unit(round.wheel.at);
-  const own = round.areas.flatMap(({ what, start, from }) => {
-    const near = round.near(((1 - look.row) * n * start) / round.span + look.row * from - 0.5 - here);
-    return [near - n, near, near + n].map((one) => ({ turn: (one * round.pitch) / look.r + look.front, color: colorOf(what) }));
-  });
+  const { look: { front }, areas } = round;
   // The one that begins furthest left lies under all others.
-  return own.toSorted((a, b) => Math.abs(a.turn - look.front) - Math.abs(b.turn - look.front)).slice(0, 8);
+  return round.wedges().toSorted((a, b) => Math.abs(a.turn - front) - Math.abs(b.turn - front)).slice(0, 8).map(({ area, turn }) => ({ turn, color: colorOf(areas[area]!.what) }));
 }
 
 /** The lines between groups, by how far each is turned from the front. */

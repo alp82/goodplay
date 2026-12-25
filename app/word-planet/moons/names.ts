@@ -1,5 +1,5 @@
-import { broken } from "../draw-side-words.ts";
 import { colorOf } from "../draw-words.ts";
+import { broken } from "../lines.ts";
 import { clamp, type Play, type Point, smooth } from "../play.ts";
 import type { Group } from "./body.ts";
 import type { Moon } from "./moon.ts";

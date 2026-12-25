@@ -89,6 +89,7 @@ export class Spin {
     const k = this.#lot.draw();
     const { area } = words[k]!;
     [this.#k, this.#hasLanded] = [k, false];
+    round.thrown = k;
     round.loose();
     round.point(-1, now);
     if (this.#play.calm) {
@@ -96,6 +97,7 @@ export class Spin {
       const land = () => {
         wheel.put(k);
         this.#lands(now);
+        round.thrown = null;
       };
       this.#blink = { since: now, then: land };
       return [k];
@@ -223,7 +225,7 @@ export class Spin {
   /** Lets go of the wheels. The two inner ones find back to the shaft by themselves. */
   stop(now: number, isHand = true): boolean {
     if (!this.#isOn) return false;
-    [this.#isOn, this.#road] = [false, null];
+    [this.#isOn, this.#road, this.#round.thrown] = [false, null, null];
     this.#round.seam.isMeant = false;
     const { wheel } = this.#round;
     const [words] = this.#thrown;
@@ -289,7 +291,7 @@ export class Spin {
     this.#passed = here;
     if (!this.#hasLanded && t > words.reel.end + LANDS) this.#lands(now);
     if (t <= words.reel.end + REST) return;
-    [this.#isOn, this.#road] = [false, null];
+    [this.#isOn, this.#road, round.thrown] = [false, null, null];
     wheel.put(words.aim);
     [slip[0], slip[1]] = [0, 0];
   }

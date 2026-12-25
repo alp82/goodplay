@@ -3,7 +3,7 @@ import type { Color } from "./paint/looks.ts";
 import { clamp, type Point, smooth } from "./play.ts";
 
 /** Everything that a hand can do here and that nobody can see beforehand. */
-export type Kind = "words" | "lands" | "areas" | "wall" | "nearer" | "further" | "keep" | "join" | "part" | "throw";
+export type Kind = "words" | "lands" | "areas" | "wall" | "nearer" | "further" | "keep" | "join" | "part" | "throw" | "marks";
 /** One movement of a hand: which way the light takes, and how the thing moves with it. */
 export interface Way {
   kind: Kind;

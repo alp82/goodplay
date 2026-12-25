@@ -1,4 +1,4 @@
-import { covers, expect, holdBack, journey, open, type Page, shows, slowToDraw, still } from "../support/test.ts";
+import { covers, expect, holdBack, journey, open, type Page, shows, slowToDraw, still, test } from "../support/test.ts";
 
 const field = (page: Page) => page.getByRole("textbox", { name: /a feeling/i });
 const games = (page: Page) => covers(page).evaluateAll((bricks) => bricks.map((brick) => (brick as HTMLElement).dataset.game));
@@ -188,4 +188,21 @@ journey("only what somebody can play at all hangs there", ["feel"], async ({ pag
   await page.getByRole("link", { name: "Start over" }).click();
   await shows(page, "What do you feel like playing?");
   await expect(page).toHaveURL(/platform=/);
+});
+
+for (const [width, height] of [[390, 664], [412, 915]] as const) test.describe(`on a phone of ${width} by ${height}`, () => {
+  test.use({ phone: true, viewport: { width, height } });
+
+  journey(`on a phone of ${width} by ${height} what a second word could be lies in the window, and all of it can be pressed`, ["feel"], async ({ page }) => {
+    await open(page, "/feel?more=feel.tension");
+    await field(page).fill("co");
+    const list = page.getByRole("list", { name: "What this could be" });
+    await expect(list.getByRole("button").first()).toBeVisible();
+    const { x, width: wide } = (await list.boundingBox())!;
+    expect(x, "It begins in the window").toBeGreaterThanOrEqual(0);
+    expect(x + wide, "It ends in the window").toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => Math.max(innerWidth, document.documentElement.scrollWidth)), "The page is as wide as the window").toBe(width);
+    await list.getByRole("button").first().tap();
+    await expect(page).toHaveURL(/more=.*more=/);
+  });
 });

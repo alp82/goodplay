@@ -9,6 +9,7 @@ import { type KeptSky, Sky } from "./moons/sky.ts";
 import type { Sight } from "./moments.ts";
 import type { Color } from "./paint/looks.ts";
 import type { Heard, Parts } from "./parts.ts";
+import { Thumb } from "./phone/thumb.ts";
 import { DiePlace } from "./place-die.ts";
 import { type Hit, type Play, type Point, smooth } from "./play.ts";
 import { Round } from "./round.ts";
@@ -44,11 +45,11 @@ interface Asked {
   at: Word[];
   group: Land | null;
 }
-/** With which word the planet begins, and from which height. */
-function beginsAt({ place, at, group }: Asked): { start: number; from: number } {
+/** With which word the planet begins, and from which height. A phone has the words of a group one step further in. */
+function beginsAt({ place, at, group }: Asked, isPhone: boolean): { start: number; from: number } {
   const word = at[0] ?? wordAt(place?.word ?? START) ?? wordAt(START);
   const start = group ? middleOf(group) : (word?.at ?? 0);
-  if (at.length > 0 || group) return { start, from: at.length === 1 ? OPEN : COLUMNS };
+  if (at.length > 0 || group) return { start, from: at.length === 1 ? OPEN : group && isPhone ? WHEELS : COLUMNS };
   return { start, from: place?.z ?? 0 };
 }
 
@@ -60,6 +61,8 @@ export class Scene {
   readonly #parts: Parts;
   readonly #ahead = new Ahead();
   readonly #hand: Hand;
+  /** On a phone, on the marks at its edge. */
+  readonly #thumb: Thumb | null;
   readonly #keying: Keying;
   readonly #turning: Turning;
   readonly #turns = new Turns();
@@ -76,13 +79,14 @@ export class Scene {
   readonly #said = { open: "", offer: "", text: "", level: -1 };
 
   constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, button }: Asked & { button: HTMLButtonElement }) {
-    const { start, from } = beginsAt({ place, at, group });
+    const { start, from } = beginsAt({ place, at, group }, play.isPhone);
     const side = play.isPhone ? new Side(play, start) : null;
     const round = side ?? new Round(play, start);
+    if (side && group) side.wheel.put(side.first(group));
     round.settle(round.at(0));
     const [spin, walls] = [new Spin(play, round), new Walls(play, round)];
     const isNew = at.length === 0 && !place && !group;
-    const approach = new Approach({ play, round, spin, walls }, from);
+    const approach = new Approach({ play, round, side, spin, walls }, from);
     const sky = new Sky(play, round, approach.give);
     this.#parts = { play, heard, round, side, spin, walls, approach, sky };
     round.settle(round.at(from));
@@ -95,7 +99,8 @@ export class Scene {
     });
     this.#eye = new SpoilerEye(play, button);
     this.#turning = new Turning(this.#parts);
-    this.#hand = new Hand(this.#parts, this.#turning);
+    this.#thumb = side && new Thumb(this.#parts, side);
+    this.#hand = new Hand(this.#parts, this.#turning, this.#thumb);
     this.#keying = new Keying(element, { parts: this.#parts, turning: this.#turning, onTouch: () => this.#touched(), isBusy: () => this.#hand.isHeld });
   }
   get place(): Place {
@@ -274,6 +279,7 @@ export class Scene {
     if (this.#wasMoving && !isMoving) this.#rests(now);
     this.#wasMoving = isMoving;
     round.give = sky.opened.is ? 0 : approach.give.at;
+    this.#thumb?.tick(now, since);
     round.settle(sky.look(round.at(Math.max(0, zoom.at + approach.lean))));
     if (zoom.isMoving) round.keep();
     else if (round.isHolding) round.stops(now);
@@ -300,6 +306,7 @@ export class Scene {
     if (passed !== before && zoom.at > 4.6 && !zoom.isMoving) play.moments.tell({ what: "notch", at: round.edge, ring: 0 });
     round.sees();
     round.tick();
+    round.follows(since);
     // Nobody is on the way anywhere while it turns by itself.
     if (!this.#isIdle || this.#ahead.isNew) this.#ahead.look(round);
     const isSlow = !spin.isRunning && !sky.opened.is && Math.abs(round.wheel.speed) < 5;
@@ -321,15 +328,16 @@ export class Scene {
   }
 
   #ground(now: number, since: number): void {
-    const { play: { pointer, glass }, round, spin, sky } = this.#parts;
+    const { play: { pointer, glass }, round, side, spin, sky } = this.#parts;
     const { look, u } = round;
     const at = pointer && !this.#hand.isHeld && !this.#keying.isOn && look.z < 0.05 && !sky.isMeant ? round.under(pointer) : null;
     // On the way what was pointed at stays the one that is meant.
     if (look.z < 0.05 || u === 1) round.overLand = at?.what === "land" ? at.land : round.over === 1 ? round.overLand : -1;
     const rest = sky.rest;
     // While the covers still rise through the ground they lie on it. Then they stand behind its edge, as those of a moon do on a phone.
-    const isFace = u < 1 && !sky.hasWallBehind;
+    const isFace = round.isFace && !sky.hasWallBehind;
     if (isFace) drawWorld(round, this.#tint, pointer);
+    side?.picture.drawSpokes(rest.words);
     round.drawCovers(now, since, rest.covers);
     sky.drawBehind(now, since);
     if (!isFace) drawWorld(round, this.#tint, pointer);
@@ -341,17 +349,16 @@ export class Scene {
 
   /** Tells the page what is open, and whoever listens where they are. */
   #tells(): void {
-    const { heard, side, round, approach: { zoom }, spin, sky } = this.#parts;
+    const { heard, side, round, approach: { zoom }, sky } = this.#parts;
     const said = this.#said;
     const { opened } = sky;
     // While a thumb still holds it, it hasn't gone anywhere.
     const now = opened.isIn ? MOON_LEVEL : zoom.level;
     if (side && !this.#isPinching && !this.#hand.isHeld && now !== said.level) heard.onLevel((said.level = now));
-    // Before a wall the word where one was stays the one that is open until the die has brought another one.
-    if (zoom.to === WALL && (spin.isOnWay || round.guest)) return;
+    if (this.#passes) return;
     // On the way nearer it is the word that opens, and none that passes the top before it.
     const word = round.words[zoom.to >= OPEN ? round.goal : round.wrap(Math.round(round.wheel.rest))]!;
-    const open = opened.isIn ? opened.list.map((moon) => moon.word) : zoom.to === WALL || (zoom.to >= OPEN && !spin.isOnWay) ? [word] : [];
+    const open = opened.isIn ? opened.list.map((moon) => moon.word) : this.#isOpen ? [word] : [];
     const offer = open.length > 0 ? open : sky.words;
     if (keyOf(open) !== said.open) heard.onOpen(open);
     // The same words in another order are the same offer.
@@ -360,6 +367,16 @@ export class Scene {
     [said.open, said.offer] = [keyOf(open), offered];
     const text = opened.isIn ? open.map((one) => one.text).join(", ") : this.#here(word);
     if (text !== said.text) heard.onTell((said.text = text));
+  }
+  /** Words go past an open one or its wall, and none of them is meant: until the die has brought one, and on a phone also while a thumb goes from one to the next. */
+  get #passes(): boolean {
+    const { side, round, approach: { zoom }, spin, sky } = this.#parts;
+    if (zoom.to === WALL) return spin.isOnWay || round.guest !== null;
+    return side !== null && zoom.to === OPEN && !sky.opened.isIn && this.#said.open !== "" && (this.#hand.isHeld || round.wheel.isRunning);
+  }
+  get #isOpen(): boolean {
+    const { approach: { zoom }, spin } = this.#parts;
+    return zoom.to === WALL || (zoom.to >= OPEN && !spin.isOnWay);
   }
   /** What is in the middle, for whoever listens. While the wheels turn that is still what was there before. */
   #here(word: Word): string {

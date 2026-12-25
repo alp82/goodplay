@@ -621,6 +621,25 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `TO_WALL` | 0.68 | The way to a wall and from it, in parts of any other: 1.15 seconds | eye |
+| `PHONE` | 1.2, 1, 1 · 1.65 | The same for each way on a phone, where the first one has the furthest to go, and how far two fingers go apart for one step | eye |
+
+### `app/word-planet/phone/thumb.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `STAYS`, `MOVES` | 190, 7 | Milliseconds that a thumb stays on the marks, or pixels that it goes along them, until it holds them. A shorter press means the area | eye |
+
+### `app/word-planet/phone/marks.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `APART`, `BESIDE` | 47, 7 | Pixels from one name to the next beside the thumb, and how many stand there. A finger covers less than that | eye |
+
+### `app/word-planet/phone/near.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MANY` | 2 | Covers beside each word of a group. With three the longest names didn't fit at 360 pixels | word-planet-phone |
 
 ### `app/word-planet/look.ts`
 

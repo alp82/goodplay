@@ -204,10 +204,11 @@ describe.each(["computer", "phone"] as const)("out of the wall that the die has 
     const { round, spin } = wallOf(kind);
     round.jumps(from);
     const { play } = round;
+    const side = round instanceof Side ? round : null;
     Object.assign(play, { hints: { did: () => {} } });
     const walls = { passes: () => {}, comesBack: () => {} } as unknown as Parts["walls"];
-    const approach = new Approach({ play, round, spin, walls }, from);
-    const turning = new Turning({ play, round, spin, walls, approach, side: null, sky: { opened: { isIn: false, m: 0 } } } as unknown as Parts);
+    const approach = new Approach({ play, round, side, spin, walls }, from);
+    const turning = new Turning({ play, round, spin, walls, approach, side, sky: { opened: { isIn: false, m: 0 } } } as unknown as Parts);
     let now = 0;
     const goes = (since: number) => {
       now += since;
@@ -220,6 +221,7 @@ describe.each(["computer", "phone"] as const)("out of the wall that the die has 
       spin.tick(now, Math.min(50, since), approach.zoom.to === WALL);
       turning.tick(now);
       round.tick();
+      round.follows(since);
     };
     while (approach.zoom.to !== WALL) {
       approach.asks(1, false, null, now, true);
