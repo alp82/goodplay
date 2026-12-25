@@ -133,8 +133,23 @@
   padding: 0 max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter))) 1px;
   border-radius: 28px 28px 0 0;
   background: var(--night);
-  box-shadow: 0 -1px 0 var(--edge), 0 -30px 70px rgb(12 8 18 / 0.5);
   pointer-events: auto;
+}
+/*
+ * Its shadow on the planet has a layer of its own. Where Chromium paints through ANGLE and Vulkan, a piece of a layer can come out over what
+ * another piece of the same layer has left behind, and then pieces of the list stood in the shadow and cut the planet off.
+ */
+[data-planet] .planet-list::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 56px;
+  border-radius: inherit;
+  box-shadow: 0 -1px 0 var(--edge), 0 -30px 70px rgb(12 8 18 / 0.5);
+  clip-path: inset(-140px 0 0);
+  pointer-events: none;
+  will-change: transform;
 }
 /* Nobody has gone there yet, and even a lazy browser would bring its covers before those of the planet. */
 [data-planet] .planet-list[data-waits] :is(.wall, .strip) img {

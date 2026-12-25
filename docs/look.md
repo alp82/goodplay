@@ -116,6 +116,7 @@ One line of dark glass lies on the planet's lower edge, and stays above the list
 - **Pointing at a choice shows on the planet what it would leave**, after 0.2 seconds, so that nothing jumps when somebody only passes. The planet moves aside for an open panel, because it would hide the answer otherwise.
 - **When nothing is all of it, the games hang there that lack one thing**, and the line above them says which: "307 without “ps5”". A press lets go of it.
 - **The glass is painted.** `backdrop-filter` above WebGL cost Firefox pictures. A dark ground at 94% and more, a light edge and a shadow look the same, and white words have a contrast of 14:1 even over plain white.
+- **The shadow of the list on the planet is a layer of its own.** As one layer with the list, some computers with Chromium showed pieces of the list in it, and the planet was cut off above the line. `journeys/planet-cut` looks for that.
 - **It grows with the window**, what is typed from 22 to 34 pixels and the choices from 17 to 22, and its panels grow along.
 - **Without scripts it is a form** with the lists of the browser.
 
