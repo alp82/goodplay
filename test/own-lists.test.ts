@@ -13,9 +13,9 @@ test("a game with only a state has its list, the newest first, and what they pla
   expect(Object.keys(ownLists(form))[0]).toBe("playing");
 });
 
-test("a game with a state and an opinion stands in one list: where they play it, and else by the opinion", () => {
+test("a game that they play stands by its opinion as well, and one that they are done with only there", () => {
   const form = after([1, "loved"], [1, "playing"], [2, "finished"], [2, "loved"], [3, "stopped"], [3, "no"], [4, "playing"], [4, "fine"]);
-  expect(filled(form)).toEqual({ playing: [4, 1], loved: [2], no: [3] });
+  expect(filled(form)).toEqual({ playing: [4, 1], loved: [2, 1], fine: [4], no: [3] });
 });
 
 test("what they want to play has a list of its own, and once more doesn't take it out of the others", () => {

@@ -35,10 +35,9 @@ function smallCaption(width: number, { name, note }: CaptionGame, noteLines: num
   const [type, line] = large ? [15, 17] : [13, 15];
   const narrower = !large && isLong(name) ? NARROWER : 1;
   const letters = width / (type * LETTER * narrower);
-  const withYear = wrap(`${name} 2000`, letters);
   return {
-    // The year may go where a name is long. A part of the name must not, such as the 2 at its end.
-    lines: withYear < MOST_LINES ? withYear : Math.min(MOST_LINES_SMALL, Math.max(2, wrap(name, letters))),
+    // The browser balances the name and its year over all their lines. With one line less, the name itself would lose its end.
+    lines: Math.min(MOST_LINES_SMALL, wrap(`${name} 2000`, letters)),
     height: (lines: number) => 28 + lines * line + (note ? 2 + Math.min(noteLines, wrap(note, width / (12 * LETTER))) * 14 : 0),
   };
 }

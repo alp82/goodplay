@@ -310,9 +310,13 @@ describe("the words below a cover", () => {
     expect(linesFor(names("The Lord of the Rings: The Battle for Middle-earth II"))).toBe(3);
   });
 
+  test("have room for the year as well, because the browser balances both together", () => {
+    expect(linesFor(names("The Legend of Zelda: Tears of the Kingdom"))).toBe(3);
+    expect(linesFor(names("The Lord of the Rings: The Battle for Middle-earth II"), "tablet")).toBe(4);
+  });
+
   test("get a fourth line rather than cut a long name, but never a fifth", () => {
     expect(linesFor(names("Grand Theft Auto: Vice City Stories 20th Anniversary Edition"), "tablet")).toBe(4);
-    expect(linesFor(names("The Lord of the Rings: The Battle for Middle-earth II"), "tablet")).toBe(3);
     expect(linesFor(names("ひぐらしのなく頃に粋 ".repeat(9)), "tablet")).toBe(4);
   });
 

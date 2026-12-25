@@ -5,18 +5,18 @@ export const OWN_LISTS = ["playing", "loved", "fine", "finished", "played", "sto
 export type OwnListName = (typeof OWN_LISTS)[number];
 
 /**
- * Every game that somebody has played, in one list and never in two, the newest
- * first. What they play right now is what they look for. Of any other game the
- * opinion says more than where they stopped, so a state only counts without one.
- * The corners of the cover say the rest.
+ * Every game that somebody has played, the newest first. What they play right
+ * now and what they think of a game are two things, so a loved game that they
+ * play is in both lists, and the number beside "You loved" is the same wherever
+ * it stands. Of any other game the opinion says more than where they stopped, so
+ * those states only count without one. The corners of the cover say the rest.
  */
 export function ownLists(form: Pick<TasteForm, "games" | "states">): Record<OwnListName, number[]> {
   const lists: Record<OwnListName, number[]> = { playing: [], loved: [], fine: [], finished: [], played: [], stopped: [], no: [] };
   const opinions = new Map(opinionsIn(form).map(({ id, verdict }) => [id, verdict]));
   const states = form.states ?? [];
-  const playing = new Set(states.flatMap(({ id, state }) => (state === "playing" ? [id] : [])));
   for (const { id, state } of states.toReversed()) if (state !== "want" && (state === "playing" || !opinions.has(id))) lists[state].push(id);
-  for (const [id, opinion] of [...opinions].toReversed()) if (!playing.has(id)) lists[opinion].push(id);
+  for (const [id, opinion] of [...opinions].toReversed()) lists[opinion].push(id);
   return lists;
 }
 

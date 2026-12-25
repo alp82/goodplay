@@ -188,7 +188,7 @@ Below the sources a game's page names every magazine whose score we know, each w
 
 Rows on a computer are equally high, so the room for the words must be known before the browser lays them out. [`caption.ts`](../app/wall/caption.ts) estimates it with the type sizes in `.caption` of [`app.css`](../app/app.css). Change those together too.
 
-- **A long name on a small cover** gets a fourth line where three would cut it. Large covers, and rows with only short names, keep fewer.
+- **A long name on a small cover** gets a third and a fourth line, with room for its year, because the browser balances both over all lines. Only what needs a fifth is cut, and ends with a sign for it. Large covers, and rows with only short names, keep fewer.
 
 ## Finding a game by feel
 
@@ -332,9 +332,10 @@ So a cover goes down onto the shelf, and what comes out of the shelf lies below 
 
 ### Your games
 
-**Every game that somebody has played is here, once** ([`own-lists.ts`](../app/taste/own-lists.ts), [`your-games.tsx`](../app/components/taste/your-games.tsx)): "Playing", "You loved", "It was fine", "Finished", "Played", "Stopped" and "Not for me", each with its sign and the newest first. An empty list isn't there. "Want to play" has a view of its own.
+**Every game that somebody has played is here** ([`own-lists.ts`](../app/taste/own-lists.ts), [`your-games.tsx`](../app/components/taste/your-games.tsx)): "Playing", "You loved", "It was fine", "Finished", "Played", "Stopped" and "Not for me", each with its sign and the newest first. An empty list isn't there. "Want to play" has a view of its own.
 
-- **"Playing" comes first and has everything they play right now**, loved or not, because that is what somebody looks for. Of any other game the opinion says more than where they stopped, so "Finished", "Played" and "Stopped" have only games without one. The corners of the cover say the rest. So a loved game that they play counts under "Playing", and the number beside "You loved" is lower by it here.
+- **"Playing" comes first and has everything they play right now**, loved or not, because that is what somebody looks for. A loved one stands in "You loved" as well, because those are two things, and so that this number is the same wherever it stands. "Your games 22" counts each game once.
+- **Of a game that they are done with the opinion says more** than where they stopped, so "Finished", "Played" and "Stopped" have only games without one. The corners of the cover say the rest.
 - **A game keeps its place while a hand is on any cover.** "Finished" would otherwise take it out of "Playing" before they can say how it was.
 - **The lists are there from the first game on.** Above the start stand the same views as soon as somebody has said more than what they loved, which lies on the shelf. They come with the next visit and not while somebody answers, because they push the covers down.
 

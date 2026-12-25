@@ -932,7 +932,8 @@ a.pill:active {
 .brick[data-size="1"] .game-name {
   --most-lines: var(--most-lines-small);
   --line: 15px;
-  /* The year goes without a sign when the name needs all the lines there are. */
+  /* What has no room even so ends with a sign for that. */
+  -webkit-line-clamp: var(--lines, var(--most-lines-small));
   max-height: calc(var(--lines) * var(--line));
   font-size: 0.8125rem;
   line-height: var(--line);
