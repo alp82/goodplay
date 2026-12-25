@@ -564,6 +564,18 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 |---|---|---|---|
 | `PAUSE`, `LONGER` | 1_000, 5 | Milliseconds until a wall that didn't come is asked for again, each time twice as long, and how often it doubles: at most 32 seconds. Whoever turns to the word doesn't wait | word-planet |
 
+### `app/word-planet/paint/covers.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SMALL_ONES`, `AHEAD_ONES`, `LARGE_ONES` | 4, 2, 14 | Requests at once: groups of small covers in sight, groups that nobody sees yet, and single large ones. With one group ahead everything was there a fifth of a second later on a slow phone | nobody |
+
+### `app/word-planet/paint/programs.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LOOKS_AGAIN` | 8 | Milliseconds until it looks again whether the graphics card has built a program. Half a picture | nobody |
+
 ### `app/planet/lost.ts`
 
 | Name | Value | Why | Held by |
@@ -669,6 +681,7 @@ More times are in the table [Motion](look.md#motion).
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LIMITS` | 8, 12, 9 · tablet 5, 7, 6 | The fewest and the most columns, and the most with a note below each cover. Small covers have to stay readable | wall |
+| `REACH` | 5 | Of the next games that fit into a gap at most so many are chosen among | wall |
 | `MOST_SKIPPED` | 3 | With more left out it would be another list | wall |
 
 ### `app/wall/deck.ts`

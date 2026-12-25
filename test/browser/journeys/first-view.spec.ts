@@ -187,9 +187,9 @@ test.describe("on a phone", () => {
     expect(await height(page, "feel-planet")).toBe(0);
   });
 
-  for (const [width, height] of [[390, 844], [412, 915]] as const) {
-    journey(`on a phone of ${width} by ${height} what looks up from below stands calmly under the line, and all of it is in sight`, ["feel"], async ({ page }) => {
-      await page.setViewportSize({ width, height });
+  for (const [wide, tall] of [[390, 844], [412, 915]] as const) {
+    journey(`on a phone of ${wide} by ${tall} what looks up from below stands calmly under the line, and all of it is in sight`, ["feel"], async ({ page }) => {
+      await page.setViewportSize({ width: wide, height: tall });
       await open(page, "/");
       const box = async (found: Locator) => (await found.boundingBox())!;
       const below = [page.getByRole("search"), page.getByRole("button", { name: "Show the list" }), page.getByRole("heading", { name: ASKS }), page.getByRole("link", { name: "Guess the game" })];
@@ -199,7 +199,7 @@ test.describe("on a phone", () => {
         expect(y - above.y - above.height, `Between ${["line and grip", "grip and question", "question and game"][k]}`).toBeGreaterThanOrEqual(8);
       }
       const last = places.at(-1)!;
-      expect(height - last.y - last.height, "Below the last of them").toBeGreaterThanOrEqual(8);
+      expect(tall - last.y - last.height, "Below the last of them").toBeGreaterThanOrEqual(8);
     });
   }
 

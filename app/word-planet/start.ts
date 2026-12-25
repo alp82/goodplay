@@ -7,7 +7,7 @@ import { Book, type Told } from "./book.ts";
 import { type Effects, playLater } from "./effects/later.ts";
 import { Hints } from "./hints.ts";
 import { hitAt } from "./hits.ts";
-import { INK_FILES } from "./ink-files.ts";
+import { INK_FILES } from "./files.ts";
 import { Lens } from "./lens.ts";
 import lettersFile from "./letters.json";
 import { type Label, Moments } from "./moments.ts";
@@ -19,10 +19,11 @@ import { bringInk, openWorkers } from "./paint/workers.ts";
 import type { Ground } from "./newest.ts";
 import type { Heard } from "./parts.ts";
 import type { Hit, Play, Point } from "./play.ts";
+import type { Spot } from "./spot.ts";
 import { type Place, Scene } from "./scene.ts";
 import { Secrets } from "./secrets.ts";
 import { seenOn } from "./seen.ts";
-import { LOOK } from "./groups.ts";
+import { LOOK, WHEELS } from "./groups.ts";
 import { Veil } from "./veil.ts";
 import { LANDS, ROUND_OF_WORDS, type Word, wordAt } from "./words.ts";
 
@@ -345,4 +346,15 @@ function hear(element: HTMLElement, { play, scene, page }: { play: Play; scene: 
   return () => {
     for (const [what, then] of Object.entries(all)) element.removeEventListener(what, then as (event: Event) => void);
   };
+}
+
+/** Where a planet begins: where somebody was, or at what the address names. `staysOpen`: a word that is open there stays so, also when the address doesn't name it yet. */
+export function standAt(spot: Spot | null, { search, at, group, staysOpen }: { search: string; at: string[]; group: string | null; staysOpen: boolean }) {
+  const isSame = spot?.search === search;
+  const place = spot && (isSame || (at.length === 0 && group === null)) ? spot.place : null;
+  if (place && at.length === 0 && !staysOpen) {
+    place.z = Math.min(place.z, WHEELS);
+    place.sky.open = [];
+  }
+  return { place, at: isSame ? [] : at, group: isSame ? null : group };
 }

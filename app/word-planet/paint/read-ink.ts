@@ -2,12 +2,10 @@ import { type Ink, Letters, type LettersFile } from "./letters.ts";
 
 /** Makes the letters out of their two pictures (`letters.mjs`). It takes a while, so a worker does it. */
 export async function readInk(file: LettersFile, pictures: readonly Blob[]): Promise<Ink> {
-  const [distance, light] = await Promise.all(pictures.map((picture) => greyOf(picture, file)));
+  const parts = await Promise.all(pictures.map((picture) => greyOf(picture, file)));
   const points = new Uint8Array(file.wide * file.tall * 2);
-  for (let k = 0; k * 2 < points.length; k += 1) {
-    points[k * 2] = distance![k * 4]!;
-    points[k * 2 + 1] = light![k * 4]!;
-  }
+  // The distance and the light take turns.
+  for (const [part, grey] of parts.entries()) for (let k = part, from = 0; k < points.length; k += 2, from += 4) points[k] = grey[from] ?? 0;
   return { points, sums: sumsOf(new Letters(file), points) };
 }
 

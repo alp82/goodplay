@@ -79,9 +79,9 @@ async function large({ key, address, wide, tall }: Extract<Asked, { kind: "large
   tell({ key, levels: image && levelsOf(image, wide, tall, 2).map(({ buffer }) => new Uint8Array(buffer)) });
 }
 
-async function ink({ file, pictures, tell: port }: Extract<Asked, { kind: "ink" }>): Promise<void> {
+async function letters({ file, pictures, tell: port }: Extract<Asked, { kind: "ink" }>): Promise<void> {
   const own = await readInk(file, pictures).catch(() => null);
   port.postMessage(own, own ? [own.points.buffer, own.sums.buffer] : []);
 }
 
-onmessage = ({ data: asked }: MessageEvent<Asked>) => void (asked.kind === "small" ? small(asked) : asked.kind === "large" ? large(asked) : ink(asked));
+onmessage = ({ data: asked }: MessageEvent<Asked>) => void (asked.kind === "small" ? small(asked) : asked.kind === "large" ? large(asked) : letters(asked));

@@ -41,8 +41,11 @@ export async function buildAhead(gl: WebGL2RenderingContext, all: readonly (read
   const sideways = gl.getExtension("KHR_parallel_shader_compile");
   const begun = new Map(all.map(([vertex, fragment]) => [vertex + fragment, begin(gl, vertex, fragment)]));
   ahead.set(gl, begun);
-  for (const own of sideways ? begun.values() : []) {
-    while (!gl.getProgramParameter(own, sideways!.COMPLETION_STATUS_KHR)) await new Promise((then) => setTimeout(then, LOOKS_AGAIN));
+  // They are gone with the graphics card, also when it comes back.
+  gl.canvas.addEventListener("webglcontextlost", () => ahead.delete(gl), { once: true });
+  if (!sideways) return;
+  for (const own of begun.values()) {
+    while (ahead.get(gl) === begun && !gl.isContextLost() && !gl.getProgramParameter(own, sideways.COMPLETION_STATUS_KHR)) await new Promise((then) => setTimeout(then, LOOKS_AGAIN));
   }
 }
 export function makeProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string): Program {

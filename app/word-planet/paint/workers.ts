@@ -1,7 +1,7 @@
 import { bring } from "../../planet/bring.ts";
 import type { Ink, LettersFile } from "./letters.ts";
 import type { Asked } from "./unpack.worker.ts";
-import WORKER_FILE from "./unpack.worker.ts?worker&url";
+import { WORKER_FILE } from "../files.ts";
 
 /** Those that fetch and unpack beside the page. */
 export const openWorkers = (): Worker[] => Array.from({ length: 3 }, () => new Worker(WORKER_FILE, { type: "module" }));

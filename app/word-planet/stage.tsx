@@ -11,21 +11,20 @@ import { isByFeel } from "../feel/path.ts";
 import { staysOnGround } from "../planet/can-fly";
 import { useComesBack } from "../planet/comes-back.ts";
 import { isCovered, pushDown, stopGlide, uncover } from "../planet/glide.ts";
+import { bring } from "../planet/bring.ts";
 import { hearLoss } from "../planet/lost.ts";
 import { markOpened } from "../wall/opening.ts";
 import type { Told } from "./book.ts";
-import { WHEELS } from "./groups.ts";
-import { INK_FILES } from "./ink-files.ts";
+import { INK_FILES, WORKER_FILE } from "./files.ts";
 import { type Ground, newestGround } from "./newest.ts";
 import type { Hit } from "./play.ts";
-import WORKER_FILE from "./paint/unpack.worker.ts?worker&url";
 import { keepSpot, readSpot, type Spot } from "./spot.ts";
-import type { Offer, Opened, WordPlanet } from "./start.ts";
+import type { Offer, Opened, standAt as StandAt, WordPlanet } from "./start.ts";
 import "../planet.css";
 
 const bringStart = () => import("./start.ts");
 // They are on their way before the page answers to anybody, because that takes a slow phone seconds. Whoever has no planet doesn't need them.
-if (typeof document !== "undefined" && "WebGL2RenderingContext" in window) for (const comes of [bringStart(), fetch(WORKER_FILE)]) void comes.catch(() => {});
+if (typeof document !== "undefined" && "WebGL2RenderingContext" in window) for (const comes of [bringStart(), bring(WORKER_FILE)]) void comes.catch(() => {});
 
 interface Props {
   /** The one that the page came with. After a rebuild the stage takes the newest by itself. */
@@ -109,7 +108,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
     if (hanging) hang(ghost.current!, hanging);
     void navigate(withSide(gamePath(game), side), { viewTransition: true });
   });
-  const beginning = useEffectEvent(() => {
+  const beginning = useEffectEvent((standAt: typeof StandAt) => {
     // Another planet in the same place goes on where the one before was.
     const spot = cameBack || hadOne.current ? readSpot() : null;
     return { ...ground, ...standAt(spot, { search, at, group, staysOpen: isStill || (hadOne.current && spot?.search === search) }) };
@@ -173,7 +172,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
       },
     });
     void bringStart()
-      .then(({ startWords }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, bottom: measure(), effects: () => import("./effects/effects.ts"), ...beginning() }, page))
+      .then(({ startWords, standAt }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, bottom: measure(), effects: () => import("./effects/effects.ts"), ...beginning(standAt) }, page))
       .then((started) => {
         if (!isHere) return started.leave();
         own = handle.current = started;
@@ -215,17 +214,6 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, isSti
       <output className="visually-hidden">{told}</output>
     </div>
   );
-}
-
-/** Where a planet begins: where somebody was, or at what the address names. `staysOpen`: a word that is open there stays so, also when the address doesn't name it yet. */
-function standAt(spot: Spot | null, { search, at, group, staysOpen }: { search: string; at: string[]; group: string | null; staysOpen: boolean }) {
-  const isSame = spot?.search === search;
-  const place = spot && (isSame || (at.length === 0 && group === null)) ? spot.place : null;
-  if (place && at.length === 0 && !staysOpen) {
-    place.z = Math.min(place.z, WHEELS);
-    place.sky.open = [];
-  }
-  return { place, at: isSame ? [] : at, group: isSame ? null : group };
 }
 
 /** The planet that the page came with, and later the newest one, for whoever hears that the server has another. */
