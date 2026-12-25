@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, test } from "vitest";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 import routes from "../app/routes.ts";
+import { Book } from "../app/word-planet/book.ts";
 import { GROUPS, groupPath, LOOK, PLACES, slugOf } from "../app/word-planet/groups.ts";
 import { Hints, type Kind, type Way } from "../app/word-planet/hints.ts";
 import { Levels } from "../app/word-planet/levels.ts";
@@ -67,6 +68,59 @@ test("the file for the browser reads as it was written", () => {
   best.set([2], IN_TOWER);
   const file = { places: Uint32Array.from([7, 70_000, 9]), colors: Uint8Array.from([1, 2, 3, 4, 5, 6, 7, 8, 9]), counts: Uint16Array.from([240, 1]), best };
   expect(readWordFile(new Uint8Array(writeWordFile(file)).buffer)).toEqual(file);
+});
+
+describe("a wall that doesn't come", () => {
+  /** One word with one game, whose wall is asked for in 60 pictures a second. */
+  const open = (answer: () => Promise<[]>) => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const best = new Uint16Array(2 * IN_TOWER).fill(NONE);
+    best.set([0], 0);
+    let asked = 0;
+    const book = new Book({ places: Uint32Array.from([7]), colors: Uint8Array.from([1, 2, 3]), counts: Uint16Array.from([1, 1]), best }, () => ((asked += 1), answer()));
+    const draws = async (seconds: number, word = 0) => {
+      const before = asked;
+      for (let picture = 0; picture < seconds * 60; picture += 1) {
+        book.wall([word]);
+        await vi.advanceTimersByTimeAsync(1000 / 60);
+      }
+      return asked - before;
+    };
+    return { book, draws };
+  };
+  const refuses = () => Promise.reject(new Error("busy"));
+
+  test("is asked for less and less often, however many pictures are drawn", async () => {
+    const { draws } = open(refuses);
+    // After 0, 1, 3, 7 and 15 seconds.
+    expect(await draws(20)).toBe(5);
+    expect(await draws(120)).toBeLessThanOrEqual(5);
+  });
+
+  test("comes at once for whoever turns to the word, or presses a cover, and to all when the network is back", async () => {
+    const { book, draws } = open(refuses);
+    await draws(20);
+    expect(await draws(0.2)).toBe(0);
+    book.turnedTo([1]);
+    expect(await draws(0.2)).toBe(0);
+    book.turnedTo([0]);
+    expect(await draws(0.2)).toBe(1);
+    // Whoever only points at covers waits, too.
+    await book.name(0);
+    expect(await draws(0.2)).toBe(0);
+    book.tryAgain();
+    expect(await draws(0.2)).toBe(1);
+  });
+
+  test("begins anew once it has come", async () => {
+    let isBusy = true;
+    const { book, draws } = open(() => (isBusy ? refuses() : Promise.resolve([])));
+    await draws(5);
+    isBusy = false;
+    expect(await draws(10)).toBe(1);
+    expect(book.wall([0])).toEqual([0]);
+  });
 });
 
 describe("what words have in common", () => {

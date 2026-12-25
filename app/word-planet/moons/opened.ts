@@ -91,6 +91,7 @@ export class Opened {
     wheel.fly(Math.round(wheel.at), performance.now());
   }
   open(list: Moon[]): void {
+    this.#play.book.turnedTo(list.map(({ word }) => word.at));
     this.#meansAll(list);
     this.#play.hints.did("nearer");
     if (this.#play.calm) this.#play.blink();

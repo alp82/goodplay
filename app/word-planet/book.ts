@@ -6,6 +6,9 @@ import type { Named } from "./seen.ts";
 /** What stands below a cover. */
 export type Told = Omit<WallGame, "place" | "color">;
 
+/** Milliseconds until a wall that didn't come is asked for again, twice as long each time, and how often it gets longer. Whoever draws would ask for it in every picture. */
+const [PAUSE, LONGER] = [1_000, 5];
+
 /** Which games stand on which word. The best of each are there from the beginning, and all others and every name come when somebody looks at a word. */
 export class Book {
   readonly games: Games;
@@ -17,6 +20,8 @@ export class Book {
   /** By their words, because some words have games in common that make a wall as well. */
   readonly #walls = new Map<string, number[]>();
   readonly #coming = new Map<string, Promise<number[] | null>>();
+  /** Those that didn't come: how often, and from when on they are worth another try. */
+  readonly #failed = new Map<string, { times: number; again: number }>();
   readonly #bring: (words: number[]) => Promise<WallGame[]>;
 
   constructor({ places, colors, counts, best }: WordFile, bring: (words: number[]) => Promise<WallGame[]>) {
@@ -44,31 +49,51 @@ export class Book {
     return this.#told[game];
   }
 
-  /** Brings the name of a game, with all others of a word that has it. */
-  async name(game: number): Promise<Told | undefined> {
-    if (!this.#told[game]) await this.come([Math.floor(this.#best.indexOf(game) / IN_TOWER)]);
+  /** Brings the name of a game, with all others of a word that has it. `isPressed`: somebody wants it now. */
+  async name(game: number, isPressed = false): Promise<Told | undefined> {
+    const words = [Math.floor(this.#best.indexOf(game) / IN_TOWER)];
+    if (!this.#told[game] && (isPressed || !this.#rests(words))) await this.come(words);
     return this.#told[game];
+  }
+
+  /** Whether they didn't come, and it is too early to ask again. */
+  #rests(words: number[]): boolean {
+    return performance.now() < (this.#failed.get(keyOf(words))?.again ?? 0);
+  }
+  /** Somebody turns to these, so they are asked for at once. */
+  turnedTo(words: number[]): void {
+    const failed = this.#failed.get(keyOf(words));
+    if (failed) failed.again = 0;
+  }
+  /** The network is back. */
+  tryAgain(): void {
+    for (const failed of this.#failed.values()) failed.again = 0;
   }
 
   /** All games of a word, or those that some have in common, or undefined while they are on their way. Whoever asks for them brings them. */
   wall(words: number[]): number[] | undefined {
     const wall = this.#walls.get(keyOf(words));
-    if (!wall) void this.come(words);
+    if (!wall && !this.#rests(words)) void this.come(words);
     return wall;
   }
-  /** The same for whoever waits. Null when they didn't come, and then the next one asks again. */
+  /** The same for whoever waits, and at once. Null when they didn't come. */
   come(words: number[]): Promise<number[] | null> {
     const key = keyOf(words);
     const known = this.#walls.get(key);
     if (known) return Promise.resolve(known);
     let coming = this.#coming.get(key);
     if (!coming) {
-      coming = this.#bring(words).then((games) => this.#keep(words, games), () => null).finally(() => this.#coming.delete(key));
+      coming = this.#bring(words).then((games) => this.#keep(words, games), () => this.#lacks(key)).finally(() => this.#coming.delete(key));
       this.#coming.set(key, coming);
     }
     return coming;
   }
 
+  #lacks(key: string): null {
+    const times = this.#failed.get(key)?.times ?? 0;
+    this.#failed.set(key, { times: times + 1, again: performance.now() + PAUSE * 2 ** Math.min(times, LONGER) });
+    return null;
+  }
   #keep(words: number[], games: WallGame[]): number[] {
     const own = games.map(({ place, color, ...told }) => {
       const { places, colors, images } = this.games;
@@ -88,6 +113,7 @@ export class Book {
     const best = words.length === 1 ? this.best(words[0]!) : [];
     const wall = [...best, ...new Set(own).difference(new Set(best))];
     this.#walls.set(keyOf(words), wall);
+    this.#failed.delete(keyOf(words));
     return wall;
   }
 }

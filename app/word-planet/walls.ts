@@ -59,6 +59,8 @@ export class Walls {
   readonly #play: Play;
   readonly #round: Round;
   readonly #walls = new Map<number, Wall>();
+  /** The word that somebody has turned to last, until they leave the walls. */
+  #turnedTo = -1;
   constructor(play: Play, round: Round) {
     [this.#play, this.#round] = [play, round];
     round.rolled = (k) => this.#walls.get(k) ?? null;
@@ -77,6 +79,11 @@ export class Walls {
     const round = this.#round;
     const { swap, center } = round;
     if (swap.t < 1) swap.t = this.#play.calm ? 1 : Math.min(1, swap.t + since / 320);
+    if (brings.length === 0 && !isOpen) this.#turnedTo = -1;
+    else if (brings.length > 0 && this.#turnedTo !== center) {
+      this.#turnedTo = center;
+      this.#play.book.turnedTo([round.words[center]!.at]);
+    }
     for (const away of brings) void this.of(round.wrap(center + away)).games;
     for (const [k, wall] of this.#walls) {
       const { wheel } = wall;

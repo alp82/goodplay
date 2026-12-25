@@ -163,7 +163,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     // The first press lifts the birds, and the next one opens the game.
     if (veil.press(hit)) return;
     const seen = lens.hit?.game === hit.game ? lens.hit : hit;
-    const told = book.told(hit.game) ?? (await book.name(hit.game));
+    const told = book.told(hit.game) ?? (await book.name(hit.game, true));
     if (told) page.onGame(told, seen);
   };
   const scene = new Scene(play, element, {
@@ -177,7 +177,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button });
-  const stops = [hear(element, { play, scene, page }), showReach(element), feel(moments), playLater(moments, effects)];
+  const stops = [hear(element, { play, scene, page }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book)];
   const pictures = new Pictures(element, (now, since) => {
     // Without any room there is nothing to see, and no place for anything.
     if (play.wide === 0 || play.deep === 0) return;
@@ -237,6 +237,13 @@ function showReach(element: HTMLElement): () => void {
     element.removeEventListener("keyup", comes);
     for (const what of others) element.removeEventListener(what, goes);
   };
+}
+
+/** What didn't come is asked for again as soon as there is a network. */
+function hearNetwork(book: Book): () => void {
+  const back = () => book.tryAgain();
+  addEventListener("online", back);
+  return () => removeEventListener("online", back);
 }
 
 /** A phone tells the finger what it turned, where it can. */

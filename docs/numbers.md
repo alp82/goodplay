@@ -552,6 +552,12 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 |---|---|---|---|
 | `AROUND`, `NAMED_FROM` | 56, 237 | Pixels that the names of the areas need around the whole planet, and the radius below which they get smaller with it | word-planet |
 
+### `app/word-planet/book.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PAUSE`, `LONGER` | 1_000, 5 | Milliseconds until a wall that didn't come is asked for again, each time twice as long, and how often it doubles: at most 32 seconds. Whoever turns to the word doesn't wait | word-planet |
+
 ### `app/word-planet/quietly.ts`
 
 | Name | Value | Why | Held by |
