@@ -5,8 +5,10 @@ import { feel } from "./guards/feel.ts";
 import { guides } from "./guards/docs.ts";
 import { lint } from "./lint.ts";
 import { look } from "./looks.ts";
-import { EVERYTHING, type Plan, planFor, planForAll } from "./plan.ts";
+import { EVERYTHING, type Plan, planFor, planForAll, planForPart } from "./plan.ts";
 import { ownSettings } from "./guards/own-settings.ts";
+import { PARTS } from "./parts.ts";
+import { parts } from "./guards/parts.ts";
 import { privacy } from "./guards/privacy.ts";
 import { ratchet } from "./guards/ratchet.ts";
 import { bin, mustQueue, run, runBig } from "./run.ts";
@@ -26,8 +28,9 @@ import { build } from "./weight.ts";
  *   npm run verify -- --base=<commit>   what differs from another commit, such as HEAD
  *   npm run verify -- --list            what would run and why
  *   npm run verify -- --all             everything, also the build
+ *   npm run verify -- --all --part=code one of the parts that GitHub checks at the same time
  */
-const GUARDS = { sources, "own settings": ownSettings, privacy, secrets, migrations: databases, scores, texts, feel, docs: guides, steady, name: siteName, ratchet };
+const GUARDS = { sources, "own settings": ownSettings, privacy, secrets, migrations: databases, scores, texts, feel, docs: guides, steady, name: siteName, parts, ratchet };
 /** So many test files, the nearest to the change, run at once. More are a big job, and those wait for their turn. */
 const NEAR = 12;
 
@@ -75,10 +78,11 @@ const tellTests = ({ faults, count: tests, seconds, slow, leftOut }: Tested, whe
 };
 
 /** The quick part first, and the big one only when that was fine. */
-async function runAll({ lint: files, types: hasTypes, build: hasBuild, tests, looks }: Plan, base: string): Promise<{ rows: Row[]; waited: number }> {
+async function runAll(plan: Plan, base: string): Promise<{ rows: Row[]; waited: number }> {
+  const { lint: files, types: hasTypes, build: hasBuild, tests, looks, share } = plan;
   const near = tests.slice(0, tests.length <= NEAR ? undefined : NEAR).map(({ file }) => file);
   const rest = tests.slice(near.length).map(({ file }) => file);
-  const quick = [
+  const quick = share ? [] : [
     timed("guards", `${Object.values(GUARDS).flat().length} rules`, () => guard(base)).then(tell),
     timed("lint", count(files.length, "file", "files"), () => lint(files)).then(tell),
     ...(hasTypes ? [timed("types", "the whole project", types).then(tell)] : []),
@@ -88,7 +92,7 @@ async function runAll({ lint: files, types: hasTypes, build: hasBuild, tests, lo
   const rows = [...(await Promise.all(quick))];
   if (missing) return { rows: [...rows, tell({ name: "tests", what: "didn't run", seconds: 0, faults: [missing] })], waited: 0 };
   if (near.length > 0) rows.push(tellTests(await test("near", near), `in ${count(near.length, "file", "files")}`));
-  const big = [...(looks.length > 0 ? [whatIsLookedAt(looks)] : []), ...(rest.length > 0 ? [`${rest.length} more test files`] : [])].join(" and ");
+  const big = [...(looks.length > 0 ? [whatIsLookedAt(plan)] : []), ...(rest.length > 0 ? [`${rest.length} more test files`] : [])].join(" and ");
   if (!big) return { rows, waited: 0 };
   if (rows.some(({ faults }) => faults.length > 0)) {
     console.log(`  ...     ${big} wait until this is mended`);
@@ -97,7 +101,7 @@ async function runAll({ lint: files, types: hasTypes, build: hasBuild, tests, lo
   if (mustQueue) console.log(`  ...     ${big}, once one of the computer's places for big jobs is free`);
   const start = performance.now();
   const jobs = [
-    ...(looks.length > 0 ? [() => look(looks, hasBuild).then((seen) => ({ seen, row: tellTests(seen, `looks at ${whatIsLookedAt(looks)}`, "browser") }))] : []),
+    ...(looks.length > 0 ? [() => look(plan).then((seen) => ({ seen, row: tellTests(seen, `looks at ${whatIsLookedAt(plan)}`, "browser") }))] : []),
     ...(rest.length > 0 ? [() => test("rest", rest, { isBig: true }).then((seen) => ({ seen, row: tellTests(seen, `in ${rest.length} files`) }))] : []),
   ];
   // In the queue each has a place of its own. Without one they would take the computer away from each other.
@@ -107,21 +111,27 @@ async function runAll({ lint: files, types: hasTypes, build: hasBuild, tests, lo
   return { rows: [...rows, ...done.map(({ row }) => row)], waited };
 }
 
-const whatIsLookedAt = (looks: Plan["looks"]) => (looks[0]!.name === EVERYTHING ? "every page" : looks.length > 4 ? `${looks.length} pages and journeys` : looks.map(({ name }) => name.replace(/^test\/browser\//, "")).join(", "));
+const whatIsLookedAt = ({ looks, share }: Plan) => (share ? `every page in ${share.browser}, ${share.number} of ${share.of}` : looks[0]!.name === EVERYTHING ? "every page" : looks.length > 4 ? `${looks.length} pages and journeys` : looks.map(({ name }) => name.replace(/^test\/browser\//, "")).join(", "));
 
-function show({ lint: files, types: hasTypes, build: hasBuild, tests, looks }: Plan): void {
-  console.log(`  guards  ${Object.keys(GUARDS).join(", ")}: always, for the whole repository`);
-  console.log(`  lint    ${count(files.length, "file", "files")}`);
+function show({ lint: files, types: hasTypes, build: hasBuild, tests, looks, share }: Plan): void {
+  if (!share) {
+    console.log(`  guards  ${Object.keys(GUARDS).join(", ")}: always, for the whole repository`);
+    console.log(`  lint    ${count(files.length, "file", "files")}`);
+  }
   if (hasTypes) console.log("  types   the whole project, because code changed");
   if (hasBuild) console.log("  build   a page builds on the change, so its weight is measured");
   for (const { file, why } of tests) console.log(`  tests   ${file}  because of ${why}`);
   for (const { name, why } of looks) console.log(`  browser ${name}  because of ${why}`);
 }
 
+const valueOf = (args: string[], option: "--base=" | "--part=") => args.find((argument) => argument.startsWith(option))?.slice(option.length);
+
 /** Why nothing can run at all, or null. */
 function whyNot(args: string[]): string | null {
-  const unknown = args.find((argument) => !/^--(all|list|base=.+)$/.test(argument));
-  if (unknown) return `verify doesn't know ${unknown}. It knows --all, --list and --base=<commit>.`;
+  const unknown = args.find((argument) => !/^--(all|list|base=.+|part=.+)$/.test(argument));
+  if (unknown) return `verify doesn't know ${unknown}. It knows --all, --list, --base=<commit> and --part=<name>.`;
+  const part = valueOf(args, "--part=");
+  if (part !== undefined && !(PARTS.has(part) && args.includes("--all"))) return `verify cuts only --all into parts: ${[...PARTS.keys()].map((name) => `--all --part=${name}`).join(", ")}.`;
   const { dependencies, devDependencies } = JSON.parse(read("package.json")) as Record<string, Record<string, string>>;
   const missing = Object.keys({ ...dependencies, ...devDependencies }).find((name) => !exists(`node_modules/${name}`));
   return missing ? `verify: ${missing} isn't installed here. Run \`npm ci\` first.` : null;
@@ -143,10 +153,11 @@ async function main(args: string[]): Promise<number> {
     return code;
   }
   const start = performance.now();
-  const base = baseOf(args.find((argument) => argument.startsWith("--base="))?.slice("--base=".length));
+  const base = baseOf(valueOf(args, "--base="));
   const changed = changedSince(base);
-  const plan = isAll ? planForAll() : planFor(changed, base);
-  console.log(`verify: ${isAll ? "everything" : count(changed.length, "file differs", "files differ")} from ${git("log", "-1", "--format=%h %s", base)?.slice(0, 70)}`);
+  const part = valueOf(args, "--part=");
+  const plan = part ? planForPart(part) : isAll ? planForAll() : planFor(changed, base);
+  console.log(`verify: ${part ? `the part ${part} of everything` : isAll ? "everything" : count(changed.length, "file differs", "files differ")} from ${git("log", "-1", "--format=%h %s", base)?.slice(0, 70)}`);
   if (isList) {
     show(plan);
     return 0;

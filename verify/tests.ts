@@ -24,7 +24,8 @@ export interface Tested {
 
 /** A file this slow holds up everybody. The clock in test/support/world.ts often helps. */
 const SLOW = 15;
-const LIMIT = 300;
+/** GitHub needs more than two minutes for the big run. */
+const LIMIT = 420;
 const MOST_LINES = 12;
 const MOST_FAULTS = 20;
 

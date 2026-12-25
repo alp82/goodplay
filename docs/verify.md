@@ -7,6 +7,7 @@ npm run verify                    # what differs from main, committed or not, an
 npm run verify -- --base=HEAD     # only what isn't committed yet
 npm run verify -- --list          # what would run and why, without running it
 npm run verify -- --all           # everything. Run it on main before a push
+npm run verify -- --all --part=code # one of the parts that GitHub checks at the same time
 ```
 
 A small change takes 5 to 20 seconds. More than twelve test files and all browsers are a big job. Where the computer has a queue for those (a program called `heavy`), they wait for their turn, and that time is told apart.
@@ -28,7 +29,9 @@ The tests have a database server of their own in memory. `npm run verify` starts
 
 Nothing else of your own reaches them either. [`test/support/server.ts`](../test/support/server.ts) sets every name of `.env.example` and of your `.env` for all tests, the browsers too: made-up keys for Google, Discord and mail, and nothing for the sources. So pages are weighed with all buttons, as people get them online. Only `TEST_DATABASE_URL` counts.
 
-GitHub runs `--all` for every push and pull request, without secrets: [`.github/workflows/verify.yml`](../.github/workflows/verify.yml).
+GitHub runs `--all` for every push and pull request, without secrets: [`.github/workflows/verify.yml`](../.github/workflows/verify.yml). It cuts it into the parts of [`verify/parts.ts`](../verify/parts.ts) and gives each a computer of its own: `code` is everything without a browser, and each browser has shares of the looks, such as `firefox-1`. The job `verify` comes last and is fine only when all of them are. What goes online waits for that one. Pictures of what fails lie at the run as `pictures-firefox-1` and so on.
+
+A part should need less than half of its limit there, 600 seconds for looks. When one comes near it, raise `SHARES` and name the new parts in the workflow. A guard compares the two.
 
 Whether `npm run new` still makes files that work shows with `--all`, and when `scaffold/` changes.
 
@@ -56,7 +59,7 @@ A run looks at the finished build, on a server and a database of its own with th
 
 WebKit comes ready for Ubuntu. Where it doesn't start, the run names the library that it lacks and leaves its journeys out, and GitHub still runs them. Put the library into `~/.cache/goodplay/webkit-libs` and they run here too, such as `libicudata.so.74`, `libicui18n.so.74` and `libicuuc.so.74` from Ubuntu 24.04.
 
-Firefox draws [the planet](look.md#the-planet) only where there is a screen, also without a window. On a server without one it says `AllowWebgl2:false restricts context creation on this system`, and `xvfb-run --auto-servernum npm run verify` gives it a made-up screen, as GitHub's check does. No graphics card is needed.
+Firefox draws [the planet](look.md#the-planet) only where there is a screen, also without a window. On a server without one it says `AllowWebgl2:false restricts context creation on this system`, and `xvfb-run --auto-servernum npm run verify` gives it a made-up screen, as GitHub's check does. No graphics card is needed. On GitHub Chromium uses that screen, too, and lets Mesa draw: its own way takes four times as long for a planet.
 
 **What it can't show.** A phone here is a small window with a finger. There is no keyboard that covers half of the page, no notch, no swipe to go back, and WebKit on Linux isn't Safari on an iPhone. A made-up controller presses like a real one, and nobody knows whether yours has the same buttons. Nothing says whether a page is pretty, or moves well: that is for your eyes, and [look.md](look.md) says what to look for.
 
@@ -82,6 +85,7 @@ Below a failed row stands every place, and how to mend it. More about some:
 | `Tab never comes to …`, `… doesn't show that it has the focus` | Look at it with the keyboard alone. `:focus-visible` in `app/app.css` draws the frame, so something takes it away or covers it |
 | `AllowWebgl2:false`, in Firefox only | `xvfb-run --auto-servernum npm run verify` |
 | `The browsers that look at the pages aren't on this computer` | `npx playwright install chromium firefox webkit` |
+| `No end after 600 s: a page hangs, or …` | Run that part alone. If it ends here, GitHub has too much to look at on one computer: raise `SHARES` in `verify/parts.ts` |
 | `outside of any test: …` | A program died, or an error came when nobody waited for it any more. The place below says where |
 | A test that fails only sometimes | Find what it waits for. A test never sleeps: `steppedClock` in `test/support/world.ts` is a clock that it moves itself |
 

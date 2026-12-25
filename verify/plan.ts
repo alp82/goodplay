@@ -1,5 +1,6 @@
 import { allFiles, git, read } from "./files.ts";
 import { buildsOn, importsOf } from "./imports.ts";
+import { PARTS, type Share } from "./parts.ts";
 
 export interface Plan {
   lint: string[];
@@ -9,6 +10,8 @@ export interface Plan {
   tests: { file: string; why: string }[];
   /** What is looked at in a browser: a page by its name, a browser test by its file, or EVERYTHING. */
   looks: { name: string; why: string }[];
+  /** Nothing but these looks, because other computers do the rest. */
+  share?: Share;
 }
 export const EVERYTHING = "every page";
 
@@ -76,3 +79,9 @@ export function planFor(changed: string[], base: string): Plan {
 }
 
 export const planForAll = (why = "everything"): Plan => ({ lint: allFiles(), types: true, build: true, tests: allFiles().filter(isTest).map((file) => ({ file, why })), looks: [{ name: EVERYTHING, why }] });
+
+/** One of PARTS. Together they are what planForAll gives. */
+export function planForPart(name: string): Plan {
+  const [all, share] = [planForAll(), PARTS.get(name)];
+  return share ? { lint: [], types: false, build: false, tests: [], looks: all.looks, share } : { ...all, looks: [] };
+}

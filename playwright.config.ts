@@ -14,6 +14,13 @@ const run = (process.env.GOODPLAY_RUN ??= `run-${Date.now().toString(36)}-${rand
 /** Many more than cores for one place of the queue only make each test slower. */
 const WORKERS = Math.min(8, availableParallelism());
 
+/**
+ * GitHub's computers have four cores and no graphics card. Chromium's own way to
+ * draw without one keeps all of them busy with a planet, and Mesa's needs a
+ * quarter of the time. That one needs a screen: `xvfb-run` makes one up.
+ */
+const DRAWN_BY_MESA = ["--use-angle=gl", "--ignore-gpu-blocklist"];
+
 export default defineConfig({
   testDir: "test/browser",
   outputDir: `node_modules/.cache/pages/${run}`,
@@ -31,7 +38,7 @@ export default defineConfig({
   maxFailures: 20,
   use: { screenshot: "only-on-failure", locale: "en-US", timezoneId: "UTC" },
   projects: [
-    { name: "chromium", use: { browserName: "chromium" } },
+    { name: "chromium", use: { browserName: "chromium", launchOptions: { args: process.env.CI ? DRAWN_BY_MESA : [] } } },
     { name: "firefox", use: { browserName: "firefox" }, testDir: "test/browser/journeys" },
     { name: "webkit", use: { browserName: "webkit", launchOptions: WEBKIT }, testDir: "test/browser/journeys" },
   ],
