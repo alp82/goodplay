@@ -12,7 +12,7 @@ import { Wall } from "./wall";
 
 type Data = Route.ComponentProps["loaderData"];
 
-/** The games of "All games" as a wall, for whoever has no planet. The other orders and pages are in Charts. */
+/** The games of "All games" as a wall, for whoever has no planet. The other orders and pages are in "Top games". */
 export default function GamesList({ data: { result, options, feels }, query, order }: { data: Data; query: CatalogQuery; order: CatalogQuery["sort"] }) {
   // Popularity has no order that anyone could check, so there the wall may open with its biggest cover.
   const games = query.sort === "popular" ? biggestFirst(result.games, query.side) : result.games;

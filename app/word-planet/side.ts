@@ -1,34 +1,82 @@
-import type { Laid } from "./columns.ts";
-import { drawSideCovers } from "./draw-side-covers.ts";
-import { SideWords } from "./draw-side-words.ts";
-import { COLUMNS, OPEN, WALL } from "./groups.ts";
-import { type Look, orbit, seat, through, TO_WHEELS } from "./look.ts";
+import type { Block, Laid } from "./columns.ts";
+import { THERE } from "./levels.ts";
+import { between, type Look, STOPS } from "./look.ts";
 import type { Room } from "./opening.ts";
+import { Fan } from "./phone/fan.ts";
+import { Frame } from "./phone/frame.ts";
+import { Games } from "./phone/games.ts";
+import { layWhole } from "./phone/lay.ts";
+import { Marks } from "./phone/marks.ts";
+import { Near } from "./phone/near.ts";
+import { One } from "./phone/one.ts";
+import { Picture } from "./phone/picture.ts";
+import { polar, RIGHT, type Step } from "./phone/place.ts";
+import { Seats } from "./phone/seats.ts";
+import { Slide } from "./phone/slide.ts";
+import { mixed, plainly, type Units } from "./phone/units.ts";
+import { Whole } from "./phone/whole.ts";
 import type { Spot } from "./places.ts";
-import { clamp, mix, type Point, smooth } from "./play.ts";
+import { clamp, mix, type Play, type Point, smooth } from "./play.ts";
 import { Round, type Under } from "./round.ts";
-import { laySide } from "./side-lands.ts";
-import { HEAD, ROW, SHELF } from "./sizes.ts";
+import type { Land } from "./words.ts";
+
+/** How far a thumb goes for the next area of the fan, and for the next word beside an open one and before a wall. */
+const [AREA, WORD, FOOT] = [420, 52, 90];
 
 /**
- * The same planet on a phone, seen at its right side: there the edge runs from the top to the bottom, so words lie one below the other like the rows of a date picker, and the covers of each stand to the right of it.
- * The names of groups stand at the left. Before the wall the planet goes down below the window, and the covers fill it.
- * Everything here is upright: along the edge things only move, they don't turn with it.
+ * The same planet on a phone, as one wheel that only comes nearer. One stands before its right side, so the edge runs from the top to the bottom.
+ * It rests at five steps (`phone/`): the whole of it, one area that opens like a fan with all its groups, the words of a group with a spoke for each, one word with its games beside it, and the wall of those.
+ * Each step knows a place for each cover and each name, and on the way each goes from its one place to its other one (`phone/picture.ts`). All steps lie on the one wheel of words, each with its own measure.
  */
 export class Side extends Round {
   override readonly hasWheels = false;
-  override readonly wideColumns = 1;
-  override readonly outer = 0.5;
-  readonly text = new SideWords(this);
-  /** The best known word of each group. */
-  firsts: number[] = [];
-  /** 1 when the wall of a moon stands behind the ground, from whichever level somebody opened it. */
+  readonly frame: Frame;
+  readonly whole: Whole;
+  readonly fan: Fan;
+  readonly group: Near;
+  readonly one: One;
+  readonly wall: Games;
+  /** All of them, from the outside in. */
+  readonly steps: Step[];
+  readonly marks: Marks;
+  readonly picture: Picture;
+  readonly slide: Slide;
+  readonly #seats = new Seats(this);
+  readonly #units: Units[];
+  /** Between which steps it is, in steps. */
+  count = 0;
+  #unit: Pick<Units, "of" | "back"> = plainly(this.n);
+  #unitFor = -1;
+  /** What a place counts more here than on the step itself, so that nothing under a hand moves when the measure does. */
+  #more = 0;
+  /** 1 when the wall of a moon stands behind the ground, from whichever step somebody opened it. */
   walled = 0;
 
+  constructor(play: Play, start = 0) {
+    super(play, start);
+    this.frame = new Frame(this);
+    this.whole = new Whole(this, this.frame);
+    this.fan = new Fan(this, this.frame, this.whole);
+    this.group = new Near(this, this.frame);
+    this.one = new One(this, this.frame, this.group);
+    this.wall = new Games(this, this.frame, this.one);
+    this.steps = [this.whole, this.fan, this.group, this.one, this.wall];
+    this.slide = new Slide(this, this.frame.areaWords);
+    this.marks = new Marks(this.frame);
+    this.picture = new Picture(this);
+    const words = plainly(this.n);
+    this.#units = [{ of: (at) => this.along(at), back: (x) => this.atAlong(x), all: 0 }, this.slide.units, this.group.units, words, words];
+  }
   protected override laid(): Laid {
-    const { firsts, ...laid } = laySide(this);
-    this.firsts = firsts;
-    return laid;
+    return layWhole(this, this.frame.tops);
+  }
+  override forget(): void {
+    super.forget();
+    this.frame.counts();
+  }
+  override lay(): void {
+    super.lay();
+    this.#units[0]!.all = this.span;
   }
   override get scale(): number {
     return this.play.wide / 390;
@@ -42,132 +90,209 @@ export class Side extends Round {
   override get inSight(): number {
     return this.play.tall;
   }
-  /** Below the page's head, and below the moons when there are any. */
   get ceil(): number {
-    return HEAD + this.crown * SHELF;
+    return this.frame.ceil;
   }
-  /** Where the row in the middle is. */
   get middleY(): number {
-    return mix(this.ceil, this.play.tall - 66, 0.5);
+    return this.frame.mid;
   }
-  /** How wide a cover of the wall is, and how far one row is from the next. */
   override get wallTile(): number {
-    return (this.play.wide - 36 * this.scale) / 3;
+    return this.wall.tile;
   }
   get wallDown(): number {
-    return this.wallTile / 0.75 + this.wallTile * 0.055;
-  }
-  /** Where the middle row of the wall is. */
-  get wallY(): number {
-    return this.ceil + 18 * this.scale + 1.5 * this.wallDown;
+    return this.wall.down;
   }
 
+  // --- How it looks from each height.
   override at(z: number): Look {
     this.lay();
-    const { n, scale: s, middleY: mid, play: { wide, tall } } = this;
-    const whole = orbit(this, this.crown);
-    const way = (...steps: number[]) => through(steps, z);
-    const r = Math.exp(way(...[whole.r, 1850 * s, 2100 * s, 2100 * s, 2100 * s].map(Math.log)));
-    const edge = { x: way(wide / 2 + whole.r, 230 * s, 182 * s, 175 * s, wide / 2), y: way(whole.top + whole.r, mid, mid, mid, tall - 112 * s) };
-    const right = Math.PI / 2;
-    const long = Math.exp(way(...[2 * Math.PI * whole.r, this.span * s, n * ROW * s, n * ROW * s, n * ROW * s].map(Math.log)));
+    const { frame: { s }, n } = this;
+    const count = countOf(z);
+    const i = Math.min(STOPS.length - 2, Math.floor(count));
+    const t = count - i;
+    const [a, b] = [this.steps[i]!.ball(), this.steps[i + 1]!.ball()];
+    const long = (step: number) => [2 * Math.PI * this.whole.ball().r, AREA * s * this.frame.areas.length, this.group.pitch * this.group.units.all, WORD * s * n, FOOT * s * n][step]!;
     return {
-      z, ...seat(edge, r, way(right, right, right, right, 0.2)), s, long: z < COLUMNS ? Math.max(long, 2 * Math.PI * r) : long,
-      row: smooth(...TO_WHEELS.word, this.partOfWay(z)), word: { deep: 12 * s, size: 21 * s }, lands: [0, 0], areas: [0, 0],
+      ...(i === 0 || i === 3 ? between(a, b, i === 0 ? smooth(0, 1, t) * 0.35 + t * 0.65 : t) : { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), r: mix(a.r, b.r, t), front: RIGHT }),
+      z, s, long: long(i) * (long(i + 1) / long(i)) ** t, row: 1, word: { deep: 0, size: 21 * s }, lands: [0, 0], areas: [0, 0],
     };
   }
-  private partOfWay(z: number): number {
-    return clamp((z - COLUMNS) / 2, 0, 1);
+  override settle(look: Look): void {
+    this.count = countOf(look.z);
+    this.#measures();
+    super.settle(look);
   }
-  /** Three covers high, and before the wall as far as the window. */
+  override jumps(z: number): void {
+    super.jumps(z);
+    this.slide.stands(this.wheel.at);
+  }
+  /** Each step has its own measure of the round, and they go over into each other. */
+  #measures(): void {
+    if (this.#unitFor === this.count) return;
+    const { wheel, count, n } = this;
+    const unit = this.unit(wheel.at);
+    const i = Math.min(this.#units.length - 2, Math.floor(count));
+    [this.#unit, this.#unitFor] = [mixed(this.#units[i]!, this.#units[i + 1]!, count - i, n), count];
+    this.#more = unit - this.#unit.of(wheel.at);
+    // What runs goes on to where it was going.
+    if (wheel.isRunning && wheel.held < 0) wheel.skip(0);
+  }
+  override unit(at: number): number {
+    return this.#unit.of(at) + this.#more;
+  }
+  override back(unit: number): number {
+    return this.#unit.back(unit - this.#more);
+  }
+  override unitOf(k: number): number {
+    return this.unit(k);
+  }
+  override placeBy(turn: number): number {
+    return this.back(this.unit(this.wheel.at) + (turn * this.look.r) / this.pitch);
+  }
   override room(): Room {
-    const { look, scale: s, play: { wide, tall } } = this;
-    const [opened, full] = [smooth(OPEN - 1, OPEN, look.z), smooth(OPEN, WALL, look.z)];
-    // Three rows of the wall stand between the head and the ground.
-    const tile = mix((wide - 197 * s) / 2, this.wallTile, full) * (1 + 0.03 * this.give);
-    const three = 1.5 * (tile / 0.75) + 12 * s;
-    const half = three + Math.max(0, tall * 0.66 - three) * full;
-    // On the way the wall needs all of the window. Once it fills it the ground lies across, and the next wall stands right beside it.
-    return { opened, full, tile, half: mix(half, (wide / 2 + 5 * s) / Math.cos(look.front), smooth(0.85, 1, full)), gap: 0.2 };
+    const { look, scale: s, play: { wide } } = this;
+    const [opened, full] = [smooth(2, 3, this.count), smooth(3, 4, this.count)];
+    // Once a wall fills the window, that of the next word stands right beside it.
+    return { opened, full, tile: mix(this.one.tile, this.wall.tile, full) * (1 + 0.03 * this.give), half: ((wide / 2 + 5 * s) / Math.cos(look.front)) * smooth(0.5, 1, full), gap: 1 };
+  }
+  override get across(): number {
+    return this.wall.down;
+  }
+  override get isFace(): boolean {
+    return this.count <= 3;
   }
 
-  // --- Where things are.
-  override get across(): number {
-    return Math.max(1, this.tower.tile / 0.75 + this.tower.tile * 0.055);
+  // --- Nearer and further.
+  /** To what somebody means there, from the step where they are. */
+  leads(place: number, by: 1 | -1): void {
+    this.mends(true);
+    this.#seats.leads(place, by);
   }
-  override isOnOpen(at: Point): boolean {
-    return this.tower.opened > 0.5 && !this.isGround(at) && (this.tower.full > 0.85 || Math.abs(at.y - this.middleY) < this.tower.half + 8);
+  /** From which step somebody goes on that way now. */
+  leaves(by: 1 | -1): number {
+    return this.#seats.leaves(by);
+  }
+  /** Out again to where they came from. */
+  turnsBack(): void {
+    this.mends(true);
+    this.#seats.turnsBack();
+  }
+  /** Which place of the wheel is going to be in the middle of the next step for whoever points there. */
+  meantAt(at: Point | null, goal: number): number {
+    const step = Math.round(this.count);
+    // Whoever turns round midway goes back to what comes there already.
+    if (Math.abs(this.count - step) > THERE) return this.#seats.placeOf(Math.ceil(this.count));
+    if (step === 0) return at ? this.#middleOf(this.whole.groupAt(at)) : this.wheel.at;
+    if (step === 1) return this.group.startOf(at ? this.fan.groupAt(at) : this.landAt[goal]!);
+    return step === 2 && at ? (this.picture.wordNear(at, 140 * this.scale) ?? goal) : goal;
+  }
+  /** And of the group in the middle of an area. */
+  middleOfArea(area: number): number {
+    const { from, to } = this.frame.areas[area]!;
+    const { land } = this.blocks[from + Math.floor((to - from) / 2)]!;
+    return Math.floor((land.from + land.to - 1) / 2);
+  }
+  #middleOf(g: number): number {
+    return Math.round(super.middleOf(this.blocks[g]!));
+  }
+  override hold(point: Point, k: number | null = null): void {
+    this.leads(k ?? this.meantAt(point, this.goal), 1);
+  }
+  override bring(k: number): void {
+    this.leads(k, 1);
+  }
+  override bringTo(at: number): void {
+    this.leads(at, 1);
+  }
+  override stands(k: number | null): { k: number | null; at: number; point: Point } {
+    return { k, at: this.#seats.placeOf(Math.round(this.count)), point: this.edge };
+  }
+  override bringBack({ at }: { at: number }): void {
+    this.leads(at, -1);
+  }
+  override loose(): void {
+    this.#seats.loose();
+  }
+  override stops(now: number): void {
+    const to = this.#seats.stops();
+    if (to !== null) this.wheel.fly(this.short(this.wrap(Math.round(to))), now);
+  }
+  override get held(): number | null {
+    return this.#seats.to === null ? null : this.wrap(Math.round(this.#seats.to));
+  }
+  override get isHolding(): boolean {
+    return this.#seats.isOn;
+  }
+  override keep(): void {
+    this.#seats.keep();
+  }
+  /** The group and the word that somebody goes to, or where one is. */
+  get focus(): { g: number; k: number } {
+    const k = this.goal;
+    return { g: this.landAt[k]!, k };
+  }
+  /** Where the word that begins a group stands: in the middle of its area on the whole planet, and once its words are there at the top. */
+  override first({ from }: Pick<Land, "from">): number {
+    return this.group.startOf(this.landAt[from]!);
+  }
+  override meantIn(block: Block): number {
+    return this.count < 0.5 ? Math.round(super.middleOf(block)) : this.first(block.land);
+  }
+  override middleOf(part: { start: number; long: number }): number {
+    const block = this.blocks.find(({ start, long }) => start === part.start && long === part.long);
+    return this.count > 1.5 && block ? this.first(block.land) : super.middleOf(part);
+  }
+
+  override follows(since: number): void {
+    this.#seats.tick(since);
+    this.whole.lay();
+    this.marks.lay();
+    for (const [step, one] of this.steps.entries()) one.at = step === 0 ? this.wheel.at : this.#seats.placeOf(step);
+    this.slide.tick(since, { at: this.fan.at, aim: this.thrown, isSeen: Math.abs(this.count - 1) < 0.999 });
+    this.fan.turn = this.slide.turnAt(this.fan.at);
+    this.picture.follows(since);
+  }
+
+  // --- Drawing, and what lies under a finger.
+  override drawCovers(_now: number, _since: number, alpha = 1): void {
+    this.picture.drawCovers(alpha);
+  }
+  override drawNames(_since: number, alpha = 1): void {
+    this.picture.drawNames(alpha);
+  }
+  override wordSpot(k: number): Spot & { size: number } {
+    return this.picture.spotOf(k);
+  }
+  override spotOf(column: number, row: number): Spot {
+    return this.wall.spotOf(column, row);
+  }
+  override wedges(): { area: number; turn: number }[] {
+    return this.picture.wedges();
   }
   isGround(at: Point): boolean {
-    return this.polar(at).under > -4;
+    return polar(this.look, at).h < 4;
+  }
+  override isOnOpen(at: Point): boolean {
+    return this.count > 2.5 && !this.isGround(at);
   }
   /** Out of the wall a word comes back to the middle, not to where the edge lay there. */
   override get front(): Point {
-    return this.look.z < COLUMNS ? this.edge : { x: this.edge.x, y: this.middleY };
-  }
-  override aim(point: Point): number {
-    return (point.y - this.front.y) * (1 - this.tower.full);
+    return { x: this.edge.x, y: this.middleY };
   }
   override ringAt(): 0 {
     return 0;
   }
-  override rowsOf(): number {
-    return 3;
+  override get rising(): number[] {
+    const { from, to } = this.frame.areas[this.frame.areaOf[this.landAt[this.center]!]!]!;
+    return this.frame.tops.slice(from, to).flatMap((best) => best.slice(0, 6).flatMap((k) => this.games(k).slice(0, 1)));
   }
-  /** Where a cover of the wall stands: its place in the row, and the row. */
-  override spotOf(j: number, row: number): Spot {
-    const { scale: s } = this;
-    return { x: 12 * s + (j + 0.5) * (this.tower.tile + 6 * s), y: this.wallY + row * this.across, turn: 0 };
-  }
-  override first({ from }: { from: number }): number {
-    return this.firsts[this.landAt[from]!]!;
-  }
-  /** Here a group is longer than the window, so a press means the very place. */
-  override meantIn(...[block, at]: Parameters<Round["meantIn"]>): number {
-    return at ? this.placeAt(at) : super.meantIn(block, at);
-  }
-  /** Which place of the round is at that height, on the rows. */
-  byHeight(y: number): number {
-    const { r, y: middle } = this.look;
-    return this.placeBy(Math.asin(clamp((y - middle) / r, -1, 1)));
-  }
-
-  // --- Drawing.
-  readonly #spot: Spot = { x: 0, y: 0, turn: 0 };
-  /** So far out from the edge, at that angle. On the whole planet things turn with its edge, and as rows hardly. */
-  out(turn: number, high: number): Spot {
-    const { x, y, r, front } = this.look;
-    const own = turn * (1 - 0.8 * smooth(0, 0.85, this.u));
-    const spot = this.#spot;
-    spot.x = x + Math.sin(turn + front) * r + Math.cos(own) * high;
-    spot.y = y - Math.cos(turn + front) * r + Math.sin(own) * high;
-    spot.turn = own;
-    return spot;
-  }
-  /** How much of something is there: under the page's head nothing is. */
-  air(y: number, more = 0): number {
-    return 1 - Math.max(smooth(0.25, 0.8, this.u), this.walled) * (1 - smooth(this.ceil - 24 + more, this.ceil + 14 + more, y));
-  }
-  override drawCovers(_now: number, _since: number, alpha = 1): void {
-    drawSideCovers(this, alpha);
-  }
-  override drawNames(_since: number, alpha = 1): void {
-    this.text.draw(alpha);
-  }
-  override wordSpot(k: number): Spot & { size: number } {
-    return this.text.spotOf(k);
-  }
-
   override under(at: Point): Under {
-    const { z } = this.look;
-    if (z < 1.45) return super.under(at);
-    const title = this.text.titleAt(at);
-    if (title >= 0) return { what: "land", land: title };
-    if (!this.isGround(at)) return null;
-    const isWall = this.tower.full > 0.5;
-    const k = this.text.wordAt(at, isWall ? 22 : 34);
-    if (k >= 0) return { what: "word", k };
-    if (isWall) return null;
-    return z < 4.3 ? { what: "land", land: this.landUnder(this.polar(at).turn) } : { what: "word", k: this.byTurn(at) };
+    return this.picture.under(at);
   }
+}
+/** From a height to how many steps that is from the outside. */
+export function countOf(z: number): number {
+  let k = 0;
+  while (k < STOPS.length - 2 && z > STOPS[k + 1]!) k += 1;
+  return clamp(k + (z - STOPS[k]!) / (STOPS[k + 1]! - STOPS[k]!), 0, STOPS.length - 1);
 }

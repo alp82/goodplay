@@ -805,7 +805,8 @@ fieldset {
   }
   .game-side .game-cover {
     flex: none;
-    max-width: calc(100% - 214px);
+    /* The words of the signs need this much, also beside a game that nobody has described, whose cover would be larger. */
+    max-width: min(100% - 216px, 240px);
     margin: 0;
   }
   @media (max-width: 374px) {

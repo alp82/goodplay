@@ -21,9 +21,9 @@ const workers: Plugin = {
  */
 const SHARED = [
   { name: "groups", test: /\/app\/word-planet\/(?:groups|spoilers)\.ts$/ },
-  { name: "base", test: /preload-helper|\/(?:core\/(?:catalog\/query|pictures\/address|sources)|app\/(?:policy|own-steps|feel\/path|account\/(?:keep|sync)|crossing\/leaving|wall\/(?:motion|regrow)|components\/(?:anew|arriving|empty-spot|late|made-up|search-form|side|taste\/(?:say|layer))))\.tsx?$/ },
+  { name: "base", test: /preload-helper|\/(?:core\/(?:catalog\/query|pictures\/address|sources)|app\/(?:policy|own-steps|feel\/path|charts\/address|account\/(?:keep|sync)|wall\/(?:motion|regrow)|components\/(?:anew|arriving|empty-spot|late|made-up|search-form|side|taste\/(?:say|layer))))\.tsx?$/ },
   { name: "air", test: /\/app\/planet\/(?:can-fly|lost|comes-back|spot)\.tsx?$/ },
-  { name: "ways", test: /\/app\/(?:charts\/(?:address|ways)|planet\/(?:newest|motion)|crossing\/(?:left|flock|planet|picture)|components\/line\/ask)\.ts$/ },
+  { name: "ways", test: /\/app\/(?:planet\/(?:newest|motion)|components\/line\/ask)\.ts$/ },
   { name: "press", test: /\/app\/components\/feel\/(?:press|closing)\.ts$/ },
   { name: "spots", test: /\/app\/components\/(?:found-count|feel\/veil)\.tsx$/ },
 ];

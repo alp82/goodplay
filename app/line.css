@@ -228,6 +228,30 @@ main:has(> .line) {
 .line :is(.line-close, .line-all):active {
   transform: scale(0.94);
 }
+/* How many games are left. Quiet, because nobody presses it. */
+.line-count {
+  flex: none;
+  max-width: 15em;
+  margin: 0 0 0 calc(var(--small) * 2);
+  overflow: hidden;
+  color: #a095b2;
+  font-size: calc(var(--small) * 0.92);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.line-count b {
+  display: inline-block;
+  color: #cfc5dc;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  animation: line-count 260ms var(--ease-out);
+}
+@keyframes line-count {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}
 
 /* The panels */
 
@@ -290,7 +314,6 @@ main:has(> .line) {
   }
 }
 
-/* Two rows: the words, and below them the choices. Panels come from below, where the thumb is. */
 /* Two rows, where the field and everything that can be chosen don't fit beside each other. */
 @media (max-width: 1000px) {
   main:has(> .line) {
@@ -325,10 +348,23 @@ main:has(> .line) {
   .line-slot > button:first-child {
     min-height: 44px;
   }
+  .line-count {
+    margin-left: 10px;
+    font-size: 0.875rem;
+  }
 }
 @media (max-width: 760px) {
   .line-slots {
     gap: 15px;
+  }
+  /* On a phone the number stands above its noun, and the field gets the rest. */
+  .line-count {
+    max-width: 7.5em;
+    line-height: 1.15;
+    text-align: right;
+  }
+  .line-count b {
+    display: block;
   }
   .line-close {
     width: 44px;
@@ -396,5 +432,8 @@ main:has(> .line) {
   .line-panel:not(:popover-open),
   .line-slot > button:first-child::after {
     transform: none;
+  }
+  .line-count b {
+    animation: none;
   }
 }

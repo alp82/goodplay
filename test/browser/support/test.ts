@@ -161,7 +161,8 @@ export function fail(faults: string[]): void {
 }
 
 /** Waits until the page listens, everything has arrived and nothing moves any more. */
-export const still = (page: Page) => page.waitForFunction(() => window.eyes.isStill());
+export const still = (page: Page) => page.waitForFunction((wait) => window.eyes.isStill(wait), (waits += 1));
+let waits = 0;
 
 /** The name of a page's file without its folder, as in "game" for app/routes/game.tsx. */
 export const nameOfPage = (file: string) => file.replace(/^routes\/|\.tsx?$/g, "");

@@ -84,16 +84,19 @@ function Open({ held: { game, by }, own }: { held: Held; own: OwnWords }) {
   );
 }
 
-/** With a finger the signs are wider than a small cover. They stay in the window. */
+/** With a finger the signs are larger than a small cover. They stay in the window, and below the menu. */
 function useRoom(isFinger: boolean) {
   const room = useRef<HTMLFieldSetElement>(null);
   useLayoutEffect(() => {
     const open = room.current;
     if (!isFinger || !open) return;
     // They still come out of their corner, so a rectangle would say how small they are at the start of that.
-    const rows = [...open.querySelectorAll<HTMLElement>(".corners-row")].map(({ offsetLeft }) => offsetLeft);
-    const cover = open.parentElement?.getBoundingClientRect().left ?? 0;
-    open.style.setProperty("--by", `${Math.max(EDGE - cover - Math.min(...rows), 0)}px`);
+    const rows = [...open.querySelectorAll<HTMLElement>(".corners-row")];
+    const { left = 0, bottom = 0 } = open.parentElement?.getBoundingClientRect() ?? {};
+    const menu = document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0;
+    open.style.setProperty("--by", `${Math.max(EDGE - left - Math.min(...rows.map((row) => row.offsetLeft)), 0)}px`);
+    const tall = Math.max(...rows.map((row) => row.offsetTop + row.offsetHeight)) - Math.min(...rows.map((row) => row.offsetTop));
+    open.style.setProperty("--down", `${Math.max(Math.max(menu, 0) + 2 * EDGE + tall - bottom, 0)}px`);
   }, [isFinger]);
   return room;
 }

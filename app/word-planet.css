@@ -129,6 +129,16 @@
 .feel-line .found {
   left: calc(var(--big) * -0.6);
 }
+/* On a phone what is offered lies over the whole line. Beside words that stand before the field it would stick out of the window. */
+@media (max-width: 760px) {
+  .feel-line .field {
+    position: static;
+  }
+  .feel-line .found {
+    left: 0;
+    width: 100%;
+  }
+}
 
 /* A long name in two rows. */
 .feel-line .line-grip {
@@ -164,6 +174,8 @@
   transition: rotate 260ms var(--ease-out);
 }
 .line-offered .line-own {
+  /* On its way into the line it flies over the planet and the eye there, and takes no press from them. The button around it has its own. */
+  pointer-events: none;
   overflow: hidden;
   padding-block: 0.1em;
   color: var(--area);
@@ -277,20 +289,19 @@
     min-height: 40px;
     font-size: 1.15em;
   }
-  .feel-line .way {
-    order: 0;
-  }
   .line.feel-line form > .line-sign {
     display: none;
   }
+  /* From nothing on it would fit beside the choices where no number stands behind it. */
   .feel-line .sentence {
-    flex: 1 1 0;
+    flex: 1 1 4em;
+    min-height: 48px;
     padding-block: 2px;
   }
   .feel-line .line-all {
     margin-right: -14px;
   }
-  /* A sentence has the width to itself, and the door stands beside what can be chosen. */
+  /* A sentence has the width to itself, and the number stands beside what can be chosen. */
   .feel-line .sentence:has(> .line-word) {
     flex: 1 0 100%;
   }
@@ -302,7 +313,7 @@
   .feel-line .sentence:has(> .line-word) ~ .line-all {
     order: 2;
   }
-  .feel-line .sentence:has(> .line-word) ~ .way {
+  .feel-line .sentence:has(> .line-word) ~ .line-count {
     order: 3;
   }
   .feel-line .field,

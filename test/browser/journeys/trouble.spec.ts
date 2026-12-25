@@ -134,10 +134,10 @@ async function keepAway(page: Page, name: string): Promise<() => Promise<void>> 
 }
 const DOES_NOT_COME = (name: string) => [new RegExp(`/assets/${name}-`), /Failed to load resource/];
 
-for (const [address, through, name, file] of [["/", "feel", "Platform", "panels"], ["/games", "games", "Platform", "panels"], ["/charts", "charts", "Feel", "words-panel"]] as const) {
+for (const [address, through, name, file] of [["/", "feel", "Platform", "panels"], ["/games", "games", "Platform", "panels"], ["/top-games", "charts", "Feel", "words-panel"]] as const) {
   journey(`what a word of the line on ${address} opens comes with the next press when it didn't come at first`, [through], async ({ page, trouble }) => {
     // Too few games for a planet of words, so nobody can count how many each word leaves.
-    trouble.expect(...DOES_NOT_COME(file), /\/charts\/words answers with 503/);
+    trouble.expect(...DOES_NOT_COME(file), /\/top-games\/words answers with 503/);
     await open(page, address);
     const comes = await keepAway(page, file);
     const [word, panel] = [page.getByRole("button", { name, exact: true }), page.getByRole("region", { name, exact: true })];

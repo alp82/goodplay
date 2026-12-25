@@ -66,7 +66,7 @@ journey("a controller builds a sentence", ["feel"], async ({ page }) => {
 
 journey("a controller picks a card", ["charts", "game"], async ({ page }) => {
   await plugIn(page);
-  await open(page, "/charts");
+  await open(page, "/top-games");
   await press(page, "y");
   const cards = page.getByRole("dialog", { name: "A game for you" });
   await expect(cards.locator(":focus")).toHaveText(/Stop|See this game/);

@@ -35,9 +35,9 @@ const pathOf = async (hasScore: boolean) => {
 describe("a page that somebody may look for", () => {
   test.each([
     ["/", "/"], ["/?side=players", "/"], ["/games", "/games"], ["/games?side=critics", "/games"],
-    ["/charts", "/charts"], ["/charts?side=players", "/charts"], ["/charts?genre=adventure", "/charts?genre=adventure"], ["/charts?play=two-online&side=players", "/charts?play=two-online"],
-    // The same list, on the planet and in Charts.
-    ["/games?genre=adventure", "/charts?genre=adventure"], ["/games?play=two-online&side=players", "/charts?play=two-online"], ["/for-you", "/for-you"], ["/about", "/about"],
+    ["/top-games", "/top-games"], ["/top-games?side=players", "/top-games"], ["/top-games?genre=adventure", "/top-games?genre=adventure"], ["/top-games?play=two-online&side=players", "/top-games?play=two-online"],
+    // The same list, on the planet and in "Top games".
+    ["/games?genre=adventure", "/top-games?genre=adventure"], ["/games?play=two-online&side=players", "/top-games?play=two-online"], ["/for-you", "/for-you"], ["/about", "/about"],
   ])("%s is known as %s", async (path, known) => {
     const head = await headOf(path);
     expect(head).toMatchObject({ canonical: HOME + known, robots: null });
@@ -63,7 +63,7 @@ describe("a page that somebody may look for", () => {
 
 test.each([
   "/games?q=ash", "/games?genre=adventure&platform=win", "/games?genre=no-such-genre", "/games?score=80", "/games?play=two-online&genre=adventure",
-  "/charts?q=ash", "/charts?page=2", "/charts?genre=adventure&platform=win", "/charts?sort=newest", "/charts?genre=no-such-genre", "/charts?score=80", "/charts?play=two-online&perhaps=1", "/charts?words=farming+calm",
+  "/top-games?q=ash", "/top-games?page=2", "/top-games?genre=adventure&platform=win", "/top-games?sort=newest", "/top-games?genre=no-such-genre", "/top-games?score=80", "/top-games?play=two-online&perhaps=1", "/top-games?words=farming+calm",
   "/feel?more=weather.storm", "/sign-in", "/sign-up", "/sign-in/mail",
 ])("%s is one of endless ones, or nobody's business, and stays out", async (path) => {
   expect(await headOf(path)).toMatchObject({ canonical: null, robots: "noindex" });
@@ -82,7 +82,7 @@ test("the sitemap names the lists and the games with a score, and none of the ot
   const paths = [...(await answer.text()).matchAll(/<loc>https:\/\/goodplay\.example([^<]*)<\/loc>/g)].map((match) => match[1]!);
   const scored = await sql<{ id: number; slug: string }[]>`select game_id as id, slug from catalog where (critics is not null or players is not null) and not erotic`;
   expect(paths.filter((path) => path.startsWith("/game/")).toSorted()).toEqual(scored.map(({ id, slug }) => `/game/${id}-${slug}`).toSorted());
-  expect(paths).toEqual(expect.arrayContaining(["/games", "/charts", "/charts?play=two-online"]));
+  expect(paths).toEqual(expect.arrayContaining(["/games", "/top-games", "/top-games?play=two-online"]));
   // The made-up fingerprints have no riddles, and nobody has said who the owner is.
   for (const path of ["/which-game", "/privacy"]) expect(paths).not.toContain(path);
   expect(paths.filter((path) => /[?&](?:q|side|page)=|&/.test(path))).toEqual([]);
@@ -104,11 +104,11 @@ test("of the words by feel programs may ask for each and for its group, and neve
   const may = (path: string) => rules.filter(({ fits }) => fits.test(path)).toSorted((one, other) => other.long - one.long || Number(other.isAllowed) - Number(one.isAllowed))[0]?.isAllowed ?? true;
   const paths = [...(await (await open("/sitemap.xml")).text()).matchAll(/<loc>https:\/\/goodplay\.example([^<]*)<\/loc>/g)].map((match) => match[1]!.replaceAll("&amp;", "&"));
   expect(paths.filter((path) => !may(path)), "The sitemap names only what programs may ask for").toEqual([]);
-  expect(["/feel", "/feel/farming", "/feel/words/feelings", "/charts", "/charts?genre=puzzle"].filter((path) => !may(path))).toEqual([]);
+  expect(["/feel", "/feel/farming", "/feel/words/feelings", "/top-games", "/top-games?genre=puzzle"].filter((path) => !may(path))).toEqual([]);
   expect([
     "/feel/farming/fishing", "/feel/farming/fishing/cooking", "/feel/suggest?q=a", "/feel/suggest", "/feel/games?at=1", "/feel/games", "/feel?more=make.farming",
     "/feel/farming?side=critics", "/feel/farming?page=2", "/feel/farming.data", "/feel/words/feelings?page=2", "/feel/words/feelings.data",
-    "/charts?words=farming", "/charts?genre=puzzle&platform=win", "/charts?more=make.farming", "/charts/words",
+    "/top-games?words=farming", "/top-games?genre=puzzle&platform=win", "/top-games?more=make.farming", "/top-games/words",
   ].filter(may)).toEqual([]);
 });
 

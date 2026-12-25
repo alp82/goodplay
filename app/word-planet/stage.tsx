@@ -15,7 +15,6 @@ import { hearLoss } from "../planet/lost.ts";
 import { markOpened } from "../wall/opening.ts";
 import type { Told } from "./book.ts";
 import { INK_FILES, WORKER_FILE } from "./files.ts";
-import { useCrossing } from "./crossing.ts";
 import { type Ground, newestGround } from "./newest.ts";
 import type { Hit } from "./play.ts";
 import { CornersRoom } from "../corners/room";
@@ -116,7 +115,6 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, among
   const hearsLevel = useEffectEvent((level: number) => onLevel(level));
   const changes = useEffectEvent(() => takesNewest());
 
-  const crossing = useCrossing(handle);
   const comesBack = useEffectEvent(() => cameBack);
   // Before the first picture of this page, so that the cover from the page before finds its place.
   useLayoutEffect(() => {
@@ -168,22 +166,18 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, among
         hadOne.current = true;
         watch.observe(element);
         setPlanet(started);
-        crossing.current?.isThere(started, canvas);
         setTimeout(() => ghost.current && letGo(ghost.current), RESTS);
         addEventListener("pagehide", goes);
       })
       // Without a planet the page is a list.
-      .catch(() => {
-        crossing.current?.isOver();
-        if (isHere) staysOnGround();
-      });
+      .catch(() => isHere && staysOnGround());
     return () => {
       isHere = false;
       // We give it back ourselves, and that is no loss.
       stops();
       ends();
     };
-  }, [canvas, line, handle, crossing]);
+  }, [canvas, line, handle]);
 
   useAlong(planet, { path, at, group, wasLed, words, among });
   useKeys(stage);

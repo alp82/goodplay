@@ -23,7 +23,7 @@ export function cornersOn({ element, play, scene }: Parts, { hits, meant }: { hi
   };
   /** Something may lie over its corners, and the sign would lie on that. */
   const isFree = ({ game, x, y, w, turn = 0 }: Hit) => {
-    if (scene.isBelowGround({ x, y: y + w * 0.6 })) return false;
+    if (scene.isBelowGround({ x, y: y + w * 0.6 }) || scene.isUnderMenu(y + w * 0.6)) return false;
     const [c, s] = [Math.cos(turn), Math.sin(turn)];
     return [-ASIDE, ASIDE].every((side) => play.hit({ x: x + (side * c - BELOW * s) * w, y: y + (side * s + BELOW * c) * w })?.game === game);
   };

@@ -46,7 +46,7 @@ journey("what somebody says on the planet stands on that game everywhere, and th
   const onShelf = page.locator(".opened .brick").first();
   for (const word of ["finished", "loved"]) await expect(saidOn(onShelf, word)).toHaveCount(1);
 
-  await open(page, `/charts?q=${encodeURIComponent(name)}`);
+  await open(page, `/top-games?q=${encodeURIComponent(name)}`);
   const cover = onWall(page, name);
   for (const word of ["finished", "loved"]) await expect(saidOn(cover, word)).toHaveCount(1);
   await cover.locator(".cover").hover({ position: { x: 40, y: 40 } });
@@ -146,6 +146,11 @@ journey("a game that was once called played keeps its sign until that is taken b
   await cover.hover({ position: { x: 40, y: 40 } });
   await pressSign(page, "played");
   expect(await ownWords(page)).toEqual(["played"]);
+  // On so small a cover the row reaches over the corner with the heart.
+  await still(page);
+  const [from, to] = [(await sign(page, "played").boundingBox())!, (await sign(page, "stopped").boundingBox())!];
+  await page.mouse.move(to.x + to.width / 2, from.y + from.height / 2, { steps: 40 });
+  await expect(sign(page, "stopped"), "The row stays under a slow hand").toHaveAttribute("data-over", /./);
   await pressSign(page, "stopped");
   expect((await ownWords(page)).toSorted()).toEqual(["played", "stopped"]);
   await page.mouse.move(640, 20);
@@ -164,6 +169,31 @@ journey("a game that was once called played keeps its sign until that is taken b
 
 test.describe("with a finger", () => {
   test.use({ phone: true });
+  // A game that nobody has described would have a larger cover, and there the signs once lay on each other.
+  journey("on a game's page the words fit into the signs beside the cover on every phone, also with large type and without a score", ["game"], async ({ page }) => {
+    for (const address of ["/game/35-brick-drop-40", "/game/1-ashfall-keep"]) {
+      await open(page, address);
+      const signs = page.locator(".page-signs .own-sign");
+      await expect(signs).toHaveCount(7);
+      for (const type of ["100%", "130%"]) {
+        for (const width of [320, 360, 390, 430, 740]) {
+          await page.setViewportSize({ width, height: 800 });
+          await page.evaluate((size) => void (document.documentElement.style.fontSize = size), type);
+          const at = `${address}, ${width} pixels, type at ${type}`;
+          const all = await signs.evaluateAll((every) => every.map((one) => {
+            const words = document.createRange();
+            words.selectNodeContents(one.querySelector("small")!.firstChild!);
+            return { sign: one.getBoundingClientRect().toJSON() as DOMRect, words: words.getBoundingClientRect().toJSON() as DOMRect };
+          }));
+          for (const { sign: box, words } of all) expect(Math.min(words.left - box.left, box.right - words.right, box.width - 44, box.height - 44), `Words in a sign, and room for a thumb: ${at}`).toBeGreaterThanOrEqual(-0.5);
+          for (const row of [all.slice(0, 3), all.slice(3)]) expect(row.every(({ sign: box }, k) => (row[k + 1]?.sign.left ?? width) >= box.right), `Beside each other: ${at}`).toBe(true);
+          expect(all[3]!.sign.height, `No tall strips: ${at}`).toBeLessThan(180);
+          expect(await page.evaluate(() => window.eyes.sideways())).toEqual([]);
+        }
+      }
+    }
+  });
+
   journey("on a phone a touch on the quiet sign opens the signs and says nothing yet", ["games", "for-you", "charts"], async ({ page }) => {
     await open(page, "/games");
     const quiet = page.locator(".corners-room .corners-more[data-quiet]");
@@ -184,7 +214,7 @@ test.describe("with a finger", () => {
     await open(page, "/for-you");
     await page.getByRole("button", { name: "You loved 1" }).tap();
     for (const word of ["finished", "loved"]) await expect(saidOn(page.locator(".opened .brick").first(), word)).toHaveCount(1);
-    await open(page, `/charts?q=${encodeURIComponent(name)}`);
+    await open(page, `/top-games?q=${encodeURIComponent(name)}`);
     const cover = onWall(page, name);
     await openCorners(page, cover);
     // The rows are wider than the cover, and all of them can be touched.

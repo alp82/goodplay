@@ -13,13 +13,11 @@ interface Page {
   page: number;
   games: GameCard[];
   rest: Rest;
-  places: Record<number, number>;
 }
 interface Read {
   of: string;
   pages: GameCard[][];
   rest: Rest | null;
-  places: Record<number, number>;
 }
 
 /** Whoever comes back from a game finds the chart as long as it was. */
@@ -30,12 +28,12 @@ export function useMore(of: string, { page: from, pageCount }: { page: number; p
   const { load, data, state } = useFetcher<{ more: Page }>();
   const end = useRef<HTMLDivElement>(null);
   const isBack = useNavigationType() === "POP";
-  const nothing = (): Read => ({ of, pages: [], rest: null, places: {} });
+  const nothing = (): Read => ({ of, pages: [], rest: null });
   const [read, setRead] = useState<Read>(() => (isBack && last?.of === of ? last : nothing()));
   if (read.of !== of) setRead(isBack && last?.of === of ? last : nothing());
   const next = from + (read.of === of ? read.pages.length : 0) + 1;
   const more = data?.more;
-  if (more && read.of === of && more.of === of && more.page === next) setRead({ of, pages: [...read.pages, more.games], rest: more.rest, places: { ...read.places, ...more.places } });
+  if (more && read.of === of && more.of === of && more.page === next) setRead({ of, pages: [...read.pages, more.games], rest: more.rest });
   useEffect(() => void (last = read), [read]);
   useEffect(() => {
     if (next > pageCount || state !== "idle" || !end.current) return;

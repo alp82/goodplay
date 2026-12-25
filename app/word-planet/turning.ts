@@ -7,6 +7,8 @@ import type { Wheel } from "./wheel.ts";
 
 /** From so many pixels on a drag or a swipe is a turn, which leads out of an open tower. */
 const TURN = 14;
+/** Nearer to the middle of the whole planet a thumb turns it as if it were so many pixels away. */
+const HUB = 60;
 
 /** From so far inside a moon on all of it stands where the games of any word do. */
 const INSIDE = 1.9;
@@ -30,11 +32,15 @@ export class Turning {
     this.#parts = parts;
   }
 
-  /** How far a hand is around the planet. A thumb that goes across the whole of it turns it as it would turn a wheel: above its middle with it, and below the other way. */
+  /** How far a hand is around the planet. A thumb turns the whole of it by what it has taken hold of there, and nearer up it goes upwards and downwards wherever it is. Before a wall it goes along the ground. */
   turnOf(at: Point, from: Point): number {
     const { round, side, approach: { zoom } } = this.#parts;
-    if (!side || zoom.at >= 0.5) return round.polar(at).turn;
-    return (from.y < round.look.y ? 1 : -1) * (at.x / round.look.r);
+    if (!side || zoom.at > 7) return round.polar(at).turn;
+    const { x, y, r } = round.look;
+    if (zoom.at >= 0.5) return at.y / r;
+    const [cx, cy] = [from.x - x, from.y - y];
+    const far = Math.max(HUB, Math.hypot(cx, cy));
+    return ((at.y - from.y) * cx - (at.x - from.x) * cy) / far ** 2;
   }
   /** Where a hand is along a wall, in thousands of pixels. On a phone it goes on upwards and downwards. */
   onWall({ x, y }: Point): number {
@@ -51,10 +57,10 @@ export class Turning {
     return Math.abs(this.#parts.side ? at.y - from.y : at.x - from.x) > TURN;
   }
 
-  /** Out of the open tower, when one is open. */
-  lowers(now: number): void {
-    const { approach, round } = this.#parts;
-    if (!approach.isOnTower) return;
+  /** Out of the open tower, when one is open. On a phone the next word opens in its place, and only the die leads out. */
+  lowers(now: number, isThrown = false): void {
+    const { approach, round, side } = this.#parts;
+    if (!approach.isOnTower || (side && !isThrown)) return;
     // What a hand holds goes on being under it.
     const { held } = this;
     const turn = held ? this.turnOf(held.at, held.from) : 0;
@@ -122,7 +128,7 @@ export class Turning {
       approach.turned();
       return walls.passes(spin.throw(now, true));
     }
-    this.lowers(now);
+    this.lowers(now, true);
     approach.turned();
     spin.throw(now);
   }

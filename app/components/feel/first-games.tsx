@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { StartPage } from "../../../core/catalog/overview.ts";
 import { type Side, withSide } from "../../../core/catalog/query.ts";
 import type { GameCard } from "../../../core/catalog/search.ts";
+import { CHARTS } from "../../charts/address.ts";
 import { biggestFirst, coverSize } from "../../wall/cover-size.ts";
 import { columnsOf, fillWall } from "../../wall/layout.ts";
 import { Icon } from "../icons";
@@ -51,7 +52,7 @@ export function FirstGames({ page: { games, scored, highest, best, newest, popul
           <header className="section-head">
             <h2>High scores</h2>
             <p>
-              <Link to={withSide("/charts", side)}>All {scored.toLocaleString("en")} games with a score</Link> from{" "}
+              <Link to={withSide(CHARTS.base, side)}>All {scored.toLocaleString("en")} games with a score</Link> from{" "}
               {side === "both" ? "critics and players" : side}
             </p>
           </header>
@@ -63,7 +64,7 @@ export function FirstGames({ page: { games, scored, highest, best, newest, popul
           <header className="section-head">
             <h2>Just out</h2>
             <p>
-              <Link to={withSide("/charts?sort=newest", side)}>All new releases</Link>
+              <Link to={withSide(`${CHARTS.base}?sort=newest`, side)}>All new releases</Link>
             </p>
           </header>
           <SideSwitch label="Whose scores count for new games" />

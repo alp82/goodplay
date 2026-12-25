@@ -372,6 +372,7 @@ section {
   padding: 0 10px 0 17px;
 }
 .search-form input {
+  min-width: 0;
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -2743,8 +2744,9 @@ summary {
 }
 
 /* Between a computer and a tablet the field goes below, so that nothing has to give way. */
-@media (max-width: 920px) {
+@media (max-width: 68em) {
   .site-header search {
+    min-width: 0;
     order: 1;
     flex: 1 1 100%;
   }
@@ -3023,21 +3025,38 @@ summary {
 }
 
 /* On a phone the mark stands for the name and the heart for its words. Each takes a finger, and all of them one line. */
-@media (max-width: 560px) {
+@media (max-width: 40em) {
   .site-header .site-name {
     gap: 0;
-    min-width: 44px;
+    min-width: var(--thumb);
     min-height: 44px;
     font-size: 0;
   }
+  /* A sign has air of its own inside its place, so none stands around it. */
   .site-header {
-    column-gap: 8px;
+    --thumb: 44px;
+    column-gap: 0;
   }
+  /*
+   * The words are 13.4 of their own type wide, or a thumb and 10.15 where a
+   * thumb is wider than "By feel". They get what the three signs leave, less
+   * the air between them. So they are as large as fits, also where somebody has
+   * chosen large type. A pixel more or less never makes a second line of it.
+   */
   .site-header nav {
-    gap: clamp(2px, 33vw - 121px, 18px);
+    flex: 1 1 0;
+    justify-content: flex-end;
+    min-width: 0;
+    --room: calc(100vw - var(--bar, 0px) - 2 * var(--gutter) - var(--signs, 3 * var(--thumb)));
+    --air: 0.75;
+    gap: calc(var(--air) * 1em);
+    font-size: min(1rem, var(--room) / (13.4 + 2 * var(--air)), (var(--room) - var(--thumb)) / (10.15 + 2 * var(--air)));
   }
   .site-header nav a {
-    min-width: 44px;
+    min-width: var(--thumb);
+  }
+  .site-header .nav-you {
+    margin-left: calc(var(--air) * -1em);
   }
   .nav-you span {
     display: none;
@@ -3047,25 +3066,37 @@ summary {
     height: 22px;
   }
   .site-header nav + .door {
-    min-width: 44px;
-    height: 44px;
+    min-width: var(--thumb);
+    height: var(--thumb);
     margin-left: 0;
   }
 }
-@media (max-width: 380px) {
-  .site-header nav {
-    font-size: 0.875rem;
+/* Here the bar for scrolling takes some of the width. */
+@media (max-width: 40em) and (hover: hover) {
+  .site-header {
+    --bar: 16px;
   }
 }
 @media (max-width: 350px) {
   .site-header {
-    column-gap: 4px;
+    --gutter: 10px;
+    --signs: 124px;
   }
   .site-header .site-name {
-    min-width: 32px;
+    min-width: 36px;
   }
   .site-header nav {
-    font-size: 0.8125rem;
+    --air: 0.55;
+  }
+}
+/* So narrow is a phone only where everything on it is larger, a thumb's place too. */
+@media (max-width: 310px) {
+  .site-header {
+    --thumb: 34px;
+    --signs: 102px;
+  }
+  .site-header .site-name {
+    min-width: 34px;
   }
 }
 

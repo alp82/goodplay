@@ -63,15 +63,15 @@ journey("without scripts a cover that doesn't come is an empty panel and no torn
   await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
 });
 
-journey("without scripts Charts have filters, orders and pages", ["charts"], async ({ page }) => {
-  await page.goto("/charts");
+journey("without scripts Top games has filters, orders and pages", ["charts"], async ({ page }) => {
+  await page.goto("/top-games");
   await page.getByLabel("Genre").selectOption("puzzle");
   await page.getByRole("button", { name: "Show games" }).first().click();
-  await expect(page).toHaveURL(/\/charts\?.*genre=puzzle/);
+  await expect(page).toHaveURL(/\/top-games\?.*genre=puzzle/);
   await shows(page, "The best puzzle games");
   await page.getByRole("navigation", { name: "Order" }).getByRole("link", { name: "Newest" }).click();
   await shows(page, "The newest puzzle games");
-  await page.goto("/charts?sort=newest");
+  await page.goto("/top-games?sort=newest");
   const first = await covers(page).first().getAttribute("data-game");
   await page.getByRole("link", { name: "Next page" }).click();
   await expect(page).toHaveURL(/page=2/);

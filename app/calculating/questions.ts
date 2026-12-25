@@ -32,7 +32,7 @@ export const QUESTIONS = {
   feel: (sql: Database, { mix, page, examples }: Search & { examples?: number[] }) => askByFeel(sql, mix, page, { examples }),
   /** What a search like "games like Zelda" finds: the games by their number, the likest first. */
   alike: (sql: Database, query: FeelQuery) => allByFeel(sql, query),
-  /** All games that fit a sentence, for the planet of all games and for Charts. */
+  /** All games that fit a sentence, for the planet of all games and for "Top games". */
   allOf: (sql: Database, { mix }: { mix: Mix }) => allByFeel(sql, queryFor(mix, 1)),
   /** The same for somebody. Null while too little is known about them. */
   feelForMe: async (sql: Database, { mix, page, form }: Search & { form: TasteForm }, signal?: AbortSignal): Promise<FeelAnswer | null> => {

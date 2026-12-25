@@ -10,13 +10,14 @@ Ask this before you build anything that people see. Every rule comes from someth
 
 Large covers that fill the width, and the better the game, the bigger its cover. Nobody else looks like that.
 
-- **Kept:** a wall of popular games with three of the best among them, so that sizes differ at first sight. It was the start page, and is in Charts now.
+- **Kept:** a wall of popular games with three of the best among them, so that sizes differ at first sight. It was the start page, and is in Top games now.
 - **Kept:** all games as one planet of covers, with alike ones side by side. A grid of the same games was only a list.
 - **Kept:** what somebody looks for flies together to a smaller planet of its own. It was chosen over leaving it where it hangs and dimming the rest, and over letting it rise out of the ground.
 - **Kept:** a planet of words with towers of covers on its edge. It was the page "Find by feel" and became the start page. Words in colored boxes were tried on the way there, and dropped.
-- **Kept:** both planets with all of the window, and Charts beside them for whoever wants a list. **Dropped:** a list below each planet. "It gets in the way more often than it is useful."
-- **Kept:** Charts: the best of whatever is chosen, with the winner of each year.
+- **Kept:** both planets with all of the window, and Top games beside them for whoever wants a list. **Dropped:** a list below each planet. "It gets in the way more often than it is useful."
+- **Kept:** Top games: the best of whatever is chosen, with the winner of each year. **Dropped:** a pile of covers and a colored ball in the line that led there and back. "I think we should have a new top games main nav."
 - **Kept:** both planets whole at first sight. **Dropped:** a first view that goes nearer by itself, and one so near that the edge is cut off.
+- **Kept:** on a phone, the planet of words as one wheel that only comes nearer, from the areas to the wall. **Dropped:** a phone that went from the whole planet to two words in one step ("from very far outside to very little to choose from"). Then words in a list with straight lines, which "breaks the wheel immersion".
 - **Dropped:** two other directions, drawn at the same time. They were good pages, and they could have belonged to any shop.
 - **So:** games are shown by their covers, and large. If your idea begins with cards, a table or small pictures, begin again.
 

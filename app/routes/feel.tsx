@@ -1,7 +1,7 @@
 import { lazy, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { getStartPage, type StartPage } from "../../core/catalog/overview.ts";
-import { type CatalogQuery, readCatalogQuery, readSide, type Side, withSide } from "../../core/catalog/query.ts";
+import { readCatalogQuery, readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import { ENOUGH_LOVED } from "../../core/taste/verdicts.ts";
 import { calculateForPage, visitorOf } from "../calculating/ask.server.ts";
 import { CHARTS } from "../charts/address.ts";
@@ -13,10 +13,10 @@ import { watchTouch } from "../components/feel/flow";
 import type { Offered } from "../components/feel/offer";
 import { saysOf } from "../components/feel/sentence";
 import { useChanges } from "../components/feel/use-changes.ts";
+import { Count } from "../components/line/count";
 import { PageHead } from "../components/page-head";
 import { useSide } from "../components/side";
 import { Nothing, Unplaced } from "../components/unplaced";
-import { WayToCharts } from "../components/way";
 import { sql } from "../database.server";
 import { readBeginning } from "../feel/beginning.server.ts";
 import { foundByFeel, leftByFeel, queryOf } from "../feel/found.server.ts";
@@ -40,7 +40,6 @@ import { useAddress } from "../word-planet/use-address.ts";
 import { useSteps } from "../word-planet/use-steps.ts";
 import { calledThere, examplesOf, type Place, readGround, readPlace, wordsOf } from "../word-planet.server.ts";
 import type { Route } from "./+types/feel";
-import "../crossing.css";
 import "../feel.css";
 import "../feel-list.css";
 import "../line.css";
@@ -59,7 +58,7 @@ export async function loader({ url, request, params }: Route.LoaderArgs) {
   const mix: Mix = isSearch ? readMix(url.searchParams) : { ...EMPTY_MIX, among };
   const slugs = place.shows === "word" ? place.words.map(({ slug }) => slug) : [];
   const query = queryOf(mix, slugs, side);
-  // Below the planet there was a list with many pages. All of its games are in Charts.
+  // Below the planet there was a list with many pages. All of its games are in "Top games".
   if (url.pathname !== HOME && readCatalogQuery(url.searchParams).page > 1) throw redirect(CHARTS.write({ ...query, sort: query.words || query.feel ? "best" : "popular", page: 1 }), 301);
   // Asking for no word is the start page, and that has one address.
   if (isSearch && isEmptyMix(mix)) throw redirect(mixPath(mix, { side }), 301);
@@ -132,7 +131,7 @@ function stillThere(mix: Mix, side: Side, { like }: { like: { id: number }[] }) 
   if (like.length < mix.like.length) throw redirect(mixPath({ ...mix, like: like.map(({ id }) => id) }, { side }));
 }
 
-/** Another side changes which scores one sees, and the browser knows that by itself. The best games on the door of the start page are others then. */
+/** Another side changes which scores one sees, and the browser knows that by itself. The highest scores of the start page are others then. */
 export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs) {
   const [before, next] = [currentUrl, nextUrl].map((url) => withSide(url.pathname + url.search, "both"));
   return before === next && currentUrl.search !== nextUrl.search && nextUrl.pathname !== HOME ? false : defaultShouldRevalidate;
@@ -164,7 +163,6 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   const { mix: answered, shows, path, left } = loaderData;
   const { options, guesses, ground } = useShared(loaderData);
   const side = useSide();
-  const query: CatalogQuery = { ...loaderData.query, side };
   const changes = useChanges(answered, loaderData.labels);
   const [offered, setOffered] = useState<Offered[]>([]);
   const line = useRef<HTMLElement>(null);
@@ -189,7 +187,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
       {ground && !isSearch && <WordStage ground={ground} path={path} at={loaderData.at} group={loaderData.group?.name ?? null} wasLed={wasLed} words={changes.mix.wishes.map(({ key }) => key)} among={among} line={line} onOpen={open} onOffer={setOffered} onLevel={goes} handle={planet} />}
       <FeelLine
         ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} offered={offered}
-        way={<WayToCharts query={query} left={left} />} begin={<Begin changes={changes} rows={loaderData.ideas} guesses={guesses} taste={taste} side={side} />}
+        count={<Count left={left} />} begin={<Begin changes={changes} rows={loaderData.ideas} guesses={guesses} taste={taste} side={side} />}
       />
       {ground && left?.count === 0 && <Nothing text="" />}
       <h1 className="planet-title">{loaderData.group?.name ?? title}</h1>

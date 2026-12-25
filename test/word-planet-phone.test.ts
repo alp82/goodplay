@@ -1,0 +1,279 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, test } from "vitest";
+import { Approach } from "../app/word-planet/approach.ts";
+import { Cast } from "../app/word-planet/effects/signs/cast.ts";
+import { SHEETS, type Picture } from "../app/word-planet/effects/signs/sheets.ts";
+import { SideSign } from "../app/word-planet/effects/signs/side-sign.ts";
+import { Moving } from "../app/word-planet/effects/moving.ts";
+import { COLUMNS, OPEN, WALL, WHEELS } from "../app/word-planet/groups.ts";
+import { Levels } from "../app/word-planet/levels.ts";
+import type { Label, Sight } from "../app/word-planet/moments.ts";
+import { Letters, type LettersFile } from "../app/word-planet/paint/letters.ts";
+import { rowsFor } from "../app/word-planet/phone/order.ts";
+import { type Place, wordOf } from "../app/word-planet/phone/place.ts";
+import type { Play } from "../app/word-planet/play.ts";
+import type { Parts } from "../app/word-planet/parts.ts";
+import { Side } from "../app/word-planet/side.ts";
+import { waysOf } from "../app/word-planet/ways.ts";
+
+const letters = new Letters(JSON.parse(readFileSync("app/word-planet/letters.json", "utf8")) as LettersFile);
+/** The windows of phones, without what the page has at the bottom: 122 pixels for the line, its filters and the links. */
+const WINDOWS = [[360, 518], [372, 578], [390, 542], [390, 722], [412, 793]] as const;
+
+/** The planet of a phone with the real letters, but without a picture. Every word has games of its own, as many as `count` says. */
+function phoneOf([wide, tall]: readonly [number, number], count = 100) {
+  const drawn: { name: string; x: number; y: number }[] = [];
+  const covers: Sight["covers"][number][] = [];
+  const labels: Label[] = [];
+  const play = {
+    book: { count: () => count, best: (at: number) => Array.from({ length: Math.min(18, count) }, (_, k) => at * 20 + k) },
+    glass: { measure: (text: string, size: number) => letters.measure(text, size), soon: () => {}, shape: () => {}, say: (name: string, x: number, y: number) => drawn.push({ name, x, y }) },
+    secrets: { ofWord: () => 0, of: () => 0 },
+    wide, tall, deep: tall + 122, isPhone: true, calm: false, pointer: null, label: (label: Label) => labels.push(label), put: (game: number, x: number, y: number, w: number) => covers.push({ game, x, y, w }),
+  } as unknown as Play;
+  const side = new Side(play, 0);
+  /** One picture from a height. */
+  const goes = (z: number) => {
+    side.settle(side.at(z));
+    side.keep();
+    side.tick();
+    side.follows(16);
+    for (const list of [drawn, covers, labels]) list.length = 0;
+    side.drawCovers(0, 16);
+    side.drawNames(16);
+    return drawn;
+  };
+  const jumps = (z: number, at: number) => {
+    side.wheel.put(at);
+    side.jumps(z);
+    goes(z);
+  };
+  return { side, goes, jumps, covers, labels };
+}
+/** Where a name ends at its right, however it is turned. */
+const endOf = (side: Side, text: string, { x, size, turn, stack = 0 }: Place) => x + side.frame.width(text, size, Math.round(stack)) * Math.cos(turn);
+
+describe.each(WINDOWS)("a phone of %i by %i", (...size) => {
+  const { side, jumps, covers, labels } = phoneOf(size);
+  const { frame, n, blocks, words } = side;
+  const { ceil, floor } = frame;
+
+  test("shows every group of an area at once in the fan, and a press on its name means it", () => {
+    for (const { from, to } of frame.areas) {
+      jumps(COLUMNS, side.first(blocks[from]!.land));
+      for (let g = from; g < to; g += 1) {
+        const own = side.fan.name(g);
+        expect(own.seen, blocks[g]!.land.name).toBeGreaterThan(0.95);
+        const [x, y] = [own.x + 24 * Math.cos(own.turn), own.y + 24 * Math.sin(own.turn)];
+        expect(y > ceil && y < floor, `${blocks[g]!.land.name} stands in the window, at ${y}`).toBe(true);
+        expect(side.under({ x, y })).toEqual({ what: "land", land: g });
+      }
+    }
+  });
+  test("begins a group with its name where that stays, its first words below it, and nothing of the group before", () => {
+    for (const [g, { land }] of blocks.entries()) {
+      jumps(WHEELS, side.first(land));
+      const [own, before] = [side.group.name(g), side.group.name(frame.wrapLand(g - 1))];
+      expect(own.seen, land.name).toBeGreaterThan(0.95);
+      expect(side.group.word(land.from).seen, words[land.from]!.text).toBeGreaterThan(0.85);
+      // A group of a few words begins further down, and there the end of the one before it stands above it with its name.
+      const isGone = before.seen < 0.02;
+      const isAtTop = isGone && Math.abs(own.y - ceil - 20 * frame.s) < 0.5;
+      const isShort = side.first(land) === land.to - 1;
+      const isBelow = isGone || (before.seen > 0.95 && own.y - before.y > 60);
+      expect(isAtTop || (isShort && isBelow), `${land.name} at ${own.y}, and ${blocks[frame.wrapLand(g - 1)]!.land.name} at ${before.y}, as clear as ${before.seen}`).toBe(true);
+    }
+  });
+  test("lets a thumb reach every word, and a press on it means that word", () => {
+    for (let k = 0; k < n; k += 1) {
+      jumps(WHEELS, k);
+      const { x, y } = side.wordSpot(k);
+      expect(side.group.word(k).seen).toBeGreaterThan(0.85);
+      expect(side.under({ x, y }), words[k]!.text).toEqual({ what: "word", k });
+    }
+  });
+  test.each([2, 2.625, 3])("has the sign of nearly every group beside its name, on no word and no cover, with %f pixels of the screen in one", (ratio) => {
+    const without: string[] = [];
+    for (const { land } of blocks) {
+      jumps(WHEELS, side.first(land));
+      const pictures: Picture[] = [];
+      const cast = new Cast({ has: () => true, put: (picture) => pictures.push(picture) });
+      const [moving, sign, { look }] = [new Moving(), new SideSign(cast), side];
+      const sight = { since: 16, glass: { ratio }, wide: size[0], tall: size[1], isPhone: true, calm: false, scale: look.s, z: WHEELS, to: WHEELS, inMoon: 0, at: 0, pitch: 40, ground: look, die: { x: 0, y: 2000 }, group: land.name, covers, labels, sky: () => ({ from: 76, to: ceil }) } as unknown as Sight;
+      for (let k = 0; k < 30; k += 1) {
+        pictures.length = 0;
+        moving.tick(sight);
+        sign.tick(sight, moving);
+        cast.tick(sight, 0);
+      }
+      const [own] = pictures;
+      if (!own) {
+        without.push(land.name);
+        continue;
+      }
+      const sheet = SHEETS[own.name]!;
+      const from = own.x - sheet.x * own.cell;
+      const name = labels.find(({ what, text }) => what === "group" && text === land.name)!;
+      expect(from, land.name).toBeGreaterThan(name.x + name.half);
+      expect(own.y - sheet.y * own.cell).toBeGreaterThanOrEqual(ceil);
+      const beside = covers.filter(({ y }) => y < own.y + sheet.h * own.cell).map(({ x, w }) => x - w / 2);
+      expect(from + sheet.w * own.cell * 0.92, land.name).toBeLessThanOrEqual(Math.min(...beside));
+    }
+    expect(without.length, without.join()).toBeLessThanOrEqual(2);
+  });
+  test("has room for every name, wherever it goes", () => {
+    const wrong: string[] = [];
+    const fits = (text: string, own: Place, { to, least }: { to: number; least: number }) => {
+      const end = endOf(side, text, own);
+      if (own.x < 8 || end > to + 0.5 || own.size < least * frame.s) wrong.push(`${text}: ${own.x.toFixed()} to ${end.toFixed()} of ${to.toFixed()}, ${(own.size / frame.s).toFixed(1)}`);
+    };
+    for (let k = 0; k < n; k += 1) {
+      const { text } = words[k]!;
+      jumps(WHEELS, k);
+      fits(text, side.group.word(k), { to: side.group.cover(k, 0).x - side.group.cover(k, 0).size / 2, least: 12 });
+      jumps(OPEN, k);
+      fits(text, side.one.word(k), { to: side.one.ball().x + side.one.ball().r, least: 12 });
+      jumps(WALL, k);
+      fits(text, side.wall.word(k), { to: side.play.wide - 70 * frame.s - 25 * frame.s, least: 13 });
+    }
+    for (const [g, { land }] of blocks.entries()) {
+      jumps(COLUMNS, side.first(land));
+      const own = side.fan.covers().filter((key) => frame.g(wordOf(key)) === g).map((key) => side.fan.cover(wordOf(key), 0)).filter(({ seen }) => seen > 0.5);
+      expect(own.length, `${land.name} has covers`).toBeGreaterThanOrEqual(2);
+      const name = side.fan.name(g);
+      const first = Math.min(...own.map(({ x, y, size: w }) => Math.hypot(x - side.fan.ball().x, y - side.fan.ball().y) - w / 2));
+      expect(Math.hypot(name.x - side.fan.ball().x, name.y - side.fan.ball().y) + frame.width(land.name, name.size), land.name).toBeLessThan(first);
+    }
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe("on the way between two steps", () => {
+  const between = [[COLUMNS, WHEELS], [WHEELS, OPEN], [OPEN, WALL]] as const;
+  test.each(between)("from %i to %i nothing jumps, and whoever turns round midway finds everything where it was", (from, to) => {
+    const { side, goes, jumps } = phoneOf([390, 722]);
+    const k = side.first(side.blocks[20]!.land);
+    jumps(from, k);
+    const spots = () => new Map(side.steps.flatMap((step) => step.words()).map((own) => [own, side.wordSpot(own)]));
+    const start = spots();
+    side.leads(side.meantAt({ x: 200, y: 420 }, side.goal), 1);
+    const way = Array.from({ length: 31 }, (_, t) => from + ((to - from) * t) / 30);
+    let before = start;
+    let far = 0;
+    const seen = (own: number) => side.steps.some((step) => step.word(own).seen > 0.3);
+    for (const z of [...way.slice(0, 22), ...way.slice(0, 21).toReversed()]) {
+      goes(z);
+      const now = spots();
+      for (const [own, { x, y }] of now) {
+        const was = before.get(own);
+        if (was && seen(own) && y > 0 && y < 722) far = Math.max(far, Math.hypot(x - was.x, y - was.y));
+      }
+      before = now;
+    }
+    expect(far, "pixels in one picture").toBeLessThan(90);
+    side.turnsBack();
+    goes(from);
+    side.stops(0);
+    goes(from);
+    const moved = [...spots()].filter(([own, { x, y }]) => {
+      const was = start.get(own);
+      return was && was.y > 0 && was.y < 722 && Math.hypot(x - was.x, y - was.y) >= 1;
+    });
+    expect(moved).toEqual([]);
+  });
+
+  test("two games beside an open word stay beside each other on its wall, and the third column is new", () => {
+    for (const count of [1, 2, 3, 5, 8, 11, 100]) for (const rows of [3, 4, 5]) {
+      const own = rowsFor(rows, count);
+      const all = Array.from({ length: Math.min(60, count) }, (_, game) => own.placeOf(game));
+      expect(new Set(all.map(({ row, column }) => `${row}/${column}`)).size, "Each has a place of its own").toBe(all.length);
+      for (const [game, { row, column }] of all.entries()) expect(own.gameAt(row, column)).toBe(game);
+      for (const [game, { column }] of all.slice(0, own.kept * 2).entries()) expect(column).toBe(game % 2);
+    }
+  });
+});
+
+/** One picture of the way, as the planet itself makes them. */
+function goesOn(side: Side, approach: Approach, now: number): void {
+  approach.tick(now, 16, false);
+  side.settle(side.at(approach.zoom.at));
+  if (approach.zoom.isMoving) side.keep();
+  else if (side.isHolding) side.stops(now);
+  side.wheel.tick(now);
+  side.tick();
+  side.follows(16);
+}
+test("whoever turns round on a phone, however soon, is where they were", () => {
+  const { side } = phoneOf([390, 722]);
+  const [hears, still] = [{ hints: { did: () => {} }, moments: { tell: () => {} }, blink: () => {} }, { isRunning: false, stop: () => {}, comesBack: () => {} }];
+  const play = Object.assign(side.play, hears) as unknown as Play;
+  const parts = { play, round: side, side, spin: still, walls: still } as unknown as Parts;
+  const wrong: string[] = [];
+  const all = [100, 900].flatMap((start) => [180, 420].flatMap((y) => [1, 3, 12, 25, 60].flatMap((pictures) => [true, false].map((isRested) => ({ start, y, pictures, isRested })))));
+  for (const { start, y, pictures, isRested } of all) {
+    side.loose();
+    side.wheel.put(start);
+    side.jumps(0);
+    const approach = new Approach(parts, 0);
+    const [{ zoom }, at] = [approach, { x: 200, y }];
+    let now = 1000;
+    const goes = (many: number) => {
+      for (let k = 0; k < many; k += 1) goesOn(side, approach, (now += 16));
+    };
+    goes(5);
+    for (const step of [0, COLUMNS, WHEELS, OPEN]) {
+      // Or so near that it looks like being there, which is when most people go on.
+      const isThere = () => !isRested && Math.abs(zoom.at - step) < 0.03;
+      for (let k = 0; k < 300 && !isThere(); k += 1) goes(1);
+      const was = side.steps[side.leaves(1)]!.at;
+      approach.asks(1, false, at, now);
+      goes(pictures);
+      approach.asks(-1, false, at, now);
+      goes(300);
+      // Before the whole planet a few words more or less are nothing that anybody sees.
+      if (zoom.at !== step || Math.abs(side.wheel.at - was) > (step === 0 ? 4 : 0.6)) wrong.push(`${start} ${y} ${pictures}: from ${step} at ${was} to ${zoom.at} at ${side.wheel.at}`);
+      approach.asks(1, false, at, now);
+    }
+  }
+  expect(wrong).toEqual([]);
+});
+
+test("a hint on a phone leans an open word, and never opens the one beside it", () => {
+  const { side, jumps } = phoneOf([390, 542]);
+  jumps(OPEN, side.words.find(({ text }) => text === "farming")!.at);
+  const { goal } = side;
+  const wall = { wheel: { at: 0, rings: [{ size: 100 }], put: () => {} } };
+  const sky = { waiting: null, moons: { here: [], merge: { groups: [] } }, opened: { list: [], isIn: false, hasHand: false } };
+  const parts = { play: side.play, round: side, side, spin: { die: { x: 0, y: 0, r: 10 } }, sky, walls: { center: wall }, approach: { zoom: { to: OPEN } } } as unknown as Parts;
+  const ways = waysOf(parts, () => {});
+  expect(ways.map(({ kind }) => kind)).toEqual(["words", "further", "throw"]);
+  // As it swings back it goes a little to the other side.
+  for (const { move } of ways) for (const x of [0.5, 1, 1.05, -0.4]) {
+    move(x);
+    expect(side.goal).toBe(goal);
+    move(0);
+  }
+});
+
+describe("a wheel of a mouse in a narrow window", () => {
+  const ways = [1.2, 1, 1, 0.68];
+  /** The step where it rests after two turns, so many milliseconds apart. */
+  const after = (gap: number, second: 1 | -1) => {
+    const levels = new Levels(0, { stops: [0, 3, 5, 6, 8], isEven: true, ways });
+    let now = 0;
+    const waits = (long: number) => {
+      for (const until = now + long; now < until; now += 16) levels.tick(now, 16);
+    };
+    levels.push(1, { now, gap: 9999, isOn: false });
+    waits(gap);
+    levels.push(second, { now, gap, isOn: false });
+    waits(6000);
+    return levels.level;
+  };
+  test("never falls back: a second turn means the next step from halfway on", () => {
+    expect([1100, 1500, 1700, 1900, 2200, 2400, 2600, 2800, 4000].map((gap) => after(gap, 1))).toEqual([2, 2, 2, 2, 2, 2, 2, 2, 2]);
+  });
+  test("leads back where somebody turns round", () => {
+    expect([300, 600, 900, 2600].map((gap) => after(gap, -1))).toEqual([0, 0, 0, 0]);
+  });
+});

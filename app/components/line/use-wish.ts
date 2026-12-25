@@ -16,7 +16,7 @@ export interface Wish {
 }
 
 /**
- * What somebody asks for on "All games" and in Charts. The address says it. Each change adds
+ * What somebody asks for on "All games" and in "Top games". The address says it. Each change adds
  * to the last one, whether its page has arrived or not, so nobody has to wait
  * between two of them. Letters that follow each other are one step in the
  * history of the browser, and everything else is one of its own.

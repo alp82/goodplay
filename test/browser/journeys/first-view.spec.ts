@@ -1,7 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { belowWhole } from "../../../app/word-planet/look.ts";
 import type { Places } from "../../../app/word-planet/places.ts";
-import { allWords as words, comeNearer, door, farDown, fillsTheWindow, waits } from "../support/planets.ts";
+import { allWords as words, comeNearer, farDown, fillsTheWindow, height, waits } from "../support/planets.ts";
 import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 // What people see first on both planets, what leads back to it, and that one planet of words goes on from page to page.
@@ -13,24 +13,6 @@ test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incur
 const ASKS = "What do you feel like playing?";
 const header = (page: Page) => page.getByRole("banner");
 const place = (page: Page, name: string) => header(page).getByRole("link", { name, exact: true });
-/** How near somebody is, once the planet rests. Each keeps it for whoever comes back. */
-async function height(page: Page, planet: "feel-planet" | "planet"): Promise<number> {
-  const read = () =>
-    page.evaluate((name) => {
-      sessionStorage.removeItem(name);
-      dispatchEvent(new PageTransitionEvent("pagehide"));
-      const kept = JSON.parse(sessionStorage.getItem(name) ?? "null") as { place?: { z: number }; view?: { high: number } } | null;
-      return kept?.place?.z ?? kept?.view?.high ?? NaN;
-    }, planet);
-  let found = NaN;
-  const rests = async () => {
-    const before = found;
-    found = await read();
-    return Math.abs(found - before) < 0.0005;
-  };
-  await expect.poll(rests, { intervals: [400] }).toBe(true);
-  return found;
-}
 
 journey("one planet goes on between the start page, a word and a search, and the name leads back to all of it", ["feel"], async ({ page }) => {
   await open(page, "/");
@@ -89,9 +71,9 @@ journey("All games opens with the whole planet, and only back leads to where som
   await still(page);
   expect(await height(page, "planet")).toBeCloseTo(near, 2);
 
+  // On a busy computer the planet sets off a while after the press.
   await place(page, "All games").click();
-  await still(page);
-  expect(await height(page, "planet")).toBeCloseTo(whole, 2);
+  await expect.poll(() => height(page, "planet")).toBeCloseTo(whole, 2);
 });
 
 journey("a word that doesn't come leaves the planet alone, and comes later by itself", ["feel"], async ({ page, trouble }) => {
@@ -163,10 +145,29 @@ test.describe("on a phone", () => {
       const [above, last] = places as [(typeof places)[number], (typeof places)[number]];
       expect(last.y - above.y - above.height, "Between the line and the links").toBeGreaterThanOrEqual(0);
       expect(tall - last.y - last.height, "Below the last of them").toBeGreaterThanOrEqual(0);
-      await expect(door(page)).toBeInViewport({ ratio: 1 });
       await fillsTheWindow(page);
     });
   }
+
+  journey("the menu is one line on every phone, also with large type, and each place in it takes a thumb", ["charts"], async ({ page }) => {
+    await open(page, "/top-games");
+    const all = header(page).getByRole("link");
+    await expect(all).toHaveText(["GoodPlay", "By feel", "All games", "Top games", "For you", ""]);
+    for (const type of ["100%", "130%"]) {
+      for (const width of [360, 372, 390, 412]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate((size) => void (document.documentElement.style.fontSize = size), type);
+        const boxes = await all.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().toJSON() as DOMRect));
+        const at = `${width} pixels, type at ${type}`;
+        expect(new Set(boxes.map(({ y, height: tall }) => Math.round(y + tall / 2))).size, `Lines at ${at}`).toBe(1);
+        for (const { width: wide, height: tall } of boxes) expect(Math.min(wide, tall), `A thumb at ${at}`).toBeGreaterThanOrEqual(43.5);
+        for (const [k, { right }] of boxes.entries()) expect(boxes[k + 1]?.left ?? width, `Nothing lies on what is beside it at ${at}`).toBeGreaterThanOrEqual(right - 0.5);
+        const [, feel, games, top] = boxes;
+        expect(Math.min(games!.left - feel!.right, top!.left - games!.right), `Between the words at ${at}`).toBeGreaterThan(8);
+        expect(await page.evaluate(() => window.eyes.sideways())).toEqual([]);
+      }
+    }
+  });
 
   test.describe("that turns nothing by itself", () => {
     // Then only a throw brings another group.

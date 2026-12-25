@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { withSide } from "../../../core/catalog/query.ts";
-import { chartsPath } from "../../charts/ways.ts";
+import { CHARTS } from "../../charts/address.ts";
 import type { Route } from "../../routes/+types/feel";
 import { isAllOf, seeAll, seenNow } from "../../word-planet/seen.ts";
 import { AllGroups, Group, WordList } from "./all-words";
@@ -27,7 +26,7 @@ export default function FeelList({ data, changes, platforms, guesses, taste }: P
     <>
       <Answer
         answers={data.answers} answer={data} first={data.first} guesses={guesses && data.shows === "start"} changes={changes} platforms={platforms} taste={taste} open={data.at}
-        onLift={() => seeAll(!isAllOf(seenNow()))} more={data.pageCount > 1 ? withSide(chartsPath(data.query), side) : null}
+        onLift={() => seeAll(!isAllOf(seenNow()))} more={data.pageCount > 1 ? CHARTS.write({ ...data.query, side, sort: "best", page: 1 }) : null}
       />
       {isHere && data.shows === "start" ? <WordList side={side} /> : <AllGroups side={side} />}
     </>

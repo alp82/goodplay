@@ -76,7 +76,7 @@ journey("narrows the wall with a filter, and takes it back", ["games"], async ({
 });
 
 journey("finds a game for two, and those that perhaps are", ["charts"], async ({ page }) => {
-  await open(page, "/charts");
+  await open(page, "/top-games");
   await page.getByRole("button", { name: "With whom", exact: true }).click();
   await page.getByRole("button", { name: /^Two on one screen/ }).click();
   await shows(page, "The best games for two on one screen");
@@ -102,7 +102,7 @@ journey("says when nothing is found, and leads on", ["games"], async ({ page }) 
 
 journey("lets a card be picked by whoever can't decide", ["feel", "charts", "game"], async ({ page }) => {
   await open(page, "/");
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Charts" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Top games" }).click();
   await shows(page, "The best games");
   await still(page);
   // The cards fly past for a second. Here they wait for whoever stops them, however slow the computer is.

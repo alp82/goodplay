@@ -84,15 +84,15 @@ describe("a word", () => {
     expect(await htmlOf("/feel/farming")).not.toContain("list-eye");
   });
 
-  test("keeps the side, and leads to all of its games in Charts", async () => {
+  test("keeps the side, and leads to all of its games in Top games", async () => {
     const html = await htmlOf("/feel/farming?side=critics");
     expect(html).toMatch(/href="\/feel\/words\/[a-z-]+\?side=critics"/);
     expect((await headOf("/feel/farming?side=critics")).canonical).toBe(`${HOME}/feel/farming`);
-    expect(html).toContain('href="/charts?words=farming&amp;side=critics"');
+    expect(html).toContain('href="/top-games?words=farming&amp;side=critics"');
     const page = await request("/feel/farming?page=2");
-    expect([page.status, page.headers.get("location")]).toEqual([301, "/charts?words=farming"]);
+    expect([page.status, page.headers.get("location")]).toEqual([301, "/top-games?words=farming"]);
     // It has a page of its own already, and search engines need only one.
-    expect((await headOf("/charts?words=farming")).canonical).toBe(`${HOME}/feel/farming`);
+    expect((await headOf("/top-games?words=farming")).canonical).toBe(`${HOME}/feel/farming`);
   });
 });
 
@@ -112,14 +112,14 @@ describe("only some of the games", () => {
     expect((await request("/planet/words/only?from=2015")).status).toBe(409);
   });
 
-  test("say for each word how many would be left, and with a word that is chosen as many as Charts find", async () => {
-    const countsOf = async (search: string) => (await (await request(`/charts/words?${search}`)).json()) as number[];
+  test("say for each word how many would be left, and with a word that is chosen as many as Top games finds", async () => {
+    const countsOf = async (search: string) => (await (await request(`/top-games/words?${search}`)).json()) as number[];
     const at = (slug: string) => ROUND_OF_WORDS.findIndex((word) => word.slug === slug);
     const [all, farming] = await Promise.all([countsOf(""), countsOf("words=farming")]);
     expect(all).toHaveLength(ROUND_OF_WORDS.length);
     expect(farming.every((count, word) => count <= all[word]!)).toBe(true);
     // Another word of the same kind leaves as many as both together find.
-    expect(await htmlOf("/charts?words=farming+calm&sort=popular")).toContain(`<output>${farming[at("calm")]} games</output>`);
+    expect(await htmlOf("/top-games?words=farming+calm&sort=popular")).toContain(`<output>${farming[at("calm")]} games</output>`);
   });
 });
 

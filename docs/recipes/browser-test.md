@@ -22,7 +22,7 @@ Give it an entry in `PAGES` for each way that it can look: with games, without a
 - `trouble.expect(/…/)` when a request should fail. Anything else in the console, or any other request that fails, fails the test.
 - `stranger` is a second person with a browser of their own.
 - `signIn(page, anyMailbox())` on `/sign-in` asks for a link by mail and opens it. Every test has an address and a network of its own.
-- [`planets.ts`](../../test/browser/support/planets.ts) has what people do on a planet: `planetIsThere(page)`, `comeNearer(page)` until a word is open, `door(page)` to Charts, and `fillsTheWindow(page)`: nothing lies below a planet.
+- [`planets.ts`](../../test/browser/support/planets.ts) has what people do on a planet: `planetIsThere(page)`, `comeNearer(page)` until a word is open, `left(page)` for how many games the line says are left, and `fillsTheWindow(page)`: nothing lies below a planet.
 - `npm run test:browser -- --headed --project=chromium --workers=1` to watch it.
 
 ## What went wrong before
@@ -39,5 +39,6 @@ Give it an entry in `PAGES` for each way that it can look: with games, without a
 | A press on a planet hit the cover beside the one that was measured. A planet is one picture that glides on after a drag, and `still(page)` doesn't see that | `coverRests(page)` in [`corners.ts`](../../test/browser/support/corners.ts) waits until the signs on a cover stand | By running it ten times in three browsers |
 | Something is there for a second only, and a slow browser came too late | `page.clock` holds the time still: "lets a card be picked by whoever can't decide" | By running it twenty times |
 | "The page shows Farming" was no proof that a press counted, because the page before has the same heading | Wait for what only the next page has: its address, or `not.toHaveText(…)` of what was there | A run on a busy computer |
-| A press on a word hit the field that was still moving away over it. The browser asks once more what lies below the finger when it lets go | What can be pressed lies above what moves (`z-index`). In the test, stop that movement where it begins, and then press | By writing down each touch and what it hit |
+| A press hit what was just flying past: the field that moved away over a word, or the word that flew over the eye. The browser asks once more what lies below the finger when it lets go | What can be pressed lies above what moves (`z-index`), or what flies takes no press (`pointer-events: none`). In the test, stop that movement where it begins, and then press | By writing down each touch and what it hit |
 | A page was left, or lost its network, while it loaded the styles of a part that comes late: "Unable to preload CSS" | `useLate(…)` in [`late.ts`](../../app/components/late.ts) brings such a part. In the test, `page.route(…)` with `abort` for its files, and look that the next press brings it | By pressing forty times in WebKit |
+| `page.goto` was called off (`ERR_ABORTED`), because the page's own `history.go(-1)` had not come yet. On a phone each level of the planet is such a step | `await still(page)` before an address is opened or loaded again. It waits for these steps, too, and for the first pictures after a press | A run on GitHub, and then by calling both within 40 milliseconds of each other |

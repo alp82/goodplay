@@ -61,7 +61,7 @@ test("a game without a place is found by its name and by a filter, and its page 
   const [{ name }] = await sql<[{ name: string }]>`select name from games where id = ${without}`;
   const [{ genre }] = await sql<[{ genre: string }]>`select terms.slug as genre from terms join games on terms.id = genre_ids[1] and kind = 'genre' where games.id = ${without}`;
   expect(gamesIn(await html(`/games?q=${encodeURIComponent(name)}`))[0]).toBe(without);
-  const pages = await Promise.all([1, 2, 3, 4, 5, 6].map(async (page) => (await request(`/charts?genre=${genre}&sort=popular&page=${page}`)).text()));
+  const pages = await Promise.all([1, 2, 3, 4, 5, 6].map(async (page) => (await request(`/top-games?genre=${genre}&sort=popular&page=${page}`)).text()));
   expect(pages.flatMap(gamesIn)).toContain(without);
   const page = await html(await pathOf(without));
   expect(page).toContain(`<h1`);
@@ -97,7 +97,7 @@ describe("what somebody looks for", () => {
     async (search) => {
       const first = await html(`/games?${search}`);
       const pages = Number(/of (\d+)/.exec(/<nav[^>]*class="pages"[^>]*>.*?<\/nav>/s.exec(first)?.[0] ?? "")?.[1] ?? 1);
-      // The first page is on the ground below the planet, and Charts have the others.
+      // The first page is on the ground below the planet, and "Top games" has the others.
       const next = async (page: number) => html((await request(`/games?${search}&page=${page}`)).headers.get("location")!);
       const all = [first, ...(await Promise.all(Array.from({ length: pages - 1 }, (_, page) => next(page + 2))))].flatMap(gamesIn);
       const { games } = readMapFile(await (await request(mapOf(first)!)).arrayBuffer());

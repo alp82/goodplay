@@ -1,21 +1,19 @@
 import { lazy, useRef } from "react";
 import { redirect, type ShouldRevalidateFunctionArgs } from "react-router";
-import type { Left } from "../../core/catalog/charts.ts";
 import { type CatalogQuery, catalogPath, looksFor, readCatalogQuery } from "../../core/catalog/query.ts";
 import { normalizeName } from "../../core/catalog/names.ts";
 import { cardsOf, type GameCard } from "../../core/catalog/search.ts";
-import type { FoundPage } from "../../core/find/index.ts";
 import { CHARTS, GAMES, movedToCharts } from "../charts/address.ts";
 import { chosenFeel } from "../charts/charts.server.ts";
 import { Credits } from "../components/credits";
 import { chosenFilters } from "../components/filters";
 import { goneOf } from "../components/found-count";
+import { Count } from "../components/line/count";
 import { Line } from "../components/line/line";
 import { useWish } from "../components/line/use-wish.ts";
 import { PageHead } from "../components/page-head";
 import { useSide } from "../components/side";
 import { Named, Nothing, Unplaced } from "../components/unplaced";
-import { WayToCharts } from "../components/way";
 import { onPlanet, planet } from "../planet.server";
 import { CanFly } from "../planet/can-fly";
 import { OnGround } from "../planet/on-ground";
@@ -41,19 +39,13 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   ]);
   const ground = onPlanet(isWanted ? placed : null);
   const named = isWanted && query.page === 1 ? namedWithoutPlace(query.text, result.games[0], placed) : null;
-  return { query, result, options, feels, left: leftOf(result), named, hasPlaces: !isWanted || placed.length > 0, planet: ground && { ...ground, from } };
+  return { query, result, options, feels, left: { count: result.listed ?? result.total, isMore: result.listed === null && result.hasMoreThanTotal }, named, hasPlaces: !isWanted || placed.length > 0, planet: ground && { ...ground, from } };
 }
 
 /** What was typed is the name of a game that isn't on the planet. Whoever typed it shouldn't see only others there. */
 function namedWithoutPlace(text: string, first: GameCard | undefined, placed: number[]): GameCard | null {
   const name = normalizeName(text);
   return first && placed.length > 0 && !placed.includes(first.id) && name !== "" && normalizeName(first.name).includes(name) ? first : null;
-}
-
-/** What stands on the door to Charts. The best known games are here already, and the best ones of them are good enough for it. */
-function leftOf({ listed, total, hasMoreThanTotal, games }: Pick<FoundPage, "listed" | "total" | "hasMoreThanTotal" | "games">): Left {
-  const best = games.toSorted((a, b) => (b.combined ?? 0) - (a.combined ?? 0));
-  return { count: listed ?? total, isMore: listed === null && hasMoreThanTotal, covers: best.flatMap(({ coverImageId }) => coverImageId ?? []).slice(0, 3) };
 }
 
 /** The game whose page somebody comes from, when it has a place. */
@@ -87,7 +79,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
       <PageHead title={title} description={`${title}, the best known first, each with one score from critics and players.`} path={result.games.length > 0 ? knownAs(query) : null} />
       <CanFly />
       {ground && <Stage data={ground} tried={tried} line={line} />}
-      <Line ref={line} found={result} text={query.text} wish={wish} options={options} feels={feels} address={GAMES} onTry={onTry} onChoose={onChoose} way={<WayToCharts query={wish.query} left={loaderData.left} without={without} />} />
+      <Line ref={line} found={result} text={query.text} wish={wish} options={options} feels={feels} address={GAMES} onTry={onTry} onChoose={onChoose} count={<Count left={loaderData.left} without={without} />} />
       {ground && !hasPlaces && result.games.length > 0 && <Unplaced games={result.games} />}
       {ground && named && <Named game={named} />}
       {ground && result.games.length === 0 && <Nothing text={query.text} />}
@@ -106,7 +98,7 @@ const ALL_BY: Record<CatalogQuery["sort"], string> = {
   name: "All games from A to Z",
 };
 
-/** The address that search engines keep. One genre, theme, platform or wish for company is a list that somebody may look for, and Charts have it. A search, or two filters at once, are endless. */
+/** The address that search engines keep. One genre, theme, platform or wish for company is a list that somebody may look for, and "Top games" has it. A search, or two filters at once, are endless. */
 function knownAs({ genre, theme, platform, play, ...rest }: CatalogQuery): string | null {
   const chosen = [genre, theme, platform, play].filter((filter) => filter !== null);
   const isPlain = catalogPath({ ...rest, genre: null, theme: null, platform: null, play: null, side: "both" }) === GAMES.base;

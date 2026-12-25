@@ -1,8 +1,8 @@
-import { type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { Link, type ShouldRevalidateFunctionArgs, useNavigation, useNavigationType } from "react-router";
 import { type CatalogQuery, changed, PAGE_SIZE, withoutWord, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
-import { CHARTS, GAMES, ordersFor } from "../charts/address.ts";
+import { CHARTS, ordersFor } from "../charts/address.ts";
 import { readCharts } from "../charts/charts.server.ts";
 import { type Part, plain } from "../charts/title.ts";
 import { Behind } from "../components/charts/behind";
@@ -23,18 +23,13 @@ import { Pages } from "../components/pages";
 import { PickOne } from "../components/pick";
 import { SideSwitch, useSide } from "../components/side";
 import { Wall } from "../components/wall";
-import { isByFeel } from "../feel/path.ts";
-import { beforeLeaving } from "../crossing/leaving.ts";
-import { hangFromPlanet, keepWall } from "../crossing/wall.ts";
 import { readFilterOptions } from "../filter-options.server.ts";
 import { Credits } from "../components/credits";
-import { WayBack } from "../components/way";
 import { CanFly } from "../planet/can-fly";
 import { wordPath } from "../word-planet/groups.ts";
 import { seeAll, useVeil } from "../word-planet/seen.ts";
 import { noteHand } from "../wall/regrow.ts";
 import type { Route } from "./+types/charts";
-import "../crossing.css";
 import "../planet.css";
 import "../veil.css";
 import "../charts.css";
@@ -42,9 +37,9 @@ import "../charts.css";
 export async function loader({ request, url }: Route.LoaderArgs) {
   const options = await readFilterOptions();
   const charts = await readCharts(CHARTS.read(url.searchParams), options, request);
-  const { query, found, rest, places } = charts;
+  const { query, found, rest } = charts;
   // What the page asks for when somebody reads on.
-  return { ...charts, options, more: { of: CHARTS.write({ ...query, page: 1 }), page: query.page, games: found.games, rest, places } };
+  return { ...charts, options, more: { of: CHARTS.write({ ...query, page: 1 }), page: query.page, games: found.games, rest } };
 }
 
 /** Another side only makes other covers larger where scores don't choose or sort the games. */
@@ -72,7 +67,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
   const isBusy = useNavigation().state === "loading";
   const hungFor = CHARTS.write({ ...query, page: 1 });
   const more = useMore(hungFor, { page: query.page, pageCount: found.pageCount });
-  const root = useCrossing(useMemo(() => ({ ...loaderData.places, ...more.places }), [loaderData.places, more.places]));
+  const root = useRef<HTMLDivElement>(null);
   const title = plain(loaderData.title);
   const to = (change: Partial<CatalogQuery>) => CHARTS.write(changed(wish.query, change));
   const veil = useVeil(feels.words.map(({ address }) => address));
@@ -129,7 +124,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
           </section>
         </div>
       </Hung>
-      <Line found={found} text={query.text} wish={wish} options={options} feels={feels} address={CHARTS} way={<WayBack query={wish.query} />} />
+      <Line found={found} text={query.text} wish={wish} options={options} feels={feels} address={CHARTS} />
       <Credits />
     </main>
   );
@@ -146,26 +141,6 @@ function Found({ data: { found, count, others, options, feels }, query }: { data
       {found.without && <Without found={{ ...found, without: found.without }} query={query} options={options} feels={feels} address={CHARTS} />}
     </p>
   );
-}
-
-/** Covers that come from a planet hang themselves here, and go back there. `places` has where each of them lies on it. */
-function useCrossing(places: Record<number, number>) {
-  const root = useRef<HTMLDivElement>(null);
-  const placeOf = useRef((_: number): number | null => null);
-  useLayoutEffect(() => {
-    placeOf.current = (id) => places[id] ?? null;
-  });
-  useLayoutEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    hangFromPlanet(element, (id) => placeOf.current(id));
-    const leaves = () => {
-      if (location.pathname === GAMES.base || isByFeel(location.pathname)) keepWall(element, (id) => placeOf.current(id));
-    };
-    beforeLeaving.add(leaves);
-    return () => void beforeLeaving.delete(leaves);
-  }, []);
-  return root;
 }
 
 /** Everything that was chosen as one sentence. A press on one of the words takes it back. */

@@ -16,14 +16,14 @@ function wordsIn({ like, wishes }: Mix): string[] | null {
   return slugs.length === wishes.length ? slugs : null;
 }
 
-/** What Charts and "All games" would have to show for the same games. `open` are the words that are open on the planet, by their slugs. */
+/** What "Top games" and "All games" would have to show for the same games. `open` are the words that are open on the planet, by their slugs. */
 export function queryOf(mix: Mix, open: string[], side: Side): CatalogQuery {
   const beside = { ...readCatalogQuery(new URLSearchParams(amongParams(mix.among))), side };
   const words = open.length > 0 ? open : wordsIn(mix);
   return { ...beside, words, feel: words || isEmptyMix(mix) ? null : readCatalogQuery(new URLSearchParams(mixPath(mix).split("?")[1])).feel };
 }
 
-/** What stands on the door from the planet of words to Charts. Null while nobody can say which games have a word. */
+/** How many games are left on the planet of words. Null while nobody can say which games have a word. */
 export async function leftByFeel(query: CatalogQuery, visitor: Visitor): Promise<Left | null> {
   if (query.words && (await gamesWith(query.words)) === null) return null;
   if (!query.words && !query.feel) return countLeft(sql, query);

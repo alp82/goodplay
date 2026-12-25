@@ -159,7 +159,7 @@
   }
 }
 
-/* In Charts the line lies over the lower edge of the window. */
+/* In Top games the line lies over the lower edge of the window. */
 .charts {
   --above-line: calc(var(--under-line, 0px) + var(--line-high, 0px) + 8px);
 }
@@ -317,7 +317,7 @@
 .corners-open[data-by="finger"] .corners-row:is([data-at="left"], [data-at="right"]) {
   right: var(--apart);
   left: auto;
-  translate: var(--by, 0) 0;
+  translate: var(--by, 0) var(--down, 0);
 }
 /* Both are as wide as each other, and three signs have room for longer words. */
 .corners-open[data-by="finger"] .corners-row[data-at="right"] {
@@ -627,6 +627,7 @@
     grid-auto-rows: minmax(56px, 1fr);
   }
   .page-signs .own-sign {
+    min-width: 44px;
     min-height: 0;
     padding: 0 2px;
     --drawn: 22px;
@@ -638,7 +639,8 @@
     background: rgb(62 48 78 / 0.92);
   }
   .page-signs small {
-    font-size: clamp(0.75rem, 5.3cqw, 0.8125rem);
+    /* In a browser with large type they grow only as far as there is room. */
+    font-size: max(12px, min(5.3cqw, 0.8125rem));
     letter-spacing: -0.02em;
   }
   .page-signs small {

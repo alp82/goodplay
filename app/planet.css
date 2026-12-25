@@ -1,5 +1,5 @@
 /*
- * The planets, which have the whole window, and what they share with Charts:
+ * The planets, which have the whole window, and what they share with "Top games":
  * the line on the lower edge, and the credits below it. Without a planet (no
  * scripts, no graphics card, no map yet) nothing in here applies, and the page
  * is a list.
@@ -59,6 +59,12 @@
   inset: 0 calc(50% - 50vw) -36px;
   background: linear-gradient(rgb(19 13 26 / 0.86), rgb(19 13 26 / 0.6) 55%, transparent);
   pointer-events: none;
+}
+/* On a phone covers go by right behind the words, also white ones. */
+@media (max-width: 760px) {
+  [data-planet] body:has(.on-planet) .site-header::before {
+    background: linear-gradient(rgb(19 13 26 / 0.94), rgb(19 13 26 / 0.86) 58%, transparent);
+  }
 }
 
 /* The header reaches as far as the line, and its type grows with the window like that of the line. All of it counts in its own type. */

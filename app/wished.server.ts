@@ -9,7 +9,7 @@ import { gamesWith } from "./word-planet.server.ts";
 /** What a sentence is compared for: the words and the sentence, and which games may hang at all. */
 type Feels = Pick<CatalogQuery, "words" | "feel" | "play" | "platform" | "from" | "to" | "perhaps">;
 
-/** A page asks for the same games several times: for its list, its count and its door. The workers are asked once. */
+/** A page asks for the same games several times: for its list, its count and its line. The workers are asked once. */
 const asked = new WeakMap<AbortSignal, Map<string, Promise<number[]>>>();
 
 /** All games that fit a sentence, the best first. Only the best of them are named, so the platform and the years have to be known to whoever compares. */
@@ -37,6 +37,6 @@ export async function gamesThatFeel(query: Feels, visitor: Visitor): Promise<num
 /** A sentence names the games that fit best, and more would fit. Then nobody knows how many there are. */
 export const hasMoreThatFeel = async (query: Feels, visitor: Visitor): Promise<boolean> => query.feel !== null && (await allThatFit(sentenceOf(query.feel, query), visitor)).length >= MOST_RESULTS;
 
-/** The games that somebody asks for on "All games" and in Charts. */
+/** The games that somebody asks for on "All games" and in "Top games". */
 export const findWished = (query: CatalogQuery, request: Request, options: { withPlaces?: boolean; scored?: boolean } = {}): Promise<FoundPage> =>
   find(sql, query, { withPlaces: true, ...options, gamesThatFeel: (feels) => gamesThatFeel(feels, visitorOf(request)), byFeel: (wish) => calculateForPage("alike", wish, visitorOf(request)) });
