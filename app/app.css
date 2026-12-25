@@ -2741,7 +2741,7 @@ summary {
 }
 
 /* Between a computer and a tablet the field goes below, so that nothing has to give way. */
-@media (max-width: 920px) {
+@media (max-width: 68em) {
   .site-header search {
     order: 1;
     flex: 1 1 100%;
@@ -3021,21 +3021,34 @@ summary {
 }
 
 /* On a phone the mark stands for the name and the heart for its words. Each takes a finger, and all of them one line. */
-@media (max-width: 560px) {
+@media (max-width: 40em) {
   .site-header .site-name {
     gap: 0;
     min-width: 44px;
     min-height: 44px;
     font-size: 0;
   }
+  /* A sign has air of its own inside its 44 pixels, so none stands around it. */
   .site-header {
-    column-gap: 8px;
+    column-gap: 0;
   }
+  /*
+   * The words are 13.25 of their own type wide, or 44 pixels and 10.05 where a
+   * thumb is wider than "By feel". They get what the three signs leave, less
+   * the air between them. So they are as large as fits, also where somebody has
+   * chosen large type.
+   */
   .site-header nav {
-    gap: clamp(2px, 33vw - 121px, 18px);
+    --room: calc(100vw - var(--bar, 0px) - 2 * var(--gutter) - var(--signs, 124px));
+    --air: 0.85;
+    gap: calc(var(--air) * 1em);
+    font-size: min(1rem, var(--room) / (13.25 + 2 * var(--air)), (var(--room) - 44px) / (10.05 + 2 * var(--air)));
   }
   .site-header nav a {
     min-width: 44px;
+  }
+  .site-header .nav-you {
+    margin-left: calc(var(--air) * -1em);
   }
   .nav-you span {
     display: none;
@@ -3047,23 +3060,25 @@ summary {
   .site-header nav + .door {
     min-width: 44px;
     height: 44px;
-    margin-left: 0;
+    margin: 0 -8px 0 0;
   }
 }
-@media (max-width: 380px) {
-  .site-header nav {
-    font-size: 0.875rem;
+/* Here the bar for scrolling takes some of the width. */
+@media (max-width: 40em) and (hover: hover) {
+  .site-header {
+    --bar: 16px;
   }
 }
 @media (max-width: 350px) {
   .site-header {
-    column-gap: 4px;
+    --gutter: 10px;
+    --signs: 116px;
   }
   .site-header .site-name {
-    min-width: 32px;
+    min-width: 36px;
   }
   .site-header nav {
-    font-size: 0.8125rem;
+    --air: 0.55;
   }
 }
 

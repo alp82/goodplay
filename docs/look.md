@@ -68,7 +68,7 @@ Three places and the person ([`root.tsx`](../app/root.tsx)): "By feel", "All gam
 - **A person as an outline is signed out, and a filled one in the two colors of the score is signed in.** Without a word it has to be seen at a glance.
 - **It is the only way between the planets and Top games.** A pile of covers in the line of each planet led there with everything that was chosen, the covers flew along, and a colored ball led back. A place in the header is found at once, and the line is calmer without them.
 - **Both planets and Top games go without the search**, because they have a line of their own. Every other page has it.
-- **On a phone "For you" is the heart alone**, so that everything fits into one row at 360 pixels, a finger wide each.
+- **On a phone "For you" is the heart alone**, and all of it is one row, a finger wide each. The words are as large as the row allows: 16 pixels from 400 on, and a little less at 360. So they fit with large type, too.
 - **Above a planet it reaches exactly as far as the line below**, and its type grows with it a little from 1300 pixels on. In a window of 2450 it was small and narrow otherwise, and the two didn't look like one piece.
 - **The name and both places show the first view of their planet**, also for whoever is on it already: all of it, nothing open and nothing typed ([`anew.ts`](../app/components/anew.ts)). Only "back" and a reload lead to where somebody was ([`comes-back.ts`](../app/planet/comes-back.ts)).
 

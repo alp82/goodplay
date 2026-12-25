@@ -167,6 +167,26 @@ test.describe("on a phone", () => {
     });
   }
 
+  journey("the menu is one line on every phone, also with large type, and each place in it takes a thumb", ["charts"], async ({ page }) => {
+    await open(page, "/top-games");
+    const all = header(page).getByRole("link");
+    await expect(all).toHaveText(["GoodPlay", "By feel", "All games", "Top games", "For you", ""]);
+    for (const type of ["100%", "130%"]) {
+      for (const width of [360, 372, 390, 412]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.evaluate((size) => void (document.documentElement.style.fontSize = size), type);
+        const boxes = await all.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().toJSON() as DOMRect));
+        const at = `${width} pixels, type at ${type}`;
+        expect(new Set(boxes.map(({ y, height: tall }) => Math.round(y + tall / 2))).size, `Lines at ${at}`).toBe(1);
+        for (const { width: wide, height: tall } of boxes) expect(Math.min(wide, tall), `A thumb at ${at}`).toBeGreaterThanOrEqual(43.5);
+        for (const [k, { right }] of boxes.entries()) expect(boxes[k + 1]?.left ?? width, `Nothing lies on what is beside it at ${at}`).toBeGreaterThanOrEqual(right - 0.5);
+        const [, feel, games, top] = boxes;
+        expect(Math.min(games!.left - feel!.right, top!.left - games!.right), `Between the words at ${at}`).toBeGreaterThan(9);
+        expect(await page.evaluate(() => window.eyes.sideways())).toEqual([]);
+      }
+    }
+  });
+
   test.describe("that turns nothing by itself", () => {
     // Then only a throw brings another group.
     test.use({ contextOptions: { reducedMotion: "reduce" } });
