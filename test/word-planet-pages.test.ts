@@ -141,11 +141,14 @@ describe("the server keeps the order of the games", () => {
   const words = ROUND_OF_WORDS.map(({ address, text }) => ({ address, text }));
   const planet = { shown: null, read: async () => null } as unknown as Sheets;
   const own = () => mkdtempSync(join(folder, "own-"));
+  // It takes seconds and comes to the same each time, because nothing here changes what is known of a game.
+  let workedOut: Promise<Order | null> | undefined;
+  const worksOut = (asked: typeof words) => (workedOut ??= workOutOrder(sql, asked));
 
   test("and works it out once, also when it starts again, until a fingerprint changes", async () => {
     const at = own();
     let times = 0;
-    const order = (asked: typeof words): Promise<Order | null> => ((times += 1), workOutOrder(sql, asked));
+    const order = (asked: typeof words) => ((times += 1), worksOut(asked));
     const first = new WordPlanet({ sql, folder: at, words, planet, order });
     expect(first.counts).toBeNull();
     await Promise.all([first.make(), first.make()]);
@@ -175,7 +178,7 @@ describe("the server keeps the order of the games", () => {
     const at = own();
     const shown = { shown: { file: "none", index: new Map() }, read: async () => null } as unknown as Sheets;
     let times = 0;
-    const open = () => new WordPlanet({ sql, folder: at, words, planet: shown, order: (asked) => ((times += 1), workOutOrder(sql, asked)) });
+    const open = () => new WordPlanet({ sql, folder: at, words, planet: shown, order: (asked) => ((times += 1), worksOut(asked)) });
     const about = () => join(at, "words", readdirSync(join(at, "words")).find((file) => file.startsWith("about-"))!);
     const kept = open();
     await kept.make();
@@ -200,7 +203,7 @@ describe("the server keeps the order of the games", () => {
     let isBroken = false;
     const order = async (asked: typeof words) => {
       if (isBroken) throw new Error("No room");
-      return workOutOrder(sql, asked);
+      return worksOut(asked);
     };
     const kept = new WordPlanet({ sql, folder: at, words, planet, order });
     await kept.make();
