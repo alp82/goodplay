@@ -357,7 +357,8 @@ export class Accounts {
     const [row] = await this.#sql<[{ ways: string[]; devices: number; games: number }]>`
       select coalesce((select array_agg(way order by created_at) from account_ways where account_id = ${id}), '{}') as ways,
         (select count(*)::int from account_sessions where account_id = ${id} and expires_at > now()) as devices,
-        (select count(*)::int from account_verdicts where account_id = ${id} and verdict is not null) as games`;
+        (select count(*)::int from (select game_id from account_verdicts where account_id = ${id} and verdict is not null
+          union select game_id from account_states where account_id = ${id} and state is not null) said) as games`;
     const { ways, ...counts } = row;
     return { email, hasPassword: ways.includes("credential"), outside: ways.filter((way): way is OutsideWay => way !== "credential"), ...counts };
   }

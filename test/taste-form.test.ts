@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { EMPTY_FORM, FORM_VERSION, lean, MOST_GAMES, readForm, say, type TasteForm } from "../core/taste/verdicts.ts";
+import { EMPTY_FORM, FORM_VERSION, lean, MOST_GAMES, readForm, say, sayState, type TasteForm } from "../core/taste/verdicts.ts";
 
 const form = (games: unknown[], traits: unknown = {}) => readForm({ goodplay: "taste", version: FORM_VERSION, games, traits });
 const said = ({ games }: TasteForm) => games.map(({ id, verdict }) => [id, verdict]);
 
 describe("a form from outside", () => {
   test("comes back as it was kept", () => {
-    const kept = lean(say(say(EMPTY_FORM, { id: 7, name: "Skerry Light" }, "loved", 1000), { id: 9, name: "Tidelock" }, "want", 2000), "feel.fear", "against");
+    const kept = lean(sayState(say(EMPTY_FORM, { id: 7, name: "Skerry Light" }, "loved", 1000), { id: 9, name: "Tidelock" }, "want", 2000), "feel.fear", "against");
     expect(readForm(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
   });
 

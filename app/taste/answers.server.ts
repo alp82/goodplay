@@ -199,11 +199,11 @@ export async function matchFor(sql: Database, form: TasteForm, id: number, signa
 export async function ownFit(sql: Database, form: TasteForm, signal?: AbortSignal): Promise<OwnFit | null> {
   const taste = await readTaste(sql, form, signal);
   if (!taste || taste.loved.length < ENOUGH_LOVED) return null;
-  const { value, known, shelf } = taste;
+  const { value, shelf } = taste;
   const order = [...value.keys()].toSorted((a, b) => value[a]! - value[b]!);
   const place = new Float32Array(value.length);
   for (const [index, row] of order.entries()) place[row] = index / order.length;
-  const played = new Set(known.filter(({ verdict }) => verdict !== "want").flatMap(({ row }) => shelf.editions[row]!));
+  const played = new Set(taste.played.flatMap((row) => shelf.editions[row]!));
   return { feel: taste.feel, of: (row) => (shelf.editions[row]!.some((name) => played.has(name)) ? null : place[row]!) };
 }
 

@@ -70,12 +70,14 @@ interface StartProps {
  */
 export function Start({ first, onward, onDone }: StartProps) {
   const isHere = useIsHere();
-  const { form, verdicts } = useTaste();
+  const { form, verdicts, states } = useTaste();
   const seats = useSyncExternalStore(followSeats, seatsNow, () => SEATS.wide);
   /** What lay on the shelf when it was opened. */
   const [opened, setOpened] = useState(() => leftTable()?.opened ?? null);
   /** None of these are dealt. A game that somebody takes off the open shelf still lies there. */
   const known = useMemo(() => new Set([...verdicts.keys(), ...(opened ?? [])]), [verdicts, opened]);
+  /** What they play or have played is no news to them, but still worth a question. */
+  const unwanted = useMemo(() => new Set([...known, ...states.keys()]), [known, states]);
   // Whoever has said something already gets a table of their own, and not the first one.
   const [table, setTable] = useState(() => leftTable()?.table ?? (form.games.length > 0 ? EMPTY_TABLE : tableOf(first, SEATS.wide.table)));
   const [row, setRow] = useState(() => leftTable()?.row ?? firstRow(form, seats.row));
@@ -93,7 +95,7 @@ export function Start({ first, onward, onDone }: StartProps) {
 
   const settled = isHere ? settle(next ? { ...table, deck: next.games } : table, known, seats.table, inRow) : table;
   if (!isSame(table, settled)) setTable(settled);
-  const deal = useDealt([row, setRow], { list: dealt, best: isReady ? next?.deal?.games : undefined, isReady, known, seats: seats.row, elsewhere: onTable });
+  const deal = useDealt([row, setRow], { list: dealt, best: isReady ? next?.deal?.games : undefined, isReady, known: unwanted, seats: seats.row, elsewhere: onTable });
   useEffect(() => leaveTable({ table, row, opened }), [table, row, opened]);
 
   useSeatKeys(covers, table);

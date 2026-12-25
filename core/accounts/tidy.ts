@@ -14,6 +14,7 @@ export async function tidy(sql: Database, now = Date.now()): Promise<void> {
     await sql`delete from account_tries where ends_at < now()`;
     // By then every device has heard that a word was taken back.
     await sql`delete from account_verdicts where verdict is null and changed_at < now() - ${KEEP_TAKEN_BACK} * interval '1 day'`;
+    await sql`delete from account_states where state is null and changed_at < now() - ${KEEP_TAKEN_BACK} * interval '1 day'`;
     await sql`delete from account_leanings where leaning is null and changed_at < now() - ${KEEP_TAKEN_BACK} * interval '1 day'`;
   } catch (error) {
     logFailure("Tidying up accounts", error);

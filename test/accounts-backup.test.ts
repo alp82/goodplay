@@ -23,7 +23,7 @@ beforeAll(async () => {
   const at = Date.now() - 1000;
   await syncList(sql, "one", {
     account: null, since: 0, now: Date.now(),
-    changes: { forget: null, games: [{ id: celeste, verdict: "loved", at, changed: at, base: 0 }, { id: hades, verdict: "no", at: at + 1, changed: at + 1, base: 0 }], traits: [{ trait: "weather.storm", leaning: "for", changed: at, base: 0 }] },
+    changes: { forget: null, states: [{ id: celeste, state: "playing", at, changed: at, base: 0 }], games: [{ id: celeste, verdict: "loved", at, changed: at, base: 0 }, { id: hades, verdict: "no", at: at + 1, changed: at + 1, base: 0 }], traits: [{ trait: "weather.storm", leaning: "for", changed: at, base: 0 }] },
   });
 }, 60_000);
 
@@ -32,6 +32,7 @@ const everything = async () => {
     select jsonb_build_object('accounts', (select jsonb_agg(a - 'updated_at' order by a->>'id') from (select to_jsonb(accounts) as a from accounts) x),
       'ways', (select jsonb_agg(w - 'updated_at' order by w->>'id') from (select to_jsonb(account_ways) as w from account_ways) x),
       'games', (select jsonb_agg(v order by v->>'game_id') from (select to_jsonb(account_verdicts) as v from account_verdicts) x),
+      'states', (select jsonb_agg(s order by s->>'game_id') from (select to_jsonb(account_states) as s from account_states) x),
       'traits', (select jsonb_agg(t) from (select to_jsonb(account_leanings) as t from account_leanings) x)) as all`;
   return row.all;
 };
@@ -62,12 +63,25 @@ describe("a backup of the accounts", () => {
     await swap(numbers[1]!.igdb, numbers[0]!.igdb);
   });
 
+  test("from before there were states still says who wants to play what", async () => {
+    await sql`delete from accounts`;
+    const lines = gunzipSync(readFileSync(path)).toString().trim().split("\n");
+    const older = lines.map((line) => {
+      const { states: _, games, ...one } = JSON.parse(line) as { states?: unknown; games?: { verdict: string }[] };
+      return JSON.stringify({ ...one, ...(games && { games: games.map((said) => ({ ...said, verdict: said.verdict === "no" ? "want" : said.verdict })) }) });
+    });
+    writeFileSync(join(folder, "older.gz"), gzipSync(`${older.join("\n")}\n`));
+    expect(await restoreAccounts(sql, join(folder, "older.gz"))).toMatchObject({ accounts: 2, missing: 0 });
+    const { games, states } = await readList(sql, "one");
+    expect([games.map(({ id, verdict }) => [id, verdict]), states?.map(({ id, state }) => [id, state])]).toEqual([[[celeste, "loved"], [hades, "want"]], [[hades, "want"]]]);
+  });
+
   test("lets every device take the list again", async () => {
     await sql`delete from accounts`;
     await restoreAccounts(sql, path);
     const [{ revision }] = await sql<[{ revision: number }]>`select revision from account_lists where account_id = 'one'`;
     // A device had heard of changes that came after the backup.
-    const answer = await syncList(sql, "one", { account: "one", since: 57, changes: { forget: null, games: [], traits: [] }, now: Date.now() });
+    const answer = await syncList(sql, "one", { account: "one", since: 57, changes: { forget: null, states: [], games: [], traits: [] }, now: Date.now() });
     expect(answer).toMatchObject({ revision, form: expect.anything() });
     expect(revision).toBeGreaterThan(57);
   });

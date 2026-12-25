@@ -63,6 +63,48 @@ describe("what somebody says", () => {
   });
 });
 
+describe("the two things about a game", () => {
+  const of = (id: number) => [store.ownList.state.verdicts.get(id), store.ownList.state.states.get(id)];
+
+  test("are said apart, and each is there when the page is opened again", async () => {
+    store.sayOpinion(celeste, "loved");
+    store.sayState(celeste, "playing");
+    store.sayState(rust, "finished");
+    await open();
+    expect([of(7), of(9)]).toEqual([["loved", "playing"], [undefined, "finished"]]);
+    store.sayState(celeste, "finished");
+    store.sayOpinion(celeste, "fine");
+    expect(of(7)).toEqual(["fine", "finished"]);
+  });
+
+  test("the same word again takes back that one alone, and so does null", () => {
+    store.sayOpinion(celeste, "loved");
+    store.sayState(celeste, "playing");
+    store.sayState(celeste, "playing");
+    expect(of(7)).toEqual(["loved", undefined]);
+    store.sayState(celeste, "want");
+    store.sayOpinion(celeste, null);
+    expect(of(7)).toEqual(["want", "want"]);
+    // There is no opinion, and what they want to play isn't one.
+    store.sayOpinion(celeste, null);
+    expect(of(7)).toEqual(["want", "want"]);
+    store.sayState(celeste, null);
+    expect(store.formNow()).toEqual(EMPTY_FORM);
+    expect([...kept.keys()]).toEqual([]);
+  });
+
+  test("the note says which one it was, and undo goes back through both", () => {
+    store.sayOf(celeste, "want");
+    expect(store.ownList.state.step).toMatchObject({ says: "Want to play", verdict: "want", state: "want" });
+    store.sayState(celeste, "stopped");
+    expect(store.ownList.state.step).toMatchObject({ says: "Stopped", about: "Celeste", verdict: null, state: "stopped" });
+    store.undo();
+    expect(of(7)).toEqual(["want", "want"]);
+    store.undo();
+    expect(store.formNow()).toEqual(EMPTY_FORM);
+  });
+});
+
 describe("taking it back", () => {
   test("goes step by step, also over a word that was taken out", () => {
     const fear = { key: "feel.fear", text: "fear" };

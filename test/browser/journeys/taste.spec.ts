@@ -8,6 +8,8 @@ const inRow = (page: Page) => forThem(page).evaluateAll((all) => all.map((brick)
 const words = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.taste") ?? '{"games":[]}') as { games: { id: number; verdict: string }[] }).games.map(({ id, verdict }) => [String(id), verdict]));
 const note = (page: Page) => page.locator(".taste-note output");
 const taste = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.taste") ?? '{"games":[]}') as { games: { verdict: string }[] }).games.map(({ verdict }) => verdict));
+/** Where somebody says they are with their games. */
+const states = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.states") ?? '{"states":[]}') as { states: { state: string }[] }).states.map(({ state }) => state));
 
 /** The games on the table change with every answer, so each cover is taken once the one before has left. */
 async function love(page: Page, count: number): Promise<void> {
@@ -285,11 +287,14 @@ journey("the numbers 1 to 4 say it on any cover, and Ctrl+Z takes it back", ["fe
   await expect(cover.locator(".say-corner")).toHaveAttribute("data-verdict", "loved");
   await page.keyboard.press("4");
   await expect(cover.locator(".say-corner")).toHaveAttribute("data-verdict", "want");
-  expect(await taste(page)).toEqual(["want"]);
+  // They love it still, and want to play it once more.
+  await expect(cover.locator(".say-corner .pixels")).toHaveCount(0);
+  expect([await taste(page), await states(page)]).toEqual([["loved"], ["want"]]);
   await page.keyboard.press("Control+z");
+  await expect(cover.locator(".say-corner")).toHaveAttribute("data-verdict", "loved");
   await page.keyboard.press("Control+z");
   await expect(note(page)).toContainText("Taken back");
-  expect(await taste(page)).toEqual([]);
+  expect([await taste(page), await states(page)]).toEqual([[], []]);
 });
 
 journey("the mouse finds the same four buttons on a cover", ["feel"], async ({ page }) => {

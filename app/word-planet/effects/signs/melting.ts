@@ -8,6 +8,8 @@ const [TAKES, HURRY] = [300, 1.7];
 const [SLOW, QUICK, BLUR, LEAST] = [120, 2600, 12, 5];
 /** How quickly it follows, in milliseconds: how blurred it is, where it stands, and how it comes and goes. */
 const [SHARPENS, STANDS, COMES, GOES] = [110, 130, 120, 70];
+/** So much more it is blurred in a millisecond at most. */
+const BLURS = 0.042;
 /** So near its place it is there: in pixels, and in how large its own are. */
 const NEAR = { x: 0.6, y: 0.6, cell: 0.02 };
 
@@ -38,9 +40,9 @@ export class Melting {
 
   /** It goes on from what stands there, or comes out of nothing. */
   begins(name: string, at: { x: number; y: number; cell: number }, shown: Shown | null): void {
-    [this.#from, this.#to] = [shown ?? restOf(name), restOf(shown?.name ?? name)];
-    // Somebody may have caught that one in the middle of a movement. It goes over into how it stands.
-    [this.#t, this.#seen, this.#blur, this.#lean, this.#lift, this.isOn] = [shown ? 0 : 1, shown ? 1 : 0, shown ? 0 : BLUR, 0, null, true];
+    // Somebody may have caught that one in the middle of a movement. From there it goes over into the next one.
+    this.#from = this.#to = shown ?? restOf(name);
+    [this.#t, this.#seen, this.#blur, this.#lean, this.#lift, this.isOn] = [1, shown ? 1 : 0, shown ? 0 : BLUR, 0, null, true];
     Object.assign(this.#at, at);
   }
   /** It isn't needed here any more. */
@@ -62,7 +64,8 @@ export class Melting {
     if (this.#lift !== null) this.#at.y -= this.#lift * since;
     const middle = 4 * this.#t * (1 - this.#t);
     const blur = Math.max(BLUR * smooth(SLOW, QUICK, Math.abs(runs)), LEAST * middle);
-    this.#blur += (blur - this.#blur) * near(blur > this.#blur ? SHARPENS / 2 : SHARPENS);
+    // It may begin on a wheel that is quick already, and a sharp sign isn't blurred at once.
+    this.#blur += Math.min((blur - this.#blur) * near(blur > this.#blur ? SHARPENS / 2 : SHARPENS), BLURS * since);
     this.#lean += (clamp(runs / 900, -1, 1) - this.#lean) * near(SHARPENS);
     this.#isThere = at !== null;
     if (!at) return;
@@ -77,6 +80,8 @@ export class Melting {
     const isWay = name === this.#to.name || name === this.#from.name;
     const way = name === this.#from.name && name !== this.#to.name ? -1 : 1;
     this.#t = clamp(this.#t + (way * since * (isWay ? 1 : HURRY)) / TAKES, 0, 1);
+    // Back where it came from it is that one again.
+    if (way < 0 && this.#t === 0) [this.#from, this.#to, this.#t] = [this.#to, this.#from, 1];
     if (isWay || (this.#t > 0 && this.#t < 1)) return;
     [this.#from, this.#to, this.#t] = [this.#t === 1 ? this.#to : this.#from, restOf(name), 0];
   }

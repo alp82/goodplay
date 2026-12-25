@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { type Verdict, VERDICTS } from "../../../core/taste/verdicts.ts";
-import { sayOf, useJustSaid, useVerdict } from "../../taste/store.ts";
+import { sayOf, useJustSaid, useOwnWords } from "../../taste/store.ts";
 import { SAYS } from "../../taste/words.ts";
 import { Icon } from "../icons";
 import { Pixels } from "../pixels";
@@ -33,8 +33,10 @@ export const useAskedAbout = () => useSyncExternalStore(subscribe, () => asked, 
  * keyboard has the numbers 1 to 4 on every cover, so Tab doesn't stop here.
  */
 export function SayCorner({ game }: { game: Sayable }) {
-  const verdict = useVerdict(game.id);
-  const just = useJustSaid(game.id);
+  const { opinion, state } = useOwnWords(game.id);
+  // Whoever wants to play a game that they have an opinion about said so later.
+  const verdict = state === "want" ? state : opinion;
+  const just = useJustSaid(game.id, verdict);
   return (
     <button
       type="button"
@@ -65,16 +67,18 @@ interface SayButtonsProps {
 
 /** The four things that somebody can say. Pressing the same one again takes it back. */
 export function SayButtons({ game, keys = false, skipped = false, onSaid }: SayButtonsProps) {
-  const verdict = useVerdict(game.id);
-  const just = useJustSaid(game.id);
+  const { opinion, state } = useOwnWords(game.id);
+  const latest = state === "want" ? state : opinion;
+  const just = useJustSaid(game.id, latest);
+  const isSaid = (one: Verdict) => (one === "want" ? state : opinion) === one;
   return VERDICTS.map((one, index) => (
     <button
       key={one}
       type="button"
       className="say-button"
       data-verdict={one}
-      data-just={(verdict === one && just > 0) || undefined}
-      aria-pressed={verdict === one}
+      data-just={(one === latest && just > 0) || undefined}
+      aria-pressed={isSaid(one)}
       aria-keyshortcuts={keys ? `${index + 1}` : undefined}
       tabIndex={skipped ? -1 : undefined}
       data-stop={skipped ? undefined : ""}
@@ -86,7 +90,7 @@ export function SayButtons({ game, keys = false, skipped = false, onSaid }: SayB
       <span className="say-sign">
         <Icon name={SAYS[one].icon} />
         {/* Pixels fly when somebody loves a game. Whatever else they say is said quietly. */}
-        {one === "loved" && verdict === one && just > 0 && <Pixels key={just} effect="love" />}
+        {one === "loved" && one === latest && just > 0 && <Pixels key={just} effect="love" />}
       </span>
       <span className="say-word">
         <span>{SAYS[one].text}</span>

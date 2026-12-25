@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Verdict } from "../../core/taste/verdicts.ts";
+import { isPlayed, type Opinion, type OwnWords, type PlayState, type Verdict } from "../../core/taste/verdicts.ts";
 import { type ListState, NOTHING, OwnList } from "./list.ts";
 
 /** The one list of this page. Every tab reads and writes the same entries of the browser's storage, see `list.ts`. */
@@ -21,8 +21,28 @@ function subscribe(listener: () => void) {
 }
 export const followList = subscribe;
 
-/** Says what somebody thinks of a game. The same word again takes it back. */
+/** One of the four words on the buttons of a cover. The same word again takes it back. */
 export const sayOf = (game: { id: number; name: string }, verdict: Verdict | null) => ownList.say(game, verdict);
+
+type Game = { id: number; name: string };
+
+/**
+ * What somebody said about one game: what they think of it, and where they are
+ * with it. This and the two functions below are all that a page needs for it.
+ */
+export function useOwnWords(id: number): OwnWords & { isPlayed: boolean } {
+  const verdict = useVerdict(id);
+  const state = useSyncExternalStore(subscribe, () => ownList.state.states.get(id), () => undefined);
+  const words: OwnWords = { opinion: verdict === "want" ? undefined : verdict, state };
+  return { ...words, isPlayed: isPlayed(words) };
+}
+/** Says what somebody thinks of a game. Where they are with it stays, and only "want to play" ends. The same word again takes it back, and so does null. */
+export const sayOpinion = (game: Game, opinion: Opinion | null) => {
+  if (opinion !== null || ownList.state.verdicts.get(game.id) !== "want") ownList.say(game, opinion);
+};
+/** Says where somebody is with a game. What they think of it stays. The same word again takes it back, and so does null. */
+export const sayState = (game: Game, state: PlayState | null) => ownList.sayState(game, state);
+
 /** A word that the page has wrong about them no longer counts. Once more, and their games decide again whether it is true. */
 export const turnWord = (word: { key: string; text: string }) => ownList.turn(word);
 export const undo = () => ownList.undo();
@@ -37,13 +57,13 @@ export function useVerdict(id: number): Verdict | undefined {
   return useSyncExternalStore(subscribe, () => ownList.state.verdicts.get(id), () => undefined);
 }
 
-/** The number of the last step when it was a word about this very game, or 0. */
-export function useJustSaid(id: number): number {
+/** The number of the last step when it said this very word about this very game, or 0. */
+export function useJustSaid(id: number, verdict: Verdict | undefined): number {
   return useSyncExternalStore(
     subscribe,
     () => {
       const { step } = ownList.state;
-      return step?.game === id && step.verdict !== null ? step.number : 0;
+      return step?.game === id && step.verdict === verdict ? step.number : 0;
     },
     () => 0,
   );

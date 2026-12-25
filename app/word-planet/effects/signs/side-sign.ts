@@ -2,13 +2,15 @@ import { COLUMNS, WHEELS } from "../../groups.ts";
 import type { Label, Sight } from "../../moments.ts";
 import type { Point } from "../../play.ts";
 import type { Moving } from "../moving.ts";
-import type { Cast, Stand } from "./cast.ts";
+import type { Actor, Cast, Stand } from "./cast.ts";
 import { SHEETS, sheetOf } from "./sheets.ts";
 
 /** How large one of its pixels is. */
 const CELL = 0.6;
-/** It comes after so many milliseconds of rest, slower than so many pixels a second, and goes when the words run faster than the other number. */
-const [WAITS, RESTS, RUNS] = [160, 40, 700];
+/** It comes after so many milliseconds of rest, slower than so many pixels a second. */
+const [WAITS, RESTS] = [160, 40];
+/** So much room it needs around it to come, in pixels. While it stands it needs none. */
+const GAP = 3.5;
 /** So far around the die nothing else stands. */
 const DIE = { x: 34, y: 58 };
 /** Further below its name it would belong to a word. */
@@ -19,7 +21,7 @@ interface Box extends Point {
   h: number;
 }
 
-/** On a phone there is no free sky. One small sign stands where the words of its group leave room, goes along with them, and leaves before one of them comes below it. */
+/** On a phone there is no free sky. One small sign stands where the words of its group leave room, and goes along with them. Where one of them comes below it nobody sees it, and it plays on until there is room again. Only another group's sign begins anew. */
 export class SideSign {
   readonly #cast: Cast;
   /** For how long nothing has moved. */
@@ -27,6 +29,8 @@ export class SideSign {
   /** Beside whose name it stands, and how far below that. */
   #group = "";
   #off = 0;
+  /** Somebody came nearer or went further, so the words don't lie around it any more as they did. */
+  #isAstray = false;
 
   constructor(cast: Cast) {
     this.#cast = cast;
@@ -39,21 +43,31 @@ export class SideSign {
     this.#goesAlong(sight, drift);
     const [cast, name] = [this.#cast, sheetOf(group)];
     const { own } = cast;
-    if (own) {
-      if (isLevel && own.name === name && Math.abs(runs) < RUNS * scale && isRoom(sight, boxOf(own.name, own.stand), 0)) return;
-      if (sight.calm) cast.clear();
-      else cast.leaves({ haste: isLevel ? 1.5 : 3 });
-    } else if (cast.all.length === 0 && this.#rested > WAITS && name) this.#comes(sight, name);
+    if (own && own.name === name) return this.#stays(sight, own, isLevel);
+    if (sight.calm) cast.clear();
+    else cast.leaves({ haste: isLevel ? 1.5 : 3 });
+    if (cast.all.length > 0 || this.#rested <= WAITS || !name) return;
+    const stand = this.#standFor(sight, name);
+    if (stand) cast.own = cast.enters(name, stand, sight.calm ? "stay" : "come");
   }
-  #comes(sight: Sight, name: string): void {
-    const { group, calm, glass: { ratio } } = sight;
+  /** Its group is still the one in the middle. */
+  #stays(sight: Sight, { name, stand, isShown }: Actor, isLevel: boolean): void {
+    if (!isLevel) this.#isAstray = true;
+    if (!this.#isAstray && isRoom(sight, boxOf(name, stand), isShown ? 0 : GAP * sight.scale)) return this.#cast.shows(stand);
+    this.#cast.hides();
+    if (!this.#cast.isHidden || this.#rested <= WAITS) return;
+    const next = this.#standFor(sight, name);
+    if (next) this.#cast.shows(next);
+  }
+  #standFor(sight: Sight, name: string): Stand | null {
+    const { group, glass: { ratio } } = sight;
     const cell = Math.max(1, Math.round(CELL * ratio)) / ratio;
     const { w, h, x, y } = SHEETS[name]!;
     const spot = roomFor(sight, w * cell, h * cell);
-    if (!spot) return;
+    if (!spot) return null;
     const stand = { x: spot.x + x * cell, y: spot.y + y * cell, cell };
-    this.#cast.own = this.#cast.enters(name, stand, calm ? "stay" : "come");
-    [this.#group, this.#off] = [group, stand.y - (nameOf(sight, group)?.y ?? 0)];
+    [this.#group, this.#off, this.#isAstray] = [group, stand.y - (nameOf(sight, group)?.y ?? 0), false];
+    return stand;
   }
   /** Before the groups a name goes at its own pace, and before the words all of them go together. */
   #goesAlong(sight: Sight, drift: number): void {
@@ -85,7 +99,7 @@ function roomFor(sight: Sight, w: number, h: number): Point | null {
   const { scale: s, labels, group, tall } = sight;
   const own = nameOf(sight, group);
   if (!own) return null;
-  const gap = 3.5 * s;
+  const gap = GAP * s;
   const beside = own.x + own.half + 6 * s;
   for (const off of [0, 4, -4, 8, -8, 12]) {
     const y = own.y - h / 2 + off * s;

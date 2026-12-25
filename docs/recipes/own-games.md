@@ -4,6 +4,8 @@ What somebody loves is theirs. The server works something out from it, answers, 
 
 **Copy from:** `match` in [`app/routes/taste.ts`](../../app/routes/taste.ts), with `matchFor` in [`answers.server.ts`](../../app/taste/answers.server.ts), and how `<OwnTake>` in [`own-take.tsx`](../../app/components/taste/own-take.tsx) asks for it.
 
+**Only what somebody said about one game?** That needs no server: `useOwnWords`, `sayOpinion` and `sayState` in [`store.ts`](../../app/taste/store.ts), see [taste.md](../taste.md#what-is-said-about-a-game).
+
 ## Steps
 
 1. **Work it out in `core/taste/`** from a `Taste`, without the database if you can. *Done when* a test in `test/taste.test.ts` checks it with a few made-up games.

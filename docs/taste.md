@@ -4,7 +4,7 @@ Somebody says what they think of games they have played, and GoodPlay finds game
 
 ## Where the list lives
 
-In the storage of their browser, under `goodplay.taste`. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with a verdict and a time each, and the words they took out.
+In the storage of their browser, under `goodplay.taste`. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with an opinion and a time each, where somebody is with a game, and the words they took out.
 
 **Without an account it is nowhere else.** Somebody with an account has a copy there, so that all their devices show the same, see [`accounts.md`](accounts.md#one-list-on-every-device). How a taste is learned is the same for both:
 
@@ -12,6 +12,26 @@ In the storage of their browser, under `goodplay.taste`. [`core/taste/verdicts.t
 - **A worker calculates it**, beside the thread that makes the pages ([`app/calculating/`](../app/calculating/crew.ts)), so a long list holds up nobody else. When too many wait, the next one gets a 503, and the page offers to try again. One network can take every place only while nobody else asks.
 - **Nothing of it stays there.** No table, no log, no copy in between. The worker keeps nothing of a question either, and says only the name of an error. An error logs only its name, because one from the database can hold the games that were asked for. What the server keeps in memory is how alike games are, which says nothing about a person.
 - **`test/taste-pages.test.ts` compares every table** before and after all these questions, and searches everything that was logged, also when the database breaks.
+
+## What is said about a game
+
+Two things, and each is changed and taken back for itself:
+
+| | Words | Says |
+|---|---|---|
+| **Opinion** | Loved it, It was fine, Not for me | What they think of it |
+| **State** | Want to play, Playing, Finished, Stopped, Played | Where they are with it. "Played" is for games without an end |
+
+- **Whoever has an opinion has played it**, also without a state. So an opinion ends "Want to play". Who says that afterwards wants to play it once more, and the opinion stays. A cover's corner shows the later of the two.
+- **A state alone says nothing about love**, so nothing is learned from it. But a game that somebody plays or has played is no longer suggested. It can still be asked about at the start.
+- **A page needs three functions** from [`store.ts`](../app/taste/store.ts): `useOwnWords(id)` gives `opinion`, `state` and `isPlayed`, and `sayOpinion` and `sayState` change them. The same word again takes it back. The words for a state are `STATE_SAYS` in [`words.ts`](../app/taste/words.ts). For a whole list there is `playedIn(form)`.
+
+**"Want to play" was one of four opinions until December 2026**, and a page from then can stay open for weeks. It writes the list anew and drops what it doesn't know. So:
+
+- States have an entry of their own in the browser, `goodplay.states`, and a table of their own.
+- A game that somebody wants to play and has no opinion about also stands among the opinions, as "want". That is only a mark for older versions, and the state counts. `formOf` in `verdicts.ts` sets it, and `markWants` in [`marks.ts`](../core/accounts/marks.ts) does in the database.
+- What an older page says is read back by `withStates`. What an older server writes is taken over by the trigger of migration 020.
+- [`test/states.test.ts`](../test/states.test.ts) has word for word what those say. When nobody can have such a page any more, a new migration can remove the trigger and the marks.
 
 ## How a taste is learned
 

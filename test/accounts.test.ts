@@ -13,7 +13,7 @@ beforeAll(async () => {
 }, 60_000);
 
 const PASSWORD = "a long and good password";
-const loved = (id: number, at = Date.now()) => ({ forget: null, games: [{ id, verdict: "loved" as const, at, changed: at, base: 0 }], traits: [] });
+const loved = (id: number, at = Date.now()) => ({ forget: null, states: [], games: [{ id, verdict: "loved" as const, at, changed: at, base: 0 }], traits: [] });
 const accountsWith = async (email: string) => (await sql<{ id: string }[]>`select id from accounts where email = ${email}`).map(({ id }) => id);
 const countAccounts = async () => (await sql`select from accounts`).length;
 const waysOf = async (id: string) => (await sql<{ way: string }[]>`select way from account_ways where account_id = ${id} order by way`).map(({ way }) => way);

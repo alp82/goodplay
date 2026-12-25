@@ -30,7 +30,7 @@ Store what somebody said on purpose. Never store what you worked out about them,
 
 ## Check
 
-`npx vitest run test/accounts*.test.ts test/taste-store.test.ts test/taste-pages.test.ts`. They run the site's real addresses against made-up versions of Google, Discord, Steam and a mailbox.
+`npx vitest run test/accounts*.test.ts test/states.test.ts test/taste-store.test.ts test/taste-pages.test.ts`. They run the site's real addresses against made-up versions of Google, Discord, Steam and a mailbox.
 
 ## What went wrong before
 
@@ -40,4 +40,6 @@ Store what somebody said on purpose. Never store what you worked out about them,
 | Something that was taken back came back from a device that was offline | A mark that stays for 90 days | accounts-list |
 | Discord gives addresses that nobody has confirmed | They count as none | accounts-safety |
 | A second tab had signed in as somebody else, and the first one changed the wrong account | A form says whose page it was on | accounts-list |
+| A page of an older version stayed open, and dropped from the browser's list what it didn't know | Something new gets an entry of its own there, and says whose it is, because the older page doesn't remove it when somebody leaves | states |
+| A new version of the site started while the old one was still answering | Try both on one database. An answer says what it has understood, and the rest waits | states |
 | After a backup was restored, devices kept their older list | A restored list gets a higher revision | accounts-backup |

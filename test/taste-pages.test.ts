@@ -78,6 +78,23 @@ describe("the games for somebody", () => {
     for (const { why } of games.slice(0, 5)) for (const { id } of why.like) expect(judged.slice(0, 5)).toContain(id);
   });
 
+  test("hang without those that they play or have played, and a state alone says nothing about their taste", async () => {
+    const before = await answerTo<OwnWall>("games", { form: somebody() });
+    const [playing, finished, wanted] = before.games.map(({ id }) => id);
+    const form = { ...somebody(), states: [{ id: playing!, state: "playing", at: 2 }, { id: finished!, state: "finished", at: 2 }] } as TasteForm;
+    const after = await answerTo<OwnWall>("games", { form });
+    expect(after.games.length).toBeGreaterThan(8);
+    expect(after.games.filter(({ id }) => [playing, finished].includes(id))).toEqual([]);
+    expect(after.portrait).toEqual(before.portrait);
+    const level = async (one: TasteForm) => (await answerTo<{ level: string; place: number }>("match", { form: one, id: wanted }));
+    expect(await level(form)).toEqual(await level(somebody()));
+    const found = await answerTo<{ games: { id: number }[] }>("feel", { form, search: "?more=weather.storm&me=1" });
+    expect(found.games.filter(({ id }) => [playing, finished].includes(id))).toEqual([]);
+    type Answer = { deal: { games: { id: number }[] } };
+    const { deal } = await answerTo<Answer>("ask", { form, table: [], count: 2, deal: 24 });
+    expect(deal.games.filter(({ id }) => [playing, finished].includes(id))).toEqual([]);
+  });
+
   test("say the same about a game as its own page does, and none is there that is probably not for them", async () => {
     const { games } = await answerTo<OwnWall>("games", { form: somebody() });
     const levels: string[] = [];
@@ -229,7 +246,7 @@ describe("asking about games at the start", () => {
 
 describe("what somebody says about games is theirs", () => {
   const WHATS = ["games", "ask", "match", "cards", "named", "feel"];
-  const bodyFor = () => ({ form: { ...somebody(), traits: { "weather.storm": "for" } }, id: judged[9], games: judged.slice(0, 8), search: "?more=weather.storm&me=1", table: judged.slice(9, 11), count: 4, deal: 4, text: "Ashfall" });
+  const bodyFor = () => ({ form: { ...somebody(), traits: { "weather.storm": "for" }, states: [{ id: judged[10], state: "playing", at: 1 }] }, id: judged[9], games: judged.slice(0, 8), search: "?more=weather.storm&me=1", table: judged.slice(9, 11), count: 4, deal: 4, text: "Ashfall" });
 
   /** Every table with all that is in it, in one short text for each. */
   async function everything(): Promise<Record<string, string>> {
@@ -298,7 +315,7 @@ describe("what somebody says about games is theirs", () => {
   test("the browser sends it in the body and never in an address, and the names stay there", async () => {
     const sent: { address: string; init: RequestInit }[] = [];
     vi.stubGlobal("fetch", async (address: string, init: RequestInit) => (sent.push({ address, init }), Response.json(null)));
-    const form: TasteForm = { ...EMPTY_FORM, games: [{ id: 123_456, name: "Celeste", verdict: "loved", at: 1 }] };
+    const form: TasteForm = { ...EMPTY_FORM, games: [{ id: 123_456, name: "Celeste", verdict: "loved", at: 1 }], states: [{ id: 654_321, name: "Hades", state: "playing", at: 1 }] };
     await askOnce("feel", form, { search: "?more=feel.calm" }, new AbortController().signal);
     vi.unstubAllGlobals();
     expect(sent).toHaveLength(1);
@@ -306,7 +323,8 @@ describe("what somebody says about games is theirs", () => {
     expect(address).toBe("/taste/feel");
     expect(init).toMatchObject({ method: "POST", cache: "no-store" });
     expect(init.body).toContain("123456");
-    expect(init.body).not.toContain("Celeste");
+    expect(init.body).toContain("654321");
+    expect(init.body).not.toMatch(/Celeste|Hades/);
   });
 
   test("a name that somebody types brings its games, and stands in no address", async () => {

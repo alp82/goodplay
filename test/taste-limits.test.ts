@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { calculate, isBusyFor } from "../app/calculating/ask.server.ts";
 import { action } from "../app/routes/taste.ts";
-import { EMPTY_FORM } from "../core/taste/verdicts.ts";
+import { EMPTY_FORM, MOST_GAMES } from "../core/taste/verdicts.ts";
 
 // Only what reaches the workers counts here, so there are none, and no database is asked.
 vi.mock("../app/calculating/ask.server.ts", () => ({ calculate: vi.fn<() => Promise<unknown>>(async () => null), isBusyFor: vi.fn<() => boolean>(() => false), TRY_AGAIN_AFTER: 2, visitorOf: () => ({}) }));
@@ -33,6 +33,12 @@ test("a body that says it is too long isn't even read", async () => {
 test("a body that is too long without saying so is refused", async () => {
   expect((await ask(JSON.stringify({ form: EMPTY_FORM, more: "x".repeat(400_000) }))).status).toBe(400);
   expect(calculate).not.toHaveBeenCalled();
+});
+
+test("the longest list that somebody can have gets through, with an opinion and a state for each game", async () => {
+  const said = many(MOST_GAMES).map((index) => ({ id: 900_000_000 + index, at: 1_798_199_907_430 }));
+  const form = { ...EMPTY_FORM, games: said.map((one) => ({ ...one, verdict: "loved" })), states: said.map((one) => ({ ...one, state: "finished" })) };
+  expect((await ask(JSON.stringify({ form, count: 1, passed: said.map(({ id }) => id).slice(0, 400) }))).status).toBe(200);
 });
 
 test("nothing is read while the queue is full", async () => {

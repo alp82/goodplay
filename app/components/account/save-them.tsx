@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useRouteLoaderData } from "react-router";
+import { idsIn } from "../../../core/taste/verdicts.ts";
 import { noteInvited, wasInvited } from "../../account/invited.ts";
 import { useSignedIn } from "../../account/keep.ts";
 import { games } from "../../account/words.ts";
@@ -18,7 +19,7 @@ export function SaveThem({ least = A_LIST, quiet = false }: { least?: number; qu
   const { form } = useTaste();
   const { pathname, search } = useLocation();
   const signedIn = useSignedIn(page);
-  const count = form.games.length;
+  const count = idsIn(form).size;
   if (!page?.hasAccounts || signedIn || count < least) return null;
   return (
     <aside className="save-them" aria-label="Save your games" data-quiet={quiet || undefined}>
@@ -36,7 +37,7 @@ export function SaveThem({ least = A_LIST, quiet = false }: { least?: number; qu
 export function SaveThemOnce() {
   const { form } = useTaste();
   const [isFirst] = useState(() => !wasInvited());
-  const isTime = isFirst && form.games.length >= WORTH_A_LINE;
+  const isTime = isFirst && idsIn(form).size >= WORTH_A_LINE;
   useEffect(() => {
     if (isTime) noteInvited();
   }, [isTime]);

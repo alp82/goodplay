@@ -30,8 +30,8 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
       <section>
         <h2>Without an account</h2>
         <p>
-          What you say about games stays in your browser, until you take it back or clear the browser's data. To find games
-          for you, the page sends it to our server. The server forgets it with the answer.
+          What you think of games, and whether you want to play them, are playing them, have finished or stopped them, stays in your browser, until
+          you take it back or clear the browser's data. To find games for you, the page sends it to our server. The server forgets it with the answer.
         </p>
         <p>
           Your browser also remembers how you signed in last, that it has offered you an account once, and the fewest cards you
@@ -45,7 +45,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
         <ul>
           <li>Your mail address. Steam gives us none, and Discord only one that you have confirmed there.</li>
           <li>Your number at Google, Discord or Steam, or your password in a form that nobody can read.</li>
-          <li>What you said about games and what you corrected, each with its time. What you take back leaves a mark for 90 days, so that your other devices hear of it.</li>
+          <li>What you think of games, whether you want to play them, are playing them, have finished or stopped them, and what you corrected, each with its time. What you take back leaves a mark for 90 days, so that your other devices hear of it.</li>
           <li>When the account began, and the numbers of accounts that were joined with it.</li>
           <li>One entry for each browser that is signed in, and how it came in. It ends 90 days after your last visit.</li>
           {owner.mailedBy && <li>Links that we sent you, in a form that nobody can read. They end after 30 minutes.</li>}

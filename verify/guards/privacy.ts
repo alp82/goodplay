@@ -4,9 +4,9 @@ import { atLeast, linesIn, type Rule } from "../guard.ts";
 const ROUTE = "app/routes/taste.ts";
 const TESTS = "test/taste-pages.test.ts";
 /** What a piece of code calls the things that somebody has said. */
-const SAID = /\b(form|verdicts?|loved|hungFor|taste|tastes)\b/;
+const SAID = /\b(form|verdicts?|loved|hungFor|taste|tastes|opinions?|states|wanted|played)\b/;
 /** The only places that may read what somebody has said: their browser, and the answers to it. */
-const READERS = new Set([ROUTE, "app/taste/list.ts", "core/taste/verdicts.ts"]);
+const READERS = new Set([ROUTE, "app/taste/storage.ts", "core/taste/verdicts.ts"]);
 
 /** Everything that also runs in the browser. */
 const SCREENS = allFiles().filter((file) => /^app\/.*\.tsx?$/.test(file));
@@ -93,7 +93,7 @@ export const privacy: Rule[] = [
   {
     says: "Only the answers and the browser's own store read what somebody said",
     mend: `Put the new answer into ANSWERS in ${ROUTE}, which has the checks for size, method and errors.`,
-    find: () => atLeast(2, "readers", linesIn(/^(app|core)\/.*\.tsx?$/).filter(({ text }) => /\breadForm\(/.test(text))).filter(({ file }) => !READERS.has(file)).map(({ at }) => `${at} reads the form itself`),
+    find: () => atLeast(2, "readers", linesIn(/^(app|core)\/.*\.tsx?$/).filter(({ text }) => /\bread(?:Form|States)\(/.test(text))).filter(({ file }) => !READERS.has(file)).map(({ at }) => `${at} reads the form itself`),
   },
   {
     says: "A log line about an error says no more than its name",

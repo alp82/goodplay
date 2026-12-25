@@ -5,7 +5,7 @@ export const SITE = "goodplay_site";
 
 /** The only tables that a page writes to. It reads all of them, also new ones. Everything else is written by upkeep, which owns them. */
 export const WRITTEN_BY_SITE = [
-  "account_leanings", "account_lists", "account_proofs", "account_sessions", "account_tries", "account_verdicts", "account_ways", "accounts",
+  "account_leanings", "account_lists", "account_proofs", "account_sessions", "account_states", "account_tries", "account_verdicts", "account_ways", "accounts",
 ];
 
 const READS = ["SELECT"];

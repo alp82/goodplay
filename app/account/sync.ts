@@ -8,7 +8,7 @@ export type Reply = ListAnswer | "signed out" | "another account" | null;
 export type Ask = (question: ListQuestion, isLast: boolean) => Promise<Reply>;
 
 /** The longest list goes in so many parts. More questions in a row, and a few on top, mean that something is wrong, and not that somebody is quick. */
-const MOST_TURNS = Math.ceil((2 * (MOST_GAMES + MOST_TRAITS)) / MOST_AT_ONCE) + 8;
+const MOST_TURNS = Math.ceil((2 * (2 * MOST_GAMES + MOST_TRAITS)) / MOST_AT_ONCE) + 8;
 
 /**
  * Keeps the list of this browser and the one of the account the same. Only what
@@ -20,6 +20,8 @@ export class Sync {
   readonly #ask: Ask;
   #running: Promise<boolean> | null = null;
   #again = false;
+  /** The server is of an older version, and would send the whole list each time for states that it doesn't know. */
+  #isOlder = false;
 
   constructor(list: OwnList, ask: Ask) {
     [this.#list, this.#ask] = [list, ask];
@@ -43,13 +45,18 @@ export class Sync {
       const { link } = this.#list.state;
       if (!link || link.is === "ended") return true;
       const changes = link.is === "in" ? firstOf(link.waiting) : NO_CHANGES;
-      const reply = await this.#ask({ account: link.is === "in" ? link.account : null, since: link.is === "in" ? link.revision : 0, changes, now: Date.now() }, isLast);
+      // An older page took a newer list without its states. Then all of it comes once more.
+      const since = link.is === "in" && (this.#isOlder || link.states === link.revision) ? link.revision : 0;
+      const reply = await this.#ask({ account: link.is === "in" ? link.account : null, since, changes, now: Date.now() }, isLast);
       if (reply === null) return false;
       if (reply === "signed out") this.#list.end();
       else if (reply === "another account") this.#list.swap();
-      else this.#list.receive(reply, link, changes);
+      else {
+        this.#isOlder = !reply.states;
+        this.#list.receive(reply, link, changes);
+      }
       const now = this.#list.state.link;
-      if (!this.#again && !(now?.is === "joining" || (now?.is === "in" && hasChanges(now.waiting)))) return true;
+      if (!this.#again && !(now?.is === "joining" || (now?.is === "in" && hasChanges(this.#isOlder ? { ...now.waiting, states: [] } : now.waiting)))) return true;
     }
     return false;
   }

@@ -1,13 +1,16 @@
-import { applyChanges, clockIsBehind, type GameChange, type ListAnswer, type ListQuestion, isRevision, MOST_AT_ONCE, readChanges, type TraitChange } from "../taste/changes.ts";
+import {
+  apart, applyChanges, type Changes, clockIsBehind, hasChanges, isRevision, type ListAnswer, type ListQuestion, MOST_AT_ONCE, NO_CHANGES, type OpinionChange, readChanges, type StateWord, type TraitChange,
+} from "../taste/changes.ts";
 import type { Database, Transaction } from "../db/client.ts";
-import { EMPTY_FORM, isRecord, type Leaning, MOST_GAMES, MOST_TRAITS, type TasteForm, type Verdict } from "../taste/verdicts.ts";
+import { EMPTY_FORM, isRecord, type Leaning, MOST_TRAITS, type Opinion, type PlayState, type TasteForm, type Verdict } from "../taste/verdicts.ts";
+import { keepNewest, knowsStates, markWants } from "./marks.ts";
 
 /** Reads what a device sends, or null when it isn't a question about a list, or more than goes in one. */
 export function readListQuestion(from: unknown): ListQuestion | null {
   if (!isRecord(from) || !(from.account === null || typeof from.account === "string")) return null;
   const [changes, { since, now }] = [readChanges(from.changes), from];
   if (!changes || !isRevision(since) || typeof now !== "number" || !Number.isFinite(now)) return null;
-  if (changes.games.length + changes.traits.length > MOST_AT_ONCE) return null;
+  if (changes.games.length + changes.states.length + changes.traits.length > MOST_AT_ONCE) return null;
   return { account: from.account, since, changes, now };
 }
 
@@ -27,94 +30,180 @@ export async function syncList(sql: Database, account: string, question: ListQue
 }
 
 async function answerList(sql: Database, account: string, { since, changes, now }: ListQuestion): Promise<ListAnswer> {
-  const isQuiet = !changes.forget && changes.games.length === 0 && changes.traits.length === 0;
-  if (isQuiet) {
+  if (!hasChanges(changes)) {
     // Most questions are this one: is there anything new?
     const [list] = await sql<{ revision: number }[]>`select revision from account_lists where account_id = ${account}`;
-    if ((list?.revision ?? 0) === since) return { account, revision: since, now: Date.now() };
+    if ((list?.revision ?? 0) === since) return { account, revision: since, now: Date.now(), states: true };
   }
   return sql.begin(async (tx) => {
+    await knowsStates(tx);
     await tx`insert into account_lists (account_id) values (${account}) on conflict do nothing`;
     const [list] = await tx<[{ revision: number; forgotten: Date | null; forgottenIn: number | null; now: Date }]>`
       select revision, forgotten_at as forgotten, forgotten_in as "forgottenIn", now() as now from account_lists where account_id = ${account} for update`;
     const revision = list.revision + 1;
     const behind = clockIsBehind(now, list.now.getTime());
-    /** Their time as our clock would have said it, and never later than now. */
-    const ours = (theirs: number) => Math.max(1, Math.min(list.now.getTime(), Math.round(theirs + behind)));
-    let hasChanged = false;
-    let forgotten = { at: list.forgotten?.getTime() ?? 0, in: list.forgottenIn ?? 0 };
-
-    if (changes.forget) {
-      const { base } = changes.forget;
-      const at = ours(changes.forget.changed);
-      const gone = [
-        await tx`delete from account_verdicts where account_id = ${account} and (revision <= ${base} or changed_at <= ${new Date(at)})`,
-        await tx`delete from account_leanings where account_id = ${account} and (revision <= ${base} or changed_at <= ${new Date(at)})`,
-      ];
-      hasChanged = gone.some(({ count }) => count > 0) || at > forgotten.at;
-      if (at > forgotten.at) forgotten = { at, in: revision };
-    }
-
-    const known = new Map((await tx<Known[]>`select game_id as key, verdict as word, changed_at as changed, revision from account_verdicts where account_id = ${account} and game_id = any(${changes.games.map(({ id }) => id)}::int[])`).map((row) => [row.key, row]));
-    const leanings = new Map((await tx<Known[]>`select trait as key, leaning as word, changed_at as changed, revision from account_leanings where account_id = ${account} and trait = any(${changes.traits.map(({ trait }) => trait)}::text[])`).map((row) => [row.key, row]));
-    const counts = (change: GameChange | TraitChange, row: Known | undefined, word: string | null) => {
-      const changed = ours(change.changed);
-      if (row) return row.word !== word && (row.revision <= change.base || changed > row.changed.getTime());
-      return word !== null && (changed > forgotten.at || change.base >= forgotten.in);
+    const before = { at: list.forgotten?.getTime() ?? 0, in: list.forgottenIn ?? 0 };
+    const taking: Taking = {
+      tx, account, revision, forgotten: before,
+      ours: (theirs) => Math.max(1, Math.min(list.now.getTime(), Math.round(theirs + behind))),
     };
-    const games = changes.games.filter((change) => counts(change, known.get(change.id), change.verdict));
-    const traits = changes.traits.filter((change) => counts(change, leanings.get(change.trait), change.leaning));
-    const later = (change: GameChange | TraitChange, row: Known | undefined) => new Date(Math.max(ours(change.changed), row?.changed.getTime() ?? 0));
-
-    if (games.length > 0) {
-      const rows = games.map((change) => ({ account_id: account, game_id: change.id, verdict: change.verdict, said_at: new Date(ours(change.at)), changed_at: later(change, known.get(change.id)), revision }));
-      await tx`insert into account_verdicts ${tx(rows)} on conflict (account_id, game_id) do update set
-        verdict = excluded.verdict, said_at = excluded.said_at, changed_at = excluded.changed_at, revision = excluded.revision`;
-      await keepNewest(tx, account);
-    }
-    if (traits.length > 0) {
-      const rows = traits.map((change) => ({ account_id: account, trait: change.trait, leaning: change.leaning, changed_at: later(change, leanings.get(change.trait)), revision }));
-      await tx`insert into account_leanings ${tx(rows)} on conflict (account_id, trait) do update set
-        leaning = excluded.leaning, changed_at = excluded.changed_at, revision = excluded.revision`;
-      await tx`delete from account_leanings where account_id = ${account} and trait in (
-        select trait from account_leanings where account_id = ${account} order by changed_at desc offset ${2 * MOST_TRAITS})`;
-    }
-    hasChanged ||= games.length > 0 || traits.length > 0;
+    if (changes.forget) taking.forgotten = await forget(taking, changes.forget);
+    const words = await takeWords(taking, changes);
+    const traits = await takeTraits(taking, changes.traits);
+    const hasChanged = taking.forgotten !== before || words.taken > 0 || traits > 0;
     if (hasChanged) {
+      const { forgotten } = taking;
       const [at, inRevision] = forgotten.at > 0 ? [new Date(forgotten.at), forgotten.in] : [null, null];
       await tx`update account_lists set revision = ${revision}, forgotten_at = ${at}, forgotten_in = ${inRevision} where account_id = ${account}`;
     }
-
-    const answer = { account, revision: hasChanged ? revision : list.revision, now: list.now.getTime() };
-    const hasAll = list.revision === since && games.length === changes.games.length && traits.length === changes.traits.length;
+    const answer: ListAnswer = { account, revision: hasChanged ? revision : list.revision, now: list.now.getTime(), states: true };
+    const hasAll = list.revision === since && words.isAsTheySay && traits === changes.traits.length;
     return hasAll ? answer : { ...answer, form: await readList(tx, account) };
   });
 }
 
-interface Known {
+/** What goes for all changes of one question. */
+interface Taking {
+  tx: Transaction;
+  account: string;
+  revision: number;
+  /** When and in which revision everything was forgotten. */
+  forgotten: { at: number; in: number };
+  /** Their time as our clock would have said it, and never later than now. */
+  ours: (theirs: number) => number;
+}
+
+interface Known<Word = string> {
   key: number | string;
-  word: string | null;
+  word: Word | null;
   changed: Date;
   revision: number;
 }
 
+/** Gives the same as before when it was known already and nothing was left of it. */
+async function forget({ tx, account, revision, forgotten, ours }: Taking, { changed, base }: { changed: number; base: number }): Promise<Taking["forgotten"]> {
+  const at = ours(changed);
+  const gone = [
+    await tx`delete from account_states where account_id = ${account} and (revision <= ${base} or changed_at <= ${new Date(at)})`,
+    await tx`delete from account_verdicts v where account_id = ${account} and (revision <= ${base} or changed_at <= ${new Date(at)})
+      and (verdict is distinct from 'want' or not exists (select from account_states s where s.account_id = v.account_id and s.game_id = v.game_id and s.state = 'want'))`,
+    await tx`delete from account_leanings where account_id = ${account} and (revision <= ${base} or changed_at <= ${new Date(at)})`,
+  ];
+  await markWants(tx, account);
+  if (at > forgotten.at) return { at, in: revision };
+  return gone.some(({ count }) => count > 0) ? { ...forgotten } : forgotten;
+}
+
+/** The one who had the newest word before them is right, and otherwise the later one. Two halves of one step have the same time. */
+function counts({ forgotten, ours }: Taking, change: { changed: number; base: number }, row: Known | undefined, word: string | null): boolean {
+  const changed = ours(change.changed);
+  if (row) return row.word !== word && (row.revision <= change.base || changed >= row.changed.getTime());
+  return word !== null && (changed > forgotten.at || change.base >= forgotten.in);
+}
+
+/** Takes in what was said about games: opinions and states, each for itself. */
+async function takeWords(taking: Taking, changes: Pick<Changes, "games" | "states">): Promise<{ taken: number; isAsTheySay: boolean }> {
+  const { tx, account } = taking;
+  if (changes.games.length + changes.states.length === 0) return { taken: 0, isAsTheySay: true };
+  const { opinions, states } = apart(changes);
+  const known = await knownWords(taking, [...opinions.keys(), ...states.keys()]);
+  const newOpinions = [...opinions.values()].flatMap((change) => opinionRow(taking, change, known.opinions.get(change.id)));
+  for (const { game_id: id, changed_at: changed, asked } of newOpinions) {
+    // In an older version an opinion took the place of "want to play", whatever the clocks say.
+    const before = known.states.get(id);
+    const ends = asked.isOld && asked.opinion !== null && before?.word === "want" && before.revision <= asked.base && !states.has(id);
+    if (ends) states.set(id, { id, state: null, at: changed.getTime(), changed: changed.getTime(), base: asked.base });
+  }
+  const saidNow = new Map(newOpinions.map((row) => [row.game_id, row]));
+  const newStates = [...states.values()].flatMap((change) => stateRow(taking, change, known, saidNow.get(change.id)));
+  if (newOpinions.length > 0) {
+    await tx`insert into account_verdicts ${tx(newOpinions, "account_id", "game_id", "verdict", "said_at", "changed_at", "revision")} on conflict (account_id, game_id) do update set
+      verdict = excluded.verdict, said_at = excluded.said_at, changed_at = excluded.changed_at, revision = excluded.revision`;
+  }
+  if (newStates.length > 0) {
+    await tx`insert into account_states ${tx(newStates)} on conflict (account_id, game_id) do update set
+      state = excluded.state, said_at = excluded.said_at, changed_at = excluded.changed_at, revision = excluded.revision`;
+  }
+  const taken = newOpinions.length + newStates.length;
+  if (taken > 0) {
+    await markWants(tx, account);
+    await keepNewest(tx, account);
+  }
+  return { taken, isAsTheySay: await isAsTheySay(taking, changes) };
+}
+
+interface KnownWords {
+  opinions: Map<number, Known<Opinion> & { said: Date }>;
+  states: Map<number, Known<PlayState>>;
+}
+
+/** What the list says about these games so far. A mark isn't an opinion, and one that never had a revision says that there never was any. */
+async function knownWords({ tx, account }: Taking, ids: number[]): Promise<KnownWords> {
+  const opinions = await tx<(Known<Opinion> & { key: number; said: Date })[]>`
+    select game_id as key, nullif(verdict, 'want') as word, said_at as said, changed_at as changed, revision from account_verdicts where account_id = ${account} and game_id = any(${ids}::int[]) and revision > 0`;
+  const states = await tx<(Known<PlayState> & { key: number })[]>`
+    select game_id as key, state as word, changed_at as changed, revision from account_states where account_id = ${account} and game_id = any(${ids}::int[])`;
+  return { opinions: new Map(opinions.map((row) => [row.key, row])), states: new Map(states.map((row) => [row.key, row])) };
+}
+
+/** The row for an opinion that counts, or none. */
+function opinionRow(taking: Taking, change: OpinionChange, before: Known<Opinion> | undefined) {
+  const { account, revision, ours } = taking;
+  if (!counts(taking, change, before, change.opinion)) return [];
+  return [{ account_id: account, game_id: change.id, verdict: change.opinion, said_at: new Date(ours(change.at)), changed_at: latest(ours(change.changed), before?.changed), revision, asked: change }];
+}
+
+/** The row for a state that counts, or none. `saidNow` is the opinion about the same game that came with it. */
+function stateRow(taking: Taking, change: StateWord, known: KnownWords, saidNow: ReturnType<typeof opinionRow>[number] | undefined) {
+  const { account, revision, ours } = taking;
+  const [before, opinion] = [known.states.get(change.id), known.opinions.get(change.id)];
+  if (change.isMark && (before?.word !== "want" || opinion?.word)) return [];
+  if (!counts(taking, change, before, change.state)) return [];
+  let [said, changed] = [ours(change.at), latest(ours(change.changed), before?.changed)];
+  if (change.state === "want") {
+    // Whoever knew the opinion wanted to play it after that, and so did whoever said both at once.
+    const after = saidNow && saidNow.asked.changed <= change.changed ? { said: saidNow.said_at, changed: saidNow.changed_at } : opinion && opinion.revision <= change.base ? opinion : null;
+    if (after) [said, changed] = [Math.max(said, after.said.getTime() + 1), latest(changed.getTime(), after.changed)];
+  }
+  return [{ account_id: account, game_id: change.id, state: change.state, said_at: new Date(said), changed_at: changed, revision }];
+}
+
+const latest = (at: number, ...others: (Date | undefined)[]) => new Date(Math.max(at, ...others.map((other) => other?.getTime() ?? 0)));
+
+/** Whether the list says now what the device believes. A word can have ended another one, or come too late. */
+async function isAsTheySay({ tx, account }: Taking, { games, states }: Pick<Changes, "games" | "states">): Promise<boolean> {
+  const words = async (table: "account_verdicts" | "account_states", column: "verdict" | "state", ids: number[]) =>
+    new Map((await tx<{ id: number; word: string | null }[]>`select game_id as id, ${tx(column)} as word from ${tx(table)} where account_id = ${account} and game_id = any(${ids}::int[])`).map(({ id, word }) => [id, word]));
+  const [marked, stood] = [await words("account_verdicts", "verdict", games.map(({ id }) => id)), await words("account_states", "state", states.map(({ id }) => id))];
+  return games.every(({ id, verdict }) => (marked.get(id) ?? null) === verdict) && states.every(({ id, state }) => (stood.get(id) ?? null) === state);
+}
+
+/** Gives how many of them count. */
+async function takeTraits(taking: Taking, changes: TraitChange[]): Promise<number> {
+  const { tx, account, revision, ours } = taking;
+  if (changes.length === 0) return 0;
+  const known = new Map((await tx<Known[]>`select trait as key, leaning as word, changed_at as changed, revision from account_leanings where account_id = ${account} and trait = any(${changes.map(({ trait }) => trait)}::text[])`).map((row) => [row.key, row]));
+  const rows = changes.filter((change) => counts(taking, change, known.get(change.trait), change.leaning))
+    .map((change) => ({ account_id: account, trait: change.trait, leaning: change.leaning, changed_at: latest(ours(change.changed), known.get(change.trait)?.changed), revision }));
+  if (rows.length === 0) return 0;
+  await tx`insert into account_leanings ${tx(rows)} on conflict (account_id, trait) do update set
+    leaning = excluded.leaning, changed_at = excluded.changed_at, revision = excluded.revision`;
+  await tx`delete from account_leanings where account_id = ${account} and trait in (
+    select trait from account_leanings where account_id = ${account} order by changed_at desc offset ${2 * MOST_TRAITS})`;
+  return rows.length;
+}
+
 /** Everything that somebody has said, in the order in which they said it. */
-export async function readList(sql: Database | Transaction, account: string): Promise<Pick<TasteForm, "games" | "traits" | "leant">> {
+export async function readList(sql: Database | Transaction, account: string): Promise<Pick<TasteForm, "games" | "states" | "traits" | "leant">> {
   const games = await sql<{ id: number; verdict: Verdict; at: Date }[]>`
     select game_id as id, verdict, said_at as at from account_verdicts where account_id = ${account} and verdict is not null order by said_at, game_id`;
+  const states = await sql<{ id: number; state: PlayState; at: Date }[]>`
+    select game_id as id, state, said_at as at from account_states where account_id = ${account} and state is not null order by said_at, game_id`;
   const traits = await sql<{ trait: string; leaning: Leaning; changed: Date }[]>`
     select trait, leaning, changed_at as changed from account_leanings where account_id = ${account} and leaning is not null order by trait`;
   const { goodplay: _, version: __, ...form } = applyChanges(
-    { ...EMPTY_FORM, games: games.map(({ id, verdict, at }) => ({ id, verdict, at: at.getTime() })) },
-    { forget: null, games: [], traits: traits.map(({ trait, leaning, changed }) => ({ trait, leaning, changed: changed.getTime(), base: 0 })) },
+    { ...EMPTY_FORM, games: games.map(({ id, verdict, at }) => ({ id, verdict, at: at.getTime() })), ...(states.length > 0 && { states: states.map(({ id, state, at }) => ({ id, state, at: at.getTime() })) }) },
+    { ...NO_CHANGES, traits: traits.map(({ trait, leaning, changed }) => ({ trait, leaning, changed: changed.getTime(), base: 0 })) },
   );
   return form;
-}
-
-/** A list is as long as in a browser, and so is the list of words that were taken back. */
-async function keepNewest(tx: Transaction, account: string): Promise<void> {
-  await tx`
-    delete from account_verdicts where account_id = ${account} and game_id in (
-      select game_id from (select game_id, row_number() over (partition by verdict is null order by said_at desc, game_id desc) as place from account_verdicts where account_id = ${account}) p
-      where place > ${MOST_GAMES})`;
 }
