@@ -322,23 +322,26 @@ test.describe("on a phone", () => {
   });
 
   for (const [width, height] of [[390, 664], [412, 915]] as const) {
-    journey(`on a phone of ${width} by ${height} nothing makes the page wider while words and a moon open and close`, ["feel"], async ({ page }) => {
+    journey(`on a phone of ${width} by ${height} nothing makes the page wider while a word opens and closes`, ["feel"], async ({ page }) => {
       await page.setViewportSize({ width, height });
       await open(page, "/");
       const stuckOut = await watchWidth(page);
       await comeNearer(page);
       await press(page, "ArrowUp", "Escape", "Escape");
       await expect(waits(page)).toHaveCount(0);
-      expect(await stuckOut(), "A word opens and closes").toEqual([]);
+      expect(await stuckOut()).toEqual([]);
+    });
 
-      await expect(page, "While its address still changes, the browser drops the next one").toHaveURL("/");
+    // Not in the same tab as the word: the browser may still be on its way back from that one, and would leave the moon's address again.
+    journey(`on a phone of ${width} by ${height} nothing makes the page wider while a moon goes`, ["feel"], async ({ page }) => {
+      await page.setViewportSize({ width, height });
       await open(page, "/feel/farming/coziness");
       await expect(waits(page)).toHaveCount(2);
-      const stuckOutAtMoon = await watchWidth(page);
+      const stuckOut = await watchWidth(page);
       await press(page, " ");
       await expect(waits(page), "The die leads from the moon to a word").toHaveCount(1);
       await press(page, "Escape", "Escape");
-      expect(await stuckOutAtMoon(), "A moon goes, and then the word").toEqual([]);
+      expect(await stuckOut(), "A moon goes, and then the word").toEqual([]);
     });
   }
 
