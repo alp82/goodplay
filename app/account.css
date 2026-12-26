@@ -389,7 +389,8 @@
   min-width: 0;
   display: grid;
 }
-.way-words b {
+.way-words b,
+.app-name {
   overflow-wrap: anywhere;
   line-height: 1.35;
 }

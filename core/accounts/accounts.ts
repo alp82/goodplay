@@ -4,6 +4,7 @@ import { deleteSessionCookie, setSessionCookie } from "better-auth/cookies";
 import * as z from "zod";
 import type { Database } from "../db/client.ts";
 import { type Auth, BASE_PATH, FAILED_PATH, type Inside, isStandIn, LONGEST_PASSWORD, makeAuth, SHORTEST_PASSWORD, standIn, type Visit, visit, type Visitor } from "./auth.ts";
+import { AppAccess } from "./oauth.ts";
 import { joinAccounts } from "./join.ts";
 import { addressLetter, changedLetter, connectedLetter, linkLetter, passwordLetter } from "./letters.ts";
 import { type Limit, Limits } from "./limits.ts";
@@ -88,12 +89,15 @@ export class Accounts {
   readonly #sql: Database;
   readonly #auth: Auth;
   readonly #limits: Limits;
+  readonly apps: AppAccess;
+  get limits() { return this.#limits; }
   readonly #post: Post | null;
 
   constructor(sql: Database, settings: AccountSettings, origin: string, post: Post | null) {
     [this.#sql, this.settings, this.origin, this.#post] = [sql, settings, origin, post];
     this.#auth = makeAuth(sql, settings, origin);
     this.#limits = new Limits(sql, settings.secret);
+    this.apps = new AppAccess(sql, origin, settings.secret);
   }
 
   /** What there is to sign in with. The others don't show. */
@@ -337,6 +341,7 @@ export class Accounts {
     const before = await internalAdapter.findCredentialAccount(id);
     if (before) await internalAdapter.updatePassword(id, hash);
     else await internalAdapter.linkAccount({ userId: id, providerId: "credential", accountId: id, password: hash });
+    await this.#sql`delete from account_grants where account_id = ${id}`;
     await internalAdapter.deleteUserSessions(id);
     if (before) this.#post?.add(async () => changedLetter(email, this.origin));
   }
@@ -382,6 +387,8 @@ export class Accounts {
   }
 
   async signOutElsewhere({ headers }: Pick<Caller, "headers">): Promise<void> {
+    const me = await this.#sessionOf(headers);
+    if (me) await this.#sql`delete from account_grants where account_id = ${me.id}`;
     await this.#auth.api.revokeOtherSessions({ headers });
   }
 
@@ -390,6 +397,8 @@ export class Accounts {
     await this.#sql.begin(async (tx) => {
       await tx`delete from accounts where id = ${id}`;
       await tx`delete from account_proofs where position(${id} in value) > 0 ${email ? tx`or position(${JSON.stringify(email)} in value) > 0` : tx``}`;
+      const personal: Limit[] = ["apps for", "calls for", "searches for", "writes for", "undos for", "list of"];
+      await tx`delete from account_tries where key in ${tx(personal.map((limit) => this.#limits.key(limit, id)))}`;
       if (email) await tx`delete from account_tries where key in ${tx((["mail to", "password for"] as Limit[]).map((limit) => this.#limits.key(limit, email)))}`;
     });
     return this.#inside(headers, async (ctx) => (deleteSessionCookie(ctx), {}));

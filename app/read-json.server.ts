@@ -5,6 +5,15 @@
  * and one request must not fill the memory.
  */
 export async function readJson(request: Request, most: number): Promise<unknown> {
+  const text = await readBody(request, most);
+  try {
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function readBody(request: Request, most: number): Promise<string | null> {
   if (!request.body || Number(request.headers.get("content-length") ?? 0) > most) return null;
   const pieces: Uint8Array[] = [];
   let bytes = 0;
@@ -14,7 +23,7 @@ export async function readJson(request: Request, most: number): Promise<unknown>
       if (bytes > most) return null;
       pieces.push(piece);
     }
-    return JSON.parse(Buffer.concat(pieces).toString());
+    return Buffer.concat(pieces).toString();
   } catch {
     return null;
   }

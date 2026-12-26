@@ -64,6 +64,8 @@ Expired counts of tries are removed on every sign-in and by weekly upkeep.
 
 **Deleting an account** deletes everything about the person at once: the account, their list, every session, links that are still on their way and the counts of their tries. Other devices empty their copy the next time they ask.
 
+[Connected apps](mcp.md) ask separately to read and to change the list. Signing out elsewhere disconnects them too. Their grants and temporary undo receipts stay out of backups.
+
 ## What is stored
 
 | Table | What is in it |

@@ -47,6 +47,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           <li>Your mail address. Steam gives us none, and Discord only one that you have confirmed there.</li>
           <li>Your number at Google, Discord or Steam, or your password in a form that nobody can read.</li>
           <li>What you think of games, whether you want to play them, are playing them, have finished or stopped them, and what you corrected, each with its time. What you take back leaves a mark for 90 days, so that your other devices hear of it.</li>
+          <li>Apps you connect, the access you allow and what they changed for up to 24 hours so you can undo it. Disconnecting ends access immediately. Copies an app already received stay subject to its own privacy policy.</li>
           <li>When the account began, and the numbers of accounts that were joined with it.</li>
           <li>One entry for each browser that is signed in, and how it came in. It ends 90 days after your last visit.</li>
           {owner.mailedBy && <li>Links that we sent you, in a form that nobody can read. They end after 30 minutes.</li>}

@@ -91,5 +91,5 @@ export const TABLES = {
     "upkeep_runs", "upkeep_steps", "audits",
   ],
   /** They live for minutes or weeks. Without them people sign in once more, and nobody is held to the tries that they have used up. */
-  passing: ["account_sessions", "account_proofs", "account_tries"],
+  passing: ["account_batches", "account_clients", "account_grants", "account_requests", "account_sessions", "account_proofs", "account_tries"],
 };

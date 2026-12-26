@@ -775,6 +775,18 @@ After a change of `LIST` `FORMAT` goes up as well.
 |---|---|---|---|
 | `LIMITS` | 4, 30 · 20 · 300 · 10, 15 · 40 | Mails to one address in half an hour, from one network and from the whole site in an hour, and passwords for one address and from one network in a quarter of an hour. The other limits stand beside them | accounts-safety |
 
+### `app/account/tools.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `maximum` | 50 | Games per app call, small enough to check choices and undo together | mcp |
+
+### `core/accounts/oauth.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `seconds` | 900 | A short access token lifetime, with renewal for apps still in use | mcp |
+
 ### `core/accounts/turns.ts`
 
 | Name | Value | Why | Held by |

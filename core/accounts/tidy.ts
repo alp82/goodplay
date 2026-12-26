@@ -22,5 +22,14 @@ export async function tidy(sql: Database, now = Date.now()): Promise<void> {
 
 /** On every sign-in, and during upkeep even when nobody signs in. */
 export async function clearTries(sql: Database): Promise<void> {
+  await clearApps(sql);
   await sql`delete from account_tries where ends_at <= now()`;
+}
+
+export async function clearApps(sql: Database) {
+  // An expired save must never be applied again. Keep only the hash of its random ID until disconnect.
+  await sql`update account_batches set receipt='{}', digest='' where expires_at<=now() and digest<>''`;
+  await sql`delete from account_grants where expires_at <= now()`;
+  await sql`delete from account_requests where expires_at <= now()`;
+  await sql`delete from account_clients where expires_at <= now()`;
 }
