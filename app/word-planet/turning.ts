@@ -90,10 +90,10 @@ export class Turning {
   /** One step to the side: a column of a wall, a word, a group or an area, whatever this level is made of. */
   step(by: 1 | -1, now: number): void {
     const { keyed } = this;
-    const { play: { hints }, round, approach } = this.#parts;
+    const { play: { hints }, round, approach, sky: { opened }, walls } = this.#parts;
     const isOnWall = keyed !== round.wheel;
     hints.did(isOnWall ? "wall" : "words");
-    if (isOnWall) return keyed.notch(0, by, now);
+    if (isOnWall) return (opened.isIn ? opened.wall : walls.center).steps(by, now);
     this.lowers(now);
     approach.turned();
     const { to } = approach.zoom;

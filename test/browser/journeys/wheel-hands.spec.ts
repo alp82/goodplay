@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { allWords, height as nearness, left as count, planetIsThere, waits } from "../support/planets.ts";
+import { allWords, height as nearness, left as count, planetIsThere, rolled, waits, wallRests as rests } from "../support/planets.ts";
 import { expect, journey, type Locator, open, type Page, still, test } from "../support/test.ts";
 
 // What a hand gets back from the planet of words: light on the lane under it, and arrows beside a wall of games.
@@ -10,20 +10,6 @@ test.use({ planet: true, deviceScaleFactor: 0.5 });
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
 
 const arrow = (page: Page, side: "left" | "right"): Locator => page.getByRole("button", { name: `Games to the ${side}` });
-/** How many columns the wall is from where it began. The planet keeps that for whoever comes back. */
-const rolled = (page: Page) => page.evaluate(() => {
-  dispatchEvent(new PageTransitionEvent("pagehide"));
-  return (JSON.parse(sessionStorage.getItem("feel-planet")!) as { place: { rolled: number } }).place.rolled;
-});
-/** Waits until the wall stands, and gives where. */
-async function rests(page: Page): Promise<number> {
-  let [before, now] = [NaN, NaN];
-  await expect.poll(async () => {
-    [before, now] = [now, await rolled(page)];
-    return now === before;
-  }, { message: "The wall comes to rest", intervals: [300] }).toBe(true);
-  return now;
-}
 /** Before the wall of a word that has many games. */
 async function beginsAtWall(page: Page): Promise<void> {
   await open(page, "/feel/farming");
@@ -142,7 +128,9 @@ journey("an arrow that is held rolls the wall faster and faster, and lets it run
   /** How long it took from one place to another. */
   const takes = (from: number, to: number) => all.find(({ at }) => at >= start + to)!.now - all.findLast(({ at }) => at <= start + from)!.now;
   expect(takes(0.5, 6), "The first games take longer than as many later ones").toBeGreaterThan(1.5 * takes(9.5, 15));
-  expect(await rests(page), "It doesn't stop dead").toBeGreaterThan(start + 16);
+  await rests(page);
+  // Once it stands, its place counts from the first game again.
+  expect(Math.max(...(await seen.jsonValue()).map(({ at }) => at)), "It doesn't stop dead").toBeGreaterThan(start + 16);
 });
 
 journey("a hand on the wall takes it over from an arrow at once", ["feel"], async ({ page }) => {
@@ -170,26 +158,6 @@ journey("a key takes the wall over from an arrow that is still held", ["feel"], 
 
 test.describe("before a short list", () => {
   test.use({ viewport: { width: 1100, height: 900 } });
-
-  journey("where the games end the arrow there goes quiet, and the other one leads to the other end", ["feel"], async ({ page }) => {
-    // Eleven columns, of which the window shows fewer.
-    await page.route("**/planet/words/wall/**", async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({ response, json: ((await response.json()) as unknown[]).slice(0, 33) });
-    });
-    await open(page, "/feel/farming/coziness");
-    await planetIsThere(page);
-    const isQuiet = (side: "left" | "right", is: boolean) => expect(arrow(page, side)).toHaveAttribute("aria-disabled", String(is), { timeout: 30_000 });
-    await isQuiet("right", false);
-    await holds(page, "right");
-    await isQuiet("right", true);
-    await isQuiet("left", false);
-    await page.mouse.up();
-    await holds(page, "left");
-    await isQuiet("left", true);
-    await isQuiet("right", false);
-    await page.mouse.up();
-  });
 
   journey("where the sentence needs two rows, no arrow lies half below it", ["feel"], async ({ page }) => {
     // In a higher window both have room.

@@ -5,10 +5,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vite
 import { NETWORK_HEADER } from "../app/account/network.ts";
 import { LANDS, ROUND_OF_WORDS, wordAt } from "../app/word-planet/words.ts";
 import type { Sheets } from "../core/planet/sheets.ts";
-import { readWordFile } from "../core/word-planet/address.ts";
+import { LIST, readWordFile } from "../core/word-planet/address.ts";
 import { type Order, WordPlanet } from "../core/word-planet/index.ts";
 import { workOutOrder } from "../core/word-planet/ordering.ts";
-import { LIST } from "../core/word-planet/strength.ts";
 import { EMPTY_FORM, type TasteForm } from "../core/taste/verdicts.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";

@@ -9,10 +9,10 @@ import { logFailure, logLine } from "../log.ts";
 import { readMapFile } from "../planet/address.ts";
 import { readMap } from "../planet/index.ts";
 import { hashOf, type Sheets } from "../planet/sheets.ts";
-import { IN_TOWER, NONE, writeWordFile } from "./address.ts";
+import { IN_TOWER, LIST, NONE, writeWordFile } from "./address.ts";
 import { bestAmong, inCommon } from "./common.ts";
 import { Having } from "./having.ts";
-import { LIST, type Order } from "./strength.ts";
+import type { Order } from "./strength.ts";
 
 /** When games are put in order by another rule, all of it is worked out anew. */
 const FORMAT = 3;

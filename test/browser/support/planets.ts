@@ -1,3 +1,6 @@
+import sharp from "sharp";
+import { ROUND_OF_WORDS } from "../../../app/word-planet/words.ts";
+import { IN_TOWER, NONE, readWordFile, writeWordFile } from "../../../core/word-planet/address.ts";
 import { expect, type Page, still } from "./test.ts";
 
 /** The planet of words, which takes the keys. */
@@ -33,6 +36,43 @@ export async function height(page: Page, planet: "feel-planet" | "planet"): Prom
   };
   await expect.poll(rests, { intervals: [400] }).toBe(true);
   return found;
+}
+
+/** How many columns the wall of a word is from where it began, or on a phone how many rows. The planet keeps that for whoever comes back. */
+export const rolled = (page: Page) => page.evaluate(() => {
+  dispatchEvent(new PageTransitionEvent("pagehide"));
+  return (JSON.parse(sessionStorage.getItem("feel-planet")!) as { place: { rolled: number } }).place.rolled;
+});
+/** Waits until the wall stands, and gives where. */
+export async function wallRests(page: Page): Promise<number> {
+  let [before, now] = [NaN, NaN];
+  await expect.poll(async () => {
+    [before, now] = [now, await rolled(page)];
+    return now === before;
+  }, { message: "The wall comes to rest", intervals: [300] }).toBe(true);
+  return now;
+}
+/** From now on a word has only so many games. For before its page opens. */
+export async function hasOnly(page: Page, address: string, many: number): Promise<void> {
+  const { at } = ROUND_OF_WORDS.find(({ slug }) => slug === address)!;
+  await page.route(/\/planet\/words\/[0-9a-f]+\.bin/, async (route) => {
+    const response = await route.fetch();
+    const file = readWordFile(new Uint8Array(await response.body()).buffer);
+    file.counts[at] = many;
+    file.best.fill(NONE, at * IN_TOWER + many, (at + 1) * IN_TOWER);
+    await route.fulfill({ response, body: Buffer.from(writeWordFile(file)) });
+  });
+  await page.route("**/planet/words/wall/**", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: ((await response.json()) as unknown[]).slice(0, many) });
+  });
+}
+/** How much of a part of the window has something with edges in it, from 0 to 1. The empty sky has none. */
+export async function filled(page: Page, clip: { x: number; y: number; width: number; height: number }): Promise<number> {
+  const [across, down] = [Math.round(clip.width / 10), Math.round(clip.height / 10)];
+  const data = await sharp(await page.screenshot({ clip })).greyscale().resize(across, down, { fit: "fill" }).raw().toBuffer();
+  const differs = (at: number, by: number) => Math.abs(data[at]! - data[at - by]!) > 8;
+  return data.reduce((sum, _, at) => sum + (at % across > 0 && at > across && (differs(at, 1) || differs(at, across)) ? 1 : 0), 0) / data.length;
 }
 
 /** What the planet of words says to whoever doesn't see it. Until it is there that is nothing, and nobody hears a key. */

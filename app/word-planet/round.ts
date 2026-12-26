@@ -5,6 +5,8 @@ import { drawTitles } from "./draw-titles.ts";
 import { drawWords, type Told, type WordPlace, wordSpot } from "./draw-words.ts";
 import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
 import { type Look, lookAt, OPEN_AT, OPEN_AT_LOW } from "./look.ts";
+import { hallOf } from "./hall.ts";
+import type { Hall, Loop } from "./loop.ts";
 import { Lanes, wedgesOn } from "./lanes.ts";
 import { middleOf } from "./begins.ts";
 import type { Room } from "./opening.ts";
@@ -27,7 +29,7 @@ export interface Peek {
 /** What lies under a hand. */
 export type Under = { what: "word"; k: number } | { what: "land"; land: number } | { what: "area"; area: number } | null;
 /** The games of a word as far as they are known, and how far somebody has rolled them. */
-export type Rolled = { games: number[]; wheel: Wheel } | null;
+export type Rolled = { games: number[]; wheel: Wheel; loop: Loop } | null;
 /** The wall of a moon that stands in the place of a word until it is out of sight, because the die goes on from there. */
 export interface Guest {
   k: number;
@@ -175,10 +177,9 @@ export class Round extends OnWay {
   countOf(k: number): number {
     return this.guest?.k === k ? (this.guest.wall.count ?? Infinity) : this.play.book.count(this.words[k]!.at);
   }
-  rowsOf(k: number): number {
-    const all = this.countOf(k);
-    if (all <= 3) return 1;
-    return this.isLow || all <= 8 ? 2 : 3;
+  /** How a wall of so many games lies here, with up to `most` rows above the third. */
+  hall(games: number, most: number): Hall {
+    return hallOf(this, games, most);
   }
   /** Where a cover of the wall stands: 0 is the lowest row, and columns count from the middle. */
   spotOf(col: number, row: number): Spot {

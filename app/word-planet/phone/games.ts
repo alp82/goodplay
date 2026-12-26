@@ -1,10 +1,13 @@
 import type { Ball } from "../look.ts";
-import { smooth } from "../play.ts";
+import { type Hall, Loop } from "../loop.ts";
+import { clamp, smooth } from "../play.ts";
 import type { Spot } from "../places.ts";
+import { loopOf } from "../hall.ts";
 import type { Side } from "../side.ts";
 import type { Fit, Frame } from "./frame.ts";
 import { type One, wedgeAt } from "./one.ts";
 import { type Rows, rowsFor } from "./order.ts";
+import type { Wall } from "../walls.ts";
 import { keyOf, nearest, on, type Place, polar, RIGHT, type Spoke, type Step } from "./place.ts";
 
 /** How large it is, and which side of it one stands before: its edge has gone down to so far above the line. */
@@ -15,10 +18,8 @@ const [AIR, MARKS] = [12, 38];
 const [WORD, BESIDE_EYE] = [232, 186];
 /** So much of the way the next words are nowhere. Then each has the whole window for itself, one beside the other. */
 const APART = 0.9;
-/** A wall with so many games goes on for ever. */
-export const ENDLESS = 40;
 
-/** All games of a word, as far as one rolls, and the word large on the ground below them. */
+/** All games of a word, which go round, and the word large on the ground below them. */
 export class Games implements Step {
   at = 0;
   readonly #side: Side;
@@ -46,15 +47,43 @@ export class Games implements Step {
     return { x: AIR * s + (column + 0.5) * (this.tile + 6 * s), y: ceil + AIR * s + this.tile / 1.5 + (row + 1) * this.down, turn: 0 };
   }
   rowsOf(k: number): Rows {
-    return this.rowsFor(this.#side.countOf(k));
+    return this.rowsFor(loopOf(this.#side, k));
   }
-  rowsFor(count: number): Rows {
-    return rowsFor(this.#one.rows, count);
+  rowsFor({ games }: Loop): Rows {
+    return rowsFor(this.#one.rows, games);
   }
-  /** Of so many games those that are in sight when a wall is rolled so far, by their number. Many go on for ever, and few end. */
-  inSight(many: number, order: Rows, roll: number): number[] {
-    const rows = Math.ceil(this.#frame.high / this.down) + 1;
-    return Array.from({ length: rows * 3 }, (_, at) => order.gameAt(Math.round(roll) - 2 + Math.floor(at / 3), at % 3)).filter((game) => many >= ENDLESS || game < many);
+  /** How a wall lies here: its rows are what goes round. They go on behind the page's head and behind the ground, and between those is the middle of the sky. */
+  hall(games: number): Hall {
+    const { frame: { s, high }, tile, down } = { frame: this.#frame, tile: this.tile, down: this.down };
+    const free = high - (FOOT - 4) * s;
+    return { games, rows: 1, each: 3, shows: (high + 1.27 * tile) / down - 1, room: free / down, middle: (free / 2 - AIR * s - tile / 1.5) / down - 1 };
+  }
+  /** Which games are in sight when a wall is rolled so far, by their number. */
+  inSight(loop: Loop, roll: number): number[] {
+    const order = this.rowsFor(loop);
+    const rows = Array.from({ length: Math.ceil(this.#frame.high / this.down) + 2 }, (_, at) => Math.round(roll) - 2 + at).filter((row) => loop.has(row, roll));
+    return rows.flatMap((row) => [0, 1, 2].map((column) => order.gameAt(loop.near(row), column))).filter((game) => game < loop.games);
+  }
+  /** Where one of them hangs then, `by` how far the wall is there. A row that isn't full stands in the middle. */
+  hangs(loop: Loop, game: number, roll: number, by = 1): { column: number; row: number } {
+    const order = this.rowsFor(loop);
+    const { row, column } = order.placeOf(game);
+    const more = [0, 1, 2].filter((one) => order.gameAt(row, one) >= loop.games).length;
+    return { column: column + (more / 2) * by, row: loop.from(loop.near(row, loop.isStill ? 0 : roll), roll * by) - loop.middle * by };
+  }
+  /** Between the last row and the first one, or null when that is nowhere here. */
+  seam(loop: Loop, roll: number): Spot | null {
+    const at = loop.seam(roll);
+    return at === null || Math.abs(at) > loop.many ? null : { ...this.spotOf(1, at), turn: Math.PI / 2 };
+  }
+  /** The game that the keys are on, in one of three rows from above. */
+  keyed({ loop, wheel, meant }: Wall, row: number): Spot {
+    const { many, isStill } = loop;
+    const at = isStill ? clamp(row - 1, -((many - 1) >> 1), many >> 1) : loop.near(Math.round(wheel.at) + row - 1);
+    const order = this.rowsFor(loop);
+    const last = [2, 1, 0].find((one) => order.gameAt(at, one) < loop.games) ?? 0;
+    const own = this.hangs(loop, order.gameAt(at, clamp(meant + 1, 0, last)), wheel.at);
+    return this.spotOf(own.column, own.row);
   }
   /** Under the page's head nothing is. Moons there need more room, because one sees past them. */
   air(y: number): number {
@@ -87,16 +116,15 @@ export class Games implements Step {
   }
   covers(): number[] {
     return this.words().flatMap((k) => {
-      const known = this.#side.rolled(k);
-      const games = known?.games ?? this.#side.games(k);
-      return this.inSight(games.length, this.rowsOf(k), known?.wheel.at ?? 0).map((game) => keyOf(k, game));
+      const roll = this.#side.rolled(k)?.wheel.at ?? 0;
+      return this.inSight(loopOf(this.#side, k), roll).map((game) => keyOf(k, game));
     });
   }
   cover(k: number, j: number): Place {
     if (!this.isHere(k) && !this.#isBeside(k)) return { ...this.#one.cover(k, j), seen: 0 };
     const roll = this.#side.rolled(k)?.wheel.at ?? 0;
-    const { row, column } = this.rowsOf(k).placeOf(j);
-    const { x, y } = this.spotOf(column, row - roll * this.#side.tower.full);
+    const { row, column } = this.hangs(loopOf(this.#side, k), j, roll, this.#side.tower.full);
+    const { x, y } = this.spotOf(column, row);
     const { x: ax, y: ay } = this.aside(k);
     return { x: x + ax, y: y + ay, size: this.tile * (1 + 0.03 * this.#side.give), turn: 0, seen: this.air(y), light: 1 };
   }

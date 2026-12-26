@@ -115,7 +115,7 @@ describe("an arrow of the wall", () => {
     expect(held.every((speed, k) => k === 0 || speed >= held[k - 1]! - 1e-6)).toBe(true);
     expect(held[90]).toBeGreaterThan(2 * held[20]!);
     expect(held.at(-1)).toBeCloseTo(13, 0);
-    one.wheel.coast({ to: 6, way: 1, end: Infinity }, one.now);
+    one.wheel.coast({ to: 6, way: 1 }, one.now);
     const out = one.goes(3);
     expect(jolt([held.at(-1)!, ...out])).toBeLessThan(1.5);
     expect(out.at(-1)).toBeCloseTo(0);
@@ -124,17 +124,9 @@ describe("an arrow of the wall", () => {
   test("one press goes on by as much as it is meant to, without a jolt", () => {
     const one = wall();
     one.goes(0.08, () => one.wheel.push(1, PACE));
-    one.wheel.coast({ to: 6, way: 1, end: Infinity }, one.now);
+    one.wheel.coast({ to: 6, way: 1 }, one.now);
     expect(jolt([0, ...one.goes(3)])).toBeLessThan(3);
     expect(one.wheel.at).toBe(6);
-  });
-  test("it never goes past the last games", () => {
-    const one = wall();
-    one.goes(3, () => one.wheel.push(1, PACE));
-    const end = Math.ceil(one.wheel.at) + 2;
-    one.wheel.coast({ to: end, way: 1, end }, one.now);
-    one.goes(3);
-    expect(one.wheel.at).toBe(end);
   });
   test("a hand that takes hold of it stops it at once, and holds it", () => {
     const one = wall();
@@ -147,7 +139,7 @@ describe("an arrow of the wall", () => {
   test("pressed while it already runs, it gets no slower", () => {
     const one = wall();
     one.goes(3, () => one.wheel.push(1, PACE));
-    one.wheel.coast({ to: 6, way: 1, end: Infinity }, one.now);
+    one.wheel.coast({ to: 6, way: 1 }, one.now);
     const runs = one.goes(0.1).at(-1)!;
     expect(Math.min(...one.goes(0.4, () => one.wheel.push(1, PACE)))).toBeGreaterThan(runs - 0.5);
   });
