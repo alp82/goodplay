@@ -6,7 +6,7 @@ const [GIVES, FREE] = [0.35, 0.5];
 /** How much wider the gap is where a round ends and begins, in columns. */
 const APART = 0.3;
 /** Columns count from the middle outwards: 0, 1, -1, 2, -2 … */
-const rankOf = (column: number): number => (column <= 0 ? -2 * column : 2 * column - 1);
+const orderOf = (column: number): number => (column <= 0 ? -2 * column : 2 * column - 1);
 /** Which game of a column hangs in this one of three rows, from below, when the best one hangs in the middle. */
 const MIDDLE = [2, 0, 1] as const;
 
@@ -102,10 +102,10 @@ export class Loop implements Ring {
   #nth(column: number, row: number, isMoon: boolean): number {
     const { rows, above, many } = this;
     const own = this.near(column);
-    const rank = rankOf(own);
-    if (row >= rows) return rows * many + rank * (above || 2) + row - rows;
+    const order = orderOf(own);
+    if (row >= rows) return rows * many + order * (above || 2) + row - rows;
     // Next to the middle of a word the upper two come first as well: they move over from the narrow tower without crossing another one.
-    if (rows === 3 && (isMoon || own === 1)) return rank * rows + MIDDLE[row]!;
-    return rank * rows + (isMoon ? rows - 1 - row : row);
+    if (rows === 3 && (isMoon || own === 1)) return order * rows + MIDDLE[row]!;
+    return order * rows + (isMoon ? rows - 1 - row : row);
   }
 }
