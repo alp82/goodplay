@@ -1,3 +1,4 @@
+export { catalogHint } from "./computer.ts";
 import { sureIds } from "../matching/counts.ts";
 import type { Computer } from "../computer/index.ts";
 import { computerFirst, groupByComputer, pageByGroup, type Groups } from "./computer.ts";
@@ -171,11 +172,7 @@ interface Found {
 }
 
 /** Which part of the list is wanted, and whether all of it that is on the planet. */
-interface Part {
-  groups?: Groups;
-  offset: number;
-  withPlaces: boolean;
-}
+interface Part { groups?: Groups; offset: number; withPlaces: boolean }
 
 /**
  * The games that a filter leaves. Postgres would walk the whole catalog in order

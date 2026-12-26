@@ -12,5 +12,5 @@ export function ComputerChoice({ game, fixed }: { game?: number; fixed?: boolean
 }
 export function PlanetHint({ game }: { game: number }) {
   const pc = useComputer();
-  return pc && <Suspense fallback={null}><small><Estimate game={game} pc={pc} /></small></Suspense>;
+  return pc && <Suspense fallback={null}><Estimate game={game} pc={pc} /></Suspense>;
 }

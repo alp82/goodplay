@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
-import type { Verdict } from "./data.ts";
+import { type ReactNode, useEffect, useState } from "react";
+import type { Verdict } from "../../core/computer/index.ts";
 import { words } from "./hint.ts";
 import type { Choice } from "./parts.ts";
 import { ask } from "./store.ts";
 
-export default function Estimate({ game, pc }: { game: number; pc: Choice }) {
+export default function Estimate({ game, pc, children }: { game: number; pc: Choice; children?: (text: string) => ReactNode }) {
   const [result, answer] = useState<{ pc: Choice; game: number; hint: Verdict }>();
   useEffect(() => {
     const controller = new AbortController();
@@ -17,5 +17,7 @@ export default function Estimate({ game, pc }: { game: number; pc: Choice }) {
     }, 140);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [pc, game]);
-  return result?.pc === pc && result.game === game ? words(result.hint) : "…";
+  const text = result?.pc === pc && result.game === game ? words(result.hint) : null;
+  if (!text) return null;
+  return children ? children(text) : <small>{text}</small>;
 }

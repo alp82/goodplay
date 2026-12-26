@@ -5,7 +5,7 @@ import { CHARTS } from "../charts/address.ts";
 import { Place, PODIUM, Podium } from "../components/charts/podium";
 import { Wall } from "../components/wall";
 import { words } from "./hint.ts";
-import type { Verdict } from "./data.ts";
+import type { Verdict } from "../../core/computer/index.ts";
 import type { Choice } from "./parts.ts";
 import "./results.css";
 import { ask } from "./store.ts";
@@ -38,7 +38,7 @@ function useBatches({ pc, query, path }: RequestProps) {
   const behind = batches.at(-1)?.more === false;
   const done = behind && (!best || rest.at(-1)?.more === false);
   const count = batches.length + rest.length;
-  const offset = (behind ? 0 : start) + (behind ? rest : batches).length * PAGE_SIZE * 3;
+  const offset = (behind ? 0 : start) + (behind ? rest : batches).length * PAGE_SIZE;
   useEffect(() => {
     if (done || failed) return;
     if (count > next) {
@@ -72,7 +72,7 @@ function Sorted(props: RequestProps) {
   return <section aria-label="Results" data-one-row="">
     <output className="visually-hidden">{count > 0 && "Games for your computer first"}</output>
     {first && first.length > 0 && <Podium games={first} side={query.side} isShut={isShut} veil={veil} />}
-    {batches.map(({ games }, i) => wall(games.slice(i ? 0 : podium), "pc" + i, start + i * PAGE_SIZE * 3 + (i ? 0 : podium) + 1))}
+    {batches.map(({ games }, i) => wall(games.slice(i ? 0 : podium), "pc" + i, start + i * PAGE_SIZE + (i ? 0 : podium) + 1))}
     {!!rest[0]?.games.length && <h2 className="charts-rest">Without a complete score</h2>}
     {rest.map(({ games }, i) => wall(games, "pc-rest" + i))}
     {done && !rest[0]?.games.length && !batches[0]?.games.length && <p>No games found</p>}

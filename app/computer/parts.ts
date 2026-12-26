@@ -1,4 +1,4 @@
-import { findPart, graphicsCards, processors, presets, type Computer, type Part } from "./data.ts";
+import { findPart, graphicsCards, processors, presets, type Computer, type Part } from "../../core/computer/index.ts";
 
 export const memory = [2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128].map((n) => n + " GB");
 export const fields = ["Graphics card", "Processor", "Memory"];

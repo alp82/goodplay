@@ -1,3 +1,4 @@
+import type { Request } from "@playwright/test";
 import { expect, journey, open, type Page, test } from "../support/test.ts";
 
 const geometry = (page: Page) => page.getByRole("dialog").evaluate((panel) =>
@@ -8,9 +9,10 @@ const geometry = (page: Page) => page.getByRole("dialog").evaluate((panel) =>
 
 journey("changing parts keeps the panel still and the names in this browser", ["charts"], async ({ page }) => {
   await open(page, "/top-games");
-  const posts: unknown[] = [];
+  await page.context().addCookies([{ name: "unrelated", value: "private", url: page.url() }]);
+  const posts: Request[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/computer/") && request.method() === "POST") posts.push(request.postDataJSON());
+    if (request.url().includes("/computer/") && request.method() === "POST") posts.push(request);
   });
   await page.getByRole("button", { name: "Computer", exact: true }).click();
   await page.getByRole("button", { name: "Gaming PC", exact: true }).click();
@@ -26,14 +28,18 @@ journey("changing parts keeps the panel still and the names in this browser", ["
   await graphics.press("Enter");
   await expect(graphics).toHaveValue(/1060/);
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect(page.locator(".pc-caption").first()).toBeVisible();
+  await expect(page.locator(".podium").first()).toBeVisible();
   expect(posts.length).toBeGreaterThan(0);
-  for (const body of posts) expect(body).toEqual({ graphics: expect.any(Number), processor: expect.any(Number), memory: expect.any(Number) });
+  for (const request of posts) {
+    expect(new URL(request.url()).search).toMatch(/^\?offset=\d+(&rest=1)?$/);
+    expect(await request.headerValue("cookie")).toBeNull();
+    expect(request.postDataJSON()).toEqual({ graphics: expect.any(Number), processor: expect.any(Number), memory: expect.any(Number) });
+  }
   await page.reload();
   await page.getByRole("button", { name: /Change computer/ }).click();
   await expect(graphics).toHaveValue(/1060/);
   await page.getByRole("button", { name: "Forget computer" }).click();
-  await expect(page.locator(".pc-caption")).toHaveCount(0);
+  await expect(page.locator(".pc-open[data-picked]")).toHaveCount(0);
 });
 
 test.describe("on the planet", () => {
@@ -48,6 +54,7 @@ test.describe("on the planet", () => {
     const initial = await layout();
     const planet = await canvas.elementHandle();
     await page.getByRole("button", { name: "Computer", exact: true }).tap();
+    const answer = page.waitForResponse(/computer\/game\?id=1$/);
     await page.getByRole("button", { name: "Strong gaming PC" }).tap();
     const memory = page.getByRole("combobox", { name: "Memory" });
     const before = await geometry(page);
@@ -59,7 +66,8 @@ test.describe("on the planet", () => {
     await page.getByRole("option", { selected: true }).tap();
     await page.getByRole("button", { name: "Done", exact: true }).tap();
     expect(await planet?.evaluate((el) => el.isConnected)).toBe(true);
-    await expect(page.locator(".planet-plate > small")).toHaveText(/Should run well|Just about|Not sure|Probably too demanding/);
+    expect(await (await answer).json()).toBeNull();
+    await expect(page.locator(".planet-plate > small")).toHaveCount(0);
     expect(await layout()).toEqual(initial);
   });
 });

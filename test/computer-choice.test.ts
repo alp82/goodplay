@@ -1,9 +1,8 @@
 import { expect, test } from "vitest";
-import { presets, type Verdict } from "../app/computer/data.ts";
-import { playableFirst } from "../app/computer/order.ts";
+import { presets, SCALE } from "../core/computer/index.ts";
 import { family, groupsFor, preset, readChoice } from "../app/computer/parts.ts";
 import { placement } from "../app/computer/placement.ts";
-import { madeUpDatabase } from "./support/database.ts";
+import { testDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 
 test("the stored names recover each preset, ignoring stale step numbers", () => {
@@ -47,22 +46,26 @@ test("the visible viewport limits the list even when the keyboard pans the page"
   }
 });
 
-test("a computer changes order within a chart and never loses a game", () => {
-  const hints: Verdict[] = ["short", null, "enough", "well", "enough", null, "well"];
-  expect(playableFirst([0, 1, 2, 3, 4, 5, 6], (i) => hints[i] ?? null)).toEqual([3, 6, 2, 4, 1, 5, 0]);
-});
-
-test("answers stay private and a game's own answer agrees with Top games", async () => {
-  const get = await openSite(await madeUpDatabase());
+test("private hints agree with the catalog order, with unknown and headset games left unmarked", async () => {
+  const sql = await testDatabase();
+  await sql`insert into games(igdb_id,name,slug,type_id,imported_at) select n,'Game '||n,'g'||n,0,now() from generate_series(1,5)n`;
+  await sql`insert into catalog(game_id,name,sort_name,slug,type_id,release_precision,genre_ids,theme_ids,platform_ids,erotic,popularity,score_state,critic_votes,player_votes,combined,score_rank)
+    select id,name,name,slug,0,'year','{}','{}','{6}',false,100-id,'none',0,0,100-id,100-id from games`;
+  await sql`insert into computer_needs(igdb_id,scale,model,raw,knows,just_graphics,just_processor,just_memory,comfortable_graphics,comfortable_processor,comfortable_memory,vr)
+    select n,${SCALE},'test','','well',1,1,case when n=1 then 64 else 2 end,1,1,case when n in (1,4) then 64 else 4 end,n=2
+    from generate_series(1,5)n where n<>3`;
+  const get = await openSite(sql);
   const post = (path: string, value: unknown) => get("/computer/" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(value) });
   expect((await post("top-games", { graphics: 0 })).status).toBe(400);
   const { computer } = preset(1);
+  expect((await get("/computer/top-games")).status).toBe(405);
   const response = await post("top-games", computer);
   expect(response.status).toBe(200);
   expect(response.headers.get("cache-control")).toContain("no-store");
   expect(response.headers.has("set-cookie")).toBe(false);
   const { games } = await response.json();
-  expect(games.length).toBeGreaterThan(0);
-  const first = games[0];
-  expect(await (await post("game?id=" + first.id, computer)).json()).toEqual(first.hint);
+  expect(games.map(({ id, hint }: { id: number; hint: string | null }) => [id, hint])).toEqual([
+    [5, "well"], [4, "enough"], [2, null], [3, null], [1, "short"],
+  ]);
+  for (const { id, hint } of games) expect(await (await post("game?id=" + id, computer)).json()).toEqual(hint);
 }, 60_000);

@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef } from "react";
-import { presets } from "./data.ts";
+import { presets } from "../../core/computer/index.ts";
 import { Field } from "./field";
 import { Machine } from "./machine";
 import { fields, preset } from "./parts.ts";

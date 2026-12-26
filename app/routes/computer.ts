@@ -1,9 +1,8 @@
 import { PAGE_SIZE } from "../../core/catalog/query.ts";
-import { cardsOf } from "../../core/catalog/search.ts";
+import { catalogHint } from "../../core/catalog/search.ts";
 import { JSON_BYTES } from "../body.ts";
 import { CHARTS } from "../charts/address.ts";
-import { compareNeeds, readComputer, readNeeds } from "../computer/data.ts";
-import { playableFirst } from "../computer/order.ts";
+import { readComputer, readNeeds } from "../../core/computer/index.ts";
 import { sql } from "../database.server.ts";
 import { readJson } from "../read-json.server.ts";
 import { findWished } from "../wished.server.ts";
@@ -21,19 +20,18 @@ export async function action({ request, params, url }: Route.ActionArgs) {
     const pc = readComputer(await readJson(request, JSON_BYTES["computer/:what"]));
     if (!pc) return refuse(400);
     const needs = await readNeeds(sql);
-    const hint = (id: number) => compareNeeds(needs.get(id), pc);
+    const hint = (id: number) => catalogHint(needs.get(id), pc);
     if (params.what === "game") return reply(hint(Number(url.searchParams.get("id"))));
     const query = CHARTS.read(url.searchParams);
     const best = query.sort === "best";
     const rest = best && url.searchParams.has("rest");
     const start = Number(url.searchParams.get("offset"));
-    if (!Number.isSafeInteger(start) || start < 0) return refuse(400);
-    const found = await findWished(rest ? { ...query, sort: query.text ? "relevance" : "popular" } : query, request,
-      { withPlaces: "all", ...(best && { scored: !rest }) });
-    const order = rest && found.without ? [] : playableFirst(found.placed, hint);
-    const page = order.slice(start, start + PAGE_SIZE * 3);
-    const cards = new Map((await cardsOf(sql, page)).map((game) => [game.id, game]));
-    return reply({ games: page.map((id) => ({ ...cards.get(id), hint: hint(id) })), more: start + page.length < order.length });
+    if (!Number.isSafeInteger(start) || start < 0 || start % PAGE_SIZE !== 0) return refuse(400);
+    const page = 1 + start / PAGE_SIZE;
+    const found = await findWished({ ...query, page, ...(rest && { sort: query.text ? "relevance" : "popular" }) }, request,
+      { computer: pc, withPlaces: false, ...(best && { scored: !rest }) });
+    const games = rest && found.without ? [] : found.games;
+    return reply({ games: games.map((game) => ({ ...game, hint: hint(game.id) })), more: games.length === PAGE_SIZE && (page < found.pageCount || found.hasMoreThanTotal) });
   } catch {
     return refuse(503);
   }

@@ -1,6 +1,6 @@
 import type { Filter } from "./filter.ts";
 import { PAGE_SIZE } from "./query.ts";
-import { compareNeeds, readNeeds, type Computer } from "../computer/index.ts";
+import { compareNeeds, readNeeds, type Computer, type Needs } from "../computer/index.ts";
 import type { Database, Fragment, Queryable } from "../db/client.ts";
 
 export interface Groups {
@@ -9,11 +9,16 @@ export interface Groups {
   short: number[];
 }
 
+/** The catalog cannot tell whether somebody owns a required headset. */
+export function catalogHint(needs: Needs | undefined, computer: Computer) {
+  return needs?.vr ? null : compareNeeds(needs, computer);
+}
+
 /** Keep the hardware itself out of both the catalog query and the database. */
 export async function groupByComputer(sql: Database, computer: Computer): Promise<Groups> {
   const groups: Groups = { well: [], enough: [], short: [] };
   for (const [id, needs] of await readNeeds(sql)) {
-    const verdict = compareNeeds(needs, computer);
+    const verdict = catalogHint(needs, computer);
     if (verdict) groups[verdict].push(id);
   }
   return groups;
