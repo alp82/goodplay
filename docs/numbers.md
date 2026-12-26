@@ -692,6 +692,12 @@ After a change of `LIST` `FORMAT` goes up as well.
 |---|---|---|---|
 | `SMALL_ONES`, `AHEAD_ONES`, `LARGE_ONES` | 4, 2, 14 | Requests at once: groups of small covers in sight, groups that nobody sees yet, and single large ones. With one group ahead everything was there a fifth of a second later on a slow phone | nobody |
 
+### `app/word-planet/paint/workers.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `DEADLINE` | 15_000 | Milliseconds for the letters to arrive and be unpacked before the list takes over | word-planet-workers |
+
 ### `app/word-planet/paint/programs.ts`
 
 | Name | Value | Why | Held by |
