@@ -15,3 +15,4 @@ export { clearApps, clearTries } from "./tidy.ts";
 export { FRESH_FOR, readSteamAnswer, steamAddress } from "./steam.ts";
 export { type Grant, scopes } from "./oauth.ts";
 export { batchList, entry, gameNumber, listPage } from "./batches.ts";
+export { UnknownSteamGame } from "./imported.ts";

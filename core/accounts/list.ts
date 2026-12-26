@@ -15,10 +15,18 @@ export function readListQuestion(from: unknown): ListQuestion | null {
   if (changes.games.length + changes.states.length + changes.traits.length > MOST_AT_ONCE) return null;
   const question: ListQuestion = { account: from.account, since, changes, now };
   if (from.steam === undefined) return question;
-  if (!isRecord(from.steam) || !isRevision(from.steam.revision)) return null;
-  if (from.steam.games === undefined) return { ...question, steam: { revision: from.steam.revision } };
-  const steam = readSteamList(from.steam);
-  return steam && question.account !== null ? { ...question, steam } : null;
+  return withSteam(question, from.steam);
+}
+
+function withSteam(question: ListQuestion, raw: unknown): ListQuestion | null {
+  if (!isRecord(raw) || !isRevision(raw.revision)) return null;
+  if (raw.games === undefined) return { ...question, steam: { revision: raw.revision } };
+  const steam = readSteamList(raw);
+  if (!steam || !question.account) return null;
+  const { write, merge } = raw;
+  if (write !== undefined && (typeof write !== "string" || !/^[a-f0-9-]{36}$/.test(write))) return null;
+  if (merge !== undefined && (merge !== true || !write || !steam.games.length || hasChanges(question.changes))) return null;
+  return { ...question, steam: { ...steam, ...(write && { write }), ...(merge && { merge }) } };
 }
 
 /**
@@ -31,7 +39,9 @@ export function readListQuestion(from: unknown): ListQuestion | null {
  */
 export async function syncList(sql: Database, account: string, question: ListQuestion): Promise<ListAnswer> {
   const answer = await answerList(sql, account, question);
-  if (question.account !== null) return answer;
+  // A new browser must distinguish an empty account from an older writer.
+  if (question.account === null && question.steam && !answer.steam) answer.steam = { revision: 0, games: [] };
+  if (question.account !== null && !question.steam?.merge) return answer;
   const [row] = await sql<{ joined: string[] }[]>`select joined from accounts where id = ${account} and joined <> '{}'`;
   return { ...answer, ...row };
 }

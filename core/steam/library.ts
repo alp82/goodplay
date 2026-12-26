@@ -5,14 +5,23 @@ import { sureIds } from "../matching/counts.ts";
 export type Played = { id: number; minutes: number };
 export type Library = { status: "played"; games: Played[] } | { status: "private" | "empty" | "hidden" | "unmatched" | "offline" | "cancelled" | "busy" };
 
-/** Only public catalog data. No library, even as a list of ids, goes to SQL. */
-export async function steamCatalog(sql: Queryable) {
-  const links = await sql<{ id: number; app: string }[]>`
+/** One rule for matching and for accepting a browser's catalog numbers. */
+const eligible = (sql: Queryable) => sql`
     select s.external_id as app, c.game_id as id
     from ${sureIds(sql, "steam")} s
     left join foldings f on f.game_id = s.game_id
     join catalog c on c.game_id = coalesce(f.main_game_id, s.game_id)
     where (f.kind is null or f.kind = 'port') and not c.erotic and not (c.type_id = any(${ADDON_TYPES}::int[]))`;
+
+export async function eligibleSteam(sql: Queryable, ids: number[]) {
+  const [row] = await sql<[{ count: number }]>`
+    select count(distinct id)::int as count from (${eligible(sql)}) matches join unnest(${ids}::int[]) wanted(id) using (id)`;
+  return row.count === ids.length;
+}
+
+/** Only public catalog data. Steam's answer never goes to SQL. */
+export async function steamCatalog(sql: Queryable) {
+  const links = await sql<{ id: number; app: string }[]>`select * from (${eligible(sql)}) matches`;
   // external_ids_one_verified makes each verified app unambiguous.
   return new Map(links.map(({ app, id }) => [Number(app), id]));
 }

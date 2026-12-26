@@ -1,16 +1,31 @@
+import { eligibleSteam } from "../steam/library.ts";
 import type { Database, Transaction } from "../db/client.ts";
-import { combineSteam, type Imported, type SteamList, type SteamQuestion } from "../taste/imported.ts";
+import { combineSteam, type Imported, type SteamAnswer, type SteamQuestion, SteamOverflow } from "../taste/imported.ts";
 
-/** Only the list sync asks for this. A taste, a public page and other clients
- * reading the ordinary list never receive these games. The list row is locked. */
-export async function exchangeSteam(tx: Transaction, account: string, known: number, request: SteamQuestion): Promise<SteamList> {
-  if (request.revision === known && request.games) {
-    const games = request.games;
-    await tx`update account_lists set steam_games = ${tx.json(games)}, steam_revision = steam_revision + 1 where account_id = ${account}`;
-    return { revision: known + 1, games };
+export class UnknownSteamGame extends Error {}
+
+/** Only a committed change echoes its operation number. The list row is locked.
+ * A guest may cross one intervening refresh: if it were a removal the row
+ * would be empty. Across more changes we cannot rule out a removal in between. */
+export async function exchangeSteam(tx: Transaction, account: string, known: number, request: SteamQuestion): Promise<SteamAnswer> {
+  const [current] = await tx<[SteamAnswer]>`select steam_revision as revision, steam_games as games from account_lists where account_id = ${account}`;
+  if (!request.games) return current;
+  if (request.revision !== known) {
+    if (!request.merge || !current.games.length) return current;
+    if (known !== request.revision + 1) return { ...current, problem: "changed" };
   }
-  const [list] = await tx<[SteamList]>`select steam_revision as revision, steam_games as games from account_lists where account_id = ${account}`;
-  return list;
+  let games = request.games;
+  if (request.merge) {
+    try {
+      games = combineSteam(current.games, games);
+    } catch (error) {
+      if (error instanceof SteamOverflow) return { ...current, problem: "full" };
+      throw error;
+    }
+  }
+  if (games.length && !(await eligibleSteam(tx, games.map(([id]) => id)))) throw new UnknownSteamGame();
+  await tx`update account_lists set steam_games = ${tx.json(games)}, steam_revision = steam_revision + 1 where account_id = ${account}`;
+  return { revision: known + 1, games, ...(request.write && { written: request.write }), ...(request.merge && { previous: current.games }) };
 }
 
 export async function joinSteam(tx: Transaction, into: string, from: string) {

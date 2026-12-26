@@ -1,9 +1,9 @@
 import { received } from "./received.ts";
-import { steamQuestion } from "../taste/imported.ts";
+import { type BrowserSteam, steamQuestion } from "../taste/imported.ts";
 import { catalog } from "../taste/catalog.ts";
 import { firstOf, hasChanges, type ListAnswer, type ListQuestion, MOST_AT_ONCE, NO_CHANGES } from "../../core/taste/changes.ts";
 import { MOST_GAMES, MOST_TRAITS } from "../../core/taste/verdicts.ts";
-import type { OwnList } from "../taste/list.ts";
+import type { Link, OwnList } from "../taste/list.ts";
 
 /** What the server says to a question, or null when it can't be reached or is too busy. */
 export type Reply = ListAnswer | "signed out" | "another account" | null;
@@ -45,12 +45,12 @@ export class Sync {
   async #run(isLast: boolean): Promise<boolean> {
     for (let turn = 0; turn < MOST_TURNS; turn++) {
       this.#again = false;
-      const { link, steam } = this.#list.state;
+      const { link } = this.#list.state;
       if (!link || link.is === "ended") return true;
-      const changes = link.is === "in" ? firstOf(link.waiting) : NO_CHANGES;
-      // An older page took a newer list without its states. Then all of it comes once more.
-      const since = link.is === "in" && (this.#isOlder || link.states === link.revision) ? link.revision : 0;
-      const reply = await this.#ask({ account: link.is === "in" ? link.account : null, since, changes, steam: link.is === "in" ? steamQuestion(steam) : { revision: 0 }, now: Date.now() }, isLast);
+      const steam = this.#list.toSend();
+      if (!steam || !this.#list.current(link)) return false;
+      const question = this.#question(link, steam);
+      const reply = await this.#ask(question, isLast);
       // No reply, including a refusal, belongs to a later sign-in.
       if (!this.#list.current(link)) {
         if (this.#again) continue;
@@ -58,15 +58,31 @@ export class Sync {
       }
       if (reply === null) return false;
       if (reply === "signed out") this.#list.end();
-      else if (reply === "another account") this.#list.swap();
+      else if (reply === "another account" || changedAccount(link, reply.account)) this.#list.swap();
       else {
         this.#isOlder = !reply.states;
-        this.#list.receive((now) => received(now, reply, link, changes, steam));
-        if (steam.pending && !reply.steam) return false;
+        const moving = link.is === "joining" && steam.games.length > 0;
+        if (!answered(question, reply)) return false;
+        this.#list.receive((now) => received(now, reply, link, question.changes, steam));
+        if (reply.steam?.problem || (moving && !reply.steam)) return false;
       }
       if (!this.#again && !this.#waiting()) return true;
     }
     return false;
+  }
+
+  #question(link: Exclude<Link, { is: "ended" }>, steam: BrowserSteam): ListQuestion {
+    const now = Date.now();
+    if (link.is === "joining") {
+      const t = link.target;
+      if (t?.revision !== undefined && steam.games.length) return {
+        account: t.account, since: 0, changes: NO_CHANGES, now,
+        steam: { revision: t.revision, write: t.write, merge: true, games: steam.games },
+      };
+      return { account: null, since: 0, changes: NO_CHANGES, steam: { revision: 0 }, now };
+    }
+    const since = this.#isOlder || link.states === link.revision ? link.revision : 0;
+    return { account: link.account, since, changes: firstOf(link.waiting), steam: steamQuestion(steam), now };
   }
 
   #waiting() {
@@ -87,3 +103,14 @@ export const askServer: Ask = async (question, isLast) => {
     return null;
   }
 };
+
+const changedAccount = (link: Link, account: string) => link.is === "joining" && link.target && account !== link.target.account;
+
+/** A server without support cannot acknowledge a guest union. A newer
+ * empty row is an intervening removal and must be adopted instead. */
+function answered({ steam: sent }: ListQuestion, { steam }: ListAnswer) {
+  if (!sent?.games) return true;
+  if (!steam) return false;
+  return !sent.merge || steam.problem || (steam.written === sent.write && steam.previous !== undefined) ||
+    (!steam.games.length && steam.revision > sent.revision);
+}

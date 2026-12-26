@@ -17,7 +17,7 @@ import { madeUpDatabase } from "./support/database.ts";
 
 const sql = await madeUpDatabase();
 let site: Site;
-beforeAll(async () => { site = await openSite(sql); }, 60_000);
+beforeAll(async () => { vi.stubEnv("STEAM_WEB_API_KEY", "made-up"); site = await openSite(sql); }, 60_000);
 const callback = "http://127.0.0.1:3214/back";
 const resource = HOME + "/mcp";
 const metadata = { client_name: "Test reader", redirect_uris: [callback], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"] };

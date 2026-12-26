@@ -83,6 +83,14 @@ describe("a backup of the accounts", () => {
     expect([games.map(({ id, verdict }) => [id, verdict]), states?.map(({ id, state }) => [id, state])]).toEqual([[[celeste, "loved"], [hades, "want"]], [[hades, "want"]]]);
   });
 
+  test("a missing Steam game counts even with every opinion restored", async () => {
+    const missing = join(folder, "missing.gz");
+    const text = gunzipSync(readFileSync(path)).toString().replace(/"steam":\[\[\d+,/, '"steam":[[999999999,');
+    writeFileSync(missing, gzipSync(text));
+    await sql`delete from accounts`;
+    expect(await restoreAccounts(sql, missing)).toMatchObject({ missing: 1 });
+  });
+
   test("lets every device take the list again", async () => {
     await sql`delete from accounts`;
     await restoreAccounts(sql, path);

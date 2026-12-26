@@ -310,20 +310,73 @@ test("disconnecting Steam clears a synced library, keeps opinions and blocks an 
   expect(await (await save()).json()).toMatchObject({ steam: { revision: 2, games: [] }, form: { games: [{ id: 1, verdict: "fine" }] } });
 });
 
+test("joining accounts above the Steam limit explains why and keeps both lists", async () => {
+  const a = await site.browser().comeByMail(newAddress());
+  const b = site.browser();
+  const id = newNumber();
+  await b.comeWith("steam", { id });
+  const first = await a.account();
+  const second = await b.account();
+  await sql`insert into account_lists (account_id,steam_revision,steam_games)
+    values (${first},1,(select jsonb_agg(jsonb_build_array(n,3,4)) from generate_series(3,50002) n)),
+    (${second},1,'[[1,1,1]]')`;
+  const back = await a.connect("steam", { id });
+  expect(back).toContain("problem=full");
+  expect(await (await a.get(back)).text()).toContain("Too many Steam games");
+  expect(await sql`select jsonb_array_length(steam_games) as n from account_lists where account_id in (${first},${second}) order by n`).toEqual([{ n: 1 }, { n: 50000 }]);
+});
+
+test("only the write which changed the revision gets its acknowledgement", async () => {
+  const b = await site.browser().comeByMail(newAddress());
+  const account = await b.account();
+  const write = crypto.randomUUID();
+  const removal = (operation: string) => b.ask({ account, steam: { revision: 1, games: [], write: operation } });
+  await b.ask({ account, steam: { revision: 0, games: [[1, 120, 10]] } });
+  expect(await (await removal(write)).json()).toMatchObject({ steam: { revision: 2, games: [], written: write } });
+  expect((await (await removal(crypto.randomUUID())).json()).steam).toEqual({ revision: 2, games: [] });
+});
+
+test("a disabled import accepts no library writes but ordinary sync still works", async () => {
+  const b = await site.browser().comeByMail(newAddress());
+  const account = await b.account();
+  vi.stubEnv("STEAM_WEB_API_KEY", "");
+  try {
+    expect((await b.ask({ account, steam: { revision: 0, games: [[1, 25, 30]] } })).status).toBe(403);
+    expect((await b.ask({ account, steam: { revision: 0 } })).status).toBe(200);
+  } finally {
+    vi.stubEnv("STEAM_WEB_API_KEY", key);
+  }
+});
+
+test("the whole upload is refused for an unknown game or an ineligible add-on", async () => {
+  const b = await site.browser().comeByMail(newAddress());
+  const account = await b.account();
+  for (const id of [999999999, 4]) {
+    expect((await b.ask({ account, steam: { revision: 0, games: [[1, 25, 30], [id, 20, 10]] } })).status).toBe(400);
+  }
+  expect(await sql`select from account_lists where account_id = ${account} and steam_revision > 0`).toHaveLength(0);
+});
+
 test("the full library fits in one list sync, only with the library header", async () => {
   const browser = await site.browser().comeByMail(newAddress());
   const account = await browser.account();
   const now = Date.now();
   const changes = { forget: null, games: [], states: [], traits: [] };
-  const games = Array.from({ length: 50_000 }, (_, i) => [i + 1, i + 1, now]);
+  await sql`insert into games (id, igdb_id, name, slug, type_id, imported_at) overriding system value
+    select n, n, 'Game ' || n, 'game-' || n, 0, now() from generate_series(100001,150000) n`;
+  await sql`insert into catalog (game_id,name,sort_name,slug,type_id,release_precision,genre_ids,theme_ids,platform_ids,erotic,popularity,score_state,critic_votes,player_votes)
+    select n, 'Game', 'game', 'game-' || n, 0, 'unknown', '{}', '{}', '{}', false, 0, 'none', 0, 0 from generate_series(100001,150000) n`;
+  await sql`insert into external_ids (game_id,source,external_id,decision,decided_by,reason,decided_at)
+    select n,'steam',n::text,'verified','rule','Made up',now() from generate_series(100001,150000) n`;
+  const games = Array.from({ length: 50_000 }, (_, i) => [100001 + i, i + 1, now]);
   const question = { account, changes, since: 0, now, steam: { revision: 0, games } };
   expect((await browser.json("/account/list", question)).status).toBe(400);
   const saved = await browser.json("/account/list", question, { "x-goodplay-library": "1" });
   expect(saved.status).toBe(200);
   const { steam } = await saved.json();
   expect(steam.games).toHaveLength(50_000);
-  expect(steam.games[0]).toEqual([50_000, 50_000, now]);
-  expect(steam.games.at(-1)).toEqual([1, 1, now]);
+  expect(steam.games[0]).toEqual([150_000, 50_000, now]);
+  expect(steam.games.at(-1)).toEqual([100001, 1, now]);
   const read = await browser.json("/account/list", { ...question, steam: { revision: 1 } });
   expect(await read.json()).not.toHaveProperty("steam");
 });

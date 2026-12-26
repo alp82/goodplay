@@ -108,12 +108,13 @@ function FromSteam({ form }: { form: TasteForm }) {
   const batches = Math.ceil(Math.min(limit, remaining.length) / STEAM_BATCH);
   if (!games.length) return null;
   const latest = games.reduce((last, [, , at]) => Math.max(last, at), 0);
-  const date = new Date(latest).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const earliest = games.reduce((first, [, , at]) => Math.min(first, at), latest);
+  const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).formatRange(earliest, latest);
   return (
     <section className="said-list steam-list" aria-label="From Steam">
       <h2><SteamIcon /> From Steam <small>{remaining.length.toLocaleString("en")}</small></h2>
       <div className="steam-details">
-        <p><SteamCredit /> · Updated <time>{date}</time></p>
+        <p><SteamCredit /> · Imported <time>{date}</time></p>
         <button type="button" className="pill" onClick={() => ownList.removeSteam()} data-stop="">Remove Steam games</button>
       </div>
       {!remaining.length && <p>All your Steam games are already on your list.</p>}

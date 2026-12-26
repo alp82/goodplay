@@ -1,17 +1,15 @@
 import { addChanges, applyChanges, type Changes, changesOf, clockIsBehind, hasChanges, type ListAnswer, NO_CHANGES, statesLeft, stepBetween, type Taken, withoutChanges } from "../../core/taste/changes.ts";
 import { EMPTY_FORM, idsIn, opinionsIn, type TasteForm, withStates } from "../../core/taste/verdicts.ts";
-import { type BrowserSteam, movingSteam, receivedSteam } from "../taste/imported.ts";
+import { type BrowserSteam, receivedSteam } from "../taste/imported.ts";
+import type { Imported } from "../../core/taste/imported.ts";
 import type { Says } from "../taste/list.ts";
 import type { Kept, Link } from "../taste/storage.ts";
 
-const changedElsewhere = (now: Kept, answer: ListAnswer, sent: BrowserSteam) =>
-  !!answer.steam && !sent.pending && answer.steam.revision !== now.steam?.revision;
-
 export interface Received {
   next: Kept;
-  says?: Says | "same";
+  says?: Says | "same" | null;
   undo?: Taken;
-  forgetSteam?: boolean;
+  previous?: Imported[];
 }
 
 /** Work out the new list only when somebody has an account. A reply
@@ -19,7 +17,7 @@ export interface Received {
 export function received(now: Kept, answer: ListAnswer, asked: Link, sent: Changes, sentSteam: BrowserSteam): Received | undefined {
   const { account, revision, form } = answer;
   const { link } = now;
-  if (link?.is === "joining" && asked.is === "joining") return move(now, link, answer);
+  if (link?.is === "joining" && asked.is === "joining") return joining(now, link, answer);
   if (link?.is !== "in" || asked.is !== "in" || link.account !== asked.account || account !== link.account || revision < link.revision) return;
   // An older version of the server has heard nothing about states. They wait for the next one.
   const heard = answer.states ? sent : { ...sent, states: [] };
@@ -32,15 +30,34 @@ export function received(now: Kept, answer: ListAnswer, asked: Link, sent: Chang
   const updated = form ? applyChanges(withNames(statesOf(answer, now.form), now.form), waiting) : now.form;
   return {
     next: { steam, form: updated, link: { ...link, revision, states, waiting } },
-    says: "same", forgetSteam: changedElsewhere(now, answer, sentSteam),
+    says: "same",
   };
 }
 
 const games = (count: number) => `${count.toLocaleString("en")} ${count === 1 ? "game" : "games"}`;
 
+type Joining = Extract<Link, { is: "joining" }>;
+
+/** Bind the guest snapshot before any upload. Keep it intact across reloads
+ * and old servers until the account answers the atomic union. */
+function joining(now: Kept, link: Joining, answer: ListAnswer): Received {
+  const { account, steam } = answer;
+  if (!now.steam?.games.length) return move(now, link, answer);
+  if (link.target?.revision === undefined) {
+    const target = { account, write: crypto.randomUUID(), ...(steam && { revision: steam.revision }) };
+    return { next: { ...now, link: { ...link, target } } };
+  }
+  if (steam?.problem) {
+    const says = steam.problem === "full" ? "Too many Steam games to join these lists." : "Your Steam games changed on another device.";
+    return { next: now, says: { says: says + " Both lists are unchanged.", undone: true } };
+  }
+  return move(now, link, answer);
+}
+
 /** Move a browser list into an account. Of two words about one game the newer one counts. */
-function move({ form: here, steam: local }: Kept, { left, visit }: Extract<Link, { is: "joining" }>, answer: ListAnswer): Received {
-  const steam = movingSteam(local, answer.steam);
+function move({ form: here }: Kept, { left, visit }: Joining, answer: ListAnswer): Received {
+  const { previous, games: imported, ...rest } = answer.steam ?? { games: [], revision: 0 };
+  const steam = { ...rest, games: imported };
   const { account, revision, now, joined: formerly = [] } = answer;
   const there = withNames(statesOf(answer, EMPTY_FORM), here);
   const behind = clockIsBehind(Date.now(), now);
@@ -63,14 +80,23 @@ function move({ form: here, steam: local }: Kept, { left, visit }: Extract<Link,
   const joined = withNames(applyChanges(before, newer), here);
   const step = stepBetween(before, joined);
   const link: Link = { is: "in", ...(visit && { visit }), account, revision, states: answer.states ? revision : null, waiting: addChanges(old, newer) };
-  const hadNone = idsIn(before).size === 0 && Object.keys(before.traits).length === 0;
-  const added = idsIn(step).size;
-  const result = { next: { form: joined, link, steam }, forgetSteam: true };
+  const hadNone = idsIn(before).size === 0 && Object.keys(before.traits).length === 0 && !previous?.length;
+  const added = additions(step, imported, previous);
+  const result = { next: { form: joined, link, steam }, ...(previous && { previous }) };
   if (added === 0 && step.traits.length === 0) return result;
   if (hadNone) {
     return { ...result, says: { says: added === 1 ? "Your game is in your account now" : `Your ${games(added)} are in your account now`, undone: true } };
   }
   return { ...result, undo: step, says: { says: added > 0 ? `Added ${games(added)} from this browser` : "Added what you said in this browser" } };
+}
+
+function additions(step: Taken, imported: Imported[], previous?: Imported[]) {
+  const ids = idsIn(step);
+  if (previous) {
+    const known = new Map(previous.map(([id, , at]) => [id, at]));
+    for (const [id, , at] of imported) if (known.get(id) !== at) ids.add(id);
+  }
+  return ids.size;
 }
 
 /**

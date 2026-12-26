@@ -1,8 +1,10 @@
 import { setTimeout as pause } from "node:timers/promises";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { loadMadeUpCatalog } from "../made-up/load.ts";
+import { beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { Sync } from "../app/account/sync.ts";
 import { type Keeper, OwnList } from "../app/taste/list.ts";
 import { rebuildAll } from "../core/rebuild.ts";
+import { disconnectSteam } from "../core/accounts/imported.ts";
 import { joinAccounts } from "../core/accounts/join.ts";
 import { readList, readListQuestion, syncList } from "../core/accounts/list.ts";
 import { Turns } from "../core/accounts/turns.ts";
@@ -752,6 +754,191 @@ describe("the tables", () => {
 });
 
 describe("From Steam", () => {
+  beforeAll(() => loadMadeUpCatalog(sql), 60_000);
+  async function twoDevices() {
+    const a = new Device();
+    const b = new Device();
+    a.list.importSteam([[1, 120, 10]]);
+    await a.signIn(me);
+    await b.signIn(me);
+    return { a, b };
+  }
+
+  test.each(["another account", "the same account"])("delayed storage event after signing in to %s cannot transfer Undo", async (who) => {
+    const { a } = await twoDevices();
+    a.list.removeSteam();
+    await a.sync();
+    const step = a.list.state.step!.number;
+    a.storage.tabs.delete(a.list); // the event has not arrived
+    const next = a.open();
+    next.list.leave("out");
+    a.account = who === "another account" ? await newAccount() : me;
+    next.list.join();
+    await next.sync.now();
+    a.list.undo(step);
+    next.list.reread(null);
+    await next.sync.now();
+    expect(next.list.state.steam.games).toEqual([]);
+    expect(await sql`select from account_lists where steam_games <> '[]' and account_id = ${a.account}`).toHaveLength(0);
+  });
+
+  test("Undo waits for the account on the server and never publishes to a different session", async () => {
+    const { a } = await twoDevices();
+    a.list.removeSteam();
+    await a.sync();
+    a.account = await newAccount();
+    a.list.undo();
+    expect(a.list.state.steam.games).toEqual([]);
+    await a.sync();
+    expect(a.list.state.steam.games).toEqual([]);
+  });
+
+  test("a stale removal never acknowledges a disconnect with the same empty answer", async () => {
+    const { a } = await twoDevices();
+    await sql.begin((tx) => disconnectSteam(tx, me));
+    a.list.removeSteam();
+    await a.sync();
+    const note = a.list.state.step;
+    a.list.undo();
+    await a.sync();
+    expect(a.list.state.steam.games).toEqual([]);
+    expect(note).toBeNull();
+  });
+
+  test("a conflicting removal retires its own notice without undoing an earlier rating", async () => {
+    const { a, b } = await twoDevices();
+    a.list.say(HADES, "loved");
+    await a.sync();
+    b.list.importSteam([[9, 400, 40]]);
+    await b.sync();
+    a.list.removeSteam();
+    const notice = a.list.state.step?.number ?? -1;
+    await a.sync();
+    const after = a.list.state.step;
+    a.list.undo(notice);
+    await a.sync();
+    expect(await stored()).toEqual({ 2: "loved" });
+    expect(after).toBeNull();
+    a.list.undo();
+    expect(a.says()).toEqual({});
+  });
+
+  test("a new guest removal in another tab owns its own Undo", () => {
+    const a = new Device();
+    a.list.importSteam([[1, 120, 10]]);
+    a.list.removeSteam();
+    a.storage.tabs.delete(a.list);
+    const b = a.open().list;
+    b.importSteam([[2, 60, 20]]);
+    b.removeSteam();
+    a.list.undo();
+    b.reread(null);
+    expect(b.state.steam.games).toEqual([]);
+  });
+
+  test("a guest joins atomically with a simultaneous refresh and Undo keeps that refresh", async () => {
+    const { b } = await twoDevices();
+    const guest = new Device();
+    guest.list.importSteam([[2, 60, 20]]);
+    guest.breaksAfter = 1;
+    expect(await guest.signIn(me)).toBe(false);
+    b.list.importSteam([[9, 400, 40]]);
+    await b.sync();
+    guest.breaksAfter = Infinity;
+    expect(await guest.sync()).toBe(true);
+    expect(guest.list.state.steam.games).toEqual([[9, 400, 40], [2, 60, 20]]);
+    expect(guest.list.state.step?.says).toBe("Added 1 game from this browser");
+    guest.list.undo();
+    await settle(guest, b);
+    expect(b.list.state.steam.games).toEqual([[9, 400, 40]]);
+  });
+
+  test("a mixed guest merge gives one notice and one Undo", async () => {
+    const { b } = await twoDevices();
+    const guest = new Device();
+    guest.list.say(HADES, "loved");
+    guest.list.importSteam([[9, 200, 30]]);
+    await guest.signIn(me);
+    expect(guest.list.state.step?.says).toBe("Added 2 games from this browser");
+    guest.list.undo();
+    await settle(guest, b);
+    expect(b.says()).toEqual({});
+    expect(b.list.state.steam.games).toEqual([[1, 120, 10]]);
+  });
+
+  test("an old server cannot discard a guest snapshot before an acknowledged merge", async () => {
+    const { b } = await twoDevices();
+    const guest = new Device();
+    guest.list.importSteam([[2, 60, 20]]);
+    guest.list.join();
+    const old = new Sync(guest.list, (q) => syncList(sql, me, { ...q, steam: undefined }));
+    expect(await old.now()).toBe(false);
+    const next = guest.open();
+    guest.account = me;
+    await next.sync.now();
+    await b.sync();
+    expect(b.list.state.steam.games).toEqual([[1, 120, 10], [2, 60, 20]]);
+  });
+
+  test("disconnect followed by refresh keeps the guest copy separate, even after reloading", async () => {
+    const { b } = await twoDevices();
+    const guest = new Device();
+    guest.list.importSteam([[2, 60, 20]]);
+    guest.breaksAfter = 1;
+    await guest.signIn(me);
+    await sql.begin((tx) => disconnectSteam(tx, me));
+    await b.sync();
+    b.list.importSteam([[9, 400, 40]]);
+    await b.sync();
+    guest.breaksAfter = Infinity;
+    const reopened = guest.open();
+    expect(await reopened.sync.now()).toBe(false);
+    expect(reopened.list.state.step?.says).toContain("changed on another device");
+    expect(reopened.list.state.steam.games).toEqual([[2, 60, 20]]);
+    await b.sync();
+    expect(b.list.state.steam.games).toEqual([[9, 400, 40]]);
+  });
+
+  test("Undo after a successful removal waits for the server and loses to another refresh", async () => {
+    const { a, b } = await twoDevices();
+    a.list.removeSteam();
+    await settle(a, b);
+    const notice = a.list.state.step!.number;
+    b.list.importSteam([[9, 400, 40]]);
+    await b.sync();
+    a.list.undo(notice);
+    expect(a.list.state.steam.games).toEqual([]);
+    await a.sync();
+    expect(a.list.state.step).toBeNull();
+    expect(a.list.state.steam.games).toEqual([[9, 400, 40]]);
+  });
+
+  test("a guest retry cannot restore an intervening removal or disconnect", async () => {
+    const { b } = await twoDevices();
+    const guest = new Device();
+    guest.list.importSteam([[2, 60, 20]]);
+    guest.breaksAfter = 1;
+    await guest.signIn(me);
+    await sql.begin((tx) => disconnectSteam(tx, me));
+    guest.breaksAfter = Infinity;
+    await settle(guest, b);
+    expect(b.list.state.steam.games).toEqual([]);
+  });
+
+  test("too many games leave both accounts or the guest and account intact", async () => {
+    const other = await newAccount("@no-address.invalid");
+    await sql`insert into account_lists (account_id,steam_revision,steam_games)
+      values (${me},1,(select jsonb_agg(jsonb_build_array(n,3,4)) from generate_series(3,50002) n)),
+      (${other},1,'[[1,1,1]]')`;
+    const guest = new Device();
+    guest.list.importSteam([[1, 1, 1]]);
+    await guest.signIn(me);
+    expect(guest.list.state.step?.says).toMatch(/too many Steam games/i);
+    expect(guest.open().list.state.steam.games).toEqual([[1, 1, 1]]);
+    await expect(joinAccounts(sql, me, other)).rejects.toThrow("Too many Steam games");
+    expect(await sql`select jsonb_array_length(steam_games) as n from account_lists where account_id in (${me},${other}) order by n`).toEqual([{ n: 1 }, { n: 50000 }]);
+  });
+
   test("a guest keeps only catalog numbers, minutes and import times, then takes them to another device", async () => {
     const guest = new Device();
     guest.list.say(HADES, "no");
@@ -766,9 +953,9 @@ describe("From Steam", () => {
     await phone.signIn(me);
     expect(phone.list.state.steam.games).toEqual([[1, 200, 30], [2, 60, 30]]);
     expect(phone.says()).toEqual({ 2: "no" });
-    phone.list.importSteam([[3, 500, 60], [2, 80, 60]]);
+    phone.list.importSteam([[9, 500, 60], [2, 80, 60]]);
     await settle(phone, guest);
-    expect(guest.list.state.steam.games).toEqual([[3, 500, 60], [2, 80, 60]]);
+    expect(guest.list.state.steam.games).toEqual([[9, 500, 60], [2, 80, 60]]);
     expect(await stored()).toEqual({ 2: "no" });
     expect(await readList(sql, me)).not.toHaveProperty("steam");
     guest.list.removeSteam();
@@ -776,7 +963,7 @@ describe("From Steam", () => {
     expect(phone.list.state.steam.games).toEqual([]);
     guest.list.undo();
     await settle(guest, phone);
-    expect(phone.list.state.steam.games).toEqual([[3, 500, 60], [2, 80, 60]]);
+    expect(phone.list.state.steam.games).toEqual([[9, 500, 60], [2, 80, 60]]);
     guest.list.leave("out");
     expect(guest.storage.getItem("goodplay.steam")).toBeNull();
     expect(guest.list.state.steam.games).toEqual([]);
@@ -793,17 +980,17 @@ describe("From Steam", () => {
     a.list.importSteam([[1, 500, 20], [2, 55, 20]]);
     await a.sync();
     const b = new Device();
-    b.list.importSteam([[1, 700, 40], [3, 300, 40]]);
+    b.list.importSteam([[1, 700, 40], [9, 300, 40]]);
     await b.signIn(me);
     await a.sync();
-    expect(a.list.state.steam.games).toEqual([[1, 700, 40], [3, 300, 40], [2, 55, 20]]);
+    expect(a.list.state.steam.games).toEqual([[1, 700, 40], [9, 300, 40], [2, 55, 20]]);
     const other = await newAccount("@no-address.invalid");
     const c = new Device();
-    c.list.importSteam([[1, 90, 50], [4, 33, 50]]);
+    c.list.importSteam([[1, 90, 50], [10, 33, 50]]);
     await c.signIn(other);
     expect(await joinAccounts(sql, me, other)).toBe(me);
     await a.sync();
-    expect(a.list.state.steam.games).toEqual([[3, 300, 40], [1, 90, 50], [2, 55, 20], [4, 33, 50]]);
+    expect(a.list.state.steam.games).toEqual([[9, 300, 40], [1, 90, 50], [2, 55, 20], [10, 33, 50]]);
   });
 
   test("an old offline refresh cannot restore a removed library", async () => {

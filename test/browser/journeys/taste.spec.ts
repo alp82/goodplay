@@ -814,9 +814,17 @@ journey("only played Steam games, refreshed as a guest and saved on another devi
   const hours = page.locator(".steam-list .hours");
   await expect(hours).toHaveText("2 h");
   games[0]!.minutes = 305;
-  games.push({ id: 7, minutes: 12 });
+  games.push({ id: 9, minutes: 12 });
   await bring.click();
   await expect(hours).toHaveText(["5 h", "<1 h"]);
+  await page.evaluate(() => {
+    const key = "goodplay.steam" + document.documentElement.dataset.catalog;
+    const library = JSON.parse(localStorage.getItem(key)!);
+    library.games[1][2] = Date.UTC(2020, 0, 2, 12);
+    localStorage.setItem(key, JSON.stringify(library));
+  });
+  await page.reload();
+  await expect(page.locator(".steam-details time")).toContainText("2020");
   await page.route("**/steam-games", (route) => route.fulfill({ json: { status: "private" } }));
   await bring.click();
   await expect(page.getByText("Your Steam games look private.")).toBeVisible();

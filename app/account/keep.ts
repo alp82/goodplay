@@ -41,11 +41,13 @@ export function useSync(page: { signedIn: boolean } | undefined) {
   }, [page]);
   useEffect(() => {
     let sent = ownList.state;
+    let restoring = ownList.restoring;
     const changed = () => {
       const { link } = ownList.state;
       const { pending } = ownList.state.steam;
-      if (link?.is === "in" && ((link !== sent.link && hasChanges(link.waiting)) || (pending && pending !== sent.steam.pending))) void syncNow();
+      if (link?.is === "in" && ((ownList.restoring && restoring !== ownList.restoring) || (link !== sent.link && hasChanges(link.waiting)) || (pending && pending !== sent.steam.pending))) void syncNow();
       sent = ownList.state;
+      restoring = ownList.restoring;
     };
     const look = () => {
       if (document.visibilityState !== "visible") return;

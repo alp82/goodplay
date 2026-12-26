@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router";
 import { hearHands } from "../../corners/hands.ts";
 import { heldNow, letGo } from "../../corners/held.ts";
 import { isTyping } from "../../corners/typing.ts";
-import { clearStep, ownerOf, undo, useTaste } from "../../taste/store.ts";
+import { clearStep, ownerOf, ownList, undo, useTaste } from "../../taste/store.ts";
 import { SAYS } from "../../taste/words.ts";
 import { Icon } from "../icons";
 import { Name } from "../name";
@@ -78,7 +78,7 @@ function Note() {
         {shown && <Says key={shown.number} step={shown} isLost={lost} />}
       </output>
       {shown && !shown.undone && (canUndo || !step) && (
-        <button type="button" onClick={undo}>
+        <button type="button" onClick={() => ownList.undo(shown.number)}>
           <Icon name="undo" />
           Undo
         </button>

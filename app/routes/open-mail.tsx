@@ -1,3 +1,4 @@
+import { SteamOverflow } from "../../core/taste/imported.ts";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { data, Link, redirect, useFetcher, useRouteLoaderData } from "react-router";
 import { LONGEST_PASSWORD, type Opened, SHORTEST_PASSWORD } from "../../core/accounts/index.ts";
@@ -30,7 +31,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 /** What is here is about one person, or about a link that only they have. */
 export const headers = () => ({ "cache-control": "no-store" });
 
-type Answer = Exclude<Opened, { is: "in" }> | { is: "failed" };
+type Answer = Exclude<Opened, { is: "in" }> | { is: "failed" } | { is: "full" };
 
 export async function action({ request }: Route.ActionArgs): Promise<Answer | Response> {
   const accounts = accountsFor(request);
@@ -44,6 +45,7 @@ export async function action({ request }: Route.ActionArgs): Promise<Answer | Re
     const { is, what, email, wait } = opened as { is: Answer["is"]; what?: string; email?: string; wait?: number };
     return { is, what, email, wait } as Answer;
   } catch (error) {
+    if (error instanceof SteamOverflow) return { is: "full" };
     logFailure("Opening a link", error);
     return { is: "failed" } satisfies Answer;
   }
@@ -129,6 +131,7 @@ function Refused({ answer }: { answer: Exclude<Answer, { is: "ask" }> }) {
       ? ["This link is used up", "You’re signed in already.", "/for-you", "To your games"]
       : ["This link is used up", "Each one works once, and for half an hour.", "/sign-in", "Get a new one"],
     elsewhere: ["Sign in first", "Then open the link again, and the address is yours.", "/sign-in", "Sign in"],
+    full: ["Too many Steam games", "Your accounts are still separate.", "/account", "Back to your account"],
     taken: ["That address is taken", "It already has a GoodPlay account of its own.", "/account", "Back to your account"],
     wait: ["That was a lot of tries", answer.is === "wait" ? `Open the link again ${inMinutes(answer.wait)}.` : "", "/", "To the games"],
     failed: ["That didn’t work", "Open the link from your mail again.", "/sign-in", "Sign in"],

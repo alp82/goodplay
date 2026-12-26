@@ -43,7 +43,7 @@ Valve puts the number in its return query. The server immediately redirects with
 
 The [imported group](taste.md#connect-steam) is separate from opinions and states. `goodplay.steam` belongs to the guest or the current account. The browser stores only catalog game numbers, minutes and import dates, with the owner and sync information. Signing out or changing accounts clears that copy. Signing in combines guest and account games. Joining accounts also takes the union, with the latest import for each game. Disconnecting Steam clears the import. Deleting the account deletes its list.
 
-Only the site’s list sync explicitly asks for this group. [The exchange](../core/accounts/imported.ts) locks the same list row and uses a separate revision, even for an empty group. A device with an earlier revision takes the current copy, so it cannot put a removed group back. The normal list reader and [AI apps](mcp.md) see only the ordinary list. An app’s opinion or state hides a game from the imported group. Removing the last word reveals it again. Backups use the same IGDB numbers as for opinions, to survive a catalog replacement.
+Only the site’s list sync explicitly asks for this group. [The exchange](../core/accounts/imported.ts) locks the same list row and uses a separate revision, even for an empty group. A device with an earlier revision takes the current copy, so it cannot put a removed group back. A nonempty upload needs the Steam key and a known account. A single query checks every distinct game against the same eligible catalog as the import. One unknown game refuses the upload. A removal has an Undo only after its own write is confirmed. It belongs to the same tab, account, visit and revision. The server checks the account and revision again before restoring any games. The normal list reader and [AI apps](mcp.md) see only the ordinary list. An app’s opinion or state hides a game from the imported group. Removing the last word reveals it again. Backups use the same IGDB numbers as for opinions, to survive a catalog replacement.
 
 ## One list on every device
 
@@ -63,6 +63,10 @@ The browser's copy is the one that the pages use, with or without an account. [`
 - **"Undo" takes back one's own step.** What another device has said about the same game since then stays.
 
 **Signing in with a list in the browser** joins it with the one in the account. Nothing is lost and nothing is asked: of two opinions about one game the newer one counts, and of two states as well, and the note at the lower edge has "Undo".
+
+A completed guest Steam import follows the same automatic sign-in rule as guest opinions. On a shared browser the next person to sign in can inherit both. A trip still running is cancelled on an account change. The guest snapshot stays in the browser until a server that understands imports confirms the union under the account list lock. The notice includes additions from both lists and one Undo when the account had a list already. An empty account gets the ordinary saved notice.
+
+A single intervening nonempty revision is safe to combine with a guest snapshot. A newer empty one means removal. Across several changes a removal could have come between two imports, so both lists stay separate and the page says so. A union above 50,000 games also leaves both lists intact, including when two accounts join.
 
 **Signing out empties the browser**, because the next person at it may be somebody else. Every sign-in has its own mark in browser storage, so a late answer belongs only to the sign-in that asked. What the account hasn't heard yet is sent first. A word said while signing out waits for the same account to come back. Without a connection the page says so and nobody is signed out. When a session ends from somewhere else, the list goes too, and changes that weren't sent wait until the same person is back, also when their account has become part of another one. When somebody else signs in first, they are gone.
 

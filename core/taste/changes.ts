@@ -1,4 +1,4 @@
-import type { SteamList, SteamQuestion } from "./imported.ts";
+import type { SteamAnswer, SteamQuestion } from "./imported.ts";
 import {
   afterOpinion, EMPTY_FORM, formOf, inOrder, isId, isOneOf, isRecord, isTrait, lean, type Leaning, LEANINGS, MOST_GAMES, MOST_TRAITS, opinionsIn, type Opinion, OPINIONS, type PlayState,
   type Said, type SaidState, STATES, type TasteForm, type Verdict, VERDICTS,
@@ -79,7 +79,7 @@ export interface ListQuestion {
 }
 /** What it gets. */
 export interface ListAnswer {
-  steam?: SteamList;
+  steam?: SteamAnswer;
   account: string;
   revision: number;
   /** What the server's clock says, so that a device with a wrong one still knows which of two words is newer. */

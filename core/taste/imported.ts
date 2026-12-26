@@ -7,7 +7,16 @@ export interface SteamList {
   revision: number;
   games: Imported[];
 }
+export interface SteamAnswer extends SteamList {
+  /** Only a committed write echoes its operation. */
+  written?: string;
+  /** A guest can undo just what this union changed. */
+  previous?: Imported[];
+  problem?: "full" | "changed";
+}
 export interface SteamQuestion {
+  write?: string;
+  merge?: boolean;
   revision: number;
   /** Missing for a read, empty for an explicit removal. */
   games?: Imported[];
@@ -40,5 +49,8 @@ export function combineSteam(first: Imported[], second: Imported[]): Imported[] 
     const before = games.get(entry[0]);
     if (!before || entry[2] > before[2]) games.set(entry[0], entry);
   }
-  return byTime([...games.values()]).slice(0, MOST_IMPORTED);
+  if (games.size > MOST_IMPORTED) throw new SteamOverflow("Too many Steam games");
+  return byTime([...games.values()]);
 }
+
+export class SteamOverflow extends Error {}
