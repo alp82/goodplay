@@ -7,13 +7,14 @@ import { Book, type Told } from "./book.ts";
 import { choices } from "./choice.ts";
 import { cornersGo, cornersOn } from "./corners.ts";
 import { type Effects, playLater } from "./effects/later.ts";
-import { Hints } from "./hints.ts";
+import { hearAll, Hints } from "./hints.ts";
 import { hitAt, placeOf } from "./hits.ts";
 import { INK_FILES } from "./files.ts";
 import { Left } from "./left.ts";
 import { Lens } from "./lens.ts";
 import lettersFile from "./letters.json";
 import { type Label, Moments } from "./moments.ts";
+import { Arrow } from "./paint/arrow.ts";
 import { FIRST_PROGRAMS } from "./paint/first-programs.ts";
 import { Glass, graphicsOf } from "./paint/glass.ts";
 import { Letters, type LettersFile } from "./paint/letters.ts";
@@ -139,7 +140,7 @@ function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line 
   const landing = new Landing(lies, element.clientWidth < PHONE);
   const hangs = (game: number, at: Drawn, look?: CoverLook) => (landing.isOn ? landing.takes(game, at, look ?? {}) : lies(game, at, look));
   const play: Play = {
-    book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall, deep: element.clientHeight, free, over: overFirstRow({ tall, free }), isPhone: element.clientWidth < PHONE,
+    book, glass, moments, secrets, veil, hints: new Hints(matchMedia("(pointer: coarse)").matches), arrow: new Arrow(glass), wide: element.clientWidth, tall, deep: element.clientHeight, free, over: overFirstRow({ tall, free }), isPhone: element.clientWidth < PHONE,
     calm, hasSecret: false, pointer: null, near: null,
     travel, landing,
     put(game, x, y, w, look) {
@@ -227,7 +228,7 @@ async function buildWords({ element, plate, button, arrows, file, map, place, at
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button, arrows });
   const pictures = new Pictures(paints({ element, play, scene, drawn, nearer, lens }), play.calm ? scene.rests : undefined);
-  const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects, pictures.wake), hearNetwork(book), () => cornersGo(element), () => nearer.leave()];
+  const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects, pictures.wake), hearNetwork(book), hearAll(play.hints), () => cornersGo(element), () => nearer.leave()];
   if (play.calm) stops.push(wakeOnChange(element, play, pictures));
   const below = new BelowPage({ element, play, scene, pictures, landing, hits: () => drawn.hits });
   left.shows({ play, book, change: scene.change }, answer);

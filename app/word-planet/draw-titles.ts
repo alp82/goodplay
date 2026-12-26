@@ -4,7 +4,7 @@ import { aroundOf, atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
 import { SIGNS } from "./paint/letters.ts";
 import { clamp, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
-import { LOOK } from "./groups.ts";
+import { type Place, LOOK } from "./groups.ts";
 
 /** The names of groups and areas. As the words of a column do, they make room for the die. */
 export function drawTitles(round: Round, alpha: number, die: Lies | null): void {
@@ -33,7 +33,7 @@ interface Title {
   tilt: number;
 }
 /** Above its columns. */
-function aboveColumns(round: Round, index: number): Title {
+export function aboveColumns(round: Round, index: number): Title {
   const { look: { s, long }, u, v } = round;
   const { land, start, long: wide } = round.blocks[index]!;
   const scale = long / round.span;
@@ -123,22 +123,27 @@ export function besideDie({ x, y }: Point, { half, size }: { half: number; size:
   return smooth(die.r * 0.8, die.r * 1.15, far);
 }
 
+/** A name on one of the two inner wheels: how far along it from the front, in pixels, how large, and half of how wide. */
+export function onWheel(round: Round, ring: 1 | 2, index: number): { name: string; area: Place; x: number; size: number; half: number } {
+  const { middle } = (ring === 1 ? round.landParts : round.areaParts)[index]!;
+  const { size: unit, of } = round.wheel.rings[ring]!;
+  const all = round.round(ring);
+  const away = (middle - of(round.wheel.at) - round.slip[ring - 1]!) / all;
+  const area = ring === 1 ? round.blocks[index]!.land.area : round.areas[index]!.what;
+  const [name, size] = [ring === 1 ? round.blocks[index]!.land.name : LOOK[area].name, (ring === 1 ? 23 : 18) * round.look.s];
+  return { name, area, x: (away - Math.round(away)) * all * unit, size, half: round.play.glass.measure(name, size) / 2 };
+}
 /** The names on one of the two inner wheels: groups on the outer one, areas with their signs below it. */
 function drawWheelNames(round: Round, ring: 1 | 2, { alpha, die }: { alpha: number; die: Lies | null }): void {
   const { play, look: { s, r }, v } = round;
   const parts = ring === 1 ? round.landParts : round.areaParts;
-  const { size: unit, of } = round.wheel.rings[ring]!;
-  const [all, here, radius] = [round.round(ring), of(round.wheel.at) + round.slip[ring - 1]!, round.radius(ring)];
-  const [blur, size] = [round.moves[ring - 1]!, (ring === 1 ? 23 : 18) * s];
+  const { size: unit } = round.wheel.rings[ring]!;
+  const [radius, blur] = [round.radius(ring), round.moves[ring - 1]!];
   const seen = alpha * smooth(...TO_WHEELS.named, v);
-  for (const [index, { middle, long }] of parts.entries()) {
-    const away = (middle - here) / all;
-    const x = (away - Math.round(away)) * all * unit;
+  for (const [index, { long }] of parts.entries()) {
+    const { name, area, x, size, half } = onWheel(round, ring, index);
     if (Math.abs(x) > play.wide * 0.7) continue;
-    const area = ring === 1 ? round.blocks[index]!.land.area : round.areas[index]!.what;
-    const name = ring === 1 ? round.blocks[index]!.land.name : LOOK[area].name;
     const isOver = ring === 1 && round.over === 1 && round.overLand === index;
-    const half = play.glass.measure(name, size) / 2;
     const spot = round.spotAt((ring === 1 ? x : x + size * 0.8) / radius, radius - r + (ring === 1 ? 2 * s : 0));
     const look = { color: colorOf(area), alpha: seen * besideDie(spot, { half: ring === 1 ? half : half + size * 0.8, size }, die) * (0.74 + 0.26 * smooth(1, 0, Math.abs(x) / (long * unit)) + (isOver ? 0.14 : 0)), blur };
     play.say({ key: `n${name} on ${ring}` }, name, { x: spot.x, y: spot.y, size }, { ...look, turn: spot.turn, bend: 1 / radius });

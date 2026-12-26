@@ -677,7 +677,7 @@ After a change of `LIST` `FORMAT` goes up as well.
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `HIGH`, `ABOVE`, `ROOM` | 42 · 26, 66 · 26, 330 · 130 | How high the sign for coming nearer is, how far above the middle, and from which size of the planet on it gets smaller with it, on a computer and on a phone. So it lies on no cover | eye |
-| `TAKES`, `GONE`, `ROUND` | 420, 0.35, 3_600 | Milliseconds in which it comes and goes, the height from which on it isn't there, and the milliseconds of one round, most of which is rest | eye |
+| `TAKES`, `GONE`, `DIM` | 420, 0.35, 0.5 | Milliseconds in which it comes and goes, the height from which on it isn't there, and how bright it is until a hint lights it up | eye |
 
 ### `app/word-planet/travel.ts`
 
@@ -778,14 +778,18 @@ After a change of `LIST` `FORMAT` goes up as well.
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `MOST` | 3 | Whoever has seen a hint so often and never made the movement doesn't want it | word-planet |
-| `WAITS` | 1_500, 4_200, 7_500, 12_000 | Milliseconds that everything has to be still before the first hint, and before each one after it | eye |
+| `MOST` | 2 | Whoever has seen a hint so often and never made the movement doesn't want it | word-planet-hints |
+| `WAITS` | 7_000 | Milliseconds in which nothing at all may happen before the first hint. At the same place each next one waits twice as long. After 1.5 seconds, as before, it came while people were still reading | word-planet-hints |
+| `COMES`, `STAYS`, `GOES` | 1_300, 900, 1_700 | Milliseconds in which its light swells, is there and fades. Quicker it looks like a blink | eye |
+| `LEAVES` | 300 | Milliseconds in which it goes when somebody does something | word-planet-hints |
 
 ### `app/word-planet/ways.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `LEANS` | 0.42 | So far, in words, a hint leans an open word on a phone. From half a word on its neighbor would open | word-planet-phone |
+| `BRIGHT`, `WIDE`, `CORE` | 0.6, 46, 1.5 | How bright the light of a hint on an edge is, how many pixels it reaches to each side, and how thick its middle is. It must not outshine what lights up below it | eye |
+| `SMALL`, `LARGE`, `BESIDE` | 13, 35, 48 | Half of an arrow of a hint, at least and at most, and how far its middle is from the name, in pixels | eye |
+| `LEAST` | 7 | An arrow of which half would be smaller isn't there | eye |
 
 ### `app/word-planet/spoiler-eye.ts`
 

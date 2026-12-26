@@ -2,6 +2,7 @@ import type { Book } from "./book.ts";
 import type { Hints } from "./hints.ts";
 import type { Landing } from "./landing.ts";
 import type { Label, Moments } from "./moments.ts";
+import type { Arrow } from "./paint/arrow.ts";
 import type { Glass } from "./paint/glass.ts";
 import type { CoverLook, WordLook } from "./paint/looks.ts";
 import type { Secrets } from "./secrets.ts";
@@ -31,6 +32,8 @@ export interface Play {
   secrets: Secrets;
   veil: Veil;
   hints: Hints;
+  /** All arrows of a picture. */
+  arrow: Arrow;
   wide: number;
   /** How much of the window is free above the line. Everything is laid out in it. */
   tall: number;

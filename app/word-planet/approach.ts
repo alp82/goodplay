@@ -23,8 +23,6 @@ const PHONE = { ways: [1.2, 1, 1, TO_WALL], grows: 1.65, isEven: true };
 /** Coming nearer and going away: what stays under the hand, what stood where before, and the way straight in and straight out. Nothing here waits or is refused, and every new wish takes over from where everything is. */
 export class Approach {
   readonly zoom: Levels;
-  /** How far a hint leans towards the next level, or away from it. */
-  lean = 0;
   /** Nearer than near: it only gives a little. */
   readonly give = new Spring();
   readonly #play: Play;
@@ -234,7 +232,7 @@ export class Approach {
   asks(by: 1 | -1, isOn: boolean, at: Point | null, now: number, isPress = false): void {
     const gap = this.#asked.by === by ? now - this.#asked.now : 9999;
     this.#asked = { now, by };
-    this.#play.hints.did(by > 0 ? "nearer" : "further");
+    if (by > 0) this.#play.hints.did("nearer");
     if (this.#play.calm && isOn && now - this.#restedAt < PAUSE) return;
     this.#restedAt = now;
     const beat = { now, gap, isOn, isPress };
@@ -244,7 +242,7 @@ export class Approach {
   }
   /** A thumb goes across, or presses beside everything: one level, wherever that is. */
   steps(by: 1 | -1, at: Point | null, now: number): void {
-    this.#play.hints.did(by > 0 ? "nearer" : "further");
+    if (by > 0) this.#play.hints.did("nearer");
     this.#steps(by, at, { now, gap: 9999, isOn: false });
   }
   #steps(by: 1 | -1, at: Point | null, beat: Beat): void {
@@ -314,7 +312,6 @@ export class Approach {
   /** One level out. Straight in is straight out. */
   back(now: number): void {
     const { zoom } = this;
-    this.#play.hints.did("further");
     const [to, own] = [this.#jumped, this.#jumped === null ? undefined : this.#stood.get(this.#jumped)];
     if (to === null || !own || zoom.to !== WALL) {
       if (this.#play.calm) this.#restedAt = -9999;

@@ -60,15 +60,15 @@ describe("the lane that somebody points at", () => {
   });
   test("it comes and goes softly, and from one lane to the next both have some of it", () => {
     const lanes = new Lanes(3);
-    lanes.tick(PICTURE, (land) => land === 0);
+    lanes.tick(PICTURE, (land) => Number(land === 0));
     expect(lanes.of(0)).toBeGreaterThan(0);
     expect(lanes.of(0)).toBeLessThan(0.3);
-    for (let k = 0; k < 60; k += 1) lanes.tick(PICTURE, (land) => land === 0);
+    for (let k = 0; k < 60; k += 1) lanes.tick(PICTURE, (land) => Number(land === 0));
     expect(lanes.of(0)).toBeGreaterThan(0.99);
-    for (let k = 0; k < 6; k += 1) lanes.tick(PICTURE, (land) => land === 1);
+    for (let k = 0; k < 6; k += 1) lanes.tick(PICTURE, (land) => Number(land === 1));
     expect(Math.min(lanes.of(0), lanes.of(1))).toBeGreaterThan(0.3);
     expect(lanes.of(2)).toBe(0);
-    for (let k = 0; k < 120; k += 1) lanes.tick(PICTURE, () => false);
+    for (let k = 0; k < 120; k += 1) lanes.tick(PICTURE, () => 0);
     expect([0, 1, 2].map((land) => lanes.of(land))).toEqual([0, 0, 0]);
   });
   test("what lies half in it gets half of the light, also where the angles begin anew", () => {

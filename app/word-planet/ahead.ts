@@ -9,11 +9,6 @@ const STEP = 4;
 export class Ahead {
   #center: number | null = null;
 
-  /** It hasn't looked yet. */
-  get isNew(): boolean {
-    return this.#center === null;
-  }
-
   /** Other games stand there. */
   forgets(): void {
     this.#center = null;

@@ -55,7 +55,7 @@ export class Merge<T> implements Field<T> {
   }
   add(own: T, at: Point & { size: number; mass: number }): Body<T> {
     const body = bodyOf(own, at);
-    for (const other of this.bodies) this.pairs.push({ a: other, b: body, k: 0, vk: 0, shared: null, stamp: -1, isFalling: false, isShy: false, tease: 0, gap: Infinity, most: 0 });
+    for (const other of this.bodies) this.pairs.push({ a: other, b: body, k: 0, vk: 0, shared: null, stamp: -1, isFalling: false, isShy: false, gap: Infinity, most: 0 });
     this.bodies.push(body);
     return body;
   }
@@ -144,12 +144,6 @@ export class Merge<T> implements Field<T> {
     [group.e, group.ve, group.age] = [1, 0, 1];
     this.#place(group, 1);
   }
-  /** Shows once that two could become one. */
-  tease(a: T, b: T): void {
-    const [one, two] = [this.body(a), this.body(b)];
-    const pair = one && two && this.between(one, two);
-    if (pair && !this.#calm) pair.tease = 1.5;
-  }
 
   // --- Becoming one, and two again.
   #one(bodies: Body<T>[]): Group<T> {
@@ -162,7 +156,7 @@ export class Merge<T> implements Field<T> {
     const count = this.#count(list.map(({ own }) => own));
     const group: Group<T> = { list, x, y, vx: heavy("vx"), vy: heavy("vy"), rest: { x, y }, e: old.size > 0 ? 0.25 : 0, ve: 0, age: 0, size: sizeOfMany(count ?? 60), count, turn: 0, vt: 0, q1: 0, q2: 0, p1: 0, p2: 0, lx: 0, ly: 0, ux: 0, uy: 0, strain: 0 };
     for (const body of list) body.group = group;
-    for (const pair of this.pairs) if (list.includes(pair.a) && list.includes(pair.b)) [pair.isFalling, pair.isShy, pair.tease] = [false, false, 0];
+    for (const pair of this.pairs) if (list.includes(pair.a) && list.includes(pair.b)) [pair.isFalling, pair.isShy] = [false, false];
     this.groups.push(group);
     this.stamp += 1;
     this.slots(group);

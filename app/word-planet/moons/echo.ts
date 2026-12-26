@@ -47,10 +47,6 @@ export class Echo {
   get waits(): boolean {
     return this.#now !== null && this.#now.left > 0;
   }
-  /** Where it waits, once it is there. */
-  get place(): Orb | null {
-    return this.#now && this.waits && this.#now.e > 0.95 ? this.#where(this.#now) : null;
-  }
   isAt(at: Point): boolean {
     if (!this.#now || this.#now.left <= 0) return false;
     const { x, y, r } = this.#where(this.#now);

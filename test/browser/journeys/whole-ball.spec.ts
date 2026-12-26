@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { height, planetIsThere } from "../support/planets.ts";
+import { height, lets, planetIsThere } from "../support/planets.ts";
 import { expect, journey, open, type Page, still, test } from "../support/test.ts";
 
 // In half as many pixels a slow computer draws the planet more than twice as fast, see phone-wheel.spec.ts.
@@ -20,6 +20,35 @@ async function lightOf(page: Page, { x, y, high }: { x: number; y: number; high:
   const data = await sharp(await page.screenshot({ clip })).greyscale().raw().toBuffer();
   return data.toSorted((a, b) => b - a)[Math.floor(data.length * 0.02)]!;
 }
+
+/** How far two pictures of the same place differ in each point, from 0 to 255. */
+function differs(a: Buffer, b: Buffer): number {
+  return a.reduce((sum, one, at) => sum + Math.abs(one - b[at]!), 0) / a.length;
+}
+for (const [kind, size] of [["computer", { width: 1280, height: 900 }], ["phone", { width: 390, height: 844 }]] as const) journey(`on a ${kind} the whole planet stands still until somebody turns it`, ["feel"], async ({ page }) => {
+  await page.setViewportSize(size);
+  await open(page, "/");
+  await planetIsThere(page);
+  const box = (await sign(page).boundingBox())!;
+  // The sign is above the middle. A quarter of the planet above it are covers, and neither a name nor the die.
+  const far = size.width > 700 ? 200 : 85;
+  const clip = { x: box.x + box.width / 2 - far / 2, y: box.y + box.height / 2 - far, width: far, height: far * 0.6 };
+  const looks = async () => sharp(await page.screenshot({ clip })).greyscale().raw().toBuffer();
+  // Covers come until then, and the last light settles.
+  let before = await looks();
+  await expect(async () => {
+    await lets(page, 400);
+    const now = await looks();
+    const by = differs(before, now);
+    before = now;
+    expect(by).toBeLessThan(0.5);
+  }).toPass();
+  await lets(page, 3_000);
+  expect(differs(before, await looks()), "Nobody has touched it").toBeLessThan(1);
+  expect(await sign(page).evaluate((own) => own.getAnimations({ subtree: true }).length), "The sign stands still, too").toBe(0);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(async () => differs(before, await looks()), "A key turns it").toBeGreaterThan(5);
+});
 
 journey("the name in the middle of the whole planet is there while a column has light, and goes with it", ["feel"], async ({ page }) => {
   await open(page, "/");
