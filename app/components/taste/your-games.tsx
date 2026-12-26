@@ -9,6 +9,7 @@ import { SAYS, YOU_LOVED } from "../../taste/words.ts";
 import { SaveThem } from "../account/save-them";
 import { Icon } from "../icons";
 import { Wall } from "../wall";
+import { Failed } from "./failed";
 import { Words } from "./portrait";
 
 /** A game that somebody says something about keeps its place in the lists while a hand is on a cover. So "Finished" doesn't take it away before they can say how it was. */
@@ -36,6 +37,8 @@ export function YourGames({ form, wanted, portrait, onRate }: { form: TasteForm;
           <SaveThem />
         </>
       )}
+      <Failed answer={answer}>Your games</Failed>
+      {answer.waiting && !answer.data && <output>Getting your games …</output>}
       {wanted ? <SaidList name="want" cards={cards} said={wanted} /> : OWN_LISTS.map((name) => <SaidList key={name} cards={cards} name={name} said={lists[name]} words={name === "no" ? portrait?.against : undefined} />)}
     </>
   );
