@@ -15,3 +15,17 @@ function here(): string {
 
 export const catalog = here();
 export const catalogKey = (key: string) => key + catalog;
+
+/** During a release the next answer may still come from the old site. */
+export function reloadOnce(stamp: string) {
+  const key = `goodplay.reload:${stamp};`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+  } catch {
+    // The tab name also survives a reload. Only the public catalog stamp goes here.
+    if (window.name.includes(key)) return;
+    window.name += key;
+  }
+  location.reload();
+}

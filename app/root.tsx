@@ -38,7 +38,7 @@ import { Visits } from "./visits.tsx";
 import mark from "./mark.svg?url";
 import share from "./share.png?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
-import { catalog as initialCatalog } from "./taste/catalog.ts";
+import { catalog as initialCatalog, reloadOnce } from "./taste/catalog.ts";
 import { listenFirst } from "./own-steps.ts";
 import "./app.css";
 import "./back/pages.css";
@@ -161,12 +161,13 @@ function Door() {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
-  const changed = typeof document !== "undefined" && loaderData.catalog !== null && initialCatalog !== loaderData.catalog;
+  const { catalog } = loaderData;
+  const changed = typeof catalog === "string" && initialCatalog !== catalog;
   useEffect(() => {
-    if (changed) location.reload();
-  }, [changed]);
+    if (changed) reloadOnce(catalog);
+  }, [changed, catalog]);
   useSync(changed ? undefined : loaderData);
-  return changed ? null : <Pages />;
+  return <Pages />;
 }
 
 const savedHere = () => import("./components/taste/saved-here");
