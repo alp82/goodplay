@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import type { Library } from "../../../core/steam/library.ts";
 import { useIsAsleep } from "../../back/pages";
+import { ownList } from "../../taste/store.ts";
 import { askSteam } from "../../taste/ask.ts";
 import { SteamIcon } from "../steam-icon";
 
@@ -19,7 +20,10 @@ const messages = {
 
 /** Only for this visit to the start, even in a tab restored from the back/forward cache. */
 export function useSteam(starts: boolean, ready: boolean) {
-  const [answer, setAnswer] = useState<Library | { status: "changed" } | "waiting" | null>(null);
+  // A reload can interrupt a one-use return. Keep only that fact in this
+  // history entry until the answer arrives, never the ticket or the games.
+  const { state, search } = useLocation();
+  const [answer, setAnswer] = useState<Library | { status: "changed" } | "waiting" | null>(state?.steamPending ? { status: "cancelled" } : null);
   const pending = useRef<AbortController | null>(null);
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -63,8 +67,10 @@ export function useSteam(starts: boolean, ready: boolean) {
   const comeBack = useEffectEvent(() => {
     const query = new URLSearchParams(params);
     query.delete("steam");
-    void navigate({ search: query.toString() }, { replace: true });
-    if (returned && /^[a-f0-9]{48}$/.test(returned)) bring(returned);
+    const claim = returned && /^[a-f0-9]{48}$/.test(returned);
+    // Removing the selector must not start another cookie-based account check.
+    void navigate({ search: query.toString() }, { replace: true, defaultShouldRevalidate: false, state: claim ? { steamPending: true } : null });
+    if (claim && ownList.state.link?.is !== "joining") bring(returned);
     else setAnswer({ status: returned === "offline" ? "offline" : "cancelled" });
   });
   useEffect(() => {
@@ -72,7 +78,14 @@ export function useSteam(starts: boolean, ready: boolean) {
     const timer = setTimeout(comeBack, 0);
     return () => clearTimeout(timer);
   }, [asleep, ready, returned, starts]);
-  return { answer, bring, clear };
+  useEffect(() => {
+    if (asleep || !ready || !state?.steamPending || ownList.state.link?.is === "joining") return;
+    // On reload WebKit rejects the fetch before pagehide. A network failure
+    // alone therefore cannot tell us that the person saw the result.
+    if (answer === "waiting" || answer?.status === "offline") return;
+    void navigate({ search }, { replace: true, defaultShouldRevalidate: false, preventScrollReset: true });
+  }, [answer, asleep, navigate, ready, search, state]);
+  return { answer: ready ? answer : null, bring, clear };
 }
 
 export function SteamButton({ onClick }: { onClick: () => void }) {

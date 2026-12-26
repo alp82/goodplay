@@ -80,7 +80,7 @@ export function useSync(page: { signedIn: boolean } | undefined) {
 const PATIENCE = 5000;
 
 /** Somebody has just signed in here, and their list isn't here yet. A page for them would believe that they have said nothing. */
-export function useIsArriving(page: { signedIn: boolean } | undefined): boolean {
+export function useIsArriving(page: { signedIn: boolean } | undefined, waitForOwner: boolean): boolean {
   const isEmpty = useSyncExternalStore(followList, () => idsIn(ownList.state.form).size === 0, () => true);
   const is = useSyncExternalStore(followList, linkNow, () => undefined);
   const [isOver, setIsOver] = useState(false);
@@ -88,7 +88,9 @@ export function useIsArriving(page: { signedIn: boolean } | undefined): boolean 
     const timer = setTimeout(() => setIsOver(true), PATIENCE);
     return () => clearTimeout(timer);
   }, []);
-  return !isOver && isEmpty && (is === "joining" || (is === undefined && (page?.signedIn ?? false)));
+  // A Steam return must wait even with local games. The first account answer
+  // replaces the page that would otherwise claim the one-use return.
+  return !isOver && (isEmpty || waitForOwner) && (is === "joining" || (is === undefined && (page?.signedIn ?? false)));
 }
 
 const linkNow = (): Link["is"] | null | undefined => (ownList.state.link ? ownList.state.link.is : hasStarted ? null : undefined);

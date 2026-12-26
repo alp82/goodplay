@@ -49,12 +49,13 @@ export default function ForYou(props: Route.ComponentProps) {
 function Page({ loaderData, matches }: Route.ComponentProps) {
   const { first, platforms, learns } = loaderData;
   const isHere = useIsHere();
-  const isArriving = useIsArriving(matches[0].loaderData);
   const { form } = useTaste();
   const here = useLocation();
   const [params] = useSearchParams();
+  const returning = params.has("steam") || here.state?.steamPending === true;
+  const isArriving = useIsArriving(matches[0].loaderData, returning);
   const place = useMemo(() => readPlace(params), [params]);
-  const { starts, setRating } = useStart(form, place, isHere && !isArriving);
+  const { starts, setRating } = useStart(form, place, isHere && !isArriving, returning);
   const steam = useSteam(starts, isHere && !isArriving);
   useEffect(watchTouch, []);
   const back = useWayBack();
@@ -109,10 +110,9 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
 }
 
 /** Whether the start is what somebody sees. `knows` once it is known what they have said. */
-function useStart(form: TasteForm, place: Place, knows: boolean) {
+function useStart(form: TasteForm, place: Place, knows: boolean, returning: boolean) {
   /** The start stays until somebody has seen enough of it, also when three games are said. */
-  const [params] = useSearchParams();
-  const [rating, setRating] = useState<boolean | null>(params.has("steam") ? true : null);
+  const [rating, setRating] = useState<boolean | null>(returning ? true : null);
   /** Whoever comes to a list without any games gets the start, and keeps it when they say the first one. */
   const [isLed, setLed] = useState(false);
   const cameBack = useNavigationType() === "POP";

@@ -693,3 +693,70 @@ journey("signing out in another tab clears the Steam games", ["sign-in", "accoun
   await expect(table(page).locator(".hours")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Connect Steam to import my games", exact: true })).toBeVisible();
 });
+
+test.describe("a Steam trip from an existing wall", () => {
+  test.use({ said: { loved: [1, 10, 12, 19, 22] } });
+
+  /** Two document loads as on the trip to Steam. Only the return page can claim the games. */
+  async function visitSteam(page: Page) {
+    const trip = "a".repeat(48);
+    const answer = Promise.withResolvers<void>();
+    let claims = 0;
+    await page.route("**/made-up-steam", (route) => route.fulfill({
+      contentType: "text/html", body: `<!doctype html><script>location.replace("/for-you?steam=${trip}")</script>`,
+    }));
+    await page.route("**/steam-games", async (route) => {
+      const step = route.request().headers()["x-goodplay-steam"];
+      if (step === "start") return route.fulfill({ json: { login: "/made-up-steam" } });
+      if (step !== trip || claims++) return route.fulfill({ json: { status: "cancelled" } });
+      await answer.promise;
+      await route.fulfill({ json: { status: "played", games: [{ id: 7, minutes: 120, name: "A Steam game", coverImageId: null }] } });
+    });
+    const button = page.getByRole("button", { name: "Connect Steam to import my games", exact: true });
+    await expect(button).toBeVisible();
+    await expect(page.getByRole("button", { name: "Rate more" })).toBeVisible();
+    await Promise.all([page.waitForURL(/\/for-you\?steam=/, { waitUntil: "commit" }), button.click()]);
+    return { answer, claims: () => claims };
+  }
+
+  journey("a slow sign-in check leaves all five loves and the games from Steam on the start", ["for-you"], async ({ page, context, baseURL, trouble }) => {
+    await open(page, "/for-you");
+    // A cookie can outlive the session. A guest with local games still has a wall.
+    await context.addCookies([{ name: "goodplay.session_token", value: "expired", url: baseURL! }]);
+    trouble.expect(/account\/list answers with 401/, /Failed to load resource.*401/);
+    const check = Promise.withResolvers<void>();
+    await page.route("**/account/list", async (route) => {
+      await check.promise;
+      await route.fulfill({ status: 401, body: "" });
+    });
+    const checking = page.waitForRequest("**/account/list");
+    const { answer, claims } = await visitSteam(page);
+    await checking;
+    await expect(page.getByText("Importing your Steam games …").or(page.getByText("Getting your games …"))).toBeVisible();
+    check.resolve();
+    await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+    answer.resolve();
+    await expect(table(page).locator(".hours")).toHaveText("2 h");
+    await expect(page).toHaveURL("/for-you");
+    expect(claims()).toBe(1);
+    expect(await taste(page)).toEqual(Array(5).fill("loved"));
+  });
+
+  for (const expired of [false, true]) journey(`reloading during a Steam return${expired ? " with an expired session" : ""} shows an interrupted import`, ["for-you"], async ({ page, context, baseURL, trouble }) => {
+    await open(page, "/for-you");
+    const { answer, claims } = await visitSteam(page);
+    await expect.poll(claims).toBe(1);
+    await expect(page.getByText("Importing your Steam games …")).toBeVisible();
+    if (expired) {
+      await context.addCookies([{ name: "goodplay.session_token", value: "expired", url: baseURL! }]);
+      trouble.expect(/account\/list answers with 401/, /Failed to load resource.*401/);
+      await page.route("**/account/list", (route) => route.fulfill({ status: 401, body: "" }));
+    }
+    await page.reload();
+    answer.resolve();
+    await still(page);
+    await expect(page.getByText("No games imported from Steam.")).toBeVisible();
+    await expect(table(page)).toBeVisible();
+    await expect(page).toHaveURL("/for-you");
+  });
+});
