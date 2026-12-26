@@ -7,6 +7,7 @@ import type { Sheets } from "../core/planet/sheets.ts";
 import { readWordFile } from "../core/word-planet/address.ts";
 import { type Order, WordPlanet } from "../core/word-planet/index.ts";
 import { workOutOrder } from "../core/word-planet/ordering.ts";
+import { LIST } from "../core/word-planet/strength.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 import { madeUpPlanet } from "./support/planet.ts";
@@ -120,6 +121,48 @@ describe("only some of the games", () => {
     expect(farming.every((count, word) => count <= all[word]!)).toBe(true);
     // Another word of the same kind leaves as many as both together find.
     expect(await htmlOf("/top-games?words=farming+calm&sort=popular")).toContain(`<output>${farming[at("calm")]} games</output>`);
+  });
+});
+
+describe("the line and the wall", () => {
+  const lineOf = async (path: string) => Number(/class="line-count"><b[^>]*>([\d,]+)/.exec(await htmlOf(path))![1]!.replace(",", ""));
+  /** Every word with few games, and some that have more. */
+  const words = async () => {
+    const counts = (await (await request("/top-games/words")).json()) as number[];
+    return ROUND_OF_WORDS.filter(({ at }) => counts[at]! > 0 && counts[at]! <= LIST).toSorted((a, b) => counts[a.at]! - counts[b.at]!);
+  };
+
+  test("name as many games as each other, for one word, for several, and with a filter", async () => {
+    const all = await words();
+    const some = all.filter((_, at) => at < 6 || at % Math.ceil(all.length / 10) === 0);
+    const asked = [...some.map((word) => [word]), ...some.slice(1).map((word, at) => [some[at]!, word]), [some[0]!, some.at(-1)!, some.at(-2)!]];
+    const off: string[] = [];
+    let few = 0;
+    for (const own of asked) for (const filter of ["", "from=2015", "play=two-couch"]) {
+      const line = await lineOf(`/feel/${own.map(({ slug }) => slug).join("/")}?${filter}`);
+      const wall = await wallOf(`${own.map(({ address }) => address).join()}?${filter}`);
+      if (own.length > 1 && line > 0 && line < 30) few += 1;
+      if (line !== wall.length) off.push(`${own.map(({ slug }) => slug).join(" + ")} ${filter}: ${line} in the line, ${wall.length} on the wall`);
+    }
+    expect(off).toEqual([]);
+    expect(few, "Some have few in common").toBeGreaterThan(0);
+  });
+
+  test("have no game that a list hides", async () => {
+    const [game] = await wallOf("make.farming");
+    const before = await lineOf("/feel/farming");
+    await sql`update catalog set erotic = true where game_id = ${game!.id}`;
+    try {
+      const own = new WordPlanet({ sql, folder, words: ROUND_OF_WORDS.map(({ address, text }) => ({ address, text })), planet: { shown: { file: "none", index: new Map() }, read: async () => null } as unknown as Sheets, order: async () => null });
+      await own.make();
+      const wall = (await own.wall(["make.farming"]))!.map(({ id }) => id);
+      expect(wall).not.toContain(game!.id);
+      expect(wall).toHaveLength(before - 1);
+      expect(await lineOf("/feel/farming")).toBe(before - 1);
+      expect(own.counts![ROUND_OF_WORDS.findIndex(({ address }) => address === "make.farming")]).toBe(before - 1);
+    } finally {
+      await sql`update catalog set erotic = false where game_id = ${game!.id}`;
+    }
   });
 });
 

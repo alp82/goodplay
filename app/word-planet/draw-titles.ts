@@ -6,15 +6,15 @@ import { clamp, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
 import { LOOK } from "./groups.ts";
 
-/** The names of groups and areas. */
-export function drawTitles(round: Round, alpha: number): void {
+/** The names of groups and areas. As the words of a column do, they make room for the die. */
+export function drawTitles(round: Round, alpha: number, die: Lies | null): void {
   const { u, v, overLand, landAt } = round;
   if (u < 0.03 || (u === 1 && v < 0.01)) round.hub = overLand >= 0 ? overLand : landAt[round.center]!;
   if (v < TO_WHEELS.leave[1]) for (const index of round.blocks.keys()) drawTitle(round, index, alpha);
   if (u < FROM_PLANET.fade[1] + 0.1) drawAreas(round, alpha);
   if (v > TO_WHEELS.named[0]) {
-    drawWheelNames(round, 1, alpha * round.inner);
-    drawWheelNames(round, 2, alpha * round.inner);
+    drawWheelNames(round, 1, { alpha: alpha * round.inner, die });
+    drawWheelNames(round, 2, { alpha: alpha * round.inner, die });
   }
 }
 
@@ -113,8 +113,17 @@ function drawArea(round: Round, index: number, alpha: number): void {
   play.label({ what: "area", text: name, area: what, x: spot.x, y: spot.y, half: play.glass.measure(name, size) / 2, size, turn: how.turn, seen: how.alpha });
 }
 
+/** The die, for whatever lies where it does. */
+type Lies = Point & { r: number };
+/** How much of a name there is that so much of the die lies on. */
+export function besideDie({ x, y }: Point, { half, size }: { half: number; size: number }, die: Lies | null): number {
+  if (!die) return 1;
+  const far = Math.hypot(Math.max(0, Math.abs(x - die.x) - half), Math.max(0, Math.abs(y - die.y) - size * 0.5));
+  return smooth(die.r * 0.8, die.r * 1.15, far);
+}
+
 /** The names on one of the two inner wheels: groups on the outer one, areas with their signs below it. */
-function drawWheelNames(round: Round, ring: 1 | 2, alpha: number): void {
+function drawWheelNames(round: Round, ring: 1 | 2, { alpha, die }: { alpha: number; die: Lies | null }): void {
   const { play, look: { s, r }, v } = round;
   const parts = ring === 1 ? round.landParts : round.areaParts;
   const { size: unit, of } = round.wheel.rings[ring]!;
@@ -128,12 +137,13 @@ function drawWheelNames(round: Round, ring: 1 | 2, alpha: number): void {
     const area = ring === 1 ? round.blocks[index]!.land.area : round.areas[index]!.what;
     const name = ring === 1 ? round.blocks[index]!.land.name : LOOK[area].name;
     const isOver = ring === 1 && round.over === 1 && round.overLand === index;
-    const look = { color: colorOf(area), alpha: seen * (0.74 + 0.26 * smooth(1, 0, Math.abs(x) / (long * unit)) + (isOver ? 0.14 : 0)), blur };
+    const half = play.glass.measure(name, size) / 2;
     const spot = round.spotAt((ring === 1 ? x : x + size * 0.8) / radius, radius - r + (ring === 1 ? 2 * s : 0));
+    const look = { color: colorOf(area), alpha: seen * besideDie(spot, { half: ring === 1 ? half : half + size * 0.8, size }, die) * (0.74 + 0.26 * smooth(1, 0, Math.abs(x) / (long * unit)) + (isOver ? 0.14 : 0)), blur };
     play.glass.say(name, spot.x, spot.y, size, { ...look, turn: spot.turn, bend: 1 / radius });
-    play.label({ what: ring === 1 ? "group" : "area", text: name, area, x: spot.x, y: spot.y, half: play.glass.measure(name, size) / 2, size, turn: spot.turn, seen: look.alpha });
+    play.label({ what: ring === 1 ? "group" : "area", text: name, area, x: spot.x, y: spot.y, half, size, turn: spot.turn, seen: look.alpha });
     if (ring === 1) continue;
-    const sign = round.spotAt((x - play.glass.measure(name, size) / 2 - size * 0.3) / radius, radius - r);
+    const sign = round.spotAt((x - half - size * 0.3) / radius, radius - r);
     play.glass.say(SIGNS[area], sign.x, sign.y, size * 1.35, { ...look, turn: sign.turn });
   }
 }

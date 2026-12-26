@@ -580,7 +580,7 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 |---|---|---|---|
 | `LIST` | 240 | Games on the wall of a word | eye |
 | `KNOWN`, `ABOUT` | 1.25, 2.2 | What it counts that a game is well known, and that it is about the word. The second counts more, or the same famous games stand on every word | eye |
-| `MEMBER`, `LITTLE` | 0.45, 0.25 | From here on a game has a word, and a little of it | eye |
+| `MEMBER` | 0.45 | From here on a game has a word | eye |
 | `ALL_DIFFER`, `THEN` | 24, 6 | So many first ones are each of another series, and then so many more of the same | nobody |
 
 ### `core/word-planet/keeper.ts`
@@ -588,12 +588,6 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `BESIDE` | 2 | Orders of other versions that stay on the disk, some 30 megabytes each. While the site changes over, the old version still reads its own | word-planet-pages |
-
-### `core/word-planet/common.ts`
-
-| Name | Value | Why | Held by |
-|---|---|---|---|
-| `ENOUGH` | 30 | With fewer games that have all words, those come along that have a little of one | eye |
 
 ### `app/word-planet/levels.ts`
 

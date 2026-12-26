@@ -45,11 +45,11 @@ function tightness({ look: { y, r, s }, play: { tall }, high }: Round, scale: nu
   return clamp((tall - BY_DIE * s - (y - r)) / (COLUMN * high * scale), TIGHTEST, 1);
 }
 /** How much of a word of a column there is above the line and beside the die. */
-function above({ look: { s }, play: { wide, tall }, v }: Round, { x, y, turn }: Spot, { half, size }: { half: number; size: number }): number {
+function above({ look: { s }, play: { wide, tall, over }, v }: Round, { x, y, turn }: Spot, { half, size }: { half: number; size: number }): number {
   if (v === 1) return 1;
   const [across, low] = [Math.abs(Math.cos(turn)) * half, y + Math.abs(Math.sin(turn)) * half + size * 0.5];
   const byDie = smooth(across + 60 * s, across + 38 * s, Math.abs(x - wide / 2));
-  const edge = tall - (BY_LINE + (BY_DIE - BY_LINE) * byDie) * s;
+  const edge = tall - over - (BY_LINE + (BY_DIE - BY_LINE) * byDie) * s;
   return 1 - (1 - v) * smooth(edge - size * 0.4, edge, low);
 }
 

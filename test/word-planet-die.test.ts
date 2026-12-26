@@ -5,7 +5,9 @@ import { Approach } from "../app/word-planet/approach.ts";
 import { Levels } from "../app/word-planet/levels.ts";
 import { Moments } from "../app/word-planet/moments.ts";
 import type { Parts } from "../app/word-planet/parts.ts";
-import type { Play } from "../app/word-planet/play.ts";
+import { besideDie } from "../app/word-planet/draw-titles.ts";
+import { DiePlace } from "../app/word-planet/place-die.ts";
+import { overFirstRow, type Play, smooth } from "../app/word-planet/play.ts";
 import { Round } from "../app/word-planet/round.ts";
 import { Seam } from "../app/word-planet/seam.ts";
 import { Side } from "../app/word-planet/side.ts";
@@ -51,7 +53,7 @@ function wallOf(kind: "computer" | "phone") {
   const play = {
     book: { count: () => 100, best: () => [] },
     glass: { measure: (text: string, size: number) => text.length * size * 0.55, soon: () => {} },
-    moments: new Moments(), wide, tall, deep: tall + 100, isPhone, calm: false, pointer: null, label: () => {}, put: () => {},
+    moments: new Moments(), wide, tall, deep: tall + 100, free: tall + 10, over: 0, isPhone, calm: false, pointer: null, label: () => {}, put: () => {},
   } as unknown as Play;
   const start = wordAt("feel.tension")!.at;
   const round = isPhone ? new Side(play, start) : new Round(play, start);
@@ -245,5 +247,64 @@ describe.each(["computer", "phone"] as const)("out of the wall that the die has 
   });
   test("two presses lead to the words", () => {
     expect(leadsTo(500, (approach, now) => [0, 1].forEach(() => approach.back(now)))).toEqual({ level: WHEELS, isSame: true });
+  });
+});
+
+describe("above a line of two rows", () => {
+  const LINE = { one: 10, two: -28 };
+  /** The die in a window of that size, once it rests. `goes` draws so many pictures more, and gives how high it is in each. */
+  function dieIn(wide: number, tall: number, level: number, line: keyof typeof LINE) {
+    const play = {
+      book: { count: () => 100, best: () => [] },
+      glass: { measure: (text: string, size: number) => text.length * size * 0.62, soon: () => {} },
+      moments: new Moments(), wide, tall, deep: tall + 100, free: tall + LINE[line], isPhone: false, calm: false, pointer: null, label: () => {}, put: () => {},
+    } as unknown as Play;
+    play.over = overFirstRow(play);
+    const round = new Round(play, 0);
+    round.jumps(level);
+    const spin = new Spin(play, round);
+    const parts = { play, round, side: null, spin, approach: { zoom: { at: level } }, sky: { opened: { m: 0, foot: null } } } as unknown as Parts;
+    const place = new DiePlace();
+    const goes = (pictures: number) => Array.from({ length: pictures }, () => (place.put(parts, 1000 / 60), spin.die.y));
+    goes(1);
+    return { play, round, die: spin.die, goes };
+  }
+  const windows = [900, 1024, 1100, 1280].flatMap((wide) => [460, 500, 600, 660, 780].map((tall) => [wide, tall] as const));
+
+  test.each(windows)("in a window of %i by %i the die and the eye stay free at every step", (wide, tall) => {
+    for (const level of [0, COLUMNS, WHEELS, OPEN, WALL]) {
+      const { die, play } = dieIn(wide, tall, level, "two");
+      expect(die.y + die.r * 1.2, `At ${level}`).toBeLessThan(play.free);
+    }
+  });
+
+  test("a name of an area is gone where the die lies on it, and all there beside it", () => {
+    const [name, die] = [{ half: 40, size: 14 }, { x: 512, y: 600, r: 14 }];
+    const at = (x: number, y: number) => besideDie({ x, y }, name, die);
+    expect([at(512, 600), at(480, 590)]).toEqual([0, 0]);
+    expect([at(512, 570), at(440, 600)]).toEqual([1, 1]);
+  });
+
+  test("it goes up softly when the line gets another row, and down again when it loses it", () => {
+    const { play, goes } = dieIn(1024, 660, WALL, "one");
+    const [before] = goes(1);
+    for (const line of ["two", "one"] as const) {
+      const from = goes(1)[0]!;
+      play.free = play.tall + LINE[line];
+      const way = [from, ...goes(90)];
+      const steps = way.slice(1).map((y, k) => Math.abs(y - way[k]!));
+      expect(Math.max(...steps)).toBeLessThan(6);
+      expect(Math.abs(way.at(-1)! - from)).toBeGreaterThan(8);
+    }
+    expect(goes(1)[0]).toBeCloseTo(before!, 0);
+  });
+
+  test("a line of one row leaves it where it always was", () => {
+    const moved = windows.flatMap(([wide, tall]) => [WHEELS, OPEN].filter((level) => {
+      const { die, round: { look: { s } } } = dieIn(wide, tall, level, "one");
+      const low = level === OPEN ? 1 - smooth(0.85, 1.2, s) : 0;
+      return Math.abs(die.x - wide / 2) > 0.5 || Math.abs(die.y - (tall - (40 - 15 * low) * s)) > 0.5;
+    }));
+    expect(moved).toEqual([]);
   });
 });

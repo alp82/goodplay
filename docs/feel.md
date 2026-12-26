@@ -81,7 +81,9 @@ The line on ["All games"](look.md#the-line-on-the-planet) reads its words with t
 - **Is it said** in the name, the summary or a keyword?
 - **Does it stand out** among what there is to say about the game?
 
-Then what a game is about counts more than how well known it is, and the first 24 are all of another series. For two or three words the weakest one counts as much as all of them together, and when fewer than 30 games have all, those come along that have a little of one ([`common.ts`](../core/word-planet/common.ts)).
+Then what a game is about counts more than how well known it is, and the first 24 are all of another series. For two or three words the weakest one counts as much as all of them together ([`common.ts`](../core/word-planet/common.ts)).
+
+**A wall hangs up the games that the line counts, and no others**: those that have every word, that a filter leaves, and that the lists show. "Archery" and "seen over a table" have five games in common, so five hang there. Until December 2026 games with only a little of a word came along where there were few, and 32 hung beside "5 games". "Top games" and the number beside each word say the same ([`keeper.ts`](../core/word-planet/keeper.ts)). Of more than 240 the best 240 hang there.
 
 **`/feel/farming` hangs the games in this order, and so does a search for that one word.** A search with more in it ranks as above.
 
