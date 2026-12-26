@@ -31,7 +31,7 @@ export async function gamesThatAre(sql: Database, { more, less, never }: Asked):
   const grants = wishes.map((wish) => grantsOf(feel, wish));
   const refused = never.flatMap(({ address }) => prints.column.get(address) ?? []);
   for (const [gameId, row] of prints.row) {
-    if (refused.some((column) => (prints.value(row, column) ?? 0) >= NOTICED)) continue;
+    if (refused.some((column) => (prints.value(row, column) ?? NOTICED) >= NOTICED)) continue;
     let sum = 0;
     let isMeant = true;
     for (const grant of grants) {

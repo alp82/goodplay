@@ -71,6 +71,7 @@ The line on ["All games"](look.md#the-line-on-the-planet) reads its words with t
 - **A console, years and company are filters**, also as a single word: "zelda ps5", "racing 90s".
 - **A name that people know is only a name.** "Mario Kart Wii" says nothing about a console, and "Journey" nothing about traveling. "Horror" is the name of a game too, which nobody knows ([`read.ts`](../core/find/read.ts)).
 - **"Games like Zelda"** gives all that fit, the most alike first, as `/feel` ranks them.
+- **An exclusion needs a known answer** where only game numbers come back. The By feel list can include a game with an unknown answer because it names the uncertainty beside that cover.
 - **The server reads it, and nothing on the page does.** The prototype understood words in the browser, for 85 kB of code and 299 kB of names, and could disagree with the list. An answer takes 0.1 to 0.4 seconds, and the planet waits longer than that for the hand to rest.
 
 **A filter gives way before the page stays empty.** Hardly any game about football from the 80s has a fingerprint. So with less than a page that fits, football from other years follows, the nearest first ([`outside.ts`](../core/feel/outside.ts)). It never counts as fitting. For another platform games follow only when nothing fits at all.
