@@ -1,3 +1,4 @@
+import { getEventListeners } from "node:events";
 import { afterEach, expect, test } from "vitest";
 import { databaseUrl } from "../core/config.ts";
 import { withDatabase } from "../core/db/client.ts";
@@ -42,7 +43,7 @@ function start(version: string, { hasBackup = true, migrates = true } = {}) {
   }).then(() => "left", (error: Error) => error.message);
   const ended = async () => (stop.abort(), end);
   leave.push(ended);
-  return { end, leave: ended };
+  return { end, leave: ended, signal: stop.signal };
 }
 const SOON = { timeout: 10_000, interval: 50 };
 
@@ -103,4 +104,17 @@ test("whoever loses the database looks at it anew, and still lets the next versi
   await expect.poll(() => done, SOON).toEqual([...FIRST, "1 stops", ...FIRST]);
   start("2");
   await expect.poll(() => done, SOON).toEqual([...FIRST, "1 stops", ...FIRST, ...HANDS_OVER, "2 migrates after a backup", "2 is ready", "2 works"]);
+});
+
+test("waiting for another version leaves no listeners behind", async () => {
+  const first = start("1");
+  await expect.poll(() => done, SOON).toEqual(FIRST);
+  // A handover takes at least one poll, and the same keeper then waits again.
+  const second = start("2");
+  await expect.poll(() => done, SOON).toContain("2 works");
+  await second.leave();
+  await expect.poll(() => done, SOON).toEqual([...FIRST, ...HANDS_OVER, "2 migrates after a backup", "2 is ready", "2 works", "2 stops", ...FIRST]);
+  expect(getEventListeners(first.signal, "abort").length).toBeLessThanOrEqual(1);
+  await first.leave();
+  expect(getEventListeners(first.signal, "abort")).toEqual([]);
 });
