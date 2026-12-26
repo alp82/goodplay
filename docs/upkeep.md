@@ -67,6 +67,7 @@ Add an hour for the timer and the time that the steps take.
 
 ## When something is wrong
 
+- **Changes out of order.** If IGDB repeats an id, sends a broken id or goes backwards, the importer asks for that page once more. A second bad answer fails the step. The next try starts at the same id.
 - **A source that is down or refuses us** is tried again after 15 minutes, then after 30, and so on up to 12 hours. The other steps go on. From the third failure in a row, `status` and `/health` say so.
 - **Numbers that look wrong stop a step before they are stored.** The site keeps what it had, and `status` names the number. These are the limits:
   - a recheck of missing games lacks a game that IGDB knew a moment ago. Each request includes one, even when IGDB asks for smaller batches

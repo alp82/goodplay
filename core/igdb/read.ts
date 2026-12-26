@@ -157,6 +157,7 @@ export async function readChanges<T extends { id: number }>(
   let stored = 0;
   const report = progressLog(job, read.step);
   let limit = IGDB_PAGE_SIZE;
+  let retried = false;
   while (!done && !job.signal?.aborted) {
     let rows: T[];
     try {
@@ -170,11 +171,17 @@ export async function readChanges<T extends { id: number }>(
       job.log(`${read.step}: that is too much at once, asking for ${limit} rows at a time.`);
       continue;
     }
-    done = rows.length < limit;
-    for (const { id } of rows) {
-      if (!Number.isSafeInteger(id) || id < nextId) throw new Error(`IGDB ${read.endpoint} sent changes out of order. Expected an id of at least ${nextId}.`);
-      nextId = id + 1;
+    if (rows.some(({ id }, index) => !Number.isSafeInteger(id) || id < nextId || (index > 0 && id <= rows[index - 1]!.id))) {
+      const problem = `IGDB ${read.endpoint} sent changes out of order from id ${nextId}.`;
+      if (retried) throw new Error(problem);
+      job.log(`${problem} Asking for that page again.`);
+      retried = true;
+      continue;
     }
+    retried = false;
+    done = rows.length < limit;
+    const last = rows.at(-1);
+    if (last) nextId = last.id + 1;
     if (rows.length > 0) await read.prepare?.(rows);
     await job.sql.begin(async (tx) => {
       if (rows.length > 0) await read.store(tx, rows);
