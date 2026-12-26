@@ -31,7 +31,12 @@ export function useSync(page: { signedIn: boolean } | undefined) {
       if (link !== sent && link?.is === "in" && hasChanges(link.waiting)) void sync.now();
       sent = link;
     };
-    const look = () => void (document.visibilityState === "visible" && sync.now());
+    const look = () => {
+      if (document.visibilityState !== "visible") return;
+      // A suspended tab may have missed the storage event.
+      if (!ownList.current(ownList.state.link)) ownList.reread(null);
+      void sync.now();
+    };
     // A phone may never come back to a page that it hides.
     const hide = () => {
       const { link } = ownList.state;
@@ -41,6 +46,7 @@ export function useSync(page: { signedIn: boolean } | undefined) {
     const timer = setInterval(look, LOOKS_EVERY);
     addEventListener("online", look);
     addEventListener("focus", look);
+    addEventListener("pageshow", look);
     document.addEventListener("visibilitychange", look);
     document.addEventListener("visibilitychange", hide);
     return () => {
@@ -48,6 +54,7 @@ export function useSync(page: { signedIn: boolean } | undefined) {
       clearInterval(timer);
       removeEventListener("online", look);
       removeEventListener("focus", look);
+      removeEventListener("pageshow", look);
       document.removeEventListener("visibilitychange", look);
       document.removeEventListener("visibilitychange", hide);
     };

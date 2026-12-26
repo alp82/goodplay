@@ -90,3 +90,16 @@ journey("a word that is wrong is said below its field, and what was typed stays"
   await expect(email).toHaveValue("nobody@goodplay.example");
   await still(page);
 });
+
+journey("signing out clears the account in another tab", ["sign-in", "account"], async ({ page, context }) => {
+  const email = anyMailbox();
+  await open(page, "/sign-in?to=/account");
+  await signIn(page, email);
+  await expect(page.getByText(email)).toBeVisible();
+  const other = await context.newPage();
+  await open(other, "/account");
+  await other.getByRole("button", { name: "Sign out", exact: true }).click();
+  await shows(other, "What do you feel like playing?");
+  await expect(page.getByText(email)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Ways to sign in" })).toHaveCount(0);
+});
