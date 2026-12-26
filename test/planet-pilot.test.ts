@@ -1,3 +1,5 @@
+import { cornersOn } from "../app/planet/corners.ts";
+import { ownList } from "../app/taste/store.ts";
 import { afterEach, expect, test, vi } from "vitest";
 import { Camera } from "../app/planet/camera.ts";
 import type { Globe } from "../app/planet/globe.ts";
@@ -8,21 +10,21 @@ afterEach(() => vi.unstubAllGlobals());
 
 /** Two covers, one straight ahead, one to its right. */
 function fly(onOpen: Told["onOpen"]) {
-  const canvas = Object.assign(new EventTarget(), { setPointerCapture: vi.fn(), style: {}, clientWidth: 1000, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000 }) });
+  const canvas = Object.assign(new EventTarget(), { setPointerCapture: () => {}, style: {}, clientWidth: 1000, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000 }) });
   let draw: FrameRequestCallback;
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   vi.stubGlobal("addEventListener", canvas.addEventListener.bind(canvas));
   vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => { draw = next; });
-  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  vi.stubGlobal("cancelAnimationFrame", () => {});
   const camera = Object.assign(new Camera(), {
     canvas, width: 1000, height: 800, landed: 1, dim: 1, album: {}, faces: [], risen: [-1, 0, -1, 0],
     crowd: { found: [0, 1], step: () => false, outOf: () => 1 },
     spotOf: (index: number) => ({ x: 500 + index * 200, y: 400, facing: 1 }),
-    tallOf: () => 150, draw: () => {}, leave: vi.fn(),
+    tallOf: () => 150, draw: () => {}, leave: () => {},
   });
-  const labels = { draw: vi.fn(), leave: vi.fn() };
+  const labels = { draw: () => {}, leave: () => {} };
   const shown: number[] = [];
-  const pilot = new Pilot(camera as unknown as Globe, { labels, names: labels } as unknown as ConstructorParameters<typeof Pilot>[1], { onShow: (id) => shown.push(id), onOpen, onOther: vi.fn() });
+  const pilot = new Pilot(camera as unknown as Globe, { labels, names: labels } as unknown as ConstructorParameters<typeof Pilot>[1], { onShow: (id) => shown.push(id), onOpen, onOther: () => {} });
   const send = (type: string, fields: object) => canvas.dispatchEvent(Object.assign(new Event(type), fields));
   return { pilot, camera, shown, send, frame: (after: number) => draw(performance.now() + after) };
 }
@@ -60,7 +62,7 @@ test("the start of the next press cancels a late choice before the finger lifts"
 });
 
 test("a turn past the last cover stays free under the hand and flies back on release", () => {
-  const { camera, send, frame } = fly(vi.fn());
+  const { camera, send, frame } = fly(() => {});
   Object.assign(camera.crowd, { middle: { lat: 0, lon: 0 }, isStill: true });
   camera.view.lon = Math.PI;
   camera.draw = () => camera.look();
@@ -76,6 +78,25 @@ test("a turn past the last cover stays free under the hand and flies back on rel
   send("keydown", { key: "ArrowLeft" });
   frame(2016);
   expect(Math.cos(camera.view.lon)).toBeLessThan(1);
+});
+
+test("turning does not read the results again for saved corners", () => {
+  const { pilot, camera } = fly(() => {});
+  vi.stubGlobal("document", {});
+  vi.stubGlobal("removeEventListener", () => {});
+  ownList.say({ id: 1, name: "One" }, "loved");
+  let reads = 0;
+  camera.crowd.found = new Proxy([1, 2], { get: (array, key) => {
+    if (key === "1") reads++;
+    return Reflect.get(array, key);
+  } });
+  const stop = cornersOn({ pilot, cards: {}, games: { ids: [1, 2, 3] } } as unknown as Parameters<typeof cornersOn>[0]);
+  const draw = () => pilot.onDrawn({ hovered: -1, shown: -1 });
+  draw();
+  reads = 0;
+  draw();
+  expect(reads).toBe(0);
+  stop();
 });
 
 test("coming back to a close cover leaves it there even when its center lies beyond the line", () => {
