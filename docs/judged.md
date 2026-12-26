@@ -129,3 +129,18 @@ from 72.46 to 72.41. Requiring the actual game or an explicit alternative
 changed sentence understanding from 89.1% to 88.1% open and from 83.5% to
 82.1% blind. All other first-five and first-twelve averages stayed the same.
 The earlier tables above are historical. The checks compare each half separately.
+
+### After rebuilding scores and grouping on 26 December 2026
+
+The same 20,438 fingerprints were available before and after the rebuild.
+The first twelve stayed the same to the nearest point in each half.
+The last two columns give the share of results without a usable grade.
+
+| List | Open first 12 | Blind first 12 | Open unjudged | Blind unjudged |
+|---|---:|---:|---:|---:|
+| Finding by feel | 76 | 59 | 27% | 28% |
+| Similar games | 82 | 83 | 26% | 35% |
+| Games for somebody | 86 | 83 | 18% | 45% |
+
+The share of missing grades exceeded 10% for every list on the full catalog.
+Keep the fixed extract for comparisons. Its saved limits stayed the same through this rebuild.
