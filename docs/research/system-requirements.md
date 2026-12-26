@@ -1,14 +1,16 @@
 # Will it run on my computer?
 
-**Yes for finding less demanding games. No for three promises about speed.** Start with [the computer trait](#how-often-the-fingerprint-agrees) as a hint and a link to the publisher. Ask Valve about [the bulk call](#what-steam-has) before collecting anything. For an exact comparison I'd try a few games with published frame rates and a small checked table of parts. Always keep “unknown”.
+**Keep a rough hint. Don't offer “runs well / just about / probably not” for any game on this evidence.** The [trial from memory](#can-a-writer-do-it-from-memory) matched all three minimum tiers in 33 of 62 comparable known games. In 20 it understated at least one. Even the writer's “well” didn't keep those errors out. Use [the existing fingerprint](#how-often-the-fingerprint-agrees) for ordering suggestions, leave unknown games visible and link to the publisher.
+
+We won't seek a Steam feed. The saved texts serve only as an answer key. A writer could fill six numbers for roughly 7,500 of the 8,309 known Windows games with a verified Steam id (189 of 210). That estimates how often it answers. It doesn't tell us how many promises it gets right.
 
 | Way | What the visitor supplies | What we can say |
 |---|---|---|
 | Rough | Any computer, old laptop, average PC or strong gaming PC | A guess for [13,484 of 195,755 Windows games](#what-we-counted), including 8,641 of the 10,045 known games. Good for ordering suggestions. Don't hide everything else. |
-| Fixed device | Deck, Machine or Frame, and for Frame whether playing standalone | [Valve's rating](#one-computer-we-know) for that device. Coverage here unclear. |
+| Fixed device | Deck, Machine or Frame, and for Frame whether playing standalone | Link to [Valve's rating](#one-computer-we-know) for that device. Coverage here unclear. |
 | Exact parts | OS and version, desktop or laptop, CPU and GPU models, video memory, RAM, free space and drive type. For speed also resolution, settings and desired frames a second. Check headset and graphics features where needed. | Compare with stated requirements. Only predict speed where there is [evidence at those settings](#what-we-could-promise). |
 
-[Our sample](#what-we-counted) puts a CPU, GPU and RAM at both levels within reach for roughly 2,600 of 8,309 known Windows games with Steam ids and 33,000 of 136,307 less-known ones. That's 66 of 210 and 12 of 50 applied separately. The second estimate is particularly uncertain. Reject RAM below 128 MB as suspect and those 12 become 10, or about 27,000 games. Both are counts of readable fields before checking parts, rights or performance. I wouldn't promise all three verdicts for any of them from those fields alone.
+As an answer key, [our sample](#what-we-counted) puts a CPU, GPU and RAM at both levels within reach for roughly 2,600 of 8,309 known Windows games with Steam ids and 33,000 of 136,307 less-known ones. That's 66 of 210 and 12 of 50 applied separately. The second estimate is particularly uncertain. Reject RAM below 128 MB as suspect and those 12 become 10, or about 27,000 games. Both are counts of readable fields before checking parts, rights or performance. I wouldn't promise all three verdicts for any of them from those fields alone.
 
 ## What we counted
 
@@ -60,12 +62,118 @@ First 25 in each group, interleaved. I checked the minimum fields and whether th
 - **Also require a GPU name.** Keep those bands but require at least average if the graphics line mentions none of Intel, UHD or integrated. This assumes a separate card is too much to ask of an old laptop. 65 of 92 agree (71%), 74 on the two-way split (80%). But **16 of the 20 called easy fail that check**. Calling everything average already gets 64 of 92 right on four classes. The subset favours games specifying a card. Neither check measures playability.
 - [Diceomancer](https://store.steampowered.com/api/appdetails?appids=2501600) gets old laptop despite a 16 GB minimum and GTX 1050 or RX 560. [Loretta](https://store.steampowered.com/api/appdetails?appids=1592540) gets any despite specifying a GTX 550 Ti. [Noel](https://store.steampowered.com/api/appdetails?appids=850000) gets any despite 8 GB. All three are bad promises to somebody with a 2 GB laptop. In the other direction, [Magicka 2](https://store.steampowered.com/api/appdetails?appids=238370) gets average despite 2 GB. Its graphics line shows why RAM alone can be wrong.
 
+## Can a writer do it from memory?
+
+**A rough hint for familiar games at most.** On 26 December 2026 I asked for the patched Windows game from memory. No extra store calls. The [260 games above](#what-we-counted) supplied the test, with publisher minimum standing for “just playable” and recommendation for “comfortable”. [Those aren't standard performance targets](#what-we-could-promise). Matching a row tests recall or estimation of a requirement, never whether the game runs.
+
+### What the writer got
+
+[Like a fingerprint](../fingerprints.md), using [the same Claude settings](../../core/fingerprint/claude.ts). One signed-in account, `claude -p`, **claude-opus-5-6** checked in every reply, fresh calls from an empty directory with tools, web, MCP, settings and session persistence off. Only an arbitrary row number, name, release year and maker (developer, publisher as fallback) from the catalog. No requirements, popularity or earlier judgment. 32 makers and eight years were missing. Eight known and seven less-known games had a missing year or one after 2026. A request to consider patches can't give a writer knowledge of a new build.
+
+First well, partly or barely known. Barely stops there. Otherwise two sets of graphics, processor and GB of system RAM, with resolution and frames a second for each. Lowest viable settings and ordinary comfortable play, without mods, ray tracing or frame generation. Also whether Iris Xe would suffice and whether SSD and headset were mandatory. Unknown allowed throughout.
+
+I made this scale and a lookup table for the parts in both blocks **before seeing any game answers**. The anchors are my judgments, including the awkward boundary between fast integrated and dedicated graphics. They aren't benchmarks.
+
+| Tier | Desktop graphics | Laptop graphics | Built in | Desktop processor | Laptop processor | RAM band |
+|---|---|---|---|---|---|---|
+| 1 | GT 730 | 820M | HD 4000, UHD 620 | E8400, i3-2100 | i5-5200U | Up to 2 GB |
+| 2 | GTX 660, 1050 Ti | GTX 960M | Vega 11, Iris Xe 96EU | i5-2500K, Ryzen 3 1200 | i5-8265U | Over 2 to 4 |
+| 3 | GTX 1060, RX 580 | RTX 3060 | Radeon 890M at low end | i7-8700, Ryzen 5 3600 | i5-10300H | Over 4 to 8 |
+| 4 | RTX 3060, RX 6600 or faster | RTX 4070 | Radeon 8060S | i5-12400, Ryzen 5 5600 | Ryzen 7 7840HS | Over 8 |
+
+First mapped choice per part in listing order. Skip unrecognised names and RAM outside 128 MB to 128 GB. Keep the mapping fixed even when the check below finds a problem. The [old trait](../../verify/traits.json) gets tiers 1 to 4 in order from any to strong. For year alone use through 2007, 2008–14, 2015–21, later. Both crude comparisons give every part at both levels the same tier. See also the stronger comparison below.
+
+### Where it misses
+
+Main run, low effort in batches of 20. 95 known games well known to the writer, 95 partly, 20 barely. Of the 50 less-known games, zero well, six partly, 44 barely. Six numeric answers for **189 of 210 and 6 of 50**. Requiring all flags and targets too leaves 177 and five. The key itself had all three minimum tiers for 74 and 14, all three recommended for 71 and 12, both for 65 and 10. **16 and five had no usable tier at all.**
+
+Each cell counts comparisons in this order, **two or more too low / one too low / exact / one too high / two or more too high**. Too low risks recommending a game the visitor can't play. Key counts usable listings. Each method uses every available pair of answer and key, so the five counts can sum to less than the key. A dash means no pair.
+
+| Known games | Key | Writer | Old trait | Year |
+|---|---:|---|---|---|
+| Just, graphics | 117 | 1/27/70/4/0 | 0/1/17/65/9 | 0/0/13/51/51 |
+| Just, processor | 75 | 1/8/49/5/0 | 0/2/8/38/8 | 0/0/2/39/32 |
+| Just, RAM | 194 | 4/11/125/33/2 | 3/11/87/48/10 | 2/4/52/86/47 |
+| Comfortable, graphics | 98 | 0/11/55/20/0 | 0/6/49/20/3 | 1/3/36/39/17 |
+| Comfortable, processor | 74 | 2/12/33/17/0 | 1/10/20/24/0 | 0/4/20/34/14 |
+| Comfortable, RAM | 134 | 1/10/72/31/5 | 5/36/50/13/1 | 5/15/67/38/6 |
+
+| Less-known games | Key | Writer | Old trait | Year |
+|---|---:|---|---|---|
+| Just, graphics | 29 | 0/0/2/0/0 | – | 0/0/2/13/12 |
+| Just, processor | 17 | 0/0/1/0/0 | – | 0/0/1/7/8 |
+| Just, RAM | 39 | 0/1/2/1/0 | 0/0/1/0/0 | 0/0/5/12/19 |
+| Comfortable, graphics | 21 | – | – | 0/0/7/8/4 |
+| Comfortable, processor | 13 | – | – | 0/0/4/9/0 |
+| Comfortable, RAM | 21 | 0/0/1/0/0 | – | 0/1/8/7/3 |
+
+- **Whole games.** Of 62 known games with three comparable minima, 33 matched all three and 20 had at least one underestimate. At comfortable, 18 of 61 matched and 16 had an underestimate. Only **12 of 55** matched all six, with 21 too low somewhere. No less-known game had a comparable triple. Even the RAM bands flatter the result. In actual GB only 90 of 175 minima and 62 of 119 recommendations matched for known games.
+- **Same fields, same games.** On known games the writer beat the old trait 346 to 223 exact out of 522, but went too low 72 times against 70. Against year it won 398 to 167 out of 603, but went too low 88 times against 34. Among less-known games there was one shared trait comparison, a tie, and eight year comparisons, six exact against zero. Too little to decide.
+- **A fairer challenge.** After the first run I also let each baseline choose the most frequent tier for that particular field among *other* games in its group, pooling both samples, ties down, no peers means skip. On known games the writer then won 346 to 315 out of 520 against the trait, 398 to 333 out of 602 against year. Underestimates were 71 against 112 and 87 against 110. This is exploratory. The six fields in one game aren't independent. There is **no clear win over both on safety** across these comparisons.
+- **Trust the writer's confidence?** Well got 216 of 306 known-game fields right (71%), partly 188 of 303 (62%). But well went too low 46 times (15%), partly 42 (14%). Even restricting to well, 12 of 32 complete minima were too low somewhere, against 8 of 30 for partly. Barely abstained. There is no accuracy estimate for it.
+- **Other promises.** The writer used 720p30 and 1080p60 together 139 times among 210 known games. It said Iris Xe sufficed 176 times, including four with tier 3 listed. Four minima explicitly required SSD. It caught Ark and Diablo IV, abstained on Solasta II and said no for Tales of Berseria Remastered. It caught the one literal “VR Required” in A Fisherman's Tale. Silence about a device doesn't mean it is optional. No reliable rate for those flags or frame rates.
+
+
+### Thirty disagreements read by hand
+
+I sorted each game's absolute tier gaps from largest to smallest, compared those lists in order and took the first 30, ties in sample order. Read the stored fields, alternatives, notes and the writer's raw numbers. **22 favour the maker as a statement of the published requirements, seven expose a weakness in the mapping or comparison, one has uncertain identity. Zero cases where I could prove the writer right over the maker.** An implausible minimum doesn't prove what a real PC can do. These are judgments after scoring. No scores changed.
+
+| Which to believe | Games and reason |
+|---|---|
+| Maker, writer too low | Noel the Mortal Fate (2 and 4 GB against 8 and 16), Diceomancer (4 against 16 minimum), Azure Striker Gunvolt 2 (2 against 8), Pizza Possum and RaceRoom Racing Experience (4 and 8 against 8 and 16), Battle Teams 2 (comfortable understated on all three), Tales of Berseria Remastered (missed the explicit SSD requirement) |
+| Maker, writer too high | System Shock 2 Anniversary (8 and 16 GB against 2 and 4), Sin Reloaded, Symphony of War, Angel Legion, Warstone TD, Schoolboy Runaway, Graven, Slasher's Keep and Realm of Ink all have lower listed RAM. Warstone's suspect clock units don't affect the 2 GB line |
+| Maker, other differences | Star Overdrive states both targets and needs less at 720p. Beyond Two Souls matches the targets but asks for 4 and 8 GB against 8 and 12. A Fisherman's Tale explicitly requires VR but gives 4 GB at both levels. Phantom Brave, Hello Kitty Island Adventure and Dead Island 2 give specific parts and memory that disagree with the writer |
+| Mapping or comparison | Capcom Beat 'Em Up Bundle's alternative CPUs span generations. Magicka 2 reverses our GPU tiers between levels. Wobbly Life puts 1060 and 1650 in the same broad band here. Diplomacy is Not an Option loses the 16 to 32 GB jump in the top band. Dragon Quest Builders gives alternatives crossing tiers and a separate Intel RAM demand. Lou's Lagoon lists CPUs either side of a boundary. Flintlock names a “GTX 2060 Super” and alternatives crossing tiers |
+| Unclear edition | Resident Evil, Capcom, 2024. The writer said well and gave tier 1 for both parts and 2 GB. App 4249100 asks for GTX 1660, i5-8500 and 8 GB. Check the version before blaming either |
+
+Three matches on all six tiers **and** both actual RAM amounts, in graphics / processor / GB order. Blood Strike went from 1/1/4 to 2/2/8, Gloomhaven and Hardspace: Shipbreaker both from 2/2/8 to 3/3/16. These are matches to the [saved sample](#what-we-counted), no play tests.
+
+### Can it place the visitor's parts?
+
+Two more independent low-effort passes, shuffled, up to 85 parts per call, same anchors. The 129 graphics and 85 processor strings from [the minimum fields](#how-small-could-a-table-be) plus 102 hand-picked parts including laptop RTX 30 to 50 series, integrated Radeon and Intel chips, mobile Ryzen and Core Ultra. This tests examples, not market share. I accepted rows that echoed the component type alongside the id and tier.
+
+| Parts | Placed by both | Same tier | First run agrees with my earlier table |
+|---|---:|---:|---:|
+| Sample graphics | 127/129 | 119/127 | 103/126 comparable |
+| Sample processors | 82/85 | 76/82 | 70/80 |
+| Additional graphics | 58/58 | 56/58 | No key |
+| Additional processors | 44/44 | 41/44 | No key |
+
+**292 of 311** agree, every difference one step. Intel Arc 140V and RTX 2060 changed sides of a boundary. My table uses the same anchors, so this is no outside check of speed. I also expected no reversals among 35 adjacent same-generation pairs (19 RTX, four RX, twelve desktop Core i3 through i9) and eleven RTX laptop/desktop pairs with the same number, assuming ordinary power limits. Both runs passed, but **31 of 35 and 10 of 11 tied** in each. Four bands hide most distinctions. Use a writer to propose aliases and tiers for review. Don't make it the judge of a particular laptop.
+
+
+### Does a second writer help?
+
+Independent medium-effort pass, same 260 in a different order. This changes effort and neighbours together. Among known games, 177 of 210 familiarity answers agreed. Of 187 with all six numbers from both, **105 agreed on all six tiers**. The parts separately agreed 999 times in 1,122. Even when both passes gave the same three minimum tiers and we could check them, 12 of 45 still went too low. Only 26 matched all three. For less-known games both skipped the same 44. Four of the other six agreed on all six tiers, 34 of 36 fields.
+
+On 597 known-game fields comparable across both passes, medium got 403 right against 396, with 91 underestimates against 85. Both got six of eight right for the rest. No clear benefit from spending more.
+
+### What it costs
+
+Six games tried both together and singly, one of them barely known. With low effort, one call used 1,382 input and 156 output tokens against 7,517 and 349 for six separate calls. It got 16 of 20 comparable fields right against 14. With medium, 1,382 and 156 against 7,517 and 331, 15 right against 14. Small pilot. No reason here to pay for a separate context per game.
+
+For the full runs input includes cache reads and writes, output includes thinking, and the divisor includes abstentions. Projections assume the same mix, one pass in twenties. The two populations overlap. Don't add them.
+
+| Effort | Measured input / output for 260 | Per game | Projected for 10,045 known | Projected for 13,484 with a computer trait |
+|---|---|---|---|---|
+| Low | 22,973 / 10,029 | 88 / 39 | 888k / 387k, 0.69% | 1,191k / 520k, 0.93% |
+| Medium | 22,973 / 13,528 | 88 / 52 | 888k / 523k, 0.93% | 1,191k / 702k, 1.25% |
+
+**Measured for the entire trial**, including the initial meter check, pilots and hardware, 49 calls, 79,029 input and 35,169 output. The seven-day reading stayed at **31% in every reply**. Zero visible movement, no overage. The actual fraction is too small to read directly.
+
+**Projected weekly shares**, including about 0.06% for this trial, use [the fingerprint command's method](../../core/fingerprint/calls.ts). A read-only count on 26 December of 21,787 call records with weekly readings on 23 December gave 128 percentage points of movement across accounts for 71,764,217 written tokens, excluding the first reading per account. Multiply output tokens by that ratio. Other activity, caching, different input lengths and a different mix of abstentions can all change the result. Don't treat these as a quoted allowance.
+
+### Smallest next step
+
+Keep “less demanding” as a way to order suggestions. Before trying stronger wording, pick one laptop, one target such as 720p30, and ten released games on the boundary, including the misses above. Check current builds on that laptop with the settings recorded. Count false promises first. No catalog-wide writing run yet.
+
+
 ## What Steam has
 
 - **One at a time.** [Stardew Valley](https://store.steampowered.com/api/appdetails?appids=413150&cc=us&l=english) gave 2 GHz, 2 GB RAM, 256 MB video memory and shader model 3.0 or better in a separate check on the same day. No CPU or card model. In [our sample](#what-we-counted), `appdetails` needed no key. Inside `data`, look for `pc_requirements`, `mac_requirements` and `linux_requirements`. Each can give `minimum` and `recommended` as HTML. Allow absent values, empty arrays and empty lists. Asking for just `requirements` with `filters` gave empty data on [Silksong](https://store.steampowered.com/api/appdetails?appids=1030300&filters=requirements&l=english) on 26 December. Small to fetch, considerable work to read. At two seconds each even the known games take over four and a half hours per pass. No requirement change date there.
 - **Several at once, in the schema.** Valve's [Steam client messages](https://github.com/SteamDatabase/Protobufs/blob/master/steam/steammessages_storebrowse.steamclient.proto) (extracted source mirrored by SteamDB) say yes. `IStoreBrowseService/GetItems` takes repeated `ids`, a context and `data_request`. Set `include_extra_details` for `store_items[].extra_details.system_requirements.platforms[]`. Windows is 1, Mac 2, Linux 3 and Android 4. Each has minimum and recommended, 64-bit and Apple silicon flags. Memory and storage have separate amount and unit strings. OS, processor, graphics, DirectX, sound, VR and notes are strings. Allow `legacy_bbcode`. This saves HTML work, still leaves “2 GHz”. Discard everything else immediately, including unrelated review fields. No need for reviews.
 - **What we could check.** [Robots](https://api.steampowered.com/robots.txt) disallows the API host. No live bulk test. Public access to those fields, key, batch size, completeness, update lag and throttling all unclear. I found neither call in Valve's [reference](https://partner.steamgames.com/doc/webapi). The documented [GetAppList](https://partner.steamgames.com/doc/webapi/IStoreService) gives ids and change hints, no requirements or guarantee that a requirements edit advances the hint.
-- **Permission first.** The [Web API terms, §§1–3 and termination](https://steamcommunity.com/dev/apiterms) tie the grant to the documentation and registered application. They contemplate storage with disclosure, personal use by end users, disclaimers, links, 100,000 calls a day and deletion on termination. Coverage of either call, permission to retain and show these publishers' words and permission to derive a verdict are **unclear**. Don't spend that quota on the assumption it applies. The [subscriber agreement §4.C](https://store.steampowered.com/agreement/#4) restricts automation. A public response is no grant to collect the catalog. Ask Valve for a permitted feed, what to keep, how to credit it and how to hear of corrections.
+- **Permission first.** The [Web API terms, §§1–3 and termination](https://steamcommunity.com/dev/apiterms) tie the grant to the documentation and registered application. They contemplate storage with disclosure, personal use by end users, disclaimers, links, 100,000 calls a day and deletion on termination. Coverage of either call, permission to retain and show these publishers' words and permission to derive a verdict are **unclear**. Don't spend that quota on the assumption it applies. The [subscriber agreement §4.C](https://store.steampowered.com/agreement/#4) restricts automation. A public response is no grant to collect the catalog. We have ruled out this route.
 
 ### One computer we know
 
