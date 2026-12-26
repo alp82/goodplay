@@ -67,6 +67,7 @@ With start games, a wish is also about the change from there. "A bit more tensio
 The line on ["All games"](look.md#the-line-on-the-planet) reads its words with the same rules ([`core/find/`](../core/find/index.ts)), and gives another kind of answer. `/feel` ranks what comes closest. "All games" and "Top games" say yes or no: whoever types "dragons" gets every game with dragons, from the whole catalog.
 
 - **A game is found when the words are in its name, or when it is what they mean.** A fingerprint says that, and has to fit by 80% (`ABOUT` in [`meant.ts`](../core/feel/meant.ts)). Only one game in seventeen has one, so "horror", "puzzle" and 22 others are also looked for among IGDB's genres and themes ([`genres.ts`](../core/find/genres.ts)). Names come first.
+- **This year** runs through December. Upcoming, unreleased and not out yet require a date wholly in the future, no votes and no status indicating another release state. A year or month already under way is uncertain.
 - **A console, years and company are filters**, also as a single word: "zelda ps5", "racing 90s".
 - **A name that people know is only a name.** "Mario Kart Wii" says nothing about a console, and "Journey" nothing about traveling. "Horror" is the name of a game too, which nobody knows ([`read.ts`](../core/find/read.ts)).
 - **"Games like Zelda"** gives all that fit, the most alike first, as `/feel` ranks them.

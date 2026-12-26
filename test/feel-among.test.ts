@@ -110,3 +110,10 @@ test.each(["kids 12 and 5", "kids aged 12 and 5", "kids aged five and twelve", "
 test.each([["online for 8", "8-online"], ["couch co-op for six", "6-on-one-screen"]])("%s keeps the requested number", (text, play) => {
   expect(findAmong(text).play).toBe(play);
 });
+test.each(["upcoming", "unreleased", "not out yet"])("%s asks for a future release", (text) => {
+  expect(findAmong(text, 2026)).toMatchObject({ upcoming: true });
+});
+
+test("this year ends in December", () => {
+  expect(findAmong("released this year", 2026)).toMatchObject({ from: 2026, to: 2026 });
+});

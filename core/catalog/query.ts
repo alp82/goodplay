@@ -51,6 +51,8 @@ export type Play = keyof typeof PLAYS;
 
 /** What the catalog page shows. Every part of it lives in the URL. */
 export interface CatalogQuery {
+  /** From a sentence. A known release whose earliest possible day is still ahead. */
+  upcoming?: true;
   text: string;
   /** Slugs, so a link stays readable. */
   genre: string | null;

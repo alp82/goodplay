@@ -37,6 +37,7 @@ export async function hear(sql: Database, sayings: Saying[]): Promise<Heard[]> {
 
 export function compare(saying: Saying, { like, more, less, never, among, left }: Understood): Heard {
   const said = [...more.map(({ address }) => `+${address}`), ...[...less, ...never].map(({ address }) => `-${address}`), ...like.map(({ slug }) => `=${slug}`), ...(among.play ? [`play:${among.play}`] : [])];
+  if (among.upcoming) said.push("upcoming");
   if (among.platform) said.push(`@${among.platform}`);
   if (among.from !== null) said.push(`from:${among.from}`);
   if (among.to !== null) said.push(`to:${among.to}`);
