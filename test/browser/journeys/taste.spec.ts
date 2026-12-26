@@ -1,5 +1,5 @@
 import { openCorners, openSigns, pressSign, saidOn, touchSign } from "../support/corners.ts";
-import { covers, expect, holdBack, journey, type Page, type Locator, open, shows, still, test } from "../support/test.ts";
+import { covers, expect, holdBack, journey, type Page, type Locator, open, shows, slowToDraw, still, test } from "../support/test.ts";
 
 const table = (page: Page) => page.getByRole("list", { name: "Games to say something about" });
 const forThem = (page: Page) => page.getByRole("list", { name: "Games for you" }).locator(".brick");
@@ -13,8 +13,8 @@ const taste = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getIt
 const states = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.states") ?? '{"states":[]}') as { states: { state: string }[] }).states.map(({ state }) => state));
 
 /** The games on the table change with every answer, so each cover is taken once the one before has left. */
-async function love(page: Page, count: number): Promise<void> {
-  for (let said = 1; said <= count; said += 1) {
+async function love(page: Page, count: number, from = 1): Promise<void> {
+  for (let said = from; said <= count; said += 1) {
     const cover = table(page).getByRole("button", { name: /^Loved it: / }).first();
     const name = (await cover.getAttribute("aria-label"))!;
     await cover.click();
@@ -267,7 +267,8 @@ test.describe("for somebody who loves many games", () => {
   journey("a full shelf is no higher than an empty one, and open it has all of them", ["for-you"], async ({ page, stranger }) => {
     await open(page, "/for-you");
     await page.getByRole("link", { name: "You loved 26" }).click();
-    await expect(page.getByRole("heading", { name: "You loved 26" })).toBeVisible();
+    // The page before has a heading and a button of these names, too.
+    await shows(page, "Your games");
     await page.getByRole("button", { name: "Rate more games" }).click();
     await shows(page, "What have you loved?");
     await expect(page.locator(".pile [data-stands]")).toHaveCount(24);
@@ -277,6 +278,94 @@ test.describe("for somebody who loves many games", () => {
     expect(await topOf(page, ".ideas"), "The games for them begin at the same place").toBeCloseTo(await topOf(stranger, ".ideas"), 1);
     await shelf(page).click();
     await expect(onShelf(page)).toHaveCount(26);
+  });
+
+  journey("“Rate more” counts, also while the page still draws what they pressed before", ["for-you"], async ({ page }) => {
+    const { hold, letGo } = await slowToDraw(page);
+    await open(page, "/for-you?side=critics");
+    await hold();
+    await page.getByRole("link", { name: "You loved 26" }).click();
+    await expect(page).toHaveURL(/show=rated/);
+    await page.getByRole("button", { name: "Rate more games" }).click();
+    await expect(page).not.toHaveURL(/show=rated/);
+    await letGo();
+    await still(page);
+    await shows(page, "What have you loved?");
+    await expect(page).toHaveURL(/\/for-you\?side=critics$/);
+    await page.goBack();
+    await shows(page, "Your games");
+  });
+
+  journey("a filter that is pressed right after a kind of game keeps that, and the other way around", ["for-you"], async ({ page }) => {
+    const { hold, letGo } = await slowToDraw(page);
+    await open(page, "/for-you");
+    const kinds = page.getByRole("region", { name: "What you love" }).locator("button.taste-tile");
+    await hold();
+    await kinds.nth(1).click();
+    await expect(page).toHaveURL(/kind=2/);
+    await page.getByRole("combobox", { name: "With whom" }).selectOption({ label: "Two on one screen" });
+    await expect(page).toHaveURL(/play=/);
+    await expect(page, "The kind stays").toHaveURL(/kind=2/);
+    await kinds.nth(0).click();
+    await expect(page).toHaveURL(/kind=1/);
+    await expect(page, "The filter stays").toHaveURL(/play=/);
+    await letGo();
+    await still(page);
+    await expect(page).toHaveURL(/play=.*kind=1/);
+    await expect(kinds.nth(0)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  journey("“Rate more” counts, also while what they pressed before is still on its way", ["for-you", "games"], async ({ page }) => {
+    await open(page, "/for-you");
+    const letGo = await holdBack(page, /\.data/);
+    await page.getByRole("link", { name: "All games", exact: true }).click();
+    await page.getByRole("link", { name: "You loved 26" }).click();
+    await page.getByRole("button", { name: "Rate more games" }).click();
+    await shows(page, "What have you loved?");
+    await letGo();
+    await still(page);
+    await shows(page, "What have you loved?");
+    await expect(page).toHaveURL(/\/for-you$/);
+  });
+});
+
+journey("a list without any games shows the start, and it stays when they say the first one", ["for-you", "game"], async ({ page }) => {
+  const letGo = await holdBack(page, /\.data/);
+  await page.goto("/for-you?show=rated&side=critics");
+  // It listens from then on, and is still on its way to the address of the start.
+  await expect(page.locator("main[data-server]")).toHaveCount(0);
+  await love(page, 1);
+  await shows(page, "What have you loved?");
+  await letGo();
+  await expect(page).toHaveURL(/\/for-you\?side=critics$/);
+  await still(page);
+  await shows(page, "What have you loved?");
+  await love(page, 3, 2);
+  await still(page);
+  const name = (await forThem(page).first().locator(".game-name").getAttribute("title"))!;
+  await forThem(page).first().getByRole("link").click();
+  await shows(page, name);
+  await page.goBack();
+  await shows(page, "What have you loved?");
+  await page.getByRole("button", { name: "See all" }).click();
+  await shows(page, "Games for you");
+});
+
+test.describe("for somebody who said more than what they loved", () => {
+  test.use({ said: { loved: [1, 2, 3], fine: [6] } });
+  journey("“See all” counts, also while what they pressed before is still on its way", ["for-you"], async ({ page }) => {
+    await open(page, "/for-you");
+    await page.getByRole("button", { name: "Rate more games" }).click();
+    await shows(page, "What have you loved?");
+    await still(page);
+    const letGo = await holdBack(page, /\.data/);
+    await page.getByRole("navigation", { name: "What to show" }).getByRole("link", { name: /Your games/ }).click();
+    await page.getByRole("button", { name: "See all" }).click();
+    await shows(page, "Games for you");
+    await letGo();
+    await still(page);
+    await shows(page, "Games for you");
+    await expect(page).toHaveURL(/\/for-you$/);
   });
 });
 

@@ -2,7 +2,8 @@ import { slugOf } from "../../../app/word-planet/groups.ts";
 import { allWords, comeNearer, fillsTheWindow, planetIsThere, waits } from "../support/planets.ts";
 import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
-test.use({ planet: true });
+// In half as many pixels a computer without a graphics card draws a planet much faster.
+test.use({ planet: true, deviceScaleFactor: 0.5 });
 // Firefox tells of three things that are meant: who leaves the planet gives the graphics card back at once, covers fill
 // their room on it one by one, and a cover on its way to a page that somebody has left is given up.
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
