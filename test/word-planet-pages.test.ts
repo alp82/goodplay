@@ -225,7 +225,9 @@ describe("the server keeps the order of the games", () => {
     const order = (asked: typeof words) => ((times += 1), worksOut(asked));
     const first = new WordPlanet({ sql, folder: at, words, planet, order });
     expect(first.counts).toBeNull();
+    expect(first.hasTried, "A new version keeps its visitors waiting").toBe(false);
     await Promise.all([first.make(), first.make()]);
+    expect(first.hasTried).toBe(true);
     const again = new WordPlanet({ sql, folder: at, words, planet, order });
     await again.make();
     expect(times).toBe(1);
@@ -283,6 +285,10 @@ describe("the server keeps the order of the games", () => {
     await kept.make();
     const { counts } = kept;
     isBroken = true;
+    // Then nobody waits for one that doesn't come.
+    const none = new WordPlanet({ sql, folder: own(), words, planet, order });
+    await none.make();
+    expect([none.counts, none.hasTried]).toEqual([null, true]);
     await sql`update fingerprints set calculated_at = now() + interval '1 second' where game_id = (select min(game_id) from fingerprints)`;
     await kept.make();
     expect(kept.counts).toEqual(counts);

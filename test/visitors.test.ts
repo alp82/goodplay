@@ -24,7 +24,7 @@ async function run(until: number, { isUp = () => true, hasRead = () => true, isR
 }
 const HOUR = 3_600_000;
 
-test("a new container gets visitors once it has read the fingerprints", async () => {
+test("a new container gets visitors once it has read and worked out everything", async () => {
   expect(await run(HOUR, { isUp: (at) => at >= 1_000, hasRead: (at) => at >= 4_000 })).toMatchObject({ said: [{ at: 4_000, well: true }], lines: [] });
 });
 

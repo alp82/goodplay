@@ -66,6 +66,7 @@ export class WordPlanet {
   #having: { key: string; having: Having } | null = null;
   #listed: Listed | null = null;
   #making: Promise<void> | null = null;
+  #hasTried = false;
   readonly #start = Promise.withResolvers<void>();
   #missedAt = -Infinity;
   #colors: { map: string; colors: Uint8Array } | null = null;
@@ -89,9 +90,15 @@ export class WordPlanet {
     return this.#start.promise;
   }
 
+  /** Whether it has an order, or has found out that there is none to have right now. A new version waits for that before anybody comes. */
+  get hasTried(): boolean {
+    return this.#hasTried;
+  }
+
   make(): Promise<void> {
     return (this.#making ??= this.#make().catch((error: unknown) => logFailure("Making the planet of words", error)).finally(() => {
       this.#making = null;
+      this.#hasTried = true;
       this.#start.resolve();
     }));
   }
