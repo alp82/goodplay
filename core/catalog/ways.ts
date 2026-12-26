@@ -220,23 +220,43 @@ function forGroups(ways: WayToPlay[]): string[] {
 
 type Form = Omit<Playable, "genres">;
 
-/** The game as a whole, then the evidence for each platform. A port can supply
- * its own modes. A mode shared across several platforms doesn't say which. */
+/** A different place isn't a denial. A stated maximum for this place can be. */
+function tooFew(play: string, limits: ReturnType<typeof joinPlatforms>): boolean {
+  if (play === "many-online") return false;
+  const count = ASKED[play as keyof typeof ASKED]?.least ?? Number.parseInt(play, 10);
+  const max = play.endsWith("-online")
+    ? Math.max(limits.onlinemax ?? 0, limits.onlinecoopmax ?? 0)
+    : Math.max(limits.offlinemax ?? 0, limits.offlinecoopmax ?? 0);
+  return max > 0 && max < count;
+}
+
+/** Missing records inherit the game. A port can supply its own evidence. */
 export function playFilters(all: Playable, forms: Form[], typeOf: TypeOf) {
   const ways = waysToPlay(all, typeOf);
   const plays = forGroups(ways);
   const company = plays.filter((play) => play !== "alone" && play !== "perhaps-alone");
-  if (company.length === 0) return { ways, plays };
+  if (company.length === 0 && all.multiplayer.length === 0) return { ways, plays };
   for (const id of all.platforms) {
     const local = forms.filter((form) => form.platforms.length === 1 && form.platforms[0] === id);
-    const modes = local.flatMap((form) => form.modes);
     const multiplayer = forms.flatMap((form) => form.multiplayer.filter((row) => row.platform === id || (row.platform == null && local.includes(form))));
+    if (multiplayer.length === 0) {
+      for (const play of company) plays.push(`${id}:${play}`);
+      continue;
+    }
+    const limits = joinPlatforms(multiplayer);
+    const modes = local.flatMap((form) => form.modes);
+    if (limits.splitscreen) modes.push(GAME_MODE.splitScreen);
     const here = forGroups(waysToPlay({ modes, multiplayer, genres: all.genres, platforms: [id] }, typeOf));
-    const supported = here.filter((play) => play !== "alone" && play !== "perhaps-alone");
-    const unknown = multiplayer.length === 0 && supported.length === 0;
-    for (const play of unknown ? company : supported) {
-      const prefix = unknown && !play.startsWith(PERHAPS) ? PERHAPS : "";
-      plays.push(`${id}:${prefix}${play}`);
+    // A larger LAN game elsewhere can mask a smaller split screen in the totals.
+    const wishes = new Set(company.map((play) => play.replace(/^perhaps-/, "")));
+    for (const play of here) {
+      if (play !== "alone" && !play.startsWith(PERHAPS)) wishes.add(play);
+    }
+    for (const wish of wishes) {
+      if (tooFew(wish, limits)) continue;
+      // The game mode itself establishes that an MMO has a crowd.
+      const definite = here.includes(wish) || wish === "many-online";
+      plays.push(`${id}:${definite ? "" : PERHAPS}${wish}`);
     }
   }
   return { ways, plays };

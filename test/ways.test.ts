@@ -204,8 +204,9 @@ test("a mode belongs to the platform that supports it", async () => {
   const matches = async (id: number, perhaps = false) => (await sql`select from catalog c where game_id = ${game!.id} and ${canPlay(sql, "two-on-one-screen", perhaps, [id])}`).length;
   expect(await matches(6)).toBe(1);
   expect(await matches(48)).toBe(0);
-  expect(await matches(33)).toBe(0);
-  expect(await matches(33, true)).toBe(1);
+  expect(await matches(48, true)).toBe(1);
+  expect(await matches(33)).toBe(1);
+  expect(await matches(33, true)).toBe(0);
 });
 
 test("a single-platform port supplies its own unlabelled multiplayer evidence", () => {
@@ -214,7 +215,7 @@ test("a single-platform port supplies its own unlabelled multiplayer evidence", 
   const all = { ...port, genres: [], platforms: [PC, PS4], modes: [alone, coop] };
   const { plays } = playFilters(all, [base, port], typeOf);
   expect(plays).toContain("48:two-on-one-screen");
-  expect(plays).not.toContain("6:two-on-one-screen");
+  expect(plays).toContain("6:two-on-one-screen");
 });
 
 test("eight online and six on one screen require those capacities on that version", () => {
@@ -224,5 +225,45 @@ test("eight online and six on one screen require those capacities on that versio
     expect(plays).toContain(key);
     expect(plays).toContain(`48:${key}`);
     expect(plays).not.toContain(`6:${key}`);
+    expect(plays).not.toContain(`6:perhaps-${key}`);
   }
+});
+
+test("a missing record inherits the game while a different record leaves room for doubt", () => {
+  const game = { platforms: [PC, PS4, 130], modes: [splitScreen], genres: [], multiplayer: [{ platform: PS4, onlinemax: 4 }, { platform: 130, offlinemax: 2 }] };
+  const { plays } = playFilters(game, [game], typeOf);
+  expect(plays).toContain("6:two-online");
+  expect(plays).toContain("6:two-on-one-screen");
+  expect(plays).toContain("48:perhaps-two-on-one-screen");
+  expect(plays).toContain("130:perhaps-two-online");
+  expect(plays).not.toContain("130:two-online");
+  expect(plays).not.toContain("48:two-on-one-screen");
+});
+
+test("unlabelled multiplayer evidence applies to all versions without making up a number", () => {
+  const game = { platforms: [PC, PS4], modes: [], genres: [], multiplayer: [{ onlinecoop: true }] };
+  const { plays } = playFilters(game, [game], typeOf);
+  expect(plays).toContain("6:two-online");
+  expect(plays).toContain("48:perhaps-four-online");
+  expect(plays).not.toContain("48:perhaps-two-on-one-screen");
+});
+
+test("an explicit limit of one rules out a pair even if another version supports it", () => {
+  const game = { platforms: [PC, PS4], modes: [], genres: [], multiplayer: [{ platform: PC, onlinemax: 1 }, { platform: PS4, onlinemax: 4 }] };
+  const { plays } = playFilters(game, [game], typeOf);
+  expect(plays).not.toContain("6:two-online");
+  expect(plays).not.toContain("6:perhaps-two-online");
+});
+
+test("a split screen explicitly named by the platform is enough for two", () => {
+  const game = { platforms: [PC, PS4], modes: [splitScreen], genres: [], multiplayer: [{ platform: PC, splitscreen: true, onlinemax: 4 }] };
+  const { plays } = playFilters(game, [game], typeOf);
+  expect(plays).toContain("6:two-on-one-screen");
+  expect(plays).not.toContain("6:perhaps-two-on-one-screen");
+});
+
+test("a version's own screen still counts when a larger network game masks it", () => {
+  const game = { platforms: [PC, PS4], modes: [], genres: [], multiplayer: [{ platform: PC, offlinemax: 16, lancoop: true }, { platform: PS4, offlinemax: 4 }] };
+  const { plays } = playFilters(game, [game], typeOf);
+  expect(plays).toContain("48:four-on-one-screen");
 });
