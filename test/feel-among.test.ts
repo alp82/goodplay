@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { findPeople } from "../core/feel/people.ts";
 import { findAmong } from "../core/feel/among.ts";
 
 /** "ps5 1990-1999", with what is left of the sentence. */
@@ -100,4 +101,8 @@ describe("which games a sentence means at all", () => {
   ])("and in '%s' nobody says with how many and where", (text) => {
     expect(findAmong(text, 2026).play).toBeNull();
   });
+});
+
+test.each(["kids 12 and 5", "kids aged 12 and 5", "kids aged five and twelve", "kids twelve and five"])("%s goes by the youngest", (text) => {
+  expect(findPeople(text)).toEqual([{ address: "good_for.ages.age_3_5", words: text }]);
 });
