@@ -1,0 +1,38 @@
+import { afterEach, expect, test, vi } from "vitest";
+import { Camera } from "../app/planet/camera.ts";
+import type { Globe } from "../app/planet/globe.ts";
+import type { Told } from "../app/planet/motion.ts";
+import { Pilot } from "../app/planet/pilot.ts";
+
+afterEach(() => vi.unstubAllGlobals());
+
+/** Two covers, one straight ahead, one to its right. */
+function fly(onOpen: Told["onOpen"]) {
+  const canvas = Object.assign(new EventTarget(), { style: {}, clientWidth: 1000, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000 }) });
+  let draw: FrameRequestCallback;
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("addEventListener", canvas.addEventListener.bind(canvas));
+  vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => { draw = next; });
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  const camera = Object.assign(new Camera(), {
+    canvas, width: 1000, height: 800, landed: 1, dim: 1, album: {}, faces: [], risen: [-1, 0, -1, 0],
+    crowd: { found: [0, 1], step: () => false, outOf: () => 1 },
+    spotOf: (index: number) => ({ x: 500 + index * 200, y: 400, facing: 1 }),
+    tallOf: () => 150, draw: vi.fn(), leave: vi.fn(),
+  });
+  const labels = { draw: vi.fn(), leave: vi.fn() };
+  const shown: number[] = [];
+  const pilot = new Pilot(camera as unknown as Globe, { labels, names: labels } as unknown as ConstructorParameters<typeof Pilot>[1], { onShow: (id) => shown.push(id), onOpen, onOther: vi.fn() });
+  const send = (type: string, fields: object) => canvas.dispatchEvent(Object.assign(new Event(type), fields));
+  return { pilot, camera, shown, send, frame: (after: number) => draw(performance.now() + after) };
+}
+
+test("Enter opens the cover that the plate names under the pointer", () => {
+  const opened: number[] = [];
+  const { shown, send, frame } = fly((index) => opened.push(index));
+  send("pointermove", { pointerType: "mouse", clientX: 700, clientY: 400 });
+  frame(16);
+  expect(shown).toEqual([1]);
+  send("keydown", { key: "Enter" });
+  expect(opened).toEqual([1]);
+});

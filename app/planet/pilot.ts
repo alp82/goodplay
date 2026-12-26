@@ -336,7 +336,7 @@ export class Pilot {
     } else if (key === "+" || key === "=") this.zoom(0.62);
     else if (key === "-") this.zoom(1.6);
     else if (key === "Escape" && this.globe.view.high < this.whole * 0.9) this.zoom(3);
-    else if (key === "Enter") this.press(this.inMiddle());
+    else if (key === "Enter") this.press(this.#shown >= 0 ? this.#shown : this.inMiddle());
     else return;
     this.#pointer = null;
     event.preventDefault();
