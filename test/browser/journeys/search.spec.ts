@@ -38,6 +38,21 @@ journey("shows games with their scores while somebody types, and all of them on 
   await expect(list).toBeHidden();
 });
 
+journey("gives up what it asked for a few letters as soon as somebody types on", ["about"], async ({ page, trouble }) => {
+  trouble.expect(/\/games\/named\?q=sk$/);
+  await open(page, "/about");
+  const field = page.getByRole("searchbox", { name: "Find a game" });
+  // The server is still at it when the next letters come.
+  await page.route(/\/games\/named\?q=sk$/, () => {});
+  const asked = page.waitForRequest(/\/games\/named\?q=sk$/);
+  await field.fill("sk");
+  const first = await asked;
+  const givenUp = page.waitForEvent("requestfailed", (request) => request === first);
+  await field.fill("skerry");
+  await givenUp;
+  await expect(page.getByRole("list", { name: "Games with this name" }).getByRole("link", { name: /Skerry Light/ })).toBeVisible();
+});
+
 journey("comes back from a game to the same place on the wall", ["games", "game"], async ({ page }) => {
   await open(page, "/games");
   const cover = covers(page).nth(20).locator(".tile");
