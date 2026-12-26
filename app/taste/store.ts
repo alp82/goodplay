@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from "react";
 import { isOneOf, isPlayed, type Opinion, OPINIONS, type OwnWord, type OwnWords, type PlayState, type Verdict } from "../../core/taste/verdicts.ts";
 import { catalog } from "./catalog.ts";
-import { type ListState, NOTHING, OwnList } from "./list.ts";
+import { type Link, type ListState, NOTHING, OwnList } from "./list.ts";
+import { forget } from "./remembered.ts";
+
+export const ownerOf = (link: Link | null) => link?.is === "in" ? (link.visit ?? link.account) : (link?.is ?? "guest");
 
 /** The one list of this page. Every tab reads and writes the same entries of the browser's storage, see `list.ts`. */
 export const ownList = new OwnList(() => {
@@ -10,7 +13,8 @@ export const ownList = new OwnList(() => {
 });
 
 const listeners = new Set<() => void>();
-ownList.tell = () => {
+ownList.tell = (before) => {
+  if (ownerOf(before) !== ownerOf(ownList.state.link)) forget();
   for (const listener of listeners) listener();
 };
 const follow = ({ key }: StorageEvent) => ownList.reread(key);

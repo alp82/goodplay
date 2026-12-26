@@ -21,7 +21,8 @@ export interface Waiting {
   account: string;
   waiting: Changes;
 }
-export type Link =
+/** A new visit even when the same account comes back. Older pages have none. */
+export type Link = { visit?: string } & (
   /** Somebody has only just signed in here. `left` is from before, when their time was over. */
   | { is: "joining"; left: Waiting | null }
   /**
@@ -31,7 +32,8 @@ export type Link =
    */
   | ({ is: "in"; revision: number; states: number | null } & Waiting)
   /** They were signed out from somewhere else. Their list isn't here any more, and what the account had missed waits until they are back. */
-  | ({ is: "ended" } & Waiting);
+  | ({ is: "ended" } & Waiting)
+);
 
 export interface Kept {
   form: TasteForm;
@@ -99,7 +101,7 @@ export function keepIn(storage: Keeper, { form, link }: Kept) {
   if (form.games.length === 0 && Object.keys(form.traits).length === 0) storage.removeItem(FORM);
   else storage.setItem(FORM, JSON.stringify(older));
   if (link === null) storage.removeItem(ACCOUNT);
-  else storage.setItem(ACCOUNT, JSON.stringify(withoutStates(link)));
+  else storage.setItem(ACCOUNT, JSON.stringify({ ...withoutStates(link), visit: link.visit }));
   // The last one, because it is dropped when it belongs to an account that isn't there.
   const waits = link?.is === "joining" ? link.left : link;
   const own: KeptStates = {
@@ -110,7 +112,7 @@ export function keepIn(storage: Keeper, { form, link }: Kept) {
   else storage.setItem(STATES, JSON.stringify(own));
 }
 
-function withoutStates(link: Link): unknown {
+function withoutStates(link: Link) {
   const strip = ({ account, waiting: { states: _, ...waiting } }: Waiting) => ({ account, waiting });
   if (link.is === "joining") return { is: link.is, left: link.left && strip(link.left) };
   return { is: link.is, ...(link.is === "in" && { revision: link.revision }), ...strip(link) };
@@ -128,13 +130,14 @@ function readOwn(from: unknown): KeptStates | null {
 function readLink(from: unknown): Link | null {
   if (!isRecord(from)) return null;
   const { is, account, waiting, left, revision } = from;
+  const visit = typeof from.visit === "string" ? { visit: from.visit } : {};
   const readWaiting = (one: unknown): Waiting | null => {
     const changes = isRecord(one) ? readChanges(one.waiting) : null;
     return changes && isRecord(one) && typeof one.account === "string" ? { account: one.account, waiting: changes } : null;
   };
-  if (is === "joining") return { is, left: readWaiting(left) };
+  if (is === "joining") return { ...visit, is, left: readWaiting(left) };
   const mine = readWaiting({ account, waiting });
-  if (is === "ended" && mine) return { is, ...mine };
-  if (is === "in" && mine && Number.isInteger(revision)) return { is, revision: revision as number, states: null, ...mine };
+  if (is === "ended" && mine) return { ...visit, is, ...mine };
+  if (is === "in" && mine && Number.isInteger(revision)) return { ...visit, is, revision: revision as number, states: null, ...mine };
   return null;
 }

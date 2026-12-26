@@ -56,7 +56,7 @@ The browser's copy is the one that the pages use, with or without an account. [`
 
 **Signing in with a list in the browser** joins it with the one in the account. Nothing is lost and nothing is asked: of two opinions about one game the newer one counts, and of two states as well, and the note at the lower edge has "Undo".
 
-**Signing out empties the browser**, because the next person at it may be somebody else. What the account hasn't heard yet is sent first. Without a connection the page says so and nobody is signed out. When a session ends from somewhere else, the list goes too, and changes that weren't sent wait until the same person is back, also when their account has become part of another one. When somebody else signs in first, they are gone.
+**Signing out empties the browser**, because the next person at it may be somebody else. Every sign-in has its own mark in browser storage, so a late answer belongs only to the sign-in that asked. What the account hasn't heard yet is sent first. A word said while signing out waits for the same account to come back. Without a connection the page says so and nobody is signed out. When a session ends from somewhere else, the list goes too, and changes that weren't sent wait until the same person is back, also when their account has become part of another one. When somebody else signs in first, they are gone.
 
 **A page can be out of date**, because another tab has signed in as somebody else. So whoever changes or deletes an account also says which one the page showed. When that isn't the one that is signed in, nothing happens and the page shows the right one.
 

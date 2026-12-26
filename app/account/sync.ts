@@ -49,6 +49,11 @@ export class Sync {
       // An older page took a newer list without its states. Then all of it comes once more.
       const since = link.is === "in" && (this.#isOlder || link.states === link.revision) ? link.revision : 0;
       const reply = await this.#ask({ account: link.is === "in" ? link.account : null, since, changes, now: Date.now() }, isLast);
+      // No reply, including a refusal, belongs to a later sign-in.
+      if (!this.#list.current(link)) {
+        if (this.#again) continue;
+        return false;
+      }
       if (reply === null) return false;
       if (reply === "signed out") this.#list.end();
       else if (reply === "another account") this.#list.swap();
@@ -56,10 +61,14 @@ export class Sync {
         this.#isOlder = !reply.states;
         this.#list.receive(reply, link, changes);
       }
-      const now = this.#list.state.link;
-      if (!this.#again && !(now?.is === "joining" || (now?.is === "in" && hasChanges(this.#isOlder ? { ...now.waiting, states: [] } : now.waiting)))) return true;
+      if (!this.#again && !this.#waiting()) return true;
     }
     return false;
+  }
+
+  #waiting() {
+    const { link } = this.#list.state;
+    return link?.is === "joining" || (link?.is === "in" && hasChanges(this.#isOlder ? { ...link.waiting, states: [] } : link.waiting));
   }
 }
 
