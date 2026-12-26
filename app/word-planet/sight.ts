@@ -20,7 +20,7 @@ export function sightOf({ play, round, side, approach: { zoom }, sky, spin }: Pa
   return {
     ...drawn, glass, wide, tall, isPhone, calm, edge, moved, pitch,
     scale: look.s, z: look.z, to: zoom.stops[zoom.level]!, inMoon: sky.opened.m / 2, at: wheel.at - round.skipped, speed: wheel.speed,
-    ground: { x: look.x, y: look.y, r: look.r }, front: look.front, rests: wheel.rest, die: { x: spin.die.x, y: spin.die.y },
+    ground: { x: look.x, y: look.y, r: look.r }, front: look.front, rests: round.words[round.wordAt(Math.round(wheel.rest))]!.at, die: { x: spin.die.x, y: spin.die.y },
     area: drawn.isHeld ? null : areaOf(round),
     word: round.words[center]!, group: round.blocks[round.landAt[center]!]!.land.name,
     moons: [...seen.values()], shared: sky.moons.merge.groups.map((group) => sharedOf(group, seen)),

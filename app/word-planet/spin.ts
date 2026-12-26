@@ -1,6 +1,7 @@
 import { Die } from "./die.ts";
 import { colorOf } from "./draw-words.ts";
-import { Light, type Path } from "./light.ts";
+import { edgeOf } from "./edge.ts";
+import { Light } from "./light.ts";
 import { WHEELS } from "./groups.ts";
 import { Lot } from "./lot.ts";
 import type { Color } from "./paint/looks.ts";
@@ -18,6 +19,8 @@ const REST = 1.25;
 /** Seconds after the wheel of the words until its word counts as being there, and how far that one still swings at most, in words. Further would be its neighbor. */
 const [LANDS, SWINGS] = [0.1, 0.4];
 const WARM: Color = [0.86, 0.78, 1];
+/** On the way in from the whole planet it turns at least so much of a round, and its last notch is so many words long. */
+const [ROUND, LAST] = [0.45, 1.1];
 /** From wall to wall it passes at least and at most so many, and one that runs faster than this, in pixels a second, runs on that way. */
 const [LEAST, MOST, RUNS] = [3, 5, 200];
 const some = (from: number, to: number) => from + Math.random() * (to - from);
@@ -42,7 +45,8 @@ interface Plan {
  * The die throws all wheels at once. Each has its own speed and way around, and they come to rest one after the other, from the innermost to the outermost.
  *
  *   spin.throw(now)             throws, also in the middle of a throw: every wheel goes on from where it is and as fast as it was
- *   spin.throw(now, true)       the same before a wall, where one word fills the window: a few walls stream past, and the last one is that of the word. Gives the words that are going to be seen
+ *   spin.throw(now, { isWall }) the same before a wall, where one word fills the window: a few walls stream past, and the last one is that of the word. Gives the words that are going to be seen
+ *   spin.throw(now, { dives })  the same on the way from the whole planet to its columns: `dives` goes there, and both come to rest together
  *   spin.stop(now)              a hand takes the wheels. True if they were running: then this press only catches them
  *   spin.tick(now, since)       after the wheel's own tick, and before that of the round
  */
@@ -59,6 +63,8 @@ export class Spin {
   #hasLanded = false;
   /** From wall to wall: how many words it is to that of the new one, and whether that one has its place there already. */
   #road: { long: number; isJoined: boolean } | null = null;
+  /** From the whole planet to its columns: the place where it began. Words get twenty times as wide on that way, so it counts in parts of it and not in pixels. */
+  #dive: number | null = null;
   /** How many places the wheel had left out in the last picture. */
   #skipped = 0;
   #passed = 0;
@@ -83,7 +89,7 @@ export class Spin {
     return (this.#isOn || this.#blink !== null) && !this.#hasLanded;
   }
 
-  throw(now: number, isWall = false): number[] {
+  throw(now: number, { isWall = false, dives = null }: { isWall?: boolean; dives?: (() => void) | null } = {}): number[] {
     const round = this.#round;
     const { look, wheel, words } = round;
     const k = this.#lot.draw();
@@ -95,7 +101,8 @@ export class Spin {
     if (this.#play.calm) {
       this.die.throw(FACE[area], colorOf(area), 0, true);
       const land = () => {
-        wheel.put(k);
+        dives?.();
+        wheel.put(this.#k);
         this.#lands(now);
         round.thrown = null;
       };
@@ -115,7 +122,9 @@ export class Spin {
       const { end, notch, far } = plans[ring];
       this.#throwOne(ring, now, { way: ring === 1 ? (-way as Way) : way, end, notch, far, isFar });
     }
-    this.#road = null;
+    [this.#road, this.#dive] = [null, null];
+    if (dives) this.#divesTo(k, way, now);
+    dives?.();
     const seen = isWall ? this.#goesTo(way, now) : [k];
     [this.#isOn, this.#skipped] = [true, round.skipped];
     this.#passed = Math.round(wheel.at);
@@ -123,10 +132,30 @@ export class Spin {
     this.die.throw(FACE[area], colorOf(area), plans[2].end, false);
     return seen;
   }
+  /** Other words have games now. What the die was bringing comes by the short way, or the closest that is left. */
+  changes(now: number, change: () => (k: number) => number): void {
+    const { isOnWay } = this;
+    if (this.#isOn) this.stop(now, false);
+    this.#k = change()(this.#k);
+    if (isOnWay && this.#blink) this.#round.thrown = this.#k;
+    else if (isOnWay) this.#round.wheel.fly(this.#round.short(this.#k), now);
+  }
   /** The way of the words themselves. */
   #planned(isFar: boolean): Plan {
     const { pitch, look: { s } } = this.#round;
     return { end: some(2.12, 2.42) + (isFar ? 0.5 : 0), notch: isFar ? 128 * s : Math.min(pitch, 330 * s), far: some(6200, 7600) * s };
+  }
+
+  /** The whole planet turns that way until the word is before one, however near one is by then. */
+  #divesTo(k: number, way: Way, now: number): void {
+    const { wheel, n } = this.#round;
+    const [thrown] = this.#thrown;
+    const { size } = wheel.rings[0]!;
+    const rest = (((way * (k - wheel.at)) % n) + n) % n;
+    const long = rest < n * ROUND ? rest + n : rest;
+    [this.#dive, thrown.at] = [wheel.at, wheel.at];
+    thrown.reel.set(way, { speed: thrown.speed, far: long * size, end: this.#planned(true).end, notch: LAST * size, up: 0.4, turns: 0 });
+    Object.assign(thrown, { start: now, aim: Math.round(wheel.at + way * long), hasTurned: true });
   }
 
   // --- From wall to wall.
@@ -225,7 +254,7 @@ export class Spin {
   /** Lets go of the wheels. The two inner ones find back to the shaft by themselves. */
   stop(now: number, isHand = true): boolean {
     if (!this.#isOn) return false;
-    [this.#isOn, this.#road, this.#round.thrown] = [false, null, null];
+    [this.#isOn, this.#road, this.#dive, this.#round.thrown] = [false, null, null, null];
     this.#round.seam.isMeant = false;
     const { wheel } = this.#round;
     const [words] = this.#thrown;
@@ -291,7 +320,7 @@ export class Spin {
     this.#passed = here;
     if (!this.#hasLanded && t > words.reel.end + LANDS) this.#lands(now);
     if (t <= words.reel.end + REST) return;
-    [this.#isOn, this.#road, round.thrown] = [false, null, null];
+    [this.#isOn, this.#road, this.#dive, round.thrown] = [false, null, null, null];
     wheel.put(words.aim);
     [slip[0], slip[1]] = [0, 0];
   }
@@ -302,6 +331,7 @@ export class Spin {
       const [words] = this.#thrown;
       words.at += by;
       words.aim += by;
+      if (this.#dive !== null) this.#dive += by;
       this.#passed += by;
       this.#skipped += by;
     }
@@ -320,6 +350,12 @@ export class Spin {
     if (ring === 0 && this.#road) {
       // It counts in walls, so that it comes there whatever becomes of their size meanwhile.
       const at = thrown.aim - reel.way * this.#road.long * (1 - gone / reel.far);
+      [thrown.speed, thrown.at] = [s > 0 ? ((at - thrown.at) * size) / s : 0, at];
+      return;
+    }
+    if (ring === 0 && this.#dive !== null) {
+      const [from, to] = [round.unit(this.#dive), round.unit(thrown.aim)];
+      const at = round.back(to - (to - from) * (1 - gone / reel.far));
       [thrown.speed, thrown.at] = [s > 0 ? ((at - thrown.at) * size) / s : 0, at];
       return;
     }
@@ -362,7 +398,7 @@ export class Spin {
     // A flash at the top for each word that passes, and light that runs along the edge of a wheel that has come to rest.
     if (this.#ticks > 0.02) {
       const slow = 1 - smooth(2600 * s, 6200 * s, Math.abs(this.#thrown[0].speed));
-      for (const way of [1, -1]) light.line(this.#edge(0, way), 0.12, 0, { color: WARM, alpha: this.#ticks * (0.25 + 0.75 * slow) * alpha, wide: 34 * s, core: 2.2 * s });
+      for (const way of [1, -1]) light.line(edgeOf(this.#round, 0, way), 0.12, 0, { color: WARM, alpha: this.#ticks * (0.25 + 0.75 * slow) * alpha, wide: 34 * s, core: 2.2 * s });
     }
     while (this.#glints.length > 0 && now - this.#glints[0]!.since > 1200) this.#glints.shift();
     const runs = (v: number) => 1 - (1 - clamp(v, 0, 1)) ** 2.6;
@@ -370,20 +406,9 @@ export class Spin {
       const isWord = ring === 0;
       const t = (now - since) / (isWord ? 900 : 620);
       const reach = isWord ? 1.15 : 0.62;
-      for (const way of [1, -1]) light.line(this.#edge(ring, way), runs((t - 0.24) / 1.05) * reach, runs(t) * reach, { color, alpha: alpha * (1 - smooth(0.55, 1.2, t)), wide: (isWord ? 46 : 26) * s, core: (isWord ? 2.6 : 1.8) * s });
+      for (const way of [1, -1]) light.line(edgeOf(this.#round, ring, way), runs((t - 0.24) / 1.05) * reach, runs(t) * reach, { color, alpha: alpha * (1 - smooth(0.55, 1.2, t)), wide: (isWord ? 46 : 26) * s, core: (isWord ? 2.6 : 1.8) * s });
     }
     light.put();
-  }
-  /** From the top of a wheel to the side of the window. */
-  #edge(ring: Ring, way: number): Path {
-    const round = this.#round;
-    const { r, lands, areas } = round.look;
-    const far = way * Math.min(Math.PI, Math.asin(Math.min(0.98, this.#play.wide / 2 / r)));
-    const down = ring === 0 ? 0 : ring === 1 ? lands[0] : areas[0];
-    return (t, out) => {
-      const { x, y } = round.spotAt(t * far, -down);
-      [out.x, out.y] = [x, y];
-    };
   }
   /** How dark the picture is, for whoever wants less movement. */
   dark(now: number): number {

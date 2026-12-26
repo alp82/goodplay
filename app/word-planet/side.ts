@@ -30,19 +30,19 @@ const [AREA, WORD, FOOT] = [420, 52, 90];
  */
 export class Side extends Round {
   override readonly hasWheels = false;
-  readonly frame: Frame;
-  readonly whole: Whole;
-  readonly fan: Fan;
-  readonly group: Near;
-  readonly one: One;
-  readonly wall: Games;
+  frame!: Frame;
+  whole!: Whole;
+  fan!: Fan;
+  group!: Near;
+  one!: One;
+  wall!: Games;
   /** All of them, from the outside in. */
-  readonly steps: Step[];
-  readonly marks: Marks;
-  readonly picture: Picture;
-  readonly slide: Slide;
-  readonly #seats = new Seats(this);
-  readonly #units: Units[];
+  steps!: Step[];
+  marks!: Marks;
+  picture!: Picture;
+  slide!: Slide;
+  #seats = new Seats(this);
+  #units!: Units[];
   /** Between which steps it is, in steps. */
   count = 0;
   #unit: Pick<Units, "of" | "back"> = plainly(this.n);
@@ -54,6 +54,10 @@ export class Side extends Round {
 
   constructor(play: Play, start = 0) {
     super(play, start);
+    this.#lays();
+  }
+  /** All steps, for the words that are here. */
+  #lays(): void {
     this.frame = new Frame(this);
     this.whole = new Whole(this, this.frame);
     this.fan = new Fan(this, this.frame, this.whole);
@@ -66,6 +70,19 @@ export class Side extends Round {
     this.picture = new Picture(this);
     const words = plainly(this.n);
     this.#units = [{ of: (at) => this.along(at), back: (x) => this.atAlong(x), all: 0 }, this.slide.units, this.group.units, words, words];
+  }
+  protected override built(): void {
+    const { marks } = this;
+    this.#lays();
+    [this.#seats, this.#unitFor, this.#more] = [new Seats(this), -1, 0];
+    this.#unit = plainly(this.n);
+    this.marks.goesOn(marks);
+  }
+  protected override change(): (k: number) => number {
+    const goes = super.change();
+    this.#measures();
+    this.slide.stands(this.wheel.at);
+    return goes;
   }
   protected override laid(): Laid {
     return layWhole(this, this.frame.tops);

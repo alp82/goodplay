@@ -180,14 +180,14 @@ function examplesFirst({ row: rowOf }: Fingerprints, examples: number[], { found
   return [...first, ...best.filter((one) => !first.has(one))].slice(0, MOST_RESULTS);
 }
 
-/** All games that a search by feel finds, the best first, and nothing about them. */
-export async function allByFeel(sql: Database, query: FeelQuery): Promise<number[]> {
+/** All games that a search by feel finds, the best first, and nothing about them. With `own` only those that suit somebody. */
+export async function allByFeel(sql: Database, query: FeelQuery, { own }: Pick<OrderBy, "own"> = {}): Promise<number[]> {
   const feel = await readFeel(sql);
   if (!feel) return [];
   const starts = (await readStartGames(sql, feel, query.like)).flatMap(({ row }) => row ?? []);
   const [more, less, never] = [query.more, query.less, query.never].map((addresses) => addresses.flatMap((address) => feel.prints.column.get(address) ?? [])) as [number[], number[], number[]];
   if (starts.length + more.length + less.length + never.length === 0) return [];
-  const { listed } = await compare(sql, feel, query, { starts: [...new Set(starts)], never, more, less, own: undefined });
+  const { listed } = await compare(sql, feel, query, { starts: [...new Set(starts)], never, more, less, own });
   return listed.filter(isFitting).map(({ id }) => id);
 }
 

@@ -9,7 +9,6 @@ test.use({ planet: true, deviceScaleFactor: 0.5 });
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
 
 const eye = (page: Page) => page.locator(".spoiler-eye");
-const globe = (page: Page) => page.getByRole("application", { name: "Planet of all games" });
 
 /** Opens a word by its address, and waits until the planet is there. */
 async function openAt(page: Page, word: string): Promise<void> {
@@ -121,9 +120,10 @@ journey("the die leads from the wall of a moon to that of a word", ["feel"], asy
 journey("what is open on the planet becomes the sentence with one press, and back leads to the word", ["feel"], async ({ page }) => {
   await openAt(page, "farming");
   await page.locator(".line-offered button").click();
-  await expect(page).toHaveURL(/\/feel\?more=make\.farming$/);
+  await expect(page, "It stays open").toHaveURL(/\/feel\/farming\?more=make\.farming$/);
   await shows(page, "Farming");
-  await expect(globe(page), "What a sentence finds gathers on the planet of all games").toBeVisible();
+  await expect(page.locator(".line-word")).toHaveText(/farming/);
+  await expect(waits(page), "It isn't offered once more").toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/feel\/farming$/);
   await expect(waits(page)).toHaveText("farming");
@@ -225,13 +225,13 @@ journey("when the games get other numbers a tab that stayed open takes the new p
   const passed: string[] = [];
   page.on("framenavigated", () => passed.push(new URL(page.url()).pathname));
   await page.keyboard.press("ArrowUp");
-  await expect.poll(() => named).toContain("/planet/words/wall/any.fishing");
-  await expect(waits(page)).toHaveText("fishing");
+  await expect.poll(() => named).toContain("/planet/words/wall/any.food");
+  await expect(waits(page)).toHaveText("food");
   await still(page);
-  await expect(waits(page)).toHaveText("fishing");
-  await expect(page).toHaveURL(/\/feel\/fishing$/);
+  await expect(waits(page)).toHaveText("food");
+  await expect(page).toHaveURL(/\/feel\/food$/);
   // WebKit tells of it twice.
-  expect(new Set(passed)).toEqual(new Set(["/feel/fishing"]));
+  expect(new Set(passed)).toEqual(new Set(["/feel/food"]));
 });
 
 journey("where nothing can draw a planet the words themselves are the way in", ["feel"], async ({ page }) => {
@@ -352,7 +352,7 @@ test.describe("on a phone", () => {
     await still(page);
     const { x, y, height } = (await waits(page).boundingBox())!;
     await page.touchscreen.tap(x + 10, y + height / 2);
-    await expect(page).toHaveURL(/\/feel\?more=make\.farming$/);
+    await expect(page).toHaveURL(/\/feel\/farming\?more=make\.farming$/);
   });
 
   journey("on a phone a word becomes the sentence, and back leads out of it", ["feel"], async ({ page }) => {
@@ -362,9 +362,8 @@ test.describe("on a phone", () => {
     await openAt(page, "farming");
     await expect(waits(page)).toHaveText("farming");
     await page.locator(".line-offered button").tap();
-    await expect(page, "The word has the same heading as its search").toHaveURL(/\/feel\?more=make\.farming$/);
+    await expect(page).toHaveURL(/\/feel\/farming\?more=make\.farming$/);
     await shows(page, "Farming");
-    await expect(globe(page)).toBeVisible();
     await page.goBack();
     await expect(waits(page)).toHaveText("farming");
     await page.goBack();

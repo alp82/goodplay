@@ -56,6 +56,11 @@ export class Echo {
     const { x, y, r } = this.#where(this.#now);
     return Math.hypot(at.x - x, at.y - y) < r * 1.12;
   }
+  /** Other words have games now. */
+  changes(goes: (k: number) => number): void {
+    for (const own of [this.#now, this.#before]) if (own) own.k = goes(own.k);
+    if (this.#looked >= 0) this.#looked = goes(this.#looked);
+  }
   /** It is caught. Gives which word that is, and from where it goes on. */
   catches(): { k: number; from: Orb } | null {
     const own = this.#now;

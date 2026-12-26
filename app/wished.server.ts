@@ -3,23 +3,19 @@ import { MOST_RESULTS } from "../core/feel/index.ts";
 import { type FoundPage, findWished as find } from "../core/find/index.ts";
 import { calculateForPage, type Visitor, visitorOf } from "./calculating/ask.server.ts";
 import { sql } from "./database.server.ts";
-import { type Mix, mixPath, readMix } from "./feel/query.ts";
+import { type Mix, mixPart, readMix } from "./feel/query.ts";
+import { keepAnswers } from "./keep-answers.server.ts";
 import { gamesWith } from "./word-planet.server.ts";
 
 /** What a sentence is compared for: the words and the sentence, and which games may hang at all. */
 type Feels = Pick<CatalogQuery, "words" | "feel" | "play" | "platform" | "from" | "to" | "perhaps">;
 
-/** A page asks for the same games several times: for its list, its count and its line. The workers are asked once. */
-const asked = new WeakMap<AbortSignal, Map<string, Promise<number[]>>>();
+/** A page asks for the same games several times, for its list, its count and its line, and the planet of words for its walls. The workers are asked once. */
+const readFit = keepAnswers((asked, visitor) => calculateForPage("allOf", { mix: readMix(new URLSearchParams(asked)) }, visitor));
 
 /** All games that fit a sentence, the best first. Only the best of them are named, so the platform and the years have to be known to whoever compares. */
-export function allThatFit(mix: Mix, visitor: Visitor): Promise<number[]> {
-  const known = asked.get(visitor.signal) ?? new Map<string, Promise<number[]>>();
-  asked.set(visitor.signal, known);
-  const key = mixPath(mix);
-  const games = known.get(key) ?? calculateForPage("allOf", { mix }, visitor);
-  known.set(key, games);
-  return games;
+export async function allThatFit({ me: _, ...mix }: Mix, visitor: Visitor): Promise<number[]> {
+  return (await readFit(mixPart(mix), visitor)) ?? [];
 }
 
 const sentenceOf = (feel: string, { play, platform, from, to, perhaps }: Feels): Mix => ({ ...readMix(new URLSearchParams(feel)), among: { play: perhaps ? null : play, platform, from, to } });

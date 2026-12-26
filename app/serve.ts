@@ -55,6 +55,11 @@ export interface ServeOptions {
 export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader: null }, home = null, pictures = picturesFolder(), planet = planetFolder(), log = logLine }: ServeOptions): Express {
   const app = express();
   app.disable("x-powered-by");
+  // Only the container itself. A full line for pages says nothing about whether this process answers.
+  app.get("/live", (request, response) => {
+    const local = request.socket.remoteAddress === "127.0.0.1" || request.socket.remoteAddress === "::ffff:127.0.0.1";
+    response.set("Cache-Control", "no-store").status(local ? 204 : 404).end();
+  });
   app.use(compression());
   app.use((_request, response, next) => {
     response.set({

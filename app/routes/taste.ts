@@ -1,19 +1,25 @@
 import { readSide } from "../../core/catalog/query.ts";
+import { MOST_RESULTS } from "../../core/feel/index.ts";
 import { logFailure } from "../../core/log.ts";
 import { MOST_GAMES, readForm, type TasteForm } from "../../core/taste/verdicts.ts";
 import { calculate, isBusyFor, TRY_AGAIN_AFTER, type Visitor, visitorOf } from "../calculating/ask.server.ts";
 import { NoAnswer } from "../calculating/crew.ts";
 import { sameCatalog, sql } from "../database.server";
-import { foundByFeel } from "../feel/found.server.ts";
+import { leftOfOwn, ownByFeel, queryOf } from "../feel/found.server.ts";
 import { gamesNamed } from "../feel/named.server.ts";
 import { readAmong, readMix } from "../feel/query.ts";
+import { planet } from "../planet.server.ts";
 import { readJson } from "../read-json.server.ts";
 import { cardsOf } from "../taste/answers.server.ts";
+import { wordPlanet } from "../word-planet.server.ts";
+import { readWall } from "../word-planet/walls.server.ts";
 import type { Route } from "./+types/taste";
 
 /** A form with thousands of games is smaller than this. */
 const MOST_BYTES = 400_000;
 const [MOST_ON_THE_TABLE, MOST_PASSED, MOST_DEALT] = [24, 400, 24];
+/** So many words can be open together. */
+const TOGETHER = 3;
 
 type Body = Record<string, unknown>;
 
@@ -62,17 +68,29 @@ const ANSWERS = {
   /** The games with a name that somebody types, to say something about one of them. */
   named: (_form: TasteForm, { text }: Body) => gamesNamed(sql, typeof text === "string" ? text : ""),
   /** Finding by feel, with their taste. Null while too little is known about it. */
-  feel: async (form: TasteForm, { search }: Body, visitor: Visitor) => {
+  feel: async (form: TasteForm, { search, open }: Body, visitor: Visitor) => {
     const params = searchIn(search);
     const [mix, side] = [readMix(params), readSide(params)];
-    const answer = await calculate("feelForMe", { mix, page: 1, form }, visitor);
-    // Those that suit them best come into the middle of the planet.
-    return answer && { ...answer, ...(await foundByFeel(mix, side, visitor, answer.games)) };
+    const words = texts(open, TOGETHER);
+    const [answer, own] = await Promise.all([calculate("feelForMe", { mix, page: 1, form }, visitor), ownByFeel(mix, form, visitor)]);
+    return answer && own && { ...answer, query: queryOf(mix, words, side), left: await leftOfOwn(own, words) };
+  },
+  /** The same games on the planet of words: its file, and which ones they are, so that their walls need no second look at a taste. */
+  planet: async (form: TasteForm, { search, map }: Body, visitor: Visitor) => {
+    if (typeof map !== "string" || !(await planet.isNumberedLike(map))) return "other map";
+    const own = await ownByFeel(readMix(searchIn(search)), form, visitor);
+    const file = own && (await wordPlanet.only(new Set(own.games)));
+    return file && { file: Buffer.from(file).toString("base64"), games: own.games };
+  },
+  /** Those of them that have certain words. */
+  wall: async (_form: TasteForm, { words, games, map }: Body) => {
+    if (typeof map !== "string" || !(await planet.isNumberedLike(map))) return "other map";
+    return readWall(texts(words, TOGETHER), new Set(ids(games, MOST_RESULTS)));
   },
 };
 
 /** They only read from the catalog. */
-const NEEDS_NO_WORKER: (keyof Answers)[] = ["cards", "named"];
+const NEEDS_NO_WORKER: (keyof Answers)[] = ["cards", "named", "wall"];
 
 /** Not simply `in`, because every object also has things such as `valueOf`. */
 const isAnswered = (what: string): what is keyof Answers => Object.hasOwn(ANSWERS, what);
@@ -86,6 +104,8 @@ const isRecord = (value: unknown): value is Body => typeof value === "object" &&
 const searchIn = (search: unknown) => new URLSearchParams(typeof search === "string" ? search : "");
 
 const upTo = (most: number, count: unknown) => Math.min(most, Math.max(0, Math.round(Number(count) || 0)));
+
+const texts = (from: unknown, most: number): string[] => [...new Set((Array.isArray(from) ? from : []).filter((text) => typeof text === "string"))].slice(0, most);
 
 const ids = (from: unknown, most: number): number[] =>
   (Array.isArray(from) ? from : []).filter((id): id is number => Number.isInteger(id) && id > 0 && id < 1_000_000_000).slice(0, most);

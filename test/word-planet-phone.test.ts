@@ -1,3 +1,5 @@
+import { Travel } from "../app/word-planet/travel.ts";
+import { ROUND_OF_WORDS } from "../app/word-planet/words.ts";
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { Approach } from "../app/word-planet/approach.ts";
@@ -26,10 +28,11 @@ function phoneOf([wide, tall]: readonly [number, number], count = 100) {
   const covers: Sight["covers"][number][] = [];
   const labels: Label[] = [];
   const play = {
-    book: { count: () => count, best: (at: number) => Array.from({ length: Math.min(18, count) }, (_, k) => at * 20 + k) },
+    book: { left: () => ROUND_OF_WORDS, count: () => count, best: (at: number) => Array.from({ length: Math.min(18, count) }, (_, k) => at * 20 + k) },
     glass: { measure: (text: string, size: number) => letters.measure(text, size), soon: () => {}, shape: () => {}, say: (name: string, x: number, y: number) => drawn.push({ name, x, y }) },
     secrets: { ofWord: () => 0, of: () => 0 },
     wide, tall, deep: tall + 122, free: tall + 10, over: 0, isPhone: true, calm: false, pointer: null, label: (label: Label) => labels.push(label), put: (game: number, x: number, y: number, w: number) => covers.push({ game, x, y, w }),
+    say: (_: unknown, name: string, x: number, y: number) => drawn.push({ name, x, y }), travel: new Travel(false),
   } as unknown as Play;
   const side = new Side(play, 0);
   /** One picture from a height. */
@@ -242,7 +245,7 @@ test("a hint on a phone leans an open word, and never opens the one beside it", 
   const { side, jumps } = phoneOf([390, 542]);
   jumps(OPEN, side.words.find(({ text }) => text === "farming")!.at);
   const { goal } = side;
-  const wall = { wheel: { at: 0, rings: [{ size: 100 }], put: () => {} } };
+  const wall = { wheel: { at: 0, rings: [{ size: 100 }], put: () => {}, say: () => {}, travel: new Travel(false) } };
   const sky = { waiting: null, moons: { here: [], merge: { groups: [] } }, opened: { list: [], isIn: false, hasHand: false } };
   const parts = { play: side.play, round: side, side, spin: { die: { x: 0, y: 0, r: 10 } }, sky, walls: { center: wall }, approach: { zoom: { to: OPEN } } } as unknown as Parts;
   const ways = waysOf(parts, () => {});

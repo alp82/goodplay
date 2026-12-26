@@ -46,3 +46,8 @@ test("a server that doesn't answer twice in a row gets no visitors until it does
   const { said } = await run(HOUR, { isUp: (at) => at < 60_000 || at >= 180_000 });
   expect(said).toEqual([{ at: 0, well: true }, { at: 90_000, well: false }, { at: 180_000, well: true }]);
 });
+
+test("once visitors have been turned away, the first answer lets them in again promptly", async () => {
+  const { said } = await run(HOUR, { isUp: (at) => at < 60_000 || at >= 90_200 });
+  expect(said.at(-1)).toEqual({ at: 90_500, well: true });
+});

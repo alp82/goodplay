@@ -42,6 +42,13 @@ export class Marks {
     this.#lit = new Float32Array(frame.many);
     this.#litArea = new Float32Array(frame.areas.length);
   }
+  /** In place of others, for the groups that are left. A thumb that held those holds these. */
+  goesOn({ pop, y, isOn }: Marks): void {
+    this.lay();
+    if (!isOn) return;
+    this.take(y, performance.now());
+    this.pop = pop;
+  }
   get isOn(): boolean {
     return this.#popTo === 1;
   }

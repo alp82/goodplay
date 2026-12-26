@@ -1,4 +1,5 @@
 import type { Database, Transaction } from "../db/client.ts";
+import { count, Doubt } from "../doubt.ts";
 import { type IgdbClient, IGDB_PAGE_SIZE, IgdbOverloadError } from "./client.ts";
 import { GAME_FIELDS, type IgdbGame } from "./shapes.ts";
 import type { Origin } from "./store.ts";
@@ -20,7 +21,13 @@ export interface ImportOptions {
 }
 
 /** An import that is being done, with what it has counted so far. */
-export type Job = Required<Omit<ImportOptions, "signal">> & { signal: AbortSignal | undefined; importId: number; stored: number; gone: number };
+export type Job = Required<Omit<ImportOptions, "signal">> & {
+  signal: AbortSignal | undefined;
+  importId: number;
+  stored: number;
+  gone: number;
+  inconsistentRatings: Set<number>;
+};
 
 interface Progress {
   nextId: number;
@@ -58,6 +65,8 @@ interface Read<T> {
   step: string;
   endpoint: string;
   fields: string;
+  /** A roll call includes our last game even when IGDB no longer lists it. */
+  through?: number;
   /** Called for an empty window too, because that also says something. */
   store: (tx: Transaction, rows: T[], window: Window) => Promise<void>;
 }
@@ -70,7 +79,7 @@ interface Read<T> {
 export async function readWindows<T extends { id: number }>(job: Job, read: Read<T>): Promise<void> {
   const saved = await readProgress(job, read.step);
   if (saved?.done || job.signal?.aborted) return;
-  const lastId = saved?.lastId ?? (await job.client.highestId(read.endpoint)) ?? -1;
+  const lastId = saved?.lastId ?? Math.max(read.through ?? -1, (await job.client.highestId(read.endpoint)) ?? -1);
   let nextId = saved?.nextId ?? 0;
   if (nextId > 0) job.log(`${read.step}: going on from id ${nextId} of ${lastId}.`);
 
@@ -148,6 +157,7 @@ export async function readChanges<T extends { id: number }>(
   let stored = 0;
   const report = progressLog(job, read.step);
   let limit = IGDB_PAGE_SIZE;
+  let retried = false;
   while (!done && !job.signal?.aborted) {
     let rows: T[];
     try {
@@ -161,8 +171,17 @@ export async function readChanges<T extends { id: number }>(
       job.log(`${read.step}: that is too much at once, asking for ${limit} rows at a time.`);
       continue;
     }
+    if (rows.some(({ id }, index) => !Number.isSafeInteger(id) || id < nextId || (index > 0 && id <= rows[index - 1]!.id))) {
+      const problem = `IGDB ${read.endpoint} sent changes out of order from id ${nextId}.`;
+      if (retried) throw new Error(problem);
+      job.log(`${problem} Asking for that page again.`);
+      retried = true;
+      continue;
+    }
+    retried = false;
     done = rows.length < limit;
-    nextId = (rows.at(-1)?.id ?? nextId - 1) + 1;
+    const last = rows.at(-1);
+    if (last) nextId = last.id + 1;
     if (rows.length > 0) await read.prepare?.(rows);
     await job.sql.begin(async (tx) => {
       if (rows.length > 0) await read.store(tx, rows);
@@ -174,20 +193,28 @@ export async function readChanges<T extends { id: number }>(
 }
 
 /** Games by their ids. Those that IGDB doesn't have are missing in the answer. */
-export async function fetchGames(job: Job, ids: number[]): Promise<IgdbGame[]> {
+export async function fetchGames(job: Job, ids: number[], control?: number): Promise<IgdbGame[]> {
   if (ids.length === 0) return [];
+  const asked = control === undefined ? ids : [...ids, control];
   const halves = async () => {
     const middle = Math.ceil(ids.length / 2);
-    return [...(await fetchGames(job, ids.slice(0, middle))), ...(await fetchGames(job, ids.slice(middle)))];
+    const first = await fetchGames(job, ids.slice(0, middle), control);
+    const second = await fetchGames(job, ids.slice(middle), control);
+    // Both halves checked the same game. Store it only once.
+    return [...first, ...second.filter((game) => game.id !== control)];
   };
-  if (ids.length > IGDB_PAGE_SIZE) return halves();
+  if (asked.length > IGDB_PAGE_SIZE) return halves();
   try {
-    return await job.client.query<IgdbGame>(
+    const games = await job.client.query<IgdbGame>(
       "games",
-      `fields ${GAME_FIELDS}; where id = (${ids.join(",")}); limit ${IGDB_PAGE_SIZE};`,
+      `fields ${GAME_FIELDS}; where id = (${asked.join(",")}); limit ${IGDB_PAGE_SIZE};`,
     );
+    if (control !== undefined && !job.trust && !games.some((game) => game.id === control)) {
+      throw new Doubt(`IGDB sent ${count(games.length)} of ${count(asked.length)} games, and none of those that it knew a moment ago. None is hidden.`);
+    }
+    return games;
   } catch (error) {
-    if (!(error instanceof IgdbOverloadError) || ids.length <= SMALLEST_WINDOW) throw error;
+    if (!(error instanceof IgdbOverloadError) || asked.length <= SMALLEST_WINDOW) throw error;
     return halves();
   }
 }

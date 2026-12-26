@@ -14,6 +14,10 @@ export class Ahead {
     return this.#center === null;
   }
 
+  /** Other games stand there. */
+  forgets(): void {
+    this.#center = null;
+  }
   look(round: Round): void {
     const { center, play } = round;
     if (this.#center !== null && Math.abs(round.near(center - this.#center)) < STEP) return;

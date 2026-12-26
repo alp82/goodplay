@@ -79,7 +79,10 @@ describe.each(addresses)("%s", (path) => {
 
   test("keeps to its weight", async () => {
     const most = readBudget().answers[path];
-    const size = kilobytes(await htmlOf(path));
+    // The word for the scripts is a new one with every answer, and some pack better than others: near its limit a page would fail by chance.
+    const html = await htmlOf(path);
+    const word = /nonce="([\w+/=]{22,})"/.exec(html)?.[1];
+    const size = kilobytes(word ? html.replaceAll(word, "one") : html);
     expect(most, `Write ${Math.ceil(size * 1.05)} for ${path} into verify/budget.json, below answers`).toBeDefined();
     expect(size, "Send less, or see docs/verify.md about the budget").toBeLessThanOrEqual(most!);
   });

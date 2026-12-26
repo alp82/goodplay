@@ -1,7 +1,6 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { WallGame } from "../app/routes/planet-words.ts";
+import { describe, expect, test } from "vitest";
+import type { WallGame } from "../app/word-planet/walls.server.ts";
 import { Book } from "../app/word-planet/book.ts";
-import { Shift } from "../app/word-planet/shift.ts";
 import { IN_TOWER, NONE, type WordFile } from "../core/word-planet/address.ts";
 import { bestAmong } from "../core/word-planet/common.ts";
 
@@ -33,14 +32,28 @@ describe("the towers", () => {
   test("take the games that are left, know the ones that were there before, and get all of them back", () => {
     const book = new Book(fileOf([10, 11, 12], [12, 13]), nobody);
     const left = book.only(fileOf([12, 99], [12, 13]));
-    const { leave, come } = book.against(left);
-    expect([...leave].filter((game) => game !== NONE).map((game) => book.games.places[game]).toSorted()).toEqual([10, 11, 12]);
-    expect([...come].filter((game) => game !== NONE).map((game) => book.games.places[game]).toSorted()).toEqual([12, 99]);
-    expect(placesOf(book, 0), "Nothing changes before they have gone").toEqual([10, 11, 12]);
+    expect(placesOf(book, 0), "Nothing changes before everything has its new place").toEqual([10, 11, 12]);
     book.takes(left);
     expect([placesOf(book, 0), placesOf(book, 1), book.count(0), book.count(1)]).toEqual([[12, 99], [12, 13], 2, 2]);
     book.takes(book.only(null));
     expect([placesOf(book, 0), book.count(0)]).toEqual([[10, 11, 12], 3]);
+  });
+
+  test("a word without a game that fits isn't there any more, and comes back with its games", () => {
+    const book = new Book(fileOf([10, 11], [12], [10]), nobody);
+    const there = () => book.left().map(({ at }) => at);
+    expect([there(), book.isLess]).toEqual([[0, 1, 2], false]);
+    book.takes(book.only(fileOf([10], [], [10])));
+    expect([there(), book.isLess]).toEqual([[0, 2], true]);
+    book.takes(book.only(null));
+    expect([there(), book.isLess]).toEqual([[0, 1, 2], false]);
+  });
+
+  test("the wall that somebody stands before comes along with the filter", () => {
+    const asked: number[][] = [];
+    const book = new Book(fileOf([10, 11], [12]), (words) => (asked.push(words), Promise.resolve([])));
+    book.takes(book.only(fileOf([11], [12])), { word: 0, games: [{ id: 6, name: "Skerry Light", place: 11, color: 0 } as WallGame] });
+    expect([book.wall([0])?.map((game) => book.games.places[game]), asked]).toEqual([[11], []]);
   });
 
   test("hang up no wall that was asked for before the filter changed", async () => {
@@ -53,45 +66,5 @@ describe("the towers", () => {
     const now = book.come([0]);
     arrives([{ id: 6, name: "Skerry Light", place: 11, color: 0 } as WallGame]);
     expect((await now)?.map((game) => book.games.places[game])).toEqual([11]);
-  });
-});
-
-describe("covers that change with a filter", () => {
-  beforeEach(() => void vi.useFakeTimers());
-  afterEach(() => void vi.useRealTimers());
-  const later = (shift: Shift, by: number) => (vi.advanceTimersByTime(by), shift.tick());
-
-  test("go first, and the others come where they were", () => {
-    const shift = new Shift(false, () => 1000);
-    let swaps = 0;
-    later(shift, 5000);
-    shift.begin(new Set([1]), () => ((swaps += 1), new Set([2])));
-    later(shift, 100);
-    expect([shift.of(1, 0) < 1, shift.of(1, 1000), shift.of(7, 0), swaps]).toEqual([true, 1, 1, 0]);
-    later(shift, 400);
-    expect([swaps, shift.of(2, 0)]).toEqual([1, 0]);
-    later(shift, 1000);
-    expect([swaps, shift.of(2, 0), shift.of(1, 0)]).toEqual([1, 1, 1]);
-  });
-
-  test("follow only the last of several quick choices", () => {
-    const shift = new Shift(false, () => 1000);
-    const done: string[] = [];
-    const chosen = (name: string) => shift.begin(new Set([1]), () => (done.push(name), new Set()));
-    later(shift, 5000);
-    chosen("one");
-    later(shift, 100);
-    chosen("another");
-    later(shift, 1000);
-    expect(done).toEqual(["another"]);
-  });
-
-  test("change at once for whoever wants less motion", () => {
-    const shift = new Shift(true, () => 1000);
-    let swaps = 0;
-    later(shift, 5000);
-    shift.begin(new Set([1]), () => ((swaps += 1), new Set([2])));
-    later(shift, 1);
-    expect([swaps, shift.of(2, 1000)]).toEqual([1, 1]);
   });
 });

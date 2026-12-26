@@ -18,12 +18,12 @@ export interface Asked {
   at: Word[];
   group: Land | null;
 }
-/** With which word the planet begins, and from which height. A phone has the words of a group one step further in. */
-export function beginsAt({ place, at, group }: Asked, isPhone: boolean): { start: number; from: number } {
+/** With which word the planet begins, by its number among all, and from which height. A phone has the words of a group one step further in. */
+export function beginsAt({ place, at, group }: Asked, isPhone: boolean): { word: number; from: number } {
   const word = at[0] ?? wordAt(place?.word ?? START) ?? wordAt(START);
-  const start = group ? middleOf(group) : (word?.at ?? 0);
-  if (at.length > 0 || group) return { start, from: at.length === 1 ? OPEN : group && isPhone ? WHEELS : COLUMNS };
-  return { start, from: place?.z ?? 0 };
+  const begins = { word: word?.at ?? 0 };
+  if (at.length > 0 || group) return { ...begins, from: at.length === 1 ? OPEN : group && isPhone ? WHEELS : COLUMNS };
+  return { ...begins, from: place?.z ?? 0 };
 }
 
 /** The word in the middle of a group. */

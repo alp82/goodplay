@@ -1,3 +1,4 @@
+import { landOn } from "../columns.ts";
 import { type Ball, aroundOf, orbit } from "../look.ts";
 import { clamp, mix, type Point, smooth } from "../play.ts";
 import type { Side } from "../side.ts";
@@ -8,6 +9,8 @@ import { below, hidden, keyOf, nearest, on, type Place, polar, RIGHT, type Spoke
 const [ASIDE, PART] = [16, 0.86];
 /** So much of its size has no covers in its middle, for the name of a group. */
 const MIDDLE = 0.74;
+/** So far below the middle that name stands while the sign for coming nearer is above it. */
+const BELOW = 11;
 /** How large the names of areas are around it, and how far out they stand. For a planet of the full size. */
 const [AREA, OUT] = [38, 34];
 
@@ -79,6 +82,11 @@ export class Whole implements Step {
     const x = side.along(this.at) + (a / (2 * Math.PI)) * side.span;
     return Math.max(0, side.blocks.findLastIndex(({ start }) => start <= ((x % side.span) + side.span) % side.span));
   }
+  columnAt(point: Point): number {
+    const ball = this.ball();
+    const { a, h } = polar(ball, point);
+    return h > 4 ? -1 : landOn(this.#side, this.#side.along(this.at) + (a / (2 * Math.PI)) * this.#side.span, -h / ball.r);
+  }
   /** Where a cover lies on it: along its edge, and how deep and how wide in parts of its size. */
   faceOf(k: number, j: number): { x: number; down: number; size: number; seen: number } | undefined {
     return this.#face.get(keyOf(k, j));
@@ -117,7 +125,7 @@ export class Whole implements Step {
     if (g !== this.hub) return hidden(on(ball, this.angle(this.middleOf(g)), -0.45 * ball.r), 6);
     const most = 25 * this.#frame.s;
     const { size, stack, w } = this.#frame.fit(this.#frame.land(g).name, ball.r * MIDDLE, { most, least: most });
-    return { x: ball.x - w / 2, y: ball.y, size, turn: 0, seen: 1, stack, centre: 1 };
+    return { x: ball.x - w / 2, y: ball.y + BELOW * this.#frame.s * this.#side.play.hints.sign, size, turn: 0, seen: 1, stack, centre: 1 };
   }
   /** The name of an area around it, by its middle. `bend` is how much its line is bent. */
   area(i: number): Place & { bend: number } {

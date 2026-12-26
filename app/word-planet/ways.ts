@@ -71,13 +71,13 @@ function opens({ play: { wide, tall, pointer } }: Parts, { x, y }: Point, by: 1 
 
 function onPlanet(parts: Parts, { color, leans }: { color: Color; leans: Leans }): Way[] {
   const { play: { wide, tall }, round, approach: { zoom } } = parts;
-  const { z, s, r, y, word, lands, areas } = round.look;
+  const { z, s, r, word, lands, areas } = round.look;
   const base = { color, isOnCovers: true };
-  // All of it stays in sight.
+  // All of it stays in sight, and a sign says how one comes nearer (nearer.ts).
   const isWhole = z < 1.5;
   const lean = (at: Point): Way => {
     const by = zoom.to === WALL ? -1 : 1;
-    return { ...base, kind: by > 0 ? "nearer" : "further", long: 640, paths: opens(parts, at, by), move: (x) => leans(x * (by < 0 ? -0.3 : isWhole ? 0.1 : 0.34)) };
+    return { ...base, kind: by > 0 ? "nearer" : "further", long: 640, paths: opens(parts, at, by), move: (x) => leans(x * (by < 0 ? -0.3 : 0.34)) };
   };
   if (zoom.to === WALL) return [
     { ...base, ...rolls("words", round.wheel, 118 * s), long: 480 * s, paths: [arcOf(round, -word.deep, 310 * s)] },
@@ -92,7 +92,7 @@ function onPlanet(parts: Parts, { color, leans }: { color: Color; leans: Leans }
   const far = Math.min(330 * s, r * 0.62);
   return [
     { ...base, ...rolls("words", round.wheel, (isWhole ? 34 : 96) * s), long: far * 1.6, paths: [arcOf(round, isWhole ? 5 : 0, far)] },
-    lean({ x: wide / 2, y: isWhole ? y - r * 0.5 : Math.min(round.edge.y + 190 * s, tall * 0.6) }),
+    ...(isWhole ? [] : [lean({ x: wide / 2, y: Math.min(round.edge.y + 190 * s, tall * 0.6) })]),
   ];
 }
 /** One of the inner wheels has some play, so a small turn of it doesn't rush the whole planet past. The words come along by as much. */
@@ -119,7 +119,6 @@ function onPhone({ play: { wide }, round: { wheel }, walls, approach: { zoom } }
   if (zoom.to === 0) return [
     // From far away the round itself shows that it turns, and that it can be pressed.
     { ...base, ...rolls("words", wheel, -46), isOnCovers: false, long: 380, paths: [(t, out) => put(out, x + Math.sin(-0.9 + 1.8 * t) * (r + 6), y - Math.cos(-0.9 + 1.8 * t) * (r + 6))] },
-    { ...base, kind: "nearer", long: 300, paths: [-0.7, Math.PI - 0.7].map((turn): Path => (t, out) => put(out, x + Math.cos(turn) * (24 + 80 * t), y + Math.sin(turn) * (24 + 80 * t))), move: (e) => leans(0.3 * e) },
     { ...base, ...alongMarks(side) },
   ];
   const further: Way = { ...base, kind: "further", long: 420 * s, paths: [(t, out) => put(out, wide * (0.52 + 0.4 * t), middleY + 150 * s - Math.sin(Math.PI * t) * 12)], move: (e) => leans(-0.36 * e) };

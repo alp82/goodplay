@@ -2,7 +2,7 @@ import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } fr
 import { useLocation, useNavigate, useNavigation } from "react-router";
 import { type Side, withSide } from "../../../core/catalog/query.ts";
 import { isByFeel, SEARCH } from "../../feel/path.ts";
-import { amongParams, isEmptyMix, type Labels, type Mix, mixPath, readMix } from "../../feel/query.ts";
+import { type Labels, type Mix, mixPart, mixPath, readMix } from "../../feel/query.ts";
 import { noteHand } from "../../wall/regrow.ts";
 import { useNextSide } from "../side";
 import { isByHand, isTouched } from "./flow";
@@ -111,12 +111,12 @@ export function useChanges(answered: Mix, named: Labels) {
   return { mix, labels, latest, go, pickSide };
 }
 
-/** Without a sentence, a platform or a year leaves somebody at the word where they are on the planet. */
+/** Whatever the line says, it leaves somebody at the word or the group where they are on the planet. */
 function pathFor(mix: Mix, side: Side): string {
   const { pathname } = location;
-  if (!isEmptyMix(mix) || pathname === SEARCH || !isByFeel(pathname)) return mixPath(mix, { side });
-  const among = String(new URLSearchParams(amongParams(mix.among)));
-  return withSide(among ? `${pathname}?${among}` : pathname, side);
+  if (!pathname.startsWith(`${SEARCH}/`)) return mixPath(mix, { side });
+  const part = mixPart(mix);
+  return withSide(part ? `${pathname}?${part}` : pathname, side);
 }
 
 /** Ctrl+Z takes back one change for each press, also those that are still on their way. Give what it returns the number of each change. */

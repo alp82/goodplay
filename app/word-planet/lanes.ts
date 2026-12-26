@@ -1,7 +1,9 @@
+import { landOn } from "./columns.ts";
 import type { Lane } from "./paint/looks.ts";
 import type { Parts } from "./parts.ts";
 import { clamp, type Point } from "./play.ts";
 import type { Round } from "./round.ts";
+import type { Side } from "./side.ts";
 
 /** How long the light of a lane takes to come and to go, in milliseconds. It goes slower, so that it seems to run after the pointer. */
 const [COMES, GOES] = [90, 190];
@@ -93,19 +95,33 @@ function meant({ litArea, litLand, lanes, areas, blocks }: Round): (land: number
   const own = litLand >= 0 ? litLand : lanes.over;
   return (land) => land === own;
 }
+/** Whose covers lie there on the whole planet, or -1. */
+function columnAt(round: Round, at: Point): number {
+  const { look: { r }, n, pitch, span } = round;
+  const { turn, under } = round.polar(at);
+  return under < -4 ? -1 : landOn(round, ((round.unit(round.wheel.at) + (turn * r) / pitch + 0.5) / n) * span, under / r);
+}
 /** The group whose lane lies there, or -1. Before the columns its covers above the edge belong to it, too. */
-function laneAt(round: Round, at: Point): number {
+function laneAt(round: Round, side: Side | null, at: Point): number {
+  if (round.look.z < 0.05) return side ? side.whole.columnAt(at) : columnAt(round, at);
   const below = round.under(at);
   if (below?.what === "word") return round.landAt[below.k]!;
   if (below) return below.what === "land" ? below.land : -1;
   const { turn, under } = round.polar(at);
   return round.hasWheels && round.u === 1 && under < 0 && under > -STAND * round.look.s ? round.landUnder(turn) : -1;
 }
-/** Once in every picture: `pointer` is where somebody points at the planet, or null. On the way between two levels the lane that was meant stays so. */
-export function lightLanes({ round, spin: { die }, sky }: Pick<Parts, "round" | "spin" | "sky">, pointer: Point | null, since: number): void {
+/** The group that is named in the middle of the whole planet: that of the lit lane. A thumb that turns the wheel of a phone from beside it brings the one that is lit among the marks. */
+function namedBy({ litArea, litLand, lanes, landAt, center }: Round, isTurned: boolean): number {
+  return litArea >= 0 || litLand >= 0 || (isTurned && lanes.over < 0) ? landAt[center]! : lanes.over;
+}
+/** Once in every picture: `pointer` is where somebody points at the planet, and `held` where they turn it, or null. The whole planet has light where a finger holds it, too. On the way between two levels the lane that was meant stays so. */
+export function lightLanes({ round, side, spin: { die }, sky }: Pick<Parts, "round" | "side" | "spin" | "sky">, { pointer, held }: { pointer: Point | null; held: { at: Point } | null }, since: number): void {
   const { look, u, v } = round;
-  if (!pointer || sky.isMeant || sky.opened.is || die.isOver) round.lanes.over = -1;
-  else if (look.z < 0.05 || (u === 1 && v < 0.02)) round.lanes.over = laneAt(round, pointer);
+  const holds = look.z < 0.05 ? held : null;
+  const at = holds?.at ?? pointer;
+  if (!at || sky.isMeant || sky.opened.is || die.isOver) round.lanes.over = -1;
+  else if (look.z < 0.05 || (u === 1 && v < 0.02)) round.lanes.over = laneAt(round, side, at);
   round.lanes.tick(since, meant(round));
+  round.named.tick(namedBy(round, holds !== null && side !== null), since);
   if (round.hasWheels) round.lanes.lies(round);
 }

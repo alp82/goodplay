@@ -13,6 +13,7 @@ Large covers that fill the width, and the better the game, the bigger its cover.
 - **Kept:** a wall of popular games with three of the best among them, so that sizes differ at first sight. It was the start page, and is in Top games now.
 - **Kept:** all games as one planet of covers, with alike ones side by side. A grid of the same games was only a list.
 - **Kept:** what somebody looks for flies together to a smaller planet of its own. It was chosen over leaving it where it hangs and dimming the rest, and over letting it rise out of the ground.
+- **Kept:** on By feel the wheels stay whatever the line says, with only the words that still have games. **Dropped:** the planet of all games in their place ("it should stay on by feel though and hide the categories that are empty").
 - **Kept:** a planet of words with towers of covers on its edge. It was the page "Find by feel" and became the start page. Words in colored boxes were tried on the way there, and dropped.
 - **Kept:** both planets with all of the window, and Top games beside them for whoever wants a list. **Dropped:** a list below each planet. "It gets in the way more often than it is useful."
 - **Kept:** Top games: the best of whatever is chosen, with the winner of each year. **Dropped:** a pile of covers and a colored ball in the line that led there and back. "I think we should have a new top games main nav."

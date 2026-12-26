@@ -22,6 +22,10 @@ export class Wall {
     this.wheel = new Wheel(0, [plain(1)], { calm: play.calm });
     this.#since = words.length === 1 ? 0 : Infinity;
   }
+  /** The first of its words, by its number among all of them. */
+  get word(): number {
+    return this.#words[0]!;
+  }
   /** The best ones of a word are there at once, and all others come when somebody looks at it. */
   get games(): number[] {
     const { book } = this.#play;
@@ -66,6 +70,13 @@ export class Walls {
   constructor(play: Play, round: Round) {
     [this.#play, this.#round] = [play, round];
     round.rolled = (k) => (round.guest?.k === k ? round.guest.wall : (this.#walls.get(k) ?? null));
+  }
+  /** Other words have games now. What somebody has rolled stays so with its word. */
+  changes(): void {
+    const known = [...this.#walls.values()];
+    this.#walls.clear();
+    this.#turnedTo = -1;
+    for (const wall of known) if (this.#round.has(wall.word)) this.#walls.set(this.#round.placeOf(wall.word), wall);
   }
   of(k: number): Wall {
     const { guest } = this.#round;

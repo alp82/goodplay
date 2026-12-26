@@ -380,3 +380,50 @@ describe("the wide picture behind a game's page", () => {
     expect(await sql`select kind from imports`).toEqual([{ kind: "full" }]);
   });
 });
+
+test("a repeated change page leaves the cursor at the first unread id", async () => {
+  const { options, client } = await world(sql);
+  await importAll(options());
+  const query = client.query.bind(client);
+  const page = Array.from({ length: 500 }, (_, i) => ({ id: i + 1 }));
+  let calls = 0;
+  client.query = async <T>(endpoint: string, body: string) => {
+    if (endpoint !== "release_dates") return query<T>(endpoint, body);
+    if (++calls > 3) throw new Error("Asked again");
+    return page as T[];
+  };
+  await expect(importChanges(options())).rejects.toThrow("IGDB release_dates");
+  expect(calls).toBe(3);
+  expect(await sql`select next_id, stored_rows, done from import_progress where import_id = 2 and step = 'release_dates'`)
+    .toEqual([{ next_id: 501, stored_rows: 500, done: false }]);
+  client.query = query;
+  expect(await importChanges(options())).toMatchObject({ importId: 2, state: "done" });
+});
+
+test("every change page has strictly increasing whole ids before any game is fetched", async () => {
+  const { options, client } = await world(sql);
+  await importAll(options());
+  const query = client.query.bind(client);
+  for (const ids of [[2, 1], [1, 1], [1.5]]) {
+    client.query = async <T>(endpoint: string, body: string) => {
+      if (endpoint === "release_dates") return ids.map((id) => ({ id, game: 9 })) as T[];
+      if (endpoint === "games" && body.includes("where id = (")) throw new Error("Asked for games");
+      return query<T>(endpoint, body);
+    };
+    await expect(importChanges(options())).rejects.toThrow("IGDB release_dates");
+  }
+});
+
+test("an out-of-order change page is retried at the same cursor", async () => {
+  const { options, client } = await world(sql);
+  await importAll(options());
+  const query = client.query.bind(client);
+  const requests: string[] = [];
+  client.query = async <T>(endpoint: string, body: string) => {
+    if (endpoint !== "release_dates") return query<T>(endpoint, body);
+    requests.push(body);
+    return (requests.length === 1 ? [{ id: 2 }, { id: 1 }] : [{ id: 1 }, { id: 2 }]) as T[];
+  };
+  expect(await importChanges(options())).toMatchObject({ state: "done" });
+  expect(requests).toEqual([requests[0], requests[0]]);
+});

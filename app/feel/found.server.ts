@@ -1,13 +1,13 @@
-import { countLeft, type Left } from "../../core/catalog/charts.ts";
+import { countLeft, type Left, passing } from "../../core/catalog/charts.ts";
 import { type CatalogQuery, MOST_WORDS, readCatalogQuery, type Side } from "../../core/catalog/query.ts";
-import type { Visitor } from "../calculating/ask.server.ts";
+import { MOST_RESULTS } from "../../core/feel/index.ts";
+import type { TasteForm } from "../../core/taste/verdicts.ts";
+import { calculate, type Visitor } from "../calculating/ask.server.ts";
 import { sql } from "../database.server.ts";
-import { onPlanet } from "../planet.server.ts";
-import type { PlanetData } from "../planet/stage";
-import { allThatFit, gamesThatFeel, hasMoreThatFeel } from "../wished.server.ts";
+import { gamesThatFeel, hasMoreThatFeel } from "../wished.server.ts";
 import { gamesWith } from "../word-planet.server.ts";
 import { wordAt } from "../word-planet/words.ts";
-import { amongParams, isEmptyMix, type Mix, mixPath } from "./query.ts";
+import { amongParams, isEmptyMix, type Mix, mixPart } from "./query.ts";
 
 /** A sentence that only names words of the planet says the same as choosing those words, and nobody should get other games for it. */
 function wordsIn({ like, wishes }: Mix): string[] | null {
@@ -19,8 +19,9 @@ function wordsIn({ like, wishes }: Mix): string[] | null {
 /** What "Top games" and "All games" would have to show for the same games. `open` are the words that are open on the planet, by their slugs. */
 export function queryOf(mix: Mix, open: string[], side: Side): CatalogQuery {
   const beside = { ...readCatalogQuery(new URLSearchParams(amongParams(mix.among))), side };
-  const words = open.length > 0 ? open : wordsIn(mix);
-  return { ...beside, words, feel: words || isEmptyMix(mix) ? null : readCatalogQuery(new URLSearchParams(mixPath(mix).split("?")[1])).feel };
+  const said = wordsIn(mix);
+  const words = [...new Set([...open, ...(said ?? [])])];
+  return { ...beside, words: words.length > 0 ? words : null, feel: said || isEmptyMix(mix) ? null : readCatalogQuery(new URLSearchParams(mixPart(mix))).feel };
 }
 
 /** How many games are left on the planet of words. Null while nobody can say which games have a word. */
@@ -31,21 +32,20 @@ export async function leftByFeel(query: CatalogQuery, visitor: Visitor): Promise
   return { ...left, isMore: left.isMore || (isMore && left.count > 0) };
 }
 
-export interface FoundByFeel {
-  query: CatalogQuery;
-  left: Left | null;
-  globe: PlanetData | null;
-  /** Some of them have a place on it. */
-  hasPlaces: boolean;
+/** Of what the line leaves only the games that suit somebody, the best first. Null while too little is known about them. */
+export async function ownByFeel(mix: Mix, form: TasteForm, visitor: Visitor): Promise<{ games: number[]; isMore: boolean } | null> {
+  const query = queryOf(mix, [], "both");
+  const [suits, having] = await Promise.all([calculate("allForMe", { mix, form }, visitor), query.words && gamesWith(query.words)]);
+  if (!suits) return null;
+  const has = having && new Set(having);
+  const passes = new Set(await passing(sql, query, has ? suits.filter((id) => has.has(id)) : suits));
+  return { games: suits.filter((id) => passes.has(id)), isMore: suits.length >= MOST_RESULTS };
 }
 
-/** Everything that a sentence finds, for the planet of all games. `first` are the games that belong into its middle, and otherwise those that fit best. */
-export async function foundByFeel(mix: Mix, side: Side, visitor: Visitor, first: { id: number }[] = []): Promise<FoundByFeel> {
-  const query = queryOf(mix, [], side);
-  const [fit, left] = await Promise.all([allThatFit(mix, visitor), leftByFeel(query, visitor)]);
-  const having = query.words && new Set(await gamesThatFeel(query, visitor));
-  const all = having ? [...new Set([...fit.filter((id) => having.has(id)), ...having])] : fit;
-  const own = first.map(({ id }) => id);
-  const ground = onPlanet([...new Set([...own, ...all])]);
-  return { query, left, globe: ground && { ...ground, from: null }, hasPlaces: ground !== null && ground.first.length > 0 };
+/** How many of those have the words that are open as well. */
+export async function leftOfOwn({ games, isMore }: { games: number[]; isMore: boolean }, open: string[]): Promise<Left | null> {
+  const having = open.length > 0 ? await gamesWith(open) : games;
+  if (!having) return null;
+  const count = new Set(having).intersection(new Set(games)).size;
+  return { count, isMore: isMore && count > 0 };
 }
