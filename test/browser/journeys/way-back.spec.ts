@@ -1,6 +1,6 @@
 import { knowsHands } from "../support/corners.ts";
 import { allWords, comeNearer, farDown, waits } from "../support/planets.ts";
-import { covers, expect, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
+import { covers, expect, holdBack, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
 
 // A game's page leads back to where somebody opened it: by its cover, by the arrow above that, by the round one further down, and with Escape.
 
@@ -150,6 +150,42 @@ for (const by of ["a press", "Enter"]) {
   });
 }
 
+journey("an Enter right after the last letter keeps the place where somebody was", ["charts", "game"], async ({ page }) => {
+  await open(page, "/top-games");
+  const search = page.getByRole("searchbox", { name: "Find a game" });
+  await search.fill("keep");
+  await expect(page.getByRole("list", { name: "Games with this name" })).toBeVisible();
+  // Both come before the page has had a moment for the letters, as in search.spec.ts.
+  await search.evaluate((field: HTMLInputElement) => {
+    field.value = "skerry";
+    field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    field.form!.requestSubmit();
+  });
+  await expect(page).toHaveURL(/skerry-light$/);
+  await expect(arrow(page)).toHaveAccessibleName("Back to Top games");
+  await still(page);
+  await arrow(page).click();
+  await expect(page).toHaveURL("/top-games");
+});
+
+journey("an Enter before the list is there leads to all games with that name, and a game from there says so", ["charts", "games", "game"], async ({ page }) => {
+  await open(page, "/top-games");
+  const letGo = await holdBack(page, /\/assets\/games-named[^/]*\.js/);
+  const search = page.getByRole("searchbox", { name: "Find a game" });
+  await search.fill("skerry");
+  await search.press("Enter");
+  await shows(page, 'Games for "skerry"');
+  await letGo();
+  await still(page);
+  await openFrom(page, here(page).locator("[data-game]").first());
+  await expect(arrow(page)).toHaveAccessibleName(/^Back to .*skerry/);
+  await arrow(page).click();
+  await expect(page).toHaveURL(/\/games\?q=skerry$/);
+  await still(page);
+  await page.goBack();
+  await expect(page).toHaveURL("/top-games");
+});
+
 journey("the header stands still while everything else flies", ["charts", "game"], async ({ page }) => {
   await open(page, "/top-games");
   await still(page);
@@ -287,7 +323,8 @@ test.describe("on a phone", () => {
 });
 
 test.describe("on the planets", () => {
-  test.use({ planet: true });
+  // In half as many pixels a computer without a graphics card draws a planet much faster.
+  test.use({ planet: true, deviceScaleFactor: 0.5 });
 
   journey("from an open word a game says that word, and leads back into the same tower on the same planet", ["feel", "game"], async ({ page }) => {
     await open(page, "/");
@@ -348,7 +385,7 @@ test.describe("on the planets", () => {
 
 test.describe("on the planet of words, where no birds fly", () => {
   // Without movement a veil is off at once. A computer that draws without a graphics card takes many seconds for the birds.
-  test.use({ planet: true, contextOptions: { reducedMotion: "reduce" } });
+  test.use({ planet: true, contextOptions: { reducedMotion: "reduce" }, deviceScaleFactor: 0.5 });
 
   journey("a cover that gives an ending away isn't shown beside another one, unless somebody has lifted the veil", ["feel", "game"], async ({ page }) => {
     const name = page.locator(".word-plate div > strong");

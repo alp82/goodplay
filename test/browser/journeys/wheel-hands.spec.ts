@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { allWords, planetIsThere, waits } from "../support/planets.ts";
+import { allWords, height as nearness, left as count, planetIsThere, waits } from "../support/planets.ts";
 import { expect, journey, type Locator, open, type Page, still, test } from "../support/test.ts";
 
 // What a hand gets back from the planet of words: light on the lane under it, and arrows beside a wall of games.
@@ -191,6 +191,12 @@ test.describe("before a short list", () => {
   journey("where the sentence needs two rows, no arrow lies half below it", ["feel"], async ({ page }) => {
     // In a higher window both have room.
     await page.setViewportSize({ width: 1100, height: 560 });
+    // They have few games in common, and an arrow is only where there are more than one sees.
+    await page.route("**/planet/words/wall/**", async (route) => {
+      const response = await route.fetch();
+      const games = (await response.json()) as { id: number }[];
+      await route.fulfill({ response, json: Array.from({ length: 60 }, (_, at) => ({ ...games[at % games.length]!, id: 900_000 + at, place: null })) });
+    });
     await open(page, "/feel/a-second-game-inside/knowledge-that-opens-doors");
     await planetIsThere(page);
     await expect(waits(page)).toHaveCount(2);
@@ -203,4 +209,68 @@ test.describe("before a short list", () => {
     await expect(arrow(page, "left")).toBeVisible();
     expect(await high(), "It has one row there").toBeLessThan(two);
   });
+});
+
+test.describe("in a narrow window, where the sentence needs two rows", () => {
+  test.use({ viewport: { width: 1024, height: 768 } });
+  /** What the planet says is in its middle. */
+  const middle = (page: Page) => page.locator(".word-planet output");
+  /** Where the line begins, which has two rows. */
+  async function lineAt(page: Page): Promise<number> {
+    const { y, height: high } = (await page.locator(".line").boundingBox())!;
+    expect(high, "It has two rows").toBeGreaterThan(80);
+    return y;
+  }
+
+  journey("the die and the eye lie above it before a wall, and both can be pressed", ["feel"], async ({ page }) => {
+    await open(page, "/feel/twists/knowledge-that-opens-doors");
+    await planetIsThere(page);
+    await expect(waits(page)).toHaveCount(2);
+    const eye = page.getByRole("button", { name: /spoilers$/ });
+    await expect(eye).toBeVisible();
+    await still(page);
+    const [line, { x, y, width, height: high }] = [await lineAt(page), (await eye.boundingBox())!];
+    expect(y + high).toBeLessThanOrEqual(line + 1);
+    await eye.click();
+    await expect(eye).toHaveAccessibleName("Hide spoilers");
+    // The die is the next thing to the left.
+    await page.mouse.click(x + width / 2 - 40, y + high / 2);
+    await expect(waits(page), "It brings the wall of one other word").toHaveCount(1);
+  });
+
+  journey("the die lies above it before the columns, and turns them", ["feel"], async ({ page }) => {
+    await open(page, "/feel/twists/knowledge-that-opens-doors");
+    await planetIsThere(page);
+    await allWords(page).focus();
+    await page.keyboard.press("ArrowDown");
+    expect(await nearness(page, "feel-planet")).toBe(3);
+    await expect(page).toHaveURL("/");
+    const [line, before] = [await lineAt(page), await middle(page).textContent()];
+    // It is on its way to the middle for as long as the wall goes back into its moon, and words come past there.
+    let times = 0;
+    await expect.poll(async () => {
+      await page.mouse.move(511, line - 26);
+      await page.mouse.move(512, line - 26);
+      times = (await allWords(page).evaluate((planet) => planet.style.cursor)) === "pointer" ? times + 1 : 0;
+      return times;
+    }, { message: "The die is there", intervals: [300] }).toBeGreaterThan(4);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(middle(page)).not.toHaveText(before!);
+    expect(await nearness(page, "feel-planet"), "A word there would have led nearer").toBe(3);
+  });
+});
+
+journey("the line counts the covers on the wall, for two words and with a year", ["feel"], async ({ page }) => {
+  const games: number[] = [];
+  page.on("response", async (response) => {
+    if (response.url().includes("/planet/words/wall/") && response.url().includes(",")) games.push(((await response.json()) as unknown[]).length);
+  });
+  for (const search of ["", "?from=2015"]) {
+    await open(page, `/feel/farming/coziness${search}`);
+    await planetIsThere(page);
+    await expect.poll(() => games.length).toBeGreaterThan(0);
+    await expect(count(page)).toHaveText(new RegExp(`^${games.at(-1)} games?$`));
+    games.length = 0;
+  }
 });

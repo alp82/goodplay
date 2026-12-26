@@ -4,7 +4,8 @@
 }
 [data-planet] .credits {
   position: fixed;
-  z-index: 5;
+  /* As high as the line, which comes before them, so its shadow falls below them. */
+  z-index: 6;
   inset: auto 0 0;
   display: flex;
   align-items: center;
@@ -42,6 +43,16 @@
   inset: auto 0 0;
   height: calc(var(--under-line) + var(--line-high) + 34px);
   background: linear-gradient(transparent, rgb(20 13 28 / 0.86) 55%, rgb(20 13 28) calc(100% - var(--under-line)));
+  pointer-events: none;
+}
+/* A planet goes dark behind the line, softly, before it reaches them. */
+[data-planet] .on-planet::after {
+  content: "";
+  position: fixed;
+  z-index: 4;
+  inset: auto 0 0;
+  height: calc(var(--under-line) + var(--line-high));
+  background: linear-gradient(transparent, rgb(20 13 28 / 0.5) 34%, rgb(20 13 28) calc(100% - var(--under-line) + 4px));
   pointer-events: none;
 }
 @media (max-width: 760px) {

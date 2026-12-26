@@ -208,7 +208,11 @@ export function hearHands(): () => void {
   addEventListener("keydown", key, { signal });
   addEventListener("keydown", () => (isByKeys = true), first);
   addEventListener("pointerover", point, { signal });
-  addEventListener("pointermove", ({ clientX, clientY }) => (at = `${clientX} ${clientY}`), { signal });
+  addEventListener("pointermove", (event) => {
+    // A slow page can come up under a mouse that lies on a cover already. Nothing tells of that again, so the first move does.
+    if (!at) point(event);
+    at = `${event.clientX} ${event.clientY}`;
+  }, { signal });
   document.documentElement.addEventListener("pointerleave", () => {
     clearTimeout(wait);
     if (heldNow()?.by === "mouse" && !stageNow()) letGo();

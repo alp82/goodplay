@@ -1,7 +1,7 @@
 import { coverRests, heldCover, knowsHands, openCorners, openSigns, ownWords, pressSign, saidOn, sign, touchSign } from "../support/corners.ts";
-import { covers, expect, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
+import { covers, expect, holdBack, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
 
-test.use({ planet: true });
+test.use({ planet: true, deviceScaleFactor: 0.5 });
 test.beforeEach(({ page }) => knowsHands(page));
 // Who leaves the planet gives the graphics card back at once, and Firefox tells.
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
@@ -58,6 +58,20 @@ journey("what somebody says on the planet stands on that game everywhere, and th
   await cover.locator(".cover").click({ position: { x: 40, y: 40 } });
   await shows(page, name);
   await expect(page.getByRole("button", { name: /^Loved it/ }).first()).toHaveAttribute("aria-pressed", "true");
+});
+
+journey("a page that comes up under a mouse opens the signs of the cover there as soon as that moves", ["charts"], async ({ page }) => {
+  const letGo = await holdBack(page, /\/assets\/.*\.js/);
+  await page.goto("/top-games", { waitUntil: "commit" });
+  const cover = page.locator(".podium .cover").first();
+  await expect(cover).toBeVisible();
+  const { x, y } = (await cover.boundingBox())!;
+  await page.mouse.move(x + 60, y + 60);
+  await letGo();
+  await still(page);
+  await expect(openSigns(page)).toHaveCount(0);
+  await page.mouse.move(x + 64, y + 64);
+  await expect(openSigns(page)).toBeVisible();
 });
 
 for (const [address, through] of [["/games", "games"], ["/feel/farming", "feel"]] as const) {

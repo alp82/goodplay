@@ -19,7 +19,7 @@ import { takesOpened } from "../wall/opening.ts";
 import type { Told } from "./book.ts";
 import { INK_FILES, WORKER_FILE } from "./files.ts";
 import { type Ground, newestGround } from "./newest.ts";
-import type { Hit } from "./play.ts";
+import { ABOVE_LINE, type Hit } from "./play.ts";
 import { CornersRoom } from "../corners/room";
 import { keepSpot, readSpot } from "./spot.ts";
 import type { Offer, Opened, standAt as StandAt, WordPlanet } from "./start.ts";
@@ -58,9 +58,6 @@ interface Props {
 const RESTS = 380;
 /** Milliseconds until the server is asked again for a newer planet, if it had none, or if the next one is old as well. */
 const ASKS_AGAIN = 60_000;
-/** Pixels between the planet and the line on its lower edge. */
-const ABOVE_LINE = 10;
-
 /** What the line needs of the stage. A sentence of two rows moves nothing, and covers more. */
 function belowOf({ clientHeight }: HTMLElement, line: HTMLElement): { bottom: number; line: number } {
   const { top, bottom } = line.getBoundingClientRect();

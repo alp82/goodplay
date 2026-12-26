@@ -3,6 +3,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 /** Null when the server can't be reached, and undefined when somebody typed on in the meantime. */
 type Asked<Answer> = Promise<Answer | null | undefined>;
 
+/** Null when the server can't be reached. */
+export const ask = <Answer>(path: string, signal: AbortSignal): Promise<Answer | null> =>
+  fetch(path, { signal }).then((response) => (response.ok ? (response.json() as Promise<Answer>) : null)).catch(() => null);
+
 /**
  * Asks the server for a path, and again whenever it changes. The last answer
  * stays until the next one is there. It is null when the server can't be
@@ -16,17 +20,17 @@ export function useAnswer<Answer>(path: string | null, wait = 0): { answer: Answ
     if (path === null) return;
     const control = new AbortController();
     const send = async (): Asked<Answer> => {
-      const said = await fetch(path, { signal: control.signal }).then((response) => (response.ok ? (response.json() as Promise<Answer>) : null)).catch(() => null);
+      const said = await ask<Answer>(path, control.signal);
       if (control.signal.aborted) return undefined;
       setAnswer(said);
       return said;
     };
     let sent: Asked<Answer> | undefined;
-    const ask = () => (sent ??= send());
-    const start = setTimeout(ask, wait);
+    const once = () => (sent ??= send());
+    const start = setTimeout(once, wait);
     asking.current = () => {
       clearTimeout(start);
-      return ask();
+      return once();
     };
     return () => {
       clearTimeout(start);

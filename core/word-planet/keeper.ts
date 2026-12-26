@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { passing } from "../catalog/charts.ts";
+import { readCatalogQuery } from "../catalog/query.ts";
 import type { Database } from "../db/client.ts";
 import { stampOfPrints } from "../feel/memory.ts";
 import { logFailure, logLine } from "../log.ts";
@@ -13,7 +15,7 @@ import { Having } from "./having.ts";
 import { LIST, type Order } from "./strength.ts";
 
 /** When games are put in order by another rule, all of it is worked out anew. */
-const FORMAT = 2;
+const FORMAT = 3;
 const LOOK_AFTER = 5 * 60_000;
 /** Somebody may still look at the planet from before. */
 const BEFORE = 3;
@@ -39,6 +41,12 @@ export interface OnWall {
   color: number;
 }
 
+/** The games that a list shows to whoever has chosen nothing, and how many of them have each word. A line counts the same ones. */
+interface Listed {
+  games: ReadonlySet<number>;
+  counts: Uint16Array;
+}
+
 interface Options {
   sql: Database;
   folder: string;
@@ -56,11 +64,13 @@ export class WordPlanet {
   readonly #at: Map<string, number>;
   #order: { key: string; order: Omit<Order, "about"> } | null = null;
   #having: { key: string; having: Having } | null = null;
+  #listed: Listed | null = null;
   #making: Promise<void> | null = null;
+  #hasTried = false;
   readonly #start = Promise.withResolvers<void>();
   #missedAt = -Infinity;
   #colors: { map: string; colors: Uint8Array } | null = null;
-  #shown: { map: string; key: string; shown: ShownWords } | null = null;
+  #shown: { map: string; listed: Listed; shown: ShownWords } | null = null;
   readonly #before = new Map<string, Uint8Array>();
 
   constructor(options: Options) {
@@ -80,9 +90,15 @@ export class WordPlanet {
     return this.#start.promise;
   }
 
+  /** Whether it has an order, or has found out that there is none to have right now. A new version waits for that before anybody comes. */
+  get hasTried(): boolean {
+    return this.#hasTried;
+  }
+
   make(): Promise<void> {
     return (this.#making ??= this.#make().catch((error: unknown) => logFailure("Making the planet of words", error)).finally(() => {
       this.#making = null;
+      this.#hasTried = true;
       this.#start.resolve();
     }));
   }
@@ -94,7 +110,7 @@ export class WordPlanet {
     const key = hashOf(JSON.stringify([FORMAT, stamp, map.changedAt, words.map(({ address, text }) => `${address} ${text}`)]));
     const known = this.#order?.key === key ? this.#order : await this.#kept(key);
     if (known && (await this.#isWhole(known))) {
-      await this.#learn(known);
+      await this.#lists(await this.#learn(known));
       return void (this.#order = known);
     }
     this.#start.resolve();
@@ -104,7 +120,7 @@ export class WordPlanet {
     await mkdir(this.#folder, { recursive: true });
     await this.#write(`about-${key}.bin`, order.about);
     await this.#write(`order-${key}.bin`, pack(order));
-    await this.#learn({ key, order });
+    await this.#lists(await this.#learn({ key, order }));
     this.#order = { key, order };
     await this.#forgetOld(key);
     logLine(`Planet of words: the games of ${words.length} words are in order after ${Math.round((performance.now() - start) / 1000)} s.`);
@@ -120,8 +136,8 @@ export class WordPlanet {
     return about?.size === this.#options.words.length * order.ids.length;
   }
   /** Which game has which word stays in memory, because every choice of words asks for all of them. The table that it comes from is eight times as large. */
-  async #learn({ key, order }: { key: string; order: Omit<Order, "about"> }): Promise<void> {
-    if (this.#having?.key === key) return;
+  async #learn({ key, order }: { key: string; order: Omit<Order, "about"> }): Promise<Having> {
+    if (this.#having?.key === key) return this.#having.having;
     const [size, words] = [order.ids.length, this.#options.words.length];
     const having = new Having(order.ids, words);
     const about = await open(this.#aboutOf(key));
@@ -135,6 +151,15 @@ export class WordPlanet {
       await about.close();
     }
     this.#having = { key, having };
+    return having;
+  }
+  /** The catalog can change without the order. While it doesn't, everything made from it stays. */
+  async #lists(having: Having): Promise<void> {
+    const games = new Set(await passing(this.#options.sql, readCatalogQuery(new URLSearchParams()), [...having.ids]));
+    const counts = Uint16Array.from(having.counts(having.among(having.all([]), games)));
+    const known = this.#listed;
+    if (known && known.games.size === games.size && known.games.isSubsetOf(games) && known.counts.every((count, word) => count === counts[word])) return;
+    this.#listed = { games, counts };
   }
   #aboutOf = (key: string) => join(this.#folder, `about-${key}.bin`);
 
@@ -152,19 +177,20 @@ export class WordPlanet {
   async shown(): Promise<ShownWords | null> {
     const { planet } = this.#options;
     const map = planet.shown;
-    if (!this.#order || !map) return null;
-    if (this.#shown?.map === map.file && this.#shown.key === this.#order.key) return this.#shown.shown;
-    const { key, order } = this.#order;
+    const listed = this.#listed;
+    if (!this.#order || !listed || !map) return null;
+    if (this.#shown?.map === map.file && this.#shown.listed === listed) return this.#shown.shown;
+    const { order } = this.#order;
     const colors = await this.#colorsOf(map.file);
     if (!colors) return null;
-    const hasPlace = (row: number) => row !== NONE && map.index.has(order.ids[row]!);
-    const bytes = fileOf({ order, colors, index: map.index, counts: order.counts }, (word) => {
+    const hasPlace = (row: number) => row !== NONE && listed.games.has(order.ids[row]!) && map.index.has(order.ids[row]!);
+    const bytes = fileOf({ order, colors, index: map.index, counts: listed.counts }, (word) => {
       const rows: number[] = [];
       for (let k = word * LIST; k < (word + 1) * LIST && rows.length < IN_TOWER; k += 1) if (hasPlace(order.best[k]!)) rows.push(order.best[k]!);
       return rows;
     });
     const shown = { file: `${hashOf(bytes)}.bin`, bytes, map: map.file };
-    this.#shown = { map: map.file, key, shown };
+    this.#shown = { map: map.file, listed, shown };
     this.#before.set(shown.file, bytes);
     for (const file of [...this.#before.keys()].slice(0, -BEFORE)) this.#before.delete(file);
     return shown;
@@ -193,7 +219,7 @@ export class WordPlanet {
 
   /** How many games have each word, or null while nobody has counted yet. */
   get counts(): Uint16Array | null {
-    return this.#order?.order.counts ?? null;
+    return (this.#order && this.#listed?.counts) ?? null;
   }
 
   /** The games that have all of these words, in no order. Null when one of them is no word, or when nobody can say it right now. */
@@ -222,7 +248,7 @@ export class WordPlanet {
     return words.length < addresses.length ? null : words;
   }
 
-  /** The games of a word, the best first, or those that several words have in common. `only` keeps to certain games. Null when there is no such word, or when nobody can say it right now. */
+  /** The games of a word, the best first, or those that several words have in common. `only` keeps to certain games, and otherwise they are those that every list shows. Null when there is no such word, or when nobody can say it right now. */
   async wall(addresses: string[], only: ReadonlySet<number> | null = null): Promise<OnWall[] | null> {
     const words = this.#wordsAt(addresses);
     const map = this.#options.planet.shown;
@@ -240,14 +266,19 @@ export class WordPlanet {
   }
 
   async #wallOf(words: number[], only: ReadonlySet<number> | null): Promise<number[] | null> {
-    if (!this.#order) return null;
+    if (!this.#order || !this.#listed) return null;
     const { key, order } = this.#order;
+    const { games, counts } = this.#listed;
     const [word] = words as [number];
     const best = order.best.subarray(word * LIST, (word + 1) * LIST);
-    if (words.length === 1 && !only) return [...best].filter((row) => row !== NONE);
+    if (words.length === 1 && !only) {
+      const listed = [...best].filter((row) => row !== NONE && games.has(order.ids[row]!));
+      // Hardly ever one of them is in no list, and another one has its place.
+      if (listed.length === Math.min(LIST, counts[word]!)) return listed;
+    }
     const lines = await this.#linesOf(words, key, order);
     if (!lines) return null;
-    const { rows, fits } = leftOf(order, (id) => only?.has(id) ?? true);
+    const { rows, fits } = leftOf(order, (id) => (only ?? games).has(id));
     return words.length > 1 ? inCommon(lines, order, fits) : bestAmong(best, lines[0]!, { rows, fits, fame: order.fame, most: LIST });
   }
 

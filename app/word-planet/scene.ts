@@ -353,7 +353,7 @@ export class Scene {
     sky.drawBehind(now, since);
     if (!isFace) drawWorld(round, this.#tint, pointer);
     glass.layer("names");
-    round.drawNames(since, rest.words);
+    round.drawNames(since, rest.words, this.#parts.spin.die);
     if (rest.die > 0.01) spin.draw(now, rest.die);
     glass.layer("ground");
   }

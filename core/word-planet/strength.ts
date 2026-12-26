@@ -20,7 +20,7 @@ export interface Order {
   counts: Uint16Array;
   /** The best rows of each word, `LIST` places for each, and `NONE` behind the last. */
   best: Uint16Array;
-  /** How much each game is about each word, one word after the other: from `HAS` on it has the word, from `SOME` on a little of it. */
+  /** How much each game is about each word, one word after the other: from `HAS` on it has the word, and otherwise it is 0. */
   about: Uint8Array;
   /** How well known and how good each game is, and a number for its series. */
   fame: Float32Array;
@@ -28,10 +28,10 @@ export interface Order {
 }
 /** So many games stand on the wall of a word. */
 export const LIST = 240;
-export const [HAS, SOME] = [77, 46];
+export const HAS = 77;
 
-/** From here on a game has a word, and from there on a little of it. */
-const [MEMBER, LITTLE] = [0.45, 0.25];
+/** From here on a game has a word. */
+const MEMBER = 0.45;
 /** How much it counts how well known a game is, and how much it is about the word. */
 export const [KNOWN, ABOUT] = [1.25, 2.2];
 /** The highest that `about` gets. */
@@ -160,15 +160,14 @@ export function orderOf(prints: Fingerprints, games: Known[], words: { address: 
     for (let row = 0; row < size; row += 1) {
       const [t, stands] = [much[row]!, line[row]! / 255];
       line[row] = 0;
-      if (t === 0) continue;
+      if (t < MEMBER) continue;
       const strong = t * (0.3 + 0.6 * (typical.get(row) ?? 0) + 0.1 * stands) + (t >= 0.5 ? says(row) : 0);
-      about[row] = fame[row]! * KNOWN + strong * ABOUT + (t >= MEMBER ? 1 : -1);
-      if (t >= LITTLE) own.push(row);
-      line[row] = t >= MEMBER ? HAS + Math.round((255 - HAS) * Math.min(1, strong / MOST)) : t >= LITTLE ? SOME + Math.round((30 * (t - LITTLE)) / (MEMBER - LITTLE)) : 0;
+      about[row] = fame[row]! * KNOWN + strong * ABOUT;
+      own.push(row);
+      line[row] = HAS + Math.round((255 - HAS) * Math.min(1, strong / MOST));
     }
     own.sort((a, b) => about[b]! - about[a]!);
-    // Whoever has only a little of it stands on the wall only where hardly anybody has more.
-    order.best.set(spread(own.slice(0, 2 * LIST), series).filter((row, place) => place < 40 || much[row]! >= MEMBER), word * LIST);
+    order.best.set(spread(own.slice(0, 2 * LIST), series), word * LIST);
   }
   return order;
 }

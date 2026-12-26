@@ -1,10 +1,14 @@
-import { covers, expect, heading, journey, open, shows, still } from "../support/test.ts";
+import { covers, expect, heading, holdBack, journey, open, type Page, shows, still } from "../support/test.ts";
+
+const nameField = (page: Page) => page.getByRole("searchbox", { name: "Find a game" });
+const offered = (page: Page) => page.getByRole("list", { name: "Games with this name" }).getByRole("link", { name: /Skerry Light/ });
 
 journey("finds a game by its name from any page and opens it", ["about", "game"], async ({ page }) => {
   await open(page, "/about");
   await page.keyboard.press("/");
   await expect(page.getByRole("searchbox", { name: "Find a game" })).toBeFocused();
   await page.keyboard.type("skerry");
+  await expect(offered(page)).toBeVisible();
   await page.keyboard.press("Enter");
   await shows(page, "Skerry Light");
   await expect(page.getByText("Keep the lamp burning.")).toBeVisible();
@@ -36,6 +40,49 @@ journey("shows games with their scores while somebody types, and all of them on 
   await field.press("Enter");
   await shows(page, 'Games for "skerry"');
   await expect(list).toBeHidden();
+});
+
+journey("an Enter right after the last letter opens the game that these letters mean", ["about", "game"], async ({ page }) => {
+  await open(page, "/about");
+  await nameField(page).fill("keep");
+  await expect(page.getByRole("list", { name: "Games with this name" })).toBeVisible();
+  // Both come before the page has had a moment for the letters, as on a slow computer.
+  await nameField(page).evaluate((field: HTMLInputElement) => {
+    field.value = "skerry";
+    field.dispatchEvent(new InputEvent("input", { bubbles: true }));
+    field.form!.requestSubmit();
+  });
+  await shows(page, "Skerry Light");
+});
+
+journey("an Enter counts also when its answer comes late and somebody types on, until they press Escape", ["about", "game"], async ({ page }) => {
+  await open(page, "/about");
+  await nameField(page).focus();
+  await expect(page.getByRole("search", { name: "Find a game" }).locator("output"), "The part that brings the list is there").toBeAttached();
+  const letGo = await holdBack(page, /\/games\/named/);
+  const enters = async (text: string) => {
+    const asked = page.waitForRequest((request) => request.url().endsWith(`/games/named?q=${text}`));
+    await nameField(page).fill(text);
+    await nameField(page).press("Enter");
+    await asked;
+  };
+  await enters("keep");
+  await nameField(page).press("Escape");
+  await enters("skerry");
+  await nameField(page).pressSequentially(" and");
+  await letGo();
+  await shows(page, "Skerry Light");
+});
+
+journey("an Enter before the list is there leads to all games with that name", ["about", "games"], async ({ page }) => {
+  await open(page, "/about");
+  const letGo = await holdBack(page, /\/assets\/games-named[^/]*\.js/);
+  await nameField(page).fill("skerry");
+  await nameField(page).press("Enter");
+  await shows(page, 'Games for "skerry"');
+  await letGo();
+  await still(page);
+  await shows(page, 'Games for "skerry"');
 });
 
 journey("gives up what it asked for a few letters as soon as somebody types on", ["about"], async ({ page, trouble }) => {

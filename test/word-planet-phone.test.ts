@@ -29,7 +29,7 @@ function phoneOf([wide, tall]: readonly [number, number], count = 100) {
     book: { count: () => count, best: (at: number) => Array.from({ length: Math.min(18, count) }, (_, k) => at * 20 + k) },
     glass: { measure: (text: string, size: number) => letters.measure(text, size), soon: () => {}, shape: () => {}, say: (name: string, x: number, y: number) => drawn.push({ name, x, y }) },
     secrets: { ofWord: () => 0, of: () => 0 },
-    wide, tall, deep: tall + 122, isPhone: true, calm: false, pointer: null, label: (label: Label) => labels.push(label), put: (game: number, x: number, y: number, w: number) => covers.push({ game, x, y, w }),
+    wide, tall, deep: tall + 122, free: tall + 10, over: 0, isPhone: true, calm: false, pointer: null, label: (label: Label) => labels.push(label), put: (game: number, x: number, y: number, w: number) => covers.push({ game, x, y, w }),
   } as unknown as Play;
   const side = new Side(play, 0);
   /** One picture from a height. */
