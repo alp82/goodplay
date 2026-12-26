@@ -31,7 +31,6 @@ const STOPS_WITHIN = 60_000;
 
 const stop = new AbortController();
 const { signal } = stop;
-for (const name of ["SIGINT", "SIGTERM"] as const) process.on(name, () => stop.abort());
 
 const pause = (milliseconds: number) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds));
 const program = (...args: string[]) => spawn(process.execPath, args, { stdio: "inherit" });
@@ -57,6 +56,9 @@ async function site(): Promise<number> {
       if (yes && !hasVisitors) noteVisitors();
       hasVisitors ||= yes;
     },
+  }).catch(() => {
+    log("The site checks stopped. Restarting the container.");
+    server.kill("SIGTERM");
   });
   return end;
 }
@@ -83,10 +85,15 @@ function noteVisitors(): void {
   }
 }
 
-const answers = (path: string) => fetch(`http://127.0.0.1:${process.env.PORT ?? 15470}${path}`, { signal: AbortSignal.timeout(10_000) }).then(async (answer) => {
-  await answer.text();
-  return answer.ok;
-}, () => false);
+export async function answers(path: string): Promise<boolean> {
+  try {
+    const answer = await fetch(`http://127.0.0.1:${process.env.PORT ?? 15470}${path}`, { signal: AbortSignal.timeout(10_000) });
+    await answer.text();
+    return answer.ok;
+  } catch {
+    return false;
+  }
+}
 
 /** A site that is newer than its database would fail page by page. */
 async function untilMigrated(): Promise<void> {
@@ -157,12 +164,15 @@ function ended(child: ReturnType<typeof program>, soon: AbortSignal): Promise<nu
   });
 }
 
-isWell(false);
-const parts: Record<string, () => Promise<number>> = { site, upkeep };
-const part = parts[process.env.GOODPLAY_PART ?? ""];
-if (!part) {
-  console.error("GOODPLAY_PART has to be \"site\" or \"upkeep\". docs/going-online.md has the steps.");
-  process.exit(2);
+if (import.meta.main) {
+  for (const name of ["SIGINT", "SIGTERM"] as const) process.on(name, () => stop.abort());
+  isWell(false);
+  const parts: Record<string, () => Promise<number>> = { site, upkeep };
+  const part = parts[process.env.GOODPLAY_PART ?? ""];
+  if (!part) {
+    console.error("GOODPLAY_PART has to be \"site\" or \"upkeep\". docs/going-online.md has the steps.");
+    process.exit(2);
+  }
+  if (process.env.SOURCE_COMMIT) log(`This is ${process.env.GOODPLAY_PART} at ${process.env.SOURCE_COMMIT.slice(0, 7)}.`);
+  process.exit(await part());
 }
-if (process.env.SOURCE_COMMIT) log(`This is ${process.env.GOODPLAY_PART} at ${process.env.SOURCE_COMMIT.slice(0, 7)}.`);
-process.exit(await part());
