@@ -59,9 +59,9 @@ export class Scene {
   /** When a mouse was last moved. */
   #movedAt = 0;
   #tint: [number, number, number] = [...NIGHT];
-  /** What the page and whoever listens know already. */
   /** What the line leaves. */
   readonly change: Change;
+  /** What the page and whoever listens know already. */
   readonly #said = { open: "", offer: "", text: "", level: -1 };
 
   constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, button, arrows }: Asked & { button: HTMLButtonElement; arrows: readonly [HTMLButtonElement, HTMLButtonElement] }) {
@@ -343,7 +343,7 @@ export class Scene {
     const at = pointer && !this.#hand.isHeld && !this.#keying.isOn && look.z < 0.05 && !sky.isMeant ? round.under(pointer) : null;
     // On the way what was pointed at stays the one that is meant.
     if (look.z < 0.05 || u === 1) round.overLand = at?.what === "land" ? at.land : round.over === 1 ? round.overLand : -1;
-    lightLanes(this.#parts, this.#hand.isHeld || this.#keying.isOn ? null : this.#parts.play.pointer, since);
+    lightLanes(this.#parts, { pointer: this.#hand.isHeld || this.#keying.isOn ? null : pointer, held: this.#turning.held }, since);
     const rest = sky.rest;
     // While the covers still rise through the ground they lie on it. Then they stand behind its edge, as those of a moon do on a phone.
     const isFace = round.isFace && !sky.hasWallBehind;

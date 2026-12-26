@@ -77,8 +77,6 @@ export class Round extends OnWay {
   #last = 0;
   /** The word that the die brings, while it is on its way. */
   thrown: number | null = null;
-  /** The group whose name stands in the middle of the planet, and goes from there to its columns. */
-  hub = -1;
   readonly place: WordPlace = { turn: 0, deep: 0, size: 0, seen: 1, own: 0 };
 
   isLit(k: number): boolean {
@@ -103,7 +101,7 @@ export class Round extends OnWay {
   /** Other words have games now, so some come and some go, and the others move together. What one looks at stays. Gives where each place went. */
   changes(): (k: number) => number {
     this.mends(true);
-    const goes = this.change();
+    const goes = this.named.follows(this, () => this.change());
     this.lanes = new Lanes(this.blocks.length);
     for (const known of [this.peeks, this.grown]) known.clear();
     [this.told, this.hover, this.over, this.overLand] = [[], -1, -1, -1];

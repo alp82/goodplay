@@ -643,6 +643,19 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | `SOON` | 24 | The covers of so many words are asked for before they come, as many as a large window shows on the wheels | eye |
 | `WALL_WAITS` | 700 | Milliseconds that a change of the line waits at most for the wall that is open, so that one goes over into the other | eye |
 
+### `app/word-planet/middle-name.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `WAITS`, `COMES`, `GOES` | 110, 110, 170 | Milliseconds that the name in the middle stays without a lit column, so that it doesn't blink on the way to the next one, and in which it comes and goes | eye |
+
+### `app/word-planet/nearer.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `HIGH`, `ABOVE`, `ROOM` | 42 · 26, 66 · 26, 330 · 130 | How high the sign for coming nearer is, how far above the middle, and from which size of the planet on it gets smaller with it, on a computer and on a phone. So it lies on no cover | eye |
+| `TAKES`, `GONE`, `ROUND` | 420, 0.35, 3_600 | Milliseconds in which it comes and goes, the height from which on it isn't there, and the milliseconds of one round, most of which is rest | eye |
+
 ### `app/word-planet/travel.ts`
 
 | Name | Value | Why | Held by |

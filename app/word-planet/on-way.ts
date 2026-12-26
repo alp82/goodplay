@@ -1,10 +1,14 @@
 import { COLUMNS, WHEELS } from "./groups.ts";
 import { WIDE_COLUMNS } from "./look.ts";
+import { MiddleName } from "./middle-name.ts";
 import { Places } from "./places.ts";
 import { clamp } from "./play.ts";
 
 /** Where everything is between two resting places: `u` goes from the whole planet to the columns, and `v` from there to the wheels. */
 export class OnWay extends Places {
+  /** The group whose name goes from the middle of the planet to its columns, and how much of that is there before. */
+  hub = -1;
+  readonly named = new MiddleName();
   /** The place that one looks at. Whatever is further away from it comes later. */
   eye = 0;
   get u(): number {

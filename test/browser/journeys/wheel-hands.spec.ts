@@ -73,8 +73,11 @@ test.describe("where nothing moves by itself", () => {
     };
     const away = () => page.mouse.move(8, top + 8);
     /** Covers still come while it looks, and each makes its place lighter or darker for good. So what a hand does is only what is there neither before nor after it. */
-    for (const turn of [0.5, 2.6, 4.6]) {
+    for (const begin of [0.5, 2.6, 4.6]) {
+      // Between two areas there is no lane, so the next try is a little further around.
+      let turn = begin - 0.15;
       await expect(async () => {
+        turn += 0.15;
         await away();
         await still(page);
         const before = await looks();
@@ -83,14 +86,14 @@ test.describe("where nothing moves by itself", () => {
         await expect.poll(async () => {
           now = await looks();
           return Math.max(...now.map((light, k) => light - before[k]!));
-        }, { message: "Its lane has more light", timeout: 5_000 }).toBeGreaterThan(4);
+        }, { message: "Its lane has more light", timeout: 4_000 }).toBeGreaterThan(4);
         await away();
         await expect.poll(async () => {
           const after = await looks();
           expect(Math.min(...now.map((light, k) => light - Math.min(before[k]!, after[k]!))), "No other lane has less").toBeGreaterThan(-1.5);
           return Math.max(...now.map((light, k) => light - Math.max(before[k]!, after[k]!)));
         }, { message: "The light goes with the mouse", timeout: 5_000 }).toBeGreaterThan(4);
-      }).toPass({ timeout: 25_000 });
+      }).toPass({ timeout: 28_000 });
     }
   });
 

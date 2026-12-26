@@ -5,6 +5,7 @@ import type { Book } from "./book.ts";
 import type { Change } from "./change.ts";
 import type { Play } from "./play.ts";
 import { askQuietly } from "./quietly.ts";
+import { seenOn } from "./seen.ts";
 import type { WallGame } from "./walls.server.ts";
 import { ROUND_OF_WORDS, type Word } from "./words.ts";
 
@@ -80,6 +81,7 @@ export class Left {
   /** From then on it can change. */
   shows(shown: Shown, answer: Answer | null): void {
     this.#shown = shown;
+    seenOn(this.#asked.map);
     shown.play.glass.covers.onOther = this.#asked.onOther;
     // It didn't come together with everything else.
     if (this.#chosen && !answer) void this.#goes(this.#chosen);

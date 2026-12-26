@@ -68,7 +68,8 @@ export class Picture {
     const [a, b] = [steps[i]!, t > 0 ? steps[i + 1]! : null];
     [whole.isStill, fan.isAhead] = [count < 0.7, count < 1];
     whole.comes = count > 0 && count < 1 ? this.#frame.areaOf[focus.g]! : null;
-    if (count < 0.02 || count > 0.98) whole.hub = count < 0.02 && this.#side.overLand >= 0 ? this.#side.overLand : focus.g;
+    const { named } = this.#side;
+    if (count < 0.02 || count > 0.98) whole.hub = count < 0.02 && named.seen > 0 ? named.land : focus.g;
     const now: Ball = { x: look.x, y: look.y, r: look.r, front: look.front };
     const balls = b && { a: a.ball(), b: b.ball(), now };
     this.#way = { a, b, i, t, balls };
@@ -290,8 +291,8 @@ export class Picture {
     return y < -3 * size || y > play.deep + 3 * size || x < -400 * this.#frame.s || x > play.wide;
   }
   #drawGroups(alpha: number): void {
-    const { count, whole, marks, litLand } = this.#side;
-    const { i, t, b } = this.#way;
+    const { count, whole, marks, litLand, named } = this.#side;
+    const { i, t } = this.#way;
     const { floor, s } = this.#frame;
     for (const g of this.#isIn(this.#way, "names")) {
       // To the wall it goes straight up, before anything grows under it.
@@ -300,7 +301,7 @@ export class Picture {
       // Below the line there is more to read.
       seen *= 1 - smooth(0.9, 1, count) * smooth(floor + 2 * s, floor + 26 * s, own.y);
       // What the planet said in its middle was about the planet.
-      if (b && i === 0 && g === whole.hub) seen *= 1 - smooth(0.04, 0.4, t) * smooth(1, 0.6, t);
+      if (i === 0 && g === whole.hub) seen *= (1 - smooth(0.04, 0.4, t) * smooth(1, 0.6, t)) * named.on(smooth(0.6, 0.7, t));
       // While the words of a group are still close together its name makes room for the first of them.
       if (i === 1) own.y -= 120 * s * t * (1 - t);
       if (this.#flying?.g === g) {

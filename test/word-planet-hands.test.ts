@@ -3,6 +3,8 @@ import { ROUND_OF_WORDS } from "../app/word-planet/words.ts";
 import { describe, expect, test } from "vitest";
 import { WALL } from "../app/word-planet/groups.ts";
 import { Lanes, litBy } from "../app/word-planet/lanes.ts";
+import { landOn } from "../app/word-planet/columns.ts";
+import { MiddleName } from "../app/word-planet/middle-name.ts";
 import { Moments } from "../app/word-planet/moments.ts";
 import { arrowAt, BESIDE, curveOf, roomBefore } from "../app/word-planet/place-arrows.ts";
 import type { Play } from "../app/word-planet/play.ts";
@@ -10,6 +12,45 @@ import { Round } from "../app/word-planet/round.ts";
 import { plain, Wheel } from "../app/word-planet/wheel.ts";
 
 const PICTURE = 1000 / 60;
+
+describe("the name in the middle of the whole planet", () => {
+  const after = (name: MiddleName, lit: number, time: number) => {
+    for (let t = 0; t < time; t += PICTURE) name.tick(lit, PICTURE);
+    return [name.land, name.seen];
+  };
+  test("comes with the light of a column and goes with it, softly", () => {
+    const name = new MiddleName();
+    expect(after(name, -1, 1000)).toEqual([-1, 0]);
+    name.tick(4, PICTURE);
+    expect(name.seen).toBeGreaterThan(0);
+    expect(name.seen).toBeLessThan(0.3);
+    expect(after(name, 4, 200)).toEqual([4, 1]);
+    // While it goes it is still the same one.
+    const [land, seen] = after(name, -1, 200);
+    expect(land).toBe(4);
+    expect(seen).toBeLessThan(1);
+    expect(seen).toBeGreaterThan(0);
+    expect(after(name, -1, 300)[1]).toBe(0);
+  });
+  test("doesn't blink from one column to the next, also across a narrow gap", () => {
+    const name = new MiddleName();
+    after(name, 4, 200);
+    expect(after(name, -1, 80)).toEqual([4, 1]);
+    expect(after(name, 5, PICTURE)).toEqual([5, 1]);
+  });
+  test("is that of the columns that lie there, and in the middle and between two areas there are none", () => {
+    const play = { book: { left: () => ROUND_OF_WORDS, best: () => [], count: () => 9 }, glass: { measure: () => 10 }, moments: new Moments(), wide: 1440, tall: 780, deep: 880, free: 790, over: 0, isPhone: false, calm: false, pointer: null } as unknown as Play;
+    const round = new Round(play);
+    round.jumps(0);
+    const along = (down: number) => Array.from({ length: 3600 }, (_, k) => landOn(round, (k / 3600) * round.span, down));
+    const outside = along(0.05);
+    expect(new Set(outside)).toEqual(new Set([-1, ...round.blocks.keys()]));
+    // Seven areas, and a gap before each of them.
+    expect(outside.filter((land, k) => land < 0 && outside.at(k - 1)! >= 0)).toHaveLength(round.areas.length);
+    expect(outside.filter((land) => land < 0).length / outside.length, "Most of it are columns").toBeLessThan(0.1);
+    expect(new Set(along(0.8))).toEqual(new Set([-1]));
+  });
+});
 
 describe("the lane that somebody points at", () => {
   test("a light never takes any away, and a dark cover gets more of it than a bright one", () => {

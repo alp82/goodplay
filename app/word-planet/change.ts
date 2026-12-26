@@ -82,6 +82,11 @@ export class Change {
   get look(): Look {
     return this.#parts.round.look;
   }
+  /** How near one is, and how much of the whole planet makes room for the names beside a thumb. */
+  get height(): { at: number; to: number; asides: number } {
+    const { approach: { zoom }, side } = this.#parts;
+    return { at: zoom.at, to: zoom.to, asides: side?.whole.asides ?? 0 };
+  }
   /** How far each word is turned from the front, and from where on none is in sight. */
   readonly turns = (): Turned => {
     const { round, side } = this.#parts;

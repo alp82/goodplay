@@ -8,8 +8,8 @@ import { LOOK } from "./groups.ts";
 
 /** The names of groups and areas. As the words of a column do, they make room for the die. */
 export function drawTitles(round: Round, alpha: number, die: Lies | null): void {
-  const { u, v, overLand, landAt } = round;
-  if (u < 0.03 || (u === 1 && v < 0.01)) round.hub = overLand >= 0 ? overLand : landAt[round.center]!;
+  const { u, v, named, landAt } = round;
+  if (u < 0.03 || (u === 1 && v < 0.01)) round.hub = named.seen > 0 ? named.land : landAt[round.center]!;
   if (v < TO_WHEELS.leave[1]) for (const index of round.blocks.keys()) drawTitle(round, index, alpha);
   if (u < FROM_PLANET.fade[1] + 0.1) drawAreas(round, alpha);
   if (v > TO_WHEELS.named[0]) {
@@ -48,7 +48,8 @@ function fromMiddle(round: Round, index: number, isAside: boolean): Title {
   const { size, deep } = aboveColumns(round, index);
   const f = u === 0 ? 0 : smooth(0.03, 0.68, u);
   const first = round.fit(round.blocks[index]!.land.name, r * 0.6, 46 * s);
-  return { size: first * (Math.max(size, 6) / first) ** f, deep: r + (deep - r) * f, seen: (1 - smooth(0, 0.2, v)) * (isAside ? 1 - smooth(0.02, 0.22, u) : 1), tilt: f };
+  const there = isAside ? round.named.seen * (1 - smooth(0.02, 0.22, u)) : round.named.on(smooth(0.05, 0.5, u));
+  return { size: first * (Math.max(size, 6) / first) ** f, deep: r + (deep - r) * f, seen: (1 - smooth(0, 0.2, v)) * there, tilt: f };
 }
 
 /** A group's name stands above its columns, or in the middle of the whole planet. The wheel that comes up has it again. */

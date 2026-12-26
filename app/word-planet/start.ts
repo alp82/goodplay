@@ -19,6 +19,7 @@ import { Letters, type LettersFile } from "./paint/letters.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import { buildAhead } from "./paint/programs.ts";
 import { bringInk, openWorkers } from "./paint/workers.ts";
+import { NearerSign } from "./nearer.ts";
 import type { Ground } from "./newest.ts";
 import type { Heard } from "./parts.ts";
 import { type Hit, overFirstRow, type Play, type Point } from "./play.ts";
@@ -27,7 +28,6 @@ import type { Place } from "./begins.ts";
 import { Scene } from "./scene.ts";
 import { Pictures } from "./pictures.ts";
 import { Secrets } from "./secrets.ts";
-import { seenOn } from "./seen.ts";
 import { LOOK, WHEELS } from "./groups.ts";
 import { type Drawn, Travel } from "./travel.ts";
 import { Veil } from "./veil.ts";
@@ -111,7 +111,7 @@ export interface WordPlanet {
 }
 
 /** What everything shares, and the covers and names that were drawn last. */
-function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line }: Below): { play: Play; drawn: { hits: Hit[]; labels: Label[] } } {
+function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line }: Below): { play: Play; drawn: { hits: Hit[]; labels: Label[] }; nearer: NearerSign } {
   const drawn: { hits: Hit[]; labels: Label[] } = { hits: [], labels: [] };
   const moments = new Moments();
   const secrets = new Secrets((game) => book.namesOf(game));
@@ -143,7 +143,7 @@ function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line 
     raised: (point) => (play.near && hitAt([play.near], point) ? placeOf(play.near, drawn.hits) : null),
     blink: () => void glass.canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 190, easing: "ease-out" }),
   };
-  return { play, drawn };
+  return { play, drawn, nearer: new NearerSign(element, play) };
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
@@ -160,8 +160,7 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
     throw error;
   });
   const book = left.begins(first, answer, new Book(readWordFile(bytes), left.wall));
-  seenOn(map);
-  const { play, drawn } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, { bottom, line });
+  const { play, drawn, nearer } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, { bottom, line });
   const { moments, veil, secrets, glass } = play;
   const lens = new Lens(play, plate, page.onShow);
   const open = async (hit: Hit) => {
@@ -177,7 +176,7 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button, arrows });
-  const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book), () => cornersGo(element)];
+  const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book), () => cornersGo(element), () => nearer.leave()];
   const paint = (now: number, since: number) => {
     // Without any room there is nothing to see, and no place for anything.
     if (play.wide === 0 || play.deep === 0 || glass.isLost) return;
@@ -186,6 +185,7 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
     play.travel.tick(performance.now(), () => scene.change.look);
     glass.begin(now);
     scene.draw(now, since);
+    nearer.put(since, scene.change);
     lens.draw(scene.meant(), now);
     // A finger is never over anything, so each that it opened keeps its eye.
     if (!play.pointer && !secrets.isAllSeen) for (const hit of drawn.hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
