@@ -400,3 +400,14 @@ test("a rejected app cannot prove an edition even through a duplicate shop link"
   await rebuildAll(sql);
   expect(await getGame(sql, game)).toMatchObject({ found: "page" });
 });
+
+test("a port that becomes the main entry cannot revive excluded IGDB critics", async () => {
+  const first = await addGame(7425, { name: "Old Puzzle" });
+  const port = await addGame(984, { name: "Old Puzzle", type: 11, parent: 7425, hypes: 200 });
+  await addVotes(first, "igdb", "critics", 80, 10);
+  await sql`update catalog_origin set origin = 'igdb'`;
+  onTestFinished(async () => void (await sql`update catalog_origin set origin = 'made-up'`));
+  await rebuildAll(sql);
+  expect(await getGame(sql, first)).toMatchObject({ found: "folded", main: { id: port } });
+  expect((await pageOf(984)).game.criticVotes).toBe(0);
+});
