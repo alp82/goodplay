@@ -271,3 +271,8 @@ export function WithoutFilters({ query, options, feels, address }: { query: Cata
     </ul>
   );
 }
+
+/** A list can include games that lack one or both scores. */
+export function listDescription(title: string, side: Side): string {
+  return `${title}. Scores from ${side === "both" ? "critics and players" : side} where available.`;
+}
