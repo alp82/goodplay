@@ -1,4 +1,4 @@
-import { allWords, height, lets, planetIsThere, waits } from "../support/planets.ts";
+import { allWords, comesToRest, height, lets, planetIsThere, waits } from "../support/planets.ts";
 import { expect, journey, open, type Page, still, test } from "../support/test.ts";
 
 // On a phone the planet of words is one wheel that only comes nearer: areas, groups, words, one word, its wall.
@@ -107,12 +107,14 @@ test.describe("on a phone", () => {
     const before = await told(page);
     await goes(page, [0.965, 0.3], [0.965, 0.7], { steps: 20 });
     await restsAt(page, WORDS);
-    await expect.poll(() => told(page)).not.toBe(before);
-    // On to a group further up, from where one is.
-    const group = await told(page);
-    await goes(page, [0.965, 0.7], [0.965, 0.35], { steps: 20 });
+    const says = () => comesToRest(page, () => told(page), { message: "The words of the group stand", long: 700 });
+    const group = await says();
+    expect(group).not.toBe(before);
+    // On to a group further up. A slow thumb goes from name to name and a quick one from mark to mark, so where the first one
+    // ended depends on how quickly a computer moves it. This one begins above all of that, and leads elsewhere at any speed.
+    await goes(page, [0.965, 0.45], [0.965, 0.3], { steps: 20 });
     await restsAt(page, WORDS);
-    await expect.poll(() => told(page)).not.toBe(group);
+    expect(await says()).not.toBe(group);
   });
 
   journey("on a phone back works also while the page of a game is only just coming", ["feel", "game"], async ({ page }) => {

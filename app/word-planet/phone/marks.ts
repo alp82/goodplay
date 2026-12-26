@@ -13,6 +13,8 @@ const APART = 47;
 const [SLOW, FAST] = [0.16, 0.6];
 /** So many groups the names may stand beside the mark at the thumb. */
 const BESIDE = 7;
+/** How many names have to run past in the last so many milliseconds until nobody has read one, and until some may have. */
+const [LATELY, FLUNG, READ] = [120, 1.5, 0.75];
 /** So many milliseconds the names take to come and to go, but for a third. */
 const [COMES, GOES] = [58, 90];
 
@@ -127,7 +129,7 @@ export class Marks {
     if (Math.abs(off) > BESIDE) this.at = there + Math.sign(off) * (BESIDE + (Math.abs(off) - BESIDE) * 0.86);
     [this.y, this.#movedAt] = [y, now];
     this.#seen.push({ now, at: this.at, y });
-    while (this.#seen.length > 2 && now - this.#seen[0]!.now > 120) this.#seen.shift();
+    while (this.#seen.length > 2 && now - this.#seen[0]!.now > LATELY) this.#seen.shift();
     this.#chooses();
   }
   #chooses(): void {
@@ -135,8 +137,12 @@ export class Marks {
     // It stays with one until the next is clearly meant.
     if (Math.abs(this.at - this.chosen) > 0.6) this.chosen = Math.round(this.at);
   }
-  /** The thumb goes. A thumb that is lifted rolls a little, and that chooses nothing else. */
+  /** The thumb goes. After a quick swipe the names are still on their way to it, so that means the mark where it leaves. A thumb that is lifted rolls a little, and that chooses nothing else. */
   leave(now: number): number {
+    const lately = this.#seen.find((one) => now - one.now <= LATELY);
+    const past = lately ? Math.abs(this.y - lately.y) / (APART * this.#frame.s) : 0;
+    this.at = mix(this.at, this.#groupAt(this.y), smooth(READ, FLUNG, past));
+    this.#chooses();
     const before = this.#seen.findLast((one) => now - one.now > 50);
     if (before && Math.abs(before.y - this.y) < 9 && Math.abs(before.at - this.chosen) < 1) this.chosen = clamp(Math.round(before.at), 0, this.#last);
     this.#popTo = 0;

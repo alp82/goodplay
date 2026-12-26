@@ -308,3 +308,59 @@ describe("a wheel of a mouse in a narrow window", () => {
     expect([300, 600, 900, 2600].map((gap) => after(gap, -1))).toEqual([0, 0, 0, 0]);
   });
 });
+
+describe("a thumb on the marks at the edge of a phone", () => {
+  /** Goes from one height to another in so many milliseconds, a step with each picture, and stays there for a while. */
+  function marksOf(size: readonly [number, number]) {
+    const { marks } = phoneOf(size).side;
+    marks.lay();
+    let clock = 0;
+    const lit = { lit: 0, area: 0 };
+    const swipe = (from: number, to: number, long: number, { rests = 0, step = 1000 / 60 } = {}) => {
+      clock += 5000;
+      marks.take(from, clock);
+      for (let t = step; t < long + step; t += step) {
+        const part = Math.min(1, t / long);
+        marks.move(from + (to - from) * part, clock + part * long);
+        marks.tick(clock + part * long, step, lit);
+      }
+      for (let t = step; t <= rests; t += step) marks.tick(clock + long + t, step, lit);
+      const read = marks.chosen;
+      return { read, opens: marks.leave(clock + long + rests + 2) };
+    };
+    /** The group whose mark is nearest to a height. */
+    const markAt = (y: number) => {
+      marks.take(y, 0);
+      return marks.at;
+    };
+    return { swipe, markAt };
+  }
+
+  test.each(WINDOWS)("opens the group where a quick swipe ends, however quick it was (%i x %i)", (wide, tall) => {
+    const { swipe, markAt } = marksOf([wide, tall]);
+    const [high, low] = [tall * 0.36, tall * 0.82];
+    for (const [long, step] of [[7, 0.35], [40, 8], [80, 1000 / 60], [150, 1000 / 60], [150, 50]] as const) for (const [from, to] of [[high, low], [low, high], [low, tall * 0.55]] as const) {
+      expect(Math.abs(swipe(from, to, long, { step }).opens - markAt(to)), `${from} to ${to} in ${long} ms`).toBeLessThanOrEqual(0.6);
+    }
+  });
+  test("so a second one always leads on, and never to the group that is open already", () => {
+    const { swipe, markAt } = marksOf([390, 542]);
+    for (let end = 150; end <= 370; end += 9) for (const long of [7, 60, 90, 140]) {
+      const { opens: first } = swipe(130, 470, long);
+      const { opens: second } = swipe(470, end, long);
+      expect(second, `to ${end} in ${long} ms`).toBeLessThan(first);
+      expect(Math.abs(second - markAt(end))).toBeLessThanOrEqual(0.6);
+    }
+  });
+  test("but a slow one opens the name that it has read, though its mark is further on", () => {
+    const { swipe, markAt } = marksOf([390, 542]);
+    const { read, opens } = swipe(300, 400, 1200, { rests: 100 });
+    expect(opens).toBe(read);
+    expect(markAt(400) - opens, "The names go slower than the marks").toBeGreaterThan(3);
+  });
+  test("and one that stops before it leaves opens what stands beside it", () => {
+    const { swipe } = marksOf([390, 542]);
+    const { read, opens } = swipe(200, 440, 100, { rests: 400 });
+    expect(opens).toBe(read);
+  });
+});
