@@ -106,9 +106,9 @@ export class Accounts {
   }
 
   /** Who is signed in. The cookies that come back keep somebody signed in who is here often. */
-  async who({ headers }: Pick<Caller, "headers">, { renew = false } = {}): Promise<{ somebody: Somebody | null } & WithCookies> {
+  async who({ headers }: Pick<Caller, "headers">, { renew = false } = {}): Promise<{ somebody: Somebody | null; session: string | null } & WithCookies> {
     const { response, headers: answer } = await this.#auth.api.getSession({ headers, query: { disableRefresh: !renew }, returnHeaders: true });
-    return { somebody: response && somebodyOf(response.user), headers: cookiesOf(answer) };
+    return { somebody: response && somebodyOf(response.user), session: response && response.session.id, headers: cookiesOf(answer) };
   }
 
   // Google, Steam and Discord
@@ -341,8 +341,8 @@ export class Accounts {
     const before = await internalAdapter.findCredentialAccount(id);
     if (before) await internalAdapter.updatePassword(id, hash);
     else await internalAdapter.linkAccount({ userId: id, providerId: "credential", accountId: id, password: hash });
-    await this.#sql`delete from account_grants where account_id = ${id}`;
     await internalAdapter.deleteUserSessions(id);
+    await this.#sql`delete from account_grants where account_id = ${id}`;
     if (before) this.#post?.add(async () => changedLetter(email, this.origin));
   }
 
@@ -377,6 +377,7 @@ export class Accounts {
       if (!hasMail && !ways.some((other) => other.way !== way && other.way !== "credential")) return false;
       await tx`delete from account_ways where account_id = ${id} and way = ${way}`;
       await tx`delete from account_sessions where account_id = ${id} and way = ${way} and id <> ${here?.session.id ?? ""}`;
+      await tx`delete from account_grants where account_id = ${id}`;
       return true;
     });
   }
@@ -388,8 +389,8 @@ export class Accounts {
 
   async signOutElsewhere({ headers }: Pick<Caller, "headers">): Promise<void> {
     const me = await this.#sessionOf(headers);
-    if (me) await this.#sql`delete from account_grants where account_id = ${me.id}`;
     await this.#auth.api.revokeOtherSessions({ headers });
+    if (me) await this.#sql`delete from account_grants where account_id = ${me.id}`;
   }
 
   /** Everything about somebody, at once: the account, their list, all sessions, and links that are still on their way. */

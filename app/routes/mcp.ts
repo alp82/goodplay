@@ -38,21 +38,28 @@ async function post(request: Request, url: URL, accounts: NonNullable<ReturnType
   if (request.method !== "POST" || url.search) return refuse(405);
   const type = request.headers.get("content-type")?.split(";")[0];
   if (url.pathname === "/oauth/register" && type === "application/json") {
-    if (await limits.take("apps from", network)) return refuse(429);
+    if (await limits.takeAll(["apps from", network], ["apps of all", "all"])) return refuse(429);
     return apps.register(await readJson(request, 16384));
   }
-  if (await limits.take("oauth from", network)) return refuse(429);
   if (url.pathname === "/oauth/token" && type === "application/x-www-form-urlencoded") {
-    return apps.exchange(new URLSearchParams(await readBody(request, 16384) ?? ""), request.headers.get("authorization"));
+    return exchange(request, accounts, network);
   }
+  if (await limits.take("oauth from", network)) return refuse(429);
   if (url.pathname !== "/oauth/answer" || !isFromHere(request, accounts)) return refuse(403);
-  const { somebody } = await accounts.who(caller);
-  if (!somebody) return refuse(401);
+  const { somebody, session } = await accounts.who(caller);
+  if (!somebody || !session) return refuse(401);
   const form = await request.formData();
   const selected = form.get("allow") === "yes" ? form.getAll("scope").map(String) : [];
   if (selected.length && await limits.take("apps for", somebody.id)) return refuse(429);
-  const back = await apps.answer(request.headers, somebody.id, String(form.get("proof")), selected);
+  const back = await apps.answer(request.headers, somebody.id, session, String(form.get("proof")), selected);
   return back ? Response.json({ back }) : refuse(400);
+}
+
+async function exchange(request: Request, { apps, limits }: NonNullable<ReturnType<typeof accountsFor>>, network: string) {
+  const params = new URLSearchParams(await readBody(request, 16384) ?? "");
+  const response = await apps.exchange(params, request.headers.get("authorization"), limits);
+  if (response.status === 400 && await limits.take("calls from", network)) return refuse(429);
+  return response;
 }
 
 export async function loader({ request }: { request: Request }) {

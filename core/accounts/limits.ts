@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { isIPv4, isIPv6 } from "node:net";
-import type { Database } from "../db/client.ts";
+import type { Database, Queryable } from "../db/client.ts";
 
 const [MINUTE, HOUR] = [60, 3600];
 
@@ -22,17 +22,16 @@ const LIMITS = {
   "ways from": [60, 15 * MINUTE],
   /** Changes to one account's list, and looks at it. Every open page asks now and then. */
   "list of": [600, 5 * MINUTE],
-  "apps from": [60, HOUR],
+  "apps from": [600, HOUR],
+  "apps of all": [3000, HOUR],
+  "renewals for": [12, 15 * MINUTE],
   "apps for": [20, HOUR],
   "oauth from": [300, 15 * MINUTE],
   "calls from": [1200, 5 * MINUTE],
   "calls for": [300, 5 * MINUTE],
-  "searches from": [6000, 5 * MINUTE],
   "searches for": [1000, 5 * MINUTE],
-  "writes from": [12000, HOUR],
   "writes for": [3000, HOUR],
   // Even a full import must leave room to take it all back.
-  "undos from": [240, HOUR],
   "undos for": [60, HOUR],
 } as const;
 
@@ -52,9 +51,8 @@ export class Limits {
   key = (limit: Limit, whom: string) => createHmac("sha256", this.#secret).update(`tries ${limit} ${whom}`).digest("base64url");
 
   /** Counts a try. Null when it is fine, or else the seconds until the next one is. */
-  async take(limit: Limit, whom: string, cost = 1): Promise<number | null> {
+  async take(limit: Limit, whom: string, cost = 1, sql: Queryable = this.#sql): Promise<number | null> {
     const [most, seconds] = LIMITS[limit];
-    const sql = this.#sql;
     const [row] = await sql<[{ tries: number; left: number }]>`
       insert into account_tries as t (key, tries, ends_at) values (${this.key(limit, whom)}, ${cost}, now() + ${seconds} * interval '1 second')
       on conflict (key) do update set

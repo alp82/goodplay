@@ -37,7 +37,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
         <p>
           Your browser also remembers how you signed in last, that it has offered you an account once, and the fewest cards you
           needed in “Which game is it?”. Until the tab is closed it remembers how far you had scrolled, and the rounds you
-          played. There are no cookies before you sign in, and none for anybody else.
+          played. If you start connecting an app, a cookie remembers the request for 30 minutes.
         </p>
       </section>
       <section>
@@ -47,7 +47,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           <li>Your mail address. Steam gives us none, and Discord only one that you have confirmed there.</li>
           <li>Your number at Google, Discord or Steam, or your password in a form that nobody can read.</li>
           <li>What you think of games, whether you want to play them, are playing them, have finished or stopped them, and what you corrected, each with its time. What you take back leaves a mark for 90 days, so that your other devices hear of it.</li>
-          <li>Apps you connect, the access you allow and what they changed for up to 24 hours so you can undo it. Disconnecting ends access immediately. Copies an app already received stay subject to its own privacy policy.</li>
+          <li>Apps you connect and the access you allow. You can undo an app’s changes for 24 hours. We clear the undo history at the next cleanup, every ten minutes. Disconnecting ends access immediately. Copies an app already received stay subject to its own privacy policy.</li>
           <li>When the account began, and the numbers of accounts that were joined with it.</li>
           <li>One entry for each browser that is signed in, and how it came in. It ends 90 days after your last visit.</li>
           {owner.mailedBy && <li>Links that we sent you, in a form that nobody can read. They end after 30 minutes.</li>}
@@ -57,7 +57,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           90 days. Two others last for minutes, while you sign in.
         </p>
         <p>
-          Deleting your account on its page deletes all of this at once. Copies in backups are deleted within 30 days.
+          Deleting your account on its page deletes all of this at once. Backups can contain app permissions and undo history. We clear both before restoring service. All backup copies expire within 30 days.
         </p>
       </section>
       <section>

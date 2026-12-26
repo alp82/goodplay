@@ -6,7 +6,7 @@ create table account_clients (
   redirects text[] not null,
   method text not null,
   secret_hash text,
-  expires_at timestamptz not null default now() + interval '90 days'
+  expires_at timestamptz not null default now() + interval '1 hour'
 );
 create table account_requests (
   cookie_hash text primary key,
@@ -25,7 +25,11 @@ create table account_grants (
   scopes text[] not null,
   redirect text not null,
   challenge text not null,
-  code_hash text unique,
+  code_hash text not null unique,
+  code_until timestamptz not null default now() + interval '2 minutes',
+  family text not null unique,
+  previous_hash text,
+  retry_until timestamptz,
   access_hash text unique,
   access_until timestamptz,
   refresh_hash text unique,

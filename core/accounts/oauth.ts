@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import type { Limits } from "./limits.ts";
 import type { Database } from "../db/client.ts";
 
 export const scopes = ["list:read", "list:write"];
@@ -9,12 +10,29 @@ const same = (left: string, right: string) => timingSafeEqual(Buffer.from(pkce(l
 const once = (params: URLSearchParams) => new Set(params.keys()).size === params.size;
 const invalid = (error = "invalid_request") => Response.json({ error }, { status: 400 });
 
+// Only this specific native callback is supported. A custom scheme has no web origin.
+const desktop = "cursor://anysphere.cursor-mcp/oauth/callback";
+const destination = (uri: string) => uri === desktop ? desktop : new URL(uri).origin;
+const loopback = (url: URL) => ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+
 /** Never fetch a client's URLs or use them as HTML. Keep the exact registered spelling. */
 function callback(value: string) {
+  if (value === desktop) return true;
   if (!/^https?:\/\/[^\s\\#@*]+$/.test(value) || !URL.canParse(value)) return false;
   const url = new URL(value);
-  if (url.username || url.password || url.search || url.href !== value) return false;
-  return url.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+  if (url.username || url.password || url.search || url.port === "0") return false;
+  if (url.href !== value && !(url.protocol === "http:" && loopback(url) && value === `http://${url.hostname}:80${url.pathname}`)) return false;
+  return url.protocol === "https:" || loopback(url);
+}
+
+/** At authorization only, a native client may have found a different free port. */
+function matches(registered: string, requested: string) {
+  if (registered === requested) return true;
+  const url = new URL(requested);
+  if (!loopback(url)) return false;
+  const known = new URL(registered);
+  known.port = url.port;
+  return known.href === url.href;
 }
 
 const registration = z.object({
@@ -32,6 +50,16 @@ interface Pending {
   challenge: string;
   state: string | null;
   scopes: string[];
+}
+
+interface Permission extends Pick<Pending, "redirect" | "challenge" | "scopes"> {
+  id: string;
+  family: string;
+  access_hash: string | null;
+  refresh_hash: string | null;
+  previous_hash: string | null;
+  recent: boolean;
+  timely: boolean;
 }
 
 export interface Grant {
@@ -74,15 +102,23 @@ export class AppAccess {
       || (state && state.length > 1024) || params.has("request_uri") || params.has("request")) return invalid();
     const asked = scope ? scope.split(" ") : scopes;
     if (asked.some((s) => !scopes.includes(s))) return invalid("invalid_scope");
+    if (!await this.#registered(client_id, redirect_uri)) return invalid();
     const cookie = fresh();
     const added = await this.sql`insert into account_requests (cookie_hash,client,redirect,challenge,state,scopes)
       select ${this.#hash("cookie", cookie)},id,${redirect_uri},${code_challenge},${state ?? null},${asked}::text[]
-      from account_clients where id=${client_id} and origin=${this.origin} and ${redirect_uri}=any(redirects) and expires_at>now()`;
+      from account_clients where id=${client_id} and origin=${this.origin} and expires_at>now()`;
     if (!added.count) return invalid();
     return new Response(null, { status: 303, headers: {
       location: "/connect",
       "set-cookie": this.cookie + "=" + cookie + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=1800" + (this.origin.startsWith("https:") ? "; Secure" : ""),
     } });
+  }
+
+  async #registered(client_id: string, redirect_uri: string) {
+    if (redirect_uri.length > 512 || !callback(redirect_uri)) return false;
+    const [app] = await this.sql<{ redirects: string[] }[]>`select redirects from account_clients
+      where id=${client_id} and origin=${this.origin} and expires_at>now()`;
+    return app?.redirects.some((uri) => matches(uri, redirect_uri)) ?? false;
   }
 
   #binding(headers: Headers) {
@@ -94,10 +130,10 @@ export class AppAccess {
     const binding = this.#binding(headers);
     const [row] = await this.sql<Pending[]>`select r.*,c.name from account_requests r join account_clients c on c.id=r.client
       where cookie_hash=${binding} and c.origin=${this.origin} and r.expires_at>now() and c.expires_at>now()`;
-    return row && { name: row.name, destination: new URL(row.redirect).origin, scopes: row.scopes, proof: this.#hash(binding, account) };
+    return row && { name: row.name, destination: destination(row.redirect), scopes: row.scopes, proof: this.#hash(binding, account) };
   }
 
-  async answer(headers: Headers, account: string, proof: string, selected: string[]) {
+  async answer(headers: Headers, account: string, session: string, proof: string, selected: string[]) {
     const binding = this.#binding(headers);
     if (!same(proof, this.#hash(binding, account))) return null;
     return this.sql.begin(async (tx) => {
@@ -111,46 +147,70 @@ export class AppAccess {
       else {
         const code = fresh();
         await tx`select from accounts where id=${account} for update`;
-        await tx`delete from account_grants where account_id=${account} and client=${row.client}`;
-        await tx`insert into account_grants (id,account_id,client,scopes,redirect,challenge,code_hash)
-          values (${fresh()},${account},${row.client},${selected},${row.redirect},${row.challenge},${this.#hash("code", code)})`;
+        if (!(await tx`select from account_sessions where id=${session} and account_id=${account} and expires_at>clock_timestamp() for share`).count) return null;
+        // A permission belongs to this account and client. Keep its receipts, replace all credentials.
+        await tx`insert into account_grants (id,account_id,client,scopes,redirect,challenge,code_hash,family)
+          values (${fresh()},${account},${row.client},${selected},${row.redirect},${row.challenge},${this.#hash("code", code)},${fresh()})
+          on conflict (account_id,client) do update set scopes=excluded.scopes, redirect=excluded.redirect,
+            challenge=excluded.challenge, code_hash=excluded.code_hash, code_until=excluded.code_until, family=excluded.family,
+            access_hash=null, access_until=null, refresh_hash=null, previous_hash=null, retry_until=null,
+            expires_at=greatest(account_grants.expires_at, excluded.expires_at)`;
         back.searchParams.set("code", code);
       }
       return back.href;
     });
   }
 
-  async exchange(params: URLSearchParams, auth: string | null) {
-    if (!once(params) || params.get("resource") !== this.origin + "/mcp") return invalid("invalid_target");
+  async exchange(params: URLSearchParams, auth: string | null, limits: Limits) {
     const { grant_type, code = "", redirect_uri, code_verifier = "", refresh_token = "", client_id, client_secret, scope } = Object.fromEntries(params);
+    const refresh = grant_type === "refresh_token";
+    const target = params.get("resource") ?? (refresh ? this.origin + "/mcp" : null);
+    if (!once(params) || target !== this.origin + "/mcp") return invalid("invalid_target");
     const client = await this.#identify(auth, client_id, client_secret);
     if (!client) return invalid("invalid_client");
-    const refresh = grant_type === "refresh_token";
     const fail = () => invalid("invalid_grant");
     if (refresh) {
       if (!refresh_token || !this.#validRefresh(refresh_token)) return fail();
     } else if (grant_type !== "authorization_code" || !code || !redirect_uri || !code_verifier || !/^[\w.~-]{43,128}$/.test(code_verifier)) return fail();
 
     return this.sql.begin(async (tx) => {
-      const [row] = await tx<(Pending & { id: string; refresh_hash: string })[]>`select * from account_grants where client=${client}
-        and expires_at>now() and ${refresh ? tx`id=${refresh_token.split(".")[0]!}` : tx`code_hash=${this.#hash("code", code)}`} for update`;
+      const [row] = await tx<Permission[]>`select *,retry_until>clock_timestamp() as recent,code_until>clock_timestamp() as timely
+        from account_grants where client=${client} and expires_at>now()
+        and ${refresh ? tx`family=${refresh_token.split(".")[0]!}` : tx`code_hash=${this.#hash("code", code)}`} for update`;
       if (!row) return fail();
-      if (refresh && !same(row.refresh_hash, this.#hash("refresh", refresh_token))) {
-        // A previously issued member of this family was used again.
+      if (!refresh && (row.redirect !== redirect_uri || !same(row.challenge, pkce(code_verifier)))) return fail();
+      const use = refresh ? this.#renewal(row, refresh_token) : row.access_hash ? "reused" : "new";
+      if (use === "reused") {
         await tx`delete from account_grants where id=${row.id}`;
         return fail();
       }
-      if (!refresh && (row.redirect !== redirect_uri || !same(row.challenge, pkce(code_verifier)))) return fail();
+      if (!refresh && !row.timely) return fail();
       if (scope && scope.split(" ").some((s) => !row.scopes.includes(s))) return invalid("invalid_scope");
-      const access = fresh();
-      const family = row.id + "." + fresh();
-      const next = family + "." + this.#hash("family", family);
-      const seconds = 900;
-      await tx`update account_grants set code_hash=null, access_hash=${this.#hash("access", access)}, access_until=now()+${seconds}*interval '1 second',
-        refresh_hash=${this.#hash("refresh", next)}, expires_at=now()+interval '7 days' where id=${row.id}`;
-      await tx`update account_clients set expires_at=now()+interval '90 days' where id=${client}`;
-      return Response.json({ access_token: access, token_type: "Bearer", expires_in: seconds, refresh_token: next, scope: row.scopes.join(" ") });
+      if (refresh && await limits.take("renewals for", row.id, 1, tx)) return new Response(null, { status: 429 });
+      const tokens = this.#tokens(row, refresh ? refresh_token : fresh());
+      if (use !== "retry") {
+        await tx`update account_grants set access_hash=${this.#hash("access", tokens.access_token)},
+          access_until=now()+${tokens.expires_in}*interval '1 second', previous_hash=refresh_hash, retry_until=now()+interval '30 seconds',
+          refresh_hash=${this.#hash("refresh", tokens.refresh_token)}, expires_at=now()+interval '7 days' where id=${row.id}`;
+        await tx`update account_clients set expires_at=now()+interval '90 days' where id=${client}`;
+      }
+      return Response.json(tokens);
     });
+  }
+
+  #renewal(row: Permission, token: string) {
+    const hash = this.#hash("refresh", token);
+    if (row.refresh_hash && same(row.refresh_hash, hash)) return "new";
+    return row.recent && row.previous_hash && same(row.previous_hash, hash) ? "retry" : "reused";
+  }
+
+  /** A retry supplies the original seed. Only hashes go into the database and retrying extends no deadline. */
+  #tokens(row: Permission, seed: string) {
+    const access = this.#hash("new access", seed);
+    const family = row.family + "." + this.#hash("new refresh", seed);
+    const next = family + "." + this.#hash("family", family);
+    const seconds = 900;
+    return { access_token: access, token_type: "Bearer", expires_in: seconds, refresh_token: next, scope: row.scopes.join(" ") };
   }
 
   async #identify(auth: string | null, client_id?: string, client_secret?: string) {
@@ -182,7 +242,7 @@ export class AppAccess {
   connected(account: string) {
     return this.sql<{ id: string; name: string; scopes: string[]; destination: string }[]>`select g.id,c.name,g.scopes,g.redirect as destination
       from account_grants g join account_clients c on c.id=g.client where g.account_id=${account} and g.expires_at>now() order by c.name`
-      .then((rows) => rows.map((row) => ({ ...row, destination: new URL(row.destination).origin })));
+      .then((rows) => rows.map((row) => ({ ...row, destination: destination(row.destination) })));
   }
 
   async disconnect(account: string, id: string) {

@@ -106,3 +106,18 @@ test("a picture that waited too long, or for which there is no place, gets somet
   expect([answer.status, answer.headers.get("cache-control"), answer.headers.get("content-type"), await drawn(answer)]).toEqual([429, "no-store", "image/png", standInFor("cover_big")]);
   expect(tally.take()).toContain("1 waited too long here");
 });
+
+test("app requests have their own places, separate from pages and account lists", async () => {
+  const slow = waiting();
+  const ask = (path: string, make: () => Promise<Response>) => inTurn(new Request("https://goodplay.example" + path), make);
+  const busy = Array.from({ length: 16 }, () => ask("/mcp", () => slow.make().then(() => new Response())));
+  let begun = 0;
+  const quick = ["/games", "/account/list"].map((path) => ask(path, async () => {
+    begun++;
+    return new Response();
+  }));
+  slow.done();
+  const started = begun;
+  await Promise.all([...busy, ...quick]);
+  expect(started).toBe(2);
+});

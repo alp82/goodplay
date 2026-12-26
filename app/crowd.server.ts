@@ -147,11 +147,15 @@ export class Crowd {
   }
 }
 
+/** Apps share hosted networks. Turns inside this line give each account one tool at a time. */
+const apps = new Crowd({ longest: LONGEST, atOnce: 64, atWork: 12, forOne: 64, forOneAtWork: 12 });
+
 const [pages, searches, elsewhere, pictures] = [new Crowd(PAGES), new Crowd(SEARCHES), new Crowd(ELSEWHERE), new Crowd(PICTURES_TO_COME)];
 /** On this computer everybody has the same address, and nobody is a stranger. */
 const HERE = /^(127\.|unknown$|0:0:0$)/;
 
 function lineFor({ pathname, searchParams }: URL): Crowd {
+  if (pathname === "/mcp") return apps;
   if (pathname.startsWith(PICTURES)) return pictures;
   if (pathname === "/taste/named" || searchParams.get("q")) return searches;
   return pathname === "/account/list" || pathname.startsWith("/taste/") ? elsewhere : pages;

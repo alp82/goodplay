@@ -1069,6 +1069,7 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | `LONGEST` | 8_000 | Milliseconds until a page says "Try again". Who still waits then is hardly staying | slow-database |
 | `PAGES` | 200 here, 16 at work, 24 and 2 of one network | The last of 200 waits two seconds on two cores. Sixteen keep ten connections to the database busy, and more only take turns. With 4 of one network, a flood from there made others wait twice as long | nobody |
 | `SEARCHES` | 60 here, 4 at work, 12 and 2 of one network | A search costs the database as much as five pages. Before they had a line of their own, fifty at once made every page wait six seconds | nobody |
+| `apps` | 64 here, 12 at work | Hosted apps share networks. Give them a separate line and let each account use one turn inside it | crowd |
 | `ELSEWHERE` | 200 here, all at work | Lists of accounts and answers about a taste have lines of their own further on. Here they only don't wait for ever | busy, accounts-safety |
 | `PICTURES_TO_COME` | 1_000 here, 16 at work, 300 and 8 of one network | Only pictures that we don't have yet. A page can want a hundred at once. They wait for IGDB and not for us, so they take no place from a page | pictures-served |
 | `TRY_AGAIN_AFTER` | 5 | Seconds, for programs that come again by themselves | crowd |

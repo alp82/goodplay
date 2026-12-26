@@ -3,7 +3,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { request as sendHttp } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
-import { beforeAll, expect, test } from "vitest";
+import { beforeAll, expect, test, vi } from "vitest";
 import { serveSite } from "../app/serve.ts";
 import { Limits } from "../core/accounts/limits.ts";
 import { joinAccounts } from "../core/accounts/join.ts";
@@ -20,8 +20,8 @@ const callback = "http://127.0.0.1:3214/back";
 const resource = HOME + "/mcp";
 const metadata = { client_name: "Test reader", redirect_uris: [callback], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"] };
 
-async function start(browser: Browser) {
-  const { client_id } = await (await browser.json("/oauth/register", metadata)).json();
+async function start(browser: Browser, registered?: string) {
+  const client_id = registered ?? (await (await browser.json("/oauth/register", metadata)).json()).client_id as string;
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
   const query = { client_id, resource, response_type: "code", redirect_uri: callback, code_challenge_method: "S256", code_challenge: challenge, state: "roundtrip" };
@@ -29,8 +29,8 @@ async function start(browser: Browser) {
   return { ask, client_id, verifier };
 }
 
-async function consent(browser: Browser, scopes = ["list:read", "list:write"]) {
-  const { ask, client_id, verifier } = await start(browser);
+async function consent(browser: Browser, scopes = ["list:read", "list:write"], registered?: string) {
+  const { ask, client_id, verifier } = await start(browser, registered);
   expect((await ask()).status).toBe(303);
   if (!await browser.account()) {
     if (!(await browser.get("/connect")).headers.get("location")?.includes("sign-in")) throw new Error("Missing sign-in");
@@ -50,8 +50,8 @@ async function consent(browser: Browser, scopes = ["list:read", "list:write"]) {
   const code = params.get("code");
   if (!code) throw new Error("Missing code");
   const redeem = (overrides = {}) => browser.press("/oauth/token", { client_id, grant_type: "authorization_code", resource, code, code_verifier: verifier, redirect_uri: callback, ...overrides });
-  const refresh = (refresh_token: string) => browser.press("/oauth/token", { client_id, grant_type: "refresh_token", resource, refresh_token });
-  return { redeem, refresh };
+  const refresh = (refresh_token: string, target: string | null = resource) => browser.press("/oauth/token", { client_id, grant_type: "refresh_token", ...(target !== null && { resource: target }), refresh_token });
+  return { redeem, refresh, client_id };
 }
 
 const access = async (browser: Browser, scopes?: string[]): Promise<string> => (await (await (await consent(browser, scopes)).redeem()).json()).access_token;
@@ -71,16 +71,14 @@ test("only exact registered redirects, S256 and this resource, before and after 
     expect((await browser.json("/oauth/register", { ...metadata, redirect_uris: [value] })).status).toBe(400);
   }
   const { ask } = await start(browser);
-  for (const invalid of [{ redirect_uri: callback + "x" }, { redirect_uri: callback.replace("3214", "3215") }, { code_challenge: "" }, { code_challenge_method: "plain" }, { resource: HOME }]) {
+  for (const invalid of [{ redirect_uri: callback + "x" }, { code_challenge: "" }, { code_challenge_method: "plain" }, { resource: HOME }]) {
     expect((await ask(invalid)).status).toBe(400);
   }
   const { redeem, refresh } = await consent(browser);
   for (const invalid of [{ redirect_uri: callback + "x" }, { resource: HOME }, { code_verifier: "" }, { code_verifier: "a".repeat(43) }]) {
     expect((await redeem(invalid)).status).toBe(400);
   }
-  const [first, second] = await Promise.all([redeem(), redeem()]);
-  expect([first.status, second.status].sort()).toEqual([200, 400]);
-  const { access_token, refresh_token } = await (first.ok ? first : second).json();
+  const { access_token, refresh_token } = await (await redeem()).json();
   expect((await call(access_token, "read_list")).results).toEqual([]);
   const other = await site.browser().send("/mcp", { headers: { host: "localhost:15570", authorization: "Bearer " + access_token } });
   expect(other.status).toBe(401);
@@ -88,6 +86,7 @@ test("only exact registered redirects, S256 and this resource, before and after 
   expect(await call(access_token, "read_list")).toBe("unauthorized");
   const renewed = await (await refresh(refresh_token)).json();
   expect((await call(renewed.access_token, "read_list")).results).toEqual([]);
+  await refresh(renewed.refresh_token);
   expect((await refresh(refresh_token)).status).toBe(400);
   expect(await call(renewed.access_token, "read_list")).toBe("unauthorized");
 });
@@ -271,8 +270,7 @@ test("search and write limits count rows across apps, with a separate chance to 
   expect(await call(another, "find_games", { games: [{ name: "Ashfall" }, { name: "Bees" }] })).toBe("refused");
   expect(await call(another, "save_games", { batch: randomUUID(), games: [{ id: 1, opinion: "no" }, { id: 2, opinion: "fine" }] })).toBe("refused");
   expect((await call(token, "undo_save", { batch })).results[0].status).toBe("undone");
-  await limits.take("apps from", browser.network, 60);
-  expect((await browser.json("/oauth/register", metadata)).status).toBe(429);
+
 });
 
 test("consent is bound to the browser request and the account that saw it", async () => {
@@ -291,4 +289,197 @@ test("consent is bound to the browser request and the account that saw it", asyn
   const fresh = /name="proof" value="([^"]+)"/.exec(await (await browser.get("/connect")).text())?.[1] ?? "";
   expect(fresh).not.toBe("");
   expect((await browser.press("/oauth/answer", { ...fields, proof: fresh, scope: "list:write" })).status).toBe(400);
+});
+
+test.each(["elsewhere", "password"])("consent in flight when sessions end (%s) cannot grant access", async (how) => {
+  const address = newAddress();
+  const here = await site.browser().comeByMail(address);
+  const other = await site.browser().comeByMail(address);
+  const id = await here.account() ?? "";
+  await (await start(other)).ask();
+  const proof = /name="proof" value="([^"]+)"/.exec(await (await other.get("/connect")).text())?.[1] ?? "";
+  let answer!: Promise<Response>;
+  // Pause just after the route has read the session, before it takes the pending request.
+  await sql.begin(async (tx) => {
+    await tx`select from account_requests for update`;
+    answer = other.press("/oauth/answer", { proof, allow: "yes", scope: "list:read" });
+    await vi.waitUntil(async () => (await tx`select from pg_locks where relation='account_requests'::regclass and mode='RowExclusiveLock'
+      and database=(select oid from pg_database where datname=current_database())`).count, { timeout: 5000 });
+    if (how === "elsewhere") await here.press("/account", { do: how });
+    else {
+      const fresh = site.browser();
+      await fresh.open(await fresh.tokenFor(address, { do: how, password: "a long and good password" }, "/sign-up"));
+    }
+  });
+  expect((await answer).status).toBe(400);
+  expect(await other.account()).toBeNull();
+  expect(await sql`select from account_grants where account_id=${id}`).toHaveLength(0);
+});
+
+test("removing a sign-in method ends connected apps", async () => {
+  const owner = await site.browser().comeByMail(newAddress());
+  const other = site.browser();
+  const id = newNumber();
+  await owner.connect("discord", { id });
+  await other.comeWith("discord", { id });
+  const token = await access(other);
+  await owner.press("/account", { do: "disconnect", way: "discord" });
+  expect(await other.account()).toBeNull();
+  expect(await call(token, "read_list")).toBe("unauthorized");
+});
+
+test("two exchanges of one code give one answer and end its tokens", async () => {
+  const { redeem, refresh } = await consent(site.browser());
+  const pair = await Promise.all([redeem(), redeem()]);
+  expect(pair.map((r) => r.status).sort()).toEqual([200, 400]);
+  const tokens = await pair.find((r) => r.ok)!.json();
+  expect(await call(tokens.access_token, "read_list")).toBe("unauthorized");
+  expect((await refresh(tokens.refresh_token)).status).toBe(400);
+});
+
+test("only the immediately preceding renewal can repeat its answer, for 30 seconds", async () => {
+  const browser = site.browser();
+  const { redeem, refresh } = await consent(browser);
+  const { refresh_token } = await (await redeem()).json();
+  const renewed = await (await refresh(refresh_token)).json();
+  const again = await (await refresh(refresh_token)).json();
+  expect(JSON.stringify(again) === JSON.stringify(renewed)).toBe(true);
+  await sql`update account_grants set retry_until=now() where account_id=${await browser.account() ?? ""}`;
+  expect((await refresh(refresh_token)).status).toBe(400);
+  expect(await call(renewed.access_token, "read_list")).toBe("unauthorized");
+});
+
+test("renewal can omit our one resource but cannot name another", async () => {
+  const { redeem, refresh } = await consent(site.browser());
+  const { refresh_token } = await (await redeem()).json();
+  expect((await refresh(refresh_token, HOME)).status).toBe(400);
+  expect((await refresh(refresh_token, null)).status).toBe(200);
+});
+
+test("only loopback may change port between registration and authorization", async () => {
+  const browser = site.browser();
+  for (const host of ["http://localhost", "http://127.0.0.1", "http://[::1]", "https://example.org"]) {
+    const redirect = host + ":3214/back";
+    const { client_id } = await (await browser.json("/oauth/register", { ...metadata, redirect_uris: [redirect] })).json();
+    const { ask } = await start(browser, client_id);
+    expect((await ask({ redirect_uri: host + ":4444/back" })).status).toBe(host.startsWith("http:") ? 303 : 400);
+    expect((await ask({ redirect_uri: host + ":4444/other" })).status).toBe(400);
+  }
+  const { redeem } = await consent(browser);
+  expect((await redeem({ redirect_uri: callback.replace("3214", "4444") })).status).toBe(400);
+});
+
+const rpc = (token: string, method: string, version = "2026-07-28", headers = {}, browser = site.browser()) =>
+  browser.json("/mcp", {
+    jsonrpc: "2.0", id: 1, method, params: {
+      ...(method === "subscriptions/listen" && { notifications: { toolsListChanged: true } }),
+      _meta: { "io.modelcontextprotocol/protocolVersion": version, "io.modelcontextprotocol/clientInfo": { name: "Reader", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} },
+    },
+  }, { authorization: "Bearer " + token, accept: "application/json, text/event-stream", "mcp-protocol-version": version, "mcp-method": method, ...headers });
+
+test("MCP uses the bearer token across origins, never the browser cookie", async () => {
+  const browser = site.browser();
+  const token = await access(browser);
+  const headers = { origin: "https://example.org" };
+  expect((await rpc(token, "tools/list", undefined, headers)).status).toBe(200);
+  expect((await rpc("", "tools/list", undefined, headers, browser)).status).toBe(401);
+});
+
+test("subscription requests never open a stream", async () => {
+  const response = await rpc(await access(site.browser()), "subscriptions/listen");
+  await response.body?.cancel();
+  expect(response.status).toBe(400);
+});
+
+test("version negotiation keeps supported revisions without echoing input", async () => {
+  const response = await rpc(await access(site.browser()), "server/discover", "2027-01-01");
+  const { error } = await response.json();
+  expect(error.data?.supported).toContain("2026-07-28");
+  expect(JSON.stringify(error)).not.toContain("2027-01-01");
+});
+
+test("failed calls on a shared network leave room for connected people", async () => {
+  const browser = site.browser();
+  const token = await access(browser);
+  const limits = new Limits(sql, process.env.GOODPLAY_SECRET ?? "");
+  await limits.take("calls from", browser.network, 1200);
+  expect((await rpc("", "tools/list", undefined, {}, browser)).status).toBe(429);
+  expect((await rpc(token, "tools/list", undefined, {}, browser)).status).toBe(200);
+});
+
+test("renewals count against their own permission", async () => {
+  const browser = site.browser();
+  const { redeem, refresh } = await consent(browser);
+  const { refresh_token } = await (await redeem()).json();
+  const limits = new Limits(sql, process.env.GOODPLAY_SECRET ?? "");
+  await limits.take("oauth from", browser.network, 300);
+  const renewed = await refresh(refresh_token);
+  expect(renewed.status).toBe(200);
+  const [grant] = await sql<[{ id: string }]>`select id from account_grants where account_id=${await browser.account() ?? ""}`;
+  await limits.take("renewals for", grant.id, 12);
+  expect((await refresh((await renewed.json()).refresh_token)).status).toBe(429);
+});
+
+test("registrations allow shared addresses and have a total budget", async () => {
+  const limits = new Limits(sql, process.env.GOODPLAY_SECRET ?? "");
+  const browser = site.browser();
+  await limits.take("apps from", browser.network, 60);
+  expect((await browser.json("/oauth/register", metadata)).status).toBe(201);
+  await limits.take("apps from", browser.network, 600);
+  expect((await browser.json("/oauth/register", metadata)).status).toBe(429);
+  await limits.take("apps of all", "all", 3000);
+  try {
+    expect((await site.browser().json("/oauth/register", metadata)).status).toBe(429);
+  } finally {
+    await sql`delete from account_tries where key=${limits.key("apps of all", "all")}`;
+  }
+});
+
+test("reconnecting the same client keeps undo and prevents repeating a save over a device edit", async () => {
+  const browser = site.browser();
+  const first = await consent(browser);
+  const token = await (await first.redeem()).json();
+  const batch = randomUUID();
+  const args = { batch, games: [{ id: 1, opinion: "loved" }, { id: 2, state: "playing" }] };
+  await call(token.access_token, "save_games", args);
+  const now = Date.now();
+  await browser.ask({ changes: { ...NO_CHANGES, games: [{ id: 1, verdict: "no", base: 1, changed: now, at: now }] } });
+  const next = await consent(browser, undefined, first.client_id);
+  const { access_token } = await (await next.redeem()).json();
+  expect((await first.refresh(token.refresh_token)).status).toBe(400);
+  expect((await call(access_token, "save_games", args)).repeated).toBe(true);
+  expect((await call(access_token, "undo_save", { batch })).results.map((r: { status: string }) => r.status)).toEqual(["changed_since", "undone"]);
+  expect((await call(access_token, "read_list")).results).toEqual([expect.objectContaining({ opinion: "no" })]);
+});
+
+test("undo restores the original time of a wish to play", async () => {
+  const browser = site.browser();
+  const token = await access(browser);
+  const at = Date.now() - 60000;
+  await browser.ask({ changes: { ...NO_CHANGES, states: [{ id: 2, state: "want", base: 0, at, changed: at }] } });
+  const id = await browser.account() ?? "";
+  const wish = () => sql`select state,said_at from account_states where account_id=${id} and game_id=2`;
+  const before = await wish();
+  const batch = randomUUID();
+  await call(token, "save_games", { batch, games: [{ id: 2, opinion: "fine" }] });
+  await call(token, "undo_save", { batch });
+  expect(await wish()).toEqual(before);
+});
+
+test("games reach apps without hidden controls or changes of direction", async () => {
+  const token = await access(site.browser());
+  const batch = randomUUID();
+  await sql`update catalog set name=${"A\u200bsh\u202efa\u2066ll\ufeff"} where game_id=1`;
+  const saved = await call(token, "save_games", { batch, games: [{ id: 1, opinion: "fine" }] });
+  expect(saved.results[0].name).toBe("Ashfall");
+});
+
+test("the desktop callback supplied alongside a web callback must match exactly", async () => {
+  const browser = site.browser();
+  const desktop = "cursor://anysphere.cursor-mcp/oauth/callback";
+  const registration = await browser.json("/oauth/register", { ...metadata, redirect_uris: ["https://example.org/back", desktop] });
+  expect(registration.status).toBe(201);
+  const { ask } = await start(browser, (await registration.json()).client_id);
+  expect((await ask({ redirect_uri: desktop })).status).toBe(303);
+  expect((await ask({ redirect_uri: desktop + "/other" })).status).toBe(400);
 });

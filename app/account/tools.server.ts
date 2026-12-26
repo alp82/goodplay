@@ -25,9 +25,11 @@ const answer = (value: object, isError = false) => {
 };
 const fail = () => answer({ error: "Could not complete this request. Check access, batch ID and limits." }, true);
 
+const visible = (text: string) => text.replace(/[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]/gu, "");
+
 async function cards(ids: number[], origin: string) {
   return new Map((await appGames(sql, [...new Set(ids)])).map(({ id, slug, name, year, platforms }) =>
-    [id, { id, name, year, platforms, url: origin + gamePath({ id, slug }) }]));
+    [id, { id, name: visible(name), year, platforms: platforms.map(visible), url: origin + gamePath({ id, slug }) }]));
 }
 
 async function find(input: unknown[], origin: string) {
@@ -60,12 +62,12 @@ async function linked(page: { results: { id?: number }[] } | null, origin: strin
   return { ...page, results: page.results.map((row) => ({ ...row, ...(row.id && games.get(row.id)) })) };
 }
 
-function tools(accounts: Accounts, grant: Grant, network: string) {
+function tools(accounts: Accounts, grant: Grant) {
   const { limits, origin } = accounts;
   const server = new McpServer({ name: "GoodPlay", version: "1.0.0" }, { instructions, logger: {} });
   const run = async (kind: "searches" | "writes" | "undos" | "calls", cost: number, work: () => Promise<object | null>) => {
     try {
-      if (await limits.take(`${kind} for`, grant.account, cost) || await limits.take(`${kind} from`, network, cost)) return fail();
+      if (kind !== "calls" && await limits.take(`${kind} for`, grant.account, cost)) return fail();
       const value = await turns.take(grant.account, work);
       return value ? answer(value) : fail();
     } catch {
@@ -95,9 +97,9 @@ function tools(accounts: Accounts, grant: Grant, network: string) {
 
 export async function serveTools(request: Request, accounts: Accounts, network: string) {
   const { origin, apps, limits } = accounts;
-  if (request.headers.has("origin") && request.headers.get("origin") !== origin) return new Response(null, { status: 403 });
-  if (await limits.take("calls from", network)) return new Response(null, { status: 429 });
+  // Only a resource-bound bearer token opens this endpoint. Browser cookies grant nothing.
   const grant = await apps.verify(request.headers.get("authorization"));
+  if (!grant && await limits.take("calls from", network)) return new Response(null, { status: 429 });
   if (!grant) return new Response(null, { status: 401, headers: {
     "www-authenticate": `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
   } });
@@ -105,12 +107,17 @@ export async function serveTools(request: Request, accounts: Accounts, network: 
   if (await limits.take("calls for", grant.account)) return new Response(null, { status: 429 });
   const parsedBody = await readJson(request, 65536);
   if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) return new Response(null, { status: 400 });
-  const factory = () => tools(accounts, grant, network);
+  if ("method" in parsedBody && parsedBody.method === "subscriptions/listen") return new Response(null, { status: 400 });
+  const factory = () => tools(accounts, grant);
   const response = await exchange(request, parsedBody, factory);
   if (!response.headers.get("content-type")?.includes("application/json")) return response;
   // SDK diagnostics may echo arguments or an unknown tool name.
   const body = await response.json();
-  if (body.error) body.error = { code: body.error.code, message: "Invalid MCP request" };
+  if (body.error) {
+    const versions = body.error.data?.supported;
+    const supported = Array.isArray(versions) && versions.filter((v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v));
+    body.error = { code: body.error.code, message: "Invalid MCP request", ...(supported && { data: { supported } }) };
+  }
   if (body.result?.isError) body.result = fail();
   return Response.json(body, { status: response.status, headers: response.headers });
 }

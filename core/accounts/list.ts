@@ -153,6 +153,11 @@ function opinionRow(taking: Taking, change: OpinionChange, before: Known<Opinion
   return [{ account_id: account, game_id: change.id, verdict: change.opinion, said_at: new Date(ours(change.at)), changed_at: latest(ours(change.changed), before?.changed), revision, asked: change }];
 }
 
+function beforeWish(change: StateWord, opinion: (Known<Opinion> & { said: Date }) | undefined, saidNow: ReturnType<typeof opinionRow>[number] | undefined) {
+  if (saidNow && saidNow.asked.changed <= change.changed) return { word: saidNow.verdict, said: saidNow.said_at, changed: saidNow.changed_at };
+  return opinion && opinion.revision <= change.base ? opinion : null;
+}
+
 /** The row for a state that counts, or none. `saidNow` is the opinion about the same game that came with it. */
 function stateRow(taking: Taking, change: StateWord, known: KnownWords, saidNow: ReturnType<typeof opinionRow>[number] | undefined) {
   const { account, revision, ours } = taking;
@@ -164,8 +169,12 @@ function stateRow(taking: Taking, change: StateWord, known: KnownWords, saidNow:
   let [said, changed] = [ours(change.at), latest(ours(change.changed), before?.changed)];
   if (change.state === "want") {
     // Whoever knew the opinion wanted to play it after that, and so did whoever said both at once.
-    const after = saidNow && saidNow.asked.changed <= change.changed ? { said: saidNow.said_at, changed: saidNow.changed_at } : opinion && opinion.revision <= change.base ? opinion : null;
-    if (after) [said, changed] = [Math.max(said, after.said.getTime() + 1), latest(changed.getTime(), after.changed)];
+    const after = beforeWish(change, opinion, saidNow);
+    if (after) {
+      // Taking back an opinion must not give an earlier wish a new date.
+      if (after.word) said = Math.max(said, after.said.getTime() + 1);
+      changed = latest(changed.getTime(), after.changed);
+    }
   }
   return [{ account_id: account, game_id: change.id, state: change.state, said_at: new Date(said), changed_at: changed, revision }];
 }
