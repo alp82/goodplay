@@ -233,11 +233,16 @@ journey("an older release without a catalog stamp keeps the open page", ["sign-i
   expect(visits).toBe(1);
 });
 
-for (const refused of [false, true]) {
-  journey(`a differing catalog stamp reloads only once ${refused ? "without" : "with"} session storage`, ["sign-in"], async ({ page, trouble }) => {
-    if (refused) {
+for (const storage of ["available", "blocked", "ignoring writes"]) {
+  journey(`a differing catalog stamp reloads only once with session storage ${storage}`, ["sign-in"], async ({ page, trouble }) => {
+    if (storage === "ignoring writes") {
+      await page.addInitScript(() => {
+        Object.defineProperty(window, "sessionStorage", { value: { getItem: () => null, setItem: () => {} } });
+      });
+    }
+    if (storage === "blocked") {
       // The router warns when it can't remember scroll positions.
-      trouble.expect(/The console says: (?:.*blocked|JSHandle@object) \(\/sign-in\)/);
+      trouble.expect(/Failed to save scroll positions in sessionStorage.*blocked/, /The console says: (?:.*blocked|JSHandle@object) \(\/sign-in\)/);
       await page.addInitScript(() => {
         Object.defineProperty(window, "sessionStorage", {
           get() {
