@@ -18,7 +18,7 @@ const BATCH = 5000;
  * One value per game, source and audience, from the votes that count for it.
  * A game with two Steam apps gets one share over both.
  */
-const currentValues = (sql: Queryable) => sql`
+export const currentValues = (sql: Queryable) => sql`
   select game_id, source, audience,
     case measure
       when 'positive-share' then 100 * sum(raw_value) / sum(scale_max)

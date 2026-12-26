@@ -3,6 +3,7 @@ import type { Database } from "../db/client.ts";
 import { feelSoFar } from "../feel/memory.ts";
 import { suggestGames, type SuggestedGame } from "../feel/similar.ts";
 import type { Audience, Source } from "../sources.ts";
+import { currentValues } from "../scoring/rebuild.ts";
 import type { ScoreState } from "../scoring/score.ts";
 import { describeReasons, TERM_KIND } from "../similarity/reason.ts";
 import type { SimilarGame } from "../similarity/similar.ts";
@@ -261,8 +262,15 @@ function readFolded(sql: Database, id: number, today: Date) {
 
 /** Each source's own numbers beside what the score made of them. */
 async function readSources(sql: Database, id: number, breakdown: SourceScore[] | null): Promise<SourceScore[]> {
-  // Scores from before the first rebuild have no saved evidence.
-  const published = (breakdown ?? []).filter((row) => row.urls);
+  let published = breakdown ?? [];
+  // Remove this fallback once every catalog has been rebuilt with source figures.
+  if (published.some((row) => !row.urls)) {
+    const live = await sql<Omit<SourceScore, "counted">[]>`select * from (${currentValues(sql)}) v where game_id = ${id}`;
+    published = published.flatMap((part) => {
+      const row = live.find((value) => value.source === part.source && value.audience === part.audience);
+      return row ? [{ ...row, counted: part.counted }] : [];
+    });
+  }
   const extras = published.some((row) => row.source === "steam") ? await readExtras(sql, id) : undefined;
   return published
     .sort((a, b) => a.audience.localeCompare(b.audience) || a.source.localeCompare(b.source))

@@ -442,3 +442,14 @@ test("an interrupted import leaves the published evidence with its score", async
   await rebuildAll(sql);
   expect((await pageOf(985)).sources).toEqual([]);
 });
+
+test("a score published before source figures were saved still shows its sources", async () => {
+  const id = await idOf(1);
+  const before = (await pageOf(1)).sources;
+  expect(before.some(({ source, urls }) => source === "steam" && urls.length > 0)).toBe(true);
+  onTestFinished(async () => void (await rebuildAll(sql)));
+  await sql`update game_scores set breakdown = (
+    select jsonb_agg(part - '{urls,measure,rawValue,scaleMax}'::text[]) from jsonb_array_elements(breakdown) part
+  ) where game_id = ${id}`;
+  expect((await pageOf(1)).sources).toEqual(before);
+});
