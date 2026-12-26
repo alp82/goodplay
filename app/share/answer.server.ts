@@ -14,7 +14,8 @@ const fallback = new Uint8Array(readFileSync("app/share.png"));
 const disk = new Kept(resolve(process.env.GOODPLAY_SHARE || "shared"));
 const line = new Line(disk);
 
-let current: ChildProcess | undefined;
+// The unbundled server can wait for this child after closing its last connection.
+const drawing = globalThis as { goodplayDrawing?: ChildProcess };
 let idle: NodeJS.Timeout | undefined;
 
 /** Keep the font and the compiled drawing code between requests in a burst. */
@@ -26,7 +27,7 @@ function start() {
   });
   child.on("error", () => child.kill());
   child.once("exit", () => {
-    if (current === child) current = undefined;
+    if (drawing.goodplayDrawing === child) drawing.goodplayDrawing = undefined;
   });
   child.unref();
   child.channel?.unref();
@@ -36,10 +37,10 @@ function start() {
 async function draw(subject: Subject, signal: AbortSignal) {
   signal.throwIfAborted();
   clearTimeout(idle);
-  const child = current ??= start();
+  const child = drawing.goodplayDrawing ??= start();
   return new Promise<Buffer | null>((done) => {
     const stop = () => {
-      current = undefined;
+      drawing.goodplayDrawing = undefined;
       child.kill("SIGKILL");
     };
     const finish = (bytes: Buffer | null) => {
@@ -47,7 +48,7 @@ async function draw(subject: Subject, signal: AbortSignal) {
       child.off("message", finish);
       child.off("exit", failed);
       child.off("error", failed);
-      if (current === child) idle = setTimeout(stop, 30_000).unref();
+      if (drawing.goodplayDrawing === child) idle = setTimeout(stop, 30_000).unref();
       done(bytes);
     };
     const failed = () => finish(null);

@@ -1,4 +1,4 @@
-import { mkdtemp, rm, utimes, readdir } from "node:fs/promises";
+import { mkdtemp, rm, utimes, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, vi } from "vitest";
@@ -109,4 +109,21 @@ test("a stale or veiled subject cannot leak a title in the picture address or al
   expect(shared?.alt).toContain("Veiled");
   expect(JSON.stringify(shared)).not.toMatch(/Surprise|hidden/);
   expect(sharedPicture(new URL("https://goodplay.example/feel/calm/farming/twists"), null)?.path).toContain("/word/twists/");
+});
+
+test("an interrupted write is never served after a restart", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "shared-"));
+  try {
+    const disk = new Kept(folder);
+    await disk.put("a", bytes);
+    const [file] = await readdir(folder);
+    await writeFile(join(folder, ".writing-123"), bytes.subarray(0, 3));
+    const again = new Kept(folder);
+    expect(await again.get("a")).toEqual(bytes);
+    expect(await again.get("b")).toBeNull();
+    await writeFile(join(folder, file!), bytes.subarray(0, 3));
+    expect(await again.get("a")).toBeNull();
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 });
