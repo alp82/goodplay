@@ -27,6 +27,7 @@ export function report(measured: Measured[], saved: Saved | null): string[] {
   });
   return [
     `${"".padEnd(29)}${"open".padEnd(50)}blind`, `${"".padEnd(24)}${head}${head}`, ...table,
+    "Similar games measure final selection from stored neighbours. The similarity test checks generation separately.",
     "First 5 and first 12: their grades beside those of the best that the judges know of, from 0 to 100. No fit: games that got a 0. Unjudged ones count neither way.",
     ...unsaid(measured), ...worst(inPart(measured, "open")), ...(saved ? changes(saved, measured) : []),
   ];

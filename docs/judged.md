@@ -45,6 +45,7 @@ The first 12, measured on 23 December 2026 with 8,453 games. _Before_ is the sea
 
 - **The blind column is the true one.** The open half gains more, because somebody looked at these sentences. Of the games that somebody sees, 24% don't fit in the open half and 33% in the blind one.
 - **No blind question names a year or a console**, so the blind column says nothing about those. Seven open ones do.
+- **Similar games measure the final selection** from stored neighbours. `test/similarity.test.ts` also rebuilds neighbours from fixed games with the stored lists removed.
 - **Similar games and games for somebody showed no clear fault**, and nothing was changed there.
 
 ### How well sentences are understood

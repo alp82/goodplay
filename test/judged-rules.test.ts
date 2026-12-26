@@ -3,6 +3,7 @@ import { findAmong, type Understood } from "../core/feel/index.ts";
 import { queryOf } from "../core/judged/answers.ts";
 import { countsOf } from "../core/judged/measure.ts";
 import { compare } from "../core/judged/sayings.ts";
+import { report } from "../core/judged/report.ts";
 import { visiblePlaces } from "../core/taste/wall.ts";
 
 const reading = (text: string): Understood => {
@@ -32,4 +33,8 @@ test("a common word does not identify a game and extra filters count both ways",
 
 test("only zero is a miss and an unknown grade gives no coverage", () => {
   expect(countsOf([0.5, 0, null])).toEqual({ wrong: 1, unjudged: 1 });
+});
+
+test("the report distinguishes final selection from neighbour generation", () => {
+  expect(report([], null).join(" ")).toContain("final selection");
 });
