@@ -68,7 +68,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
         <p>
           Your network address is used to answer you, and to notice when one place asks far too much. For that it stays in memory while a page is made.
           When you sign in we also count tries for each address, in a form that nobody can read. They count for an hour at most and are
-          deleted the next time that somebody signs in. We do that to keep the site running and your account yours (article 6(1)(f) of the GDPR).
+          deleted at the next sign-in or during weekly cleanup. We do that to keep the site running and your account yours (article 6(1)(f) of the GDPR).
         </p>
       </section>
       {isCounted && <Counting />}

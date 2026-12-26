@@ -35,7 +35,9 @@ async function asReal<T>(look: () => Promise<T>): Promise<T> {
 describe("what is due", () => {
   test("a first run fills an empty database, and another one right after it finds nothing to do", async () => {
     const { run, pass } = await upkeepWorld(sql);
+    await sql`insert into account_tries (key, tries, ends_at) values ('expired', 1, now() - interval '1 minute')`;
     const first = await run();
+    expect(await sql`select from account_tries where key = 'expired'`).toHaveLength(0);
     expect(first.state).toBe("done");
     expect(stepsOf(first)).toEqual(["backup", "full", "wikidata", "wikipedia", "rebuild", "steam", "tidy"]);
     expect(await listed()).toBeGreaterThan(20);

@@ -58,6 +58,8 @@ The browser's copy is the one that the pages use, with or without an account. [`
 
 **A page can be out of date**, because another tab has signed in as somebody else. So whoever changes or deletes an account also says which one the page showed. When that isn't the one that is signed in, nothing happens and the page shows the right one.
 
+Expired counts of tries are removed on every sign-in and by weekly upkeep.
+
 **Deleting an account** deletes everything about the person at once: the account, their list, every session, links that are still on their way and the counts of their tries. Other devices empty their copy the next time they ask.
 
 ## What is stored

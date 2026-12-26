@@ -118,6 +118,15 @@ describe("limits", () => {
     expect(site.box.mails.filter(({ to }) => [known, unknown, added].includes(to))).toHaveLength(1);
   });
 
+  test("a password sign-in clears expired tries from elsewhere, even just after another sign-in", async () => {
+    const email = newAddress();
+    const owner = site.browser();
+    await owner.open(await owner.tokenFor(email, { do: "password", password: PASSWORD }, "/sign-up"));
+    await sql`insert into account_tries (key, tries, ends_at) values ('expired', 1, now() - interval '1 minute')`;
+    expect((await site.browser().press("/sign-in", { do: "password", email, password: PASSWORD })).status).toBe(302);
+    expect(await sql`select from account_tries where key = 'expired'`).toHaveLength(0);
+  });
+
   test("on one network, and what it tries after that uses up nobody else's", async () => {
     const [busy, email] = ["198.51.100.17", newAddress()];
     const owner = site.browser();
