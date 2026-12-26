@@ -8,7 +8,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 /** Two covers, one straight ahead, one to its right. */
 function fly(onOpen: Told["onOpen"]) {
-  const canvas = Object.assign(new EventTarget(), { style: {}, clientWidth: 1000, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000 }) });
+  const canvas = Object.assign(new EventTarget(), { setPointerCapture: vi.fn(), style: {}, clientWidth: 1000, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000 }) });
   let draw: FrameRequestCallback;
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   vi.stubGlobal("addEventListener", canvas.addEventListener.bind(canvas));
@@ -18,7 +18,7 @@ function fly(onOpen: Told["onOpen"]) {
     canvas, width: 1000, height: 800, landed: 1, dim: 1, album: {}, faces: [], risen: [-1, 0, -1, 0],
     crowd: { found: [0, 1], step: () => false, outOf: () => 1 },
     spotOf: (index: number) => ({ x: 500 + index * 200, y: 400, facing: 1 }),
-    tallOf: () => 150, draw: vi.fn(), leave: vi.fn(),
+    tallOf: () => 150, draw: () => {}, leave: vi.fn(),
   });
   const labels = { draw: vi.fn(), leave: vi.fn() };
   const shown: number[] = [];
@@ -35,4 +35,26 @@ test("Enter opens the cover that the plate names under the pointer", () => {
   expect(shown).toEqual([1]);
   send("keydown", { key: "Enter" });
   expect(opened).toEqual([1]);
+});
+
+test("only the latest choice can open, and only while its planet is active", () => {
+  const choices: (() => boolean)[] = [];
+  const { pilot } = fly((_, current) => choices.push(current));
+  pilot.press(0);
+  pilot.press(1);
+  expect(choices.map((current) => current())).toEqual([false, true]);
+  pilot.sleep(true);
+  pilot.sleep(false);
+  expect(choices[1]!()).toBe(false);
+  pilot.press(0);
+  pilot.leave();
+  expect(choices[2]!()).toBe(false);
+});
+
+test("the start of the next press cancels a late choice before the finger lifts", () => {
+  const choices: (() => boolean)[] = [];
+  const { pilot, send } = fly((_, current) => choices.push(current));
+  pilot.press(0);
+  send("pointerdown", { button: 0, pointerId: 1, clientX: 700, clientY: 400 });
+  expect(choices[0]!()).toBe(false);
 });

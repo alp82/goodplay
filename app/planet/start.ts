@@ -66,7 +66,7 @@ export async function startPlanet({ file, sky, isSilent = false }: { file: strin
       shown = index;
       tell();
     },
-    onOpen: (index) => void cards.bring(index).then((card) => card && onOpen(card, hangingOf(globe, index, card), besideOn(globe, index, cards))),
+    onOpen: (index, current) => void cards.bring(index).then((card) => card && !isSilent && current() && onOpen(card, hangingOf(globe, index, card), besideOn(globe, index, cards))),
   });
   globe.imageOf = (index) => {
     const image = cards.get(index)?.coverImageId;

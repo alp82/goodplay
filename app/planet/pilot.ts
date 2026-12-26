@@ -61,6 +61,7 @@ export class Pilot {
   #frame = 0;
   #isWanted = true;
   #isAsleep = false;
+  #choice = 0;
 
   constructor(globe: Globe, { labels, names }: { labels: Labels; names: Names }, told: Told) {
     this.globe = globe;
@@ -80,6 +81,7 @@ export class Pilot {
   }
 
   leave(): void {
+    this.#choice++;
     this.#used.abort();
     cancelAnimationFrame(this.#frame);
     this.#labels.leave();
@@ -89,6 +91,7 @@ export class Pilot {
 
   /** Another page lies above it. It draws nothing and hears no key, and goes on as it was left. */
   readonly sleep = (isAsleep: boolean): void => {
+    this.#choice++;
     cancelAnimationFrame(this.#frame);
     for (const held of [this.#fingers, this.#held]) held.clear();
     [this.#isAsleep, this.#pointer, this.#isWanted, this.#last] = [isAsleep, null, true, performance.now()];
@@ -239,8 +242,9 @@ export class Pilot {
 
   /** A small cover comes closer, and one that is large enough to be read opens. */
   press(index: number): void {
+    const choice = ++this.#choice;
     if (index < 0) return;
-    if (this.opens(index)) this.#told.onOpen(index);
+    if (this.opens(index)) this.#told.onOpen(index, () => choice === this.#choice && !this.#isAsleep);
     else this.flyTo(index);
   }
   /** Whether it is so near that a press opens it. */
@@ -264,6 +268,7 @@ export class Pilot {
     const place = (event: MouseEvent) => handOn(canvas, event);
     canvas.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
+      this.#choice++;
       canvas.setPointerCapture(event.pointerId);
       this.#pressed = this.#below(place(event));
       this.#fingers.set(event.pointerId, place(event));
