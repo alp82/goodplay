@@ -39,7 +39,9 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   ]);
   const ground = onPlanet(isWanted ? placed : null);
   const named = isWanted && query.page === 1 ? namedWithoutPlace(query.text, result.games[0], placed) : null;
-  return { query, result, options, feels, left: { count: result.listed ?? result.total, isMore: result.listed === null && result.hasMoreThanTotal }, named, hasPlaces: !isWanted || placed.length > 0, planet: ground && { ...ground, from } };
+  // The wall shows only the year. The order of matches has already been decided.
+  const games = result.games.map(({ releaseLabel: _label, typeId: _type, comesBehind: _behind, ...card }) => card);
+  return { query, result: { ...result, games }, options, feels, left: { count: result.listed ?? result.total, isMore: result.listed === null && result.hasMoreThanTotal }, named, hasPlaces: !isWanted || placed.length > 0, planet: ground && { ...ground, from } };
 }
 
 /** What was typed is the name of a game that isn't on the planet. Whoever typed it shouldn't see only others there. */
