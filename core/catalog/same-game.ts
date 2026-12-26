@@ -50,6 +50,20 @@ export function chooseEntries(ports: Port[]): Folding[] {
   ];
 }
 
+/** Follow the same ancestry for bundle contents and for the final list. */
+export const familyRoots = (tx: Transaction) => tx`
+    with recursive climb as (
+      select game_id, parent_id, kind, 1 as depth from parents
+      union all
+      -- An add-on anywhere above makes this an add-on too.
+      select c.game_id, p.parent_id, case when p.kind = 'addon' or c.kind = 'port' then p.kind else c.kind end, c.depth + 1
+      from climb c join parents p on p.game_id = c.parent_id
+      where c.depth < 10
+    )
+    select c.game_id, c.parent_id as main_game_id, c.kind
+    from climb c
+    where not exists (select from parents p where p.game_id = c.parent_id)`;
+
 /**
  * Notes for each bundle whether all that is in it is one game or belongs to it:
  * an edition with its add-ons, a season pass, a pack of costumes. `whole` says
@@ -58,13 +72,12 @@ export function chooseEntries(ports: Port[]): Folding[] {
 export async function readOwnBundles(tx: Transaction): Promise<void> {
   await tx`
     create temp table own_bundles on commit drop as
-    select b.id as game_id, min(root.id) as main_id, bool_or(root.id = held.id or p.kind = 'edition') as whole
+    select b.id as game_id, min(root.id) as main_id, bool_or(p.game_id is null or p.kind = 'edition') as whole
     from games b
     join game_links l on l.kind = 'bundle' and l.target_igdb_id = b.igdb_id
     join games held on held.id = l.game_id and held.removed_at is null
-    left join parents p on p.game_id = held.id
-    left join parents above on above.game_id = p.parent_id
-    cross join lateral (select coalesce(above.parent_id, p.parent_id, held.id) as id) root
+    left join (${familyRoots(tx)}) p on p.game_id = held.id
+    cross join lateral (select coalesce(p.main_game_id, held.id) as id) root
     where b.type_id = ${GAME_TYPE.bundle} and b.removed_at is null and not exists (select from parents own where own.game_id = b.id)
     group by b.id having count(distinct root.id) = 1 and min(root.id) <> b.id`;
   await tx`analyze own_bundles`;

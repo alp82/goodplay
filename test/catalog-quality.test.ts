@@ -382,3 +382,12 @@ describe("the audit", () => {
     ].slice(0, 5));
   });
 });
+
+test("an edition of an add-on and a bundle of that edition are both add-ons", async () => {
+  const edition = await addGame(981, { name: "Ashfall Keep Extra" });
+  const pack = await addGame(982, { name: "Ashfall Keep Extra Bundle", type: 3 });
+  await sql`update games set version_parent_igdb_id = 5 where id = ${edition}`;
+  await sql`insert into game_links values (${edition}, 'bundle', 982)`;
+  await rebuildAll(sql);
+  expect(await sql`select kind from foldings where game_id in (${edition}, ${pack})`).toEqual([{ kind: "addon" }, { kind: "addon" }]);
+});
