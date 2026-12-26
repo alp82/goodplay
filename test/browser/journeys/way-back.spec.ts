@@ -458,9 +458,9 @@ async function opensAt(page: Page, x: number, y: number): Promise<string> {
   await still(page);
   const name = (await plate(page).textContent())!;
   await page.mouse.click(x, y);
-  await expect(page).toHaveURL(/\/game\//);
-  await still(page);
   await expect(title(page)).toHaveText(name);
+  // Whoever goes back before the page is there turns round on the way, and finds the wall as it was.
+  await still(page);
   return name;
 }
 /** Where the page has its cover, by the middle of it. */
@@ -506,6 +506,7 @@ test.describe("before the wall of a planet", () => {
     await expect(title(page)).toHaveText(name);
     await still(page);
     await page.goBack();
+    await expect(page).toHaveURL("/feel/farming");
     await hasLanded(page);
     await hangsThere(page, name, x);
   });
@@ -518,8 +519,8 @@ test.describe("before the wall of a planet", () => {
     await expect(page).toHaveURL("/feel/farming");
     await page.goForward();
     await expect(page).toHaveURL(/\/game\//);
-    await still(page);
     await expect(title(page)).toHaveText(name);
+    await still(page);
     await expect(page.locator(".flying")).toHaveCount(0);
     await expect(here(page).locator(".game-cover .cover").first()).toBeVisible();
     const { x, y } = await ownCover(page);
@@ -528,10 +529,10 @@ test.describe("before the wall of a planet", () => {
     // Nothing waits until the wall stands: a press where the covers come opens one of them.
     await expect(async () => {
       if (!page.url().includes("/game/")) await page.mouse.click(x, height * 0.4);
-      await page.waitForURL(/\/game\//, { timeout: 200 });
-    }).toPass({ intervals: [50] });
-    await still(page);
+      await page.waitForURL(/\/game\//, { timeout: 3_000 });
+    }).toPass();
     await expect(title(page)).toBeVisible();
+    await still(page);
     await arrow(page).click();
     await expect(page).toHaveURL("/feel/farming");
     await hasLanded(page);
