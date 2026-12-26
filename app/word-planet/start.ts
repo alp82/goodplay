@@ -4,6 +4,7 @@ import { besideOf } from "../back/around.ts";
 import type { Beside } from "../back/from.ts";
 import { handOn } from "../planet/steer.ts";
 import { Book, type Told } from "./book.ts";
+import { choices } from "./choice.ts";
 import { cornersGo, cornersOn } from "./corners.ts";
 import { type Effects, playLater } from "./effects/later.ts";
 import { Hints } from "./hints.ts";
@@ -73,7 +74,7 @@ export interface Opened {
 export interface Offer extends Opened {
   from: Point & { size: number };
 }
-export interface Page extends Omit<Heard, "onGame" | "onOpen" | "onOffer"> {
+export interface Page extends Omit<Heard, "onSteer" | "onGame" | "onOpen" | "onOffer"> {
   onOpen(words: Opened[]): void;
   onOffer(words: Offer[]): void;
   onShow(game: Told | null): void;
@@ -206,18 +207,18 @@ async function buildWords({ element, plate, button, arrows, file, map, place, at
   const { play, drawn, nearer } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, { bottom, line });
   const { moments, veil, secrets, glass, landing } = play;
   const lens = new Lens(play, plate, page.onShow);
-  const open = async (hit: Hit) => {
-    // The first press lifts the birds, and the next one opens the game.
-    if (veil.press(hit)) return;
-    const seen = lens.hit?.game === hit.game ? lens.hit : hit;
-    const told = book.told(hit.game) ?? (await book.name(hit.game, true));
-    if (!told) return;
-    below.opens(seen);
-    page.onGame(told, seen);
-  };
+  const choice = choices(book, (game, hit) => {
+    if (!element.isConnected) return;
+    below.opens(hit);
+    page.onGame(game, hit);
+  });
   const scene = new Scene(play, element, {
     ...page,
-    onGame: (hit) => void open(hit),
+    onSteer: choice.cancel,
+    onGame(hit) {
+      // The first press lifts the birds, and the next one opens the game.
+      if (!veil.press(hit)) void choice.open(lens.hit?.game === hit.game ? lens.hit : hit);
+    },
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button, arrows });
@@ -252,10 +253,14 @@ async function buildWords({ element, plate, button, arrows, file, map, place, at
       [play.wide, play.tall, play.deep, play.free] = [wide, deep - room, deep, deep - high];
       [glass.wide, glass.tall] = [wide, deep];
     },
-    sleep: (isAsleep) => below.sleep(isAsleep),
+    sleep(isAsleep) {
+      choice.sleep(isAsleep);
+      below.sleep(isAsleep);
+    },
     beside: (hit) => besideOf(hit, drawn.hits.filter(({ game, secret }) => game !== hit.game && !secrets.isShut(secret ?? 0, game)).map((one) => ({ ...one, image: book.games.images[one.game] }))),
     fits: (wide) => play.isPhone === wide < PHONE,
     leave() {
+      choice.sleep(true);
       below.leave();
       pictures.stop();
       for (const stop of stops) stop();

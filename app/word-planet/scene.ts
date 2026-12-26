@@ -140,6 +140,7 @@ export class Scene {
 
   /** From now on it does nothing by itself. */
   #wakes(): void {
+    this.#parts.heard.onSteer();
     this.#isIdle = false;
     this.#parts.play.hints.touch(performance.now());
   }

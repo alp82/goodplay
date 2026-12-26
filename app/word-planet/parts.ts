@@ -13,6 +13,7 @@ export interface Heard {
   onOpen(words: Word[]): void;
   /** What could become the sentence: what is open, or else what somebody has caught. */
   onOffer(words: Word[]): void;
+  onSteer(): void;
   /** A cover was pressed. */
   onGame(hit: Hit): void;
   /** For whoever listens instead of looking. */
