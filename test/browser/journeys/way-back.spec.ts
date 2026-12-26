@@ -1,5 +1,5 @@
 import { knowsHands } from "../support/corners.ts";
-import { allWords, comeNearer, farDown, waits } from "../support/planets.ts";
+import { allWords, comeNearer, farDown, planetIsThere, waits } from "../support/planets.ts";
 import { covers, expect, holdBack, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
 
 // A game's page leads back to where somebody opened it: by its cover, by the arrow above that, by the round one further down, and with Escape.
@@ -435,6 +435,122 @@ test.describe("on the planets", () => {
     await piece.click();
     await expect(page).toHaveURL(/\/games\?at=1$/);
     await expect(page.locator(".planet-plate > strong")).toHaveText("Ashfall Keep");
+  });
+});
+
+const plate = (page: Page) => page.locator(".word-plate div > strong");
+const title = (page: Page) => here(page).locator("h1");
+/** Before the wall of a word that has many games. */
+async function beginsAtWall(page: Page): Promise<void> {
+  await open(page, "/feel/farming");
+  await planetIsThere(page);
+  await allWords(page).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByRole("button", { name: "Games to the right" })).toBeVisible();
+  // Until the browser had time for that, one page takes the place of the other, and no wall waits below.
+  await expect(page.locator(".page-stands")).toBeAttached();
+  await still(page);
+}
+/** Opens a game of the wall that hangs near that place, and gives its name. */
+async function opensAt(page: Page, x: number, y: number): Promise<string> {
+  await page.mouse.move(x, y);
+  await expect(plate(page)).toBeVisible();
+  await still(page);
+  const name = (await plate(page).textContent())!;
+  await page.mouse.click(x, y);
+  await expect(title(page)).toHaveText(name);
+  // Whoever goes back before the page is there turns round on the way, and finds the wall as it was.
+  await still(page);
+  return name;
+}
+/** Where the page has its cover, by the middle of it. */
+async function ownCover(page: Page): Promise<{ x: number; y: number }> {
+  const { x, y, width, height } = (await here(page).locator(".game-cover .cover").first().boundingBox())!;
+  return { x: x + width / 2, y: y + height / 2 };
+}
+/** Of the games of the wall that hang above and below each other there, one is that. A mouse goes from one to the next, and each says its name a moment later. */
+async function hangsThere(page: Page, name: string, x: number): Promise<void> {
+  const names = new Set<string>();
+  const { height } = page.viewportSize()!;
+  await expect(async () => {
+    for (let y = height * 0.15; y < height * 0.7; y += height * 0.08) {
+      await page.mouse.move(x, y);
+      await still(page);
+      for (const one of await plate(page).allTextContents()) names.add(one);
+    }
+    expect([...names]).toContain(name);
+  }).toPass();
+}
+/** Nothing that flew is left, and only one page lies there. */
+async function hasLanded(page: Page): Promise<void> {
+  await still(page);
+  await expect(page.locator(".page")).toHaveCount(1);
+  await expect(page.locator(".flying")).toHaveCount(0);
+}
+
+test.describe("before the wall of a planet", () => {
+  test.use({ planet: true, deviceScaleFactor: 0.5 });
+
+  journey("a game's page leads back to a wall that has turned, so that its cover hangs right below the place where the page had it", ["feel", "game"], async ({ page }) => {
+    await beginsAtWall(page);
+    const { width, height } = page.viewportSize()!;
+    const name = await opensAt(page, width * 0.7, height * 0.4);
+    const { x, y } = await ownCover(page);
+    expect(Math.abs(x - width * 0.7), "The page has it elsewhere").toBeGreaterThan(100);
+    await page.mouse.click(x, y);
+    await expect(page).toHaveURL("/feel/farming");
+    await hasLanded(page);
+    await hangsThere(page, name, x);
+    // The browser's own way leads there, too.
+    await page.goForward();
+    await expect(title(page)).toHaveText(name);
+    await still(page);
+    await page.goBack();
+    await expect(page).toHaveURL("/feel/farming");
+    await hasLanded(page);
+    await hangsThere(page, name, x);
+  });
+
+  journey("whoever turns round on the way, or presses another cover there, gets that at once", ["feel", "game"], async ({ page }) => {
+    await beginsAtWall(page);
+    const { width, height } = page.viewportSize()!;
+    const name = await opensAt(page, width * 0.5, height * 0.4);
+    await page.goBack();
+    await expect(page).toHaveURL("/feel/farming");
+    await page.goForward();
+    await expect(page).toHaveURL(/\/game\//);
+    await expect(title(page)).toHaveText(name);
+    await still(page);
+    await expect(page.locator(".flying")).toHaveCount(0);
+    await expect(here(page).locator(".game-cover .cover").first()).toBeVisible();
+    const { x, y } = await ownCover(page);
+    await page.mouse.click(x, y);
+    await expect(page).toHaveURL("/feel/farming");
+    // Nothing waits until the wall stands: a press where the covers come opens one of them.
+    await expect(async () => {
+      if (!page.url().includes("/game/")) await page.mouse.click(x, height * 0.4);
+      await page.waitForURL(/\/game\//, { timeout: 3_000 });
+    }).toPass();
+    await expect(title(page)).toBeVisible();
+    await still(page);
+    await arrow(page).click();
+    await expect(page).toHaveURL("/feel/farming");
+    await hasLanded(page);
+  });
+
+  test.describe("with less movement", () => {
+    test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+    journey("the page only fades, and the wall below it has turned by then", ["feel", "game"], async ({ page }) => {
+      await beginsAtWall(page);
+      const { width, height } = page.viewportSize()!;
+      const name = await opensAt(page, width * 0.7, height * 0.4);
+      const { x, y } = await ownCover(page);
+      await page.mouse.click(x, y);
+      await expect(page).toHaveURL("/feel/farming");
+      await hasLanded(page);
+      await hangsThere(page, name, x);
+    });
   });
 });
 

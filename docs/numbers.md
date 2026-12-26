@@ -693,17 +693,35 @@ After a change of `LIST` `FORMAT` goes up as well.
 |---|---|---|---|
 | `KEPT`, `FRESH` | 60, 600_000 | Answers for what a line says that are remembered, some 80 kB each, and for how many milliseconds | nobody |
 
+### `app/word-planet/pictures.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SETTLES` | 1_500 | Milliseconds of quiet pictures for the last fades before drawing can rest with reduced motion | word-planet-pictures |
+
 ### `app/word-planet/paint/covers.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `SMALL_ONES`, `AHEAD_ONES`, `LARGE_ONES` | 4, 2, 14 | Requests at once: groups of small covers in sight, groups that nobody sees yet, and single large ones. With one group ahead everything was there a fifth of a second later on a slow phone | nobody |
 
+### `app/word-planet/paint/workers.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `DEADLINE` | 15_000 | Milliseconds for the letters to arrive and be unpacked before the list takes over | word-planet-workers |
+
 ### `app/word-planet/paint/programs.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LOOKS_AGAIN` | 8 | Milliseconds until it looks again whether the graphics card has built a program. Half a picture | nobody |
+
+### `app/planet/can-fly.tsx`
+
+| Name | Value | Why | Test |
+|---|---|---|---|
+| `STARTUP` | 15_000 | Milliseconds before the server list returns if the application never arrives | planet-lost |
 
 ### `app/planet/lost.ts`
 

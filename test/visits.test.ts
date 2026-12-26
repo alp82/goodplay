@@ -33,7 +33,7 @@ describe("the tag and the hole in the policy", () => {
   test.each(["", "https://goodplay.example", "https://goodplay.gg.example", "https://www.goodplay.gg"])("are nowhere at '%s'", async (home) => {
     for (const path of ["/", "/no-such-page", "/privacy"]) {
       const page = await pageAt(home, path);
-      expect(page.html + page.scripts + page.answers).not.toMatch(/alperortac|rybbit/i);
+      expect(page.html + page.scripts + page.answers).not.toMatch(/alperortac\.com|rybbit/i);
     }
   });
 

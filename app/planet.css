@@ -4,6 +4,7 @@
  * scripts, no graphics card, no map yet) nothing in here applies, and the page
  * is a list.
  */
+html:not([data-planet]) .planet-switch,
 .planet {
   display: none;
 }
@@ -95,6 +96,7 @@
   padding: 0;
   pointer-events: none;
 }
+[data-planet] .on-planet > .planet-switch,
 [data-planet] .on-planet > .line {
   pointer-events: auto;
 }

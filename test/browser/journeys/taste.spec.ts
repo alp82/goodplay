@@ -351,8 +351,19 @@ journey("a list without any games shows the start, and it stays when they say th
   await shows(page, "Games for you");
 });
 
-test.describe("for somebody who said more than what they loved", () => {
+test.describe("for somebody who rated different editions of the same games", () => {
   test.use({ said: { loved: [1, 2, 3], fine: [6] } });
+  journey("the shelf keeps all three, and progress counts the latest opinion per game", ["for-you"], async ({ page }) => {
+    await open(page, "/for-you");
+    await page.getByRole("button", { name: "Rate more games" }).click();
+    await expect(page.getByText("1 of 3 games you loved")).toBeAttached();
+    await expect(page.locator(".pile [data-stands]")).toHaveCount(3);
+    await expect(page.locator(".ideas .onward")).toBeDisabled();
+  });
+});
+
+test.describe("for somebody who said more than what they loved", () => {
+  test.use({ said: { loved: [10, 12, 19], fine: [6] } });
   journey("“See all” counts, also while what they pressed before is still on its way", ["for-you"], async ({ page }) => {
     await open(page, "/for-you");
     await page.getByRole("button", { name: "Rate more games" }).click();

@@ -11,12 +11,51 @@ export const farDown = (page: Page) => page.evaluate(() => scrollY);
 /** How many games are left, at the end of a planet's line. */
 export const left = (page: Page) => page.locator(".line-count");
 
-/** A planet has all of the window: nothing waits below it, and every link of the footer is in sight. */
+/** A planet has all of the window: nothing waits below it, and every link of the footer that shows is in sight. The credits always do. */
 export async function fillsTheWindow(page: Page): Promise<void> {
   await expect(page.locator(".planet-list")).toBeHidden();
   await expect(left(page)).toBeInViewport({ ratio: 1 });
-  for (const link of await page.locator(".credits a").all()) await expect(link).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".credits").getByRole("link", { name: "IGDB" })).toBeVisible();
+  for (const link of await page.locator(".credits a:visible").all()) await expect(link).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), "Nobody can scroll").toBeLessThanOrEqual(0);
+}
+
+/** Waits until so many pictures have been drawn, and for at least so many milliseconds. */
+const draws = (page: Page, { pictures, long }: { pictures: number; long: number }) => page.evaluate(({ pictures: all, long: least }) => new Promise<void>((done) => {
+  const start = performance.now();
+  let drawn = 0;
+  const next = () => {
+    drawn += 1;
+    if (drawn >= all && performance.now() - start >= least) done();
+    else requestAnimationFrame(next);
+  };
+  requestAnimationFrame(next);
+}), { pictures, long });
+interface Resting {
+  message: string;
+  /** Milliseconds in which nothing may change, however quickly a computer draws. */
+  long?: number;
+  /** So much may be between two numbers that count as one. */
+  within?: number;
+  timeout?: number;
+}
+/**
+ * Waits until something on a planet stands, and gives where. A slow computer may draw nothing for a third of a second, so the clock alone
+ * says nothing about rest: it takes four equal readings with new pictures between them. Null is nothing yet, and never rests.
+ */
+export async function comesToRest<At extends string | number>(page: Page, read: () => Promise<At | null>, { message, long = 300, within = 0, timeout }: Resting): Promise<At> {
+  let at = await read();
+  let equal = 0;
+  const isSame = (now: At | null) => now !== null && (now === at || (typeof now === "number" && typeof at === "number" && Math.abs(now - at) < within));
+  await expect.poll(async () => {
+    await draws(page, { pictures: 2, long: long / 3 });
+    const now = await read();
+    // All are compared with the first one, so that nothing creeps away unnoticed.
+    if (isSame(now)) equal += 1;
+    else [at, equal] = [now, 0];
+    return equal;
+  }, { message, intervals: [1], ...(timeout ? { timeout } : {}) }).toBeGreaterThanOrEqual(3);
+  return at!;
 }
 
 /** How near somebody is, once the planet rests. Each keeps it for whoever comes back. */
@@ -26,16 +65,9 @@ export async function height(page: Page, planet: "feel-planet" | "planet"): Prom
       sessionStorage.removeItem(name);
       dispatchEvent(new PageTransitionEvent("pagehide"));
       const kept = JSON.parse(sessionStorage.getItem(name) ?? "null") as { place?: { z: number }; view?: { high: number } } | null;
-      return kept?.place?.z ?? kept?.view?.high ?? NaN;
+      return kept?.place?.z ?? kept?.view?.high ?? null;
     }, planet);
-  let found = NaN;
-  const rests = async () => {
-    const before = found;
-    found = await read();
-    return Math.abs(found - before) < 0.0005;
-  };
-  await expect.poll(rests, { intervals: [400] }).toBe(true);
-  return found;
+  return comesToRest(page, read, { message: "The planet comes to rest", long: 400, within: 0.0005 });
 }
 
 /** Waits so many milliseconds of the planet's own clock, which stands still while a slow computer draws. */
@@ -54,14 +86,7 @@ export const rolled = (page: Page) => page.evaluate(() => {
   return (JSON.parse(sessionStorage.getItem("feel-planet")!) as { place: { rolled: number } }).place.rolled;
 });
 /** Waits until the wall stands, and gives where. */
-export async function wallRests(page: Page): Promise<number> {
-  let [before, now] = [NaN, NaN];
-  await expect.poll(async () => {
-    [before, now] = [now, await rolled(page)];
-    return now === before;
-  }, { message: "The wall comes to rest", intervals: [300] }).toBe(true);
-  return now;
-}
+export const wallRests = (page: Page): Promise<number> => comesToRest(page, () => rolled(page), { message: "The wall comes to rest" });
 /** From now on a word has only so many games. For before its page opens. */
 export async function hasOnly(page: Page, address: string, many: number): Promise<void> {
   const { at } = ROUND_OF_WORDS.find(({ slug }) => slug === address)!;

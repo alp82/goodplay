@@ -56,9 +56,12 @@ export function cornersOn({ pilot, cards, games: { ids, peaks } }: { pilot: Pilo
     return { id: ids[index]!, name: cards.get(index)?.name ?? "", ...lies };
   };
   let said: number[] = [];
+  let previous: readonly number[] | null | undefined;
+  let left: number[] = [];
   const reads = () => {
     const own = new Set([...ownList.state.verdicts.keys(), ...ownList.state.states.keys()]);
     said = own.size === 0 ? [] : [...ids].flatMap((id, index) => (own.has(id) ? [index] : []));
+    previous = undefined;
     pilot.wake();
   };
   reads();
@@ -71,13 +74,17 @@ export function cornersOn({ pilot, cards, games: { ids, peaks } }: { pilot: Pilo
     const meant = isByKeys ? shown : hovered;
     const isNear = (index: number) => index >= 0 && globe.landed === 1 && pilot.opens(index);
     const { found } = globe.crowd;
-    const isThere = (index: number) => !found || found.includes(index);
+    if (previous !== found) {
+      previous = found;
+      const matches = found && said.length ? new Set(found) : null;
+      left = matches ? said.filter((index) => matches.has(index)) : said;
+    }
     onStage({
       hears: globe.canvas,
       meant: isNear(meant) && (isByKeys || !isCoarse()) ? spotOf(meant) : null,
       isByKeys,
       // With a finger it is the one in the middle, whose name stands below.
-      spots: () => (globe.landed < 1 ? [] : [...new Set([...(isCoarse() && isNear(shown) ? [shown] : []), ...said.filter(isThere)])].flatMap((index) => spotOf(index) ?? [])),
+      spots: () => (globe.landed < 1 ? [] : [...new Set([...(isCoarse() && isNear(shown) ? [shown] : []), ...left])].flatMap((index) => spotOf(index) ?? [])),
       floorFor,
     });
   };

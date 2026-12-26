@@ -16,7 +16,7 @@ import { useSide } from "../components/side";
 import { Named, Nothing, Unplaced } from "../components/unplaced";
 import { onPlanet, planet } from "../planet.server";
 import { CanFly } from "../planet/can-fly";
-import { OnGround } from "../planet/on-ground";
+import { OnGround, usePlanet } from "../planet/on-ground";
 import { type PlanetData, Stage } from "../planet/stage";
 import { useTried } from "../planet/tried.ts";
 import { sql } from "../database.server";
@@ -68,7 +68,8 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 }
 
 export default function Games({ loaderData }: Route.ComponentProps) {
-  const { result, options, feels, hasPlaces, named, planet: ground } = loaderData;
+  const { result, options, feels, hasPlaces, named } = loaderData;
+  const { ground, switcher } = usePlanet(loaderData.planet);
   const line = useRef<HTMLElement>(null);
   const side = useSide();
   const query = { ...loaderData.query, side };
@@ -80,6 +81,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
     <main id="content" className={ground ? "on-planet" : undefined} data-place={query.text || undefined}>
       <PageHead title={title} description={listDescription(title, side)} path={result.games.length > 0 ? knownAs(query) : null} />
       <CanFly />
+      {switcher}
       {ground && <Stage data={ground} tried={tried} line={line} />}
       <Line ref={line} found={result} text={query.text} wish={wish} options={options} feels={feels} address={GAMES} onTry={onTry} onChoose={onChoose} count={<Count left={loaderData.left} without={without} />} />
       {ground && !hasPlaces && result.games.length > 0 && <Unplaced games={result.games} />}

@@ -87,6 +87,7 @@ export function readCatalogQuery(params: URLSearchParams, usual?: Sort): Catalog
     genre: get("genre"),
     theme: get("theme"),
     platform: get("platform"),
+    ...(get("upcoming") === "1" && { upcoming: true }),
     from: whole(params.get("from"), 1950, 2100),
     to: whole(params.get("to"), 1950, 2100),
     score: whole(params.get("score"), 1, 100),
@@ -153,6 +154,7 @@ export function writeCatalogQuery(query: CatalogQuery): URLSearchParams {
   for (const name of ["play", "genre", "theme", "platform", "from", "to", "score"] as const) {
     if (query[name] !== null) params.set(name, String(query[name]));
   }
+  if (query.upcoming) params.set("upcoming", "1");
   if (query.words) params.set("words", query.words.join(" "));
   for (const [name, value] of new URLSearchParams(query.feel ?? "")) params.append(name, value);
   if (query.perhaps) params.set("perhaps", "1");
@@ -171,7 +173,7 @@ export function changed(query: CatalogQuery, change: Partial<CatalogQuery>): Cat
 }
 
 /** Whether somebody looks for certain games. Another order alone finds all of them. */
-export const looksFor = ({ text, genre, theme, platform, from, to, score, play, words, feel }: CatalogQuery): boolean => text !== "" || [genre, theme, platform, from, to, score, play, words, feel].some((filter) => filter !== null);
+export const looksFor = ({ upcoming, text, genre, theme, platform, from, to, score, play, words, feel }: CatalogQuery): boolean => !!upcoming || text !== "" || [genre, theme, platform, from, to, score, play, words, feel].some((filter) => filter !== null);
 
 export function catalogPath(query: CatalogQuery): string {
   const params = writeCatalogQuery(query).toString();

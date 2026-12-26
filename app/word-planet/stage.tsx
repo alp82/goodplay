@@ -186,8 +186,8 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
       <canvas key={`${turned} ${ground.map}`} ref={setCanvas} aria-hidden="true" />
       <img className="planet-ghost" ref={ghost} alt="" onError={({ currentTarget }) => (currentTarget.style.visibility = "hidden")} />
       <CornersRoom />
-      <div className="word-plate" ref={plate} data-on={shown ? "" : undefined}>
-        {shown && <LookedAt game={shown} side={side} />}
+      <div className="word-plate" aria-live="polite" aria-atomic="true" ref={plate} data-on={shown ? "" : undefined}>
+        {shown && <LookedAt key={shown.id} game={shown} side={side} />}
       </div>
       {/* The planet says when it is there, where, and what it says. */}
       <button type="button" className="spoiler-eye" aria-label="Show spoilers" ref={eye} hidden />

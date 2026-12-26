@@ -3,6 +3,7 @@ import { homeAddress, readOwner } from "../../core/config.ts";
 import { PageHead } from "../components/page-head";
 import { countsVisits } from "../visits.tsx";
 import type { Route } from "./+types/privacy";
+import "../about.css";
 
 /** Only where somebody has said who they are. A page with gaps would be worse than none. */
 export function loader() {

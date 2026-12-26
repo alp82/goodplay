@@ -6,6 +6,10 @@ import { letGo } from "./ghost.ts";
 export function useSleep(sleep: ((isAsleep: boolean) => void) | undefined, ghost: RefObject<HTMLImageElement | null>): void {
   const isAsleep = useIsAsleep();
   const hasSlept = useRef(false);
+  // A planet that can sleep has started. The inline fallback can stand down.
+  useEffect(() => {
+    if (sleep && "WebGL2RenderingContext" in globalThis) document.documentElement.dataset.planet = "";
+  }, [sleep]);
   useEffect(() => {
     if (!sleep || (!isAsleep && !hasSlept.current)) return;
     sleep(isAsleep);

@@ -26,7 +26,11 @@ export class Lens {
     [this.#play, this.#plate, this.#onShow] = [play, plate, onShow];
   }
 
-  draw(under: Hit | null, now: number): void {
+  draw(under: Hit | null, now: number, busy = false): void {
+    if (busy !== this.#plate.hasAttribute("aria-busy")) {
+      if (busy) this.#plate.setAttribute("aria-busy", "true");
+      else this.#plate.removeAttribute("aria-busy");
+    }
     const { veil } = this.#play;
     // What is hidden tells no name.
     const isHidden = under !== null && !veil.isTold(under.secret ?? 0, under.game);

@@ -154,7 +154,7 @@ interface Compared {
   musts: Musts;
 }
 
-async function compare(sql: Database, feel: Feel, query: FeelQuery, { starts, never, more, less, own }: { starts: number[]; never: number[]; more: number[]; less: number[]; own: OwnFit | undefined }): Promise<Compared> {
+async function compare(sql: Database, feel: Feel, query: FeelQuery, { starts, never, more, less, own }: { starts: number[]; never: number[]; more: number[]; less: number[]; own: OwnFit | undefined }, canWarn = true): Promise<Compared> {
   const { prints } = feel;
   const degreeOf = (column: number) => query.degrees?.[prints.aspects[column]!.address] ?? null;
   const wish = (turn: Wish["turn"]) => (column: number): Wish => ({
@@ -164,7 +164,7 @@ async function compare(sql: Database, feel: Feel, query: FeelQuery, { starts, ne
   });
   const wishes = [...more.map(wish("more")), ...less.map(wish("less"))];
   const musts = mustsOf(feel, { starts, wishes });
-  const rankOf = (allowed: Allowed) => rank(feel, { allowed, starts, wishes, never, musts });
+  const rankOf = (allowed: Allowed) => rank(feel, { allowed, starts, wishes, never, musts, canWarn });
   const within = rankOf(await readAllowed(sql, feel, query));
   const others = await withOthers(sql, feel, query, within.filter(isFitting).length);
   const fitting = others ? rankOf(others) : within;
@@ -187,7 +187,7 @@ export async function allByFeel(sql: Database, query: FeelQuery, { own }: Pick<O
   const starts = (await readStartGames(sql, feel, query.like)).flatMap(({ row }) => row ?? []);
   const [more, less, never] = [query.more, query.less, query.never].map((addresses) => addresses.flatMap((address) => feel.prints.column.get(address) ?? [])) as [number[], number[], number[]];
   if (starts.length + more.length + less.length + never.length === 0) return [];
-  const { listed } = await compare(sql, feel, query, { starts: [...new Set(starts)], never, more, less, own });
+  const { listed } = await compare(sql, feel, query, { starts: [...new Set(starts)], never, more, less, own }, false);
   return listed.filter(isFitting).map(({ id }) => id);
 }
 
@@ -206,11 +206,12 @@ interface Asked {
   starts: number[];
   wishes: Wish[];
   never: number[];
+  canWarn: boolean;
   musts: Musts;
 }
 
 /** The games that pass, by fit. */
-function rank(feel: Feel, { allowed, starts, wishes, never, musts }: Asked): Found[] {
+function rank(feel: Feel, { allowed, starts, wishes, never, musts, canWarn }: Asked): Found[] {
   const { prints, likeness } = feel;
   const alike = starts.map((start) => likeness.withAll(start));
   const share = starts.length === 0 ? 0 : LIKENESS_SHARE.alone + LIKENESS_SHARE.perWish * Math.max(0, wishes.length - 1);
@@ -218,7 +219,7 @@ function rank(feel: Feel, { allowed, starts, wishes, never, musts }: Asked): Fou
   const parts = share + wishes.reduce((total, { weight }) => total + weight, 0);
   const found: (Found & { popularity: number })[] = [];
   for (const [row, { id, popularity, outside = [], keeps = 1 }] of allowed) {
-    if (starts.includes(row) || never.some((column) => (prints.value(row, column) ?? 0) >= NOTICED)) continue;
+    if (starts.includes(row) || never.some((column) => (prints.value(row, column) ?? (canWarn ? 0 : NOTICED)) >= NOTICED)) continue;
     let sum = grants.reduce((total, grant, index) => total + wishes[index]!.weight * grant(row), 0);
     if (alike.length > 0) {
       const points = alike.map((all) => likeness.points(all[row]!) / 100);

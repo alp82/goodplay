@@ -24,9 +24,9 @@ export class Signs {
   #rested = 0;
   #group = "";
 
-  constructor({ bring, lands }: Kit) {
+  constructor({ bring, lands, wake }: Kit) {
     this.#lands = lands;
-    this.#sheets = new Sheets(bring);
+    this.#sheets = new Sheets(bring, wake);
     this.#cast = new Cast(this.#sheets);
     this.#melt = new Melt(this.#sheets);
   }

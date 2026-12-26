@@ -1,3 +1,4 @@
+import { comesToRest } from "./planets.ts";
 import { expect, type Locator, type Page } from "./test.ts";
 
 /** What stands in the corners of a cover as somebody's own word, whether a hand is on the cover or not. */
@@ -15,13 +16,10 @@ export const knowsHands = (page: Page) =>
 export const heldCover = (page: Page): Locator => page.locator(".corners[data-held]");
 /** A planet is one picture and glides on after a hand has let go, which `still(page)` can't know. The signs lie on their cover in every frame, so they tell. */
 export async function coverRests(page: Page): Promise<void> {
-  let before = "";
-  await expect.poll(async () => {
+  await comesToRest(page, async () => {
     const box = await heldCover(page).boundingBox({ timeout: 1_000 }).catch(() => null);
-    const [at, was] = [box ? `${box.x.toFixed(1)} ${box.y.toFixed(1)} ${box.width.toFixed(1)}` : "", before];
-    before = at;
-    return at !== "" && at === was;
-  }, { message: "The planet rests", intervals: [250], timeout: 8_000 }).toBe(true);
+    return box && `${box.x.toFixed(1)} ${box.y.toFixed(1)} ${box.width.toFixed(1)}`;
+  }, { message: "The planet rests", long: 250, timeout: 8_000 });
 }
 
 /** The middle of a sign. It is measured and not clicked, because `click()` pushes the page and waits for the planet. */

@@ -77,6 +77,8 @@ export interface Sight {
   inMoon: number;
   /** The planet's circle. On a phone its right side stands in the middle of the window from the columns on. */
   ground: Point & { r: number };
+  /** How much of it is there. It comes last on the way from a game's page. */
+  there: number;
   /** How far the middle of its edge is turned from the top: a quarter to the right on a phone. */
   front: number;
   /** Which place between words is at the middle of the edge, and how many words a second pass there. With more than 0 they go to the left, and up on a phone. `moved` is how many pixels everything on the edge went since the last picture, whichever way. Before a wall the die may leave out many words, and `at` never jumps because of that. */

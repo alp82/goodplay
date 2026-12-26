@@ -65,7 +65,7 @@ function weigh(): Pick<Budget, "scripts" | "styles"> {
   };
 }
 
-/** The effects of the planet of words: their script, all signs together, and the largest one. The signs are fetched one by one as they are, and the script is the one that knows their addresses. */
+/** The light at the end of a page, and the effects of the planet of words: their script, all signs together, and the largest one. The signs are fetched one by one as they are, and the script is the one that knows their addresses. */
 function weighLater(): Budget["later"] {
   const signs = readdirSync(SIGNS).filter((file) => file.endsWith(".webp"));
   const sizes = signs.map((file) => statSync(join(SIGNS, file)).size / 1000);
@@ -73,7 +73,9 @@ function weighLater(): Budget["later"] {
   const knows = new RegExp(`${signs[0]?.replace(".webp", "")}-[\\w-]+\\.webp`);
   const scripts = readdirSync(assets).filter((file) => file.endsWith(".js")).map((file) => readFileSync(join(assets, file), "utf8")).filter((text) => knows.test(text));
   if (scripts.length !== 1) throw new Error(`${scripts.length} scripts know the signs of the planet of words, and it should be the one that loads later.`);
-  return { "planet effects": kilobytes(scripts[0]!), "planet signs": sizes.reduce((sum, size) => sum + size, 0), "largest planet sign": Math.max(...sizes) };
+  const end = readdirSync(assets).filter((file) => /^light-.*\.(js|css)$/.test(file));
+  if (end.length !== 2) throw new Error(`${end.length} files have the light at the end of a page, and it should be a script and its styles.`);
+  return { "light at the end": end.reduce((sum, file) => sum + kilobytes(readFileSync(join(assets, file))), 0), "planet effects": kilobytes(scripts[0]!), "planet signs": sizes.reduce((sum, size) => sum + size, 0), "largest planet sign": Math.max(...sizes) };
 }
 
 function overBudget(): string[] {

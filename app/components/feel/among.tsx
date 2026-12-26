@@ -28,6 +28,7 @@ export function AmongFilters({ mix, side, platforms, onChange, action = "/feel" 
           <input key={key} type="hidden" name={amount} value={key} />
         ))}
         {mix.me && <input type="hidden" name="me" value="1" />}
+        {mix.among.upcoming && <input type="hidden" name="upcoming" value="1" />}
         {side !== "both" && <input type="hidden" name="side" value={side} />}
         <PlayPill chosen={play} {...pill} />
         <PlatformPill platforms={platforms} chosen={platform} {...pill} />
