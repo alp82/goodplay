@@ -82,6 +82,7 @@ async function writePart(sql: Database, folder: string, part: Part, { now, trust
 }
 
 interface BackupFile {
+  path: string;
   name: string;
   /** The time in the name, such as "2026-12-23T03-00-00". */
   at: string;
@@ -90,9 +91,9 @@ interface BackupFile {
 /** The files of a part, the newest first. */
 async function filesOf(folder: string, part: Part): Promise<BackupFile[]> {
   const pattern = new RegExp(`^${part.name}-(\\d{4}-\\d\\d-\\d\\dT\\d\\d-\\d\\d-\\d\\d)\\.jsonl\\.gz$`);
-  const names = await readdir(folder).catch(() => [] as string[]);
+  const names = await readdir(folder);
   return names
-    .flatMap((name) => pattern.exec(name)?.slice(1).map((at) => ({ name, at })) ?? [])
+    .flatMap((name) => pattern.exec(name)?.slice(1).map((at) => ({ path: join(folder, name), name, at })) ?? [])
     .toSorted((a, b) => (a.at < b.at ? 1 : -1));
 }
 
@@ -122,6 +123,17 @@ async function countLines(path: string, kind: BackupKind): Promise<Record<string
   return counts;
 }
 
+async function newestReadable(files: BackupFile[], part: Part, log: (message: string) => void) {
+  for (const file of files) {
+    try {
+      return { file, counts: await countLines(file.path, part.kind) };
+    } catch (error) {
+      log((error as Error).message);
+    }
+  }
+  return null;
+}
+
 export interface RestoredPart extends Restored {
   part: string;
   /** Null when there is no backup of it. */
@@ -131,26 +143,35 @@ export interface RestoredPart extends Restored {
 /** Puts the newest backup of every part into a database that has a catalog. A file that is broken is passed over for an older one. */
 export async function restoreDailyBackup(
   sql: Database,
-  folder: string,
+  places: string | string[],
   options: { now: Date; log?: (message: string) => void; parts?: Part[] },
 ): Promise<RestoredPart[]> {
   const { now, log = () => {}, parts = PARTS } = options;
   const [catalog] = await sql<[{ games: boolean }]>`select exists (select from catalog) as games`;
   if (!catalog.games) throw new Error("There is no catalog yet, and a backup only knows its games by their numbers at IGDB. Import first: npm run import");
-  const restored: RestoredPart[] = [];
+  const chosen = new Map<Part, BackupFile | undefined>();
+  const failed: string[] = [];
   for (const part of parts) {
-    let file: string | null = null;
-    for (const { name } of await filesOf(folder, part)) {
+    const files: BackupFile[] = [];
+    const problems: string[] = [];
+    for (const folder of [places].flat()) {
       try {
-        await countLines(join(folder, name), part.kind);
-        file = name;
-        break;
+        files.push(...await filesOf(folder, part));
       } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT" || typeof places === "string") problems.push((error as Error).message);
         log((error as Error).message);
       }
     }
-    const result = file ? await part.restore(sql, join(folder, file), now) : { added: 0, alreadyThere: 0, missing: 0 };
-    restored.push({ part: part.name, file, ...result });
+    const newest = await newestReadable(files.sort((a, b) => b.at.localeCompare(a.at)), part, log);
+    if (!newest && (files.length || problems.length)) failed.push(`${part.name}: no readable backup. ${problems.join(" ")}`);
+    chosen.set(part, newest?.file);
+  }
+  if (failed.length) throw new Error(`Cannot restore ${failed.join("\n")}`);
+  const restored: RestoredPart[] = [];
+  for (const [part, file] of chosen) {
+    if (file) log(`Restoring ${part.name} from ${file.path}`);
+    const result = file ? await part.restore(sql, file.path, now) : { added: 0, alreadyThere: 0, missing: 0 };
+    restored.push({ part: part.name, file: file?.name ?? null, ...result });
   }
   return restored;
 }

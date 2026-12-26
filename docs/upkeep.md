@@ -162,6 +162,8 @@ Every day each part goes into a file of its own in `backups/<database>/`: the fi
 
 ## Everything is lost
 
+Restore checks both places for the newest readable file of each part. Pass a folder to use only that one. Check the log for files passed over. Missing games, unreadable history with no usable copy or no backups at all give a failing exit code. Earlier parts may already be back.
+
 ```sh
 npm run db:up
 npm run upkeep              # an empty database gets everything. Steam goes on for two days: stop it with Ctrl+C

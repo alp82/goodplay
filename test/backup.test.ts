@@ -190,3 +190,23 @@ test("a database that was lost comes back from an import, a rebuild and the back
   // Twice does no harm.
   expect(await restoreDailyBackup(other, folder, { now: NOW })).toMatchObject([{ added: 0, alreadyThere: 12 }, { added: 0, alreadyThere: 1 }, { added: 0, alreadyThere: 1 }, { part: "planet", added: 0 }]);
 }, 30_000);
+
+test("restore chooses across places by time and distinguishes absent from unreadable history", async () => {
+  const second = join(folder, "second");
+  const parts = PARTS.filter(({ name }) => name === "accounts");
+  const now = new Date(NOW.getTime() + DAY);
+  const restore = (places: string | string[]) => restoreDailyBackup(sql, places, { now, parts });
+  expect(await restore(folder)).toMatchObject([{ file: null }]);
+  await signUp("one", 9);
+  await writeDailyBackup(sql, folder, { now: NOW, parts });
+  await signUp("two", 9);
+  await writeDailyBackup(sql, second, { now, parts });
+  await sql`delete from accounts`;
+  expect(await restore([folder, second])).toMatchObject([{ added: 2 }]);
+  await writeFile(join(folder, "accounts-2026-12-23T03-00-00.jsonl.gz"), "broken");
+  await expect(restore(folder)).rejects.toThrow("accounts");
+  expect(await restore([folder, second])).toMatchObject([{ alreadyThere: 2 }]);
+  const wrong = join(folder, "file");
+  await writeFile(wrong, "");
+  await expect(restore(wrong)).rejects.toThrow("ENOTDIR");
+});
