@@ -13,7 +13,7 @@
   margin-left: auto;
 }
 
-.ideas {
+.word-ideas {
   display: flex;
   align-items: center;
   flex: 1 1 0;
@@ -21,7 +21,7 @@
   margin-left: -10px;
 }
 /* What has no room goes to a second line that nobody sees, so no word is ever cut. */
-.ideas ul {
+.word-ideas ul {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
@@ -29,10 +29,10 @@
   height: 38px;
   overflow: hidden;
 }
-.ideas li {
+.word-ideas li {
   flex: none;
 }
-.ideas li span {
+.word-ideas li span {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -44,7 +44,7 @@
     transform: translateX(10px);
   }
 }
-.ideas button {
+.word-ideas button {
   display: inline-flex;
   align-items: center;
   flex: none;
@@ -60,24 +60,24 @@
     background-color 140ms ease,
     transform 140ms var(--ease-out);
 }
-.ideas button:focus-visible {
+.word-ideas button:focus-visible {
   outline-offset: -3px;
   border-radius: 19px;
 }
-.ideas button:active {
+.word-ideas button:active {
   transform: scale(0.96);
 }
-.ideas .icon {
+.word-ideas .icon {
   width: 18px;
   height: 18px;
   stroke-width: 3;
   color: var(--area, var(--ink-2));
 }
-.ideas :is([data-amount="less"], [data-amount="never"]) .icon {
+.word-ideas :is([data-amount="less"], [data-amount="never"]) .icon {
   color: var(--off);
 }
 @media (hover: hover) and (pointer: fine) {
-  .ideas button:hover {
+  .word-ideas button:hover {
     background: var(--glass);
   }
 }
@@ -237,7 +237,7 @@
 }
 
 @media (max-width: 1180px) {
-  .ideas {
+  .word-ideas {
     flex-basis: 60%;
   }
   .seek-rest {
@@ -247,11 +247,11 @@
   }
 }
 @media (max-width: 760px) {
-  .ideas {
+  .word-ideas {
     flex: none;
     margin-left: -8px;
   }
-  .ideas ul {
+  .word-ideas ul {
     flex-wrap: nowrap;
     overflow: visible;
   }
@@ -280,13 +280,13 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ideas li span {
+  .word-ideas li span {
     animation: none;
   }
-  .ideas button {
+  .word-ideas button {
     transition-property: background-color;
   }
-  .ideas button:active {
+  .word-ideas button:active {
     transform: none;
   }
 }

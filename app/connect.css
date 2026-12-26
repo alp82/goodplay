@@ -25,14 +25,14 @@
 }
 
 /* A catalog without pictures needs no empty wall next to the question. */
-.connect-app:not(:has(.shelf img)) {
+.connect-app:not(:has(.own-covers img)) {
   display: block;
   min-height: 0;
 }
-.connect-app:not(:has(.shelf img)) .shelf {
+.connect-app:not(:has(.own-covers img)) .own-covers {
   display: none;
 }
-.connect-app:not(:has(.shelf img)) .sign-desk {
+.connect-app:not(:has(.own-covers img)) .sign-desk {
   max-width: 520px;
   margin-inline: auto;
   padding-bottom: 12px;

@@ -38,7 +38,7 @@ export function OwnShelf({ form, others }: { form: TasteForm; others: Omit<Hung,
     : others.map((game) => ({ ...game, isLoved: false }));
   const places = Array.from({ length: SHELF }, (_, index) => hung[index] ?? null);
   return (
-    <div className="shelf" data-server={!isHere || undefined} aria-hidden="true">
+    <div className="own-covers" data-server={!isHere || undefined} aria-hidden="true">
       <ul>
         {places.map((game, index) => (
           // The places stay the same, and only what hangs there changes.
@@ -47,7 +47,7 @@ export function OwnShelf({ form, others }: { form: TasteForm; others: Omit<Hung,
               <>
                 <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 96px, 220px" first />
                 {game.isLoved && (
-                  <span className="shelf-heart">
+                  <span className="own-covers-heart">
                     <Icon name="heart" />
                   </span>
                 )}
