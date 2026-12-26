@@ -31,6 +31,7 @@ A sentence about how something works means that it doesn't work yet.
 - **Kept:** a heart beside a word that somebody loves. A press empties it. The same heart is on the covers, so nobody has to learn it.
 - **Dropped:** "Press a word when it's wrong". Then a small cross, which already meant "Not for me" two rows below. Then a frame around the word, which people took for a filter.
 - **Dropped:** "The bigger the cover, the better the game", as the headline of the start page. It said how to read the page. "What do you feel like playing?" stands there now, and the field beside it takes the answer.
+- **Kept:** the start that asks with covers, with a clear Steam button and the Steam games in order of hours played. **Dropped:** asking for three favorites first. After trying both, the player preferred going straight to the covers.
 - **Kept:** three kinds of games on one page that look like what they are: a row that asks, a shelf with what somebody loved, and a lit wall with the games for them. It was chosen over a hand of cards, three columns and a stage above the question.
 - **Dropped:** the same three as rows of equal covers right above each other. It wasn't clear which were loved, which were ideas and which were questions.
 - **Kept:** one quiet line on the planet that takes words and choices. It was chosen over a large field in the middle and over choices around the planet.

@@ -1,0 +1,101 @@
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import type { Library } from "../../../core/steam/library.ts";
+import { askSteam } from "../../taste/ask.ts";
+import { SteamIcon } from "../steam-icon";
+
+const messages = {
+  private: "Your Steam games look private.",
+  empty: "Steam showed no games.",
+  hidden: "Steam showed no hours played.",
+  unmatched: "We couldn’t find those games here.",
+  offline: "Steam didn’t answer. Try again later.",
+  cancelled: "No games brought from Steam.",
+  busy: "Please try Steam again later.",
+  done: "No more Steam games to rate.",
+};
+
+/** Only for this visit to the start, even in a tab restored from the back/forward cache. */
+export function useSteam(starts: boolean, ready: boolean) {
+  const [answer, setAnswer] = useState<Library | "waiting" | null>(null);
+  const pending = useRef<AbortController | null>(null);
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const returned = params.get("steam");
+  const clear = () => {
+    pending.current?.abort();
+    pending.current = null;
+    setAnswer(null);
+  };
+  const bring = (step: "start" | "return" = "start") => {
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setAnswer("waiting");
+    void askSteam(step, controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      if ("login" in result) location.assign(result.login);
+      else setAnswer(result);
+    }).catch(() => {
+      if (!controller.signal.aborted) setAnswer({ status: "offline" });
+    }).finally(() => {
+      if (pending.current === controller) pending.current = null;
+    });
+  };
+  const leave = useEffectEvent(clear);
+  useEffect(() => {
+    if (!starts) return;
+    const hide = () => leave();
+    addEventListener("pagehide", hide);
+    return () => {
+      removeEventListener("pagehide", hide);
+      leave();
+    };
+  }, [starts]);
+  const comeBack = useEffectEvent(() => {
+    const query = new URLSearchParams(params);
+    query.delete("steam");
+    void navigate({ search: query.toString() }, { replace: true });
+    if (returned === "return") bring("return");
+    else setAnswer({ status: returned === "offline" ? "offline" : "cancelled" });
+  });
+  useEffect(() => {
+    if (!ready || !starts || !returned) return;
+    const timer = setTimeout(comeBack, 0);
+    return () => clearTimeout(timer);
+  }, [ready, returned, starts]);
+  return { answer, bring, clear };
+}
+
+export function SteamButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="bring-steam" onClick={onClick} data-stop="" aria-label="Bring Steam games" title="Your visible Steam games and hours, just this once">
+      <SteamIcon />
+      <span><span className="bring">Bring </span>Steam games</span>
+    </button>
+  );
+}
+
+export function hours(minutes: number) {
+  return minutes < 60 ? "<1 h" : Math.floor(minutes / 60).toLocaleString("en") + " h";
+}
+
+export function useSteamPage(steam: ReturnType<typeof useSteam> | null, unwanted: ReadonlySet<number>, seats: number) {
+  const [offset, setOffset] = useState(0);
+  const library = steam?.answer;
+  const result = library && library !== "waiting" ? library : null;
+  const played = useMemo(() => result?.status === "played" ? result.games.filter(({ id }) => !unwanted.has(id)) : [], [result, unwanted]);
+  const from = offset < played.length ? offset : 0;
+  const page = played.slice(from, from + seats);
+  const more = from + seats < played.length;
+  const message = result?.status === "played" ? !page.length && messages.done : result && messages[result.status];
+  const advance = () => setOffset(more ? from + seats : 0);
+  const label = !page.length ? "Other games" : more ? "More games" : from ? "First games" : null;
+  const button = steam && (page.length || library === "waiting" ? (
+    <button type="button" className="bring-steam" onClick={steam.clear} data-stop="">{page.length ? "Usual games" : "Cancel"}</button>
+  ) : <SteamButton onClick={() => { setOffset(0); steam.bring(); }} />);
+  const status = page.length ? (
+    <p className="from-steam">Hours played on <a href="https://store.steampowered.com/" title="Hours from Valve’s Steam Web API, as provided and without warranty">Steam</a> · Just for this visit</p>
+  ) : (message || library === "waiting") && <output className="from-steam">{message || "Getting your Steam games …"}</output>;
+  return { page, button, status, advance, label };
+}

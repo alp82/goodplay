@@ -11,3 +11,4 @@ export { Post, sendWith } from "./mail.ts";
 export { type AccountSettings, originFor, readAccountSettings } from "./settings.ts";
 export { Turns } from "./turns.ts";
 export { clearTries } from "./tidy.ts";
+export { FRESH_FOR, readSteamAnswer, steamAddress } from "./steam.ts";

@@ -62,10 +62,11 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
     response.set("Cache-Control", "no-store").status(local ? 204 : 404).end();
   });
   app.use(compression());
-  app.use((_request, response, next) => {
+  app.use((request, response, next) => {
     response.set({
       "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "strict-origin-when-cross-origin",
+      // The Steam return sets no-referrer itself. The router appends headers.
+      ...(!/^\/steam-games\/?$/i.test(request.path) && { "Referrer-Policy": "strict-origin-when-cross-origin" }),
       // For the names below ours as well, so that nobody can answer for one of them without encryption.
       ...(home && { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" }),
     });

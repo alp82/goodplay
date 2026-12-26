@@ -210,6 +210,10 @@ Open ones may be looked at while something is mended. Blind ones are read by nob
 
 ## Somebody's own taste
 
+**Bring Steam games**
+What somebody asks for with “Bring Steam games”. The covers show their games with the most _hours played_ first. “Usual games” goes back. Only what somebody says about a game goes on their list.
+_Avoid_: sync, connect, import history
+
 **Opinion**
 What somebody thinks of a game: _loved_, _fine_ or _no_ (it isn't for them). Pages say "Loved it", "It was fine" and "Not for me". Whoever has one has played the game.
 _Avoid_: rating (that is a number on IGDB)

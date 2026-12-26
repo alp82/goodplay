@@ -15,6 +15,7 @@ import { FindGame } from "./find";
 import { useFlight } from "./flight.ts";
 import { Ideas } from "./ideas";
 import { useSeatKeys } from "./seat-keys.ts";
+import { hours, useSteamPage, type useSteam } from "./steam";
 import { Shelf } from "./shelf";
 import { TakeBack } from "./take-back";
 import { useDealt } from "./use-dealt.ts";
@@ -53,9 +54,11 @@ function firstRow(form: TasteForm, seats: number): Table {
   see([...wall.portrait.kinds.flatMap(({ games }) => games), ...wall.portrait.alone]);
   return tableOf(wall.games.filter(({ unsure, longShot }) => !unsure && !longShot).slice(0, DEALT), seats);
 }
+const pageOrTable = <T,>(page: T[], table: Table) => page.length ? page : table.places;
 const idsOn = ({ places }: Table) => new Set(places.flatMap((game) => (game ? [game.id] : [])));
 
 interface StartProps {
+  steam: ReturnType<typeof useSteam> | null;
   /** The games to begin with, which are the same for everybody. */
   first: GameCard[];
   /** What the button beside the games for them says. */
@@ -68,7 +71,7 @@ interface StartProps {
  * has loved, the shelf that those go to, and the games that come out of it.
  * Each answer brings the game that tells the most next.
  */
-export function Start({ first, onward, onDone }: StartProps) {
+export function Start({ steam, first, onward, onDone }: StartProps) {
   const isHere = useIsHere();
   const { form, verdicts, states } = useTaste();
   const seats = useSyncExternalStore(followSeats, seatsNow, () => SEATS.wide);
@@ -99,7 +102,9 @@ export function Start({ first, onward, onDone }: StartProps) {
   const deal = useDealt([row, setRow], { list: dealt, best: isReady ? next?.deal?.games : undefined, isReady, known: unwanted, seats: seats.row, elsewhere: onTable });
   useEffect(() => memory.leave({ table, row, opened }), [memory, table, row, opened]);
 
-  useSeatKeys(covers, table);
+  const { page, button, status, advance, label } = useSteamPage(steam, unwanted, seats.table);
+  const places = pageOrTable(page, table);
+  useSeatKeys(covers, { places });
   useSeatKeys(dealt, row);
   useFlight(start, useMemo(() => [...table.taken, ...row.taken], [table.taken, row.taken]), verdicts);
 
@@ -111,7 +116,8 @@ export function Start({ first, onward, onDone }: StartProps) {
     if (!loved.includes(game.id)) sayOpinion(game, "loved");
   };
   const dealOthers = () => {
-    setTable((before) => dealAnew(before, known, inRow));
+    if (page.length) advance();
+    else setTable((before) => dealAnew(before, known, inRow));
     // On a phone somebody may have pushed the row to its end.
     covers.current!.scrollTo({ left: 0 });
   };
@@ -119,7 +125,7 @@ export function Start({ first, onward, onDone }: StartProps) {
   const others = (
     <button type="button" className="pill others" onClick={dealOthers} data-stop="">
       <Icon name="again" />
-      Other games
+      {label}
     </button>
   );
 
@@ -135,25 +141,32 @@ export function Start({ first, onward, onDone }: StartProps) {
             </button>
           ))}
         </fieldset>
-        {others}
+        {button}
+        {label && others}
         <TakeBack covers={coversSeen} />
       </header>
-      <ul ref={covers} className="table" aria-label="Games to say something about">
-        {Array.from({ length: seats.table }, (_, at) => {
-          const game = table.places[at];
+      {status}
+      <ul key="covers" ref={covers} className="table" aria-label="Games to say something about">
+        {Array.from({ length: places.length }, (_, at) => {
+          const playedGame = page[at];
+          const game = places[at];
           return game ? (
             <li key={game.id} className="brick" data-game={game.id} data-size={1} style={coverArt(game.coverImageId)}>
-              <button type="button" className="tile" onClick={() => sayWord(game, question)} aria-label={`${SAYS[question].text}: ${game.name}`}>
+              <button type="button" className="tile" onClick={() => {
+                if (playedGame) see([playedGame]);
+                sayWord({ id: game.id, name: game.name }, question);
+              }} aria-label={`${SAYS[question].text}: ${game.name}${playedGame ? ", " + hours(playedGame.minutes) : ""}`}>
                 <Cover imageId={game.coverImageId} name={game.name} sizes="(max-width: 760px) 31vw, 180px" first />
+                {playedGame && <span className="hours">{hours(playedGame.minutes)}</span>}
                 <CoverName name={game.name} />
               </button>
-              <Corners game={game} />
+              <Corners game={{ id: game.id, name: game.name }} />
             </li>
           ) : (
             <li key={`seat ${at}`} className="seat" aria-hidden="true" />
           );
         })}
-        <li className="other-end">{others}</li>
+        {label && <li className="other-end">{others}</li>}
       </ul>
       <Failed answer={answer}>The next games</Failed>
       <Shelf loved={loved} covers={coversSeen} most={seats.shelf} opened={opened} onTurn={() => setOpened(opened ? null : loved)}>

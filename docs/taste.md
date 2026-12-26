@@ -2,6 +2,14 @@
 
 Somebody says what they think of games they have played, and GoodPlay finds games for them. This explains where their list lives, how a taste is learned from it, and how we know that it works. How the pages look and move is in [`look.md`](look.md#games-for-you).
 
+## Bring Steam games
+
+The start asks the same questions on the same covers. “Bring Steam games” replaces just that row, also from “Rate more” on an existing wall. [One trip to Steam](accounts.md#steam) brings the public part of the library. Private or empty libraries, absent or zero times, no matches, cancellation and errors leave the usual row in place.
+
+[`library.ts`](../core/steam/library.ts) matches positive lifetime minutes in memory against the catalog’s verified Steam ids. Ports go with their game. Ambiguous matches, editions, add-ons and games outside the public catalog stay out. Distinct apps for one game contribute their combined minutes. Most minutes first, including within a displayed hour. No other ordering.
+
+[`steam.tsx`](../app/components/taste/steam.tsx) leaves out games already on the list, deals one row at a time and forgets the matches on “Usual games”, leaving the start or leaving the page. They never enter the answers remembered for Back or browser storage. An explicit answer takes the ordinary path. Nothing in learning, comparing or choosing games for somebody reads hours.
+
 ## Where the list lives
 
 In the storage of their browser, under `goodplay.taste`. A new catalog adds its own [suffix](accounts.md#one-list-on-every-device) to each of the three list entries. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with an opinion and a time each, where somebody is with a game, and the words they took out.

@@ -73,3 +73,10 @@ export function useAnswer<What extends keyof Answers>(what: What, form: TasteFor
   const isAnswered = answer.key === key;
   return { data: answer.data, asked: answer.key, waiting: !isAnswered && failed !== key, failed: !isAnswered && failed === key, again };
 }
+
+/** Outside the remembered answers, including for the way back from a game. */
+export async function askSteam(step: "start" | "return", signal: AbortSignal) {
+  const response = await fetch("/steam-games", { method: "POST", headers: { "x-goodplay-steam": step }, body: "", cache: "no-store", signal });
+  if (!response.ok) throw new Error("Steam unavailable");
+  return await response.json() as import("../../core/steam/library.ts").Library | { login: string };
+}

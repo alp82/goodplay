@@ -740,3 +740,105 @@ body:has(.page:not([data-lies]) .taste-start) .taste-note:not([data-whole]) butt
     transform: none;
   }
 }
+
+.bring-steam {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #61beef80;
+  border-radius: 24px;
+  background: linear-gradient(110deg, #155588, #1374a1);
+  color: white;
+  font-size: 0.9375rem;
+  font-weight: 680;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.bring-steam:hover {
+  filter: brightness(1.2);
+}
+.bring-steam svg {
+  flex: none;
+  width: 23px;
+}
+.ask .bring-steam {
+  margin-left: auto;
+}
+.ask .bring-steam + .others {
+  margin-left: 0;
+}
+.from-steam {
+  display: block;
+  margin: 0 0 10px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.hours {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #080f1bee;
+  color: white;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+@media (min-width: 1331px) {
+  .ask:has(.bring-steam) h1 {
+    font-size: 1.625rem;
+  }
+  .ask:has(.bring-steam) .stamps button {
+    padding-inline: 10px;
+  }
+  .ask .bring-steam {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 1330px) {
+  .ask:has(.bring-steam) {
+    flex-wrap: wrap;
+  }
+  .ask:has(.bring-steam) h1 {
+    flex: 1 1 35%;
+  }
+  .ask:has(.bring-steam) :is(.stamps, .others) {
+    order: 1;
+  }
+  .ask .bring-steam + .others {
+    margin-left: auto;
+  }
+}
+@media (max-width: 760px) {
+  .ask .bring-steam {
+    width: 132px;
+    padding: 0 9px;
+    font-size: 0.8125rem;
+    text-align: left;
+  }
+  .ask:has(.bring-steam) h1 {
+    flex: 1 1 0;
+    margin-right: 0;
+    font-size: clamp(1.0625rem, 5vw, 1.4375rem);
+  }
+  .ask:has(.bring-steam) .take-back {
+    width: 64px;
+    gap: 6px;
+  }
+}
+@media (max-width: 374px) {
+  .ask:has(.bring-steam) .take-back {
+    width: 32px;
+  }
+  .ask:has(.bring-steam) .last {
+    display: none;
+  }
+  .hours {
+    top: 4px;
+    left: 4px;
+    font-size: 0.75rem;
+  }
+}

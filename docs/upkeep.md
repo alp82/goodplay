@@ -50,6 +50,8 @@ Once a week the same step asks two more questions about each of the 14,300 games
 
 When Steam gives a total, the positive and negative counts must add up to it. Steam can leave out a zero. If the numbers disagree or the total is too large to store, the previous answer stays and the import goes on with the next app. Ten errors in a row end the run.
 
+Of Valve’s 100,000 calls per day, upkeep can use 97,500. [Bringing Steam games](going-online.md#bringing-steam-games) can use 100 per UTC hour. A rolling day crosses at most 25 such hours. Both count a call before sending it, including a failed call.
+
 The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts) and [`core/steam/extras.ts`](../core/steam/extras.ts).
 
 ## How old a value can be

@@ -37,6 +37,10 @@ On shutdown the site retries waiting mail at once. After ten seconds it stops, e
 
 Steam speaks OpenID 2.0, which better-auth doesn't. [`steam.ts`](../core/accounts/steam.ts) does it. It asks Steam itself whether the answer is real, and takes only a number from `https://steamcommunity.com/openid/id/`. The answer has to be for this address and for the visit that began in this browser, less than five minutes old, and new.
 
+“Bring Steam games” is separate from signing in. The [route](../app/routes/steam-games.ts) reads an existing signed session and its connected Steam number without refreshing it. Otherwise a press starts Steam OpenID with its own random state and an independent HttpOnly browser cookie. Both expire after five minutes. The server takes the state once before confirmation and refuses repeated nonces. No sign-in, connection or account write follows.
+
+Valve puts the number in its return query. The server immediately redirects without that query, with no referrer and no caching. A fresh, opaque cookie lets the returning page claim the number once for the call, within 30 seconds. Only the server process has the tickets. A restart during the trip means trying again. Six starts per network in five minutes, counted in memory on each server. [Deployment and limits](going-online.md#bringing-steam-games).
+
 ## One list on every device
 
 A catalog first migrated before 26 December 2026 UTC keeps the original browser keys. This way an older tab and a new one still share changes, including those waiting to be sent. A fresh catalog gets its own keys from the time of its first migration. The site remembers this stamp until restart and rejects changes from another catalog. During an outage the browser uses its last known catalog. Accounts get their saved list back from the server after recovery.

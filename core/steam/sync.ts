@@ -13,8 +13,8 @@ import { growthPerDay, waitInDays } from "./pace.ts";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
-/** Steam's terms allow 100,000 calls a day. */
-export const DAILY_CALLS = 100_000;
+/** Leave 25 hourly buckets of 100 calls for libraries, even across a restart. */
+export const DAILY_CALLS = 97_500;
 /** After this many refusals in a row the run ends. The next run goes on from the same place. */
 const MAX_REFUSALS = 6;
 /** After this many errors in a row the connection or Steam is down, and going on would only skip the best known games. */

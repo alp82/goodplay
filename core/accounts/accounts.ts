@@ -395,6 +395,19 @@ export class Accounts {
     return this.#inside(headers, async (ctx) => (deleteSessionCookie(ctx), {}));
   }
 
+  /** A look only. Even an expired session must not cause a cleanup or refresh here. */
+  async connectedSteam(headers: Headers): Promise<string | null> {
+    const { steam } = await this.#inside(headers, async (ctx) => {
+      const token = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
+      if (!token) return { steam: null };
+      const [row] = await this.#sql<{ their_id: string }[]>`
+        select w.their_id from account_sessions s join account_ways w on w.account_id=s.account_id
+        where s.token=${token} and s.expires_at>now() and w.way='steam'`;
+      return { steam: row?.their_id ?? null };
+    });
+    return steam;
+  }
+
   /** Counts a look at somebody's list. */
   takeList = (id: string) => this.#limits.take("list of", id);
 

@@ -37,7 +37,11 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
         <p>
           Your browser also remembers how you signed in last, that it has offered you an account once, and the fewest cards you
           needed in “Which game is it?”. Until the tab is closed it remembers how far you had scrolled, and the rounds you
-          played. There are no cookies before you sign in, and none for anybody else.
+          played.
+        </p>
+        <p>
+          When you bring Steam games, we read your visible games and hours once. We keep neither.
+          A cookie for the trip to Steam lasts at most five minutes. Only what you say goes on your list.
         </p>
       </section>
       <section>
@@ -65,7 +69,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           Our page log records the time, the page, whether it worked and how long it took. It leaves out your address and search terms.
         </p>
         <p>
-          Your network address is used to answer you, and to notice when one place asks far too much. For that it stays in memory while a page is made.
+          Your network address is used to answer you, and to notice when one place asks far too much. For that it stays in memory while a page is made, or for five minutes when you bring Steam games.
           When you sign in we also count tries for each address, in a form that nobody can read. They count for an hour at most and are
           deleted at the next sign-in or during weekly cleanup. We do that to keep the site running and your account yours (article 6(1)(f) of the GDPR).
         </p>
@@ -77,7 +81,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           {isCounted && <li>a.alperortac.com: our own second server, which counts visits.</li>}
           <li>{owner.hostedBy}: our server is there.</li>
           {owner.mailedBy && <li>{owner.mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.</li>}
-          <li>Google, Discord or Steam, all in the USA: only when you sign in with them. They learn that you use GoodPlay, and never what you say about games.</li>
+          <li>Google, Discord or Steam, all in the USA: when you sign in with them or bring your Steam games. They learn that you use GoodPlay, and never what you say about games.</li>
           {owner.backupsAt && <li>{owner.backupsAt}: keeps our backups, in a place that isn't public. All that we store about an account is in them.</li>}
         </ul>
         <p>Nobody else gets anything. Covers and pictures of games come from our own server, too, so IGDB doesn't learn who looks at them.</p>

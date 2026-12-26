@@ -37,7 +37,7 @@ export function accountsFor(request: Request): Accounts | null {
 export const callerOf = (request: Request): Caller => ({ headers: request.headers, network: networkOf(request.headers.get(NETWORK_HEADER)) });
 
 /** Whether a page of ours sent this. Another site can make a browser send something, and then the browser says so. */
-export function isFromHere(request: Request, { origin }: Accounts): boolean {
+export function isFromHere(request: Request, { origin }: Pick<Accounts, "origin">): boolean {
   const site = request.headers.get("sec-fetch-site");
   return request.headers.get("origin") === origin && (site === null || site === "same-origin");
 }

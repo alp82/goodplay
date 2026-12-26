@@ -88,6 +88,15 @@ A value that you add later goes into the site's **Environment Variables**, follo
 
 *Check:* sign in with each one, on a phone too.
 
+### Bringing Steam games
+
+Optional, independent of Steam sign-in. Mount the [Steam Web API key](https://steamcommunity.com/dev/apikey) as a secret file readable by the site and put its path in `STEAM_WEB_API_KEY_FILE`. Leave the setting empty to hide the buttons. Keep the key out of the image, command line and logs. A local site can use `http://localhost` with its port.
+
+- Keep query strings out of proxy and access logs, especially for `/steam-games`. Valve places the Steam number in its [OpenID return](https://partner.steamgames.com/doc/features/auth). Disable request tracing for outbound Steam calls, including headers and URLs. Keep the return and the following POST on the same process.
+- All site versions sharing the [Valve allowance](https://steamcommunity.com/dev/apiterms) need the same persistent `GOODPLAY_STEAM_CALLS` folder with atomic append. The container uses `/kept/steam-calls`. Local runs default to `.steam-calls`. This folder holds only anonymous counts. Keep at least the last 25 hours, including across deployments.
+- Deploy the [upkeep limit](upkeep.md) first. Leave a day after the last run under the former limit before enabling the key. Keep all other uses of the same allowance within these two budgets.
+- Check the privacy page names the countries storing any Steam account data and review Valve’s terms before launch.
+
 ### 7. Backups
 
 Do this before strangers have accounts. Under **Integrations**, **Storage** add a private one that is with another company than the server, and name that company in the site's `GOODPLAY_BACKUPS_AT`. Then at the database, **Backups**, **+ Add**: **Frequency** `daily`. Open it, **Enable S3**, choose the storage, and set **Days to keep** to `21` in both places. No longer, because `/privacy` promises that a deleted account is gone from everywhere after 30 days.

@@ -9,7 +9,7 @@ What somebody loves is theirs. The server works something out from it, answers, 
 ## Steps
 
 1. **Work it out in `core/taste/`** from a `Taste`, without the database if you can. *Done when* a test in `test/taste.test.ts` checks it with a few made-up games.
-2. **Add an answer to `ANSWERS`** in `app/routes/taste.ts`. There is no second route. It reads what else it was sent as `unknown`, and limits every list. If it compares games, it goes through `QUESTIONS` in [`questions.ts`](../../app/calculating/questions.ts), so that a worker does it and no page waits. *Done when* nonsense gets a 400 without a word.
+2. **Add an answer to `ANSWERS`** in `app/routes/taste.ts`. Only this route reads the form. [Bringing Steam games](../taste.md#bring-steam-games) has a separate return from Steam and never reads the form. It reads what else it was sent as `unknown`, and limits every list. If it compares games, it goes through `QUESTIONS` in [`questions.ts`](../../app/calculating/questions.ts), so that a worker does it and no page waits. *Done when* nonsense gets a 400 without a word.
 3. **Add its name to `WHATS`** in [`taste-pages.test.ts`](../../test/taste-pages.test.ts), and a call to the test that listens to the log. From then on that file checks that nothing is stored, logged or kept on the way. *Done when* it fails if you add a `console.log` of the form, and passes without.
 4. **Ask with `useAnswer`** from [`ask.ts`](../../app/taste/ask.ts). It sends the games in the body, without their names. *Done when* the network list shows a `POST` to `/taste/…` and no game in any address.
 5. **Say it in words, never as a number or in the ring.** Those belong to critics and players. The person's color is the pink `--you`.

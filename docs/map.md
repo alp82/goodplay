@@ -16,6 +16,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/fingerprint/` | Lists of traits, writers, their answers, and one fingerprint out of several answers. It knows no single trait | writes `fingerprint_…` tables |
 | `core/feel/` | Finding by feel, and how alike two games are. It keeps all fingerprints in memory | knows a trait by name |
 | `core/find/`, `app/wished.server.ts` | What somebody types on "All games" and in "Top games": as names, and as what they mean. One answer for both, and the words that complete others | reads a search in a second way |
+| `app/routes/steam-games.ts`, `app/taste/steam.server.ts`, `core/steam/library.ts` | [Bringing played games once](taste.md#bring-steam-games), without changing the list or learning from hours | |
 | `core/taste/` | What follows from what somebody said. It stores nothing | |
 | `core/judged/` | Questions with judged answers and sentences with what they mean, and how close the recommendations come to them: `npm run judged` | |
 | `core/accounts/`, `app/account/` | Signing in, and somebody's list on the server | touches the tables `account…` |
