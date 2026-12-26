@@ -1,9 +1,32 @@
-import { anyMailbox, expect, journey, open, type Page, shows, signIn, still, test } from "../support/test.ts";
+import { anyMailbox, expect, holdBack, journey, open, type Page, shows, signIn, still, test } from "../support/test.ts";
 
 const list = (page: Page) => page.getByRole("navigation", { name: "What to show" }).getByRole("link", { name: /Your games/ });
 
 test.describe("for somebody who has said something", () => {
   test.use({ said: { loved: [1, 10, 12], no: [16] } });
+
+  journey("an existing browser keeps the list and what was typed when the catalog comes back", ["sign-in"], async ({ page }) => {
+    let visits = 0;
+    await page.route("**/sign-up", async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      // The stamp wasn't there when the document arrived. The first loader answer knows it again.
+      await route.fulfill({ response, body: ++visits === 1 ? html.replace('data-catalog=""', 'data-catalog="unavailable"') : html });
+    });
+    const draw = await holdBack(page, /\.js$/);
+    await page.goto("/sign-up", { waitUntil: "commit" });
+    const field = page.getByRole("textbox", { name: "Email" });
+    const email = anyMailbox();
+    try {
+      await field.fill(email);
+    } finally {
+      await draw();
+    }
+    await still(page);
+    await shows(page, "Save your 4 games");
+    await expect(field).toHaveValue(email);
+    expect(visits).toBe(1);
+  });
 
   journey("games go along to another device, and are gone from here after signing out", ["sign-in", "open-mail", "account", "for-you"], async ({ page, stranger }) => {
     const email = anyMailbox();

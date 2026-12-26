@@ -174,3 +174,16 @@ test.each([false, true])("the original catalog keeps the same list in old and ne
   expect(waiting?.games.map(({ id }) => id)).toEqual(signedIn ? [7, 9] : undefined);
   expect(waiting?.states.map(({ id }) => id)).toEqual(signedIn ? [7, 9] : undefined);
 });
+
+test.each(["", ".new"])("an outage still shows the last list in this browser (%s)", async (catalog) => {
+  vi.stubGlobal("document", { documentElement: { dataset: { catalog } } });
+  await open();
+  store.sayWord(celeste, "loved");
+  vi.stubGlobal("document", { documentElement: { dataset: { catalog: "unavailable" } } });
+  await open();
+  expect(store.ownList.state.verdicts.get(7)).toBe("loved");
+  store.sayWord(rust, "finished");
+  vi.stubGlobal("document", { documentElement: { dataset: { catalog } } });
+  await open();
+  expect(store.ownList.state.states.get(9)).toBe("finished");
+});

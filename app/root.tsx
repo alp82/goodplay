@@ -22,6 +22,7 @@ import { Styles } from "./back/styles";
 import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
 import { ANEW } from "./components/anew.ts";
+import { useLate } from "./components/late.ts";
 import { HomeLink } from "./components/home-link";
 import { useMadeUp } from "./components/made-up.ts";
 import { Icon, Mark } from "./components/icons";
@@ -168,10 +169,16 @@ export default function App({ loaderData }: Route.ComponentProps) {
   return changed ? null : <Pages />;
 }
 
+const savedHere = () => import("./components/taste/saved-here");
+
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const missing = isRouteErrorResponse(error) && error.status === 404;
   const busy = isRouteErrorResponse(error) && [429, 503].includes(error.status);
   const { pathname, search } = useLocation();
+  const { Part: SavedHere, bring } = useLate(savedHere);
+  useEffect(() => {
+    if (!missing && pathname === "/for-you") void bring();
+  }, [missing, pathname, bring]);
   return (
     <main id="content">
       <title>{missing ? "Not found - GoodPlay" : busy ? "Too busy right now - GoodPlay" : "Something went wrong - GoodPlay"}</title>
@@ -195,6 +202,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
           )}
         </p>
       </EmptySpot>
+      {SavedHere && pathname === "/for-you" && <SavedHere />}
       {import.meta.env.DEV && error instanceof Error && <pre>{error.stack}</pre>}
     </main>
   );
