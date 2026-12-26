@@ -196,9 +196,9 @@ export class AppAccess {
       }
       if (!refresh && !row.timely) return fail();
       if (scope && scope.split(" ").some((s) => !row.scopes.includes(s))) return invalid("invalid_scope");
-      if (refresh && await limits.take("renewals for", row.id, 1, tx)) return new Response(null, { status: 429 });
       const salt = use === "retry" ? row.retry_salt : fresh();
       if (!salt) return fail();
+      if (refresh && await limits.take("renewals for", row.id, 1, tx)) return new Response(null, { status: 429 });
       const tokens = this.#tokens(row, salt + refresh_token);
       if (use !== "retry") {
         await tx`update account_grants set access_hash=${this.#hash("access", tokens.access_token)},
@@ -248,11 +248,11 @@ export class AppAccess {
     const token = /^Bearer ([\w-]{43})$/i.exec(header ?? "")?.[1];
     if (!token) return null;
     const [grant] = await this.sql<(Grant & { pending: boolean })[]>`select id,account_id as account,scopes,access_hash as hash,
-      previous_hash is not null as pending from account_grants
+      retry_salt is not null as pending from account_grants
       where access_hash=${this.#hash("access", token)} and access_until>now() and expires_at>now()`;
     if (!grant?.pending) return grant;
-    // Serialize the first use with rotation and revocation. A later token has its own retry window.
-    const closed = await this.sql`update account_grants set previous_hash=null, retry_until=null, retry_salt=null
+    // First use closes retries. Keep the previous hash and deadline to recognize a late second window.
+    const closed = await this.sql`update account_grants set retry_salt=null
       where id=${grant.id} and access_hash=${grant.hash} and access_until>now() and expires_at>now()`;
     return closed.count ? grant : null;
   }

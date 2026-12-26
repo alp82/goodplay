@@ -508,6 +508,53 @@ test("two tools across apps on an account can run or wait, the third gets a retr
   expect((await call(first, "read_list")).results).toHaveLength(2);
 });
 
+test.each(["2025-11-25", "2026-07-28"])("a disconnected save holds its turn until the list is written (%s)", async (version) => {
+  const browser = site.browser();
+  const token = await access(browser);
+  const account = await browser.account() ?? "";
+  await sql`insert into account_lists (account_id) values (${account}) on conflict do nothing`;
+  const gone = new AbortController();
+  const headers = { authorization: "Bearer " + token, accept: "application/json, text/event-stream" };
+  const read = () => browser.json("/mcp", { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "read_list", arguments: {} } }, headers);
+  const reads: Promise<Response>[] = [];
+  let save!: Promise<unknown>;
+  const first = await sql.begin(async (tx) => {
+    await tx`select from account_lists where account_id=${account} for update`;
+    const args = { batch: randomUUID(), games: [{ id: 1, opinion: "fine" }] };
+    const modern = version === "2026-07-28";
+    const meta = { "io.modelcontextprotocol/protocolVersion": version, "io.modelcontextprotocol/clientInfo": { name: "Reader", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} };
+    save = browser.send("/mcp", {
+      method: "POST", signal: gone.signal,
+      headers: { ...headers, "content-type": "application/json", "mcp-protocol-version": version, ...(modern && { "mcp-method": "tools/call", "mcp-name": "save_games" }) },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "save_games", arguments: args, ...(modern && { _meta: meta }) } }),
+    }).catch(() => null);
+    // Disconnect only once the save is actually waiting on our lock.
+    await vi.waitUntil(async () => (await tx`select from pg_locks where not granted and pg_backend_pid()=any(pg_blocking_pids(pid))`).count, { timeout: 5000 });
+    gone.abort();
+    reads.push(read(), read());
+    return (await Promise.race(reads)).status;
+  });
+  await save;
+  const replies = await Promise.all(reads);
+  expect(first).toBe(429);
+  expect(replies.map((r) => r.status).sort()).toEqual([200, 429]);
+  const { result } = await replies.find((r) => r.ok)!.json();
+  expect(result.structuredContent.results[0]).toMatchObject({ id: 1, opinion: "fine" });
+});
+
+test("a save that times out releases its turn and can be retried", async () => {
+  const browser = site.browser();
+  const token = await access(browser);
+  const account = await browser.account() ?? "";
+  const args = { batch: randomUUID(), games: [{ id: 1, opinion: "fine" }] };
+  await sql.begin(async (tx) => {
+    await tx`insert into account_lists (account_id) values (${account}) on conflict do nothing`;
+    await tx`select from account_lists where account_id=${account} for update`;
+    expect(await call(token, "save_games", args)).toBe("refused");
+  });
+  expect((await call(token, "save_games", args)).results[0].status).toBe("saved");
+}, 15000);
+
 test("registration warns once with totals only, leaving room after five busy networks", async () => {
   const limits = new Limits(sql, process.env.GOODPLAY_SECRET ?? "");
   const clear = () => sql`delete from account_tries where key=${limits.key("apps of all", "all")}`;
@@ -546,11 +593,29 @@ test("a registration covers a consent already underway and its code exchange", a
   expect(covered.count).toBe(1);
 });
 
-test("using a renewed access token closes the retry window immediately", async () => {
+test("a second window renewing just after first use gets no token and leaves the permission and undo intact", async () => {
   const { redeem, refresh } = await consent(site.browser());
+  const original = await (await redeem()).json();
+  const batch = randomUUID();
+  await call(original.access_token, "save_games", { batch, games: [{ id: 1, opinion: "fine" }] });
+  const renewed = await (await refresh(original.refresh_token)).json();
+  expect((await rpc(renewed.access_token, "tools/list")).status).toBe(200);
+
+  const late = await refresh(original.refresh_token);
+  expect(late.status).toBe(400);
+  expect(await late.json()).toEqual({ error: "invalid_grant" });
+  expect((await rpc(renewed.access_token, "tools/list")).status).toBe(200);
+  expect((await call(renewed.access_token, "undo_save", { batch })).results[0].status).toBe("undone");
+  expect((await refresh(renewed.refresh_token)).status).toBe(200);
+});
+
+test("after first use the previous token still ends the permission once 30 seconds pass", async () => {
+  const browser = site.browser();
+  const { redeem, refresh } = await consent(browser);
   const original = await (await redeem()).json();
   const renewed = await (await refresh(original.refresh_token)).json();
   expect((await rpc(renewed.access_token, "tools/list")).status).toBe(200);
+  await sql`update account_grants set retry_until=now() where account_id=${await browser.account() ?? ""}`;
   expect((await refresh(original.refresh_token)).status).toBe(400);
   expect((await rpc(renewed.access_token, "tools/list")).status).toBe(401);
   expect((await refresh(renewed.refresh_token)).status).toBe(400);
