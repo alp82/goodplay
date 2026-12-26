@@ -210,6 +210,34 @@ journey("the header stands still while everything else flies", ["charts", "game"
   expect(await page.evaluate(() => (window as unknown as { seen: Set<string> }).seen.size), "Everything in it stands at one place").toBe(1);
 });
 
+journey("the footer stays at the end of the page that comes back, and never lies above its covers", ["games", "game"], async ({ page }) => {
+  await open(page, "/games?genre=puzzle");
+  const comesBack = async () => {
+    await page.evaluate(() => {
+      const off = new Set<number>();
+      Object.assign(window, { off });
+      const look = () => {
+        const { bottom } = document.querySelector(".site-footer")!.getBoundingClientRect();
+        off.add(Math.round(document.documentElement.scrollHeight - scrollY - bottom));
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await arrow(page).click();
+    await expect(page).toHaveURL(/\/games/);
+    await still(page);
+    expect(await page.evaluate(() => [...(window as unknown as { off: Set<number> }).off]), "How far it was from the end").toEqual([0]);
+  };
+  await openFrom(page, covers(page).first());
+  await comesBack();
+  // After a reload the page before is a new one.
+  await openFrom(page, covers(page).first());
+  await page.reload();
+  await expect(arrow(page)).toBeVisible();
+  await still(page);
+  await comesBack();
+});
+
 journey("under a hand the covers beside it light up after a short pause, and nothing moves for it", ["charts", "game"], async ({ page }) => {
   await open(page, "/top-games");
   await openFrom(page, here(page).locator("[data-game]:has(a[href^='/game/'])").nth(3));

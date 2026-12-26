@@ -17,6 +17,7 @@ export interface Left {
 
 /** What scrolls in a page that is held in a frame. */
 const insideOf = (page: HTMLElement) => page.firstElementChild as HTMLElement;
+const footerOf = () => document.querySelector<HTMLElement>("body > .site-footer");
 const pageOf = (id: number | undefined): HTMLElement | null => (id === undefined ? null : document.querySelector(`.page[data-page="${id}"]`));
 
 /**
@@ -88,9 +89,9 @@ export class Moving {
       this.#onLand(Number(game.dataset.page));
     };
     queueMicrotask(() => {
-      if (was) this.#standsFor(place, was, left);
-      else this.#holds(place, this.leaves());
+      if (!was) this.#holds(place, this.leaves());
       this.#goesDown();
+      this.#standsFor(place, was ?? left, left);
       if (was) givesBack(place, was.focused);
       this.#flies({ place, game }, 0, at, land);
     });
@@ -105,6 +106,9 @@ export class Moving {
     }
     const { scrollHeight, scrollTop } = insideOf(place);
     this.#stands.style.height = `${scrollHeight}px`;
+    // Nothing is above the footer now, so it says itself where the page ends.
+    const footer = footerOf();
+    if (footer) Object.assign(footer.style, { position: "absolute", inset: `${scrollHeight}px 0 auto`, margin: "0", translate: "0 -100%" });
     scrollTo({ top: scrollTop, behavior: "instant" });
     addEventListener("scroll", this.#follows);
   }
@@ -148,6 +152,7 @@ export class Moving {
   letsGo(): void {
     removeEventListener("scroll", this.#follows);
     this.#stands.style.height = "";
+    footerOf()?.removeAttribute("style");
   }
   ends(): void {
     this.#now?.leaves();
