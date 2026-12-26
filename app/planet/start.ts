@@ -54,7 +54,7 @@ export async function startPlanet({ file, sky, isSilent = false }: { file: strin
   const ground = await readGround(file);
   const canvas = newCanvas();
   const globe = new Globe(canvas, ground);
-  const cards = new Cards(ground);
+  const cards = new Cards(ground, page.onOther);
   // Two have their names in the same sky for a moment, when one takes the place of the other.
   const names = document.createElement("div");
   sky.append(names);

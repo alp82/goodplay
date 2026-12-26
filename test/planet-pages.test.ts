@@ -158,6 +158,10 @@ describe("what the browser asks for", () => {
 
   test("names and scores of the games on a sheet, and nothing for one that isn't there", async () => {
     const cards = await json<{ id: number; name: string }[]>("/planet/games/0");
+    const file = mapOf(await html("/games"))!.split("/").at(-1)!;
+    const latest = await json<typeof cards>(`/planet/games/0?map=${file}`);
+    expect(new Set(latest)).toEqual(new Set(cards));
+    expect((await request("/planet/games/0?map=retired.bin")).status).toBe(409);
     expect(cards.length).toBeGreaterThan(10);
     expect(JSON.stringify(cards)).not.toMatch(/"rank"/i);
     expect(await json("/planet/games/9999")).toEqual([]);

@@ -1,3 +1,4 @@
+import { OTHER_MAP } from "../../core/planet/address.ts";
 import { cardsOf } from "../../core/catalog/search.ts";
 import { PLANET_HEADERS } from "../../core/planet/sheets.ts";
 import { sql } from "../database.server";
@@ -8,7 +9,11 @@ import type { Route } from "./+types/planet";
 export async function loader({ params, url }: Route.LoaderArgs) {
   const [name = "", number] = params["*"].split("/");
   // What the games on one of the largest sheets are called, and their scores. Who only looks from far away needs none of it.
-  if (name === "games") return answer(await cardsOf(sql, planet.gamesOn(Number(number))));
+  if (name === "games") {
+    const map = url.searchParams.get("map");
+    if (map !== null && map !== planet.shown?.file) return new Response(null, { status: OTHER_MAP, headers: { "Cache-Control": "no-store" } });
+    return answer(await cardsOf(sql, planet.gamesOn(Number(number))));
+  }
   // The piece around one game, for that game's page.
   if (name === "around") return answer(planet.around(Number(number), url.searchParams.has("phone")));
   // The covers beside it, behind the head of its page.
