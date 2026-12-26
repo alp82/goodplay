@@ -22,7 +22,7 @@ const SLOW = 40;
 let clock = 0;
 vi.stubGlobal("localStorage", { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, text: string) => kept.set(key, text) });
 vi.stubGlobal("document", { activeElement: null, querySelector: () => null });
-vi.stubGlobal("HTMLInputElement", class {});
+vi.stubGlobal("HTMLInputElement", EventTarget);
 vi.stubGlobal("addEventListener", page.addEventListener.bind(page));
 vi.stubGlobal("matchMedia", () => ({ matches: false }));
 vi.spyOn(performance, "now").mockImplementation(() => clock);
