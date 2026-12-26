@@ -202,6 +202,11 @@ export class Approach {
     };
   }
   /** Back to where whoever comes finds the planet: before all of it. */
+  /** Other words have games now. */
+  changes(goes: (k: number) => number): void {
+    if (this.#aimed) this.#aimed = { ...this.#aimed, k: goes(this.#aimed.k) };
+    for (const own of this.#stood.values()) [own.k, own.at] = [own.k === null ? null : goes(own.k), goes(this.#round.wrap(Math.round(own.at)))];
+  }
   startOver(k: number, now: number): void {
     this.#spin.stop(now, false);
     if (this.#side) return this.leads(k, 0);

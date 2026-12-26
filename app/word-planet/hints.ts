@@ -103,6 +103,11 @@ export class Hints {
     this.#gone = now;
     if (this.#now.take?.()) [this.#x, this.#v, this.#isTaken] = [0, 0, true];
   }
+  /** At once, because what it moves gets another place. A hint knows only the one where it began. */
+  ends(): void {
+    if (!this.#isTaken) this.#now?.move(0);
+    this.#drop();
+  }
   #drop(): void {
     [this.#now, this.#x, this.#v, this.#gone, this.#isTaken] = [null, 0, 0, 0, false];
   }

@@ -18,6 +18,7 @@ import { DiePlace } from "./place-die.ts";
 import { type Hit, type Play, type Point, smooth } from "./play.ts";
 import { Round } from "./round.ts";
 import { Side } from "./side.ts";
+import { Change } from "./change.ts";
 import { calledBy, type Drawn, sightOf } from "./sight.ts";
 import { Spin } from "./spin.ts";
 import { SpoilerEye } from "./spoiler-eye.ts";
@@ -30,6 +31,8 @@ import { type Land, type Word, wordAt } from "./words.ts";
 const NIGHT: Color = [0.33, 0.23, 0.5];
 /** So long a mouse has to lie still until somebody is taken to look and not to do, in milliseconds. */
 const REST = 700;
+/** How much of a round the whole planet turns by itself in a millisecond. */
+const TURNS = 0.0000078;
 /** On a phone the wall of a moon counts as this level, which is that of an open word. */
 const MOON_LEVEL = 3;
 
@@ -57,13 +60,17 @@ export class Scene {
   #movedAt = 0;
   #tint: [number, number, number] = [...NIGHT];
   /** What the page and whoever listens know already. */
+  /** What the line leaves. */
+  readonly change: Change;
   readonly #said = { open: "", offer: "", text: "", level: -1 };
 
   constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, button, arrows }: Asked & { button: HTMLButtonElement; arrows: readonly [HTMLButtonElement, HTMLButtonElement] }) {
-    const { start, from } = beginsAt({ place, at, group }, play.isPhone);
-    const side = play.isPhone ? new Side(play, start) : null;
-    const round = side ?? new Round(play, start);
-    if (side && group) side.wheel.put(side.first(group));
+    const { word, from } = beginsAt({ place, at, group }, play.isPhone);
+    const side = play.isPhone ? new Side(play) : null;
+    const round = side ?? new Round(play);
+    // In the columns the middle of a group stands before one, and on a phone its first word.
+    const first = group ? round.blocks[round.landAt[round.inLand(group)]!]!.land : null;
+    round.wheel.put(first ? (side ? side.first(first) : middleOf(first)) : round.placeOf(word));
     round.settle(round.at(0));
     const [spin, walls] = [new Spin(play, round), new Walls(play, round)];
     const isNew = at.length === 0 && !place && !group;
@@ -81,6 +88,7 @@ export class Scene {
     this.#eye = new SpoilerEye(play, button);
     this.#arrows = side ? null : new Arrows(this.#parts, arrows, () => this.#steers());
     this.#turning = new Turning(this.#parts);
+    this.change = new Change(this.#parts, this.#turning, this.#ahead);
     this.#thumb = side && new Thumb(this.#parts, side);
     this.#hand = new Hand(this.#parts, this.#turning, this.#thumb);
     this.#keying = new Keying(element, { parts: this.#parts, turning: this.#turning, onTouch: () => this.#touched(), isBusy: () => this.#hand.isHeld });
@@ -92,23 +100,19 @@ export class Scene {
     return { word: round.words[at]!.address, z: approach.zoom.to, rolled: at === round.center ? walls.center.wheel.at : 0, sky: sky.kept };
   }
   readonly called = (): string => calledBy(this.#parts, this.#isOpen);
-  /** These words stand in the sentence, so they shine. */
-  set lit(words: Word[]) {
-    this.#parts.round.lit = new Set(words.map(({ at }) => at));
-  }
   /** Opens the tower of a word, or the wall of what several have in common, from wherever one is. */
   show(words: Word[]): void {
-    const { sky, approach } = this.#parts;
+    const { sky } = this.#parts;
     this.#wakes();
     if (words.length > 1) return sky.show(words);
     if (sky.opened.isIn) sky.opened.close();
-    approach.visit(words[0]!.at, performance.now(), OPEN);
+    this.change.visits(words[0]!);
   }
   /** Goes to the columns of a group. */
   showGroup(land: Land): void {
     this.#wakes();
     if (this.#parts.sky.opened.isIn) this.#parts.sky.opened.close();
-    this.#parts.approach.toColumns(middleOf(land));
+    this.#parts.approach.toColumns(this.#parts.round.inLand(land));
   }
   /** From a word that is open to the wheels, as when somebody goes back to where nothing was open. */
   goOut(): void {
@@ -123,7 +127,7 @@ export class Scene {
     const { sky, approach, round } = this.#parts;
     this.#touched();
     sky.clear();
-    approach.startOver(wordAt(START)?.at ?? round.center, performance.now());
+    approach.startOver(round.placeOf(wordAt(START)?.at ?? 0), performance.now());
     this.#isIdle = true;
   }
   /** One level nearer or further, for whoever asks from outside of it. */
@@ -141,6 +145,7 @@ export class Scene {
   /** Somebody steers it. Where an address leads it, the list may stay above it. */
   #touched(): void {
     this.#arrows?.drops();
+    this.change.wants = null;
     this.#wakes();
   }
   /** Somebody presses an arrow of the wall. */
@@ -175,11 +180,6 @@ export class Scene {
     if (sky.opened.hasHand) return;
     const isGoing = zoom.isAway && Math.sign(zoom.to - zoom.at) === Math.sign(asked.by);
     if (!isGoing && !(asked.by > 0 && zoom.isLast)) zoom.lean(asked.by);
-  }
-  /** Other games stand on the words from now on. */
-  forget(): void {
-    this.#parts.round.forget();
-    this.#parts.side?.forget();
   }
   #stepped = -9999;
   pinch(by: number, around: Point): void {
@@ -292,7 +292,7 @@ export class Scene {
     if (zoom.isMoving) round.keep();
     else if (round.isHolding) round.stops(now);
     if (zoom.isMoving && !round.isHolding) this.#hand.follows(now);
-    if (this.#isIdle && zoom.at === 0 && !play.calm && !play.hints.speaks) round.wheel.put(round.wheel.at + since * 0.012);
+    if (this.#isIdle && zoom.at === 0 && !play.calm && !play.hints.speaks) round.wheel.put(round.wheel.at + since * TURNS * round.n);
     // A key that is held runs on where a drag would, and leads out of the open tower as one does.
     if (isTurning) {
       this.#arrows?.drops();
@@ -334,7 +334,7 @@ export class Scene {
     glass.ground = [look.x, look.y, look.r, 1];
     // Moons stand in a sky with stars, wherever one is.
     glass.stars = Math.max(1 - smooth(2, 5, look.z), 0.75 * round.crown);
-    glass.turn = ((round.wheel.at - round.skipped) / round.n) * 6;
+    glass.turn = this.change.stars;
   }
 
   #ground(now: number, since: number): void {
@@ -397,7 +397,9 @@ export class Scene {
   }
   /** Where a word stands now, by its middle, and how large it is: on its moon, or on the ground. */
   spotOf({ at }: Word): Point & { size: number } {
-    const { x, y, size } = this.#parts.sky.spotOf(at) ?? this.#parts.round.wordSpot(at);
+    const { sky, round } = this.#parts;
+    const k = round.placeOf(at);
+    const { x, y, size } = sky.spotOf(k) ?? round.wordSpot(k);
     return { x, y, size };
   }
 

@@ -1,3 +1,5 @@
+import { Travel } from "../app/word-planet/travel.ts";
+import { ROUND_OF_WORDS } from "../app/word-planet/words.ts";
 import { describe, expect, test } from "vitest";
 import { WALL } from "../app/word-planet/groups.ts";
 import { Lanes, litBy } from "../app/word-planet/lanes.ts";
@@ -113,9 +115,9 @@ describe("an arrow of the wall", () => {
 /** The planet before a wall in a window of this size, whose line begins there. */
 function before(wide: number, tall: number) {
   const play = {
-    book: { count: () => 100, best: () => [] },
+    book: { left: () => ROUND_OF_WORDS, count: () => 100, best: () => [] },
     glass: { measure: (text: string, size: number) => text.length * size * 0.62, soon: () => {} },
-    moments: new Moments(), wide, tall, deep: tall + 100, free: tall + 10, over: 0, isPhone: false, calm: false, pointer: null, label: () => {}, put: () => {},
+    moments: new Moments(), wide, tall, deep: tall + 100, free: tall + 10, over: 0, isPhone: false, calm: false, pointer: null, label: () => {}, put: () => {}, say: () => {}, travel: new Travel(false),
   } as unknown as Play;
   const round = new Round(play, 0);
   round.jumps(WALL);

@@ -7,7 +7,7 @@ export type Way = 1 | -1;
  * It counts in places of the wheel, which are words as long as there is no seam.
  */
 export class Seam {
-  readonly #n: number;
+  #n: number;
   /** Half a place, between two words, and what comes to a place behind it. */
   #at = 0;
   #way: Way = 1;
@@ -16,6 +16,10 @@ export class Seam {
   /** The die still runs towards it, so it stays although nobody is near it. */
   isMeant = false;
   constructor(n: number) {
+    this.#n = n;
+  }
+  /** So many words are on the round now. */
+  counts(n: number): void {
     this.#n = n;
   }
   /** Behind `at`, seen that way, everything lies `by` places further on. */

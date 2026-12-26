@@ -1,9 +1,7 @@
-import { OTHER_MAP } from "../../core/planet/address.ts";
-import { readWordFile, WORD_PLANET } from "../../core/word-planet/address.ts";
-import { bring, Refused } from "../planet/bring.ts";
+import { readWordFile } from "../../core/word-planet/address.ts";
+import { bring } from "../planet/bring.ts";
 import { besideOf } from "../back/around.ts";
 import type { Beside } from "../back/from.ts";
-import type { WallGame } from "../routes/planet-words.ts";
 import { handOn } from "../planet/steer.ts";
 import { Book, type Told } from "./book.ts";
 import { cornersGo, cornersOn } from "./corners.ts";
@@ -11,12 +9,14 @@ import { type Effects, playLater } from "./effects/later.ts";
 import { Hints } from "./hints.ts";
 import { hitAt, placeOf } from "./hits.ts";
 import { INK_FILES } from "./files.ts";
+import { Left } from "./left.ts";
 import { Lens } from "./lens.ts";
 import lettersFile from "./letters.json";
 import { type Label, Moments } from "./moments.ts";
 import { FIRST_PROGRAMS } from "./paint/first-programs.ts";
 import { Glass, graphicsOf } from "./paint/glass.ts";
 import { Letters, type LettersFile } from "./paint/letters.ts";
+import type { CoverLook } from "./paint/looks.ts";
 import { buildAhead } from "./paint/programs.ts";
 import { bringInk, openWorkers } from "./paint/workers.ts";
 import type { Ground } from "./newest.ts";
@@ -29,9 +29,9 @@ import { Pictures } from "./pictures.ts";
 import { Secrets } from "./secrets.ts";
 import { seenOn } from "./seen.ts";
 import { LOOK, WHEELS } from "./groups.ts";
-import { Shift } from "./shift.ts";
+import { type Drawn, Travel } from "./travel.ts";
 import { Veil } from "./veil.ts";
-import { LANDS, ROUND_OF_WORDS, type Word, wordAt } from "./words.ts";
+import { LANDS, type Word, wordAt } from "./words.ts";
 
 /** A window narrower than this is a phone's. */
 const PHONE = 700;
@@ -57,7 +57,7 @@ export interface Stand extends Ground, Below {
   at: string[];
   group: string | null;
   /** Which games may stand there, as an address says it. "" is all of them. */
-  among: string;
+  filter: string;
   effects: Effects;
 }
 /** A word that is open or a moon, in its own words and color. */
@@ -97,7 +97,7 @@ export interface WordPlanet {
   /** Shows all that is hidden, or hides it again. */
   lift(): void;
   /** Only these games stand there from now on, said as in an address. */
-  only(among: string): Promise<void>;
+  only(filter: string): Promise<void>;
   /** These words stand in the sentence, so they shine. */
   light(addresses: string[]): void;
   resize(line: Below): void;
@@ -110,99 +110,59 @@ export interface WordPlanet {
   leave(): void;
 }
 
-/** The same planet for certain games only. */
-const bringOnly = async (among: string, map: string) => readWordFile(await (await bring(`${WORD_PLANET}/only?${among}&map=${map}`)).arrayBuffer());
-
-const bookOf = (bytes: ArrayBuffer, map: string, among: { now: string }, onOther: () => void): Book => new Book(readWordFile(bytes), async (words) => {
-  const names = words.map((word) => ROUND_OF_WORDS[word]!.address).toSorted().join(",");
-  const response = await bring(`${WORD_PLANET}/wall/${names}?map=${map}${among.now && `&${among.now}`}`).catch((error: unknown) => {
-    if (error instanceof Refused && error.status === OTHER_MAP) onOther();
-    throw error;
-  });
-  return response.json() as Promise<WallGame[]>;
-});
-
 /** What everything shares, and the covers and names that were drawn last. */
-function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line }: Below): { play: Play; shift: Shift; drawn: { hits: Hit[]; labels: Label[] } } {
+function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line }: Below): { play: Play; drawn: { hits: Hit[]; labels: Label[] } } {
   const drawn: { hits: Hit[]; labels: Label[] } = { hits: [], labels: [] };
   const moments = new Moments();
   const secrets = new Secrets((game) => book.namesOf(game));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const veil = new Veil({ secrets, moments, glass, calm });
   glass.hiding = veil;
-  const shift = new Shift(calm, () => element.clientWidth);
+  const travel = new Travel(calm);
   const [tall, free] = [element.clientHeight - bottom, element.clientHeight - line];
+  const hangs = (game: number, { x, y, size: w, turn }: Drawn, look?: CoverLook) => {
+    glass.put(game, x, y, w, look);
+    if ((look?.alpha ?? 1) <= 0.5) return;
+    const secret = look?.secret ?? 0;
+    drawn.hits.push({ game, x, y, w, turn, secret });
+    play.hasSecret ||= secret > 0 && x > 0 && x < play.wide && y > 0 && y < play.tall;
+  };
   const play: Play = {
     book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall, deep: element.clientHeight, free, over: overFirstRow({ tall, free }), isPhone: element.clientWidth < PHONE,
     calm, hasSecret: false, pointer: null, near: null,
-    put(game, x, y, full, look) {
-      const w = full * shift.of(game, x);
-      // Some words have no games at all behind a filter.
+    travel,
+    put(game, x, y, w, look) {
       if (!(game >= 0) || w < 1) return;
-      glass.put(game, x, y, w, look);
-      if ((look?.alpha ?? 1) <= 0.5) return;
-      const secret = look?.secret ?? 0;
-      drawn.hits.push({ game, x, y, w, turn: look?.turn ?? 0, secret });
-      play.hasSecret ||= secret > 0 && x > 0 && x < play.wide && y > 0 && y < play.tall;
+      const word = look?.word;
+      if (word === undefined) return hangs(game, { x, y, size: w, turn: look?.turn ?? 0 }, look);
+      travel.draw({ key: `c${word} ${game}`, word }, { x, y, size: w, turn: look?.turn ?? 0 }, (at, alpha) => hangs(game, at, alpha === 1 && at.turn === (look?.turn ?? 0) ? look : { ...look, turn: at.turn, alpha: alpha * (look?.alpha ?? 1) }));
     },
+    say: (known, text, { x, y, size }, look) => travel.draw(known, { x, y, size, turn: look.turn ?? 0 }, (at, alpha) => glass.say(text, at.x, at.y, at.size, alpha === 1 && at.turn === (look.turn ?? 0) ? look : { ...look, turn: at.turn, alpha: alpha * (look.alpha ?? 1) })),
     label: (name) => moments.isWatched && name.seen > 0.05 && void drawn.labels.push(name),
     hit: (point) => hitAt(drawn.hits, point),
     raised: (point) => (play.near && hitAt([play.near], point) ? placeOf(play.near, drawn.hits) : null),
     blink: () => void glass.canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 190, easing: "ease-out" }),
   };
-  return { play, shift, drawn };
-}
-
-interface Filtered {
-  book: Book;
-  shift: Shift;
-  scene: Scene;
-  /** Which games stand there, and which were asked for last. */
-  among: { now: string; asked: string };
-  map: string;
-  onOther: () => void;
-}
-/** Leaves only the games that a filter gives. Those that go leave first, and then the others come. */
-function onlyThose({ book, shift, scene, among, map, onOther }: Filtered): (next: string) => Promise<void> {
-  return async (next) => {
-    if (among.asked === next && among.now === next) return;
-    among.asked = next;
-    const only = next ? await bringOnly(next, map).catch((error: unknown) => {
-      if (error instanceof Refused && error.status === OTHER_MAP) onOther();
-      return undefined;
-    }) : null;
-    // It didn't come, or somebody has chosen something else since.
-    if (only === undefined || among.asked !== next) return;
-    const standing = book.only(only);
-    shift.begin(book.against(standing).leave, () => {
-      const { come } = book.against(standing);
-      among.now = next;
-      book.takes(standing);
-      scene.forget();
-      return come;
-    });
-  };
+  return { play, drawn };
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, button, arrows, file, map, place, at, group, among: first, bottom, line, effects }: Stand, page: Page): Promise<WordPlanet> {
+export async function startWords({ element, canvas, plate, button, arrows, file, map, place, at, group, filter: first, bottom, line, effects }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   // WebKit gets its own side of the graphics card when a page unpacks its first picture. When a planet draws by then, some drivers end the whole page with
   // the next frame, and the pictures of the signs come at such a moment. So one of a single point goes first.
   await createImageBitmap(new ImageData(1, 1));
   const gl = graphicsOf(canvas);
   const workers = openWorkers();
-  const [bytes, ink, , left] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), bringInk(workers[0]!, letters, INK_FILES), buildAhead(gl, FIRST_PROGRAMS), first ? bringOnly(first, map).catch(() => null) : null]).catch((error: unknown) => {
+  const left = new Left({ element, map, onOther: page.onOther });
+  const [bytes, ink, , answer] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), bringInk(workers[0]!, letters, INK_FILES), buildAhead(gl, FIRST_PROGRAMS), left.first(first)]).catch((error: unknown) => {
     for (const worker of workers) worker.terminate();
     throw error;
   });
-  const among = { now: left ? first : "", asked: first };
-  const book = bookOf(bytes, map, among, page.onOther);
-  if (left) book.takes(book.only(left));
+  const book = left.begins(first, answer, new Book(readWordFile(bytes), left.wall));
   seenOn(map);
-  const { play, shift, drawn } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, { bottom, line });
+  const { play, drawn } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, { bottom, line });
   const { moments, veil, secrets, glass } = play;
-  glass.covers.onOther = page.onOther;
   const lens = new Lens(play, plate, page.onShow);
   const open = async (hit: Hit) => {
     // The first press lifts the birds, and the next one opens the game.
@@ -223,7 +183,7 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
     if (play.wide === 0 || play.deep === 0 || glass.isLost) return;
     [drawn.hits, drawn.labels, play.hasSecret] = [[], [], false];
     veil.tick(now, since, play);
-    shift.tick();
+    play.travel.tick(performance.now(), () => scene.change.look);
     glass.begin(now);
     scene.draw(now, since);
     lens.draw(scene.meant(), now);
@@ -232,8 +192,10 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
     cornersOn({ element, play, scene }, { hits: drawn.hits, meant: lens.hit });
     if (moments.isWatched) moments.show(scene.sight({ now, since, covers: drawn.hits, meant: lens.hit, labels: drawn.labels }));
     glass.end();
+    if (play.travel.ends(scene.change.turns) && play.calm) play.blink();
   };
   const pictures = new Pictures(paint);
+  left.shows({ play, book, change: scene.change }, answer);
   return {
     moments,
     get place() {
@@ -254,8 +216,8 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
     goOut: () => scene.goOut(),
     startOver: () => scene.startOver(),
     lift: () => veil.all({ x: play.wide / 2, y: play.tall / 2 }),
-    only: onlyThose({ book, shift, scene, among, map, onOther: page.onOther }),
-    light: (addresses) => void (scene.lit = wordsAt(addresses)),
+    only: left.only,
+    light: (addresses) => void (scene.change.lit = wordsAt(addresses)),
     resize({ bottom: room, line: high }) {
       [play.wide, play.tall, play.deep, play.free] = [element.clientWidth, element.clientHeight - room, element.clientHeight, element.clientHeight - high];
     },

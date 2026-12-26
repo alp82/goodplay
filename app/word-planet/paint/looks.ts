@@ -13,6 +13,8 @@ export interface CoverLook {
   blur?: number;
   /** Of words that give a story away: which of them (`secrets.ts`), or 0. Such a cover stays closed until somebody opens it. */
   secret?: number;
+  /** The number of the word on which it stands. When the line leaves other games it goes with that to its new place (`travel.ts`). */
+  word?: number;
 }
 export interface WordLook {
   turn?: number;

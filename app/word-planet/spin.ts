@@ -1,6 +1,7 @@
 import { Die } from "./die.ts";
 import { colorOf } from "./draw-words.ts";
-import { Light, type Path } from "./light.ts";
+import { edgeOf } from "./edge.ts";
+import { Light } from "./light.ts";
 import { WHEELS } from "./groups.ts";
 import { Lot } from "./lot.ts";
 import type { Color } from "./paint/looks.ts";
@@ -101,7 +102,7 @@ export class Spin {
       this.die.throw(FACE[area], colorOf(area), 0, true);
       const land = () => {
         dives?.();
-        wheel.put(k);
+        wheel.put(this.#k);
         this.#lands(now);
         round.thrown = null;
       };
@@ -130,6 +131,14 @@ export class Spin {
     this.#tell("thrown", area);
     this.die.throw(FACE[area], colorOf(area), plans[2].end, false);
     return seen;
+  }
+  /** Other words have games now. What the die was bringing comes by the short way, or the closest that is left. */
+  changes(now: number, change: () => (k: number) => number): void {
+    const { isOnWay } = this;
+    if (this.#isOn) this.stop(now, false);
+    this.#k = change()(this.#k);
+    if (isOnWay && this.#blink) this.#round.thrown = this.#k;
+    else if (isOnWay) this.#round.wheel.fly(this.#round.short(this.#k), now);
   }
   /** The way of the words themselves. */
   #planned(isFar: boolean): Plan {
@@ -389,7 +398,7 @@ export class Spin {
     // A flash at the top for each word that passes, and light that runs along the edge of a wheel that has come to rest.
     if (this.#ticks > 0.02) {
       const slow = 1 - smooth(2600 * s, 6200 * s, Math.abs(this.#thrown[0].speed));
-      for (const way of [1, -1]) light.line(this.#edge(0, way), 0.12, 0, { color: WARM, alpha: this.#ticks * (0.25 + 0.75 * slow) * alpha, wide: 34 * s, core: 2.2 * s });
+      for (const way of [1, -1]) light.line(edgeOf(this.#round, 0, way), 0.12, 0, { color: WARM, alpha: this.#ticks * (0.25 + 0.75 * slow) * alpha, wide: 34 * s, core: 2.2 * s });
     }
     while (this.#glints.length > 0 && now - this.#glints[0]!.since > 1200) this.#glints.shift();
     const runs = (v: number) => 1 - (1 - clamp(v, 0, 1)) ** 2.6;
@@ -397,20 +406,9 @@ export class Spin {
       const isWord = ring === 0;
       const t = (now - since) / (isWord ? 900 : 620);
       const reach = isWord ? 1.15 : 0.62;
-      for (const way of [1, -1]) light.line(this.#edge(ring, way), runs((t - 0.24) / 1.05) * reach, runs(t) * reach, { color, alpha: alpha * (1 - smooth(0.55, 1.2, t)), wide: (isWord ? 46 : 26) * s, core: (isWord ? 2.6 : 1.8) * s });
+      for (const way of [1, -1]) light.line(edgeOf(this.#round, ring, way), runs((t - 0.24) / 1.05) * reach, runs(t) * reach, { color, alpha: alpha * (1 - smooth(0.55, 1.2, t)), wide: (isWord ? 46 : 26) * s, core: (isWord ? 2.6 : 1.8) * s });
     }
     light.put();
-  }
-  /** From the top of a wheel to the side of the window. */
-  #edge(ring: Ring, way: number): Path {
-    const round = this.#round;
-    const { r, lands, areas } = round.look;
-    const far = way * Math.min(Math.PI, Math.asin(Math.min(0.98, this.#play.wide / 2 / r)));
-    const down = ring === 0 ? 0 : ring === 1 ? lands[0] : areas[0];
-    return (t, out) => {
-      const { x, y } = round.spotAt(t * far, -down);
-      [out.x, out.y] = [x, y];
-    };
   }
   /** How dark the picture is, for whoever wants less movement. */
   dark(now: number): number {

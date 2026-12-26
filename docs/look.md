@@ -251,7 +251,12 @@ All 1,537 words that GoodPlay has for games, related ones side by side, and each
 - **A thumb that goes up and down turns the wheel**, to the left it comes nearer, and to the right it goes out, as "back" does. A press leads one step on, to what lies there. A mouse wheel in a narrow window comes nearer and goes out, as in a wide one. On one word a turn stays there and brings the next word.
 - **The die on a phone** stands in the free sky below the whole planet, on no cover, and leads from there to the fan. Before the wall it has the right corner, and the eye stands to the left of it. Between the fan and one word there is none, because the marks are there.
 - **With "reduce motion"** the steps fade, the veil lifts in 0.2 seconds, and moons sit beside each other.
-- **Every word has an address**, `/feel/farming`, every group has one, `/feel/words/feelings`, and so has what two or three words share, `/feel/calm/farming`. The words on a game's page lead there. An address with a wish in it, `/feel?more=…`, shows what was found on the planet of all games, and its list leads to all of it.
+- **Every word has an address**, `/feel/farming`, every group has one, `/feel/words/feelings`, and so has what two or three words share, `/feel/calm/farming`. The words on a game's page lead there. What the line says stands behind it: `/feel?more=make.farming` is the whole planet with only games that have farming, and `/feel/calm?more=make.farming` the word "calm" there.
+- **The line thins it out in place.** Whatever is in it, a word, a game to be like, a platform or "your taste", the planet keeps only the games that fit, and only the words, groups and areas that still have any. The others leave no gap, and what stays closes up, whether 60 groups are left or two ([`places.ts`](../app/word-planet/places.ts)). The planet of all games came for a sentence before, and people lost the place where they were.
+- **What somebody looks at stays before them**, on the same level. If the open word has no game left, the closest one that has some opens. A choice that is taken away brings everything back the same way.
+- **A word of the sentence stands on the planet like any other**, and has all the games that are left. It shines, as every word of the sentence does.
+- **Where nothing fits the planet goes**, and the page says so, with what was asked for last a press away from being gone.
+- **What stands there always belongs to what the line says** ([`left.ts`](../app/word-planet/left.ts)). Until the answer is there the games of before stay, which takes a moment. When it doesn't come the planet goes, and asks again by itself.
 - **The server's page is a list.** It has the games of the open word and all words as links in their groups. Search engines, screen readers and whoever has no scripts get that, and a browser without WebGL2 too.
 - **What pixels need to know stands in one place:** [`moments.ts`](../app/word-planet/moments.ts) says what has just happened and where, and what is in sight. Nothing else on the planet knows that there are effects.
 
@@ -378,7 +383,7 @@ So a cover goes down onto the shelf, and what comes out of the shelf lies below 
 
 ### In a search by feel
 
-The button "Your taste" stands with the filters, because it does what they do: other games hang there afterwards. What suits them comes first and games they know stay out. The address says only `me=1`. So a link that somebody shares shows everybody a wall of their own.
+The button "Your taste" stands with the filters, because it does what they do: other games hang there afterwards. What suits them comes first and games they know stay out. The address says only `me=1`. So a link that somebody shares shows everybody a wall of their own. On the planet of words only the games that suit them are left, at most 240, and the browser asks for those in the body of a request, never in an address.
 
 - **It has a person as its sign, and turns pink when it is on.** As a word in the sentence ("and for me") it needed another sentence that said what it does.
 - **Whoever hasn't said three games they loved** gets to `/for-you` with it, where a table of covers asks for them. Three loved games later they are back at their search, with the button on.
@@ -449,7 +454,7 @@ Something moves when it answers a person or when the score lands. Only position,
 | "All games" opens | The covers come together to a planet | 1.8 s |
 | Flying over the planet | It turns to the place, a little higher on the way when that is far | 0.6 to 1.7 s |
 | The way from a game to its place | Its cover flies to the middle, and then the planet opens around it | 460 ms, a rest of 0.4 s, then the flight |
-| A filter changes on the planet of words | Covers that have no place any more shrink in a wave from the left, and those that are left grow in their places | 0.35 s, and 0.45 s |
+| The line leaves other games on the planet of words | Covers and names that stay go along the edge to their new places, softly. What has no place any more gets smaller and fades, and what is new grows or comes in from the side where its word was ([`travel.ts`](../app/word-planet/travel.ts)). What turns goes on turning. With "reduce motion" the picture fades | 0.52 s |
 | Another word, year or order in Top games | Covers that stay travel to their new places, those that leave go first, and new ones come into the gaps | about 0.5 s |
 | A group of words opens | The groups of its area travel to the left, and its words come up beside them | 0.3 s |
 | Asking for something on the planet, and letting go of it | What was found flies together, everything else goes. All of them set off from where they are | about 0.6 s, and with "reduce motion" a fade of 0.2 s |

@@ -28,6 +28,10 @@ export class Turning {
   #waits = false;
   /** It was thrown, and its word isn't there yet. */
   #brings = false;
+  /** Other words have games now. */
+  changes(goes: (k: number) => number): void {
+    if (this.#pin !== null) this.#pin = goes(this.#parts.round.wrap(Math.round(this.#pin)));
+  }
   constructor(parts: Parts) {
     this.#parts = parts;
   }

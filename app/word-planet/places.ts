@@ -19,12 +19,15 @@ export interface Part {
 /** Where everything stands: the round of all words, how long it is, and what lies where on it from the height that one sees it from. */
 export class Places {
   readonly play: Play;
-  readonly words: Word[] = ROUND_OF_WORDS;
-  readonly n = ROUND_OF_WORDS.length;
-  readonly blocks: Block[] = [];
+  /** Only those that have a game. A word is known by its place here, and by its number among all of them (`Word.at`), which stays the same whatever a filter leaves. */
+  words: Word[] = [];
+  n = 0;
+  blocks: Block[] = [];
   /** The group of each word. */
-  readonly landAt: Uint8Array;
-  readonly areas: { what: Place; from: number; to: number; start: number; long: number }[] = [];
+  landAt = new Uint8Array(0);
+  areas: { what: Place; from: number; to: number; start: number; long: number }[] = [];
+  /** The place of each of all words, or of the closest one. */
+  #places: Int16Array = new Int16Array(0);
   readonly wheel: Wheel;
   /** While the die brings a word from far away to a wall. */
   readonly seam = new Seam(ROUND_OF_WORDS.length);
@@ -40,37 +43,77 @@ export class Places {
   face: OnFace[] = [];
   #laidFor = "";
   look: Look;
-  readonly landParts: Part[];
-  readonly areaParts: Part[];
+  landParts: Part[] = [];
+  areaParts: Part[] = [];
   readonly #games: (number[] | undefined)[] = [];
   readonly tower = new Opening();
 
   constructor(play: Play, start = 0) {
     this.play = play;
-    this.landAt = new Uint8Array(this.n);
-    const landParts: Part[] = [];
-    const areaParts: Part[] = [];
-    const add = (parts: Part[], long: number) => parts.push({ middle: endOf(parts) + long / 2, long });
-    for (const [index, land] of LANDS.entries()) {
-      this.blocks.push({ land, start: 0, long: 1, lots: [] });
-      this.landAt.fill(index, land.from, land.to);
-      const last = this.areas.at(-1);
-      if (last?.what === land.area) last.to = land.to;
-      else this.areas.push({ what: land.area, from: land.from, to: land.to, start: 0, long: 0 });
-      add(landParts, Math.max(play.glass.measure(land.name, 22) + 64, Math.min(560, (land.to - land.from) * 7.5)));
-    }
-    for (const { what } of this.areas) add(areaParts, play.glass.measure(LOOK[what].name, 19) + 128);
-    [this.landParts, this.areaParts] = [landParts, areaParts];
-    const long = ({ long: own }: Part) => own;
-    const rings: Ring[] = [
-      { ...plain(1), of: (at) => this.unit(at), back: (unit) => this.back(unit) },
-      uneven(this.blocks.map(({ land }) => land.to), 1, landParts.map(long)),
-      uneven(this.areas.map(({ to }) => to), 1, areaParts.map(long)),
-    ];
-    this.wheel = new Wheel(start, rings, { calm: play.calm });
+    this.wheel = new Wheel(start, [plain(1), plain(1), plain(1)], { calm: play.calm });
+    this.#lines(play.book.left());
     // Before anything has a place, everything stands on the wheels.
     this.look = { z: OPEN, x: 0, y: 0, r: 1, front: 0, long: 1, row: 1, s: 1, word: { deep: 0, size: 0 }, lands: [0, 0], areas: [0, 0] };
   }
+
+  /** These words stand on the round, with their groups and areas. The others aren't there at all. */
+  #lines(words: Word[]): void {
+    const { play, wheel } = this;
+    [this.words, this.n, this.landAt, this.blocks, this.areas, this.landParts, this.areaParts] = [words, words.length, new Uint8Array(words.length), [], [], [], []];
+    const add = (parts: Part[], long: number) => parts.push({ middle: endOf(parts) + long / 2, long });
+    let from = 0;
+    for (const all of LANDS) {
+      let to = from;
+      while (to < words.length && words[to]!.at < all.to) to += 1;
+      if (to === from) continue;
+      const land = { ...all, from, to };
+      this.landAt.fill(this.blocks.length, from, to);
+      this.blocks.push({ land, start: 0, long: 1, lots: [] });
+      const last = this.areas.at(-1);
+      if (last?.what === land.area) last.to = to;
+      else this.areas.push({ what: land.area, from, to, start: 0, long: 0 });
+      add(this.landParts, Math.max(play.glass.measure(land.name, 22) + 64, Math.min(560, (to - from) * 7.5)));
+      from = to;
+    }
+    for (const { what } of this.areas) add(this.areaParts, play.glass.measure(LOOK[what].name, 19) + 128);
+    const long = ({ long: own }: Part) => own;
+    const rings: Omit<Ring, "size">[] = [
+      { of: (at) => this.unit(at), back: (unit) => this.back(unit) },
+      uneven(this.blocks.map(({ land }) => land.to), 1, this.landParts.map(long)),
+      uneven(this.areas.map(({ to }) => to), 1, this.areaParts.map(long)),
+    ];
+    // A hand that holds one goes on holding it.
+    for (const [k, { of, back }] of rings.entries()) Object.assign(wheel.rings[k]!, { of, back });
+    this.seam.counts(this.n);
+    this.#places = placesOf(words);
+    this.#laidFor = "";
+  }
+  /** Where a word stands here, or the closest one that is here, by its number among all of them. */
+  placeOf(word: number): number {
+    return this.#places[word]!;
+  }
+  /** Whether it is here itself. */
+  has(word: number): boolean {
+    return this.words[this.placeOf(word)]?.at === word;
+  }
+  /** Other words have games now. The one that stood in the middle stays there, or the closest that is left. Gives where each place went. */
+  protected change(): (k: number) => number {
+    const [before, { wheel }] = [this.words, this];
+    const [at, isHeld] = [Math.round(wheel.at), wheel.held >= 0];
+    const middle = before[this.wordAt(at)]!;
+    const rest = wheel.isRunning && !isHeld ? before[this.wordAt(Math.round(wheel.rest))]! : null;
+    const aside = wheel.at - at;
+    this.seam.isOn = false;
+    this.#games.length = 0;
+    this.#lines(this.play.book.left());
+    this.built();
+    this.lay();
+    wheel.put(this.placeOf(middle.at) + (this.has(middle.at) ? aside : 0));
+    if (rest) wheel.fly(this.short(this.placeOf(rest.at)), performance.now());
+    return (k) => (before[k] ? this.placeOf(before[k].at) : k);
+  }
+  /** For whoever knows more about these words. */
+  protected built(): void {}
 
   /** Other games stand on the words from now on. */
   forget(): void {
@@ -240,6 +283,18 @@ export class Places {
     const size = (most * room) / wide;
     return Math.min(most, (size * room) / glass.measure(text, size));
   }
+}
+
+/** For each of all words its place among those, or that of the closest one around the round. */
+function placesOf(words: Word[]): Int16Array {
+  const all = ROUND_OF_WORDS.length;
+  let next = 0;
+  return Int16Array.from({ length: words.length > 0 ? all : 0 }, (_, word) => {
+    while (next < words.length && words[next]!.at < word) next += 1;
+    const [after, before] = [next % words.length, (next + words.length - 1) % words.length];
+    const far = (k: number, way: number) => (((words[k]!.at - word) * way) % all + all) % all;
+    return far(after, 1) <= far(before, -1) ? after : before;
+  });
 }
 
 export const endOf = (parts: Part[]): number => {

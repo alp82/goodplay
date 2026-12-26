@@ -212,7 +212,7 @@
   letter-spacing: -0.02em;
   text-align: center;
 }
-.nothing a {
+.nothing :is(a, button) {
   pointer-events: auto;
 }
 

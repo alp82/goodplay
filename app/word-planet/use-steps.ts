@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPath, type Location, useLocation } from "react-router";
 import { useIsAsleep } from "../back/pages";
 import { hearOwnSteps } from "../own-steps.ts";
-import { HOME, isByFeel, SEARCH } from "../feel/path.ts";
+import { HOME, isByFeel } from "../feel/path.ts";
 import { groupPath } from "./groups.ts";
 import type { WordPlanet } from "./start.ts";
 import { type Router, useRouter } from "./use-router.ts";
@@ -51,7 +51,7 @@ class Steps {
   /** The router is at another address already, or on its way to where this planet isn't. The page hears of that a moment later, and on a slow computer a long one. */
   get #isLeft(): boolean {
     const { location, navigation: { location: next } } = this.#router.state;
-    return location.key !== this.#key || (next !== undefined && (next.pathname === SEARCH || !isByFeel(next.pathname)));
+    return location.key !== this.#key || (next !== undefined && !isByFeel(next.pathname));
   }
   /** The page has come back below the hand, and the router hears of it only once the server has answered. */
   #isBack = false;
@@ -59,14 +59,12 @@ class Steps {
     this.#isBack = true;
   }
   /** One is at that address. */
-  arrives(path: string, isSearch: boolean, at: Location): void {
+  arrives(path: string, at: Location): void {
     [this.#isWord, this.#isBack] = [isWord(path), false];
     // Another word in place of the one before: the steps below it are still there.
     if (kept().idx === this.#index && this.#steps > 0) history.replaceState({ ...kept(), planetLevel: this.#steps }, "");
     [this.#index, this.#here, this.#key, this.#steps] = [kept().idx, createPath(at), at.key, stepsHere()];
     this.#isAway = false;
-    // What a search finds hangs on another planet, and that one has no levels.
-    if (isSearch) this.#level = null;
     this.#from = this.#isWord ? BEFORE_WORD : 0;
     this.#follow();
   }
@@ -111,12 +109,12 @@ class Steps {
  * On a phone "back" leads one level out, as a thumb does: each level is a step in the browser's history.
  * The router doesn't hear of these steps, because the page stays the same.
  */
-export function useSteps(path: string, isSearch: boolean, planet: Planet): (level: number) => void {
+export function useSteps(path: string, planet: Planet): (level: number) => void {
   const router = useRouter();
   const [steps] = useState(() => new Steps(planet, router));
-  // A search has the path of the whole planet, and still is another entry.
+  // A sentence leaves somebody at the same place, and still is another entry.
   const at = useLocation();
-  useEffect(() => steps.arrives(path, isSearch, at), [steps, path, isSearch, at]);
+  useEffect(() => steps.arrives(path, at), [steps, path, at]);
   const isAsleep = useIsAsleep();
   const slept = useRef(false);
   useEffect(() => {

@@ -2,8 +2,9 @@ import type { Book } from "./book.ts";
 import type { Hints } from "./hints.ts";
 import type { Label, Moments } from "./moments.ts";
 import type { Glass } from "./paint/glass.ts";
-import type { CoverLook } from "./paint/looks.ts";
+import type { CoverLook, WordLook } from "./paint/looks.ts";
 import type { Secrets } from "./secrets.ts";
+import type { Known, Travel } from "./travel.ts";
 import type { Veil } from "./veil.ts";
 
 /** Pixels between everything that is laid out and the first row of the line. */
@@ -50,6 +51,10 @@ export interface Play {
   blink(): void;
   /** As `glass.put`, and also remembers where the cover lies. */
   put(game: number, x: number, y: number, w: number, look?: CoverLook): void;
+  /** As `glass.say`, for a name that goes along then. */
+  say(known: Known, text: string, at: Point & { size: number }, look: WordLook): void;
+  /** How everything comes from its place before a change to the one that it has now. */
+  travel: Travel;
   /** Remembers where a name stands, while somebody asks for that. */
   label(name: Label): void;
   /** The cover that lies on top there. */

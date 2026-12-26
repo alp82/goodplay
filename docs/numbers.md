@@ -636,17 +636,27 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 |---|---|---|---|
 | `PAUSE`, `LONGER` | 1_000, 5 | Milliseconds until a wall that didn't come is asked for again, each time twice as long, and how often it doubles: at most 32 seconds. Whoever turns to the word doesn't wait | word-planet |
 
-### `app/word-planet/shift.ts`
+### `app/word-planet/left.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `GOES`, `COMES`, `WAVE` | 170, 260, 180 | Milliseconds in which a cover goes and another one comes when a filter changes, and how much later the right edge of the window is | eye |
+| `SOON` | 24 | The covers of so many words are asked for before they come, as many as a large window shows on the wheels | eye |
+| `WALL_WAITS` | 700 | Milliseconds that a change of the line waits at most for the wall that is open, so that one goes over into the other | eye |
 
-### `app/word-planet/among.server.ts`
+### `app/word-planet/travel.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `KEPT`, `FRESH` | 60, 600_000 | Answers for a platform, some years or a company that are remembered, some 80 kB each, and for how many milliseconds | nobody |
+| `TAKES`, `GONE`, `COMES` | 520, 0.5 · 0.12, 0.85 | Milliseconds in which everything goes to its new place, after which part of that what goes has gone, and from when to when something new comes | eye |
+| `SMALL` | 0.55 | How small a cover is when it has gone | eye |
+| `NAMES` | 0.36 · 0.3, 0.85 | The same for names, which lie close together: one has gone before another one comes to its place | eye |
+| `FAR`, `ASIDE` | 1.7, 3 | A name that comes so many sizes of its letters higher or lower, or in the columns to the side, fades instead of going there. On its way it would cross all others | eye, test |
+
+### `app/keep-answers.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEPT`, `FRESH` | 60, 600_000 | Answers for what a line says that are remembered, some 80 kB each, and for how many milliseconds | nobody |
 
 ### `app/word-planet/paint/covers.ts`
 
@@ -689,7 +699,7 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `LEAST` | 30 | A word with fewer games is found, and never thrown | eye |
+| `LEAST` | 30 | A word with fewer games is found, and never thrown. When the line has left only some games every word will do | eye |
 
 ### `app/word-planet/moons/moons.ts`
 

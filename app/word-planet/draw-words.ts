@@ -178,7 +178,7 @@ function drawWord(round: Round, own: number, { eye, slow, alpha, crowd }: { eye:
   const shown = there * free * (v === 0 ? smooth(LEAST, 9.4, inColumn) : 1) * Math.max(loudness(round, own), g, isLit ? 1 : 0);
   const color = colorOf(word.area);
   const tint = isLit ? color : g > 0.02 && round.look.row < 0.5 ? mixed(color, g) : WHITE;
-  play.glass.say(word.text, spot.x, spot.y, big, { turn: spot.turn, bend: 1 / (r - deep), alpha: alpha * shown, color: tint, blur: round.moved });
+  play.say({ key: `n${word.at}`, word: word.at }, word.text, { x: spot.x, y: spot.y, size: big }, { turn: spot.turn, bend: 1 / (r - deep), alpha: alpha * shown, color: tint, blur: round.moved });
   play.label({ what: "word", text: word.text, area: word.area, x: spot.x, y: spot.y, half, size: big, turn: spot.turn, seen: alpha * shown });
   if (size >= 9 && there > 0.6) round.told.push({ k: own, turn, deep, half, high: big * 0.5 });
 }

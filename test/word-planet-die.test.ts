@@ -13,7 +13,8 @@ import { Seam } from "../app/word-planet/seam.ts";
 import { Side } from "../app/word-planet/side.ts";
 import { Spin } from "../app/word-planet/spin.ts";
 import { Turning } from "../app/word-planet/turning.ts";
-import { wordAt } from "../app/word-planet/words.ts";
+import { Travel } from "../app/word-planet/travel.ts";
+import { ROUND_OF_WORDS, wordAt } from "../app/word-planet/words.ts";
 
 describe("a seam between two parts of the round", () => {
   const seam = new Seam(100);
@@ -51,9 +52,9 @@ function wallOf(kind: "computer" | "phone") {
   const isPhone = kind === "phone";
   const [wide, tall] = isPhone ? [412, 700] : [1440, 780];
   const play = {
-    book: { count: () => 100, best: () => [] },
+    book: { left: () => ROUND_OF_WORDS, count: () => 100, best: () => [] },
     glass: { measure: (text: string, size: number) => text.length * size * 0.55, soon: () => {} },
-    moments: new Moments(), wide, tall, deep: tall + 100, free: tall + 10, over: 0, isPhone, calm: false, pointer: null, label: () => {}, put: () => {},
+    moments: new Moments(), wide, tall, deep: tall + 100, free: tall + 10, over: 0, isPhone, calm: false, pointer: null, label: () => {}, put: () => {}, say: () => {}, travel: new Travel(false),
   } as unknown as Play;
   const start = wordAt("feel.tension")!.at;
   const round = isPhone ? new Side(play, start) : new Round(play, start);
@@ -326,9 +327,9 @@ describe("above a line of two rows", () => {
   /** The die in a window of that size, once it rests. `goes` draws so many pictures more, and gives how high it is in each. */
   function dieIn(wide: number, tall: number, level: number, line: keyof typeof LINE) {
     const play = {
-      book: { count: () => 100, best: () => [] },
+      book: { left: () => ROUND_OF_WORDS, count: () => 100, best: () => [] },
       glass: { measure: (text: string, size: number) => text.length * size * 0.62, soon: () => {} },
-      moments: new Moments(), wide, tall, deep: tall + 100, free: tall + LINE[line], isPhone: false, calm: false, pointer: null, label: () => {}, put: () => {},
+      moments: new Moments(), wide, tall, deep: tall + 100, free: tall + LINE[line], isPhone: false, calm: false, pointer: null, label: () => {}, put: () => {}, say: () => {}, travel: new Travel(false),
     } as unknown as Play;
     play.over = overFirstRow(play);
     const round = new Round(play, 0);

@@ -245,7 +245,7 @@ describe("asking about games at the start", () => {
 });
 
 describe("what somebody says about games is theirs", () => {
-  const WHATS = ["games", "ask", "match", "cards", "named", "feel"];
+  const WHATS = ["games", "ask", "match", "cards", "named", "feel", "planet", "wall"];
   const bodyFor = () => ({ form: { ...somebody(), traits: { "weather.storm": "for" }, states: [{ id: judged[10], state: "playing", at: 1 }] }, id: judged[9], games: judged.slice(0, 8), search: "?more=weather.storm&me=1", table: judged.slice(9, 11), count: 4, deal: 4, text: "Ashfall" });
 
   /** Every table with all that is in it, in one short text for each. */

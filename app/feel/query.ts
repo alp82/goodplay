@@ -70,6 +70,9 @@ export function mixPath({ like, wishes, among, me }: Mix, { side = "both" }: { s
   return withSide(params.size > 0 ? `${path}?${params}` : path, side);
 }
 
+/** The part of its address that says all of it, also beside a word or a group that is open on the planet. */
+export const mixPart = (mix: Mix): string => mixPath(mix).split("?")[1] ?? "";
+
 /** Nothing is asked for. Which games may hang says nothing about how they should feel. */
 export const isEmptyMix = ({ like, wishes }: Mix) => like.length + wishes.length === 0;
 

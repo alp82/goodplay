@@ -1,5 +1,6 @@
 import type { Color } from "../paint/looks.ts";
 import { mix, type Point, smooth } from "../play.ts";
+import type { Known } from "../travel.ts";
 import type { Frame } from "./frame.ts";
 import type { Place } from "./place.ts";
 
@@ -19,8 +20,8 @@ export interface Written extends Point {
 }
 
 /** Writes a name whose two halves stand beside each other or below each other. Between both the second one goes at the end of the line and comes below it, so that nothing crosses the first one. */
-export function write(frame: Frame, text: string, place: Place, look: Look): Written {
-  const { glass } = frame.side.play;
+export function write(frame: Frame, known: Known, text: string, place: Place, look: Look): Written {
+  const { play } = frame.side;
   const { x, y, size, turn, stack = 0, centre = 0 } = place;
   const parts = stack < 0.001 ? [text] : frame.halves(text);
   const [c, s] = [Math.cos(turn), Math.sin(turn)];
@@ -28,7 +29,7 @@ export function write(frame: Frame, text: string, place: Place, look: Look): Wri
   const say = (part: string, wide: number, { along, down, alpha }: { along: number; down: number; alpha: number }) => {
     if (alpha < 0.01) return;
     const spot = at(along + wide / 2, down);
-    glass.say(part, spot.x, spot.y, size, { ...look, turn, alpha: look.alpha * alpha });
+    play.say({ ...known, key: `${known.key} ${part}` }, part, { ...spot, size }, { ...look, turn, alpha: look.alpha * alpha });
   };
   const w = frame.width(text, size, parts.length === 1 ? 0 : stack);
   if (parts.length === 1) say(text, w, { along: 0, down: 0, alpha: 1 });
