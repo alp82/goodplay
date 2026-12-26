@@ -196,7 +196,7 @@ body:has(.page:not([data-lies]) .taste-start) .taste-note:not([data-whole]) butt
 .table > .other-end {
   display: none;
 }
-.flying {
+.goes-over {
   position: fixed;
   z-index: 8;
   border-radius: 10px;

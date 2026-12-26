@@ -1,5 +1,5 @@
 /* All words of the planet of words in a panel of the line. It is as wide as the line, and comes with the first look at it. */
-.line-panel[data-kind="words"] {
+.line-words .line-panel {
   --width: calc(100vw - 2 * var(--right, var(--gutter)));
   overflow: hidden;
   padding: 1.5em 1.9em 0;
@@ -218,7 +218,7 @@
 
 /* On a phone: the areas in two columns with a few of their groups, and then the groups in a row above the words. */
 @media (max-width: 760px) {
-  .line-panel[data-kind="words"] {
+  .line-words .line-panel {
     --width: 100vw;
     padding: 14px 18px env(safe-area-inset-bottom);
   }
