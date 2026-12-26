@@ -7,7 +7,8 @@ import { expect, journey, open, type Page, shows, still, test } from "../support
 
 // What people see first on both planets, what leads back to it, and that one planet of words goes on from page to page.
 
-test.use({ planet: true });
+// In half as many pixels a computer without a graphics card draws a planet much faster.
+test.use({ planet: true, deviceScaleFactor: 0.5 });
 // Who leaves the planet gives the graphics card back at once, and Firefox tells. The other two are about covers there, see words.spec.ts.
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
 
@@ -144,8 +145,8 @@ async function credits(page: Page): Promise<() => Promise<number>> {
 }
 
 test.describe("where nothing moves by itself", () => {
-  // The names of the wheels came below the line here. In half as many pixels a slow computer draws the planet much faster, see phone-wheel.spec.ts.
-  test.use({ contextOptions: { reducedMotion: "reduce" }, viewport: { width: 1024, height: 768 }, deviceScaleFactor: 0.5 });
+  // The names of the wheels came below the line here.
+  test.use({ contextOptions: { reducedMotion: "reduce" }, viewport: { width: 1024, height: 768 } });
 
   journey("the credits can be read from the wall of a word out to the whole planet", ["feel"], async ({ page }) => {
     await open(page, "/feel/farming");
@@ -162,8 +163,9 @@ test.describe("where nothing moves by itself", () => {
   });
 });
 
-test.describe("on a phone", () => {
-  test.use({ phone: true });
+test.describe("on a phone in all pixels", () => {
+  // Small letters lose their light in fewer of them.
+  test.use({ phone: true, deviceScaleFactor: 1 });
 
   journey("on a phone the credits can be read before a word and its games", ["feel"], async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -176,6 +178,10 @@ test.describe("on a phone", () => {
     await still(page);
     expect(await readable(), "Before the words of its group").toBeGreaterThan(4);
   });
+});
+
+test.describe("on a phone", () => {
+  test.use({ phone: true });
 
   journey("on a phone the name leads back to the first view as well", ["feel"], async ({ page }) => {
     // On a narrower one "By feel" stands for it.
