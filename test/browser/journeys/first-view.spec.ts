@@ -132,30 +132,30 @@ async function brightest(page: Page, clip: { x: number; y: number; width: number
   for (let at = 0; at < data.length; at += 3) most = Math.max(most, 0.2126 * linear(data[at]!) + 0.7152 * linear(data[at + 1]!) + 0.0722 * linear(data[at + 2]!));
   return most;
 }
-/** How well the credits can be read as they are drawn, against the brightest that the planet has behind them. */
-async function readable(page: Page): Promise<number> {
-  const credits = page.locator(".credits");
-  const [first, last] = [(await credits.locator("a").first().boundingBox())!, (await credits.locator("a").last().boundingBox())!];
+/** How bright the credits are as they are drawn, which is the same wherever the planet is, and how well they can be read against the brightest that it has behind them now. */
+async function credits(page: Page): Promise<() => Promise<number>> {
+  const row = page.locator(".credits");
+  const [first, last] = [(await row.locator("a").first().boundingBox())!, (await row.locator("a").last().boundingBox())!];
   const clip = { x: first.x, y: first.y, width: last.x + last.width - first.x, height: first.height };
   const letters = await brightest(page, clip);
-  await credits.evaluate((row) => (row.style.opacity = "0"));
-  const behind = await brightest(page, clip);
-  await credits.evaluate((row) => (row.style.opacity = ""));
-  return (letters + 0.05) / (behind + 0.05);
+  await row.evaluate((element) => (element.style.opacity = "0"));
+  return async () => (letters + 0.05) / ((await brightest(page, clip)) + 0.05);
 }
 
 test.describe("where nothing moves by itself", () => {
-  // As small as the names of the wheels still come below the line. A slow computer draws it sooner.
-  test.use({ contextOptions: { reducedMotion: "reduce" }, viewport: { width: 1024, height: 768 } });
+  // The names of the wheels came below the line here. In half as many pixels a slow computer draws the planet much faster, see phone-wheel.spec.ts.
+  test.use({ contextOptions: { reducedMotion: "reduce" }, viewport: { width: 1024, height: 768 }, deviceScaleFactor: 0.5 });
 
   journey("the credits can be read from the wall of a word out to the whole planet", ["feel"], async ({ page }) => {
     await open(page, "/feel/farming");
     await planetIsThere(page);
     await words(page).focus();
     await page.keyboard.press("ArrowUp");
+    await expect.poll(() => height(page, "feel-planet")).toBe(8);
+    const readable = await credits(page);
     for (const step of [8, 6, 5, 3, 0]) {
       await expect.poll(() => height(page, "feel-planet")).toBe(step);
-      expect(await readable(page), `At ${step}`).toBeGreaterThan(4);
+      expect(await readable(), `At ${step}`).toBeGreaterThan(4);
       if (step > 0) await words(page).press("ArrowDown");
     }
   });
@@ -168,11 +168,12 @@ test.describe("on a phone", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, "/feel/farming");
     await planetIsThere(page);
-    expect(await readable(page), "Before the word").toBeGreaterThan(4);
+    const readable = await credits(page);
+    expect(await readable(), "Before the word").toBeGreaterThan(4);
     await words(page).focus();
     await page.keyboard.press("ArrowDown");
     await still(page);
-    expect(await readable(page), "Before the words of its group").toBeGreaterThan(4);
+    expect(await readable(), "Before the words of its group").toBeGreaterThan(4);
   });
 
   journey("on a phone the name leads back to the first view as well", ["feel"], async ({ page }) => {
