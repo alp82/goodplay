@@ -1,4 +1,4 @@
-import { allWords, filled, hasOnly, height, planetIsThere, rolled, wallRests } from "../support/planets.ts";
+import { allWords, filled, hasOnly, height, lets, planetIsThere, rolled, wallRests } from "../support/planets.ts";
 import { expect, journey, open, type Page, still, test } from "../support/test.ts";
 
 // The wall of a word goes round: after its last game the first one comes again, and there is never an empty sky.
@@ -18,6 +18,8 @@ async function beginsAtWall(page: Page, many: number): Promise<void> {
   await allWords(page).focus();
   await page.keyboard.press("ArrowUp");
   await expect.poll(() => height(page, "feel-planet")).toBeCloseTo(WALL, 2);
+  // That is where it goes. It takes so long to be there.
+  await lets(page, 1500);
   await still(page);
 }
 /** The hand goes along the wall and lets go while it moves. */
@@ -32,29 +34,42 @@ test.describe("on a phone", () => {
   test.use({ phone: true });
 
   /** Between the page's head and the ground, left of the marks. */
-  const SKY = { x: 14, y: 100, width: 330, height: 300 };
+  const SKY = { x: 14, y: 110, width: 330, height: 260 };
   /** With fifteen games these are five rows. A swipe goes on by almost two, and then it runs out. */
   const [ROWS, SWIPES] = [5, 9];
 
   journey("fifteen games go round and round under a thumb, both ways, and are always in sight", ["feel"], async ({ page }) => {
     await beginsAtWall(page, 15);
-    for (const [way, from, to] of [["up", 420, 130], ["down", 130, 420]] as const) {
+    const far = await page.evaluateHandle(() => {
+      const way = { rows: 0 };
+      let last = NaN;
+      const look = () => {
+        dispatchEvent(new PageTransitionEvent("pagehide"));
+        const { place: { rolled: at } } = JSON.parse(sessionStorage.getItem("feel-planet")!) as { place: { rolled: number } };
+        // Where it stands it counts from the first row again, and hasn't moved for that.
+        if (Math.abs(at - last) < 2.5) way.rows += Math.abs(at - last);
+        last = at;
+        requestAnimationFrame(look);
+      };
+      look();
+      return way;
+    });
+    for (const [way, from, to] of [["up", 360, 110], ["down", 110, 360]] as const) {
       for (let swipe = 1; swipe <= SWIPES; swipe += 1) {
-        const before = await rolled(page);
         await flings(page, [180, from], [184, to]);
-        expect(await rolled(page), "The swipe leads on").not.toBeCloseTo(before, 1);
         expect(await filled(page, SKY), `Games are in sight after ${swipe} swipes ${way}`).toBeGreaterThan(0.12);
       }
       expect(Math.abs(await wallRests(page)), "It stands at one of its rows, however often it went round").toBeLessThanOrEqual(ROWS / 2);
       expect(await filled(page, SKY), "And there they are when it stands").toBeGreaterThan(0.12);
     }
+    expect((await far.jsonValue()).rows, "It went round several times").toBeGreaterThan(5 * ROWS);
   });
 
   journey("three games lie still in the middle, and a swipe leaves them there", ["feel"], async ({ page }) => {
     await beginsAtWall(page, 3);
-    const middle = { x: 14, y: 200, width: 330, height: 160 };
+    const middle = { x: 14, y: 160, width: 330, height: 180 };
     expect(await filled(page, middle)).toBeGreaterThan(0.12);
-    await flings(page, [180, 420], [184, 130]);
+    await flings(page, [180, 360], [184, 110]);
     expect(await wallRests(page)).toBe(0);
     expect(await filled(page, middle)).toBeGreaterThan(0.12);
   });

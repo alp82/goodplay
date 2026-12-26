@@ -578,10 +578,24 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `LIST` | 240 | Games on the wall of a word | eye |
 | `KNOWN`, `ABOUT` | 1.25, 2.2 | What it counts that a game is well known, and that it is about the word. The second counts more, or the same famous games stand on every word | eye |
 | `MEMBER` | 0.45 | From here on a game has a word | eye |
 | `ALL_DIFFER`, `THEN` | 24, 6 | So many first ones are each of another series, and then so many more of the same | nobody |
+
+### `core/word-planet/address.ts`
+
+After a change of `LIST` `FORMAT` goes up as well.
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LIST` | 240 | Games on the wall of a word | eye |
+
+### `app/word-planet/loop.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `GIVES`, `FREE` | 0.35, 0.5 | Columns that a wall which lies still gives under a hand at most, and that stay free beside its games together. With less air it goes round | word-planet-loop |
+| `APART` | 0.3 | Columns that the gap is wider where a round begins again. It is wider still where the window would show a game twice | word-planet-loop |
 
 ### `core/word-planet/keeper.ts`
 

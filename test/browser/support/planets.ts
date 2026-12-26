@@ -38,6 +38,16 @@ export async function height(page: Page, planet: "feel-planet" | "planet"): Prom
   return found;
 }
 
+/** Waits so many milliseconds of the planet's own clock, which stands still while a slow computer draws. */
+export const lets = (page: Page, long: number) => page.evaluate((all) => new Promise<void>((done) => {
+  let [last, left] = [performance.now(), all];
+  const next = (now: number) => {
+    [left, last] = [left - Math.min(45, now - last), now];
+    if (left > 0) requestAnimationFrame(next);
+    else done();
+  };
+  requestAnimationFrame(next);
+}), long);
 /** How many columns the wall of a word is from where it began, or on a phone how many rows. The planet keeps that for whoever comes back. */
 export const rolled = (page: Page) => page.evaluate(() => {
   dispatchEvent(new PageTransitionEvent("pagehide"));

@@ -86,7 +86,8 @@ test.describe("where nothing moves by itself", () => {
   journey("an arrow of the wall leads on in one step", ["feel"], async ({ page }) => {
     await beginsAtWall(page);
     await arrow(page, "right").click();
-    expect(await rolled(page)).toBeGreaterThanOrEqual(2);
+    // The wall goes round, so far to one side can be near on the other one.
+    expect(Math.abs(await rolled(page))).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -95,7 +96,7 @@ journey("an arrow of the wall leads on to more games, and the other one back, al
   const start = await rests(page);
   await arrow(page, "right").click();
   const further = await rests(page);
-  expect(further - start, "As far as a flick").toBeGreaterThanOrEqual(2);
+  expect(Math.abs(further - start), "As far as a flick").toBeGreaterThanOrEqual(2);
   await arrow(page, "left").click();
   expect(await rests(page)).toBe(start);
   await arrow(page, "right").focus();
