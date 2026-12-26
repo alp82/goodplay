@@ -84,8 +84,8 @@ describe("a table of reviews", () => {
     ]);
   });
 
-  test("only the first one that has reviews is about the game", () => {
-    expect(readReviews("{{Video game reviews|MC=80/100}} {{Video game reviews|IGN=8/10}} {{Video game reviews|title=The add-on|IGN=2/10}}")).toEqual([
+  test("only the first review table is about the game", () => {
+    expect(readReviews("{{Video game reviews|IGN=8/10}} {{Video game reviews|title=The add-on|IGN=2/10}}")).toEqual([
       { reviewer: "IGN", score: "8/10", url: null },
     ]);
   });
@@ -138,4 +138,7 @@ test("rejects a Wikidata statement with even one collector reference", () => {
   const rows = [row, { ...row, url: uri("https://www.metacritic.com/") }];
   expect(readItemReviews(rows)).toEqual([]);
   expect(readItemReviews([...rows, { ...row, statement: uri("statement/2") }])).toHaveLength(1);
+});
+test("an empty first table does not give the game its expansion's reviews", () => {
+  expect(readReviews("{{Video game reviews|MC=80%}} DLC {{Video game reviews|IGN=8/10}}")).toEqual([]);
 });

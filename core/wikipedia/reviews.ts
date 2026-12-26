@@ -28,11 +28,8 @@ export interface Review {
  */
 export function readReviews(article: string): Review[] {
   const text = article.replace(/<!--[\s\S]*?-->/g, "");
-  let notes: Map<string, string> | undefined;
   for (const fields of templatesIn(text, TABLE)) {
-    notes ??= namedFootnotes(text);
-    const reviews = readTable(fields, notes);
-    if (reviews.length > 0) return reviews.slice(0, MOST_REVIEWS);
+    return readTable(fields, namedFootnotes(text)).slice(0, MOST_REVIEWS);
   }
   return [];
 }
