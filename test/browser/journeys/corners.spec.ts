@@ -60,8 +60,8 @@ journey("what somebody says on the planet stands on that game everywhere, and th
   await expect(page.getByRole("button", { name: /^Loved it/ }).first()).toHaveAttribute("aria-pressed", "true");
 });
 
-journey("on both planets a press beside the signs opens the game, and a hand that drags on them turns the planet", ["games", "feel", "game"], async ({ page }) => {
-  for (const address of ["/games", "/feel/farming"]) {
+for (const [address, through] of [["/games", "games"], ["/feel/farming", "feel"]] as const) {
+  journey(`on the planet at ${address} a press beside the signs opens the game, and a hand that drags on them turns the planet`, [through, "game"], async ({ page }) => {
     await open(page, address);
     const name = await near(page);
     const { x, y, width, height } = (await sign(page, "want").boundingBox())!;
@@ -87,8 +87,8 @@ journey("on both planets a press beside the signs opens the game, and a hand tha
     await page.mouse.click(word.x + word.width / 2, word.y + word.height / 2);
     expect(await ownWords(page), "It says nothing").toEqual([]);
     await shows(page, other);
-  }
-});
+  });
+}
 
 journey("a game that somebody only plays has its list, and stays there until they can say how it was", ["for-you"], async ({ page }) => {
   await open(page, "/for-you");
