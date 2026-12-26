@@ -1,7 +1,8 @@
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import * as expiry from "../core/accounts/expiry.ts";
 import { LOCK, withLock } from "../core/db/locks.ts";
 import { keepAudit, lastOverLimit, runAudit } from "../core/audit/index.ts";
 import { importChanges } from "../core/igdb/import.ts";
@@ -387,6 +388,38 @@ describe("the places for backups", () => {
     const { run, backups } = await upkeepWorld(sql);
     await run();
     expect(await readdir(join(backups, await nameOf()))).toEqual([]);
+  });
+
+  test("one disk stays healthy when only the cleanup reserve runs out of space", async () => {
+    const { run, now, pass, backups, log } = await upkeepWorld(sql);
+    await sql`insert into accounts(id,email,email_verified) values ('one','one@example.com',true),('two','two@example.com',true)`;
+    onTestFinished(async () => { await sql`delete from accounts`; });
+    const folder = join(backups, await nameOf());
+    const reserve = vi.spyOn(expiry, "leaveRoom").mockRejectedValue(Object.assign(new Error("full"), { code: "ENOSPC" }));
+    try {
+      for (let day = 0; day < 3; day++) {
+        const { steps } = await run();
+        expect(steps[0]).toMatchObject({ step: "backup", state: "done", counts: { accounts: 2, disk: 1 } });
+        expect((await readdir(folder)).filter((file) => file.startsWith("accounts-"))).toHaveLength(day + 1);
+        expect(await asReal(() => readProblems(sql, now()))).toEqual([]);
+        pass(DAY);
+      }
+      expect(log.join()).toContain("reserve");
+      vi.doMock("../app/database.server.ts", () => ({ sql }));
+      const { loader } = await import("../app/routes/health.ts");
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(now().getTime() - DAY);
+      expect((await asReal(loader)).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+      vi.doUnmock("../app/database.server.ts");
+      reserve.mockRestore();
+    }
+    await run();
+    expect(await asReal(() => readProblems(sql, now()))).toEqual([]);
+    const files = (await readdir(folder)).filter((file) => file.startsWith("accounts-")).sort();
+    expect(files).toHaveLength(4);
+    expect((await stat(join(folder, ".account-space"))).size).toBe(2 * (await stat(join(folder, files.at(-1)!))).size);
   });
 
   test("a second place gets a backup of its own, and when it is gone the first one still does", async () => {

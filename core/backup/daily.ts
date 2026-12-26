@@ -50,6 +50,14 @@ export async function writeDailyBackup(
       problems.push(error as Error);
     }
   }
+  // Reserve only after every part has had its turn. A shortage here cannot undo a verified backup.
+  if ((counts.account ?? 0) > 1) {
+    try {
+      await leaveRoom(folder, join(folder, `accounts-${stampOf(options.now)}.jsonl.gz`));
+    } catch (error) {
+      (options.log ?? logLine)(`Could not reserve space for account cleanup in ${folder} (${(error as NodeJS.ErrnoException).code ?? "write failed"}). Will retry on the next backup.`);
+    }
+  }
   if (problems.length > 0) throw problems.find((problem) => !(problem instanceof Doubt)) ?? problems[0];
   return counts;
 }
@@ -78,7 +86,6 @@ async function saveAccounts(sql: Database, folder: string, part: Part, options: 
       for (const path of old) await rm(path, { force: true });
     } else if (old.length) await keepSurvivors(sql, folder, old, part.kind);
   }
-  if ((counts.account ?? 0) > 1) await leaveRoom(folder, join(folder, `accounts-${stampOf(now)}.jsonl.gz`));
 }
 
 async function clearLeftovers(folder: string, part: Part) {

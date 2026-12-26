@@ -10,10 +10,17 @@ export async function leaveRoom(folder: string, path: string): Promise<void> {
   const size = (await stat(path)).size * 2;
   const file = await open(spare(folder), "a", 0o600);
   try {
-    let left = size - (await file.stat()).size;
+    const before = (await file.stat()).size;
+    let left = size - before;
     const zeros = Buffer.alloc(65536);
-    while (left > 0) left -= (await file.write(zeros, 0, Math.min(zeros.length, left))).bytesWritten;
-    await file.sync();
+    try {
+      while (left > 0) left -= (await file.write(zeros, 0, Math.min(zeros.length, left))).bytesWritten;
+      await file.sync();
+    } catch (error) {
+      // Give a partial extension back to the next backup.
+      await file.truncate(before);
+      throw error;
+    }
   } finally {
     await file.close();
   }
