@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs
 import { dirname, join, relative } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestError, TestResult } from "@playwright/test/reporter";
+import { againOf } from "./again.ts";
 
 /** What `npm run verify` reads. */
 export interface Seen {
@@ -54,7 +55,7 @@ export default class SaysWhatIsSeen implements Reporter {
     const pictures = result.attachments.flatMap(({ path, contentType }) => (path && contentType.startsWith("image/") ? [`Picture: ${relative(process.cwd(), path)}`] : []));
     const words = result.errors.flatMap(linesOf);
     // The line of a test would be the one of the loop or the helper that made it.
-    this.#say([name, ...words, ...pictures, `Again: npx playwright test --project=${browser} -g ${JSON.stringify(title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))}`]);
+    this.#say([name, ...words, ...pictures, `Again: ${againOf(test.titlePath())}`]);
   }
 
   onError(error: TestError): void {
