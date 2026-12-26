@@ -14,8 +14,6 @@ export class Slide {
   readonly units: Units;
   /** How far it is ahead of the wheel, in areas. */
   #by = 0;
-  /** A hint leans it so far, in areas. */
-  pull = 0;
   /** Where the wheel ran from, and what `by` was then. */
   #run: { to: number; unit: number; by: number } | null = null;
   constructor(side: Side, areas: { from: number; to: number }[]) {
@@ -28,11 +26,7 @@ export class Slide {
   }
   /** Which area is in the middle, with parts of one. */
   turnAt(at: number): number {
-    return this.units.of(at) + this.#by + this.pull;
-  }
-  /** A hand is there, and has it from where the hint has leant it. */
-  taken(): void {
-    [this.#by, this.pull] = [this.#by + this.pull, 0];
+    return this.units.of(at) + this.#by;
   }
   /** Turns it to a place of the wheel, a part of the way. */
   leans(to: number, part: number, most: number): void {

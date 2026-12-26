@@ -104,7 +104,6 @@ export class Opened {
     this.way.put(1);
   }
   close(): void {
-    this.#play.hints.did("further");
     if (this.#play.calm) this.#play.blink();
     this.way.go(0, 1.1);
   }
@@ -122,7 +121,7 @@ export class Opened {
   asks(by: 1 | -1, beat: Beat): void {
     const { way } = this;
     const { calm, isPhone, hints } = this.#play;
-    hints.did(by > 0 ? "nearer" : "further");
+    if (by > 0) hints.did("nearer");
     if (by > 0 && way.next(1, beat.isOn) === undefined) return void (beat.isOn || (this.#give.speed = Math.max(this.#give.speed, 11)));
     if (!calm && !isPhone) return way.push(by, beat);
     if (calm) this.#play.blink();

@@ -47,8 +47,6 @@ export interface Pair<T> {
   isFalling: boolean;
   /** They were just parted and leave each other alone until they are apart. */
   isShy: boolean;
-  /** For how long they still show that they could. */
-  tease: number;
   /** How far they are apart, and how far they have been since they were parted. */
   gap: number;
   most: number;

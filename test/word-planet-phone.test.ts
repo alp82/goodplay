@@ -17,7 +17,6 @@ import { type Place, wordOf } from "../app/word-planet/phone/place.ts";
 import type { Play } from "../app/word-planet/play.ts";
 import type { Parts } from "../app/word-planet/parts.ts";
 import { Side } from "../app/word-planet/side.ts";
-import { waysOf } from "../app/word-planet/ways.ts";
 import { Wheel } from "../app/word-planet/wheel.ts";
 
 const letters = new Letters(JSON.parse(readFileSync("app/word-planet/letters.json", "utf8")) as LettersFile);
@@ -34,7 +33,7 @@ function phoneOf([wide, tall]: readonly [number, number], count = 100) {
     glass: { measure: (text: string, size: number) => letters.measure(text, size), soon: () => {}, shape: () => {}, say: (name: string, x: number, y: number) => drawn.push({ name, x, y }) },
     secrets: { ofWord: () => 0, of: () => 0 },
     wide, tall, deep: tall + 122, free: tall + 10, over: 0, isPhone: true, calm: false, pointer: null, label: (label: Label) => labels.push(label), put: (game: number, x: number, y: number, w: number) => covers.push({ game, x, y, w }),
-    say: (_: unknown, name: string, x: number, y: number) => drawn.push({ name, x, y }), travel: new Travel(false),
+    say: (_: unknown, name: string, x: number, y: number) => drawn.push({ name, x, y }), travel: new Travel(false), hints: { of: () => 0 },
   } as unknown as Play;
   const side = new Side(play, 0);
   /** One picture from a height. */
@@ -267,23 +266,6 @@ test("whoever turns round on a phone, however soon, is where they were", () => {
     }
   }
   expect(wrong).toEqual([]);
-});
-
-test("a hint on a phone leans an open word, and never opens the one beside it", () => {
-  const { side, jumps } = phoneOf([390, 542]);
-  jumps(OPEN, side.words.find(({ text }) => text === "farming")!.at);
-  const { goal } = side;
-  const wall = { wheel: { at: 0, rings: [{ size: 100 }], put: () => {}, say: () => {}, travel: new Travel(false) } };
-  const sky = { waiting: null, moons: { here: [], merge: { groups: [] } }, opened: { list: [], isIn: false, hasHand: false } };
-  const parts = { play: side.play, round: side, side, spin: { die: { x: 0, y: 0, r: 10 } }, sky, walls: { center: wall }, approach: { zoom: { to: OPEN } } } as unknown as Parts;
-  const ways = waysOf(parts, () => {});
-  expect(ways.map(({ kind }) => kind)).toEqual(["words", "further", "throw"]);
-  // As it swings back it goes a little to the other side.
-  for (const { move } of ways) for (const x of [0.5, 1, 1.05, -0.4]) {
-    move(x);
-    expect(side.goal).toBe(goal);
-    move(0);
-  }
 });
 
 describe("a wheel of a mouse in a narrow window", () => {

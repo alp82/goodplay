@@ -1,4 +1,3 @@
-import { knowsHands } from "../support/corners.ts";
 import { allWords, comeNearer, farDown, planetIsThere, waits } from "../support/planets.ts";
 import { covers, expect, holdBack, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
 
@@ -576,7 +575,6 @@ test.describe("on the planet of words, where no birds fly", () => {
       // Those right beside it belong to the same word. Further away hang those of others, which hide nothing.
       return there.filter(({ x, y }) => Math.hypot(x, y) < 1.6).length;
     };
-    await knowsHands(page);
     await open(page, "/feel/twists");
     await all.click();
     await expect(all).toHaveAccessibleName("Hide spoilers");

@@ -1,9 +1,8 @@
-import { coverRests, heldCover, knowsHands, openCorners, openSigns, ownWords, pressSign, saidOn, sign, touchSign } from "../support/corners.ts";
+import { coverRests, heldCover, openCorners, openSigns, ownWords, pressSign, saidOn, sign, touchSign } from "../support/corners.ts";
 import { lets } from "../support/planets.ts";
 import { covers, expect, holdBack, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true, deviceScaleFactor: 0.5 });
-test.beforeEach(({ page }) => knowsHands(page));
 // Who leaves the planet gives the graphics card back at once, and Firefox tells.
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/));
 

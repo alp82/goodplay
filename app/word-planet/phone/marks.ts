@@ -192,12 +192,16 @@ export class Marks {
     return { x: mix(wide - 26 * s, x, e) - this.#frame.measure(name, size), y: mix(this.#ys[g]!, y, e), size, turn: 0, seen };
   }
   draw(glass: Glass, seen: number): void {
-    const { s, wide, areaOf } = this.#frame;
+    const { s, wide, areaOf, side } = this.#frame;
+    const hint = side.play.hints.of("marks");
+    const [top, foot] = [this.#ys[0]!, this.#ys[this.#last]!];
     for (const [g, y] of this.#ys.entries()) {
-      const [lit, area] = [this.#lit[g]!, this.#litArea[areaOf[g]!]!];
+      const [lit, area] = [this.#lit[g]!, Math.max(this.#litArea[areaOf[g]!]!, hint)];
+      // Those at both ends make room for the arrows of a hint.
+      const gives = 1 - hint * smooth(34 * s, 24 * s, Math.min(y - top, foot - y));
       const wave = this.pop * smooth(1, 0, Math.abs(y - this.y) / (62 * s));
       const w = (7.5 + 2.5 * area + 5 * Math.max(lit, wave * 0.8)) * s;
-      glass.shape(wide - ENDS * s - w / 2, y, w, (2.6 + 1.9 * lit) * s, { color: colorOf(this.#frame.land(g).area), alpha: seen * Math.min(1, 0.56 + 0.26 * area + 0.4 * lit), round: 2.2 * s });
+      glass.shape(wide - ENDS * s - w / 2, y, w, (2.6 + 1.9 * lit) * s, { color: colorOf(this.#frame.land(g).area), alpha: seen * gives * Math.min(1, 0.56 + 0.26 * area + 0.4 * lit), round: 2.2 * s });
     }
   }
 }

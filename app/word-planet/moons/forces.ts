@@ -76,8 +76,7 @@ function within<T>(field: Field<T>, { pair: { a, b }, dist, r, nx, ny, h }: Betw
 
 /** Those that share something pull on each other, and all others push each other away. Gives how far they flow into each other, or null when they met. */
 function apart<T>(field: Field<T>, now: Between<T>): number | null {
-  const { pair, gap, r, h, isHand } = now;
-  pair.tease = Math.max(0, pair.tease - h);
+  const { pair, gap, r, isHand } = now;
   const near = clamp(1 - gap / (field.range * r), 0, 1);
   const shared = near > 0 || pair.isFalling ? field.shared(pair) : pair.shared;
   if (pair.isShy) {
@@ -90,7 +89,7 @@ function apart<T>(field: Field<T>, now: Between<T>): number | null {
     pushAway(now);
     return 0;
   }
-  if (!pair.isFalling && !isHand && pair.tease === 0) return 0;
+  if (!pair.isFalling && !isHand) return 0;
   const show = reachOut(now, near);
   if (gap < 0.26 * r && (isHand || pair.isFalling) && shared !== null) {
     field.meet(pair);
@@ -112,8 +111,7 @@ function pushAway<T>(now: Between<T>): void {
 function reachOut<T>(now: Between<T>, near: number): number {
   const { pair, gap, r, nx, ny, h, isHand } = now;
   const { a, b } = pair;
-  const tease = Math.sin((Math.PI * pair.tease) / 1.5) ** 2;
-  draw(now, pair.isFalling ? r * (14 + 176 * near * near) : isHand ? r * 235 * near ** 4 : r * 30 * tease);
+  draw(now, pair.isFalling ? r * (14 + 176 * near * near) : r * 235 * near ** 4);
   const isFree = pair.isFalling && !isHand;
   if (isFree) {
     // What goes past the other one is slowed, so that it always arrives.
@@ -121,7 +119,7 @@ function reachOut<T>(now: Between<T>, near: number): number {
     const by = side * (1 - Math.exp(-5 * h)) * 0.5;
     [a.vx, a.vy, b.vx, b.vy] = [a.vx - ny * by, a.vy + nx * by, b.vx + ny * by, b.vy - nx * by];
   }
-  const show = pair.tease > 0 && !isHand && !isFree ? 0.75 * tease : pair.isFalling ? Math.max(near ** 1.5, 0.15) : near ** 1.5;
+  const show = pair.isFalling ? Math.max(near ** 1.5, 0.15) : near ** 1.5;
   for (const [one, way] of [[a, 1], [b, -1]] as const) {
     one.px += (nx * way * show - one.px) * 0.08;
     one.py += (ny * way * show - one.py) * 0.08;

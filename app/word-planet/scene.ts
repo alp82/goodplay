@@ -27,13 +27,9 @@ import { turnTo } from "./turn-to.ts";
 import { Turning } from "./turning.ts";
 import { Turns } from "./turns.ts";
 import { Walls } from "./walls.ts";
-import { waysOf } from "./ways.ts";
+import { drawHint, placeKey, waysOf } from "./ways.ts";
 import { type Land, type Word, wordAt } from "./words.ts";
 
-/** So long a mouse has to lie still until somebody is taken to look and not to do, in milliseconds. */
-const REST = 700;
-/** How much of a round the whole planet turns by itself in a millisecond. */
-const TURNS = 0.0000078;
 /** The planet of words with its sky, and everything that hands can do to them. */
 export class Scene {
   readonly #parts: Parts;
@@ -49,11 +45,7 @@ export class Scene {
   readonly #arrows: Arrows | null;
   readonly #diePlace = new DiePlace();
   #isPinching = false;
-  /** Nobody has touched it yet, so it turns by itself. */
-  #isIdle = false;
   #wasMoving = false;
-  /** When a mouse was last moved. */
-  #movedAt = 0;
   readonly #night = new Night();
   /** What the line leaves. */
   readonly change: Change;
@@ -69,14 +61,12 @@ export class Scene {
     round.wheel.put(first ? (side ? side.first(first) : middleOf(first)) : round.placeOf(word));
     round.settle(round.at(0));
     const [spin, walls] = [new Spin(play, round), new Walls(play, round)];
-    const isNew = at.length === 0 && !place && !group;
     const approach = new Approach({ play, round, side, spin, walls }, from);
     const sky = new Sky(play, round, approach.give);
     this.#parts = { play, heard, round, side, spin, walls, approach, sky };
     round.settle(round.at(from));
     if (place) sky.put(place.sky);
     if (at.length > 1) sky.begin(at);
-    this.#isIdle = isNew;
     if (place && place.z > OPEN && at.length === 0) walls.of(round.center).wheel.put(Math.round(place.rolled));
     play.moments.hear((moment) => {
       if (moment.what === "landed" && moment.word !== undefined && approach.zoom.to > 2 && approach.zoom.to <= OPEN) round.point(moment.word, performance.now());
@@ -91,7 +81,7 @@ export class Scene {
   }
   get place(): Place {
     const { round, side, approach, walls, sky } = this.#parts;
-    // On a phone a hint or the way to a word may have many words in the middle.
+    // On a phone the way to a word may have many words in the middle.
     const at = side ? round.goal : round.center;
     return { word: round.words[at]!.address, z: approach.zoom.to, rolled: at === round.center ? walls.center.wheel.at : 0, sky: sky.kept };
   }
@@ -124,7 +114,6 @@ export class Scene {
     this.#touched();
     sky.clear();
     approach.startOver(round.placeOf(wordAt(START)?.at ?? 0), performance.now());
-    this.#isIdle = true;
   }
   /** One level nearer or further, for whoever asks from outside of it. */
   step(by: 1 | -1): void {
@@ -133,11 +122,9 @@ export class Scene {
     else if (!this.#parts.sky.back()) this.#parts.approach.back(performance.now());
   }
 
-  /** From now on it does nothing by itself. */
   #wakes(): void {
     this.#parts.heard.onSteer();
-    this.#isIdle = false;
-    this.#parts.play.hints.touch(performance.now());
+    this.#parts.play.hints.touch();
   }
   /** Somebody steers it. Where an address leads it, the list may stay above it. */
   #touched(): void {
@@ -199,7 +186,6 @@ export class Scene {
   }
   move(at: Point, event: PointerEvent): void {
     if (!this.#hand.isHeld) this.#keying.isOn = false;
-    this.#movedAt = performance.now();
     this.#hand.move(at, event);
   }
   up(at: Point, event: PointerEvent, wasTap: boolean): void {
@@ -214,9 +200,9 @@ export class Scene {
   }
   /** The cover that is meant and comes closer, under a mouse or for the keys. */
   meant(): Hit | null {
-    const { play, approach: { zoom }, spin, sky } = this.#parts;
+    const { approach: { zoom }, spin, sky } = this.#parts;
     const { way } = sky.opened;
-    if (play.hints.speaks || spin.isOnWay) return null;
+    if (spin.isOnWay) return null;
     const isStill = !zoom.isMoving && !spin.isRunning && !this.#hand.isHeld && !(sky.opened.hasHand && way.isMoving);
     if (this.#keying.isOn) return isStill || zoom.at > this.#keying.nearWall || sky.opened.isIn ? this.#keying.lit : null;
     return isStill ? this.#hand.meant() : null;
@@ -259,6 +245,7 @@ export class Scene {
     const { play, spin, sky } = this.#parts;
     const { glass, landing } = play;
     landing.begin(since);
+    play.arrow.begin();
     this.#moves(now, since);
     sky.settle(now, since);
     this.#night.falls(this.#parts, since, this.change.stars);
@@ -274,36 +261,38 @@ export class Scene {
     glass.comes = THERE;
     const dark = spin.dark(now);
     if (dark > 0) glass.shape(play.wide / 2, play.deep / 2, play.wide + 20, play.deep + 20, { color: [0.0902, 0.0667, 0.1216], alpha: dark });
-    if (!landing.isOn) play.hints.draw(spin.light, now);
+    if (!landing.isOn) drawHint(this.#parts);
     tellPlace(this.#parts, this.#said, { isHeld: this.#isPinching || this.#hand.isHeld, passes: this.#passes, isOpen: this.#isOpen });
   }
   /** Nothing moves here, and nobody is busy anywhere on the page. */
-  #isStill(now: number): boolean {
-    const { round: { wheel }, approach: { zoom }, spin, sky: { opened } } = this.#parts;
-    const isQuiet = !this.#hand.isHeld && !this.#arrows?.isHeld && !this.#isPinching && now - this.#movedAt > REST;
+  #isStill(): boolean {
+    const { play: { landing, travel }, round: { wheel }, approach: { zoom }, spin, sky: { opened } } = this.#parts;
+    const isQuiet = !this.#hand.isHeld && !this.#arrows?.isHeld && !this.#isPinching && !landing.isOn && !travel.isOn;
     const moves = zoom.isMoving || spin.isRunning || wheel.isRunning || (opened.is && (opened.way.isMoving || opened.wall.wheel.isRunning));
     return isQuiet && !moves && !isAtSigns() && !(document.activeElement instanceof HTMLInputElement);
   }
 
   /** With reduced motion a quiet view only has to listen for a controller and the next hint. */
-  readonly rests = (now: number, since: number, settled: boolean): boolean => {
+  readonly rests = (since: number, settled: boolean): boolean => {
     const { play, walls } = this.#parts;
-    if (play.landing.isOn || play.travel.isOn || play.hints.speaks || play.book.isWaiting || play.glass.covers.isBusy || !this.#isStill(now) || walls.center.wheel.isRunning) return false;
+    if (play.hints.speaks || play.book.isWaiting || play.glass.covers.isBusy || !this.#isStill() || walls.center.wheel.isRunning) return false;
     if (navigator.getGamepads?.().some(Boolean)) return false;
-    if (settled) this.#hint(now, since);
+    if (settled) this.#hint(since);
     return !play.hints.speaks;
   };
 
-  #hint(now: number, since: number): void {
-    this.#parts.play.hints.tick(now, since, this.#isStill(now), () => waysOf(this.#parts, (by) => (this.#parts.approach.lean = by)));
+  #hint(since: number): void {
+    const { play: { hints }, spin: { die } } = this.#parts;
+    hints.tick(since, this.#isStill(), { place: () => placeKey(this.#parts), kinds: () => waysOf(this.#parts).map(({ kind }) => kind) });
+    die.glow = hints.of("throw");
   }
 
   /** Everything goes on by one picture. */
   #moves(now: number, since: number): void {
-    const { play, round, approach, spin, sky } = this.#parts;
+    const { round, approach, spin, sky } = this.#parts;
     const { zoom } = approach;
     const isTurning = this.#keying.tick(now, since);
-    this.#hint(now, since);
+    this.#hint(since);
     approach.tick(now, since, this.#isPinching);
     sky.tick(now, since, this.#isPinching);
     spin.light.begin();
@@ -312,11 +301,10 @@ export class Scene {
     this.#wasMoving = isMoving;
     round.give = sky.opened.is ? 0 : approach.give.at;
     this.#thumb?.tick(now, since);
-    round.settle(sky.look(round.at(Math.max(0, zoom.at + approach.lean))));
+    round.settle(sky.look(round.at(Math.max(0, zoom.at))));
     if (zoom.isMoving) round.keep();
     else if (round.isHolding) round.stops(now);
     if (zoom.isMoving && !round.isHolding) this.#hand.follows(now);
-    if (this.#isIdle && zoom.at === 0 && !play.calm && !play.hints.speaks) round.wheel.put(round.wheel.at + since * TURNS * round.n);
     // A key that is held runs on where a drag would, and leads out of the open tower as one does.
     if (isTurning) {
       this.#arrows?.drops();
@@ -341,8 +329,7 @@ export class Scene {
     round.sees();
     round.tick();
     round.follows(since);
-    // Nobody is on the way anywhere while it turns by itself.
-    if (!this.#isIdle || this.#ahead.isNew) this.#ahead.look(round);
+    this.#ahead.look(round);
     const isSlow = !spin.isRunning && !sky.opened.is && Math.abs(round.wheel.speed) < 5;
     walls.tick(now, since, { brings: isSlow && zoom.to >= OPEN ? (zoom.at > 6.3 ? [0, 1, -1] : [0]) : [], isOpen: zoom.at > OPEN + 0.01 });
   }
