@@ -1,14 +1,12 @@
-import type { Play } from "./play.ts";
-
 /** The longest step between two pictures, in milliseconds. After a pause nothing jumps. */
 const STEP = 50;
 
 /** One picture after the other, for as long as somebody can see them. */
 export class Pictures {
-  readonly #draw: (now: number, since: number) => void;
+  readonly #draw: (now: number, since: number, isUnseen?: boolean) => void;
   #frame = 0;
   #last = performance.now();
-  constructor(draw: (now: number, since: number) => void) {
+  constructor(draw: (now: number, since: number, isUnseen?: boolean) => void) {
     this.#draw = draw;
     this.goOn();
   }
@@ -23,10 +21,9 @@ export class Pictures {
     this.#last = now;
     this.#draw(now, since);
   };
-  sleep(isAsleep: boolean, play: Play): void {
-    play.pointer = null;
-    if (isAsleep) this.stop();
-    else this.goOn();
+  /** One at once, in which no time passes. `isUnseen`: everything finds its place and the covers come, and nothing is painted. */
+  draw(isUnseen = false): void {
+    this.#draw(performance.now(), 0, isUnseen);
   }
   stop(): void {
     cancelAnimationFrame(this.#frame);

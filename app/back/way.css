@@ -189,9 +189,17 @@
 .way-round:active {
   scale: 0.94;
 }
-/* At the end of the page it lies beside the credits and never on them, because we owe them. */
-body:has(> .page:not([data-lies]) .way-round) .end-credits {
-  padding-right: max(0px, 76px - (100cqw - var(--begin) - var(--reach)));
+/* At the end of the page it lies beside the credits and never on them, because we owe them. Our two links stand above them, and keep to their edge. */
+body:has(> .page:not([data-lies]) .way-round) .end-words {
+  --beside: max(0px, 76px - (100cqw - var(--begin) - var(--reach)));
+  .end-credits {
+    padding-right: var(--beside);
+  }
+  @container (min-width: 861px) {
+    .end-name {
+      padding-right: var(--beside);
+    }
+  }
 }
 .way-round .icon {
   width: 24px;

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 54">
+  <!-- The disc and the sign on it. On a phone only the disc is smaller. -->
+  <style>@media(max-width:50px){.sign{transform:translate(27px,27px)scale(1.174)translate(-27px,-27px)}}</style>
+  <radialGradient id="a" cx="27" cy="0" r="42" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><circle cx="27" cy="27" r="27" fill="#100b16" fill-opacity=".82"/><circle cx="27" cy="27" r="27" fill="url(#a)"/><circle cx="27" cy="27" r="26.5" fill="none" stroke="#fff" stroke-opacity=".16"/>
+  <g class="sign"><path transform="translate(16.5 16.5)scale(.875)" fill="#fff" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></g>
+</svg>

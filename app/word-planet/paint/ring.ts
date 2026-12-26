@@ -40,8 +40,9 @@ export class Rings implements Pass {
     [this.#list, this.#next] = [[], 0];
   }
   put(ring: RingLook): void {
-    if (ring.alpha < 0.004 || ring.part <= 0) return;
-    this.#list.push(ring);
+    const { down, seen } = this.#glass.comes;
+    if (ring.alpha * seen < 0.004 || ring.part <= 0) return;
+    this.#list.push({ ...ring, y: ring.y + down, alpha: ring.alpha * seen });
     this.#glass.add(this);
   }
   draw(gl: WebGL2RenderingContext, { wide, tall, ratio }: Parameters<Pass["draw"]>[1]): void {

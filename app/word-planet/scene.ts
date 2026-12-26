@@ -2,33 +2,34 @@ import { isAtSigns } from "../corners/held.ts";
 import { Ahead } from "./ahead.ts";
 import { Approach } from "./approach.ts";
 import { type Asked, beginsAt, middleOf, type Place, START } from "./begins.ts";
-import { colorOf } from "./draw-words.ts";
 import { OPEN, WALL, WHEELS } from "./groups.ts";
 import { Arrows } from "./arrows.ts";
 import { drawWorld } from "./ground.ts";
 import { Hand } from "./hand.ts";
 import { Keying } from "./keying.ts";
+import type { Around } from "./landing.ts";
 import { lightLanes } from "./lanes.ts";
 import { Sky } from "./moons/sky.ts";
 import type { Sight } from "./moments.ts";
-import type { Color } from "./paint/looks.ts";
+import { Night } from "./night.ts";
+import { THERE } from "./paint/glass.ts";
 import type { Heard, Parts } from "./parts.ts";
 import { Thumb } from "./phone/thumb.ts";
 import { DiePlace } from "./place-die.ts";
-import { type Hit, type Play, type Point, smooth } from "./play.ts";
+import { type Hit, type Play, type Point } from "./play.ts";
 import { Round } from "./round.ts";
 import { Side } from "./side.ts";
 import { Change } from "./change.ts";
 import { calledBy, type Drawn, sightOf } from "./sight.ts";
 import { Spin } from "./spin.ts";
 import { SpoilerEye } from "./spoiler-eye.ts";
+import { turnTo } from "./turn-to.ts";
 import { Turning } from "./turning.ts";
 import { Turns } from "./turns.ts";
 import { Walls } from "./walls.ts";
 import { waysOf } from "./ways.ts";
 import { type Land, type Word, wordAt } from "./words.ts";
 
-const NIGHT: Color = [0.33, 0.23, 0.5];
 /** So long a mouse has to lie still until somebody is taken to look and not to do, in milliseconds. */
 const REST = 700;
 /** How much of a round the whole planet turns by itself in a millisecond. */
@@ -58,7 +59,7 @@ export class Scene {
   #wasMoving = false;
   /** When a mouse was last moved. */
   #movedAt = 0;
-  #tint: [number, number, number] = [...NIGHT];
+  readonly #night = new Night();
   /** What the line leaves. */
   readonly change: Change;
   /** What the page and whoever listens know already. */
@@ -225,6 +226,10 @@ export class Scene {
     return isStill ? this.#hand.meant() : null;
   }
 
+  /** Turns the wall at once, until what hangs at `from` is as near to `to` as it gets, and says where it hangs then. */
+  turnsTo = (from: Hit, to: Point): Point => turnTo(this.#parts, from, to);
+  /** The planet before its wall, as large as it stands there. */
+  around = (): Around => this.#parts.round.at(WALL);
   /** So near that a press on a cover opens its game. */
   get isNear(): boolean {
     return this.#parts.approach.zoom.at > OPEN - 0.25 || this.#parts.sky.opened.hasHand;
@@ -251,19 +256,24 @@ export class Scene {
   }
   draw(now: number, since: number): void {
     const { play, spin, sky } = this.#parts;
+    const { glass, landing } = play;
+    landing.begin(since);
     this.#moves(now, since);
     sky.settle(now, since);
-    this.#night(since);
+    this.#night.falls(this.#parts, since, this.change.stars);
     this.#ground(now, since);
     sky.draw(now, since, { to: this.#parts.approach.zoom.to, isRolling: spin.isRunning });
     this.#keying.finds();
     this.#diePlace.put(this.#parts, since);
+    glass.comes = landing.part("die");
     this.#eye.draw(this.#parts, now, since);
-    this.#arrows?.draw(since);
     spin.die.draw(play.pointer, play.calm);
+    glass.comes = landing.part("arrows");
+    this.#arrows?.draw(since);
+    glass.comes = THERE;
     const dark = spin.dark(now);
-    if (dark > 0) play.glass.shape(play.wide / 2, play.deep / 2, play.wide + 20, play.deep + 20, { color: [0.0902, 0.0667, 0.1216], alpha: dark });
-    play.hints.draw(spin.light, now);
+    if (dark > 0) glass.shape(play.wide / 2, play.deep / 2, play.wide + 20, play.deep + 20, { color: [0.0902, 0.0667, 0.1216], alpha: dark });
+    if (!landing.isOn) play.hints.draw(spin.light, now);
     this.#tells();
   }
   /** Nothing moves here, and nobody is busy anywhere on the page. */
@@ -323,22 +333,8 @@ export class Scene {
     walls.tick(now, since, { brings: isSlow && zoom.to >= OPEN ? (zoom.at > 6.3 ? [0, 1, -1] : [0]) : [], isOpen: zoom.at > OPEN + 0.01 });
   }
 
-  /** The night takes a little of the color of what one looks at. */
-  #night(since: number): void {
-    const { play: { glass }, round, sky } = this.#parts;
-    const { look } = round;
-    const color = colorOf((sky.opened.list.at(-1)?.word ?? round.words[round.center]!).area);
-    const slow = 1 - Math.exp(-since / 220);
-    for (const k of [0, 1, 2] as const) this.#tint[k] += (color[k] * 0.55 + NIGHT[k] * 0.45 - this.#tint[k]) * slow;
-    glass.tint = this.#tint;
-    glass.ground = [look.x, look.y, look.r, 1];
-    // Moons stand in a sky with stars, wherever one is.
-    glass.stars = Math.max(1 - smooth(2, 5, look.z), 0.75 * round.crown);
-    glass.turn = this.change.stars;
-  }
-
   #ground(now: number, since: number): void {
-    const { play: { pointer, glass }, round, side, spin, sky } = this.#parts;
+    const { play: { pointer, glass, landing }, round, side, spin, sky } = this.#parts;
     const { look, u } = round;
     const at = pointer && !this.#hand.isHeld && !this.#keying.isOn && look.z < 0.05 && !sky.isMeant ? round.under(pointer) : null;
     // On the way what was pointed at stays the one that is meant.
@@ -347,12 +343,15 @@ export class Scene {
     const rest = sky.rest;
     // While the covers still rise through the ground they lie on it. Then they stand behind its edge, as those of a moon do on a phone.
     const isFace = round.isFace && !sky.hasWallBehind;
-    if (isFace) drawWorld(round, this.#tint, pointer);
+    glass.comes = landing.part("ground");
+    if (isFace) drawWorld(round, this.#night.tint, pointer);
     side?.picture.drawSpokes(rest.words);
     round.drawCovers(now, since, rest.covers);
     sky.drawBehind(now, since);
-    if (!isFace) drawWorld(round, this.#tint, pointer);
+    landing.puts();
+    if (!isFace) drawWorld(round, this.#night.tint, pointer);
     glass.layer("names");
+    glass.comes = landing.part("word");
     round.drawNames(since, rest.words, this.#parts.spin.die);
     if (rest.die > 0.01) spin.draw(now, rest.die);
     glass.layer("ground");

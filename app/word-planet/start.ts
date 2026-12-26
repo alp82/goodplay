@@ -17,6 +17,8 @@ import { FIRST_PROGRAMS } from "./paint/first-programs.ts";
 import { Glass, graphicsOf } from "./paint/glass.ts";
 import { Letters, type LettersFile } from "./paint/letters.ts";
 import type { CoverLook } from "./paint/looks.ts";
+import { BelowPage } from "./below-page.ts";
+import { Landing } from "./landing.ts";
 import { buildAhead } from "./paint/programs.ts";
 import { bringInk, openWorkers } from "./paint/workers.ts";
 import { NearerSign } from "./nearer.ts";
@@ -110,9 +112,14 @@ export interface WordPlanet {
   leave(): void;
 }
 
-/** What everything shares, and the covers and names that were drawn last. */
-function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line }: Below): { play: Play; drawn: { hits: Hit[]; labels: Label[] }; nearer: NearerSign } {
-  const drawn: { hits: Hit[]; labels: Label[] } = { hits: [], labels: [] };
+/** The covers and names that were drawn last. */
+interface Last {
+  hits: Hit[];
+  labels: Label[];
+}
+/** What everything shares, and what was drawn last. */
+function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line }: Below): { play: Play; drawn: Last; nearer: NearerSign } {
+  const drawn: Last = { hits: [], labels: [] };
   const moments = new Moments();
   const secrets = new Secrets((game) => book.namesOf(game));
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -120,17 +127,19 @@ function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line 
   glass.hiding = veil;
   const travel = new Travel(calm);
   const [tall, free] = [element.clientHeight - bottom, element.clientHeight - line];
-  const hangs = (game: number, { x, y, size: w, turn }: Drawn, look?: CoverLook) => {
+  const lies = (game: number, { x, y, size: w, turn }: Drawn, look?: CoverLook) => {
     glass.put(game, x, y, w, look);
     if ((look?.alpha ?? 1) <= 0.5) return;
     const secret = look?.secret ?? 0;
     drawn.hits.push({ game, x, y, w, turn, secret });
     play.hasSecret ||= secret > 0 && x > 0 && x < play.wide && y > 0 && y < play.tall;
   };
+  const landing = new Landing(lies, element.clientWidth < PHONE);
+  const hangs = (game: number, at: Drawn, look?: CoverLook) => (landing.isOn ? landing.takes(game, at, look ?? {}) : lies(game, at, look));
   const play: Play = {
     book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall, deep: element.clientHeight, free, over: overFirstRow({ tall, free }), isPhone: element.clientWidth < PHONE,
     calm, hasSecret: false, pointer: null, near: null,
-    travel,
+    travel, landing,
     put(game, x, y, w, look) {
       if (!(game >= 0) || w < 1) return;
       const word = look?.word;
@@ -144,6 +153,40 @@ function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line 
     blink: () => void glass.canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 190, easing: "ease-out" }),
   };
   return { play, drawn, nearer: new NearerSign(element, play) };
+}
+
+interface Painted {
+  element: HTMLElement;
+  play: Play;
+  scene: Scene;
+  drawn: Last;
+  nearer: NearerSign;
+  lens: Lens;
+}
+/** Draws one picture of everything. `isUnseen`: everything finds its place and the covers come, and nothing is painted. */
+function paints({ element, play, scene, drawn, nearer, lens }: Painted): (now: number, since: number, isUnseen?: boolean) => void {
+  const { moments, veil, secrets, glass, landing } = play;
+  return (now, since, isUnseen = false) => {
+    // Without any room there is nothing to see, and no place for anything.
+    if (play.wide === 0 || play.deep === 0 || glass.isLost) return;
+    [glass.isUnseen, glass.keepsSize] = [isUnseen, isUnseen || landing.isOn];
+    [drawn.hits, drawn.labels, play.hasSecret] = [[], [], false];
+    veil.tick(now, since, play);
+    play.travel.tick(performance.now(), () => scene.change.look);
+    glass.begin(now);
+    scene.draw(now, since);
+    landing.end();
+    if (isUnseen) return glass.end();
+    nearer.put(since, scene.change);
+    // What is still on its way comes no closer for anybody.
+    lens.draw(landing.isOn ? null : scene.meant(), now);
+    // A finger is never over anything, so each that it opened keeps its eye.
+    if (!play.pointer && !secrets.isAllSeen) for (const hit of drawn.hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
+    cornersOn({ element, play, scene }, { hits: drawn.hits, meant: lens.hit });
+    if (moments.isWatched) moments.show(scene.sight({ now, since, covers: drawn.hits, meant: lens.hit, labels: drawn.labels }));
+    glass.end();
+    if (play.travel.ends(scene.change.turns) && play.calm) play.blink();
+  };
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
@@ -161,14 +204,16 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
   });
   const book = left.begins(first, answer, new Book(readWordFile(bytes), left.wall));
   const { play, drawn, nearer } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, { bottom, line });
-  const { moments, veil, secrets, glass } = play;
+  const { moments, veil, secrets, glass, landing } = play;
   const lens = new Lens(play, plate, page.onShow);
   const open = async (hit: Hit) => {
     // The first press lifts the birds, and the next one opens the game.
     if (veil.press(hit)) return;
     const seen = lens.hit?.game === hit.game ? lens.hit : hit;
     const told = book.told(hit.game) ?? (await book.name(hit.game, true));
-    if (told) page.onGame(told, seen);
+    if (!told) return;
+    below.opens(seen);
+    page.onGame(told, seen);
   };
   const scene = new Scene(play, element, {
     ...page,
@@ -177,24 +222,8 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button, arrows });
   const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book), () => cornersGo(element), () => nearer.leave()];
-  const paint = (now: number, since: number) => {
-    // Without any room there is nothing to see, and no place for anything.
-    if (play.wide === 0 || play.deep === 0 || glass.isLost) return;
-    [drawn.hits, drawn.labels, play.hasSecret] = [[], [], false];
-    veil.tick(now, since, play);
-    play.travel.tick(performance.now(), () => scene.change.look);
-    glass.begin(now);
-    scene.draw(now, since);
-    nearer.put(since, scene.change);
-    lens.draw(scene.meant(), now);
-    // A finger is never over anything, so each that it opened keeps its eye.
-    if (!play.pointer && !secrets.isAllSeen) for (const hit of drawn.hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
-    cornersOn({ element, play, scene }, { hits: drawn.hits, meant: lens.hit });
-    if (moments.isWatched) moments.show(scene.sight({ now, since, covers: drawn.hits, meant: lens.hit, labels: drawn.labels }));
-    glass.end();
-    if (play.travel.ends(scene.change.turns) && play.calm) play.blink();
-  };
-  const pictures = new Pictures(paint);
+  const pictures = new Pictures(paints({ element, play, scene, drawn, nearer, lens }));
+  const below = new BelowPage({ element, play, scene, pictures, landing, hits: () => drawn.hits });
   left.shows({ play, book, change: scene.change }, answer);
   return {
     moments,
@@ -219,12 +248,15 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
     only: left.only,
     light: (addresses) => void (scene.change.lit = wordsAt(addresses)),
     resize({ bottom: room, line: high }) {
-      [play.wide, play.tall, play.deep, play.free] = [element.clientWidth, element.clientHeight - room, element.clientHeight, element.clientHeight - high];
+      const [wide, deep] = [element.clientWidth, element.clientHeight];
+      [play.wide, play.tall, play.deep, play.free] = [wide, deep - room, deep, deep - high];
+      [glass.wide, glass.tall] = [wide, deep];
     },
-    sleep: (isAsleep) => pictures.sleep(isAsleep, play),
+    sleep: (isAsleep) => below.sleep(isAsleep),
     beside: (hit) => besideOf(hit, drawn.hits.filter(({ game, secret }) => game !== hit.game && !secrets.isShut(secret ?? 0, game)).map((one) => ({ ...one, image: book.games.images[one.game] }))),
     fits: (wide) => play.isPhone === wide < PHONE,
     leave() {
+      below.leave();
       pictures.stop();
       for (const stop of stops) stop();
       scene.leave();

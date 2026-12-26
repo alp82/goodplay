@@ -37,7 +37,7 @@ import { isMadeUp, pageCatalog } from "./database.server";
 import { Visits } from "./visits.tsx";
 import { pictureFor } from "./share/answer.server.ts";
 import { PictureTags } from "./share/tags.ts";
-import mark from "./mark.svg?url";
+import mark from "./mark.svg?no-inline";
 import font from "./fonts/mona-sans-latin.woff2?url";
 import { catalog as initialCatalog, reloadOnce } from "./taste/catalog.ts";
 import { listenFirst } from "./own-steps.ts";
@@ -49,6 +49,7 @@ import "./corners/corners.css";
 listenFirst();
 
 export const links: Route.LinksFunction = () => [
+  // A file of its own, because written into the page it would stand there and in the script, every time.
   { rel: "icon", type: "image/svg+xml", href: mark },
   { rel: "preload", as: "font", type: "font/woff2", href: font, crossOrigin: "anonymous" },
 ];

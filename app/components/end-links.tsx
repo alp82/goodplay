@@ -1,0 +1,20 @@
+import { entryOf, sourceIds } from "../../core/sources.ts";
+import goodwatch from "../two-lights/goodwatch.svg?no-inline";
+import x from "../two-lights/x.svg?no-inline";
+
+/** The credits, which every page owes. The footer has them, and so has the row below a planet. */
+export const Sources = () => sourceIds.map(entryOf).map(({ title, creditedAs = title, url }) => <a key={url} href={url}>{creditedAs}</a>);
+
+/** Who made this, and the other site that is good. Each sign is a picture with its disc, so that neither the scripts nor the styles of a page carry it. */
+export const Ours = () => (
+  <span className="ours">
+    <a href="https://x.com/alperortac" rel="me">
+      <span><small>Made by</small> alperortac</span>
+      <img src={x} alt="on X" loading="lazy" />
+    </a>
+    <a href="https://goodwatch.app/">
+      <span><small>For films and series</small> GoodWatch</span>
+      <img src={goodwatch} alt="" loading="lazy" />
+    </a>
+  </span>
+);

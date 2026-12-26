@@ -457,12 +457,8 @@ section {
 }
 
 /* The end of every page: a picture that comes out of the dark, half in the critics' light and half in the players'. */
-@property --seam {
-  syntax: "<percentage>";
-  inherits: true;
-  initial-value: 50%;
-}
 .site-footer {
+  --seam: 50%;
   container-type: inline-size;
   position: relative;
   z-index: 0;
@@ -480,8 +476,8 @@ section {
   --side: min(50%, var(--reach) / 2 + var(--gutter));
   --dark: rgb(0 0 0 / 0.84) 48%, rgb(0 0 0 / 0.5) 70%, rgb(0 0 0 / 0.16) 88%, transparent;
   --quiet:
-    radial-gradient(max(470px, 28cqw) 220px at calc(50% - var(--side) + 170px) 100%, var(--dark)),
-    radial-gradient(max(540px, 28cqw) 180px at calc(50% + var(--side) - 210px) 100%, var(--dark));
+    radial-gradient(max(470px, 28cqw) 230px at calc(50% - var(--side) + 170px) 100%, var(--dark)),
+    radial-gradient(max(560px, 28cqw) 236px at calc(50% + var(--side) - 210px) 100%, var(--dark));
   position: relative;
   z-index: -1;
   grid-area: 1 / 1;
@@ -542,8 +538,34 @@ section {
 }
 .end-name {
   flex: 0 0 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
 }
-.end-words .end-score {
+/* Our two links. light.css lights the rims of their signs. */
+.ours {
+  --sign: 54px;
+  display: flex;
+  gap: 36px;
+}
+.ours img {
+  order: -1;
+  width: var(--sign);
+}
+.end-words .ours a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  line-height: 1.3;
+}
+.end-words small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 430;
+}
+.end-words :is(.end-score, .ours a) {
   color: var(--ink);
   font-weight: 640;
 }
@@ -561,7 +583,7 @@ section {
 /* Up to a tablet, and in the column beside the planet, the words take the whole width. So they stand below the picture. */
 @container (max-width: 1100px) {
   .two-lights {
-    --quiet: linear-gradient(transparent 132px, rgb(0 0 0 / 0.72) 200px, #000 240px);
+    --quiet: linear-gradient(transparent 104px, rgb(0 0 0 / 0.72) 164px, #000 206px);
   }
   .two-lights .close {
     height: 276px;
@@ -576,6 +598,7 @@ section {
   .two-lights {
     /* So that the seam goes between the sticks. */
     --slant: 96deg;
+    --quiet: linear-gradient(transparent 132px, rgb(0 0 0 / 0.72) 200px, #000 240px);
   }
   .two-lights .close {
     display: none;
@@ -589,6 +612,18 @@ section {
   }
 }
 @container (max-width: 860px) {
+  .end-name {
+    display: block;
+  }
+  .ours {
+    --sign: 46px;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    margin: 6px 0 4px;
+  }
+  .end-words .ours a {
+    gap: 10px;
+  }
   .end-credits {
     flex: 0 0 100%;
     column-gap: 10px;
@@ -596,19 +631,11 @@ section {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .site-footer {
-    transition: --seam 700ms var(--ease-out);
-  }
   /* It follows the hand, so it has no time of its own. A browser that doesn't know timelines is at the end at once. */
   .two-lights img {
     animation: come-up linear both;
     animation-timeline: --page-end;
     animation-range: entry;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .two-lights {
-    --seam: 50%;
   }
 }
 /* What is far away moves less than the page. */
@@ -1946,129 +1973,6 @@ summary {
   cursor: pointer;
 }
 
-/* How the score works */
-
-.about h1 {
-  padding-top: 18px;
-}
-.about section {
-  display: grid;
-  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1fr);
-  gap: 18px clamp(32px, 4.6vw, 72px);
-  align-items: start;
-}
-.about section > * {
-  grid-column: 2;
-}
-.about section > h2 {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  max-width: 14ch;
-  margin: 0;
-}
-.about section > p {
-  max-width: 68ch;
-  font-size: 1.0625rem;
-  line-height: 1.6;
-}
-.about section > ul {
-  display: grid;
-  gap: 10px;
-  max-width: 68ch;
-  margin: 0;
-  padding-left: 1.2em;
-  list-style: disc;
-  font-size: 1.0625rem;
-  line-height: 1.6;
-}
-.about address {
-  display: grid;
-  justify-items: start;
-  font-size: 1.1875rem;
-  font-style: normal;
-  line-height: 1.5;
-}
-.about-ring {
-  --ring: 200px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 20px 32px;
-  margin-bottom: 14px;
-}
-.about-ring figcaption {
-  display: grid;
-  gap: 4px;
-  font-size: 1.1875rem;
-  font-weight: 640;
-}
-.about table {
-  margin-block: 10px;
-  border-collapse: collapse;
-  line-height: 1.35;
-}
-.about caption {
-  padding-bottom: 6px;
-  text-align: start;
-  font-weight: 660;
-}
-.about :is(th, td) {
-  padding: 10px 28px 10px 0;
-  text-align: start;
-  vertical-align: bottom;
-}
-.about :is(tbody th, td) {
-  border-top: 1px solid var(--line);
-}
-.about th {
-  font-weight: 600;
-}
-.about thead th {
-  color: var(--ink-2);
-  font-size: 0.875rem;
-}
-.about-sizes {
-  display: flex;
-  align-items: flex-end;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-.about-sizes li {
-  flex: var(--share);
-  min-width: 0;
-  /* Every label takes the same room, so the covers stand on one line. */
-  --share: 1;
-}
-.about-sizes [data-size="2"] {
-  --share: 2;
-}
-.about-sizes [data-size="3"] {
-  --share: 3;
-}
-.about-sizes [data-size="4"] {
-  --share: 4;
-}
-.example {
-  display: block;
-  text-decoration: none;
-}
-.example .cover {
-  --round: 14px;
-}
-.about-sizes [data-size="1"] .cover {
-  --round: 9px;
-}
-.example strong {
-  display: block;
-  margin-top: 10px;
-  font-size: 1.0625rem;
-  line-height: 1.2;
-}
-.example .game-name,
-.example .score {
-  display: none;
-}
-
 /* Where nothing hangs */
 
 .empty-spot {
@@ -2798,32 +2702,6 @@ summary {
   .pick-button {
     margin-left: 0;
   }
-  /* Side by side the smallest would be too small to see. */
-  .about-sizes {
-    display: grid;
-    gap: 14px;
-  }
-  .example {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  .example .cover {
-    width: calc(12% * var(--share));
-  }
-  .example strong {
-    margin-top: 0;
-  }
-  .example .game-name {
-    display: block;
-    margin-top: 2px;
-    font-size: 0.9375rem;
-    line-height: 1.3;
-  }
-  .example .score {
-    display: inline-flex;
-    margin-top: 6px;
-  }
 }
 
 @media (max-width: 760px) {
@@ -3029,19 +2907,6 @@ summary {
   }
   .strip[data-large] .score {
     --ring: 60px;
-  }
-  .about section {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .about section > * {
-    grid-area: auto;
-  }
-  .about section > h2 {
-    grid-area: auto;
-    max-width: none;
-  }
-  .about-ring {
-    --ring: 132px;
   }
   /* Beside each other, so that the way out is in sight. */
   .empty-spot {

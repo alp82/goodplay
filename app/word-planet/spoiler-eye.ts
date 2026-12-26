@@ -67,7 +67,7 @@ export class SpoilerEye {
     glass.shape(x, y, big * 2, big * 2, { color: [0.075, 0.055, 0.11], alpha: 0.78 * alpha, round: 999 });
     this.#ring.begin();
     this.#ring.put({ x, y, r: big, half: die.r * 0.026, part: 1, tint: LILAC, alpha: (this.#isOver ? 0.9 : 0.42) * alpha });
-    veil.eyes.put({ x, y, size, color: this.#isOver ? WHITE : LILAC, alpha, open: this.#lid.at, gaze: veil.gaze({ x, y }) });
+    veil.eyes.put({ x, y: y + glass.comes.down, size, color: this.#isOver ? WHITE : LILAC, alpha: alpha * glass.comes.seen, open: this.#lid.at, gaze: veil.gaze({ x, y }) });
     if (alpha > 0.5) this.#place(x, y, Math.max(FINGER, big * 2));
     else this.#hide();
   }

@@ -1,4 +1,4 @@
-import { allWords, height, planetIsThere, waits } from "../support/planets.ts";
+import { allWords, comesToRest, height, planetIsThere, waits } from "../support/planets.ts";
 import { expect, journey, open, type Page, test } from "../support/test.ts";
 
 // The die before the whole planet of words: it turns the wheel and leads one step nearer, as one movement.
@@ -16,14 +16,7 @@ const place = (page: Page) => page.evaluate(() => {
   return (JSON.parse(sessionStorage.getItem("feel-planet")!) as { place: { word: string; z: number } }).place;
 });
 /** Waits until the wheel stands, and gives the word before one. Before the whole planet it never does. */
-async function rests(page: Page): Promise<string> {
-  let [before, now] = ["", ""];
-  await expect.poll(async () => {
-    [before, now] = [now, (await place(page)).word];
-    return now === before;
-  }, { message: "The wheel comes to rest", intervals: [700] }).toBe(true);
-  return now;
-}
+const rests = (page: Page): Promise<string> => comesToRest(page, async () => (await place(page)).word, { message: "The wheel comes to rest", long: 700 });
 async function begins(page: Page): Promise<void> {
   await open(page, "/");
   await planetIsThere(page);

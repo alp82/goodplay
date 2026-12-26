@@ -137,7 +137,7 @@ async function brightest(page: Page, clip: { x: number; y: number; width: number
 /** How bright the credits are as they are drawn, which is the same wherever the planet is, and how well they can be read against the brightest that it has behind them now. */
 async function credits(page: Page): Promise<() => Promise<number>> {
   const row = page.locator(".credits");
-  const [first, last] = [(await row.locator("a").first().boundingBox())!, (await row.locator("a").last().boundingBox())!];
+  const [first, last] = [(await row.locator("a:visible").first().boundingBox())!, (await row.locator("a:visible").last().boundingBox())!];
   const clip = { x: first.x, y: first.y, width: last.x + last.width - first.x, height: first.height };
   const letters = await brightest(page, clip);
   await row.evaluate((element) => (element.style.opacity = "0"));

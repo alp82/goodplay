@@ -151,8 +151,10 @@ export class Die {
     this.#turn = this.#turn.map((part) => part / far) as Turn;
   }
   draw(pointer: Point | null, isCalm: boolean) {
-    const { x, y, r } = this;
-    if (this.alpha < 0.01) return;
+    const { x, r } = this;
+    const { down, seen } = this.#glass.comes;
+    const [y, alpha] = [this.y + down, this.alpha * seen];
+    if (alpha < 0.01) return;
     // It floats a little, and turns to whoever comes close.
     const [dx, dy] = pointer && this.#hover > 0.01 ? [clamp((pointer.x - x) / 60, -1, 1) * this.#hover, clamp((pointer.y - y) / 60, -1, 1) * this.#hover] : [0, 0];
     const sway = isCalm ? 0 : 1;
@@ -164,7 +166,7 @@ export class Die {
     m[3] = 2 * (a * b + c * w); m[4] = 1 - 2 * (a * a + c * c); m[5] = 2 * (b * c - a * w);
     m[6] = 2 * (a * c - b * w); m[7] = 2 * (b * c + a * w); m[8] = 1 - 2 * (a * a + b * b);
     const [high, big] = [this.#high * (r / 22) * 0.9 + this.poke * r * 0.75, r * (1 + 0.1 * this.#hover + Math.min(0.35, this.#high / 420))];
-    this.#glass.add({ draw: (gl, view) => this.#paint(gl, view, { place: [x, y - high, big, 0], how: [this.#hover + this.poke * 0.6, this.#flash, this.alpha] }) });
+    this.#glass.add({ draw: (gl, view) => this.#paint(gl, view, { place: [x, y - high, big, 0], how: [this.#hover + this.poke * 0.6, this.#flash, alpha] }) });
   }
   #paint(gl: WebGL2RenderingContext, { wide, tall, ratio }: Parameters<Pass["draw"]>[1], { place, how }: { place: [number, number, number, number]; how: [number, number, number] }) {
     const { program: { own, at }, shape } = (this.#made ??= made(gl));
