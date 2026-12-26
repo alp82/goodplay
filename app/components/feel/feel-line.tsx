@@ -85,8 +85,12 @@ const SLOTS: [Kind, name: string, any: Partial<Among>][] = [["platform", "Platfo
 function Slots({ among, options, onPick }: { among: Among; options: FilterOptions; onPick: (among: Among) => void }) {
   const { Panel, bring } = usePanel();
   const query: CatalogQuery = readCatalogQuery(new URLSearchParams(amongParams(among)));
-  const chosen: Partial<Record<Kind, string>> = { platform: nameOf(options.platforms, among.platform), years: yearsText(among.from, among.to) ?? "", play: among.play ? PLAYS[among.play][0] : "" };
-  const change = ({ play = among.play, platform = among.platform, from = among.from, to = among.to }: Partial<Among>) => onPick({ play, platform, from, to });
+  const chosen: Partial<Record<Kind, string>> = { platform: nameOf(options.platforms, among.platform), years: [among.upcoming && "Upcoming", yearsText(among.from, among.to)].filter(Boolean).join(" "), play: among.play ? PLAYS[among.play][0] : "" };
+  const change = (choice: Partial<Among>) => {
+    const next = { ...among, ...choice };
+    if ("from" in choice || "to" in choice) delete next.upcoming;
+    onPick(next);
+  };
   return (
     <div className="line-slots" onPointerEnter={bring} onFocus={bring}>
       {SLOTS.map(([kind, name, any]) => (

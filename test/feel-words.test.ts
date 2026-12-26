@@ -142,3 +142,12 @@ describe("the words", () => {
     expect(FIRST_IDEAS.filter((key) => !WORDS.has(key))).toEqual([]);
   });
 });
+
+test("upcoming survives a sentence, a link and a change of platform", () => {
+  const future = withAmong(EMPTY_MIX, { ...EMPTY_MIX.among, upcoming: true });
+  const chosen = withAmong(future, { ...EMPTY_MIX.among, platform: "mac" });
+  expect(mixPath(chosen)).toBe("/?platform=mac&upcoming=1");
+  const { among } = read("platform=mac&upcoming=1");
+  expect(among.upcoming).toBe(true);
+  expect(amongText(among, "Mac")).toBe("upcoming, for Mac");
+});

@@ -8,7 +8,7 @@ import { keepAnswers } from "./keep-answers.server.ts";
 import { gamesWith } from "./word-planet.server.ts";
 
 /** What a sentence is compared for: the words and the sentence, and which games may hang at all. */
-type Feels = Pick<CatalogQuery, "words" | "feel" | "play" | "platform" | "from" | "to" | "perhaps">;
+type Feels = Pick<CatalogQuery, "words" | "feel" | "play" | "platform" | "from" | "to" | "upcoming" | "perhaps">;
 
 /** A page asks for the same games several times, for its list, its count and its line, and the planet of words for its walls. The workers are asked once. */
 const readFit = keepAnswers((asked, visitor) => calculateForPage("allOf", { mix: readMix(new URLSearchParams(asked)) }, visitor));
@@ -18,7 +18,7 @@ export async function allThatFit({ me: _, ...mix }: Mix, visitor: Visitor): Prom
   return (await readFit(mixPart(mix), visitor)) ?? [];
 }
 
-const sentenceOf = (feel: string, { play, platform, from, to, perhaps }: Feels): Mix => ({ ...readMix(new URLSearchParams(feel)), among: { play: perhaps ? null : play, platform, from, to } });
+const sentenceOf = (feel: string, { play, platform, from, to, upcoming, perhaps }: Feels): Mix => ({ ...readMix(new URLSearchParams(feel)), among: { play: perhaps ? null : play, platform, from, to, ...(upcoming && { upcoming }) } });
 
 /** The games that have all of the words, and fit the sentence. What a sentence means is compared with all games, so a worker does that. */
 export async function gamesThatFeel(query: Feels, visitor: Visitor): Promise<number[]> {
