@@ -80,7 +80,8 @@ journey("the end of a page leads to who made it and to GoodWatch, and each has a
 });
 
 journey("the links at the end of a page are there when its light doesn't come", ["about"], async ({ page, trouble }) => {
-  trouble.expect(/\/assets\/light-/, /Failed to load resource|dynamically imported module|Importing a module script failed/);
+  // Only that it doesn't arrive. A script that breaks over it is a fault.
+  trouble.expect(/^(?!A script breaks).*\/assets\/light-/, /^The console says: Failed to load resource/);
   let asked = 0;
   await page.route(/\/assets\/light-[^/]*\.(js|css)/, (route) => ((asked += 1), route.abort("connectionreset")));
   await open(page, "/about");
