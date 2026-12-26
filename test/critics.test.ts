@@ -125,3 +125,6 @@ test("a magazine is one critic, however many people, versions or sources speak f
     { name: "Edge", score: "9/10", value: 90, url: null },
   ]);
 });
+test.each(["Open&nbsp;Critic", "Meta&#160;critic", "Met&#97;critic", "Meta-critic", 'Example<ref name="m"/>', "Example{{r|m}}"])("drops a collector behind %s", (name) => {
+  expect(readReviews(`<ref name="m">{{cite web|title=Open&nbsp;Critic}}</ref>{{Video game reviews|rev1=${name}|rev1Score=87%}}`)).toEqual([]);
+});
