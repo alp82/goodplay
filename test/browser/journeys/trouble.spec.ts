@@ -84,8 +84,9 @@ test.describe("for somebody who has said something", () => {
   });
 
   journey("something else than a taste in the storage is no trouble", ["for-you"], async ({ page }) => {
-    await page.addInitScript(() => location.protocol.startsWith("http") && localStorage.setItem("goodplay.taste", "{not a taste"));
     await open(page, "/for-you");
+    await page.evaluate(() => localStorage.setItem("goodplay.taste." + document.documentElement.dataset.catalog, "{not a taste"));
+    await page.reload();
     await shows(page, "What have you loved?");
   });
 });

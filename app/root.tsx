@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import {
   isRouteErrorResponse,
   Link,
@@ -32,11 +32,13 @@ import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
 import { WaitForController } from "./components/wait-for-controller";
 import { inTurn } from "./crowd.server";
-import { isMadeUp } from "./database.server";
+import { isMadeUp, pageCatalog } from "./database.server";
 import { Visits } from "./visits.tsx";
 import mark from "./mark.svg?url";
 import share from "./share.png?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
+import { useIsHere } from "./taste/store.ts";
+import { catalog as initialCatalog } from "./taste/catalog.ts";
 import { listenFirst } from "./own-steps.ts";
 import "./app.css";
 import "./back/pages.css";
@@ -55,7 +57,8 @@ export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => in
 /** Whether somebody is signed in follows from their cookie alone here, so that no page waits for it. What is theirs is checked where it is asked for. */
 export async function loader({ request }: Route.LoaderArgs) {
   const hasAccounts = accountsFor(request) !== null;
-  return { madeUp: (await isMadeUp()) === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null };
+  const [origin, catalog] = await Promise.all([isMadeUp(), pageCatalog()]);
+  return { madeUp: origin === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null, catalog };
 }
 
 /** The planet asks for another address with each word that somebody opens, and none of this is another one there. */
@@ -67,19 +70,24 @@ export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
   const page = useRouteLoaderData<typeof loader>("root");
   const { pathname, search } = useLocation();
+  const here = useIsHere();
   const loading = useNavigation().state !== "idle";
   return (
     // Marks a title that can hold nothing that somebody typed. visits.tsx sends no other.
-    <html lang="en" data-plain={search === "" ? "" : undefined} suppressHydrationWarning>
+    <html lang="en" data-catalog={page?.catalog ?? "unavailable"} data-plain={search === "" ? "" : undefined} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#17111f" />
-        <meta property="og:site_name" content="GoodPlay" />
-        <meta property="og:type" content="website" />
-        {/* One picture of our own for all pages. Covers aren't ours to pass on. */}
-        {page?.home && <meta property="og:image" content={page.home + share} />}
-        <meta name="twitter:card" content="summary_large_image" />
+        {/* One picture of our own for links to the public site. */}
+        {page?.home && (
+          <>
+            <meta property="og:site_name" content="GoodPlay" />
+            <meta property="og:type" content="website" />
+            <meta property="og:image" content={page.home + share} />
+            <meta name="twitter:card" content="summary_large_image" />
+          </>
+        )}
         <Visits />
         <Meta />
         <Styles />
@@ -95,8 +103,8 @@ export function Layout({ children }: { children: ReactNode }) {
         {children}
         <PageEnd hasOwner={page?.hasOwner ?? false} />
         <Arrival />
-        <WaitForController />
-        <TasteLayer />
+        {here && <WaitForController />}
+        {here && <TasteLayer />}
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -154,8 +162,12 @@ function Door() {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
-  useSync(loaderData);
-  return <Pages />;
+  const changed = Boolean(initialCatalog && loaderData.catalog && initialCatalog !== loaderData.catalog);
+  useEffect(() => {
+    if (changed) location.reload();
+  }, [changed]);
+  useSync(changed ? undefined : loaderData);
+  return changed ? null : <Pages />;
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

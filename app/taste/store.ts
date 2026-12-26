@@ -1,9 +1,13 @@
 import { useSyncExternalStore } from "react";
 import { isOneOf, isPlayed, type Opinion, OPINIONS, type OwnWord, type OwnWords, type PlayState, type Verdict } from "../../core/taste/verdicts.ts";
+import { catalog } from "./catalog.ts";
 import { type ListState, NOTHING, OwnList } from "./list.ts";
 
 /** The one list of this page. Every tab reads and writes the same entries of the browser's storage, see `list.ts`. */
-export const ownList = new OwnList(() => localStorage);
+export const ownList = new OwnList(() => {
+  if (catalog === "unavailable") throw new Error("The catalog is unavailable.");
+  return localStorage;
+});
 
 const listeners = new Set<() => void>();
 ownList.tell = () => {

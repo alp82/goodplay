@@ -130,3 +130,22 @@ describe("taking it back", () => {
     expect(said(store.formNow())).toEqual([[7, "loved"]]);
   });
 });
+
+test("a fresh catalog cannot inherit an opinion, a state or waiting account changes", async () => {
+  store.sayWord(celeste, "loved");
+  const visit = async (catalog: string) => {
+    vi.stubGlobal("document", { documentElement: { dataset: { catalog } } });
+    await open();
+  };
+  await visit("first");
+  expect(store.formNow().games).toEqual([]);
+  store.sayWord(celeste, "loved");
+  store.sayWord(celeste, "played");
+  store.ownList.join();
+  await visit("second");
+  expect(store.ownList.state.verdicts.size).toBe(0);
+  expect(store.ownList.state.states.size).toBe(0);
+  expect(store.ownList.state.link).toBeNull();
+  await visit("first");
+  expect(store.ownList.state.verdicts.get(celeste.id)).toBe("loved");
+});

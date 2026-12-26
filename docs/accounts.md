@@ -39,6 +39,8 @@ Steam speaks OpenID 2.0, which better-auth doesn't. [`steam.ts`](../core/account
 
 ## One list on every device
 
+The time of the first migration identifies the catalog in browser storage and on requests about a list. A fresh database gets a new time. Old tabs cannot send their changes to it. Entries from before this check, or from another catalog, stay separate until the browser data is cleared. They cannot be matched safely. Accounts get their saved list back from the server.
+
 The browser's copy is the one that the pages use, with or without an account. [`app/taste/list.ts`](../app/taste/list.ts) keeps it and what the account hasn't heard yet. [`app/account/sync.ts`](../app/account/sync.ts) sends that and gets what is new. [`core/accounts/list.ts`](../core/accounts/list.ts) answers.
 
 - **Every word is a change of its own**, with its time. The later word about a game counts, whichever device it came from. Two devices can say something about different games at once, and both count.

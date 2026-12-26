@@ -3,7 +3,7 @@ import { ENOUGH_LOVED } from "../../../core/taste/verdicts.ts";
 import { Nonce } from "../../policy.ts";
 
 /** Three loved games open their own wall, and anything else that they said stands above the start. The server's page has neither. */
-const MARK = `try{var s=localStorage,g=JSON.parse(s.getItem("goodplay.taste")||'{"games":[]}').games,l=g.filter(function(g){return g.verdict==="loved"}).length,t=s.getItem("goodplay.states");if(l>=${ENOUGH_LOVED}||l<g.length||t&&JSON.parse(t).states.length)document.currentScript.parentElement.dataset.known=""}catch(e){}`;
+const MARK = `try{var s=localStorage,c="."+document.documentElement.dataset.catalog,g=JSON.parse(s.getItem("goodplay.taste"+c)||'{"games":[]}').games,l=g.filter(function(g){return g.verdict==="loved"}).length,t=s.getItem("goodplay.states"+c);if(l>=${ENOUGH_LOVED}||l<g.length||t&&JSON.parse(t).states.length)document.currentScript.parentElement.dataset.known=""}catch(e){}`;
 
 /**
  * Marks what it stands in with `data-known` before the page is shown, when
