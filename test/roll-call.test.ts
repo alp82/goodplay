@@ -302,3 +302,11 @@ test("a shop that becomes a source of ours goes by the source's id, whatever IGD
   await importAll(options());
   expect(await ids()).toEqual(before);
 });
+
+test("the roll call checks our last game even when IGDB's last window has gone", async () => {
+  const { options, gamesAsked, tables } = await setup();
+  tables.removeGame(1203);
+  expect(await callTheRoll(options())).toMatchObject({ gone: 1 });
+  expect(gamesAsked().at(-1)).toMatch(/where id = \(1203,\d+\)/);
+  expect(await hidden()).toEqual([1203]);
+});

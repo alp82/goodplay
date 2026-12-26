@@ -56,8 +56,10 @@ export function importAll(options: ImportOptions & { restart?: boolean }): Promi
  */
 export function callTheRoll(options: ImportOptions): Promise<ImportResult> {
   return runImport("roll-call", options, async (job) => {
+    const [{ last }] = await job.sql<[{ last: number | null }]>`select max(igdb_id) as last from games where removed_at is null`;
     await readWindows<IgdbGame>(job, {
       step: "roll-call",
+      through: last ?? -1,
       endpoint: "games",
       fields: ROLL_CALL_FIELDS,
       store: async (tx, games, window) => {

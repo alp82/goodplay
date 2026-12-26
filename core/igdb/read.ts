@@ -59,6 +59,8 @@ interface Read<T> {
   step: string;
   endpoint: string;
   fields: string;
+  /** A roll call includes our last game even when IGDB no longer lists it. */
+  through?: number;
   /** Called for an empty window too, because that also says something. */
   store: (tx: Transaction, rows: T[], window: Window) => Promise<void>;
 }
@@ -71,7 +73,7 @@ interface Read<T> {
 export async function readWindows<T extends { id: number }>(job: Job, read: Read<T>): Promise<void> {
   const saved = await readProgress(job, read.step);
   if (saved?.done || job.signal?.aborted) return;
-  const lastId = saved?.lastId ?? (await job.client.highestId(read.endpoint)) ?? -1;
+  const lastId = saved?.lastId ?? Math.max(read.through ?? -1, (await job.client.highestId(read.endpoint)) ?? -1);
   let nextId = saved?.nextId ?? 0;
   if (nextId > 0) job.log(`${read.step}: going on from id ${nextId} of ${lastId}.`);
 
