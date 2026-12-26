@@ -60,6 +60,7 @@ const off = (one: Drawn, other: Drawn) => Math.hypot(one.x - other.x, one.y - ot
  *   landing.puts()                           and all of them are drawn, where they are by now
  *   landing.part("word")                     how much of something else is there
  *   landing.end()                            after everything
+ *   landing.stops()                          nobody sees it, so nothing has to go anywhere
  *
  * When nobody is on the way `isOn` is false, and everything is drawn where it hangs.
  */
@@ -94,6 +95,12 @@ export class Landing {
     }
     [this.#isFirst, this.#isTurned, this.isOn, this.to, this.#goal, this.#time] = [!this.isOn, true, true, to, goal, 0];
     return new Promise((resolve) => (this.#ends = resolve));
+  }
+  /** Everything is where it hangs, at once. */
+  stops(): void {
+    this.isOn = false;
+    this.#ends?.(false);
+    this.#ends = null;
   }
   /** Where a cover hangs that is drawn there on its way. */
   placeOf(drawn: Hit): Hit {

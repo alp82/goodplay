@@ -15,6 +15,8 @@ export interface Seen {
   isOwn: boolean;
   /** How much of the covers beside it is seen on the page, by how many covers they are away. */
   light: (away: number) => number;
+  /** Nothing of the wall can be seen, because the page lies above all of it. */
+  isHidden: boolean;
   /** Follows the cover, for whoever holds a picture above it. */
   onCover?: (at: Middle) => void;
 }

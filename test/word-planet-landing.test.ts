@@ -41,7 +41,10 @@ function stage(isPhone = false) {
   const paint = (since = PICTURE) => {
     now.clear();
     landing.begin(since);
-    for (const [game, at] of wall) landing.takes(game, at, {});
+    for (const [game, at] of wall) {
+      if (landing.isOn) landing.takes(game, at, {});
+      else now.set(game, { ...at, seen: 1 });
+    }
     landing.end();
     return new Map(now);
   };
@@ -176,6 +179,16 @@ describe("whoever does something on the way", () => {
     const last = runs(3000).at(-1)!;
     expect(await again).toBe(true);
     expect(last.get(16)!.x).toBeCloseTo(wall.get(16)!.x, 0);
+  });
+  test("finds everything where it hangs when the page had hidden it already", async () => {
+    const { goes, runs, landing, paint, wall } = stage();
+    const there = goes("page", 16);
+    runs(500);
+    landing.stops();
+    expect(await there).toBe(false);
+    expect(paint().get(16)).toMatchObject(wall.get(16)!);
+    void goes("wall", 16);
+    expect(paint(0).get(16)!.size, "And the way back begins with the page's picture").toBe(PAGE.width);
   });
   test("may press another cover, which then goes to the page from where it was", async () => {
     const { goes, runs, landing, wall, paint } = stage();

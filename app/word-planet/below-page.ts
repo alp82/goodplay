@@ -42,9 +42,11 @@ export class BelowPage implements Lands {
     this.#isByKeys = scene.isByKeys;
   }
 
-  goes(to: Side, { isOwn, page, light, onCover }: Seen): Promise<boolean> {
+  goes(to: Side, { isOwn, page, light, isHidden, onCover }: Seen): Promise<boolean> {
     clearTimeout(this.#soon);
     const { landing, play, scene, pictures } = this.#parts;
+    // The page is there a moment before all of the wall has gone. Whoever turns round by then finds it turned, too.
+    if (isHidden) landing.stops();
     if (to === "wall" && !landing.isOn) this.#turns({ isOwn, page });
     const landed = landing.goes(to, { own: isOwn ? this.#own : null, seen: { page, light, onCover }, around: scene.around(), high: play.deep });
     // The first picture is there before the page has begun to leave.

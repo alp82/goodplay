@@ -447,6 +447,8 @@ async function beginsAtWall(page: Page): Promise<void> {
   await allWords(page).focus();
   await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("button", { name: "Games to the right" })).toBeVisible();
+  // Until the browser had time for that, one page takes the place of the other, and no wall waits below.
+  await expect(page.locator(".page-stands")).toBeAttached();
   await still(page);
 }
 /** Opens a game of the wall that hangs near that place, and gives its name. */

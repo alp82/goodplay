@@ -83,10 +83,10 @@ interface On {
 /** The words of the page go first and quickly, so that they never lie across the covers. */
 function comesHome(wall: Lands, seen: Pick<Seen, "page" | "isOwn">, { game, line, at }: On): Way {
   const there = at ?? 1;
-  const light = lightOf(game);
+  const [light, isHidden] = [lightOf(game), there > 0.99];
   const moves = [game.animate({ opacity: [there, 0] }, { duration: LEAVES * Math.max(0.3, there), easing: "cubic-bezier(0.2, 0.5, 0.4, 1)", fill: "both" })];
   if (line) moves.push(line.animate({ opacity: [0, 1], translate: ["0 26px", "0 0"] }, { duration: LINE_COMES, delay: LINE_AFTER, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)", fill: "both" }));
-  return { landed: wall.goes("wall", { ...seen, light }), moves };
+  return { landed: wall.goes("wall", { ...seen, light, isHidden }), moves };
 }
 /** The page comes once its cover has almost arrived. Until then a picture of it goes along above both. */
 function opens(wall: Lands, seen: Pick<Seen, "page" | "isOwn">, { game, line, at, ghost }: On & { ghost: HTMLImageElement | null }): Way {
@@ -94,12 +94,13 @@ function opens(wall: Lands, seen: Pick<Seen, "page" | "isOwn">, { game, line, at
   const moves = [game.animate({ opacity: [at ?? 0, 1] }, { duration: COMES, delay: at ? 0 : AFTER, easing: "ease", fill: "both" })];
   if (line) moves.push(line.animate({ opacity: [1, 0], translate: ["0 0", "0 26px"] }, { duration: LINE_GOES, easing: "ease-in", fill: "both" }));
   const poster = seen.isOwn ? posterOf([coverOf(game)?.querySelector("img"), ghost], width) : null;
-  if (!poster) return { landed: wall.goes("page", { ...seen, light: () => 0 }), moves };
+  const dark = { ...seen, light: () => 0, isHidden: false };
+  if (!poster) return { landed: wall.goes("page", dark), moves };
   game.dataset.flies = "";
   moves.push(poster.animate({ opacity: [0, 1] }, { duration: 90, delay: AFTER - 110, fill: "both" }));
   const onCover = ({ x, y, size, turn }: Middle) => void (poster.style.transform = `translate(${x - width / 2}px, ${y - width / 1.5}px) rotate(${turn}rad) scale(${size / width})`);
   return {
-    landed: wall.goes("page", { ...seen, light: () => 0, onCover }), moves,
+    landed: wall.goes("page", { ...dark, onCover }), moves,
     ends: () => {
       poster.remove();
       delete game.dataset.flies;
