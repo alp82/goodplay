@@ -87,3 +87,12 @@ describe("the rest of a word", () => {
     expect([small.isFinished("horr"), small.isFinished("horror"), small.isFinished("halo 3"), small.isFinished("port ")]).toEqual([false, true, true, true]);
   });
 });
+
+test("eight online excludes a four-player game even with no other wishes", async () => {
+  const eight = await find("q=online+for+8");
+  expect(eight.said?.play).toBe("8-online");
+  expect(namesOf(eight)).toEqual(await find("play=8-online").then(namesOf));
+  expect(namesOf(eight)).toContain("Kart Kobolds");
+  expect(namesOf(await find("q=online+for+8+on+Switch"))).toEqual(["Kart Kobolds"]);
+  expect((await find("q=couch+co-op+for+6")).total).toBe(0);
+});

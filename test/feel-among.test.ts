@@ -74,7 +74,7 @@ describe("which games a sentence means at all", () => {
     ["local co-op for 3", "four-on-one-screen"],
     ["racing online with my best friend", "two-online"],
     ["no split screen, for two online", "two-online"],
-    ["a shooter online with four friends", "four-online"],
+    ["a shooter online with four friends", "5-online"],
     ["me and two friends, over the internet", "four-online"],
     ["a story about four friends, online co-op for two", "two-online"],
     // Places that need two at least by their own word.
@@ -105,4 +105,8 @@ describe("which games a sentence means at all", () => {
 
 test.each(["kids 12 and 5", "kids aged 12 and 5", "kids aged five and twelve", "kids twelve and five"])("%s goes by the youngest", (text) => {
   expect(findPeople(text)).toEqual([{ address: "good_for.ages.age_3_5", words: text }]);
+});
+
+test.each([["online for 8", "8-online"], ["couch co-op for six", "6-on-one-screen"]])("%s keeps the requested number", (text, play) => {
+  expect(findAmong(text).play).toBe(play);
 });

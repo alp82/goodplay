@@ -216,3 +216,13 @@ test("a single-platform port supplies its own unlabelled multiplayer evidence", 
   expect(plays).toContain("48:two-on-one-screen");
   expect(plays).not.toContain("6:two-on-one-screen");
 });
+
+test("eight online and six on one screen require those capacities on that version", () => {
+  const game = { platforms: [PC, PS4], modes: [], genres: [], multiplayer: [{ platform: PC, onlinemax: 4, offlinemax: 4 }, { platform: PS4, onlinemax: 8, offlinemax: 6 }] };
+  const { plays } = playFilters(game, [game], typeOf);
+  for (const key of ["8-online", "6-on-one-screen"]) {
+    expect(plays).toContain(key);
+    expect(plays).toContain(`48:${key}`);
+    expect(plays).not.toContain(`6:${key}`);
+  }
+});

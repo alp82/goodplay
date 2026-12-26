@@ -25,13 +25,26 @@ export type Side = keyof typeof SIDES;
  * everything that is known. The first words are for the menu, which stands in
  * a row with others on a phone. The second name the list.
  */
-export const PLAYS = {
+export const PLAY_MENU = {
   alone: ["Alone", "To play alone"],
   "two-on-one-screen": ["Two on one screen", "For two on one screen"],
   "four-on-one-screen": ["Four on one screen", "For four on one screen"],
   "two-online": ["Two online", "For two online"],
   "four-online": ["Four online", "For four online"],
   "many-online": ["Many others online", "With many others online"],
+} as const;
+
+/** Precise group sizes from a sentence also survive a link, without filling the menu. */
+export const PLAYS = {
+  ...PLAY_MENU,
+  "5-online": ["5 online", "For 5 online"],
+  "6-online": ["6 online", "For 6 online"],
+  "7-online": ["7 online", "For 7 online"],
+  "8-online": ["8 online", "For 8 online"],
+  "5-on-one-screen": ["5 on one screen", "For 5 on one screen"],
+  "6-on-one-screen": ["6 on one screen", "For 6 on one screen"],
+  "7-on-one-screen": ["7 on one screen", "For 7 on one screen"],
+  "8-on-one-screen": ["8 on one screen", "For 8 on one screen"],
 } as const;
 
 export type Play = keyof typeof PLAYS;

@@ -30,6 +30,7 @@ const FAR_MORE_FAMOUS = 4000;
 /** People say this of many games, and one of them is called so. */
 const ALSO_A_KIND = "cyberpunk";
 /** Who names the place where they play has said how many they are. */
+const PLAY_WORDS = /^(?:online|co ?op|couch|sofa|split ?screen|local|multiplayer|on one screen)$/;
 const COMPANY = /^(?:together\.|good_for\.couch)/;
 
 /** Reads a search. Whatever it finds in the words, they can be a name as well. */
@@ -47,7 +48,7 @@ export async function readText(sql: Database, text: string): Promise<Reading> {
   const genres = isAlike || less.length + never.length > 0 ? [] : genresIn(rest);
   if (!isSaid && !isAlike && wishes + genres.length === 0) return NOTHING;
   const isGenre = wishes === 0 && genres.length > 0;
-  const names = isGenre ? [] : [...called, ...left];
+  const names = isGenre ? [] : [...called, ...left.filter((word) => !within.play || !PLAY_WORDS.test(normalizeName(word)))];
   // One thing with a name of its own, such as "open world" or "Super Nintendo", is that thing.
   const things = (isGenre ? genres.length : wishes) + names.length + (isSaid ? 1 : 0);
   if (await isName(sql, whole, things)) return NOTHING;

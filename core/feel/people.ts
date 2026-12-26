@@ -97,7 +97,10 @@ export function findPlay(text: string): Play | null {
   const [onScreen, online] = [isSaid(SCREEN), isSaid(ONLINE)];
   const players = playersIn(text.replace(ABOUT, " ")) ?? (isSaid(NEEDS_TWO) ? 2 : null);
   if (onScreen === online || players === null || players < 2) return null;
-  return `${players === 2 ? "two" : "four"}-${online ? "online" : "on-one-screen"}`;
+  // Larger parties keep their group wish instead of accepting a smaller game.
+  if (players > 8) return null;
+  const count = players === 2 ? "two" : players <= 4 ? "four" : players as 5 | 6 | 7 | 8;
+  return `${count}-${online ? "online" : "on-one-screen"}`;
 }
 
 const at = (steps: [under: number, address: string][], count: number): string => steps.find(([under]) => count < under)?.[1] ?? "";

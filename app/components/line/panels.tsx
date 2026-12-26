@@ -1,6 +1,6 @@
 import { Fragment, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import type { FilterOption, FilterOptions } from "../../../core/catalog/overview.ts";
-import { type CatalogQuery, type Play, PLAYS } from "../../../core/catalog/query.ts";
+import { type CatalogQuery, PLAY_MENU } from "../../../core/catalog/query.ts";
 import { yearsText } from "../chosen.ts";
 import type { Kind } from "./slot";
 import "../../line-panel.css";
@@ -61,9 +61,9 @@ const KINDS: Record<Kind, (props: Props) => ReactNode> = {
   },
   play: ({ query, options: { plays }, onTry, onChoose }) => (
     <div className="line-choices">
-      {(Object.keys(PLAYS) as Play[]).map((play) => (
+      {(Object.keys(PLAY_MENU) as (keyof typeof PLAY_MENU)[]).map((play) => (
         <Choice key={play} change={{ play: play === query.play ? null : play }} isOn={play === query.play} games={plays?.[play]} onTry={onTry} onChoose={onChoose}>
-          {PLAYS[play][0]}
+          {PLAY_MENU[play][0]}
         </Choice>
       ))}
     </div>

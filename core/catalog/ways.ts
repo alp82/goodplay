@@ -1,7 +1,7 @@
 import type { Fragment, Queryable, Transaction } from "../db/client.ts";
 import type { Multiplayer } from "../igdb/shapes.ts";
 import { GAME_MODE, GENRE, PLATFORM_TYPE, WII_U } from "../igdb/terms.ts";
-import { type Play, PLAYS } from "./query.ts";
+import { type Play, PLAY_MENU } from "./query.ts";
 
 /** Alone, as one team, as opponents, with others when nobody says which of the two, or with a crowd in one online world. */
 export const WAYS = ["alone", "together", "against", "others", "crowd"] as const;
@@ -180,6 +180,8 @@ const ASKED = {
   "four-online": { place: "online", least: 4 },
 } as const;
 
+const LARGER = [5, 6, 7, 8] as const;
+
 const PERHAPS = "perhaps-";
 
 /**
@@ -203,20 +205,33 @@ export function playsOf(ways: WayToPlay[]): string[] {
   return plays;
 }
 
+/** The menu stops at four. Sentences can name larger parties. */
+function forGroups(ways: WayToPlay[]): string[] {
+  const plays = playsOf(ways);
+  for (const [place, where] of [["online", "online"], ["screen", "on-one-screen"]] as const) {
+    const here = ways.filter((way) => way.place === place);
+    for (const count of LARGER) {
+      if (here.some((way) => way.way === "crowd" || (way.players ?? 0) >= count)) plays.push(`${count}-${where}`);
+      else if (here.some((way) => way.players === null) || plays.includes(`perhaps-four-${where}`)) plays.push(`perhaps-${count}-${where}`);
+    }
+  }
+  return plays;
+}
+
 type Form = Omit<Playable, "genres">;
 
 /** The game as a whole, then the evidence for each platform. A port can supply
  * its own modes. A mode shared across several platforms doesn't say which. */
 export function playFilters(all: Playable, forms: Form[], typeOf: TypeOf) {
   const ways = waysToPlay(all, typeOf);
-  const plays = playsOf(ways);
+  const plays = forGroups(ways);
   const company = plays.filter((play) => play !== "alone" && play !== "perhaps-alone");
   if (company.length === 0) return { ways, plays };
   for (const id of all.platforms) {
     const local = forms.filter((form) => form.platforms.length === 1 && form.platforms[0] === id);
     const modes = local.flatMap((form) => form.modes);
     const multiplayer = forms.flatMap((form) => form.multiplayer.filter((row) => row.platform === id || (row.platform == null && local.includes(form))));
-    const here = playsOf(waysToPlay({ modes, multiplayer, genres: all.genres, platforms: [id] }, typeOf));
+    const here = forGroups(waysToPlay({ modes, multiplayer, genres: all.genres, platforms: [id] }, typeOf));
     const supported = here.filter((play) => play !== "alone" && play !== "perhaps-alone");
     const unknown = multiplayer.length === 0 && supported.length === 0;
     for (const play of unknown ? company : supported) {
@@ -234,10 +249,10 @@ export function canPlay(sql: Queryable, play: Play, perhaps: boolean, platforms?
   return sql`c.plays && ${keys}::text[]`;
 }
 
-/** How many games each wish leaves, without the erotic ones, as in the lists. It reads the whole catalog, which is too slow for every visitor. */
-export async function countPlays(sql: Queryable): Promise<Record<Play, number>> {
+/** Count just the choices on the menu, using the same index as the lists. */
+export async function countPlays(sql: Queryable): Promise<Record<keyof typeof PLAY_MENU, number>> {
   const counts = await sql<{ play: string; games: number }[]>`
-    select play, count(*)::int as games from catalog, unnest(plays) play where not erotic group by play`;
-  const games = new Map(counts.map((count) => [count.play, count.games]));
-  return Object.fromEntries(Object.keys(PLAYS).map((play) => [play, games.get(play) ?? 0])) as Record<Play, number>;
+    select play, (select count(*)::int from catalog where not erotic and plays @> array[play]) as games
+    from unnest(${Object.keys(PLAY_MENU)}::text[]) play`;
+  return Object.fromEntries(counts.map(({ play, games }) => [play, games])) as Record<keyof typeof PLAY_MENU, number>;
 }
