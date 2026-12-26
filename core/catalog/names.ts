@@ -1,9 +1,9 @@
 import type { Fragment, Queryable } from "../db/client.ts";
 
-const ROMAN: Record<string, string> = {
+const ROMAN = /* @__PURE__ */ new Map(/* @__PURE__ */ Object.entries({
   ii: "2", iii: "3", iv: "4", v: "5", vi: "6", vii: "7", viii: "8", ix: "9",
   xi: "11", xii: "12", xiii: "13", xiv: "14", xv: "15", xvi: "16", xvii: "17", xviii: "18", xix: "19", xx: "20",
-};
+}));
 
 /**
  * The form in which names are stored for search and queries are looked up:
@@ -22,7 +22,7 @@ export function normalizeName(name: string): string {
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
     .split(" ")
-    .map((word) => Object.hasOwn(ROMAN, word) ? ROMAN[word] : word)
+    .map((word) => ROMAN.get(word) ?? word)
     .join(" ");
 }
 
