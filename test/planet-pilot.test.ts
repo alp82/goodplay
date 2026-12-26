@@ -58,3 +58,35 @@ test("the start of the next press cancels a late choice before the finger lifts"
   send("pointerdown", { button: 0, pointerId: 1, clientX: 700, clientY: 400 });
   expect(choices[0]!()).toBe(false);
 });
+
+test("a turn past the last cover stays free under the hand and flies back on release", () => {
+  const { camera, send, frame } = fly(vi.fn());
+  Object.assign(camera.crowd, { middle: { lat: 0, lon: 0 }, isStill: true });
+  camera.view.lon = Math.PI;
+  camera.draw = () => camera.look();
+  camera.spotOf = () => camera.screen([0, 0, 1]);
+  send("keydown", { key: "ArrowRight" });
+  frame(16);
+  frame(32);
+  expect(camera.view.lon).toBeGreaterThan(Math.PI);
+  send("keyup", { key: "ArrowRight" });
+  frame(48);
+  frame(2000);
+  expect(camera.spotOf(0).facing).toBeCloseTo(1);
+  send("keydown", { key: "ArrowLeft" });
+  frame(2016);
+  expect(Math.cos(camera.view.lon)).toBeLessThan(1);
+});
+
+test("coming back to a close cover leaves it there even when its center lies beyond the line", () => {
+  const { pilot, camera, frame } = fly(() => {});
+  Object.assign(camera.crowd, { middle: { lat: 0, lon: 0 }, isStill: true });
+  camera.view.high = 0.3;
+  camera.spotOf = () => ({ x: 500, y: 805, facing: 1 });
+  Object.assign(camera, { tallOf: () => 540 });
+  pilot.sleep(true);
+  pilot.sleep(false);
+  frame(16);
+  frame(2000);
+  expect(camera.view.high).toBe(0.3);
+});

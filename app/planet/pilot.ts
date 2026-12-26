@@ -4,7 +4,7 @@ import type { Globe } from "./globe.ts";
 import type { Labels } from "./labels.ts";
 import type { Names } from "./names.ts";
 import { apart, clamp, type Flight, flightTo, flying, type Hand, headingOf, middleOf, NARROW, NEAREST, type Room, type Told, wholeFrom } from "./motion.ts";
-import { above, closeTo, handOn, pushOf, riseTo, settle, swing, turnBy } from "./steer.ts";
+import { above, allOutOfSight, closeTo, handOn, pushOf, riseTo, settle, swing, turnBy } from "./steer.ts";
 import { under } from "./under.ts";
 
 /** Pixels that a finger may move and still press. */
@@ -24,10 +24,7 @@ const FADES = 200;
 /** Seen from the side, a planet's names are read from left to right. */
 const UPRIGHT = 0.6;
 
-interface Side {
-  lat: number;
-  lon: number;
-}
+type Side = Pick<View, "lat" | "lon">;
 
 /** Flies: turns what hands, wheels and keys do into where one is, and has everything drawn. */
 export class Pilot {
@@ -51,7 +48,6 @@ export class Pilot {
   #spread = 0;
   #hovered = -1;
   #shown = -1;
-  #searches = false;
   #steeredAt = -Infinity;
   #namesAt = Infinity;
   /** From which side somebody looked when they found this. It hangs there again when they come back to it. */
@@ -66,8 +62,7 @@ export class Pilot {
   constructor(globe: Globe, { labels, names }: { labels: Labels; names: Names }, told: Told) {
     this.globe = globe;
     this.#byItself = new ByItself(globe);
-    this.#labels = labels;
-    this.#names = names;
+    [this.#labels, this.#names] = [labels, names];
     this.#told = told;
     globe.album.onCome = () => this.wake();
     globe.album.onOther = told.onOther;
@@ -187,7 +182,6 @@ export class Pilot {
     const own = side ?? (found && this.#sides.get(found)) ?? { lat: view.lat, lon: view.lon };
     if (found) this.#sides.set(found, own);
     crowd.send(found, globe, { wide: width - this.#room.right, tall: height - this.#room.top - this.#room.bottom, high: this.whole, ...own }, isAtOnce || this.#isStill);
-    this.#searches = found !== null;
     this.#byItself.stop();
     this.#names.show([]);
     this.#namesAt = performance.now() + (isAtOnce ? 0 : NAMED_AFTER);
@@ -206,10 +200,10 @@ export class Pilot {
     else if (isFar || (crowd.found?.length && Math.abs(view.lat) > UPRIGHT)) go({ ...view, lat: clamp(view.lat, -UPRIGHT, UPRIGHT), high: whole });
   }
 
-  zoom(by: number): void {
+  zoom(by: number, anchor: Hand | null = null): void {
     const from = this.#aim ?? this.globe.view.high;
     this.#touch();
-    [this.#aim, this.#anchor] = [clamp(from * by, NEAREST, this.whole), null];
+    [this.#aim, this.#anchor] = [clamp(from * by, NEAREST, this.whole), anchor];
   }
 
   /** So high that one sees all of the planet. */
@@ -313,6 +307,7 @@ export class Pilot {
 
   #letGo(event: PointerEvent): void {
     if (!this.#fingers.delete(event.pointerId)) return;
+    this.wake();
     this.#spread = apart(this.#fingers);
     if (this.#fingers.size > 0) return;
     // Who holds still before letting go doesn't throw.
@@ -323,10 +318,7 @@ export class Pilot {
   #wheel(event: WheelEvent, at: Hand): void {
     const by = event.ctrlKey ? event.deltaY * 0.01 : event.deltaY * (event.deltaMode === 1 ? 0.05 : WHEEL);
     if (event.cancelable) event.preventDefault();
-    const from = this.#aim ?? this.globe.view.high;
-    this.#touch();
-    this.#aim = clamp(from * Math.exp(clamp(by, -0.5, 0.5)), NEAREST, this.whole);
-    this.#anchor = at;
+    this.zoom(Math.exp(clamp(by, -0.5, 0.5)), at);
   }
 
   #press(event: KeyboardEvent): void {
@@ -361,6 +353,7 @@ export class Pilot {
     globe.draw(now);
     this.onDrawn({ hovered: this.#hovered, shown: this.#shown });
     const { crowd } = globe;
+    if (crowd.middle) this.#keepInSight(crowd.middle);
     if (now >= this.#namesAt) {
       this.#namesAt = Infinity;
       this.#names.show(crowd.regions(globe.land));
@@ -369,6 +362,12 @@ export class Pilot {
     const strength = crowd.found || crowd.radius < 0.98 ? 0 : clamp((globe.landed - 0.8) * 5, 0, 1);
     this.#labels.draw(globe, { top: this.#room.top + 26, right: this.#room.right, bottom: this.#room.bottom + (this.#shown >= 0 ? 150 : 20) }, strength, now);
   };
+
+  /** A few results hang on just one side. Leave every turn alone until the hand lets go. */
+  #keepInSight(middle: Side): void {
+    if (this.#flight || this.#aim !== null || this.#held.size || this.#fingers.size) return;
+    if (allOutOfSight(this.globe, this.#room)) this.fly({ ...middle, high: this.whole });
+  }
 
   #fly(now: number, since: number): boolean {
     const { globe } = this;
@@ -394,7 +393,7 @@ export class Pilot {
       return true;
     }
     if (this.#fingers.size > 0 || this.#flight) return false;
-    const turns = !this.#isStill && !this.#searches && this.#byItself.turn(now, since);
+    const turns = !this.#isStill && !this.globe.crowd.found && this.#byItself.turn(now, since);
     if (Math.abs(speed.lon) + Math.abs(speed.lat) < 1e-7) return turns;
     swing(view, speed, since, this.#isStill ? 40 : 420);
     return true;
@@ -403,7 +402,7 @@ export class Pilot {
   /** Everything that goes over slowly from one state to the next. */
   #settle(since: number): boolean {
     const { globe } = this;
-    const isFar = globe.view.high > 0.24 && !this.#searches;
+    const isFar = globe.view.high > 0.24 && !this.globe.crowd.found;
     return settle(globe, { ...middleOf(globe.width, globe.height, this.#room), dim: isFar ? 0.9 : 1, isShown: this.#shown >= 0 }, this.#isStill ? Infinity : since);
   }
 
