@@ -36,7 +36,7 @@ The numbers are in [`core/upkeep/schedule.ts`](../core/upkeep/schedule.ts).
 
 ## Computer needs
 
-Upkeep backs up the answers daily. It never starts a writer. When importing the first set, make the [backups](#backups) with the old version before changing the checkout. Then on the new version run the migration, restore the supplied file and back up the result.
+Upkeep backs up the answers daily. It never starts a writer. When importing the first set, make the [backups](#backups) with the old version before changing the checkout. Then on the new version run [the computer needs migration](../core/db/migrations/026_computer_needs.sql), restore the complete file with separate editions and back up the result.
 
 ```sh
 npm run db:migrate
@@ -44,7 +44,7 @@ npm run computer -- restore "$file"
 npm run upkeep -- backup
 ```
 
-For newly known games, run a writer separately after a catalog rebuild. The first example limits a run to 100 families. Leave out the limit to fill all the gaps. To take a copy outside upkeep give a new file name.
+For newly known games, run a writer separately after a catalog rebuild. The first example limits a run to 100 answers. Leave out the limit to fill all the gaps. To take a copy outside upkeep give a new file name.
 
 ```sh
 npm run computer -- write --account="$folder" --calls=4 --limit=100
@@ -54,7 +54,7 @@ npm run computer -- backup "$new_file"
 
 The account folder is the one used by Claude Code. With `CLAUDE_CONFIG_DIR` set, leave out `--account`. One to ten calls together, one by default. `--stop-at=80` stops starting work at a weekly reading of 80% or if the reading is missing. `--max-tokens` limits written tokens in this run. Calls already out can finish. At an account limit the command stops. Repeat after the reset. Repeat after an interruption or a malformed answer too.
 
-The best known eligible Windows title in each fingerprint family supplies name, year and maker. Its answer belongs to the family's judged game's IGDB number, one per scale. Barely known is an answer too. Only missing families get a turn. A new scale needs a new version and a reader for old backups. The raw rows stay even when a game leaves the catalog. Restore checks the whole file, adds missing rows only and can run twice. No rebuild needed after restore. A page may see old needs for one minute.
+The writer asks separately about [remakes, remasters and titles at least three years later](research/system-requirements.md#when-editions-need-different-computers). Plain packages still share. For shared answers the family's judged game supplies name, year and maker if eligible, otherwise the best known eligible Windows title does. The answer belongs to the family's judged game's IGDB number. An individual answer belongs to the title's own IGDB number and takes priority, even for barely known. Only missing answers on this scale get a turn. A new scale needs a new version and a reader for old backups. The raw rows stay even when a game leaves the catalog. Restore checks the whole file, adds missing rows only and can run twice. No rebuild needed after restore. A page may see old needs for one minute.
 
 ## How often a game's Steam reviews are asked about
 

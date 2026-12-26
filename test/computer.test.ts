@@ -106,3 +106,33 @@ test("resumes once per family, backs up by IGDB, then orders across page boundar
   expect(written).toBe(25);
   expect(await waiting(sql)).toHaveLength(0);
 });
+
+test("remakes, remasters and releases three years later get their own answer ahead of the family's", async () => {
+  const db = await testDatabase();
+  await db`insert into games(igdb_id,name,slug,type_id,imported_at) values
+    (201,'Original','original',0,now()),
+    (202,'Remake','remake',8,now()),
+    (203,'Remaster','remaster',9,now()),
+    (204,'Later port','later',11,now()),
+    (205,'Earlier port','earlier',11,now()),
+    (206,'Original: Game of the Year Edition','goty',10,now()),
+    (207,'Original: Ultra Deluxe','expanded',10,now())`;
+  await db`insert into catalog(game_id,name,sort_name,slug,type_id,release_precision,release_year,genre_ids,theme_ids,platform_ids,erotic,popularity,score_state,critic_votes,player_votes)
+    select id,name,name,slug,type_id,'year',case id when 1 then 2010 when 2 then null when 3 then 2011 when 5 then 2012 else 2013 end,
+      '{}','{}','{6}',false,10,'none',0,0 from games`;
+  await db`insert into fingerprint_families select id,1 from games where id<>1`;
+  await db`update catalog set popularity=100 where game_id=6`;
+  expect((await waiting(db)).find((game) => game.igdb === 201)?.name).toBe("Original");
+  const queue = async () => (await waiting(db)).map((game) => game.igdb);
+  expect(await queue()).toEqual([201, 202, 203, 204, 207]);
+  await save(db, [record(201, line(0, just, just), "test")]);
+  expect(await queue()).toEqual([202, 203, 204, 207]);
+  await save(db, [record(202, line(0, comfortable), "test"), record(203, "1 B", "test"), record(204, line(2), "test")]);
+  expect(await queue()).toEqual([207]);
+  const needs = await readNeeds(db);
+  expect(needs.get(2)?.just.graphics).toBe(3);
+  expect(needs.has(3)).toBe(false);
+  expect(needs.get(4)?.comfortable.memory).toBe(16);
+  expect(needs.get(1)?.comfortable.memory).toBe(8);
+  for (const id of [5, 6, 7]) expect(needs.get(id)).toEqual(needs.get(1));
+});

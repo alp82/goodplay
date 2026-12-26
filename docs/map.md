@@ -88,7 +88,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | A term | [CONTEXT.md](../CONTEXT.md) | |
 | A number | the code, listed in [numbers.md](numbers.md) | |
 
-For PC hints use [the computer door](../core/computer/index.ts). Pass the three numbers returned by `readComputer` in the separate `computer` option of `findWished` or `findGames`, including for Top games. Only take them from a private request body, never from a link. Don't cache that response or log the body. `readNeeds(sql)` gives game ids and estimates, shared by fingerprint family. `compareNeeds(needs, computer)` works in the browser too. A missing game means unknown. The ordinary order still breaks ties. The writer and backup have separate Node entry points.
+For PC hints use [the computer door](../core/computer/index.ts). Pass the three numbers returned by `readComputer` in the separate `computer` option of `findWished` or `findGames`, including for Top games. Only take them from a private request body, never from a link. Don't cache that response or log the body. `readNeeds(sql)` gives game ids and estimates, preferring the title's own answer over the fingerprint family's. See [which editions get their own](research/system-requirements.md#when-editions-need-different-computers). `compareNeeds(needs, computer)` works in the browser too. A missing game means unknown. The ordinary order still breaks ties. The writer and backup have separate Node entry points.
 
 **Can't be fetched or made again:** `computer_needs`, `fingerprint_answers`, the places in `planet…` (a new planet would be another one), the tables of accounts, a person's decisions in `external_ids`, and the history in `observations`.
 
