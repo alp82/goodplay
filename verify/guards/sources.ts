@@ -50,6 +50,8 @@ const SITES = new Set([
   "accounts.google.com", "discord.com",
   // Where somebody finds the mail that we have sent them.
   "mail.google.com", "outlook.live.com", "mail.yahoo.com", "www.icloud.com", "mail.proton.me", "www.gmx.net", "web.de",
+  // Where the end of every page leads: who made this, and our other site. Nothing comes from there.
+  "x.com", "goodwatch.app",
   // Our own address, and our own server that counts visits. app/visits.tsx decides what it hears.
   "goodplay.gg", "a.alperortac.com",
 ]);

@@ -14,7 +14,7 @@ import {
 import { withSide } from "../core/catalog/query.ts";
 import { homeAddress, readOwner } from "../core/config.ts";
 import type { Route } from "./+types/root";
-import { accountsFor, hasSession } from "./account/accounts.server";
+import { accountsFor, hasSession, isFromHere } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
 import { CHARTS } from "./charts/address.ts";
 import { Pages } from "./back/pages";
@@ -32,12 +32,13 @@ import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
 import { WaitForController } from "./components/wait-for-controller";
+import { limitFor, tooLarge } from "./body.ts";
 import { inTurn } from "./crowd.server";
 import { isMadeUp, pageCatalog } from "./database.server";
 import { Visits } from "./visits.tsx";
 import { pictureFor } from "./share/answer.server.ts";
 import { PictureTags } from "./share/tags.ts";
-import mark from "./mark.svg?url";
+import mark from "./mark.svg?no-inline";
 import font from "./fonts/mona-sans-latin.woff2?url";
 import { catalog as initialCatalog, reloadOnce } from "./taste/catalog.ts";
 import { listenFirst } from "./own-steps.ts";
@@ -49,11 +50,28 @@ import "./corners/corners.css";
 listenFirst();
 
 export const links: Route.LinksFunction = () => [
+  // A file of its own, because written into the page it would stand there and in the script, every time.
   { rel: "icon", type: "image/svg+xml", href: mark },
   { rel: "preload", as: "font", type: "font/woff2", href: font, crossOrigin: "anonymous" },
 ];
 
-export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => new URL(request.url).pathname.startsWith("/share/") ? pictureFor(request) : inTurn(request, next)];
+export const middleware: Route.MiddlewareFunction[] = [({ request, pattern }, next) => {
+  // The matched pattern also covers .data requests and alternate spellings of a path.
+  const route = pattern.replace(/^\//, "");
+  if (request.method === "OPTIONS" && (route === "health" || route === "robots.txt")) return inTurn(request, next);
+  if (request.method === "GET" || request.method === "HEAD") {
+    return new URL(request.url).pathname.startsWith("/share/") ? pictureFor(request) : inTurn(request, next);
+  }
+  const most = limitFor(route);
+  if (!most) return new Response(null, { status: 405 });
+  if (Number(request.headers.get("content-length")) > most) return tooLarge(most);
+  if (request.method !== "POST") return new Response(null, { status: 405 });
+  if (/^(account|sign-in|sign-up)(\/|$)/.test(route)) {
+    const accounts = accountsFor(request);
+    if (!accounts || !isFromHere(request, accounts)) return new Response(null, { status: 403 });
+  }
+  return inTurn(request, next, most);
+}];
 
 /** Whether somebody is signed in follows from their cookie alone here, so that no page waits for it. What is theirs is checked where it is asked for. */
 export async function loader({ request, pattern }: Route.LoaderArgs) {

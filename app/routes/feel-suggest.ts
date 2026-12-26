@@ -8,10 +8,11 @@ import type { Route } from "./+types/feel-suggest";
 export async function loader({ url }: Route.LoaderArgs) {
   const text = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
   if (text.length < 2) return { text, games: [], aspects: [], sentence: null };
+  const among = findAmong(text);
   const [{ games }, aspects, whole] = await Promise.all([
     gamesNamed(sql, text.replace(/^(?:something |games? )?like /i, "")),
     findAspects(sql, text, { count: 5 }),
-    /[\s,]/.test(text) || findAmong(text).platform ? understand(sql, text) : null,
+    /[\s,]/.test(text) || among.platform || among.upcoming ? understand(sql, text) : null,
   ]);
   return {
     text,

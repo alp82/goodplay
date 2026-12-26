@@ -73,13 +73,13 @@ export class Moving {
       // Where the router scrolls to is decided by then.
       return queueMicrotask(() => {
         this.#goesDown();
-        this.#flies({ place: last, game: next }, 1, at, () => (last.dataset.sleeps = ""));
+        this.#flies({ place: last, game: next, list: pile.now.from?.list }, 1, at, () => (last.dataset.sleeps = ""));
       });
     }
-    if (last && next && pile.leaves?.id === before.now.id) return this.#goesHome({ place: next, game: last }, left, at);
+    if (last && next && pile.leaves?.id === before.now.id) return this.#goesHome({ place: next, game: last, list: before.now.from?.list }, left, at);
     this.letsGo();
   }
-  #goesHome({ place, game }: Lies, left: Left, at: number | null): void {
+  #goesHome({ place, game, list }: Lies, left: Left, at: number | null): void {
     const was = this.#framed.get(place);
     this.#holds(game, left);
     setIds(place, true);
@@ -93,7 +93,7 @@ export class Moving {
       this.#goesDown();
       this.#standsFor(place, was ?? left, left);
       if (was) givesBack(place, was.focused);
-      this.#flies({ place, game }, 0, at, land);
+      this.#flies({ place, game, list }, 0, at, land);
     });
   }
   /** The document stays as long as the page in the frame is, so it can be scrolled at once. */

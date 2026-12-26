@@ -17,7 +17,7 @@ import { SpoilerEye } from "./veil";
 interface Props {
   /** The search that these games answer. A word that is open on the planet is one, too, and doesn't stand in the sentence. */
   answers: Mix;
-  answer: Pick<FeelAnswer, "games" | "ideas" | "like" | "total" | "searched">;
+  answer: Pick<FeelAnswer, "games" | "ideas" | "like" | "total" | "searched"> & { details?: { selection: string } | null };
   /** What hangs there before anybody asks for something. */
   first: StartPage | null;
   /** There is a game to guess. It stands where nothing is asked for yet. */
@@ -34,7 +34,7 @@ interface Props {
 }
 
 /** The games, with a few ideas for how the search could go on. Before anybody asks for something these are well-known ones, and the ideas are good places to begin. */
-export function Answer({ answers, answer: { games, ideas, like, total, searched }, first, guesses, changes, platforms, taste: { suits, isStranger, own }, open, onLift, more }: Props) {
+export function Answer({ answers, answer: { games, ideas, like, total, searched, details }, first, guesses, changes, platforms, taste: { suits, isStranger, own }, open, onLift, more }: Props) {
   const { mix, labels, latest, go, pickSide } = changes;
   const side = useSide();
   const isBusy = useNavigation().state === "loading";
@@ -62,7 +62,7 @@ export function Answer({ answers, answer: { games, ideas, like, total, searched 
         <FirstGames page={first} isBusy={isBusy} />
       ) : (
         <FoundGames
-          ref={wall} mix={answers} games={games} total={total} searched={searched} like={like} labels={labels} platforms={platforms} side={side}
+          ref={wall} mix={answers} games={games} selection={details?.selection} total={total} searched={searched} like={like} labels={labels} platforms={platforms} side={side}
           own={own} isBusy={isBusy} more={more} onChange={(change) => go(change(latest.current), { focus: null })} veil={veil}
         />
       )}

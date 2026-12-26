@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { ownAreas } from "../app/feel/own-areas.server.ts";
 import { ownFit } from "../app/taste/answers.server.ts";
 import { getGame } from "../core/catalog/game.ts";
-import { findAspects, findByFeel, getAspects, readFeelQuery, understand } from "../core/feel/index.ts";
+import { allByFeel, gamesThatAre, findAspects, findByFeel, getAspects, readFeelQuery, understand } from "../core/feel/index.ts";
 import { lookForNew, readFeel } from "../core/feel/memory.ts";
 import { proveLikeness } from "../core/feel/proof.ts";
 import { EMPTY_FORM, type TasteForm } from "../core/taste/verdicts.ts";
@@ -397,4 +397,17 @@ test("the proof counts series without being told about them", async () => {
   // The invented list has few of the traits that the code has words for.
   expect(proof.lost).toContain("feel.unease");
   expect(proof.lost).not.toContain("feel.tension");
+});
+
+test("a list without warnings only promises exclusions that are known", async () => {
+  const never = [{ address: "feel.fear" }];
+  const { ids: matches } = await gamesThatAre(sql, { more: [], less: [], never });
+  expect(matches).toContain(idOf(20));
+  expect(matches).not.toContain(idOf(26));
+});
+
+test("a ranked list without warnings also requires known exclusions", async () => {
+  const found = await allByFeel(sql, readFeelQuery(new URLSearchParams("more=feel.coziness&never=feel.fear")));
+  expect(found).toContain(idOf(20));
+  expect(found).not.toContain(idOf(26));
 });

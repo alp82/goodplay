@@ -138,6 +138,21 @@ test("mixed batch, concurrent retries, paging and undo after another device chan
   expect(await save()).toBe("refused");
 });
 
+test("the router accepts full registration and tool bodies and stops at the next byte", async () => {
+  const browser = site.browser();
+  const register = JSON.stringify(metadata).padEnd(16_384);
+  const post = (body: string) => browser.send("/oauth/register", { method: "POST", headers: { "content-type": "application/json" }, body });
+  expect((await post(register)).status).toBe(201);
+  expect((await post(register + " ")).status).toBe(413);
+  const token = await access(browser);
+  const headers = { "content-type": "application/json", authorization: "Bearer " + token, accept: "application/json, text/event-stream" };
+  const games = Array.from({ length: 50 }, () => ({ name: "Ashfall", platform: "PC" }));
+  const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "find_games", arguments: { games } } }).padEnd(65_536);
+  const response = await browser.send("/mcp", { method: "POST", headers, body });
+  expect((await response.json()).result.structuredContent.results).toHaveLength(50);
+  expect((await browser.send("/mcp", { method: "POST", headers, body: body + " " })).status).toBe(400);
+});
+
 test("50 names, choices, links and credit without scores or unchecked IDs", async () => {
   const token = await access(site.browser());
   const games = Array.from({ length: 50 }, () => ({ name: "Ashfall", year: 2011, platform: "PC" }));

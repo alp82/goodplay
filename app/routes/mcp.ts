@@ -1,6 +1,7 @@
 import { scopes } from "../../core/accounts/index.ts";
 import { accountsFor, callerOf, isFromHere } from "../account/accounts.server";
 import { serveTools } from "../account/tools.server";
+import { JSON_BYTES, withBody } from "../body.ts";
 import { readBody, readJson } from "../read-json.server.ts";
 
 const refuse = (status: number) => new Response(null, { status });
@@ -39,7 +40,7 @@ async function post(request: Request, url: URL, accounts: NonNullable<ReturnType
   const type = request.headers.get("content-type")?.split(";")[0];
   if (url.pathname === "/oauth/register" && type === "application/json") {
     if (await limits.takeAll(["apps from", network], ["apps of all", "all"])) return refuse(429);
-    return apps.register(await readJson(request, 16384));
+    return apps.register(await readJson(request, JSON_BYTES["oauth/register"]));
   }
   if (url.pathname === "/oauth/token") {
     const response = type === "application/x-www-form-urlencoded" ? await exchange(request, accounts).catch(() => refuse(400)) : refuse(400);
@@ -50,7 +51,7 @@ async function post(request: Request, url: URL, accounts: NonNullable<ReturnType
   if (url.pathname !== "/oauth/answer" || !isFromHere(request, accounts)) return refuse(403);
   const { somebody, session } = await accounts.who(caller);
   if (!somebody || !session) return refuse(401);
-  const form = await request.formData();
+  const form = await withBody(request).formData();
   const selected = form.get("allow") === "yes" ? form.getAll("scope").map(String) : [];
   if (selected.length && await limits.take("apps for", somebody.id)) return refuse(429);
   const back = await apps.answer(request.headers, somebody.id, session, String(form.get("proof")), selected);
@@ -58,7 +59,7 @@ async function post(request: Request, url: URL, accounts: NonNullable<ReturnType
 }
 
 async function exchange(request: Request, { apps, limits }: NonNullable<ReturnType<typeof accountsFor>>) {
-  const params = new URLSearchParams(await readBody(request, 16384) ?? "");
+  const params = new URLSearchParams(await readBody(request, JSON_BYTES["oauth/token"]) ?? "");
   return apps.exchange(params, request.headers.get("authorization"), limits);
 }
 

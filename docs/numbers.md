@@ -405,11 +405,19 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `AT_FIRST` | 48, 48 | Covers at first, and with each "More games" | eye |
 | `MOST_UNSURE` | 24 | More games that could go either way are no help | eye |
 
+### `app/body.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_BYTES` | 1_000_000 | No form or list is bigger | accounts-safety |
+| `FORM_BYTES` | 16_384 | Even an escaped password, address and mail token together fit several times | accounts-safety |
+| `WAITING_BYTES` | 64_000_000 | Bytes received by all unfinished requests together, leaving room for the catalog and pages | crowd |
+| `JSON_BYTES` | 400_000 for taste, 200_000 for a list, 1_000 to leave, 4_000 for covers | Even the longest question of each kind is smaller | taste-pages, accounts, accounts-safety |
+
 ### `app/routes/taste.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `MOST_BYTES` | 400_000 | A form with thousands of games is smaller | taste-pages |
 | `MOST_DEALT` | 24 | The games for somebody that are shown, and what waits behind them | taste-pages |
 
 ### `app/calculating/ask.server.ts`
@@ -686,17 +694,35 @@ After a change of `LIST` `FORMAT` goes up as well.
 |---|---|---|---|
 | `KEPT`, `FRESH` | 60, 600_000 | Answers for what a line says that are remembered, some 80 kB each, and for how many milliseconds | nobody |
 
+### `app/word-planet/pictures.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SETTLES` | 1_500 | Milliseconds of quiet pictures for the last fades before drawing can rest with reduced motion | word-planet-pictures |
+
 ### `app/word-planet/paint/covers.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `SMALL_ONES`, `AHEAD_ONES`, `LARGE_ONES` | 4, 2, 14 | Requests at once: groups of small covers in sight, groups that nobody sees yet, and single large ones. With one group ahead everything was there a fifth of a second later on a slow phone | nobody |
 
+### `app/word-planet/paint/workers.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `DEADLINE` | 15_000 | Milliseconds for the letters to arrive and be unpacked before the list takes over | word-planet-workers |
+
 ### `app/word-planet/paint/programs.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LOOKS_AGAIN` | 8 | Milliseconds until it looks again whether the graphics card has built a program. Half a picture | nobody |
+
+### `app/planet/can-fly.tsx`
+
+| Name | Value | Why | Test |
+|---|---|---|---|
+| `STARTUP` | 15_000 | Milliseconds before the server list returns if the application never arrives | planet-lost |
 
 ### `app/planet/lost.ts`
 
@@ -1067,7 +1093,7 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LONGEST` | 8_000 | Milliseconds until a page says "Try again". Who still waits then is hardly staying | slow-database |
-| `PAGES` | 200 here, 16 at work, 24 and 2 of one network | The last of 200 waits two seconds on two cores. Sixteen keep ten connections to the database busy, and more only take turns. With 4 of one network, a flood from there made others wait twice as long | nobody |
+| `PAGES` | 200 here, 16 at work, 24 and 2 of one network | The last of 200 waits two seconds on two cores. Sixteen keep ten connections to the database busy, and more only take turns. With 4 of one network, a flood from there made others wait twice as long. The same 24 per network wait separately for bodies | crowd |
 | `SEARCHES` | 60 here, 4 at work, 12 and 2 of one network | A search costs the database as much as five pages. Before they had a line of their own, fifty at once made every page wait six seconds | nobody |
 | `apps` | 64 here, 12 at work | Hosted apps share networks. Give them a separate line and let each account use one turn inside it | crowd |
 | `ELSEWHERE` | 200 here, all at work | Lists of accounts and answers about a taste have lines of their own further on. Here they only don't wait for ever | busy, accounts-safety |

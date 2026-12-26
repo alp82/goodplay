@@ -4,6 +4,7 @@ import { type Accounts, batchList, entry, gameNumber, type Grant, listPage, Turn
 import { gamePath } from "../../core/catalog/names.ts";
 import { appGames, fromExport } from "../../core/catalog/search.ts";
 import { SOURCES } from "../../core/sources.ts";
+import { JSON_BYTES } from "../body.ts";
 import { readJson } from "../read-json.server.ts";
 import { sql } from "../database.server";
 
@@ -106,7 +107,7 @@ export async function serveTools(request: Request, accounts: Accounts, network: 
   } });
   if (request.method !== "POST") return new Response(null, { status: 405, headers: { allow: "POST" } });
   if (await limits.take("calls for", grant.account)) return new Response(null, { status: 429 });
-  const parsedBody = await readJson(request, 65536);
+  const parsedBody = await readJson(request, JSON_BYTES.mcp);
   if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) return new Response(null, { status: 400 });
   if ("method" in parsedBody && parsedBody.method === "subscriptions/listen") return new Response(null, { status: 400 });
   let full = false;

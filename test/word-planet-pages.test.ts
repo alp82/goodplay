@@ -73,8 +73,24 @@ describe("a word", () => {
     expect(page.description).toContain(wall[0]!.name.replaceAll("&", "&amp;"));
   });
 
+  test("a word describes only actual matches and counts the same games as the line", async () => {
+    const { html, description } = await headOf("/feel/farming");
+    const count = /class="line-count"><b[^>]*>([\d,]+)/.exec(html)![1]!;
+    expect(description).toContain(`${count} games`);
+    expect(description).not.toContain("each with");
+    expect(html).toMatch(new RegExp(`class="searched">[^<]*${count} games`));
+    const empty = await headOf("/feel/farming?from=2100");
+    expect(empty.description).toBe("Farming: 0 games.");
+    expect(empty.html).toContain("These come closest.");
+  });
+
   test("shows the same games as the search for it", async () => {
     expect(gamesIn(await htmlOf("/feel/farming"))).toEqual(gamesIn(await htmlOf("/feel?more=make.farming")));
+  });
+
+  test("the chart picker only offers revealed covers", async () => {
+    expect(await htmlOf("/top-games?words=farming")).toContain("Pick one for me");
+    expect(await htmlOf("/top-games?words=twists")).not.toContain("Pick one for me");
   });
 
   test("that gives an ending away names no game in its description, and hides its covers", async () => {

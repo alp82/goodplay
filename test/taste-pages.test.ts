@@ -205,6 +205,14 @@ describe("finding by feel, and for me", () => {
 });
 
 describe("asking about games at the start", () => {
+  test("a love awaiting a fingerprint stays on the shelf without unlocking suggestions", async () => {
+    const [{ id }] = await sql<[{ id: number }]>`
+      select game_id as id from catalog c where not exists (select from fingerprints f where f.game_id = c.game_id)
+        and not exists (select from fingerprint_families f where f.game_id = c.game_id) order by game_id limit 1`;
+    const loved = [...judged.slice(0, 2), id];
+    const form = formOf({ loved });
+    expect(await answerTo("ask", { form, count: 2, deal: 5 })).toMatchObject({ deal: { counted: 2, waiting: [id], games: [], loved: loved.map((game) => ({ id: game })) } });
+  });
   test("brings new ones, and what is known so far", async () => {
     const [table, passed] = [judged.slice(8, 12), judged.slice(12, 14)];
     const { games, portrait } = await answerTo<{ games: { id: number }[]; portrait: { loved: number } }>("ask", { form: somebody(), table, passed, count: 5 });

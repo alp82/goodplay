@@ -65,7 +65,7 @@ export class InSky implements Opening {
 
   /** The ground comes up as before the wall of any word, with the words large in it. */
   drawWords({ list, m }: Inside): void {
-    const { play: { wide, tall, glass }, n } = this.#round;
+    const { play: { wide, tall, glass, landing }, n } = this.#round;
     const { look } = this.#arc();
     const { s, r } = look;
     const top = look.y - r;
@@ -76,7 +76,9 @@ export class InSky implements Opening {
     if (m > 0.6) glass.ground = [x, y, r, Math.abs(1 - 2 * smooth(0.2, 1, m)) * (1 - 0.35 * clamp(m - 1, 0, 1))];
     const step = ((look.long / n) * ((r - deep / 2) / r)) / 20;
     const bands: Band[] = late > 0 ? [{ from: 2, to: deep, alpha: late, phase: 0, step, mark: 9 * s, color: tint, hover: 0 }] : [];
+    glass.comes = landing.part("ground");
     glass.world({ x, y, r, tint, alpha: 1, reach: s, bands, pointer: this.#play.pointer, soil: 0 });
+    glass.comes = landing.part("word");
     const at = { x, y, r: r - look.word.deep - 6 * s };
     this.foot = { ...at, ...sayTogether(this.#play, list.map(({ word }) => word), { ...at, size: 50 * s, alpha: smooth(0.35, 0.9, m), room: Math.min(wide * 0.8, 2 * (roomBefore(this.#play, look)?.word ?? wide)) }) };
   }

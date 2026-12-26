@@ -141,6 +141,9 @@ describe("finding a game by feel", () => {
 
 describe("typing", () => {
   const suggest = async (text: string) => (await request(`/feel/suggest?q=${encodeURIComponent(text)}`)).json();
+  test.each(["upcoming", "unreleased", "not out yet"])("%s offers games still to come", async (text) => {
+    expect(await suggest(text)).toMatchObject({ sentence: { among: { upcoming: true } } });
+  });
 
   test("finds games, and those that can be searched by come first", async () => {
     const { games } = (await suggest("ashfall")) as { games: { name: string; known: boolean }[] };

@@ -371,3 +371,27 @@ test.describe("on a phone", () => {
     await expect(waits(page)).toHaveCount(0);
   });
 });
+
+journey("the live plate follows the game that Enter would open within a word", ["feel"], async ({ page }) => {
+  await openAt(page, "farming");
+  await press(page, "ArrowUp");
+  const plate = page.locator('.word-plate[aria-live="polite"][aria-atomic="true"]');
+  await expect(plate.locator("div > strong")).toBeVisible();
+  const first = await plate.textContent();
+  await press(page, "ArrowRight");
+  await expect(plate.locator("div > strong")).toBeVisible();
+  await expect(plate).not.toHaveText(first!);
+  await expect(plate).not.toHaveAttribute("aria-busy", "true");
+});
+
+for (const path of ["/", "/games"]) {
+  journey(`the keyboard can switch between list and planet on ${path}`, ["feel", "games"], async ({ page }) => {
+    await open(page, path);
+    const toggle = page.getByRole("button", { name: "Show as a list" });
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".planet-list")).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("application")).toBeVisible();
+  });
+}

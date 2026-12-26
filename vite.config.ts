@@ -21,10 +21,11 @@ const workers: Plugin = {
  */
 const SHARED = [
   { name: "groups", test: /\/app\/word-planet\/(?:groups|spoilers)\.ts$/ },
-  { name: "base", test: /preload-helper|\/(?:core\/(?:catalog\/query|pictures\/address|sources)|app\/(?:policy|own-steps|back\/(?:pages|lying|from)|feel\/path|charts\/address|account\/keep|wall\/(?:motion|regrow)|components\/(?:anew|arriving|page-head|empty-spot|late|made-up|search-form|side|feel\/press|taste\/(?:say|layer))))\.tsx?$/ },
+  { name: "base", test: /preload-helper|\/(?:core\/(?:catalog\/query|pictures\/address|sources)|app\/(?:policy|own-steps|back\/(?:pages|lying|from)|feel\/path|charts\/address|account\/keep|wall\/(?:motion|regrow)|components\/(?:anew|arriving|page-head|empty-spot|late|made-up|end-links|search-form|side|feel\/press|taste\/(?:say|layer))))\.tsx?$/ },
   { name: "air", test: /\/app\/planet\/(?:can-fly|lost|comes-back|spot|ghost)\.tsx?$/ },
   { name: "ways", test: /\/app\/(?:planet\/(?:newest|motion)|components\/line\/ask)\.ts$/ },
   { name: "closing", test: /\/app\/components\/feel\/closing\.ts$/ },
+  { name: "game-link", test: /\/app\/(?:back\/game-link\.tsx|wall\/opening\.ts)$/ },
   { name: "spots", test: /\/app\/components\/(?:found-count|feel\/veil)\.tsx$/ },
 ];
 

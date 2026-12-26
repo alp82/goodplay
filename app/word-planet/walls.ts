@@ -63,9 +63,10 @@ export class Wall {
     if (games > 0 && loop.isStill && Math.abs(wheel.at) >= 0.35) wheel.put(0);
     return this;
   }
-  /** How far from the middle of the window the column is that the keys are on. */
+  /** How far from the middle of the window the column is that the keys are on. Whoever has come back from a game may find the wall between two of them. */
   get aside(): number {
-    return this.loop.isStill ? this.meant - this.loop.middle : 0;
+    const { loop, meant, wheel: { at } } = this;
+    return loop.isStill ? meant - loop.middle : loop.from(Math.round(at), at);
   }
   /** One press of a key to the side. */
   steps(by: 1 | -1, now: number): void {
@@ -73,6 +74,13 @@ export class Wall {
     if (!loop.isStill) return wheel.notch(0, by, now);
     const many = this.#play.isPhone ? 3 : loop.many;
     this.meant += by - Math.ceil((this.meant + by) / many - 0.5) * many;
+  }
+  /** Turns it at once by so many columns, and the gap between two rounds counts as well. Says how many those were: none on a wall that lies still. */
+  rolls(by: number): number {
+    const { loop, wheel } = this;
+    if (loop.isStill) return 0;
+    wheel.put(loop.back(loop.of(wheel.at) + by));
+    return by;
   }
   /** How far its games have faded in, from 0 to 1. */
   shown(now: number): number {

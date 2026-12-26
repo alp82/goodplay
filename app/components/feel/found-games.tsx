@@ -19,6 +19,7 @@ interface Props {
   mix: Mix;
   games: FeelResult[];
   total: number;
+  selection: string | undefined;
   searched: number;
   like: { id: number; name: string }[];
   labels: Labels;
@@ -35,7 +36,7 @@ interface Props {
 }
 
 /** What a search by feel has found, as a wall. */
-export function FoundGames({ ref, mix, games: found, total, searched, like, labels, platforms, side, own, isBusy, more, onChange, veil }: Props) {
+export function FoundGames({ ref, mix, games: found, total, selection, searched, like, labels, platforms, side, own, isBusy, more, onChange, veil }: Props) {
   const free = isEmptyMix(mix);
   const forBoth = useMemo(() => (free ? fullWall(found, "both") : found), [found, free]);
   const games = useMemo(
@@ -51,7 +52,7 @@ export function FoundGames({ ref, mix, games: found, total, searched, like, labe
         <NothingFits mix={mix} side={side} from={like} labels={labels} onChange={onChange} />
       )}
       {more && <p className="more"><Link to={more} className="button">More games<Icon name="next" /></Link></p>}
-      {games.length > 0 && <p className="searched">{howMany({ fit: free ? null : total, shown: games.length, searched })}</p>}
+      {games.length > 0 && <p className="searched">{selection ?? howMany({ fit: free ? null : total, shown: games.length, searched })}</p>}
     </section>
   );
 }

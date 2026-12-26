@@ -9,6 +9,7 @@ import { leftOfOwn, ownByFeel, queryOf } from "../feel/found.server.ts";
 import { gamesNamed } from "../feel/named.server.ts";
 import { readAmong, readMix } from "../feel/query.ts";
 import { planet } from "../planet.server.ts";
+import { JSON_BYTES } from "../body.ts";
 import { readJson } from "../read-json.server.ts";
 import { cardsOf } from "../taste/answers.server.ts";
 import { wordPlanet } from "../word-planet.server.ts";
@@ -16,7 +17,7 @@ import { readWall } from "../word-planet/walls.server.ts";
 import type { Route } from "./+types/taste";
 
 /** A form with thousands of games is smaller than this. */
-const MOST_BYTES = 400_000;
+const MOST_BYTES = JSON_BYTES["taste/:what"];
 const [MOST_ON_THE_TABLE, MOST_PASSED, MOST_DEALT] = [24, 400, 24];
 /** So many words can be open together. */
 const TOGETHER = 3;

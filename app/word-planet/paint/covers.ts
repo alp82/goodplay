@@ -33,6 +33,7 @@ interface Way {
 export class Covers {
   readonly #gl: WebGL2RenderingContext;
   readonly #games: Games;
+  readonly #empty: WebGLTexture;
   readonly #map: string;
   readonly small: Shelf;
   readonly middle: Shelf;
@@ -60,16 +61,18 @@ export class Covers {
     [this.#gl, this.#map, this.#games, this.#workers] = [gl, map, games, workers];
     const isSmall = Math.min(innerWidth, innerHeight) < 600;
     const sheets = (own: typeof SMALL, many: number) => new Shelf(this.#array(SIDE, SIDE, many, 3), { ...own, many: many * own.each });
-    const single = (wide: number, tall: number, many: number) => new Shelf(this.#array(wide, tall, many, 2), { wide, tall, many });
+    const single = (wide: number, tall: number, many: number) => new Shelf(this.#empty, { wide, tall, many });
     this.small = sheets(SMALL, isSmall ? 2 : 4);
     this.middle = sheets(MIDDLE, isSmall ? 3 : 6);
+    // Both samplers need a complete array even when no large cover has been requested.
+    this.#empty = this.#array(1, 1, 1, 1);
     this.sharp = single(264, 352, isSmall ? 90 : 240);
     this.large = single(528, 704, isSmall ? 10 : 40);
     for (const worker of this.#workers) worker.onmessage = ({ data }: MessageEvent<Came>) => this.#hears(data);
   }
 
   /** Small covers have 16 bits for each point, large ones 32, and each its smaller versions. */
-  #array(wide: number, tall: number, many: number, levels: 2 | 3): WebGLTexture {
+  #array(wide: number, tall: number, many: number, levels: 1 | 2 | 3): WebGLTexture {
     const gl = this.#gl;
     const texture = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
@@ -125,6 +128,11 @@ export class Covers {
     return this.#came.length > 0;
   }
 
+  /** Whether some that somebody sees are still to come. */
+  get isBusy(): boolean {
+    return this.#way.size > 0;
+  }
+
   #lacks(shelf: Shelf, game: number): boolean {
     return !shelf.kept.has(game) && !shelf.none.has(game);
   }
@@ -170,6 +178,7 @@ export class Covers {
 
   #askOne(shelf: Shelf, game: number, size: string): void {
     if (!shelf.take(game, this.#frame)) return;
+    if (shelf.texture === this.#empty) shelf.texture = this.#array(shelf.wide, shelf.tall, shelf.many, 2);
     this.#batches.large += 1;
     this.#ask({ kind: "large", key: this.#send(shelf, game), address: `/pictures/${size}/${this.#games.images[game]}.jpg`, wide: shelf.wide, tall: shelf.tall });
   }

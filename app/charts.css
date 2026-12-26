@@ -437,3 +437,7 @@
 [data-game][data-flies=""] :is(.caption, .place) {
   transition: none;
 }
+/* Whoever comes to it with Tab sees it above the line, and not below. */
+[data-planet] .charts .empty-spot a {
+  scroll-margin-bottom: calc(var(--under-line) + var(--line-high) + 24px);
+}

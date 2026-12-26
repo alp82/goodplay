@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { NETWORK_HEADER } from "../app/account/network.ts";
+import { receive, withBody } from "../app/body.ts";
 import { Crowd, inTurn } from "../app/crowd.server.ts";
 import { standInFor } from "../app/stand-in.server.ts";
 import { tally } from "../app/tally.server.ts";
@@ -109,15 +110,123 @@ test("a picture that waited too long, or for which there is no place, gets somet
 
 test("app requests have their own places, separate from pages and account lists", async () => {
   const slow = waiting();
-  const ask = (path: string, make: () => Promise<Response>) => inTurn(new Request("https://goodplay.example" + path), make);
-  const busy = Array.from({ length: 16 }, () => ask("/mcp", () => slow.make().then(() => new Response())));
+  let working = 0;
+  const busy = Array.from({ length: 16 }, () => {
+    const request = new Request("https://goodplay.example/mcp", { method: "POST", body: "{}" });
+    return inTurn(request, async () => {
+      working++;
+      await slow.make();
+      return new Response();
+    });
+  });
+  // All bodies have arrived. Four tools must still be waiting in the app line.
+  await new Promise(setImmediate);
   let begun = 0;
-  const quick = ["/games", "/account/list"].map((path) => ask(path, async () => {
+  const quick = ["/games", "/account/list"].map((path) => inTurn(new Request("https://goodplay.example" + path), async () => {
     begun++;
     return new Response();
   }));
+  const started = [working, begun];
   slow.done();
-  const started = begun;
   await Promise.all([...busy, ...quick]);
-  expect(started).toBe(2);
+  expect(started).toEqual([12, 2]);
+});
+
+test("only a complete body takes a place, even when the sender leaves halfway", async () => {
+  const started: string[] = [];
+  function send(name: string) {
+    const sender = new AbortController();
+    const cancelled = Promise.withResolvers<void>();
+    let finish!: () => void;
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(Buffer.from("one"));
+        finish = () => {
+          controller.enqueue(Buffer.from("two"));
+          controller.close();
+        };
+      },
+      cancel: () => cancelled.resolve(),
+    });
+    const request = new Request("http://localhost/sign-in", { method: "POST", body, duplex: "half", signal: sender.signal } as RequestInit);
+    const answer = inTurn(request, async () => {
+      started.push(name);
+      return new Response(await withBody(request).text());
+    });
+    return { sender, finish, answer, cancelled: cancelled.promise };
+  }
+
+  const slow = send("slow");
+  const gone = send("gone");
+  const ordinary = send("ordinary");
+  ordinary.finish();
+  expect(await (await ordinary.answer).text()).toBe("onetwo");
+  expect(started).toEqual(["ordinary"]);
+  gone.sender.abort();
+  expect((await gone.answer).ok).toBe(false);
+  await gone.cancelled;
+  slow.finish();
+  expect(await (await slow.answer).text()).toBe("onetwo");
+  expect(started).toEqual(["ordinary", "slow"]);
+});
+
+function upload(network: number, chunk: Uint8Array, finish = false) {
+  const sender = new AbortController();
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(chunk);
+      if (finish) controller.close();
+    },
+  });
+  const headers = { [NETWORK_HEADER]: `198.51.100.${network}`, "content-length": "400000" };
+  const request = new Request("http://localhost/taste/ask", { method: "POST", headers, body, duplex: "half", signal: sender.signal } as RequestInit);
+  return { sender, answer: inTurn(request, async () => new Response("ok"), 400_000) };
+}
+
+test("waiting bodies have their own 24 places per network, returned on departure", async () => {
+  const chunk = new Uint8Array(1);
+  const pending = Array.from({ length: 24 }, () => upload(1, chunk));
+  try {
+    const response = await upload(1, chunk, true).answer;
+    expect([response.status, response.headers.get("retry-after")]).toEqual([429, "5"]);
+    expect((await upload(2, chunk, true).answer).status).toBe(200);
+    pending[0]!.sender.abort();
+    await pending[0]!.answer;
+    for (let i = 0; i < 2; i++) expect((await upload(1, chunk, true).answer).status).toBe(200);
+  } finally {
+    for (const { sender } of pending) sender.abort();
+    await Promise.all(pending.map(({ answer }) => answer));
+  }
+});
+
+test("waiting bodies share 64 MB of received bytes, regardless of the lengths announced", async () => {
+  const chunk = new Uint8Array(399_999);
+  const pending = Array.from({ length: 160 }, (_, i) => upload(i, chunk));
+  try {
+    await new Promise(setImmediate);
+    // Only 160 bytes are free. Each failed read must give back its first chunk and its network place.
+    for (const [end, status] of [["timeout", 408], ["error", 400], ["oversize", 400], ["full", 503]] as const) {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(160));
+        },
+        pull(controller) {
+          if (end === "error") controller.error(new Error("gone"));
+          if (end === "oversize" || end === "full") controller.enqueue(new Uint8Array(1));
+        },
+      }, { highWaterMark: 0 });
+      const request = new Request("http://localhost/taste/ask", { method: "POST", body, duplex: "half" } as RequestInit);
+      const result = await receive(request, end === "oversize" ? 160 : 400_000, 20, "one", 1);
+      expect(result instanceof Response ? result.status : result).toBe(status);
+    }
+    expect((await upload(200, new Uint8Array(160), true).answer).status).toBe(200);
+    const response = await upload(201, new Uint8Array(161), true).answer;
+    expect([response.status, response.headers.get("retry-after")]).toEqual([503, "5"]);
+    pending[0]!.sender.abort();
+    await pending[0]!.answer;
+    expect((await upload(201, chunk, true).answer).status).toBe(200);
+  } finally {
+    for (const { sender } of pending) sender.abort();
+    await Promise.all(pending.map(({ answer }) => answer));
+  }
 });

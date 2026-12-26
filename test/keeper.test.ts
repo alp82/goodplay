@@ -100,7 +100,8 @@ test("a container that nobody took away keeps no version out, and nobody takes i
 test("whoever loses the database looks at it anew, and still lets the next version in", async () => {
   start("1");
   await expect.poll(() => done, SOON).toEqual([...FIRST]);
-  await sql`select pg_terminate_backend(pid) from pg_locks where locktype = 'advisory' and objid = ${LOCK.keeper} and granted`;
+  await sql`select pg_terminate_backend(pid) from pg_locks where locktype = 'advisory' and objid = ${LOCK.keeper} and granted
+    and database = (select oid from pg_database where datname = current_database())`;
   await expect.poll(() => done, SOON).toEqual([...FIRST, "1 stops", ...FIRST]);
   start("2");
   await expect.poll(() => done, SOON).toEqual([...FIRST, "1 stops", ...FIRST, ...HANDS_OVER, "2 migrates after a backup", "2 is ready", "2 works"]);

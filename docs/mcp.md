@@ -15,8 +15,8 @@ One transaction locks the grant and the list, takes the words through the same c
 
 ## What to check before going online
 
-1. Apply migration 024 through the normal deployment. The four new tables have the same site permissions as sessions and stay out of account-only backups. [Whole database restores](going-online.md#rarely) must clear all four tables before serving traffic.
-2. Use a single public HTTPS origin in `GOODPLAY_URL`, a stable `GOODPLAY_SECRET`, the trusted proxy header and at least one working sign-up method. Forward `/mcp`, `/oauth/*`, both protected resource metadata paths and `/.well-known/oauth-authorization-server`. Disable caching and logging of query strings, headers and bodies at the proxy, database and monitoring services.
+1. The [normal deployment](going-online.md) runs migration 024 in upkeep before the new site starts. Upkeep applies missing files by name, so it can go straight from 022 to 024. The four new tables have the same site permissions as sessions and stay out of account-only backups. [Whole database restores](going-online.md#rarely) must clear all four tables before serving traffic.
+2. Keep the existing `GOODPLAY_URL` (one public HTTPS origin), `GOODPLAY_SECRET` and at least one sign-up method. The site image already trusts the proxy’s `X-Forwarded-For`. Coolify routes the whole domain. A custom proxy must also pass `/mcp`, `/oauth/*`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-authorization-server` through to the site. Keep the Authorization header and send Content-Length on POST. Disable caching and logging of query strings, headers and bodies at the proxy, database and monitoring services.
 3. Test sign-up, read-only consent, save, renewal and disconnect with each hosted app. A client may send a different Origin to `/mcp` with its bearer token. No credentialed cross-origin browser access is enabled. Streamable HTTP returns one JSON response and does not offer subscriptions. No client settings are changed by the test suite.
 
 ## Review
