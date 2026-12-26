@@ -1,3 +1,4 @@
+import { refreshCatalogScores } from "../core/catalog/rebuild.ts";
 import { describe, expect, onTestFinished, test } from "vitest";
 import { isOverLimit, gotWorse, keepAudit, runAudit } from "../core/audit/index.ts";
 import { LIMITS } from "../core/audit/limits.ts";
@@ -410,4 +411,20 @@ test("a port that becomes the main entry cannot revive excluded IGDB critics", a
   await rebuildAll(sql);
   expect(await getGame(sql, first)).toMatchObject({ found: "folded", main: { id: port } });
   expect((await pageOf(984)).game.criticVotes).toBe(0);
+});
+
+test("incremental scores keep the start page counts in step", async () => {
+  const id = await addGame(986, { name: "One More" });
+  await rebuildAll(sql);
+  const counts = async () => (await sql`select "both", critics, players from catalog_counts`)[0]!;
+  const before = await counts();
+  const refresh = () => sql.begin(async (tx) => refreshCatalogScores(tx, await rescoreGames(tx, [id], new Date())));
+  await addVotes(id, "igdb", "critics", 80, 3);
+  await addVotes(id, "steam", "players", 90, 10);
+  await refresh();
+  await refresh();
+  expect(await counts()).toEqual({ both: before.both + 1, critics: before.critics + 1, players: before.players + 1 });
+  await sql`delete from observations where game_id = ${id}`;
+  await refresh();
+  expect(await counts()).toEqual(before);
 });
