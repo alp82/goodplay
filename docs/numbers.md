@@ -965,6 +965,12 @@ What follows from them is in [upkeep.md](upkeep.md).
 |---|---|---|---|
 | `MAX_LOST` | listed games 0.03 · everything else 0.05 | A rebuild that nobody watches changes nothing when it would lose more | upkeep |
 
+### `core/db/migrate.ts`
+
+| Name | Value | What it decides | Test |
+|---|---|---|---|
+| `FIRST_STAMP` | 2026-12-26 UTC | A catalog made before this day keeps the original browser keys | slow-database |
+
 ### `core/backup/daily.ts`
 
 | Name | Value | Why | Held by |

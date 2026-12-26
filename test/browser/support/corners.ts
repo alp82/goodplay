@@ -56,7 +56,7 @@ export async function touchSign(page: Page, word: string): Promise<void> {
   await page.touchscreen.tap(...(await middle(sign(page, word))));
 }
 
-const kept = (page: Page, key: string) => page.evaluate((from) => JSON.parse(localStorage.getItem(from + "." + document.documentElement.dataset.catalog) ?? "{}") as { games?: { id: number; verdict: string }[]; states?: { id: number; state: string }[] }, key);
+const kept = (page: Page, key: string) => page.evaluate((from) => JSON.parse(localStorage.getItem(from + document.documentElement.dataset.catalog) ?? "{}") as { games?: { id: number; verdict: string }[]; states?: { id: number; state: string }[] }, key);
 /** What this browser keeps about their games. */
 export async function ownWords(page: Page): Promise<string[]> {
   const [{ games = [] }, { states = [] }] = [await kept(page, "goodplay.taste"), await kept(page, "goodplay.states")];

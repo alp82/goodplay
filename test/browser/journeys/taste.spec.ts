@@ -6,11 +6,11 @@ const forThem = (page: Page) => page.getByRole("list", { name: "Games for you" }
 /** So many games for them lie there on a computer. */
 const IDEAS = 10;
 const inRow = (page: Page) => forThem(page).evaluateAll((all) => all.map((brick) => (brick as HTMLElement).dataset.game!));
-const words = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.taste." + document.documentElement.dataset.catalog) ?? '{"games":[]}') as { games: { id: number; verdict: string }[] }).games.map(({ id, verdict }) => [String(id), verdict]));
+const words = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.taste" + document.documentElement.dataset.catalog) ?? '{"games":[]}') as { games: { id: number; verdict: string }[] }).games.map(({ id, verdict }) => [String(id), verdict]));
 const note = (page: Page) => page.locator(".taste-note output");
-const taste = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.taste." + document.documentElement.dataset.catalog) ?? '{"games":[]}') as { games: { verdict: string }[] }).games.map(({ verdict }) => verdict));
+const taste = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.taste" + document.documentElement.dataset.catalog) ?? '{"games":[]}') as { games: { verdict: string }[] }).games.map(({ verdict }) => verdict));
 /** Where somebody says they are with their games. */
-const states = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.states." + document.documentElement.dataset.catalog) ?? '{"states":[]}') as { states: { state: string }[] }).states.map(({ state }) => state));
+const states = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.states" + document.documentElement.dataset.catalog) ?? '{"states":[]}') as { states: { state: string }[] }).states.map(({ state }) => state));
 
 /** The games on the table change with every answer, so each cover is taken once the one before has left. */
 async function love(page: Page, count: number, from = 1): Promise<void> {
@@ -582,4 +582,34 @@ test.describe("saved games", () => {
       await expect(page.getByRole("alert")).toHaveCount(0);
     });
   }
+});
+
+journey("an existing browser knows its list before the first page is drawn", ["for-you"], async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("goodplay.taste", JSON.stringify({ goodplay: "taste", version: 1, games: [{ id: 1, verdict: "loved", at: 1 }], traits: {} }));
+    localStorage.setItem("goodplay.states", JSON.stringify({ of: null, revision: null, states: [{ id: 10, state: "playing", at: 1 }], waiting: null }));
+  });
+  const draw = await holdBack(page, /\.js$/);
+  await page.goto("/for-you?show=rated", { waitUntil: "commit" });
+  try {
+    await expect(page.locator(".for-you[data-server][data-known]")).toHaveCount(1);
+  } finally {
+    await draw();
+  }
+  await expect(page.locator(".said-list h2")).toHaveText(["Playing 1", "You loved 1"]);
+});
+
+test.describe("after rebuilding from scratch", () => {
+  test.use({ planet: true });
+
+  journey("a fresh catalog leaves an existing browser's list alone", ["for-you"], async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("goodplay.taste", JSON.stringify({ goodplay: "taste", version: 1, games: [{ id: 1, verdict: "loved", at: 1 }], traits: {} }));
+      localStorage.setItem("goodplay.states", JSON.stringify({ of: null, revision: null, states: [{ id: 10, state: "playing", at: 1 }], waiting: null }));
+    });
+    await open(page, "/for-you?show=rated");
+    await shows(page, "What have you loved?");
+    await expect(page.getByRole("link", { name: /Your games/ })).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("goodplay.taste")!).games)).toHaveLength(1);
+  });
 });

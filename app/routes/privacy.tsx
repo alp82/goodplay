@@ -31,7 +31,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
         <h2>Without an account</h2>
         <p>
           What you think of games, and whether you want to play them, are playing them, have finished or stopped them, stays in your browser, until
-          you take it back or clear the browser's data. Lists from older catalogs stay separate until you clear that data.
+          you take it back or clear the browser's data. If we replace the catalog, your old list stays on this device until you clear that data.
           To find games for you, the page sends it to our server. The server forgets it with the answer.
         </p>
         <p>

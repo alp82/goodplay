@@ -4,7 +4,7 @@ Somebody says what they think of games they have played, and GoodPlay finds game
 
 ## Where the list lives
 
-In the storage of their browser, under `goodplay.taste`. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with an opinion and a time each, where somebody is with a game, and the words they took out.
+In the storage of their browser, under `goodplay.taste`. A new catalog adds its own [suffix](accounts.md#one-list-on-every-device) to each of the three list entries. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with an opinion and a time each, where somebody is with a game, and the words they took out.
 
 **Without an account it is nowhere else.** Somebody with an account has a copy there, so that all their devices show the same, see [`accounts.md`](accounts.md#one-list-on-every-device). How a taste is learned is the same for both:
 

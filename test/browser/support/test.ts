@@ -93,7 +93,7 @@ export const test = base.extend<Options & Tools>({
     if (games.length > 0) {
       // Only once, so that what a test says later stays after a reload.
       const html = await (await context.request.get(`${baseURL}/about`)).text();
-      const storageKey = `goodplay.taste.${/data-catalog="([^"]+)"/.exec(html)![1]}`;
+      const storageKey = `goodplay.taste${/data-catalog="([^"]*)"/.exec(html)![1]}`;
       await context.addInitScript(({ key, form }) => {
         // The empty page that a tab begins with has no storage.
         if (location.protocol.startsWith("http") && localStorage.getItem(key) === null) localStorage.setItem(key, form);

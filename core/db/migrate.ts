@@ -48,8 +48,14 @@ export async function migrate(sql: Database, first?: (tx: Transaction) => Promis
   });
 }
 
+// Only the original public catalog owns the browser entries from before this release.
+const FIRST_STAMP = "2026-12-26T00:00:00Z";
+
 /** Local game numbers belong to the database that first allocated them. A rebuild keeps this stamp. */
 export async function catalogStamp(sql: Queryable): Promise<string> {
-  const [row] = await sql<[{ stamp: string }]>`select to_hex((extract(epoch from applied_at) * 1000000)::bigint) as stamp from migrations order by name limit 1`;
+  const [row] = await sql<[{ stamp: string }]>`
+    select case when applied_at < ${FIRST_STAMP}::timestamptz then ''
+      else '.' || to_hex((extract(epoch from applied_at) * 1000000)::bigint) end as stamp
+    from migrations order by name limit 1`;
   return row.stamp;
 }

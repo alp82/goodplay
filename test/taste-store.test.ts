@@ -149,3 +149,28 @@ test("a fresh catalog cannot inherit an opinion, a state or waiting account chan
   await visit("first");
   expect(store.ownList.state.verdicts.get(celeste.id)).toBe("loved");
 });
+
+test.each([false, true])("the original catalog keeps the same list in old and new tabs, signed in: %s", async (signedIn) => {
+  const older = store;
+  if (signedIn) {
+    older.ownList.join();
+    older.ownList.receive({ account: "mine", revision: 1, now: Date.now(), states: true, form: EMPTY_FORM }, { is: "joining", left: null }, { games: [], states: [], traits: [], forget: null });
+  }
+  older.sayWord(celeste, "loved");
+  older.sayWord(celeste, "playing");
+  const before = older.ownList.state;
+  vi.stubGlobal("document", { documentElement: { dataset: { catalog: "" } } });
+  await open();
+  expect(store.ownList.state.form).toEqual(before.form);
+  expect(store.ownList.state.link).toEqual(before.link);
+  older.sayWord(rust, "loved");
+  store.ownList.reread(KEY);
+  expect(store.ownList.state.verdicts.get(9)).toBe("loved");
+  store.sayWord(rust, "finished");
+  older.ownList.reread("goodplay.states");
+  expect(older.ownList.state.states.get(9)).toBe("finished");
+  const link = older.ownList.state.link;
+  const waiting = link?.is === "in" ? link.waiting : null;
+  expect(waiting?.games.map(({ id }) => id)).toEqual(signedIn ? [7, 9] : undefined);
+  expect(waiting?.states.map(({ id }) => id)).toEqual(signedIn ? [7, 9] : undefined);
+});

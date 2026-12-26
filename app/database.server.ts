@@ -26,5 +26,5 @@ feelSoFar(sql);
 /** Whether all games are made up. It never changes, so the pages ask once and not each time. */
 export const isMadeUp = remember(() => readOrigin(sql), { instead: null, goodFor: (origin) => (origin ? Infinity : 0) });
 
-export const pageCatalog = remember(() => catalogStamp(sql), { instead: null, goodFor: () => 0 });
-export const sameCatalog = async (request: Request) => request.headers.get("x-goodplay-catalog") === await catalogStamp(sql);
+export const pageCatalog = remember(() => catalogStamp(sql), { instead: null, goodFor: (stamp) => stamp === null ? 0 : Infinity });
+export const sameCatalog = async (request: Request) => (request.headers.get("x-goodplay-catalog") ?? "") === await pageCatalog();

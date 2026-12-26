@@ -57,7 +57,7 @@ export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => in
 export async function loader({ request, pattern }: Route.LoaderArgs) {
   const [origin, catalog] = await Promise.all([isMadeUp(), pageCatalog()]);
   // Static pages and the catch-all can still answer while the database is away.
-  if (origin === null && /^\/?(?:$|(?:games|game|top-games|feel|which-game|for-you)(?:\/|$))/.test(pattern)) {
+  if ((origin === null || catalog === null) && /^\/?(?:$|(?:games|game|top-games|feel|which-game|for-you)(?:\/|$))/.test(pattern)) {
     throw new Response(null, { status: 503 });
   }
   const hasAccounts = accountsFor(request) !== null;
@@ -160,7 +160,7 @@ function Door() {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
-  const changed = Boolean(initialCatalog && loaderData.catalog && initialCatalog !== loaderData.catalog);
+  const changed = typeof document !== "undefined" && loaderData.catalog !== null && initialCatalog !== loaderData.catalog;
   useEffect(() => {
     if (changed) location.reload();
   }, [changed]);

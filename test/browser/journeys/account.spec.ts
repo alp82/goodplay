@@ -120,3 +120,24 @@ journey("signing out clears an open shelf in another tab", ["sign-in", "account"
   await expect(shelf).toHaveCount(0);
   await expect(page.locator(".taste-note output")).toBeEmpty();
 });
+
+journey("an existing browser brings its list and waiting changes to the first visit", ["sign-in", "for-you"], async ({ page }) => {
+  await open(page, "/sign-in?to=/for-you");
+  await signIn(page, anyMailbox());
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("goodplay.account") ?? "{}").is)).toBe("in");
+  await page.evaluate(() => {
+    const link = JSON.parse(localStorage.getItem("goodplay.account")!);
+    const at = Date.now();
+    const game = { id: 1, verdict: "loved", at };
+    const state = { id: 10, state: "playing", at };
+    const change = { changed: at, base: link.revision };
+    link.waiting.games = [{ ...game, ...change, opinion: game.verdict }];
+    localStorage.setItem("goodplay.account", JSON.stringify(link));
+    localStorage.setItem("goodplay.taste", JSON.stringify({ goodplay: "taste", version: 1, games: [game], traits: {} }));
+    localStorage.setItem("goodplay.states", JSON.stringify({ of: link.account, revision: link.revision, states: [state], waiting: { account: link.account, states: [{ ...state, ...change }] } }));
+  });
+  const pending = page.waitForRequest((request) => request.url().endsWith("/account/list") && request.postDataJSON().changes.games.length > 0);
+  await open(page, "/for-you?show=rated");
+  expect((await pending).postDataJSON().changes).toMatchObject({ games: [{ id: 1, verdict: "loved" }], states: [{ id: 10, state: "playing" }] });
+  await expect(page.locator(".said-list h2")).toHaveText(["Playing 1", "You loved 1"]);
+});
