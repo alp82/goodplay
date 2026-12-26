@@ -428,3 +428,17 @@ test("incremental scores keep the start page counts in step", async () => {
   await refresh();
   expect(await counts()).toEqual(before);
 });
+
+test("an interrupted import leaves the published evidence with its score", async () => {
+  const id = await addGame(985, { name: "Still Here" });
+  await addVotes(id, "igdb", "critics", 80, 10);
+  await rebuildAll(sql);
+  const before = (await pageOf(985)).sources;
+  expect(before).toMatchObject([{ rawValue: 80, votes: 10 }]);
+  await sql`update observations set raw_value = 30, vote_count = 20 where game_id = ${id}`;
+  expect((await pageOf(985)).sources).toEqual(before);
+  await sql`delete from observations where game_id = ${id}`;
+  expect((await pageOf(985)).sources).toEqual(before);
+  await rebuildAll(sql);
+  expect((await pageOf(985)).sources).toEqual([]);
+});
