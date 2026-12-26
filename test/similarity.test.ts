@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { saysNothingAboutPlay } from "../core/similarity/noise.ts";
-import { loadSimilarityGames } from "../core/similarity/rebuild.ts";
+import { loadSimilarityGames, rebuildSimilarGames } from "../core/similarity/rebuild.ts";
 import { describeReasons } from "../core/similarity/reason.ts";
 import { type Reason, type SimilarityGame, SimilarityIndex, type Trait, type TraitKind } from "../core/similarity/similar.ts";
 import { meaningOf } from "../core/similarity/vocabulary.ts";
@@ -253,4 +253,15 @@ describe("the reason", () => {
     ]);
     expect(index.similarTo(1)[0]!.reasons).toEqual([reason("keyword", 1), reason("theme", 1)]);
   });
+});
+
+test("the generator recovers deck-building neighbours from traits after the saved lists are gone", async () => {
+  const sql = await madeUpDatabase();
+  await sql`delete from similar_games`;
+  await rebuildSimilarGames(sql, new Date("2026-12-26"));
+  const rows = await sql`
+    select o.igdb_id from similar_games s join games g on g.id = s.game_id,
+      jsonb_array_elements(s.items) with ordinality i(item, place) join games o on o.id = (item->>'id')::int
+    where g.igdb_id = 24 order by place`;
+  expect(rows.map(({ igdb_id }) => igdb_id)).toContain(25);
 });

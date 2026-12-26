@@ -219,44 +219,74 @@ describe("whoever does something on the way", () => {
 });
 
 describe("the wall turns below the page", () => {
-  const [wide, tall] = [2450, 1850];
-  const play = (count: number) => ({ book: { left: () => ROUND_OF_WORDS, best: () => Array.from({ length: Math.min(18, count) }, (_, k) => k), wall: () => null, count: () => count }, glass: { measure: () => 10 }, wide, tall, deep: tall + 100, free: tall, over: 0, isPhone: false, calm: false, pointer: null }) as unknown as Play;
-  function before(count: number, level: number = WALL) {
-    const own = play(count);
-    const round = new Round(own);
-    round.jumps(level);
-    const wall = new Wall(own, [round.center]);
-    return { round, wall, parts: { play: own, round, side: null, walls: { center: wall }, approach: { zoom: { to: level, at: level } }, sky: { opened: { is: false } } } as unknown as Parts };
-  }
-  /** Where a cover hangs that is so many columns from the middle. */
-  const hangs = (round: Round, away: number, row = 1): Hit => {
-    const { x, y } = round.spotOf(away, row);
-    return { game: 1, x, y, w: round.wallTile };
+  const playOf = (count: number, isPhone = false): Play => {
+    const [wide, tall] = isPhone ? [412, 793] : [2450, 1850];
+    const book = { left: () => ROUND_OF_WORDS, best: () => Array.from({ length: Math.min(18, count) }, (_, k) => k), wall: () => null, count: () => count };
+    const glass = { measure: (text: string, size: number) => text.length * size * 0.5, soon: () => {}, shape: () => {} };
+    return { book, glass, wide, tall, deep: tall + (isPhone ? 122 : 100), free: tall, over: 0, isPhone, calm: false, pointer: null } as unknown as Play;
   };
+  /** Before the wall of a word with so many games. */
+  function before(count: number, { level = WALL as number, isPhone = false } = {}) {
+    const play = playOf(count, isPhone);
+    const side = isPhone ? new Side(play, 0) : null;
+    const round = side ?? new Round(play);
+    round.jumps(level);
+    const wall = new Wall(round, [round.center]);
+    const parts = { play, round, side, walls: { center: wall }, approach: { zoom: { to: level, at: level } }, sky: { opened: { is: false } } } as unknown as Parts;
+    /** Where one column hangs now, or on a phone one row: each of them only once. */
+    const hangs = (one: number): Hit => {
+      const { loop, wheel: { at } } = wall;
+      const by = loop.from(loop.near(one, loop.isStill ? 0 : at), at) - loop.middle;
+      const { x, y } = side ? side.spotOf(0, by) : round.spotOf(by, 1);
+      return { game: one, x, y, w: round.wallTile };
+    };
+    return { round, side, wall, parts, hangs };
+  }
+
   test.each([[-3, 1100], [0, 900], [2, 640], [4, 1800]])("until the cover, %i columns from the middle, hangs right below the place where the page has it, at %i", (away, x) => {
-    const { round, wall, parts } = before(500);
-    const place = turnTo(parts, hangs(round, away), { x, y: 300 });
+    const { parts, hangs } = before(500);
+    const place = turnTo(parts, hangs(away), { x, y: 300 });
     expect(place.x).toBeCloseTo(x, 0);
     // That is where the picture will have it, at the same height above the ground.
-    const { x: is, y } = round.spotOf(away - wall.wheel.at, 1);
-    expect(is).toBeCloseTo(place.x, 0);
-    expect(y).toBeCloseTo(place.y, 0);
+    expect(hangs(away).x).toBeCloseTo(place.x, 0);
+    expect(hangs(away).y).toBeCloseTo(place.y, 0);
   });
-  test.each([[0, 4, 300], [2, -1, 300], [1, 3, -5000]])("on a phone, where rows go past, until it hangs beside that place, and in the window for whoever has scrolled the page far down: column %i, row %i, to %i", (column, row, y) => {
-    const own = { ...play(500), glass: { measure: (text: string, size: number) => text.length * size * 0.5, soon: () => {}, shape: () => {} }, wide: 412, tall: 793, deep: 915, free: 803, isPhone: true } as unknown as Play;
-    const side = new Side(own, 0);
-    side.jumps(WALL);
-    const wall = new Wall(own, [side.center]);
-    const parts = { play: own, round: side, side, walls: { center: wall }, approach: { zoom: { to: WALL, at: WALL } }, sky: { opened: { is: false } } } as unknown as Parts;
-    const from = side.spotOf(column, row);
-    const place = turnTo(parts, { game: 1, x: from.x, y: from.y, w: 120 }, { x: 80, y });
-    expect(place.x, "It keeps its column").toBe(from.x);
-    expect(place.y).toBeCloseTo(Math.max(y, side.spotOf(1, -1).y), 0);
-    expect(side.spotOf(column, row - wall.wheel.at).y).toBeCloseTo(place.y, 0);
+  test.each([[60, false], [500, false], [60, true], [500, true]])("on a wall of %i games that goes round, from wherever it stood, the nearest one comes there, also over the line where a round begins (phone: %s)", (count, isPhone) => {
+    const { wall, parts, hangs } = before(count, { isPhone });
+    const { loop, wheel } = wall;
+    expect(loop.isStill).toBe(false);
+    const [goal, half] = [isPhone ? { x: 80, y: 420 } : { x: 640, y: 300 }, isPhone ? 2 : 4];
+    let isOver = 0;
+    for (let rolled = -loop.many * 1.5; rolled < loop.many * 1.5; rolled += 0.7) for (const away of [-half, -1, 0, 1, half]) {
+      wheel.put(rolled);
+      const one = Math.round(rolled) + away;
+      const from = hangs(one);
+      const is = loop.of(wheel.at);
+      const place = turnTo(parts, from, goal);
+      const now = hangs(one);
+      expect(Math.hypot(now.x - place.x, now.y - place.y), `rolled ${rolled}, column ${one}`).toBeLessThan(1);
+      expect(isPhone ? now.y : now.x).toBeCloseTo(isPhone ? goal.y : goal.x, 0);
+      // It never goes the long way round.
+      expect(Math.abs(loop.of(wheel.at) - is)).toBeLessThan((loop.many + loop.gap) / 2 + 1);
+      if (Math.abs(loop.seam(wheel.at)!) < half) isOver += 1;
+    }
+    expect(isOver, "The line was in sight, too").toBeGreaterThan(10);
+  });
+  test.each([[1, false], [7, false], [12, false], [2, true], [5, true]])("but one with %i games lies still, and the cover hangs where it always does (phone: %s)", (count, isPhone) => {
+    const { wall, parts, hangs } = before(count, { isPhone });
+    expect(wall.loop.isStill).toBe(true);
+    const from = hangs(0);
+    const place = turnTo(parts, from, { x: 640, y: 300 });
+    expect(Math.hypot(place.x - from.x, place.y - from.y)).toBeLessThan(0.01);
+    expect(wall.wheel.at).toBe(0);
+  });
+  test("on a phone nobody has to look for it above the window after they have scrolled the page far down", () => {
+    const { side, parts, hangs } = before(500, { isPhone: true });
+    expect(turnTo(parts, hangs(3), { x: 80, y: -5000 }).y).toBeCloseTo(side!.spotOf(1, -1).y, 0);
   });
   test("and not while only its column is open, where the wall hasn't begun", () => {
-    const { round, wall, parts } = before(500, OPEN);
-    const from = hangs(round, 1);
+    const { wall, parts, hangs } = before(500, { level: OPEN });
+    const from = hangs(1);
     expect(turnTo(parts, from, { x: 640, y: 300 })).toEqual(from);
     expect(wall.wheel.at).toBe(0);
   });

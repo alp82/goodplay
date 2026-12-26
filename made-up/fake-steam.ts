@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 interface MadeUpReviews {
   positive: number;
   negative: number;
+  reportedTotal?: number;
 }
 
 /** What an app has. Without its own numbers for them, nobody said anything lately or on a Steam Deck. */
@@ -11,6 +12,9 @@ export interface MadeUpTotals extends MadeUpReviews {
   recent?: MadeUpReviews;
   deck?: MadeUpReviews;
 }
+
+/** Steam can leave out a count of zero. */
+const nonzero = (votes: number) => votes || undefined;
 
 export interface FakeSteam {
   apiUrl: string;
@@ -58,8 +62,8 @@ export async function startFakeSteam(totals: Map<string, MadeUpTotals>): Promise
           review_score: all > 0 ? 8 : 0,
           review_score_desc: all > 0 ? "Made-up label" : "No user reviews",
           total_positive: app.positive,
-          total_negative: app.negative,
-          total_reviews: all,
+          total_negative: nonzero(app.negative),
+          total_reviews: known.reportedTotal ?? all,
         },
         reviews: all > 0
           ? [

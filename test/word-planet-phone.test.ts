@@ -11,12 +11,14 @@ import { COLUMNS, OPEN, WALL, WHEELS } from "../app/word-planet/groups.ts";
 import { Levels } from "../app/word-planet/levels.ts";
 import type { Label, Sight } from "../app/word-planet/moments.ts";
 import { Letters, type LettersFile } from "../app/word-planet/paint/letters.ts";
+import { Loop } from "../app/word-planet/loop.ts";
 import { rowsFor } from "../app/word-planet/phone/order.ts";
 import { type Place, wordOf } from "../app/word-planet/phone/place.ts";
 import type { Play } from "../app/word-planet/play.ts";
 import type { Parts } from "../app/word-planet/parts.ts";
 import { Side } from "../app/word-planet/side.ts";
 import { waysOf } from "../app/word-planet/ways.ts";
+import { Wheel } from "../app/word-planet/wheel.ts";
 
 const letters = new Letters(JSON.parse(readFileSync("app/word-planet/letters.json", "utf8")) as LettersFile);
 /** The windows of phones, without what the page has at the bottom: 122 pixels for the line, its filters and the links. */
@@ -55,6 +57,32 @@ function phoneOf([wide, tall]: readonly [number, number], count = 100) {
 }
 /** Where a name ends at its right, however it is turned. */
 const endOf = (side: Side, text: string, { x, size, turn, stack = 0 }: Place) => x + side.frame.width(text, size, Math.round(stack)) * Math.cos(turn);
+
+test.each(WINDOWS)("on a phone of %i by %i a wall goes round without an empty window or a game that is there twice, and a few games are all there", (...size) => {
+  for (const many of [1, 2, 3, 5, 7, 9, 10, 12, 15, 16, 40, 240]) {
+    const { side, jumps, covers } = phoneOf(size, many);
+    const games = Array.from({ length: many }, (_, game) => game);
+    const loop = new Loop();
+    loop.lays(side.hall(many));
+    const wheel = new Wheel(0, [loop]);
+    side.rolled = () => ({ games, wheel, loop });
+    const seen = new Set<number>();
+    const [ceil, ground] = [side.ceil, side.ceil + side.wall.hall(1).room! * side.wall.down];
+    for (let roll = 0; roll <= (loop.isStill ? 0 : 2 * loop.many); roll += 0.23) {
+      wheel.put(roll);
+      jumps(WALL, 700);
+      const drawn = covers.map(({ game }) => game);
+      expect(new Set(drawn).size, `${many} games at ${roll}`).toBe(drawn.length);
+      // Whole ones, between the page's head and the ground. One gap at most takes the room of some.
+      expect(covers.filter(({ y, w }) => y > ceil && y < ground && w > 0).length, `${many} games at ${roll}`).toBeGreaterThanOrEqual(1);
+      for (const game of drawn) seen.add(game);
+      if (!loop.isStill) continue;
+      const [ys, middle] = [covers.map(({ y }) => y), (ceil + ground) / 2];
+      expect((Math.min(...ys) + Math.max(...ys)) / 2, "They stand in the middle").toBeCloseTo(middle, 0);
+    }
+    expect(seen.size, "Each of them comes past").toBe(many);
+  }
+});
 
 describe.each(WINDOWS)("a phone of %i by %i", (...size) => {
   const { side, jumps, covers, labels } = phoneOf(size);

@@ -71,8 +71,8 @@ export class Moons {
     const own = words.map(({ at }) => at).toSorted((a, b) => a - b);
     const key = own.join();
     let wall = this.#walls.get(key);
-    if (!wall) this.#walls.set(key, (wall = new Wall(this.play, own)));
-    return wall;
+    if (!wall) this.#walls.set(key, (wall = new Wall(this.round, own, 2)));
+    return wall.lays();
   }
 
   /** Those that stay. */

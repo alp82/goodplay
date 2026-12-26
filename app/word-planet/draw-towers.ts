@@ -1,18 +1,15 @@
 import { partOf, secretOf, shownOn, TOWER } from "./draw-lots.ts";
 import { TO_WHEELS } from "./look.ts";
-import { orderOf } from "./moons/ball.ts";
+import { colorOf } from "./draw-words.ts";
+import { loopOf } from "./hall.ts";
+import type { Loop } from "./loop.ts";
 import type { CoverLook } from "./paint/looks.ts";
 import { clamp, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
 import { FIVE, GAP } from "./sizes.ts";
+import { plateOn, seamOn } from "./wall-seam.ts";
 
 const [ONE, BOTH] = [[1], [-1, 1]];
-/** A word with this many games has a wall that goes on for ever. Fewer stand together. */
-const MANY = 34;
-/** Which of a column's games stands in this line. Next to the middle the upper two come first: they move over from the narrow tower without crossing another one. */
-const lineOf = (column: number, line: number, rows: number) => (column === 1 && rows === 3 ? (line + 2) % 3 : line);
-/** Columns count from the middle outwards: 0, 1, -1, 2, -2 … */
-const rankOf = (column: number) => (column <= 0 ? -2 * column : 2 * column - 1);
 
 /** One word's tower in one picture: where it stands, how large and how bright it is. */
 interface Tower {
@@ -82,11 +79,12 @@ function drawNarrow(round: Round, { own, base, size, look }: Tower, o: number): 
 }
 
 /** Puts a cover above the edge, `x` as an angle, unless nobody would see it. */
-function putAt(round: Round, { own, game }: { own: number; game: number }, { x, y, w }: Point & { w: number }, look: CoverLook, lean = 0): void {
+function putAt(round: Round, { own, game }: { own: number; game: number | undefined }, { x, y, w }: Point & { w: number }, look: CoverLook, lean = 0): void {
   if ((look.alpha ?? 1) < 0.02) return;
   const { play } = round;
   const at = round.spotAt(x, y);
   if (at.x < -w || at.x > play.wide + w || at.y > play.deep + w || at.y < -w) return;
+  if (game === undefined) return plateOn(play.glass, { ...at, w }, look.alpha);
   play.put(game, at.x, at.y, w, { ...look, turn: at.turn + lean, word: round.words[own]!.at });
 }
 
@@ -94,12 +92,9 @@ function putAt(round: Round, { own, game }: { own: number; game: number }, { x, 
 interface Wall extends Tower {
   g: number;
   games: number[];
-  isFew: boolean;
-  /** It is that of a moon, which has its games in another order (`moons/ball.ts`). */
+  loop: Loop;
+  /** It is that of a moon, which has its games in another order. */
   isMoon: boolean;
-  rows: number;
-  /** So many rows more than three the window holds. */
-  above: number;
   /** How far one is from the next, across and down, and how far they reach to each side. */
   across: number;
   down: number;
@@ -108,55 +103,53 @@ interface Wall extends Tower {
 }
 
 function wallOf(round: Round, tower: Tower, g: number): Wall {
-  const { look: { s }, tower: { full, tile, half } } = round;
+  const { tower: { full, tile, half } } = round;
   const { own } = tower;
   const known = round.rolled(own);
-  const isFew = round.countOf(own) < MANY;
-  const [rows, isMoon] = [round.rowsOf(own), round.guest?.k === own];
+  const loop = loopOf(round, own);
   const [across, down] = [tile * (1 + GAP), tile / 0.75 + tile * GAP];
-  // As many rows above the third as the window holds.
-  const rise = Math.max(0, round.edge.y - 4 * s - rows * down);
   const rolls = known ? Math.min(tile * 2, Math.abs(known.wheel.speed) * 0.0167 * across) * full : 0;
   return {
-    ...tower, g, games: known?.games ?? round.games(own), isFew, isMoon, rows, across, down, reach: half - tile / 2, roll: known ? known.wheel.at * full : 0,
-    above: isFew || full === 0 || round.isLow ? 0 : Math.min(isMoon ? 2 : 3, Math.ceil(rise / down)), look: { ...tower.look, blur: round.moved + rolls },
+    ...tower, g, games: known?.games ?? round.games(own), loop, isMoon: round.guest?.k === own, across, down, reach: half - tile / 2, roll: (known?.wheel.at ?? 0) * full,
+    look: { ...tower.look, blur: round.moved + rolls },
   };
 }
 
 /** The games of one word, from its narrow tower to a wall that goes on. A column that has no room yet stands behind the outermost one, and comes out from there. */
 function drawWide(round: Round, tower: Tower, g: number): void {
-  const { swap } = round;
+  const { swap, play, tower: { full } } = round;
   const wall = wallOf(round, tower, g);
-  const { own, isFew, rows, across } = wall;
+  const { own, loop, across, roll } = wall;
   const by = swap.k === tower.own && swap.t < 1 ? swap.by : null;
   for (let far = Math.ceil(wall.reach / across) + 1; far >= 0; far -= 1) for (const side of far === 0 ? ONE : BOTH) {
-    const c = Math.round(wall.roll) + side * far;
-    // Few games stand together, on the wall as well. And some are hidden behind the one before them.
-    if ((isFew && rankOf(c) * rows >= wall.games.length) || Math.abs(c - wall.roll) * across > wall.reach + across) continue;
-    for (let line = rows + wall.above - 1; line >= 0; line -= 1) {
-      const index = indexOf(wall, c, line);
+    const c = Math.round(roll) + side * far;
+    // Some are hidden behind the one before them.
+    if (!loop.has(c, roll) || Math.abs(wishOf(wall, c, full)) > wall.reach + across) continue;
+    for (let line = loop.rows + (full > 0 ? loop.above : 0) - 1; line >= 0; line -= 1) {
+      const index = loop.nth(c, line, wall.isMoon);
       if (index === null) continue;
       const place = placeOf(round, wall, { c, far, side, line, index });
       const look = { ...wall.look, alpha: place.seen * (tower.look.alpha ?? 1), shadow: smooth(30, 80, place.w) };
       const at = { x: tower.base + place.x / round.look.r, y: place.y, w: place.w };
-      const old = by === null ? null : indexOf(wall, c + by, line, true);
-      if (old !== null) putAt(round, { own, game: wall.games[old % wall.games.length]! }, at, look);
-      putAt(round, { own, game: wall.games[index % wall.games.length]! }, at, old === null ? look : { ...look, shadow: 0, alpha: look.alpha * swap.t });
+      const old = by === null ? null : loop.nth(c + by, line, wall.isMoon);
+      if (old !== null) putAt(round, { own, game: wall.games[old] }, at, look);
+      putAt(round, { own, game: wall.games[index] }, at, old === null ? look : { ...look, shadow: 0, alpha: look.alpha * swap.t });
     }
   }
+  const seam = loop.seam(roll);
+  // Further out the walls of other words begin.
+  if (seam === null || Math.abs(seam * across) > wall.reach) return;
+  const [{ r, s }, long] = [round.look, (loop.rows + loop.above) * wall.down];
+  seamOn(play.glass, round.spotAt(tower.base + (seam * across) / r, 4 * s + long / 2), { long, s, color: colorOf(round.words[own]!.area), alpha: smooth(0.6, 1, full) * (tower.look.alpha ?? 1) });
 }
+/** How far a column is from the middle, if it had all the room that it wants. */
+const wishOf = ({ loop, roll, across }: Wall, c: number, full: number) => (loop.from(c, roll) - loop.middle * full) * across;
 
-/** Which game stands in this line of a column, the best one in the middle on the ground. Null when there is none. */
-function indexOf({ games: { length: all }, isFew, isMoon, rows }: Wall, c: number, line: number, isAny = false): number | null {
-  const isMore = line >= rows;
-  const own = isMore ? rankOf(c) * 2 + line - rows + Math.floor(all * 0.45) : rankOf(c) * rows + lineOf(c, line, rows);
-  const index = isMoon ? orderOf(rankOf(c), rows - 1 - line, { all, rows }) : own;
-  return !isAny && index >= all && (isFew || (all < 40 && !isMore)) ? null : index;
-}
-
-function placeOf(round: Round, { g, games, size, rows, above, across, down, reach, roll }: Wall, { c, far, side, line, index }: { c: number; far: number; side: number; line: number; index: number }): Point & { w: number; seen: number } {
+function placeOf(round: Round, wall: Wall, { c, far, side, line, index }: { c: number; far: number; side: number; line: number; index: number }): Point & { w: number; seen: number } {
   const { tower: { full, tile }, look: { s } } = round;
-  const wish = (c - roll) * across;
+  const { g, games, size, loop, across, down, reach } = wall;
+  const { rows, above } = loop;
+  const wish = wishOf(wall, c, full);
   const isMore = line >= rows;
   // The one in the middle stands behind nobody, also while the wall rolls.
   const isOut = far === 0 ? across : Math.abs(clamp(wish, -reach, reach)) - Math.abs(clamp(wish - Math.sign(wish) * across, -reach, reach));
@@ -179,7 +172,7 @@ function placeOf(round: Round, { g, games, size, rows, above, across, down, reac
   [place.x, place.y, place.w] = [x0 + (place.x - x0) * g, y0 + (place.y - y0) * g, w0 + (place.w - w0) * g];
   if (slot) return place;
   if (far === 0) return { ...place, seen: place.seen * smooth(0, 0.03, g) };
-  const before = TOWER[rankOf(c - side) * rows + lineOf(c - side, line, rows)];
+  const before = TOWER[loop.nth(c - side, line) ?? -1];
   const start = (before?.x ?? 0.2 * clamp(c - side, -1, 1)) * size;
   const free = Math.abs(place.x - (start + (clamp(wish - side * across, -reach, reach) - start) * g)) / place.w;
   return { ...place, seen: place.seen * smooth(0.76, 1 + 0.8 * GAP, free) };

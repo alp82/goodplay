@@ -13,7 +13,7 @@ import { Years } from "../components/charts/years";
 import { EmptySpot } from "../components/empty-spot";
 import { colorOf } from "../components/feel/area";
 import { SpoilerEye, Unveil } from "../components/feel/veil";
-import { WithoutFilters } from "../components/filters";
+import { listDescription, WithoutFilters } from "../components/filters";
 import { many, Others, Without } from "../components/found-count";
 import { Icon } from "../components/icons";
 import { Line } from "../components/line/line";
@@ -88,7 +88,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
   );
   return (
     <main id="content" data-place="Top games" className="charts">
-      <PageHead title={title} description={`${title}, each with one score from critics and players.`} path={first ? plainPath(query) : null} />
+      <PageHead title={title} description={listDescription(title, side)} path={first ? plainPath(query) : null} />
       <CanFly />
       <Hung root={root} hungFor={hungFor} isBack={isBack}>
         <div ref={root} className="charts-room">

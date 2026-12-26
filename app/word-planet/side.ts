@@ -1,6 +1,7 @@
 import type { Block, Laid } from "./columns.ts";
 import { THERE } from "./levels.ts";
 import { between, type Look, STOPS } from "./look.ts";
+import type { Hall } from "./loop.ts";
 import type { Room } from "./opening.ts";
 import { Fan } from "./phone/fan.ts";
 import { Frame } from "./phone/frame.ts";
@@ -115,6 +116,9 @@ export class Side extends Round {
   }
   override get wallTile(): number {
     return this.wall.tile;
+  }
+  override hall(games: number): Hall {
+    return this.wall.hall(games);
   }
   get wallDown(): number {
     return this.wall.down;

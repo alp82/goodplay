@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { backupFolder, restoreDailyBackup, writeDailyBackup } from "../core/backup/index.ts";
 import { databaseUrl, igdbCredentials } from "../core/config.ts";
 import { connect, type Database } from "../core/db/client.ts";
@@ -65,7 +64,7 @@ await run(async ({ signal, log }) => {
     log(report.steps.length === 0 ? "Nothing is due." : `${report.steps.length} steps, ${report.state}.${report.state === "stopped" ? " The next run goes on from here." : ""}`);
     return report.state === "failed" ? 1 : 0;
   } catch (error) {
-    if (!(error instanceof LockTaken) || action === "backup") throw error;
+    if (!(error instanceof LockTaken) || action === "backup" || action === "restore") throw error;
     // Started twice, as a timer does. The first one does the work.
     log(error.message);
     return 0;
@@ -80,14 +79,16 @@ await run(async ({ signal, log }) => {
 async function backUp(sql: Database, places: string[], { isForNextVersion }: { isForNextVersion: boolean }): Promise<string | null> {
   return withLock(sql, LOCK.upkeep, "Upkeep is at work on this database. Try again when it is done.", async () => {
     let doubt: string | null = null;
+    const failures: Error[] = [];
     for (const place of places) {
       try {
         await writeDailyBackup(sql, await backupFolder(sql, place), { now: new Date(), keepsDoubtful: isForNextVersion });
       } catch (error) {
-        if (!isForNextVersion || !(error instanceof Doubt)) throw error;
-        doubt = error.message;
+        if (!isForNextVersion || !(error instanceof Doubt)) failures.push(error as Error);
+        else doubt = error.message;
       }
     }
+    if (failures.length) throw failures.find((failure) => !(failure instanceof Doubt)) ?? failures[0];
     if (doubt) await noteDoubt(sql, "backup", doubt);
     return doubt;
   });
@@ -95,12 +96,15 @@ async function backUp(sql: Database, places: string[], { isForNextVersion }: { i
 
 async function restore(sql: Database, places: string[], { log, signal }: { log: (line: string) => void; signal: AbortSignal }): Promise<void> {
   const folders = await Promise.all(places.map((place) => backupFolder(sql, place)));
-  const folder = from ?? folders.find((place) => existsSync(place)) ?? folders[0]!;
-  const restored = await restoreDailyBackup(sql, folder, { now: new Date(), log });
+
+  const restored = await restoreDailyBackup(sql, from ?? folders, { now: new Date(), log });
   for (const { part, file, added, alreadyThere, missing } of restored) {
     log(file ? `${part}: ${added} added from ${file}, ${alreadyThere} were there already${missing > 0 ? `, ${missing} are about games that this catalog doesn't have` : ""}` : `${part}: there is no backup`);
   }
   if (restored.some(({ part, added }) => part === "decisions" && added > 0)) await rebuildAll(sql, { log, signal });
+  const incomplete = restored.filter(({ missing }) => missing > 0);
+  if (incomplete.length) throw new Error(`Could not restore entries for missing games: ${incomplete.map(({ part, missing }) => `${part} (${missing})`).join(", ")}`);
+  if (!restored.some(({ file }) => file)) throw new Error("No backups found to restore.");
 }
 
 function steps(value: string | undefined): StepName[] {

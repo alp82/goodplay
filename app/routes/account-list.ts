@@ -1,7 +1,7 @@
 import { readListQuestion, syncList, Turns } from "../../core/accounts/index.ts";
 import { logFailure } from "../../core/log.ts";
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
-import { sql } from "../database.server";
+import { sameCatalog, sql } from "../database.server";
 import { readJson } from "../read-json.server.ts";
 import type { Route } from "./+types/account-list";
 
@@ -24,6 +24,7 @@ export async function action({ request }: Route.ActionArgs) {
     if (await accounts.takeList(somebody.id)) return refuse(429, headers);
     const question = readListQuestion(await readJson(request, MOST_BYTES));
     if (!question) return refuse(400, headers);
+    if (!(await sameCatalog(request))) return refuse(412);
     // Somebody else signed in here since. What is waiting isn't theirs.
     if (question.account !== null && question.account !== somebody.id) return refuse(409, headers);
     const answer = await turns.take(somebody.id, () => syncList(sql, somebody.id, question));

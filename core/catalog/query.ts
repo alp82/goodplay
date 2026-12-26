@@ -25,7 +25,7 @@ export type Side = keyof typeof SIDES;
  * everything that is known. The first words are for the menu, which stands in
  * a row with others on a phone. The second name the list.
  */
-export const PLAYS = {
+export const PLAY_MENU = {
   alone: ["Alone", "To play alone"],
   "two-on-one-screen": ["Two on one screen", "For two on one screen"],
   "four-on-one-screen": ["Four on one screen", "For four on one screen"],
@@ -34,10 +34,25 @@ export const PLAYS = {
   "many-online": ["Many others online", "With many others online"],
 } as const;
 
+/** Precise group sizes from a sentence also survive a link, without filling the menu. */
+export const PLAYS = {
+  ...PLAY_MENU,
+  "5-online": ["5 online", "For 5 online"],
+  "6-online": ["6 online", "For 6 online"],
+  "7-online": ["7 online", "For 7 online"],
+  "8-online": ["8 online", "For 8 online"],
+  "5-on-one-screen": ["5 on one screen", "For 5 on one screen"],
+  "6-on-one-screen": ["6 on one screen", "For 6 on one screen"],
+  "7-on-one-screen": ["7 on one screen", "For 7 on one screen"],
+  "8-on-one-screen": ["8 on one screen", "For 8 on one screen"],
+} as const;
+
 export type Play = keyof typeof PLAYS;
 
 /** What the catalog page shows. Every part of it lives in the URL. */
 export interface CatalogQuery {
+  /** From a sentence. A known release whose earliest possible day is still ahead. */
+  upcoming?: true;
   text: string;
   /** Slugs, so a link stays readable. */
   genre: string | null;
@@ -61,7 +76,7 @@ export interface CatalogQuery {
 }
 
 /** Reads a query from the URL. Whatever makes no sense is left out rather than refused. */
-export function readCatalogQuery(params: URLSearchParams): CatalogQuery {
+export function readCatalogQuery(params: URLSearchParams, usual?: Sort): CatalogQuery {
   // Postgres can't take a null character, and no name has one.
   const get = (name: string) => params.get(name)?.replaceAll("\0", "") || null;
   const text = (get("q") ?? "").trim().slice(0, MAX_TEXT);
@@ -79,7 +94,7 @@ export function readCatalogQuery(params: URLSearchParams): CatalogQuery {
     words: readWords(params),
     feel: readFeeling(params),
     perhaps: params.get("perhaps") === "1" && canBeUnknown(play),
-    sort: isSort(sort) && (sort !== "relevance" || text !== "") ? sort : defaultSort(text),
+    sort: isSort(sort) && (sort !== "relevance" || text !== "") ? sort : usual ?? defaultSort(text),
     page: whole(params.get("page"), 1, Math.ceil(COUNT_LIMIT / PAGE_SIZE)) ?? 1,
     erotic: params.get("erotic") === "1",
     side: readSide(params),

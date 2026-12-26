@@ -1,26 +1,39 @@
-import { clamp } from "./play.ts";
-import type { Play } from "./play.ts";
+import { LIST } from "../../core/word-planet/address.ts";
+import { rowsOf } from "./hall.ts";
+import { Loop } from "./loop.ts";
+import { clamp, type Play } from "./play.ts";
 import type { Round } from "./round.ts";
-import { plain, Wheel } from "./wheel.ts";
+import { MANY } from "./sizes.ts";
+import { Wheel } from "./wheel.ts";
 
-/** A word with fewer games has a wall that ends. */
-const MANY = 34;
 /** So many of a word's games are the first thing that one sees of its wall. */
 const SEEN = 18;
+/** So many columns of a small world can be seen. */
+const ON_BALL = 7;
 /** So many walls are remembered with how far they were rolled. */
 const KEPT = 24;
 
-/** The games of one word, or those that some have in common, as a wall that rolls to both sides, for as long as there are any. */
+/** The games of one word, or those that some have in common, as a wall that goes round to both sides. When all of them are in sight it lies still. */
 export class Wall {
   readonly wheel: Wheel;
+  readonly loop = new Loop();
+  /** How the same games lie on a small world. On a phone only that has columns. */
+  readonly ball: Loop;
+  /** On a wall that lies still the keys go from column to column, and this is where they are. */
+  meant = 0;
   readonly #play: Play;
+  readonly #round: Round;
   readonly #words: number[];
+  /** So many rows more than three it may have. */
+  readonly #most: number;
   /** When its games came, so that they don't pop up. */
   #since: number;
-  constructor(play: Play, words: number[]) {
-    [this.#play, this.#words] = [play, words];
-    this.wheel = new Wheel(0, [plain(1)], { calm: play.calm });
+  constructor(round: Round, words: number[], most = 3) {
+    [this.#play, this.#round, this.#words, this.#most] = [round.play, round, words, most];
+    this.ball = this.#play.isPhone ? new Loop() : this.loop;
+    this.wheel = new Wheel(0, [this.loop], { calm: round.play.calm });
     this.#since = words.length === 1 ? 0 : Infinity;
+    this.lays();
   }
   /** The first of its words, by its number among all of them. */
   get word(): number {
@@ -36,28 +49,38 @@ export class Wall {
     const { book } = this.#play;
     return this.#words.length === 1 ? book.count(this.#words[0]!) : (book.wall(this.#words)?.length ?? null);
   }
-  /** Few games stand together in the middle. */
+  /** Few games stand together on a moon. */
   get isFew(): boolean {
     return (this.count ?? MANY) < MANY;
   }
-  get rows(): number {
-    const count = this.count ?? MANY;
-    return count <= 3 ? 1 : count <= 8 ? 2 : 3;
+  /** For the window that is there. Until all games of a word have come their number says how long a round is, and plates hang in their places. */
+  lays(): this {
+    const { loop, ball, wheel } = this;
+    const [round, games] = [this.#round, this.#play.book.wall(this.#words, false)?.length ?? Math.min(this.count ?? 0, LIST)];
+    loop.lays(round.hall(games, this.#most));
+    if (ball !== loop) ball.lays({ games, rows: rowsOf(round, games), shows: ON_BALL });
+    // Whoever comes back to fewer games finds them in the middle.
+    if (games > 0 && loop.isStill && Math.abs(wheel.at) >= 0.35) wheel.put(0);
+    return this;
   }
-  /** How far one can roll it, in columns to each side. */
-  get reach(): number {
-    return this.isFew ? Math.floor(Math.ceil((this.count ?? 0) / this.rows) / 2) : Infinity;
-  }
-  /** Turns it at once by so many columns, as far as it goes, and says how many those were. */
-  rolls(by: number): number {
-    const { wheel, reach } = this;
-    const from = wheel.at;
-    wheel.put(clamp(from + by, -reach, reach));
-    return wheel.at - from;
-  }
-  /** How far from the middle of the window the column hangs that the keys mean. Whoever has come back from a game may find the wall between two of them. */
+  /** How far from the middle of the window the column is that the keys are on. Whoever has come back from a game may find the wall between two of them. */
   get aside(): number {
-    return Math.round(this.wheel.at) - this.wheel.at;
+    const { loop, meant, wheel: { at } } = this;
+    return loop.isStill ? meant - loop.middle : loop.from(Math.round(at), at);
+  }
+  /** One press of a key to the side. */
+  steps(by: 1 | -1, now: number): void {
+    const { loop, wheel } = this;
+    if (!loop.isStill) return wheel.notch(0, by, now);
+    const many = this.#play.isPhone ? 3 : loop.many;
+    this.meant += by - Math.ceil((this.meant + by) / many - 0.5) * many;
+  }
+  /** Turns it at once by so many columns, and the gap between two rounds counts as well. Says how many those were: none on a wall that lies still. */
+  rolls(by: number): number {
+    const { loop, wheel } = this;
+    if (loop.isStill) return 0;
+    wheel.put(loop.back(loop.of(wheel.at) + by));
+    return by;
   }
   /** How far its games have faded in, from 0 to 1. */
   shown(now: number): number {
@@ -65,9 +88,14 @@ export class Wall {
     return clamp((now - this.#since) / 220, 0, 1);
   }
   tick(now: number): void {
-    const { wheel, reach } = this;
+    const { wheel } = this.lays();
     wheel.tick(now);
-    if (!wheel.isRunning && wheel.held < 0 && Math.abs(wheel.at) > reach) wheel.fly(clamp(wheel.at, -reach, reach), now);
+    if (!wheel.isRunning && wheel.held < 0) this.counts();
+  }
+  /** Its place in the round, and not how often it went round. */
+  counts(): void {
+    const { wheel, loop } = this;
+    if (loop.games > 0 && loop.near(wheel.at) !== wheel.at) wheel.skip(Math.round(loop.near(wheel.at) - wheel.at));
   }
 }
 
@@ -93,7 +121,7 @@ export class Walls {
     const { guest } = this.#round;
     if (guest?.k === k) return guest.wall;
     let wall = this.#walls.get(k);
-    if (!wall) this.#walls.set(k, (wall = new Wall(this.#play, [this.#round.words[k]!.at])));
+    if (!wall) this.#walls.set(k, (wall = new Wall(this.#round, [this.#round.words[k]!.at])));
     return wall;
   }
   get center(): Wall {
@@ -132,6 +160,7 @@ export class Walls {
       // Whoever comes back to a word finds its games from the first one on.
       if (isOpen && Math.abs(round.turnOf(k)) * round.look.r <= this.#play.wide) continue;
       if (wheel.at !== 0) wheel.put(0);
+      wall.meant = 0;
       if (this.#walls.size > KEPT) this.#walls.delete(k);
     }
   }
@@ -139,8 +168,10 @@ export class Walls {
   /** Games that somebody rolled far away come back a short way. */
   comesBack(now: number): void {
     const { swap, center } = this.#round;
-    const wheel = this.#walls.get(center)?.wheel;
-    if (!wheel) return;
+    const wall = this.#walls.get(center);
+    if (!wall) return;
+    const { wheel } = wall;
+    wall.counts();
     if (wheel.isRunning) wheel.fly(Math.round(wheel.at), now);
     if (Math.abs(wheel.at) < 5) return;
     const by = Math.round(wheel.at) - Math.sign(wheel.at) * 3;

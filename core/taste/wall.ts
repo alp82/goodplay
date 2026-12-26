@@ -1,3 +1,5 @@
+import type { Level } from "./match.ts";
+import { ENOUGH_LOVED } from "./verdicts.ts";
 import type { Strand } from "./strands.ts";
 import type { Taste } from "./taste.ts";
 
@@ -106,4 +108,25 @@ function longShots({ space, known, value, fit, shelf }: Taste, best: number[]): 
     .filter((row) => fit.value[row]! >= SHOT_PULL && shelf.quality[row]! >= SHOT_QUALITY && farFromAll(row))
     .toSorted((a, b) => worth(b) - worth(a))
     .slice(0, MOST_SHOTS);
+}
+
+const MOST_ON_A_WALL = 144;
+/** So many games that fit hang for each that is a surprise. */
+const SURE_FOR_A_SURPRISE = 5;
+
+/** The order on the page, with the uncertain games below the others. */
+export function visiblePlaces(loved: number, places: Place[], levelAt: (row: number) => Level | null) {
+  if (loved < ENOUGH_LOVED) return [];
+  const visible: { row: number; longShot: boolean; unsure: boolean }[] = [];
+  let [sure, surprises] = [0, 0];
+  for (const place of places.slice(0, MOST_ON_A_WALL)) {
+    const level = levelAt(place.row);
+    // Among games that all could go either way, one that is unlike the others is no surprise.
+    const longShot = place.longShot && sure >= (surprises + 1) * SURE_FOR_A_SURPRISE;
+    const unsure = !longShot && (level === "open" || level === "unknown");
+    if (longShot) surprises += 1;
+    else if (!unsure && level !== "hardly") sure += 1;
+    if (longShot || level !== "hardly") visible.push({ row: place.row, longShot, unsure });
+  }
+  return visible.sort((a, b) => Number(a.unsure) - Number(b.unsure));
 }

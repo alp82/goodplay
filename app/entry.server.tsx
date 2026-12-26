@@ -1,3 +1,7 @@
+import { listRevision } from "./share/prepare.server.ts";
+import { SharedTags } from "./share/tags.ts";
+import share from "./share.png?url";
+import { sharedPicture, sharedGame } from "./share/address.server.ts";
 import { randomBytes } from "node:crypto";
 import { PassThrough } from "node:stream";
 import { createReadableStreamFromReadable } from "@react-router/node";
@@ -27,7 +31,16 @@ export const handleError: HandleErrorFunction = (error, { request, context }) =>
 /** As React Router does it by itself, with a word for the scripts, and 503 for what passes. */
 export default function handleRequest(request: Request, asked: number, headers: Headers, page: EntryContext, context: RouterContextProvider): Response | Promise<Response> {
   const nonce = randomBytes(16).toString("base64");
-  const isCounted = countsVisits(homeAddress());
+  const home = homeAddress();
+  const isCounted = countsVisits(home);
+  const picture = home && asked === 200 ? sharedPicture(new URL(request.url), context.get(sharedGame), listRevision()) : null;
+  const tags = home && <>
+    <meta property="og:image" content={home + (picture?.path ?? share)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={picture?.alt ?? "GoodPlay – find a game worth playing"} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </>;
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.set("Content-Security-Policy", policyFor(nonce, { isDev: import.meta.env.DEV, visits: isCounted ? VISITS : null }));
   const status = asked === 500 && context.get(isAway) ? 503 : asked;
@@ -60,7 +73,9 @@ export default function handleRequest(request: Request, asked: number, headers: 
     const { pipe, abort } = renderToPipeableStream(
       <Nonce value={nonce}>
         <Counted value={isCounted}>
-          <ServerRouter context={page} url={request.url} nonce={nonce} />
+          <SharedTags value={tags}>
+            <ServerRouter context={page} url={request.url} nonce={nonce} />
+          </SharedTags>
         </Counted>
       </Nonce>,
       options,

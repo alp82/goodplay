@@ -3,6 +3,7 @@ import { secretOf } from "../draw-lots.ts";
 import { colorOf, WHITE } from "../draw-words.ts";
 import { litBy } from "../lanes.ts";
 import { LOOK } from "../groups.ts";
+import { loopOf } from "../hall.ts";
 import type { Side } from "../side.ts";
 import type { Color } from "../paint/looks.ts";
 import { clamp, mix, type Point, smooth } from "../play.ts";
@@ -11,7 +12,7 @@ import type { Under } from "../round.ts";
 import type { Frame } from "./frame.ts";
 import { type Balls, glide, nthOf, on, type Place, polar, RIGHT, type Spoke, type Step, wordOf } from "./place.ts";
 import { type Lies, Pressed } from "./pressed.ts";
-import { ENDLESS } from "./games.ts";
+import { plateOn, seamOn } from "../wall-seam.ts";
 import type { Word } from "../words.ts";
 import { type Written, write } from "./written.ts";
 
@@ -32,7 +33,8 @@ interface Way {
 }
 interface Cover {
   k: number;
-  game: number;
+  /** Undefined while it is on its way. */
+  game: number | undefined;
   own: Place;
   seen: number;
   under: number;
@@ -164,8 +166,7 @@ export class Picture {
     const side = this.#side;
     const own = side.games(k)[j];
     if (side.count <= 3) return own;
-    const games = side.rolled(k)?.games ?? side.games(k);
-    return games.length >= ENDLESS ? games[j % games.length] : (games[j] ?? own);
+    return (side.rolled(k)?.games ?? side.games(k))[j] ?? own;
   }
   drawCovers(alpha: number): void {
     if (alpha <= 0.01) return;
@@ -174,7 +175,7 @@ export class Picture {
     const all: Cover[] = [];
     for (const key of this.#isIn(this.#way, "covers")) {
       const [k, j, game] = [wordOf(key), nthOf(key), this.#gameOf(key)];
-      if (game === undefined) continue;
+      if (game === undefined && side.count <= 3) continue;
       const own = this.#coverOf(k, j);
       const { under = 0, size } = own;
       const seen = alpha * own.seen * this.#air(own.y, size) * this.#under(own.x) * (1 - this.hush) * (1 - smooth(0.86, 1, under));
@@ -186,11 +187,25 @@ export class Picture {
     const above = ({ k }: Cover) => (side.count > 2 && k === front ? 1 : 0);
     if (this.#way.b || side.count === 3) all.sort((one, other) => above(one) - above(other) || other.under - one.under);
     if (side.swap.t < 1) this.#drawOld(alpha);
-    for (const { k, game, own, seen, under } of all) {
-      const isNew = side.swap.t < 1 && side.swap.k === k && side.count > 3;
-      play.put(game, own.x, own.y, own.size, { turn: own.turn, alpha: seen * (isNew ? side.swap.t : 1), ...litBy(side.lanes.of(side.landAt[k]!) * (1 - smooth(1.02, 1.3, side.count)), own.light ?? 1), shadow: smooth(18, 60, own.size) * (1 - under), secret: secretOf(side, k), blur: side.moved * smooth(3.85, 4, side.count), word: side.words[k]!.at });
-      if (seen > 0.5 && under < 0.5) this.pressed.cover(k, own);
-    }
+    for (const cover of all) this.#drawCover(cover);
+    if (side.count > 3) for (const k of side.wall.words()) this.#drawSeam(k, alpha * smooth(0.5, 1, side.tower.full));
+  }
+  #drawCover({ k, game, own, seen, under }: Cover): void {
+    const side = this.#side;
+    const { play } = side;
+    if (game === undefined) return plateOn(play.glass, { ...own, w: own.size }, seen);
+    const isNew = side.swap.t < 1 && side.swap.k === k && side.count > 3;
+    play.put(game, own.x, own.y, own.size, { turn: own.turn, alpha: seen * (isNew ? side.swap.t : 1), ...litBy(side.lanes.of(side.landAt[k]!) * (1 - smooth(1.02, 1.3, side.count)), own.light ?? 1), shadow: smooth(18, 60, own.size) * (1 - under), secret: secretOf(side, k), blur: side.moved * smooth(3.85, 4, side.count), word: side.words[k]!.at });
+    if (seen > 0.5 && under < 0.5) this.pressed.cover(k, own);
+  }
+  #drawSeam(k: number, alpha: number): void {
+    const { wall, words } = this.#side;
+    this.seam(wall.seam(loopOf(this.#side, k), this.#side.rolled(k)?.wheel.at ?? 0), colorOf(words[k]!.area), alpha, wall.aside(k));
+  }
+  /** Where a wall begins again, across all of its columns. */
+  seam(at: Spot | null, color: Color, alpha: number, { x, y } = { x: 0, y: 0 }): void {
+    const { wall, scale: s, play } = this.#side;
+    if (at) seamOn(play.glass, { x: at.x + x, y: at.y + y, turn: at.turn }, { long: 3 * wall.tile, s, color, alpha: alpha * wall.air(at.y - wall.tile * 0.6) });
   }
   /** From an open word to its wall two games stay beside each other, and one that would have to go past others is somewhere else instead. */
   #coverOf(k: number, j: number): Place {
@@ -209,12 +224,12 @@ export class Picture {
   #drawOld(alpha: number): void {
     const { swap, wall, play } = this.#side;
     const games = this.#side.rolled(swap.k)?.games ?? [];
-    const order = wall.rowsOf(swap.k);
+    const [order, loop] = [wall.rowsOf(swap.k), loopOf(this.#side, swap.k)];
     for (const key of wall.covers()) {
       const [k, j] = [wordOf(key), nthOf(key)];
       if (k !== swap.k) continue;
       const { row, column } = order.placeOf(j);
-      const game = games[order.gameAt(row + swap.by, column) % Math.max(1, games.length)];
+      const game = games[order.gameAt(loop.near(row + swap.by), column)];
       const own = this.#coverOf(k, j);
       if (game !== undefined && own.seen > 0.01) play.put(game, own.x, own.y, own.size, { turn: own.turn, alpha: alpha * own.seen, light: 1, secret: secretOf(this.#side, k) });
     }

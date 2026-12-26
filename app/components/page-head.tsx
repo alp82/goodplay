@@ -9,7 +9,7 @@ interface PageHeadProps {
   path: string | null;
 }
 
-/** What a page is called, in a tab, in a search engine and where somebody shares its link. The picture for that is in the root. */
+/** What a page is called, in a tab, in a search engine and where somebody shares its link. The server adds the picture in entry.server.tsx. */
 export function PageHead({ title, description, path }: PageHeadProps) {
   const home = useRouteLoaderData<typeof loader>("root")?.home;
   const isAsleep = useIsAsleep();

@@ -1,5 +1,5 @@
 import { type Fingerprints, FULL, UNKNOWN } from "../feel/memory.ts";
-import { NONE } from "./address.ts";
+import { LIST, NONE } from "./address.ts";
 import { guessers, type Sparse, sparseOf } from "./guess.ts";
 
 /** What the order goes by beside a game's fingerprint. */
@@ -26,8 +26,6 @@ export interface Order {
   fame: Float32Array;
   series: Uint32Array;
 }
-/** So many games stand on the wall of a word. */
-export const LIST = 240;
 export const HAS = 77;
 
 /** From here on a game has a word. */

@@ -1,3 +1,4 @@
+export { nearest } from "./around.ts";
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -31,7 +32,7 @@ const TOGETHER = 6;
 const ENOUGH_MISSING = 24;
 const NIGHT = { r: 30, g: 22, b: 42 };
 const QUALITY: Record<Tier["name"], number> = { far: 60, mid: 66, near: 72 };
-/** What a browser gets under a name never changes. The covers aren't ours to pass on to other sites. */
+/** What a browser gets under a name never changes. Only our own composition for a shared link can travel. Individual covers and sheets stay here. */
 export const PLANET_HEADERS = { "Cache-Control": "public, max-age=31536000, immutable", "Cross-Origin-Resource-Policy": "same-origin" };
 
 interface State {

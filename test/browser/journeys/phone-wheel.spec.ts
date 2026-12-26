@@ -1,4 +1,4 @@
-import { allWords, height, planetIsThere, waits } from "../support/planets.ts";
+import { allWords, height, lets, planetIsThere, waits } from "../support/planets.ts";
 import { expect, journey, open, type Page, still, test } from "../support/test.ts";
 
 // On a phone the planet of words is one wheel that only comes nearer: areas, groups, words, one word, its wall.
@@ -19,16 +19,6 @@ const takes = (from: number, to: number) => (Math.max(from, to) === WALL ? 1500 
 
 /** Goes there. On a slow computer the way may begin only a while after the hand has moved. */
 const goesTo = (page: Page, step: number, why?: string) => expect.poll(() => height(page, "feel-planet"), why).toBeCloseTo(step, 2);
-/** Waits so many milliseconds of the planet's own clock, which stands still while a slow computer draws. */
-const lets = (page: Page, long: number) => page.evaluate((all) => new Promise<void>((done) => {
-  let [last, left] = [performance.now(), all];
-  const next = (now: number) => {
-    [left, last] = [left - Math.min(45, now - last), now];
-    if (left > 0) requestAnimationFrame(next);
-    else done();
-  };
-  requestAnimationFrame(next);
-}), long);
 /** Goes there and is there. */
 async function restsAt(page: Page, step: number, long = LONGEST): Promise<void> {
   await goesTo(page, step);

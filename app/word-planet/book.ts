@@ -104,10 +104,10 @@ export class Book {
     for (const failed of this.#failed.values()) failed.again = 0;
   }
 
-  /** All games of a word, or those that some have in common, or undefined while they are on their way. Whoever asks for them brings them. */
-  wall(words: number[]): number[] | undefined {
+  /** All games of a word, or those that some have in common, or undefined while they are on their way. Whoever asks for them brings them, unless they only want to know. */
+  wall(words: number[], brings = true): number[] | undefined {
     const wall = this.#walls.get(keyOf(words));
-    if (!wall && !this.#rests(words)) void this.come(words);
+    if (!wall && brings && !this.#rests(words)) void this.come(words);
     return wall;
   }
   /** The same for whoever waits, and at once. Null when they didn't come. */

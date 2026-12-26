@@ -59,7 +59,7 @@ export class InSky implements Opening {
     const [round, alpha] = [1 - smooth(1.05, 1.9, m), smooth(0.02, 0.3, up)];
     const sway = calm ? 0 : Math.sin(now / 9000) * 0.55 * (1 - smooth(0, 1, m)) * round;
     glass.moon({ ...ball, tint, alpha: alpha * smooth(0, 0.25, up), front: false });
-    drawBall(this.#play, wall, ball, { now, w, round, alpha, foot: 1 - smooth(1.4, 1.9, m), sway, secret: secrets.of(list.map(({ word }) => word)), arc: { ...this.#arc(), e: smooth(0.75, 1.9, m) } });
+    drawBall(this.#play, wall, ball, { now, w, round, alpha, foot: 1 - smooth(1.4, 1.9, m), sway, secret: secrets.of(list.map(({ word }) => word)), arc: { ...this.#arc(), e: smooth(0.75, 1.9, m), color: tint } });
     if (round > 0.01) glass.moon({ ...ball, tint, alpha: alpha * round * smooth(0, 0.25, up), front: true });
   }
 

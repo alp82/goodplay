@@ -68,7 +68,7 @@ The matches were drawn apart from that:
 | Wikidata, by chance | 50 | 0 | under 7% |
 | Wikidata, those that agree least | 25 | 1 another game, 4 another version, 2 unsure | |
 
-Those that agree least are few: 676 of 156,000 Wikidata matches have another year and another name.
+On 26 December 2026 the audit found a different year and name for 640 games among 156,431 verified Wikidata matches.
 
 ## What was mended
 
@@ -90,15 +90,15 @@ Of the 18 famous games two were faults of the list and one a fault of the audit.
 - **The same game is there once.** A port, an expanded game or a bundle with exactly the name of its game is that game. So is a better version that took its game's place on Steam, such as a director's cut, and a bundle of one game with its add-ons. [CONTEXT.md](../CONTEXT.md) says which ones share a page.
 - **A small game with a few hundred happy buyers no longer beats a classic.** Steam's reviews start with 2,000 votes at the average, not 50, and the source with more votes weighs more. Reviews of an edition count for its game. Editions of add-ons and bundles containing only add-ons keep their votes out of the main game.
 - **Critics of a late port stay out.** Chrono Trigger of 1995 had 75 from critics, and four of the five had reviewed the version for the Nintendo DS of 2008. Without them it had no critic score, and since 13 critics came from Wikipedia it has 84.
-- **Single critics of a port are heard only where the game has fewer than three of its own.** Call of Duty 4 on the Nintendo DS is another game by another studio, with eleven critics and 74. The game itself has eight and 97.
+- **Single critics of a port are heard only where the game has fewer than three of its own.** Call of Duty 4 on the Nintendo DS is another game by another studio. The eight reviews for the main game average 97 before weighting and give it a critic score of 87.
 - **Search reads what people type:** numbers for Roman numerals, slips in one word of several, two words written as one, and a leading "the" more or less.
 - **The name of a known game is not read as a slip.** Every text with fewer than ten hits was doubted, so "stardew" was also read as "starter" and "starve", and `/for-you` offered Grand Theft Auto V. Now a text stands when it is in the name of a game with a popularity of 50 or more. Of 578 searches 561 bring up their game, as before. In 162 of them known games are gone from the first eight places. Most only looked alike, and some are other parts of a series, such as Fallout 4 for "fallout nv". After a name with a number the other parts still come, behind it.
 - **A game's own name comes first.** "celeste" brought up Ni no Kuni before most games called Celeste, because its French name has that word. Now a game with the text only inside another name comes behind every game that has it in its own, in the search at the top, on `/feel` and on `/for-you`. Another name that is the text or begins with it keeps its place, or "gta" and "cod" would bring up unknown games before the series. Of the 553 searches 548 bring up their game, as before.
 - **A Wikidata item that only knows a remaster goes to the original** when that has its name and year. That moved 156 of them. Another 173 wait for a person, because a second game has exactly their name and year.
-- **Nothing erotic stands on a wall nobody asked for it on**, and the search finds it by its whole name. IGDB's theme marks 10,503 of them, and four keywords that only such games have mark another 77.
+- **Nothing erotic stands on a wall nobody asked for it on**, and the search finds it by its whole name. IGDB's theme marks 10,505 of them, and four keywords that only such games have mark another 76.
 - **The start page shows one form of a game and at most two parts of a series.** Lists behind it stay complete, so The Last of Us and its remaster both stand there.
 
-### What it did to the scores of the best known games
+### Scores of the best known games on 23 December 2026
 
 Of the 300 best known games 227 have a combined score, before and after.
 
@@ -113,6 +113,10 @@ Of the 300 best known games 227 have a combined score, before and after.
 
 The six are Final Fantasy VII (84.5 to 80.7), Batman: Arkham Asylum (79.7 to 83.4), Horizon Zero Dawn (86.8 to 83.6), Red Dead Redemption (86.9 to 84.3), Dark Souls (85.3 to 83.2) and The Witcher 2 (82.5 to 80.5). In each of them Steam reviews of the version that is sold today came to the game, and there are many more of those than of the old ratings.
 
+### Rebuilding the same catalog on 26 December 2026
+
+The 396,803 active entries still made 350,219 listed games, with 46,584 grouped under another game. The number with a combined score stayed at 8,508. Of the 300 most popular games before rebuilding, the same 263 had both scores afterwards. The largest change was 0.92 points for both sides together, 1.84 for critics and 0.04 for players. These figures compare the same games with the same source data, before reading any articles again.
+
 ## Corrections by hand
 
 [`core/catalog/corrections.ts`](../core/catalog/corrections.ts) wins over the source: a name, a year, or that the reviews at IGDB are of a later game with the same name. Each entry says why. It holds for every import, because each rebuild applies it anew.
@@ -125,7 +129,7 @@ Use it only for games that many people look for and no rule can find. Correct th
 - **Searches:** "smo", "touhou", "kirby", "pokemon ruby and saphire" and "donjons et dragons baldur's gate" bring up another game first.
 - **206 games stand there twice**, mostly because IGDB has two entries that don't name each other. Grand Theft Auto V Enhanced is the best known.
 - **1,371 Steam pages belong to two games on IGDB.** The one that agrees better has the reviews.
-- **12% of all games have no year and 16% lack a platform**, nearly all of them games that nobody has rated. Neither IGDB nor Wikidata knows it.
-- **34 games are older than every platform they are on.** They are only counted, because the platform can be as wrong as the year.
+- **23% of all games have no year and 15% lack a platform**, nearly all of them games that nobody has rated. Neither IGDB nor Wikidata knows it.
+- **35 games are older than every platform they are on.** They are only counted, because the platform can be as wrong as the year.
 - **A lost early access.** IGDB doesn't always mark it, so a few games have the year it began.
-- **99 times two forms of a game hang on one wall**, nearly always a remaster beside its original in a list by score.
+- **96 times two forms of a game hang on one wall**, nearly always a remaster beside its original in a list by score.

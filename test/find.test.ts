@@ -87,3 +87,26 @@ describe("the rest of a word", () => {
     expect([small.isFinished("horr"), small.isFinished("horror"), small.isFinished("halo 3"), small.isFinished("port ")]).toEqual([false, true, true, true]);
   });
 });
+
+test("eight online excludes a four-player game even with no other wishes", async () => {
+  const eight = await find("q=online+for+8");
+  expect(eight.said?.play).toBe("8-online");
+  expect(namesOf(eight)).toEqual(await find("play=8-online").then(namesOf));
+  expect(namesOf(eight)).toContain("Kart Kobolds");
+  expect(namesOf(await find("q=online+for+8+on+Switch"))).toEqual(["Kart Kobolds"]);
+  expect((await find("q=couch+co-op+for+6")).total).toBe(0);
+});
+
+test("upcoming needs a future date even for a vague release and newest order", async () => {
+  const local = await madeUpDatabase();
+  const today = new Date("2026-06-15");
+  const look = (q: string, sort = "popular") => findWished(local, readCatalogQuery(new URLSearchParams({ q, sort })), { today });
+  await local`update catalog set player_votes = 0, critic_votes = 0, release_year = 2026, release_date = '2026-06-15', release_precision = 'day'`;
+  await local`update catalog set release_date = '2026-01-01', release_precision = 'year' where name = 'Ashfall Keep'`;
+  await local`update catalog set release_date = '2026-06-16' where name = 'Kart Kobolds'`;
+  await local`update catalog set release_year = 2027, release_date = '2027-01-01', release_precision = 'year' where name = 'Kart Kobolds 2'`;
+  for (const q of ["upcoming", "unreleased", "not out yet"]) expect(namesOf(await look(q)).sort()).toEqual(["Kart Kobolds", "Kart Kobolds 2"]);
+  expect(namesOf(await look("upcoming", "newest"))).toEqual(["Kart Kobolds 2", "Kart Kobolds"]);
+  expect(namesOf(await look("upcoming this year"))).toEqual(["Kart Kobolds"]);
+  expect(namesOf(await look("this year"))).not.toContain("Kart Kobolds 2");
+});

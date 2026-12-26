@@ -51,12 +51,15 @@ export async function measure(sql: Database, questions: Question[], judgements: 
     measured.push({
       question, left, shown,
       first5: reached(grades, possible, 5), first12: reached(grades, possible, LOOKED_AT),
-      wrong: grades.filter((grade) => grade !== null && grade < 1).length,
-      unjudged: shown.filter(({ isJudged }) => !isJudged).length,
+      ...countsOf(grades),
       missed: possible.filter(({ slug, grade }) => grade >= GOOD && !shown.some((one) => one.slug === slug)),
     });
   }
   return measured;
+}
+
+export function countsOf(grades: (number | null)[]) {
+  return { wrong: grades.filter((grade) => grade === 0).length, unjudged: grades.filter((grade) => grade === null).length };
 }
 
 function reached(grades: (number | null)[], possible: { grade: number }[], count: number): number | null {

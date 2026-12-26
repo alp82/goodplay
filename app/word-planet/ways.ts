@@ -122,7 +122,7 @@ function onPhone({ play: { wide }, round: { wheel }, walls, approach: { zoom } }
     { ...base, ...alongMarks(side) },
   ];
   const further: Way = { ...base, kind: "further", long: 420 * s, paths: [(t, out) => put(out, wide * (0.52 + 0.4 * t), middleY + 150 * s - Math.sin(Math.PI * t) * 12)], move: (e) => leans(-0.36 * e) };
-  if (zoom.to === WALL) return [{ ...base, ...rolls("wall", walls.center.wheel, 120 * s), ...up(wide * 0.62) }, further];
+  if (zoom.to === WALL) return walls.center.loop.isStill ? [further] : [{ ...base, ...rolls("wall", walls.center.wheel, 120 * s), ...up(wide * 0.62) }, further];
   const marks = { ...base, ...alongMarks(side) };
   const turns: Way = zoom.to < WHEELS
     ? { ...base, kind: "words", ...up(wide * 0.62), move: (e) => (slide.pull = e * 0.26), take: () => (slide.taken(), true) }
@@ -156,7 +156,7 @@ function inMoon(parts: Parts, color: Color): Way[] {
   const { side, sky: { opened }, play: { wide } } = parts;
   const base = { color, isOnCovers: true };
   // Arrows lie below any other wall.
-  if (!side) return [];
+  if (!side || opened.wall.loop.isStill) return [];
   const { scale: s, middleY } = side;
   return [{ ...base, ...rolls("wall", opened.wall.wheel, 120 * s), long: 420 * s, paths: [(t, out) => put(out, wide * 0.8 + Math.sin(Math.PI * t) * 10, middleY + (0.5 - t) * 330 * s)] }];
 }

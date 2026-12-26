@@ -1,4 +1,5 @@
 import type { Glass, Pass } from "./glass.ts";
+import type { Loop } from "../loop.ts";
 import type { Color } from "./looks.ts";
 import { makeProgram, type Program } from "./programs.ts";
 import { COLS, MOST, ROWS, SLOTS, SOFT_F, SOFT_V } from "./soft-shader.ts";
@@ -43,9 +44,7 @@ export interface Cluster {
 }
 export interface GridLook {
   games: number[];
-  /** Few of them stand together in the middle, in so many rows. */
-  isFew: boolean;
-  rows: number;
+  loop: Loop;
   /** How far it is rolled, in columns. */
   at: number;
   w: number;
@@ -93,20 +92,20 @@ export class SoftPainter implements Pass {
   }
 
   /** The covers of one world: the best one in the middle, and the others to both sides of it. */
-  grid({ games, isFew, rows, at, w, alpha, isShut }: GridLook): number {
-    const all = games.length;
+  grid({ games, loop, at: rolled, w, alpha, isShut }: GridLook): number {
+    const [{ length: all }, at] = [games, rolled + loop.middle];
     if (this.#used >= SLOTS || all === 0) return -1;
     const own = this.#used++;
-    const wide = isFew && all <= 8 ? w * 1.22 : w;
+    const wide = all <= 8 ? w * 1.22 : w;
     const gap = Math.max(2.5, wide * 0.075);
     const first = Math.round(at) - (COLS >> 1);
-    this.#slots[own] = { at, across: wide + gap, down: wide / 0.75 + gap, first, w: wide, move: rows === 2 ? -0.5 : 0 };
+    this.#slots[own] = { at, across: wide + gap, down: wide / 0.75 + gap, first, w: wide, move: loop.rows === 2 ? -0.5 : 0 };
     const start = own * ROWS * LINE;
     this.#data.fill(0, start, start + ROWS * LINE);
     for (let k = 2; k < COLS - 1; k += 1) for (let row = -3; row <= 3; row += 1) {
-      const index = indexOf(first + k, row, { all, isFew, rows });
-      if (index === null) continue;
-      const [game, spot] = [games[index % all]!, start + (row + 3) * LINE + k * EACH];
+      const game = loop.has(first + k, rolled) ? games[loop.onBall(first + k, row).game ?? -1] : undefined;
+      if (game === undefined) continue;
+      const spot = start + (row + 3) * LINE + k * EACH;
       if (isShut(game)) [this.#data[spot], this.#data[spot + 4], this.#data[spot + 11]] = [game, -1, alpha];
       else this.#describe(game, wide, alpha, spot);
     }
@@ -198,15 +197,6 @@ export class SoftPainter implements Pass {
 }
 const NO_CORE: Core = { x: 0, y: 0, r: 0, bend: [0, 0, 0, 0], grid: -1, alpha: 0 };
 const four = () => new Float32Array(MOST * 4);
-
-/** Which game lies in this column and row, or null. Row 0 is the middle one, and two rows more go on above and below. */
-function indexOf(col: number, row: number, { all, isFew, rows }: { all: number; isFew: boolean; rows: number }): number | null {
-  const nth = col <= 0 ? -2 * col : 2 * col - 1;
-  const line = row + (rows >> 1);
-  if (line < 0 || line >= rows) return isFew || Math.abs(row) < 2 ? null : nth * 4 + ((row + 3) % 4) + Math.floor(all * 0.45);
-  const index = nth * rows + (rows === 3 ? [1, 0, 2][line]! : line);
-  return (isFew || all < 40) && index >= all ? null : index;
-}
 
 /** The part of the window that they can reach, or null when that is none. */
 function boxOf({ worlds, core }: Cluster, wide: number, tall: number): [x: number, y: number, w: number, h: number] | null {

@@ -1,6 +1,9 @@
 import type { Transaction } from "../db/client.ts";
 import { type Audience, type Source, SOURCES } from "../sources.ts";
 
+/** The largest vote count that fits observations.vote_count (PostgreSQL integer). */
+export const MAX_VOTES = 2_147_483_647;
+
 /** What a source says about a game for one side. How to read its numbers stands in its entry. */
 export interface Observation {
   gameId: number;
@@ -17,6 +20,8 @@ export interface Observation {
 export interface Subject {
   gameId: number;
   subject: string;
+  /** When the answer covers just one side, leave the other side untouched. */
+  only?: Audience;
 }
 
 /**
@@ -44,14 +49,14 @@ export async function recordObservations(
     url: entry.url,
     details: entry.details ?? {},
   }));
-  const asked = subjects.map((entry) => ({ game_id: entry.gameId, subject: entry.subject }));
+  const asked = subjects.map((entry) => ({ game_id: entry.gameId, subject: entry.subject, audience: entry.only ?? null }));
   await tx`
     with said as (
       select * from jsonb_to_recordset(${tx.json(said)}) as s(
         game_id int, audience text, subject text, measure text, raw_value double precision,
         scale_max double precision, vote_count int, url text, details jsonb)
     ), asked as (
-      select * from jsonb_to_recordset(${tx.json(asked)}) as a(game_id int, subject text)
+      select * from jsonb_to_recordset(${tx.json(asked)}) as a(game_id int, subject text, audience text)
     ), confirmed as (
       update observations o set confirmed_at = ${at}::timestamptz, url = s.url
       from said s
@@ -71,7 +76,10 @@ export async function recordObservations(
         else 'no longer published'
       end
     where o.ended_at is null and o.source = ${source}
-      and (o.game_id, o.subject) in (select game_id, subject from asked)
+      and exists (
+        select from asked a where a.game_id = o.game_id and a.subject = o.subject
+          and (a.audience is null or a.audience = o.audience)
+      )
       and o.id not in (select id from confirmed)`;
   await tx`
     insert into observations (
