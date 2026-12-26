@@ -1,6 +1,6 @@
 import { readCatalogQuery } from "../catalog/query.ts";
 import type { Database } from "../db/client.ts";
-import { type FeelQuery, findByFeel, understand, type Understood } from "../feel/index.ts";
+import { type FeelQuery, findByFeel, sentenceOf, understand, type Understood } from "../feel/index.ts";
 import { readFeel } from "../feel/memory.ts";
 import { suggestGames } from "../feel/similar.ts";
 import type { SimilarGame } from "../similarity/similar.ts";
@@ -42,12 +42,13 @@ async function byFeel(sql: Database, sentence: string): Promise<Answer> {
   return { games: isEmpty ? [] : games.map(({ id }) => id), like: query.like, left: understood.left };
 }
 
-/** The extract doesn't know with whom a game can be played, so that choice is left out. The page has no words for "a bit" and "hardly any" yet, so it searches with four amounts: `app/routes/feel-suggest.ts`. */
-export function queryOf({ like, more, less, never, among }: Understood): FeelQuery {
-  const addresses = (wishes: { address: string }[]) => wishes.map(({ address }) => address);
+/** Ask for the same sentence as the page, including its play and platform filters. */
+export function queryOf(understood: Understood): FeelQuery {
+  const { like, wishes, among } = sentenceOf(understood);
+  const having = (...amounts: string[]) => wishes.filter(({ amount }) => amounts.includes(amount)).map(({ key }) => key);
   return {
-    ...ANY, ...among, play: null, like: like.map(({ id }) => id), more: addresses(more), less: addresses(less), never: addresses(never),
-    degrees: Object.fromEntries(more.flatMap(({ address, degree }) => (degree === "lots" ? [[address, degree] as const] : []))),
+    ...ANY, ...among, like: like.map(({ id }) => id), more: having("more", "lots"), less: having("less"), never: having("never"),
+    degrees: Object.fromEntries(having("lots").map((key) => [key, "lots" as const])),
   };
 }
 
