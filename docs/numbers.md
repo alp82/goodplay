@@ -1119,7 +1119,14 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `MOST` | 49_000 | Games in the sitemap. A file may name 50,000 addresses, and today it has 27,932 | terms |
+| `MOST` | 49_000 | Best known games to include in the game sitemaps | nobody |
+
+### `app/sitemaps.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_LINKS` | 50_000 | Addresses per sitemap or index | terms |
+| `MOST_BYTES` | 52_428_800 | Uncompressed bytes per sitemap or index | terms |
 
 ## In two places, on purpose or not yet
 
