@@ -1,4 +1,5 @@
 import { coverRests, heldCover, knowsHands, openCorners, openSigns, ownWords, pressSign, saidOn, sign, touchSign } from "../support/corners.ts";
+import { lets } from "../support/planets.ts";
 import { covers, expect, holdBack, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true, deviceScaleFactor: 0.5 });
@@ -83,8 +84,8 @@ for (const [address, through] of [["/games", "games"], ["/feel/farming", "feel"]
     await page.mouse.move(x + width / 2, y + height / 2, { steps: 5 });
     await page.mouse.down();
     await page.mouse.move(Math.max(8, x - far), y, { steps: 12 });
-    // It rests before it lets go. Otherwise the planet glides on, and on a busy computer for longer than a journey may take.
-    await still(page);
+    // It rests before it lets go, and for a planet that takes 70 milliseconds. Otherwise it glides on, and a wall that goes round stops anywhere, also with nothing below the mouse.
+    await lets(page, 150);
     await page.mouse.up();
     await still(page);
     expect(await ownWords(page), "Whoever drags says nothing").toEqual([]);
