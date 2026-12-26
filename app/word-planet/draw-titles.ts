@@ -62,7 +62,7 @@ function drawTitle(round: Round, index: number, alpha: number): void {
   const turn = (v > 0 ? round.fromColumns(place) : round.near(place - round.unit(round.wheel.at)) * round.pitch) / r;
   if (Math.abs(turn) > 1.7 && !isHub) return;
   const spot = round.spotAt(turn, -deep);
-  const shown = alpha * seen * (litLand >= 0 && u === 1 && index !== litLand ? 1 - 0.45 * (1 - v) : 1);
+  const shown = alpha * seen;
   if (shown < 0.01 || !isNear(round, spot)) return;
   const color = colorOf(land.area);
   const halo = u < 1 ? 0.6 : 0.8 * smooth(0, 0.15, v);
@@ -83,14 +83,14 @@ function drawAreas(round: Round, alpha: number): void {
 }
 /** An area's name stands around the planet, and goes over the edge into its ground. */
 function drawArea(round: Round, index: number, alpha: number): void {
-  const { play, look, u, litArea } = round;
+  const { play, look, u } = round;
   const { s, r, front } = look;
   const { what, start, long: wide } = round.areas[index]!;
   const eye = round.inColumns(round.along(round.eye));
   const [from, to] = [round.inColumns(start), round.inColumns(start + wide)];
   const off = round.offU(clamp(eye, from, to), eye);
   const e = partOf(u, FROM_PLANET.ground, 0.08 * off);
-  const seen = alpha * (1 - partOf(u, FROM_PLANET.fade, 0.06 * off)) * (litArea >= 0 && litArea !== index ? 1 - 0.6 * (1 - u) : 1);
+  const seen = alpha * (1 - partOf(u, FROM_PLANET.fade, 0.06 * off));
   if (seen < 0.01) return;
   // Towards the pointer, where its groups come out.
   let middle = (from + to) / 2;

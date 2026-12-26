@@ -345,6 +345,7 @@ A part of the planet with a name, such as "Open worlds". The name says what the 
 
 **Line**
 Where somebody asks on the two planets and in Top games: a field for words and some choices in one row, on the lower edge of the window. On a planet it ends with the number of games that are left.
+The field in the header is no line: it leads to one game by its name, from every page.
 _Avoid_: search bar, filter bar
 
 **Planet of words**

@@ -104,7 +104,7 @@ export function Layout({ children }: { children: ReactNode }) {
   );
 }
 
-/** The two places with games, and then what is about the person. */
+/** The way to one game, the three places with many, and then what is about the person. It is the same on every page, to the pixel. */
 function Header({ pathname }: { pathname: string }) {
   const side = useSide();
   /** The riddle is a part of finding by feel, and its way back. */
@@ -115,8 +115,7 @@ function Header({ pathname }: { pathname: string }) {
         <Mark />
         GoodPlay
       </HomeLink>
-      {/* The planets and Top games have a line of their own. Without scripts that of the planet of words isn't there. */}
-      {isByFeel(pathname) ? <noscript><SearchForm /></noscript> : pathname !== "/games" && pathname !== CHARTS.base && <SearchForm />}
+      <SearchForm />
       <nav aria-label="Main">
         <HomeLink aria-current={isHere ? (pathname === HOME ? "page" : "true") : undefined}>By feel</HomeLink>
         <NavLink to={withSide("/games", side)} state={ANEW}>All games</NavLink>
@@ -136,7 +135,8 @@ function Door() {
   const page = useRouteLoaderData<typeof loader>("root");
   const { pathname, search } = useLocation();
   const signedIn = useSignedIn(page);
-  if (!page?.hasAccounts) return null;
+  // Its place stays taken where the server couldn't say, so that nothing else in the header moves.
+  if (page && !page.hasAccounts) return null;
   if (signedIn) {
     return (
       <NavLink to="/account" className="door door-own" aria-label="Your account" title="Your account">

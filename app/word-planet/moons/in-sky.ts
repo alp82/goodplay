@@ -3,6 +3,7 @@ import { COLUMNS, OPEN, WALL, WHEELS } from "../groups.ts";
 import { type Look, seat } from "../look.ts";
 import type { Band, Color } from "../paint/looks.ts";
 import { clamp, type Hit, type Play, smooth } from "../play.ts";
+import { roomBefore } from "../place-arrows.ts";
 import type { Round } from "../round.ts";
 import { drawBall } from "./ball.ts";
 import type { Orb } from "./moon.ts";
@@ -77,7 +78,7 @@ export class InSky implements Opening {
     const bands: Band[] = late > 0 ? [{ from: 2, to: deep, alpha: late, phase: 0, step, mark: 9 * s, color: tint, hover: 0 }] : [];
     glass.world({ x, y, r, tint, alpha: 1, reach: s, bands, pointer: this.#play.pointer, soil: 0 });
     const at = { x, y, r: r - look.word.deep - 6 * s };
-    this.foot = { ...at, ...sayTogether(this.#play, list.map(({ word }) => word), { ...at, size: 50 * s, alpha: smooth(0.35, 0.9, m) }) };
+    this.foot = { ...at, ...sayTogether(this.#play, list.map(({ word }) => word), { ...at, size: 50 * s, alpha: smooth(0.35, 0.9, m), room: Math.min(wide * 0.8, 2 * (roomBefore(this.#play, look)?.word ?? wide)) }) };
   }
   foot: Foot | null = null;
   coverAt(row: number): Hit | null {

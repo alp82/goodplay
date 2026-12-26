@@ -14,6 +14,8 @@
  *   wheel.notch(1, 1, time)                 a mouse wheel: one notch, one unit of that ring
  *   wheel.fly(40, time)                     to a word, the short way that the caller chose
  *   wheel.push(-1..1)                       keys and sticks, in every picture, 0 when nothing is pushed
+ *   wheel.push(1, pace)                     the same with a pace of its own
+ *   wheel.coast({ to, way, end }, time)     lets go of that: it runs out as after a throw, at least as far as `to` and never past `end`
  *   wheel.tick(time)                        once in every picture, before reading `at`
  *
  * `along` is the pointer's angle around the middle of the wheels times the radius of the ring, in pixels, and grows to the right.
@@ -56,10 +58,19 @@ export function uneven(ends: number[], size: number, lengths: number[] = ends.ma
 const CARRY = 0.72;
 /** The same after a key or stick is let go: it brakes. */
 const BRAKE = 0.17;
+/** Seconds that a push of a button takes at least until it has run out. */
+const COASTS = 0.9;
 /** Below this many pixels a second nobody threw anything. */
 const STILL = 26;
 /** Below this a word that lies just behind may still catch. */
 const SLOW = 150;
+
+/** How something pushes: how many units a second it begins with, how many it comes to, and after how many seconds. */
+export interface Pace {
+  from: number;
+  to: number;
+  takes: number;
+}
 
 /** From a place and a speed to another place and rest, in one movement whose speed never jumps and that arrives without a jolt. */
 interface Run {
@@ -87,6 +98,9 @@ export class Wheel {
   #nudgedAt = -1;
   #push = 0;
   #pushed = 0;
+  #pace: Pace | null = null;
+  /** So fast it ran already when somebody with a pace of their own pushed it on. It gets no slower for that. */
+  #had = 0;
   #last = -1;
   #lastAt: number;
   constructor(at: number, rings: Ring[], { calm = false } = {}) {
@@ -114,7 +128,7 @@ export class Wheel {
     const wasFast = this.#run !== null && Math.abs(this.#speedAt(now)) * this.rings[0]!.size > 60;
     const unit = this.rings[ring]!.of(this.at);
     this.#hand = { along, unit, size, since: now, carry: this.#speedOn(ring, now), seen: [[now, unit]] };
-    [this.held, this.#run, this.#push, this.#nudgedAt] = [ring, null, 0, -1];
+    [this.held, this.#run, this.#push, this.#drive, this.#nudgedAt] = [ring, null, 0, 0, -1];
     return wasFast;
   }
   drag(along: number, now: number) {
@@ -153,19 +167,34 @@ export class Wheel {
     if (this.#hand) return;
     this.#go(0, Math.round(to), now, 0.42 + 0.2 * Math.log2(1 + Math.abs(to - this.at)));
   }
-  push(by: number) {
+  push(by: number, pace: Pace | null = null) {
     if (this.#hand) return;
-    if (by !== 0 && this.#push === 0) this.#pushed = 0;
+    if (by !== 0 && this.#push === 0) [this.#pushed, this.#pace, this.#had] = [0, pace, 0];
     this.#push = by;
+  }
+  coast({ to, way, end }: { to: number; way: 1 | -1; end: number }, now: number) {
+    if (this.#hand) return;
+    this.#follow(now);
+    const speed = this.#speedAt(now);
+    [this.#push, this.#drive] = [0, 0];
+    const runsTo = this.at + speed * CARRY;
+    if ((runsTo - to) * way > 0 && (end - runsTo) * way > 0) return this.#letGo(0, speed, CARRY, 0, now);
+    const aim = (end - to) * way > 0 && (runsTo - to) * way <= 0 ? to : end;
+    this.#go(0, aim, now, COASTS + 0.1 * Math.min(12, Math.abs(aim - this.at)), speed);
   }
   tick(now: number) {
     const since = this.#last < 0 ? 0 : Math.min(60, Math.max(0, now - this.#last)) / 1000;
     if (this.#push !== 0 || this.#drive !== 0) {
       if (this.#push !== 0) {
-        if (this.#drive === 0) this.#drive = this.#speedAt(now) || Math.sign(this.#push) * 0.5;
+        const way = Math.sign(this.#push);
+        if (this.#drive === 0) {
+          this.#drive = this.#speedAt(now) || way * (this.#pace ? 0.01 : 0.5);
+          this.#had = this.#pace ? Math.max(0, this.#drive * way) : 0;
+        }
         this.#pushed += since;
+        const { from, to, takes } = this.#pace ?? { from: 4.5, to: this.fastest, takes: 2 };
         const strong = Math.abs(this.#push) ** 1.7;
-        const goal = Math.sign(this.#push) * strong * (4.5 + (this.fastest - 4.5) * Math.min(1, this.#pushed / 2) ** 2);
+        const goal = way * Math.max(this.#had, strong * (from + (to - from) * Math.min(1, this.#pushed / takes) ** 2));
         this.#drive += (goal - this.#drive) * (1 - Math.exp(-since / 0.11));
         this.at += this.#drive * since;
         this.#run = null;

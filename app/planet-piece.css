@@ -85,9 +85,9 @@
 }
 .piece > strong {
   position: absolute;
-  left: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
+  left: var(--begin);
   bottom: 68px;
-  max-width: calc(50% - var(--high) * 1.2 - max(var(--gutter), 50vw - var(--widest) / 2 + var(--gutter)));
+  max-width: calc(50% - var(--high) * 1.2 - var(--begin));
   font-size: clamp(1.75rem, 1rem + 2.1vw, 3rem);
   font-stretch: 120%;
   font-weight: 870;
@@ -105,7 +105,7 @@
 }
 .piece-sign {
   position: absolute;
-  right: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
+  right: var(--begin);
   bottom: 64px;
   display: grid;
   place-items: center;

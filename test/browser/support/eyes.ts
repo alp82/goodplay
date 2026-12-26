@@ -168,7 +168,8 @@ export function openEyes(): void {
         const by = Math.max(right - wide, -left);
         if (by <= 1 || !isSeen(element) || isHiddenForEyes(element) || element.closest("[aria-hidden=true]")) continue;
         let around = element.parentElement;
-        while (around && around !== document.body && getComputedStyle(around).overflowX === "visible") around = around.parentElement;
+        // A page cuts off what goes from edge to edge of the window. That excuses nothing else in it.
+        while (around && around !== document.body && (around.matches("main") || getComputedStyle(around).overflowX === "visible")) around = around.parentElement;
         // What stands in a row that can be pushed is reached that way.
         if (around && around !== document.body) continue;
         out.push(`${nameOf(element)} sticks out ${Math.round(by)} pixels on the ${right - wide > -left ? "right" : "left"}`);

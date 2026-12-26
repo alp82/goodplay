@@ -1,10 +1,11 @@
-import { useContext, useEffect, useRef, useState } from "react";
-import { createPath, type Location, UNSAFE_DataRouterContext as RouterContext, useLocation } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { createPath, type Location, useLocation } from "react-router";
 import { useIsAsleep } from "../back/pages";
 import { hearOwnSteps } from "../own-steps.ts";
 import { HOME, isByFeel, SEARCH } from "../feel/path.ts";
 import { groupPath } from "./groups.ts";
 import type { WordPlanet } from "./start.ts";
+import { type Router, useRouter } from "./use-router.ts";
 
 /** Whether a word is open at an address of the planet: all of it and a group have none. */
 export const isWord = (path: string): boolean => path !== HOME && !path.startsWith(groupPath(""));
@@ -25,10 +26,6 @@ const keepStep = (state: Kept): void => History.prototype.pushState.call(history
 const BEFORE_WORD = 3;
 
 type Planet = { readonly current: WordPlanet | null };
-/** What the router knows before the page does. */
-interface Router {
-  readonly state: { location: Location; navigation: { location: Location | undefined } };
-}
 
 /** The level that one is on, and the steps in the history that stand for it. */
 class Steps {
@@ -40,6 +37,8 @@ class Steps {
   #steps = 0;
   /** The step that this page asked for itself is on its way. */
   #isOwn = false;
+  /** The browser stands at another entry of the router already, and the page still shows this one. */
+  #isAway = false;
   /** The entry of the router that they come after, and its address. */
   #index: number | undefined;
   #here = "";
@@ -65,6 +64,7 @@ class Steps {
     // Another word in place of the one before: the steps below it are still there.
     if (kept().idx === this.#index && this.#steps > 0) history.replaceState({ ...kept(), planetLevel: this.#steps }, "");
     [this.#index, this.#here, this.#key, this.#steps] = [kept().idx, createPath(at), at.key, stepsHere()];
+    this.#isAway = false;
     // What a search finds hangs on another planet, and that one has no levels.
     if (isSearch) this.#level = null;
     this.#from = this.#isWord ? BEFORE_WORD : 0;
@@ -88,8 +88,12 @@ class Steps {
   /** Somebody went back or forward. */
   readonly went = (event: PopStateEvent): void => {
     const to = (event.state as Kept | null) ?? {};
-    // Another page, or another address of this one.
-    if (this.#level === null || (this.#isLeft && !this.#isBack) || to.idx !== this.#index) return void (this.#isOwn = false);
+    // Another page, or another address of this one. Whoever comes back from there before it was shown has to be heard by the router, too, or it would still go there.
+    if (this.#level === null || (this.#isLeft && !this.#isBack) || this.#isAway || to.idx !== this.#index) {
+      [this.#isOwn, this.#isAway] = [false, to.idx !== this.#index];
+      if (!this.#isAway) this.#steps = to.planetLevel ?? 0;
+      return;
+    }
     event.stopImmediatePropagation();
     // It was made at the word before this one.
     history.replaceState(to, "", this.#here);
@@ -108,9 +112,8 @@ class Steps {
  * The router doesn't hear of these steps, because the page stays the same.
  */
 export function useSteps(path: string, isSearch: boolean, planet: Planet): (level: number) => void {
-  const around = useContext(RouterContext);
-  if (!around) throw new Error("This page has no router");
-  const [steps] = useState(() => new Steps(planet, around.router));
+  const router = useRouter();
+  const [steps] = useState(() => new Steps(planet, router));
   // A search has the path of the whole planet, and still is another entry.
   const at = useLocation();
   useEffect(() => steps.arrives(path, isSearch, at), [steps, path, isSearch, at]);

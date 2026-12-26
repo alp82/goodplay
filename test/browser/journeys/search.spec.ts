@@ -1,21 +1,18 @@
 import { covers, expect, heading, journey, open, shows, still } from "../support/test.ts";
 
-journey("finds a game by its name from any page and opens it", ["about", "games", "game"], async ({ page }) => {
+journey("finds a game by its name from any page and opens it", ["about", "game"], async ({ page }) => {
   await open(page, "/about");
   await page.keyboard.press("/");
-  await expect(page.getByRole("searchbox", { name: "Search for a game" })).toBeFocused();
+  await expect(page.getByRole("searchbox", { name: "Find a game" })).toBeFocused();
   await page.keyboard.type("skerry");
   await page.keyboard.press("Enter");
-  await shows(page, 'Games for "skerry"');
-  await expect(covers(page)).toHaveCount(1);
-  await covers(page).getByRole("link", { name: /Skerry Light/ }).click();
   await shows(page, "Skerry Light");
   await expect(page.getByText("Keep the lamp burning.")).toBeVisible();
 });
 
 journey("shows games with their scores while somebody types, and all of them on its last line", ["about", "games", "game"], async ({ page, trouble }) => {
   await open(page, "/about");
-  const field = page.getByRole("searchbox", { name: "Search for a game" });
+  const field = page.getByRole("searchbox", { name: "Find a game" });
   const list = page.getByRole("list", { name: "Games with this name" });
   await field.pressSequentially("skerry");
   await expect(list.getByRole("link", { name: /Skerry Light/ })).toContainText(/\d\d/);
@@ -39,6 +36,21 @@ journey("shows games with their scores while somebody types, and all of them on 
   await field.press("Enter");
   await shows(page, 'Games for "skerry"');
   await expect(list).toBeHidden();
+});
+
+journey("gives up what it asked for a few letters as soon as somebody types on", ["about"], async ({ page, trouble }) => {
+  trouble.expect(/\/games\/named\?q=sk$/);
+  await open(page, "/about");
+  const field = page.getByRole("searchbox", { name: "Find a game" });
+  // The server is still at it when the next letters come.
+  await page.route(/\/games\/named\?q=sk$/, () => {});
+  const asked = page.waitForRequest(/\/games\/named\?q=sk$/);
+  await field.fill("sk");
+  const first = await asked;
+  const givenUp = page.waitForEvent("requestfailed", (request) => request === first);
+  await field.fill("skerry");
+  await givenUp;
+  await expect(page.getByRole("list", { name: "Games with this name" }).getByRole("link", { name: /Skerry Light/ })).toBeVisible();
 });
 
 journey("comes back from a game to the same place on the wall", ["games", "game"], async ({ page }) => {

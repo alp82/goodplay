@@ -125,7 +125,7 @@ function useLater(): boolean {
 }
 
 /** Whatever is open closes first, and in a field Escape belongs to the field. */
-const HOLDS_KEYS = 'dialog[open], :popover-open, .page:not([data-lies]) [aria-expanded="true"], input:focus, textarea:focus, select:focus';
+const HOLDS_KEYS = 'dialog[open], :popover-open, .page:not([data-lies]) [aria-expanded="true"], .search-form:focus-within, input:focus, textarea:focus, select:focus';
 
 /** Escape leads out of a game as it leads out of a word on the planet. */
 function useEscape(link: RefObject<HTMLElement | null>): void {

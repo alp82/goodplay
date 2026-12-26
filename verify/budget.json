@@ -12,7 +12,8 @@
     "sign-up": 150,
     "routes/open-mail": 147,
     "routes/account": 152,
-    "routes/privacy": 144
+    "routes/privacy": 144,
+    "routes/nowhere": 144
   },
   "styles": {
     "start": 28,
@@ -27,7 +28,8 @@
     "sign-up": 20,
     "routes/open-mail": 20,
     "routes/account": 20,
-    "routes/privacy": 18
+    "routes/privacy": 18,
+    "routes/nowhere": 18
   },
   "answers": {
     "/": 15.5,
@@ -56,7 +58,8 @@
     "/sign-up": 7,
     "/sign-in?forgot": 7,
     "/sign-in/mail": 4,
-    "/account": 7
+    "/account": 7,
+    "/no-such-page": 4
   },
   "later": {
     "planet effects": 22,

@@ -24,6 +24,8 @@ export function useOpens(): (game: Opened, place: Place) => void {
   const navigate = useNavigate();
   const side = useSide();
   return (game, { list = "", name, beside }) => {
+    // Whoever looks for the game that they are on is there, and came from elsewhere.
+    if (gamePath(game) === pathname) return scrollTo({ top: 0 });
     const from: From = { at: keyOf(key, pathname), path: pathname + search, name, list, beside };
     void navigate(withSide(gamePath(game), side), { state: { from } });
   };
@@ -36,7 +38,7 @@ interface GameLinkProps extends Rest {
   list?: string;
   /** Where its cover hangs, when that isn't in the link itself. It flies back there. */
   hangs?: () => HTMLElement | null;
-  /** Where it flies from, when that is somewhere else. */
+  /** Where it flies from, when that is somewhere else. Without a list nothing flies, because what somebody pressed is gone by then. */
   flies?: () => HTMLElement | null;
 }
 
@@ -51,7 +53,7 @@ export function GameLink({ game, list, hangs, flies, onClick, ...rest }: GameLin
     const link = event.currentTarget;
     const cover = hangs?.() ?? link;
     const place = { list, name: nameAt(link), beside: list ? besideOnWall(cover) : [] };
-    markOpened(list ? cover : null, { list: list ?? "", gameId: game.id, from: flies?.() ?? cover });
+    markOpened(list ? cover : null, { list: list ?? "", gameId: game.id, from: flies?.() ?? (list ? cover : null) });
     opens(game, place);
   };
   return <Link {...rest} to={withSide(gamePath(game), side)} data-opened={(list && isLastOpened(list, game.id)) || undefined} onClick={press} />;

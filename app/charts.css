@@ -1,12 +1,6 @@
 /* Top games: the best of whatever somebody has chosen, from one large cover to the wall. */
 [data-planet] .charts {
-  max-width: none;
-  padding-inline: calc((100% - var(--reach, 90%)) / 2);
   padding-bottom: calc(var(--under-line, 0px) + var(--line-high) + 48px);
-}
-[data-planet] body:has(.page:not([data-lies]) .charts) .site-header {
-  position: relative;
-  z-index: 3;
 }
 .charts .scene {
   opacity: 0.6;
@@ -188,7 +182,7 @@
 }
 
 .podium {
-  --room: calc(100svh - var(--head, 90px) - var(--second-row, 0px) - 250px - var(--under-line, 0px) - var(--line-high) - 136px);
+  --room: calc(100svh - var(--head) - var(--second-row, 0px) - 250px - var(--under-line, 0px) - var(--line-high) - 136px);
   --unit: clamp(110px, min(var(--room) / 2.6, 13vw), 380px);
   display: flex;
   align-items: flex-end;

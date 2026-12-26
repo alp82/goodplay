@@ -1,12 +1,15 @@
 import { isAtSigns } from "../corners/held.ts";
 import { Ahead } from "./ahead.ts";
 import { Approach } from "./approach.ts";
+import { type Asked, beginsAt, middleOf, type Place, START } from "./begins.ts";
 import { colorOf } from "./draw-words.ts";
-import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
+import { OPEN, WALL, WHEELS } from "./groups.ts";
+import { Arrows } from "./arrows.ts";
 import { drawWorld } from "./ground.ts";
 import { Hand } from "./hand.ts";
 import { Keying } from "./keying.ts";
-import { type KeptSky, Sky } from "./moons/sky.ts";
+import { lightLanes } from "./lanes.ts";
+import { Sky } from "./moons/sky.ts";
 import type { Sight } from "./moments.ts";
 import type { Color } from "./paint/looks.ts";
 import type { Heard, Parts } from "./parts.ts";
@@ -24,37 +27,12 @@ import { Walls } from "./walls.ts";
 import { waysOf } from "./ways.ts";
 import { type Land, type Word, wordAt } from "./words.ts";
 
-/** Where somebody was, so that they find it again. */
-export interface Place {
-  word: string;
-  z: number;
-  rolled: number;
-  sky: KeptSky;
-}
-
 const NIGHT: Color = [0.33, 0.23, 0.5];
-/** Where a planet begins that nobody asked for a word. */
-const START = "feel.calm";
 /** So long a mouse has to lie still until somebody is taken to look and not to do, in milliseconds. */
 const REST = 700;
 /** On a phone the wall of a moon counts as this level, which is that of an open word. */
 const MOON_LEVEL = 3;
 
-/** What somebody asked for, and where they were before. */
-interface Asked {
-  place: Place | null;
-  at: Word[];
-  group: Land | null;
-}
-/** With which word the planet begins, and from which height. A phone has the words of a group one step further in. */
-function beginsAt({ place, at, group }: Asked, isPhone: boolean): { start: number; from: number } {
-  const word = at[0] ?? wordAt(place?.word ?? START) ?? wordAt(START);
-  const start = group ? middleOf(group) : (word?.at ?? 0);
-  if (at.length > 0 || group) return { start, from: at.length === 1 ? OPEN : group && isPhone ? WHEELS : COLUMNS };
-  return { start, from: place?.z ?? 0 };
-}
-
-const middleOf = ({ from, to }: Land): number => Math.floor((from + to - 1) / 2);
 const keyOf = (words: Word[]): string => words.map(({ at }) => at).join();
 
 /** The planet of words with its sky, and everything that hands can do to them. */
@@ -68,6 +46,8 @@ export class Scene {
   readonly #turning: Turning;
   readonly #turns = new Turns();
   readonly #eye: SpoilerEye;
+  /** Not on a phone: a thumb rolls the wall there, and has no room for them. */
+  readonly #arrows: Arrows | null;
   readonly #diePlace = new DiePlace();
   #isPinching = false;
   /** Nobody has touched it yet, so it turns by itself. */
@@ -79,7 +59,7 @@ export class Scene {
   /** What the page and whoever listens know already. */
   readonly #said = { open: "", offer: "", text: "", level: -1 };
 
-  constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, button }: Asked & { button: HTMLButtonElement }) {
+  constructor(play: Play, element: HTMLElement, heard: Heard, { place, at, group, button, arrows }: Asked & { button: HTMLButtonElement; arrows: readonly [HTMLButtonElement, HTMLButtonElement] }) {
     const { start, from } = beginsAt({ place, at, group }, play.isPhone);
     const side = play.isPhone ? new Side(play, start) : null;
     const round = side ?? new Round(play, start);
@@ -99,6 +79,7 @@ export class Scene {
       if (moment.what === "landed" && moment.word !== undefined && approach.zoom.to > 2 && approach.zoom.to <= OPEN) round.point(moment.word, performance.now());
     });
     this.#eye = new SpoilerEye(play, button);
+    this.#arrows = side ? null : new Arrows(this.#parts, arrows, () => this.#steers());
     this.#turning = new Turning(this.#parts);
     this.#thumb = side && new Thumb(this.#parts, side);
     this.#hand = new Hand(this.#parts, this.#turning, this.#thumb);
@@ -159,7 +140,16 @@ export class Scene {
   }
   /** Somebody steers it. Where an address leads it, the list may stay above it. */
   #touched(): void {
+    this.#arrows?.drops();
     this.#wakes();
+  }
+  /** Somebody presses an arrow of the wall. */
+  #steers(): void {
+    const { approach, spin } = this.#parts;
+    this.#wakes();
+    this.#keying.isOn = false;
+    approach.moved(null);
+    spin.stop(performance.now(), false);
   }
   focused(isByKey: boolean): void {
     this.#keying.isOn = isByKey;
@@ -269,6 +259,7 @@ export class Scene {
     this.#keying.finds();
     this.#diePlace.put(this.#parts, since);
     this.#eye.draw(this.#parts, now, since);
+    this.#arrows?.draw(since);
     spin.die.draw(play.pointer, play.calm);
     const dark = spin.dark(now);
     if (dark > 0) play.glass.shape(play.wide / 2, play.deep / 2, play.wide + 20, play.deep + 20, { color: [0.0902, 0.0667, 0.1216], alpha: dark });
@@ -278,7 +269,7 @@ export class Scene {
   /** Nothing moves here, and nobody is busy anywhere on the page. */
   #isStill(now: number): boolean {
     const { round: { wheel }, approach: { zoom }, spin, sky: { opened } } = this.#parts;
-    const isQuiet = !this.#hand.isHeld && !this.#isPinching && now - this.#movedAt > REST;
+    const isQuiet = !this.#hand.isHeld && !this.#arrows?.isHeld && !this.#isPinching && now - this.#movedAt > REST;
     const moves = zoom.isMoving || spin.isRunning || wheel.isRunning || (opened.is && (opened.way.isMoving || opened.wall.wheel.isRunning));
     return isQuiet && !moves && !isAtSigns() && !(document.activeElement instanceof HTMLInputElement);
   }
@@ -304,6 +295,7 @@ export class Scene {
     if (this.#isIdle && zoom.at === 0 && !play.calm && !play.hints.speaks) round.wheel.put(round.wheel.at + since * 0.012);
     // A key that is held runs on where a drag would, and leads out of the open tower as one does.
     if (isTurning) {
+      this.#arrows?.drops();
       if (this.#turning.isOnWheels) this.#turning.lowers(now);
     }
     this.#rolls(now, since);
@@ -319,6 +311,7 @@ export class Scene {
     round.wheel.tick(now);
     spin.tick(now, since, zoom.to === WALL);
     this.#turning.tick(now);
+    this.#arrows?.tick();
     const passed = Math.round(round.wheel.at);
     if (passed !== before && zoom.at > 4.6 && !zoom.isMoving) play.moments.tell({ what: "notch", at: round.edge, ring: 0 });
     round.sees();
@@ -350,6 +343,7 @@ export class Scene {
     const at = pointer && !this.#hand.isHeld && !this.#keying.isOn && look.z < 0.05 && !sky.isMeant ? round.under(pointer) : null;
     // On the way what was pointed at stays the one that is meant.
     if (look.z < 0.05 || u === 1) round.overLand = at?.what === "land" ? at.land : round.over === 1 ? round.overLand : -1;
+    lightLanes(this.#parts, this.#hand.isHeld || this.#keying.isOn ? null : this.#parts.play.pointer, since);
     const rest = sky.rest;
     // While the covers still rise through the ground they lie on it. Then they stand behind its edge, as those of a moon do on a phone.
     const isFace = round.isFace && !sky.hasWallBehind;
@@ -409,6 +403,7 @@ export class Scene {
 
   leave(): void {
     this.#eye.leave();
+    this.#arrows?.leave();
     this.#keying.leave();
   }
 }

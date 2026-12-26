@@ -133,6 +133,8 @@ journey("the keys say all words on a planet as on a wall", ["games", "charts"], 
 });
 
 journey("a game that was once called played keeps its sign until that is taken back or something else is said", ["for-you", "game"], async ({ page }) => {
+  // Here the covers are just wide enough for all five signs beside each other.
+  await page.setViewportSize({ width: 1500, height: 900 });
   await open(page, "/for-you");
   const [first, second] = await page.locator(".brick").evaluateAll((all) => all.slice(0, 2).map((at) => Number(at.getAttribute("data-game"))));
   await page.evaluate((ids) => localStorage.setItem("goodplay.states", JSON.stringify({ goodplay: "states", version: 1, states: ids.map((id, at) => ({ id, name: `Game ${id}`, state: "played", at: 9 - at })) })), [first, second]);

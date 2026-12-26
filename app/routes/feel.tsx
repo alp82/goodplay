@@ -173,7 +173,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   const says = saysOf(changes, loaderData.like, taste.suits);
   const isSearch = shows === "games";
   const among = String(new URLSearchParams(amongParams(changes.mix.among)));
-  const { follow, wasLed } = useAddress(path, { follows: !isSearch, among });
+  const { follow, wasLed, returns } = useAddress(path, { follows: !isSearch, among });
   const planet = useRef<WordPlanet>(null);
   const goes = useSteps(path, isSearch, planet);
   useAnew(() => (planet.current ? planet.current.startOver() : scrollTo({ top: 0, behavior: "instant" })));
@@ -184,7 +184,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
       <Head of={loaderData} says={says} />
       <CanFly />
       {ground && isSearch && <Found data={loaderData} line={line} />}
-      {ground && !isSearch && <WordStage ground={ground} path={path} at={loaderData.at} group={loaderData.group?.name ?? null} wasLed={wasLed} words={changes.mix.wishes.map(({ key }) => key)} among={among} line={line} onOpen={open} onOffer={setOffered} onLevel={goes} handle={planet} />}
+      {ground && !isSearch && <WordStage ground={ground} path={path} at={loaderData.at} group={loaderData.group?.name ?? null} wasLed={wasLed} returns={returns} words={changes.mix.wishes.map(({ key }) => key)} among={among} line={line} onOpen={open} onOffer={setOffered} onLevel={goes} handle={planet} />}
       <FeelLine
         ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} offered={offered}
         count={<Count left={left} />} begin={<Begin changes={changes} rows={loaderData.ideas} guesses={guesses} taste={taste} side={side} />}

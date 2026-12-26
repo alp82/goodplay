@@ -100,13 +100,78 @@ journey("whoever has scrolled down goes back with the round arrow, and at the to
 journey("Escape leads back, and closes first what is open", ["charts", "game"], async ({ page }) => {
   await open(page, "/top-games");
   await openFrom(page, here(page).locator("[data-game]:has(a[href^='/game/'])").first());
-  const search = page.getByRole("searchbox", { name: "Search for a game" });
+  const search = page.getByRole("searchbox", { name: "Find a game" });
   await search.focus();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/\/game\//);
   await search.blur();
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL("/top-games");
+});
+
+for (const by of ["a press", "Enter"]) {
+  journey(`a game found by its name with ${by} leads back to the place where somebody was, and nothing flies out of the header`, ["charts", "game"], async ({ page }) => {
+    await open(page, "/top-games");
+    await page.evaluate(() => {
+      const flown: string[] = [];
+      Object.assign(window, { flown });
+      new MutationObserver((all) => all.forEach(({ addedNodes }) => addedNodes.forEach((one) => one instanceof Element && one.matches(".flying") && flown.push("one")))).observe(document.body, { childList: true });
+    });
+    const [search, offers] = [page.getByRole("searchbox", { name: "Find a game" }), page.getByRole("list", { name: "Games with this name" })];
+    const find = async () => {
+      await search.click();
+      await search.pressSequentially("skerry");
+      const game = offers.getByRole("link", { name: /Skerry Light 2020/ });
+      await expect(game).toBeVisible();
+      if (by === "Enter") await page.keyboard.press("Enter");
+      else await game.click();
+    };
+    await find();
+    await expect(page).toHaveURL(/skerry-light$/);
+    await expect(arrow(page)).toHaveAccessibleName("Back to Top games");
+    await still(page);
+    // Whoever looks for it once more is there.
+    await find();
+    await expect(search).toHaveValue("");
+    await expect(arrow(page)).toHaveAccessibleName("Back to Top games");
+    // In the list Escape closes that, and leads nowhere.
+    await search.click();
+    await search.pressSequentially("kart");
+    await expect(offers).toBeVisible();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Escape");
+    await expect(offers).toBeHidden();
+    await expect(page).toHaveURL(/skerry-light$/);
+    await search.blur();
+    await arrow(page).click();
+    await expect(page).toHaveURL("/top-games");
+    await still(page);
+    expect(await page.evaluate(() => (window as unknown as { flown: string[] }).flown)).toEqual([]);
+  });
+}
+
+journey("the header stands still while everything else flies", ["charts", "game"], async ({ page }) => {
+  await open(page, "/top-games");
+  await still(page);
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    const look = () => {
+      const things = [...document.querySelectorAll(".site-header, .site-header :is(.site-name, search, nav a, .door)")].map((one) => one.getBoundingClientRect());
+      if (document.querySelector(".flying")) seen.add(things.map(({ x, y, width }) => `${x.toFixed(1)} ${y.toFixed(1)} ${width.toFixed(1)}`).join(", "));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  // Not `click()`, because that scrolls first, and the header with it.
+  const { x, y } = (await here(page).locator("[data-game] .cover").first().boundingBox())!;
+  await page.mouse.click(x + 40, y + 40);
+  await expect(arrow(page)).toBeVisible();
+  await still(page);
+  await arrow(page).click();
+  await expect(page).toHaveURL("/top-games");
+  await still(page);
+  expect(await page.evaluate(() => (window as unknown as { seen: Set<string> }).seen.size), "Everything in it stands at one place").toBe(1);
 });
 
 journey("under a hand the covers beside it light up after a short pause, and nothing moves for it", ["charts", "game"], async ({ page }) => {

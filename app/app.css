@@ -78,10 +78,29 @@
   --glass: rgb(255 255 255 / 0.1);
   --edge: rgb(255 255 255 / 0.14);
   --gutter: 32px;
-  --widest: 1564px;
+  /*
+   * Header, content, line and footer of every page begin at the same place and
+   * reach as far. They count from the window and not from the page, so that a
+   * bar for scrolling moves nothing from one page to the next.
+   */
+  --bar: 0px;
+  --reach: min(100vw - var(--bar) - 2 * var(--gutter), 640px + 45vw);
+  --begin: calc((100vw - var(--bar) - var(--reach)) / 2);
+  /* The header's type grows with the window like that of the line, and all of it counts in its own type. */
+  --head-type: clamp(1rem, 1rem + (100vw - 1300px) * 0.004, 1.3125rem);
+  --head-row: calc(2.875 * var(--head-type));
+  /* The header is so high. */
+  --head: calc(40px + var(--head-row));
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   accent-color: var(--players);
+}
+/* On a part of a pixel Chrome sometimes leaves a bright upright line beside a large shadow. */
+@supports (width: round(down, 1px, 1px)) {
+  :root {
+    --reach: round(down, min(100vw - var(--bar) - 2 * var(--gutter), 640px + 45vw), 1px);
+    --begin: round(down, (100vw - var(--bar) - var(--reach)) / 2, 1px);
+  }
 }
 
 *,
@@ -212,7 +231,7 @@ select {
 
 .skip {
   position: absolute;
-  z-index: 3;
+  z-index: 8;
   top: 8px;
   left: 8px;
   padding: 10px 16px;
@@ -238,16 +257,12 @@ select {
 
 /* The frame of every page */
 
-main,
-.site-header {
-  width: 100%;
-  max-width: var(--widest);
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
-
 main {
   flex: 1;
+  width: 100%;
+  padding-inline: var(--begin) calc(100% - var(--begin) - var(--reach));
+  /* What goes from edge to edge of the window ends below the bar for scrolling. */
+  overflow-x: clip;
 }
 
 section {
@@ -269,22 +284,26 @@ section {
 }
 
 .site-header {
+  position: relative;
+  /* The games that the search offers lie above the page, and above the line of a planet, which has 6. */
+  z-index: 7;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 32px;
+  gap: 2em;
+  width: var(--reach);
+  margin-left: var(--begin);
   padding-block: 20px;
+  font-size: var(--head-type);
 }
-.site-header > .site-name {
+.site-header .site-name {
+  gap: 0.4em;
   margin-right: auto;
+  font-size: 1.5625em;
 }
-/* With scripts a browser would show what is in it as text. */
-@media (scripting: none) {
-  .site-header noscript {
-    display: contents;
-  }
+.site-header .mark {
+  width: 1.36em;
+  height: 1.36em;
 }
-
 .site-name {
   display: inline-flex;
   align-items: center;
@@ -323,7 +342,7 @@ section {
 
 .site-header nav {
   display: flex;
-  gap: 28px;
+  gap: 1.75em;
   font-weight: 560;
   white-space: nowrap;
 }
@@ -331,7 +350,7 @@ section {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 46px;
+  height: var(--head-row);
   color: var(--ink-2);
   text-decoration: none;
   transition: color 150ms ease;
@@ -342,34 +361,40 @@ section {
 }
 /* It is about the person, so it stands with them, apart from the places. */
 .site-header .nav-you {
-  gap: 9px;
-  margin-left: 16px;
+  gap: 0.5625em;
+  margin-left: 1em;
 }
 .nav-you .icon {
-  width: 19px;
-  height: 19px;
+  width: 1.1875em;
+  height: 1.1875em;
   color: var(--you);
   fill: currentColor;
 }
 .site-header nav + .door {
-  margin-left: -14px;
+  margin-left: -0.875em;
 }
 
+.site-header search {
+  flex: 0 1 16.75em;
+  min-width: 0;
+}
 .search-form {
   position: relative;
   display: flex;
   align-items: center;
-  width: 268px;
-  height: 46px;
-  border-radius: 23px;
-  background: var(--glass);
+  width: 100%;
+  height: var(--head-row);
+  border-radius: calc(var(--head-row) / 2);
+  /* Dark enough for its words also in front of a white cover. */
+  background: rgb(46 38 57 / 0.92);
   box-shadow: inset 0 0 0 1px var(--edge);
   transition: background-color 150ms ease;
 }
-.search-form label {
-  display: grid;
-  place-items: center;
-  padding: 0 10px 0 17px;
+.search-form > .icon {
+  margin: 0 0.625em 0 1.0625em;
+}
+.search-close {
+  display: none;
 }
 .search-form input {
   min-width: 0;
@@ -389,7 +414,7 @@ section {
   appearance: none;
 }
 .search-form:focus-within {
-  background: rgb(255 255 255 / 0.16);
+  background: #3d334a;
   box-shadow: 0 0 0 3px var(--ink);
 }
 
@@ -399,9 +424,9 @@ section {
   flex: none;
   display: grid;
   place-items: center;
-  min-width: 46px;
-  height: 46px;
-  border-radius: 23px;
+  min-width: var(--head-row);
+  height: var(--head-row);
+  border-radius: calc(var(--head-row) / 2);
   background: var(--glass);
   box-shadow: inset 0 0 0 1px var(--edge);
   color: var(--ink);
@@ -445,12 +470,14 @@ section {
   display: grid;
   box-sizing: content-box;
   min-height: clamp(308px, 40px + 19.6vw, 460px);
+  /* The upper edge of the picture is soft and doesn't count as air. */
+  margin-top: clamp(64px, 36px + 5vw, 160px);
   overflow: clip;
   view-timeline: --page-end;
 }
 .two-lights {
   /* It is darker where the words are, and they are at the two ends of what is widest on a page. */
-  --side: min(50%, var(--widest) / 2);
+  --side: min(50%, var(--reach) / 2 + var(--gutter));
   --dark: rgb(0 0 0 / 0.84) 48%, rgb(0 0 0 / 0.5) 70%, rgb(0 0 0 / 0.16) 88%, transparent;
   --quiet:
     radial-gradient(max(470px, 28cqw) 220px at calc(50% - var(--side) + 170px) 100%, var(--dark)),
@@ -500,10 +527,9 @@ section {
   flex-wrap: wrap;
   align-items: center;
   column-gap: 28px;
-  width: 100%;
-  max-width: var(--widest);
-  margin-inline: auto;
-  padding: 0 var(--gutter) 14px;
+  width: var(--reach);
+  margin-left: var(--begin);
+  padding-bottom: 14px;
   color: var(--ink-2);
   font-size: 0.9375rem;
 }
@@ -1540,10 +1566,6 @@ body:has(.page:not([data-lies]) .scene) {
 }
 [data-scene] .game-words {
   padding-top: calc(var(--clear) * 0.58);
-}
-/* The field brings its own shade, because it reaches further down than that of the header. */
-body:has(.page:not([data-lies]) .scene) .search-form {
-  background: rgb(23 17 31 / 0.7);
 }
 [data-scene] .game-cover .cover {
   box-shadow: 0 30px 70px -14px rgb(0 0 0 / 0.75);
@@ -2631,12 +2653,14 @@ summary {
   .site-header nav a:hover {
     color: var(--ink);
   }
+  .search-form:not(:focus-within):hover {
+    background: #3d334a;
+  }
   .button:not(:disabled):hover {
     background: #ded2ee;
   }
   .button.quiet:not(:disabled):hover,
   .pill:not([data-active]):hover,
-  .search-form:hover,
   .pick .close:hover {
     background: rgb(255 255 255 / 0.2);
   }
@@ -2712,15 +2736,62 @@ summary {
   }
 }
 
-/* Between a computer and a tablet the field goes below, so that nothing has to give way. */
-@media (max-width: 68em) {
-  .site-header search {
-    min-width: 0;
-    order: 1;
-    flex: 1 1 100%;
+/*
+ * Without room for the field its sign stands in the header. The field lies in
+ * that sign, unseen, so that a press goes right into it and a phone brings its
+ * keyboard. While it has the focus it covers the row, and nothing moves.
+ */
+@media (max-width: 58em) {
+  .site-header {
+    gap: 14px;
   }
-  .search-form {
+  .site-header search {
+    flex: none;
+    width: var(--head-row);
+    height: var(--head-row);
+  }
+  .site-header nav + .door {
+    margin-left: 0;
+  }
+  .search-form:not(:focus-within) {
+    justify-content: center;
     width: 100%;
+    background: none;
+    box-shadow: none;
+  }
+  .search-form:not(:focus-within) > .icon {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+  .search-form:not(:focus-within) input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .search-form:focus-within {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    width: 100%;
+    font-size: 1rem;
+  }
+  .search-form:focus-within .search-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--head-row);
+    height: var(--head-row);
+    padding: 0;
+    border: 0;
+    border-radius: calc(var(--head-row) / 2);
+    background: none;
+    cursor: pointer;
+  }
+  .site-header:has(.search-form:focus-within) > :not(search) {
+    opacity: 0;
   }
 }
 @media (max-width: 1000px) {
@@ -2758,19 +2829,22 @@ summary {
 @media (max-width: 760px) {
   :root {
     --gutter: 16px;
+    --head-row: 46px;
+    --head: 70px;
   }
   section {
     margin-top: 52px;
   }
   .site-header {
-    gap: 12px 20px;
     padding-block: 14px 10px;
   }
-  .site-name {
+  .site-name,
+  .site-header .site-name {
     font-size: 1.375rem;
     gap: 8px;
   }
-  .mark {
+  .mark,
+  .site-header .mark {
     width: 28px;
     height: 28px;
   }
@@ -2836,7 +2910,7 @@ summary {
   .scene-picture::after {
     background:
       linear-gradient(rgb(23 17 31 / 0.84), rgb(23 17 31 / 0.76) 58px, rgb(23 17 31 / 0.3) 112px, transparent 164px),
-      linear-gradient(transparent 50%, rgb(23 17 31 / 0.54) 68%, rgb(23 17 31 / 0.85) 82%);
+      linear-gradient(transparent 37%, rgb(23 17 31 / 0.56) 55%, rgb(23 17 31 / 0.85) 69%);
   }
   [data-scene] .game-head {
     grid-template-columns: minmax(0, 1fr);
@@ -2991,7 +3065,7 @@ summary {
 }
 
 /* On a phone the mark stands for the name and the heart for its words. Each takes a finger, and all of them one line. */
-@media (max-width: 40em) {
+@media (max-width: 48em) {
   .site-header .site-name {
     gap: 0;
     min-width: var(--thumb);
@@ -3003,9 +3077,12 @@ summary {
     --thumb: 44px;
     column-gap: 0;
   }
+  .site-header search {
+    width: var(--thumb);
+  }
   /*
    * The words are 13.4 of their own type wide, or a thumb and 10.15 where a
-   * thumb is wider than "By feel". They get what the three signs leave, less
+   * thumb is wider than "By feel". They get what the four signs leave, less
    * the air between them. So they are as large as fits, also where somebody has
    * chosen large type. A pixel more or less never makes a second line of it.
    */
@@ -3013,8 +3090,8 @@ summary {
     flex: 1 1 0;
     justify-content: flex-end;
     min-width: 0;
-    --room: calc(100vw - var(--bar, 0px) - 2 * var(--gutter) - var(--signs, 3 * var(--thumb)));
-    --air: 0.75;
+    --room: calc(var(--reach) - var(--mark, var(--thumb)) - 3 * var(--thumb));
+    --air: 0.6;
     gap: calc(var(--air) * 1em);
     font-size: min(1rem, var(--room) / (13.4 + 2 * var(--air)), (var(--room) - var(--thumb)) / (10.15 + 2 * var(--air)));
   }
@@ -3037,32 +3114,37 @@ summary {
     margin-left: 0;
   }
 }
-/* Here the bar for scrolling takes some of the width. */
-@media (max-width: 40em) and (hover: hover) {
-  .site-header {
+/* Here the bar for scrolling takes some of the width, and what stands beside it needs all of its air. */
+@media (max-width: 760px) and (hover: hover) {
+  :root {
     --bar: 16px;
   }
 }
-@media (max-width: 350px) {
+/* The words would be too small beside four signs. The mark leads where "By feel" does, so it is the one that goes. */
+@media (max-width: 404px) {
   .site-header {
-    --gutter: 10px;
-    --signs: 124px;
+    --mark: -11px;
   }
   .site-header .site-name {
-    min-width: 36px;
+    display: none;
+  }
+  /* The sign begins where the page does, and not its place. */
+  .site-header search {
+    margin-left: -11px;
+  }
+}
+@media (max-width: 350px) {
+  :root {
+    --gutter: 10px;
   }
   .site-header nav {
-    --air: 0.55;
+    --air: 0.5;
   }
 }
 /* So narrow is a phone only where everything on it is larger, a thumb's place too. */
 @media (max-width: 310px) {
   .site-header {
     --thumb: 34px;
-    --signs: 102px;
-  }
-  .site-header .site-name {
-    min-width: 34px;
   }
 }
 

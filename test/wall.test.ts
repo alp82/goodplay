@@ -307,7 +307,7 @@ describe("the words below a cover", () => {
   test("get a second line before a name loses its last word", () => {
     expect(linesFor(names("Pong"))).toBe(1);
     expect(linesFor(names("Team Fortress Classic 2"))).toBe(2);
-    expect(linesFor(names("The Lord of the Rings: The Battle for Middle-earth II"))).toBe(3);
+    expect(linesFor(names("The Lord of the Rings: The Battle for Middle-earth II"))).toBe(4);
   });
 
   test("have room for the year as well, because the browser balances both together", () => {

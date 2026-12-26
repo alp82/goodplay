@@ -34,6 +34,8 @@ A sentence about how something works means that it doesn't work yet.
 - **Dropped:** the same three as rows of equal covers right above each other. It wasn't clear which were loved, which were ideas and which were questions.
 - **Kept:** one quiet line on the planet that takes words and choices. It was chosen over a large field in the middle and over choices around the planet.
 - **Kept:** an eye beside the die that shows and hides what gives an ending away. The words "Show all" were there first, and in a large window they were hard to see. **Dropped:** the same eye before the whole planet, where nobody can see what it would open.
+- **Kept:** one header for every page, with a field that finds one game, and below it on the planets a line that narrows what one sees. **Dropped:** two headers, a wide and a narrow one.
+- **Kept:** two bent arrows below a wall of games. Before them only a comet said that the wall can be pulled.
 - **Kept:** a header with plain words, a heart and a person. It was chosen over small drawn planets beside the words.
 - **Kept:** a comet that shows a movement only until somebody has made it.
 - **So:** one sign, one meaning, everywhere. Show a picture of the page to somebody who doesn't know it, and ask what each thing does.
@@ -87,6 +89,7 @@ People who play made this, and one can tell by how it feels in the hand: a card 
 - **Dropped:** questions such as "are you sure", files to save and open again, and everything that one has to wait for.
 - **Kept:** a planet that takes the next press while it still flies. The way has a limit for its speed, and the hand has none.
 - **Kept:** two moons that melt into one and swing for less than a second. They swung longer at first, and that was too much.
+- **Kept:** a lane that gets a little lighter under the pointer. **Dropped:** everything else going dark for it. So a hand adds light and never takes any away.
 - **Dropped:** covers that got smaller on the way nearer, and a small picture that was swapped for another one halfway. Whoever comes closer wants to see the same thing larger.
 - **So:** a press shows something in the same moment, and everything can be taken back.
 

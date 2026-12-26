@@ -6,7 +6,6 @@ import { WORDS } from "../../feel/words.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
-import { useSlash } from "../search-form";
 import { keepInSight } from "./closing.ts";
 import { useAnswer } from "./use-answer.ts";
 
@@ -36,7 +35,6 @@ export function Field({ mix, alone, isSecond = false, onChange, onBackspace }: F
   const [open, setOpen] = useState(false);
   const field = useRef<HTMLLIElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  useSlash(input);
   useAnew(() => setText(""));
   const list = useRef<HTMLUListElement>(null);
   const show = useCallback((found: HTMLUListElement | null) => {
@@ -101,7 +99,7 @@ export function Field({ mix, alone, isSecond = false, onChange, onBackspace }: F
         onKeyDown={press}
         onFocus={() => setOpen(true)}
         onBlur={leave}
-        placeholder={!alone ? "and …" : isSecond ? "or a game, a feeling, a word" : "A game, a feeling, a word"}
+        placeholder={!alone ? "and …" : isSecond ? "or a feeling, a word" : "A feeling, a word"}
         aria-label={alone ? "A game you love, a feeling, or a word" : "Add a game, a feeling or a word"}
         aria-describedby={status}
         autoComplete="off"

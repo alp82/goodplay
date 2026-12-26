@@ -127,6 +127,8 @@ test.describe("on a phone", () => {
   test.use({ phone: true });
 
   journey("on a phone the name leads back to the first view as well", ["feel"], async ({ page }) => {
+    // On a narrower one "By feel" stands for it.
+    await page.setViewportSize({ width: 412, height: 800 });
     await open(page, "/feel/farming");
     await expect(waits(page)).toHaveText("farming");
     await place(page, "GoodPlay").tap();
@@ -141,7 +143,7 @@ test.describe("on a phone", () => {
       await page.setViewportSize({ width: wide, height: tall });
       await open(page, "/");
       const box = async (found: Locator) => (await found.boundingBox())!;
-      const below = [page.getByRole("search"), page.locator(".credits")];
+      const below = [page.locator(".line"), page.locator(".credits")];
       const places = await Promise.all(below.map(box));
       const [above, last] = places as [(typeof places)[number], (typeof places)[number]];
       expect(last.y - above.y - above.height, "Between the line and the links").toBeGreaterThanOrEqual(0);
@@ -152,18 +154,18 @@ test.describe("on a phone", () => {
 
   journey("the menu is one line on every phone, also with large type, and each place in it takes a thumb", ["charts"], async ({ page }) => {
     await open(page, "/top-games");
-    const all = header(page).getByRole("link");
-    await expect(all).toHaveText(["GoodPlay", "By feel", "All games", "Top games", "For you", ""]);
+    const all = header(page).locator("a:visible, search");
     for (const type of ["100%", "130%"]) {
       for (const width of [360, 372, 390, 412]) {
         await page.setViewportSize({ width, height: 800 });
         await page.evaluate((size) => void (document.documentElement.style.fontSize = size), type);
+        await expect(all).toHaveText([...(width > 404 ? ["GoodPlay"] : []), /^Search/, "By feel", "All games", "Top games", "For you", ""]);
         const boxes = await all.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().toJSON() as DOMRect));
         const at = `${width} pixels, type at ${type}`;
         expect(new Set(boxes.map(({ y, height: tall }) => Math.round(y + tall / 2))).size, `Lines at ${at}`).toBe(1);
         for (const { width: wide, height: tall } of boxes) expect(Math.min(wide, tall), `A thumb at ${at}`).toBeGreaterThanOrEqual(43.5);
         for (const [k, { right }] of boxes.entries()) expect(boxes[k + 1]?.left ?? width, `Nothing lies on what is beside it at ${at}`).toBeGreaterThanOrEqual(right - 0.5);
-        const [, feel, games, top] = boxes;
+        const [feel, games, top] = boxes.slice(-5);
         expect(Math.min(games!.left - feel!.right, top!.left - games!.right), `Between the words at ${at}`).toBeGreaterThan(8);
         expect(await page.evaluate(() => window.eyes.sideways())).toEqual([]);
       }
@@ -177,7 +179,7 @@ test.describe("on a phone", () => {
     journey("on a phone the die lies in the free sky below all of the words, and a thumb throws it there", ["feel"], async ({ page }) => {
       await open(page, "/");
       const sky = (await words(page).boundingBox())!;
-      const line = (await page.getByRole("search").boundingBox())!;
+      const line = (await page.locator(".line").boundingBox())!;
       const room = { play: { wide: sky.width, tall: line.y - 10 - sky.y, isPhone: true }, scale: sky.width / 390 } as Places;
       const told = words(page).locator("output");
       await expect(told).not.toBeEmpty();

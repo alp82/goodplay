@@ -230,6 +230,11 @@
 .own-feel:has(> .shared) + .game-score .score-row {
   opacity: 0.16;
 }
+/* Here an area's color lies on the game's picture, and that may be bright. So it is a little lighter on this page, by as much for each area. */
+.own-areas > li,
+.shared {
+  --tone: color-mix(in srgb, var(--area) 78%, white);
+}
 /* The strongest areas beside each other, as wide as their words. */
 .own-areas {
   display: flex;
@@ -243,7 +248,7 @@
   align-items: center;
   gap: 7px;
   margin: 0 0 3px;
-  color: var(--area);
+  color: var(--tone);
   font-size: 1.0625rem;
   font-weight: 720;
   line-height: 1.4;
@@ -279,17 +284,17 @@
 /* So that one sees that they can be pressed. */
 .own-areas a > span:first-child {
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--area) 50%, transparent);
+  text-decoration-color: color-mix(in srgb, var(--tone) 50%, transparent);
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
 }
 .own-areas a[aria-expanded="true"] > span:first-child {
-  text-decoration-color: var(--area);
+  text-decoration-color: var(--tone);
   text-decoration-thickness: 2.5px;
 }
 @media (hover: hover) and (pointer: fine) {
   .own-areas a:hover > span:first-child {
-    text-decoration-color: var(--area);
+    text-decoration-color: var(--tone);
     text-decoration-thickness: 2.5px;
   }
 }
@@ -372,7 +377,7 @@
   background: #2c2239;
   box-shadow:
     0 30px 70px -14px rgb(0 0 0 / 0.85),
-    inset 0 3px 0 var(--area);
+    inset 0 3px 0 var(--tone);
   animation: shared 200ms var(--ease-out);
 }
 @keyframes shared {
@@ -392,7 +397,7 @@
 .shared .sign {
   width: 22px;
   height: 22px;
-  color: var(--area);
+  color: var(--tone);
 }
 .shared p a {
   display: inline-flex;

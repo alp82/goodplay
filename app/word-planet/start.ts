@@ -23,7 +23,9 @@ import type { Ground } from "./newest.ts";
 import type { Heard } from "./parts.ts";
 import type { Hit, Play, Point } from "./play.ts";
 import type { Spot } from "./spot.ts";
-import { type Place, Scene } from "./scene.ts";
+import type { Place } from "./begins.ts";
+import { Scene } from "./scene.ts";
+import { Pictures } from "./pictures.ts";
 import { Secrets } from "./secrets.ts";
 import { seenOn } from "./seen.ts";
 import { LOOK, WHEELS } from "./groups.ts";
@@ -33,24 +35,29 @@ import { LANDS, ROUND_OF_WORDS, type Word, wordAt } from "./words.ts";
 
 /** A window narrower than this is a phone's. */
 const PHONE = 700;
-/** The longest step between two pictures, in milliseconds. After a pause nothing jumps. */
-const STEP = 50;
 
-export interface Stand extends Ground {
+/** What the line covers at the lower edge, in pixels. */
+interface Below {
+  /** As much as everything keeps free for it, which is one row of it. */
+  bottom: number;
+  /** As far up as it reaches now. */
+  line: number;
+}
+export interface Stand extends Ground, Below {
   /** What listens to hands and keys. */
   element: HTMLElement;
   canvas: HTMLCanvasElement;
   plate: HTMLElement;
   /** What shows all spoilers. */
   button: HTMLButtonElement;
+  /** What rolls a wall to the left and to the right. */
+  arrows: readonly [left: HTMLButtonElement, right: HTMLButtonElement];
   /** Where somebody was, or the words that they asked for. */
   place: Place | null;
   at: string[];
   group: string | null;
   /** Which games may stand there, as an address says it. "" is all of them. */
   among: string;
-  /** Pixels at the lower edge that something else needs. */
-  bottom: number;
   effects: Effects;
 }
 /** A word that is open or a moon, in its own words and color. */
@@ -93,7 +100,7 @@ export interface WordPlanet {
   only(among: string): Promise<void>;
   /** These words stand in the sentence, so they shine. */
   light(addresses: string[]): void;
-  resize(bottom: number): void;
+  resize(line: Below): void;
   /** Below another page it draws nothing. */
   sleep(isAsleep: boolean): void;
   /** What hangs around a cover, without what a veil hides. */
@@ -116,7 +123,7 @@ const bookOf = (bytes: ArrayBuffer, map: string, among: { now: string }, onOther
 });
 
 /** What everything shares, and the covers and names that were drawn last. */
-function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number): { play: Play; shift: Shift; drawn: { hits: Hit[]; labels: Label[] } } {
+function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line }: Below): { play: Play; shift: Shift; drawn: { hits: Hit[]; labels: Label[] } } {
   const drawn: { hits: Hit[]; labels: Label[] } = { hits: [], labels: [] };
   const moments = new Moments();
   const secrets = new Secrets((game) => book.namesOf(game));
@@ -125,7 +132,7 @@ function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number)
   glass.hiding = veil;
   const shift = new Shift(calm, () => element.clientWidth);
   const play: Play = {
-    book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
+    book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, free: element.clientHeight - line, isPhone: element.clientWidth < PHONE,
     calm, hasSecret: false, pointer: null, near: null,
     put(game, x, y, full, look) {
       const w = full * shift.of(game, x);
@@ -143,36 +150,6 @@ function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number)
     blink: () => void glass.canvas.animate([{ opacity: 0.1 }, { opacity: 1 }], { duration: 190, easing: "ease-out" }),
   };
   return { play, shift, drawn };
-}
-
-/** One picture after the other, for as long as somebody can see them. */
-class Pictures {
-  readonly #draw: (now: number, since: number) => void;
-  #frame = 0;
-  #last = performance.now();
-  constructor(draw: (now: number, since: number) => void) {
-    this.#draw = draw;
-    this.goOn();
-  }
-  goOn(): void {
-    this.stop();
-    this.#last = performance.now();
-    this.#frame = requestAnimationFrame(this.#step);
-  }
-  readonly #step = (now: number): void => {
-    this.#frame = requestAnimationFrame(this.#step);
-    const since = Math.min(STEP, Math.max(0, now - this.#last));
-    this.#last = now;
-    this.#draw(now, since);
-  };
-  sleep(isAsleep: boolean, play: Play): void {
-    play.pointer = null;
-    if (isAsleep) this.stop();
-    else this.goOn();
-  }
-  stop(): void {
-    cancelAnimationFrame(this.#frame);
-  }
 }
 
 interface Filtered {
@@ -207,7 +184,7 @@ function onlyThose({ book, shift, scene, among, map, onOther }: Filtered): (next
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, button, file, map, place, at, group, among: first, bottom, effects }: Stand, page: Page): Promise<WordPlanet> {
+export async function startWords({ element, canvas, plate, button, arrows, file, map, place, at, group, among: first, bottom, line, effects }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   // WebKit gets its own side of the graphics card when a page unpacks its first picture. When a planet draws by then, some drivers end the whole page with
   // the next frame, and the pictures of the signs come at such a moment. So one of a single point goes first.
@@ -222,7 +199,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
   const book = bookOf(bytes, map, among, page.onOther);
   if (left) book.takes(book.only(left));
   seenOn(map);
-  const { play, shift, drawn } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, bottom);
+  const { play, shift, drawn } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, { bottom, line });
   const { moments, veil, secrets, glass } = play;
   glass.covers.onOther = page.onOther;
   const lens = new Lens(play, plate, page.onShow);
@@ -238,7 +215,7 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     onGame: (hit) => void open(hit),
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
-  }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button });
+  }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button, arrows });
   const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book), () => cornersGo(element)];
   const paint = (now: number, since: number) => {
     // Without any room there is nothing to see, and no place for anything.
@@ -278,8 +255,8 @@ export async function startWords({ element, canvas, plate, button, file, map, pl
     lift: () => veil.all({ x: play.wide / 2, y: play.tall / 2 }),
     only: onlyThose({ book, shift, scene, among, map, onOther: page.onOther }),
     light: (addresses) => void (scene.lit = wordsAt(addresses)),
-    resize(room) {
-      [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];
+    resize({ bottom: room, line: high }) {
+      [play.wide, play.tall, play.deep, play.free] = [element.clientWidth, element.clientHeight - room, element.clientHeight, element.clientHeight - high];
     },
     sleep: (isAsleep) => pictures.sleep(isAsleep, play),
     beside: (hit) => besideOf(hit, drawn.hits.filter(({ game, secret }) => game !== hit.game && !secrets.isShut(secret ?? 0, game)).map((one) => ({ ...one, image: book.games.images[one.game] }))),
@@ -343,7 +320,8 @@ function hear(element: HTMLElement, { play, scene }: { play: Play; scene: Scene 
     element.focus({ preventScroll: true });
     const at = place(event);
     fingers.set(event.pointerId, { from: at, at, hasMoved: false });
-    if (event.pointerType === "mouse") play.pointer = at;
+    // A finger is over nothing once it has left, whatever a mouse did before it.
+    play.pointer = event.pointerType === "mouse" ? at : null;
     play.veil.point(at, event.pointerType !== "mouse");
     if (fingers.size === 1) return scene.down(at, event);
     if (fingers.size !== 2) return;

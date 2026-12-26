@@ -62,7 +62,8 @@
 }
 
 /* The planet draws what stands here, and this is where one presses it. */
-.spoiler-eye {
+.spoiler-eye,
+.wall-arrow {
   position: absolute;
   z-index: 3;
   top: 0;
@@ -76,6 +77,14 @@
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+.wall-arrow {
+  border-radius: 23px;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.wall-arrow[aria-disabled="true"] {
+  cursor: default;
 }
 
 /* The sentence on the glass */

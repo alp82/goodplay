@@ -171,7 +171,7 @@ export class Drawing {
     gl.uniform1f(at("halo"), 0);
   }
 
-  #world(view: View, { x, y, r, tint, alpha, edge = 1, reach = 1, glow = 0.6, bands, hub, pointer, wedges, soil = 0 }: World): void {
+  #world(view: View, { x, y, r, tint, alpha, edge = 1, reach = 1, glow = 0.6, bands, hub, pointer, wedges, soil = 0, lanes = [] }: World): void {
     const gl = this.#gl;
     gl.bindVertexArray(this.#plain);
     const at = this.#use("world", view);
@@ -186,6 +186,9 @@ export class Drawing {
       for (const [k, { turn, color }] of wedges.slice(0, 8).entries()) list.set([turn, ...color], k * 4);
       gl.uniform4fv(at("wedges"), list);
     }
+    const lit = new Float32Array(16);
+    for (const [k, lane] of lanes.slice(0, 4).entries()) lit.set([lane.turn, lane.wide, lane.lit], k * 4);
+    gl.uniform4fv(at("lanes"), lit);
     this.#bands(at, bands);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }

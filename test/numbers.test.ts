@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { WIDEST } from "../app/wall/caption.ts";
+import { REACH } from "../app/wall/caption.ts";
 import { EASE_IN_OUT, EASE_OUT } from "../app/wall/motion.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -35,6 +35,6 @@ describe("the styles", () => {
   });
 
   test("make a wall as wide as the scripts expect", () => {
-    expect(parseInt(variable("widest")) - 2 * parseInt(variable("gutter"))).toBe(WIDEST);
+    expect(variable("reach")).toContain(`, ${REACH.least}px + ${REACH.part * 100}vw)`);
   });
 });

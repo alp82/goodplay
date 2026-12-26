@@ -60,7 +60,9 @@ ${PICK}void main() {
   }
   rim = smoothstep(-2.2 / wide, 0., d) * inside / (1. + moved * 30.);
   c = mix(c, tint * .42 + dot(c, vec3(.3, .55, .15)) * tint * .7, own.w);
-  c = c * look.y + vec3(1.) * rim * (.13 * look.y + look.z * .75);
+  // More light than there is by day lifts the middle and leaves white alone, so nothing washes out.
+  float day = min(look.y, 1.16); c *= day; c += c * (1. - min(c, 1.)) * (look.y - day) * 2.;
+  c += vec3(1.) * rim * (.13 * day + look.z * .75);
   vec2 qs = abs(at - vec2(0., .035)) - vec2(.47, .64) + .05; float ds = length(max(qs, 0.)) + min(max(qs.x, qs.y), 0.) - .05;
   float shade = look.w * .62 * pow(clamp(1. - ds / .12, 0., 1.), 2.2) * (1. - inside) / (1. + moved * 2.);
   color = vec4(c * inside, inside + shade * (1. - inside)) * look.x;

@@ -774,7 +774,7 @@ More times are in the table [Motion](look.md#motion).
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `WIDEST` | 1500 | As wide as a wall gets: `--widest` without `--gutter` on both sides | numbers |
+| `REACH` | 640, 0.45 | So far every page reaches, header and line too: 640 pixels and 45% of the window. The same as `--reach` in `app.css` | numbers |
 | `MOST_LINES` | 3, 4 | Lines of a name on a cover. The same as `--most-lines` in `app.css` | wall |
 
 ### `app/wall/layout.ts`

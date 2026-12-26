@@ -11,7 +11,7 @@ test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/, /incur
 const looksAt = (page: Page) => page.locator(".planet-plate > strong");
 const sky = (page: Page) => page.getByRole("application", { name: "Planet of all games" });
 const spot = (page: Page) => page.evaluate(() => (JSON.parse(sessionStorage.getItem("planet") ?? "null") as { view: { lat: number; lon: number; high: number } } | null)?.view);
-const search = (page: Page) => page.getByRole("searchbox", { name: "Search for a game" });
+const search = (page: Page) => page.getByRole("searchbox", { name: "Filter the games" });
 
 /** Whether covers are on it, and not one color or nothing. */
 async function isPainted(page: Page): Promise<boolean> {
@@ -54,8 +54,8 @@ journey("every filter opens in sight, also in a low window", ["games"], async ({
   await opens("Score");
 });
 
-journey("a search from another page flies to what it finds, and going back leads there again", ["about", "games", "game"], async ({ page }) => {
-  await open(page, "/about");
+journey("a search flies to what it finds, and going back from the game leads there again", ["games", "game"], async ({ page }) => {
+  await open(page, "/games");
   await search(page).fill("skerry light");
   await search(page).press("Enter");
   await shows(page, 'Games for "skerry light"');

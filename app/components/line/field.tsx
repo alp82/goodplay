@@ -1,6 +1,5 @@
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { Completer, Completions } from "../../../core/find/complete.ts";
-import { useSlash } from "../search-form";
 import { askCatalog } from "./ask.ts";
 import type { Wish } from "./use-wish.ts";
 
@@ -61,7 +60,6 @@ export function Field({ text: shown, wish }: { text: string; wish: Wish }) {
     asked.current = ask({ text: whole.trim() }, isTyped).text;
   }, [ask]);
 
-  useSlash(input);
   // Somebody may have typed before all this was here.
   useEffect(() => {
     if (input.current && input.current.value !== asked.current) setText(input.current.value);
@@ -113,7 +111,7 @@ export function Field({ text: shown, wish }: { text: string; wish: Wish }) {
   return (
     <span className="line-field">
       <input
-        ref={input} id="search" type="search" name="q" defaultValue={shown} maxLength={100} placeholder="Zelda, dragons, cozy …" enterKeyHint="search"
+        ref={input} id="search" type="search" name="q" defaultValue={shown} maxLength={100} placeholder="Cozy, dragons, PS5 …" enterKeyHint="search"
         autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-autocomplete="inline" aria-describedby="line-rest"
         onPointerEnter={bring} onFocus={bring} onBlur={settle} onInput={({ currentTarget }) => {
           note();
