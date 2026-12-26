@@ -32,7 +32,7 @@ import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
 import { WaitForController } from "./components/wait-for-controller";
-import { JSON_BYTES, MOST_BYTES, tooLarge } from "./body.ts";
+import { limitFor, tooLarge } from "./body.ts";
 import { inTurn } from "./crowd.server";
 import { isMadeUp, pageCatalog } from "./database.server";
 import { Visits } from "./visits.tsx";
@@ -56,12 +56,14 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export const middleware: Route.MiddlewareFunction[] = [({ request, pattern }, next) => {
-  if (new URL(request.url).pathname.startsWith("/share/")) return pictureFor(request);
-  if (!request.body) return inTurn(request, next);
-
   // The matched pattern also covers .data requests and alternate spellings of a path.
   const route = pattern.replace(/^\//, "");
-  const most = Object.hasOwn(JSON_BYTES, route) ? JSON_BYTES[route as keyof typeof JSON_BYTES] : MOST_BYTES;
+  if (request.method === "OPTIONS" && (route === "health" || route === "robots.txt")) return inTurn(request, next);
+  if (request.method === "GET" || request.method === "HEAD") {
+    return new URL(request.url).pathname.startsWith("/share/") ? pictureFor(request) : inTurn(request, next);
+  }
+  const most = limitFor(route);
+  if (!most) return new Response(null, { status: 405 });
   if (Number(request.headers.get("content-length")) > most) return tooLarge(most);
   if (request.method !== "POST") return new Response(null, { status: 405 });
   if (/^(account|sign-in|sign-up)(\/|$)/.test(route)) {

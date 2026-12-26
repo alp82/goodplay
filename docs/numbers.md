@@ -410,6 +410,8 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `MOST_BYTES` | 1_000_000 | No form or list is bigger | accounts-safety |
+| `FORM_BYTES` | 16_384 | Even an escaped password, address and mail token together fit several times | accounts-safety |
+| `WAITING_BYTES` | 64_000_000 | Bytes received by all unfinished requests together, leaving room for the catalog and pages | crowd |
 | `JSON_BYTES` | 400_000 for taste, 200_000 for a list, 1_000 to leave, 4_000 for covers | Even the longest question of each kind is smaller | taste-pages, accounts, accounts-safety |
 
 ### `app/routes/taste.ts`
@@ -1079,7 +1081,7 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LONGEST` | 8_000 | Milliseconds until a page says "Try again". Who still waits then is hardly staying | slow-database |
-| `PAGES` | 200 here, 16 at work, 24 and 2 of one network | The last of 200 waits two seconds on two cores. Sixteen keep ten connections to the database busy, and more only take turns. With 4 of one network, a flood from there made others wait twice as long | nobody |
+| `PAGES` | 200 here, 16 at work, 24 and 2 of one network | The last of 200 waits two seconds on two cores. Sixteen keep ten connections to the database busy, and more only take turns. With 4 of one network, a flood from there made others wait twice as long. The same 24 per network wait separately for bodies | crowd |
 | `SEARCHES` | 60 here, 4 at work, 12 and 2 of one network | A search costs the database as much as five pages. Before they had a line of their own, fifty at once made every page wait six seconds | nobody |
 | `ELSEWHERE` | 200 here, all at work | Lists of accounts and answers about a taste have lines of their own further on. Here they only don't wait for ever | busy, accounts-safety |
 | `PICTURES_TO_COME` | 1_000 here, 16 at work, 300 and 8 of one network | Only pictures that we don't have yet. A page can want a hundred at once. They wait for IGDB and not for us, so they take no place from a page | pictures-served |

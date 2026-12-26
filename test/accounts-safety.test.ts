@@ -490,6 +490,29 @@ describe("the server of the finished site", () => {
     behind.close();
   });
 
+  test.for(["/sign-in", "/sign-up", "/sign-in/mail", "/account", "/account.data", "/games", "/health", "/sign-in/callback/google", "/share/missing", "/nothing"])("refuses before reading a POST to %s", async (path) => {
+    const form = ["/sign-in", "/sign-up", "/sign-in/mail", "/account", "/account.data"].includes(path);
+    let read = false;
+    const body = new ReadableStream({
+      pull(controller) {
+        read = true;
+        controller.close();
+      },
+    }, { highWaterMark: 0 });
+    const headers = { origin: HOME, "content-length": form ? "16385" : "1", "content-type": "application/x-www-form-urlencoded" };
+    const response = await site.handle(new Request(HOME + path, { method: "POST", headers, body, duplex: "half" } as RequestInit));
+    expect([response.status, read]).toEqual([form ? 413 : 405, false]);
+  });
+
+  test.for(["/health", "/robots.txt"])("OPTIONS still gives the loader's answer at %s", async (path) => {
+    const get = await fetch(address + path);
+    const expected = [get.status, await get.text()];
+    const options = await fetch(address + path, { method: "OPTIONS" });
+    expect([options.status, await options.text()]).toEqual(expected);
+    const empty = await site.handle(new Request(HOME + path, { method: "OPTIONS", body: "", headers: { "content-length": "0" } }));
+    expect([empty.status, await empty.text()]).toEqual(expected);
+  });
+
   test("closes a stalled upload and refuses bad headers without waiting for the body", async () => {
     function partial(path: string, method = "POST", length = 50, origin = address) {
       return new Promise<number | undefined>((resolve) => {

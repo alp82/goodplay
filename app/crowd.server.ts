@@ -172,11 +172,12 @@ async function orStandIn(answer: Promise<Response>, size: string, gone: AbortSig
 export async function inTurn(request: Request, make: () => Promise<Response>, most = MOST_BYTES): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === "/health") return make();
-  if (request.body) {
-    const refusal = await receive(request, most, LONGEST);
+  const network = networkOf(request.headers.get(NETWORK_HEADER));
+  if (request.method === "POST" && request.body) {
+    const refusal = await receive(request, most, LONGEST, network, PAGES.forOne);
+    if (typeof refusal === "number") return new Response(FULL, { status: refusal, headers: { ...FULL_HEADERS, Connection: "close" } });
     if (refusal) return refusal;
   }
-  const network = networkOf(request.headers.get(NETWORK_HEADER));
   const answer = lineFor(url).serve(HERE.test(network) ? null : network, make, request.signal);
   if (url.pathname.startsWith(`${PICTURES}/`)) return orStandIn(answer, url.pathname.split("/")[2]!, request.signal);
   try {

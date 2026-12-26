@@ -85,6 +85,7 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
     if (!isPicture(request)) response.vary("Cookie");
     const { method } = request;
     if (method === "GET" || method === "HEAD") return next();
+    if (method === "OPTIONS" && !request.headers["transfer-encoding"] && !request.headers["content-length"] && ["/health", "/robots.txt"].includes(request.path)) return next();
     if (request.headers["content-length"] === undefined) return void response.sendStatus(411);
     if (Number(request.headers["content-length"]) > MOST_BYTES) return void response.sendStatus(413);
     next();
