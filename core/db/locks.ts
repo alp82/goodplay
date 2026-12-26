@@ -21,6 +21,7 @@ export const LOCK = {
   handedOver: 471_113,
   /** Held while the planet gets its games, so that no two of them take the same place. */
   planet: 471_114,
+  computer: 471_115,
 } as const;
 
 /** Somebody else is at work. Nothing is wrong, and later it works. */

@@ -38,6 +38,7 @@
     "signs": "node app/word-planet/effects/signs/draw.mjs",
     "verify": "node verify/main.ts",
     "holes": "node verify/holes.ts",
+    "computer": "node cli/computer.ts",
     "lint": "node verify/lint.ts",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run",
