@@ -239,6 +239,11 @@ export class Scene {
   get isByKeys(): boolean {
     return this.#keying.isOn;
   }
+  /** A key may carry several covers past the light before the last one settles. */
+  get passesCovers(): boolean {
+    const { approach, walls, sky: { opened } } = this.#parts;
+    return this.isByKeys && (approach.zoom.isMoving || (opened.isIn ? opened.wall.wheel : walls.center.wheel).isRunning);
+  }
   /** Whether the ground lies over that place. On a phone the covers of a tower lie on it. */
   isBelowGround({ x, y }: Point): boolean {
     return (!this.#parts.side || this.#parts.approach.zoom.at > WALL - 0.6 || this.#parts.sky.opened.m > 1.4) && y > this.#horizon(x);

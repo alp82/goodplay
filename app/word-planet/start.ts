@@ -180,7 +180,7 @@ function paints({ element, play, scene, drawn, nearer, lens }: Painted): (now: n
     if (isUnseen) return glass.end();
     nearer.put(since, scene.change);
     // What is still on its way comes no closer for anybody.
-    lens.draw(landing.isOn ? null : scene.meant(), now);
+    lens.draw(landing.isOn ? null : scene.meant(), now, scene.passesCovers);
     // A finger is never over anything, so each that it opened keeps its eye.
     if (!play.pointer && !secrets.isAllSeen) for (const hit of drawn.hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
     cornersOn({ element, play, scene }, { hits: drawn.hits, meant: lens.hit });

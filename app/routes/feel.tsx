@@ -26,7 +26,7 @@ import { readChoices } from "../feel/platforms.server.ts";
 import { amongParams, EMPTY_MIX, forMe, isEmptyMix, type Mix, mixPart, mixPath, readAmong, readMix, wishText, withoutGame, withoutWish } from "../feel/query.ts";
 import { canGuess } from "../feel/riddle.server.ts";
 import { CanFly } from "../planet/can-fly";
-import { OnGround } from "../planet/on-ground";
+import { OnGround, usePlanet } from "../planet/on-ground";
 import { askOnce } from "../taste/ask.ts";
 import { formNow } from "../taste/store.ts";
 import { GROUP, groupPath, wordPath } from "../word-planet/groups.ts";
@@ -161,7 +161,8 @@ const ownOf = ({ own, answers }: Data): "failed" | "comes" | null => (own === "f
 
 export default function Feel({ loaderData }: Route.ComponentProps) {
   const { mix: answered, path, left } = loaderData;
-  const { options, guesses, ground } = useShared(loaderData);
+  const { options, guesses, ground: map } = useShared(loaderData);
+  const { ground, switcher } = usePlanet(map);
   const side = useSide();
   const changes = useChanges(answered, loaderData.labels);
   const [offered, setOffered] = useState<Offered[]>([]);
@@ -182,6 +183,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
     <main id="content" className={ground ? "feel on-planet" : "feel"} data-place={placeOf(loaderData, title)}>
       <Head of={loaderData} says={says} />
       <CanFly />
+      {switcher}
       {ground && <WordStage ground={ground} path={path} at={loaderData.at} group={loaderData.group?.name ?? null} wasLed={wasLed} returns={returns} words={changes.mix.wishes.map(({ key }) => key)} filter={filter} line={line} onOpen={open} onOffer={setOffered} onLevel={goes} handle={planet} />}
       <FeelLine
         ref={line} changes={changes} like={loaderData.like} says={says} side={side} options={options} offered={offered}

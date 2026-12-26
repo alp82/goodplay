@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useCanFly } from "./can-fly";
 
 const isServer = typeof document === "undefined";
@@ -13,4 +13,11 @@ export function OnGround({ hasPlanet, children }: { hasPlanet: boolean; children
   const canFly = useCanFly();
   if (hasPlanet && canFly && !isServer) return <div key="unseen" className="planet-list" dangerouslySetInnerHTML={{ __html: "" }} suppressHydrationWarning />;
   return <div key="list" className="planet-list">{children}</div>;
+}
+
+/** A way to the same list with Tab. Leave the planet altogether so it takes no keys in the list. */
+export function usePlanet<T>(map: T | null) {
+  const [list, setList] = useState(false);
+  const switcher = map !== null && <button type="button" className="skip planet-switch" onClick={() => setList(!list)}>{list ? "Show planet" : "Show as a list"}</button>;
+  return { ground: list ? null : map, switcher };
 }
