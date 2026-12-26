@@ -698,6 +698,12 @@ After a change of `LIST` `FORMAT` goes up as well.
 |---|---|---|---|
 | `LOOKS_AGAIN` | 8 | Milliseconds until it looks again whether the graphics card has built a program. Half a picture | nobody |
 
+### `app/planet/can-fly.tsx`
+
+| Name | Value | Why | Test |
+|---|---|---|---|
+| `STARTUP` | 15_000 | Milliseconds before the server list returns if the application never arrives | planet-lost |
+
 ### `app/planet/lost.ts`
 
 | Name | Value | Why | Held by |
