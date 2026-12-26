@@ -26,6 +26,8 @@ Nobody needs an account. Whoever has one finds their games on every device. This
 
 ### Links in mails
 
+On shutdown the site retries waiting mail at once. After ten seconds it stops, even if a mail is still waiting. Ask for a new link if it never comes.
+
 - **The token stands after the `#`.** A browser never sends that part, so it is in no log. The page takes it out of the address bar at once.
 - **In the browser that asked for it, a link signs in at once.** In any other one somebody has to press "Sign in" first. So a mail program that opens links ahead of its reader uses nothing up.
 - **A password that was chosen while signing up counts only in that same browser.** Otherwise somebody could type in your address with a password of their own, and wait for you to open the mail. The browser is known by a cookie that the server has signed.

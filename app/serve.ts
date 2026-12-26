@@ -186,8 +186,9 @@ async function run(): Promise<void> {
   if (process.connected) setInterval(() => process.connected && process.send?.("beat"), BEAT);
 
   // Somebody may be waiting for a mail that hasn't gone out yet. The database connections would keep the process for good.
+  const post = () => (globalThis as { goodplayAccounts?: { post: Post | null } }).goodplayAccounts?.post;
   const finish = async () => {
-    await (globalThis as { goodplayAccounts?: { post: Post | null } }).goodplayAccounts?.post?.done();
+    await post()?.done();
     process.exit();
   };
   let isEnding = false;
@@ -195,6 +196,12 @@ async function run(): Promise<void> {
     process.on(signal, () => {
       if (isEnding) return;
       isEnding = true;
+      post()?.hurry();
+      // The supervisor allows twelve seconds, including the last requests.
+      setTimeout(() => {
+        logLine("Shutdown timed out. Requests or mail may be unfinished.");
+        process.exit(1);
+      }, 10_000).unref();
       server.close(() => void finish());
     });
   }

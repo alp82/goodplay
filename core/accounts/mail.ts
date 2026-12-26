@@ -22,7 +22,8 @@ export class Post {
   readonly #rests: readonly number[];
   readonly #waiting: { write: () => Promise<Letter>; tries: number }[] = [];
   /** Mails that rest until they are tried again. The others go out meanwhile. */
-  #resting = 0;
+  readonly #resting = new Map<NodeJS.Timeout, () => void>();
+  #closing = false;
   #work: Promise<void> | null = null;
 
   constructor(send: Send, rests: readonly number[] = RESTS) {
@@ -31,13 +32,22 @@ export class Post {
   }
 
   add(write: () => Promise<Letter>): void {
-    if (this.#waiting.length + this.#resting >= MOST_WAITING) return report("too many are waiting");
+    if (this.#waiting.length + this.#resting.size >= MOST_WAITING) return report("too many are waiting");
     this.#put(write, 0);
   }
 
-  /** Until every mail is on its way, or given up. */
+  /** On shutdown use the time left for delivery, including requests still finishing. */
+  hurry(): void {
+    this.#closing = true;
+    for (const [timer, retry] of this.#resting) {
+      clearTimeout(timer);
+      retry();
+    }
+  }
+
   async done(): Promise<void> {
-    while (this.#work || this.#resting > 0) await (this.#work ?? wait(1));
+    this.hurry();
+    while (this.#work) await this.#work;
   }
 
   #put(write: () => Promise<Letter>, tries: number): void {
@@ -60,11 +70,13 @@ export class Post {
       const rest = this.#rests[tries];
       // From 500 on the service has said no for good.
       if (rest === undefined || responseCode >= 500) return report(code ?? (error instanceof Error ? error.name : "unknown error"));
-      this.#resting += 1;
-      void wait(rest).then(() => {
-        this.#resting -= 1;
+      if (this.#closing) return this.#put(write, tries + 1);
+      const retry = () => {
+        this.#resting.delete(timer);
         this.#put(write, tries + 1);
-      });
+      };
+      const timer = setTimeout(retry, rest);
+      this.#resting.set(timer, retry);
     }
   }
 }
