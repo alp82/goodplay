@@ -551,3 +551,20 @@ test.describe("for somebody who has said a few things", () => {
     await expect(row, "There the wall has them").toHaveCount(0);
   });
 });
+
+test.describe("saved games", () => {
+  test.use({ said: { loved: [1, 10, 12], no: [16], want: [7] } });
+
+  journey("the lists share one request for covers even when an opinion changes", ["for-you"], async ({ page }) => {
+    const questions: number[][] = [];
+    page.on("request", (request) => {
+      if (request.url().endsWith("/taste/cards")) questions.push((request.postDataJSON() as { games: number[] }).games);
+    });
+    await open(page, "/for-you?show=rated");
+    const tile = page.locator(".said-list .tile").first();
+    await tile.focus();
+    await page.keyboard.press("2");
+    await still(page);
+    expect(questions).toEqual([[1, 10, 12, 16]]);
+  });
+});

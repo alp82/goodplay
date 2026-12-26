@@ -17,7 +17,7 @@ import { FirstOnes } from "../components/taste/first-ones";
 import { KnownBefore } from "../components/taste/known-before";
 import { LovedOnes, OwnPortrait } from "../components/taste/portrait";
 import { Start } from "../components/taste/start";
-import { SaidList, useHung, YourGames } from "../components/taste/your-games";
+import { useHung, YourGames } from "../components/taste/your-games";
 import { BESIDE, Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { readPlatforms } from "../feel/platforms.server.ts";
@@ -217,8 +217,9 @@ function Own({ form, place, platforms, onRate }: OwnProps) {
       {view === "games" && data && (
         <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} missing={ENOUGH_LOVED - data.portrait.loved} onRate={onRate} onWiden={search ? () => go({ among: ANY_GAME, kind: null }) : undefined} />
       )}
-      {view === "want" && (wanted.length > 0 ? <SaidList form={said} name="want" said={wanted} /> : <EmptySpot><h2>Nothing saved yet</h2></EmptySpot>)}
-      {view === "rated" && <YourGames form={said} portrait={data?.portrait} onRate={onRate} />}
+      {view === "want" && wanted.length === 0 ? <EmptySpot><h2>Nothing saved yet</h2></EmptySpot> : view !== "games" && (
+        <YourGames form={said} wanted={view === "want" ? wanted : undefined} portrait={data?.portrait} onRate={onRate} />
+      )}
       <FirstOnes beside={view} from={data} form={said} to={pathOf({ view: "games", among, kind: null }, side)} />
       <div className="hang-anew" data-shown={(view === "games" && changed) || undefined} inert={!(view === "games" && changed)}>
         <button type="button" className="button" onClick={hangAnew} data-stop="">
