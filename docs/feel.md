@@ -88,7 +88,7 @@ Then what a game is about counts more than how well known it is, and the first 2
 
 **A wall hangs up the games that the line counts, and no others**: those that have every word, that a filter leaves, and that the lists show. "Archery" and "seen over a table" have five games in common, so five hang there. Until December 2026 games with only a little of a word came along where there were few, and 32 hung beside "5 games". "Top games" and the number beside each word say the same ([`keeper.ts`](../core/word-planet/keeper.ts)). Of more than 240 the best 240 hang there.
 
-**`/feel/farming` hangs the games in this order, and so does a search for that one word.** A search with more in it ranks as above.
+**`/feel/farming` hangs the games in this order, and so does a search for that one word.** A search with more in it ranks as above. The list and the description of a word use the same filtered count as the line. The list says how many matches it shows and when the other games only come close. The description names only matches and never names a game behind a spoiler cover.
 
 The site does this by itself, see [upkeep.md](upkeep.md#its-planets).
 

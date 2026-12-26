@@ -19,7 +19,7 @@ import { useSide } from "../components/side";
 import { Nothing } from "../components/unplaced";
 import { sql } from "../database.server";
 import { readBeginning } from "../feel/beginning.server.ts";
-import { leftByFeel, queryOf } from "../feel/found.server.ts";
+import { leftByFeel, queryOf, wordDetails } from "../feel/found.server.ts";
 import type { FeelAnswer } from "../feel/ideas.server.ts";
 import { HOME, SEARCH } from "../feel/path.ts";
 import { readChoices } from "../feel/platforms.server.ts";
@@ -74,9 +74,10 @@ export async function loader({ url, request, params }: Route.LoaderArgs) {
   ]);
   stillThere(mix, side, answer);
   const { games, ideas, like, total, pageCount, searched } = answer;
+  const details = shows === "word" && left ? await wordDetails(query, visitor, left, games, at.some(isSpoiler)) : null;
   const labels = { ...answer.labels, ...calledThere([...answers.wishes.map(({ key }) => key), ...Object.keys(answer.labels)]) };
   return {
-    shows, path: pathOf(place), first, at,
+    shows, path: pathOf(place), first, at, details,
     group: place.shows === "group" ? { name: place.group.name, area: place.group.area, words: wordsOf(place.group) } : null,
     mix, answers, own: null, games, ideas, like, total, pageCount, searched, labels, query, left, shared: { options, guesses, ground },
   };
@@ -132,7 +133,7 @@ export async function clientLoader({ url, request, params, serverLoader }: Route
     return { ...page, own: answer ?? false, left: answer ? null : page.left };
   }
   stillThere(mix, readSide(url.searchParams), answer);
-  return { ...answer, shows: "games" as const, path: HOME, first: null, at: [], group: null, mix, answers: mix, own: true, shared: null };
+  return { ...answer, shows: "games" as const, details: null, path: HOME, first: null, at: [], group: null, mix, answers: mix, own: true, shared: null };
 }
 clientLoader.hydrate = true as const;
 
@@ -223,14 +224,11 @@ function placeOf({ shows, group, at, labels }: Data, title: string): string {
 
 /** Every sentence is another page, and there is no end of them, nor of two words together. Search engines know each word, each group, and the page without any. */
 function Head({ of, says }: { of: Data; says: string }) {
-  const { shows, path, group, at, games, total } = of;
+  const { shows, path, group, at, games, details } = of;
   if (group) return <PageHead title={`${group.name}: games by feel`} description={`Games by what is in them and how they feel: ${group.words.slice(0, 12).map(({ text }) => text).join(", ")}${group.words.length > 12 ? " and more" : ""}.`} path={path} />;
   if (shows === "word") {
     const word = titleOf(of, "");
-    const names = games.slice(0, 3).map(({ name }) => name).join(", ");
-    // A game's name would give its ending away.
-    const what = at.some(isSpoiler) ? `${total.toLocaleString("en")} games` : `${names}${total > 3 ? ` and ${(total - 3).toLocaleString("en")} more games` : ""}`;
-    return <PageHead title={`${word}: games by feel`} description={`${word}: ${what}, each with one score from critics and players.`} path={at.length === 1 && mixPart(of.mix) === "" && games.length > 0 ? path : null} />;
+    return <PageHead title={`${word}: games by feel`} description={details ? `${word}: ${details.description}` : undefined} path={at.length === 1 && mixPart(of.mix) === "" && games.length > 0 ? path : null} />;
   }
   if (shows === "start") return <PageHead title="GoodPlay: find a game worth playing" description="Search video games of all kinds, with one score from critics and players and where it comes from." path={HOME} />;
   return <PageHead title={says || "Games by feel"} path={null} />;
