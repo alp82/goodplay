@@ -96,6 +96,8 @@ Do this before strangers have accounts. Under **Integrations**, **Storage** add 
 
 ### 8. The rest
 
+The container checks its own server at `/live`, outside the line for pages. A full line leaves it in rotation. After two missed answers it checks every half second until the server answers again. Use `/health` for the monitor.
+
 - **Let somebody watch.** `https://goodplay.gg/health` says `ok` with 200, or 503 when the site, the database, upkeep or the backups need you now. What can wait never calls you ([more](upkeep.md#when-something-is-wrong)).
 - **The planet behind "All games"** is there after the first rebuild, in plain colors. The site fetches 20,400 covers for it by itself, for about half an hour. *Check:* `https://goodplay.gg/games` shows covers wherever you fly.
 - **Restart the server once.** *Check:* a few minutes later the site is back without you.

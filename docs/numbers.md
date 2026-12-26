@@ -1051,7 +1051,7 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `ASKS_AT_START`, `ASKS_LATER` | 500 · 30_000 | Milliseconds between two looks at whether the site answers. Each is a line in its log | nobody |
+| `ASKS_AT_START`, `ASKS_LATER` | 500 · 30_000 | Milliseconds between local checks of the site before and after it gets visitors. After two misses the shorter interval applies again | visitors |
 | `MISSES` | 2 | So often in a row it may not answer | visitors |
 | `READS_WITHIN` | 120_000 | Milliseconds that a new container waits for its fingerprints and for the order of the games on every word. On a very busy computer, with a database that didn't answer at first, the fingerprints took 30 seconds, and the order takes some 25. The image and Coolify give ten minutes for it, the wait of `WAITS_AT_MOST` and the migration together | visitors |
 

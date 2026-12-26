@@ -51,8 +51,8 @@ async function site(): Promise<number> {
   });
   void migrated.then(() => watch({
     signal, isRestart, log, pause,
-    // A page that needs no database. Whether the catalog is well says /health, and another container wouldn't mend that.
-    answers: () => answers("/about"),
+    // Outside the line for pages. Whether the catalog is well says /health, and another container wouldn't mend that.
+    answers: () => answers("/live"),
     hasRead: () => answers("/ready"),
     isWell: (yes) => {
       isWell(yes);

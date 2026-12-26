@@ -247,3 +247,11 @@ describe.skipIf(process.platform !== "linux")("the site", () => {
     expect(second.said()).toContain(`Something else is on port ${port} already.`);
   }, 40_000);
 });
+
+test("the supervisor gets a local answer without asking for a page", async () => {
+  const builds = folder();
+  build(builds, OLD);
+  const { get, name } = await start(builds);
+  await expect.poll(name, SOON).toBe(OLD);
+  expect((await get("/live")).status).toBe(204);
+});

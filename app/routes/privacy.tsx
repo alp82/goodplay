@@ -62,8 +62,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
       <section>
         <h2>What our server notes</h2>
         <p>
-          For each visit the time, the page, whether it worked and how long it took. Not who asked, and not what you searched for. So nobody
-          can tell from it who you are.
+          Our page log records the time, the page, whether it worked and how long it took. It leaves out your address and search terms.
         </p>
         <p>
           Your network address is used to answer you, and to notice when one place asks far too much. For that it stays in memory while a page is made.
