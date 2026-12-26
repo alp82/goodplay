@@ -3,12 +3,27 @@ import { hasChanges } from "../../core/taste/changes.ts";
 import { idsIn } from "../../core/taste/verdicts.ts";
 import type { Link } from "../taste/list.ts";
 import { followList, ownList } from "../taste/store.ts";
-import { askServer, Sync } from "./sync.ts";
+import type { Sync } from "./sync.ts";
 
 /** How often an open page looks whether another device has changed something. */
 const LOOKS_EVERY = 20_000;
 
-export const sync = new Sync(ownList, askServer);
+/** Only somebody with an account needs the part that talks to it. */
+let sync: Sync | undefined;
+export async function syncNow(last = false): Promise<boolean> {
+  const { link } = ownList.state;
+  if (!link || link.is === "ended") return true;
+  if (!sync) {
+    try {
+      const { Sync, askServer } = await import("./sync.ts");
+      sync ??= new Sync(ownList, askServer);
+    } catch {
+      return false;
+    }
+  }
+  return sync.now(last);
+}
+
 /** From then on the browser knows better than the page that the server sent whether somebody is signed in. */
 let hasStarted = false;
 
@@ -22,25 +37,25 @@ export function useSync(page: { signedIn: boolean } | undefined) {
     if (!page) return;
     hasStarted = true;
     if (page.signedIn) ownList.join();
-    void sync.now();
+    void syncNow();
   }, [page]);
   useEffect(() => {
     let sent = ownList.state.link;
     const changed = () => {
       const { link } = ownList.state;
-      if (link !== sent && link?.is === "in" && hasChanges(link.waiting)) void sync.now();
+      if (link !== sent && link?.is === "in" && hasChanges(link.waiting)) void syncNow();
       sent = link;
     };
     const look = () => {
       if (document.visibilityState !== "visible") return;
       // A suspended tab may have missed the storage event.
       if (!ownList.current(ownList.state.link)) ownList.reread(null);
-      void sync.now();
+      void syncNow();
     };
     // A phone may never come back to a page that it hides.
     const hide = () => {
       const { link } = ownList.state;
-      if (document.visibilityState === "hidden" && link?.is === "in" && hasChanges(link.waiting)) void sync.now(true);
+      if (document.visibilityState === "hidden" && link?.is === "in" && hasChanges(link.waiting)) void syncNow(true);
     };
     const stop = followList(changed);
     const timer = setInterval(look, LOOKS_EVERY);
