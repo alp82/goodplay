@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, onTestFinished, test } from "vitest";
 import { ownAreas } from "../app/feel/own-areas.server.ts";
-import { PLAYS } from "../core/catalog/query.ts";
+import { PLAY_MENU, PLAYS } from "../core/catalog/query.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
 
@@ -108,7 +108,7 @@ describe("finding a game by feel", () => {
   test("hangs only games for those whom one plays with", async () => {
     const [{ play, fit }] = await sql<[{ play: string; fit: number }]>`
       select play, count(*)::int as fit from fingerprints join catalog using (game_id), unnest(plays) as play
-      where play <> 'alone' and play not like 'perhaps-%' group by play order by fit desc, play limit 1`;
+      where play <> 'alone' and play = any(${Object.keys(PLAY_MENU)}::text[]) group by play order by fit desc, play limit 1`;
     for (const search of ["never=creatures.bees&", ""]) {
       const html = await htmlOf(`${search ? "/feel" : "/"}?${search}play=${play}`);
       expect(html).toMatch(new RegExp(`<option value="${play}" selected=""`));
@@ -117,6 +117,10 @@ describe("finding a game by feel", () => {
       expect(hung.length).toBeLessThanOrEqual(fit);
       expect(await sql`select game_id from catalog where game_id = any(${hung}::int[]) and not ${play} = any(plays)`).toEqual([]);
     }
+  });
+
+  test("keeps a larger group from a sentence selected when changing another filter", async () => {
+    expect(await htmlOf("/feel?more=weather.storm&play=8-online")).toContain('<option value="8-online" selected="">8 online</option>');
   });
 
   test("when nothing fits, the filters can be taken away and the words stay", async () => {

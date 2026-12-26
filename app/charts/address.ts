@@ -11,15 +11,11 @@ export const GAMES: Address = { base: "/games", read: readCatalogQuery, write: c
 
 /** The orders of "Top games". How well a game fits is one of them only for a text that somebody has typed. */
 const ORDERS: Record<Sort, string> = { best: "Best", popular: "Most popular", newest: "Newest", name: "A to Z", relevance: "Best match" };
-const isOrder = (sort: string | null): sort is Sort => sort !== null && Object.hasOwn(ORDERS, sort);
 export const ordersFor = ({ text }: Pick<CatalogQuery, "text">): [sort: Sort, name: string][] => (Object.entries(ORDERS) as [Sort, string][]).filter(([sort]) => sort !== "relevance" || text !== "");
 
 export const CHARTS: Address = {
   base: "/top-games",
-  read(params) {
-    const [query, sort] = [readCatalogQuery(params), params.get("sort")];
-    return { ...query, sort: isOrder(sort) && (sort !== "relevance" || query.text !== "") ? sort : "best" };
-  },
+  read: (params) => readCatalogQuery(params, "best"),
   write(query) {
     // The usual order of the list of all games isn't written, and here another one is the usual one.
     const params = writeCatalogQuery({ ...query, sort: query.text ? "relevance" : "popular" });

@@ -193,3 +193,17 @@ function signAt(vocabulary: Vocabulary, words: string[], from: number, index: nu
   }
   return null;
 }
+
+/** The four amounts the page can show, together with every restriction it heard. */
+export function sentenceOf({ like, more, less, never, among }: Understood) {
+  const wish = (amount: "more" | "lots" | "less" | "never") => ({ address, label }: FoundAspect) => ({ key: address, label: label.toLowerCase(), amount });
+  return {
+    like: like.map(({ id, name }) => ({ id, name })),
+    wishes: [
+      ...more.map((aspect) => wish(aspect.degree === "lots" ? "lots" : "more")(aspect)),
+      ...less.map(wish("less")),
+      ...never.map(wish("never")),
+    ],
+    among,
+  };
+}

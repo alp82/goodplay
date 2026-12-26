@@ -59,6 +59,7 @@ interface ExtractGame {
   similar?: number[];
   /** Which of the platforms above it can be played on, in any of its forms. */
   on?: number[];
+  plays: string[];
 }
 
 const FILE = new URL("lists/extract.json.br", import.meta.url);
@@ -83,7 +84,7 @@ export async function writeExtract(sql: Database, questions: Question[], judgeme
       round(${STEPS_PER_DOUBLE} * log(2, 1 + c.player_votes))::int as heard,
       array(select n.name from search_names n where n.game_id = g.id and n.kind <> 'name' and exists (
         select from unnest(${wanted.sentences}::text[]) said where ' ' || said || ' ' like '% ' || n.normalized || ' %')) as also,
-      p.on,
+      p.on, c.plays,
       (select array_agg(o.igdb_id order by place) from similar_games s, jsonb_array_elements(s.items) with ordinality i(item, place) join games o on o.id = (item ->> 'id')::int where s.game_id = g.id and g.slug = any(${wanted.similar}::text[])) as similar
     from games g join catalog c on c.game_id = g.id
     left join fingerprint_families m on m.game_id = g.id left join games j on j.id = m.judged_game_id left join (${forms}) p on p.id = g.id
@@ -171,13 +172,13 @@ export async function loadExtract(sql: Database): Promise<number> {
   await sql.begin(async (tx) => {
     await tx`insert into catalog_origin (origin) values ('igdb')`;
     await tx`create temp table given on commit drop as select * from jsonb_to_recordset(${tx.json(rows as never)}) as r(
-      id int, igdb int, slug text, name text, also jsonb, type smallint, status smallint, year int, known int, votes int, rank real, erotic boolean, parent int, series jsonb, franchises jsonb, judged int, "similar" jsonb, "on" jsonb)`;
+      id int, igdb int, slug text, name text, also jsonb, type smallint, status smallint, year int, known int, votes int, rank real, erotic boolean, parent int, series jsonb, franchises jsonb, judged int, "similar" jsonb, "on" jsonb, plays text[])`;
     await tx`
       insert into games (id, igdb_id, name, slug, type_id, status_id, parent_igdb_id, series_ids, franchise_ids, imported_at) overriding system value
       select id, igdb, name, slug, type, status, parent, array(select jsonb_array_elements_text(series)::int), array(select jsonb_array_elements_text(franchises)::int), now() from given`;
     await tx`
-      insert into catalog (game_id, name, sort_name, slug, type_id, release_precision, release_year, genre_ids, theme_ids, platform_ids, erotic, popularity, score_state, score_rank, critic_votes, player_votes)
-      select id, name, lower(name), slug, type, 'year', year, '{}', '{}', array(select jsonb_array_elements_text(coalesce("on", '[]'))::int), coalesce(erotic, false), known, 'none', rank, 0, votes from given`;
+      insert into catalog (game_id, name, sort_name, slug, type_id, release_precision, release_year, genre_ids, theme_ids, platform_ids, erotic, popularity, score_state, score_rank, critic_votes, player_votes, plays)
+      select id, name, lower(name), slug, type, 'year', year, '{}', '{}', array(select jsonb_array_elements_text(coalesce("on", '[]'))::int), coalesce(erotic, false), known, 'none', rank, 0, votes, plays from given`;
     await tx`
       insert into game_links (game_id, target_igdb_id, kind)
       select g.id, target, kind from jsonb_to_recordset(${tx.json(links)}) as l(game int, target int, kind text) join given g on g.igdb = l.game`;

@@ -48,17 +48,21 @@ const MOST_TRIED = 6;
 /** The list for a query, with what its text means as well. When nothing is all of it, the games come that lack one thing. */
 export async function findWished(sql: Database, query: CatalogQuery, options: Options = {}): Promise<FoundPage> {
   const found = await find(sql, query, options);
-  if (found.total > 0) return found;
+  const specific = query.play && (query.platform || found.said?.platform || /^[0-9]/.test(query.play));
+  if (found.total > 0 || specific || required(found.said)) return found;
   const tries = await Promise.all(waysOut(query, found).map(async (one) => ({ one, found: await find(sql, one.query, options) })));
   // The fewest are the closest to what was asked for: "zelda ps5" is about Zelda, and not about anything on a console.
   const [best] = tries.filter((way) => way.found.total > 0).toSorted((a, b) => a.found.total - b.found.total);
   return best ? { ...best.found, said: found.said, unsaid: found.unsaid, without: best.one } : found;
 }
 
+/** A name match or an empty list must not undo the requested capacity or release condition. */
+const required = (said: Within | null) => said?.upcoming || said?.play ? said : null;
+
 async function find(sql: Database, query: CatalogQuery, options: Options): Promise<FoundPage> {
   const { withPlaces, scored, today = new Date() } = options;
   const beside = { only: query.words || query.feel ? ((await options.gamesThatFeel?.(query)) ?? []) : null, scored };
-  const reading = query.text ? await readText(sql, query.text) : null;
+  const reading = query.text ? await readText(sql, query.text, today.getUTCFullYear()) : null;
   const said = reading?.within ?? null;
   const about = { said, unsaid: said ? withoutSaid(query.text, said) : {}, without: null };
   // A platform or a year alone is a filter like the others.
@@ -67,7 +71,7 @@ async function find(sql: Database, query: CatalogQuery, options: Options): Promi
     return { ...page, ...about };
   }
   const meant = reading && (said || reading.wishes || reading.genres.length > 0) ? await gamesMeant(sql, query, reading, { ...options, today }, beside) : null;
-  return { ...(await findGames(sql, query, today, { ...beside, withPlaces, meant })), ...about };
+  return { ...(await findGames(sql, query, today, { ...beside, withPlaces, meant, within: required(said) })), ...about };
 }
 
 async function gamesMeant(sql: Database, query: CatalogQuery, { within, wishes, isAlike, genres, words }: Reading, { today, byFeel }: Options & { today: Date }, beside: Beside): Promise<Meant> {

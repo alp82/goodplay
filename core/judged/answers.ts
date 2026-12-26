@@ -1,6 +1,6 @@
 import { readCatalogQuery } from "../catalog/query.ts";
 import type { Database } from "../db/client.ts";
-import { type FeelQuery, findByFeel, understand, type Understood } from "../feel/index.ts";
+import { type FeelQuery, findByFeel, readAllowed, sentenceOf, understand, type Understood } from "../feel/index.ts";
 import { readFeel } from "../feel/memory.ts";
 import { suggestGames } from "../feel/similar.ts";
 import type { SimilarGame } from "../similarity/similar.ts";
@@ -9,8 +9,8 @@ import { levelOf } from "../taste/match.ts";
 import { KNOWN, type Player } from "../taste/players.ts";
 import { strandsOf } from "../taste/strands.ts";
 import { readTaste, type Taste } from "../taste/taste.ts";
-import { EMPTY_FORM, type Verdict } from "../taste/verdicts.ts";
-import { wallFor } from "../taste/wall.ts";
+import { EMPTY_FORM, ENOUGH_LOVED, type Verdict } from "../taste/verdicts.ts";
+import { visiblePlaces, wallFor } from "../taste/wall.ts";
 import { type Question, surfaceOf } from "./lists.ts";
 
 /** So many of the first games are judged. */
@@ -42,12 +42,13 @@ async function byFeel(sql: Database, sentence: string): Promise<Answer> {
   return { games: isEmpty ? [] : games.map(({ id }) => id), like: query.like, left: understood.left };
 }
 
-/** The extract doesn't know with whom a game can be played, so that choice is left out. The page has no words for "a bit" and "hardly any" yet, so it searches with four amounts: `app/routes/feel-suggest.ts`. */
-export function queryOf({ like, more, less, never, among }: Understood): FeelQuery {
-  const addresses = (wishes: { address: string }[]) => wishes.map(({ address }) => address);
+/** Ask for the same sentence as the page, including its play and platform filters. */
+export function queryOf(understood: Understood): FeelQuery {
+  const { like, wishes, among } = sentenceOf(understood);
+  const having = (...amounts: string[]) => wishes.filter(({ amount }) => amounts.includes(amount)).map(({ key }) => key);
   return {
-    ...ANY, ...among, play: null, like: like.map(({ id }) => id), more: addresses(more), less: addresses(less), never: addresses(never),
-    degrees: Object.fromEntries(more.flatMap(({ address, degree }) => (degree === "lots" ? [[address, degree] as const] : []))),
+    ...ANY, ...among, like: like.map(({ id }) => id), more: having("more", "lots"), less: having("less"), never: having("never"),
+    degrees: Object.fromEntries(having("lots").map((key) => [key, "lots" as const])),
   };
 }
 
@@ -62,15 +63,10 @@ async function bySimilar(sql: Database, slug: string): Promise<Answer> {
 /** The first games on the wall of `/for-you`, as `app/taste/answers.server.ts` hangs them. */
 async function byTaste(sql: Database, key: string): Promise<Answer> {
   const taste = await tasteFor(sql, key);
-  if (!taste) return NOTHING;
-  const { gameIds } = taste.feel.prints;
-  const shown = await sql<{ id: number }[]>`select game_id as id from catalog where game_id = any(${gameIds}::int[]) and not erotic`;
-  const allowed = new Set(shown.map(({ id }) => id));
-  const games: number[] = [];
-  for (const { row } of wallFor(taste, strandsOf(taste), (one) => allowed.has(gameIds[one]!))) {
-    if (games.length === 2 * LOOKED_AT) break;
-    if (levelOf(taste, row) !== "hardly") games.push(gameIds[row]!);
-  }
+  if (!taste || taste.loved.length < ENOUGH_LOVED) return NOTHING;
+  const allowed = await readAllowed(sql, taste.feel, { ...ANY, like: [], more: [], less: [], never: [] });
+  const places = wallFor(taste, strandsOf(taste), (row) => allowed.has(row));
+  const games = visiblePlaces(taste.loved.length, places, (row) => levelOf(taste, row)).slice(0, 2 * LOOKED_AT).flatMap(({ row }) => allowed.get(row)?.id ?? []);
   return { ...NOTHING, games };
 }
 

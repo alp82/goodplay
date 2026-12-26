@@ -20,9 +20,9 @@ One sentence that doesn't follow this is left: the note in the filter for scores
 
 [`app/wall/cover-size.ts`](../app/wall/cover-size.ts) has the rule: a cover grows at 80, 85 and 90 points.
 
-The steps come from the real catalog. On 23 December 2026 it had 350,067 games, 4,795 of them with a combined score. 555 reached 80, 89 reached 85 and 7 reached 90, and the highest was 93. When these numbers change a lot, look at the steps again.
+The steps come from the real catalog. On 26 December 2026 it had 350,219 games, 8,508 of them with a combined score. Of those, 922 reached 80, 159 reached 85 and 19 reached 90. The highest was 94. When these numbers change a lot, look at the steps again.
 
-- **Only critics or only players:** one step smaller, because half of the score is missing. 19 such games reach 90, against 7 with both sides, so they would take over the wall.
+- **Only critics or only players:** one step smaller, because half of the score is missing. Eight such games reached 90, alongside 19 with both sides.
 - **No score, or fewer than 80 points:** the smallest size. An unknown game must not look better than a known one.
 - **Nothing on the page reaches a step:** all covers are equally big and hang in even rows, larger than small covers in a mix.
 
@@ -32,7 +32,7 @@ No page puts this rule into words.
 
 Above every wall someone can pick whose scores count. It is both until they do. The choice is in the address as `side`, and `withSide` keeps it in every link to another list or game.
 
-- **Players have steps of their own: 80, 86 and 92.** Their best games score higher than those of critics. Of 26,509 games with a player score 210 reach 86, 40 reach 90 and 14 reach 92, and on "highest score first" every cover would be a giant at 80, 85 and 90. Critics spread like both together, so they keep those steps: 10% of their 14,350 games reach 80 and 1.4% reach 85, against 11% and 1.7% of the 8,381 with both. Until Steam's votes were pulled harder to the average, the steps of players were 82, 88 and 94: as many games reach the new ones. With the old steps, 56 of the critics' walls and 58 of the players' had a few big covers among small ones, on 61 real lists.
+- **Covers for players grow at 80, 86 and 92.** Of 40,385 games with a player score, 207 reached 86, 40 reached 90 and 14 reached 92. The 14,350 games with a critic score follow the same steps as combined scores. In both groups about 11% reached 80. At 85 the shares were 1.8% for critics and 1.9% for both. The steps for players used to be 82, 88 and 94, before Steam's votes were pulled harder to the average. With the old steps, 56 of the critics' walls and 58 of the players' had a few big covers among small ones, on 61 real lists.
 - **A game that this side hasn't scored** hangs with the smallest cover and says so: "No critics yet", or "Too few critics" when there were some. In "highest score first" it comes last. It never disappears, because picking a side isn't a filter.
 - **Nobody is punished for half a score** once one side was picked. That side is the whole question then.
 - **"Highest score first" and "At least … points" follow the side** too. Otherwise the biggest covers wouldn't come first. All other orders stay as they are, so covers grow and shrink where they hang and the browser needs no answer from the server. The start page keeps its games for every side as well, or a side would swap in games hardly anyone knows.
@@ -176,11 +176,12 @@ On every page the field in the header shows five games while somebody types, eac
 
 ## Finding a game by whom one plays with
 
-[The line](#the-line-on-the-planet) on "All games" has "With whom". It has six wishes, from "Alone" to "Many others online" ([`PLAYS`](../core/catalog/query.ts)).
+[The line](#the-line-on-the-planet) on "All games" has "With whom". It has six wishes, from "Alone" to "Many others online" ([`PLAY_MENU`](../core/catalog/query.ts)).
 
-- **Six, because each leaves enough and says something else.** On 23 December 2026, 244,500 games could be played alone, 10,800 by two and 2,500 by four on one screen, 14,000 by two and 10,800 by four online, and 5,300 with many others. A wish for three would add 130 games to that for four, and one for six on one screen would leave 350.
+- **Six, because each leaves enough and says something else.** On 26 December 2026 the default lists had 244,538 games for one, 10,769 for two and 2,507 for four on one screen, 14,044 for two and 10,784 for four online, and 5,307 with many others. A choice for three on one screen would add 130 games to the list for four. Someone who asks for six in a sentence gets 351.
 - **Nobody is asked whether as a team or against each other.** For half of the games only the genre says it. A game's own page has it.
-- **What nobody knows is a list of its own.** IGDB says of 34,000 more games that others can join, and names no place. Where it names one, the other is taken as a no: Rust is online, and isn't perhaps for one screen. So the line below the title of [Top games](#top-games) goes on: "2,506 games and 10,000+ perhaps". That is a link, and "2,506 for sure" leads back. Mixed into one list they would be most of it, and left out without a word the list would look complete.
+- **What nobody knows is a list of its own.** IGDB says of 34,366 more games that others can join, and names no place. Where it names one, the other is taken as a no: Rust is online, and isn't perhaps for one screen. So the line below the title of [Top games](#top-games) goes on: "2,507 games and 10,000+ perhaps". That is a link, and "2,507 for sure" leads back. Mixed into one list they would be most of it, and left out without a word the list would look complete.
+- **A platform with no multiplayer record inherits the game’s modes.** A record that names a different mode leaves the requested one under “perhaps” unless a stated maximum rules it out. For two on one screen on Switch the rebuild kept 1,317 of 1,319 games, moved one to “perhaps” and ruled out one.
 - **The search by feel and "For you" have the same wishes in a pill, without the second list.** Both already say "maybe" about something else: how a game feels, and whether it is for somebody. So their walls hang only games for sure. A sentence in the search by feel sets it too, see [feel.md](feel.md).
 
 ## Awards

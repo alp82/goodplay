@@ -6,7 +6,7 @@ import { cardsOf, type GameCard } from "../../core/catalog/search.ts";
 import { CHARTS, GAMES, movedToCharts } from "../charts/address.ts";
 import { chosenFeel } from "../charts/charts.server.ts";
 import { Credits } from "../components/credits";
-import { chosenFilters } from "../components/filters";
+import { chosenFilters, listDescription } from "../components/filters";
 import { goneOf } from "../components/found-count";
 import { Count } from "../components/line/count";
 import { Line } from "../components/line/line";
@@ -78,7 +78,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
   const without = result.without && goneOf(result.without, query, options, feels);
   return (
     <main id="content" className={ground ? "on-planet" : undefined} data-place={query.text || undefined}>
-      <PageHead title={title} description={`${title}, the best known first, each with one score from critics and players.`} path={result.games.length > 0 ? knownAs(query) : null} />
+      <PageHead title={title} description={listDescription(title, side)} path={result.games.length > 0 ? knownAs(query) : null} />
       <CanFly />
       {ground && <Stage data={ground} tried={tried} line={line} />}
       <Line ref={line} found={result} text={query.text} wish={wish} options={options} feels={feels} address={GAMES} onTry={onTry} onChoose={onChoose} count={<Count left={loaderData.left} without={without} />} />

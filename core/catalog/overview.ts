@@ -1,6 +1,6 @@
 import type { Database, Fragment } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
-import type { Play, Side } from "./query.ts";
+import type { PLAY_MENU, Side } from "./query.ts";
 import { scoreOf } from "./filter.ts";
 import { bestFirst, cardColumns, type GameCard } from "./search.ts";
 
@@ -15,7 +15,7 @@ export interface FilterOptions {
   themes: FilterOption[];
   platforms: FilterOption[];
   /** How many games each wish for company leaves. Only the catalog asks for it. */
-  plays?: Record<Play, number>;
+  plays?: Record<keyof typeof PLAY_MENU, number>;
   /** How many games came out in each year since the first one. */
   years?: { first: number; games: number[] };
 }

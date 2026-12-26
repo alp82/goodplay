@@ -307,3 +307,13 @@ test("a monitor learns whether all is well, and nothing else", async () => {
     await sql`truncate upkeep_runs, audits cascade`;
   }
 });
+
+test.each([
+  ["/games?q=Ashfall", "critics and players"],
+  ["/top-games?sort=popular&side=players", "players"],
+  ["/top-games?side=critics", "critics"],
+])("the description of %s allows games without a score", async (path, side) => {
+  const html = await (await request(path)).text();
+  const description = /<meta name="description" content="([^"]*)"/.exec(html)?.[1];
+  expect(description).toContain(`Scores from ${side} where available.`);
+});
