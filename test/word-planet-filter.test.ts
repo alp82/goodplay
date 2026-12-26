@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { COLUMNS, OPEN, WALL, WHEELS } from "../app/word-planet/groups.ts";
-import { Hints, type Way } from "../app/word-planet/hints.ts";
 import { Lot } from "../app/word-planet/lot.ts";
 import { Moments } from "../app/word-planet/moments.ts";
 import type { Play } from "../app/word-planet/play.ts";
@@ -118,21 +117,6 @@ describe.each(KINDS)("the round of words on a %s, when a filter takes games away
     expect(round.unit(round.wheel.at) - unit).toBeCloseTo(far(0.01), 6);
   });
 
-  test("a hint that turns the wheel just then ends, and puts it nowhere else afterwards", () => {
-    const { round, start, keeps } = roundOf(kind);
-    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
-    const [hints, from] = [new Hints(false, false), round.wheel.at];
-    const way: Way = { kind: "words", color: [1, 1, 1], long: 300, paths: [], move: (x) => round.wheel.put(from + x) };
-    let now = 0;
-    const goes = (pictures: number) => { for (let k = 0; k < pictures; k += 1) hints.tick((now += 16), 16, true, () => [way]); };
-    for (let k = 0; k < 4000 && Math.abs(round.wheel.at - from) < 0.2; k += 1) goes(1);
-    expect(hints.speaks).toBe("words");
-    hints.ends();
-    keeps(({ at }) => at % 2 === start % 2);
-    goes(60);
-    expect([hints.speaks, middleOf(round).at]).toEqual([null, start]);
-    vi.unstubAllGlobals();
-  });
   test("the die brings only words that are there", () => {
     const { round, keeps } = roundOf(kind);
     keeps(({ at }) => landOf(at) === "Sports" && at % 2 === 0);

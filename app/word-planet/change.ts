@@ -38,7 +38,7 @@ export class Change {
   /** The words that have no game any more go, and others come. */
   comes(): void {
     const { play, round, spin, approach, walls, sky } = this.#parts;
-    play.hints.ends();
+    play.hints.touch();
     const stars = this.#starsAt();
     spin.changes(performance.now(), () => {
       const goes = round.changes();
@@ -57,7 +57,7 @@ export class Change {
       if (approach.zoom.to >= OPEN) this.visits(wants);
     }
     // It looks from the same height as before.
-    round.settle(sky.look(round.at(Math.max(0, approach.zoom.at + approach.lean))));
+    round.settle(sky.look(round.at(Math.max(0, approach.zoom.at))));
   }
 
   /** How far the stars are turned. */

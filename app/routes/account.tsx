@@ -23,7 +23,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const { somebody, headers: cookies } = await accounts.who(callerOf(request), { renew: true });
   if (!somebody) return redirect("/sign-in?to=%2Faccount", { headers: own(cookies) });
   const details = await accounts.details(somebody);
-  return data({ id: somebody.id, ...details, ways: accounts.ways }, { headers: cookies });
+  return data({ id: somebody.id, ...details, apps: await accounts.apps.connected(somebody.id), ways: accounts.ways }, { headers: cookies });
 }
 
 /** What is here is about one person, or about a link that only they have. */
@@ -69,6 +69,10 @@ const WISHES = {
     const sent = await accounts.askForLink(caller, { what: "password", email, to: "/account" });
     if (sent.is === "sent") return reply({ is: "sent", email, what: "password" }, sent.headers);
     return reply(sent.is === "wait" ? sent : { is: "failed" });
+  },
+  async revoke({ accounts, somebody, text }: Asked) {
+    await accounts.apps.disconnect(somebody.id, text("grant"));
+    return reply({ is: "done" });
   },
   async elsewhere({ accounts, caller }: Asked) {
     await accounts.signOutElsewhere(caller);
@@ -153,9 +157,30 @@ export default function Account({ loaderData }: Route.ComponentProps) {
             ))}
           </ul>
         </section>
-        <Leave key={loaderData.id} account={loaderData.id} count={count} devices={devices} />
+        <section>
+          <h2>Connected apps</h2>
+          <ul className="ways">
+            {loaderData.apps.map((app) => <Connected key={app.id} app={app} />)}
+          </ul>
+          <p className="account-games"><Link to="/use-with-ai">Bring your games over with AI</Link></p>
+        </section>
+        <Leave key={loaderData.id} account={loaderData.id} count={count} devices={devices} apps={loaderData.apps.length} />
       </div>
     </main>
+  );
+}
+
+function Connected({ app }: { app: Route.ComponentProps["loaderData"]["apps"][number] }) {
+  const { Form: Own, data: answer } = useFetcher<Answer>();
+  const access = app.scopes.map((s) => s === "list:read" ? "Read" : "Change").join(" and ");
+  return (
+    <Way sign={<Icon name="check" />} name={app.name} state={troubleText(answer) ?? <span className="app-name">{app.destination} · {access}</span>} isOn>
+      <Own method="post">
+        <Whose />
+        <input type="hidden" name="grant" value={app.id} />
+        <button type="submit" className="button quiet" name="do" value="revoke">Disconnect</button>
+      </Own>
+    </Way>
   );
 }
 
@@ -259,7 +284,7 @@ function troubleText(answer: Answer | undefined): string | null {
 }
 
 /** Leaving this browser, the others, or for good. */
-function Leave({ account, count, devices }: { account: string; count: number; devices: number }) {
+function Leave({ account, count, devices, apps }: { account: string; count: number; devices: number; apps: number }) {
   const navigate = useNavigate();
   const elsewhere = useFetcher<Answer>();
   const [doing, setDoing] = useState<Leaving | null>(null);
@@ -294,11 +319,11 @@ function Leave({ account, count, devices }: { account: string; count: number; de
           <button type="button" className="button" onClick={() => void leave("out")} data-doing={doing === "out" || undefined}>
             Sign out
           </button>
-          {others > 0 && (
+          {(others > 0 || apps > 0) && (
             <elsewhere.Form method="post">
               <Whose />
               <button type="submit" name="do" value="elsewhere" className="button quiet" data-doing={elsewhere.state !== "idle" || undefined}>
-                Sign out {others === 1 ? "the other device" : `${others.toLocaleString("en")} other devices`}
+                Sign out {apps > 0 ? (others > 0 ? "other devices and apps" : "all apps") : others === 1 ? "the other device" : `${others.toLocaleString("en")} other devices`}
               </button>
             </elsewhere.Form>
           )}

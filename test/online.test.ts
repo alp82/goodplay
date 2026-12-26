@@ -140,7 +140,7 @@ describe("npm run online", () => {
     const { status, text, heard, wrote, folder, databases } = server()(["--from=COPY"]);
     expect(text).toContain("The catalog is there.");
     expect(status).toBe(0);
-    expect(inOrder(heard, "create database goodplay_next", "pg_restore --username goodplay_owner --dbname goodplay_next ", FORGET_RUNS, "alter database goodplay_next rename to goodplay;", `comment on database goodplay is '${JUST_PUT_IN}'`)).toBe(true);
+    expect(inOrder(heard, "create database goodplay_next", "pg_restore --username goodplay_owner --dbname goodplay_next ", FORGET_RUNS, "truncate public.account_batches", "alter database goodplay_next rename to goodplay;", `comment on database goodplay is '${JUST_PUT_IN}'`)).toBe(true);
     expect(databases, "The empty one that Coolify made is nothing to go back to").toEqual({ goodplay: `9 60 ${COPIED}` });
     const [site, upkeep] = [wrote("site.env")!, wrote("upkeep.env")!];
     expect(site).toMatchObject({ GOODPLAY_URL: "https://goodplay.example", SMTP_URL: '"smtps://mail.example:465/?name=a#b"', DATABASE_URL: expect.stringMatching(/^postgres:\/\/goodplay_site:\w{64}@k4c8s:5432\/goodplay$/), GOODPLAY_CLOUDFLARE_KEY: "" });
@@ -224,6 +224,7 @@ describe("npm run online", () => {
     }
     const back = run(["--back=2026-12-23T03-00-01"], TYPED);
     expect(back.text).toContain("with 9 games and 60 accounts, comes back");
+    expect(inOrder(back.heard, "truncate public.account_batches", "alter database goodplay_before_2026_12_23_03_00_01 rename to goodplay;")).toBe(true);
     // It came from no file, so upkeep must not take it for a fresh copy.
     expect(back.databases).toEqual({ goodplay: "9 60 null", goodplay_before_2026_12_23_03_00_02: `9 0 ${COPIED}`, goodplay_before_2026_12_23_03_00_03: `9 60 ${COPIED}` });
     expect(back.text).toContain("To undo that: --back=2026-12-23T03-00-03");

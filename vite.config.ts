@@ -25,6 +25,7 @@ const SHARED = [
   { name: "air", test: /\/app\/planet\/(?:can-fly|lost|comes-back|spot|ghost)\.tsx?$/ },
   { name: "ways", test: /\/app\/(?:planet\/(?:newest|motion)|components\/line\/ask)\.ts$/ },
   { name: "closing", test: /\/app\/components\/feel\/closing\.ts$/ },
+  { name: "game-link", test: /\/app\/(?:back\/game-link\.tsx|wall\/opening\.ts)$/ },
   { name: "spots", test: /\/app\/components\/(?:found-count|feel\/veil)\.tsx$/ },
 ];
 

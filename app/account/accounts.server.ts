@@ -1,4 +1,4 @@
-import { Accounts, type AccountSettings, type Caller, networkOf, originFor, Post, readAccountSettings, sendWith } from "../../core/accounts/index.ts";
+import { clearApps, Accounts, type AccountSettings, type Caller, networkOf, originFor, Post, readAccountSettings, sendWith } from "../../core/accounts/index.ts";
 import { logLine } from "../../core/log.ts";
 import { sql } from "../database.server";
 import { NETWORK_HEADER } from "./network.ts";
@@ -17,6 +17,7 @@ const kept = globalThis as { goodplayAccounts?: Kept };
 
 function setUp(): Kept {
   const settings = readAccountSettings();
+  if (settings) setInterval(() => void clearApps(sql).catch(() => {}), 10 * 60_000).unref();
   if (!settings) logLine("There are no accounts, because GOODPLAY_SECRET is not set. See .env.example.");
   return { settings, post: settings?.mail ? new Post(sendWith(settings.mail)) : null, byOrigin: new Map() };
 }

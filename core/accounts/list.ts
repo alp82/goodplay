@@ -102,7 +102,7 @@ function counts({ forgotten, ours }: Taking, change: { changed: number; base: nu
 }
 
 /** Takes in what was said about games: opinions and states, each for itself. */
-async function takeWords(taking: Taking, changes: Pick<Changes, "games" | "states">): Promise<{ taken: number; isAsTheySay: boolean }> {
+export async function takeWords(taking: Taking, changes: Pick<Changes, "games" | "states">): Promise<{ taken: number; isAsTheySay: boolean }> {
   const { tx, account } = taking;
   if (changes.games.length + changes.states.length === 0) return { taken: 0, isAsTheySay: true };
   const { opinions, states } = apart(changes);
@@ -134,15 +134,15 @@ async function takeWords(taking: Taking, changes: Pick<Changes, "games" | "state
 
 interface KnownWords {
   opinions: Map<number, Known<Opinion> & { said: Date }>;
-  states: Map<number, Known<PlayState>>;
+  states: Map<number, Known<PlayState> & { said: Date }>;
 }
 
 /** What the list says about these games so far. A mark isn't an opinion, and one that never had a revision says that there never was any. */
-async function knownWords({ tx, account }: Taking, ids: number[]): Promise<KnownWords> {
+export async function knownWords({ tx, account }: Pick<Taking, "tx" | "account">, ids: number[]): Promise<KnownWords> {
   const opinions = await tx<(Known<Opinion> & { key: number; said: Date })[]>`
     select game_id as key, nullif(verdict, 'want') as word, said_at as said, changed_at as changed, revision from account_verdicts where account_id = ${account} and game_id = any(${ids}::int[]) and revision > 0`;
-  const states = await tx<(Known<PlayState> & { key: number })[]>`
-    select game_id as key, state as word, changed_at as changed, revision from account_states where account_id = ${account} and game_id = any(${ids}::int[])`;
+  const states = await tx<(Known<PlayState> & { key: number; said: Date })[]>`
+    select game_id as key, state as word, said_at as said, changed_at as changed, revision from account_states where account_id = ${account} and game_id = any(${ids}::int[])`;
   return { opinions: new Map(opinions.map((row) => [row.key, row])), states: new Map(states.map((row) => [row.key, row])) };
 }
 
@@ -153,17 +153,28 @@ function opinionRow(taking: Taking, change: OpinionChange, before: Known<Opinion
   return [{ account_id: account, game_id: change.id, verdict: change.opinion, said_at: new Date(ours(change.at)), changed_at: latest(ours(change.changed), before?.changed), revision, asked: change }];
 }
 
+function beforeWish(change: StateWord, opinion: (Known<Opinion> & { said: Date }) | undefined, saidNow: ReturnType<typeof opinionRow>[number] | undefined) {
+  if (saidNow && saidNow.asked.changed <= change.changed) return { word: saidNow.verdict, said: saidNow.said_at, changed: saidNow.changed_at };
+  return opinion && opinion.revision <= change.base ? opinion : null;
+}
+
 /** The row for a state that counts, or none. `saidNow` is the opinion about the same game that came with it. */
 function stateRow(taking: Taking, change: StateWord, known: KnownWords, saidNow: ReturnType<typeof opinionRow>[number] | undefined) {
   const { account, revision, ours } = taking;
   const [before, opinion] = [known.states.get(change.id), known.opinions.get(change.id)];
   if (change.isMark && (before?.word !== "want" || opinion?.word)) return [];
-  if (!counts(taking, change, before, change.state)) return [];
+  // Saying both together renews a wish that the new opinion would otherwise end.
+  const renews = change.state === "want" && before?.word === "want" && saidNow && saidNow.asked.changed <= change.changed && before.revision <= change.base;
+  if (!renews && !counts(taking, change, before, change.state)) return [];
   let [said, changed] = [ours(change.at), latest(ours(change.changed), before?.changed)];
   if (change.state === "want") {
     // Whoever knew the opinion wanted to play it after that, and so did whoever said both at once.
-    const after = saidNow && saidNow.asked.changed <= change.changed ? { said: saidNow.said_at, changed: saidNow.changed_at } : opinion && opinion.revision <= change.base ? opinion : null;
-    if (after) [said, changed] = [Math.max(said, after.said.getTime() + 1), latest(changed.getTime(), after.changed)];
+    const after = beforeWish(change, opinion, saidNow);
+    if (after) {
+      // Taking back an opinion must not give an earlier wish a new date.
+      if (after.word) said = Math.max(said, after.said.getTime() + 1);
+      changed = latest(changed.getTime(), after.changed);
+    }
   }
   return [{ account_id: account, game_id: change.id, state: change.state, said_at: new Date(said), changed_at: changed, revision }];
 }

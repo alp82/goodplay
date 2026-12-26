@@ -108,6 +108,30 @@ test("a picture that waited too long, or for which there is no place, gets somet
   expect(tally.take()).toContain("1 waited too long here");
 });
 
+test("app requests have their own places, separate from pages and account lists", async () => {
+  const slow = waiting();
+  let working = 0;
+  const busy = Array.from({ length: 16 }, () => {
+    const request = new Request("https://goodplay.example/mcp", { method: "POST", body: "{}" });
+    return inTurn(request, async () => {
+      working++;
+      await slow.make();
+      return new Response();
+    });
+  });
+  // All bodies have arrived. Four tools must still be waiting in the app line.
+  await new Promise(setImmediate);
+  let begun = 0;
+  const quick = ["/games", "/account/list"].map((path) => inTurn(new Request("https://goodplay.example" + path), async () => {
+    begun++;
+    return new Response();
+  }));
+  const started = [working, begun];
+  slow.done();
+  await Promise.all([...busy, ...quick]);
+  expect(started).toEqual([12, 2]);
+});
+
 test("only a complete body takes a place, even when the sender leaves halfway", async () => {
   const started: string[] = [];
   function send(name: string) {

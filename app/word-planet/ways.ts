@@ -1,216 +1,154 @@
+import { LILAC } from "./arrows.ts";
+import { aboveColumns, onWheel } from "./draw-titles.ts";
 import { colorOf } from "./draw-words.ts";
 import { OPEN, WALL, WHEELS } from "./groups.ts";
-import type { Kind, Way } from "./hints.ts";
+import type { Kind } from "./hints.ts";
 import type { Path } from "./light.ts";
-import type { Moon } from "./moons/moon.ts";
+import type { Orb } from "./moons/moon.ts";
 import type { Color } from "./paint/looks.ts";
 import type { Parts } from "./parts.ts";
-import type { Point } from "./play.ts";
+import { clamp, type Point } from "./play.ts";
 import type { Round } from "./round.ts";
 import type { Side } from "./side.ts";
-import type { Wheel } from "./wheel.ts";
 
-/** What a movement does to the height that somebody is at: nearer above 0, and further below it. */
-type Leans = (by: number) => void;
-
-/** So far, in words, a hint leans an open word on a phone. From half a word on its neighbor would open. */
-const LEANS = 0.42;
-
-/** What a hand could do right now where somebody is, for the hints that show it. */
-export function waysOf(parts: Parts, leans: Leans): Way[] {
-  const { play, round, side, spin: { die }, sky, approach } = parts;
-  const own = colorOf((sky.opened.list.at(-1)?.word ?? round.words[round.center]!).area);
-  // Half light, because it has to shine on covers as well.
-  const color: Color = [own[0] * 0.75 + 0.25, own[1] * 0.75 + 0.25, own[2] * 0.75 + 0.25];
-  const waits = sky.waiting;
-  if (waits) return [{ kind: "keep", isShort: true, isOnCovers: true, color, long: waits.r * 4, paths: [around(waits)], move: () => {} }];
-  const nearer = sky.opened.isIn ? inMoon(parts, color) : side ? onPhone(parts, side, { color, leans }) : onPlanet(parts, { color, leans });
-  const moons = sky.opened.hasHand || approach.zoom.to > OPEN ? [] : ofMoons(parts);
-  // The die hops by itself. Where nothing may move, light lies under it.
-  const under: Path = (t, out) => put(out, die.x + (t - 0.5) * die.r * 5, die.y + die.r * 1.25);
-  return [...nearer, ...moons, { kind: "throw", color, long: 200, paths: play.calm ? [under] : [], move: (x) => (die.poke = x) }];
+/** An arrow of a hint. One that points up is turned. */
+interface Sign extends Point {
+  turn: number;
+  way: 1 | -1;
+  half: number;
 }
+/** What a hand could do, and what shows it: light on the edge of what it could turn, and an arrow at each end of what stands there. Whatever lights up by itself asks `hints.of`. */
+interface Way {
+  kind: Kind;
+  edge?: Path;
+  arrows?: Sign[];
+}
+/** A part of something round, as angles: around `front`, and so far to both sides. */
+interface Arc extends Point {
+  r: number;
+  front: number;
+  far: number;
+}
+/** How bright the light on an edge is, how far it reaches to each side, and how thick its middle is. */
+const [BRIGHT, WIDE, CORE] = [0.6, 46, 1.5];
+/** Half of an arrow, at least and at most, in pixels. */
+const [SMALL, LARGE] = [13, 35];
+/** One that is smaller than that says nothing, and light alone has to do. */
+const LEAST = 7;
+/** Air between a name and the middle of its arrow. */
+const BESIDE = 48;
+const UP = -Math.PI / 2;
 
-const put = (out: Point, x: number, y: number): void => void ([out.x, out.y] = [x, y]);
-const around = ({ x, y, r }: Point & { r: number }): Path => (t, out) => put(out, x + Math.sin(t * 2 * Math.PI) * r * 1.16, y - Math.cos(t * 2 * Math.PI) * r * 1.16);
-/** Along something round, so far above its edge, from so many pixels right of its top to as many left of it. */
-const along = ({ spotAt, look: { r } }: { spotAt: (turn: number, high: number) => Point; look: { r: number } }, high: number, far: number): Path => (t, out) => {
-  const { x, y } = spotAt(((1 - 2 * t) * far) / r, high);
-  put(out, x, y);
+const onArc = ({ x, y, r, front, far }: Arc, t: number): Point & { turn: number } => {
+  const turn = front + t * far;
+  return { x: x + Math.sin(turn) * r, y: y - Math.cos(turn) * r, turn };
 };
-const arcOf = (round: Round, high: number, far: number): Path => along({ spotAt: (turn, at) => round.spotAt(turn, at), look: round.look }, high, far);
+/** Light from one end of it to the other. */
+const along = (arc: Arc): Path => (t, out) => {
+  const { x, y } = onArc(arc, 2 * t - 1);
+  [out.x, out.y] = [x, y];
+};
+const atEnds = (arc: Arc, half: number): Sign[] => ([-1, 1] as const).map((way) => ({ ...onArc(arc, way), way, half }));
+/** One points up and one down, on both sides of a place. */
+const upAndDown = (x: number, top: number, foot: number, half: number): Sign[] => [{ x, y: top, turn: UP, way: 1, half }, { x, y: foot, turn: UP, way: -1, half }];
 
-/** A wheel goes on by so many pixels. */
-function rolls(kind: Kind, wheel: Wheel, pixels: number): Pick<Way, "kind" | "move" | "take"> {
-  const from = wheel.at;
-  return {
-    kind,
-    move: (x) => wheel.put(from + (x * pixels) / wheel.rings[0]!.size),
-    take() {
-      wheel.fly(Math.round(wheel.at), performance.now());
-      return true;
-    },
-  };
-}
+/** Where somebody is, for what comes there once and what comes again. */
+export const placeKey = ({ approach: { zoom }, sky: { opened, moons } }: Parts): string => [zoom.to, opened.is, ...moons.here.map(({ word, with: others }) => `${word.at}+${others.size}`)].join();
 
-/** Light opens from a point to all sides, or closes towards it: two fingers, or the whole picture coming nearer. */
-function opens({ play: { wide, tall, pointer } }: Parts, { x, y }: Point, by: 1 | -1): Path[] {
-  if (!pointer) {
-    const two = by > 0 ? (t: number) => 26 + 96 * t : (t: number) => 122 - 96 * t;
-    return [-0.7, Math.PI - 0.7].map((turn): Path => (t, out) => put(out, x + Math.cos(turn) * two(t), y + Math.sin(turn) * two(t)));
-  }
-  return Array.from({ length: 14 }, (_, n): Path => {
-    const turn = (n * 2.39996) % (2 * Math.PI);
-    const [near, far] = [0.56 + 0.2 * ((n * 0.618) % 1), 1.02 + 0.22 * ((n * 0.382) % 1)];
-    return (t, out) => {
-      const at = by > 0 ? near + (far - near) * t : far - (far - near) * t;
-      put(out, wide / 2 + (Math.cos(turn) * at * wide) / 2, tall / 2 + (Math.sin(turn) * at * tall) / 2);
-    };
-  });
+/** What a hand could do right now where somebody is, what matters most first. */
+export function waysOf(parts: Parts): Way[] {
+  const { side, sky: { opened }, approach: { zoom }, spin: { die } } = parts;
+  const isAtWall = opened.isIn || zoom.to === WALL;
+  const own = isAtWall ? ofWall(parts) : side ? onPhone(side, zoom.to) : onPlanet(parts);
+  return [...ofMoons(parts), ...own, ...(die.alpha > 0.9 ? [{ kind: "throw" as const }] : [])];
 }
 
-function onPlanet(parts: Parts, { color, leans }: { color: Color; leans: Leans }): Way[] {
-  const { play: { wide, tall }, round, approach: { zoom } } = parts;
-  const { z, s, r, word, lands, areas } = round.look;
-  const base = { color, isOnCovers: true };
-  // All of it stays in sight, and a sign says how one comes nearer (nearer.ts).
-  const isWhole = z < 1.5;
-  const lean = (at: Point): Way => {
-    const by = zoom.to === WALL ? -1 : 1;
-    return { ...base, kind: by > 0 ? "nearer" : "further", long: 640, paths: opens(parts, at, by), move: (x) => leans(x * (by < 0 ? -0.3 : 0.34)) };
-  };
-  if (zoom.to === WALL) return [
-    { ...base, ...rolls("words", round.wheel, 118 * s), long: 480 * s, paths: [arcOf(round, -word.deep, 310 * s)] },
-    lean({ x: wide / 2, y: tall * 0.42 }),
-  ];
-  if (z > 4.7) return [
-    { ...base, ...rolls("words", round.wheel, 118 * s), long: 480 * s, paths: [arcOf(round, 0, 310 * s)] },
-    { ...base, ...slips(round, 1), long: 460 * s, paths: [arcOf(round, -lands[0], -290 * s)] },
-    { ...base, ...slips(round, 2), long: 460 * s, paths: [arcOf(round, -areas[0], 290 * s)] },
-    lean({ x: wide / 2, y: round.edge.y - 90 * s }),
-  ];
-  const far = Math.min(330 * s, r * 0.62);
-  return [
-    { ...base, ...rolls("words", round.wheel, (isWhole ? 34 : 96) * s), long: far * 1.6, paths: [arcOf(round, isWhole ? 5 : 0, far)] },
-    ...(isWhole ? [] : [lean({ x: wide / 2, y: Math.min(round.edge.y + 190 * s, tall * 0.6) })]),
-  ];
+/** All of it turns, and before that a sign says how one comes nearer (nearer.ts). Its light goes around, and the arrows lie where nothing else is: around the middle, or on a phone in the sky above it. */
+function onWhole({ look: { x, y, r, s } }: Round, isPhone: boolean): Way[] {
+  const small = Math.min(1, r / 330);
+  const arrows = isPhone ? atEnds({ x, y, r: r + 64 * s, front: 0, far: 0.4 }, 15 * s) : atEnds({ x, y, r: r * 0.3, front: 0, far: 1.05 }, 26 * Math.min(s, small));
+  return [{ kind: "nearer" }, { kind: "words", edge: along({ x, y, r, front: 0, far: 2.3 }), arrows }];
 }
-/** One of the inner wheels has some play, so a small turn of it doesn't rush the whole planet past. The words come along by as much. */
-function slips(round: Round, ring: 1 | 2): Pick<Way, "kind" | "move" | "take"> {
-  const { wheel, slip, look: { s } } = round;
-  const [words, own] = [wheel.rings[0]!, wheel.rings[ring]!];
-  const [base, unit, by] = [wheel.at, own.of(wheel.at), ring === 1 ? -96 * s : 96 * s];
-  return {
-    kind: ring === 1 ? "lands" : "areas",
-    move(x) {
-      wheel.put(base + (x * by * 0.8) / words.size);
-      slip[ring - 1] = x === 0 ? 0 : unit + (x * by) / own.size - own.of(wheel.at);
-    },
-    // The ring finds back to the shaft by itself.
-    take: rolls("words", wheel, 0).take,
-  };
+function onPlanet({ round, play: { wide }, approach: { zoom } }: Parts): Way[] {
+  if (zoom.to === 0) return onWhole(round, false);
+  const { x, y, r, s, lands, areas } = round.look;
+  const half = clamp(26 * s, SMALL, LARGE);
+  const words: Way = { kind: "words", edge: along({ x, y, r, front: 0, far: (wide * 0.4) / r }), arrows: atEnds(nameOf(round, zoom.to >= WHEELS), half) };
+  if (zoom.to < WHEELS) return [words];
+  const inner = (ring: 1 | 2): Way => ({ kind: ring === 1 ? "lands" : "areas", edge: along({ x, y, r: r - (ring === 1 ? lands : areas)[0], front: 0, far: (wide * 0.38) / r }), arrows: inPart(round, ring, half) });
+  return [words, inner(1), inner(2)];
 }
-
-/** The same for a thumb: along the covers at the right, so that no light crosses a word. */
-function onPhone({ play: { wide }, round: { wheel }, walls, approach: { zoom } }: Parts, side: Side, { color, leans }: { color: Color; leans: Leans }): Way[] {
-  const { scale: s, middleY, slide, look: { x, y, r } } = side;
-  const base = { color, isOnCovers: true };
-  const up = (at: number): Pick<Way, "long" | "paths"> => ({ long: 420 * s, paths: [(t, out) => put(out, at + Math.sin(Math.PI * t) * 10, middleY + (0.5 - t) * 330 * s)] });
-  if (zoom.to === 0) return [
-    // From far away the round itself shows that it turns, and that it can be pressed.
-    { ...base, ...rolls("words", wheel, -46), isOnCovers: false, long: 380, paths: [(t, out) => put(out, x + Math.sin(-0.9 + 1.8 * t) * (r + 6), y - Math.cos(-0.9 + 1.8 * t) * (r + 6))] },
-    { ...base, ...alongMarks(side) },
-  ];
-  const further: Way = { ...base, kind: "further", long: 420 * s, paths: [(t, out) => put(out, wide * (0.52 + 0.4 * t), middleY + 150 * s - Math.sin(Math.PI * t) * 12)], move: (e) => leans(-0.36 * e) };
-  if (zoom.to === WALL) return walls.center.loop.isStill ? [further] : [{ ...base, ...rolls("wall", walls.center.wheel, 120 * s), ...up(wide * 0.62) }, further];
-  const marks = { ...base, ...alongMarks(side) };
-  const turns: Way = zoom.to < WHEELS
-    ? { ...base, kind: "words", ...up(wide * 0.62), move: (e) => (slide.pull = e * 0.26), take: () => (slide.taken(), true) }
-    : { ...base, ...rolls("words", wheel, zoom.to < OPEN ? 110 * s : LEANS * wheel.rings[0]!.size), ...up(wide * (zoom.to < OPEN ? 0.76 : 0.68)) };
-  return zoom.to < OPEN ? [marks, turns, further] : [turns, further];
+/** On an inner wheel they stand in the part that is at the top, as large as it has room for them beside its name. */
+function inPart(round: Round, ring: 1 | 2, most: number): Sign[] {
+  const { x, y } = round.look;
+  const index = round.partAt(ring, 0);
+  const part = onWheel(round, ring, index);
+  const wide = (ring === 1 ? round.landParts : round.areaParts)[index]!.long * round.wheel.rings[ring]!.size;
+  // An area has its sign before its name.
+  const named = part.half + (ring === 1 ? 0 : 0.9 * part.size);
+  const half = Math.min(most, (wide / 2 - named) * 0.4);
+  const r = round.radius(ring);
+  return half < LEAST ? [] : atEnds({ x, y, r, front: part.x / r, far: (wide / 2 + named) / 2 / r }, half);
 }
-/** Along the marks at the right edge, from the group that is there. The names come out, and what is behind them follows. */
-function alongMarks({ marks, frame: { s, mid, wide }, focus: { g }, wheel }: Side): Pick<Way, "kind" | "long" | "paths" | "move" | "take"> {
-  const [from, at] = [marks.yOf(g), wheel.at];
-  const far = (from > mid ? -230 : 230) * s;
-  // Whoever comes meanwhile finds what was there before the hint.
-  const goesHome = () => {
-    if (!marks.isOn) return true;
-    marks.drop();
-    wheel.fly(Math.round(at), performance.now());
-    return true;
-  };
-  return {
-    kind: "marks", long: Math.abs(far), paths: [(t, out) => put(out, wide - 25 * s, from + t * far)],
-    move(x) {
-      const now = performance.now();
-      if (x > 0.03 && !marks.isOn) marks.take(from, now);
-      if (x > 0.03) return marks.move(from + x * far, now);
-      goesHome();
-    },
-    take: goesHome,
-  };
+/** Around the word at the top, or around the name of the group before its columns. */
+function nameOf(round: Round, isWord: boolean): Arc {
+  const { look: { x, y, r, s, word }, play: { glass } } = round;
+  const k = round.landAt[round.center]!;
+  const { land, start, long } = round.blocks[k]!;
+  const { size, deep } = isWord ? { size: round.wordSpot(round.center).size, deep: word.deep } : aboveColumns(round, k);
+  const front = isWord ? 0 : (round.near(round.inColumns(start + long / 2) - round.unit(round.wheel.at)) * round.pitch) / r;
+  const half = glass.measure(isWord ? round.words[round.center]!.text : land.name, size) / 2;
+  return { x, y, r: r - deep, front, far: (half + BESIDE * s) / (r - deep) };
+}
+/** A thumb turns the wheel, or runs along the marks at the edge of the window. */
+function onPhone(side: Side, at: number): Way[] {
+  const { look: { x, y, r, front }, scale: s, middleY, marks, frame: { wide, many } } = side;
+  // Beside its edge, between the covers and what stands at the right.
+  const arc = { x, y, r, front, far: (250 * s) / r };
+  const aside: Way = { kind: "words", edge: along(arc), arrows: atEnds({ ...arc, r: r + 11 * s }, 15 * s) };
+  if (at >= OPEN) return [aside];
+  const [top, foot] = [marks.yOf(0), marks.yOf(many - 1)];
+  // The edge of the fan is outside of the window. Its blades leave a lane free there.
+  const fan: Way = { kind: "words", arrows: upAndDown(318 * s, middleY - 150 * s, middleY + 150 * s, 15 * s) };
+  const turns = at === 0 ? onWhole(side, true) : [at < WHEELS ? fan : aside];
+  return [...turns, { kind: "marks", arrows: upAndDown(wide - 25 * s, top + 8 * s, foot - 8 * s, 15 * s) }];
+}
+/** The edge below a wall. A computer has arrows there anyway, which light up (arrows.ts). A thumb rolls the wall up and down, and between the word and the die there is room to say so. */
+function ofWall({ play: { wide }, round: { look: { x, y, r, s } }, side, walls, sky: { opened }, spin: { die } }: Parts): Way[] {
+  if ((opened.is ? opened.wall : walls.center).loop.isStill) return [];
+  const [from, to] = [0, wide].map((at) => Math.asin(clamp((at - x) / r, -1, 1))) as [number, number];
+  const edge = along({ x, y, r, front: (from + to) / 2, far: (to - from) / 2 });
+  return [{ kind: "wall", edge, ...(side && { arrows: upAndDown(die.x - die.r - 20 * s, die.y - 17 * s, die.y + 17 * s, SMALL * s) }) }];
 }
 
-function inMoon(parts: Parts, color: Color): Way[] {
-  const { side, sky: { opened }, play: { wide } } = parts;
-  const base = { color, isOnCovers: true };
-  // Arrows lie below any other wall.
-  if (!side || opened.wall.loop.isStill) return [];
-  const { scale: s, middleY } = side;
-  return [{ ...base, ...rolls("wall", opened.wall.wheel, 120 * s), long: 420 * s, paths: [(t, out) => put(out, wide * 0.8 + Math.sin(Math.PI * t) * 10, middleY + (0.5 - t) * 330 * s)] }];
-}
-
-/** Two that could become one, and one of those that are one. */
-function ofMoons({ sky: { moons } }: Parts): Way[] {
+/** Two that could become one, and those that are one. Their own light is that of their edge. */
+function ofMoons({ round: { look: { s } }, sky: { moons, opened }, approach: { zoom } }: Parts): Way[] {
   const { here, merge } = moons;
-  if (here.some(({ up }) => up < 0.99)) return [];
+  if (opened.hasHand || zoom.to > OPEN || here.some(({ up }) => up < 0.99)) return [];
   const group = merge.groups[0]?.list.map(({ own }) => own);
-  if (group) return [parting(moons, group.at(-1)!)];
-  const [other, young] = here.slice(-2);
-  return other && young && (moons.wall([other, young]).count ?? 0) > 0 ? [joining(moons, other, young)] : [];
+  const two = (group ?? here).slice(-2);
+  const [a, b] = two.map(({ seen }) => seen).toSorted((one, other) => one.x - other.x);
+  if (!a || !b || (!group && !moons.wall(two).count)) return [];
+  const half = 0.8 * clamp(26 * s, SMALL, LARGE);
+  return [group ? { kind: "part", arrows: outwards(b, half) } : { kind: "join", arrows: between([a, b], half) }];
 }
-/** Light goes from one to the other, and they lean towards each other. */
-function joining({ merge }: Parts["sky"]["moons"], other: Moon, young: Moon): Way {
-  const [from, to] = [{ ...young.seen }, { ...other.seen }];
-  const [dx, dy] = [to.x - from.x, to.y - from.y];
-  let hasLeant = false;
-  return {
-    kind: "join", color: colorOf(young.word.area), long: Math.hypot(dx, dy), isOnCovers: true,
-    paths: [(t, out) => put(out, from.x + dx * t * 0.92, from.y + dy * t * 0.92 - Math.sin(Math.PI * t) * 26)],
-    move(x) {
-      if (x > 0.02 && !hasLeant) merge.tease(other, young);
-      hasLeant ||= x > 0.02;
-    },
-  };
-}
-/** One is pulled at, and falls back. */
-function parting({ merge }: Parts["sky"]["moons"], young: Moon): Way {
-  const from = { x: young.x, y: young.y };
-  const group = merge.body(young)?.group ?? { x: from.x - 1, y: from.y };
-  const far = Math.hypot(from.x - group.x, from.y - group.y) || 1;
-  const [ux, uy] = [(from.x - group.x) / far, (from.y - group.y) / far];
-  const { r } = young.seen;
-  const pull = 0.4 * young.r * Math.min(1, merge.tear * 1.2);
-  let isHeld = false;
-  const letGo = () => {
-    if (isHeld) merge.release();
-    isHeld = false;
-  };
-  return {
-    kind: "part", color: colorOf(young.word.area), long: r * 1.6, isOnCovers: true,
-    paths: [(t, out) => put(out, from.x + ux * (t * 1.6 - 0.2) * r, from.y + uy * (t * 1.6 - 0.2) * r)],
-    move(x) {
-      if (x <= 0.02) return letGo();
-      if (!isHeld && !merge.held) {
-        merge.grab(young, from);
-        isHeld = true;
-      }
-      if (isHeld) merge.move({ x: from.x + ux * pull * x, y: from.y + uy * pull * x });
-    },
-    take() {
-      letGo();
-      return true;
-    },
-  };
+/** To the left of them the sign of the group stands, and on a phone their names. */
+const outwards = ({ x, y, r }: Orb, half: number): Sign[] => [{ x: x + r * 1.15 + 1.25 * half, y, turn: 0, way: 1, half }];
+const between = ([a, b]: [Orb, Orb], most: number): Sign[] => {
+  const half = Math.min(most, Math.max(0, b.x - b.r - a.x - a.r) / 5.5);
+  return ([-1, 1] as const).map((way) => ({ x: (a.x + a.r + b.x - b.r) / 2 - way * 1.25 * half, y: (a.y + b.y) / 2, turn: 0, way, half }));
+};
+
+/** The hint that is there, above everything else. It finds its place anew in each picture, so it is right in a window that changes, too. */
+export function drawHint(parts: Parts): void {
+  const { play: { hints, arrow }, round, spin: { light }, sky } = parts;
+  const { part, speaks } = hints;
+  if (part < 0.01) return;
+  const { edge, arrows = [] } = waysOf(parts).find(({ kind }) => kind === speaks) ?? {};
+  const [r, g, b] = colorOf((sky.opened.list.at(-1)?.word ?? round.words[round.center]!).area);
+  const color: Color = [r * 0.6 + 0.4, g * 0.6 + 0.4, b * 0.6 + 0.4];
+  const { s } = round.look;
+  if (edge) light.line(edge, 0, 1, { color, alpha: BRIGHT * part, wide: WIDE * s, core: CORE * Math.max(1, s), isEven: true, shade: 0.15 });
+  light.put();
+  for (const one of arrows) arrow.put({ ...one, thick: Math.max(1.1, one.half / 22), tint: LILAC, alpha: 0.9 * part, glow: 0.4 });
 }

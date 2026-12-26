@@ -127,6 +127,12 @@ npm run online -- you@server goodplay.gg --from=<file> --replace
 
 Without `--from` it takes the catalog of this computer. What was there stays for a week, however often you do this, and `--back` in the place of the last two puts it back. Coolify's own **Import backup** runs a file with all rights, so don't use it.
 
+After a restore, before letting visitors in, empty the four app tables. This keeps withdrawn access from coming back. `npm run online` does it on the incoming database, including with `--back`. For a manual restore with migration 024, run this as the owner on the restored copy before switching over. Apps will need to connect again.
+
+```sql
+truncate public.account_batches, public.account_grants, public.account_requests, public.account_clients;
+```
+
 **Accounts made online go, too**, unless you [take them along](accounts.md#keep-the-accounts-when-another-catalog-comes).
 
 **The disk is full, and the database doesn't start.** Make room, for example by deleting old images. Nothing in it is lost.

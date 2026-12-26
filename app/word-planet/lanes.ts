@@ -15,6 +15,8 @@ const RIM = 0.6;
 const BETWEEN = 1.6;
 /** So many lanes can lie on the ground at once: the one that is meant, and those behind the pointer that still go out. */
 const MOST = 4;
+/** So much of that light all lanes get when a hint means all of them. */
+const WHOLE = 0.4;
 const TURN = 2 * Math.PI;
 /** So high above the edge the covers of a group stand before the columns, for a window of the size that they were drawn for. */
 const STAND = 200;
@@ -42,9 +44,9 @@ export class Lanes {
     this.#lights = new Float32Array(many);
   }
   /** Once in every picture. */
-  tick(since: number, isMeant: (land: number) => boolean): void {
+  tick(since: number, aimOf: (land: number) => number): void {
     for (const [land, before] of this.#lights.entries()) {
-      const aim = isMeant(land) ? 1 : 0;
+      const aim = aimOf(land);
       const next = before + (aim - before) * (1 - Math.exp(-since / (aim > before ? COMES : GOES)));
       this.#lights[land] = aim === 0 && next < 0.004 ? 0 : next;
     }
@@ -88,12 +90,14 @@ export const litBy = (lit: number, light: number): { light: number; glow: number
 export const onGround = ({ lanes, u, v }: Round): Lane[] => lanes.lit.map((lane) => ({ ...lane, lit: lane.lit * (1 - v) * (1 + BETWEEN * (1 - u)) }));
 type Ground = Pick<Round, "blocks" | "look" | "n" | "span" | "pitch" | "wheel" | "unit" | "near">;
 
-/** Whether somebody means a lane: with the keys its area or itself, and otherwise with a pointer. */
-function meant({ litArea, litLand, lanes, areas, blocks }: Round): (land: number) => boolean {
+/** How much light a lane gets, from 0 to 1. Somebody means it with the keys, its area or itself, or with a pointer. A hint lights the one in the middle as well, and all of them a little where all of them turn at once. */
+function lightOf({ litArea, litLand, lanes, areas, blocks, look, landAt, center, play }: Round): (land: number) => number {
   const area = areas[litArea]?.what;
-  if (area) return (land) => blocks[land]!.land.area === area;
   const own = litLand >= 0 ? litLand : lanes.over;
-  return (land) => land === own;
+  const isMeant = (land: number) => (area ? blocks[land]!.land.area === area : land === own);
+  const hint = play.hints.of("words");
+  const shown = (land: number) => (look.z < 0.05 || play.isPhone ? WHOLE : Number(land === landAt[center]));
+  return (land) => (isMeant(land) ? 1 : hint > 0 ? hint * shown(land) : 0);
 }
 /** Whose covers lie there on the whole planet, or -1. */
 function columnAt(round: Round, at: Point): number {
@@ -121,7 +125,7 @@ export function lightLanes({ round, side, spin: { die }, sky }: Pick<Parts, "rou
   const at = holds?.at ?? pointer;
   if (!at || sky.isMeant || sky.opened.is || die.isOver) round.lanes.over = -1;
   else if (look.z < 0.05 || (u === 1 && v < 0.02)) round.lanes.over = laneAt(round, side, at);
-  round.lanes.tick(since, meant(round));
+  round.lanes.tick(since, lightOf(round));
   round.named.tick(namedBy(round, holds !== null && side !== null), since);
   if (round.hasWheels) round.lanes.lies(round);
 }

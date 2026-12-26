@@ -1,7 +1,8 @@
+import { sureIds } from "../matching/counts.ts";
 import type { Database, Fragment, Queryable } from "../db/client.ts";
 import type { ScoreState } from "../scoring/score.ts";
 import { normalizeName } from "./names.ts";
-import { type CatalogQuery, catalogPath, COUNT_LIMIT, PAGE_SIZE, type Side, type Sort } from "./query.ts";
+import { readCatalogQuery, type CatalogQuery, catalogPath, COUNT_LIMIT, PAGE_SIZE, type Side, type Sort } from "./query.ts";
 import { type Beside, every, type Filter, HIGHEST, readFilters } from "./filter.ts";
 import { knownWords } from "./known-words.ts";
 import { type Reading, readingsOf } from "./spelling.ts";
@@ -426,4 +427,25 @@ function lookingAlike(sql: Queryable, text: string): Fragment {
     select game_id, name, kind,
       word_similarity(${text}, ' ' || normalized) + similarity(${text}, ' ' || normalized) - 1 as quality, false as whole
     from search_names where ${text} <% (' ' || normalized)`;
+}
+
+/** Only names, dates and platforms go to apps, never ranks or scores. */
+export async function appGames(sql: Queryable, ids: number[]) {
+  return sql<{ id: number; slug: string; name: string; year: number | null; platforms: string[] }[]>`
+    select c.game_id as id,c.slug,c.name,c.release_year as year,
+      array(select name from terms where kind='platform' and id=any(c.platform_ids) order by name) as platforms
+    from catalog c where c.game_id=any(${ids}::int[])`;
+}
+
+export async function fromExport(sql: Database, query: { name?: string; steam?: number; igdb?: number }) {
+  if (query.steam || query.igdb) {
+    const rows = await sql<{ id: number }[]>`
+      select distinct coalesce(f.main_game_id,g.id) as id from games g
+      left join foldings f on f.game_id=g.id and f.kind='port'
+      where ${query.steam ? sql`g.id in (select game_id from ${sureIds(sql, "steam")} e where external_id=${String(query.steam)})` : sql`g.igdb_id=${query.igdb ?? 0}`}`;
+    return rows.map(({ id }) => id);
+  }
+  const byName = readCatalogQuery(new URLSearchParams({ q: query.name ?? "" }));
+  if (!byName.text) return [];
+  return (await findGames(sql, byName)).games.map(({ id }) => id);
 }

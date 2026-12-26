@@ -6,6 +6,10 @@ export const JSON_BYTES = {
   "taste/:what": 400_000,
   "account/list": 200_000,
   "account/leave": 1_000,
+  mcp: 65_536,
+  "oauth/register": 16_384,
+  "oauth/token": 16_384,
+  "oauth/answer": 16_384,
   "planet/covers": 4_000,
   "computer/:what": 64,
 };

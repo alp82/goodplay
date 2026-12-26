@@ -36,7 +36,7 @@ export async function madeUpDatabase(): Promise<Database> {
 /** Empties every table, so tests in a file don't depend on each other. */
 export async function emptyDatabase(sql: Database): Promise<void> {
   await sql`
-    truncate catalog_origin, terms, games, imports, steam_checks, steam_extras, score_models, wikidata_items, wikidata_lists,
+    truncate catalog_origin, account_clients, terms, games, imports, steam_checks, steam_extras, score_models, wikidata_items, wikidata_lists,
       wikipedia_articles, wikipedia_lists,
       fingerprint_lists, fingerprint_refusals, steam_calls, upkeep_runs, audits, planet, planet_regions, planet_places
     restart identity cascade`;

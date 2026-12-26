@@ -3,7 +3,6 @@ import { describe, expect, onTestFinished, test, vi } from "vitest";
 import routes from "../app/routes.ts";
 import { Book } from "../app/word-planet/book.ts";
 import { GROUPS, groupPath, LOOK, PLACES, slugOf } from "../app/word-planet/groups.ts";
-import { Hints, type Kind, type Way } from "../app/word-planet/hints.ts";
 import { Levels } from "../app/word-planet/levels.ts";
 import { Moments } from "../app/word-planet/moments.ts";
 import { Merge } from "../app/word-planet/moons/merge.ts";
@@ -297,31 +296,4 @@ test("whoever listens hears what happens, until they leave", () => {
   leave();
   moments.tell({ what: "home", at: { x: 1, y: 2 }, areas: [] });
   expect(heard).toEqual(["joined"]);
-});
-
-describe("hints", () => {
-  /** Nothing moves and nobody does anything for so many seconds. Gives what was shown. */
-  function waits(hints: Hints, seconds: number, kinds: Kind[]): Kind[] {
-    const shown: Kind[] = [];
-    let last: Kind | null = null;
-    for (let now = 0; now < seconds * 1000; now += 16) {
-      hints.tick(now, 16, true, () => kinds.map((kind): Way => ({ kind, paths: [], color: [1, 1, 1], long: 200, move: () => {} })));
-      if (hints.speaks && hints.speaks !== last) shown.push(hints.speaks);
-      last = hints.speaks;
-    }
-    return shown;
-  }
-
-  test("show each movement a few times, one after the other, and then never again", () => {
-    const shown = waits(new Hints(false, false), 200, ["throw", "nearer"]);
-    expect(shown.slice(0, 2)).toEqual(["throw", "nearer"]);
-    expect(shown.filter((kind) => kind === "throw")).toHaveLength(3);
-    expect(shown).toHaveLength(6);
-  });
-
-  test("never show what somebody has done", () => {
-    const hints = new Hints(false, false);
-    hints.did("throw");
-    expect(new Set(waits(hints, 60, ["throw", "nearer"]))).toEqual(new Set(["nearer"]));
-  });
 });

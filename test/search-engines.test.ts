@@ -171,6 +171,7 @@ describe("the page about privacy", () => {
     // Whoever keeps backups on their own server gives them to nobody.
     expect(page.html).not.toContain("backups, in a place");
     vi.stubEnv("GOODPLAY_BACKUPS_AT", "Some Storage, Finland");
+    expect((await headOf("/privacy")).html).toContain("Backups can contain app permissions and undo history");
     expect((await headOf("/privacy")).html).toContain("Some Storage, Finland<!-- -->: keeps our backups");
     expect(page.html, "Pictures come from us, so nobody in the USA learns who looks at them").not.toContain("Twitch");
   });

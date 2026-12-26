@@ -185,8 +185,6 @@ test.describe("in a narrow window", () => {
   });
 
   journey("in a narrow window somebody can turn round on every way, and is where they were", ["feel"], async ({ page }) => {
-    // A hint shows other groups for a moment, and this one reads their names.
-    await page.addInitScript(() => localStorage.setItem("goodplay.hands", JSON.stringify({ did: ["words", "marks", "nearer", "further"], shown: {} })));
     await begins(page);
     let from = WHOLE;
     for (const step of [WHOLE, ...WAY_IN.slice(0, -1)]) {
@@ -197,7 +195,7 @@ test.describe("in a narrow window", () => {
       await lets(page, 400);
       await turns(page, -1);
       await goesTo(page, step, `Turned round on the way in from ${step}`);
-      // Nobody can say which group the whole planet shows, because it turns by itself.
+      // Before the whole planet a few words more or less are nothing that anybody sees, and they may belong to another group.
       if (step !== WHOLE) await expect.poll(() => told(page)).toBe(before);
       await turns(page, 1);
     }

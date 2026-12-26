@@ -11,3 +11,6 @@ export { Post, sendWith } from "./mail.ts";
 export { type AccountSettings, originFor, readAccountSettings } from "./settings.ts";
 export { Turns } from "./turns.ts";
 export { clearTries } from "./tidy.ts";
+export { clearApps } from "./tidy.ts";
+export { type Grant, scopes } from "./oauth.ts";
+export { batchList, entry, gameNumber, listPage } from "./batches.ts";

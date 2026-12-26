@@ -25,7 +25,7 @@ export function Ideas({ search, rows, compared, labels, onTake, onPoint }: Ideas
   const at = turned.search === search ? turned.times % rows.length : 0;
   if (rows.length === 0) return null;
   return (
-    <div className="ideas">
+    <div className="word-ideas">
       <ul aria-label="Ideas" onPointerLeave={() => onPoint(null)}>
         {rows[at]!.map((idea, index) => (
           // By its place, so that the keyboard stays there when the next ideas come.

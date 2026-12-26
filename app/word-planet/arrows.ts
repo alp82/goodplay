@@ -1,5 +1,4 @@
 import { OPEN, WALL } from "./groups.ts";
-import { Arrow } from "./paint/arrow.ts";
 import type { Color } from "./paint/looks.ts";
 import type { Parts } from "./parts.ts";
 import { arrowAt, type Curve, curveOf, footCurve, type Room, roomBefore } from "./place-arrows.ts";
@@ -19,7 +18,8 @@ const FINGER = 46;
 const HEAD = 17;
 /** How much longer it gets under a pointer and while it is held, in parts of its length. */
 const [REACHES, PULLS] = [0.1, 0.12];
-const [LILAC, WHITE]: [Color, Color] = [[0.86, 0.8, 1], [1, 1, 1]];
+export const LILAC: Color = [0.86, 0.8, 1];
+const WHITE: Color = [1, 1, 1];
 
 /** A press on one of them, from the moment it begins. */
 interface Held {
@@ -41,7 +41,6 @@ interface One {
 export class Arrows {
   readonly #parts: Parts;
   readonly #ones: One[];
-  readonly #pass: Arrow;
   readonly #stops: (() => void)[];
   /** Somebody steers with them now. */
   readonly #onTouch: () => void;
@@ -50,7 +49,7 @@ export class Arrows {
   #room = 0;
 
   constructor(parts: Parts, buttons: readonly [left: HTMLButtonElement, right: HTMLButtonElement], onTouch: () => void) {
-    [this.#parts, this.#onTouch, this.#pass] = [parts, onTouch, new Arrow(parts.play.glass)];
+    [this.#parts, this.#onTouch] = [parts, onTouch];
     this.#ones = buttons.map((button, k) => ({ way: k === 0 ? -1 : 1, button, isOver: false, over: 0, held: 0 }));
     this.#stops = this.#ones.map((one) => this.#hears(one));
   }
@@ -184,7 +183,6 @@ export class Arrows {
       return;
     }
     this.#room += ((this.#hasMore() ? 1 : 0) - this.#room) * soon(play, since, 110);
-    this.#pass.begin();
     for (const one of this.#ones) this.#one(one, { curve, room, since, seen: near * this.#room });
   }
   #one(one: One, { curve, room, since, seen }: { curve: Curve; room: Room; since: number; seen: number }): void {
@@ -197,8 +195,8 @@ export class Arrows {
     const { down, seen: there } = play.glass.comes;
     // Its foot stays where it is, and its head reaches out.
     const longer = room.half * ((play.calm ? 0 : REACHES) * one.over + (play.calm ? 0 : PULLS) * one.held);
-    const [bright, half] = [Math.min(1, one.over + one.held), room.half + longer];
-    this.#pass.put({
+    const [bright, half] = [Math.min(1, one.over + one.held + play.hints.of("wall")), room.half + longer];
+    play.arrow.put({
       x: x + Math.cos(turn) * way * longer, y: y + down + Math.sin(turn) * way * longer, turn, way, half, thick: Math.max(1.4, 1.75 * s),
       tint: [LILAC[0] + (WHITE[0] - LILAC[0]) * bright, LILAC[1] + (WHITE[1] - LILAC[1]) * bright, 1], alpha: seen * there * (0.78 + 0.22 * bright), glow: bright,
     });
