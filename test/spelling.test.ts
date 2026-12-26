@@ -65,3 +65,8 @@ describe("the words in memory", () => {
     expect(new KnownWords([]).find("a")).toBeNull();
   });
 });
+
+test("the shared dictionary keeps no comparison from a previous question, even for an unknown word", () => {
+  const words = new KnownWords([]);
+  expect(words.near("portall", 2)).not.toBe(words.near("portall", 2));
+});

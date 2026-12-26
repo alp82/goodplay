@@ -12,8 +12,6 @@ export interface KnownWord {
 /** One that a typed word could be, and how many slips lie between them. */
 export type Close = KnownWord & { slips: number };
 
-/** So many typed words stay compared. */
-const MOST_COMPARED = 2_000;
 /** New words show up after this time, in milliseconds. A rebuild brings them, and nobody tells the site. */
 const LOOK_AGAIN_AFTER = 60_000;
 
@@ -28,8 +26,6 @@ export class KnownWords {
   readonly #popularity: number[];
   /** How many letters each has in common with the one before it. */
   readonly #shared: Uint8Array;
-  /** What was compared last. Whoever types a sentence asks for its first words again and again. */
-  readonly #compared = new Map<string, Close[]>();
 
   /** What series and franchises are called, as `normalizeName` writes it. */
   readonly series: ReadonlySet<string>;
@@ -55,16 +51,6 @@ export class KnownWords {
 
   /** The words that so many slips could have turned into this one, each with how many it takes. A slip is a letter that is wrong, missing, extra, or swapped with its neighbour. */
   near(typed: string, most: number): readonly Close[] {
-    const key = `${most} ${typed}`;
-    const before = this.#compared.get(key);
-    if (before) return before;
-    const found = this.#compare(typed, most);
-    if (this.#compared.size >= MOST_COMPARED) this.#compared.clear();
-    this.#compared.set(key, found);
-    return found;
-  }
-
-  #compare(typed: string, most: number): Close[] {
     const found: Close[] = [];
     const rows = new SlipRows(typed, most);
     for (let index = 0; index < this.#words.length; index += 1) {

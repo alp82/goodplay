@@ -151,7 +151,6 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LOOK_AGAIN_AFTER` | 60_000 | Milliseconds until the words of all names are read again. A rebuild brings new ones, and nobody tells the site | nobody |
-| `MOST_COMPARED` | 2_000 | So many typed words stay compared, because every pause of typing asks for the first words of a sentence again | nobody |
 
 ### `core/catalog/overview.ts`
 
