@@ -390,3 +390,21 @@ test("a game that is gone from IGDB gives its app to the game it was merged into
       where e.external_id = ${madeUpAppId(22)} order by g.igdb_id`,
   ).toEqual([{ igdb_id: 22, decision: "candidate" }, { igdb_id: 26, decision: "verified" }]);
 });
+
+test("Steam may leave out a zero, but inconsistent totals leave the last score alone", async () => {
+  const { sync, totals, steam, passDays } = await setup();
+  const app = madeUpAppId(22);
+  totals.set(app, { positive: 80, negative: 20 });
+  await sync();
+  const before = await scoreOf(22);
+  passDays(46);
+  totals.set(app, { positive: 80, negative: 0, reportedTotal: 100 });
+  await sync();
+  expect(await sql`select result from steam_checks where app_id = ${app}`).toEqual([{ result: "error" }]);
+  expect(await scoreOf(22)).toEqual(before);
+  const client = createSteamClient(steam);
+  totals.set(app, { positive: 80, negative: 10, reportedTotal: 100 });
+  expect(await client.reviewTotals(app)).toMatchObject({ kind: "error" });
+  totals.set(app, { positive: 80, negative: 0 });
+  expect(await client.reviewTotals(app)).toMatchObject({ kind: "totals", positive: 80, negative: 0 });
+});

@@ -46,6 +46,8 @@ Together that is about 8,800 calls a day, 80 minutes of work and a tenth of what
 
 Once a week the same step asks two more questions about each of the 14,300 games with 200 reviews or more: how many of the last 90 days are positive, and how many from the Steam Deck. That is another 4,100 calls a day, and four hours of calls the first time, in turns with the totals. Only the last answer is kept, in `steam_extras`.
 
+When Steam gives a total, the positive and negative counts must add up to it. Otherwise the previous answer stays.
+
 The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts) and [`core/steam/extras.ts`](../core/steam/extras.ts).
 
 ## How old a value can be

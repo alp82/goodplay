@@ -84,9 +84,11 @@ function readTotals(body: unknown, result: string | null): SteamAnswer {
       ? { kind: "unknown-app" }
       : { kind: "error", reason: `Steam sent no totals, with result code ${/^\d+$/.test(result ?? "") ? result : "unknown"}` };
   }
-  const positive = summary.total_positive ?? 0;
-  const negative = summary.total_negative ?? 0;
+  const { total_positive: positive = 0, total_negative: negative = 0, total_reviews: total } = summary;
   if (!isCount(positive) || !isCount(negative)) return { kind: "error", reason: "Steam sent totals that are no counts" };
+  if (total !== undefined && (!isCount(total) || total !== positive + negative)) {
+    return { kind: "error", reason: "Steam's review counts don't add up" };
+  }
   if (positive + negative === 0) return { kind: "no-reviews" };
   const label = typeof summary.review_score_desc === "string" ? summary.review_score_desc : "";
   return { kind: "totals", positive, negative, label };
