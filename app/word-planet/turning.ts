@@ -113,7 +113,7 @@ export class Turning {
     // Beside an open tower words lie further apart, and still go as far as the hand.
     round.wheel.nudge(0, (by * round.wheel.rings[0]!.size) / round.pitch, now);
   }
-  /** The die turns the wheels that are there, wherever one is. How near one is stays as it is, except on the open tower. Before a wall that of another word comes, and out of a moon it leads there as well. */
+  /** The die turns the wheels that are there, wherever one is. From the whole planet it brings one to the columns of its word, and from the open tower out to the wheels. Everywhere else how near one is stays as it is. Before a wall that of another word comes, and out of a moon it leads there as well. */
   throw(now: number): void {
     const { play, approach, spin, sky: { opened }, walls, round } = this.#parts;
     play.hints.did("throw");
@@ -126,11 +126,11 @@ export class Turning {
       // Whoever has only just asked for the wall gets that of the new word.
       if (approach.zoom.isFree) approach.zoom.go(WALL);
       approach.turned();
-      return walls.passes(spin.throw(now, true));
+      return walls.passes(spin.throw(now, { isWall: true }));
     }
     this.lowers(now, true);
     approach.turned();
-    spin.throw(now);
+    spin.throw(now, { dives: approach.dives });
   }
   /** The wall of a moon stands where that of any word does. So the planet takes it over, the moon stands in the sky again, and nobody sees any of it. */
   #leavesMoon(): void {

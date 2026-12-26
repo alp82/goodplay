@@ -11,6 +11,8 @@ import type { Walls } from "./walls.ts";
 const TO_WALL = 0.68;
 /** Whoever travels past other levels takes this much longer for each. */
 const PAST = 0.22;
+/** The way from the whole planet takes so much longer when the die leads there, so that everything comes to rest at once. */
+const DIVES = 1.5;
 /** A pointer that hasn't moved further than this still means the same word, in pixels. */
 const SAME = 14;
 /** Without movement a hand that goes on gets the next level only after so many milliseconds. */
@@ -187,6 +189,17 @@ export class Approach {
     if (this.#play.calm) this.#play.blink();
     round.bringTo(round.middleOf(round.blocks[round.landAt[k]!]!));
     this.zoom.go(COLUMNS, 1);
+  }
+  /** The die leads from the whole planet one level nearer, while it turns. Null where one is nearer than that already. */
+  get dives(): (() => void) | null {
+    const { zoom } = this;
+    // Thrown again on the way there, it still comes there and goes on from where it is.
+    const isOnWay = zoom.to === COLUMNS && zoom.at < COLUMNS - 0.6;
+    if (zoom.due !== 0 && !isOnWay) return null;
+    return () => {
+      if (this.#play.calm) this.put(COLUMNS);
+      else if (!isOnWay) zoom.go(COLUMNS, this.#side ? DIVES / PHONE.ways[0]! : DIVES);
+    };
   }
   /** Back to where whoever comes finds the planet: before all of it. */
   startOver(k: number, now: number): void {

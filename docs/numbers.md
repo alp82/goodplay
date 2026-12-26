@@ -603,6 +603,7 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `TO_WALL` | 0.68 | The way to a wall and from it, in parts of any other: 1.15 seconds | eye |
+| `DIVES` | 1.5 | The way from the whole planet to the columns takes so much longer when the die leads there. Then both come to rest at once | word-planet-die |
 | `PHONE` | 1.2, 1, 1 · 1.65 | The same for each way on a phone, where the first one has the furthest to go, and how far two fingers go apart for one step | eye |
 
 ### `app/word-planet/phone/thumb.ts`
@@ -681,6 +682,7 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
+| `ROUND` | 0.45 | So much of a round the wheel turns at least on the way in from the whole planet. With less it only comes nearer, and nobody sees a throw | word-planet-die |
 | `LEAST`, `MOST` | 3, 5 | So many walls stream past when the die brings that of another word. With fewer it looks like a step, and more are over before anybody sees one | word-planet-die |
 
 ### `app/word-planet/lot.ts`
