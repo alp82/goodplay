@@ -169,7 +169,7 @@ function paints({ element, play, scene, drawn, nearer, lens }: Painted): (now: n
   return (now, since, isUnseen = false) => {
     // Without any room there is nothing to see, and no place for anything.
     if (play.wide === 0 || play.deep === 0 || glass.isLost) return;
-    glass.isUnseen = isUnseen;
+    [glass.isUnseen, glass.keepsSize] = [isUnseen, isUnseen || landing.isOn];
     [drawn.hits, drawn.labels, play.hasSecret] = [[], [], false];
     veil.tick(now, since, play);
     play.travel.tick(performance.now(), () => scene.change.look);
@@ -248,7 +248,9 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
     only: left.only,
     light: (addresses) => void (scene.change.lit = wordsAt(addresses)),
     resize({ bottom: room, line: high }) {
-      [play.wide, play.tall, play.deep, play.free] = [element.clientWidth, element.clientHeight - room, element.clientHeight, element.clientHeight - high];
+      const [wide, deep] = [element.clientWidth, element.clientHeight];
+      [play.wide, play.tall, play.deep, play.free] = [wide, deep - room, deep, deep - high];
+      [glass.wide, glass.tall] = [wide, deep];
     },
     sleep: (isAsleep) => below.sleep(isAsleep),
     beside: (hit) => besideOf(hit, drawn.hits.filter(({ game, secret }) => game !== hit.game && !secrets.isShut(secret ?? 0, game)).map((one) => ({ ...one, image: book.games.images[one.game] }))),

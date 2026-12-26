@@ -8,6 +8,7 @@ import type { Hit, Play } from "../app/word-planet/play.ts";
 import { partWaits, ringGoes, rowGoes } from "../app/word-planet/ripple.ts";
 import { Round } from "../app/word-planet/round.ts";
 import type { Drawn } from "../app/word-planet/travel.ts";
+import { Side } from "../app/word-planet/side.ts";
 import { turnTo } from "../app/word-planet/turn-to.ts";
 import { Wall } from "../app/word-planet/walls.ts";
 import { ROUND_OF_WORDS } from "../app/word-planet/words.ts";
@@ -131,7 +132,7 @@ describe("the way from a game's page back to its wall", () => {
     expect(seen).toEqual(seen.toSorted((a, b) => b - a));
     runs(3000);
     expect(landing.part("arrows")).toEqual({ down: 0, seen: 1 });
-    expect(partWaits("page", "arrows"), "And nothing of it waits on the way out").toBe(0);
+    expect(partWaits("page", "arrows"), "And on the way out they are the first").toBeLessThan(partWaits("page", "ground"));
   });
   test("of a game that doesn't hang there all covers come around the place where the page has it", () => {
     const { goes, runs, wall } = stage();
@@ -227,6 +228,18 @@ describe("the wall turns below the page", () => {
     const { x: is, y } = round.spotOf(away - wall.wheel.at, 1);
     expect(is).toBeCloseTo(place.x, 0);
     expect(y).toBeCloseTo(place.y, 0);
+  });
+  test.each([[0, 4, 300], [2, -1, 300], [1, 3, -5000]])("on a phone, where rows go past, until it hangs beside that place, and in the window for whoever has scrolled the page far down: column %i, row %i, to %i", (column, row, y) => {
+    const own = { ...play(500), glass: { measure: (text: string, size: number) => text.length * size * 0.5, soon: () => {}, shape: () => {} }, wide: 412, tall: 793, deep: 915, free: 803, isPhone: true } as unknown as Play;
+    const side = new Side(own, 0);
+    side.jumps(WALL);
+    const wall = new Wall(own, [side.center]);
+    const parts = { play: own, round: side, side, walls: { center: wall }, approach: { zoom: { to: WALL, at: WALL } }, sky: { opened: { is: false } } } as unknown as Parts;
+    const from = side.spotOf(column, row);
+    const place = turnTo(parts, { game: 1, x: from.x, y: from.y, w: 120 }, { x: 80, y });
+    expect(place.x, "It keeps its column").toBe(from.x);
+    expect(place.y).toBeCloseTo(Math.max(y, side.spotOf(1, -1).y), 0);
+    expect(side.spotOf(column, row - wall.wheel.at).y).toBeCloseTo(place.y, 0);
   });
   test("and not while only its column is open, where the wall hasn't begun", () => {
     const { round, wall, parts } = before(500, OPEN);

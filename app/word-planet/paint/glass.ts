@@ -72,6 +72,8 @@ export class Glass {
   comes: Comes = THERE;
   /** Nobody sees this picture, so nothing is painted. */
   isUnseen = false;
+  /** To ask for a size takes long while another page sleeps, comes or goes. Then it stays what it was, or what somebody says. */
+  keepsSize = false;
   /** The letters as distances (`letters.ts`), for whoever draws around them. */
   readonly ink: Uint8Array;
   readonly #layers: Record<Layer, Pass[]> = { names: [], ground: [] };
@@ -95,8 +97,7 @@ export class Glass {
   begin(now: number): void {
     const canvas = this.canvas;
     this.ratio = Math.min(devicePixelRatio, 2);
-    // To ask a page that sleeps for a size takes long.
-    if (!this.isUnseen) [this.wide, this.tall] = [canvas.clientWidth, canvas.clientHeight];
+    if (!this.keepsSize) [this.wide, this.tall] = [canvas.clientWidth, canvas.clientHeight];
     const [width, height] = [Math.round(this.wide * this.ratio), Math.round(this.tall * this.ratio)];
     if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
     this.#drawing.begin();

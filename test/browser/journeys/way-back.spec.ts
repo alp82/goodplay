@@ -490,9 +490,9 @@ test.describe("before the wall of a planet", () => {
   journey("a game's page leads back to a wall that has turned, so that its cover hangs right below the place where the page had it", ["feel", "game"], async ({ page }) => {
     await beginsAtWall(page);
     const { width, height } = page.viewportSize()!;
-    const name = await opensAt(page, width * 0.34, height * 0.4);
+    const name = await opensAt(page, width * 0.7, height * 0.4);
     const { x, y } = await ownCover(page);
-    expect(Math.abs(x - width * 0.34), "The page has it elsewhere").toBeGreaterThan(100);
+    expect(Math.abs(x - width * 0.7), "The page has it elsewhere").toBeGreaterThan(100);
     await page.mouse.click(x, y);
     await expect(page).toHaveURL("/feel/farming");
     await hasLanded(page);
@@ -539,7 +539,7 @@ test.describe("before the wall of a planet", () => {
     journey("the page only fades, and the wall below it has turned by then", ["feel", "game"], async ({ page }) => {
       await beginsAtWall(page);
       const { width, height } = page.viewportSize()!;
-      const name = await opensAt(page, width * 0.34, height * 0.4);
+      const name = await opensAt(page, width * 0.7, height * 0.4);
       const { x, y } = await ownCover(page);
       await page.mouse.click(x, y);
       await expect(page).toHaveURL("/feel/farming");

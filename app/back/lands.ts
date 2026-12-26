@@ -15,9 +15,15 @@ const [BREATHES, BREATH] = [1.4, 0.14];
 /** How bright a cover is there that a hand has lit, and how far one is from the next, in covers. */
 const [LIT, NEXT] = [0.86, 1.075];
 
+/** What the wall calls itself, as where a game was opened. One that somebody found by its name was opened elsewhere, and may hang anywhere. */
+const WALL_LIST = "words";
 const coverOf = (game: HTMLElement) => game.querySelector<HTMLElement>(".game-cover .cover");
 /** Stands for the cover on a planet that somebody has opened (`planet/ghost.ts`). The wall has its own one, so nobody needs to see it. */
-const ghostOf = (place: HTMLElement) => place.querySelector<HTMLImageElement>(".planet-ghost[data-opened]");
+function takesGhost(place: HTMLElement): HTMLImageElement | null {
+  const ghost = place.querySelector<HTMLImageElement>(".planet-ghost[data-opened]");
+  if (ghost) ghost.style.visibility = "hidden";
+  return ghost;
+}
 /** Who has scrolled down has the cover far above the window. Then it comes from right above the edge. */
 const inReach = (page: Rect): Rect => ({ ...page, top: Math.max(page.top, page.width * -1.5) });
 
@@ -29,21 +35,20 @@ function wallOf(place: HTMLElement): Lands | null {
 }
 
 /** With less movement one page only fades into the other, and the wall below has turned by then. */
-export function turnsBelow({ place, game }: Lies): void {
-  const [wall, ghost, page] = [wallOf(place), ghostOf(place), rectOf(coverOf(game))];
+export function turnsBelow({ place, game, list }: Lies): void {
+  const [wall, page] = [wallOf(place), rectOf(coverOf(game))];
   if (!wall || !page) return;
-  if (ghost) ghost.style.visibility = "hidden";
-  wall.waits({ page: inReach(page), isOwn: ghost !== null });
+  takesGhost(place);
+  wall.waits({ page: inReach(page), isOwn: list === WALL_LIST });
 }
 
 /** `at` is how much of the game's page is there when somebody turns round on the way. Null when no wall stands there. */
-export function lands({ place, game }: Lies, to: 0 | 1, at: number | null): Flying | null {
+export function lands({ place, game, list }: Lies, to: 0 | 1, at: number | null): Flying | null {
   const [wall, page] = [wallOf(place), rectOf(coverOf(game))];
   if (!wall || !page) return null;
-  const ghost = ghostOf(place);
-  if (ghost) ghost.style.visibility = "hidden";
+  const ghost = takesGhost(place);
   const line = place.querySelector<HTMLElement>(".feel-line");
-  const seen = { page: inReach(page), isOwn: ghost !== null };
+  const seen = { page: inReach(page), isOwn: list === WALL_LIST };
   const way = to === 0 ? comesHome(wall, seen, { game, line, at }) : opens(wall, seen, { game, line, at, ghost });
   const stop = () => {
     for (const move of way.moves) move.cancel();

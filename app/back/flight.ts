@@ -7,6 +7,8 @@ import { readTurn, type Rect } from "./rect.ts";
 export interface Lies {
   place: HTMLElement;
   game: HTMLElement;
+  /** The list there that the game was opened from. */
+  list: string | undefined;
 }
 export interface Flying {
   /** Whether it got there. Not when somebody turned round on the way. */
@@ -42,13 +44,13 @@ function openedOn(place: HTMLElement): { hangs: Rect; image: HTMLImageElement | 
  * what is there already, so it goes on evenly whatever else the page has to do. Null when nothing has to move.
  * Before the wall of a planet the covers go there themselves (`lands.ts`).
  */
-export function fly({ place, game }: Lies, to: 0 | 1, at: number | null): Flying | null {
+export function fly({ place, game, list }: Lies, to: 0 | 1, at: number | null): Flying | null {
   const from = at ?? 1 - to;
   if (isCalm()) {
-    if (to === 0) turnsBelow({ place, game });
-    return runs([fades(place, from, to, [0, 1], true), fades(game, from, to, [0, 1])], { from, to, takes: FADES }, () => to === 1 && turnsBelow({ place, game }));
+    if (to === 0) turnsBelow({ place, game, list });
+    return runs([fades(place, from, to, [0, 1], true), fades(game, from, to, [0, 1])], { from, to, takes: FADES }, () => to === 1 && turnsBelow({ place, game, list }));
   }
-  const landing = lands({ place, game }, to, at);
+  const landing = lands({ place, game, list }, to, at);
   if (landing) return takePressed(), landing;
   const [opened, own, pressed] = [openedOn(place), game.querySelector(".game-cover .cover"), takePressed()];
   const [home, page] = [(to === 1 && pressed) || opened?.hangs, (to === 0 && pressed) || rectOf(own)];

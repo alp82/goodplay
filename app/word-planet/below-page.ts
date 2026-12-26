@@ -94,6 +94,7 @@ export class BelowPage implements Lands {
     if (wide === 0 || (wide === play.wide && deep === play.deep)) return;
     const more = deep - play.deep;
     [play.wide, play.deep, play.tall, play.free] = [wide, deep, play.tall + more, play.free + more];
+    [play.glass.wide, play.glass.tall] = [wide, deep];
   }
   /** Draws what nobody sees, until the covers are there. */
   #brings(times: number): void {

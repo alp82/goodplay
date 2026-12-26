@@ -41,7 +41,9 @@ export const aside = (at: Drawn, own: Drawn): Thing => ({ ...at, x: at.x + (own.
 export const PARTS = ["ground", "word", "die", "arrows"] as const;
 export type Part = (typeof PARTS)[number];
 const LATER: Record<Part, number> = { ground: 250, word: 340, die: 410, arrows: 450 };
-export const partWaits = (to: Side, part: Part): number => (to === "wall" ? LATER[part] : 0);
+/** On the way out the ground is the last one. On a phone covers hang behind it, and would shine through. */
+const GROUND_GOES = 90;
+export const partWaits = (to: Side, part: Part): number => (to === "wall" ? LATER[part] : part === "ground" ? GROUND_GOES : 0);
 /** How far below its place it begins, in parts of the window. */
 export const LOWER = 0.03;
 
