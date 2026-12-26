@@ -273,6 +273,36 @@ test("search and write limits count rows across apps, with a separate chance to 
 
 });
 
+test("opening consent, cancelling with a box checked or allowing nothing grants no access", async () => {
+  const browser = await site.browser().comeByMail(newAddress());
+  const { ask, client_id } = await start(browser);
+  const grants = () => sql`select id from account_grants where client=${client_id}`;
+  const answers: Record<string, string>[] = [{ allow: "no", scope: "list:read" }, { allow: "yes" }];
+  for (const fields of answers) {
+    await ask();
+    const page = await (await browser.get("/connect")).text();
+    const proof = /name="proof" value="([^"]+)"/.exec(page)?.[1] ?? "";
+    expect(await grants()).toHaveLength(0);
+    const response = await browser.press("/oauth/answer", { proof, ...fields });
+    const params = new URL((await response.json()).back).searchParams;
+    expect(params.get("error")).toBe("access_denied");
+    expect(params.has("code")).toBe(false);
+    expect(await grants()).toHaveLength(0);
+  }
+});
+
+test("reconnecting replaces the old permissions with just the ones left checked", async () => {
+  const browser = site.browser();
+  const first = await consent(browser, ["list:read"]);
+  const reader = await (await first.redeem()).json();
+  expect(reader.scope).toBe("list:read");
+  const next = await consent(browser, ["list:write"], first.client_id);
+  const writer = await (await next.redeem()).json();
+  expect(writer.scope).toBe("list:write");
+  expect(await call(reader.access_token, "read_list")).toBe("unauthorized");
+  expect(await call(writer.access_token, "read_list")).toBe("refused");
+});
+
 test("consent is bound to the browser request and the account that saw it", async () => {
   const browser = site.browser();
   const { ask } = await start(browser);

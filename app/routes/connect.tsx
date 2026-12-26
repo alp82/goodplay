@@ -62,7 +62,7 @@ function Guide({ address }: { address: string }) {
 function Consent({ app }: { app: NonNullable<Route.ComponentProps["loaderData"]["app"]> }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [selected, setSelected] = useState(false);
+  const [selected, setSelected] = useState(app.scopes.length > 0);
   async function answer(form: FormData) {
     setBusy(true);
     try {
@@ -85,8 +85,8 @@ function Consent({ app }: { app: NonNullable<Route.ComponentProps["loaderData"][
           void answer(new FormData(event.currentTarget, event.nativeEvent.submitter));
         }}>
         <input type="hidden" name="proof" value={app.proof} />
-        {app.scopes.includes("list:read") && <label className="sign-way"><input type="checkbox" name="scope" value="list:read" />Read my list, opinions and progress</label>}
-        {app.scopes.includes("list:write") && <label className="sign-way"><input type="checkbox" name="scope" value="list:write" />Save or change my opinions and progress, and undo those saves</label>}
+        {app.scopes.includes("list:read") && <label className="sign-way"><input type="checkbox" name="scope" value="list:read" defaultChecked />Read my list, opinions and progress</label>}
+        {app.scopes.includes("list:write") && <label className="sign-way"><input type="checkbox" name="scope" value="list:write" defaultChecked />Save or change my opinions and progress, and undo those saves</label>}
         <p className="sign-why">Disconnect anytime in your account.</p>
         <button className="button" name="allow" value="yes" disabled={!selected || busy}>Allow access</button>
         <button className="button quiet" name="allow" value="no" disabled={busy}>Cancel</button>

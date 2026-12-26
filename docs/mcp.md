@@ -2,6 +2,8 @@
 
 Open `/use-with-ai`, copy the address into a remote MCP client, and sign in to GoodPlay in the browser it opens. Finish sign-up in that same browser. Check the destination before allowing access. An app chooses its own name. Disconnect it on `/account`.
 
+Each time an app connects, GoodPlay shows only the permissions it asks for. They start checked, even if you gave the app fewer permissions last time. Uncheck either one to leave it out. With nothing checked, **Allow access** is disabled. Only pressing **Allow access** grants the checked permissions, replacing any previous ones. **Cancel** leaves existing access unchanged.
+
 ## What an app can do
 
 - `find_games` looks up 1 to 50 names, or IGDB or verified Steam IDs, in order. A year and platform move likely matches up. Ask about ambiguous games. An unknown ID never falls back to a name.
