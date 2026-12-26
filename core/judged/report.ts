@@ -10,7 +10,7 @@ const BAD = 60;
 
 const PARTS = ["open", "blind"] as const;
 const inPart = (measured: Measured[], part: Question["part"]) => measured.filter(({ question }) => question.part === part);
-export const onSurface = (measured: Measured[], surface: Surface): Measured[] => measured.filter(({ question }) => surfaceOf(question.kind) === surface);
+export const onSurface = (measured: Measured[], surface: Surface, part?: Question["part"]): Measured[] => measured.filter(({ question }) => surfaceOf(question.kind) === surface && (!part || question.part === part));
 
 const inColumns = (texts: string[]) => texts.map((text) => text.padStart(10)).join("");
 const cells = ({ questions, first5, first12, wrong, unjudged }: Total) =>

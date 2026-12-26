@@ -89,7 +89,7 @@ Two judges knew 10,110 games. They gave 89% of them the same grade, and never we
 4. Have new results judged, see below, when more than 10% are unjudged.
 5. `npm run judged -- save`, and commit `core/judged/lists/`.
 
-`npm run verify` fails when a kind of recommendation falls more than a point below what was saved. `save` moves that limit. A lower one needs a commit that says why, in a line `Limit-Raised: <why>`. New judgements are a good reason: when they add a better game that the search misses, the same search is worth less.
+`npm run verify` fails when a kind of recommendation in either half falls more than a point below what was saved. `save` moves that limit. A lower one needs a commit that says why, in a line `Limit-Raised: <why>`. New judgements are a good reason: when they add a better game that the search misses, the same search is worth less.
 
 ## The blind half
 
@@ -121,3 +121,11 @@ npm run judged -- save
 Without `--real` the command fills a small database of its own from the extract, once for each extract: `goodplay_extract_…`. Older ones can be dropped at any time.
 
 The extract holds names, years, series and fingerprints of games. It has no covers, no texts and no votes of a source, and nothing about a person. It stores the catalog’s play filters so a request for company applies in both runs.
+
+## Measurement change on 26 December 2026
+
+On the same extract, keeping play filters changed the open first twelve for feel
+from 72.46 to 72.41. Requiring the actual game or an explicit alternative
+changed sentence understanding from 89.1% to 88.1% open and from 83.5% to
+82.1% blind. All other first-five and first-twelve averages stayed the same.
+The earlier tables above are historical. The checks compare each half separately.
