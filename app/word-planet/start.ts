@@ -34,7 +34,14 @@ const PHONE = 700;
 /** The longest step between two pictures, in milliseconds. After a pause nothing jumps. */
 const STEP = 50;
 
-export interface Stand extends Ground {
+/** What the line covers at the lower edge, in pixels. */
+interface Below {
+  /** As much as everything keeps free for it, which is one row of it. */
+  bottom: number;
+  /** As far up as it reaches now. */
+  line: number;
+}
+export interface Stand extends Ground, Below {
   /** What listens to hands and keys. */
   element: HTMLElement;
   canvas: HTMLCanvasElement;
@@ -49,8 +56,6 @@ export interface Stand extends Ground {
   group: string | null;
   /** Which games may stand there, as an address says it. "" is all of them. */
   among: string;
-  /** Pixels at the lower edge that something else needs. */
-  bottom: number;
   effects: Effects;
 }
 /** A word that is open or a moon, in its own words and color. */
@@ -91,7 +96,7 @@ export interface WordPlanet {
   only(among: string): Promise<void>;
   /** These words stand in the sentence, so they shine. */
   light(addresses: string[]): void;
-  resize(bottom: number): void;
+  resize(line: Below): void;
   /** Whether a window of that width would need another one, because a phone has its own. */
   fits(wide: number): boolean;
   leave(): void;
@@ -110,7 +115,7 @@ const bookOf = (bytes: ArrayBuffer, map: string, among: { now: string }, onOther
 });
 
 /** What everything shares, and the covers and names that were drawn last. */
-function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number): { play: Play; shift: Shift; drawn: { hits: Hit[]; labels: Label[] } } {
+function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line }: Below): { play: Play; shift: Shift; drawn: { hits: Hit[]; labels: Label[] } } {
   const drawn: { hits: Hit[]; labels: Label[] } = { hits: [], labels: [] };
   const moments = new Moments();
   const secrets = new Secrets((game) => book.namesOf(game));
@@ -119,7 +124,7 @@ function layPlay(glass: Glass, book: Book, element: HTMLElement, bottom: number)
   glass.hiding = veil;
   const shift = new Shift(calm, () => element.clientWidth);
   const play: Play = {
-    book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, isPhone: element.clientWidth < PHONE,
+    book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, free: element.clientHeight - line, isPhone: element.clientWidth < PHONE,
     calm, hasSecret: false, pointer: null, near: null,
     put(game, x, y, full, look) {
       const w = full * shift.of(game, x);
@@ -191,7 +196,7 @@ function onlyThose({ book, shift, scene, among, map, onOther }: Filtered): (next
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, button, arrows, file, map, place, at, group, among: first, bottom, effects }: Stand, page: Page): Promise<WordPlanet> {
+export async function startWords({ element, canvas, plate, button, arrows, file, map, place, at, group, among: first, bottom, line, effects }: Stand, page: Page): Promise<WordPlanet> {
   const letters = lettersFile as unknown as LettersFile;
   // WebKit gets its own side of the graphics card when a page unpacks its first picture. When a planet draws by then, some drivers end the whole page with
   // the next frame, and the pictures of the signs come at such a moment. So one of a single point goes first.
@@ -206,7 +211,7 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
   const book = bookOf(bytes, map, among, page.onOther);
   if (left) book.takes(book.only(left));
   seenOn(map);
-  const { play, shift, drawn } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, bottom);
+  const { play, shift, drawn } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, { bottom, line });
   const { moments, veil, secrets, glass } = play;
   glass.covers.onOther = page.onOther;
   const lens = new Lens(play, plate, page.onShow);
@@ -259,8 +264,8 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
     lift: () => veil.all({ x: play.wide / 2, y: play.tall / 2 }),
     only: onlyThose({ book, shift, scene, among, map, onOther: page.onOther }),
     light: (addresses) => void (scene.lit = wordsAt(addresses)),
-    resize(room) {
-      [play.wide, play.tall, play.deep] = [element.clientWidth, element.clientHeight - room, element.clientHeight];
+    resize({ bottom: room, line: high }) {
+      [play.wide, play.tall, play.deep, play.free] = [element.clientWidth, element.clientHeight - room, element.clientHeight, element.clientHeight - high];
     },
     fits: (wide) => play.isPhone === wide < PHONE,
     leave() {

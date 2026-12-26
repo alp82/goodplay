@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { allWords, planetIsThere } from "../support/planets.ts";
+import { allWords, planetIsThere, waits } from "../support/planets.ts";
 import { expect, journey, type Locator, open, type Page, still, test } from "../support/test.ts";
 
 // What a hand gets back from the planet of words: light on the lane under it, and arrows beside a wall of games.
@@ -119,10 +119,14 @@ journey("an arrow that is held rolls the wall faster and faster, and lets it run
   const start = await rests(page);
   const seen = await page.evaluateHandle(() => {
     const all: { now: number; at: number }[] = [];
+    let [last, passed] = [performance.now(), 0];
     const look = (now: number) => {
+      // The wheel's own clock goes on by this much for each picture at most, however long a slow computer draws it.
+      passed += Math.min(60, now - last);
+      last = now;
       dispatchEvent(new PageTransitionEvent("pagehide"));
       const { place } = JSON.parse(sessionStorage.getItem("feel-planet")!) as { place: { rolled: number } };
-      all.push({ now, at: place.rolled });
+      all.push({ now: passed, at: place.rolled });
       requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
@@ -159,4 +163,44 @@ journey("a key takes the wall over from an arrow that is still held", ["feel"], 
   await page.keyboard.press("ArrowLeft");
   await rests(page);
   await page.mouse.up();
+});
+
+test.describe("before a short list", () => {
+  test.use({ viewport: { width: 1100, height: 900 } });
+
+  journey("where the games end the arrow there goes quiet, and the other one leads to the other end", ["feel"], async ({ page }) => {
+    // Eleven columns, of which the window shows fewer.
+    await page.route("**/planet/words/wall/**", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: ((await response.json()) as unknown[]).slice(0, 33) });
+    });
+    await open(page, "/feel/farming/coziness");
+    await planetIsThere(page);
+    const isQuiet = (side: "left" | "right", is: boolean) => expect(arrow(page, side)).toHaveAttribute("aria-disabled", String(is), { timeout: 30_000 });
+    await isQuiet("right", false);
+    await holds(page, "right");
+    await isQuiet("right", true);
+    await isQuiet("left", false);
+    await page.mouse.up();
+    await holds(page, "left");
+    await isQuiet("left", true);
+    await isQuiet("right", false);
+    await page.mouse.up();
+  });
+
+  journey("where the sentence needs two rows, no arrow lies half below it", ["feel"], async ({ page }) => {
+    // In a higher window both have room.
+    await page.setViewportSize({ width: 1100, height: 560 });
+    await open(page, "/feel/a-second-game-inside/knowledge-that-opens-doors");
+    await planetIsThere(page);
+    await expect(waits(page)).toHaveCount(2);
+    const high = async () => (await page.locator(".line").boundingBox())!.height;
+    const two = await high();
+    await expect(arrow(page, "right")).toBeHidden();
+    await expect(arrow(page, "left")).toBeHidden();
+    await page.setViewportSize({ width: 1700, height: 560 });
+    await expect(arrow(page, "right")).toBeVisible();
+    await expect(arrow(page, "left")).toBeVisible();
+    expect(await high(), "It has one row there").toBeLessThan(two);
+  });
 });

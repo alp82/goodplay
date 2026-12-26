@@ -15,6 +15,8 @@ const [PART, LEAST] = [0.6, 2];
 const [SLOW, FAST, TAKES] = [0.2, 1.35, 2.8];
 /** A finger needs that much room, in pixels. */
 const FINGER = 46;
+/** So far its head reaches down, in pixels. */
+const HEAD = 17;
 /** How much of an arrow is there where the list ends. */
 const QUIET = 0.16;
 /** How much longer it gets under a pointer and while it is held, in parts of its length. */
@@ -72,7 +74,10 @@ export class Arrows {
       event.stopPropagation();
       this.#press(way);
     };
-    const ends = () => this.#lets();
+    // The one that somebody leaves loses the focus only once the other one is pressed already.
+    const ends = () => {
+      if (this.#held?.way === way) this.#lets();
+    };
     const isPress = ({ key }: KeyboardEvent) => key === "Enter" || key === " ";
     const all: { [K in keyof HTMLElementEventMap]?: (event: HTMLElementEventMap[K]) => void } = {
       pointerdown(event) {
@@ -180,7 +185,8 @@ export class Arrows {
     const { play, round } = this.#parts;
     const { curve, near } = this.#stands();
     const room = near > 0 ? roomBefore(play, round.at(WALL)) : null;
-    if (!room) {
+    // A sentence of two rows reaches up over them.
+    if (!room || arrowAt(curve, room, 1).y + HEAD > play.free) {
       this.#room = 0;
       for (const { button } of this.#ones) this.#hide(button);
       return;
