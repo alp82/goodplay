@@ -77,6 +77,11 @@ describe("a word", () => {
     expect(gamesIn(await htmlOf("/feel/farming"))).toEqual(gamesIn(await htmlOf("/feel?more=make.farming")));
   });
 
+  test("the chart picker only offers revealed covers", async () => {
+    expect(await htmlOf("/top-games?words=farming")).toContain("Pick one for me");
+    expect(await htmlOf("/top-games?words=twists")).not.toContain("Pick one for me");
+  });
+
   test("that gives an ending away names no game in its description, and hides its covers", async () => {
     const page = await headOf("/feel/twists");
     const games = await wallOf("story.twists");
