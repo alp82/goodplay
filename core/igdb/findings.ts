@@ -74,11 +74,9 @@ export async function hideGoneGames(job: Job): Promise<void> {
     const last = ids.at(-1);
     if (last === undefined) break;
     after = last;
-    const games = await fetchGames(job, [...ids, ...(control ? [control.igdb_id] : [])]);
+    if (!control && !job.trust) throw new Doubt("No known game to check IGDB's answer against. None is hidden.");
+    const games = await fetchGames(job, ids, control?.igdb_id);
     const sent = new Set(games.map((game) => game.id));
-    if (control && !job.trust && !sent.has(control.igdb_id)) {
-      throw new Doubt(`IGDB sent ${count(games.length)} of ${count(ids.length + 1)} games, and none of those that it knew a moment ago. None is hidden.`);
-    }
     await job.sql.begin(async (tx) => {
       if (games.length > 0) await keepGames(tx, job, games);
       const hidden = await tx`

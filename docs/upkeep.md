@@ -67,7 +67,7 @@ Add an hour for the timer and the time that the steps take.
 
 - **A source that is down or refuses us** is tried again after 15 minutes, then after 30, and so on up to 12 hours. The other steps go on. From the third failure in a row, `status` and `/health` say so.
 - **Numbers that look wrong stop a step before they are stored.** The site keeps what it had, and `status` names the number. These are the limits:
-  - an answer lacks even a game that IGDB knew a moment ago
+  - a recheck of missing games lacks a game that IGDB knew a moment ago. Each request includes one, even when IGDB asks for smaller batches
   - half the games on a page of IGDB lack something that they had, or a fifth have another name behind the same number
   - more than 1% of all games are gone from IGDB, 2% of Wikidata's items, or 5% of Wikipedia's articles
   - Wikidata sends a fifth fewer critics' scores or awards than we have

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { getGame } from "../core/catalog/game.ts";
+import { IgdbOverloadError } from "../core/igdb/client.ts";
 import { callTheRoll, importAll, importChanges } from "../core/igdb/import.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { madeUpAppId } from "../made-up/catalog.ts";
@@ -210,6 +211,33 @@ describe("an update", () => {
     expect(await hidden()).toEqual([]);
     // They were asked for once more and stored, together with the first game, which had to be there.
     expect(await sql`select igdb_id from games where imported_at = ${LATER} order by 1`).toEqual([1, 9, 10, 11].map((id) => ({ igdb_id: id })));
+  });
+
+  async function splitRecheck(empty: number | null) {
+    const { options, client } = await withChangedDates(Array.from({ length: 26 }, (_, i) => i + 2));
+    // Enough games that the missing share alone raises no doubt.
+    await sql`insert into games (igdb_id, name, slug, type_id, imported_at)
+      select n, 'Another', 'another-' || n, 0, now() from generate_series(10000, 13000) n`;
+    const query = client.query.bind(client);
+    let asked = 0;
+    client.query = async <T>(endpoint: string, body: string) => {
+      if (!byId(body)) return query<T>(endpoint, body);
+      asked += 1;
+      if (asked === 2) throw new IgdbOverloadError();
+      if (asked === 1 || asked === empty) return [];
+      return query<T>(endpoint, body);
+    };
+    return importChanges(options());
+  }
+
+  test.each([3, 4])("each half of a recheck needs a known game (empty reply %s)", async (empty) => {
+    await expect(splitRecheck(empty)).rejects.toThrow("IGDB sent 0");
+    expect(await hidden()).toEqual([]);
+  });
+
+  test("a split recheck stores the known game just once", async () => {
+    expect(await splitRecheck(null)).toMatchObject({ gone: 0, stored: 27 });
+    expect(await hidden()).toEqual([]);
   });
 
   test("doubts an answer that lacks even a game that is surely there", async () => {
