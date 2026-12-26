@@ -4,7 +4,17 @@ import type { Asked } from "./unpack.worker.ts";
 import { WORKER_FILE } from "../files.ts";
 
 /** Those that fetch and unpack beside the page. */
-export const openWorkers = (): Worker[] => Array.from({ length: 3 }, () => new Worker(WORKER_FILE, { type: "module" }));
+export async function withWorkers<T>(gl: WebGL2RenderingContext, start: (workers: Worker[]) => Promise<T>): Promise<T> {
+  const workers: Worker[] = [];
+  try {
+    while (workers.length < 3) workers.push(new Worker(WORKER_FILE, { type: "module" }));
+    return await start(workers);
+  } catch (error) {
+    for (const worker of workers) worker.terminate();
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    throw error;
+  }
+}
 
 /** Milliseconds for both pictures and the worker’s reply. */
 const DEADLINE = 15_000;

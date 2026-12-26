@@ -20,7 +20,7 @@ import type { CoverLook } from "./paint/looks.ts";
 import { BelowPage } from "./below-page.ts";
 import { Landing } from "./landing.ts";
 import { buildAhead } from "./paint/programs.ts";
-import { bringInk, openWorkers } from "./paint/workers.ts";
+import { bringInk, withWorkers } from "./paint/workers.ts";
 import { NearerSign } from "./nearer.ts";
 import type { Ground } from "./newest.ts";
 import type { Heard } from "./parts.ts";
@@ -190,18 +190,18 @@ function paints({ element, play, scene, drawn, nearer, lens }: Painted): (now: n
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, button, arrows, file, map, place, at, group, filter: first, bottom, line, effects }: Stand, page: Page): Promise<WordPlanet> {
-  const letters = lettersFile as unknown as LettersFile;
+export async function startWords(stand: Stand, page: Page): Promise<WordPlanet> {
   // WebKit gets its own side of the graphics card when a page unpacks its first picture. When a planet draws by then, some drivers end the whole page with
   // the next frame, and the pictures of the signs come at such a moment. So one of a single point goes first.
-  await createImageBitmap(new ImageData(1, 1));
-  const gl = graphicsOf(canvas);
-  const workers = openWorkers();
+  (await createImageBitmap(new ImageData(1, 1))).close();
+  const gl = graphicsOf(stand.canvas);
+  return withWorkers(gl, (workers) => buildWords(stand, page, gl, workers));
+}
+
+async function buildWords({ element, plate, button, arrows, file, map, place, at, group, filter: first, bottom, line, effects }: Stand, page: Page, gl: WebGL2RenderingContext, workers: Worker[]): Promise<WordPlanet> {
+  const letters = lettersFile as unknown as LettersFile;
   const left = new Left({ element, map, onOther: page.onOther });
-  const [bytes, ink, , answer] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), bringInk(workers[0]!, letters, INK_FILES), buildAhead(gl, FIRST_PROGRAMS), left.first(first)]).catch((error: unknown) => {
-    for (const worker of workers) worker.terminate();
-    throw error;
-  });
+  const [bytes, ink, , answer] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), bringInk(workers[0]!, letters, INK_FILES), buildAhead(gl, FIRST_PROGRAMS), left.first(first)]);
   const book = left.begins(first, answer, new Book(readWordFile(bytes), left.wall));
   const { play, drawn, nearer } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, { bottom, line });
   const { moments, veil, secrets, glass, landing } = play;
