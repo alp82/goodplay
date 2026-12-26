@@ -1,5 +1,5 @@
 import { openCorners, openSigns, pressSign, saidOn, touchSign } from "../support/corners.ts";
-import { covers, expect, holdBack, journey, type Page, type Locator, open, shows, still, test } from "../support/test.ts";
+import { covers, expect, holdBack, journey, type Page, type Locator, open, shows, slowToDraw, still, test } from "../support/test.ts";
 
 const table = (page: Page) => page.getByRole("list", { name: "Games to say something about" });
 const forThem = (page: Page) => page.getByRole("list", { name: "Games for you" }).locator(".brick");
@@ -267,7 +267,8 @@ test.describe("for somebody who loves many games", () => {
   journey("a full shelf is no higher than an empty one, and open it has all of them", ["for-you"], async ({ page, stranger }) => {
     await open(page, "/for-you");
     await page.getByRole("link", { name: "You loved 26" }).click();
-    await expect(page.getByRole("heading", { name: "You loved 26" })).toBeVisible();
+    // The page before has a heading and a button of these names, too.
+    await shows(page, "Your games");
     await page.getByRole("button", { name: "Rate more games" }).click();
     await shows(page, "What have you loved?");
     await expect(page.locator(".pile [data-stands]")).toHaveCount(24);
@@ -277,6 +278,53 @@ test.describe("for somebody who loves many games", () => {
     expect(await topOf(page, ".ideas"), "The games for them begin at the same place").toBeCloseTo(await topOf(stranger, ".ideas"), 1);
     await shelf(page).click();
     await expect(onShelf(page)).toHaveCount(26);
+  });
+
+  journey("“Rate more” counts, also while the page still draws what they pressed before", ["for-you"], async ({ page }) => {
+    const { hold, letGo } = await slowToDraw(page);
+    await open(page, "/for-you?side=critics");
+    await hold();
+    await page.getByRole("link", { name: "You loved 26" }).click();
+    await expect(page).toHaveURL(/show=rated/);
+    await page.getByRole("button", { name: "Rate more games" }).click();
+    await expect(page).not.toHaveURL(/show=rated/);
+    await letGo();
+    await still(page);
+    await shows(page, "What have you loved?");
+    await expect(page).toHaveURL(/\/for-you\?side=critics$/);
+    await page.goBack();
+    await shows(page, "Your games");
+  });
+
+  journey("“Rate more” counts, also while what they pressed before is still on its way", ["for-you", "games"], async ({ page }) => {
+    await open(page, "/for-you");
+    const letGo = await holdBack(page, /\.data/);
+    await page.getByRole("link", { name: "All games", exact: true }).click();
+    await page.getByRole("link", { name: "You loved 26" }).click();
+    await page.getByRole("button", { name: "Rate more games" }).click();
+    await shows(page, "What have you loved?");
+    await letGo();
+    await still(page);
+    await shows(page, "What have you loved?");
+    await expect(page).toHaveURL(/\/for-you$/);
+  });
+});
+
+test.describe("for somebody who said more than what they loved", () => {
+  test.use({ said: { loved: [1, 2, 3], fine: [6] } });
+  journey("“See all” counts, also while what they pressed before is still on its way", ["for-you"], async ({ page }) => {
+    await open(page, "/for-you");
+    await page.getByRole("button", { name: "Rate more games" }).click();
+    await shows(page, "What have you loved?");
+    await still(page);
+    const letGo = await holdBack(page, /\.data/);
+    await page.getByRole("navigation", { name: "What to show" }).getByRole("link", { name: /Your games/ }).click();
+    await page.getByRole("button", { name: "See all" }).click();
+    await shows(page, "Games for you");
+    await letGo();
+    await still(page);
+    await shows(page, "Games for you");
+    await expect(page).toHaveURL(/\/for-you$/);
   });
 });
 

@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useNavigationType, useSearchParams } from "react-router";
-import { type Side, withSide } from "../../core/catalog/query.ts";
+import { createPath, Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
+import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import { changesBetween, hasChanges } from "../../core/taste/changes.ts";
 import { ENOUGH_LOVED, idsIn, playedIn, type TasteForm } from "../../core/taste/verdicts.ts";
 import { useIsArriving } from "../account/keep.ts";
@@ -32,6 +32,7 @@ import { LEVEL_WORDS, moreLovedText, whyText } from "../taste/words.ts";
 import { coverSize } from "../wall/cover-size.ts";
 import { fillWall } from "../wall/layout.ts";
 import { noteHand } from "../wall/regrow.ts";
+import { useRouter } from "../word-planet/use-router.ts";
 import type { Route } from "./+types/for-you";
 
 /** The same for everybody: who they are is only known in the browser, and what is for them comes from `taste.ts`. */
@@ -76,12 +77,20 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   useEffect(watchTouch, []);
   const back = useWayBack();
   const navigate = useNavigate();
-  const side = useSide();
+  const router = useRouter();
+  const here = useLocation();
   const goOn = (to: boolean) => {
     // The note about the last game has nothing to do with what comes now.
     clearStep();
     setRating(to);
-    if (to && place.view !== "games") void navigate(pathOf({ ...place, view: "games", kind: null }, side));
+    // Whoever has pressed something else just before may be on the way there, or there already while the page still shows this. The last press counts.
+    const { location: at, navigation } = router.state;
+    const next = navigation.location ?? at;
+    const { pathname, search } = next.pathname === here.pathname ? next : here;
+    const asked = new URLSearchParams(search);
+    const [wanted, view] = [readPlace(asked), to ? "games" : place.view];
+    const path = wanted.view === view ? pathname + search : pathOf({ ...wanted, view, kind: null }, readSide(asked));
+    if (path !== createPath(next)) void navigate(path, { replace: path === createPath(at), state: here.state });
     scrollTo({ top: 0 });
   };
 
