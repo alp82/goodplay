@@ -217,6 +217,11 @@ export class WordPlanet {
     return this.#before.get(file) ?? null;
   }
 
+  /** A change of word order changes the covers in shared pictures too. */
+  get revision(): string | null {
+    return this.#order?.key ?? null;
+  }
+
   /** How many games have each word, or null while nobody has counted yet. */
   get counts(): Uint16Array | null {
     return (this.#order && this.#listed?.counts) ?? null;

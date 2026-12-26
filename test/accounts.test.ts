@@ -411,6 +411,13 @@ describe("somebody's list", () => {
     for (const answer of [await browser.ask(), await browser.get("/account"), await site.browser().get("/sign-in")]) expect(answer.headers.get("cache-control")).toBe("no-store");
   });
 
+  test("a tab from another catalog cannot save its waiting changes here", async () => {
+    const browser = await site.browser().comeByMail(newAddress());
+    const body = { account: null, since: 0, now: Date.now(), changes: loved(1) };
+    expect((await browser.json("/account/list", body, { "x-goodplay-catalog": "previous" })).status).toBe(412);
+    expect(await sql`select from account_verdicts where account_id = ${(await browser.account())!}`).toHaveLength(0);
+  });
+
   test("a question that makes no sense, or is far too big, changes nothing", async () => {
     const browser = await site.browser().comeByMail(newAddress());
     for (const body of ["{", "null", "[]", {}, { account: 1 }, { account: null, since: -1, changes: {}, now: 1 }]) expect((await browser.json("/account/list", body)).status).toBe(400);

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
 import { withSide } from "../../core/catalog/query.ts";
-import type { GameCard } from "../../core/catalog/search.ts";
+import type { WallGame } from "./wall";
 import { GameLink } from "../back/game-link";
 import { Cover, SmallCover } from "./cover";
 import { Icon } from "./icons";
@@ -12,7 +12,7 @@ import { useSide } from "./side";
 const MOST = 5;
 
 /** Games were found, but none of them has a place on the planet. They stand before it. */
-export function Unplaced({ games }: { games: GameCard[] }) {
+export function Unplaced({ games }: { games: WallGame[] }) {
   const side = useSide();
   return (
     <ul className="unplaced" style={{ "--many": Math.min(MOST, games.length) } as CSSProperties}>
@@ -30,7 +30,7 @@ export function Unplaced({ games }: { games: GameCard[] }) {
 }
 
 /** The game that was named has no place, while others that were found have one. It stands beside the planet. */
-export function Named({ game }: { game: GameCard }) {
+export function Named({ game }: { game: WallGame }) {
   const side = useSide();
   return (
     <GameLink game={game} list="named" className="named">

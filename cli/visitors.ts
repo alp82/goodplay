@@ -1,4 +1,4 @@
-/** How often the site is asked for a page: while it starts, and then. Each time is a line in its log. */
+/** How often the site is asked whether it answers: while starting or out of rotation, and while serving. */
 const [ASKS_AT_START, ASKS_LATER] = [500, 30_000];
 /** So often in a row it may not answer. */
 const MISSES = 2;
@@ -15,7 +15,7 @@ export const READS_WITHIN = 120_000;
 
 export interface Watched {
   signal: AbortSignal;
-  /** Whether it gives a page that needs no database. */
+  /** Whether the local server answers. */
   answers: () => Promise<boolean>;
   /** Whether it has read all fingerprints, and has everything that it works out from them for all pages. */
   hasRead: () => Promise<boolean>;
@@ -40,7 +40,7 @@ export async function watch({ signal, answers, hasRead, isRestart, isWell, log, 
     log("Not everything is read and worked out yet. Visitors come all the same.");
     return true;
   };
-  for (let misses = 0; !signal.aborted; await pause(hasVisitors ? ASKS_LATER : ASKS_AT_START)) {
+  for (let misses = 0; !signal.aborted; await pause(hasVisitors && misses < MISSES ? ASKS_LATER : ASKS_AT_START)) {
     misses = (await answers()) ? 0 : misses + 1;
     if (misses === 0 && !(await mayCome())) continue;
     if (signal.aborted) return;

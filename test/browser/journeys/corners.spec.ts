@@ -153,7 +153,7 @@ journey("a game that was once called played keeps its sign until that is taken b
   await page.setViewportSize({ width: 1500, height: 900 });
   await open(page, "/for-you");
   const [first, second] = await page.locator(".brick").evaluateAll((all) => all.slice(0, 2).map((at) => Number(at.getAttribute("data-game"))));
-  await page.evaluate((ids) => localStorage.setItem("goodplay.states", JSON.stringify({ goodplay: "states", version: 1, states: ids.map((id, at) => ({ id, name: `Game ${id}`, state: "played", at: 9 - at })) })), [first, second]);
+  await page.evaluate((ids) => localStorage.setItem("goodplay.states" + document.documentElement.dataset.catalog, JSON.stringify({ goodplay: "states", version: 1, states: ids.map((id, at) => ({ id, name: `Game ${id}`, state: "played", at: 9 - at })) })), [first, second]);
   await page.reload();
   await page.getByRole("link", { name: "Your games 2" }).click();
   const lists = page.locator(".said-list h2");

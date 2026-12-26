@@ -8,6 +8,7 @@ import { JUST_PUT_IN } from "../core/backup/index.ts";
 import { restoreBackup } from "../core/fingerprint/backup.ts";
 import { FORGET_RUNS } from "../core/upkeep/index.ts";
 import { madeUpDatabase } from "./support/database.ts";
+import { TEST_SERVER } from "./support/server.ts";
 
 const at = (path: string) => new URL(`../${path}`, import.meta.url).pathname;
 const read = (path: string) => readFileSync(at(path), "utf8");
@@ -160,8 +161,11 @@ describe("npm run online", () => {
   test("takes the catalog of this computer, and leaves the accounts at home when told to", () => {
     const [all, some] = [server()([]), server()(["--no-accounts"])];
     expect([all.status, some.status]).toEqual([0, 0]);
-    expect(all.heard).toMatch(/^HOME compose exec -T db pg_dump .*--format=custom goodplay$/m);
-    expect(some.heard).toMatch(/^HOME compose exec -T db pg_dump .*--format=custom --exclude-table-data=public\.account\* goodplay$/m);
+    const { username, pathname } = new URL(TEST_SERVER);
+    const dump = `HOME compose exec -T db pg_dump --username ${username} --format=custom`;
+    const commands = (heard: string) => heard.split("\n").filter((line) => line.startsWith("HOME "));
+    expect(commands(all.heard)).toEqual([`${dump} ${pathname.slice(1)}`]);
+    expect(commands(some.heard)).toEqual([`${dump} --exclude-table-data=public.account* ${pathname.slice(1)}`]);
     // A finished copy already holds them, and saying so is better than sending them.
     expect(server()(["--from=COPY", "--no-accounts"])).toMatchObject({ status: 2, heard: "" });
   });

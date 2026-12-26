@@ -1,6 +1,8 @@
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { beforeEach, describe, expect, test } from "vitest";
+import { gzipSync } from "node:zlib";
+import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import * as expiry from "../core/accounts/expiry.ts";
 import { LOCK, withLock } from "../core/db/locks.ts";
 import { keepAudit, lastOverLimit, runAudit } from "../core/audit/index.ts";
 import { importChanges } from "../core/igdb/import.ts";
@@ -34,7 +36,9 @@ async function asReal<T>(look: () => Promise<T>): Promise<T> {
 describe("what is due", () => {
   test("a first run fills an empty database, and another one right after it finds nothing to do", async () => {
     const { run, pass } = await upkeepWorld(sql);
+    await sql`insert into account_tries (key, tries, ends_at) values ('expired', 1, now() - interval '1 minute')`;
     const first = await run();
+    expect(await sql`select from account_tries where key = 'expired'`).toHaveLength(0);
     expect(first.state).toBe("done");
     expect(stepsOf(first)).toEqual(["backup", "full", "wikidata", "wikipedia", "rebuild", "steam", "tidy"]);
     expect(await listed()).toBeGreaterThan(20);
@@ -386,6 +390,38 @@ describe("the places for backups", () => {
     expect(await readdir(join(backups, await nameOf()))).toEqual([]);
   });
 
+  test("one disk stays healthy when only the cleanup reserve runs out of space", async () => {
+    const { run, now, pass, backups, log } = await upkeepWorld(sql);
+    await sql`insert into accounts(id,email,email_verified) values ('one','one@example.com',true),('two','two@example.com',true)`;
+    onTestFinished(async () => { await sql`delete from accounts`; });
+    const folder = join(backups, await nameOf());
+    const reserve = vi.spyOn(expiry, "leaveRoom").mockRejectedValue(Object.assign(new Error("full"), { code: "ENOSPC" }));
+    try {
+      for (let day = 0; day < 3; day++) {
+        const { steps } = await run();
+        expect(steps[0]).toMatchObject({ step: "backup", state: "done", counts: { accounts: 2, disk: 1 } });
+        expect((await readdir(folder)).filter((file) => file.startsWith("accounts-"))).toHaveLength(day + 1);
+        expect(await asReal(() => readProblems(sql, now()))).toEqual([]);
+        pass(DAY);
+      }
+      expect(log.join()).toContain("reserve");
+      vi.doMock("../app/database.server.ts", () => ({ sql }));
+      const { loader } = await import("../app/routes/health.ts");
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(now().getTime() - DAY);
+      expect((await asReal(loader)).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+      vi.doUnmock("../app/database.server.ts");
+      reserve.mockRestore();
+    }
+    await run();
+    expect(await asReal(() => readProblems(sql, now()))).toEqual([]);
+    const files = (await readdir(folder)).filter((file) => file.startsWith("accounts-")).sort();
+    expect(files).toHaveLength(4);
+    expect((await stat(join(folder, ".account-space"))).size).toBe(2 * (await stat(join(folder, files.at(-1)!))).size);
+  });
+
   test("a second place gets a backup of its own, and when it is gone the first one still does", async () => {
     const { run, pass, backups } = await upkeepWorld(sql);
     const [first, second] = [join(backups, "first"), join(backups, "second")];
@@ -406,4 +442,16 @@ describe("the places for backups", () => {
     expect(await files(first)).toHaveLength(2);
     expect(await readdir(backups)).not.toContain("second");
   });
+});
+
+test("neither the log nor the upkeep record quotes damaged account data", async () => {
+  const { run, backups, log } = await upkeepWorld(sql);
+  await run();
+  const folder = join(backups, String(sql.options.database));
+  await writeFile(join(folder, "accounts-2026-11-30T03-00-00.jsonl.gz"), gzipSync('{"is":"goodplay-accounts","format":1}\n{"verdict":PRIVATE"}\n'));
+  await run({ force: ["backup"] });
+  const records = await sql`select error from upkeep_steps where step = 'backup'`;
+  expect(log.join()).toContain("goodplay-accounts, line 2");
+  expect(log.join()).not.toContain("PRIVATE");
+  expect(JSON.stringify(records)).not.toContain("PRIVATE");
 });

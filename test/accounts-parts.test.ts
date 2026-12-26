@@ -169,6 +169,21 @@ describe("counting tries", () => {
 describe("mails", () => {
   const letter: Letter = { to: "somebody@example.com", subject: "Hello", text: "A link: http://localhost/#abc", html: "<p>A link</p>" };
 
+  test("shutdown wakes a retry that would outlast the server", async () => {
+    const second = Promise.withResolvers<void>();
+    let tries = 0;
+    const post = new Post(async () => {
+      tries += 1;
+      if (tries === 2) second.resolve();
+      if (tries < 3) throw new Error("busy");
+    }, [1, 15_000]);
+    post.add(async () => letter);
+    await second.promise;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await post.done();
+    expect(tries).toBe(3);
+  }, 2_000);
+
   test("go out again when the service is out of order for a moment", async () => {
     const box = await startFakeMailbox();
     box.refuses = 2;

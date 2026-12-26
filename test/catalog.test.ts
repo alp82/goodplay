@@ -1,4 +1,5 @@
 import { describe, expect, onTestFinished, test } from "vitest";
+import { rebuildSearchNames } from "../core/catalog/rebuild.ts";
 import { getGame } from "../core/catalog/game.ts";
 import { getFilterOptions, getStartPage } from "../core/catalog/overview.ts";
 import { forgetWords } from "../core/catalog/known-words.ts";
@@ -526,4 +527,17 @@ test("rebuilding again changes nothing", async () => {
   const before = await read();
   await rebuildAll(sql);
   expect(await read()).toEqual(before);
+});
+
+test("a primary numbered title beats a popular longer number", async () => {
+  const local = await madeUpDatabase();
+  for (const [igdb, name, popularity] of [[1, "Racer II", 0], [9, "Racer XX", 1000]] as const) {
+    await local`update games set name = ${name} where igdb_id = ${igdb}`;
+    await local`update catalog set name = ${name}, sort_name = ${normalizeName(name)}, popularity = ${popularity} where game_id = (select id from games where igdb_id = ${igdb})`;
+  }
+  await local.begin((tx) => rebuildSearchNames(tx));
+  const list = async (q: string) => (await findGames(local, readCatalogQuery(new URLSearchParams({ q })), TODAY)).games.map(({ name }) => name);
+  expect((await list("Racer 2")).slice(0, 2)).toEqual(["Racer II", "Racer XX"]);
+  expect((await list("Racer II"))[0]).toBe("Racer II");
+  expect((await list("Racer"))[0]).toBe("Racer XX");
 });

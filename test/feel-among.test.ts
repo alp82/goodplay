@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { findPeople } from "../core/feel/people.ts";
 import { findAmong } from "../core/feel/among.ts";
 
 /** "ps5 1990-1999", with what is left of the sentence. */
@@ -73,7 +74,7 @@ describe("which games a sentence means at all", () => {
     ["local co-op for 3", "four-on-one-screen"],
     ["racing online with my best friend", "two-online"],
     ["no split screen, for two online", "two-online"],
-    ["a shooter online with four friends", "four-online"],
+    ["a shooter online with four friends", "5-online"],
     ["me and two friends, over the internet", "four-online"],
     ["a story about four friends, online co-op for two", "two-online"],
     // Places that need two at least by their own word.
@@ -100,4 +101,19 @@ describe("which games a sentence means at all", () => {
   ])("and in '%s' nobody says with how many and where", (text) => {
     expect(findAmong(text, 2026).play).toBeNull();
   });
+});
+
+test.each(["kids 12 and 5", "kids aged 12 and 5", "kids aged five and twelve", "kids twelve and five"])("%s goes by the youngest", (text) => {
+  expect(findPeople(text)).toEqual([{ address: "good_for.ages.age_3_5", words: text }]);
+});
+
+test.each([["online for 8", "8-online"], ["couch co-op for six", "6-on-one-screen"]])("%s keeps the requested number", (text, play) => {
+  expect(findAmong(text).play).toBe(play);
+});
+test.each(["upcoming", "unreleased", "not out yet"])("%s asks for a future release", (text) => {
+  expect(findAmong(text, 2026)).toMatchObject({ upcoming: true });
+});
+
+test("this year ends in December", () => {
+  expect(findAmong("released this year", 2026)).toMatchObject({ from: 2026, to: 2026 });
 });

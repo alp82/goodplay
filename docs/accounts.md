@@ -26,6 +26,8 @@ Nobody needs an account. Whoever has one finds their games on every device. This
 
 ### Links in mails
 
+On shutdown the site retries waiting mail at once. After ten seconds it stops, even if a mail is still waiting. Ask for a new link if it never comes.
+
 - **The token stands after the `#`.** A browser never sends that part, so it is in no log. The page takes it out of the address bar at once.
 - **In the browser that asked for it, a link signs in at once.** In any other one somebody has to press "Sign in" first. So a mail program that opens links ahead of its reader uses nothing up.
 - **A password that was chosen while signing up counts only in that same browser.** Otherwise somebody could type in your address with a password of their own, and wait for you to open the mail. The browser is known by a cookie that the server has signed.
@@ -36,6 +38,8 @@ Nobody needs an account. Whoever has one finds their games on every device. This
 Steam speaks OpenID 2.0, which better-auth doesn't. [`steam.ts`](../core/accounts/steam.ts) does it. It asks Steam itself whether the answer is real, and takes only a number from `https://steamcommunity.com/openid/id/`. The answer has to be for this address and for the visit that began in this browser, less than five minutes old, and new.
 
 ## One list on every device
+
+A catalog first migrated before 26 December 2026 UTC keeps the original browser keys. This way an older tab and a new one still share changes, including those waiting to be sent. A fresh catalog gets its own keys from the time of its first migration. The site remembers this stamp until restart and rejects changes from another catalog. During an outage the browser uses its last known catalog. Accounts get their saved list back from the server after recovery.
 
 The browser's copy is the one that the pages use, with or without an account. [`app/taste/list.ts`](../app/taste/list.ts) keeps it and what the account hasn't heard yet. [`app/account/sync.ts`](../app/account/sync.ts) sends that and gets what is new. [`core/accounts/list.ts`](../core/accounts/list.ts) answers.
 
@@ -55,6 +59,8 @@ The browser's copy is the one that the pages use, with or without an account. [`
 **Signing out empties the browser**, because the next person at it may be somebody else. Every sign-in has its own mark in browser storage, so a late answer belongs only to the sign-in that asked. What the account hasn't heard yet is sent first. A word said while signing out waits for the same account to come back. Without a connection the page says so and nobody is signed out. When a session ends from somewhere else, the list goes too, and changes that weren't sent wait until the same person is back, also when their account has become part of another one. When somebody else signs in first, they are gone.
 
 **A page can be out of date**, because another tab has signed in as somebody else. So whoever changes or deletes an account also says which one the page showed. When that isn't the one that is signed in, nothing happens and the page shows the right one.
+
+Expired counts of tries are removed on every sign-in and by weekly upkeep.
 
 **Deleting an account** deletes everything about the person at once: the account, their list, every session, links that are still on their way and the counts of their tries. Other devices empty their copy the next time they ask.
 
@@ -79,11 +85,11 @@ None of this can be fetched again.
 
 ```sh
 npm run accounts -- backup              # writes to backups/. `npm run upkeep` does it every day, too
-npm run accounts -- restore <file>      # adds the accounts that aren't there
+npm run accounts -- restore <file>      # adds missing accounts and fails if a game was missing
 ```
 
 - **The file has addresses and hashes of passwords.** Only its owner can read it. Keep it like a password.
-- **Backups older than 30 days are thrown away** with the next one, so that somebody who has deleted their account is gone from there as well. On the server the tables also stay for a week after a migration that came without a backup, and after another catalog was put in. So backups of the whole database may stay for 21 days, and all of it is gone after 30.
+- **Daily backups expire after 28 days.** If a write fails, cleanup still removes deleted accounts. A file with only remaining accounts can stay for manual recovery until a new copy succeeds. On the server the tables also stay for a week after a migration that came without a backup, and after another catalog was put in. So backups of the whole database may stay for 21 days, and all of it is gone after 30.
 - **Restoring brings back whoever has deleted their account since.** Restore only what was lost, and delete those people again.
 - **Nobody stays signed in through a backup**, and links that were on their way no longer work.
 

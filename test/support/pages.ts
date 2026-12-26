@@ -1,6 +1,7 @@
 import { createRequestHandler, type ServerBuild } from "react-router";
 import { createServer } from "vite";
 import { afterAll } from "vitest";
+import { catalogStamp } from "../../core/db/migrate.ts";
 import type { Database } from "../../core/db/client.ts";
 import { addressOfSite } from "./database.ts";
 
@@ -20,5 +21,10 @@ export async function openSite(sql: Database): Promise<(path: string, init?: Req
     await vite.close();
   });
   const handle = createRequestHandler((await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild);
-  return (path, init) => handle(new Request(new URL(path, "http://localhost"), init));
+  const catalog = await catalogStamp(sql);
+  return (path, init) => {
+    const request = new Request(new URL(path, "http://localhost"), init);
+    if (!request.headers.has("x-goodplay-catalog")) request.headers.set("x-goodplay-catalog", catalog);
+    return handle(request);
+  };
 }

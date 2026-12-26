@@ -1,4 +1,4 @@
-import type { Saved } from "../../core/judged/index.ts";
+import { readQuestions, type Saved, surfaceOf } from "../../core/judged/index.ts";
 import { exists, git, read } from "../files.ts";
 import { lostDoors } from "../doors.ts";
 import type { Rule } from "../guard.ts";
@@ -26,14 +26,14 @@ const JUDGED = "core/judged/lists/limit.json";
 /** So far may the numbers fall without a word: the test lets a change go as far. */
 const FELL = 1;
 
-/** How good the recommendations were and are, by the first word of a question's name. Only questions that were there before count. */
+/** How good the recommendations were and are, by surface and half. Only questions that were there before count. */
 function fallen(then: Saved, saved: Saved): string[] {
-  const shared = Object.keys(then.questions).filter((id) => id in saved.questions);
+  const shared = readQuestions().filter(({ id }) => id in then.questions && id in saved.questions);
   const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
-  return [...Map.groupBy(shared, (id) => id.split("-")[0]!)].flatMap(([kind, ids]) =>
+  return [...Map.groupBy(shared, ({ kind, part }) => `${surfaceOf(kind)} ${part}`)].flatMap(([kind, ids]) =>
     [0, 1].flatMap((side) => {
-      const [was, is] = [then, saved].map(({ questions }) => mean(ids.flatMap((id) => questions[id]?.[side as 0 | 1] ?? []))) as [number, number];
-      return was - is > FELL ? [`${JUDGED}: the first ${side === 0 ? 5 : 12} of the questions “${kind}-…” went from ${was.toFixed(0)} to ${is.toFixed(0)}`] : [];
+      const [was, is] = [then, saved].map(({ questions }) => mean(ids.flatMap(({ id }) => questions[id]?.[side as 0 | 1] ?? []))) as [number, number];
+      return was - is > FELL ? [`${JUDGED}: the first ${side === 0 ? 5 : 12} of ${kind} went from ${was.toFixed(0)} to ${is.toFixed(0)}`] : [];
     }),
   );
 }

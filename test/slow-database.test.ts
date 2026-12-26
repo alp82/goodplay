@@ -77,3 +77,18 @@ test("a start while the database is slow leaves no empty table behind, and no em
   expect(await covers("/")).toBeGreaterThan(8);
   expect(await (await open("/")).text()).toContain('aria-label="Ideas"');
 }, 60_000);
+
+test("the first catalog keeps the unnumbered list and pages and requests remember its stamp", async () => {
+  const { catalogStamp } = await import("../core/db/migrate.ts");
+  const stamp = await catalogStamp(sql);
+  expect(await (await open("/about")).text()).toContain(`data-catalog="${stamp}"`);
+  await sql.begin(async (tx) => {
+    await tx`update migrations set applied_at = '2026-12-25T18:00:00Z'`;
+    expect(await catalogStamp(tx)).toBe("");
+    await tx`update migrations set applied_at = '2026-12-27T18:00:00Z'`;
+    expect(await catalogStamp(tx)).not.toBe("");
+  });
+  expect(await (await open("/about")).text()).toContain(`data-catalog="${stamp}"`);
+  const answer = await open("/taste/cards", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ form: { goodplay: "taste", version: 1, games: [], traits: {} }, games: [] }) });
+  expect(answer.status).toBe(200);
+});

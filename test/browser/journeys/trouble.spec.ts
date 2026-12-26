@@ -87,8 +87,9 @@ test.describe("for somebody who has said something", () => {
   });
 
   journey("something else than a taste in the storage is no trouble", ["for-you"], async ({ page }) => {
-    await page.addInitScript(() => location.protocol.startsWith("http") && localStorage.setItem("goodplay.taste", "{not a taste"));
     await open(page, "/for-you");
+    await page.evaluate(() => localStorage.setItem("goodplay.taste" + document.documentElement.dataset.catalog, "{not a taste"));
+    await page.reload();
     await shows(page, "What have you loved?");
   });
 });
@@ -216,3 +217,53 @@ test.describe("somebody's own wall", () => {
     expect(await small.first().evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   });
 });
+
+journey("an older release without a catalog stamp keeps the open page", ["sign-in"], async ({ page }) => {
+  let visits = 0;
+  await page.route("**/sign-in", async (route) => {
+    const response = await route.fetch();
+    const html = await response.text();
+    // Rename the key in the streamed loader data without moving its numbered entries.
+    const older = html.replace('\\"catalog\\"', '\\"former\\"');
+    expect(older).not.toBe(html);
+    await route.fulfill({ response, body: ++visits === 1 ? older : html });
+  });
+  await open(page, "/sign-in");
+  await shows(page, "Sign in");
+  expect(visits).toBe(1);
+});
+
+for (const storage of ["available", "blocked", "ignoring writes"]) {
+  journey(`a differing catalog stamp reloads only once with session storage ${storage}`, ["sign-in"], async ({ page, trouble }) => {
+    if (storage === "ignoring writes") {
+      await page.addInitScript(() => {
+        Object.defineProperty(window, "sessionStorage", { value: { getItem: () => null, setItem: () => {} } });
+      });
+    }
+    if (storage === "blocked") {
+      // The router warns when it can't remember scroll positions.
+      trouble.expect(/Failed to save scroll positions in sessionStorage.*blocked/, /The console says: (?:.*blocked|JSHandle@object) \(\/sign-in\)/);
+      await page.addInitScript(() => {
+        Object.defineProperty(window, "sessionStorage", {
+          get() {
+            throw new DOMException("blocked", "SecurityError");
+          },
+        });
+      });
+    }
+    let visits = 0;
+    await page.route("**/sign-in", async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      // Stop an actual loop after the second reload, so the count says what went wrong.
+      await route.fulfill({ response, body: ++visits <= 2 ? html.replace('data-catalog=""', 'data-catalog=".old"') : html });
+    });
+    const reloaded = page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame() && visits > 1);
+    await page.goto("/sign-in", { waitUntil: "commit" });
+    await reloaded;
+    await still(page);
+    await page.getByRole("button", { name: "Use a password" }).click();
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+    expect(visits).toBe(2);
+  });
+}

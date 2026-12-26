@@ -10,3 +10,4 @@ export { readListQuestion, syncList } from "./list.ts";
 export { Post, sendWith } from "./mail.ts";
 export { type AccountSettings, originFor, readAccountSettings } from "./settings.ts";
 export { Turns } from "./turns.ts";
+export { clearTries } from "./tidy.ts";

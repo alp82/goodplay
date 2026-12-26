@@ -1,4 +1,7 @@
-import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { madeUpDatabase } from "./support/database.ts";
 import { OWNER } from "./support/owner.ts";
 import { openSite } from "./support/pages.ts";
@@ -7,6 +10,9 @@ const sql = await madeUpDatabase();
 const HOME = "https://goodplay.example";
 let open: Awaited<ReturnType<typeof openSite>>;
 beforeAll(async () => {
+  const folder = await mkdtemp(join(tmpdir(), "shared-links-"));
+  process.env.GOODPLAY_SHARE = folder;
+  afterAll(() => rm(folder, { force: true, recursive: true }));
   open = await openSite(sql);
 }, 60_000);
 afterEach(() => vi.unstubAllEnvs());
@@ -49,10 +55,10 @@ describe("a page that somebody may look for", () => {
     expect(await headOf(`${path}?side=critics`)).toMatchObject({ canonical: HOME + path, robots: null });
   });
 
-  test("a shared link shows a name, a sentence and our own picture, and never a cover", async () => {
+  test("a shared game shows our composition, never the individual cover", async () => {
     const { html, title, shared, picture } = await headOf(await pathOf(true));
     expect(title).toBe(`${shared} - GoodPlay`);
-    expect(picture).toMatch(/^https:\/\/goodplay\.example\/.*share.*\.png/);
+    expect(picture).toMatch(/^https:\/\/goodplay\.example\/share\/game\/\d+\/[0-9a-f]{16}\.jpg$/);
     expect(html.match(/<meta [^>]*(?:og|twitter):[^>]*igdb[^>]*>/g)).toBeNull();
   });
 
@@ -126,7 +132,7 @@ test("the sitemap names the lists and the games with a score, and none of the ot
 test("programs are kept from what is endless or private, and led to the sitemap", async () => {
   vi.stubEnv("GOODPLAY_URL", HOME);
   const text = await (await open("/robots.txt")).text();
-  for (const line of ["User-agent: *", "Disallow: /taste/", "Disallow: /feel?", "Disallow: /account", "Disallow: /pictures/", `Sitemap: ${HOME}/sitemap.xml`]) expect(text.split("\n")).toContain(line);
+  for (const line of ["User-agent: *", "Disallow: /taste/", "Disallow: /feel?", "Disallow: /account", "Disallow: /pictures/", "Allow: /share/", `Sitemap: ${HOME}/sitemap.xml`]) expect(text.split("\n")).toContain(line);
 });
 
 test("of the words by feel programs may ask for each and for its group, and never for what is mixed or searched", async () => {
@@ -187,5 +193,54 @@ describe("the page about privacy", () => {
     if (missing !== "nothing") for (const [name, value] of Object.entries(OWNER)) vi.stubEnv(name, name === missing ? "" : value);
     expect((await open("/privacy")).status).toBe(404);
     expect(await (await open("/about")).text()).not.toContain("/privacy");
+  });
+});
+
+describe("pictures on shared links", () => {
+  test.each([
+    ["/games", "all"], ["/games?genre=adventure", "all"], ["/for-you", "you"], ["/for-you?q=private", "you"],
+    ["/feel/adrenaline", "word/adrenaline"], ["/feel/calm/farming", "word/calm/farming"],
+    ["/feel/words/feelings", "group/feelings"], ["/feel/twists", "word/twists"],
+    ["/top-games", "top"], ["/top-games?from=2025&to=2025", "year/2025"], ["/top-games?words=calm", "top/calm"],
+    ["/top-games?words=calm+twists", "top/twists"], ["/top-games?genre=adventure", "top"],
+    ["/", ""], ["/sign-in", ""], ["/about", ""], ["/missing", ""], ["/game/999999999", ""],
+  ])("%s", async (path, key) => {
+    const { html, picture } = await headOf(path);
+    expect(html.match(/property="og:image"/g)).toHaveLength(1);
+    expect(html).toContain('property="og:image:width" content="1200"');
+    expect(html).toContain('property="og:image:height" content="630"');
+    expect(html).toMatch(/property="og:image:alt" content="GoodPlay[^"]+"/);
+    expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    expect(picture).toMatch(key ? new RegExp(`^${HOME}/share/${key}/[0-9a-f]{16}\\.jpg$`) : /share.*\.png$/);
+  });
+
+  test("a change of cover changes the address immediately", async () => {
+    const path = await pathOf(true);
+    const before = await headOf(path);
+    await sql`update catalog set cover_image_id = 'anotherCover' where game_id = ${parseInt(path.slice(6))}`;
+    expect((await headOf(path)).picture).not.toBe(before.picture);
+  });
+
+  test("the crawler gets a finished JPEG and a veil never asks for any cover", async () => {
+    const { picture } = await headOf("/feel/twists");
+    const { goodplayPictures, goodplayPlanet } = globalThis as unknown as {
+      goodplayPictures: typeof import("../app/pictures.server.ts").pictures;
+      goodplayPlanet: typeof import("../app/planet.server.ts").planet;
+    };
+    const get = vi.spyOn(goodplayPictures, "get");
+    const covers = vi.spyOn(goodplayPlanet, "covers");
+    try {
+      const answer = await open(new URL(picture!).pathname);
+      expect(answer.headers.get("content-type")).toBe("image/jpeg");
+      const bytes = Buffer.from(await answer.arrayBuffer());
+      const sharp = (await import("sharp")).default;
+      expect(await sharp(bytes).metadata()).toMatchObject({ format: "jpeg", width: 1200, height: 630 });
+      expect(bytes.length).toBeLessThan(200_000);
+      expect(get).not.toHaveBeenCalled();
+      expect(covers).not.toHaveBeenCalled();
+    } finally {
+      get.mockRestore();
+      covers.mockRestore();
+    }
   });
 });
