@@ -85,6 +85,17 @@ describe("what is due", () => {
     expect(await sql`select from catalog where name = 'The Falconer''s Last Debt'`).toHaveLength(1);
   });
 
+  test("a migration alone makes one rebuild due", async () => {
+    const { run, now, pass } = await upkeepWorld(sql);
+    await run();
+    pass(MINUTES);
+    await sql`update migrations set applied_at = ${now()} where name = (select max(name) from migrations)`;
+    pass(MINUTES);
+    expect(stepsOf(await run())).toEqual(["rebuild"]);
+    pass(MINUTES);
+    expect(stepsOf(await run())).toEqual([]);
+  });
+
   test("a step can be asked for by hand", async () => {
     const { run, pass } = await upkeepWorld(sql);
     await run();

@@ -98,12 +98,17 @@ export default function Account({ loaderData }: Route.ComponentProps) {
   const isHere = useIsHere();
   const { form, link } = useTaste();
   const { revalidate } = useRevalidator();
-  // Another tab has signed in to another account.
-  const isOther = link?.is === "in" && link.account !== loaderData.id;
+  // The initial join may still be on its way. Once it arrives, losing it
+  // takes the details away immediately, even while the next page loads.
+  const matches = link?.is === "in" && link.account === loaderData.id;
+  const [seen, setSeen] = useState(false);
+  if (matches && !seen) setSeen(true);
+  const gone = !matches && (seen || link?.is === "in");
   useEffect(() => {
-    if (isOther) void revalidate();
-  }, [isOther, revalidate]);
+    if (gone) void revalidate();
+  }, [gone, revalidate]);
   const [params] = useSearchParams();
+  if (gone) return null;
   const problem = PROBLEMS.get(params.get("problem") ?? "");
   const way = OUTSIDE_WAYS.find((one) => one === params.get("way"));
   const shown = OUTSIDE_WAYS.filter((one) => ways.outside.includes(one) || outside.includes(one));

@@ -41,11 +41,11 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
     const form = input.current?.form;
     const send = async (event: SubmitEvent) => {
       const text = input.current!.value.trim();
-      // The last line of the list goes to all of them, as the form does by itself. The router still asks the button for its form.
-      if (text.length < 2 || event.submitter?.matches(".found-all")) return void setTimeout(() => leave(input.current));
-      event.preventDefault();
       const signal = enter.begins();
-      // What stands in the list may still be for a few letters less, and so may what was asked. An Enter is about what stands in the field, and always leads somewhere.
+      // The last line of the list goes to all of them, as the form does by itself. The router still asks the button for its form.
+      if (text.length < 2 || event.submitter?.matches(".found-all")) return void setTimeout(() => !signal.aborted && leave(input.current));
+      event.preventDefault();
+      // What stands in the list may still be for a few letters less, and so may what was asked. An Enter is about what stands in the field, until the next edit.
       let said = typed === text ? await hurry() : undefined;
       if (said === undefined && !signal.aborted) said = await ask<Answer>(pathFor(text), signal);
       if (signal.aborted) return;
@@ -104,9 +104,11 @@ function useEnter(): Enter {
   useEffect(() => {
     const press = () => enter.ends();
     const key = (event: KeyboardEvent) => event.key === "Escape" && enter.ends();
+    addEventListener("input", press, true);
     addEventListener("click", press, true);
     addEventListener("keydown", key, true);
     return () => {
+      removeEventListener("input", press, true);
       removeEventListener("click", press, true);
       removeEventListener("keydown", key, true);
       enter.ends();

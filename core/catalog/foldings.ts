@@ -1,6 +1,6 @@
 import type { Transaction } from "../db/client.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
-import { type Folding, foldByName, foldBySteamPage, foldOwnBundles, joinPorts, readOwnBundles } from "./same-game.ts";
+import { type Folding, familyRoots, foldByName, foldBySteamPage, foldOwnBundles, joinPorts, readOwnBundles } from "./same-game.ts";
 
 /** Kinds of game that only make sense beside the game they add to. */
 export const ADDON_TYPES = [
@@ -42,17 +42,7 @@ export async function rebuildFoldings(tx: Transaction): Promise<void> {
   await addParents(tx, await foldByName(tx));
   await tx`
     create temp table new_foldings on commit drop as
-    with recursive climb as (
-      select game_id, parent_id, kind, 1 as depth from parents
-      union all
-      -- The port of an edition is an edition, and that of a DLC a DLC.
-      select c.game_id, p.parent_id, case c.kind when 'port' then p.kind else c.kind end, c.depth + 1
-      from climb c join parents p on p.game_id = c.parent_id
-      where c.depth < 10
-    )
-    select c.game_id, c.parent_id as main_game_id, c.kind
-    from climb c
-    where not exists (select from parents p where p.game_id = c.parent_id)`;
+    ${familyRoots(tx)}`;
   await tx`
     delete from foldings f
     where not exists (

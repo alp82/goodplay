@@ -532,6 +532,51 @@ describe("two tabs at once", () => {
     expect([device.says(), said(other.list.state.form), await stored(next)]).toEqual([{}, {}, {}]);
   });
 
+  test.each(["signed out", "another account"] as const)("a late %s belongs only to the sign-in that asked", async (reply) => {
+    for (const next of [await newAccount(), me]) {
+      const device = new Device();
+      await device.signIn(me);
+      const other = device.open();
+      const delayed = Promise.withResolvers<typeof reply>();
+      const poll = new Sync(other.list, () => delayed.promise).now();
+      device.list.leave("out");
+      await device.signIn(next);
+      device.list.say(HADES, "loved");
+      delayed.resolve(reply);
+      await poll;
+      expect(other.list.state.link).toMatchObject({ is: "in", account: next });
+      await device.sync();
+      expect([device.says(), await stored(next)]).toEqual([{ 2: "loved" }, { 2: "loved" }]);
+    }
+  });
+
+  test("an earlier join cannot take the next one's games", async () => {
+    const device = new Device();
+    device.list.join();
+    const other = device.open();
+    const delayed = Promise.withResolvers<Awaited<ReturnType<typeof syncList>>>();
+    const poll = new Sync(other.list, () => delayed.promise).now();
+    device.list.leave("out");
+    device.list.join();
+    device.list.say(HADES, "loved");
+    delayed.resolve(await syncList(sql, me, { account: null, since: 0, changes: { games: [], states: [], traits: [], forget: null }, now: Date.now() }));
+    await poll;
+    expect(device.list.state.link?.is).toBe("joining");
+    const next = await newAccount();
+    await device.signIn(next);
+    expect([await stored(), await stored(next)]).toEqual([{}, { 2: "loved" }]);
+  });
+
+  test("a word during sign-out waits for the next sign-in", async () => {
+    const device = new Device();
+    await device.signIn(me);
+    device.open().list.say(HADES, "loved");
+    device.list.leave("out");
+    expect(device.says()).toEqual({});
+    await device.signIn(me);
+    expect([device.says(), await stored()]).toEqual([{ 2: "loved" }, { 2: "loved" }]);
+  });
+
   test("signing out in one leaves nothing in the other", async () => {
     const device = new Device();
     const other = device.open();

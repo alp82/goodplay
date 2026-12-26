@@ -1,4 +1,4 @@
-import { type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode, type ToggleEvent, useState } from "react";
+import { type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useState } from "react";
 import { Icon } from "../icons";
 import { useLate } from "../late.ts";
 import "../../line.css";
@@ -30,18 +30,15 @@ interface SlotProps {
 export function Slot({ kind, name, chosen, isTooMuch, onLetGo, onOpen, onClose, children }: SlotProps) {
   const [isOpen, setOpen] = useState(false);
   const id = `line-${kind}`;
-  const place = ({ currentTarget, newState }: ToggleEvent<HTMLElement>) => {
-    if (newState !== "open") return;
-    const line = currentTarget.closest(".line");
-    if (!line) return;
-    const { right, top, bottom } = line.getBoundingClientRect();
-    const below = innerHeight - bottom;
-    // It opens to the side with more room.
-    const up = top > below ? 1 : 0;
-    // Where the line stays in the window while the page goes by, its panel stays with it.
-    const isFixed = getComputedStyle(line).position === "fixed";
-    currentTarget.style.cssText = `${isFixed ? "position:fixed;" : ""}--right:${document.documentElement.clientWidth - right}px;--top:${(isFixed ? 0 : scrollY) + (up ? top : bottom)}px;--up:${up};--room:${up ? top : below}px`;
-  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const panel = document.getElementById(id);
+    if (!panel) return;
+    const resize = () => place(panel);
+    addEventListener("resize", resize);
+    return () => removeEventListener("resize", resize);
+  }, [id, isOpen]);
   /** A row that is pushed aside on a phone leaves what Tab reaches half out of sight. */
   const show = ({ currentTarget }: FocusEvent<HTMLElement>) => currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
   const held = isOpen && children(() => document.getElementById(id)?.hidePopover());
@@ -56,7 +53,7 @@ export function Slot({ kind, name, chosen, isTooMuch, onLetGo, onOpen, onClose, 
       <button type="button" popoverTarget={id} aria-expanded={isOpen} onClick={press} onFocus={show} aria-label={chosen ? `${name}: ${chosen}` : name}>
         {chosen || name}
       </button>
-      <section id={id} popover="auto" className="line-panel" data-kind={kind} aria-label={name} onBeforeToggle={place} onToggle={({ newState }) => {
+      <section id={id} popover="auto" className="line-panel" data-kind={kind} aria-label={name} onBeforeToggle={({ currentTarget, newState }) => newState === "open" && place(currentTarget)} onToggle={({ newState }) => {
         setOpen(newState === "open");
         if (newState === "open") onOpen();
         else onClose?.();
@@ -70,4 +67,16 @@ export function Slot({ kind, name, chosen, isTooMuch, onLetGo, onOpen, onClose, 
       )}
     </span>
   );
+}
+
+function place(currentTarget: HTMLElement) {
+  const line = currentTarget.closest(".line");
+  if (!line) return;
+  const { right, top, bottom } = line.getBoundingClientRect();
+  const below = innerHeight - bottom;
+  // It opens to the side with more room.
+  const up = top > below ? 1 : 0;
+  // Where the line stays in the window while the page goes by, its panel stays with it.
+  const isFixed = getComputedStyle(line).position === "fixed";
+  currentTarget.style.cssText = `${isFixed ? "position:fixed;" : ""}--right:${document.documentElement.clientWidth - right}px;--top:${(isFixed ? 0 : scrollY) + (up ? top : bottom)}px;--up:${up};--room:${up ? top : below}px`;
 }

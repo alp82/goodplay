@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 import { getGame } from "../core/catalog/game.ts";
+import { migrate } from "../core/db/migrate.ts";
 import { importAll } from "../core/igdb/import.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { WikidataClient } from "../core/wikidata/client.ts";
@@ -183,6 +184,26 @@ describe("a later run", () => {
     expect(await read({ limit: 3 })).toEqual({ listed: 4, read: 3, unreadable: 0, ended: "limit reached" });
     expect(await read()).toEqual({ listed: null, read: 1, unreadable: 0, ended: "nothing left" });
     expect(texts()).toEqual([3, 1]);
+  });
+
+  test("the new reader revisits old revisions once, resuming after each saved batch", async () => {
+    const { read, passDays, texts, article } = await setup({ articles: filler(51) });
+    await read();
+    article(500).text = "{{Video game reviews|IGN=8/10}}";
+    article(550).text = "{{Video game reviews|IGN=7/10<ref>OpenCritic</ref>}}";
+    await sql`delete from migrations where name = '021_reread_reviews.sql'`;
+    await migrate(sql);
+    passDays(7);
+    expect(await stored(500)).toEqual(["IGN 7/10"]);
+    expect(await read({ limit: 50 })).toMatchObject({ read: 50 });
+    expect(await stored(500)).toEqual(["IGN 8/10"]);
+    expect(await stored(550)).toEqual(["IGN 7/10"]);
+    expect(await read()).toMatchObject({ read: 1 });
+    expect(await stored(550)).toEqual([]);
+    await migrate(sql);
+    passDays(7);
+    expect(await read()).toMatchObject({ read: 0 });
+    expect(texts()).toEqual([50, 1, 50, 1]);
   });
 
   test("reads everything again when told to", async () => {

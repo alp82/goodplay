@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { idsIn, type TasteForm } from "../../../core/taste/verdicts.ts";
+import type { GameCard } from "../../../core/catalog/search.ts";
+import { EMPTY_FORM, type TasteForm } from "../../../core/taste/verdicts.ts";
 import { useIsHeld } from "../../corners/held.ts";
 import type { Portrait } from "../../taste/answers.server.ts";
 import { useAnswer } from "../../taste/ask.ts";
@@ -8,6 +9,7 @@ import { SAYS, YOU_LOVED } from "../../taste/words.ts";
 import { SaveThem } from "../account/save-them";
 import { Icon } from "../icons";
 import { Wall } from "../wall";
+import { Failed } from "./failed";
 import { Words } from "./portrait";
 
 /** A game that somebody says something about keeps its place in the lists while a hand is on a cover. So "Finished" doesn't take it away before they can say how it was. */
@@ -19,16 +21,25 @@ export function useHung(form: TasteForm): TasteForm {
 }
 
 /** Everything that somebody has said, beside the words that came from it, to look through and to change. */
-export function YourGames({ form, portrait, onRate }: { form: TasteForm; portrait: Portrait | undefined; onRate: () => void }) {
+export function YourGames({ form, wanted, portrait, onRate }: { form: TasteForm; wanted?: number[] | undefined; portrait: Portrait | undefined; onRate: () => void }) {
   const lists = useMemo(() => ownLists(form), [form]);
+  const games = [...new Set(wanted ?? Object.values(lists).flat())].sort((a, b) => a - b);
+  const answer = useAnswer("cards", games.length ? EMPTY_FORM : null, { games });
+  const cards = useMemo(() => new Map(answer.data?.map((card) => [card.id, card])), [answer.data]);
   return (
     <>
-      <button type="button" className="pill rate-more" onClick={onRate} data-stop="">
-        <Icon name="plus" />
-        Rate more games
-      </button>
-      <SaveThem />
-      {OWN_LISTS.map((name) => <SaidList key={name} form={form} name={name} said={lists[name]} words={name === "no" ? portrait?.against : undefined} />)}
+      {!wanted && (
+        <>
+          <button type="button" className="pill rate-more" onClick={onRate} data-stop="">
+            <Icon name="plus" />
+            Rate more games
+          </button>
+          <SaveThem />
+        </>
+      )}
+      <Failed answer={answer}>Your games</Failed>
+      {answer.waiting && !answer.data && <output>Getting your games …</output>}
+      {wanted ? <SaidList name="want" cards={cards} said={wanted} /> : OWN_LISTS.map((name) => <SaidList key={name} cards={cards} name={name} said={lists[name]} words={name === "no" ? portrait?.against : undefined} />)}
     </>
   );
 }
@@ -37,7 +48,7 @@ const LARGE: (OwnListName | "want")[] = ["want", "playing", "loved"];
 const MOST_IN_A_LIST = 60;
 
 interface SaidListProps {
-  form: TasteForm;
+  cards: ReadonlyMap<number, GameCard>;
   name: OwnListName | "want";
   /** The newest first. */
   said: number[];
@@ -45,11 +56,7 @@ interface SaidListProps {
 }
 
 /** Games that somebody has said the same about. It has the sign of the button that said it. */
-export function SaidList({ form, name, said, words = [] }: SaidListProps) {
-  const ids = useMemo(() => [...idsIn(form)], [form]);
-  // The order doesn't matter here, so taking something back asks for nothing new.
-  const answer = useAnswer("cards", form, { games: ids.toSorted((a, b) => a - b) });
-  const cards = useMemo(() => new Map(answer.data?.map((card) => [card.id, card])), [answer.data]);
+function SaidList({ cards, name, said, words = [] }: SaidListProps) {
   const [all, setAll] = useState(false);
   const games = said.slice(0, all ? undefined : MOST_IN_A_LIST).flatMap((id) => cards.get(id) ?? []);
   if (said.length === 0) return null;

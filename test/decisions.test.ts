@@ -70,3 +70,15 @@ test("an id that nothing speaks for any more goes, unless IGDB brought it", asyn
   }
   expect(await sql`select source from external_ids`).toEqual([{ source: "steam" }]);
 });
+
+test("a second Wikidata decision replaces the first, but a second Steam app can stand beside it", async () => {
+  const game = await gameId(1);
+  for (const source of ["wikidata", "steam"] as const) {
+    for (const id of source === "steam" ? ["1", "2"] : ["Q1", "Q2"]) {
+      await sql.begin((tx) => decideMatch(tx, { source, id, gameId: game, decision: "verified", reason: "I looked", at: AT }));
+    }
+  }
+  expect(await sql`select external_id from external_ids where decision = 'verified' order by external_id`).toEqual(
+    ["1", "2", "Q2"].map((external_id) => ({ external_id })),
+  );
+});

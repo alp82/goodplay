@@ -82,24 +82,16 @@ export function Score({ game, look = "line", side: chosen = "both" }: { game: Sc
       </strong>
     ) : null;
 
-  if (look === "ring") {
-    return (
-      <span className="score score-ring" data-state={scoreState}>
-        <Ring {...sides}>
-          {number ?? (side !== null && <span className="score-value one-side">{wholeScore(side)}</span>)}
-        </Ring>
-        {(number || side !== null) && <MadeUp />}
-      </span>
-    );
-  }
   return (
-    <span className="score score-line" data-state={scoreState}>
-      <Ring {...sides} />
-      {number ?? (
+    <span className={`score score-${look}`} data-state={scoreState}>
+      <Ring {...sides}>
+        {look === "ring" && (number ?? (side !== null && <span className="score-value one-side">{wholeScore(side)}</span>))}
+      </Ring>
+      {look === "line" && (number ?? (
         <span className="score-missing">
           {side === null ? missing : <span className="one-side">{`${critics === null ? "Players" : "Critics"} ${wholeScore(side)}`}</span>}
         </span>
-      )}
+      ))}
       {(number || side !== null) && <MadeUp />}
     </span>
   );
@@ -108,11 +100,6 @@ export function Score({ game, look = "line", side: chosen = "both" }: { game: Sc
 /** What the chosen side says. The other half of the ring stays, so that a glance still compares them. */
 function SideScore({ game, look, side }: { game: ScoredCard; look: "line" | "ring"; side: Exclude<Side, "both"> }) {
   const score = game[side];
-  const ring = (children?: ReactNode) => (
-    <Ring critics={game.critics} players={game.players} side={side}>
-      {children}
-    </Ring>
-  );
   const number = score !== null && (
     <strong className={`score-value ${side}`}>
       <span className="visually-hidden">{SIDES[side]} </span>
@@ -121,7 +108,7 @@ function SideScore({ game, look, side }: { game: ScoredCard; look: "line" | "rin
   );
   return (
     <span className={`score score-${look}`} data-state={game.scoreState}>
-      {ring(look === "ring" && number)}
+      <Ring critics={game.critics} players={game.players} side={side}>{look === "ring" && number}</Ring>
       {look === "line" && (number || <span className="score-missing">{missingSideText(game, side)}</span>)}
       {number && <MadeUp />}
     </span>
@@ -135,7 +122,7 @@ export function Sides({ game, side = "both" }: { game: ScoredCard; side?: Side }
     return (
       <span className="sides-line">
         <span className={side}>{game[side] === null ? missingSideText(game, side) : `${SIDES[side]} ${wholeScore(game[side])}`}</span>
-        {game[other] !== null && <span data-aside>{` ${SIDES[other]} ${wholeScore(game[other])}`}</span>}
+        {game[other] !== null && <span data-aside>{` ${SIDES[other]} ${wholeScore(game[other])}`}<MadeUp /></span>}
       </span>
     );
   }

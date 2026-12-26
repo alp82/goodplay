@@ -55,7 +55,7 @@ journey("an Enter right after the last letter opens the game that these letters 
   await shows(page, "Skerry Light");
 });
 
-journey("an Enter counts also when its answer comes late and somebody types on, until they press Escape", ["about", "game"], async ({ page }) => {
+journey("typing on cancels an Enter while the answer is on its way", ["about", "game"], async ({ page }) => {
   await open(page, "/about");
   await nameField(page).focus();
   await expect(page.getByRole("search", { name: "Find a game" }).locator("output"), "The part that brings the list is there").toBeAttached();
@@ -69,12 +69,16 @@ journey("an Enter counts also when its answer comes late and somebody types on, 
   await enters("keep");
   await nameField(page).press("Escape");
   await enters("skerry");
-  await nameField(page).pressSequentially(" and");
+  await nameField(page).fill("keep");
   await letGo();
-  await shows(page, "Skerry Light");
+  await expect(page.getByRole("list", { name: "Games with this name" })).toBeVisible();
+  await still(page);
+  await expect(nameField(page)).toHaveValue("keep");
+  await expect(nameField(page)).toBeFocused();
+  await shows(page, "How the score works");
 });
 
-journey("an Enter before the list is there opens the first game as soon as it can, until they press Escape", ["about", "game"], async ({ page }) => {
+journey("typing on cancels an Enter while the list loads", ["about", "game"], async ({ page }) => {
   await open(page, "/about");
   const letGo = await holdBack(page, /\/assets\/games-named[^/]*\.js/);
   await page.keyboard.press("/");
@@ -83,10 +87,14 @@ journey("an Enter before the list is there opens the first game as soon as it ca
   await nameField(page).press("Escape");
   await nameField(page).fill("skerry");
   await nameField(page).press("Enter");
-  await nameField(page).pressSequentially(" and");
+  await nameField(page).fill("keep");
   await shows(page, "How the score works");
   await letGo();
-  await shows(page, "Skerry Light");
+  await expect(page.getByRole("list", { name: "Games with this name" })).toBeVisible();
+  await still(page);
+  await expect(nameField(page)).toHaveValue("keep");
+  await expect(nameField(page)).toBeFocused();
+  await shows(page, "How the score works");
 });
 
 journey("an Enter leads to all games with that name when the list doesn't come", ["about", "games"], async ({ page, trouble }) => {

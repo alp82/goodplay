@@ -83,7 +83,7 @@ function reviews(items: MadeUpItem[], query: string): Row[] {
   const collectors = /FILTER NOT EXISTS \{ VALUES \?collector/.test(query) ? (valuesOf(query, "collector") ?? []) : [];
   return items.flatMap((item) => (item.reviews ?? [])
     .filter(({ by, statedIn, deprecated }) => reviewers.includes(`wd:${by}`) && !collectors.includes(`wd:${statedIn}`) && !deprecated)
-    .map(({ by, score, url }) => ({ item: uri(full(`wd:${item.item}`)), by: uri(full(`wd:${by}`)), score: text(score), ...(url ? { url: uri(url) } : {}) })));
+    .map(({ by, score, url }, index) => ({ statement: uri(`http://www.wikidata.org/entity/statement/${item.item}-${index}`), item: uri(full(`wd:${item.item}`)), by: uri(full(`wd:${by}`)), score: text(score), ...(url ? { url: uri(url) } : {}) })));
 }
 
 function awards(items: MadeUpItem[], query: string): Row[] {

@@ -124,7 +124,7 @@ describe("the page", () => {
   test("has one address for search engines, however many rounds there are", async () => {
     vi.stubEnv("GOODPLAY_URL", "https://goodplay.example");
     expect(await (await open("/which-game?round=abc123-1")).text()).toContain('<link rel="canonical" href="https://goodplay.example/which-game"/>');
-    expect(await (await open("/sitemap.xml")).text()).toContain("<loc>https://goodplay.example/which-game</loc>");
+    expect(await (await open("/sitemaps/pages-1.xml")).text()).toContain("<loc>https://goodplay.example/which-game</loc>");
   });
 
   test("has its link on the page for finding by feel, and the old address leads there", async () => {

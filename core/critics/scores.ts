@@ -18,11 +18,19 @@ const SMALLEST_SCALE = 4;
  * anything, and "Recommended" is no number, so both are left out.
  */
 export function readScores(text: string): Score[] {
+  return text.split(/;|(?<!\d),|,(?!\d)/).flatMap(scoresIn);
+}
+
+function scoresIn(part: string): Score[] {
+  // A range has no single score. Don't take just its upper end.
+  const text = part.replace(/\b\d+(?:[.,]\d+)?\s*[-–—−]\s*\d+(?:[.,]\d+)?\s*(?:%|(?:\/|(?:out )?of)\s*\d+(?:\.\d+)?)/gi, "");
   const numbers = [
     ...[...text.matchAll(OF_SCALE)].map(([, amount = "", scale]) => scoreOf(amount, Number(scale), `/${Number(scale)}`)),
     ...[...text.matchAll(PERCENT)].map(([, amount = ""]) => scoreOf(amount, 100, "%")),
   ].filter(({ value, scale }) => value <= 100 && (scale === "%" || Number(scale.slice(1)) >= SMALLEST_SCALE));
-  return numbers.length > 0 ? numbers : text.split(/[,;]/).flatMap((part) => gradeIn(part) ?? []);
+  if (numbers.length > 0) return numbers;
+  const grade = gradeIn(part);
+  return grade ? [grade] : [];
 }
 
 function scoreOf(written: string, most: number, scale: string): Score {

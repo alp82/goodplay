@@ -8,6 +8,7 @@ import { SAYS } from "../../taste/words.ts";
 import { SmallCover } from "../cover";
 import { Icon } from "../icons";
 import { Name } from "../name";
+import { Failed } from "./failed";
 
 /** So long somebody has to stop typing before the server is asked, in milliseconds. */
 const PAUSE = 90;
@@ -26,22 +27,29 @@ export function FindGame({ onPick }: { onPick: (game: Pick<GameCard, "id" | "nam
   const typed = text.trim();
   // A name that somebody types here is one that they are about to say something about, so it stands in no address.
   useEffect(() => {
-    if (typed.length < 2) return;
+    if (typed.length < 2 || failed === typed) return;
     const stop = new AbortController();
-    const wait = setTimeout(() => askOnce("named", EMPTY_FORM, { text: typed }, stop.signal).then(setData, () => stop.signal.aborted || setFailed(typed)), PAUSE);
+    const wait = setTimeout(() => askOnce("named", EMPTY_FORM, { text: typed }, stop.signal).then(
+      (answer) => !stop.signal.aborted && setData(answer),
+      () => !stop.signal.aborted && setFailed(typed),
+    ), PAUSE);
     return () => {
       clearTimeout(wait);
       stop.abort();
     };
-  }, [typed]);
+  }, [typed, failed]);
 
-  const games = typed.length < 2 ? [] : (data?.games ?? []);
+  const games = data?.text === typed ? data.games : [];
   const shown = open && typed.length >= 2;
   const take = (game: (typeof games)[number] | undefined) => {
-    if (!game) return;
+    if (!game || input.current?.value.trim() !== typed) return;
     onPick(game);
     setText("");
     input.current!.focus();
+  };
+  const again = () => {
+    input.current?.focus();
+    setFailed(null);
   };
   const leave = (event: FocusEvent) => setOpen(around.current!.contains(event.relatedTarget));
   const press = (event: KeyboardEvent) => {
@@ -56,8 +64,7 @@ export function FindGame({ onPick }: { onPick: (game: Pick<GameCard, "id" | "nam
       input.current!.focus();
     } else if (at < 0 && event.key === "Enter") {
       event.preventDefault();
-      // While the answer is still the one for a few letters less, nobody knows what the first one will be.
-      if (data?.text === typed) take(games[0]);
+      take(games[0]);
     }
   };
 
@@ -68,6 +75,8 @@ export function FindGame({ onPick }: { onPick: (game: Pick<GameCard, "id" | "nam
         ref={input}
         value={text}
         onChange={(event) => {
+          setFailed(null);
+          if (event.target.value.trim() !== typed) setData(null);
           setText(event.target.value);
           setOpen(true);
         }}
@@ -113,7 +122,11 @@ export function FindGame({ onPick }: { onPick: (game: Pick<GameCard, "id" | "nam
               </li>
             );
           })}
-          {games.length === 0 && <li className="found-none">{data?.text === typed ? "No game with this name." : failed === typed ? "The games didn’t arrive." : "Looking …"}</li>}
+          {failed === typed ? (
+            <li>
+              <Failed onBlur={leave} answer={{ failed: true, again }}>The games</Failed>
+            </li>
+          ) : games.length === 0 && <li className="found-none">{data?.text === typed ? "No game with this name." : "Looking …"}</li>}
         </ul>
       )}
     </div>

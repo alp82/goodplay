@@ -73,13 +73,48 @@ test("a game without any score stays out, and still has its page", async () => {
   expect(await headOf(await pathOf(false))).toMatchObject({ canonical: null, robots: "noindex" });
 });
 
+async function locations(path: string, root: string) {
+  const answer = await open(path);
+  expect(answer.headers.get("content-type")).toContain("application/xml");
+  const xml = await answer.text();
+  expect(xml.startsWith(`<?xml version="1.0" encoding="UTF-8"?>\n<${root} `)).toBe(true);
+  expect(Buffer.byteLength(xml)).toBeLessThanOrEqual(52_428_800);
+  const paths = [...xml.matchAll(/<loc>https:\/\/goodplay\.example([^<]*)<\/loc>/g)].map((match) => match[1]!.replaceAll("&amp;", "&"));
+  expect(paths.length).toBeGreaterThan(0);
+  expect(paths.length).toBeLessThanOrEqual(50_000);
+  return paths;
+}
+
+async function sitemap() {
+  const files = await locations("/sitemap.xml", "sitemapindex");
+  const pages = await Promise.all(files.map((file) => locations(file, "urlset")));
+  return { files, paths: pages.flat() };
+}
+
+test("a full catalog and thousands of discovery pages fit without losing a link", async () => {
+  const { sitemaps } = await import("../app/sitemaps.server.ts");
+  const pages = Array.from({ length: 1_556 }, (_, i) => `/feel/word-${i}`);
+  const games = Array.from({ length: 50_001 }, (_, i) => `/game/${i}-title`);
+  const files = sitemaps(HOME, pages, games);
+  const found: string[] = [];
+  for (const [path, xml] of files) {
+    if (path === "/sitemap.xml") continue;
+    expect(files.get("/sitemap.xml")).toContain(`<loc>${HOME}${path}</loc>`);
+    const links = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)];
+    expect(links.length).toBeLessThanOrEqual(50_000);
+    expect(Buffer.byteLength(xml)).toBeLessThanOrEqual(52_428_800);
+    for (const [, url] of links) found.push(url!);
+  }
+  expect(found).toEqual([...pages, ...games].map((path) => HOME + path));
+});
+
 test("the sitemap names the lists and the games with a score, and none of the others", async () => {
   vi.stubEnv("GOODPLAY_URL", HOME);
   // A list is named once it fills a page.
   await sql`update catalog set plays = '{two-online}' where not erotic`;
-  const answer = await open("/sitemap.xml");
-  expect(answer.headers.get("content-type")).toContain("application/xml");
-  const paths = [...(await answer.text()).matchAll(/<loc>https:\/\/goodplay\.example([^<]*)<\/loc>/g)].map((match) => match[1]!);
+  const { paths } = await sitemap();
+  expect(new Set(paths).size).toBe(paths.length);
+  expect((await open("/sitemaps/missing.xml")).status).toBe(404);
   const scored = await sql<{ id: number; slug: string }[]>`select game_id as id, slug from catalog where (critics is not null or players is not null) and not erotic`;
   expect(paths.filter((path) => path.startsWith("/game/")).toSorted()).toEqual(scored.map(({ id, slug }) => `/game/${id}-${slug}`).toSorted());
   expect(paths).toEqual(expect.arrayContaining(["/games", "/top-games", "/top-games?play=two-online"]));
@@ -102,7 +137,8 @@ test("of the words by feel programs may ask for each and for its group, and neve
   }));
   // The longest rule counts, as in RFC 9309.
   const may = (path: string) => rules.filter(({ fits }) => fits.test(path)).toSorted((one, other) => other.long - one.long || Number(other.isAllowed) - Number(one.isAllowed))[0]?.isAllowed ?? true;
-  const paths = [...(await (await open("/sitemap.xml")).text()).matchAll(/<loc>https:\/\/goodplay\.example([^<]*)<\/loc>/g)].map((match) => match[1]!.replaceAll("&amp;", "&"));
+  const { files, paths } = await sitemap();
+  expect(files.filter((file) => !may(file))).toEqual([]);
   expect(paths.filter((path) => !may(path)), "The sitemap names only what programs may ask for").toEqual([]);
   expect(["/feel", "/feel/farming", "/feel/words/feelings", "/top-games", "/top-games?genre=puzzle"].filter((path) => !may(path))).toEqual([]);
   expect([
@@ -115,6 +151,7 @@ test("of the words by feel programs may ask for each and for its group, and neve
 test("a site that isn't public asks everybody to stay away", async () => {
   expect(await (await open("/robots.txt")).text()).toBe("User-agent: *\nDisallow: /\n");
   expect((await open("/sitemap.xml")).status).toBe(404);
+  expect((await open("/sitemaps/pages-1.xml")).status).toBe(404);
   expect(await (await open("/")).text()).not.toMatch(/rel="canonical"|og:image/);
 });
 

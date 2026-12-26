@@ -119,10 +119,11 @@ async function wantedAt(sql: Queryable, { step, lastDone }: StepState, now: Date
   return new Date(lastDone.getTime() + PLAN[step].every);
 }
 
-/** Whether a source has brought anything since the last rebuild began. */
+/** Whether a migration or a source changed anything since the last rebuild began. */
 async function hasNews(sql: Queryable, since: Date): Promise<boolean> {
   const [row] = await sql<[{ news: boolean }]>`
-    select exists (select from imports where state = 'done' and finished_at > ${since})
+    select exists (select from migrations where applied_at > ${since})
+      or exists (select from imports where state = 'done' and finished_at > ${since})
       or exists (select from games where imported_at > ${since})
       or exists (select from wikidata_items where read_at > ${since} or removed_at > ${since})
       or exists (select from wikipedia_articles where read_at > ${since} or removed_at > ${since}) as news`;

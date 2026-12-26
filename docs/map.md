@@ -76,7 +76,7 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | What a game won | `wikidata_awards`, and which awards we name in `core/wikidata/award-list.ts` | nothing, a page reads it |
 | What a critic gave | `wikipedia_reviews` and `wikidata_reviews`, as written, and the reading of it in `core/critics/scores.ts` | `observations` of the source `wikipedia` |
 | What IGDB has wrong about a game | `core/catalog/corrections.ts`, with a reason for each | `corrections`, `catalog` |
-| A score | `observations`, and the rule in `core/scoring/score.ts` | `game_scores`, `catalog` |
+| A score and the figures shown beside it | `observations`, and the rule in `core/scoring/score.ts` | `game_scores` with the raw figures and links in `breakdown`, `catalog` |
 | Which game an id is | a person's decision in `external_ids`, then the rules | the rest of `external_ids` |
 | What a game feels like | `fingerprint_answers` | `fingerprints` |
 | Where a game hangs on the planet | `planet_places`. Its fingerprint said where it belongs when it came, and it stays there | the map and the sheets in `planet/` |

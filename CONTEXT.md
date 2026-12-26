@@ -20,7 +20,7 @@ The same game sold in another package, such as a deluxe edition. It has no page:
 _Avoid_: version (that is a remake, remaster or bundle)
 
 **Add-on**
-Something that needs its main game: DLC, an expansion, an episode, a season, a pack or an update. A season pass, which is a bundle of nothing but add-ons, is one too. Folded like an edition.
+Something that needs its main game: DLC, an expansion, an episode, a season, a pack or an update. A season pass, which is a bundle of nothing but add-ons, is one too. So is an edition or port of an add-on. Their votes stay with them.
 
 **Port of the same name**
 IGDB gives many ports an entry of their own. One with the name of its game is that game, and so is an expanded version with the same name: they share one page, with the platforms, releases and votes of all. The best known entry stands for them. Only critics of a port that came out more than a year away from its game don't count: they review the port. A remake or remaster with the same name is a game of its own.

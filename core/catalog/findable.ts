@@ -1,7 +1,7 @@
 import type { Database } from "../db/client.ts";
 import type { GameCard } from "./search.ts";
 
-/** One file for search engines can name 50,000 pages. A few of them are lists. */
+/** How many of the best known games to include in the game sitemaps. */
 const MOST = 49_000;
 
 /**

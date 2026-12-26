@@ -125,6 +125,12 @@ async function endLostVotes(tx: Transaction, source: MatchedSource, at: Date): P
 /** Records what a person decided. The rules keep to it from then on. Returns the games whose score is affected. */
 export async function decideMatch(tx: Transaction, { source, id, gameId, decision, reason, at }: PersonsDecision): Promise<number[]> {
   if (decision === "verified") {
+    if (source === "wikidata") {
+      await tx`
+        update external_ids set decision = 'rejected', reason = 'A person gave this game another item', decided_by = 'rule', decided_at = ${at}
+        where source = 'wikidata' and game_id = ${gameId} and external_id <> ${id}
+          and (decision = 'verified' or (decision = 'candidate' and decided_by = 'person'))`;
+    }
     // Also what a person decided for a game that is gone, or both would hold the id when it returns.
     await tx`
       update external_ids set decision = 'rejected', reason = ${givenAway(source)}, decided_by = 'rule', decided_at = ${at}

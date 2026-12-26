@@ -20,6 +20,8 @@ export const DAY = 24 * HOUR;
 /** All sources, made up and with a clock that the test moves, and a folder for backups. */
 export async function upkeepWorld(sql: Database) {
   let time = BEGINNING;
+  // This catalog was migrated before the first tick of its made-up clock.
+  await sql`update migrations set applied_at = ${time}`;
   const tables = madeUpCatalog(seconds(new Date("2026-11-01T00:00:00Z")));
   const totals = madeUpSteamTotals();
   const items = [...madeUpItems(), HOOKLINE];

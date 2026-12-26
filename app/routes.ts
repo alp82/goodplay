@@ -28,6 +28,7 @@ export default [
   route("privacy", "routes/privacy.tsx"),
   route("robots.txt", "routes/robots.ts"),
   route("sitemap.xml", "routes/sitemap.ts"),
+  route("sitemaps/:file", "routes/sitemap.ts", { id: "sitemap-part" }),
   route("health", "routes/health.ts"),
   route("ready", "routes/ready.ts"),
   route("pictures/:size/:file", "routes/picture.ts"),

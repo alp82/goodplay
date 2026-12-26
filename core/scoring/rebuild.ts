@@ -18,13 +18,16 @@ const BATCH = 5000;
  * One value per game, source and audience, from the votes that count for it.
  * A game with two Steam apps gets one share over both.
  */
-const currentValues = (sql: Queryable) => sql`
+export const currentValues = (sql: Queryable) => sql`
   select game_id, source, audience,
     case measure
       when 'positive-share' then 100 * sum(raw_value) / sum(scale_max)
       else sum(raw_value / scale_max * 100 * vote_count) / sum(vote_count)
     end as value,
-    sum(vote_count)::int as votes
+    sum(vote_count)::int as votes, measure,
+    case measure when 'positive-share' then sum(raw_value) else sum(raw_value * vote_count) / sum(vote_count) end as "rawValue",
+    case measure when 'positive-share' then sum(scale_max) else max(scale_max) end as "scaleMax",
+    array_agg(url order by vote_count desc, url) as urls
   from ${heldVotes(sql)} votes
   group by game_id, source, audience, measure`;
 
@@ -40,7 +43,7 @@ export async function rebuildScores(tx: Transaction, at: Date): Promise<ScoreMod
   let after = 0;
   for (;;) {
     const rows = await tx<ValueRow[]>`
-      select game_id, source, audience, value, votes from current_values
+      select * from current_values
       where game_id > ${after} and game_id <= coalesce((
         select max(game_id) from (
           select distinct game_id from current_values where game_id > ${after} order by game_id limit ${BATCH}
@@ -81,6 +84,10 @@ interface ValueRow {
   audience: Audience;
   value: number;
   votes: number;
+  measure: "rating" | "positive-share";
+  rawValue: number;
+  scaleMax: number;
+  urls: string[];
 }
 
 async function storeScores(
@@ -109,7 +116,13 @@ async function storeScores(
       rank: score.rank,
       critic_votes: score.critics.votes,
       player_votes: score.players.votes,
-      breakdown: score.sources,
+      // Publish the evidence with the score. Imports can replace it before the next rebuild.
+      breakdown: score.sources.map((part) => {
+        const evidence = values.find((row) => row.source === part.source && row.audience === part.audience);
+        if (!evidence) throw new Error("Missing source for a calculated score.");
+        const { rawValue, scaleMax, urls } = evidence;
+        return { ...part, measure: evidence.measure, rawValue, scaleMax, urls };
+      }),
     };
   });
   await tx`

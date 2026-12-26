@@ -1,6 +1,6 @@
 import { addChanges, applyChanges, type Changes, changesBetween, changesOf, clockIsBehind, hasChanges, type ListAnswer, NO_CHANGES, statesLeft, stepBetween, takeBack, type Taken, withoutChanges } from "../../core/taste/changes.ts";
 import { EMPTY_FORM, idsIn, lean, opinionsIn, type PlayState, say, sayState, type TasteForm, type Verdict, withStates } from "../../core/taste/verdicts.ts";
-import { type Keeper, type Kept, KEYS, keepIn, type Link, readKept, type Waiting } from "./storage.ts";
+import { type Keeper, type Kept, KEYS, keepIn, type Link, readKept } from "./storage.ts";
 import { SAYS } from "./words.ts";
 
 /** So many steps can be taken back. */
@@ -48,7 +48,7 @@ export const NOTHING: ListState = { form: EMPTY_FORM, verdicts: new Map(), state
  */
 export class OwnList {
   /** Called after every change. */
-  tell: () => void = () => {};
+  tell: (before: Link | null) => void = () => {};
   readonly #storage: () => Keeper;
   #state: ListState | null = null;
   #steps = 0;
@@ -117,17 +117,23 @@ export class OwnList {
     if (key !== null && !KEYS.includes(key)) return;
     const [before, now] = [this.#state?.link, this.#stored()];
     // Somebody has left there. What they did here isn't for the next one to take back.
-    if (before?.is === "in" && !(now.link?.is === "in" && now.link.account === before.account)) this.#taken = [];
+    if (before?.is === "in" && !(now.link?.is === "in" && now.link.account === before.account && now.link.visit === before.visit)) this.#taken = [];
     this.#set({ ...stateOf(now), canUndo: this.#taken.length > 0 });
   }
 
   // The account
 
+  /** Read storage too. The other tab’s message may still be on its way. */
+  current(asked: Link | null) {
+    const { link } = this.#now();
+    return link?.is === asked?.is && link?.visit === asked?.visit && (asked?.is !== "in" || (link?.is === "in" && link.account === asked.account));
+  }
+
   /** Somebody is signed in, and this browser doesn't know it yet. */
   join() {
     const { link } = this.#now();
     if (link && link.is !== "ended") return;
-    this.#keep({ ...this.#now(), link: { is: "joining", left: link && { account: link.account, waiting: link.waiting } } });
+    this.#keep({ ...this.#now(), link: { is: "joining", visit: crypto.randomUUID(), left: link && { account: link.account, waiting: link.waiting } } });
   }
 
   /**
@@ -139,7 +145,7 @@ export class OwnList {
     const { account, revision, form } = answer;
     const now = this.#now();
     const { link } = now;
-    if (link?.is === "joining" && asked.is === "joining") return this.#move(now.form, link.left, answer);
+    if (link?.is === "joining" && asked.is === "joining") return this.#move(now.form, link, answer);
     if (link?.is !== "in" || asked.is !== "in" || link.account !== asked.account || account !== link.account || revision < link.revision) return;
     // An older version of the server has heard nothing about states. They wait for the next one.
     const heard = answer.states ? sent : { ...sent, states: [] };
@@ -152,7 +158,7 @@ export class OwnList {
   }
 
   /** The list of this browser moves into the account. Of two words about one game the newer one counts. */
-  #move(here: TasteForm, left: Waiting | null, answer: ListAnswer) {
+  #move(here: TasteForm, { left, visit }: Extract<Link, { is: "joining" }>, answer: ListAnswer) {
     const { account, revision, now, joined: formerly = [] } = answer;
     const there = withNames(statesOf(answer, EMPTY_FORM), here);
     const behind = clockIsBehind(Date.now(), now);
@@ -174,7 +180,7 @@ export class OwnList {
     const before = applyChanges(there, old);
     const joined = withNames(applyChanges(before, newer), here);
     const step = stepBetween(before, joined);
-    const link: Link = { is: "in", account, revision, states: answer.states ? revision : null, waiting: addChanges(old, newer) };
+    const link: Link = { is: "in", ...(visit && { visit }), account, revision, states: answer.states ? revision : null, waiting: addChanges(old, newer) };
     const hadNone = idsIn(before).size === 0 && Object.keys(before.traits).length === 0;
     const added = idsIn(step).size;
     if (added === 0 && step.traits.length === 0) return this.#keep({ form: joined, link });
@@ -194,7 +200,7 @@ export class OwnList {
   swap() {
     const { link } = this.#now();
     this.#taken = [];
-    this.#keep({ form: EMPTY_FORM, link: { is: "joining", left: link?.is === "in" ? { account: link.account, waiting: link.waiting } : null } });
+    this.#keep({ form: EMPTY_FORM, link: { is: "joining", visit: crypto.randomUUID(), left: link?.is === "in" ? { account: link.account, waiting: link.waiting } : null } });
   }
 
   /** The account doesn't know this browser any more. Without an account the list here was never part of one, so it stays. */
@@ -203,20 +209,20 @@ export class OwnList {
     if (link?.is === "joining") return this.#keep({ form, link: link.left && { is: "ended", ...link.left } });
     if (link?.is !== "in") return;
     this.#taken = [];
-    this.#keep({ form: EMPTY_FORM, link: { is: "ended", account: link.account, waiting: link.waiting } }, { says: "You’re signed out. Your games are in your account.", undone: true, signIn: true });
+    this.#keep({ form: EMPTY_FORM, link: { ...link, is: "ended" } }, { says: "You’re signed out. Your games are in your account.", undone: true, signIn: true });
   }
 
   /**
    * Somebody has signed out here, or deleted their account. The next person at
-   * this computer finds nothing of theirs. Only when their time was over
-   * already, what the account hasn't heard waits for them.
+   * this computer finds nothing of theirs. A word said while signing out waits
+   * for them, just as when their time was over.
    */
   leave(how: "out" | "delete") {
     const { link } = this.#now();
-    const waits = how === "out" && link?.is === "ended" && hasChanges(link.waiting);
+    const waits = how === "out" && link && link.is !== "joining" && hasChanges(link.waiting);
     this.#taken = [];
     const says = how === "delete" ? "Your account is deleted, and everything in it." : waits ? "You’re signed out. Your last changes follow when you’re back." : "You’re signed out. Your games are in your account.";
-    this.#keep({ form: EMPTY_FORM, link: waits ? link : null }, { says, undone: true });
+    this.#keep({ form: EMPTY_FORM, link: waits ? { ...link, is: "ended" } : null }, { says, undone: true });
   }
 
   // Keeping it
@@ -264,8 +270,9 @@ export class OwnList {
   }
 
   #set(state: ListState) {
+    const before = this.#state?.link ?? null;
     this.#state = state;
-    this.tell();
+    this.tell(before);
   }
 }
 

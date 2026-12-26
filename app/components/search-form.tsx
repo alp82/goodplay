@@ -15,23 +15,20 @@ export function SearchForm() {
   const input = useRef<HTMLInputElement>(null);
   const { Part: GamesNamed, bring } = useLate(bringGamesNamed);
   const submit = useSubmit();
-  /** An Enter that came before the part that answers it, and what stood in the field. It counts until somebody presses something else or Escape. */
-  const waiting = useRef<{ form: HTMLFormElement; text: string } | null>(null);
+  /** An Enter that came before the part that answers it, valid until the next edit, click or Escape. */
+  const waiting = useRef<HTMLFormElement | null>(null);
   const isThere = useRef(false);
   /** Sends the one that waits, if it still counts. */
   const goOn = useCallback((send: (names: HTMLFormElement) => void) => {
     const enter = waiting.current;
     waiting.current = null;
-    if (!enter?.form.isConnected) return;
-    // They may have typed on.
-    input.current!.value = enter.text;
-    send(enter.form);
+    if (enter?.isConnected) send(enter);
   }, []);
   const onSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     const text = input.current!.value.trim();
     if (isThere.current || text.length < 2) return;
     event.preventDefault();
-    waiting.current = { form: event.currentTarget, text };
+    waiting.current = event.currentTarget;
     void bring().then((came) => came || goOn(submit));
   };
   useEffect(() => {
@@ -68,7 +65,7 @@ export function SearchForm() {
       {/* A new form for every page, so that nothing stays behind in the field. The planet of words has a new address with each word, and is one page. */}
       <Form key={isByFeel(pathname) ? HOME : pathname} action="/games" className="search-form" onSubmit={onSubmit} onPointerEnter={bring}>
         <Icon name="search" />
-        <input ref={input} type="search" name="q" maxLength={100} aria-label="Find a game" placeholder="Find a game" enterKeyHint="go" autoComplete="off" autoCorrect="off" spellCheck={false} onFocus={bring} />
+        <input ref={input} type="search" name="q" maxLength={100} aria-label="Find a game" placeholder="Find a game" enterKeyHint="go" autoComplete="off" autoCorrect="off" spellCheck={false} onFocus={bring} onInput={() => { waiting.current = null; }} />
         {side !== "both" && <input type="hidden" name="side" value={side} />}
         <button type="submit" className="visually-hidden">
           Search

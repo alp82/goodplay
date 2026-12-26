@@ -1,3 +1,4 @@
+import { refreshCatalogScores } from "../core/catalog/rebuild.ts";
 import { describe, expect, onTestFinished, test } from "vitest";
 import { isOverLimit, gotWorse, keepAudit, runAudit } from "../core/audit/index.ts";
 import { LIMITS } from "../core/audit/limits.ts";
@@ -381,4 +382,74 @@ describe("the audit", () => {
       expect.objectContaining({ what: expect.stringContaining("Nobody Knows When") }), ...first.lines.find(({ key }) => key === "known-no-year")!.examples,
     ].slice(0, 5));
   });
+});
+
+test("an edition of an add-on and a bundle of that edition are both add-ons", async () => {
+  const edition = await addGame(981, { name: "Ashfall Keep Extra" });
+  const pack = await addGame(982, { name: "Ashfall Keep Extra Bundle", type: 3 });
+  await sql`update games set version_parent_igdb_id = 5 where id = ${edition}`;
+  await sql`insert into game_links values (${edition}, 'bundle', 982)`;
+  await rebuildAll(sql);
+  expect(await sql`select kind from foldings where game_id in (${edition}, ${pack})`).toEqual([{ kind: "addon" }, { kind: "addon" }]);
+});
+
+test("a rejected app cannot prove an edition even through a duplicate shop link", async () => {
+  const game = await addGame(983, { name: "Ashfall Keep HD", type: 10, parent: 1 });
+  await sql`insert into external_ids (game_id, source, external_id, decision, decided_by, reason, decided_at)
+    select ${game}, source, external_id, 'rejected', 'person', 'Wrong game', now() from external_ids where game_id = ${await idOf(1)} and source = 'steam'`;
+  await sql`insert into websites (game_id, url, trusted) select game_id, 'https://store.steampowered.com/app/' || external_id, true from external_ids where game_id = ${game}`;
+  await rebuildAll(sql);
+  expect(await getGame(sql, game)).toMatchObject({ found: "page" });
+});
+
+test("a port that becomes the main entry cannot revive excluded IGDB critics", async () => {
+  const first = await addGame(7425, { name: "Old Puzzle" });
+  const port = await addGame(984, { name: "Old Puzzle", type: 11, parent: 7425, hypes: 200 });
+  await addVotes(first, "igdb", "critics", 80, 10);
+  await sql`update catalog_origin set origin = 'igdb'`;
+  onTestFinished(async () => void (await sql`update catalog_origin set origin = 'made-up'`));
+  await rebuildAll(sql);
+  expect(await getGame(sql, first)).toMatchObject({ found: "folded", main: { id: port } });
+  expect((await pageOf(984)).game.criticVotes).toBe(0);
+});
+
+test("incremental scores keep the start page counts in step", async () => {
+  const id = await addGame(986, { name: "One More" });
+  await rebuildAll(sql);
+  const counts = async () => (await sql`select "both", critics, players from catalog_counts`)[0]!;
+  const before = await counts();
+  const refresh = () => sql.begin(async (tx) => refreshCatalogScores(tx, await rescoreGames(tx, [id], new Date())));
+  await addVotes(id, "igdb", "critics", 80, 3);
+  await addVotes(id, "steam", "players", 90, 10);
+  await refresh();
+  await refresh();
+  expect(await counts()).toEqual({ both: before.both + 1, critics: before.critics + 1, players: before.players + 1 });
+  await sql`delete from observations where game_id = ${id}`;
+  await refresh();
+  expect(await counts()).toEqual(before);
+});
+
+test("an interrupted import leaves the published evidence with its score", async () => {
+  const id = await addGame(985, { name: "Still Here" });
+  await addVotes(id, "igdb", "critics", 80, 10);
+  await rebuildAll(sql);
+  const before = (await pageOf(985)).sources;
+  expect(before).toMatchObject([{ rawValue: 80, votes: 10 }]);
+  await sql`update observations set raw_value = 30, vote_count = 20 where game_id = ${id}`;
+  expect((await pageOf(985)).sources).toEqual(before);
+  await sql`delete from observations where game_id = ${id}`;
+  expect((await pageOf(985)).sources).toEqual(before);
+  await rebuildAll(sql);
+  expect((await pageOf(985)).sources).toEqual([]);
+});
+
+test("a score published before source figures were saved still shows its sources", async () => {
+  const id = await idOf(1);
+  const before = (await pageOf(1)).sources;
+  expect(before.some(({ source, urls }) => source === "steam" && urls.length > 0)).toBe(true);
+  onTestFinished(async () => void (await rebuildAll(sql)));
+  await sql`update game_scores set breakdown = (
+    select jsonb_agg(part - '{urls,measure,rawValue,scaleMax}'::text[]) from jsonb_array_elements(breakdown) part
+  ) where game_id = ${id}`;
+  expect((await pageOf(1)).sources).toEqual(before);
 });

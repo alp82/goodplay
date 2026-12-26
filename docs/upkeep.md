@@ -22,8 +22,8 @@ npm run upkeep -- restore              # puts the newest backups into a database
 | `changes` | 6 hours | What IGDB says has changed: 6,000 to 12,000 games a day | 1 minute |
 | `roll-call` | day | Games that are gone, and those that changed without a new date | 4 minutes |
 | `wikidata` | 3 days | Items with a new version | 2 minutes, and 30 the first time |
-| `wikipedia` | week | Critics' scores from articles with a new version | 4 minutes and more, and 45 the first time |
-| `rebuild` | after news, at least daily | Matches, scores, search, catalog, similar games, and places on the planet for new ones | 5 minutes. The first planet takes 1 to 2 more |
+| `wikipedia` | week | Critics' scores from new or changed articles. After migration 021 the next run also reads unchanged articles again in batches of 50. Each article keeps its reviews until its replacement is stored | 4 minutes and more, and 45 the first time |
+| `rebuild` | after a migration or news from a source, at least daily | Matches, scores, search, catalog, similar games, and places on the planet for new ones | 5 minutes. The first planet takes 1 to 2 more |
 | `audit` | after each rebuild | Whether anything is wrong with more games than its limit allows ([the audit](catalog-quality.md#the-audit)) | 16 seconds |
 | `steam` | see below | Review totals | 100 games a minute |
 | `tidy` | week | Of old values the last of each month, once they are older than 90 days | 1 minute |
