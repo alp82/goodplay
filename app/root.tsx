@@ -37,7 +37,6 @@ import { Visits } from "./visits.tsx";
 import mark from "./mark.svg?url";
 import share from "./share.png?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
-import { useIsHere } from "./taste/store.ts";
 import { catalog as initialCatalog } from "./taste/catalog.ts";
 import { listenFirst } from "./own-steps.ts";
 import "./app.css";
@@ -74,7 +73,6 @@ export function Layout({ children }: { children: ReactNode }) {
   const madeUp = useMadeUp();
   const page = useRouteLoaderData<typeof loader>("root");
   const { pathname, search } = useLocation();
-  const here = useIsHere();
   const loading = useNavigation().state !== "idle";
   return (
     // Marks a title that can hold nothing that somebody typed. visits.tsx sends no other.
@@ -83,15 +81,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#17111f" />
-        {/* One picture of our own for links to the public site. */}
-        {page?.home && (
-          <>
-            <meta property="og:site_name" content="GoodPlay" />
-            <meta property="og:type" content="website" />
-            <meta property="og:image" content={page.home + share} />
-            <meta name="twitter:card" content="summary_large_image" />
-          </>
-        )}
+        <meta property="og:site_name" content="GoodPlay" />
+        <meta property="og:type" content="website" />
+        {/* One picture of our own for all pages. Covers aren't ours to pass on. */}
+        {page?.home && <meta property="og:image" content={page.home + share} />}
+        <meta name="twitter:card" content="summary_large_image" />
         <Visits />
         <Meta />
         <Styles />
@@ -107,8 +101,8 @@ export function Layout({ children }: { children: ReactNode }) {
         {children}
         <PageEnd hasOwner={page?.hasOwner ?? false} />
         <Arrival />
-        {here && <WaitForController />}
-        {here && <TasteLayer />}
+        <WaitForController />
+        <TasteLayer />
         <ScrollRestoration />
         <Scripts />
       </body>
