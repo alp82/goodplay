@@ -1,2 +1,2 @@
-import type { Hint } from "./stand-in.ts";
-export const words = (hint: Hint) => hint === "well" ? "Should run well" : hint === "enough" ? "Just about" : hint === "short" ? "Probably too demanding" : "Not sure";
+import type { Verdict } from "./data.ts";
+export const words = (hint: Verdict) => hint === "well" ? "Should run well" : hint === "enough" ? "Just about" : hint === "short" ? "Probably too demanding" : "Not sure";

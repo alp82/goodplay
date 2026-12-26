@@ -1,35 +1,39 @@
 import { useSyncExternalStore } from "react";
 import { askCatalog } from "../components/line/ask.ts";
-import { quick, steps, valid } from "./stand-in.ts";
+import type { Choice } from "./parts.ts";
 
-export interface Computer {
-  kind: number;
-  parts: string[];
-}
+const key = "goodplay.computer";
+const listeners = new Set<() => void>();
+let current: Choice | null = null;
+let revision = 0;
 
-const key = "goodplay.computer.prototype";
-const listeners = /* @__PURE__ */ new Set<() => void>();
-function load(): Computer | null {
-  try {
-    const value = JSON.parse(localStorage.getItem(key) ?? "null");
-    if (quick[value?.kind] && Array.isArray(value.parts) && valid(steps(value.parts))) return value;
-  } catch {
-    // When storage is off the choice lasts until reload.
-  }
-  return null;
-}
-let current = import.meta.env.DEV && typeof window !== "undefined" ? load() : null;
-function change(value: Computer | null) {
+function change(value: Choice | null) {
+  revision++;
   current = value;
   for (const hear of listeners) hear();
 }
-if (import.meta.env.DEV && typeof window !== "undefined") window.addEventListener("storage", (e) => {
-  if (!e.key || e.key === key) change(load());
-});
-export function choose(value: Computer | null) {
+
+async function load() {
+  const before = ++revision;
+  try {
+    const saved = localStorage.getItem(key);
+    const value = saved && (await import("./parts.ts")).readChoice(JSON.parse(saved));
+    if (revision === before) change(value || null);
+  } catch {
+    // When storage is off the choice lasts until reload.
+  }
+}
+if (typeof window !== "undefined") {
+  void load();
+  window.addEventListener("storage", (e) => {
+    if (!e.key || e.key === key) void load();
+  });
+}
+
+export function choose(value: Choice | null) {
   change(value);
   try {
-    if (value) localStorage.setItem(key, JSON.stringify(value));
+    if (value) localStorage.setItem(key, JSON.stringify({ kind: value.kind, parts: value.parts }));
     else localStorage.removeItem(key);
   } catch {
     // Still available in this tab.
@@ -39,11 +43,12 @@ function subscribe(hear: () => void) {
   listeners.add(hear);
   return () => void listeners.delete(hear);
 }
-export const useComputer = import.meta.env.DEV ? function useChoice() { return useSyncExternalStore(subscribe, () => current, () => null); } : () => null;
+export const useComputer = () => useSyncExternalStore(subscribe, () => current, () => null);
 
-export async function ask<T>(path: string, computer: Computer, signal: AbortSignal): Promise<T> {
+export function ask<T>(path: string, choice: Choice, signal: AbortSignal): Promise<T> {
+  const { graphics, processor, memory } = choice.computer;
   return askCatalog<T>("/computer" + path, {
     method: "POST", cache: "no-store", credentials: "omit", signal,
-    headers: { "Content-Type": "application/json" }, body: JSON.stringify(steps(computer.parts)),
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ graphics, processor, memory }),
   });
 }

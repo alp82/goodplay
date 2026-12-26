@@ -1,5 +1,3 @@
-import { Results } from "../computer/lazy";
-import { useComputer } from "../computer/store.ts";
 import { lazy, useRef } from "react";
 import { redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { type CatalogQuery, catalogPath, looksFor, readCatalogQuery } from "../../core/catalog/query.ts";
@@ -71,8 +69,7 @@ export function shouldRevalidate({ currentUrl, nextUrl, defaultShouldRevalidate 
 
 export default function Games({ loaderData }: Route.ComponentProps) {
   const { result, options, feels, hasPlaces, named } = loaderData;
-  const pc = useComputer();
-  const { ground, switcher } = usePlanet(pc ? null : loaderData.planet);
+  const { ground, switcher } = usePlanet(loaderData.planet);
   const line = useRef<HTMLElement>(null);
   const side = useSide();
   const query = { ...loaderData.query, side };
@@ -91,7 +88,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
       {ground && named && <Named game={named} />}
       {ground && result.games.length === 0 && <Nothing text={query.text} />}
       <h1 className="planet-title">{title}</h1>
-      {pc ? <Results pc={pc} query={query} /> : <OnGround hasPlanet={ground !== null}><GamesList data={loaderData} query={query} order={wish.query.sort} /></OnGround>}
+      <OnGround hasPlanet={ground !== null}><GamesList data={loaderData} query={query} order={wish.query.sort} /></OnGround>
       {ground && <Credits />}
     </main>
   );

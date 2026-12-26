@@ -61,7 +61,7 @@ export function Line({ ref, found, text, wish, options, feels, address, onTry = 
         </label>
         <Field text={text} wish={wish} />
         <div className="line-slots" onPointerEnter={bring} onFocus={bring}>
-          {import.meta.env.DEV && <ComputerChoice />}
+          <ComputerChoice fixed={address !== CHARTS} />
           <WordsSlot query={query} chosen={words} isTooMuch={found.without?.what === "words"} onTry={onTry} onChoose={(change: Change) => {
             onChoose();
             ask(change);

@@ -1,56 +1,74 @@
-// Prototype only. Replace this file with the real parts, quick choices and answer.
-import type { Fingerprints } from "../../core/feel/memory.ts";
+import type { Database } from "../../core/db/client.ts";
 
-export type Hint = "well" | "enough" | "short" | null;
-export const fields = ["Graphics card", "Processor", "Memory"];
-const parts = [
-  [
-    ["Intel HD 4000", "Intel UHD 620", "GeForce GT 730"],
-    ["Intel Iris Xe", "Intel Iris Plus", "GeForce GTX 960", "GeForce GTX 1050 Ti", "Apple M1"],
-    ["GeForce GTX 1060 6 GB", "GeForce GTX 1060 3 GB", "Radeon RX 580", "GeForce GTX 1650", "Apple M2"],
-    ["GeForce RTX 2060", "GeForce GTX 1080", "Apple M2 Pro", "Apple M3"],
-    ["GeForce RTX 3060", "Radeon RX 6600", "Apple M2 Max", "Apple M4"],
-    ["GeForce RTX 4070", "GeForce RTX 4080", "Radeon RX 7800 XT"],
-    ["GeForce RTX 4090", "GeForce RTX 5090", "Radeon RX 7900 XTX"],
-  ],
-  [
-    ["Intel Core i5-5200U", "Intel Core i3-2100"],
-    ["Intel Core i5-8265U", "Ryzen 3 1200"],
-    ["Intel Core i5-8400", "Intel Core i7-6700"],
-    ["Ryzen 5 3600", "Intel Core i7-8700", "Apple M1"],
-    ["Ryzen 5 5600", "Intel Core i5-12400", "Apple M2", "Apple M3"],
-    ["Ryzen 5 7600", "Intel Core i5-13600K", "Apple M2 Pro", "Apple M2 Max", "Apple M4"],
-    ["Ryzen 7 7800X3D", "Intel Core i9-14900K"],
-  ],
-  [["4 GB"], ["8 GB"], ["12 GB"], ["16 GB"], ["24 GB"], ["32 GB"], ["48 GB", "64 GB", "96 GB", "128 GB"]],
-];
-export const choices = (field: number) => parts[field]!.flat();
-export const quick = [
-  { name: "Old laptop", parts: ["Intel HD 4000", "Intel Core i5-5200U", "4 GB"] },
-  { name: "Everyday computer", parts: ["Intel Iris Xe", "Intel Core i5-8265U", "8 GB"] },
-  { name: "Gaming PC", parts: ["GeForce RTX 3060", "Ryzen 5 5600", "16 GB"] },
-  { name: "Strong gaming PC", parts: ["GeForce RTX 4070", "Ryzen 7 7800X3D", "32 GB"] },
-];
-export const steps = (names: string[]) => parts.map((groups, i) => groups.findIndex((group) => group.includes(names[i]!)));
-export function valid(values: unknown): values is number[] {
-  return Array.isArray(values) && values.length === parts.length && values.every((n, i) => Number.isInteger(n) && !!parts[i]![n]);
+// Temporary estimates until the catalog has a minimum and a comfortable setup.
+export interface Computer { graphics: number; processor: number; memory: number }
+export interface Part { name: string; step: number; kind: "desktop" | "integrated" | "laptop"; aliases: string[] }
+export type Verdict = "well" | "enough" | "short" | null;
+interface Needs { just: Computer; comfortable: Computer }
+
+function parts(prefix: string, rows: string[], kind: Part["kind"] = "desktop"): Part[] {
+  return rows.flatMap((row, i) => row ? row.split(", ").map((model) => ({ name: prefix + " " + model, step: i + 1, kind, aliases: [model] })) : []);
 }
 
-// A single trait can only give a rough floor. An absent choice has no answer.
-const needs = [
-  ["any", [0, 0, 0]],
-  ["old_laptop", [1, 0, 1]],
-  ["average", [2, 2, 2]],
-  ["strong", [4, 3, 3]],
-] as const;
-export function answers(prints: Fingerprints | undefined, machine: number[]) {
-  const columns = needs.map(([key, minimum]) => ({ column: prints?.column.get("asks.computer." + key), minimum }));
-  return (id: number): Hint => {
-    const row = prints?.row.get(id);
-    if (!prints || row === undefined) return null;
-    const need = columns.find(({ column }) => column !== undefined && prints.value(row, column));
-    if (!need) return null;
-    const margin = Math.min(...need.minimum.map((n, i) => machine[i]! - n));
-    return margin < 0 ? "short" : margin === 0 ? "enough" : "well";
-  };
+const apple = parts("Apple", ["", "M1", "M2, M2 Pro, M3", "M2 Max, M4"], "integrated");
+export const graphicsCards = [
+  ...parts("NVIDIA GeForce RTX", ["", "", "3050", "2060, 2070, 2080, 3060, 3060 Ti, 3070", "3080, 3090, 4050 Laptop, 4060, 4060 Ti, 4070, 4070 SUPER", "4070 Ti, 4080, 4090, 5080, 5090"]),
+  ...parts("NVIDIA GeForce GTX", ["", "960, 1050, 1050 Ti", "1060, 1070, 1080, 1650, 1660, 1660 Ti"]),
+  ...parts("NVIDIA GeForce GTX", ["", "1060 Laptop", "1650 Laptop"], "laptop"),
+  ...parts("AMD Radeon RX", ["", "560", "580, 590", "5500 XT, 5600 XT, 5700 XT, 6400, 6500 XT, 6600", "6700 XT, 6800, 6900 XT, 7600, 7800 XT"]),
+  ...parts("Intel", ["HD Graphics 4000, UHD Graphics 620, UHD Graphics 630", "Iris Plus, Iris Xe, Iris Xe 80EU, Iris Xe 96EU"], "integrated"),
+  ...apple,
+];
+export const processors = [
+  ...parts("Intel Core", ["i3-2100, i5-5200U", "i5-8265U, i7-6700, i7-7700", "i5-8400, i7-8700, i5-10300H, i5-1135G7, i7-1165G7", "i5-12400, i7-12700, i9-12900K, i5-13600K, i7-13700K, i9-13900K, i9-14900K"]),
+  ...parts("AMD Ryzen", ["", "3 1200", "5 2600, 5 3600, 5 3600X, 7 3700X", "5 5600, 7 5700X, 7 5800X3D, 5 7600, 5 7600X, 7 7700X, 7 7800X3D, 9 7900X, 9 7950X, 7 9800X3D"]),
+  ...apple,
+];
+export const findPart = (list: Part[], name: string) => list.find((part) => part.name === name || part.aliases.includes(name)) ?? null;
+function example(name: string, card: string, cpu: string, memory: number) {
+  const graphics = findPart(graphicsCards, card);
+  const processor = findPart(processors, cpu);
+  if (!graphics || !processor) throw new Error("Missing preset part");
+  return { name, graphics, processor, computer: { graphics: graphics.step, processor: processor.step, memory } };
+}
+export const presets = [
+  example("Old laptop", "UHD Graphics 620", "i5-8265U", 4),
+  example("Everyday computer", "Iris Xe", "i5-1135G7", 8),
+  example("Gaming PC", "1660", "5 3600", 16),
+  example("Strong gaming PC", "4070", "7 7800X3D", 32),
+];
+export function readComputer(value: unknown): Computer | null {
+  const { graphics, processor, memory } = (value ?? {}) as Computer;
+  if (!graphicsCards.some((p) => p.step === graphics) || !processors.some((p) => p.step === processor)) return null;
+  return Number.isFinite(memory) && memory > 0 && memory <= 1024 ? { graphics, processor, memory } : null;
+}
+
+const floor = (graphics: number, processor: number, memory: number) => ({ graphics, processor, memory });
+const estimates = new Map<string, Needs>([
+  ["any", { just: floor(1, 1, 2), comfortable: floor(1, 1, 4) }],
+  ["old_laptop", { just: floor(1, 1, 4), comfortable: floor(2, 2, 8) }],
+  ["average", { just: floor(2, 2, 8), comfortable: floor(3, 3, 16) }],
+  ["strong", { just: floor(4, 3, 16), comfortable: floor(5, 4, 24) }],
+]);
+export function compareNeeds(need: Needs | undefined, pc: Computer): Verdict {
+  if (!need) return null;
+  const fits = (n: Computer) => pc.graphics >= n.graphics && pc.processor >= n.processor && pc.memory >= n.memory;
+  return fits(need.comfortable) ? "well" : fits(need.just) ? "enough" : "short";
+}
+
+const known = new WeakMap<Database, ReadonlyMap<number, Needs>>();
+export async function readNeeds(sql: Database): Promise<ReadonlyMap<number, Needs>> {
+  const cached = known.get(sql);
+  if (cached) return cached;
+  const rows = await sql<{id: number; level: string}[]>`
+    select distinct on (f.game_id) f.game_id as id, f.traits->'asks.computer'->>0 as level
+    from fingerprints f join catalog c using(game_id)
+    where 6 = any(c.platform_ids) order by f.game_id, f.calculated_at desc`;
+  const result = new Map<number, Needs>();
+  for (const { id, level } of rows) {
+    const need = estimates.get(level);
+    if (need) result.set(id, need);
+  }
+  known.set(sql, result);
+  return result;
 }

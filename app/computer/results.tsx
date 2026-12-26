@@ -1,39 +1,40 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PAGE_SIZE, type CatalogQuery } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
-import { CHARTS, GAMES } from "../charts/address.ts";
+import { CHARTS } from "../charts/address.ts";
 import { Place, PODIUM, Podium } from "../components/charts/podium";
 import { Wall } from "../components/wall";
 import { words } from "./hint.ts";
-import type { Hint } from "./stand-in.ts";
-import { ask, type Computer } from "./store.ts";
+import type { Verdict } from "./data.ts";
+import type { Choice } from "./parts.ts";
+import "./results.css";
+import { ask } from "./store.ts";
 
-type Card = GameCard & { hint: Hint };
+type Card = GameCard & { hint: Verdict };
 interface Batch { games: Card[]; more: boolean }
 interface Props {
-  pc: Computer;
+  pc: Choice;
   query: CatalogQuery;
-  charts?: boolean;
   isShut?: (game: GameCard) => boolean;
   veil?: (game: GameCard) => ReactNode;
 }
 
 export default function Results(props: Props) {
-  const { charts, query, pc } = props;
-  const path = (charts ? CHARTS : GAMES).write(query);
+  const { query, pc } = props;
+  const path = CHARTS.write(query);
   return <Sorted key={path + pc.parts.join()} {...props} path={path} />;
 }
 
 type RequestProps = Props & { path: string };
 
-function useBatches({ pc, query, charts, path }: RequestProps) {
+function useBatches({ pc, query, path }: RequestProps) {
   const [batches, show] = useState<Batch[]>([]);
   const [rest, unscored] = useState<Batch[]>([]);
   const [failed, fail] = useState(false);
   const [next, load] = useState(0);
   const end = useRef<HTMLDivElement>(null);
   const start = (query.page - 1) * PAGE_SIZE;
-  const best = charts && query.sort === "best";
+  const best = query.sort === "best";
   const behind = batches.at(-1)?.more === false;
   const done = behind && (!best || rest.at(-1)?.more === false);
   const count = batches.length + rest.length;
@@ -59,9 +60,9 @@ function useBatches({ pc, query, charts, path }: RequestProps) {
 }
 
 function Sorted(props: RequestProps) {
-  const { charts, query, isShut, veil } = props;
+  const { query, isShut, veil } = props;
   const { batches, rest, start, best, failed, fail, done, count, next, load, end } = useBatches(props);
-  const numbered = !!charts && (best || query.sort === "popular");
+  const numbered = best || query.sort === "popular";
   const podium = numbered && start === 0 ? PODIUM : 0;
   const first = batches[0]?.games.slice(0, podium);
   const wall = (games: Card[], name: string, from?: number) => games.length > 0 && (

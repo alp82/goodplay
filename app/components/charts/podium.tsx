@@ -1,5 +1,5 @@
 import { words } from "../../computer/hint.ts";
-import type { Hint } from "../../computer/stand-in.ts";
+import type { Verdict } from "../../computer/data.ts";
 import type { ReactNode } from "react";
 import { type Side } from "../../../core/catalog/query.ts";
 import type { GameCard } from "../../../core/catalog/search.ts";
@@ -30,7 +30,7 @@ export function Podium({ games, side, isShut, veil }: PodiumProps) {
   );
 }
 
-function First({ game, place, side, hasCorners, veil }: { game: GameCard & { hint?: Hint }; place: number; side: Side; hasCorners: boolean; veil: ReactNode }) {
+function First({ game, place, side, hasCorners, veil }: { game: GameCard & { hint?: Verdict }; place: number; side: Side; hasCorners: boolean; veil: ReactNode }) {
   return (
     <li data-game={game.id}>
       <GameLink game={game} list={LIST} className="tile">
@@ -39,7 +39,7 @@ function First({ game, place, side, hasCorners, veil }: { game: GameCard & { hin
           <b className="podium-place">{place}</b>
           <span>
             <strong><Name>{game.name}</Name> <small>{game.releaseYear}</small></strong>
-            {import.meta.env.DEV && game.hint !== undefined && <span className="pc-caption">{words(game.hint)}</span>}
+            {game.hint !== undefined && <span className="pc-caption">{words(game.hint)}</span>}
             {place === 1 && <Sides game={game} side={side} />}
           </span>
           <Score game={game} side={side} look="ring" />

@@ -1,0 +1,22 @@
+.pc-open, .pc-game {
+  appearance: none;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0;
+}
+.pc-open, .pc-game {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: .45em;
+  color: #d6cce3;
+  font-weight: 580;
+  white-space: nowrap;
+}
+.pc-open[data-picked], .pc-game svg, .pc-part label span { color: var(--you); }
+.pc-game { white-space: normal; text-align: left; }
+.pc-game strong, .pc-open:hover, .pc-game:hover { color: white; }

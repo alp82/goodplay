@@ -1,0 +1,59 @@
+import { expect, journey, open, type Page, test } from "../support/test.ts";
+
+const geometry = (page: Page) => page.getByRole("dialog").evaluate((panel) =>
+  [panel, ...panel.querySelectorAll("input, label, button:not([role=option]), svg, h2")].map((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return [x, y, width, height, element.scrollTop];
+  }));
+
+journey("changing parts keeps the panel still and the names in this browser", ["charts"], async ({ page }) => {
+  await open(page, "/top-games");
+  const posts: unknown[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/computer/") && request.method() === "POST") posts.push(request.postDataJSON());
+  });
+  await page.getByRole("button", { name: "Computer", exact: true }).click();
+  await page.getByRole("button", { name: "Gaming PC", exact: true }).click();
+  const graphics = page.getByRole("combobox", { name: /Graphics card/ });
+  await expect(graphics).toBeVisible();
+  const before = await geometry(page);
+  await graphics.focus();
+  await expect(page.getByRole("option", { selected: true })).toBeInViewport();
+  expect(await geometry(page)).toEqual(before);
+  await graphics.fill("1060");
+  await expect(page.getByRole("group", { name: "GeForce GTX 10" })).toBeVisible();
+  await graphics.press("ArrowDown");
+  await graphics.press("Enter");
+  await expect(graphics).toHaveValue(/1060/);
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.locator(".pc-caption").first()).toBeVisible();
+  expect(posts.length).toBeGreaterThan(0);
+  for (const body of posts) expect(body).toEqual({ graphics: expect.any(Number), processor: expect.any(Number), memory: expect.any(Number) });
+  await page.reload();
+  await page.getByRole("button", { name: /Change computer/ }).click();
+  await expect(graphics).toHaveValue(/1060/);
+  await page.getByRole("button", { name: "Forget computer" }).click();
+  await expect(page.locator(".pc-caption")).toHaveCount(0);
+});
+
+test.describe("on the planet", () => {
+  test.use({ phone: true, planet: true });
+  journey("a computer keeps the same planet and the bottom list opens above the field", ["games"], async ({ page }) => {
+    await open(page, "/games");
+    const canvas = page.getByRole("application", { name: "Planet of all games" });
+    await expect(canvas).toBeVisible();
+    const planet = await canvas.elementHandle();
+    await page.getByRole("button", { name: "Computer", exact: true }).tap();
+    await page.getByRole("button", { name: "Strong gaming PC" }).tap();
+    const memory = page.getByRole("combobox", { name: "Memory" });
+    const before = await geometry(page);
+    await memory.tap();
+    const list = page.getByRole("listbox");
+    await expect(list).toBeInViewport({ ratio: 1 });
+    expect(await list.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThan(await memory.evaluate((el) => el.getBoundingClientRect().top));
+    expect(await geometry(page)).toEqual(before);
+    await page.getByRole("option", { selected: true }).tap();
+    await page.getByRole("button", { name: "Done", exact: true }).tap();
+    expect(await planet?.evaluate((el) => el.isConnected)).toBe(true);
+  });
+});

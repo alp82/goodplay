@@ -118,7 +118,7 @@ function Page({ game, sources, critics, awards, ways, offered, reader, facts, re
                 .join(", ")}
             </p>
             {facts.platforms.length > 0 && <p className="runs-on">On {listed(facts.platforms.map((platform) => shortPlatform(platform.name)))}</p>}
-            {import.meta.env.DEV && <ComputerChoice game={game.id} />}
+            <ComputerChoice game={game.id} />
             <OwnFeel game={game} areas={areas} yours={own.data?.yours} off={own.data?.off} />
             <section aria-labelledby="score-heading" className="game-score" data-new={isNew || undefined}>
               <h2 id="score-heading" className="visually-hidden">

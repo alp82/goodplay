@@ -8,7 +8,7 @@ export default [
   route("games/words", "routes/games-words.ts"),
   route("games/found", "routes/games-found.ts"),
   route("top-games", "routes/charts.tsx"),
-  ...(process.env.NODE_ENV === "production" ? [] : [route("computer/:what", "routes/computer.ts")]),
+  route("computer/:what", "routes/computer.ts"),
   route("top-games/words", "routes/charts-words.ts"),
   route("game/:game", "routes/game.tsx"),
   route("feel/:first?/:second?/:third?", "routes/feel.tsx"),
