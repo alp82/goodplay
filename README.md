@@ -159,6 +159,16 @@ npm run fingerprint -- start <definition.json> --games=5000
 npm run fingerprint -- status
 ```
 
+## What a PC game needs
+
+These are estimates from a writer, separate from scores. [How to update and restore them](docs/upkeep.md#computer-needs).
+
+| Command | What it does | Time |
+|---|---|---|
+| `npm run computer -- write --account=<folder> --calls=10` | Ask about known Windows games without an answer | About seven minutes for ten thousand games |
+| `npm run computer -- backup <file>` | Save all the answers by IGDB number | Seconds |
+| `npm run computer -- restore <file>` | Add missing answers from a backup | Seconds |
+
 ## Finding a game by feel
 
 Name games you like, and say what you want more or less of: "like Oxenfree, but with more puzzles and hardly any fighting". GoodPlay compares the fingerprints and says what made the difference. The similar games on a game's page are chosen the same way. [`docs/feel.md`](docs/feel.md) explains how it works.

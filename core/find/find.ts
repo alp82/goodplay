@@ -1,3 +1,4 @@
+import type { Computer } from "../computer/index.ts";
 import { type CatalogQuery, changed, COUNT_LIMIT } from "../catalog/query.ts";
 import { type CatalogPage, findGames, type Meant, namedWith } from "../catalog/search.ts";
 import { type Beside, readFilters, type Within } from "../catalog/filter.ts";
@@ -25,7 +26,8 @@ export interface Let {
 }
 
 interface Options extends Pick<Beside, "scored"> {
-  withPlaces?: boolean | "all";
+  computer?: Computer | null;
+  withPlaces?: boolean;
   today?: Date;
   /** How to find what feels like a game. It compares with all of them, so the site has it done elsewhere. */
   byFeel?: (query: FeelQuery) => Promise<number[]>;
@@ -61,7 +63,7 @@ const required = (said: Within | null) => said?.upcoming || said?.play ? said : 
 
 async function find(sql: Database, query: CatalogQuery, options: Options): Promise<FoundPage> {
   const { withPlaces, scored, today = new Date() } = options;
-  const beside = { only: query.words || query.feel ? ((await options.gamesThatFeel?.(query)) ?? []) : null, scored };
+  const beside = { computer: options.computer, only: query.words || query.feel ? ((await options.gamesThatFeel?.(query)) ?? []) : null, scored };
   const reading = query.text ? await readText(sql, query.text, today.getUTCFullYear()) : null;
   const said = reading?.within ?? null;
   const about = { said, unsaid: said ? withoutSaid(query.text, said) : {}, without: null };
