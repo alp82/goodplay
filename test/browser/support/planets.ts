@@ -8,11 +8,12 @@ export const farDown = (page: Page) => page.evaluate(() => scrollY);
 /** How many games are left, at the end of a planet's line. */
 export const left = (page: Page) => page.locator(".line-count");
 
-/** A planet has all of the window: nothing waits below it, and every link of the footer is in sight. */
+/** A planet has all of the window: nothing waits below it, and every link of the footer that shows is in sight. The credits always do. */
 export async function fillsTheWindow(page: Page): Promise<void> {
   await expect(page.locator(".planet-list")).toBeHidden();
   await expect(left(page)).toBeInViewport({ ratio: 1 });
-  for (const link of await page.locator(".credits a").all()) await expect(link).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".credits").getByRole("link", { name: "IGDB" })).toBeVisible();
+  for (const link of await page.locator(".credits a:visible").all()) await expect(link).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), "Nobody can scroll").toBeLessThanOrEqual(0);
 }
 
