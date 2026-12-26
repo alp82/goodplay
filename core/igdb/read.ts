@@ -162,7 +162,10 @@ export async function readChanges<T extends { id: number }>(
       continue;
     }
     done = rows.length < limit;
-    nextId = (rows.at(-1)?.id ?? nextId - 1) + 1;
+    for (const { id } of rows) {
+      if (!Number.isSafeInteger(id) || id < nextId) throw new Error(`IGDB ${read.endpoint} sent changes out of order. Expected an id of at least ${nextId}.`);
+      nextId = id + 1;
+    }
     if (rows.length > 0) await read.prepare?.(rows);
     await job.sql.begin(async (tx) => {
       if (rows.length > 0) await read.store(tx, rows);
