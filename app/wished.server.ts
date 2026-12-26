@@ -34,5 +34,5 @@ export async function gamesThatFeel(query: Feels, visitor: Visitor): Promise<num
 export const hasMoreThatFeel = async (query: Feels, visitor: Visitor): Promise<boolean> => query.feel !== null && (await allThatFit(sentenceOf(query.feel, query), visitor)).length >= MOST_RESULTS;
 
 /** The games that somebody asks for on "All games" and in "Top games". */
-export const findWished = (query: CatalogQuery, request: Request, options: { withPlaces?: boolean; scored?: boolean } = {}): Promise<FoundPage> =>
+export const findWished = (query: CatalogQuery, request: Request, options: { withPlaces?: boolean | "all"; scored?: boolean } = {}): Promise<FoundPage> =>
   find(sql, query, { withPlaces: true, ...options, gamesThatFeel: (feels) => gamesThatFeel(feels, visitorOf(request)), byFeel: (wish) => calculateForPage("alike", wish, visitorOf(request)) });

@@ -7,6 +7,7 @@ export const JSON_BYTES = {
   "account/list": 200_000,
   "account/leave": 1_000,
   "planet/covers": 4_000,
+  "computer/:what": 64,
 };
 
 export function limitFor(route: string): number | undefined {

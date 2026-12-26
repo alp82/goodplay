@@ -1,3 +1,5 @@
+import { Results } from "../computer/lazy";
+import { useComputer } from "../computer/store.ts";
 import { type ReactNode, useRef } from "react";
 import { Link, type ShouldRevalidateFunctionArgs, useNavigation, useNavigationType } from "react-router";
 import { type CatalogQuery, changed, PAGE_SIZE, withoutWord, withSide } from "../../core/catalog/query.ts";
@@ -60,6 +62,7 @@ function coversOf(veil: ReturnType<typeof useVeil>) {
 
 export default function Charts({ loaderData }: Route.ComponentProps) {
   const { found, options, years, scene, feels } = loaderData;
+  const pc = useComputer();
   const side = useSide();
   const query = { ...loaderData.query, side };
   const wish = useWish(query, CHARTS);
@@ -73,7 +76,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
   const veil = useVeil(feels.words.map(({ address }) => address));
   const { isShut, veiled } = coversOf(veil);
   // The newest games, and those from A to Z, are in an order that nobody has won.
-  const isInOrder = query.sort === "best" || query.sort === "popular";
+  const isInOrder = ["best", "popular"].includes(query.sort);
   const isFirst = query.page === 1;
   const onPodium = isInOrder && isFirst ? PODIUM : 0;
   const rest = more.rest ?? loaderData.rest;
@@ -106,7 +109,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
             </div>
           </header>
           <Years years={years} at={wish.query.from !== null && wish.query.from === wish.query.to ? wish.query.from : null} isAll={wish.query.from === null && wish.query.to === null} isShut={(id) => veil?.isShut(id) ?? false} to={(year) => to({ from: year, to: year })} />
-          <section data-one-row="" aria-label="Results" aria-busy={isBusy}>
+          {pc ? <Results pc={pc} query={query} charts isShut={isShut} veil={veiled} /> : <section data-one-row="" aria-label="Results" aria-busy={isBusy}>
             {onPodium > 0 && first && <Podium games={found.games.slice(0, onPodium)} side={side} isShut={isShut} veil={veiled} />}
             {wallOf(found.games.slice(onPodium), "charts", isInOrder ? (query.page - 1) * PAGE_SIZE + onPodium + 1 : null)}
             {more.pages.map((games, at) => wallOf(games, `charts-${at}`, isInOrder ? (query.page + at) * PAGE_SIZE + 1 : null))}
@@ -121,7 +124,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
                 <p><Link to={withSide(CHARTS.base, side)} className="button">The best of all games</Link></p>
               </EmptySpot>
             )}
-          </section>
+          </section>}
         </div>
       </Hung>
       <Line found={found} text={query.text} wish={wish} options={options} feels={feels} address={CHARTS} />

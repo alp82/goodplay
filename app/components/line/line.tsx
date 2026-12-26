@@ -1,3 +1,4 @@
+import { ComputerChoice } from "../../computer/lazy";
 import { lazy, type ReactNode, type Ref } from "react";
 import { Form } from "react-router";
 import type { FilterOptions } from "../../../core/catalog/overview.ts";
@@ -60,6 +61,7 @@ export function Line({ ref, found, text, wish, options, feels, address, onTry = 
         </label>
         <Field text={text} wish={wish} />
         <div className="line-slots" onPointerEnter={bring} onFocus={bring}>
+          {import.meta.env.DEV && <ComputerChoice />}
           <WordsSlot query={query} chosen={words} isTooMuch={found.without?.what === "words"} onTry={onTry} onChoose={(change: Change) => {
             onChoose();
             ask(change);

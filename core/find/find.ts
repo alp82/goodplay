@@ -25,7 +25,7 @@ export interface Let {
 }
 
 interface Options extends Pick<Beside, "scored"> {
-  withPlaces?: boolean;
+  withPlaces?: boolean | "all";
   today?: Date;
   /** How to find what feels like a game. It compares with all of them, so the site has it done elsewhere. */
   byFeel?: (query: FeelQuery) => Promise<number[]>;

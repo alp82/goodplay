@@ -121,7 +121,7 @@ export interface Meant {
 }
 
 export interface FindOptions extends Beside {
-  withPlaces?: boolean;
+  withPlaces?: boolean | "all";
   /** They are found beside those that have the text in their names. */
   meant?: Meant | null;
 }
@@ -168,7 +168,7 @@ interface Found {
 /** Which part of the list is wanted, and whether all of it that is on the planet. */
 interface Part {
   offset: number;
-  withPlaces: boolean;
+  withPlaces: boolean | "all";
 }
 
 /**
@@ -190,7 +190,7 @@ async function browse(
       select ${cardColumns(sql)}, null as "matchedName", false as "comesBehind"
       from ${filtered(sql, filter)} order by ${order} limit ${PAGE_SIZE} offset ${offset}`,
     countBrowsed(sql, filter, isWhole),
-    withPlaces ? sql<{ id: number }[]>`select c.game_id as id from planet_places join catalog c using (game_id) where ${filter.where} order by ${order}` : [],
+    withPlaces ? sql<{ id: number }[]>`select c.game_id as id from ${withPlaces === "all" ? sql`catalog c` : sql`planet_places join catalog c using (game_id)`} where ${filter.where} order by ${order}` : [],
   ]);
   return { games: [...games], ...count, placed: placed.map(({ id }) => id) };
 }
@@ -255,7 +255,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, { 
             ${standsInKnownName(tx, text)} as is_known,
             ${common ? tx`(select count(*) = ${NEAREST} from nearest)` : tx`false`} as uncounted,
             case when (select count(*) from best) < ${ENOUGH} then (select jsonb_agg(jsonb_build_object('game_id', game_id, 'name', name, 'kind', kind, 'quality', raw, 'whole', whole)) from found) end as "all",
-            ${withPlaces ? tx`(select array_agg(c.game_id order by ${order}) from ordered c join planet_places p on p.game_id = c.game_id)` : tx`null::int[]`} as placed
+            ${withPlaces ? tx`(select array_agg(c.game_id order by ${order}) from ordered c ${withPlaces === "all" ? tx`` : tx`join planet_places p on p.game_id = c.game_id`})` : tx`null::int[]`} as placed
         ) counted
         left join page on true
         order by page.place`;
