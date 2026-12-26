@@ -182,22 +182,35 @@ journey("an Enter right after the last letter keeps the place where somebody was
   await expect(page).toHaveURL("/top-games");
 });
 
-journey("an Enter before the list is there leads to all games with that name, and a game from there says so", ["charts", "games", "game"], async ({ page }) => {
+const LIST = /\/assets\/games-named[^/]*\.js/;
+journey("an Enter before the list is there keeps the place where somebody was", ["charts", "game"], async ({ page }) => {
   await open(page, "/top-games");
-  const letGo = await holdBack(page, /\/assets\/games-named[^/]*\.js/);
+  const letGo = await holdBack(page, LIST);
+  const search = page.getByRole("searchbox", { name: "Find a game" });
+  await search.fill("skerry");
+  await search.press("Enter");
+  await expect(page).toHaveURL("/top-games");
+  await letGo();
+  await expect(page).toHaveURL(/skerry-light$/);
+  await expect(arrow(page)).toHaveAccessibleName("Back to Top games");
+  await still(page);
+  await arrow(page).click();
+  await expect(page).toHaveURL("/top-games");
+});
+
+journey("an Enter whose list doesn't come leads to all games with that name, and a game from there says so", ["charts", "games", "game"], async ({ page, trouble }) => {
+  trouble.expect(/games-named/, /Failed to load resource|dynamically imported module|Importing a module script failed/);
+  await open(page, "/top-games");
+  await page.route(LIST, (route) => route.abort("connectionreset"));
   const search = page.getByRole("searchbox", { name: "Find a game" });
   await search.fill("skerry");
   await search.press("Enter");
   await shows(page, 'Games for "skerry"');
-  await letGo();
   await still(page);
   await openFrom(page, here(page).locator("[data-game]").first());
   await expect(arrow(page)).toHaveAccessibleName(/^Back to .*skerry/);
   await arrow(page).click();
   await expect(page).toHaveURL(/\/games\?q=skerry$/);
-  await still(page);
-  await page.goBack();
-  await expect(page).toHaveURL("/top-games");
 });
 
 journey("the header stands still while everything else flies", ["charts", "game"], async ({ page }) => {
