@@ -3,7 +3,7 @@ import type { GameCard } from "../../../core/catalog/search.ts";
 import { ENOUGH_LOVED, type TasteForm, type Verdict, VERDICTS } from "../../../core/taste/verdicts.ts";
 import { answerKnown, useAnswer } from "../../taste/ask.ts";
 import { sayOpinion, sayWord, useIsHere, useTaste } from "../../taste/store.ts";
-import { leaveTable, leftTable } from "../../taste/left-table.ts";
+import { remembered } from "../../taste/remembered.ts";
 import { dealAnew, EMPTY_TABLE, isSame, settle, type Table, tableOf } from "../../taste/table.ts";
 import { SAYS } from "../../taste/words.ts";
 import { Cover, coverArt } from "../cover";
@@ -72,15 +72,16 @@ export function Start({ first, onward, onDone }: StartProps) {
   const isHere = useIsHere();
   const { form, verdicts, states } = useTaste();
   const seats = useSyncExternalStore(followSeats, seatsNow, () => SEATS.wide);
+  const [memory] = useState(() => remembered);
   /** What lay on the shelf when it was opened. */
-  const [opened, setOpened] = useState(() => leftTable()?.opened ?? null);
+  const [opened, setOpened] = useState(() => memory.left?.opened ?? null);
   /** None of these are dealt. A game that somebody takes off the open shelf still lies there. */
   const known = useMemo(() => new Set([...verdicts.keys(), ...(opened ?? [])]), [verdicts, opened]);
   /** What they play or have played is no news to them, but still worth a question. */
   const unwanted = useMemo(() => new Set([...known, ...states.keys()]), [known, states]);
   // Whoever has said something already gets a table of their own, and not the first one.
-  const [table, setTable] = useState(() => leftTable()?.table ?? (form.games.length > 0 ? EMPTY_TABLE : tableOf(first, SEATS.wide.table)));
-  const [row, setRow] = useState(() => leftTable()?.row ?? firstRow(form, seats.row));
+  const [table, setTable] = useState(() => memory.left?.table ?? (form.games.length > 0 ? EMPTY_TABLE : tableOf(first, SEATS.wide.table)));
+  const [row, setRow] = useState(() => memory.left?.row ?? firstRow(form, seats.row));
   const [question, setQuestion] = useState<Verdict>("loved");
   const start = useRef<HTMLDivElement>(null);
   const covers = useRef<HTMLUListElement>(null);
@@ -96,7 +97,7 @@ export function Start({ first, onward, onDone }: StartProps) {
   const settled = isHere ? settle(next ? { ...table, deck: next.games } : table, known, seats.table, inRow) : table;
   if (!isSame(table, settled)) setTable(settled);
   const deal = useDealt([row, setRow], { list: dealt, best: isReady ? next?.deal?.games : undefined, isReady, known: unwanted, seats: seats.row, elsewhere: onTable });
-  useEffect(() => leaveTable({ table, row, opened }), [table, row, opened]);
+  useEffect(() => memory.leave({ table, row, opened }), [memory, table, row, opened]);
 
   useSeatKeys(covers, table);
   useSeatKeys(dealt, row);

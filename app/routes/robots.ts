@@ -1,4 +1,5 @@
 import { homeAddress } from "../../core/config.ts";
+import { INDEX } from "../sitemaps.server.ts";
 import { groupPath, wordPath } from "../word-planet/groups.ts";
 import { LANDS, ROUND_OF_WORDS } from "../word-planet/words.ts";
 
@@ -13,6 +14,6 @@ const STILL_FOR_PROGRAMS = [...ROUND_OF_WORDS.map(({ slug }) => wordPath([slug])
 
 export function loader() {
   const home = homeAddress();
-  const lines = home ? [...NOT_FOR_PROGRAMS.map((path) => `Disallow: ${path}`), ...STILL_FOR_PROGRAMS.map((path) => `Allow: ${path}$`), "", `Sitemap: ${home}/sitemap.xml`] : ["Disallow: /"];
+  const lines = home ? [...NOT_FOR_PROGRAMS.map((path) => `Disallow: ${path}`), ...STILL_FOR_PROGRAMS.map((path) => `Allow: ${path}$`), "", `Sitemap: ${home}${INDEX}`] : ["Disallow: /"];
   return new Response(["User-agent: *", ...lines, ""].join("\n"), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }
