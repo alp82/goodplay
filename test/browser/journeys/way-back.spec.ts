@@ -466,16 +466,18 @@ async function ownCover(page: Page): Promise<{ x: number; y: number }> {
   const { x, y, width, height } = (await here(page).locator(".game-cover .cover").first().boundingBox())!;
   return { x: x + width / 2, y: y + height / 2 };
 }
-/** The games of the wall that hang above and below each other there. A mouse goes from one to the next. */
-async function hangThere(page: Page, x: number): Promise<string[]> {
+/** Of the games of the wall that hang above and below each other there, one is that. A mouse goes from one to the next, and each says its name a moment later. */
+async function hangsThere(page: Page, name: string, x: number): Promise<void> {
   const names = new Set<string>();
   const { height } = page.viewportSize()!;
-  for (let y = height * 0.15; y < height * 0.7; y += height * 0.08) {
-    await page.mouse.move(x, y);
-    await still(page);
-    for (const name of await plate(page).allTextContents()) names.add(name);
-  }
-  return [...names];
+  await expect(async () => {
+    for (let y = height * 0.15; y < height * 0.7; y += height * 0.08) {
+      await page.mouse.move(x, y);
+      await still(page);
+      for (const one of await plate(page).allTextContents()) names.add(one);
+    }
+    expect([...names]).toContain(name);
+  }).toPass();
 }
 /** Nothing that flew is left, and only one page lies there. */
 async function hasLanded(page: Page): Promise<void> {
@@ -496,14 +498,14 @@ test.describe("before the wall of a planet", () => {
     await page.mouse.click(x, y);
     await expect(page).toHaveURL("/feel/farming");
     await hasLanded(page);
-    expect(await hangThere(page, x)).toContain(name);
+    await hangsThere(page, name, x);
     // The browser's own way leads there, too.
     await page.goForward();
     await expect(title(page)).toHaveText(name);
     await still(page);
     await page.goBack();
     await hasLanded(page);
-    expect(await hangThere(page, x)).toContain(name);
+    await hangsThere(page, name, x);
   });
 
   journey("whoever turns round on the way, or presses another cover there, gets that at once", ["feel", "game"], async ({ page }) => {
@@ -544,7 +546,7 @@ test.describe("before the wall of a planet", () => {
       await page.mouse.click(x, y);
       await expect(page).toHaveURL("/feel/farming");
       await hasLanded(page);
-      expect(await hangThere(page, x)).toContain(name);
+      await hangsThere(page, name, x);
     });
   });
 });
