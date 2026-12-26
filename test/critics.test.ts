@@ -1,3 +1,4 @@
+import { readItemReviews } from "../core/wikidata/reviews.ts";
 import { describe, expect, test } from "vitest";
 import { criticsOf } from "../core/critics/critics.ts";
 import { isFromCollector } from "../core/critics/index.ts";
@@ -127,4 +128,14 @@ test("a magazine is one critic, however many people, versions or sources speak f
 });
 test.each(["Open&nbsp;Critic", "Meta&#160;critic", "Met&#97;critic", "Meta-critic", 'Example<ref name="m"/>', "Example{{r|m}}"])("drops a collector behind %s", (name) => {
   expect(readReviews(`<ref name="m">{{cite web|title=Open&nbsp;Critic}}</ref>{{Video game reviews|rev1=${name}|rev1Score=87%}}`)).toEqual([]);
+});
+test("rejects a Wikidata statement with even one collector reference", () => {
+  const uri = (value: string) => ({ type: "uri", value });
+  const row = {
+    item: uri("http://www.wikidata.org/entity/Q123"), by: uri("http://www.wikidata.org/entity/Q207708"),
+    statement: uri("statement/1"), score: { type: "literal", value: "8/10" }, url: uri("https://example.org/"),
+  };
+  const rows = [row, { ...row, url: uri("https://www.metacritic.com/") }];
+  expect(readItemReviews(rows)).toEqual([]);
+  expect(readItemReviews([...rows, { ...row, statement: uri("statement/2") }])).toHaveLength(1);
 });
