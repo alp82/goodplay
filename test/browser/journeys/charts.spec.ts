@@ -27,6 +27,8 @@ async function openGroup(page: Page, slug: string): Promise<string> {
   await still(page);
   await group.click();
   await expect(group).toHaveAttribute("aria-current", "true");
+  // So do the words.
+  await still(page);
   return ROUND_OF_WORDS[at]!.text;
 }
 async function choose(page: Page, slug: string): Promise<void> {
