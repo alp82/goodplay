@@ -14,7 +14,7 @@ import {
 import { withSide } from "../core/catalog/query.ts";
 import { homeAddress, readOwner } from "../core/config.ts";
 import type { Route } from "./+types/root";
-import { accountsFor, hasSession } from "./account/accounts.server";
+import { accountsFor, hasSession, isFromHere } from "./account/accounts.server";
 import { useSignedIn, useSync } from "./account/keep.ts";
 import { CHARTS } from "./charts/address.ts";
 import { Pages } from "./back/pages";
@@ -32,6 +32,7 @@ import { SearchForm } from "./components/search-form";
 import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
 import { WaitForController } from "./components/wait-for-controller";
+import { JSON_BYTES, MOST_BYTES, tooLarge } from "./body.ts";
 import { inTurn } from "./crowd.server";
 import { isMadeUp, pageCatalog } from "./database.server";
 import { Visits } from "./visits.tsx";
@@ -54,7 +55,21 @@ export const links: Route.LinksFunction = () => [
   { rel: "preload", as: "font", type: "font/woff2", href: font, crossOrigin: "anonymous" },
 ];
 
-export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => new URL(request.url).pathname.startsWith("/share/") ? pictureFor(request) : inTurn(request, next)];
+export const middleware: Route.MiddlewareFunction[] = [({ request, pattern }, next) => {
+  if (new URL(request.url).pathname.startsWith("/share/")) return pictureFor(request);
+  if (!request.body) return inTurn(request, next);
+
+  // The matched pattern also covers .data requests and alternate spellings of a path.
+  const route = pattern.replace(/^\//, "");
+  const most = Object.hasOwn(JSON_BYTES, route) ? JSON_BYTES[route as keyof typeof JSON_BYTES] : MOST_BYTES;
+  if (Number(request.headers.get("content-length")) > most) return tooLarge(most);
+  if (request.method !== "POST") return new Response(null, { status: 405 });
+  if (/^(account|sign-in|sign-up)(\/|$)/.test(route)) {
+    const accounts = accountsFor(request);
+    if (!accounts || !isFromHere(request, accounts)) return new Response(null, { status: 403 });
+  }
+  return inTurn(request, next, most);
+}];
 
 /** Whether somebody is signed in follows from their cookie alone here, so that no page waits for it. What is theirs is checked where it is asked for. */
 export async function loader({ request, pattern }: Route.LoaderArgs) {

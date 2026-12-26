@@ -2,6 +2,7 @@ import { data } from "react-router";
 import { networkOf } from "../core/accounts/index.ts";
 import { PICTURES } from "../core/pictures/address.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
+import { MOST_BYTES, receive } from "./body.ts";
 import { standInFor } from "./stand-in.server.ts";
 import { tally } from "./tally.server.ts";
 
@@ -168,9 +169,13 @@ async function orStandIn(answer: Promise<Response>, size: string, gone: AbortSig
 }
 
 /** Around every page and every answer. A monitor always gets in, because it asks about exactly this. */
-export async function inTurn(request: Request, make: () => Promise<Response>): Promise<Response> {
+export async function inTurn(request: Request, make: () => Promise<Response>, most = MOST_BYTES): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === "/health") return make();
+  if (request.body) {
+    const refusal = await receive(request, most, LONGEST);
+    if (refusal) return refusal;
+  }
   const network = networkOf(request.headers.get(NETWORK_HEADER));
   const answer = lineFor(url).serve(HERE.test(network) ? null : network, make, request.signal);
   if (url.pathname.startsWith(`${PICTURES}/`)) return orStandIn(answer, url.pathname.split("/")[2]!, request.signal);

@@ -405,11 +405,17 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `AT_FIRST` | 48, 48 | Covers at first, and with each "More games" | eye |
 | `MOST_UNSURE` | 24 | More games that could go either way are no help | eye |
 
+### `app/body.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_BYTES` | 1_000_000 | No form or list is bigger | accounts-safety |
+| `JSON_BYTES` | 400_000 for taste, 200_000 for a list, 1_000 to leave, 4_000 for covers | Even the longest question of each kind is smaller | taste-pages, accounts, accounts-safety |
+
 ### `app/routes/taste.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `MOST_BYTES` | 400_000 | A form with thousands of games is smaller | taste-pages |
 | `MOST_DEALT` | 24 | The games for somebody that are shown, and what waits behind them | taste-pages |
 
 ### `app/calculating/ask.server.ts`

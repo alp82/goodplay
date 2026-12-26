@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { NETWORK_HEADER } from "../app/account/network.ts";
+import { withBody } from "../app/body.ts";
 import { Crowd, inTurn } from "../app/crowd.server.ts";
 import { standInFor } from "../app/stand-in.server.ts";
 import { tally } from "../app/tally.server.ts";
@@ -105,4 +106,42 @@ test("a picture that waited too long, or for which there is no place, gets somet
   const answer = await ask("/pictures/cover_big/co2.jpg", never);
   expect([answer.status, answer.headers.get("cache-control"), answer.headers.get("content-type"), await drawn(answer)]).toEqual([429, "no-store", "image/png", standInFor("cover_big")]);
   expect(tally.take()).toContain("1 waited too long here");
+});
+
+test("only a complete body takes a place, even when the sender leaves halfway", async () => {
+  const started: string[] = [];
+  function send(name: string) {
+    const sender = new AbortController();
+    const cancelled = Promise.withResolvers<void>();
+    let finish!: () => void;
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(Buffer.from("one"));
+        finish = () => {
+          controller.enqueue(Buffer.from("two"));
+          controller.close();
+        };
+      },
+      cancel: () => cancelled.resolve(),
+    });
+    const request = new Request("http://localhost/sign-in", { method: "POST", body, duplex: "half", signal: sender.signal } as RequestInit);
+    const answer = inTurn(request, async () => {
+      started.push(name);
+      return new Response(await withBody(request).text());
+    });
+    return { sender, finish, answer, cancelled: cancelled.promise };
+  }
+
+  const slow = send("slow");
+  const gone = send("gone");
+  const ordinary = send("ordinary");
+  ordinary.finish();
+  expect(await (await ordinary.answer).text()).toBe("onetwo");
+  expect(started).toEqual(["ordinary"]);
+  gone.sender.abort();
+  expect((await gone.answer).ok).toBe(false);
+  await gone.cancelled;
+  slow.finish();
+  expect(await (await slow.answer).text()).toBe("onetwo");
+  expect(started).toEqual(["ordinary", "slow"]);
 });

@@ -1,4 +1,4 @@
-import type { Server } from "node:http";
+import { request, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { serveSite } from "../app/serve.ts";
@@ -489,6 +489,28 @@ describe("the server of the finished site", () => {
     expect(await (await send("198.51.100.77", "192.0.2.2")).text()).toContain("Check your mail");
     behind.close();
   });
+
+  test("closes a stalled upload and refuses bad headers without waiting for the body", async () => {
+    function partial(path: string, method = "POST", length = 50, origin = address) {
+      return new Promise<number | undefined>((resolve) => {
+        const post = request(address + path, { method, agent: false, headers: { origin, "content-length": length, "content-type": "application/x-www-form-urlencoded" } });
+        let status: number | undefined;
+        post.on("response", (response) => {
+          status = response.statusCode;
+          response.resume();
+        });
+        post.on("error", () => {});
+        post.on("close", () => resolve(status));
+        post.write("x");
+      });
+    }
+    const stalled = partial("/sign-in");
+    expect(await partial("/planet/covers", "POST", 4001)).toBe(400);
+    expect(await partial("/taste/ask", "PUT")).toBe(405);
+    expect(await partial("/account/leave", "POST", 50, "null")).toBe(403);
+    expect(await stalled).toBeUndefined();
+    expect((await fetch(address + "/sign-in")).status).toBe(200);
+  }, 13_000);
 
   test("lets nobody frame a page, and takes nothing that is far too big", async () => {
     const { headers } = await fetch(`${address}/sign-in`);
