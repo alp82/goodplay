@@ -56,8 +56,11 @@ async function sideways(page: Page, ...widths: number[]): Promise<string[]> {
 async function byKeyboard(page: Page): Promise<string[]> {
   const faults: string[] = [];
   await page.evaluate(() => window.eyes.beforeFocus());
+  let down = 0;
   for (let step = 0; step < MOST_STOPS; step++) {
     await page.keyboard.press("Tab");
+    // The browser says only with the next pictures what has come into sight or left it, and the round arrow of a game's page waits for that.
+    down = await page.evaluate((before) => (scrollY === before ? before : new Promise<number>((then) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => then(scrollY)))))), down);
     const at = await page.evaluate(() => window.eyes.focused());
     if (at === null || at.isAgain) return [...faults, ...(await page.evaluate((passed) => window.eyes.missed(passed), KEYS_DO_IT))];
     faults.push(...at.faults);

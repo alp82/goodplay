@@ -75,7 +75,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
   const title = titleOf(query, chosenFilters(query, options, feels).map(({ label }) => label));
   const without = result.without && goneOf(result.without, query, options, feels);
   return (
-    <main id="content" className={ground ? "on-planet" : undefined} data-place={query.text || title}>
+    <main id="content" className={ground ? "on-planet" : undefined} data-place={query.text || undefined}>
       <PageHead title={title} description={`${title}, the best known first, each with one score from critics and players.`} path={result.games.length > 0 ? knownAs(query) : null} />
       <CanFly />
       {ground && <Stage data={ground} tried={tried} line={line} />}
