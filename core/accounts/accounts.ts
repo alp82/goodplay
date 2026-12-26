@@ -1,3 +1,4 @@
+import { connectedNumber, disconnectSteam } from "./imported.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { generateGenericState, isAPIError, parseGenericState } from "better-auth/api";
 import { deleteSessionCookie, setSessionCookie } from "better-auth/cookies";
@@ -358,7 +359,8 @@ export class Accounts {
       select coalesce((select array_agg(way order by created_at) from account_ways where account_id = ${id}), '{}') as ways,
         (select count(*)::int from account_sessions where account_id = ${id} and expires_at > now()) as devices,
         (select count(*)::int from (select game_id from account_verdicts where account_id = ${id} and verdict is not null
-          union select game_id from account_states where account_id = ${id} and state is not null) said) as games`;
+          union select game_id from account_states where account_id = ${id} and state is not null
+          union select (item->>0)::int from account_lists, jsonb_array_elements(steam_games) item where account_id = ${id}) said) as games`;
     const { ways, ...counts } = row;
     return { email, hasPassword: ways.includes("credential"), outside: ways.filter((way): way is OutsideWay => way !== "credential"), ...counts };
   }
@@ -370,7 +372,8 @@ export class Accounts {
       const ways = await tx<{ way: string }[]>`select way from account_ways where account_id = ${id} for update`;
       const hasMail = email !== null && this.#post !== null;
       if (!hasMail && !ways.some((other) => other.way !== way && other.way !== "credential")) return false;
-      await tx`delete from account_ways where account_id = ${id} and way = ${way}`;
+      const removed = await tx`delete from account_ways where account_id = ${id} and way = ${way}`;
+      if (way === "steam" && removed.count) await disconnectSteam(tx, id);
       await tx`delete from account_sessions where account_id = ${id} and way = ${way} and id <> ${here?.session.id ?? ""}`;
       return true;
     });
@@ -399,11 +402,7 @@ export class Accounts {
   async connectedSteam(headers: Headers): Promise<string | null> {
     const { steam } = await this.#inside(headers, async (ctx) => {
       const token = await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret);
-      if (!token) return { steam: null };
-      const [row] = await this.#sql<{ their_id: string }[]>`
-        select w.their_id from account_sessions s join account_ways w on w.account_id=s.account_id
-        where s.token=${token} and s.expires_at>now() and w.way='steam'`;
-      return { steam: row?.their_id ?? null };
+      return { steam: token ? await connectedNumber(this.#sql, token) : null };
     });
     return steam;
   }

@@ -41,12 +41,13 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           played.
         </p>
         <p>
-          When you choose “Connect Steam” to import your games, our server reads your visible games and hours once and forgets them with the answer.
-          A cookie for the trip lasts at most five minutes. Only what you say goes on your list.
+          “Connect Steam” reads your visible games and hours once. A cookie lasts up to five minutes. This tab remembers which visit started the trip until you return or close it.
+          We discard Steam’s reply. For each played game we find here, “From Steam” keeps the game, hours and import date
+          in this browser and, if you sign in, in your account. The server and backup locations are listed below.
         </p>
         <p>
-          Your tab keeps the matches and hours while the start is open, even under a game you can go back from.
-          They go when you choose “Usual games”, leave the start, reload or close the tab, sign out or switch accounts.
+          Choose “Connect Steam” again to update them. “Remove Steam games” or disconnecting Steam deletes them.
+          What you said about games stays. Signing out clears this browser’s copy.
         </p>
       </section>
       <section>
@@ -56,6 +57,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           <li>Your mail address. Steam gives us none, and Discord only one that you have confirmed there.</li>
           <li>Your number at Google, Discord or Steam, or your password in a form that nobody can read.</li>
           <li>What you think of games, whether you want to play them, are playing them, have finished or stopped them, and what you corrected, each with its time. What you take back leaves a mark for 90 days, so that your other devices hear of it.</li>
+          <li>Games you import from Steam, their hours and when you imported them.</li>
           <li>When the account began, and the numbers of accounts that were joined with it.</li>
           <li>One entry for each browser that is signed in, and how it came in. It ends 90 days after your last visit.</li>
           {owner.mailedBy && <li>Links that we sent you, in a form that nobody can read. They end after 30 minutes.</li>}

@@ -1,4 +1,5 @@
 import type { ChildProcess } from "node:child_process";
+import { LIBRARY_BYTES } from "../core/taste/imported.ts";
 import { existsSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { basename, join, resolve } from "node:path";
@@ -88,7 +89,8 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
     const { method } = request;
     if (method === "GET" || method === "HEAD") return next();
     if (request.headers["content-length"] === undefined) return void response.sendStatus(411);
-    if (Number(request.headers["content-length"]) > MOST_BYTES) return void response.sendStatus(413);
+    const limit = request.path === "/account/list" && request.headers["x-goodplay-library"] ? LIBRARY_BYTES : MOST_BYTES;
+    if (Number(request.headers["content-length"]) > limit) return void response.sendStatus(413);
     next();
   });
   app.all("/{*splat}", createRequestHandler({ build: { ...build, ...(home && { allowedActionOrigins: [new URL(home).host] }) }, mode: "production" }));

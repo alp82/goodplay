@@ -1,9 +1,11 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { EMPTY_FORM } from "../../../core/taste/verdicts.ts";
+import type { Imported } from "../../../core/taste/imported.ts";
 import type { Library } from "../../../core/steam/library.ts";
 import { useIsAsleep } from "../../back/pages";
-import { ownList } from "../../taste/store.ts";
-import { askSteam } from "../../taste/ask.ts";
+import { ownList, useTaste } from "../../taste/store.ts";
+import { askSteam, useAnswer } from "../../taste/ask.ts";
 import { SteamIcon } from "../steam-icon";
 
 const messages = {
@@ -15,15 +17,32 @@ const messages = {
   cancelled: "No games imported from Steam.",
   busy: "Please try Steam again later.",
   changed: "The catalog changed. Reload this page.",
-  done: "No more Steam games to rate.",
 };
 
-/** Only for this visit to the start, even in a tab restored from the back/forward cache. */
+// A different person can sign in to GoodPlay in another tab during OpenID.
+// The tab carries only its existing visit marker, never a Steam identifier.
+const VISIT = "goodplay.steam-visit";
+const visit = () => {
+  const { link } = ownList.state;
+  return link?.is === "in" ? link.visit ?? "signed in" : "guest";
+};
+
+function sameVisit() {
+  try {
+    const before = sessionStorage.getItem(VISIT);
+    sessionStorage.removeItem(VISIT);
+    return before === visit();
+  } catch {
+    return false;
+  }
+}
+
+/** Only a completed import reaches the list. Leaving during the trip cancels it. */
 export function useSteam(starts: boolean, ready: boolean) {
   // A reload can interrupt a one-use return. Keep only that fact in this
   // history entry until the answer arrives, never the ticket or the games.
   const { state, search } = useLocation();
-  const [answer, setAnswer] = useState<Library | { status: "changed" } | "waiting" | null>(state?.steamPending ? { status: "cancelled" } : null);
+  const [answer, setAnswer] = useState<Exclude<Library, { status: "played" }> | { status: "changed" } | "waiting" | null>(state?.steamPending ? { status: "cancelled" } : null);
   const pending = useRef<AbortController | null>(null);
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -35,13 +54,21 @@ export function useSteam(starts: boolean, ready: boolean) {
   };
   const bring = (step = "start") => {
     if (pending.current) return;
+    const { link, steam } = ownList.state;
     const controller = new AbortController();
     pending.current = controller;
     setAnswer("waiting");
     void askSteam(step, controller.signal).then((result) => {
       if (controller.signal.aborted) return;
-      if ("login" in result) location.assign(result.login);
-      else setAnswer(result);
+      if (!ownList.current(link) || ownList.state.steam.revision !== steam.revision) return setAnswer({ status: "cancelled" });
+      if ("login" in result) {
+        sessionStorage.setItem(VISIT, visit());
+        return location.assign(result.login);
+      }
+      if (result.status !== "played") return setAnswer(result);
+      const brought = Date.now();
+      ownList.importSteam(result.games.map(({ id, minutes }) => [id, minutes, brought]));
+      void navigate("/for-you?show=rated", { replace: step !== "start", defaultShouldRevalidate: false });
     }).catch(() => {
       if (!controller.signal.aborted) setAnswer({ status: "offline" });
     }).finally(() => {
@@ -49,8 +76,7 @@ export function useSteam(starts: boolean, ready: boolean) {
     });
   };
   const leave = useEffectEvent(clear);
-  // Back restores a finished row. An unfinished trip must never navigate
-  // away from a game or fill the row while the start sleeps underneath.
+  // An unfinished trip must never navigate away from an opened game.
   const asleep = useIsAsleep();
   useLayoutEffect(() => {
     if (asleep && pending.current) leave();
@@ -70,7 +96,7 @@ export function useSteam(starts: boolean, ready: boolean) {
     const claim = returned && /^[a-f0-9]{48}$/.test(returned);
     // Removing the selector must not start another cookie-based account check.
     void navigate({ search: query.toString() }, { replace: true, defaultShouldRevalidate: false, state: claim ? { steamPending: true } : null });
-    if (claim && ownList.state.link?.is !== "joining") bring(returned);
+    if (sameVisit() && claim && ownList.state.link?.is !== "joining") bring(returned);
     else setAnswer({ status: returned === "offline" ? "offline" : "cancelled" });
   });
   useEffect(() => {
@@ -90,7 +116,7 @@ export function useSteam(starts: boolean, ready: boolean) {
 
 export function SteamButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className="bring-steam" onClick={onClick} data-stop="" aria-label="Connect Steam to import my games" title="Your visible Steam games and hours, just this once">
+    <button type="button" className="bring-steam" onClick={onClick} data-stop="" aria-label="Connect Steam to import my games" title="Save played games, hours and import date in Your games">
       <SteamIcon />
       <span>Connect Steam<small>Import my games</small></span>
     </button>
@@ -101,22 +127,42 @@ export function hours(minutes: number) {
   return minutes < 60 ? "<1 h" : Math.floor(minutes / 60).toLocaleString("en") + " h";
 }
 
+/** Fetch only the covers on display. The order and hours come from the same
+ * saved list on the start and in Your games. No hours go to the cards route. */
+export function useSteamCards(entries: Imported[]) {
+  const games = entries.map(([id]) => id);
+  const answer = useAnswer("cards", games.length ? EMPTY_FORM : null, { games });
+  const cards = useMemo(() => new Map(answer.data?.map((card) => [card.id, card])), [answer.data]);
+  const displayed = useMemo(() => entries.flatMap(([id, minutes]) => {
+    const card = cards.get(id);
+    return card ? [{ ...card, minutes }] : [];
+  }), [cards, entries]);
+  return { answer, displayed };
+}
+
+export function SteamCredit() {
+  return <>Hours played on <a href="https://store.steampowered.com/" title="Hours from Valve’s Steam Web API, as provided and without warranty">Steam</a></>;
+}
+
 export function useSteamPage(steam: ReturnType<typeof useSteam> | null, unwanted: ReadonlySet<number>, seats: number) {
+  const { steam: { games } } = useTaste();
   const [offset, setOffset] = useState(0);
-  const library = steam?.answer;
-  const result = library && library !== "waiting" ? library : null;
-  const played = useMemo(() => result?.status === "played" ? result.games.filter(({ id }) => !unwanted.has(id)) : [], [result, unwanted]);
+  const [usual, setUsual] = useState(false);
+  const result = steam?.answer;
+  const played = useMemo(() => usual || result ? [] : games.filter(([id]) => !unwanted.has(id)), [games, result, unwanted, usual]);
   const from = offset < played.length ? offset : 0;
-  const page = useMemo(() => played.slice(from, from + seats), [played, from, seats]);
+  const entries = useMemo(() => played.slice(from, from + seats), [played, from, seats]);
+  const { displayed: page } = useSteamCards(entries);
   const more = from + seats < played.length;
-  const message = result?.status === "played" ? !page.length && messages.done : result && messages[result.status];
   const advance = () => setOffset(more ? from + seats : 0);
   const label = !page.length ? "Other games" : more ? "More games" : from ? "First games" : null;
-  const button = steam && (page.length || library === "waiting" ? (
-    <button type="button" className="bring-steam" onClick={steam.clear} data-stop="">{page.length ? "Usual games" : "Cancel"}</button>
-  ) : <SteamButton onClick={() => { setOffset(0); steam.bring(); }} />);
-  const status = page.length ? (
-    <p className="from-steam">Hours played on <a href="https://store.steampowered.com/" title="Hours from Valve’s Steam Web API, as provided and without warranty">Steam</a></p>
-  ) : (message || library === "waiting") && <output className="from-steam">{message || "Importing your Steam games …"}</output>;
+  const button = page.length ? (
+    <button type="button" className="bring-steam" onClick={() => setUsual(true)} data-stop="">Usual games</button>
+  ) : steam && (result === "waiting" ? (
+    <button type="button" className="bring-steam" onClick={steam.clear} data-stop="">Cancel</button>
+  ) : <SteamButton onClick={() => steam.bring()} />);
+  const status = page.length ? <p className="from-steam"><SteamCredit /></p> : result ? (
+    <output className="from-steam">{result === "waiting" ? "Importing your Steam games …" : messages[result.status]}</output>
+  ) : steam && <p className="from-steam">Saves played games, hours and import date in Your games.</p>;
   return { page, button, status, advance, label };
 }

@@ -1,3 +1,5 @@
+import { received } from "./received.ts";
+import { steamQuestion } from "../taste/imported.ts";
 import { catalog } from "../taste/catalog.ts";
 import { firstOf, hasChanges, type ListAnswer, type ListQuestion, MOST_AT_ONCE, NO_CHANGES } from "../../core/taste/changes.ts";
 import { MOST_GAMES, MOST_TRAITS } from "../../core/taste/verdicts.ts";
@@ -43,12 +45,12 @@ export class Sync {
   async #run(isLast: boolean): Promise<boolean> {
     for (let turn = 0; turn < MOST_TURNS; turn++) {
       this.#again = false;
-      const { link } = this.#list.state;
+      const { link, steam } = this.#list.state;
       if (!link || link.is === "ended") return true;
       const changes = link.is === "in" ? firstOf(link.waiting) : NO_CHANGES;
       // An older page took a newer list without its states. Then all of it comes once more.
       const since = link.is === "in" && (this.#isOlder || link.states === link.revision) ? link.revision : 0;
-      const reply = await this.#ask({ account: link.is === "in" ? link.account : null, since, changes, now: Date.now() }, isLast);
+      const reply = await this.#ask({ account: link.is === "in" ? link.account : null, since, changes, steam: link.is === "in" ? steamQuestion(steam) : { revision: 0 }, now: Date.now() }, isLast);
       // No reply, including a refusal, belongs to a later sign-in.
       if (!this.#list.current(link)) {
         if (this.#again) continue;
@@ -59,7 +61,8 @@ export class Sync {
       else if (reply === "another account") this.#list.swap();
       else {
         this.#isOlder = !reply.states;
-        this.#list.receive(reply, link, changes);
+        this.#list.receive((now) => received(now, reply, link, changes, steam));
+        if (steam.pending && !reply.steam) return false;
       }
       if (!this.#again && !this.#waiting()) return true;
     }
@@ -67,8 +70,8 @@ export class Sync {
   }
 
   #waiting() {
-    const { link } = this.#list.state;
-    return link?.is === "joining" || (link?.is === "in" && hasChanges(this.#isOlder ? { ...link.waiting, states: [] } : link.waiting));
+    const { link, steam } = this.#list.state;
+    return link?.is === "joining" || (link?.is === "in" && (steam.pending || hasChanges(this.#isOlder ? { ...link.waiting, states: [] } : link.waiting)));
   }
 }
 
@@ -76,7 +79,7 @@ export class Sync {
 export const askServer: Ask = async (question, isLast) => {
   try {
     const response = await fetch("/account/list", {
-      method: "POST", headers: { "content-type": "application/json", "x-goodplay-catalog": catalog }, body: JSON.stringify(question), cache: "no-store", keepalive: isLast,
+      method: "POST", headers: { "content-type": "application/json", "x-goodplay-catalog": catalog, ...(question.steam?.games && { "x-goodplay-library": "1" }) }, body: JSON.stringify(question), cache: "no-store", keepalive: isLast,
     });
     if (response.ok) return (await response.json()) as ListAnswer;
     return response.status === 401 ? "signed out" : response.status === 409 ? "another account" : null;

@@ -211,8 +211,10 @@ Open ones may be looked at while something is mended. Blind ones are read by nob
 ## Somebody's own taste
 
 **Connect Steam**
-“Import my games” stands below “Connect Steam” on the same button. It asks for a one-time import, separate from signing in. The covers show their games with the most _hours played_ first. “Usual games” goes back. Only what somebody says about a game goes on their list.
-_Avoid_: sync, connect, import history
+“Import my games” stands below “Connect Steam” on the same button. It asks for a one-time import, separate from signing in. Press again to update it.
+
+**From Steam**
+The games somebody played on Steam, in _Your games_, most _hours played_ first. A game with an opinion or a state goes in its usual group instead. “Remove Steam games” removes the import and keeps what they said. “Usual games” changes only the covers on the start.
 
 **Opinion**
 What somebody thinks of a game: _loved_, _fine_ or _no_ (it isn't for them). Pages say "Loved it", "It was fine" and "Not for me". Whoever has one has played the game.

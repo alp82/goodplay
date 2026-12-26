@@ -4,17 +4,17 @@ Somebody says what they think of games they have played, and GoodPlay finds game
 
 ## Connect Steam
 
-The start asks the same questions on the same covers. “Connect Steam” with “Import my games” underneath replaces just that row. The same button stands beside “Rate more” on an existing wall. [One trip to Steam](accounts.md#steam) brings the public part of the library. Private or empty libraries, absent or zero times, no matches, cancellation and errors leave the usual row in place.
+“Connect Steam” with “Import my games” underneath stands on the start, beside the wall and in Your games. [One trip to Steam](accounts.md#steam) brings the public part of the library. A successful import opens Your games. A new success replaces the earlier import, including its hours and date. Private or empty libraries, hidden or zero times, no matches, cancellation and errors leave the last successful import alone and show a message on the start.
 
 [`library.ts`](../core/steam/library.ts) matches positive lifetime minutes in memory against the catalog’s verified Steam ids. Ports go with their game. Ambiguous matches, editions, add-ons and games outside the public catalog stay out. Distinct apps for one game contribute their combined minutes. Most minutes first, including within a displayed hour. No other ordering.
 
-[`steam.tsx`](../app/components/taste/steam.tsx) leaves out games already on the list and deals one row at a time. The browser removes those visible games from the recommendations locally. The question sent to the server still names only the usual table. An explicit answer takes the ordinary path. Nothing in learning, comparing or choosing games for somebody reads hours.
+“From Steam” shows the first 24, then up to 500 at a time. [The start](../app/components/taste/steam.tsx) deals from that same list. “Usual games” changes just the row. Leaving during an import cancels it. Both views leave out any game with a state or opinion. Taking back the last word about a game brings it back to this group. “Remove Steam games” takes the entire import away, including hours behind rated games, with one Undo. The ratings stay.
 
-Only the open start holds the matches and hours. Opening a game over it keeps a finished row for Back but cancels an unfinished import. “Usual games”, closing or reloading the tab, signing out, changing accounts or losing the start itself (including going on to the wall) clears the row. On devices that can only keep one page, opening a game also drops the start. No copy goes into browser storage or the answers remembered for Back.
+The browser leaves these games out of the wall and its six suggestions. The [saved triples](../core/taste/imported.ts) never enter the taste form, the scoring or the choice of similar games. Only rating a game teaches the taste. The browser asks for the covers on display by catalog number in a POST body, without hours.
 
 ## Where the list lives
 
-In the storage of their browser, under `goodplay.taste`. A new catalog adds its own [suffix](accounts.md#one-list-on-every-device) to each of the three list entries. [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with an opinion and a time each, where somebody is with a game, and the words they took out.
+In the storage of their browser, under `goodplay.taste`. A new catalog adds its own [suffix](accounts.md#one-list-on-every-device) to each list entry, including `goodplay.steam` for the [imported group](accounts.md#steam). [`core/taste/verdicts.ts`](../core/taste/verdicts.ts) has its form: the games with an opinion and a time each, where somebody is with a game, and the words they took out.
 
 **Without an account it is nowhere else.** Somebody with an account has a copy there, so that all their devices show the same, see [`accounts.md`](accounts.md#one-list-on-every-device). How a taste is learned is the same for both:
 

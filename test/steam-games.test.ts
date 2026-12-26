@@ -17,8 +17,7 @@ const sql = await testDatabase();
 const folder = mkdtempSync(join(tmpdir(), "library-"));
 const game = (appid: number, playtime_forever?: number) => ({ appid, playtime_forever });
 const library = (...games: unknown[]) => ({ response: { game_count: games.length, games } });
-const cover = (id: number) => ({ id, name: "Game " + id, coverImageId: null });
-const catalog = new Map([[101, cover(1)], [102, cover(2)], [103, cover(1)]]);
+const catalog = new Map([[101, 1], [102, 2], [103, 1]]);
 const path = "/steam-games";
 const key = "a made up value";
 const app = Number(madeUpAppId(22));
@@ -53,8 +52,8 @@ afterAll(() => {
 
 test("only played, matched games, by total minutes across ports, no opinion", async () => {
   const games = matchLibrary(library(game(101, 28), game(103, 45), game(102, 72), game(104, 99)), catalog);
-  expect(games).toEqual({ status: "played", games: [{ ...cover(1), minutes: 73 }, { ...cover(2), minutes: 72 }] });
-  expect(matchLibrary(library(game(101, 0), game(102, 1)), catalog)).toEqual({ status: "played", games: [{ ...cover(2), minutes: 1 }] });
+  expect(games).toEqual({ status: "played", games: [{ id: 1, minutes: 73 }, { id: 2, minutes: 72 }] });
+  expect(matchLibrary(library(game(101, 0), game(102, 1)), catalog)).toEqual({ status: "played", games: [{ id: 2, minutes: 1 }] });
   const from = await steamCatalog(sql);
   expect(from.has(app)).toBe(true);
   expect(from.has(0)).toBe(false);
@@ -286,4 +285,36 @@ test("the next call clears all expired hourly counts after idle hours, leaving o
   for (const name of ["1", "25", "52", "53", "notes", "9.bak", "101"]) writeFileSync(join(here, name), ".");
   expect(await takeLibraryCall(here, 100 * 3_600_000)).toBe(true);
   expect(readdirSync(here).sort()).toEqual(["100", "101", "53", "9.bak", "notes"]);
+});
+
+test("disconnecting Steam clears a synced library, keeps opinions and blocks an older device", async () => {
+  const browser = await site.browser().comeByMail(newAddress());
+  await browser.connect("steam", { id: newNumber() });
+  const account = await browser.account();
+  const at = Date.now();
+  const changes = { forget: null, games: [{ id: 1, verdict: "fine", at, changed: at, base: 0 }], states: [], traits: [] };
+  const question = { account, changes, since: 0, now: at, steam: { revision: 0, games: [[2, 60, at]] } };
+  const save = () => browser.json("/account/list", question, { "x-goodplay-library": "1" });
+  expect(await (await save()).json()).toMatchObject({ steam: { revision: 1, games: [[2, 60, at]] } });
+  await browser.press("/account", { do: "disconnect", way: "steam" });
+  question.steam.revision = 1;
+  expect(await (await save()).json()).toMatchObject({ steam: { revision: 2, games: [] }, form: { games: [{ id: 1, verdict: "fine" }] } });
+});
+
+test("the full library fits in one list sync, only with the library header", async () => {
+  const browser = await site.browser().comeByMail(newAddress());
+  const account = await browser.account();
+  const now = Date.now();
+  const changes = { forget: null, games: [], states: [], traits: [] };
+  const games = Array.from({ length: 50_000 }, (_, i) => [i + 1, i + 1, now]);
+  const question = { account, changes, since: 0, now, steam: { revision: 0, games } };
+  expect((await browser.json("/account/list", question)).status).toBe(400);
+  const saved = await browser.json("/account/list", question, { "x-goodplay-library": "1" });
+  expect(saved.status).toBe(200);
+  const { steam } = await saved.json();
+  expect(steam.games).toHaveLength(50_000);
+  expect(steam.games[0]).toEqual([50_000, 50_000, now]);
+  expect(steam.games.at(-1)).toEqual([1, 1, now]);
+  const read = await browser.json("/account/list", { ...question, steam: { revision: 1 } });
+  expect(await read.json()).not.toHaveProperty("steam");
 });

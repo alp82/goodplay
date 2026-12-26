@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { isOneOf, isPlayed, type Opinion, OPINIONS, type OwnWord, type OwnWords, type PlayState, type Verdict } from "../../core/taste/verdicts.ts";
+import { idsIn, isOneOf, isPlayed, type Opinion, OPINIONS, type OwnWord, type OwnWords, type PlayState, type Verdict } from "../../core/taste/verdicts.ts";
 import { type Link, type ListState, NOTHING, OwnList } from "./list.ts";
 import { forget } from "./remembered.ts";
 
@@ -7,6 +7,13 @@ export const ownerOf = (link: Link | null) => link?.is === "in" ? (link.visit ??
 
 /** The one list of this page. Every tab reads and writes the same entries of the browser's storage, see `list.ts`. */
 export const ownList = new OwnList(() => localStorage);
+
+/** A game can have a state, an opinion and hours from Steam. Count it once. */
+export function gameCount({ form, steam }: ListState): number {
+  const games = idsIn(form);
+  for (const [id] of steam.games) games.add(id);
+  return games.size;
+}
 
 const listeners = new Set<() => void>();
 ownList.tell = (before) => {

@@ -1,9 +1,13 @@
-import { useMemo, useState } from "react";
+import type { Imported } from "../../../core/taste/imported.ts";
+import { type ReactNode, useMemo, useState } from "react";
 import type { GameCard } from "../../../core/catalog/search.ts";
-import { EMPTY_FORM, type TasteForm } from "../../../core/taste/verdicts.ts";
+import { EMPTY_FORM, idsIn, type TasteForm } from "../../../core/taste/verdicts.ts";
 import { useIsHeld } from "../../corners/held.ts";
 import type { Portrait } from "../../taste/answers.server.ts";
 import { useAnswer } from "../../taste/ask.ts";
+import { ownList, useTaste } from "../../taste/store.ts";
+import { SteamIcon } from "../steam-icon";
+import { hours, SteamCredit, useSteamCards } from "./steam";
 import { OWN_LISTS, type OwnListName, ownLists } from "../../taste/own-lists.ts";
 import { SAYS, YOU_LOVED } from "../../taste/words.ts";
 import { SaveThem } from "../account/save-them";
@@ -21,7 +25,7 @@ export function useHung(form: TasteForm): TasteForm {
 }
 
 /** Everything that somebody has said, beside the words that came from it, to look through and to change. */
-export function YourGames({ form, wanted, portrait, onRate }: { form: TasteForm; wanted?: number[] | undefined; portrait: Portrait | undefined; onRate: () => void }) {
+export function YourGames({ bring, form, wanted, portrait, onRate }: { bring: ReactNode; form: TasteForm; wanted?: number[] | undefined; portrait: Portrait | undefined; onRate: () => void }) {
   const lists = useMemo(() => ownLists(form), [form]);
   const games = [...new Set(wanted ?? Object.values(lists).flat())].sort((a, b) => a - b);
   const answer = useAnswer("cards", games.length ? EMPTY_FORM : null, { games });
@@ -30,11 +34,15 @@ export function YourGames({ form, wanted, portrait, onRate }: { form: TasteForm;
     <>
       {!wanted && (
         <>
-          <button type="button" className="pill rate-more" onClick={onRate} data-stop="">
-            <Icon name="plus" />
-            Rate more games
-          </button>
+          <div className="list-actions">
+            {bring}
+            <button type="button" className="pill rate-more" onClick={onRate} data-stop="">
+              <Icon name="plus" />
+              Rate more games
+            </button>
+          </div>
           <SaveThem />
+          <FromSteam form={form} />
         </>
       )}
       <Failed answer={answer}>Your games</Failed>
@@ -83,5 +91,55 @@ function SaidList({ cards, name, said, words = [] }: SaidListProps) {
         </p>
       )}
     </section>
+  );
+}
+
+/** Enough for a few rows. Even the largest library never needs every cover
+ * at once. Each further wall has its own layout and keyboard navigation. */
+const FIRST_STEAM = 24;
+const STEAM_BATCH = 500;
+
+function FromSteam({ form }: { form: TasteForm }) {
+  const { steam: { games } } = useTaste();
+  const [limit, setLimit] = useState(FIRST_STEAM);
+  const remaining = useMemo(() => {
+    const known = idsIn(form);
+    return games.filter(([id]) => !known.has(id));
+  }, [form, games]);
+  const next = limit === FIRST_STEAM ? STEAM_BATCH : limit + STEAM_BATCH;
+  const batches = Math.ceil(Math.min(limit, remaining.length) / STEAM_BATCH);
+  if (!games.length) return null;
+  const latest = games.reduce((last, [, , at]) => Math.max(last, at), 0);
+  const date = new Date(latest).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <section className="said-list steam-list" aria-label="From Steam">
+      <h2><SteamIcon /> From Steam <small>{remaining.length.toLocaleString("en")}</small></h2>
+      <div className="steam-details">
+        <p><SteamCredit /> · Updated <time>{date}</time></p>
+        <button type="button" className="pill" onClick={() => ownList.removeSteam()} data-stop="">Remove Steam games</button>
+      </div>
+      {!remaining.length && <p>All your Steam games are already on your list.</p>}
+      {Array.from({ length: batches }, (_, at) => (
+        <SteamBatch key={at} entries={remaining.slice(at * STEAM_BATCH, Math.min(limit, (at + 1) * STEAM_BATCH))} at={at} />
+      ))}
+      {remaining.length > limit && (
+        <p className="more">
+          <button type="button" className="button quiet" onClick={() => setLimit(next)}>
+            {remaining.length <= next ? "All " + remaining.length.toLocaleString("en") : "More games"}
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}
+
+function SteamBatch({ entries, at }: { entries: Imported[]; at: number }) {
+  const { displayed, answer } = useSteamCards(entries);
+  return (
+    <>
+      <Failed answer={answer}>Steam games</Failed>
+      {answer.waiting && !displayed.length && <output>Getting your games …</output>}
+      {displayed.length > 0 && <Wall games={displayed} name={`from-steam-${at}`} inOrder sizeOf={() => 1} sign={({ minutes }) => <span className="hours">{hours(minutes)}</span>} />}
+    </>
   );
 }

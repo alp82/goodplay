@@ -510,11 +510,12 @@ describe("the log", () => {
     await asked;
     await browser.press("/sign-in", { do: "password", email, password: PASSWORD });
     await browser.comeByMail(newAddress("secret-name"));
-    await browser.ask({ changes: loved(987_654) });
+    const library = { account: await browser.account(), changes: loved(987_654), since: 0, now: Date.now(), steam: { revision: 0, games: [[987_653, 878787, 1234567890123]] } };
+    expect((await browser.json("/account/list", library, { "x-goodplay-library": "1" })).status).toBe(200);
     await sql`alter table account_verdicts rename to gone_1`;
     await sql`alter table account_proofs rename to gone_2`;
     const broken = await Promise.all([
-      browser.ask({ changes: loved(987_655) }), browser.press("/sign-in", { do: "link", email }), browser.press("/sign-in", { do: "google" }), browser.open("B".repeat(43)), browser.get("/sign-in/callback/steam?state=abc"), browser.get("/sign-in/callback/google?state=abc&code=secret-code"),
+      browser.json("/account/list", { ...library, changes: loved(987_655) }, { "x-goodplay-library": "1" }), browser.press("/sign-in", { do: "link", email }), browser.press("/sign-in", { do: "google" }), browser.open("B".repeat(43)), browser.get("/sign-in/callback/steam?state=abc"), browser.get("/sign-in/callback/google?state=abc&code=secret-code"),
     ]);
     await sql`alter table gone_1 rename to account_verdicts`;
     await sql`alter table gone_2 rename to account_proofs`;
@@ -526,7 +527,7 @@ describe("the log", () => {
     const lines = said.filter((line) => line.includes("failed"));
     expect(lines.length).toBeGreaterThan(3);
     for (const line of lines) expect(line).toMatch(/^\S+Z [\w ]+ failed: \w+( [A-Z0-9_]+)?( at [\w.$<> ]+(\(?[\w.-]+:\d+\)?)?)?$/);
-    expect(all).not.toMatch(/secret-name|secret-code|@example|98765|BBBB|state=/);
+    expect(all).not.toMatch(/secret-name|secret-code|@example|98765|878787|1234567890123|BBBB|state=/);
     expect(all).not.toContain(PASSWORD);
     for (const value of browser.cookies.values()) expect(all).not.toContain(value.slice(0, 20));
   });

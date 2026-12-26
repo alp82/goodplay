@@ -25,7 +25,7 @@ export async function syncNow(last = false): Promise<boolean> {
 }
 
 /** From then on the browser knows better than the page that the server sent whether somebody is signed in. */
-let hasStarted = false;
+let started: { signedIn: boolean } | undefined;
 
 /**
  * Keeps the list the same on all devices, for as long as the page is open.
@@ -35,16 +35,17 @@ let hasStarted = false;
 export function useSync(page: { signedIn: boolean } | undefined) {
   useEffect(() => {
     if (!page) return;
-    hasStarted = true;
+    started = page;
     if (page.signedIn) ownList.join();
     void syncNow();
   }, [page]);
   useEffect(() => {
-    let sent = ownList.state.link;
+    let sent = ownList.state;
     const changed = () => {
       const { link } = ownList.state;
-      if (link !== sent && link?.is === "in" && hasChanges(link.waiting)) void syncNow();
-      sent = link;
+      const { pending } = ownList.state.steam;
+      if (link?.is === "in" && ((link !== sent.link && hasChanges(link.waiting)) || (pending && pending !== sent.steam.pending))) void syncNow();
+      sent = ownList.state;
     };
     const look = () => {
       if (document.visibilityState !== "visible") return;
@@ -55,7 +56,7 @@ export function useSync(page: { signedIn: boolean } | undefined) {
     // A phone may never come back to a page that it hides.
     const hide = () => {
       const { link } = ownList.state;
-      if (document.visibilityState === "hidden" && link?.is === "in" && hasChanges(link.waiting)) void syncNow(true);
+      if (document.visibilityState === "hidden" && link?.is === "in" && (hasChanges(link.waiting) || ownList.state.steam.pending)) void syncNow(true);
     };
     const stop = followList(changed);
     const timer = setInterval(look, LOOKS_EVERY);
@@ -88,12 +89,14 @@ export function useIsArriving(page: { signedIn: boolean } | undefined, waitForOw
     const timer = setTimeout(() => setIsOver(true), PATIENCE);
     return () => clearTimeout(timer);
   }, []);
+  // The mail link can bring a new signed-in page in this same tab. Wait
+  // for its first sync before leading an apparently empty list to the start.
   // A Steam return must wait even with local games. The first account answer
   // replaces the page that would otherwise claim the one-use return.
-  return !isOver && (isEmpty || waitForOwner) && (is === "joining" || (is === undefined && (page?.signedIn ?? false)));
+  return !isOver && (isEmpty || waitForOwner) && (is === "joining" || (is !== "in" && page !== started && (page?.signedIn ?? false)));
 }
 
-const linkNow = (): Link["is"] | null | undefined => (ownList.state.link ? ownList.state.link.is : hasStarted ? null : undefined);
+const linkNow = (): Link["is"] | null | undefined => (ownList.state.link ? ownList.state.link.is : started ? null : undefined);
 
 /** Whether somebody is signed in, as the browser knows it. Until it does, what the server said with the page counts. */
 export function useSignedIn(page: { signedIn: boolean } | undefined): boolean {

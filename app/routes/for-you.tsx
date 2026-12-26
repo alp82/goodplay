@@ -67,7 +67,7 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
     setRating(to);
     const { at, next, path: latest, place: last, side } = asked();
     const path = last.view === "games" ? latest : pathOf({ ...last, view: "games", kind: null }, side);
-    if (path !== next) void navigate(path, { replace: path === at, state: here.state });
+    if (path !== next) void navigate(path, { replace: path === at, state: here.state, defaultShouldRevalidate: false });
     scrollTo({ top: 0 });
   };
 
@@ -116,7 +116,8 @@ function useStart(form: TasteForm, place: Place, knows: boolean, returning: bool
   /** Whoever comes to a list without any games gets the start, and keeps it when they say the first one. */
   const [isLed, setLed] = useState(false);
   const cameBack = useNavigationType() === "POP";
-  const hasNothing = idsIn(form).size === 0;
+  const { steam } = useTaste();
+  const hasNothing = idsIn(form).size === 0 && steam.games.length === 0;
   const isStart = place.view === "games";
   if (knows && rating === null) {
     setRating(form.games.filter(({ verdict }) => verdict === "loved").length < ENOUGH_LOVED || (cameBack && remembered.wasStarting));
@@ -124,7 +125,7 @@ function useStart(form: TasteForm, place: Place, knows: boolean, returning: bool
   }
   if (isLed && isStart) setLed(false);
   /** The lists of what somebody has said are there from the first game on. */
-  const starts = (rating ?? true) && (isStart || isLed || hasNothing);
+  const starts = (rating ?? true) && (isStart || isLed || !knows);
   useEffect(() => {
     if (rating !== null) remembered.wasStarting = starts;
   }, [rating, starts]);
@@ -141,7 +142,10 @@ function useStart(form: TasteForm, place: Place, knows: boolean, returning: bool
 /** What this page can show, and how much of it there is. */
 function Views({ form, place: { view, among } }: { form: TasteForm; place: Place }) {
   const side = useSide();
-  const counts: Record<View, number> = { games: 0, want: wantedIn(form).length, rated: playedIn(form).size };
+  const { steam } = useTaste();
+  const known = idsIn(form);
+  const imported = steam.games.filter(([id]) => !known.has(id)).length;
+  const counts: Record<View, number> = { games: 0, want: wantedIn(form).length, rated: playedIn(form).size + imported };
   return (
     <nav className="views" aria-label="What to show">
       {(Object.keys(VIEWS) as View[]).filter((one) => one !== "want" || one === view || counts.want > 0).map((one) => (
@@ -156,7 +160,8 @@ function Views({ form, place: { view, among } }: { form: TasteForm; place: Place
 }
 /** The loved games lie on the shelf there. Whoever comes with others finds the way to them, and it never comes up while they answer, because that would push the covers away. */
 function ViewsAtStart({ form, place }: { form: TasteForm; place: Place }) {
-  const [hasMore] = useState(() => hasMoreThanLoved(form));
+  const { steam } = useTaste();
+  const [hasMore] = useState(() => hasMoreThanLoved(form) || steam.games.length > 0);
   return hasMore && <Views form={form} place={{ ...place, view: "games" }} />;
 }
 const hasMoreThanLoved = ({ games, states = [] }: TasteForm) => states.length > 0 || games.some(({ verdict }) => verdict !== "loved");

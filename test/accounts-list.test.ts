@@ -750,3 +750,82 @@ describe("the tables", () => {
     expect(form!.games[0]).toMatchObject({ id: 11 });
   });
 });
+
+describe("From Steam", () => {
+  test("a guest keeps only catalog numbers, minutes and import times, then takes them to another device", async () => {
+    const guest = new Device();
+    guest.list.say(HADES, "no");
+    const form = guest.list.state.form;
+    guest.list.importSteam([[1, 200, 30], [2, 60, 30]]);
+    expect(guest.open().list.state.steam.games).toEqual([[1, 200, 30], [2, 60, 30]]);
+    expect(guest.list.state.form).toEqual(form);
+    await guest.sync();
+    expect(guest.asked).toBe(0);
+    expect(await guest.signIn(me)).toBe(true);
+    const phone = new Device();
+    await phone.signIn(me);
+    expect(phone.list.state.steam.games).toEqual([[1, 200, 30], [2, 60, 30]]);
+    expect(phone.says()).toEqual({ 2: "no" });
+    phone.list.importSteam([[3, 500, 60], [2, 80, 60]]);
+    await settle(phone, guest);
+    expect(guest.list.state.steam.games).toEqual([[3, 500, 60], [2, 80, 60]]);
+    expect(await stored()).toEqual({ 2: "no" });
+    expect(await readList(sql, me)).not.toHaveProperty("steam");
+    guest.list.removeSteam();
+    await settle(guest, phone);
+    expect(phone.list.state.steam.games).toEqual([]);
+    guest.list.undo();
+    await settle(guest, phone);
+    expect(phone.list.state.steam.games).toEqual([[3, 500, 60], [2, 80, 60]]);
+    guest.list.leave("out");
+    expect(guest.storage.getItem("goodplay.steam")).toBeNull();
+    expect(guest.list.state.steam.games).toEqual([]);
+    phone.account = await newAccount();
+    await phone.sync();
+    expect(phone.list.state.steam.games).toEqual([]);
+    await sql`delete from accounts where id = ${me}`;
+    expect(await sql`select from account_lists where account_id = ${me}`).toHaveLength(0);
+  });
+
+  test("combines guest and joined libraries by import date without adding playtime twice", async () => {
+    const a = new Device();
+    await a.signIn(me);
+    a.list.importSteam([[1, 500, 20], [2, 55, 20]]);
+    await a.sync();
+    const b = new Device();
+    b.list.importSteam([[1, 700, 40], [3, 300, 40]]);
+    await b.signIn(me);
+    await a.sync();
+    expect(a.list.state.steam.games).toEqual([[1, 700, 40], [3, 300, 40], [2, 55, 20]]);
+    const other = await newAccount("@no-address.invalid");
+    const c = new Device();
+    c.list.importSteam([[1, 90, 50], [4, 33, 50]]);
+    await c.signIn(other);
+    expect(await joinAccounts(sql, me, other)).toBe(me);
+    await a.sync();
+    expect(a.list.state.steam.games).toEqual([[3, 300, 40], [1, 90, 50], [2, 55, 20], [4, 33, 50]]);
+  });
+
+  test("an old offline refresh cannot restore a removed library", async () => {
+    const a = new Device();
+    const b = new Device();
+    a.list.importSteam([[1, 800, 30]]);
+    await a.signIn(me);
+    await b.signIn(me);
+    a.list.removeSteam();
+    await a.sync();
+    b.list.importSteam([[2, 600, 40]]);
+    await settle(b, a);
+    expect(b.list.state.steam.games).toEqual([]);
+    expect(a.list.state.steam.games).toEqual([]);
+  });
+
+  test("rejects malformed, oversized and anonymous uploads", () => {
+    const request = { account: me, since: 0, now: Date.now(), changes: { games: [], states: [], traits: [], forget: null } };
+    const game = [1, 3, 2];
+    for (const games of [[game, game], [[1, 0, 40]], [[-1, 3, 4]], [[1, 3, -1]], [[1, 4, 3, "name"]], Array(50_001).fill(game)]) {
+      expect(readListQuestion({ ...request, steam: { revision: 0, games } })).toBeNull();
+    }
+    expect(readListQuestion({ ...request, account: null, steam: { revision: 0, games: [game] } })).toBeNull();
+  });
+});

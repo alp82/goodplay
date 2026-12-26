@@ -2,32 +2,26 @@ import { ADDON_TYPES } from "../catalog/foldings.ts";
 import type { Queryable } from "../db/client.ts";
 import { sureIds } from "../matching/counts.ts";
 
-interface Cover {
-  id: number;
-  name: string;
-  coverImageId: string | null;
-}
-
-export type Played = Cover & { minutes: number };
+export type Played = { id: number; minutes: number };
 export type Library = { status: "played"; games: Played[] } | { status: "private" | "empty" | "hidden" | "unmatched" | "offline" | "cancelled" | "busy" };
 
 /** Only public catalog data. No library, even as a list of ids, goes to SQL. */
 export async function steamCatalog(sql: Queryable) {
-  const links = await sql<(Cover & { app: string })[]>`
-    select s.external_id as app, c.game_id as id, c.name, c.cover_image_id as "coverImageId"
+  const links = await sql<{ id: number; app: string }[]>`
+    select s.external_id as app, c.game_id as id
     from ${sureIds(sql, "steam")} s
     left join foldings f on f.game_id = s.game_id
     join catalog c on c.game_id = coalesce(f.main_game_id, s.game_id)
     where (f.kind is null or f.kind = 'port') and not c.erotic and not (c.type_id = any(${ADDON_TYPES}::int[]))`;
   // external_ids_one_verified makes each verified app unambiguous.
-  return new Map(links.map(({ app, ...cover }) => [Number(app), cover]));
+  return new Map(links.map(({ app, id }) => [Number(app), id]));
 }
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const unsigned = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 0xffff_ffff;
 const broken = { status: "offline" } as const;
 
-export function matchLibrary(answer: unknown, catalog: ReadonlyMap<number, Cover>): Library {
+export function matchLibrary(answer: unknown, catalog: ReadonlyMap<number, number>): Library {
   if (!record(answer) || "error" in answer || !record(answer.response)) return broken;
   const { response } = answer;
   if ("error" in response) return broken;
@@ -38,7 +32,7 @@ export function matchLibrary(answer: unknown, catalog: ReadonlyMap<number, Cover
   return playedGames(games, catalog);
 }
 
-function playedGames(games: unknown[], catalog: ReadonlyMap<number, Cover>): Library {
+function playedGames(games: unknown[], catalog: ReadonlyMap<number, number>): Library {
   const seen = new Set<number>();
   const played = new Map<number, Played>();
   let visible = false;
@@ -49,11 +43,11 @@ function playedGames(games: unknown[], catalog: ReadonlyMap<number, Cover>): Lib
     seen.add(appid);
     if (!minutes) continue;
     visible = true;
-    const cover = catalog.get(appid);
-    if (!cover) continue;
-    const other = played.get(cover.id);
+    const id = catalog.get(appid);
+    if (!id) continue;
+    const other = played.get(id);
     if (other) other.minutes += minutes;
-    else played.set(cover.id, { ...cover, minutes });
+    else played.set(id, { id, minutes });
   }
   if (!visible) return { status: "hidden" };
   if (!played.size) return { status: "unmatched" };

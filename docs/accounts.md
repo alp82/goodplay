@@ -37,9 +37,13 @@ On shutdown the site retries waiting mail at once. After ten seconds it stops, e
 
 Steam speaks OpenID 2.0, which better-auth doesn't. [`steam.ts`](../core/accounts/steam.ts) does it. It asks Steam itself whether the answer is real, and takes only a number from `https://steamcommunity.com/openid/id/`. The answer has to be for this address and for the visit that began in this browser, less than five minutes old, and new.
 
-“Connect Steam” on Games for you imports games once. It does not add Steam as a way to sign in. The [route](../app/routes/steam-games.ts) reads an existing signed session and its connected Steam number without refreshing it. Otherwise each press starts its own five-minute Steam OpenID trip. A signed HttpOnly cookie binds its random state to this browser, origin and catalog. Two tabs can return in either order. The import worker takes each state once before confirmation and refuses repeated OpenID nonces. No sign-in, connection or account write follows.
+“Connect Steam” on Games for you and Your games imports games once. It does not add Steam as a way to sign in. The [route](../app/routes/steam-games.ts) reads an existing signed session and its connected Steam number without refreshing it. Otherwise each press starts its own five-minute Steam OpenID trip. A signed HttpOnly cookie binds its random state to this browser, origin and catalog. Two tabs can return in either order. The import worker takes each state once before confirmation and refuses repeated OpenID nonces. This trip signs nobody in and creates no account. Only the ordinary list sync saves the result for a signed-in player.
 
-Valve puts the number in its return query. The server immediately redirects with just the random trip selector, with no referrer and no caching. A fresh cookie for that trip lets the returning page claim the call once. Only the worker holds the number, for up to 30 seconds before the call. Both POSTs check the tab’s catalog stamp. [Deployment and limits](going-online.md#importing-steam-games).
+Valve puts the number in its return query. The server immediately redirects with just the random trip selector, with no referrer and no caching. A fresh cookie for that trip lets the returning page claim the call once. Only the worker holds the number, for up to 30 seconds before the call. Both POSTs check the tab’s catalog stamp. The tab also checks the GoodPlay visit it left with, in case another person signed in while it was away. [Deployment and limits](going-online.md#importing-steam-games).
+
+The [imported group](taste.md#connect-steam) is separate from opinions and states. `goodplay.steam` belongs to the guest or the current account. The browser stores only catalog game numbers, minutes and import dates, with the owner and sync information. Signing out or changing accounts clears that copy. Signing in combines guest and account games. Joining accounts also takes the union, with the latest import for each game. Disconnecting Steam clears the import. Deleting the account deletes its list.
+
+Only the site’s list sync explicitly asks for this group. [The exchange](../core/accounts/imported.ts) locks the same list row and uses a separate revision, even for an empty group. A device with an earlier revision takes the current copy, so it cannot put a removed group back. The normal list reader exposes no Steam data. Backups use the same IGDB numbers as for opinions, to survive a catalog replacement.
 
 ## One list on every device
 
@@ -77,7 +81,7 @@ Expired counts of tries are removed on every sign-in and by weekly upkeep.
 | `account_sessions` | One row for each browser that is signed in, until 90 days after the last visit, and which way it came in |
 | `account_proofs` | Hashes of links that were sent, for 30 minutes, and visits to Google and the others that aren't finished |
 | `account_tries` | How often something was tried, under a keyed hash. No address and no network can be read from it |
-| `account_lists`, `account_verdicts`, `account_states`, `account_leanings` | What they think of games, where they are with them, and what they corrected |
+| `account_lists`, `account_verdicts`, `account_states`, `account_leanings` | What they think of games, where they are with them, what they corrected and their Steam import |
 
 Names, pictures, network addresses, the name of the browser and the keys that Google and Discord hand out are dropped before anything is stored.
 

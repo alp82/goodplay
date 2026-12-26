@@ -2,7 +2,7 @@ import { type CSSProperties, useMemo } from "react";
 import type { TasteForm } from "../../../core/taste/verdicts.ts";
 import { useAnswer } from "../../taste/ask.ts";
 import { ownLists, wantedIn } from "../../taste/own-lists.ts";
-import { useIsHere } from "../../taste/store.ts";
+import { useIsHere, useTaste } from "../../taste/store.ts";
 import { Cover, coverArt } from "../cover";
 import { Icon } from "../icons";
 
@@ -23,13 +23,14 @@ interface Hung {
  */
 export function OwnShelf({ form, others }: { form: TasteForm; others: Omit<Hung, "isLoved">[] }) {
   const isHere = useIsHere();
+  const { steam } = useTaste();
   const said = useMemo(() => {
     const loved = new Set(form.games.flatMap(({ id, verdict }) => (verdict === "loved" ? [id] : [])));
     const names = new Map([...form.games, ...(form.states ?? [])].map(({ id, name = "" }) => [id, name]));
     const { no: _, ...lists } = ownLists(form);
-    const all = [...new Set([...Object.values(lists).flat(), ...wantedIn(form)])];
+    const all = [...new Set([...Object.values(lists).flat(), ...wantedIn(form), ...steam.games.slice(0, SHELF).flatMap(([id]) => names.has(id) ? [] : [id])])];
     return [...all.filter((id) => loved.has(id)), ...all.filter((id) => !loved.has(id))].slice(0, SHELF).map((id) => ({ id, name: names.get(id) ?? "", isLoved: loved.has(id) }));
-  }, [form]);
+  }, [form, steam]);
   const isOwn = isHere && said.length > 0;
   const { data } = useAnswer("cards", isOwn ? form : null, { games: said.map(({ id }) => id).toSorted((a, b) => a - b) });
   const cards = new Map(data?.map((card) => [card.id, card]));

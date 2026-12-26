@@ -22,7 +22,7 @@ beforeAll(async () => {
   await sql`insert into account_proofs (id, identifier, value, expires_at) values ('p', 'a-hash', 'a-proof', now() + interval '1 day')`;
   const at = Date.now() - 1000;
   await syncList(sql, "one", {
-    account: null, since: 0, now: Date.now(),
+    account: "one", since: 0, now: Date.now(), steam: { revision: 0, games: [[celeste, 300, 123]] },
     changes: { forget: null, states: [{ id: celeste, state: "playing", at, changed: at, base: 0 }], games: [{ id: celeste, verdict: "loved", at, changed: at, base: 0 }, { id: hades, verdict: "no", at: at + 1, changed: at + 1, base: 0 }], traits: [{ trait: "weather.storm", leaning: "for", changed: at, base: 0 }] },
   });
 }, 60_000);
@@ -60,6 +60,7 @@ describe("a backup of the accounts", () => {
     await swap(numbers[0]!.igdb, numbers[1]!.igdb);
     await restoreAccounts(sql, path);
     expect((await readList(sql, "one")).games.map(({ id, verdict }) => [id, verdict])).toEqual([[hades, "loved"], [celeste, "no"]]);
+    expect((await sql`select steam_games from account_lists where account_id = 'one'`)[0]!.steam_games).toEqual([[hades, 300, 123]]);
     await swap(numbers[1]!.igdb, numbers[0]!.igdb);
   });
 

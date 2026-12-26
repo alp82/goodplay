@@ -1,6 +1,6 @@
 # Something that an account keeps
 
-Read [accounts.md](../accounts.md) first. An account holds a number, an address and what somebody said about games. Nothing else about them is stored, and the tables have no column for it.
+Read [accounts.md](../accounts.md) first. An account holds a number, an address, what somebody said about games and the [games they imported from Steam](../accounts.md#steam). Keep imports outside the taste form and the ordinary list reader.
 
 **Copy from:** a corrected trait, from end to end: `account_leanings` in migration `008_accounts.sql`, `TraitChange` in `core/taste/changes.ts`, and `traits` in `core/accounts/list.ts`.
 

@@ -14,7 +14,7 @@ import { Logo } from "../components/account/logos";
 import { OwnShelf } from "../components/account/shelf";
 import { Icon } from "../components/icons";
 import { PageHead } from "../components/page-head";
-import { useIsHere, useTaste } from "../taste/store.ts";
+import { gameCount, useIsHere, useTaste } from "../taste/store.ts";
 import type { Route } from "./+types/sign-in";
 import "../account.css";
 
@@ -77,8 +77,9 @@ export default function SignIn({ loaderData, actionData, matches }: Route.Compon
   const isNew = useLocation().pathname === "/sign-up";
   const [params] = useSearchParams();
   const isHere = useIsHere();
-  const { form } = useTaste();
-  const count = isHere ? form.games.length : 0;
+  const list = useTaste();
+  const { form } = list;
+  const count = isHere ? gameCount(list) : 0;
   const answer = actionData as Answer | undefined;
   const to = pathWithin(params.get("to"));
   /** What somebody typed stays on this page only, for "Send another". */

@@ -57,7 +57,7 @@ function firstRow(form: TasteForm, seats: number): Table {
 const pageOrTable = <T,>(page: T[], table: Table) => page.length ? page : table.places;
 const idsOn = ({ places }: Table) => new Set(places.flatMap((game) => (game ? [game.id] : [])));
 
-/** Only the ordinary table goes to /taste/ask. Steam covers stay in this tab. */
+/** Only the ordinary table goes to /taste/ask. Steam games are excluded locally. */
 function useQuestions(isHere: boolean, form: TasteForm, table: Table, onTable: ReadonlySet<number>) {
   const asks = isHere && (form.games.length > 0 || table.passed.length > 0);
   const answer = useAnswer("ask", asks ? form : null, { table: [...onTable], passed: table.passed.slice(-400), count: FIRST_GAMES, deal: DEALT });
@@ -81,7 +81,7 @@ interface StartProps {
  */
 export function Start({ steam, first, onward, onDone }: StartProps) {
   const isHere = useIsHere();
-  const { form, verdicts, states } = useTaste();
+  const { form, verdicts, states, steam: imported } = useTaste();
   const seats = useSyncExternalStore(followSeats, seatsNow, () => SEATS.wide);
   const [memory] = useState(() => remembered);
   /** What lay on the shelf when it was opened. */
@@ -107,7 +107,7 @@ export function Start({ steam, first, onward, onDone }: StartProps) {
   const settled = isHere ? settle(next ? { ...table, deck: next.games } : table, known, seats.table, inRow) : table;
   if (!isSame(table, settled)) setTable(settled);
   const { page, button, status, advance, label } = useSteamPage(steam, unwanted, seats.table);
-  const visible = useMemo(() => new Set(page.map(({ id }) => id)), [page]);
+  const visible = useMemo(() => new Set(imported.games.map(([id]) => id)), [imported]);
   const elsewhere = visible.size ? new Set([...onTable, ...visible]) : onTable;
   // Each turn through the library needs a fresh deck, even without a new opinion.
   const ideas = isReady ? next?.deal?.games : undefined;

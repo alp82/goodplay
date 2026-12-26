@@ -183,7 +183,7 @@ kbd {
   grid-column: 1;
   justify-self: start;
 }
-.own > :is(.among, .rate-more) {
+.own > :is(.among, .list-actions) {
   grid-column: 2;
   align-self: center;
 }
@@ -231,7 +231,7 @@ kbd {
   color: var(--ink);
   font-weight: 620;
 }
-@media (min-width: 900px) {
+@media (min-width: 1041px) {
   .own[data-view="rated"] > .save-them {
     /* The name of the list takes the whole row, and must not catch what is meant for the button. */
     z-index: 1;
@@ -559,7 +559,7 @@ fieldset {
     justify-self: stretch;
     height: 46px;
   }
-  .own > :is(.among, .rate-more) {
+  .own > :is(.among, .list-actions) {
     grid-column: 1;
     justify-self: stretch;
   }
@@ -633,5 +633,56 @@ fieldset {
   }
   .views small {
     display: none;
+  }
+}
+
+.own > .list-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.list-actions .bring-steam {
+  background: var(--glass);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+.steam-list h2 svg {
+  display: inline-block;
+  width: 0.88em;
+  vertical-align: -0.07em;
+}
+.steam-list .hours {
+  pointer-events: none;
+  z-index: 1;
+}
+.steam-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.steam-details p {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+.steam-details time {
+  white-space: nowrap;
+}
+.steam-details .pill {
+  padding: 0 15px;
+  font-size: 0.875rem;
+}
+@media (max-width: 1040px) {
+  .own > .list-actions {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+  }
+  .list-actions > button {
+    flex: auto;
+    font-size: 0.875rem;
+    padding: 0 10px;
+    gap: 5px;
   }
 }

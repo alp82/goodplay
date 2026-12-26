@@ -9,6 +9,7 @@ import type { Route } from "../../routes/+types/for-you";
 import type { Place } from "../../routes/for-you";
 import type { OwnGame } from "../../taste/answers.server.ts";
 import { useAnswer } from "../../taste/ask.ts";
+import { useTaste } from "../../taste/store.ts";
 import { wantedIn } from "../../taste/own-lists.ts";
 import { LEVEL_WORDS, moreLovedText, whyText } from "../../taste/words.ts";
 import { coverSize } from "../../wall/cover-size.ts";
@@ -174,7 +175,14 @@ export default function Own({ bring, form, place, platforms, onRate, asked, path
     go({ kind: null });
   };
 
-  const { data } = answer;
+  const { steam } = useTaste();
+  // Exclude the whole library, including the rows still folded away. It
+  // contributes no word, example or weight to the taste.
+  const data = useMemo(() => {
+    if (!answer.data || !steam.games.length) return answer.data;
+    const known = new Set(steam.games.map(([id]) => id));
+    return { ...answer.data, games: answer.data.games.filter(({ id }) => !known.has(id)) };
+  }, [answer.data, steam]);
   const loved = form.games.filter(({ verdict }) => verdict === "loved").length;
   const lovedOnes = <LovedOnes loved={loved} to={pathOf({ view: "rated", among, kind: null }, side)} />;
   return (
@@ -191,7 +199,7 @@ export default function Own({ bring, form, place, platforms, onRate, asked, path
         <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} missing={ENOUGH_LOVED - data.portrait.loved} onRate={onRate} onWiden={search ? () => go({ among: ANY_GAME, kind: null }) : undefined} />
       )}
       {view === "want" && wanted.length === 0 ? <EmptySpot><h2>Nothing saved yet</h2></EmptySpot> : view !== "games" && (
-        <YourGames form={said} wanted={view === "want" ? wanted : undefined} portrait={data?.portrait} onRate={onRate} />
+        <YourGames bring={bring} form={said} wanted={view === "want" ? wanted : undefined} portrait={data?.portrait} onRate={onRate} />
       )}
       <FirstOnes beside={view} from={data} form={said} to={pathOf({ view: "games", among, kind: null }, side)} />
       <div className="hang-anew" data-shown={(view === "games" && changed) || undefined} inert={!(view === "games" && changed)}>
