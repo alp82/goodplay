@@ -115,6 +115,12 @@ export class Moons {
     const old = here.find((one) => !one.stays && one.with.size === 0) ?? here[0];
     if (old) for (const one of [old, ...old.with]) this.letGo(one);
   }
+  /** Other words have games now. A moon that has none any more goes home. */
+  changes(): void {
+    for (const moon of this.list) moon.k = this.round.placeOf(moon.word.at);
+    for (const moon of this.here) if (!this.round.has(moon.word.at)) this.letGo(moon);
+    this.#lights();
+  }
   letGo(moon: Moon): void {
     if (!moon.isGoing) this.play.moments.tell({ what: "home", at: { x: moon.seen.x, y: moon.seen.y }, areas: [moon.word.area] });
     moon.isGoing = true;
@@ -244,7 +250,7 @@ export class Moons {
       const word = wordAt(address);
       if (!word) continue;
       const at = { x: x * play.wide, y: play.tall * 0.3, r: 60 };
-      all.set(address, Object.assign(this.raise(word.at, at, at.x), { up: 1, stays }));
+      all.set(address, Object.assign(this.raise(this.round.placeOf(word.at), at, at.x), { up: 1, stays }));
     }
     for (const { word, with: others } of kept) this.join([word, ...others].flatMap((address) => all.get(address) ?? []));
   }

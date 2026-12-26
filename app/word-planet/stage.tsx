@@ -42,8 +42,8 @@ interface Props {
   returns: number;
   /** The words of the sentence. */
   words: string[];
-  /** Which games may stand there, as an address says it. */
-  among: string;
+  /** What the line says, as an address does. Only games that fit it stand there. */
+  filter: string;
   line: RefObject<HTMLElement | null>;
   onOpen: (words: Opened[]) => void;
   /** What could become the sentence. */
@@ -65,7 +65,7 @@ function belowOf({ clientHeight }: HTMLElement, line: HTMLElement): { bottom: nu
 }
 
 /** All words on a planet, alike ones together, each with the games that are about it. It fills the window behind the line. */
-export function WordStage({ ground: first, path, at, group, wasLed, returns, words, among, line, onOpen, onOffer, onLevel, handle }: Props) {
+export function WordStage({ ground: first, path, at, group, wasLed, returns, words, filter, line, onOpen, onOffer, onLevel, handle }: Props) {
   const [ground, takesNewest] = useGround(first);
   // The programs that draw it come first, and would ask for these only then. What the page itself needs goes before them.
   for (const file of [ground.file, ...INK_FILES]) preload(file, { as: "fetch", crossOrigin: "anonymous", fetchPriority: "low" });
@@ -82,7 +82,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
   /** Counts up when a window becomes so narrow or so wide that it needs another planet, and when the graphics card is back. */
   const [turned, setTurned] = useState(0);
   const hadOne = useRef(false);
-  const { here, begins } = useAlong(planet, { path, at, group, wasLed, returns, words, among });
+  const { here, begins } = useAlong(planet, { path, at, group, wasLed, returns, words, filter });
   const { pathname, search: behind } = useLocation();
   const search = pathname + behind;
   const opens = useOpens();
@@ -100,7 +100,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
   const beginning = useEffectEvent((standAt: typeof StandAt) => {
     // Another planet in the same place goes on where the one before was.
     const spot = cameBack || hadOne.current ? readSpot() : null;
-    const stand = { ...ground, among, ...standAt(spot, { search, at, group, staysOpen: hadOne.current && spot?.search === search }) };
+    const stand = { ...ground, filter, ...standAt(spot, { search, at, group, staysOpen: hadOne.current && spot?.search === search }) };
     return { stand, here };
   });
   const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
@@ -222,7 +222,7 @@ function LookedAt({ game, side }: { game: Told; side: Side }) {
 }
 
 /** The planet goes to where the address leads, unless it has led there itself, and lights the words of the sentence. */
-function useAlong(planet: WordPlanet | null, { path, at, group, wasLed, returns, words, among }: Pick<Props, "path" | "at" | "group" | "wasLed" | "returns" | "words" | "among">): { here: string; begins: (at: string) => void } {
+function useAlong(planet: WordPlanet | null, { path, at, group, wasLed, returns, words, filter }: Pick<Props, "path" | "at" | "group" | "wasLed" | "returns" | "words" | "filter">): { here: string; begins: (at: string) => void } {
   /** Where somebody is, and the last such place that the planet has heard of. */
   const here = `${returns} ${path}`;
   const heard = useRef(here);
@@ -240,7 +240,11 @@ function useAlong(planet: WordPlanet | null, { path, at, group, wasLed, returns,
   }, [planet, here]);
   const lit = words.join(" ");
   useEffect(() => planet?.light(lit.split(" ")), [planet, lit]);
-  useEffect(() => void planet?.only(among), [planet, among]);
+  const isAsleep = useIsAsleep();
+  // Also when somebody comes back from another page, because "Your taste" may mean other games since then.
+  useEffect(() => {
+    if (!isAsleep) void planet?.only(filter);
+  }, [planet, filter, isAsleep]);
   return { here, begins: useCallback((there: string) => void (heard.current = there), []) };
 }
 

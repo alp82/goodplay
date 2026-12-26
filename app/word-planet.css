@@ -19,6 +19,10 @@
   touch-action: inherit;
   transition: opacity 240ms ease;
 }
+/* Nothing fits what the line says. What stood there before goes, and waits. */
+.planet.word-planet[data-none] > * {
+  opacity: 0;
+}
 .word-planet canvas:active {
   cursor: inherit;
 }

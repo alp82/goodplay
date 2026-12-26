@@ -39,6 +39,11 @@ export const QUESTIONS = {
     const own = await ownFit(sql, form, signal);
     return own && askByFeel(sql, mix, page, { own });
   },
+  /** All of them for somebody, for the planet of words. */
+  allForMe: async (sql: Database, { mix, form }: { mix: Mix; form: TasteForm }, signal?: AbortSignal): Promise<number[] | null> => {
+    const own = await ownFit(sql, form, signal);
+    return own && allByFeel(sql, queryFor(mix, 1), { own });
+  },
 };
 
 export type Questions = typeof QUESTIONS;

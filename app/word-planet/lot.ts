@@ -6,7 +6,7 @@ import type { Place } from "./groups.ts";
 const KEY = "goodplay:thrown";
 /** Groups that nobody wants to be handed. */
 const NEVER = new Set(["Be warned", "Fears"]);
-/** A word with fewer games is found, and not thrown. */
+/** A word with fewer games is found, and not thrown. Of what a filter leaves every one will do. */
 const LEAST = 30;
 
 interface Bag {
@@ -26,28 +26,32 @@ export class Lot {
   isGood(k: number): boolean {
     const { words, blocks, landAt, lit, play, center } = this.#round;
     const { worth, address, at } = words[k]!;
-    return worth > 0 && play.book.count(at) >= LEAST && !NEVER.has(blocks[landAt[k]!]!.land.name) && !isSpoiler(address) && !lit.has(k) && k !== center;
+    return worth > 0 && play.book.count(at) >= (play.book.isLess ? 1 : LEAST) && !NEVER.has(blocks[landAt[k]!]!.land.name) && !isSpoiler(address) && !lit.has(k) && k !== center;
   }
 
-  #area(): Place {
+  /** The next area of the bag that has a word to give. A filter may have taken all words of the others, and they wait. */
+  #area(able: Set<Place>): Place | null {
     const { areas } = this.#bag;
     const here = this.#round.words[this.#round.center]!.area;
-    if (areas.length === 0) {
-      areas.push(...new Set(this.#round.areas.map(({ what }) => what)));
-      for (let k = areas.length - 1; k > 0; k -= 1) {
+    if (!areas.some((area) => able.has(area))) {
+      const more = [...able].filter((area) => !areas.includes(area));
+      for (let k = more.length - 1; k > 0; k -= 1) {
         const other = Math.floor(Math.random() * (k + 1));
-        [areas[k], areas[other]] = [areas[other]!, areas[k]!];
+        [more[k], more[other]] = [more[other]!, more[k]!];
       }
-      if (areas.at(-1) === here) areas.reverse();
+      if (more.at(-1) === here) more.reverse();
+      areas.push(...more);
     }
-    return areas.pop()!;
+    const at = areas.findLastIndex((area) => able.has(area));
+    return at < 0 ? null : areas.splice(at, 1)[0]!;
   }
 
   draw(): number {
     const { words, landAt } = this.#round;
-    const area = this.#area();
+    const good = [...words.keys()].filter((k) => this.isGood(k));
+    const area = this.#area(new Set(good.map((k) => words[k]!.area)));
     const had = new Set(this.#bag.words);
-    const all = [...words.keys()].filter((k) => words[k]!.area === area && this.isGood(k));
+    const all = good.filter((k) => words[k]!.area === area);
     const fresh = all.filter((k) => !had.has(words[k]!.address));
     const able = fresh.length > 0 ? fresh : all;
     // First a group, so that a long one doesn't win all the time, and then one of its words.

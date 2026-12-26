@@ -2,15 +2,17 @@ import { mkdtempSync, readdirSync, rmSync, truncateSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
-import { LANDS, ROUND_OF_WORDS } from "../app/word-planet/words.ts";
+import { NETWORK_HEADER } from "../app/account/network.ts";
+import { LANDS, ROUND_OF_WORDS, wordAt } from "../app/word-planet/words.ts";
 import type { Sheets } from "../core/planet/sheets.ts";
 import { readWordFile } from "../core/word-planet/address.ts";
 import { type Order, WordPlanet } from "../core/word-planet/index.ts";
 import { workOutOrder } from "../core/word-planet/ordering.ts";
 import { LIST } from "../core/word-planet/strength.ts";
+import { EMPTY_FORM, type TasteForm } from "../core/taste/verdicts.ts";
 import { madeUpDatabase } from "./support/database.ts";
 import { openSite } from "./support/pages.ts";
-import { madeUpPlanet } from "./support/planet.ts";
+import { COPY, madeUpPlanet } from "./support/planet.ts";
 
 const sql = await madeUpDatabase();
 const folder = mkdtempSync(join(tmpdir(), "goodplay-words-"));
@@ -113,6 +115,54 @@ describe("only some of the games", () => {
     expect((await request("/planet/words/only?from=2015")).status).toBe(409);
   });
 
+  test("are those that a sentence finds, with as many as the line says", async () => {
+    const { map } = (await (await request("/planet/words/now")).json()) as { map: string };
+    const farming = wordAt("make.farming")!.at;
+    const leaves = async (sentence: string) => {
+      const [file, wall, html] = await Promise.all([request(`/planet/words/only?map=${map}&${sentence}`), request(`/planet/words/wall/make.farming?${sentence}`), htmlOf(`/feel?${sentence}`)]);
+      const line = /class="line-count"><b[^>]*>([\d,]+)/.exec(html)![1];
+      return { counts: readWordFile(await file.arrayBuffer()).counts[farming]!, wall: ((await wall.json()) as unknown[]).length, line: Number(line) };
+    };
+    // Every game of a word that was chosen has it, so its own wall holds all that are left.
+    for (const sentence of ["more=make.farming", "more=make.farming&more=feel.triumph"]) {
+      const { counts, wall, line } = await leaves(sentence);
+      expect(wall, sentence).toBeGreaterThan(0);
+      expect([counts, line], sentence).toEqual([wall, wall]);
+    }
+    const { counts, wall, line } = await leaves("lots=feel.calm&never=make.farming");
+    expect([counts, wall]).toEqual([0, 0]);
+    expect(line).toBeGreaterThan(0);
+  });
+  test("hold with somebody's own taste the games that suit them, as many as the line says, with their walls", async () => {
+    const judged = (await sql<{ id: number }[]>`select game_id as id from catalog where game_id < ${COPY} and game_id in (select game_id from fingerprints) order by popularity desc, game_id`).map(({ id }) => id);
+    const formOf = (loved: number[], no: number[] = []): TasteForm => ({ ...EMPTY_FORM, games: [...loved.map((id) => ({ id, verdict: "loved" as const, at: 1 })), ...no.map((id) => ({ id, verdict: "no" as const, at: 1 }))] });
+    const own = formOf(judged.slice(0, 5), judged.slice(5, 7));
+    const answerTo = async <T>(what: string, body: unknown) => (await (await request(`/taste/${what}`, { method: "POST", headers: { "content-type": "application/json", [NETWORK_HEADER]: "203.0.113.7" }, body: JSON.stringify(body) })).json()) as T;
+    const search = "?more=feel.calm&me=1";
+    const { map } = (await (await request("/planet/words/now")).json()) as { map: string };
+    const [page, open, left, none] = await Promise.all([
+      answerTo<{ left: { count: number } }>("feel", { form: own, search }),
+      answerTo<{ left: { count: number } }>("feel", { form: own, search, open: ["farming"] }),
+      answerTo<{ file: string; games: number[] }>("planet", { form: own, search, map }),
+      answerTo<null>("planet", { form: formOf(judged.slice(0, 2)), search, map }),
+    ]);
+    expect(none, "Too little is known about them").toBeNull();
+    expect(left.games.filter((id) => judged.slice(0, 7).includes(id)), "None that they have played").toEqual([]);
+    expect(left.games.length).toBeGreaterThan(5);
+    expect(page.left.count).toBe(left.games.length);
+    const { counts } = readWordFile(Uint8Array.from(Buffer.from(left.file, "base64")).buffer);
+    const ownWall = async (word: string) => (await answerTo<{ id: number }[]>("wall", { form: EMPTY_FORM, words: [word], games: left.games, map })).map(({ id }) => id);
+    const [calm, farming] = await Promise.all(["feel.calm", "make.farming"].map(ownWall));
+    expect(calm!.toSorted()).toEqual(left.games.toSorted());
+    expect([farming!.length, open.left.count]).toEqual([counts[wordAt("make.farming")!.at], farming!.length]);
+    expect(await answerTo("planet", { form: own, search, map: "map-0123456789abcdef.bin" })).toBe("other map");
+  });
+  test("say whose taste they are for to nobody: the address with it gives what everybody gets", async () => {
+    const { map } = (await (await request("/planet/words/now")).json()) as { map: string };
+    const [own, all] = await Promise.all(["&me=1", ""].map(async (me) => (await request(`/planet/words/only?map=${map}&more=feel.calm${me}`)).arrayBuffer()));
+    expect(new Uint8Array(own!)).toEqual(new Uint8Array(all!));
+  });
+
   test("say for each word how many would be left, and with a word that is chosen as many as Top games finds", async () => {
     const countsOf = async (search: string) => (await (await request(`/top-games/words?${search}`)).json()) as number[];
     const at = (slug: string) => ROUND_OF_WORDS.findIndex((word) => word.slug === slug);
@@ -138,7 +188,7 @@ describe("the line and the wall", () => {
     const asked = [...some.map((word) => [word]), ...some.slice(1).map((word, at) => [some[at]!, word]), [some[0]!, some.at(-1)!, some.at(-2)!]];
     const off: string[] = [];
     let few = 0;
-    for (const own of asked) for (const filter of ["", "from=2015", "play=two-couch"]) {
+    for (const own of asked) for (const filter of ["", "from=2015", "play=two-couch", "more=feel.calm", "lots=feel.tension&less=feel.calm&from=2015"]) {
       const line = await lineOf(`/feel/${own.map(({ slug }) => slug).join("/")}?${filter}`);
       const wall = await wallOf(`${own.map(({ address }) => address).join()}?${filter}`);
       if (own.length > 1 && line > 0 && line < 30) few += 1;

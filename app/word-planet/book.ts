@@ -1,5 +1,6 @@
 import { IN_TOWER, NONE, type WordFile } from "../../core/word-planet/address.ts";
-import type { WallGame } from "../routes/planet-words.ts";
+import type { WallGame } from "./walls.server.ts";
+import { ROUND_OF_WORDS, type Word } from "./words.ts";
 import type { Games } from "./paint/covers.ts";
 import type { Named } from "./seen.ts";
 
@@ -48,22 +49,21 @@ export class Book {
     });
     return { counts: file.counts, best: file.best.map((game) => (game === NONE ? NONE : own[game]!)) };
   }
-  /** Which games would have to go for those, and which would come. */
-  against({ best }: Standing): { leave: Set<number>; come: Set<number> } {
-    const [leave, come] = [new Set<number>(), new Set<number>()];
-    for (const [at, game] of best.entries()) {
-      if (this.#standing.best[at] === game) continue;
-      leave.add(this.#standing.best[at]!);
-      come.add(game);
-    }
-    return { leave, come };
-  }
-  /** From now on these stand there. The walls are asked for again. */
-  takes(standing: Standing): void {
+  /** From now on these stand there. The walls are asked for again, but for one that has come along. */
+  takes(standing: Standing, open: { word: number; games: WallGame[] } | null = null): void {
     this.#standing = standing;
     for (const kept of [this.#walls, this.#coming, this.#failed]) kept.clear();
+    if (open) this.#keep([open.word], open.games);
   }
 
+  /** The words that have games, in the order in which they stand around the planet. */
+  left(): Word[] {
+    return ROUND_OF_WORDS.filter(({ at }) => this.#standing.counts[at]! > 0);
+  }
+  /** Whether a filter has taken games away. */
+  get isLess(): boolean {
+    return this.#standing !== this.#all;
+  }
   /** How many games have a word. */
   count(word: number): number {
     return this.#standing.counts[word]!;

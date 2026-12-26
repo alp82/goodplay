@@ -4,10 +4,12 @@ import { drawTowers } from "./draw-towers.ts";
 import { drawTitles } from "./draw-titles.ts";
 import { drawWords, type Told, type WordPlace, wordSpot } from "./draw-words.ts";
 import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
-import { type Look, lookAt, OPEN_AT, OPEN_AT_LOW, WIDE_COLUMNS } from "./look.ts";
+import { type Look, lookAt, OPEN_AT, OPEN_AT_LOW } from "./look.ts";
 import { Lanes, wedgesOn } from "./lanes.ts";
+import { middleOf } from "./begins.ts";
 import type { Room } from "./opening.ts";
-import { endOf, Places, type Spot } from "./places.ts";
+import { OnWay } from "./on-way.ts";
+import { endOf, type Spot } from "./places.ts";
 import { clamp, type Point, smooth } from "./play.ts";
 import { wordRoom } from "./place-arrows.ts";
 import type { Way } from "./seam.ts";
@@ -41,7 +43,7 @@ const LARGER = 1.3;
  * Everything lies on one round. How long that round is and how large the planet are what "near" means (`look.ts`). Whatever is there at two resting places goes from its one place to the other one, a little later the further it is from the pointer (`eye`).
  * One angle, `look.front`, says which side of it one stands before: 0 is its top, and a quarter of a turn its right side.
  */
-export class Round extends Places {
+export class Round extends OnWay {
   /** Whether its groups and areas have wheels of their own. */
   readonly hasWheels: boolean = true;
   told: Told[] = [];
@@ -61,7 +63,7 @@ export class Round extends Places {
   /** Which wheel a mouse points at, and which group. */
   over = -1;
   overLand = -1;
-  readonly lanes = new Lanes(this.blocks.length);
+  lanes = new Lanes(this.blocks.length);
   /** What the keys would press: an area, a group or a word, or -1. */
   litArea = -1;
   litLand = -1;
@@ -75,8 +77,6 @@ export class Round extends Places {
   #last = 0;
   /** The word that the die brings, while it is on its way. */
   thrown: number | null = null;
-  /** The group whose name stands in the middle of the planet, and goes from there to its columns. */
-  hub = -1;
   readonly place: WordPlace = { turn: 0, deep: 0, size: 0, seen: 1, own: 0 };
 
   isLit(k: number): boolean {
@@ -98,11 +98,34 @@ export class Round extends Places {
     this.wheel.fastest = clamp((this.inSight / words.size) * 1.1, 24, 420);
   }
 
+  /** Other words have games now, so some come and some go, and the others move together. What one looks at stays. Gives where each place went. */
+  changes(): (k: number) => number {
+    this.mends(true);
+    const goes = this.named.follows(this, () => this.change());
+    this.lanes = new Lanes(this.blocks.length);
+    for (const known of [this.peeks, this.grown]) known.clear();
+    [this.told, this.hover, this.over, this.overLand] = [[], -1, -1, -1];
+    [this.litArea, this.litLand, this.litWord] = [-1, -1, this.litWord < 0 ? -1 : goes(this.litWord)];
+    [this.swap.t, this.slip[0], this.slip[1]] = [1, 0, 0];
+    this.hub = this.landAt[this.center]!;
+    const hold = this.#hold;
+    const at = hold ? goes(this.wrap(Math.round(hold.at))) : this.wheel.at;
+    if (hold) this.#hold = { ...hold, k: hold.k === null ? null : goes(hold.k), at };
+    this.eye = at;
+    this.#stays();
+    return goes;
+  }
+  /** Nothing has moved, it only stands elsewhere. */
+  #stays(): void {
+    this.#last = this.unit(this.wheel.at);
+    for (const k of [0, 1] as const) this.#were[k] = this.wheel.rings[k + 1]!.of(this.wheel.at) + this.slip[k];
+  }
+
   /** The same without a way there, so nothing has moved. */
   jumps(z: number): void {
     this.settle(this.at(z));
-    [this.eye, this.eyeAt, this.#last] = [this.wheel.at, 0, this.unit(this.wheel.at)];
-    for (const k of [0, 1] as const) this.#were[k] = this.wheel.rings[k + 1]!.of(this.wheel.at) + this.slip[k];
+    [this.eye, this.eyeAt] = [this.wheel.at, 0];
+    this.#stays();
   }
 
   /** How much of its edge a window shows, in pixels. */
@@ -166,8 +189,6 @@ export class Round extends Places {
 
   // --- Coming nearer and going away: what is under the hand stays there.
   #hold: { k: number | null; at: number; point: Point; turn: number; z: number; isForTop?: boolean } | null = null;
-  /** The place that one looks at. Whatever is further away from it comes later. */
-  eye = 0;
   /** Where it is along the edge, in pixels from the front. */
   eyeAt = 0;
   #see(at: number, point = this.edge): void {
@@ -381,44 +402,13 @@ export class Round extends Places {
     return wedgesOn(this);
   }
 
-  // --- The way between the resting places. `u` goes from the whole planet to the columns, and `v` from there to the wheels.
-  get u(): number {
-    return clamp(this.look.z / COLUMNS, 0, 1);
-  }
-  get v(): number {
-    return clamp((this.look.z - COLUMNS) / (WHEELS - COLUMNS), 0, 1);
-  }
-  /** How far a place is from the one that one looks at, from 0 to 1: as columns see it, and as words on the wheels do. */
-  offU(unit: number, eye: number): number {
-    return Math.min(1, Math.abs(this.near(unit - eye)) / (this.n * 0.05));
-  }
-  offV(k: number): number {
-    return Math.min(1, Math.abs(this.near(k - this.eye)) / 9);
-  }
-  /** From the columns to the wheels everything goes straight from its one place to the other one, seen from what one looks at: where that is now, in pixels from the front, where it is among the columns, and how far those lie apart. */
-  readonly #way = { x: 0, from: 0, p: 1 };
-  lookFrom(): void {
-    const eye = this.wrap(this.eye);
-    const isWord = Number.isInteger(this.eye);
-    this.#way.from = this.inColumns(isWord ? this.cells[eye]!.middle : this.along(eye));
-    this.#way.x = this.near((isWord ? this.unitOf(eye) : this.unit(eye)) - this.unit(this.wheel.at)) * this.pitch;
-    this.#way.p = Math.max(this.span * this.look.s * WIDE_COLUMNS, 1) / this.n;
-  }
-  /** Among the columns, in pixels from the front. */
-  fromColumns(unit: number): number {
-    return this.#way.x + this.near(unit - this.#way.from) * this.#way.p;
-  }
-  /** On the wheels. */
-  onWheels(k: number): number {
-    return this.#way.x + this.near(k - this.eye) * this.pitch;
-  }
-
   // --- Drawing.
   /** The covers. */
   drawCovers(now: number, since: number, alpha = 1): void {
     if (alpha <= 0.01) return;
     if (this.v < 1) drawLots(this, now, alpha);
     if (this.v > 0) drawTowers(this, since, alpha);
+    this.play.travel.leaves("c");
   }
   /** The words and the names of groups and areas, each on its arc. Where the die lies there are none. */
   drawNames(since: number, alpha = 1, die: (Point & { r: number }) | null = null): void {
@@ -426,6 +416,11 @@ export class Round extends Places {
     if (this.v > 0 && this.v < 1) this.lookFrom();
     drawWords(this, since, alpha);
     drawTitles(this, alpha, die);
+    this.play.travel.leaves("n");
+  }
+  /** The first place of a group, or the closest one when none of its words is left. */
+  inLand(land: Land): number {
+    return this.blocks.find((block) => block.land.name === land.name)?.land.from ?? this.placeOf(middleOf(land));
   }
   /** Where a word stands now, and how large it is. */
   wordSpot(k: number): Spot & { size: number } {

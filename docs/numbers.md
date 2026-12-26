@@ -605,6 +605,7 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `TO_WALL` | 0.68 | The way to a wall and from it, in parts of any other: 1.15 seconds | eye |
+| `DIVES` | 1.5 | The way from the whole planet to the columns takes so much longer when the die leads there. Then both come to rest at once | word-planet-die |
 | `PHONE` | 1.2, 1, 1 · 1.65 | The same for each way on a phone, where the first one has the furthest to go, and how far two fingers go apart for one step | eye |
 
 ### `app/word-planet/phone/thumb.ts`
@@ -637,17 +638,40 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 |---|---|---|---|
 | `PAUSE`, `LONGER` | 1_000, 5 | Milliseconds until a wall that didn't come is asked for again, each time twice as long, and how often it doubles: at most 32 seconds. Whoever turns to the word doesn't wait | word-planet |
 
-### `app/word-planet/shift.ts`
+### `app/word-planet/left.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `GOES`, `COMES`, `WAVE` | 170, 260, 180 | Milliseconds in which a cover goes and another one comes when a filter changes, and how much later the right edge of the window is | eye |
+| `SOON` | 24 | The covers of so many words are asked for before they come, as many as a large window shows on the wheels | eye |
+| `WALL_WAITS` | 700 | Milliseconds that a change of the line waits at most for the wall that is open, so that one goes over into the other | eye |
 
-### `app/word-planet/among.server.ts`
+### `app/word-planet/middle-name.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `KEPT`, `FRESH` | 60, 600_000 | Answers for a platform, some years or a company that are remembered, some 80 kB each, and for how many milliseconds | nobody |
+| `WAITS`, `COMES`, `GOES` | 110, 110, 170 | Milliseconds that the name in the middle stays without a lit column, so that it doesn't blink on the way to the next one, and in which it comes and goes | eye |
+
+### `app/word-planet/nearer.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `HIGH`, `ABOVE`, `ROOM` | 42 · 26, 66 · 26, 330 · 130 | How high the sign for coming nearer is, how far above the middle, and from which size of the planet on it gets smaller with it, on a computer and on a phone. So it lies on no cover | eye |
+| `TAKES`, `GONE`, `ROUND` | 420, 0.35, 3_600 | Milliseconds in which it comes and goes, the height from which on it isn't there, and the milliseconds of one round, most of which is rest | eye |
+
+### `app/word-planet/travel.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TAKES`, `GONE`, `COMES` | 520, 0.5 · 0.12, 0.85 | Milliseconds in which everything goes to its new place, after which part of that what goes has gone, and from when to when something new comes | eye |
+| `SMALL` | 0.55 | How small a cover is when it has gone | eye |
+| `NAMES` | 0.36 · 0.3, 0.85 | The same for names, which lie close together: one has gone before another one comes to its place | eye |
+| `FAR`, `ASIDE` | 1.7, 3 | A name that comes so many sizes of its letters higher or lower, or in the columns to the side, fades instead of going there. On its way it would cross all others | eye, test |
+
+### `app/keep-answers.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEPT`, `FRESH` | 60, 600_000 | Answers for what a line says that are remembered, some 80 kB each, and for how many milliseconds | nobody |
 
 ### `app/word-planet/paint/covers.ts`
 
@@ -683,13 +707,14 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
+| `ROUND` | 0.45 | So much of a round the wheel turns at least on the way in from the whole planet. With less it only comes nearer, and nobody sees a throw | word-planet-die |
 | `LEAST`, `MOST` | 3, 5 | So many walls stream past when the die brings that of another word. With fewer it looks like a step, and more are over before anybody sees one | word-planet-die |
 
 ### `app/word-planet/lot.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `LEAST` | 30 | A word with fewer games is found, and never thrown | eye |
+| `LEAST` | 30 | A word with fewer games is found, and never thrown. When the line has left only some games every word will do | eye |
 
 ### `app/word-planet/moons/moons.ts`
 

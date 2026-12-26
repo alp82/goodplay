@@ -55,7 +55,8 @@ const way = (t: number): number => {
 /** Shows what a hand can do: light runs along the way that a hand would go and takes the thing with it, which then swings back. Whoever has done it never sees that again. */
 export class Hints {
   readonly #calm: boolean;
-  readonly #touch: boolean;
+  /** Whether a finger does it, and not a mouse. */
+  readonly isTouch: boolean;
   #known = known();
   #now: Way | null = null;
   #since = 0;
@@ -72,8 +73,11 @@ export class Hints {
   readonly #a: Point = { x: 0, y: 0 };
   readonly #b: Point = { x: 0, y: 0 };
 
+  /** How much of the sign for coming nearer is there (nearer.ts), from 0 to 1. */
+  sign = 0;
+
   constructor(calm: boolean, isTouch: boolean) {
-    [this.#calm, this.#touch] = [calm, isTouch];
+    [this.#calm, this.isTouch] = [calm, isTouch];
   }
   get speaks(): Kind | null {
     return this.#now?.kind ?? null;
@@ -85,14 +89,18 @@ export class Hints {
       // Without room it is forgotten with the page.
     }
   }
+  /** Whether somebody has done it already. */
+  knows(kind: Kind): boolean {
+    return this.#known.did.includes(kind);
+  }
   /** Somebody has done it. */
   did(kind: Kind): void {
-    if (this.#known.did.includes(kind)) return;
+    if (this.knows(kind)) return;
     this.#known.did.push(kind);
     this.#keep();
   }
   #times(kind: Kind): number {
-    return this.#known.did.includes(kind) ? MOST : (this.#known.shown[kind] ?? 0);
+    return this.knows(kind) ? MOST : (this.#known.shown[kind] ?? 0);
   }
 
   /** A hand is there. The light goes out, and the thing goes on from where it is. */
@@ -102,6 +110,11 @@ export class Hints {
     if (!this.#now || this.#gone) return;
     this.#gone = now;
     if (this.#now.take?.()) [this.#x, this.#v, this.#isTaken] = [0, 0, true];
+  }
+  /** At once, because what it moves gets another place. A hint knows only the one where it began. */
+  ends(): void {
+    if (!this.#isTaken) this.#now?.move(0);
+    this.#drop();
   }
   #drop(): void {
     [this.#now, this.#x, this.#v, this.#gone, this.#isTaken] = [null, 0, 0, 0, false];
@@ -172,10 +185,10 @@ export class Hints {
     const isMany = own.paths.length > 2;
     const { color } = own;
     const shade = own.isOnCovers ? 0.75 : 0;
-    const line = isMany ? { alpha: alpha * 0.8, wide: 40, core: 2.2 } : { alpha, wide: this.#touch ? 56 : 64, core: 3.4 };
+    const line = isMany ? { alpha: alpha * 0.8, wide: 40, core: 2.2 } : { alpha, wide: this.isTouch ? 56 : 64, core: 3.4 };
     // It presses down where it takes hold, and opens again when it lets go.
     const press = smooth(0, 220, t) * (1 - 0.32 * smooth(TAKES - 0.12, TAKES, head) + 0.5 * smooth(LETS, 1, head));
-    const r = (isMany ? 14 : this.#touch ? 36 : 42) * press;
+    const r = (isMany ? 14 : this.isTouch ? 36 : 42) * press;
     const [a, b] = [this.#a, this.#b];
     for (const path of own.paths) {
       light.line(path, end, head, { color, shade, ...line });

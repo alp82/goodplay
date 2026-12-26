@@ -1,3 +1,4 @@
+import { allWords } from "../support/planets.ts";
 import { LANDS, ROUND_OF_WORDS } from "../../../app/word-planet/words.ts";
 import { LOOK } from "../../../app/word-planet/groups.ts";
 import { covers, expect, holdBack, journey, open, type Page, shows, still, test } from "../support/test.ts";
@@ -143,7 +144,7 @@ journey("old addresses of the lists lead to the same games in Top games", ["game
   await expect(page).toHaveURL(/\/games\?q=skerry$/);
   await open(page, "/feel?like=1&less=feel.fear");
   await shows(page, "Like Ashfall Keep, but less fear");
-  await expect(globe(page)).toBeVisible();
+  await expect(allWords(page)).toBeVisible();
 });
 
 journey("whoever reads on gets the next games, and finds them again after a game's page", ["charts", "game"], async ({ page }) => {

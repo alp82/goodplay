@@ -68,7 +68,8 @@ export class Picture {
     const [a, b] = [steps[i]!, t > 0 ? steps[i + 1]! : null];
     [whole.isStill, fan.isAhead] = [count < 0.7, count < 1];
     whole.comes = count > 0 && count < 1 ? this.#frame.areaOf[focus.g]! : null;
-    if (count < 0.02 || count > 0.98) whole.hub = count < 0.02 && this.#side.overLand >= 0 ? this.#side.overLand : focus.g;
+    const { named } = this.#side;
+    if (count < 0.02 || count > 0.98) whole.hub = count < 0.02 && named.seen > 0 ? named.land : focus.g;
     const now: Ball = { x: look.x, y: look.y, r: look.r, front: look.front };
     const balls = b && { a: a.ball(), b: b.ball(), now };
     this.#way = { a, b, i, t, balls };
@@ -187,7 +188,7 @@ export class Picture {
     if (side.swap.t < 1) this.#drawOld(alpha);
     for (const { k, game, own, seen, under } of all) {
       const isNew = side.swap.t < 1 && side.swap.k === k && side.count > 3;
-      play.put(game, own.x, own.y, own.size, { turn: own.turn, alpha: seen * (isNew ? side.swap.t : 1), ...litBy(side.lanes.of(side.landAt[k]!) * (1 - smooth(1.02, 1.3, side.count)), own.light ?? 1), shadow: smooth(18, 60, own.size) * (1 - under), secret: secretOf(side, k), blur: side.moved * smooth(3.85, 4, side.count) });
+      play.put(game, own.x, own.y, own.size, { turn: own.turn, alpha: seen * (isNew ? side.swap.t : 1), ...litBy(side.lanes.of(side.landAt[k]!) * (1 - smooth(1.02, 1.3, side.count)), own.light ?? 1), shadow: smooth(18, 60, own.size) * (1 - under), secret: secretOf(side, k), blur: side.moved * smooth(3.85, 4, side.count), word: side.words[k]!.at });
       if (seen > 0.5 && under < 0.5) this.pressed.cover(k, own);
     }
   }
@@ -232,8 +233,8 @@ export class Picture {
     for (const { g, place } of marks.names()) if (g !== this.#flying?.g && place.seen > 0.01) this.#writes({ what: "group", id: g }, place, { alpha: place.seen, halo: 0.7 });
   }
   #writes({ what, id }: Lies, place: Place, { alpha, halo = 0, color }: { alpha: number; halo?: number; color?: Color }): Written {
-    const { text, area } = what === "word" ? this.#side.words[id]! : { text: this.#frame.land(id).name, area: this.#frame.land(id).area };
-    const own = write(this.#frame, text, place, { color: color ?? colorOf(area), alpha, halo });
+    const { text, area, at } = what === "word" ? this.#side.words[id]! : { text: this.#frame.land(id).name, area: this.#frame.land(id).area, at: undefined };
+    const own = write(this.#frame, at === undefined ? { key: `n${text}` } : { key: `n${at}`, word: at }, text, place, { color: color ?? colorOf(area), alpha, halo });
     if (this.#isCounted(what, place)) this.#side.play.label({ what: what === "word" ? "word" : "group", text, area, x: own.x, y: own.y, half: own.half, size: place.size, turn: place.turn, seen: alpha });
     if (alpha > 0.4) this.pressed.name({ what, id }, own);
     return own;
@@ -256,7 +257,7 @@ export class Picture {
       // Further out its name stands at the planet, and comes from there.
       const there = count >= 1 ? seen : i === whole.comes ? 0 : Math.max(smooth(0.5, 1, count), marks.pop * (1 - smooth(0.4, 0.9, count)));
       if (own.seen * there > 0.01) {
-        play.glass.say(name, own.x, own.y, own.size, { turn: own.turn, color: colorOf(what), alpha: own.seen * there * alpha, halo: 0.4 });
+        play.say({ key: `n${what} mark` }, name, own, { turn: own.turn, color: colorOf(what), alpha: own.seen * there * alpha, halo: 0.4 });
         // The signs that come out of names belong to those at the planet.
         if (count >= 1) play.label({ what: "area", text: name, area: what, x: own.x, y: own.y, half: this.#frame.measure(name, own.size) / 2, size: own.size, turn: own.turn, seen: own.seen * there });
       }
@@ -264,7 +265,7 @@ export class Picture {
       const title = fan.title(i);
       title.y -= 74 * s * (smooth(1, 1.75, count) + smooth(1, 0.55, count));
       const shown = alpha * title.seen * smooth(ceil - 16, ceil + 8, title.y);
-      if (shown > 0.01) write(this.#frame, name, title, { color: colorOf(what), alpha: shown, halo: 0.5 });
+      if (shown > 0.01) write(this.#frame, { key: `n${what} open` }, name, title, { color: colorOf(what), alpha: shown, halo: 0.5 });
     }
   }
   /** Around the whole planet. The name of the one that opens goes to its marks, and the others leave with the planet. */
@@ -279,7 +280,7 @@ export class Picture {
       if (seen < 0.01) continue;
       const { name } = LOOK[what];
       const half = this.#frame.measure(name, own.size) / 2;
-      play.glass.say(name, own.x, own.y, own.size, { turn: own.turn, bend: bend * (1 - smooth(0, 0.9, t)), color: colorOf(what), alpha: seen, halo: t > 0.02 ? 0.5 : 0 });
+      play.say({ key: `n${what} around` }, name, own, { turn: own.turn, bend: bend * (1 - smooth(0, 0.9, t)), color: colorOf(what), alpha: seen, halo: t > 0.02 ? 0.5 : 0 });
       play.label({ what: "area", text: name, area: what, x: own.x, y: own.y, half, size: own.size, turn: own.turn, seen });
       if (seen > 0.5) this.pressed.name({ what: "area", id: i }, { x: own.x, y: own.y, half: half + 4, high: Math.max(own.size * 0.6, 14), turn: own.turn });
     }
@@ -290,8 +291,8 @@ export class Picture {
     return y < -3 * size || y > play.deep + 3 * size || x < -400 * this.#frame.s || x > play.wide;
   }
   #drawGroups(alpha: number): void {
-    const { count, whole, marks, litLand } = this.#side;
-    const { i, t, b } = this.#way;
+    const { count, whole, marks, litLand, named } = this.#side;
+    const { i, t } = this.#way;
     const { floor, s } = this.#frame;
     for (const g of this.#isIn(this.#way, "names")) {
       // To the wall it goes straight up, before anything grows under it.
@@ -300,7 +301,7 @@ export class Picture {
       // Below the line there is more to read.
       seen *= 1 - smooth(0.9, 1, count) * smooth(floor + 2 * s, floor + 26 * s, own.y);
       // What the planet said in its middle was about the planet.
-      if (b && i === 0 && g === whole.hub) seen *= 1 - smooth(0.04, 0.4, t) * smooth(1, 0.6, t);
+      if (i === 0 && g === whole.hub) seen *= (1 - smooth(0.04, 0.4, t) * smooth(1, 0.6, t)) * named.on(smooth(0.6, 0.7, t));
       // While the words of a group are still close together its name makes room for the first of them.
       if (i === 1) own.y -= 120 * s * t * (1 - t);
       if (this.#flying?.g === g) {
@@ -343,7 +344,7 @@ export class Picture {
     for (const [n, { text, area }] of words.entries()) {
       const own = places[n]!;
       const up = words.length > 1 ? (words.length - 1 - n) * size * 1.16 - 12 * s : 0;
-      write(this.#frame, text, { x: own.x + x, y: own.y + y - up, size, stack: words.length > 1 ? 0 : own.stack, turn: 0, seen: 1 }, { color: colorOf(area), alpha });
+      write(this.#frame, { key: `n${text} together` }, text, { x: own.x + x, y: own.y + y - up, size, stack: words.length > 1 ? 0 : own.stack, turn: 0, seen: 1 }, { color: colorOf(area), alpha });
     }
   }
 

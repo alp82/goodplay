@@ -222,3 +222,16 @@ function leastUsed(near: number, used: Uint8Array, [from, to]: readonly [number,
   for (let k = Math.max(from, near - 9); k <= Math.min(to - 1, near + 9); k += 1) if (cost(k) < cost(best)) best = k;
   return best;
 }
+
+/** Whose covers lie there on the whole planet, or -1: in the sea between two areas and in the middle there are none. `x` is a place along the columns, and `down` how far it is below the edge, in parts of the round. */
+export function landOn(round: Places, x: number, down: number): number {
+  const { areas, landAt, face, span } = round;
+  const at = ((x % span) + span) % span;
+  const area = areas.findLast(({ start }) => start <= at);
+  const covers = area ? face.filter((one) => !one.isLate && one.x >= area.start && one.x < area.start + area.long) : [];
+  if (!area || covers.length === 0) return -1;
+  const long = 2 * Math.PI * (1 - down);
+  const [sea, deep] = [Math.max(...covers.map(({ w }) => w)) * 0.38, Math.max(...covers.map((one) => 0.7 * one.w - one.down))];
+  const isOff = Math.min(at - area.start, area.start + area.long - at) * (long / span) < sea;
+  return isOff || down > deep ? -1 : landAt[clamp(Math.round(round.atAlong(at)), area.from, area.to - 1)]!;
+}

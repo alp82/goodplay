@@ -84,6 +84,13 @@ export class Sky {
     return this.#over.length > 0 || (pointer !== null && this.#echo.isAt(pointer));
   }
 
+  /** Other words have games now. */
+  changes(goes: (k: number) => number): void {
+    this.moons.changes();
+    this.#echo.changes(goes);
+    if (this.opened.isIn && this.opened.list.some(({ isGoing }) => isGoing)) this.opened.close();
+  }
+
   // --- A hand.
   #under(at: Point): { moon: Moon; isWhole: boolean; isName: boolean } | null {
     const name = this.#names.at(at);
@@ -275,11 +282,14 @@ export class Sky {
     return own ? { x: own.x, y: own.y, size: 24 * this.#round.look.s } : null;
   }
   show(words: Word[]): void {
-    this.opened.open(this.moons.gather(words.map(({ at }) => at)));
+    this.opened.open(this.moons.gather(this.#placesOf(words)));
   }
   /** The same without a way there, for whoever comes by an address. */
+  #placesOf(words: Word[]): number[] {
+    return [...new Set(words.map(({ at }) => this.#round.placeOf(at)))];
+  }
   begin(words: Word[]): void {
-    const list = this.moons.gather(words.map(({ at }) => at));
+    const list = this.moons.gather(this.#placesOf(words));
     for (const moon of list) moon.up = 1;
     this.opened.put(list, 0);
   }

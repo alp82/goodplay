@@ -109,7 +109,7 @@ function drawOne(round: Round, { k, nth, down, lot }: OnFace, place: Place, { v,
   const land = round.landAt[k]!;
   // On the planet the light falls on what lies in the lane, and above its edge on the covers that belong to it.
   const [lies, own] = [risen < 1 ? round.lanes.at(all, wide / 2 / (look.r + place.high)) : 0, round.lanes.of(land)];
-  const how = { turn: all, alpha: seen, ...litBy((lies + (own - lies) * risen) * (1 - v), lightOf({ turn, down, risen })), shadow: 0.2 + 0.7 * risen, blur: round.moved, secret: secretOf(round, k) };
+  const how = { turn: all, alpha: seen, ...litBy((lies + (own - lies) * risen) * (1 - v), lightOf({ turn, down, risen })), shadow: 0.2 + 0.7 * risen, blur: round.moved, secret: secretOf(round, k), word: round.words[k]!.at };
   const peek = lot >= 0 ? round.peeks.get(land) : undefined;
   if (peek) return drawPeek(round, { k, lot, land, peek }, { x, y, wide, now }, how);
   const game = round.games(k)[nth];

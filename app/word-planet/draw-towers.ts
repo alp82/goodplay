@@ -77,17 +77,17 @@ function drawNarrow(round: Round, { own, base, size, look }: Tower, o: number): 
       y = j === 0 ? y * e + (1 - e) * size * 0.2 : y * (0.5 + 0.5 * e);
     }
     const x = slot.x * size + y * lean;
-    putAt(round, games[j]!, { x: base + x / r, y: y - slot.x * size * lean, w }, { ...look, alpha: seen * (look.alpha ?? 1), shadow: smooth(30, 80, w) }, lean);
+    putAt(round, { own, game: games[j]! }, { x: base + x / r, y: y - slot.x * size * lean, w }, { ...look, alpha: seen * (look.alpha ?? 1), shadow: smooth(30, 80, w) }, lean);
   }
 }
 
 /** Puts a cover above the edge, `x` as an angle, unless nobody would see it. */
-function putAt(round: Round, game: number, { x, y, w }: Point & { w: number }, look: CoverLook, lean = 0): void {
+function putAt(round: Round, { own, game }: { own: number; game: number }, { x, y, w }: Point & { w: number }, look: CoverLook, lean = 0): void {
   if ((look.alpha ?? 1) < 0.02) return;
   const { play } = round;
   const at = round.spotAt(x, y);
   if (at.x < -w || at.x > play.wide + w || at.y > play.deep + w || at.y < -w) return;
-  play.put(game, at.x, at.y, w, { ...look, turn: at.turn + lean });
+  play.put(game, at.x, at.y, w, { ...look, turn: at.turn + lean, word: round.words[own]!.at });
 }
 
 /** What is the same for all covers of a tower that opens. */
@@ -127,7 +127,7 @@ function wallOf(round: Round, tower: Tower, g: number): Wall {
 function drawWide(round: Round, tower: Tower, g: number): void {
   const { swap } = round;
   const wall = wallOf(round, tower, g);
-  const { isFew, rows, across } = wall;
+  const { own, isFew, rows, across } = wall;
   const by = swap.k === tower.own && swap.t < 1 ? swap.by : null;
   for (let far = Math.ceil(wall.reach / across) + 1; far >= 0; far -= 1) for (const side of far === 0 ? ONE : BOTH) {
     const c = Math.round(wall.roll) + side * far;
@@ -140,8 +140,8 @@ function drawWide(round: Round, tower: Tower, g: number): void {
       const look = { ...wall.look, alpha: place.seen * (tower.look.alpha ?? 1), shadow: smooth(30, 80, place.w) };
       const at = { x: tower.base + place.x / round.look.r, y: place.y, w: place.w };
       const old = by === null ? null : indexOf(wall, c + by, line, true);
-      if (old !== null) putAt(round, wall.games[old % wall.games.length]!, at, look);
-      putAt(round, wall.games[index % wall.games.length]!, at, old === null ? look : { ...look, shadow: 0, alpha: look.alpha * swap.t });
+      if (old !== null) putAt(round, { own, game: wall.games[old % wall.games.length]! }, at, look);
+      putAt(round, { own, game: wall.games[index % wall.games.length]! }, at, old === null ? look : { ...look, shadow: 0, alpha: look.alpha * swap.t });
     }
   }
 }

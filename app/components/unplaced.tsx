@@ -4,6 +4,7 @@ import { withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { GameLink } from "../back/game-link";
 import { Cover, SmallCover } from "./cover";
+import { Icon } from "./icons";
 import { Name } from "./name";
 import { Score } from "./score";
 import { useSide } from "./side";
@@ -42,12 +43,19 @@ export function Named({ game }: { game: GameCard }) {
   );
 }
 
-/** The one thing that can end in nothing: words that no game knows, with nothing left to leave out. */
-export function Nothing({ text }: { text: string }) {
+/** Nothing fits. `without` takes away what was asked for last, where that can help. */
+export function Nothing({ text, without = null }: { text: string; without?: { text: string; go: () => void } | null }) {
   const side = useSide();
   return (
     <div className="unplaced nothing">
       <p>{text ? "We know no game like that" : "No game is all of that"}</p>
+      {without && (
+        <button type="button" className="pill" onClick={without.go}>
+          <Icon name="close" />
+          <span className="visually-hidden">Without </span>
+          {without.text}
+        </button>
+      )}
       <Link to={withSide("/games", side)} className="button">All games</Link>
     </div>
   );

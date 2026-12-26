@@ -37,9 +37,10 @@ function bandsOf(round: Round, tint: Color): Band[] {
 
 /** Where each area begins on the ground, with its color. The painter takes eight of them. */
 function wedgesOf(round: Round): { turn: number; color: Color }[] {
-  const { look: { front }, areas } = round;
+  const { look: { front }, areas, play } = round;
   // The one that begins furthest left lies under all others.
-  return round.wedges().toSorted((a, b) => Math.abs(a.turn - front) - Math.abs(b.turn - front)).slice(0, 8).map(({ area, turn }) => ({ turn, color: colorOf(areas[area]!.what) }));
+  const wedges = play.travel.wedges(round.wedges().map(({ area, turn }) => ({ what: areas[area]!.what, turn })));
+  return wedges.toSorted((a, b) => Math.abs(a.turn - front) - Math.abs(b.turn - front)).slice(0, 8).map(({ what, turn }) => ({ turn, color: colorOf(what) }));
 }
 
 /** The lines between groups, by how far each is turned from the front. */
@@ -52,7 +53,7 @@ function linesOf(round: Round): number[] {
     .filter((turn) => Math.abs(turn) < 1.2 && Math.abs(Math.sin(turn)) * look.r < play.wide / 2 + 200);
 }
 /** How strong they are: they come with the columns, and go before the wheels do. */
-const lineStrength = ({ u, v }: Round): number => smooth(0.3, 0.6, u) * (1 - smooth(0, 0.35, v));
+const lineStrength = ({ u, v, play: { travel } }: Round): number => (travel.isOn ? travel.t : 1) * smooth(0.3, 0.6, u) * (1 - smooth(0, 0.35, v));
 
 /** The planet itself, without what stands on it. */
 export function drawWorld(round: Round, tint: Color, pointer: Point | null): void {

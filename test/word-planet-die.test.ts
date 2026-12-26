@@ -13,7 +13,8 @@ import { Seam } from "../app/word-planet/seam.ts";
 import { Side } from "../app/word-planet/side.ts";
 import { Spin } from "../app/word-planet/spin.ts";
 import { Turning } from "../app/word-planet/turning.ts";
-import { wordAt } from "../app/word-planet/words.ts";
+import { Travel } from "../app/word-planet/travel.ts";
+import { ROUND_OF_WORDS, wordAt } from "../app/word-planet/words.ts";
 
 describe("a seam between two parts of the round", () => {
   const seam = new Seam(100);
@@ -51,9 +52,9 @@ function wallOf(kind: "computer" | "phone") {
   const isPhone = kind === "phone";
   const [wide, tall] = isPhone ? [412, 700] : [1440, 780];
   const play = {
-    book: { count: () => 100, best: () => [] },
+    book: { left: () => ROUND_OF_WORDS, count: () => 100, best: () => [] },
     glass: { measure: (text: string, size: number) => text.length * size * 0.55, soon: () => {} },
-    moments: new Moments(), wide, tall, deep: tall + 100, free: tall + 10, over: 0, isPhone, calm: false, pointer: null, label: () => {}, put: () => {},
+    moments: new Moments(), wide, tall, deep: tall + 100, free: tall + 10, over: 0, isPhone, calm: false, pointer: null, label: () => {}, put: () => {}, say: () => {}, travel: new Travel(false),
   } as unknown as Play;
   const start = wordAt("feel.tension")!.at;
   const round = isPhone ? new Side(play, start) : new Round(play, start);
@@ -62,7 +63,7 @@ function wallOf(kind: "computer" | "phone") {
   let now = 0;
   return {
     round, spin, start,
-    throws: () => spin.throw(now, true),
+    throws: () => spin.throw(now, { isWall: true }),
     /** One picture. Gives the words in sight, and how far each is from the middle, in pixels. */
     goes(level: number = WALL, since = 1000 / 60, isWall = level === WALL) {
       now += since;
@@ -196,24 +197,19 @@ describe.each(["computer", "phone"] as const)("the die before a wall, on a %s", 
   });
 });
 
-describe.each(["computer", "phone"] as const)("out of the wall that the die has brought, on a %s", (kind) => {
-  beforeEach(() => {
-    vi.stubGlobal("sessionStorage", { getItem: () => null, setItem: () => {} });
-    return () => vi.unstubAllGlobals();
-  });
-  /** Nearer from the words or from further out until the wall is asked for, with so many milliseconds for each picture, then the die, and out as soon as its word is there. */
-  const leadsTo = (each: number, key: (approach: Approach, now: number) => void, from: number = WHEELS) => {
-    const { round, spin } = wallOf(kind);
-    round.jumps(from);
-    const { play } = round;
-    const side = round instanceof Side ? round : null;
-    Object.assign(play, { hints: { did: () => {} } });
-    const walls = { passes: () => {}, comesBack: () => {} } as unknown as Parts["walls"];
-    const approach = new Approach({ play, round, side, spin, walls }, from);
-    const turning = new Turning({ play, round, spin, walls, approach, side, sky: { opened: { isIn: false, m: 0 } } } as unknown as Parts);
-    let now = 0;
-    const goes = (since: number) => {
-      now += since;
+/** The planet from some height, with everything that a hand and the die need. */
+function handsOn(kind: "computer" | "phone", from: number, calm = false) {
+  const { round, spin } = wallOf(kind);
+  const { play } = round;
+  const side = round instanceof Side ? round : null;
+  Object.assign(play, { hints: { did: () => {} }, calm, blink: () => {} });
+  round.jumps(from);
+  const walls = { passes: () => {}, comesBack: () => {} } as unknown as Parts["walls"];
+  const approach = new Approach({ play, round, side, spin, walls }, from);
+  const turning = new Turning({ play, round, spin, walls, approach, side, sky: { opened: { isIn: false, m: 0 } } } as unknown as Parts);
+  return {
+    round, spin, approach, turning,
+    goes(now: number, since: number) {
       // A picture never moves anything further than this, however long it took.
       approach.tick(now, Math.min(50, since), false);
       round.settle(round.at(approach.zoom.at));
@@ -224,16 +220,92 @@ describe.each(["computer", "phone"] as const)("out of the wall that the die has 
       turning.tick(now);
       round.tick();
       round.follows(since);
-    };
+    },
+  };
+}
+
+describe.each(["computer", "phone"] as const)("the die on the whole planet, on a %s", (kind) => {
+  beforeEach(() => {
+    vi.stubGlobal("sessionStorage", { getItem: () => null, setItem: () => {} });
+    return () => vi.unstubAllGlobals();
+  });
+  /** Throws at these pictures, and gives where the wheels stood in each and how near it was. */
+  const thrown = (from: number, moments = [0], { calm = false, each = 1000 / 60 } = {}) => {
+    const own = handsOn(kind, from, calm);
+    const seen: { turn: number; z: number; pitch: number }[] = [];
+    let aim: number | null = null;
+    for (let k = 0; k < 440; k += 1) {
+      if (moments.includes(k)) own.turning.throw(k * each);
+      aim = own.round.thrown ?? aim;
+      own.goes((k + 1) * each, each);
+      seen.push({ turn: own.round.unit(own.round.wheel.at), z: own.approach.zoom.at, pitch: own.round.pitch });
+    }
+    return { ...own, aim, seen };
+  };
+
+  test("turns it and brings one level nearer, in one movement that ends before its word", () => {
+    for (let n = 0; n < 12; n += 1) {
+      const { round, spin, approach, aim, seen } = thrown(0);
+      expect([approach.zoom.at, round.center, Number.isInteger(round.wheel.at), spin.isRunning]).toEqual([COLUMNS, aim, true, false]);
+      // Both come to rest at about the same time, and nothing jumps on the way.
+      const stands = (is: (one: (typeof seen)[number], last: (typeof seen)[number]) => boolean) => seen.findIndex((one) => is(one, seen.at(-1)!)) / 60;
+      expect(Math.abs(stands(({ z }) => z > COLUMNS * 0.98) - stands(({ turn, pitch }, last) => Math.abs(turn - last.turn) * pitch < 12))).toBeLessThan(0.8);
+      const steps = seen.slice(1).map(({ turn, pitch }, k) => Math.abs(turn - seen[k]!.turn) * pitch);
+      expect(Math.max(...steps.slice(1).map((step, k) => Math.abs(step - steps[k]!)))).toBeLessThan(round.play.wide * 0.05);
+    }
+  });
+  test("thrown again on the way it goes on from there, and comes to the columns of the last word", () => {
+    const { round, approach, aim } = thrown(0, [0, 12, 40, 95]);
+    expect([approach.zoom.at, round.center]).toEqual([COLUMNS, aim]);
+  });
+  test("on a computer that takes long for each picture as well, and without movement", () => {
+    for (const how of [{ each: 400 }, { calm: true }]) {
+      const { round, approach, aim } = thrown(0, [0], how);
+      expect([approach.zoom.at, round.center]).toEqual([COLUMNS, aim]);
+    }
+  });
+  test("a hand stops it where it is, and one that goes out again stays out", () => {
+    const { turning, spin, approach, round, goes } = handsOn(kind, 0);
+    turning.throw(0);
+    let now = 0;
+    const pictures = (many: number) => Array.from({ length: many }, () => goes((now += 16), 16));
+    pictures(30);
+    expect(spin.stop(now)).toBe(true);
+    const at = round.wheel.at;
+    pictures(400);
+    expect([approach.zoom.at, Math.abs(round.wheel.at - at) < 0.01]).toEqual([COLUMNS, true]);
+    approach.put(0);
+    turning.throw(now);
+    pictures(30);
+    approach.asks(-1, false, null, now);
+    pictures(400);
+    expect([approach.zoom.at, spin.isRunning]).toEqual([0, false]);
+  });
+  test.each([COLUMNS, WHEELS])("nearer it only turns, from %i", (from) => {
+    const { round, approach, aim } = thrown(from);
+    expect([approach.zoom.at, round.center]).toEqual([from, aim]);
+  });
+});
+
+describe.each(["computer", "phone"] as const)("out of the wall that the die has brought, on a %s", (kind) => {
+  beforeEach(() => {
+    vi.stubGlobal("sessionStorage", { getItem: () => null, setItem: () => {} });
+    return () => vi.unstubAllGlobals();
+  });
+  /** Nearer from the words or from further out until the wall is asked for, with so many milliseconds for each picture, then the die, and out as soon as its word is there. */
+  const leadsTo = (each: number, key: (approach: Approach, now: number) => void, from: number = WHEELS) => {
+    const { approach, turning, spin, round, goes } = handsOn(kind, from);
+    let now = 0;
+    const next = (since: number) => goes((now += since), since);
     while (approach.zoom.to !== WALL) {
       approach.asks(1, false, null, now, true);
-      goes(each);
+      next(each);
     }
     turning.throw(now);
-    while (spin.isOnWay) goes(each);
+    while (spin.isOnWay) next(each);
     const word = round.goal;
     key(approach, now);
-    for (let k = 0; k < 400; k += 1) goes(16);
+    for (let k = 0; k < 400; k += 1) next(16);
     return { level: approach.zoom.at, isSame: round.center === word };
   };
 
@@ -255,9 +327,9 @@ describe("above a line of two rows", () => {
   /** The die in a window of that size, once it rests. `goes` draws so many pictures more, and gives how high it is in each. */
   function dieIn(wide: number, tall: number, level: number, line: keyof typeof LINE) {
     const play = {
-      book: { count: () => 100, best: () => [] },
+      book: { left: () => ROUND_OF_WORDS, count: () => 100, best: () => [] },
       glass: { measure: (text: string, size: number) => text.length * size * 0.62, soon: () => {} },
-      moments: new Moments(), wide, tall, deep: tall + 100, free: tall + LINE[line], isPhone: false, calm: false, pointer: null, label: () => {}, put: () => {},
+      moments: new Moments(), wide, tall, deep: tall + 100, free: tall + LINE[line], isPhone: false, calm: false, pointer: null, label: () => {}, put: () => {}, say: () => {}, travel: new Travel(false),
     } as unknown as Play;
     play.over = overFirstRow(play);
     const round = new Round(play, 0);

@@ -8,8 +8,8 @@ export interface Orb extends Point {
 /** A word that somebody caught. It stays in the sky, whatever one looks at. */
 export interface Moon {
   readonly word: Word;
-  /** Its place among all words. */
-  readonly k: number;
+  /** Its place on the round. */
+  k: number;
   /** Where it is in the sky, where it would like to be there, and how large it is. */
   x: number;
   y: number;
