@@ -31,7 +31,7 @@ export async function backupFolder(sql: Queryable, root: string): Promise<string
 export async function writeDailyBackup(
   sql: Database,
   folder: string,
-  options: { now: Date; trust?: boolean; keepsDoubtful?: boolean; parts?: Part[] },
+  options: { now: Date; trust?: boolean; keepsDoubtful?: boolean; parts?: Part[]; log?: (line: string) => void },
 ): Promise<Record<string, number>> {
   const { parts = PARTS } = options;
   await mkdir(folder, { recursive: true, mode: 0o700 });
@@ -49,7 +49,7 @@ export async function writeDailyBackup(
   return counts;
 }
 
-async function writePart(sql: Database, folder: string, part: Part, { now, trust = false, keepsDoubtful = false }: { now: Date; trust?: boolean; keepsDoubtful?: boolean }): Promise<Record<string, number>> {
+async function writePart(sql: Database, folder: string, part: Part, { now, trust = false, keepsDoubtful = false, log = console.warn }: Parameters<typeof writeDailyBackup>[2]): Promise<Record<string, number>> {
   const before = await filesOf(folder, part);
   for (const name of (await readdir(folder)).filter((file) => file.startsWith(`${part.name}-`) && file.endsWith(".unfinished"))) {
     // From a run that was killed. Only one upkeep at a time writes here.
@@ -64,7 +64,7 @@ async function writePart(sql: Database, folder: string, part: Part, { now, trust
     const read = await countLines(path, part.kind);
     const wrong = Object.keys(written).filter((word) => (read[word] ?? 0) !== written[word]);
     if (wrong.length > 0) throw new Error(`${path} was read back with ${wrong.map((word) => `${read[word] ?? 0} instead of ${written[word]} lines of "${word}"`).join(" and ")}.`);
-    const last = before[0] && (await countLines(join(folder, before[0].name), part.kind));
+    const last = (await newestReadable(before, part, log))?.counts;
     for (const [word, now_] of Object.entries(written)) {
       const then = last?.[word] ?? 0;
       if (!trust && tooMany(then - now_, then, MOST_LOST)) {

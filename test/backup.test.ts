@@ -210,3 +210,18 @@ test("restore chooses across places by time and distinguishes absent from unread
   await writeFile(wrong, "");
   await expect(restore(wrong)).rejects.toThrow("ENOTDIR");
 });
+
+test("a broken predecessor is reported, and a readable one still guards against loss", async () => {
+  const parts = PARTS.filter(({ name }) => name === "fingerprints");
+  const warnings: string[] = [];
+  const save = (day: number, trust = false) => writeDailyBackup(sql, folder, { parts, now: new Date(NOW.getTime() + day * DAY), log: (line) => warnings.push(line), trust });
+  await judge(12);
+  await writeFile(join(folder, "fingerprints-2026-12-22T03-00-00.jsonl.gz"), "broken");
+  await save(0);
+  expect(warnings.join()).toContain("2026-12-22");
+  await writeFile(join(folder, "fingerprints-2026-12-24T03-00-00.jsonl.gz"), "broken");
+  await sql`delete from fingerprint_answers where id > 6`;
+  await expect(save(2)).rejects.toThrow("has 12 lines");
+  await save(3, true);
+  expect(await readdir(folder)).toContain("fingerprints-2026-12-26T03-00-00.jsonl.gz");
+});

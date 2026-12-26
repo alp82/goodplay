@@ -153,7 +153,7 @@ Rebuilds give every game with a fingerprint and a cover a place on the planet be
 
 ## Backups
 
-Every day each part goes into a file of its own in `backups/<database>/`: the fingerprints with their lists and queue, what a person decided about matches, and the [accounts](accounts.md#backups). The file is read back and counted before an older one goes. One is kept for each of the last 7 days, 5 weeks and 12 months. Of the accounts none gets older than 30 days, so that somebody who has deleted theirs is gone from there as well.
+Every day each part goes into a file of its own in `backups/<database>/`: the fingerprints with their lists and queue, what a person decided about matches, and the [accounts](accounts.md#backups). Each file is read back, counted and compared with the last readable one. Check the log for damaged files. When none can be read the new verified file starts the history again. One is kept for each of the last 7 days, 5 weeks and 12 months. Of the accounts none gets older than 30 days, so that somebody who has deleted theirs is gone from there as well.
 
 **Before a new version migrates**, the old one makes a backup. When that has less in it than the last one, it is kept as `….doubtful.jsonl.gz` for 30 days, no older one goes, and `status` and `/health` say so until you accept it. When nobody made one, the new version copies the tables that can't come again into a schema `before_…`, and removes it after a week. It makes no backup itself, because it may not know the old tables.
 

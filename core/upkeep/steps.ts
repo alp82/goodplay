@@ -54,7 +54,7 @@ export interface StepResult {
 
 /** What each step does. It throws when it fails, and a Doubt when the numbers look wrong. */
 export const WORK: Record<StepName, (context: StepContext) => Promise<StepResult>> = {
-  async backup({ sql, backups, now, trust }) {
+  async backup({ sql, backups, now, trust, log }) {
     await clearAside(sql, now());
     for (const folder of backups) await clearForgotten(dirname(folder), now());
     let counts: Record<string, number> = {};
@@ -65,7 +65,7 @@ export const WORK: Record<StepName, (context: StepContext) => Promise<StepResult
       try {
         // An empty folder where a disk belongs would be on the first disk, and nobody would notice.
         if (index > 0 && !existsSync(dirname(folder))) throw new Error("The second place for backups isn't there. Is its disk connected?");
-        counts = await writeDailyBackup(sql, folder, { now: now(), trust });
+        counts = await writeDailyBackup(sql, folder, { now: now(), trust, log });
         disks.add((await stat(folder)).dev);
       } catch (error) {
         problems.push(error);
