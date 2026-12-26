@@ -45,8 +45,8 @@ const NETWORK_CHANGED = /ERR_NETWORK_CHANGED/;
 /** Lies in the folder of a try that this happened to. */
 const NOTE = "network-changed";
 
-/** Firefox says the first about being driven by a program. The second comes only where a page takes seconds, so it tells of a busy computer. The third is about a computer without a graphics card, where Chromium has to read back what WebGL has drawn. */
-const NOT_OURS = /execution of microtasks on this page was reordered|preload (but|was) not used within a few seconds|GPU stall due to ReadPixels/;
+/** Firefox says the first about being driven by a program. The second comes only where a page takes seconds, so it tells of a busy computer. The third is about a computer without a graphics card, where Chromium has to read back what WebGL has drawn. With the fourth Firefox speaks of what it notes for itself about an address that has led on to another page. */
+const NOT_OURS = /execution of microtasks on this page was reordered|preload (but|was) not used within a few seconds|GPU stall due to ReadPixels|classified as a bounce tracker/;
 
 function watch(context: BrowserContext, site: string): Trouble {
   const said: string[] = [];
