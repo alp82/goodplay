@@ -180,7 +180,7 @@ export default function Feel({ loaderData }: Route.ComponentProps) {
   const open = useCallback((words: Opened[]) => follow(words.map(({ slug }) => slug).toSorted()), [follow]);
   const title = titleOf(loaderData, says);
   return (
-    <main id="content" className={ground ? "feel on-planet" : "feel"} data-place={shows === "start" ? "By feel" : (loaderData.group?.name ?? title)}>
+    <main id="content" className={ground ? "feel on-planet" : "feel"} data-place={placeOf(loaderData, title)}>
       <Head of={loaderData} says={says} />
       <CanFly />
       {ground && isSearch && <Found data={loaderData} line={line} />}
@@ -204,6 +204,13 @@ const ASKS = "What do you feel like playing?";
 function titleOf({ shows, answers, labels }: Data, says: string): string {
   if (shows === "word") return saysOf({ mix: answers, labels }, [], false);
   return shows === "games" && says ? says : ASKS;
+}
+
+/** The page's name for whoever comes back to it. Open words are called there as the planet calls them (`calledBy`). */
+function placeOf({ shows, group, answers, labels }: Data, title: string): string {
+  if (shows === "start") return "By feel";
+  if (shows === "word") return answers.wishes.map(({ key }) => labels[key] ?? title).join(" + ");
+  return group?.name ?? title;
 }
 
 /** Every sentence is another page, and there is no end of them, nor of two words together. Search engines know each word, each group, and the page without any. */

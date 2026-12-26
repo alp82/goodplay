@@ -313,6 +313,22 @@ test.describe("on the planets", () => {
     await expect(waits(page)).toHaveCount(0);
   });
 
+  journey("a game found by its name says the open word as the planet writes it, and leads back to that", ["feel", "game"], async ({ page }) => {
+    await open(page, "/");
+    const word = await comeNearer(page);
+    await expect(page).toHaveURL(/\/feel\//);
+    await still(page);
+    const at = page.url();
+    await page.keyboard.press("/");
+    await page.keyboard.type("skerry");
+    await page.getByRole("list", { name: "Games with this name" }).getByRole("link", { name: /Skerry Light 2020/ }).click();
+    await expect(arrow(page)).toHaveAccessibleName(`Back to ${word}`);
+    await still(page);
+    await arrow(page).click();
+    await expect(page).toHaveURL(at);
+    await expect(waits(page)).toHaveText(word);
+  });
+
   journey("the piece of the planet and the arrow of a game from outside say the same place, and both lead there", ["game", "games"], async ({ page }) => {
     await open(page, "/game/1-ashfall-keep");
     const piece = here(page).locator(".piece:visible");
