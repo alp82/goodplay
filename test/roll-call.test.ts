@@ -173,6 +173,8 @@ describe("an answer that looks broken", () => {
     const current = async () => (await sql`select from observations where ended_at is null`).length;
     const before = await current();
     for (const game of tables.table("games").values()) {
+      delete game.rating;
+      delete game.aggregated_rating;
       delete game.rating_count;
       delete game.aggregated_rating_count;
     }
@@ -309,4 +311,30 @@ test("the roll call checks our last game even when IGDB's last window has gone",
   expect(await callTheRoll(options())).toMatchObject({ gone: 1 });
   expect(gamesAsked().at(-1)).toMatch(/where id = \(1203,\d+\)/);
   expect(await hidden()).toEqual([1203]);
+});
+
+test.each(["rating", "aggregated_rating"])("a page missing only %s keeps the votes of both sides", async (field) => {
+  const { options, tables } = await setup();
+  const games = tables.table("games");
+  for (const game of games.values()) Object.assign(game, { rating: 70, rating_count: 100, aggregated_rating: 80, aggregated_rating_count: 5 });
+  await callTheRoll(options());
+  const current = () => sql`select * from observations where ended_at is null order by id`;
+  const before = await current();
+  for (const game of games.values()) {
+    delete game[field];
+    delete game[`${field}_count`];
+  }
+  await expect(callTheRoll(options())).rejects.toThrow("games without their ratings");
+  await expect(importAll(options())).rejects.toThrow("games without their ratings");
+  expect(await current()).toEqual(before);
+});
+
+test("an incomplete rating pair leaves the page for a retry", async () => {
+  const { options, tables } = await setup();
+  const game = tables.table("games").get(1)!;
+  const rating = game.rating;
+  delete game.rating;
+  await expect(callTheRoll(options())).rejects.toThrow("incomplete rating");
+  game.rating = rating;
+  expect(await callTheRoll(options())).toMatchObject({ state: "done", importId: 2 });
 });

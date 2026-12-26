@@ -23,7 +23,8 @@ const PARTS = {
   websites: (game) => has(game.websites),
   "shop ids": (game) => has(game.external_games),
   "other names": (game) => has(game.alternative_names) || has(game.game_localizations),
-  ratings: (game) => Boolean(game.rating_count) || Boolean(game.aggregated_rating_count),
+  critics: (game) => Boolean(game.aggregated_rating_count),
+  players: (game) => Boolean(game.rating_count),
 } satisfies Record<string, (game: IgdbGame) => boolean>;
 
 type Part = keyof typeof PARTS;
@@ -39,6 +40,11 @@ export async function assertStillTheSame(
   games: IgdbGame[],
   parts = Object.keys(PARTS) as Part[],
 ): Promise<void> {
+  for (const game of games) {
+    if (!complete(game.rating, game.rating_count) || !complete(game.aggregated_rating, game.aggregated_rating_count)) {
+      throw new Error(`IGDB sent an incomplete rating for game ${game.id}. This page was not stored.`);
+    }
+  }
   const known = await tx<({ igdb_id: number; old_name: string; old_slug: string } & Record<Part, boolean>)[]>`
     select g.igdb_id, g.name as old_name, g.slug as old_slug, true as name,
       g.summary is not null as summary, g.cover_image_id is not null as cover, g.genre_ids <> '{}' as genres,
@@ -48,7 +54,8 @@ export async function assertStillTheSame(
       exists (select from websites where game_id = g.id) as websites,
       exists (select from external_ids where game_id = g.id and source <> all(${UNKNOWN_TO_IGDB}::text[]) and decided_by is distinct from 'person') as "shop ids",
       exists (select from alternative_names where game_id = g.id) as "other names",
-      exists (select from observations where game_id = g.id and source = 'igdb' and ended_at is null) as ratings
+      exists (select from observations where game_id = g.id and source = 'igdb' and ended_at is null and audience = 'critics') as critics,
+      exists (select from observations where game_id = g.id and source = 'igdb' and ended_at is null and audience = 'players') as players
     from games g where g.igdb_id = any(${games.map((game) => game.id)}::int[])`;
   const sent = new Map(games.map((game) => [game.id, game]));
   const pairs = known.flatMap((before) => {
@@ -59,7 +66,8 @@ export async function assertStillTheSame(
     const had = pairs.filter(({ before }) => before[part]);
     const lost = had.filter(({ now }) => !PARTS[part](now)).length;
     if (lost >= ENOUGH && lost > had.length * MOST_LOST) {
-      throw new Doubt(`IGDB sent ${lost} of ${had.length} games without their ${part}. This page was not stored.`);
+      const what = part === "critics" || part === "players" ? `ratings from ${part}` : part;
+      throw new Doubt(`IGDB sent ${lost} of ${had.length} games without their ${what}. This page was not stored.`);
     }
   }
   const renamed = pairs.filter(({ before, now }) =>
@@ -67,4 +75,9 @@ export async function assertStillTheSame(
   if (renamed >= ENOUGH && renamed > known.length * MOST_RENAMED) {
     throw new Doubt(`${renamed} of ${known.length} games have another name than before. IGDB's numbers may stand for other games now. This page was not stored.`);
   }
+}
+
+function complete(value?: number, votes?: number): boolean {
+  if (votes === undefined || votes === 0) return value === undefined;
+  return Number.isSafeInteger(votes) && votes > 0 && Number.isFinite(value);
 }

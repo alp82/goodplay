@@ -63,7 +63,7 @@ export function callTheRoll(options: ImportOptions): Promise<ImportResult> {
       endpoint: "games",
       fields: ROLL_CALL_FIELDS,
       store: async (tx, games, window) => {
-        if (!job.trust) await assertStillTheSame(tx, games, ["ratings"]);
+        if (!job.trust) await assertStillTheSame(tx, games, ["critics", "players"]);
         job.stored += await storeRatings(tx, games, job.now());
         await noteFindings(tx, job, games, window);
       },
