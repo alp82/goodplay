@@ -299,6 +299,13 @@ html:not([data-planet]) .planet-switch,
   align-items: center;
   gap: 10px;
 }
+/* Use the gap above the line so a hint never shifts the name or score. */
+.planet-plate > small {
+  position: absolute;
+  top: 100%;
+  white-space: nowrap;
+  line-height: 1;
+}
 
 .planet-tools:not([hidden]) {
   position: absolute;

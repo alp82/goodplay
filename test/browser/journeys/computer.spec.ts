@@ -39,9 +39,13 @@ journey("changing parts keeps the panel still and the names in this browser", ["
 test.describe("on the planet", () => {
   test.use({ phone: true, planet: true });
   journey("a computer keeps the same planet and the bottom list opens above the field", ["games"], async ({ page }) => {
-    await open(page, "/games");
+    await open(page, "/games?at=1");
     const canvas = page.getByRole("application", { name: "Planet of all games" });
     await expect(canvas).toBeVisible();
+    const name = page.locator(".planet-plate > strong");
+    await expect(name).toHaveText("Ashfall Keep");
+    const layout = () => Promise.all([canvas, name, page.locator(".planet-plate .score"), page.locator(".line")].map((item) => item.boundingBox()));
+    const initial = await layout();
     const planet = await canvas.elementHandle();
     await page.getByRole("button", { name: "Computer", exact: true }).tap();
     await page.getByRole("button", { name: "Strong gaming PC" }).tap();
@@ -55,5 +59,7 @@ test.describe("on the planet", () => {
     await page.getByRole("option", { selected: true }).tap();
     await page.getByRole("button", { name: "Done", exact: true }).tap();
     expect(await planet?.evaluate((el) => el.isConnected)).toBe(true);
+    await expect(page.locator(".planet-plate > small")).toHaveText(/Should run well|Just about|Not sure|Probably too demanding/);
+    expect(await layout()).toEqual(initial);
   });
 });
