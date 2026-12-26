@@ -24,7 +24,7 @@ function keepFor<What>(read: (asked: string) => Promise<What>, isNothing: (found
 
 const readGames = keepFor(async (asked) => {
   await wordPlanet.started;
-  return new Set(await passing(sql, { ...readCatalogQuery(new URLSearchParams()), ...readAmong(new URLSearchParams(asked)), erotic: true }, [...(wordPlanet.games ?? [])]));
+  return new Set(await passing(sql, { ...readCatalogQuery(new URLSearchParams()), ...readAmong(new URLSearchParams(asked)) }, [...(wordPlanet.games ?? [])]));
 }, ({ size }) => size === 0);
 const readFile = keepFor(async (asked) => wordPlanet.only(await readGames(asked.slice(asked.indexOf(" ") + 1))), (file) => file === null);
 

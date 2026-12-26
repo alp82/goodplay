@@ -14,7 +14,7 @@ import { isSpoiler } from "../app/word-planet/spoilers.ts";
 import { LANDS, ROUND_OF_WORDS, type Word, wordAt, wordCalled } from "../app/word-planet/words.ts";
 import { IN_TOWER, NONE, readWordFile, writeWordFile } from "../core/word-planet/address.ts";
 import { inCommon } from "../core/word-planet/common.ts";
-import { ABOUT, HAS, SOME } from "../core/word-planet/strength.ts";
+import { ABOUT, HAS } from "../core/word-planet/strength.ts";
 
 const twice = (list: string[]) => list.filter((one, at) => list.indexOf(one) !== at);
 
@@ -151,13 +151,10 @@ describe("what words have in common", () => {
     expect(inCommon([two, one], facts(rows)), "In whichever order somebody names them").toEqual(found);
   });
 
-  test("where hardly any has all of them, those come behind that have a little", () => {
-    const [one, two] = [new Uint8Array(50).fill(SOME), new Uint8Array(50).fill(SOME)];
-    [one[20], two[20]] = [HAS, HAS];
-    one[21] = 0;
-    const found = inCommon([one, two], facts(50));
-    expect(found[0]).toBe(20);
-    expect(found).toHaveLength(49);
+  test("where hardly any has all of them there are few, and no other one comes along", () => {
+    const [one, two] = [new Uint8Array(50).fill(HAS - 1), new Uint8Array(50).fill(255)];
+    [one[20], one[31]] = [HAS, 255];
+    expect(inCommon([one, two], facts(50))).toEqual([31, 20]);
   });
 
   test("a further game of a series waits behind others", () => {

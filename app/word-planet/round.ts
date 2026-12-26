@@ -420,12 +420,12 @@ export class Round extends Places {
     if (this.v < 1) drawLots(this, now, alpha);
     if (this.v > 0) drawTowers(this, since, alpha);
   }
-  /** The words and the names of groups and areas, each on its arc. */
-  drawNames(since: number, alpha = 1): void {
+  /** The words and the names of groups and areas, each on its arc. Where the die lies there are none. */
+  drawNames(since: number, alpha = 1, die: (Point & { r: number }) | null = null): void {
     if (alpha <= 0.01) return;
     if (this.v > 0 && this.v < 1) this.lookFrom();
     drawWords(this, since, alpha);
-    drawTitles(this, alpha);
+    drawTitles(this, alpha, die);
   }
   /** Where a word stands now, and how large it is. */
   wordSpot(k: number): Spot & { size: number } {

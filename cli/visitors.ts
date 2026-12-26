@@ -3,20 +3,21 @@ const [ASKS_AT_START, ASKS_LATER] = [500, 30_000];
 /** So often in a row it may not answer. */
 const MISSES = 2;
 /**
- * So long a new container waits for its fingerprints. The one before it goes
- * on meanwhile. After that visitors come all the same, and the pages say
- * themselves that they can't be loaded. On a very busy computer, with a
- * database that didn't answer at first, it took half as long. The image and
+ * So long a new container waits for its fingerprints and for the order of the
+ * games on every word. The one before it goes on meanwhile. After that visitors
+ * come all the same, and the pages say themselves that they can't be loaded, or
+ * are a list instead of a planet. On a very busy computer, with a database that
+ * didn't answer at first, it took a quarter as long. The image and
  * Coolify give a new version ten minutes. Five of them can go by until the
  * old upkeep lets go, and the rest has to do for the migration, too.
  */
-export const READS_WITHIN = 60_000;
+export const READS_WITHIN = 120_000;
 
 export interface Watched {
   signal: AbortSignal;
   /** Whether it gives a page that needs no database. */
   answers: () => Promise<boolean>;
-  /** Whether it has read all fingerprints. */
+  /** Whether it has read all fingerprints, and has everything that it works out from them for all pages. */
   hasRead: () => Promise<boolean>;
   /** This container had visitors before. Then no other one has them now, and nobody waits for anything. */
   isRestart: boolean;
@@ -36,7 +37,7 @@ export async function watch({ signal, answers, hasRead, isRestart, isWell, log, 
     if (hasVisitors || isRestart || (await hasRead())) return true;
     since ??= now();
     if (now() - since < READS_WITHIN) return false;
-    log("The fingerprints can't be read yet. Visitors come all the same.");
+    log("Not everything is read and worked out yet. Visitors come all the same.");
     return true;
   };
   for (let misses = 0; !signal.aborted; await pause(hasVisitors ? ASKS_LATER : ASKS_AT_START)) {

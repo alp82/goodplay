@@ -6,6 +6,9 @@ import type { CoverLook } from "./paint/looks.ts";
 import type { Secrets } from "./secrets.ts";
 import type { Veil } from "./veil.ts";
 
+/** Pixels between everything that is laid out and the first row of the line. */
+export const ABOVE_LINE = 10;
+
 export interface Point {
   x: number;
   y: number;
@@ -33,6 +36,8 @@ export interface Play {
   deep: number;
   /** From here on the line covers it. A sentence of two rows reaches higher than `tall`, and nothing is laid out anew for that. */
   free: number;
+  /** How far the line reaches up over its first row. It follows softly, so what makes room for a second row doesn't jump. */
+  over: number;
   isPhone: boolean;
   calm: boolean;
   /** A cover that gives something away can be seen in this picture. */
@@ -60,3 +65,6 @@ export const smooth = (from: number, to: number, at: number): number => {
   return t * t * (3 - 2 * t);
 };
 export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/** How far a line that begins there reaches up over its first row. */
+export const overFirstRow = ({ tall, free }: Pick<Play, "tall" | "free">): number => Math.max(0, tall + ABOVE_LINE - free);

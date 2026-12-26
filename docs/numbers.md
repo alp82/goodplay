@@ -580,7 +580,7 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 |---|---|---|---|
 | `LIST` | 240 | Games on the wall of a word | eye |
 | `KNOWN`, `ABOUT` | 1.25, 2.2 | What it counts that a game is well known, and that it is about the word. The second counts more, or the same famous games stand on every word | eye |
-| `MEMBER`, `LITTLE` | 0.45, 0.25 | From here on a game has a word, and a little of it | eye |
+| `MEMBER` | 0.45 | From here on a game has a word | eye |
 | `ALL_DIFFER`, `THEN` | 24, 6 | So many first ones are each of another series, and then so many more of the same | nobody |
 
 ### `core/word-planet/keeper.ts`
@@ -588,12 +588,6 @@ After a change here `FORMAT` in `keeper.ts` goes up by one, or the site keeps th
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `BESIDE` | 2 | Orders of other versions that stay on the disk, some 30 megabytes each. While the site changes over, the old version still reads its own | word-planet-pages |
-
-### `core/word-planet/common.ts`
-
-| Name | Value | Why | Held by |
-|---|---|---|---|
-| `ENOUGH` | 30 | With fewer games that have all words, those come along that have a little of one | eye |
 
 ### `app/word-planet/levels.ts`
 
@@ -1059,7 +1053,7 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 |---|---|---|---|
 | `ASKS_AT_START`, `ASKS_LATER` | 500 · 30_000 | Milliseconds between two looks at whether the site answers. Each is a line in its log | nobody |
 | `MISSES` | 2 | So often in a row it may not answer | visitors |
-| `READS_WITHIN` | 60_000 | Milliseconds that a new container waits for its fingerprints. Twice what it took on a very busy computer, with a database that didn't answer at first. The image and Coolify give ten minutes for it, the wait of `WAITS_AT_MOST` and the migration together | visitors |
+| `READS_WITHIN` | 120_000 | Milliseconds that a new container waits for its fingerprints and for the order of the games on every word. On a very busy computer, with a database that didn't answer at first, the fingerprints took 30 seconds, and the order takes some 25. The image and Coolify give ten minutes for it, the wait of `WAITS_AT_MOST` and the migration together | visitors |
 
 ### `core/upkeep/keeper.ts`
 

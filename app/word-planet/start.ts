@@ -18,7 +18,7 @@ import { buildAhead } from "./paint/programs.ts";
 import { bringInk, openWorkers } from "./paint/workers.ts";
 import type { Ground } from "./newest.ts";
 import type { Heard } from "./parts.ts";
-import type { Hit, Play, Point } from "./play.ts";
+import { type Hit, overFirstRow, type Play, type Point } from "./play.ts";
 import type { Spot } from "./spot.ts";
 import type { Place } from "./begins.ts";
 import { Scene } from "./scene.ts";
@@ -123,8 +123,9 @@ function layPlay(glass: Glass, book: Book, element: HTMLElement, { bottom, line 
   const veil = new Veil({ secrets, moments, glass, calm });
   glass.hiding = veil;
   const shift = new Shift(calm, () => element.clientWidth);
+  const [tall, free] = [element.clientHeight - bottom, element.clientHeight - line];
   const play: Play = {
-    book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall: element.clientHeight - bottom, deep: element.clientHeight, free: element.clientHeight - line, isPhone: element.clientWidth < PHONE,
+    book, glass, moments, secrets, veil, hints: new Hints(calm, matchMedia("(pointer: coarse)").matches), wide: element.clientWidth, tall, deep: element.clientHeight, free, over: overFirstRow({ tall, free }), isPhone: element.clientWidth < PHONE,
     calm, hasSecret: false, pointer: null, near: null,
     put(game, x, y, full, look) {
       const w = full * shift.of(game, x);

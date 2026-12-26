@@ -115,7 +115,7 @@ function before(wide: number, tall: number) {
   const play = {
     book: { count: () => 100, best: () => [] },
     glass: { measure: (text: string, size: number) => text.length * size * 0.62, soon: () => {} },
-    moments: new Moments(), wide, tall, deep: tall + 100, isPhone: false, calm: false, pointer: null, label: () => {}, put: () => {},
+    moments: new Moments(), wide, tall, deep: tall + 100, free: tall + 10, over: 0, isPhone: false, calm: false, pointer: null, label: () => {}, put: () => {},
   } as unknown as Play;
   const round = new Round(play, 0);
   round.jumps(WALL);
