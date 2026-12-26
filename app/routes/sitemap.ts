@@ -8,6 +8,8 @@ import { homeAddress, readOwner } from "../../core/config.ts";
 import { keep } from "../calculating/kept.ts";
 import { sql } from "../database.server";
 import { canGuess } from "../feel/riddle.server.ts";
+import { sitemaps } from "../sitemaps.server.ts";
+import type { Route } from "./+types/sitemap";
 import { placesWith } from "../word-planet.server";
 
 const PAGES = ["/", "/games", "/top-games", "/for-you", "/about"];
@@ -17,16 +19,20 @@ const EMPTY_THEME = "erotic";
 const GOOD_FOR = 6 * 60 * 60_000;
 
 const readMap = keep(async () => {
+  const home = homeAddress();
+  if (!home) throw data(null, { status: 404 });
   const [options, plays, games, hasRiddles] = await Promise.all([getFilterOptions(sql), countPlays(sql), findableGames(sql), canGuess(sql)]);
   const company = Object.entries(plays).map(([slug, count]) => ({ slug, games: count }));
   const lists = Object.entries({ play: company, genre: options.genres, theme: options.themes, platform: options.platforms })
     .flatMap(([kind, all]) => all.filter(({ slug, games: count }) => count >= PAGE_SIZE && slug !== EMPTY_THEME).map(({ slug }) => `/top-games?${kind}=${slug}`));
-  const paths = [...PAGES, ...(hasRiddles ? ["/which-game"] : []), ...(readOwner() ? ["/privacy"] : []), ...lists, ...placesWith(PAGE_SIZE), ...games.map(gamePath)];
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((path) => `<url><loc>${new URL(path, homeAddress() ?? undefined).href.replaceAll("&", "&amp;")}</loc></url>`).join("\n")}\n</urlset>\n`;
+  const paths = [...PAGES, ...(hasRiddles ? ["/which-game"] : []), ...(readOwner() ? ["/privacy"] : []), ...lists, ...placesWith(PAGE_SIZE)];
+  return sitemaps(home, paths, games.map(gamePath));
 }, GOOD_FOR);
 
 /** The pages that search engines should know. Only a public site has one. */
-export async function loader() {
+export async function loader({ request }: Route.LoaderArgs) {
   if (!homeAddress()) throw data(null, { status: 404 });
-  return new Response(await readMap(), { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
+  const xml = (await readMap()).get(new URL(request.url).pathname);
+  if (!xml) throw data(null, { status: 404 });
+  return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }

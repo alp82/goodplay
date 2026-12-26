@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router";
 import { hearHands } from "../../corners/hands.ts";
 import { heldNow, letGo } from "../../corners/held.ts";
 import { isTyping } from "../../corners/typing.ts";
-import { clearStep, undo, useTaste } from "../../taste/store.ts";
+import { clearStep, ownerOf, undo, useTaste } from "../../taste/store.ts";
 import { SAYS } from "../../taste/words.ts";
 import { Icon } from "../icons";
 import { Name } from "../name";
@@ -14,11 +14,12 @@ const NOTE_STAYS = 6000;
 /** What all pages share about somebody's own games: who hears the hands on the covers, and the note about what they did. */
 export function TasteLayer() {
   const { pathname } = useLocation();
+  const { link } = useTaste();
   useEffect(hearHands, []);
   return (
     <>
       <LetsGo key={pathname} />
-      <Note />
+      <Note key={ownerOf(link)} />
     </>
   );
 }

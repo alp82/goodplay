@@ -1,5 +1,6 @@
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { Completer, Completions } from "../../../core/find/complete.ts";
+import { useRouter } from "../../word-planet/use-router.ts";
 import { askCatalog } from "./ask.ts";
 import type { Wish } from "./use-wish.ts";
 
@@ -40,6 +41,7 @@ function usePace() {
  * Enter searches for what stands there.
  */
 export function Field({ text: shown, wish }: { text: string; wish: Wish }) {
+  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(shown);
   const [completer, setCompleter] = useState<Completer | null>(null);
@@ -74,9 +76,21 @@ export function Field({ text: shown, wish }: { text: string; wish: Wish }) {
   useEffect(() => {
     const whole = (text + rest).trim();
     if (waits || whole === asked.current || whole.length === 1) return;
-    const timer = setTimeout(() => search(whole, true), rests());
-    return () => clearTimeout(timer);
-  }, [text, rest, waits, search, rests]);
+    // A game can still be on its way, or this line asleep below it.
+    const here = location.pathname;
+    const left = () => (router.state.navigation.location ?? router.state.location).pathname !== here || input.current?.closest("[data-lies]");
+    if (left()) return;
+    const timer = setTimeout(() => {
+      if (!left()) search(whole, true);
+    }, rests());
+    const stop = router.subscribe(() => {
+      if (left()) clearTimeout(timer);
+    });
+    return () => {
+      clearTimeout(timer);
+      stop();
+    };
+  }, [text, rest, waits, search, rests, router]);
 
   const bring = () => {
     if (completer || waits) return;

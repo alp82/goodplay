@@ -70,6 +70,8 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 | `SMALLEST_SCALE` | 4 | "2/3" is a fraction or somebody's own stars | critics |
 | `GRADES` | A+ 100 · B+ 86 · B 80 · C 60 · D 38 · F 20 | What magazines with numbers give to games that are liked as much. Measured on 4,558 grades in 15,919 articles, give or take 2, and 6 at the ends | critics |
 
+Separate platform grades and numbers count together for one magazine. A range such as 6–8/10 gives no single score and stays out.
+
 ### `app/components/critics.tsx`
 
 | Name | Value | Why | Held by |
@@ -1144,7 +1146,14 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `MOST` | 49_000 | Games in the sitemap. A file may name 50,000 addresses, and today it has 27,932 | terms |
+| `MOST` | 49_000 | Best known games to include in the game sitemaps | nobody |
+
+### `app/sitemaps.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_LINKS` | 50_000 | Addresses per sitemap or index | terms |
+| `MOST_BYTES` | 52_428_800 | Uncompressed bytes per sitemap or index | terms |
 
 ## In two places, on purpose or not yet
 

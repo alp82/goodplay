@@ -17,7 +17,7 @@ import { FirstOnes } from "../components/taste/first-ones";
 import { KnownBefore } from "../components/taste/known-before";
 import { LovedOnes, OwnPortrait } from "../components/taste/portrait";
 import { Start } from "../components/taste/start";
-import { SaidList, useHung, YourGames } from "../components/taste/your-games";
+import { useHung, YourGames } from "../components/taste/your-games";
 import { BESIDE, Wall } from "../components/wall";
 import { sql } from "../database.server";
 import { readPlatforms } from "../feel/platforms.server.ts";
@@ -25,7 +25,8 @@ import { type Among, amongParams, ANY_GAME, EMPTY_MIX, readAmong } from "../feel
 import { canLearn, type OwnGame } from "../taste/answers.server.ts";
 import { useAnswer } from "../taste/ask.ts";
 import { firstTable } from "../taste/first-table.server.ts";
-import { clearStep, useIsHere, useTaste } from "../taste/store.ts";
+import { remembered } from "../taste/remembered.ts";
+import { clearStep, ownerOf, useIsHere, useTaste } from "../taste/store.ts";
 import { wantedIn } from "../taste/own-lists.ts";
 import { useWayBack } from "../taste/way-back.ts";
 import { LEVEL_WORDS, moreLovedText, whyText } from "../taste/words.ts";
@@ -47,13 +48,10 @@ export const shouldRevalidate = () => false;
 const VIEWS = { games: "Games for you", want: "Want to play", rated: "Your games" } as const;
 type View = keyof typeof VIEWS;
 
-/** They opened a game from the start, and find the start again when they come back from it. */
-let wasStarting = false;
-
 /** Somebody else's list, or one that has just arrived from an account, begins the page anew. */
 export default function ForYou(props: Route.ComponentProps) {
   const { link } = useTaste();
-  return <Page key={link?.is === "in" ? link.account : (link?.is ?? "guest")} {...props} />;
+  return <Page key={ownerOf(link)} {...props} />;
 }
 
 function Page({ loaderData, matches }: Route.ComponentProps) {
@@ -122,14 +120,14 @@ function useStart(form: TasteForm, place: Place, knows: boolean) {
   const hasNothing = idsIn(form).size === 0;
   const isStart = place.view === "games";
   if (knows && rating === null) {
-    setRating(form.games.filter(({ verdict }) => verdict === "loved").length < ENOUGH_LOVED || (cameBack && wasStarting));
+    setRating(form.games.filter(({ verdict }) => verdict === "loved").length < ENOUGH_LOVED || (cameBack && remembered.wasStarting));
     setLed(hasNothing);
   }
   if (isLed && isStart) setLed(false);
   /** The lists of what somebody has said are there from the first game on. */
   const starts = (rating ?? true) && (isStart || isLed || hasNothing);
   useEffect(() => {
-    if (rating !== null) wasStarting = starts;
+    if (rating !== null) remembered.wasStarting = starts;
   }, [rating, starts]);
   const navigate = useNavigate();
   const side = useSide();
@@ -219,8 +217,9 @@ function Own({ form, place, platforms, onRate }: OwnProps) {
       {view === "games" && data && (
         <GamesForYou key={search} games={data.games} hungFor={answer.asked ?? ""} waiting={answer.waiting} missing={ENOUGH_LOVED - data.portrait.loved} onRate={onRate} onWiden={search ? () => go({ among: ANY_GAME, kind: null }) : undefined} />
       )}
-      {view === "want" && (wanted.length > 0 ? <SaidList form={said} name="want" said={wanted} /> : <EmptySpot><h2>Nothing saved yet</h2></EmptySpot>)}
-      {view === "rated" && <YourGames form={said} portrait={data?.portrait} onRate={onRate} />}
+      {view === "want" && wanted.length === 0 ? <EmptySpot><h2>Nothing saved yet</h2></EmptySpot> : view !== "games" && (
+        <YourGames form={said} wanted={view === "want" ? wanted : undefined} portrait={data?.portrait} onRate={onRate} />
+      )}
       <FirstOnes beside={view} from={data} form={said} to={pathOf({ view: "games", among, kind: null }, side)} />
       <div className="hang-anew" data-shown={(view === "games" && changed) || undefined} inert={!(view === "games" && changed)}>
         <button type="button" className="button" onClick={hangAnew} data-stop="">
