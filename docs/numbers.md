@@ -70,6 +70,8 @@ What is known about a source stands in its entry. `npm run rebuild` applies a ch
 | `SMALLEST_SCALE` | 4 | "2/3" is a fraction or somebody's own stars | critics |
 | `GRADES` | A+ 100 · B+ 86 · B 80 · C 60 · D 38 · F 20 | What magazines with numbers give to games that are liked as much. Measured on 4,558 grades in 15,919 articles, give or take 2, and 6 at the ends | critics |
 
+Separate platform grades and numbers count together for one magazine. A range such as 6–8/10 gives no single score and stays out.
+
 ### `app/components/critics.tsx`
 
 | Name | Value | Why | Held by |

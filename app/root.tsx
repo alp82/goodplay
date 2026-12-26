@@ -55,10 +55,14 @@ export const links: Route.LinksFunction = () => [
 export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => inTurn(request, next)];
 
 /** Whether somebody is signed in follows from their cookie alone here, so that no page waits for it. What is theirs is checked where it is asked for. */
-export async function loader({ request }: Route.LoaderArgs) {
-  const hasAccounts = accountsFor(request) !== null;
+export async function loader({ request, pattern }: Route.LoaderArgs) {
   const [origin, catalog] = await Promise.all([isMadeUp(), pageCatalog()]);
-  return { madeUp: origin === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null, catalog };
+  // Static pages and the catch-all can still answer while the database is away.
+  if (origin === null && /^\/?(?:$|(?:games|game|top-games|feel|which-game|for-you)(?:\/|$))/.test(pattern)) {
+    throw new Response(null, { status: 503 });
+  }
+  const hasAccounts = accountsFor(request) !== null;
+  return { madeUp: origin === null ? null : origin === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null, catalog };
 }
 
 /** The planet asks for another address with each word that somebody opens, and none of this is another one there. */

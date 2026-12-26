@@ -88,10 +88,20 @@ const scoreColumns = (sql: Queryable) => sql`
 /** Copies new scores into the catalog without looking at anything else. */
 export async function refreshCatalogScores(tx: Transaction, gameIds: number[]): Promise<void> {
   await tx`
-    update catalog c set
-      (score_state, combined, critics, players, score_rank, critic_votes, player_votes) = (
-        select ${scoreColumns(tx)} from (select 1) one left join game_scores s on s.game_id = c.game_id)
-    where c.game_id = any(${gameIds}::int[])`;
+    with prior as (
+      select game_id, combined, critics, players from catalog where game_id = any(${gameIds}::int[]) for update
+    ), changed as (
+      update catalog c set
+        (score_state, combined, critics, players, score_rank, critic_votes, player_votes) = (${scoreColumns(tx)})
+      from prior p left join game_scores s on s.game_id = p.game_id
+      where c.game_id = p.game_id
+      returning c.erotic, c.combined, c.critics, c.players, p.combined as old_both, p.critics as old_critics, p.players as old_players
+    ), delta as (
+      select count(combined) - count(old_both) as both_change, count(critics) - count(old_critics) as critic_change,
+        count(players) - count(old_players) as player_change from changed where not erotic
+    )
+    update catalog_counts set "both" = "both" + both_change, critics = critics + critic_change, players = players + player_change
+    from delta where (both_change, critic_change, player_change) <> (0, 0, 0)`;
 }
 
 /** For the start page, which would otherwise count the whole catalog for every visitor. */

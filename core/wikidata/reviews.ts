@@ -15,7 +15,7 @@ const MAX_LOST_REVIEWS = 0.2;
  * numbers of collectors too. The question names who we want to hear, and leaves
  * out what was found at a collector, so those never leave Wikidata.
  */
-export const REVIEWS_QUERY = `SELECT ?item ?by ?score ?url WHERE {
+export const REVIEWS_QUERY = `SELECT ?statement ?item ?by ?score ?url WHERE {
   VALUES ?by { ${[...MAGAZINE_ITEMS.keys()].map((id) => `wd:${id}`).join(" ")} }
   ?statement pq:P447 ?by ; ps:P444 ?score ; wikibase:rank ?rank .
   ?item p:P444 ?statement .
@@ -33,10 +33,12 @@ interface ItemReview {
 }
 
 export function readItemReviews(rows: Row[]): ItemReview[] {
+  const rejected = new Set(rows.filter((row) => isFromCollector(row.url?.value ?? "") || isFromCollector(row.score?.value ?? ""))
+    .map((row) => row.statement?.value));
   const said = rows.flatMap((row) => {
     const [item, reviewer] = [idOf(row.item?.value), MAGAZINE_ITEMS.get(idOf(row.by?.value) ?? "")];
     const [score, url] = [row.score?.value.trim(), row.url?.value];
-    if (!item || !reviewer || !score || isFromCollector(`${score} ${url}`)) return [];
+    if (!item || !reviewer || !score || !row.statement || rejected.has(row.statement.value)) return [];
     return [{ item, reviewer, score, url: url && isAllowedUrl(url) ? url : null }];
   });
   return [...Map.groupBy(said, ({ item }) => item).values()].flatMap((own) => {
