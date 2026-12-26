@@ -1,5 +1,6 @@
-import { mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { beforeEach, describe, expect, test } from "vitest";
 import { LOCK, withLock } from "../core/db/locks.ts";
 import { keepAudit, lastOverLimit, runAudit } from "../core/audit/index.ts";
@@ -395,4 +396,16 @@ describe("the places for backups", () => {
     expect(await files(first)).toHaveLength(2);
     expect(await readdir(backups)).not.toContain("second");
   });
+});
+
+test("neither the log nor the upkeep record quotes damaged account data", async () => {
+  const { run, backups, log } = await upkeepWorld(sql);
+  const folder = join(backups, sql.options.database!);
+  await mkdir(folder);
+  await writeFile(join(folder, "accounts-2026-11-30T03-00-00.jsonl.gz"), gzipSync('{"is":"goodplay-accounts","format":1}\n{"verdict":PRIVATE"}\n'));
+  await run();
+  const records = await sql`select error from upkeep_steps where step = 'backup'`;
+  expect(log.join()).toContain("goodplay-accounts, line 2");
+  expect(log.join()).not.toContain("PRIVATE");
+  expect(JSON.stringify(records)).not.toContain("PRIVATE");
 });
