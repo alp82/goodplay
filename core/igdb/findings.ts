@@ -10,7 +10,7 @@ import { storeGames } from "./store.ts";
 /** Stores a page of games, unless it looks as if IGDB had lost half of what it knows. */
 export async function keepGames(tx: Transaction, job: Job, games: IgdbGame[]): Promise<void> {
   if (!job.trust) await assertStillTheSame(tx, games);
-  await storeGames(tx, games, job.now());
+  await storeGames(tx, games, job.now(), job.inconsistentRatings);
   job.stored += games.length;
 }
 

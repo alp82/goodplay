@@ -21,7 +21,13 @@ export interface ImportOptions {
 }
 
 /** An import that is being done, with what it has counted so far. */
-export type Job = Required<Omit<ImportOptions, "signal">> & { signal: AbortSignal | undefined; importId: number; stored: number; gone: number };
+export type Job = Required<Omit<ImportOptions, "signal">> & {
+  signal: AbortSignal | undefined;
+  importId: number;
+  stored: number;
+  gone: number;
+  inconsistentRatings: Set<number>;
+};
 
 interface Progress {
   nextId: number;

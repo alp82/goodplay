@@ -64,7 +64,7 @@ export function callTheRoll(options: ImportOptions): Promise<ImportResult> {
       fields: ROLL_CALL_FIELDS,
       store: async (tx, games, window) => {
         if (!job.trust) await assertStillTheSame(tx, games, ["critics", "players"]);
-        job.stored += await storeRatings(tx, games, job.now());
+        job.stored += await storeRatings(tx, games, job.now(), job.inconsistentRatings);
         await noteFindings(tx, job, games, window);
       },
     });
@@ -151,13 +151,20 @@ async function runImport(
   return withLock(sql, LOCK.import, "Another import is running on this database.", async () => {
     await claimOrigin(sql, options.origin);
     const { id, changedSince } = await openImport(sql, kind, now(), options.restart ?? false, log);
-    const job: Job = { ...options, importId: id, now, log, signal: options.signal, trust: options.trust ?? false, stored: 0, gone: 0 };
+    const job: Job = {
+      ...options, importId: id, now, log, signal: options.signal, trust: options.trust ?? false,
+      stored: 0, gone: 0, inconsistentRatings: new Set(),
+    };
     try {
       await work(job, changedSince);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       await sql`update imports set state = ${error instanceof Doubt ? "doubted" : "failed"}, error = ${message} where id = ${id}`;
       throw error;
+    } finally {
+      if (job.inconsistentRatings.size > 0) {
+        log(`IGDB games with inconsistent ratings: ${job.inconsistentRatings.size}. Kept the last values for those sides.`);
+      }
     }
     const state = options.signal?.aborted ? "stopped" : "done";
     await sql`

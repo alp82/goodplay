@@ -329,12 +329,54 @@ test.each(["rating", "aggregated_rating"])("a page missing only %s keeps the vot
   expect(await current()).toEqual(before);
 });
 
-test("an incomplete rating pair leaves the page for a retry", async () => {
+const ratingsOf = (id: number) => sql`
+  select audience, raw_value, vote_count, confirmed_at from observations
+  where subject = ${String(id)} and source = 'igdb' and ended_at is null order by audience`;
+
+for (const [kind, read] of [["a full import", importAll], ["an update", importChanges], ["a roll call", callTheRoll]] as const) {
+  test(`${kind} stores games with zero votes without counting the rating`, async () => {
+    const { options, tables, logged } = await setup();
+    const games = tables.table("games");
+    const put = (id: number, fields: Record<string, number>) =>
+      tables.put("games", { ...games.get(id)!, ...fields, hypes: 123 });
+    put(1, { rating: 70, rating_count: 0 });
+    put(2, { aggregated_rating: 50, aggregated_rating_count: 0 });
+    put(3, { aggregated_rating: 0, aggregated_rating_count: 0 });
+    expect(await read(options())).toMatchObject({ state: "done" });
+    expect(await sql`select from games where igdb_id in (1, 2, 3) and hypes = 123`).toHaveLength(3);
+    expect(await ratingsOf(1)).toEqual([{ audience: "critics", raw_value: 84.2, vote_count: 31, confirmed_at: LATER }]);
+    expect(await sql`select from observations where source = 'igdb' and subject in ('2', '3') and audience = 'critics' and ended_at is null`).toEqual([]);
+    expect(logged.join("\n")).not.toContain("inconsistent ratings");
+  });
+
+  test(`${kind} keeps only the inconsistent side and counts each game once`, async () => {
+    const { options, tables, logged } = await setup();
+    const games = tables.table("games");
+    const before = await ratingsOf(1);
+    tables.put("games", { ...games.get(1)!, rating: undefined, aggregated_rating: 74 });
+    tables.put("games", { ...games.get(2)!, aggregated_rating: 75, aggregated_rating_count: undefined, rating: 101, rating_count: 5 });
+    const second = await ratingsOf(2);
+    tables.put("games", { ...games.get(3)!, rating: 0, rating_count: 10 });
+    const sixth = await ratingsOf(6);
+    tables.put("games", { ...games.get(6)!, aggregated_rating_count: 2_147_483_648, rating: 88 });
+    expect(await read(options())).toMatchObject({ state: "done" });
+    expect(await ratingsOf(1)).toEqual([{ audience: "critics", raw_value: 74, vote_count: 31, confirmed_at: LATER }, before[1]]);
+    expect(await ratingsOf(2)).toEqual(second);
+    expect(await ratingsOf(3)).toContainEqual({ audience: "players", raw_value: 0, vote_count: 10, confirmed_at: LATER });
+    expect(await ratingsOf(6)).toEqual([sixth[0], { audience: "players", raw_value: 88, vote_count: 41, confirmed_at: LATER }]);
+    expect(logged.filter((line) => line.includes("inconsistent ratings"))).toEqual([
+      "IGDB games with inconsistent ratings: 3. Kept the last values for those sides.",
+    ]);
+  });
+}
+
+test("a whole page of counts without ratings still raises a doubt", async () => {
   const { options, tables } = await setup();
-  const game = tables.table("games").get(1)!;
-  const rating = game.rating;
-  delete game.rating;
-  await expect(callTheRoll(options())).rejects.toThrow("incomplete rating");
-  game.rating = rating;
-  expect(await callTheRoll(options())).toMatchObject({ state: "done", importId: 2 });
+  const games = tables.table("games");
+  for (const game of games.values()) Object.assign(game, { rating: 70, rating_count: 100 });
+  await callTheRoll(options());
+  const before = await ratingsOf(1);
+  for (const game of games.values()) delete game.rating;
+  await expect(callTheRoll(options())).rejects.toThrow("games without their ratings from players");
+  expect(await ratingsOf(1)).toEqual(before);
 });

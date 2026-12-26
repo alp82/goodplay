@@ -1,5 +1,6 @@
 import type { Transaction } from "../db/client.ts";
 import { Doubt } from "../doubt.ts";
+import { ratingOf } from "./ratings.ts";
 import type { IgdbGame } from "./shapes.ts";
 import { UNKNOWN_TO_IGDB } from "./terms.ts";
 
@@ -23,9 +24,14 @@ const PARTS = {
   websites: (game) => has(game.websites),
   "shop ids": (game) => has(game.external_games),
   "other names": (game) => has(game.alternative_names) || has(game.game_localizations),
-  critics: (game) => Boolean(game.aggregated_rating_count),
-  players: (game) => Boolean(game.rating_count),
+  critics: (game) => hasRating(game, "critics"),
+  players: (game) => hasRating(game, "players"),
 } satisfies Record<string, (game: IgdbGame) => boolean>;
+
+function hasRating(game: IgdbGame, side: "critics" | "players"): boolean {
+  const rating = ratingOf(game, side);
+  return rating !== null && rating !== "inconsistent";
+}
 
 type Part = keyof typeof PARTS;
 const has = (list: unknown[] | undefined) => list !== undefined && list.length > 0;
@@ -40,11 +46,6 @@ export async function assertStillTheSame(
   games: IgdbGame[],
   parts = Object.keys(PARTS) as Part[],
 ): Promise<void> {
-  for (const game of games) {
-    if (!complete(game.rating, game.rating_count) || !complete(game.aggregated_rating, game.aggregated_rating_count)) {
-      throw new Error(`IGDB sent an incomplete rating for game ${game.id}. This page was not stored.`);
-    }
-  }
   const known = await tx<({ igdb_id: number; old_name: string; old_slug: string } & Record<Part, boolean>)[]>`
     select g.igdb_id, g.name as old_name, g.slug as old_slug, true as name,
       g.summary is not null as summary, g.cover_image_id is not null as cover, g.genre_ids <> '{}' as genres,
@@ -75,9 +76,4 @@ export async function assertStillTheSame(
   if (renamed >= ENOUGH && renamed > known.length * MOST_RENAMED) {
     throw new Doubt(`${renamed} of ${known.length} games have another name than before. IGDB's numbers may stand for other games now. This page was not stored.`);
   }
-}
-
-function complete(value?: number, votes?: number): boolean {
-  if (votes === undefined || votes === 0) return value === undefined;
-  return Number.isSafeInteger(votes) && votes > 0 && Number.isFinite(value);
 }

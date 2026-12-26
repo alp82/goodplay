@@ -30,7 +30,9 @@ npm run upkeep -- restore              # puts the newest backups into a database
 
 The numbers are in [`core/upkeep/schedule.ts`](../core/upkeep/schedule.ts).
 
-**Why a roll call.** IGDB sends no list of the games that are gone. Which game a merged one became stands in its reports of duplicates, about six a month at the end of 2026. The roll call reaches the last game in either catalog. It checks losses of ratings from critics and players separately. An incomplete rating and vote count leaves the page for a retry. The roll call reads the reports too, and the old address then leads to that game. And not every change gets a new change date: after 17 hours, 10,300 games had one, and 325 had changed without. Reading everything finds them too, but writes 400,000 games again.
+**Why a roll call.** IGDB sends no list of the games that are gone. Which game a merged one became stands in its reports of duplicates, about six a month at the end of 2026. The roll call reaches the last game in either catalog. The roll call reads the reports too, and the old address then leads to that game. And not every change gets a new change date: after 17 hours, 10,300 games had one, and 325 had changed without. Reading everything finds them too, but writes 400,000 games again.
+
+**IGDB ratings.** Zero votes mean no rating, even when a value comes with them. If a rating and its count disagree or only one arrives, the last answer for that side stays. The import logs how many games this affected. A page waits for a retry if at least ten games lose their ratings and that is more than half of those that had them, counted separately for critics and players.
 
 ## How often a game's Steam reviews are asked about
 
