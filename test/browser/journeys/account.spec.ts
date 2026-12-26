@@ -103,3 +103,20 @@ journey("signing out clears the account in another tab", ["sign-in", "account"],
   await expect(page.getByText(email)).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Ways to sign in" })).toHaveCount(0);
 });
+
+journey("signing out clears an open shelf in another tab", ["sign-in", "account", "for-you"], async ({ page, context }) => {
+  await open(page, "/sign-in?to=/for-you");
+  await signIn(page, anyMailbox());
+  await page.getByRole("button", { name: /^Loved it: / }).first().click();
+  await page.getByRole("button", { name: "You loved 1" }).click();
+  const shelf = page.getByRole("list", { name: "Games you loved" }).locator(".brick");
+  await expect(shelf).toHaveCount(1);
+  const other = await context.newPage();
+  await open(other, "/account");
+  await other.getByRole("button", { name: "Sign out", exact: true }).click();
+  await shows(other, "What do you feel like playing?");
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await still(page);
+  await expect(shelf).toHaveCount(0);
+  await expect(page.locator(".taste-note output")).toBeEmpty();
+});

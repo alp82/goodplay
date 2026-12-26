@@ -48,7 +48,7 @@ export const NOTHING: ListState = { form: EMPTY_FORM, verdicts: new Map(), state
  */
 export class OwnList {
   /** Called after every change. */
-  tell: () => void = () => {};
+  tell: (before: Link | null) => void = () => {};
   readonly #storage: () => Keeper;
   #state: ListState | null = null;
   #steps = 0;
@@ -270,8 +270,9 @@ export class OwnList {
   }
 
   #set(state: ListState) {
+    const before = this.#state?.link ?? null;
     this.#state = state;
-    this.tell();
+    this.tell(before);
   }
 }
 
