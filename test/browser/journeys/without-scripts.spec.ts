@@ -7,7 +7,7 @@ test.beforeEach(({ trouble }) => trouble.expect(/\.js doesn't arrive: csp/));
 
 journey("without scripts a game is found, opened, and compared by side", ["feel", "games", "game"], async ({ page }) => {
   await page.goto("/");
-  const search = page.getByRole("searchbox", { name: "Search for a game" });
+  const search = page.getByRole("searchbox", { name: "Find a game" });
   await search.fill("skerry");
   await search.press("Enter");
   await shows(page, 'Games for "skerry"');

@@ -5,7 +5,7 @@ test.use({ planet: true });
 // Who leaves the planet gives the graphics card back at once, and Firefox tells.
 test.beforeEach(({ trouble }) => trouble.expect(/WebGL context was lost/));
 
-const field = (page: Page) => page.getByRole("searchbox", { name: "Search for a game" });
+const field = (page: Page) => page.getByRole("searchbox", { name: "Filter the games" });
 /** What stands in grey behind what somebody has typed. */
 const rest = (page: Page) => page.locator(".line-rest button");
 const kind = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -86,7 +86,7 @@ journey("words and choices are one wish, and the address says it", ["games"], as
 
   await stranger.goto(page.url());
   await expect(stranger.locator(".line-count b")).toHaveText(both!);
-  await expect(stranger.getByRole("searchbox", { name: "Search for a game" })).toHaveValue("horror");
+  await expect(stranger.getByRole("searchbox", { name: "Filter the games" })).toHaveValue("horror");
 
   await page.goBack();
   await expect(found).toHaveText(horror!);
@@ -131,18 +131,18 @@ journey("whoever stays on a choice sees on the planet what it would leave, and w
   await shows(page, "All games");
 });
 
-journey("from any other page the search of the header leads into the line", ["about", "games"], async ({ page }) => {
+journey("all games of a name lead from the header into the line", ["about", "games"], async ({ page }) => {
   await open(page, "/about");
-  await page.keyboard.press("/");
-  await page.keyboard.type("skerry");
-  await page.keyboard.press("Enter");
-  await shows(page, 'Games for "skerry"');
-  await expect(page.getByRole("searchbox")).toHaveCount(1);
-  await expect(field(page)).toHaveValue("skerry");
+  const search = page.getByRole("searchbox", { name: "Find a game" });
+  await search.fill("a");
+  await search.press("Enter");
+  await shows(page, 'Games for "a"');
+  await expect(field(page)).toHaveValue("a");
+  await expect(search).toHaveValue("");
   await still(page);
   await page.locator(".planet canvas").focus();
   await page.keyboard.press("/");
-  await expect(field(page)).toBeFocused();
+  await expect(search).toBeFocused();
 });
 
 test.describe("on a phone", () => {

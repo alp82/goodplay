@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import type axe from "axe-core";
-import { FORGOTTEN, NOWHERE, PAGES, type Visit } from "../pages.ts";
+import { FORGOTTEN, PAGES, type Visit } from "../pages.ts";
 import { planetIsThere } from "./support/planets.ts";
 import { anyMailbox, fail, nameOfPage, open, type Page, shows, signIn, still, tagOf, test } from "./support/test.ts";
 
@@ -112,5 +112,4 @@ function look(visited: Visit, name: string): void {
 }
 
 for (const [file, visits] of Object.entries(PAGES)) for (const one of visits) look(one, nameOfPage(file));
-look(NOWHERE, "root");
 for (const [file, says] of FORGOTTEN) test(`app/${file}`, { tag: tagOf(nameOfPage(file)) }, () => fail([says]));

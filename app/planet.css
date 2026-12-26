@@ -42,7 +42,7 @@
 }
 
 /* Everything else lies above it, and lets through whatever it doesn't need itself. */
-[data-planet] body:has(.on-planet) :is(.site-header, .site-footer, .made-up-notice) {
+[data-planet] body:has(.on-planet) :is(.site-footer, .made-up-notice) {
   position: relative;
   z-index: 2;
 }
@@ -67,55 +67,6 @@
   }
 }
 
-/* The header reaches as far as the line, and its type grows with the window like that of the line. All of it counts in its own type. */
-[data-planet] body:has(:is(.on-planet, .charts)) {
-  --reach: min(100% - 2 * var(--gutter), 640px + 45vw);
-  --head-type: clamp(1rem, 1rem + (100vw - 1300px) * 0.004, 1.3125rem);
-  /* The header is so high. */
-  --head: calc(40px + 2.875 * var(--head-type));
-}
-@media (min-width: 761px) {
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header {
-    width: var(--reach);
-    max-width: none;
-    padding-inline: 0;
-    font-size: var(--head-type);
-  }
-}
-@media (min-width: 1301px) {
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header {
-    column-gap: 2em;
-  }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .site-name {
-    gap: 0.4em;
-    font-size: 1.5625em;
-  }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .mark {
-    width: 1.36em;
-    height: 1.36em;
-  }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header nav {
-    gap: 1.75em;
-  }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header nav a {
-    height: 2.875em;
-  }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .nav-you {
-    gap: 0.5625em;
-    margin-left: 1em;
-  }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .nav-you .icon {
-    width: 1.1875em;
-    height: 1.1875em;
-  }
-  [data-planet] body:has(:is(.on-planet, .charts)) .site-header .door {
-    min-width: 2.875em;
-    height: 2.875em;
-    margin-left: -0.875em;
-    border-radius: 1.4375em;
-  }
-}
-
 /* The line lies on the lower edge of the window, wider than the page's text where the window is, and the credits below it. */
 [data-planet] body:has(:is(.on-planet, .charts)) {
   --credits: 36px;
@@ -129,7 +80,7 @@
   position: fixed;
   inset: auto 0 var(--under-line);
   width: var(--reach);
-  margin: 0 auto;
+  margin: 0 0 0 var(--begin);
 }
 [data-planet] body:has(:is(.on-planet, .charts)) .site-footer {
   display: none;
@@ -141,7 +92,6 @@
   overscroll-behavior: none;
 }
 [data-planet] .on-planet {
-  max-width: none;
   padding: 0;
   pointer-events: none;
 }
@@ -226,7 +176,7 @@
 [data-planet] .named {
   position: fixed;
   z-index: 3;
-  left: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
+  left: var(--begin);
   bottom: calc(var(--under-line) + var(--line-high) + 26px);
   max-width: min(46ch, calc(100% - 140px));
   display: flex;
@@ -318,7 +268,7 @@
 .planet-plate {
   position: absolute;
   z-index: 2;
-  left: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
+  left: var(--begin);
   bottom: calc(100lvh - 100svh + var(--under-line) + var(--line-high) + 26px);
   max-width: min(46ch, calc(50% - 170px));
   display: grid;
@@ -355,7 +305,7 @@
 .planet-tools:not([hidden]) {
   position: absolute;
   z-index: 2;
-  right: max(var(--gutter), calc(50vw - var(--widest) / 2 + var(--gutter)));
+  right: var(--begin);
   bottom: calc(100lvh - 100svh + var(--under-line) + var(--line-high) + 26px);
   display: grid;
   gap: 10px;
@@ -385,11 +335,9 @@
   [data-planet] body:has(:is(.on-planet, .charts)) {
     --credits: 30px;
   }
-  [data-planet] .on-planet {
-    --head: 70px;
-  }
   [data-planet] :is(.on-planet, .charts) > .line {
     width: calc(100% - 20px);
+    margin: 0 auto;
   }
   .planet-plate {
     max-width: calc(100% - 100px);

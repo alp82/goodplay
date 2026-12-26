@@ -4,7 +4,7 @@ import { gamePath } from "../../core/catalog/names.ts";
 import { type Side, withSide } from "../../core/catalog/query.ts";
 import type { GameCard } from "../../core/catalog/search.ts";
 import { type CoverSize, coverSize } from "../wall/cover-size.ts";
-import { captionStrip, heldTogether, isLong, WIDEST } from "../wall/caption.ts";
+import { captionStrip, heldTogether, isLong, REACH } from "../wall/caption.ts";
 import { layoutLike, layoutWall, type Screen } from "../wall/layout.ts";
 import { moveByKey } from "../wall/navigate.ts";
 import { isLastOpened, markOpened } from "../wall/opening.ts";
@@ -197,5 +197,6 @@ function Brick({ game, list, size, places, note, sign, hasCorners, more, first, 
 function pictureSizes(places: BrickPlace[]): string {
   const share = Object.fromEntries(places.map((place) => [place.screen, place.span / place.columns]));
   const width = (screen: Screen) => `${Math.round(share[screen]! * 100)}vw`;
-  return `(max-width: 652px) ${width("phone")}, (max-width: 1164px) ${width("tablet")}, min(${width("desk")}, ${Math.round(share.desk! * WIDEST)}px)`;
+  const most = (part: number) => `calc(${Math.round(part * REACH.least)}px + ${Math.round(part * REACH.part * 100)}vw)`;
+  return `(max-width: 652px) ${width("phone")}, (max-width: 1164px) ${width("tablet")}, min(${width("desk")}, ${most(share.desk!)})`;
 }

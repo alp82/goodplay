@@ -36,7 +36,7 @@ export function openEyes(): void {
   let waits = 0;
   /** The page has asked the browser for a step back or forward, and that hasn't come yet. An address that is opened in this moment is called off. */
   let isStepping = false;
-  /** How far down the page was at the last look, and how large the window. While it glides the first changes. After the second has changed, whatever a script puts in its place follows some pictures later. */
+  /** The address at the last look, how far down the page was, and how large the window. After the first and the last have changed, what the page makes of it follows some pictures later. While it glides the second changes. */
   let stoodAt = "";
   const moved = new Set<string>();
 
@@ -97,6 +97,9 @@ export function openEyes(): void {
     }, true);
   }
 
+  /** One page goes over into the next. The browser may still show the one before. */
+  const isChanging = () => Boolean((document as { activeViewTransition?: unknown }).activeViewTransition);
+
   /** Every frame and ground that somebody sees on it, on what it stands in and on what it holds. A search line shows it on all of its form. */
   const framesOf = (element: Element): Set<string> => {
     const around = [element, element.parentElement, element.parentElement?.parentElement, element.closest("form"), ...[...element.querySelectorAll("*")].slice(0, 20)].filter((one) => one instanceof Element);
@@ -148,10 +151,10 @@ export function openEyes(): void {
       if (wait !== waits) [waits, stillFor] = [wait, Math.min(stillFor, 4)];
       // oxlint-disable-next-line no-underscore-dangle -- the router calls it so
       const state = window.__reactRouterDataRouter?.state;
-      const isReady = isAwake && asked === 0 && !isStepping && state?.initialized === true && state.navigation.state === "idle" && document.fonts.status === "loaded" && document.readyState === "complete" &&
+      const isReady = isAwake && asked === 0 && !isStepping && state?.initialized === true && state.navigation.state === "idle" && !isChanging() && document.fonts.status === "loaded" && document.readyState === "complete" &&
         document.getAnimations().every((animation) => animation.playState !== "running" || isSkipped(animation) || isSlow(animation) || followsTheHand(animation)) &&
         [...document.images].every((image) => image.complete || image.loading === "lazy");
-      const standsAt = `${scrollY} ${innerWidth} ${innerHeight}`;
+      const standsAt = `${location.href} ${scrollY} ${innerWidth} ${innerHeight}`;
       stillFor = isReady && standsAt === stoodAt ? stillFor + 1 : 0;
       stoodAt = standsAt;
       // What has just arrived is shown a moment later, and may ask for more. On a busy computer that takes some pictures more.
@@ -168,7 +171,8 @@ export function openEyes(): void {
         const by = Math.max(right - wide, -left);
         if (by <= 1 || !isSeen(element) || isHiddenForEyes(element) || element.closest("[aria-hidden=true]")) continue;
         let around = element.parentElement;
-        while (around && around !== document.body && getComputedStyle(around).overflowX === "visible") around = around.parentElement;
+        // A page cuts off what goes from edge to edge of the window. That excuses nothing else in it.
+        while (around && around !== document.body && (around.matches("main") || getComputedStyle(around).overflowX === "visible")) around = around.parentElement;
         // What stands in a row that can be pushed is reached that way.
         if (around && around !== document.body) continue;
         out.push(`${nameOf(element)} sticks out ${Math.round(by)} pixels on the ${right - wide > -left ? "right" : "left"}`);

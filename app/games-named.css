@@ -1,11 +1,6 @@
 @import "./found.css";
 
-/* In the header the list hangs from the right end of the field, where there is room for it. */
-.site-header:has(.found) {
-  position: relative;
-  /* Above the line of a search by feel, which has 6. */
-  z-index: 7;
-}
+/* The list hangs from the right end of the field, where there is room for it. */
 .search-form .found {
   left: auto;
   right: 0;
@@ -21,10 +16,10 @@
 .found-all .icon {
   margin-left: auto;
 }
-@media (max-width: 760px) {
+@media (max-width: 58em) {
   .search-form .found {
     left: 0;
     right: auto;
-    width: calc(100vw - 2 * var(--gutter));
+    width: 100%;
   }
 }

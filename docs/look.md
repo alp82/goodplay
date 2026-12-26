@@ -67,9 +67,13 @@ Three places and the person ([`root.tsx`](../app/root.tsx)): "By feel", "All gam
 - **"By feel" shines on everything that belongs to it**: the start page, a word, a search and the guessing game. A game's page belongs to neither.
 - **A person as an outline is signed out, and a filled one in the two colors of the score is signed in.** Without a word it has to be seen at a glance.
 - **It is the only way between the planets and Top games.** A pile of covers in the line of each planet led there with everything that was chosen, the covers flew along, and a colored ball led back. A place in the header is found at once, and the line is calmer without them.
-- **Both planets and Top games go without the search**, because they have a line of their own. Every other page has it.
-- **On a phone "For you" is the heart alone**, and all of it is one row, a finger wide each. The words are as large as the row allows: 16 pixels from 400 on, and a little less at 360. So they fit with large type, too.
-- **Above a planet it reaches exactly as far as the line below**, and its type grows with it a little from 1300 pixels on. In a window of 2450 it was small and narrow otherwise, and the two didn't look like one piece.
+- **It is the same on every page, to the pixel.** Only the line below the current page differs. There were two of them, a wide one above the planets and a narrow one elsewhere, and all of it jumped on the way from one to the other. `journeys/header` goes through all pages and compares.
+- **It reaches exactly as far as the line of a planet**, and so does the content of every page: `--reach` and `--begin` in `app.css`. The name, the content's left edge, the line and the end of the page stand below each other. Texts stay as narrow as they read well. Its type grows a little from 1300 pixels on.
+- **All of that counts from the window, `100vw`, and not from the page, `100%`.** A bar for scrolling takes 15 pixels from the page, and planets have none. So a new part of a page uses `--begin`, never `margin: auto`.
+- **The field in it leads to one game, and the line on a planet narrows what one sees.** Both are on the planets and in Top games. "Find a game" with a magnifier stands above, and words for a view with a sign for sorting out stand below, so nobody takes one for the other. "/" goes to the field in the header, on every page.
+- **Up to 928 pixels the field is its magnifier.** A press opens it over the whole row, and the cross, Escape or a press elsewhere closes it. Nothing moves, because the field lies unseen in the sign and only covers the row.
+- **On a phone "For you" is the heart alone**, and all of it is one row, a finger wide each. The words are as large as the row allows, 14 to 16 pixels on usual phones. So they fit with large type, too.
+- **Up to 404 pixels the mark is gone**, because "By feel" leads to the same place. **Dropped:** all of them, which left 11 pixels for the words at 360, and a mark in place of "By feel", which has to be known.
 - **The name and both places show the first view of their planet**, also for whoever is on it already: all of it, nothing open and nothing typed ([`anew.ts`](../app/components/anew.ts)). Only "back" and a reload lead to where somebody was ([`comes-back.ts`](../app/planet/comes-back.ts)).
 
 ## The start page
@@ -108,7 +112,7 @@ Three places and the person ([`root.tsx`](../app/root.tsx)): "By feel", "All gam
 
 ## The line on the planet
 
-One line of dark glass lies on the lower edge of the window, on both planets and in Top games. It takes words, and behind them stand six choices: feel, kind, platform, year, with whom and score ([`line.tsx`](../app/components/line/line.tsx)). These pages have no other search and no other filters.
+One line of dark glass lies on the lower edge of the window, on both planets and in Top games. It takes words, and behind them stand six choices: feel, kind, platform, year, with whom and score ([`line.tsx`](../app/components/line/line.tsx)). Its words narrow what one sees, and a title works there too. [The header](#the-header) has the field that leads to one game.
 
 - **Words mean something.** "Horror on the Switch", "games like Zelda" and "cozy" are read as on `/feel`, and beside that they are looked for in names. How that goes stands in [feel.md](feel.md#words-on-all-games).
 - **The rest of a word stands behind it in grey, and stays there.** Tab and the right arrow take it, and on a phone a press on it. A rest that went away after half a second looked like a fault. It answers each letter, because the words for it are in the browser already ([`complete.ts`](../core/find/complete.ts)).
@@ -148,10 +152,11 @@ One line of dark glass lies on the lower edge of the window, on both planets and
 
 ## Finding a game by its name
 
-On every page but the two planets and Top games the field in the header shows five games while somebody types, each with its cover, year and score ([`games-named.tsx`](../app/components/games-named.tsx)). "Is it any good?" is answered there, without a page.
+On every page the field in the header shows five games while somebody types, each with its cover, year and score ([`games-named.tsx`](../app/components/games-named.tsx)). "Is it any good?" is answered there, without a page.
 
 - **It is the same list as on `/feel` and `/for-you`** ([`found.css`](../app/found.css)): the arrow keys go through it, and Escape closes it.
-- **Enter without a choice goes to all games of that name on [the planet](#the-planet)**, as the last line of the list does.
+- **Enter goes to the first of them**, and the last line of the list to all games of that name on [the planet](#the-planet). Without an answer from the server, and without scripts, Enter does that too.
+- **The list lies above a planet**, which hears nothing of what the pointer does there.
 - **It costs a page nothing.** The list loads when somebody goes to the field. When the server is busy, it stays away and Enter still works.
 
 ## Finding a game by whom one plays with
@@ -378,6 +383,7 @@ The button "Your taste" stands with the filters, because it does what they do: o
 
 A low, wide picture comes out of the dark ([`page-end.tsx`](../app/components/page-end.tsx)). Its left half is in the critics' blue and its right half in the players' amber, and the slanted seam between them follows the pointer. On it stand the name, which leads to the start, "How the score works", "Contact and privacy" and the credits. The second is the only way there besides the link below a game's score, so the header has only places with games.
 
+- **There is much air above it**, and more in a large window: 64 to 160 pixels, and then the picture's soft edge. The last links of a game nearly touched the picture before.
 - **The picture is ours, and the same on every page:** a controller in the dark, with light from behind. Its shape is nobody's, and its buttons have no letters. It shows no game, on a game's page neither. The seam runs between its sticks, so the cross is in the critics' light and the four buttons are in the players'.
 - **There are two drawings of it.** A wide page is close to it. Up to 960 pixels there would be only two sticks left of that, so there it is whole, seen from higher up. A browser loads only the one that it shows, and only when the end of the page is near: 30 or 16 kB.
 - **[`app/two-lights/draw.mjs`](../app/two-lights/draw.mjs) draws both**, and [`controller.glsl`](../app/two-lights/controller.glsl) beside it has the shape, the lamps and the haze. It takes some seconds with a graphics card. They have light and shade only, and the two colors are laid over them in `app.css`.

@@ -31,6 +31,7 @@ First ask [will they like this?](../liked.md) A page answers one question. If yo
 
 | Mistake | Instead | Caught by |
 |---|---|---|
+| A page with a width of its own, in the middle. The header and what stood below it jumped from page to page | `main` gives every page its edge and its reach. Make a text narrower with `max-width`, and leave it at the left | `journeys/header` |
 | A sentence that explains how the page works | Change the page until it needs none | By eye. Show a picture of it to somebody new |
 | A small thing with a long word made a phone's page wider than the phone | `min-width: 0` on what stands in a row | browser, when the made-up catalog has such a word |
 | A picture behind every cover was loaded at the start, 42 of them on a phone | Load what is in sight. `<Cover>` does | By eye, in the network list |

@@ -34,6 +34,7 @@ A sentence about how something works means that it doesn't work yet.
 - **Dropped:** the same three as rows of equal covers right above each other. It wasn't clear which were loved, which were ideas and which were questions.
 - **Kept:** one quiet line on the planet that takes words and choices. It was chosen over a large field in the middle and over choices around the planet.
 - **Kept:** an eye beside the die that shows and hides what gives an ending away. The words "Show all" were there first, and in a large window they were hard to see. **Dropped:** the same eye before the whole planet, where nobody can see what it would open.
+- **Kept:** one header for every page, with a field that finds one game, and below it on the planets a line that narrows what one sees. **Dropped:** two headers, a wide and a narrow one.
 - **Kept:** two bent arrows below a wall of games. Before them only a comet said that the wall can be pulled.
 - **Kept:** a header with plain words, a heart and a person. It was chosen over small drawn planets beside the words.
 - **Kept:** a comet that shows a movement only until somebody has made it.

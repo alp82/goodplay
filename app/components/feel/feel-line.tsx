@@ -37,10 +37,10 @@ export function FeelLine({ ref, changes, like, says, side, options, offered, cou
   const takeAll = () => go(news.reduce((sum, { key }) => withWish(sum, { key, amount: "more" }), latest.current), { names: Object.fromEntries(news.map(({ key, text }) => [key, text])) });
   useRoom(ref, news.map(({ key }) => key).join(), says);
   return (
-    <search className="line feel-line" ref={ref}>
+    <search className="line feel-line" aria-label="What it should feel like" ref={ref}>
       <form onSubmit={(event) => event.preventDefault()}>
         <span className="line-sign">
-          <Icon name="search" />
+          <Icon name="filter" />
         </span>
         <Sentence changes={changes} like={like} says={says} side={side} offer={news.length > 0 && <Offer words={news} onTake={takeAll} />} />
         <Slots among={mix.among} options={options} onPick={pick} />

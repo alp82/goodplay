@@ -1,5 +1,6 @@
-import { type RefObject, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Form, useLocation } from "react-router";
+import { HOME, isByFeel } from "../feel/path.ts";
 import { Icon } from "./icons";
 import { useLate } from "./late.ts";
 import { useSide } from "./side";
@@ -7,8 +8,13 @@ import { useSide } from "./side";
 /** It comes when somebody goes to the field, so that no page waits for it. */
 const bringGamesNamed = () => import("./games-named");
 
-/** "/" jumps to the search, on every page. */
-export function useSlash(input: RefObject<HTMLInputElement | null>): void {
+/** Leads to a game by its name, from the header of every page. What narrows a view stands in the line below it (`line/line.tsx`). */
+export function SearchForm() {
+  const { pathname } = useLocation();
+  const side = useSide();
+  const input = useRef<HTMLInputElement>(null);
+  const { Part: GamesNamed, bring } = useLate(bringGamesNamed);
+  // "/" jumps here, on every page.
   useEffect(() => {
     const jump = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLElement && event.target.closest("input, select, textarea");
@@ -19,29 +25,21 @@ export function useSlash(input: RefObject<HTMLInputElement | null>): void {
     };
     addEventListener("keydown", jump);
     return () => removeEventListener("keydown", jump);
-  }, [input]);
-}
-
-/** The search for a name. It is on every page but "All games", which has one of its own (`line/line.tsx`). */
-export function SearchForm() {
-  const { pathname } = useLocation();
-  const side = useSide();
-  const input = useRef<HTMLInputElement>(null);
-  const { Part: GamesNamed, bring } = useLate(bringGamesNamed);
-  useSlash(input);
+  }, []);
 
   return (
-    <search>
-      {/* A new form for every page, so that nothing stays behind in the field. */}
-      <Form key={pathname} action="/games" className="search-form">
-        <label htmlFor="search">
-          <Icon name="search" />
-          <span className="visually-hidden">Search for a game</span>
-        </label>
-        <input ref={input} id="search" type="search" name="q" maxLength={100} placeholder="Find a game" autoComplete="off" onFocus={bring} />
+    <search aria-label="Find a game">
+      {/* A new form for every page, so that nothing stays behind in the field. The planet of words has a new address with each word, and is one page. */}
+      <Form key={isByFeel(pathname) ? HOME : pathname} action="/games" className="search-form">
+        <Icon name="search" />
+        <input ref={input} type="search" name="q" maxLength={100} aria-label="Find a game" placeholder="Find a game" enterKeyHint="go" autoComplete="off" autoCorrect="off" spellCheck={false} onFocus={bring} />
         {side !== "both" && <input type="hidden" name="side" value={side} />}
         <button type="submit" className="visually-hidden">
           Search
+        </button>
+        {/* Where the header has no room for the field, it lies over the header while it has the focus. */}
+        <button type="button" className="search-close" aria-label="Close the search" onMouseDown={(event) => event.preventDefault()} onClick={() => (document.activeElement as HTMLElement).blur()}>
+          <Icon name="close" />
         </button>
         {GamesNamed && <GamesNamed input={input} side={side} />}
       </Form>

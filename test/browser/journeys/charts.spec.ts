@@ -23,6 +23,8 @@ async function openGroup(page: Page, slug: string): Promise<string> {
   // An area and one of its groups can have the same name.
   const group = panel(page).locator("ul").getByRole("button", { name: land.name, exact: true });
   if (!(await group.isVisible())) await panel(page).getByRole("heading").getByRole("button", { name: LOOK[land.area].name, exact: true }).click();
+  // The groups travel to their place beside the words, and WebKit loses a press on what moves.
+  await still(page);
   await group.click();
   await expect(group).toHaveAttribute("aria-current", "true");
   return ROUND_OF_WORDS[at]!.text;
@@ -161,6 +163,8 @@ journey("whoever reads on gets the next games, and finds them again after a game
   const [id, down] = [await last.getAttribute("data-game"), await page.evaluate(() => scrollY)];
   await last.getByRole("link").first().click();
   await expect(page).toHaveURL(/\/game\//);
+  // The address changes before the page does.
+  await expect(page.locator(".game-head")).toBeVisible();
   await still(page);
   await page.goBack();
   await expect(page).toHaveURL(/\/top-games\?sort=name$/);
@@ -199,6 +203,8 @@ for (const [width, height] of [[390, 844], [412, 915]] as const) {
     journey(`on a phone of ${width} by ${height} words are chosen with a thumb, and nothing makes the page wider`, ["charts"], async ({ page }) => {
       await open(page, "/top-games");
       await slot(page).tap();
+      // It opens empty and out of sight, and what it holds comes later. Without that there is nothing to measure.
+      await expect(panel(page).getByRole("heading").first()).toBeVisible();
       await still(page);
       const { y, height: tall } = (await panel(page).boundingBox())!;
       expect(Math.round(y + tall), "It comes from below").toBe(height);
@@ -212,7 +218,7 @@ for (const [width, height] of [[390, 844], [412, 915]] as const) {
       await expect(page).toHaveURL(/\/top-games$/);
       await page.keyboard.press("Escape");
       await expect(podium(page).first()).toBeInViewport({ ratio: 0.6 });
-      await expect(page.getByRole("search")).toBeInViewport({ ratio: 1 });
+      await expect(page.getByRole("search", { name: "Filter the games" })).toBeInViewport({ ratio: 1 });
     });
   });
 }

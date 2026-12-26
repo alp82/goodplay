@@ -13,6 +13,7 @@ export function Mark() {
 
 const PATHS = {
   search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13M15.3 15.3 20 20",
+  filter: "M4.5 7h15M7.5 12h9M10.5 17h3",
   down: "m6 9.5 6 6 6-6",
   out: "M8 16 16.5 7.5M9 7.5h7.5V15",
   close: "M6 6l12 12M18 6 6 18",
