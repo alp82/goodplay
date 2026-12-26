@@ -28,6 +28,7 @@ export async function readFilter(sql: Database, query: CatalogQuery, today: Date
   );
   const conditions: Fragment[] = [sql`true`];
   let mostGames = Infinity;
+  let platforms: number[] | undefined;
   if (wanted.length > 0) {
     const terms = await sql<{ kind: string; id: number; games: number }[]>`
       select t.kind, t.id, t.game_count as games from terms t
@@ -36,12 +37,14 @@ export async function readFilter(sql: Database, query: CatalogQuery, today: Date
       // Several terms can share a slug, and any of them will do.
       const chosen = terms.filter((term) => term.kind === kind);
       mostGames = Math.min(mostGames, chosen.reduce((sum, term) => sum + term.games, 0));
-      conditions.push(sql`${sql(`c.${kind}_ids`)} && ${chosen.map((term) => term.id)}::int[]`);
+      const ids = chosen.map((term) => term.id);
+      if (kind === "platform" && query.play && query.play !== "alone") platforms = ids;
+      else conditions.push(sql`${sql(`c.${kind}_ids`)} && ${ids}::int[]`);
     }
   }
   if (query.from !== null) conditions.push(sql`c.release_year >= ${query.from}`);
   if (query.to !== null) conditions.push(sql`c.release_year <= ${query.to}`);
-  if (query.play !== null) conditions.push(canPlay(sql, query.play, query.perhaps));
+  if (query.play !== null) conditions.push(canPlay(sql, query.play, query.perhaps, platforms));
   // Half a point less, because scores are shown rounded.
   if (query.score !== null) conditions.push(sql`${scoreOf(sql, query.side)} >= ${query.score - 0.5}::real`);
   if (query.sort === "newest") {
@@ -65,7 +68,9 @@ export interface Beside {
 
 /** The filters of a query, and what else has to hold. */
 export async function readFilters(sql: Database, query: CatalogQuery, { within = null, only = null, scored }: Beside, today: Date): Promise<Filter> {
-  const filters = await Promise.all([readFilter(sql, query, today), ...(within ? [readFilter(sql, { ...NO_FILTER, ...within }, today)] : [])]);
+  // A platform can come from the menu and company from the sentence, or the other way round.
+  const chosen = query.play && !query.platform && within?.platform ? { ...query, platform: within.platform } : query;
+  const filters = await Promise.all([readFilter(sql, chosen, today), ...(within ? [readFilter(sql, { ...NO_FILTER, ...within, platform: within.platform ?? (within.play ? query.platform : null) }, today)] : [])]);
   if (only) filters.push({ where: sql`c.game_id = any(${only}::int[])`, mostGames: only.length });
   if (scored !== undefined) filters.push({ where: sql`${scoreOf(sql, query.side)} is ${scored ? sql`not null` : sql`null`}`, mostGames: Infinity });
   return { where: every(sql, filters.map(({ where }) => where)), mostGames: Math.min(...filters.map(({ mostGames }) => mostGames)) };

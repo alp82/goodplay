@@ -50,6 +50,7 @@ With start games, a wish is also about the change from there. "A bit more tensio
 - **With whom one plays needs a number and a place**, or a place that needs two at least by its own word: "couch co-op", "split screen" and "online co-op" are for two. "For two" can be on a couch or online, "with friends online" can be two or twenty, and a couch alone says nothing about others. Each of them stays a wish for how a game should be. "With my son" is a number too: the two of them.
 - **Three count as four**, on one screen and online. On one screen only 153 games end at three, and 4,350 at two. More than four count as four as well, because there is no wish for more.
 - **The words for company count as wishes too.** The filter says what two can play on one couch, and the wishes what is good there. With the filter alone, "two players on one sofa, she never plays" brought up Fruit Ninja and Angry Birds, and without the number Quiplash, which needs three.
+- **Company on a platform** needs evidence there. A port can supply it. When a game has multiplayer but the platform is missing from the evidence, its possible modes stay uncertain.
 - **A port is as old as the game itself.** An old game on a new console isn't one from the last few years. For the platform the port counts.
 
 - **A whole label from the list always means itself**, however long it is. "Love with someone who isn't human" refuses nothing, and in "switching between two worlds" nobody names the game "Two Worlds".

@@ -130,28 +130,28 @@ const BATCH = 20_000;
 export async function rebuildWays(tx: Transaction): Promise<void> {
   const platforms = new Map((await tx<{ id: number; type: number | null }[]>`
     select id, (details->>'platform_type')::int as type from terms where kind = 'platform'`).map(({ id, type }) => [id, type ?? undefined]));
-  const ports = Map.groupBy(await tx<{ id: number; modes: number[]; multiplayer: Multiplayer[] }[]>`
-    select f.main_game_id as id, g.mode_ids as modes, g.multiplayer from foldings f join games g on g.id = f.game_id
+  const ports = Map.groupBy(await tx<{ id: number; modes: number[]; multiplayer: Multiplayer[]; platforms: number[] }[]>`
+    select f.main_game_id as id, g.mode_ids as modes, g.multiplayer, g.platform_ids as platforms from foldings f join games g on g.id = f.game_id
     where f.kind = 'port' and g.removed_at is null and (g.mode_ids <> '{}' or g.multiplayer <> '[]')`, ({ id }) => id);
   await tx`create temp table new_ways (like ways_to_play) on commit drop`;
   await tx`create temp table new_plays (game_id int primary key, plays text[] not null) on commit drop`;
   let after = 0;
   for (;;) {
-    const games = await tx<(Playable & { id: number })[]>`
-      select c.game_id as id, g.mode_ids as modes, g.multiplayer, c.genre_ids as genres, c.platform_ids as platforms
+    const games = await tx<(Playable & { id: number; own: number[] })[]>`
+      select c.game_id as id, g.mode_ids as modes, g.multiplayer, c.genre_ids as genres, c.platform_ids as platforms, g.platform_ids as own
       from catalog c join games g on g.id = c.game_id
       where c.game_id > ${after} order by c.game_id limit ${BATCH}`;
     if (games.length === 0) break;
     after = games.at(-1)!.id;
-    const known = games.map(({ id, ...game }) => {
-      const forms = [game, ...(ports.get(id) ?? [])];
+    const known = games.map(({ id, own, ...game }) => {
+      const forms = [{ ...game, platforms: own }, ...(ports.get(id) ?? [])];
       const all = { ...game, modes: forms.flatMap(({ modes }) => modes), multiplayer: forms.flatMap(({ multiplayer }) => multiplayer) };
-      return { id, ways: waysToPlay(all, (platform) => platforms.get(platform)) };
+      return { id, ...playFilters(all, forms, (platform) => platforms.get(platform)) };
     });
     const rows = known.flatMap(({ id, ways }) => ways.map((way) => ({ game_id: id, ...way })));
-    const plays = known.map(({ id, ways }) => ({ game_id: id, plays: playsOf(ways) }));
+    const filters = known.map(({ id, plays }) => ({ game_id: id, plays }));
     await tx`insert into new_ways select * from jsonb_to_recordset(${tx.json(rows)}) as r(game_id int, way text, place text, players int)`;
-    await tx`insert into new_plays select * from jsonb_to_recordset(${tx.json(plays)}) as r(game_id int, plays text[])`;
+    await tx`insert into new_plays select * from jsonb_to_recordset(${tx.json(filters)}) as r(game_id int, plays text[])`;
   }
   await tx`create unique index on new_ways (game_id, way, place)`;
   await tx`analyze new_ways`;
@@ -203,8 +203,36 @@ export function playsOf(ways: WayToPlay[]): string[] {
   return plays;
 }
 
-/** The games `c` that somebody can play as they wish, or those that nobody knows it of. */
-export const canPlay = (sql: Queryable, play: Play, perhaps: boolean): Fragment => sql`c.plays && ${[perhaps ? PERHAPS + play : play]}::text[]`;
+type Form = Omit<Playable, "genres">;
+
+/** The game as a whole, then the evidence for each platform. A port can supply
+ * its own modes. A mode shared across several platforms doesn't say which. */
+export function playFilters(all: Playable, forms: Form[], typeOf: TypeOf) {
+  const ways = waysToPlay(all, typeOf);
+  const plays = playsOf(ways);
+  const company = plays.filter((play) => play !== "alone" && play !== "perhaps-alone");
+  if (company.length === 0) return { ways, plays };
+  for (const id of all.platforms) {
+    const local = forms.filter((form) => form.platforms.length === 1 && form.platforms[0] === id);
+    const modes = local.flatMap((form) => form.modes);
+    const multiplayer = forms.flatMap((form) => form.multiplayer.filter((row) => row.platform === id || (row.platform == null && local.includes(form))));
+    const here = playsOf(waysToPlay({ modes, multiplayer, genres: all.genres, platforms: [id] }, typeOf));
+    const supported = here.filter((play) => play !== "alone" && play !== "perhaps-alone");
+    const unknown = multiplayer.length === 0 && supported.length === 0;
+    for (const play of unknown ? company : supported) {
+      const prefix = unknown && !play.startsWith(PERHAPS) ? PERHAPS : "";
+      plays.push(`${id}:${prefix}${play}`);
+    }
+  }
+  return { ways, plays };
+}
+
+/** A single indexed lookup, including when several platform IDs share a slug. */
+export function canPlay(sql: Queryable, play: Play, perhaps: boolean, platforms?: number[]): Fragment {
+  const key = perhaps ? PERHAPS + play : play;
+  const keys = platforms && play !== "alone" ? platforms.map((id) => `${id}:${key}`) : [key];
+  return sql`c.plays && ${keys}::text[]`;
+}
 
 /** How many games each wish leaves, without the erotic ones, as in the lists. It reads the whole catalog, which is too slow for every visitor. */
 export async function countPlays(sql: Queryable): Promise<Record<Play, number>> {
