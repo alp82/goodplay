@@ -210,8 +210,8 @@ Open ones may be looked at while something is mended. Blind ones are read by nob
 
 ## Somebody's own taste
 
-**Bring Steam games**
-What somebody asks for with “Bring Steam games”. The covers show their games with the most _hours played_ first. “Usual games” goes back. Only what somebody says about a game goes on their list.
+**Connect Steam**
+“Import my games” stands below “Connect Steam” on the same button. It asks for a one-time import, separate from signing in. The covers show their games with the most _hours played_ first. “Usual games” goes back. Only what somebody says about a game goes on their list.
 _Avoid_: sync, connect, import history
 
 **Opinion**

@@ -11,7 +11,7 @@ const messages = {
   hidden: "Steam showed no hours played.",
   unmatched: "We couldn’t find those games here.",
   offline: "Steam didn’t answer. Try again later.",
-  cancelled: "No games brought from Steam.",
+  cancelled: "No games imported from Steam.",
   busy: "Please try Steam again later.",
   changed: "The catalog changed. Reload this page.",
   done: "No more Steam games to rate.",
@@ -77,9 +77,9 @@ export function useSteam(starts: boolean, ready: boolean) {
 
 export function SteamButton({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" className="bring-steam" onClick={onClick} data-stop="" aria-label="Bring Steam games" title="Your visible Steam games and hours, just this once">
+    <button type="button" className="bring-steam" onClick={onClick} data-stop="" aria-label="Connect Steam to import my games" title="Your visible Steam games and hours, just this once">
       <SteamIcon />
-      <span><span className="bring">Bring </span>Steam games</span>
+      <span>Connect Steam<small>Import my games</small></span>
     </button>
   );
 }
@@ -104,6 +104,6 @@ export function useSteamPage(steam: ReturnType<typeof useSteam> | null, unwanted
   ) : <SteamButton onClick={() => { setOffset(0); steam.bring(); }} />);
   const status = page.length ? (
     <p className="from-steam">Hours played on <a href="https://store.steampowered.com/" title="Hours from Valve’s Steam Web API, as provided and without warranty">Steam</a></p>
-  ) : (message || library === "waiting") && <output className="from-steam">{message || "Getting your Steam games …"}</output>;
+  ) : (message || library === "waiting") && <output className="from-steam">{message || "Importing your Steam games …"}</output>;
   return { page, button, status, advance, label };
 }

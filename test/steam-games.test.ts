@@ -116,7 +116,7 @@ test("a forged, cancelled or expired answer and a foreign request cannot read a 
   expect(calls).not.toContain(person);
 });
 
-test("signing in another way still needs a visit, and bringing games never connects Steam", async () => {
+test("signing in another way still needs a visit, and importing games never adds Steam as a sign-in method", async () => {
   const browser = await site.browser().comeByMail(newAddress());
   const before = await sql`select id from account_ways order by id`;
   const step = claim(await browser.get(await visit(browser, newNumber())));
@@ -182,7 +182,7 @@ test("no key means no button and no way in", async () => {
   const browser = site.browser();
   vi.stubEnv("STEAM_WEB_API_KEY", "");
   try {
-    expect(await (await browser.get("/for-you")).text()).not.toContain("Bring Steam games");
+    expect(await (await browser.get("/for-you")).text()).not.toContain("Connect Steam");
     expect((await ask(browser)).status).toBe(403);
   } finally {
     vi.stubEnv("STEAM_WEB_API_KEY", key);

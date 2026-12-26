@@ -767,6 +767,19 @@ body:has(.page:not([data-lies]) .taste-start) .taste-note:not([data-whole]) butt
   flex: none;
   width: 23px;
 }
+.bring-steam > span {
+  text-align: left;
+  white-space: nowrap;
+}
+.bring-steam small {
+  display: block;
+  margin-top: 1px;
+  font-size: 0.8125rem;
+  font-weight: 480;
+}
+.ask .bring-steam small {
+  color: inherit;
+}
 .ask .bring-steam {
   margin-left: auto;
 }
@@ -817,10 +830,13 @@ body:has(.page:not([data-lies]) .taste-start) .taste-note:not([data-whole]) butt
 }
 @media (max-width: 760px) {
   .ask .bring-steam {
-    width: 132px;
+    width: 146px;
+    gap: 6px;
     padding: 0 9px;
     font-size: 0.8125rem;
-    text-align: left;
+  }
+  .bring-steam small {
+    font-size: 0.6875rem;
   }
   .ask:has(.bring-steam) h1 {
     flex: 1 1 0;

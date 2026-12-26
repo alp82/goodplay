@@ -372,17 +372,13 @@ button.taste-tile:active {
     display: none;
   }
   .portrait > ul:has(.bring-steam) {
-    grid-template-columns: repeat(var(--tiles), minmax(112px, 1fr)) 98px;
+    grid-template-columns: repeat(var(--tiles), minmax(112px, 1fr)) 134px;
   }
   .taste-add:has(.bring-steam) {
     grid-template-rows: 46px 46px;
   }
-  .taste-add .bring {
-    display: none;
-  }
   .taste-add .bring-steam {
-    flex-direction: column;
-    gap: 3px;
+    gap: 5px;
     padding: 2px;
     border-radius: 14px;
     font-size: 0.75rem;

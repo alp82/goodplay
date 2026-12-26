@@ -88,9 +88,9 @@ A value that you add later goes into the site's **Environment Variables**, follo
 
 *Check:* sign in with each one, on a phone too.
 
-### Bringing Steam games
+### Importing Steam games
 
-Optional, independent of Steam sign-in. Mount the [Steam Web API key](https://steamcommunity.com/dev/apikey) as a secret file readable by the site and put its path in `STEAM_WEB_API_KEY_FILE`. Leave the setting empty to hide the buttons. Keep the key out of the image, command line and logs. A local site can use `http://localhost` with its port.
+Optional, independent of Steam sign-in. Mount the [Steam Web API key](https://steamcommunity.com/dev/apikey) as a secret file readable by the site and put its path in `STEAM_WEB_API_KEY_FILE`. Leave the setting empty to hide both “Connect Steam” buttons. Keep the key out of the image, command line and logs. A local site can use `http://localhost` with its port.
 
 - Keep query strings out of proxy and access logs, especially for `/steam-games`. Valve places the Steam number in its [OpenID return](https://partner.steamgames.com/doc/features/auth). Disable request tracing for outbound Steam calls, including headers and URLs.
 - Run **one worker for Steam imports**. With the same `GOODPLAY_SECRET` and catalog, a different process can start a trip. Without that secret all three requests need the same process. Send all returns and final POSTs to the one worker. It holds the single-use checks and the Steam number for the handoff. A restart loses the replay checks and cancels outstanding handoffs.

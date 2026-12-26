@@ -2,9 +2,9 @@
 
 Somebody says what they think of games they have played, and GoodPlay finds games for them. This explains where their list lives, how a taste is learned from it, and how we know that it works. How the pages look and move is in [`look.md`](look.md#games-for-you).
 
-## Bring Steam games
+## Connect Steam
 
-The start asks the same questions on the same covers. “Bring Steam games” replaces just that row, also from “Rate more” on an existing wall. [One trip to Steam](accounts.md#steam) brings the public part of the library. Private or empty libraries, absent or zero times, no matches, cancellation and errors leave the usual row in place.
+The start asks the same questions on the same covers. “Connect Steam” with “Import my games” underneath replaces just that row. The same button stands beside “Rate more” on an existing wall. [One trip to Steam](accounts.md#steam) brings the public part of the library. Private or empty libraries, absent or zero times, no matches, cancellation and errors leave the usual row in place.
 
 [`library.ts`](../core/steam/library.ts) matches positive lifetime minutes in memory against the catalog’s verified Steam ids. Ports go with their game. Ambiguous matches, editions, add-ons and games outside the public catalog stay out. Distinct apps for one game contribute their combined minutes. Most minutes first, including within a displayed hour. No other ordering.
 

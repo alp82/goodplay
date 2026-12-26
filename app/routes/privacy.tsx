@@ -41,7 +41,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           played.
         </p>
         <p>
-          When you bring Steam games, our server reads your visible games and hours once and forgets them with the answer.
+          When you choose “Connect Steam” to import your games, our server reads your visible games and hours once and forgets them with the answer.
           A cookie for the trip lasts at most five minutes. Only what you say goes on your list.
         </p>
         <p>
@@ -74,7 +74,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           Our page log records the time, the page, whether it worked and how long it took. It leaves out your address and search terms.
         </p>
         <p>
-          Your network address is used to answer you, and to notice when one place asks far too much. When you bring Steam games, we count requests by network in a form that hides the address. These counts stay in memory for at most an hour.
+          Your network address is used to answer you, and to notice when one place asks far too much. When you import Steam games, we count requests by network in a form that hides the address. These counts stay in memory for at most an hour.
           When you sign in we also count tries for each address, in a form that nobody can read. They count for an hour at most and are
           deleted at the next sign-in or during weekly cleanup. We do that to keep the site running and your account yours (article 6(1)(f) of the GDPR).
         </p>
@@ -86,7 +86,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           {isCounted && <li>a.alperortac.com: our own second server, which counts visits.</li>}
           <li>{owner.hostedBy}: our server is there.</li>
           {owner.mailedBy && <li>{owner.mailedBy}: sends our mails, and so learns your address and what we write to you. Only if you sign in by mail.</li>}
-          <li>Google, Discord or Steam, all in the USA: when you sign in with them or bring your Steam games. They learn that you use GoodPlay, and never what you say about games.</li>
+          <li>Google, Discord or Steam, all in the USA: when you sign in with them or import your Steam games. They learn that you use GoodPlay, and never what you say about games.</li>
           {owner.backupsAt && <li>{owner.backupsAt}: keeps our backups, in a place that isn't public. All that we store about an account is in them.</li>}
         </ul>
         <p>Nobody else gets anything. Covers and pictures of games come from our own server, too, so IGDB doesn't learn who looks at them.</p>

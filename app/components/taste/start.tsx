@@ -57,6 +57,14 @@ function firstRow(form: TasteForm, seats: number): Table {
 const pageOrTable = <T,>(page: T[], table: Table) => page.length ? page : table.places;
 const idsOn = ({ places }: Table) => new Set(places.flatMap((game) => (game ? [game.id] : [])));
 
+/** Only the ordinary table goes to /taste/ask. Steam covers stay in this tab. */
+function useQuestions(isHere: boolean, form: TasteForm, table: Table, onTable: ReadonlySet<number>) {
+  const asks = isHere && (form.games.length > 0 || table.passed.length > 0);
+  const answer = useAnswer("ask", asks ? form : null, { table: [...onTable], passed: table.passed.slice(-400), count: FIRST_GAMES, deal: DEALT });
+  const next = !answer.waiting && !answer.failed ? answer.data : undefined;
+  return { answer, next };
+}
+
 interface StartProps {
   steam: ReturnType<typeof useSteam> | null;
   /** The games to begin with, which are the same for everybody. */
@@ -92,16 +100,13 @@ export function Start({ steam, first, onward, onDone }: StartProps) {
 
   const loved = form.games.flatMap(({ id, verdict }) => (verdict === "loved" ? [id] : []));
   const [onTable, inRow] = [idsOn(table), idsOn(row)];
-  const asks = isHere && (form.games.length > 0 || table.passed.length > 0);
-  const answer = useAnswer("ask", asks ? form : null, { table: [...onTable], passed: table.passed.slice(-400), count: FIRST_GAMES, deal: DEALT });
-  const next = !answer.waiting && !answer.failed ? answer.data : undefined;
+  const { answer, next } = useQuestions(isHere, form, table, onTable);
   const counted = Math.min(loved.length, answer.data?.deal?.counted ?? 0);
   const isReady = counted >= ENOUGH_LOVED;
 
   const settled = isHere ? settle(next ? { ...table, deck: next.games } : table, known, seats.table, inRow) : table;
   if (!isSame(table, settled)) setTable(settled);
   const { page, button, status, advance, label } = useSteamPage(steam, unwanted, seats.table);
-  // Only the ordinary table goes to /taste/ask. Avoid duplicates here in the browser.
   const visible = useMemo(() => new Set(page.map(({ id }) => id)), [page]);
   const elsewhere = visible.size ? new Set([...onTable, ...visible]) : onTable;
   // Each turn through the library needs a fresh deck, even without a new opinion.

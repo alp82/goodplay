@@ -37,9 +37,9 @@ On shutdown the site retries waiting mail at once. After ten seconds it stops, e
 
 Steam speaks OpenID 2.0, which better-auth doesn't. [`steam.ts`](../core/accounts/steam.ts) does it. It asks Steam itself whether the answer is real, and takes only a number from `https://steamcommunity.com/openid/id/`. The answer has to be for this address and for the visit that began in this browser, less than five minutes old, and new.
 
-“Bring Steam games” is separate from signing in. The [route](../app/routes/steam-games.ts) reads an existing signed session and its connected Steam number without refreshing it. Otherwise each press starts its own five-minute Steam OpenID trip. A signed HttpOnly cookie binds its random state to this browser, origin and catalog. Two tabs can return in either order. The import worker takes each state once before confirmation and refuses repeated OpenID nonces. No sign-in, connection or account write follows.
+“Connect Steam” on Games for you imports games once. It does not add Steam as a way to sign in. The [route](../app/routes/steam-games.ts) reads an existing signed session and its connected Steam number without refreshing it. Otherwise each press starts its own five-minute Steam OpenID trip. A signed HttpOnly cookie binds its random state to this browser, origin and catalog. Two tabs can return in either order. The import worker takes each state once before confirmation and refuses repeated OpenID nonces. No sign-in, connection or account write follows.
 
-Valve puts the number in its return query. The server immediately redirects with just the random trip selector, with no referrer and no caching. A fresh cookie for that trip lets the returning page claim the call once. Only the worker holds the number, for up to 30 seconds before the call. Both POSTs check the tab’s catalog stamp. [Deployment and limits](going-online.md#bringing-steam-games).
+Valve puts the number in its return query. The server immediately redirects with just the random trip selector, with no referrer and no caching. A fresh cookie for that trip lets the returning page claim the call once. Only the worker holds the number, for up to 30 seconds before the call. Both POSTs check the tab’s catalog stamp. [Deployment and limits](going-online.md#importing-steam-games).
 
 ## One list on every device
 
