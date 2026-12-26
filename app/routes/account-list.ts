@@ -2,11 +2,12 @@ import { readListQuestion, syncList, Turns } from "../../core/accounts/index.ts"
 import { logFailure } from "../../core/log.ts";
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
 import { sameCatalog, sql } from "../database.server";
+import { JSON_BYTES } from "../body.ts";
 import { readJson } from "../read-json.server.ts";
 import type { Route } from "./+types/account-list";
 
 /** As many words as go in one question are smaller than this. */
-const MOST_BYTES = 200_000;
+const MOST_BYTES = JSON_BYTES["account/list"];
 /** Lists get by with a quarter of the connections to the database. The others are for the pages, however many lists come at once. */
 const turns = new Turns(Math.max(1, Math.floor(sql.options.max / 4)));
 

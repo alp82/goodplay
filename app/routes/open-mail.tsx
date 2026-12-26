@@ -3,6 +3,7 @@ import { data, Link, redirect, useFetcher, useRouteLoaderData } from "react-rout
 import { LONGEST_PASSWORD, type Opened, SHORTEST_PASSWORD } from "../../core/accounts/index.ts";
 import { logFailure } from "../../core/log.ts";
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
+import { withBody } from "../body.ts";
 import { coversFor } from "../account/covers.server.ts";
 import { useSignedIn } from "../account/keep.ts";
 import { noteWay } from "../account/last-way.ts";
@@ -35,7 +36,7 @@ export async function action({ request }: Route.ActionArgs): Promise<Answer | Re
   const accounts = accountsFor(request);
   if (!accounts || !isFromHere(request, accounts)) throw data(null, { status: 403 });
   try {
-    const form = await request.formData();
+    const form = await withBody(request).formData();
     const password = form.get("password");
     const opened = await accounts.open(callerOf(request), { token: String(form.get("token") ?? ""), sure: form.has("sure"), ...(typeof password === "string" && { password }) });
     if (opened.is === "in") return redirect(opened.to, { headers: own(opened.headers) });

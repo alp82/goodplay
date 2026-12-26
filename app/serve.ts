@@ -17,9 +17,8 @@ import { PLANET_HEADERS } from "../core/planet/sheets.ts";
 import { noteAsked, PICTURE_HEADERS } from "../core/pictures/index.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 import { type InFront, readInFront, whoAsks } from "./account/visitor.ts";
+import { MOST_BYTES } from "./body.ts";
 
-/** No form and no list is bigger. */
-const MOST_BYTES = 1_000_000;
 /** The longest address that a page of ours makes has far less than this, and a log line stays a line. */
 const LONGEST_PATH = 200;
 
@@ -86,6 +85,7 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
     if (!isPicture(request)) response.vary("Cookie");
     const { method } = request;
     if (method === "GET" || method === "HEAD") return next();
+    if (method === "OPTIONS" && !request.headers["transfer-encoding"] && !request.headers["content-length"] && ["/health", "/robots.txt"].includes(request.path)) return next();
     if (request.headers["content-length"] === undefined) return void response.sendStatus(411);
     if (Number(request.headers["content-length"]) > MOST_BYTES) return void response.sendStatus(413);
     next();

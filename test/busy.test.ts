@@ -23,9 +23,13 @@ const manyTimes = <T>(once: () => Promise<T>) => Promise.all(Array.from({ length
 
 test("when too many ask at once, some are told to come again, and all others get their answer", async () => {
   const answers = await manyTimes(() => ask("games"));
+  // Only 24 bodies from this network can arrive at once. The workers have a shorter line of their own.
+  const outside = answers.filter(({ status }) => status === 429);
+  expect(outside).toHaveLength(MANY - 24);
+  for (const answer of outside) expect(answer.headers.get("retry-after")).toBe("5");
   const refused = answers.filter(({ status }) => status === 503);
   expect(refused.length).toBeGreaterThan(0);
-  expect(answers.filter(({ status }) => status === 200)).toHaveLength(MANY - refused.length);
+  expect(answers.filter(({ status }) => status === 200)).toHaveLength(24 - refused.length);
   for (const answer of refused) {
     expect(answer.headers.get("retry-after")).toBe("2");
     expect(await answer.text()).toBe("");

@@ -5,6 +5,7 @@ import { OUTSIDE_WAYS, type OutsideWay } from "../../core/accounts/ways.ts";
 import { logFailure } from "../../core/log.ts";
 import { idsIn } from "../../core/taste/verdicts.ts";
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
+import { withBody } from "../body.ts";
 import { leaveHere, type Leaving } from "../account/leave.ts";
 import { games, mailboxOf, OUTSIDE_NAMES, PROBLEMS, toWait } from "../account/words.ts";
 import { Field } from "../components/account/field";
@@ -79,7 +80,7 @@ export async function action({ request }: Route.ActionArgs) {
   const accounts = accountsFor(request);
   if (!accounts || !isFromHere(request, accounts)) throw data(null, { status: 403 });
   try {
-    const [form, caller] = [await request.formData(), callerOf(request)];
+    const [form, caller] = [await withBody(request).formData(), callerOf(request)];
     const text = (name: string) => String(form.get(name) ?? "");
     const { somebody, headers: cookies } = await accounts.who(caller);
     if (!somebody) return redirect("/sign-in?to=%2Faccount", { headers: own(cookies) });

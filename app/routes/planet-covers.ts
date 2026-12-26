@@ -1,10 +1,11 @@
 import { OTHER_MAP } from "../../core/planet/address.ts";
 import { planet } from "../planet.server";
+import { JSON_BYTES } from "../body.ts";
 import { readJson } from "../read-json.server.ts";
 import type { Route } from "./+types/planet-covers";
 
 /** As many numbers as may come at once are smaller than this. */
-const MOST_BYTES = 4_000;
+const MOST_BYTES = JSON_BYTES["planet/covers"];
 
 /** The covers of what somebody found, one by one. Which ones that are is no address, so it stands in no log. */
 export async function action({ request }: Route.ActionArgs) {
