@@ -73,3 +73,21 @@ export function besideGame(shown: Shown, gameId: number): Beside[] {
 }
 
 const round = (value: number) => Math.round(value * 1e3) / 1e3;
+
+/** Nearest neighbours on all sides for the rings in a shared picture. */
+export function nearest(shown: Shown, id: number): number[] {
+  const own = shown.index.get(id);
+  if (own === undefined) return [];
+  const { grid, map: { places } } = shown;
+  const middle = placeOf(grid, places[own]!.cell, places[own]!.isLarge);
+  const near: { id: number; far: number }[] = [];
+  for (const place of places) {
+    if (place.gameId === id) continue;
+    const { lat, lon } = placeOf(grid, place.cell, place.isLarge);
+    const up = lat - middle.lat;
+    if (Math.abs(up) > 0.25) continue;
+    const right = Math.atan2(Math.sin(lon - middle.lon), Math.cos(lon - middle.lon)) * Math.cos(lat);
+    near.push({ id: place.gameId, far: up * up + right * right });
+  }
+  return near.sort((a, b) => a.far - b.far).slice(0, 90).map((one) => one.id);
+}

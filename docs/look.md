@@ -541,3 +541,7 @@ On `/which-game` they reach the cards, the covers and the buttons between them.
 On `/for-you` they reach the covers on the table, the four words above it, the tiles and their words. Anything else that the directions should reach gets `data-stop`.
 
 What the buttons do ([`controller.tsx`](../app/components/controller.tsx)) loads with the first controller, because few people have one.
+
+## Pictures for shared links
+
+Depth shows the GoodPlay mark, a game or the words of a page on the left, and a wheel of covers receding to the right. The wheel moves by whole covers to make room for a long word. The nearest row belongs to the page. A game without a cover stands there by name. A word that gives a story away shows closed eyes throughout. The start page and pages outside the catalog keep the start picture. See [how the pictures are kept](upkeep.md#pictures-for-shared-links).

@@ -1,0 +1,78 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { type ChildProcess, fork } from "node:child_process";
+import { networkOf } from "../../core/accounts/index.ts";
+import { NETWORK_HEADER } from "../account/network.ts";
+import { readAddress, version } from "./address.server.ts";
+import { Kept } from "./kept.server.ts";
+import { Line } from "./line.server.ts";
+import { listRevision, prepare } from "./prepare.server.ts";
+import type { Subject } from "./subject.ts";
+
+const file = import.meta.env?.PROD ? new URL("./drawing.js", import.meta.url) : resolve("app/share/worker.ts");
+const fallback = new Uint8Array(readFileSync("app/share.png"));
+const disk = new Kept(resolve(process.env.GOODPLAY_SHARE || "shared"));
+const line = new Line(disk);
+
+let current: ChildProcess | undefined;
+let idle: NodeJS.Timeout | undefined;
+
+/** Keep the font and the compiled drawing code between requests in a burst. */
+function start() {
+  const child = fork(file, [], {
+    execArgv: ["--max-old-space-size=64", "--max-semi-space-size=4"],
+    env: { NODE_ENV: process.env.NODE_ENV, UV_THREADPOOL_SIZE: "1" },
+    serialization: "advanced", stdio: ["ignore", "ignore", "ignore", "ipc"],
+  });
+  child.on("error", () => child.kill());
+  child.once("exit", () => {
+    if (current === child) current = undefined;
+  });
+  child.unref();
+  child.channel?.unref();
+  return child;
+}
+
+async function draw(subject: Subject, signal: AbortSignal) {
+  signal.throwIfAborted();
+  clearTimeout(idle);
+  const child = current ??= start();
+  return new Promise<Buffer | null>((done) => {
+    const stop = () => {
+      current = undefined;
+      child.kill("SIGKILL");
+    };
+    const finish = (bytes: Buffer | null) => {
+      signal.removeEventListener("abort", stop);
+      child.off("message", finish);
+      child.off("exit", failed);
+      child.off("error", failed);
+      if (current === child) idle = setTimeout(stop, 30_000).unref();
+      done(bytes);
+    };
+    const failed = () => finish(null);
+    child.once("message", finish);
+    child.once("exit", failed);
+    child.once("error", failed);
+    signal.addEventListener("abort", stop, { once: true });
+    child.send(subject);
+  });
+}
+
+export async function pictureFor(request: Request) {
+  const url = new URL(request.url);
+  const address = readAddress(url.pathname);
+  if (!address || url.search || !["GET", "HEAD"].includes(request.method)) return new Response(null, { status: 404 });
+  const network = networkOf(request.headers.get(NETWORK_HEADER));
+  const stale = address.page.kind !== "game" && version(address.key, null, Date.now(), listRevision()) !== address.stamp;
+  const result = stale ? null : await line.get(url.pathname, network, async (signal) => {
+    const prepared = await prepare(address, signal);
+    if (!prepared) return null;
+    const bytes = await draw(prepared.subject, signal);
+    return bytes && bytes.length < 300_000 ? { bytes, complete: prepared.complete } : null;
+  });
+  return new Response(request.method === "HEAD" ? null : result ? new Uint8Array(result.bytes) : fallback, { headers: {
+    "Content-Type": result ? "image/jpeg" : "image/png",
+    "Cache-Control": result?.complete ? "public, max-age=86400" : "public, max-age=10",
+  } });
+}

@@ -1193,3 +1193,25 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LONGEST_RUN` | 2 hours | After that a test's database is dropped although nobody can tell whether its run is over. One that somebody is connected to stays | leftovers |
+
+## Pictures for shared links
+
+### `app/share/line.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PLACES`, `WAIT` | 4 · 4_000 | Places including the one drawing, and milliseconds including the wait | load |
+| `PER_NETWORK`, `TOTAL` | 6 · 24 | New requests a minute from one network and from all of them | load |
+| `READING` | 64 | Most disk reads together | load |
+
+### `app/share/kept.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `LIMIT`, `RESERVE` | 1_000_000_000 · 2_000_000_000 | Bytes to keep and bytes left free on disk | load |
+
+### `app/share/paint.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `W`, `H` | 1200 × 630 | Size in pixels for a large card | eye |

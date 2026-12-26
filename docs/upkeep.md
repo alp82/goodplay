@@ -181,3 +181,15 @@ npm run fingerprint -- missing --line-up     # puts them into the queue of the w
 ```
 
 Nothing is written by itself. The list looks as far down as the queue goes, and `--games=30000` looks further.
+
+### Pictures for shared links
+
+A shared link can show covers together in our own composition for a page. Individual covers and sheets stay on this site. IGDB still has its visible link on every page.
+
+- `GOODPLAY_SHARE` names a folder outside the public files, by default `shared/`. The container uses `/kept/shared`. It needs no backup. Deleting it costs one drawing for each picture asked for again.
+- At 150 kB each, 340,000 games would take 51 GB before lists or old versions. Only the pictures people ask for are drawn. At 1 GB the oldest by last use go first until 900 MB remain. The writer also leaves 2 GB free. Once a day on writing, and at the first write after a restart, it clears files older than a day.
+- A page does one short hash, using the game's name, cover and veil from its existing query. There is no extra query. A new cover changes that address at once. A list also uses the current map and word order revisions already in memory. The UTC date changes all addresses once a day so rankings and neighbours follow too. Change `DESIGN` in `app/share/address.server.ts` with the drawing. A complete picture can be cached for a day.
+- The server checks the address against the site's words, groups and years, or looks up the game and checks its version before drawing. Only canonical addresses make files. The unfiltered picture stands for other filters. For you always uses the same public games. A spoiler word gets sleeping eyes without reading any covers.
+- A miss takes one of four places, including the picture being made. Everybody asking for that picture shares the place. At most 64 reads run together. One low-priority process draws at a time, with its own single thread for image operations. It exits after 30 seconds idle. Four seconds include waiting. If the line is full, a limit is reached or a picture fails, the answer is the start picture or a finished drawing with fewer covers, for ten seconds and never on disk.
+- Each minute at most six misses from one network and 24 altogether get a turn. The server uses the same proxy check and network grouping as pages. Counters use a fresh random key each minute and live only in memory. Neither the network nor the picture address goes into the request log. The pictures run no visitor counter.
+- The planet supplies the small covers. The bigger ones come through the same picture client with the priority of background work. Mona Sans and its OFL are in `app/fonts/`. Only the worker loads harfbuzzjs (MIT), including its WebAssembly file.

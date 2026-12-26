@@ -119,3 +119,22 @@ test("a picture that IGDB doesn't give us now isn't remembered as missing, and a
   igdb.instead = null;
   expect((await get(`/pictures/cover_big_2x/${ids[1]}.jpg`)).status).toBe(200);
 });
+
+test("odd shared picture addresses end quietly and never count as visits", async () => {
+  for (const path of ["/share/word/%00", "/share/invalid.jpg?a=1", "/share/game/-2/1234567890123456.jpg", "/share/" + "a".repeat(300)]) {
+    const answer = await get(path);
+    expect(answer.status).toBe(404);
+    expect(await answer.text()).toBe("");
+  }
+  expect(igdb.asked).toEqual([]);
+  expect(said).toEqual([]);
+});
+
+test("an unknown game gets the short-lived start picture, never a request to IGDB", async () => {
+  const answer = await get("/share/game/999999999/0123456789abcdef.jpg");
+  expect(answer.headers.get("cache-control")).toBe("public, max-age=10");
+  expect(answer.headers.get("content-type")).toBe("image/png");
+  expect((await answer.arrayBuffer()).byteLength).toBeGreaterThan(1000);
+  expect(igdb.asked).toEqual([]);
+  expect(said).toEqual([]);
+});

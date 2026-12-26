@@ -188,6 +188,7 @@ The limits are in [`app/crowd.server.ts`](../app/crowd.server.ts), [`app/calcula
 - **Logs have no names of games that somebody typed, and no addresses of people.**
 - **Pages run only their own scripts and show only our own pictures**, by the policy in [`app/policy.ts`](../app/policy.ts). At `https://goodplay.gg` one more runs, which counts visits. [`app/visits.tsx`](../app/visits.tsx) allows it by its full address, and decides what it sends: no search, no title that could hold one, and nothing that stays in the browser. That holds for the script as it was in December 2026. After an update of Rybbit look at what a page sends.
 - **The server fetches only pictures that the catalog names**, and only from IGDB ([more](upkeep.md#its-pictures)).
+- **The pictures for shared links** use `GOODPLAY_SHARE=/kept/shared` on the existing volume. Allow another 1 GB. No new mount or backup is needed. See [limits and expiry](upkeep.md#pictures-for-shared-links).
 
 ## What only you can decide
 

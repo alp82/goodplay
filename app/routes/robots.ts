@@ -5,8 +5,8 @@ import { LANDS, ROUND_OF_WORDS } from "../word-planet/words.ts";
 
 /**
  * What programs shouldn't ask for: answers for scripts, pages about one person,
- * and mixes without end, each of which has to be worked out. Covers aren't ours
- * to pass on, and whoever collects pictures would have us fetch all of them.
+ * and mixes without end, each of which has to be worked out. Shared links can show our own composition.
+ * Covers and sheets on their own stay on this site.
  */
 const NOT_FOR_PROGRAMS = ["/*.data", "/taste/", "/account", "/sign-", "/feel/", "/feel?", "/games?q=", "/games?at=", "/games?*&", ...["q=", "words=", "like=", "more=", "lots=", "less=", "never=", "*&"].map((asked) => `/top-games?${asked}`), "/top-games/", "/*side=", "/pictures/", "/planet/"];
 /** Below an address that is forbidden, and longer than it, so they go first. Of the words by feel each one and each group has its page, and nothing comes after it. */
@@ -14,6 +14,6 @@ const STILL_FOR_PROGRAMS = [...ROUND_OF_WORDS.map(({ slug }) => wordPath([slug])
 
 export function loader() {
   const home = homeAddress();
-  const lines = home ? [...NOT_FOR_PROGRAMS.map((path) => `Disallow: ${path}`), ...STILL_FOR_PROGRAMS.map((path) => `Allow: ${path}$`), "", `Sitemap: ${home}${INDEX}`] : ["Disallow: /"];
+  const lines = home ? ["Allow: /share/", ...NOT_FOR_PROGRAMS.map((path) => `Disallow: ${path}`), ...STILL_FOR_PROGRAMS.map((path) => `Allow: ${path}$`), "", `Sitemap: ${home}${INDEX}`] : ["Disallow: /"];
   return new Response(["User-agent: *", ...lines, ""].join("\n"), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
 }

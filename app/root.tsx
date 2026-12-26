@@ -34,8 +34,9 @@ import { WaitForController } from "./components/wait-for-controller";
 import { inTurn } from "./crowd.server";
 import { isMadeUp } from "./database.server";
 import { Visits } from "./visits.tsx";
+import { pictureFor } from "./share/answer.server.ts";
+import { PictureTags } from "./share/tags.ts";
 import mark from "./mark.svg?url";
-import share from "./share.png?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
 import { listenFirst } from "./own-steps.ts";
 import "./app.css";
@@ -50,7 +51,7 @@ export const links: Route.LinksFunction = () => [
   { rel: "preload", as: "font", type: "font/woff2", href: font, crossOrigin: "anonymous" },
 ];
 
-export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => inTurn(request, next)];
+export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => new URL(request.url).pathname.startsWith("/share/") ? pictureFor(request) : inTurn(request, next)];
 
 /** Whether somebody is signed in follows from their cookie alone here, so that no page waits for it. What is theirs is checked where it is asked for. */
 export async function loader({ request, pattern }: Route.LoaderArgs) {
@@ -82,9 +83,8 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="theme-color" content="#17111f" />
         <meta property="og:site_name" content="GoodPlay" />
         <meta property="og:type" content="website" />
-        {/* One picture of our own for all pages. Covers aren't ours to pass on. */}
-        {page?.home && <meta property="og:image" content={page.home + share} />}
-        <meta name="twitter:card" content="summary_large_image" />
+        {/* The server adds our composition for a shared link. Covers on their own stay on this site. */}
+        {import.meta.env.SSR && <PictureTags />}
         <Visits />
         <Meta />
         <Styles />

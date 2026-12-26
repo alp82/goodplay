@@ -113,7 +113,7 @@ function filesOfAll(find: () => string[]): RequestHandler {
   };
 }
 
-const isPicture = ({ path }: Request) => path.startsWith(`${PICTURES}/`) || path.startsWith(`${PLANET}/`);
+const isPicture = ({ path }: Request) => path.startsWith("/share/") || path.startsWith(`${PICTURES}/`) || path.startsWith(`${PLANET}/`);
 
 /** Most pictures go out here, without a page, a database or a place in a line. The others go on to `routes/picture.ts`, which fetches them. */
 const picturesFrom = (folder: string): RequestHandler => express.static(folder, {

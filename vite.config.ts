@@ -32,7 +32,7 @@ export default defineConfig({
   plugins: [reactRouter(), workers],
   environments: {
     client: { build: { rollupOptions: { output: { codeSplitting: { groups: SHARED } } } } },
-    ssr: { build: { rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts", ordering: "app/word-planet/ordering.ts" } } } },
+    ssr: { build: { rollupOptions: { input: { index: "virtual:react-router/server-build", calculating: "app/calculating/worker.ts", ordering: "app/word-planet/ordering.ts", drawing: "app/share/worker.ts" } } } },
   },
   server: { host: "127.0.0.1", port: 15470, strictPort: true },
 });

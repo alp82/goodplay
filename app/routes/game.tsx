@@ -1,3 +1,4 @@
+import { sharedGame } from "../share/address.server.ts";
 import { type CSSProperties, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { data, Link, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { type FoldedGame, type GamePage, getGame, type Named, type SourceScore } from "../../core/catalog/game.ts";
@@ -38,7 +39,7 @@ import { longestPiece, room } from "../wall/letters.ts";
 import type { Route } from "./+types/game";
 import "../feel.css";
 
-export async function loader({ params, url, request }: Route.LoaderArgs) {
+export async function loader({ params, url, request, context }: Route.LoaderArgs) {
   const side = readSide(url.searchParams);
   const id = gameIdFromPath(params.game);
   const lookup = id === null ? null : await getGame(sql, id);
@@ -49,6 +50,7 @@ export async function loader({ params, url, request }: Route.LoaderArgs) {
   const path = gamePath(lookup.page.game);
   if (`/game/${params.game}` !== path) throw redirect(withSide(path, side), 301);
   const { game, similar } = lookup.page;
+  context.set(sharedGame, { id: game.id, name: game.name, coverImageId: game.coverImageId, erotic: lookup.erotic });
   const [areas, why] = await Promise.all([ownAreas(sql, game.id), alike(sql, game.id, similar.map((other) => other.id))]);
   return { ...lookup.page, areas, why, region: planet.regionOf(game.id), reader: forReader(lookup.page.offered, request.headers.get("accept-language")) };
 }

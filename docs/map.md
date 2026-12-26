@@ -22,6 +22,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/upkeep/`, `core/backup/` | What is due and when, and copies of what can't be fetched again | |
 | `core/audit/` | Counting what is wrong in the catalog: `npm run audit` | |
 | `core/pictures/`, `app/pictures.server.ts` | Covers and wide pictures: fetching what somebody wants to see, and keeping it in `pictures/` below a limit | asks IGDB for a picture, or writes its address |
+| `app/share/`, `core/catalog/share.ts` | The [pictures for shared links](upkeep.md#pictures-for-shared-links), drawn by a separate worker | composes a picture for another site |
 | `core/planet/`, `app/planet.server.ts` | The [planet](look.md#the-planet): which game hangs where, what its regions are called, and the sheets with its covers, in `planet/` | gives a game a place |
 | `core/word-planet/`, `app/word-planet.server.ts` | The [planet of words](look.md#the-planet-of-words): which games stand on which word and in what order, and what words have in common, in `planet/words/` | puts the games of a word in order |
 | `core/db/` | Connections, migrations, locks, and in `rights.ts` which tables the public site may write to. Every migration sees to that, and the tests of the pages run with these rights | |
