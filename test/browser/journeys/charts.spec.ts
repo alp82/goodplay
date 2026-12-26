@@ -1,6 +1,6 @@
 import { LANDS, ROUND_OF_WORDS } from "../../../app/word-planet/words.ts";
 import { LOOK } from "../../../app/word-planet/groups.ts";
-import { covers, expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
+import { covers, expect, holdBack, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
 // Who leaves the planet gives the graphics card back at once, and Firefox tells. The other two are about covers there, see words.spec.ts.
@@ -222,3 +222,23 @@ for (const [width, height] of [[390, 844], [412, 915]] as const) {
     });
   });
 }
+
+journey("opening a game takes precedence over an unfinished filter", ["charts", "game"], async ({ page }) => {
+  await page.clock.install();
+  const words = page.waitForResponse(/\/games\/words/);
+  await open(page, "/top-games");
+  const field = page.locator(".line-field input");
+  await field.focus();
+  await (await words).finished();
+  await still(page);
+  const release = await holdBack(page, /\/game\/.*\.data/);
+  const leaving = page.waitForRequest(/\/game\/.*\.data/);
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await field.fill("horror");
+  await covers(page).first().getByRole("link").first().press("Enter");
+  await leaving;
+  await page.clock.runFor(1000);
+  await release();
+  await page.clock.resume();
+  await expect(page).toHaveURL(/\/game\//);
+});
