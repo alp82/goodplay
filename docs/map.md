@@ -14,6 +14,7 @@ What lives where, how things flow, and where newcomers break something. How to a
 | `core/catalog/` | The list of games: rebuilding it, searching it, the address of a search | queries `catalog` for a page |
 | `core/similarity/` | Games alike by IGDB's terms, and the words for that | |
 | `core/fingerprint/` | Lists of traits, writers, their answers, and one fingerprint out of several answers. It knows no single trait | writes `fingerprint_…` tables |
+| `core/computer/` | The parts of a PC, the steps of the scale, what a writer thinks a game needs, and how to compare the two | turns those needs into a hint about running it |
 | `core/feel/` | Finding by feel, and how alike two games are. It keeps all fingerprints in memory | knows a trait by name |
 | `core/find/`, `app/wished.server.ts` | What somebody types on "All games" and in "Top games": as names, and as what they mean. One answer for both, and the words that complete others | reads a search in a second way |
 | `core/taste/` | What follows from what somebody said. It stores nothing | |
@@ -87,7 +88,9 @@ Fingerprints flow beside it: `fingerprint_answers` come from writers, `settle.ts
 | A term | [CONTEXT.md](../CONTEXT.md) | |
 | A number | the code, listed in [numbers.md](numbers.md) | |
 
-**Can't be fetched or made again:** `fingerprint_answers`, the places in `planet…` (a new planet would be another one), the tables of accounts, a person's decisions in `external_ids`, and the history in `observations`.
+For PC hints use [the computer door](../core/computer/index.ts). Pass the three numbers returned by `readComputer` in the separate `computer` option of `findWished` or `findGames`, including for Top games. Only take them from a private request body, never from a link. Don't cache that response or log the body. `readNeeds(sql)` gives game ids and estimates, shared by fingerprint family. `compareNeeds(needs, computer)` works in the browser too. A missing game means unknown. The ordinary order still breaks ties. The writer and backup have separate Node entry points.
+
+**Can't be fetched or made again:** `computer_needs`, `fingerprint_answers`, the places in `planet…` (a new planet would be another one), the tables of accounts, a person's decisions in `external_ids`, and the history in `observations`.
 
 ## Five places where a newcomer breaks something
 

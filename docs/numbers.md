@@ -1266,3 +1266,24 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `W`, `H` | 1200 × 630 | Size in pixels for a large card | eye |
+
+## Computer needs
+
+### `core/computer/scale.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SCALE` | 1 | First set of four steps. Seven did worse on the [same computers](research/system-requirements.md#does-the-whole-game-fit) | computer |
+
+### `core/computer/write.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `BATCH` | 20 | Share one prompt without asking a writer to keep a long list straight | computer |
+| `KNOWN` | 10 | Same popularity floor as in the trial | computer |
+
+### `core/computer/read.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `KEEP_MS` | 60_000 | Refresh the games as often as the fingerprints. Nothing about the visitor stays | nobody |

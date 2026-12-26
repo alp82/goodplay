@@ -1,8 +1,8 @@
 # Will it run on my computer?
 
-**Keep a rough hint. Don't offer “runs well / just about / probably not” for any game on this evidence.** The [trial from memory](#can-a-writer-do-it-from-memory) matched all three minimum tiers in 33 of 62 comparable known games. In 20 it understated at least one. Even the writer's “well” didn't keep those errors out. Use [the existing fingerprint](#how-often-the-fingerprint-agrees) for ordering suggestions, leave unknown games visible and link to the publisher.
+**Use the writer's estimates to sort games. Treat “runs well”, “just about” and “probably too demanding” as hints.** In [the full run](#what-the-full-run-gave-us), 9,250 of 10,045 known Windows games have all six numbers. Ask the visitor to pick a graphics card, processor and GB of memory or one of four example computers. Leave unknown games visible. The scale helps most with a modest PC and says very little at the top. On the old laptop preset, ten of eleven positive hints missed the mapped minimum among [53 fully comparable games](#what-the-full-run-gave-us).
 
-We won't seek a Steam feed. The saved texts serve only as an answer key. A writer could fill six numbers for roughly 7,500 of the 8,309 known Windows games with a verified Steam id (189 of 210). That estimates how often it answers. It doesn't tell us how many promises it gets right.
+We won't seek a Steam feed. The saved texts serve only as an answer key. In [the whole-game check](#does-the-whole-game-fit), the first writer found 32 of 40 games within a modest graphics and memory budget, the fingerprint only 17. The writer also gave eight false yeses against three. Neither the key nor the writer proves playability.
 
 | Way | What the visitor supplies | What we can say |
 |---|---|---|
@@ -163,10 +163,60 @@ For the full runs input includes cache reads and writes, output includes thinkin
 
 **Projected weekly shares**, including about 0.06% for this trial, use [the fingerprint command's method](../../core/fingerprint/calls.ts). A read-only count on 26 December of 21,787 call records with weekly readings on 23 December gave 128 percentage points of movement across accounts for 71,764,217 written tokens, excluding the first reading per account. Multiply output tokens by that ratio. Other activity, caching, different input lengths and a different mix of abstentions can all change the result. Don't treat these as a quoted allowance.
 
-### Smallest next step
+### Does the whole game fit?
 
-Keep “less demanding” as a way to order suggestions. Before trying stronger wording, pick one laptop, one target such as 720p30, and ten released games on the boundary, including the misses above. Check current builds on that laptop with the settings recorded. Count false promises first. No catalog-wide writing run yet.
+26 December 2026. Take the 89 known games with a mapped minimum graphics card and RAM, both trial writers giving those fields and a computer trait. Require **both** to fit. This first check ignores CPU, SSD and VR. Use the same RAM bands as above and treat the old trait as one step for both parts. Each pair counts **correct yes / false yes** out of the same 89. Subtract correct yes from the key to get missed games.
 
+| Graphics step and RAM | Fit by the key | Old trait | Low effort | Seven, fixed targets | Seven, original wording | Full run |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 and 2 GB | 5 | 2 / 2 | 4 / 2 | 4 / 4 | 4 / 2 | 4 / 3 |
+| 2 and 4 GB | 40 | 17 / 3 | 32 / 8 | 33 / 9 | 31 / 7 | 30 / 8 |
+| 3 and 8 GB | 84 | 80 / 4 | 80 / 2 | 79 / 2 | 80 / 3 | 80 / 2 |
+
+I reran all 260 twice at low effort in the same batches. Kept the first two steps, split the third at GTX 1060 and GTX 1080 and divided the top into RTX 3060, 4070 and 4090. CPU anchors for the upper five were i5-8400, Ryzen 5 3600, i5-12400, Ryzen 5 7600 and Ryzen 7 7800X3D. Compared at steps 1, 2 and 4 to keep the original boundaries and the frozen key. The first seven-step prompt set 720p30 and 1080p60 itself and left out the integrated question. The second kept the original wording and changed only the scale. Two abstentions for the first, one for the second and one for the full run count outside the yeses.
+
+**Keep four steps and actual GB.** I also compared all three components at both levels for the four presets below, counting each game four times. Compare seven at cutoffs 1, 2, 4 and 7 against four at 1, 2, 3 and 4 for both graphics and CPU. Keep games with a complete key and both answers in each comparison.
+
+| Seven-step trial | Shared games | Same verdict as key, four vs seven | Too optimistic, four vs seven |
+|---|---:|---:|---:|
+| Fixed targets | 51 | 170 vs 169 of 204 | 24 vs 27 |
+| Original wording | 53 | 178 vs 176 of 212 | 24 vs 23 |
+
+Seven got slightly fewer right both times. These small differences could be chance. They don't clear the bar of doing at least as well. We didn't test distinctions between the fastest cards against a new key. A desktop RTX 3060 and RTX 4090 still tie.
+
+### What the full run gave us
+
+26 December 2026. Read only the [known Windows titles](#what-we-counted), including those without a store id, and their family and maker data. Ran [the new command](../../core/computer/write.ts) on a private copy. It reuses [the fingerprint call](../../core/fingerprint/claude.ts). Fingerprints have a different queue and ask about one game per call. This writer takes the most popular eligible title per family, then lowest game id, and uses the [four-step instructions](../../core/computer/writer.md) with the [anchors](../../core/computer/scale.ts). No Steam text or old trait enters the writer. Different batches and sometimes a different edition from the trial. A rerun needn't give the same numbers.
+
+- 10,045 games, 9,693 answers by judged IGDB number. 463 titles pointed at another game, sometimes one outside the selection. No invalid rows. Checked a fresh restore of all 9,693 against the originals. A second restore added zero. A daily backup restored one missing row and left 9,692 alone. [Daily backups](../upkeep.md#computer-needs) include them. New writing is manual.
+- Across games the writer said well for 5,058, partly for 4,246 and barely for 741. Leave the last group unknown. Another 54 lack at least one of the six numbers. The [comparison](../../core/computer/index.ts) checks for a known shortfall first. Meeting a complete comfortable set is sufficient for well. Meeting only the minimum gives enough. An SSD (94 yes) or a headset (36 yes) needs a separate warning. The three visitor numbers can't test those.
+- 485 calls of up to 20 with ten in flight, about seven minutes. Same model and low effort. 421,110 output tokens plus 7,619 and 6,757 for the two seven-step trials of 13 calls each. Weekly readings stayed at 32%. About **0.78%** altogether by the [historical ratio](#what-it-costs). Actual share unclear.
+- [Visitor parts](../../core/computer/parts.ts) include 167 desktop, 52 laptop and 41 integrated graphics choices and 162 desktop and 51 laptop processors. Checked recent names against [GeForce desktop](https://www.nvidia.com/en-us/geforce/graphics-cards/compare/) and [laptop](https://www.nvidia.com/en-us/geforce/laptops/compare/) through 5090, [Radeon](https://www.amd.com/en/products/graphics/desktops/radeon.html) including RX 9070 GRE, [Intel Arc](https://www.intel.com/content/www/us/en/products/details/discrete-gpus/arc/desktop/b-series.html) B570 and B580, [Ryzen](https://www.amd.com/en/products/processors/desktops/ryzen.html) 9850X3D and [Core Ultra](https://www.intel.com/content/www/us/en/products/sku/245692/intel-core-ultra-7-processor-270k-plus-36m-cache-up-to-5-50-ghz/specifications.html) 270K Plus. Placement is our estimate. [Tests](../../test/computer.test.ts) check spelling, some obvious orderings and the laptop 3060 against the desktop one.
+
+**Against the saved key.** Of 260 games, the 50 less-known ones were outside the run. Of the 210 known, the writer abstained on 24. Across 591 comparable fields with RAM in the original bands, 402 matched, 101 were too low and 88 too high. All three minimum tiers matched for 26 of 60 comparable games and at least one was too low in 21. For comfortable those counts were 21 and 19 of 59. Only 13 matched all six in the 53 games with a complete key and answer. 145 of 210 lacked a complete mapped key and another 12 lacked the full answer.
+
+Hardspace: Shipbreaker, MechWarrior 5: Mercenaries and Beyond: Two Souls matched all six bands. Hollow Knight: Silksong and Bayonetta both got graphics step 1 where the mapped minimum is 2. Tales of Berseria Remastered got 1 for both parts against 2 for graphics and 3 for CPU. All three of those misses favour the old laptop.
+
+Now compare the **whole PC** for those 53 using actual GB and both steps, including CPU. Check minimum before comfortable even for a reversed key. “Too optimistic” includes just about instead of short as well as well instead of either lower result. Last column uses all 10,045 games, including partial answers, in [search order](../../core/catalog/computer.ts).
+
+| Preset | Graphics, processor, GB | Same verdict | Too optimistic | Too strict | Well / enough / unknown / short |
+|---|---|---:|---:|---:|---|
+| Old laptop | 1, 2, 4 | 42 | 10 | 1 | 3,633 / 2,576 / 794 / 3,042 |
+| Everyday computer | 2, 3, 8 | 37 | 10 | 6 | 6,809 / 1,936 / 794 / 506 |
+| Gaming PC | 3, 3, 16 | 44 | 8 | 1 | 8,812 / 437 / 794 / 2 |
+| Strong gaming PC | 4, 4, 32 | 53 | 0 | 0 | 9,251 / 0 / 794 / 0 |
+
+Only **one of eleven** positive hints for the old laptop met the mapped minimum. At the other end, the strongest PC passed every complete key. Neither extreme gives much information. Games naming all parts are a selected group. Don't project this error rate to the catalog.
+
+Timed [search and Top games](../../core/find/find.ts) locally with 350,000 catalog rows, padding the 10,045 with synthetic games and using synthetic scores. Loading the game needs took 105 ms. Ten first pages per preset in each order with those needs in memory took 11–44 ms per call. In a separate check, 34 scored pages including transitions and deep offsets matched an independent full sort. The slowest took 619 ms. No network, page rendering or concurrent visitors in those measurements. No visitor settings in a link, log or database.
+
+### Forty answers read by hand
+
+I chose familiar extremes and cases where the edition or equipment matters. Read the stored answers including their targets, without changing them. This is a plausibility check.
+
+- **Fifteen demanding games.** Cyberpunk 2077, Black Myth Wukong, Starfield, Microsoft Flight Simulator 2024, The Last of Us Part I, Hogwarts Legacy, S.T.A.L.K.E.R. 2, Avatar Frontiers of Pandora, Red Dead Redemption 2, Monster Hunter Wilds, Elden Ring, Indiana Jones and the Great Circle, Forza Horizon 5, Clair Obscur Expedition 33 and Doom The Dark Ages. All ask for at least graphics step 3 and 16 GB for comfort. Flight Simulator and S.T.A.L.K.E.R. go to 32 GB. Cyberpunk gets the SSD but aims at 720p30 for the minimum, below [the publisher's target](#what-we-could-promise). Its Iris Xe yes is a reason for caution. Clair Obscur's 8 GB floor and identical 1080p60 targets for Indiana Jones deserve checking.
+- **Fifteen light games.** Stardew Valley, Undertale, Celeste, Terraria, Balatro, *Papers, Please*, FTL, Baba Is You, The Binding of Isaac Rebirth, Into the Breach, Hotline Miami, Vampire Survivors, Super Meat Boy, Limbo and Among Us. All fit the old laptop comfortably by the writer. All give graphics step 1 and at most 4 GB. Only Vampire Survivors raises the comfortable processor to step 2. Undertale's answer assumes 480p30 at both levels.
+- **Ten others.** A Fisherman's Tale flags a headset and 90 fps, Diablo IV flags an SSD. Diceomancer and Noel the Mortal Fate S1-7 say partly. Gloomhaven, RaceRoom Racing Experience and Hardspace Shipbreaker all move from graphics step 2 to 3. Ark Survival Ascended, the System Shock 2 anniversary remaster and Tales of Berseria Remastered share answers with their earlier versions. An 8 GB minimum for both Arks and 1 GB for both System Shocks show the risk of [sharing by family](../../core/computer/read.ts). Check the edition before trusting the hint.
 
 ## What Steam has
 
@@ -245,7 +295,7 @@ In [the sample](#what-we-counted), counting all alternatives, the same patterns 
 
 ## What the visitor knows
 
-Ask for a choice first. If somebody asks us to suggest a part, let them correct it. Download the same small table for everybody and compare in the tab. No hardware in a URL, log, account or analytics event. Offer to remember it on this device only. Don't ask for high entropy hints or try to undo a browser's privacy settings.
+Ask for a choice first. If somebody asks us to suggest a part, let them correct it. Download the same small table for everybody and compare in the tab. No hardware in a URL, log, account or analytics event. Keep the choice in memory only. Don't ask for high entropy hints or try to undo a browser's privacy settings.
 
 Desktop support, from the browser compatibility data for [adapter info](https://github.com/mdn/browser-compat-data/blob/main/api/GPUAdapter.json), [the WebGL extension](https://github.com/mdn/browser-compat-data/blob/main/api/WEBGL_debug_renderer_info.json) and [Navigator](https://github.com/mdn/browser-compat-data/blob/main/api/Navigator.json), checked on 26 December. Feature-test each one.
 
@@ -264,7 +314,7 @@ Desktop support, from the browser compatibility data for [adapter info](https://
 
 [Cyberpunk 2077](https://support.cdprojektred.com/en/cyberpunk/pc/sp-technical/issue/1556/cyberpunk-2077-system-requirements) from update 2.0 gives both sides a meaning. At 1080p, low aims at 30 fps and high at 60. Both need a 70 GB SSD. [The publisher](https://www.cyberpunk.net/en/news/48271/update-to-pc-system-requirements) explicitly says dropping support for the old minimum doesn't mean the game stops working. Compare [Riot's targets](https://playvalorant.com/en-us/specs/). I found no common frame rate in Valve's [store review](https://partner.steamgames.com/doc/store/review_process).
 
-- **Meets the recommendation** for the listed version, settings and resolution. Reserve “runs well” for measured play at the visitor's target. Keep the date, build and test conditions. Recheck after patches.
+- **Meets the recommendation** for the listed version, settings and resolution. A “runs well” hint can still miss the visitor's target. Promise a speed only with measurements. Keep the date, build and test conditions. Recheck after patches.
 - **Meets the minimum** if all required parts check out. If there's no recommendation, that is still useful. It says nothing about “not so well”. If a part is vague or a laptop spans two tiers, leave it open.
 - **Below the stated minimum** where there is a known shortfall. Say which one. Too little free space today is different from lacking SSD support. Reserve “won't run” for a confirmed blocker, such as a required headset the player lacks. [Frame's VR tests](https://partner.steamgames.com/doc/steamhardware/steamframe/compat) show why a flat-screen frame rate won't settle VR.
 - **Unknown** stays visible and separate. No rounding up an uncertain match or treating missing data as a failure.
