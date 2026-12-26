@@ -76,7 +76,7 @@ export interface CatalogQuery {
 }
 
 /** Reads a query from the URL. Whatever makes no sense is left out rather than refused. */
-export function readCatalogQuery(params: URLSearchParams): CatalogQuery {
+export function readCatalogQuery(params: URLSearchParams, usual?: Sort): CatalogQuery {
   // Postgres can't take a null character, and no name has one.
   const get = (name: string) => params.get(name)?.replaceAll("\0", "") || null;
   const text = (get("q") ?? "").trim().slice(0, MAX_TEXT);
@@ -94,7 +94,7 @@ export function readCatalogQuery(params: URLSearchParams): CatalogQuery {
     words: readWords(params),
     feel: readFeeling(params),
     perhaps: params.get("perhaps") === "1" && canBeUnknown(play),
-    sort: isSort(sort) && (sort !== "relevance" || text !== "") ? sort : defaultSort(text),
+    sort: isSort(sort) && (sort !== "relevance" || text !== "") ? sort : usual ?? defaultSort(text),
     page: whole(params.get("page"), 1, Math.ceil(COUNT_LIMIT / PAGE_SIZE)) ?? 1,
     erotic: params.get("erotic") === "1",
     side: readSide(params),
