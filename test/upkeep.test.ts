@@ -402,10 +402,10 @@ describe("the places for backups", () => {
 
 test("neither the log nor the upkeep record quotes damaged account data", async () => {
   const { run, backups, log } = await upkeepWorld(sql);
-  const folder = join(backups, sql.options.database!);
-  await mkdir(folder);
-  await writeFile(join(folder, "accounts-2026-11-30T03-00-00.jsonl.gz"), gzipSync('{"is":"goodplay-accounts","format":1}\n{"verdict":PRIVATE"}\n'));
   await run();
+  const folder = join(backups, String(sql.options.database));
+  await writeFile(join(folder, "accounts-2026-11-30T03-00-00.jsonl.gz"), gzipSync('{"is":"goodplay-accounts","format":1}\n{"verdict":PRIVATE"}\n'));
+  await run({ force: ["backup"] });
   const records = await sql`select error from upkeep_steps where step = 'backup'`;
   expect(log.join()).toContain("goodplay-accounts, line 2");
   expect(log.join()).not.toContain("PRIVATE");

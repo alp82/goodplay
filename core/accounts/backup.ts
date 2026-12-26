@@ -120,3 +120,4 @@ export async function dropOldBackups(folder: string, now = new Date()): Promise<
   return old;
 }
 export const backupName = (now = new Date()) => `accounts-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.jsonl.gz`;
+export { keepSurvivors, leaveRoom } from "./expiry.ts";

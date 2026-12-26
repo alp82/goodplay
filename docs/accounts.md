@@ -83,11 +83,11 @@ None of this can be fetched again.
 
 ```sh
 npm run accounts -- backup              # writes to backups/. `npm run upkeep` does it every day, too
-npm run accounts -- restore <file>      # adds the accounts that aren't there
+npm run accounts -- restore <file>      # adds missing accounts and fails if a game was missing
 ```
 
 - **The file has addresses and hashes of passwords.** Only its owner can read it. Keep it like a password.
-- **Backups older than 30 days are thrown away** with the next one, so that somebody who has deleted their account is gone from there as well. On the server the tables also stay for a week after a migration that came without a backup, and after another catalog was put in. So backups of the whole database may stay for 21 days, and all of it is gone after 30.
+- **Daily backups expire after 28 days.** If a write fails, cleanup still removes deleted accounts. A file with only remaining accounts can stay for manual recovery until a new copy succeeds. On the server the tables also stay for a week after a migration that came without a backup, and after another catalog was put in. So backups of the whole database may stay for 21 days, and all of it is gone after 30.
 - **Restoring brings back whoever has deleted their account since.** Restore only what was lost, and delete those people again.
 - **Nobody stays signed in through a backup**, and links that were on their way no longer work.
 

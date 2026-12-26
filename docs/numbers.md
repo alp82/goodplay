@@ -969,7 +969,13 @@ What follows from them is in [upkeep.md](upkeep.md).
 |---|---|---|---|
 | `KEEP` | 7 days, 5 weeks, 12 months | One backup of each stays | backup |
 | `MOST_LOST` | 0.05 | A database that has less than the last backup by this share has lost something | backup |
-| `DOUBTFUL_DAYS` | 30 | Days until a backup that nobody accepted goes, because `/privacy` promises that a deleted account is gone by then | backup |
+| `DOUBTFUL_DAYS` | 30 | Days to review doubtful files outside accounts | backup |
+
+### `core/backup/parts.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `CLEANUP_DAYS` | 2 | Days left for cleanup of deleted accounts after a missed run | backup |
 
 ### `core/backup/aside.ts`
 

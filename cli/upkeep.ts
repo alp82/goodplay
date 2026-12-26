@@ -79,14 +79,16 @@ await run(async ({ signal, log }) => {
 async function backUp(sql: Database, places: string[], { isForNextVersion }: { isForNextVersion: boolean }): Promise<string | null> {
   return withLock(sql, LOCK.upkeep, "Upkeep is at work on this database. Try again when it is done.", async () => {
     let doubt: string | null = null;
+    const failures: Error[] = [];
     for (const place of places) {
       try {
         await writeDailyBackup(sql, await backupFolder(sql, place), { now: new Date(), keepsDoubtful: isForNextVersion });
       } catch (error) {
-        if (!isForNextVersion || !(error instanceof Doubt)) throw error;
-        doubt = error.message;
+        if (!isForNextVersion || !(error instanceof Doubt)) failures.push(error as Error);
+        else doubt = error.message;
       }
     }
+    if (failures.length) throw failures.find((failure) => !(failure instanceof Doubt)) ?? failures[0];
     if (doubt) await noteDoubt(sql, "backup", doubt);
     return doubt;
   });

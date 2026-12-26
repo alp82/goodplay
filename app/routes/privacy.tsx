@@ -55,8 +55,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           90 days. Two others last for minutes, while you sign in.
         </p>
         <p>
-          Deleting your account on its page deletes all of this at once. Backups still have it for 30 days, because otherwise a
-          broken disk would take everybody's games along.
+          Deleting your account on its page deletes all of this at once. Copies in backups are deleted within 30 days.
         </p>
       </section>
       <section>
