@@ -111,7 +111,7 @@ Do this before strangers have accounts. Under **Integrations**, **Storage** add 
 | More fingerprints at home | `npm run online -- you@server goodplay.gg --fingerprints` adds them. Accounts and all else stay |
 | Mended versions of Node | Once a month **Redeploy (without cache)** both, and **Restart** the database |
 
-**What a new version does:** upkeep's new container waits until the old one has ended its step and made a backup. Then it migrates, and the site's new container gets visitors once that is done, it has read all fingerprints and it has put the games of every word in order. For those it waits two minutes at most, and after a restart of the server not at all. The old containers go only after that. When the migration fails or a new version doesn't start, both old ones stay.
+**What a new version does:** upkeep's new container waits until the old one has ended its step and made a backup. Then it migrates, and the site's new container gets visitors once that is done, it has read all fingerprints and it has put the games of every word in order. For those it waits two minutes at most, and after a restart of the server not at all. Those two minutes begin only after the site has confirmed its migrations. After 30 seconds without the database the server starts anyway, but only the last container that had visitors can take traffic before the database returns. The old containers go only after that. When the migration fails or a new version doesn't start, both old ones stay.
 
 The site and upkeep aren't one Compose file, because Coolify stops all of one first. They follow two branches, because it deploys the applications of one in any order.
 

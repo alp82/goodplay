@@ -3,7 +3,7 @@ import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { databaseUrl } from "../core/config.ts";
-import { connect, isPassing } from "../core/db/client.ts";
+import { connect, FOR_PAGES, isPassing } from "../core/db/client.ts";
 import { pendingMigrations } from "../core/db/migrate.ts";
 import { bringUpToDate, keepFresh } from "../core/upkeep/index.ts";
 import { log } from "./run.ts";
@@ -36,17 +36,20 @@ const pause = (milliseconds: number) => new Promise<void>((resolve) => setTimeou
 const program = (...args: string[]) => spawn(process.execPath, args, { stdio: "inherit" });
 
 async function site(): Promise<number> {
-  await untilMigrated();
+  const isRestart = hadVisitors();
+  // Let the worker warm up on time even while the database is away.
+  const warm = Promise.withResolvers<void>();
+  const migrated = untilMigrated(isRestart, warm.resolve);
+  await Promise.race([warm.promise, migrated]);
   if (signal.aborted) return 0;
   const server = program("cli/serve.ts");
   const end = new Promise<number>((resolve) => server.once("exit", (code) => resolve(code ?? 1)));
-  const isRestart = hadVisitors();
   let hasVisitors = false;
   signal.addEventListener("abort", () => {
     isWell(false);
     setTimeout(() => server.kill("SIGTERM"), hasVisitors ? LEAVES_AFTER : 0);
   });
-  void watch({
+  void migrated.then(() => watch({
     signal, isRestart, log, pause,
     // A page that needs no database. Whether the catalog is well says /health, and another container wouldn't mend that.
     answers: () => answers("/about"),
@@ -56,7 +59,7 @@ async function site(): Promise<number> {
       if (yes && !hasVisitors) noteVisitors();
       hasVisitors ||= yes;
     },
-  }).catch(() => {
+  })).catch(() => {
     log("The site checks stopped. Restarting the container.");
     server.kill("SIGTERM");
   });
@@ -80,7 +83,7 @@ function noteVisitors(): void {
   try {
     if (LAST) writeFileSync(LAST, hostname());
   } catch (error) {
-    // Then the next restart takes a few seconds longer.
+    // Then the next restart has to confirm its migrations like a new version.
     log(`This container can't be noted: ${(error as { code?: string }).code}.`);
   }
 }
@@ -96,8 +99,9 @@ export async function answers(path: string): Promise<boolean> {
 }
 
 /** A site that is newer than its database would fail page by page. */
-async function untilMigrated(): Promise<void> {
-  const sql = connect(databaseUrl(), { max: 1 });
+export async function untilMigrated(isRestart: boolean, warm: () => void): Promise<void> {
+  // The same short retry interval as the pages. Otherwise the next try can come twenty seconds late.
+  const sql = connect(databaseUrl(), { max: 1, patience: FOR_PAGES });
   const start = performance.now();
   let said = "";
   while (!signal.aborted) {
@@ -107,7 +111,10 @@ async function untilMigrated(): Promise<void> {
       if (pending.length === 0) break;
       why = `Upkeep hasn't brought the database up to date yet: ${pending.join(", ")}.`;
     } catch (error) {
-      if (isPassing(error) && performance.now() - start > WAITS_FOR_DATABASE) break;
+      if (isPassing(error) && performance.now() - start >= WAITS_FOR_DATABASE) {
+        warm();
+        if (isRestart) break;
+      }
       why = `The database doesn't let the site in yet: ${(error as { code?: string }).code ?? (error as Error).name}.`;
     }
     if (why !== said) log(`${why} The site waits.`);

@@ -1044,7 +1044,7 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LEAVES_AFTER` | 10_000 | Milliseconds that a container still answers after it was told to go. The proxy needs six to notice | nobody |
-| `WAITS_FOR_DATABASE` | 30_000 | Milliseconds. A database that is away for longer isn't being started, and the pages say so themselves | nobody |
+| `WAITS_FOR_DATABASE` | 30_000 | Milliseconds. The worker may start without the database after this long. Only the last container that had visitors can then receive them | probes |
 | `STOPS_WITHIN` | 60_000 | Milliseconds for a step to come to a safe point. Then it is killed, and goes on in the next run | nobody |
 
 ### `cli/visitors.ts`
