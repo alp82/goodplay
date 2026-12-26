@@ -1,5 +1,5 @@
 import { slugOf } from "../../../app/word-planet/groups.ts";
-import { allWords, comeNearer, fillsTheWindow, waits } from "../support/planets.ts";
+import { allWords, comeNearer, fillsTheWindow, planetIsThere, waits } from "../support/planets.ts";
 import { expect, journey, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
@@ -356,6 +356,8 @@ test.describe("on a phone", () => {
 
   journey("on a phone a word becomes the sentence, and back leads out of it", ["feel"], async ({ page }) => {
     await open(page, "/");
+    // WebKit calls it a failure when somebody leaves a page while its scripts still load.
+    await planetIsThere(page);
     await openAt(page, "farming");
     await expect(waits(page)).toHaveText("farming");
     await page.locator(".line-offered button").tap();

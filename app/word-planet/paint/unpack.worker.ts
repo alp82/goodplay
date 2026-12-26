@@ -54,7 +54,8 @@ function packed(data: Uint8ClampedArray): Uint16Array<ArrayBuffer> {
 async function small({ keys, address, body, wide, tall }: Extract<Asked, { kind: "small" }>): Promise<void> {
   const response = await bring(address, { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch((error: unknown) => error);
   const isOther = response instanceof Refused && response.status === OTHER_MAP;
-  const covers = response instanceof Response ? readCovers(await response.arrayBuffer()) : [];
+  // An answer can also break off half way.
+  const covers = response instanceof Response ? await response.arrayBuffer().then(readCovers).catch(() => []) : [];
   for (const [k, key] of keys.entries()) {
     const cover = covers[k];
     const image = cover?.length ? await unpacked(cover.slice(), "image/webp").catch(() => null) : null;
@@ -63,8 +64,7 @@ async function small({ keys, address, body, wide, tall }: Extract<Asked, { kind:
 }
 
 async function large({ key, address, wide, tall }: Extract<Asked, { kind: "large" }>): Promise<void> {
-  const response = await bring(address).catch(() => null);
-  const image = response ? await unpacked(await response.arrayBuffer(), response.headers.get("Content-Type") ?? "image/jpeg").catch(() => null) : null;
+  const image = await bring(address).then(async (response) => unpacked(await response.arrayBuffer(), response.headers.get("Content-Type") ?? "image/jpeg")).catch(() => null);
   tell({ key, levels: image && levelsOf(image, wide, tall, 2).map(({ buffer }) => new Uint8Array(buffer)) });
 }
 
