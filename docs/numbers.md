@@ -686,6 +686,12 @@ After a change of `LIST` `FORMAT` goes up as well.
 |---|---|---|---|
 | `KEPT`, `FRESH` | 60, 600_000 | Answers for what a line says that are remembered, some 80 kB each, and for how many milliseconds | nobody |
 
+### `app/word-planet/pictures.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `SETTLES` | 1_500 | Milliseconds of quiet pictures for the last fades before drawing can rest with reduced motion | word-planet-pictures |
+
 ### `app/word-planet/paint/covers.ts`
 
 | Name | Value | Why | Held by |

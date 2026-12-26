@@ -28,6 +28,7 @@ import type { Heard } from "./parts.ts";
 import { type Hit, overFirstRow, type Play, type Point } from "./play.ts";
 import type { Spot } from "./spot.ts";
 import type { Place } from "./begins.ts";
+import { wakeOnChange } from "./rest.ts";
 import { Scene } from "./scene.ts";
 import { Pictures } from "./pictures.ts";
 import { Secrets } from "./secrets.ts";
@@ -214,7 +215,10 @@ async function buildWords({ element, plate, button, arrows, file, map, place, at
   });
   const scene = new Scene(play, element, {
     ...page,
-    onSteer: choice.cancel,
+    onSteer() {
+      choice.cancel();
+      pictures.wake();
+    },
     onGame(hit) {
       // The first press lifts the birds, and the next one opens the game.
       if (!veil.press(hit)) void choice.open(lens.hit?.game === hit.game ? lens.hit : hit);
@@ -222,8 +226,9 @@ async function buildWords({ element, plate, button, arrows, file, map, place, at
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button, arrows });
-  const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book), () => cornersGo(element), () => nearer.leave()];
-  const pictures = new Pictures(paints({ element, play, scene, drawn, nearer, lens }));
+  const pictures = new Pictures(paints({ element, play, scene, drawn, nearer, lens }), play.calm ? scene.rests : undefined);
+  const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects, pictures.wake), hearNetwork(book), () => cornersGo(element), () => nearer.leave()];
+  if (play.calm) stops.push(wakeOnChange(element, play, pictures));
   const below = new BelowPage({ element, play, scene, pictures, landing, hits: () => drawn.hits });
   left.shows({ play, book, change: scene.change }, answer);
   return {
@@ -245,10 +250,17 @@ async function buildWords({ element, plate, button, arrows, file, map, place, at
     step: (by) => scene.step(by),
     goOut: () => scene.goOut(),
     startOver: () => scene.startOver(),
-    lift: () => veil.all({ x: play.wide / 2, y: play.tall / 2 }),
+    lift() {
+      pictures.wake();
+      veil.all({ x: play.wide / 2, y: play.tall / 2 });
+    },
     only: left.only,
-    light: (addresses) => void (scene.change.lit = wordsAt(addresses)),
+    light(addresses) {
+      pictures.wake();
+      scene.change.lit = wordsAt(addresses);
+    },
     resize({ bottom: room, line: high }) {
+      pictures.wake();
       const [wide, deep] = [element.clientWidth, element.clientHeight];
       [play.wide, play.tall, play.deep, play.free] = [wide, deep - room, deep, deep - high];
       [glass.wide, glass.tall] = [wide, deep];

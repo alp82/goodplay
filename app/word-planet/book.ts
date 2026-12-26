@@ -16,6 +16,11 @@ type Standing = Pick<WordFile, "counts" | "best">;
 /** Which games stand on which word. The best of each are there from the beginning, and all others and every name come when somebody looks at a word. */
 export class Book {
   readonly games: Games;
+  onCome = (): void => {};
+  /** A failed wall needs its next try, even without another gesture. */
+  get isWaiting(): boolean {
+    return this.#coming.size > 0 || this.#failed.size > 0;
+  }
   #standing: Standing;
   /** What stands there without a filter. */
   readonly #all: Standing;
@@ -51,6 +56,7 @@ export class Book {
   }
   /** From now on these stand there. The walls are asked for again, but for one that has come along. */
   takes(standing: Standing, open: { word: number; games: WallGame[] } | null = null): void {
+    this.onCome();
     this.#standing = standing;
     for (const kept of [this.#walls, this.#coming, this.#failed]) kept.clear();
     if (open) this.#keep([open.word], open.games);
@@ -132,6 +138,7 @@ export class Book {
     return null;
   }
   #keep(words: number[], games: WallGame[]): number[] {
+    this.onCome();
     const own = games.map(({ place, color, ...told }) => {
       const { places, colors, images } = this.games;
       // One that has no place on the map is told apart by its own number, below all places.
