@@ -53,7 +53,7 @@ journey("a controller builds a sentence", ["feel"], async ({ page }) => {
   await plugIn(page);
   await open(page, "/feel?more=feel.tension");
   await press(page, "rb");
-  await expect(page.locator(".ideas button:focus")).toHaveCount(1);
+  await expect(page.locator(".word-ideas button:focus")).toHaveCount(1);
   await press(page, "a");
   await expect(page.locator("[data-word]")).toHaveCount(2);
   await still(page);
