@@ -167,3 +167,14 @@ test.describe("on a phone", () => {
     await expect(panel).toBeHidden();
   });
 });
+
+journey("a panel stays in reach when the window gets shorter", ["games"], async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 1100 });
+  await open(page, "/games");
+  await kind(page, "With whom").click();
+  const choice = page.getByRole("button", { name: /^Two on one screen/ });
+  await expect(choice).toBeVisible();
+  await page.setViewportSize({ width: 1100, height: 430 });
+  await still(page);
+  await expect(choice).toBeInViewport();
+});
