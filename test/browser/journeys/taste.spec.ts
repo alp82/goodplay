@@ -13,8 +13,8 @@ const taste = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getIt
 const states = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("goodplay.states") ?? '{"states":[]}') as { states: { state: string }[] }).states.map(({ state }) => state));
 
 /** The games on the table change with every answer, so each cover is taken once the one before has left. */
-async function love(page: Page, count: number): Promise<void> {
-  for (let said = 1; said <= count; said += 1) {
+async function love(page: Page, count: number, from = 1): Promise<void> {
+  for (let said = from; said <= count; said += 1) {
     const cover = table(page).getByRole("button", { name: /^Loved it: / }).first();
     const name = (await cover.getAttribute("aria-label"))!;
     await cover.click();
@@ -296,6 +296,25 @@ test.describe("for somebody who loves many games", () => {
     await shows(page, "Your games");
   });
 
+  journey("a filter that is pressed right after a kind of game keeps that, and the other way around", ["for-you"], async ({ page }) => {
+    const { hold, letGo } = await slowToDraw(page);
+    await open(page, "/for-you");
+    const kinds = page.getByRole("region", { name: "What you love" }).locator("button.taste-tile");
+    await hold();
+    await kinds.nth(1).click();
+    await expect(page).toHaveURL(/kind=2/);
+    await page.getByRole("combobox", { name: "With whom" }).selectOption({ label: "Two on one screen" });
+    await expect(page).toHaveURL(/play=/);
+    await expect(page, "The kind stays").toHaveURL(/kind=2/);
+    await kinds.nth(0).click();
+    await expect(page).toHaveURL(/kind=1/);
+    await expect(page, "The filter stays").toHaveURL(/play=/);
+    await letGo();
+    await still(page);
+    await expect(page).toHaveURL(/play=.*kind=1/);
+    await expect(kinds.nth(0)).toHaveAttribute("aria-pressed", "true");
+  });
+
   journey("“Rate more” counts, also while what they pressed before is still on its way", ["for-you", "games"], async ({ page }) => {
     await open(page, "/for-you");
     const letGo = await holdBack(page, /\.data/);
@@ -308,6 +327,28 @@ test.describe("for somebody who loves many games", () => {
     await shows(page, "What have you loved?");
     await expect(page).toHaveURL(/\/for-you$/);
   });
+});
+
+journey("a list without any games shows the start, and it stays when they say the first one", ["for-you", "game"], async ({ page }) => {
+  const letGo = await holdBack(page, /\.data/);
+  await page.goto("/for-you?show=rated&side=critics");
+  // It listens from then on, and is still on its way to the address of the start.
+  await expect(page.locator("main[data-server]")).toHaveCount(0);
+  await love(page, 1);
+  await shows(page, "What have you loved?");
+  await letGo();
+  await expect(page).toHaveURL(/\/for-you\?side=critics$/);
+  await still(page);
+  await shows(page, "What have you loved?");
+  await love(page, 3, 2);
+  await still(page);
+  const name = (await forThem(page).first().locator(".game-name").getAttribute("title"))!;
+  await forThem(page).first().getByRole("link").click();
+  await shows(page, name);
+  await page.goBack();
+  await shows(page, "What have you loved?");
+  await page.getByRole("button", { name: "See all" }).click();
+  await shows(page, "Games for you");
 });
 
 test.describe("for somebody who said more than what they loved", () => {

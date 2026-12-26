@@ -155,9 +155,9 @@ One line of dark glass lies on the lower edge of the window, on both planets and
 On every page the field in the header shows five games while somebody types, each with its cover, year and score ([`games-named.tsx`](../app/components/games-named.tsx)). "Is it any good?" is answered there, without a page.
 
 - **It is the same list as on `/feel` and `/for-you`** ([`found.css`](../app/found.css)): the arrow keys go through it, and Escape closes it.
-- **Enter goes to the first of them**, and the last line of the list to all games of that name on [the planet](#the-planet). Without an answer from the server, without scripts, and before the list has come, Enter does that too. It is about what stands in the field at that moment, and always leads somewhere.
+- **Enter goes to the first of them**, and the last line of the list to all games of that name on [the planet](#the-planet). Without an answer from the server, without scripts, and when the list doesn't come, Enter does that too. An Enter before the list is there waits for it, until somebody presses something else or Escape. It is about what stands in the field at that moment, and always leads somewhere.
 - **The list lies above a planet**, which hears nothing of what the pointer does there.
-- **It costs a page nothing.** The list loads when somebody goes to the field. When the server is busy, it stays away and Enter still works.
+- **It costs a page nothing.** The list loads when a hand nears the field or somebody goes there. When the server is busy, it stays away and Enter still works.
 
 ## Finding a game by whom one plays with
 
@@ -350,7 +350,7 @@ So a cover goes down onto the shelf, and what comes out of the shelf lies below 
 - **"Playing" comes first and has everything they play right now**, loved or not, because that is what somebody looks for. A loved one stands in "You loved" as well, because those are two things, and so that this number is the same wherever it stands. "Your games 22" counts each game once.
 - **Of a game that they are done with the opinion says more** than where they stopped, so "Finished", "Played" and "Stopped" have only games without one. The corners of the cover say the rest.
 - **A game keeps its place while a hand is on any cover.** "Finished" would otherwise take it out of "Playing" before they can say how it was.
-- **The lists are there from the first game on.** Above the start stand the same views as soon as somebody has said more than what they loved, which lies on the shelf. They come with the next visit and not while somebody answers, because they push the covers down.
+- **The lists are there from the first game on.** Before it, their address leads to the start, which stays while somebody answers. Above the start stand the same views as soon as somebody has said more than what they loved, which lies on the shelf. They come with the next visit and not while somebody answers, because they push the covers down.
 
 ### Below what they have said
 

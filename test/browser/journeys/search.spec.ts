@@ -74,15 +74,30 @@ journey("an Enter counts also when its answer comes late and somebody types on, 
   await shows(page, "Skerry Light");
 });
 
-journey("an Enter before the list is there leads to all games with that name", ["about", "games"], async ({ page }) => {
+journey("an Enter before the list is there opens the first game as soon as it can, until they press Escape", ["about", "game"], async ({ page }) => {
   await open(page, "/about");
   const letGo = await holdBack(page, /\/assets\/games-named[^/]*\.js/);
+  await page.keyboard.press("/");
+  await nameField(page).fill("keep");
+  await nameField(page).press("Enter");
+  await nameField(page).press("Escape");
+  await nameField(page).fill("skerry");
+  await nameField(page).press("Enter");
+  await nameField(page).pressSequentially(" and");
+  await shows(page, "How the score works");
+  await letGo();
+  await shows(page, "Skerry Light");
+});
+
+journey("an Enter leads to all games with that name when the list doesn't come", ["about", "games"], async ({ page, trouble }) => {
+  trouble.expect(/games-named/, /Failed to load resource|dynamically imported module|Importing a module script failed/);
+  await open(page, "/about?side=critics");
+  await page.route(/\/assets\/games-named[^/]*\.js/, (route) => route.abort("connectionreset"));
+  await page.keyboard.press("/");
   await nameField(page).fill("skerry");
   await nameField(page).press("Enter");
   await shows(page, 'Games for "skerry"');
-  await letGo();
-  await still(page);
-  await shows(page, 'Games for "skerry"');
+  await expect(page).toHaveURL(/side=critics/);
 });
 
 journey("gives up what it asked for a few letters as soon as somebody types on", ["about"], async ({ page, trouble }) => {

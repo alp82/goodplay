@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { createPath, Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { readSide, type Side, withSide } from "../../core/catalog/query.ts";
 import { changesBetween, hasChanges } from "../../core/taste/changes.ts";
@@ -61,36 +61,21 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
   const isHere = useIsHere();
   const isArriving = useIsArriving(matches[0].loaderData);
   const { form } = useTaste();
-  const loved = form.games.filter(({ verdict }) => verdict === "loved").length;
-  /** The start stays until somebody has seen enough of it, also when three games are said. */
-  const [rating, setRating] = useState<boolean | null>(null);
-  const cameBack = useNavigationType() === "POP";
-  if (isHere && !isArriving && rating === null) setRating(loved < ENOUGH_LOVED || (cameBack && wasStarting));
+  const here = useLocation();
   const [params] = useSearchParams();
   const place = useMemo(() => readPlace(params), [params]);
-  const isAsking = rating ?? true;
-  /** The lists of what somebody has said are there from the first game on. */
-  const starts = isAsking && (place.view === "games" || idsIn(form).size === 0);
-  useEffect(() => {
-    if (rating !== null) wasStarting = starts;
-  }, [rating, starts]);
+  const { starts, setRating } = useStart(form, place, isHere && !isArriving);
   useEffect(watchTouch, []);
   const back = useWayBack();
   const navigate = useNavigate();
-  const router = useRouter();
-  const here = useLocation();
+  const asked = useAsked();
   const goOn = (to: boolean) => {
     // The note about the last game has nothing to do with what comes now.
     clearStep();
     setRating(to);
-    // Whoever has pressed something else just before may be on the way there, or there already while the page still shows this. The last press counts.
-    const { location: at, navigation } = router.state;
-    const next = navigation.location ?? at;
-    const { pathname, search } = next.pathname === here.pathname ? next : here;
-    const asked = new URLSearchParams(search);
-    const [wanted, view] = [readPlace(asked), to ? "games" : place.view];
-    const path = wanted.view === view ? pathname + search : pathOf({ ...wanted, view, kind: null }, readSide(asked));
-    if (path !== createPath(next)) void navigate(path, { replace: path === createPath(at), state: here.state });
+    const { at, next, path: latest, place: last, side } = asked();
+    const path = last.view === "games" ? latest : pathOf({ ...last, view: "games", kind: null }, side);
+    if (path !== next) void navigate(path, { replace: path === at, state: here.state });
     scrollTo({ top: 0 });
   };
 
@@ -125,6 +110,35 @@ function Page({ loaderData, matches }: Route.ComponentProps) {
       )}
     </main>
   );
+}
+
+/** Whether the start is what somebody sees. `knows` once it is known what they have said. */
+function useStart(form: TasteForm, place: Place, knows: boolean) {
+  /** The start stays until somebody has seen enough of it, also when three games are said. */
+  const [rating, setRating] = useState<boolean | null>(null);
+  /** Whoever comes to a list without any games gets the start, and keeps it when they say the first one. */
+  const [isLed, setLed] = useState(false);
+  const cameBack = useNavigationType() === "POP";
+  const hasNothing = idsIn(form).size === 0;
+  const isStart = place.view === "games";
+  if (knows && rating === null) {
+    setRating(form.games.filter(({ verdict }) => verdict === "loved").length < ENOUGH_LOVED || (cameBack && wasStarting));
+    setLed(hasNothing);
+  }
+  if (isLed && isStart) setLed(false);
+  /** The lists of what somebody has said are there from the first game on. */
+  const starts = (rating ?? true) && (isStart || isLed || hasNothing);
+  useEffect(() => {
+    if (rating !== null) wasStarting = starts;
+  }, [rating, starts]);
+  const navigate = useNavigate();
+  const side = useSide();
+  // The start has an address of its own, and whoever comes back from a game finds it there.
+  const lead = useEffectEvent(() => navigate(pathOf({ ...place, view: "games" }, side), { replace: true }));
+  useEffect(() => {
+    if (isLed) void lead();
+  }, [isLed]);
+  return { starts, setRating };
 }
 
 /** What this page can show, and how much of it there is. */
@@ -163,6 +177,7 @@ const STILL_AT_THE_TOP = 200;
 function Own({ form, place, platforms, onRate }: OwnProps) {
   const navigate = useNavigate();
   const side = useSide();
+  const asked = useAsked();
   const { view, among, kind } = place;
   const search = amongSearch(among);
   /**
@@ -178,7 +193,8 @@ function Own({ form, place, platforms, onRate }: OwnProps) {
   const wanted = wantedIn(said);
   const go = (to: Partial<Place>) => {
     noteHand(isByHand());
-    void navigate(pathOf({ ...place, ...to }, side), { preventScrollReset: scrollY < STILL_AT_THE_TOP });
+    const last = asked();
+    void navigate(pathOf({ ...last.place, view, ...to }, last.side), { preventScrollReset: scrollY < STILL_AT_THE_TOP });
   };
   const hangAnew = () => {
     setHungFor(form);
@@ -347,6 +363,24 @@ interface Place {
   among: Among;
   /** Which kind of game the wall is kept to, by its place in the portrait. */
   kind: number | null;
+}
+
+/**
+ * What somebody has asked this page for last. They may still be on the way
+ * there, or there already while the page draws what was before. Whatever they
+ * press next builds on it. `at` is the address where they are, and `next` the
+ * one where they are going, which may be another page.
+ */
+function useAsked() {
+  const router = useRouter();
+  const here = useLocation();
+  return () => {
+    const { location: at, navigation } = router.state;
+    const next = navigation.location ?? at;
+    const { pathname, search } = next.pathname === here.pathname ? next : here;
+    const params = new URLSearchParams(search);
+    return { at: createPath(at), next: createPath(next), path: pathname + search, place: readPlace(params), side: readSide(params) };
+  };
 }
 
 function readPlace(params: URLSearchParams): Place {
