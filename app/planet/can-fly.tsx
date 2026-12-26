@@ -1,7 +1,9 @@
 import { use, useLayoutEffect, useSyncExternalStore } from "react";
 import { Nonce } from "../policy.ts";
 
-const SAYS_IT = 'if(window.WebGL2RenderingContext)document.documentElement.dataset.planet=""';
+// Even if the entry script never arrives the list must come back. Both planets clear the mark once they can draw.
+const STARTUP = 15_000;
+const SAYS_IT = import.meta.env.SSR ? `if(window.WebGL2RenderingContext){let d=document.documentElement.dataset;d.planet="waiting";setTimeout(()=>{if(d.planet==="waiting")delete d.planet},${STARTUP})}` : "";
 let canFly = "WebGL2RenderingContext" in globalThis;
 const heardBy = new Set<() => void>();
 const say = () => {
@@ -33,6 +35,9 @@ export function fliesAgain(): void {
 export function CanFly() {
   const nonce = use(Nonce);
   // The page for an error builds everything anew, and what stood on the document is gone.
-  useLayoutEffect(say, []);
+  useLayoutEffect(() => {
+    say();
+    if (canFly && !document.querySelector(".on-planet")) document.documentElement.dataset.planet = "";
+  }, []);
   return <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SAYS_IT }} />;
 }

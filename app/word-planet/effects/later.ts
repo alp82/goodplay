@@ -9,15 +9,17 @@ const LATER = 250;
 export type Effects = () => Promise<{ playEffects(moments: Moments, kit: Kit): () => void }>;
 /** What the planet has at hand anyway: how a file is fetched, and its groups. If the effects imported them, other pages would have to load more at first. */
 const KIT = { bring, lands: LANDS };
-export type Kit = typeof KIT;
+export type Kit = typeof KIT & { wake?: () => void };
 
 /** Brings the effects once the planet is there. When they don't come nothing is missing. */
-export function playLater(moments: Moments, effects: Effects): () => void {
+export function playLater(moments: Moments, effects: Effects, wake: () => void): () => void {
   let isHere = true;
   let stops = (): void => {};
   const asks = setTimeout(() => {
     effects().then(({ playEffects }) => {
-      if (isHere) stops = playEffects(moments, KIT);
+      if (!isHere) return;
+      stops = playEffects(moments, { ...KIT, wake });
+      wake();
     }, () => {});
   }, LATER);
   return () => {

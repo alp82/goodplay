@@ -1,4 +1,5 @@
-import type { Place } from "./groups.ts";
+import type { Word } from "./words.ts";
+import { OPEN, type Place, WHEELS } from "./groups.ts";
 import type { MoonSeen, Shared, Sight } from "./moments.ts";
 import type { Group } from "./moons/body.ts";
 import type { Moon } from "./moons/moon.ts";
@@ -70,4 +71,31 @@ export function calledBy({ round, approach: { zoom }, sky: { opened } }: Parts, 
   if (isOpen) return round.words[round.goal]?.text ?? ALL;
   const block = zoom.to < 1 ? undefined : round.blocks[round.landAt[round.center] ?? -1];
   return block?.land.name ?? ALL;
+}
+
+/** On a phone the wall of a moon counts as this level, which is that of an open word. */
+const MOON_LEVEL = 3;
+
+const keyOf = (words: Word[]): string => words.map(({ at }) => at).join();
+
+/** Tells the page what is open, and whoever listens where they are. */
+export function tellPlace(parts: Parts, said: { open: string; offer: string; text: string; level: number }, { isHeld, passes, isOpen }: { isHeld: boolean; passes: boolean; isOpen: boolean }): void {
+  const { heard, side, round, approach: { zoom }, sky } = parts;
+  const { opened } = sky;
+  // While a thumb still holds it, it hasn't gone anywhere.
+  const now = opened.isIn ? MOON_LEVEL : zoom.level;
+  if (side && !isHeld && now !== said.level) heard.onLevel((said.level = now));
+  if (passes) return;
+  // On the way nearer it is the word that opens, and none that passes the top before it.
+  const word = round.words[zoom.to >= OPEN ? round.goal : round.wrap(Math.round(round.wheel.rest))]!;
+  const open = opened.isIn ? opened.list.map((moon) => moon.word) : isOpen ? [word] : [];
+  const offer = open.length > 0 ? open : sky.words;
+  if (keyOf(open) !== said.open) heard.onOpen(open);
+  // The same words in another order are the same offer.
+  const offered = keyOf(offer.toSorted((a, b) => a.at - b.at));
+  if (offered !== said.offer) heard.onOffer(offer);
+  [said.open, said.offer] = [keyOf(open), offered];
+  const here = parts.spin.isOnWay ? said.text : zoom.level < 2 && zoom.at < WHEELS ? round.blocks[round.landAt[round.center]!]!.land.name : word.text;
+  const text = opened.isIn ? open.map((one) => one.text).join(", ") : here;
+  if (text !== said.text) heard.onTell((said.text = text));
 }

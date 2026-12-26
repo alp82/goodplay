@@ -10,6 +10,8 @@ import { Opened } from "./shelf-opened";
 interface ShelfProps {
   /** The loved games, the last one at the end. */
   loved: number[];
+  counted: number;
+  waiting: number[] | undefined;
   covers: ReadonlyMap<number, string | null>;
   /** So many of them stand there at most while it is closed. */
   most: number;
@@ -22,7 +24,7 @@ interface ShelfProps {
 }
 
 /** What somebody loved, as a shelf that never gets higher. A press opens it, and all of them are there with their names, to look through and to change. */
-export function Shelf({ loved, covers, most, opened, onTurn, children }: ShelfProps) {
+export function Shelf({ loved, counted, waiting, covers, most, opened, onTurn, children }: ShelfProps) {
   const { step } = useTaste();
   const isOpen = opened !== null;
   const shown = loved.slice(-most);
@@ -35,7 +37,7 @@ export function Shelf({ loved, covers, most, opened, onTurn, children }: ShelfPr
           <Icon name="down" />
         </button>
       </h2>
-      <output className="visually-hidden">{`${Math.min(ENOUGH_LOVED, loved.length)} of ${ENOUGH_LOVED} games you loved`}</output>
+      <output className="visually-hidden">{`${Math.min(ENOUGH_LOVED, counted)} of ${ENOUGH_LOVED} games you loved`}</output>
       <div className="pile">
         {/* Three places, and one more for each game after that. */}
         {Array.from({ length: Math.max(ENOUGH_LOVED, shown.length) }, (_, at) => {
@@ -44,7 +46,7 @@ export function Shelf({ loved, covers, most, opened, onTurn, children }: ShelfPr
           /** It is flying here right now. */
           const comes = step?.verdict === "loved" && step.game === id;
           return (
-            <span key={id ?? `free ${at}`} className="slot" data-stands={id} data-next={at === shown.length || undefined} data-comes={comes || undefined}>
+            <span key={id ?? `free ${at}`} className="slot" title={id && waiting?.includes(id) ? "Nobody has described it yet" : undefined} data-stands={id} data-next={at === shown.length || undefined} data-comes={comes || undefined}>
               {cover ? <SmallCover imageId={cover} /> : <Icon name="heart" />}
               {comes && <Pixels key={step.number} effect="love" />}
             </span>

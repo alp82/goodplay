@@ -1,3 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { runInNewContext } from "node:vm";
+import { CanFly } from "../app/planet/can-fly";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { hearLoss } from "../app/planet/lost.ts";
 
@@ -59,4 +63,13 @@ test("in a tab that nobody sees it has time, and whoever has left hears nothing"
   vi.advanceTimersByTime(60_000);
   expect(heard).toEqual(["ends", "gone"]);
   expect(hasPlanet, "The next page may try").toBe(true);
+});
+
+test("the inline script gives back the list if the application never arrives", () => {
+  const script = renderToStaticMarkup(createElement(CanFly)).replace(/^<script[^>]*>/, "").split("</")[0]!;
+  const dataset: Record<string, string> = {};
+  runInNewContext(script, { window: { WebGL2RenderingContext: true }, document: { documentElement: { dataset } }, setTimeout });
+  expect(dataset).toHaveProperty("planet");
+  vi.advanceTimersByTime(60_000);
+  expect(dataset).not.toHaveProperty("planet");
 });

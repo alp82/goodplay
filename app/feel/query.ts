@@ -47,13 +47,16 @@ export function readMix(params: URLSearchParams): Mix {
 }
 
 export function readAmong(params: URLSearchParams): Among {
-  const { play, platform, from, to } = readCatalogQuery(params);
-  return { play, platform, from, to };
+  const { play, platform, from, to, upcoming } = readCatalogQuery(params);
+  return { play, platform, from, to, ...(upcoming && { upcoming }) };
 }
 
 /** The part of an address that says it. Empty when any game will do. */
 export function amongParams(among: Among): [name: string, value: string][] {
-  return (["play", "platform", "from", "to"] as const).flatMap((name) => (among[name] === null ? [] : [[name, String(among[name])]]));
+  return (["play", "platform", "from", "to", "upcoming"] as const).flatMap((name) => {
+    const value = among[name];
+    return value == null ? [] : [[name, value === true ? "1" : String(value)]];
+  });
 }
 
 /** Adds the taste of whoever looks, or takes it away. It goes with other words: the games for somebody have a page of their own. */
@@ -96,8 +99,8 @@ export function withoutGame(mix: Mix, id: number): Mix {
 }
 
 /** What somebody says takes the place of what the filters say. Years go together: since 2015 is not until 1999. */
-export function withAmong(mix: Mix, { play, platform, from, to }: Among): Mix {
-  const years = from === null && to === null ? { from: mix.among.from, to: mix.among.to } : { from, to };
+export function withAmong(mix: Mix, { play, platform, from, to, upcoming }: Among): Mix {
+  const years = !upcoming && from === null && to === null ? mix.among : { from, to, ...(upcoming && { upcoming }) };
   return { ...mix, among: { ...years, play: play ?? mix.among.play, platform: platform ?? mix.among.platform } };
 }
 
@@ -169,7 +172,7 @@ export function sentence({ wishes }: Mix, like: string[], labels: Labels): strin
 }
 
 /** Which games can hang, in words. Empty when all can. */
-export function amongText({ play, from, to }: Among, platform: string | null): string {
+export function amongText({ play, from, to, upcoming }: Among, platform: string | null): string {
   const years = from === null ? to !== null && `until ${to}` : to === null ? `since ${from}` : from === to ? `of ${from}` : `from ${from} to ${to}`;
-  return [play && PLAYS[play][1].toLowerCase(), years, platform && `for ${platform}`].filter(Boolean).join(", ");
+  return [play && PLAYS[play][1].toLowerCase(), upcoming && "upcoming", years, platform && `for ${platform}`].filter(Boolean).join(", ");
 }

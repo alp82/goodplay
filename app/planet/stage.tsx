@@ -93,8 +93,9 @@ export function Stage({ data: asked, tried, line }: { data: PlanetData; tried: P
   const { found, first } = tried?.file === data.file ? tried : data;
 
   const open = useCallback((card: GameCard, hanging: Hanging, beside: Beside[]) => {
+    if (!stage.current?.isConnected || !planetNow.current) return;
     const at = now.current;
-    keepSpot({ search: at.search, view: { ...planetNow.current!.pilot.globe.view }, side: planetNow.current!.pilot.side, opened: hanging });
+    keepSpot({ search: at.search, view: { ...planetNow.current.pilot.globe.view }, side: planetNow.current.pilot.side, opened: hanging });
     takesOpened("planet", card.id);
     if (hanging.image) hang(ghost.current!, hanging);
     at.opens(card, { list: "planet", name: at.data.found ? nameAt(stage.current!) : "", beside });

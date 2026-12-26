@@ -88,11 +88,12 @@ export function Start({ first, onward, onDone }: StartProps) {
   const dealt = useRef<HTMLUListElement>(null);
 
   const loved = form.games.flatMap(({ id, verdict }) => (verdict === "loved" ? [id] : []));
-  const isReady = isHere && loved.length >= ENOUGH_LOVED;
   const [onTable, inRow] = [idsOn(table), idsOn(row)];
   const asks = isHere && (form.games.length > 0 || table.passed.length > 0);
-  const answer = useAnswer("ask", asks ? form : null, { table: [...onTable], passed: table.passed.slice(-400), count: FIRST_GAMES, deal: isReady ? DEALT : 0 });
-  const next = asks && !answer.waiting ? answer.data : undefined;
+  const answer = useAnswer("ask", asks ? form : null, { table: [...onTable], passed: table.passed.slice(-400), count: FIRST_GAMES, deal: DEALT });
+  const next = !answer.waiting && !answer.failed ? answer.data : undefined;
+  const counted = Math.min(loved.length, answer.data?.deal?.counted ?? 0);
+  const isReady = counted >= ENOUGH_LOVED;
 
   const settled = isHere ? settle(next ? { ...table, deck: next.games } : table, known, seats.table, inRow) : table;
   if (!isSame(table, settled)) setTable(settled);
@@ -124,7 +125,7 @@ export function Start({ first, onward, onDone }: StartProps) {
   );
 
   return (
-    <div className="taste-start" ref={start} data-loved={Math.min(ENOUGH_LOVED, loved.length)}>
+    <div className="taste-start" ref={start} data-loved={Math.min(ENOUGH_LOVED, counted)}>
       <header className="ask">
         <h1 key={question}>{QUESTIONS[question]}</h1>
         <fieldset className="stamps" aria-label="What a tap on a cover says">
@@ -156,10 +157,10 @@ export function Start({ first, onward, onDone }: StartProps) {
         <li className="other-end">{others}</li>
       </ul>
       <Failed answer={answer}>The next games</Failed>
-      <Shelf loved={loved} covers={coversSeen} most={seats.shelf} opened={opened} onTurn={() => setOpened(opened ? null : loved)}>
+      <Shelf counted={counted} waiting={answer.data?.deal?.waiting} loved={loved} covers={coversSeen} most={seats.shelf} opened={opened} onTurn={() => setOpened(opened ? null : loved)}>
         <FindGame onPick={name} />
       </Shelf>
-      <Ideas list={dealt} row={row} seats={seats.row} loved={loved.length} onFree={deal} onward={onward} onDone={onDone} />
+      <Ideas list={dealt} row={row} seats={seats.row} loved={counted} confirmed={!!next} onFree={deal} onward={onward} onDone={onDone} />
     </div>
   );
 }

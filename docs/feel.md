@@ -67,10 +67,11 @@ With start games, a wish is also about the change from there. "A bit more tensio
 The line on ["All games"](look.md#the-line-on-the-planet) reads its words with the same rules ([`core/find/`](../core/find/index.ts)), and gives another kind of answer. `/feel` ranks what comes closest. "All games" and "Top games" say yes or no: whoever types "dragons" gets every game with dragons, from the whole catalog.
 
 - **A game is found when the words are in its name, or when it is what they mean.** A fingerprint says that, and has to fit by 80% (`ABOUT` in [`meant.ts`](../core/feel/meant.ts)). Only one game in seventeen has one, so "horror", "puzzle" and 22 others are also looked for among IGDB's genres and themes ([`genres.ts`](../core/find/genres.ts)). Names come first.
-- **This year** runs through December. Upcoming, unreleased and not out yet require a date wholly in the future, no votes and no status indicating another release state. A year or month already under way is uncertain.
+- **This year** runs through December. Upcoming, unreleased and not out yet require a date wholly in the future, no votes and no status indicating another release state. A year or month already under way is uncertain. By feel carries that choice in its links as `upcoming=1`.
 - **A console, years and company are filters**, also as a single word: "zelda ps5", "racing 90s".
 - **A name that people know is only a name.** "Mario Kart Wii" says nothing about a console, and "Journey" nothing about traveling. "Horror" is the name of a game too, which nobody knows ([`read.ts`](../core/find/read.ts)).
 - **"Games like Zelda"** gives all that fit, the most alike first, as `/feel` ranks them.
+- **An exclusion needs a known answer** where only game numbers come back. The By feel list can include a game with an unknown answer because it names the uncertainty beside that cover.
 - **The server reads it, and nothing on the page does.** The prototype understood words in the browser, for 85 kB of code and 299 kB of names, and could disagree with the list. An answer takes 0.1 to 0.4 seconds, and the planet waits longer than that for the hand to rest.
 
 **A filter gives way before the page stays empty.** Hardly any game about football from the 80s has a fingerprint. So with less than a page that fits, football from other years follows, the nearest first ([`outside.ts`](../core/feel/outside.ts)). It never counts as fitting. For another platform games follow only when nothing fits at all.
@@ -87,7 +88,7 @@ Then what a game is about counts more than how well known it is, and the first 2
 
 **A wall hangs up the games that the line counts, and no others**: those that have every word, that a filter leaves, and that the lists show. "Archery" and "seen over a table" have five games in common, so five hang there. Until December 2026 games with only a little of a word came along where there were few, and 32 hung beside "5 games". "Top games" and the number beside each word say the same ([`keeper.ts`](../core/word-planet/keeper.ts)). Of more than 240 the best 240 hang there.
 
-**`/feel/farming` hangs the games in this order, and so does a search for that one word.** A search with more in it ranks as above.
+**`/feel/farming` hangs the games in this order, and so does a search for that one word.** A search with more in it ranks as above. The list and the description of a word use the same filtered count as the line. The list says how many matches it shows and when the other games only come close. The description names only matches and never names a game behind a spoiler cover.
 
 The site does this by itself, see [upkeep.md](upkeep.md#its-planets).
 

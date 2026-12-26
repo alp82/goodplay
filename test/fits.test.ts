@@ -42,3 +42,8 @@ test("only the best are named, so whoever compares knows the platform and the ye
   await gamesThatFeel(read("more=feel.tension&platform=switch&from=2015&play=many-online"), somebody());
   expect(asked[0]!.with.mix.among).toEqual({ platform: "switch", from: 2015, to: null, play: "many-online" });
 });
+
+test("the comparison only ranks upcoming releases when asked", async () => {
+  await gamesThatFeel(read("more=feel.calm&upcoming=1"), somebody());
+  expect(asked[0]!.with.mix.among).toMatchObject({ upcoming: true });
+});

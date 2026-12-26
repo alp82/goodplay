@@ -77,3 +77,14 @@ export function settle(globe: Globe, { aside, down, dim, isShown }: { aside: num
   globe.risen[3] = toward(globe.risen[3], 0, 70);
   return moves;
 }
+
+/** After the covers have gathered, at least one should face us in the free part of the window. */
+export function allOutOfSight(globe: Globe, room: Room): boolean {
+  const { crowd, width, height } = globe;
+  return crowd.isStill && !!crowd.found?.every((index) => {
+    const { x, y, facing } = globe.spotOf(index);
+    // A close cover can fill the window even when its center lies beyond the line.
+    const half = globe.tallOf(index) / 2;
+    return facing <= 0.05 || x + half * 0.75 <= 0 || x - half * 0.75 >= width - room.right || y + half <= room.top || y - half >= height - room.bottom;
+  });
+}

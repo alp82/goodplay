@@ -10,13 +10,15 @@ export class Shelf {
   readonly kept = new Map<number, Kept>();
   /** Those whose picture didn't come. */
   readonly none = new Set<number>();
-  readonly texture: WebGLTexture;
+  texture: WebGLTexture;
+  readonly many: number;
   readonly wide: number;
   readonly tall: number;
   readonly #free: number[];
 
   constructor(texture: WebGLTexture, { wide, tall, many }: { wide: number; tall: number; many: number }) {
     [this.texture, this.wide, this.tall] = [texture, wide, tall];
+    this.many = many;
     this.#free = Array.from({ length: many }, (_, k) => many - 1 - k);
   }
 

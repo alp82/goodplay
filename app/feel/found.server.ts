@@ -49,3 +49,19 @@ export async function leftOfOwn({ games, isMore }: { games: number[]; isMore: bo
   const count = new Set(having).intersection(new Set(games)).size;
   return { count, isMore: isMore && count > 0 };
 }
+
+/** A word's ranked page can be shorter than its membership and can contain near misses. Only name games that belong to the filtered set. */
+export async function wordDetails(query: CatalogQuery, visitor: Visitor, left: Left, games: { id: number; name: string }[], hidden: boolean) {
+  const members = new Set(await gamesThatFeel(query, visitor));
+  const shown = games.filter(({ id }) => members.has(id));
+  const allowed = new Set(await passing(sql, query, shown.map(({ id }) => id)));
+  const matches = shown.filter(({ id }) => allowed.has(id));
+  const names = hidden ? [] : matches.slice(0, 3).map(({ name }) => name);
+  const number = left.count.toLocaleString("en") + (left.isMore ? "+" : "");
+  const all = `${number} ${left.count === 1 ? "game" : "games"}`;
+  const selection = matches.length < left.count || left.isMore ? `Showing ${matches.length} of ${all}.` : `${all}.`;
+  return {
+    description: `${all}${names.length ? `, including ${names.join(", ")}` : ""}.`,
+    selection: selection + (matches.length === games.length ? "" : matches.length ? " The others come closest." : " These come closest."),
+  };
+}

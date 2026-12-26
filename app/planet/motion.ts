@@ -65,7 +65,7 @@ export interface Told {
   /** The cover that is pointed at, or the one in the middle when one is close. -1 for none. */
   onShow: (index: number) => void;
   /** Somebody wants to see this game's page. */
-  onOpen: (index: number) => void;
+  onOpen: (index: number, current: () => boolean) => void;
   /** The server has another map by now, so this planet gets no more pictures. */
   onOther: () => void;
 }

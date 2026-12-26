@@ -4,6 +4,7 @@ import { besideOf } from "../back/around.ts";
 import type { Beside } from "../back/from.ts";
 import { handOn } from "../planet/steer.ts";
 import { Book, type Told } from "./book.ts";
+import { choices } from "./choice.ts";
 import { cornersGo, cornersOn } from "./corners.ts";
 import { type Effects, playLater } from "./effects/later.ts";
 import { Hints } from "./hints.ts";
@@ -20,13 +21,14 @@ import type { CoverLook } from "./paint/looks.ts";
 import { BelowPage } from "./below-page.ts";
 import { Landing } from "./landing.ts";
 import { buildAhead } from "./paint/programs.ts";
-import { bringInk, openWorkers } from "./paint/workers.ts";
+import { bringInk, withWorkers } from "./paint/workers.ts";
 import { NearerSign } from "./nearer.ts";
 import type { Ground } from "./newest.ts";
 import type { Heard } from "./parts.ts";
 import { type Hit, overFirstRow, type Play, type Point } from "./play.ts";
 import type { Spot } from "./spot.ts";
 import type { Place } from "./begins.ts";
+import { wakeOnChange } from "./rest.ts";
 import { Scene } from "./scene.ts";
 import { Pictures } from "./pictures.ts";
 import { Secrets } from "./secrets.ts";
@@ -73,7 +75,7 @@ export interface Opened {
 export interface Offer extends Opened {
   from: Point & { size: number };
 }
-export interface Page extends Omit<Heard, "onGame" | "onOpen" | "onOffer"> {
+export interface Page extends Omit<Heard, "onSteer" | "onGame" | "onOpen" | "onOffer"> {
   onOpen(words: Opened[]): void;
   onOffer(words: Offer[]): void;
   onShow(game: Told | null): void;
@@ -179,7 +181,7 @@ function paints({ element, play, scene, drawn, nearer, lens }: Painted): (now: n
     if (isUnseen) return glass.end();
     nearer.put(since, scene.change);
     // What is still on its way comes no closer for anybody.
-    lens.draw(landing.isOn ? null : scene.meant(), now);
+    lens.draw(landing.isOn ? null : scene.meant(), now, scene.passesCovers);
     // A finger is never over anything, so each that it opened keeps its eye.
     if (!play.pointer && !secrets.isAllSeen) for (const hit of drawn.hits) if (hit.w > 90 && hit.game !== lens.hit?.game) veil.corner(hit);
     cornersOn({ element, play, scene }, { hits: drawn.hits, meant: lens.hit });
@@ -190,39 +192,43 @@ function paints({ element, play, scene, drawn, nearer, lens }: Painted): (now: n
 }
 
 /** Everything of the planet of words that a page doesn't need before somebody looks at it. */
-export async function startWords({ element, canvas, plate, button, arrows, file, map, place, at, group, filter: first, bottom, line, effects }: Stand, page: Page): Promise<WordPlanet> {
-  const letters = lettersFile as unknown as LettersFile;
+export async function startWords(stand: Stand, page: Page): Promise<WordPlanet> {
   // WebKit gets its own side of the graphics card when a page unpacks its first picture. When a planet draws by then, some drivers end the whole page with
   // the next frame, and the pictures of the signs come at such a moment. So one of a single point goes first.
-  await createImageBitmap(new ImageData(1, 1));
-  const gl = graphicsOf(canvas);
-  const workers = openWorkers();
+  (await createImageBitmap(new ImageData(1, 1))).close();
+  const gl = graphicsOf(stand.canvas);
+  return withWorkers(gl, (workers) => buildWords(stand, page, gl, workers));
+}
+
+async function buildWords({ element, plate, button, arrows, file, map, place, at, group, filter: first, bottom, line, effects }: Stand, page: Page, gl: WebGL2RenderingContext, workers: Worker[]): Promise<WordPlanet> {
+  const letters = lettersFile as unknown as LettersFile;
   const left = new Left({ element, map, onOther: page.onOther });
-  const [bytes, ink, , answer] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), bringInk(workers[0]!, letters, INK_FILES), buildAhead(gl, FIRST_PROGRAMS), left.first(first)]).catch((error: unknown) => {
-    for (const worker of workers) worker.terminate();
-    throw error;
-  });
+  const [bytes, ink, , answer] = await Promise.all([bring(file).then((response) => response.arrayBuffer()), bringInk(workers[0]!, letters, INK_FILES), buildAhead(gl, FIRST_PROGRAMS), left.first(first)]);
   const book = left.begins(first, answer, new Book(readWordFile(bytes), left.wall));
   const { play, drawn, nearer } = layPlay(new Glass(gl, { map, games: book.games, letters: new Letters(letters), ink, workers }), book, element, { bottom, line });
   const { moments, veil, secrets, glass, landing } = play;
   const lens = new Lens(play, plate, page.onShow);
-  const open = async (hit: Hit) => {
-    // The first press lifts the birds, and the next one opens the game.
-    if (veil.press(hit)) return;
-    const seen = lens.hit?.game === hit.game ? lens.hit : hit;
-    const told = book.told(hit.game) ?? (await book.name(hit.game, true));
-    if (!told) return;
-    below.opens(seen);
-    page.onGame(told, seen);
-  };
+  const choice = choices(book, (game, hit) => {
+    if (!element.isConnected) return;
+    below.opens(hit);
+    page.onGame(game, hit);
+  });
   const scene = new Scene(play, element, {
     ...page,
-    onGame: (hit) => void open(hit),
+    onSteer() {
+      choice.cancel();
+      pictures.wake();
+    },
+    onGame(hit) {
+      // The first press lifts the birds, and the next one opens the game.
+      if (!veil.press(hit)) void choice.open(lens.hit?.game === hit.game ? lens.hit : hit);
+    },
     onOpen: (words) => page.onOpen(words.map(openedOf)),
     onOffer: (words) => page.onOffer(words.map((word) => ({ ...openedOf(word), from: scene.spotOf(word) }))),
   }, { place, at: wordsAt(at), group: LANDS.find(({ name }) => name === group) ?? null, button, arrows });
-  const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects), hearNetwork(book), () => cornersGo(element), () => nearer.leave()];
-  const pictures = new Pictures(paints({ element, play, scene, drawn, nearer, lens }));
+  const pictures = new Pictures(paints({ element, play, scene, drawn, nearer, lens }), play.calm ? scene.rests : undefined);
+  const stops = [hear(element, { play, scene }), showReach(element), feel(moments), playLater(moments, effects, pictures.wake), hearNetwork(book), () => cornersGo(element), () => nearer.leave()];
+  if (play.calm) stops.push(wakeOnChange(element, play, pictures));
   const below = new BelowPage({ element, play, scene, pictures, landing, hits: () => drawn.hits });
   left.shows({ play, book, change: scene.change }, answer);
   return {
@@ -244,18 +250,29 @@ export async function startWords({ element, canvas, plate, button, arrows, file,
     step: (by) => scene.step(by),
     goOut: () => scene.goOut(),
     startOver: () => scene.startOver(),
-    lift: () => veil.all({ x: play.wide / 2, y: play.tall / 2 }),
+    lift() {
+      pictures.wake();
+      veil.all({ x: play.wide / 2, y: play.tall / 2 });
+    },
     only: left.only,
-    light: (addresses) => void (scene.change.lit = wordsAt(addresses)),
+    light(addresses) {
+      pictures.wake();
+      scene.change.lit = wordsAt(addresses);
+    },
     resize({ bottom: room, line: high }) {
+      pictures.wake();
       const [wide, deep] = [element.clientWidth, element.clientHeight];
       [play.wide, play.tall, play.deep, play.free] = [wide, deep - room, deep, deep - high];
       [glass.wide, glass.tall] = [wide, deep];
     },
-    sleep: (isAsleep) => below.sleep(isAsleep),
+    sleep(isAsleep) {
+      choice.sleep(isAsleep);
+      below.sleep(isAsleep);
+    },
     beside: (hit) => besideOf(hit, drawn.hits.filter(({ game, secret }) => game !== hit.game && !secrets.isShut(secret ?? 0, game)).map((one) => ({ ...one, image: book.games.images[one.game] }))),
     fits: (wide) => play.isPhone === wide < PHONE,
     leave() {
+      choice.sleep(true);
       below.leave();
       pictures.stop();
       for (const stop of stops) stop();

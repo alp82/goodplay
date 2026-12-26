@@ -181,9 +181,12 @@ journey("a word that gives an ending away hides its covers, also that of a year,
   const eye = page.locator(".list-eye");
   await expect(eye).toHaveAccessibleName("Show spoilers");
   await expect(veils.first()).toBeVisible();
+  const picker = page.getByRole("button", { name: "Pick one for me" });
+  await expect(picker).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Years" }).locator("img")).toHaveCount(0);
   await eye.click();
   await expect(eye).toHaveAccessibleName("Hide spoilers");
+  await expect(picker).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Years" }).locator("img").first()).toBeAttached();
 });
 

@@ -2,7 +2,7 @@ import { isAtSigns } from "../corners/held.ts";
 import { Ahead } from "./ahead.ts";
 import { Approach } from "./approach.ts";
 import { type Asked, beginsAt, middleOf, type Place, START } from "./begins.ts";
-import { OPEN, WALL, WHEELS } from "./groups.ts";
+import { OPEN, WALL } from "./groups.ts";
 import { Arrows } from "./arrows.ts";
 import { drawWorld } from "./ground.ts";
 import { Hand } from "./hand.ts";
@@ -20,7 +20,7 @@ import { type Hit, type Play, type Point } from "./play.ts";
 import { Round } from "./round.ts";
 import { Side } from "./side.ts";
 import { Change } from "./change.ts";
-import { calledBy, type Drawn, sightOf } from "./sight.ts";
+import { calledBy, type Drawn, sightOf, tellPlace } from "./sight.ts";
 import { Spin } from "./spin.ts";
 import { SpoilerEye } from "./spoiler-eye.ts";
 import { turnTo } from "./turn-to.ts";
@@ -34,11 +34,6 @@ import { type Land, type Word, wordAt } from "./words.ts";
 const REST = 700;
 /** How much of a round the whole planet turns by itself in a millisecond. */
 const TURNS = 0.0000078;
-/** On a phone the wall of a moon counts as this level, which is that of an open word. */
-const MOON_LEVEL = 3;
-
-const keyOf = (words: Word[]): string => words.map(({ at }) => at).join();
-
 /** The planet of words with its sky, and everything that hands can do to them. */
 export class Scene {
   readonly #parts: Parts;
@@ -140,6 +135,7 @@ export class Scene {
 
   /** From now on it does nothing by itself. */
   #wakes(): void {
+    this.#parts.heard.onSteer();
     this.#isIdle = false;
     this.#parts.play.hints.touch(performance.now());
   }
@@ -238,6 +234,11 @@ export class Scene {
   get isByKeys(): boolean {
     return this.#keying.isOn;
   }
+  /** A key may carry several covers past the light before the last one settles. */
+  get passesCovers(): boolean {
+    const { approach, walls, sky: { opened } } = this.#parts;
+    return this.isByKeys && (approach.zoom.isMoving || (opened.isIn ? opened.wall.wheel : walls.center.wheel).isRunning);
+  }
   /** Whether the ground lies over that place. On a phone the covers of a tower lie on it. */
   isBelowGround({ x, y }: Point): boolean {
     return (!this.#parts.side || this.#parts.approach.zoom.at > WALL - 0.6 || this.#parts.sky.opened.m > 1.4) && y > this.#horizon(x);
@@ -274,7 +275,7 @@ export class Scene {
     const dark = spin.dark(now);
     if (dark > 0) glass.shape(play.wide / 2, play.deep / 2, play.wide + 20, play.deep + 20, { color: [0.0902, 0.0667, 0.1216], alpha: dark });
     if (!landing.isOn) play.hints.draw(spin.light, now);
-    this.#tells();
+    tellPlace(this.#parts, this.#said, { isHeld: this.#isPinching || this.#hand.isHeld, passes: this.#passes, isOpen: this.#isOpen });
   }
   /** Nothing moves here, and nobody is busy anywhere on the page. */
   #isStill(now: number): boolean {
@@ -284,12 +285,25 @@ export class Scene {
     return isQuiet && !moves && !isAtSigns() && !(document.activeElement instanceof HTMLInputElement);
   }
 
+  /** With reduced motion a quiet view only has to listen for a controller and the next hint. */
+  readonly rests = (now: number, since: number, settled: boolean): boolean => {
+    const { play, walls } = this.#parts;
+    if (play.landing.isOn || play.travel.isOn || play.hints.speaks || play.book.isWaiting || play.glass.covers.isBusy || !this.#isStill(now) || walls.center.wheel.isRunning) return false;
+    if (navigator.getGamepads?.().some(Boolean)) return false;
+    if (settled) this.#hint(now, since);
+    return !play.hints.speaks;
+  };
+
+  #hint(now: number, since: number): void {
+    this.#parts.play.hints.tick(now, since, this.#isStill(now), () => waysOf(this.#parts, (by) => (this.#parts.approach.lean = by)));
+  }
+
   /** Everything goes on by one picture. */
   #moves(now: number, since: number): void {
     const { play, round, approach, spin, sky } = this.#parts;
     const { zoom } = approach;
     const isTurning = this.#keying.tick(now, since);
-    play.hints.tick(now, since, this.#isStill(now), () => waysOf(this.#parts, (by) => (approach.lean = by)));
+    this.#hint(now, since);
     approach.tick(now, since, this.#isPinching);
     sky.tick(now, since, this.#isPinching);
     spin.light.begin();
@@ -357,27 +371,6 @@ export class Scene {
     glass.layer("ground");
   }
 
-  /** Tells the page what is open, and whoever listens where they are. */
-  #tells(): void {
-    const { heard, side, round, approach: { zoom }, sky } = this.#parts;
-    const said = this.#said;
-    const { opened } = sky;
-    // While a thumb still holds it, it hasn't gone anywhere.
-    const now = opened.isIn ? MOON_LEVEL : zoom.level;
-    if (side && !this.#isPinching && !this.#hand.isHeld && now !== said.level) heard.onLevel((said.level = now));
-    if (this.#passes) return;
-    // On the way nearer it is the word that opens, and none that passes the top before it.
-    const word = round.words[zoom.to >= OPEN ? round.goal : round.wrap(Math.round(round.wheel.rest))]!;
-    const open = opened.isIn ? opened.list.map((moon) => moon.word) : this.#isOpen ? [word] : [];
-    const offer = open.length > 0 ? open : sky.words;
-    if (keyOf(open) !== said.open) heard.onOpen(open);
-    // The same words in another order are the same offer.
-    const offered = keyOf(offer.toSorted((a, b) => a.at - b.at));
-    if (offered !== said.offer) heard.onOffer(offer);
-    [said.open, said.offer] = [keyOf(open), offered];
-    const text = opened.isIn ? open.map((one) => one.text).join(", ") : this.#here(word);
-    if (text !== said.text) heard.onTell((said.text = text));
-  }
   /** Words go past an open one or its wall, and none of them is meant: until the die has brought one, and on a phone also while a thumb goes from one to the next. */
   get #passes(): boolean {
     const { side, round, approach: { zoom }, spin, sky } = this.#parts;
@@ -387,12 +380,6 @@ export class Scene {
   get #isOpen(): boolean {
     const { approach: { zoom }, spin } = this.#parts;
     return zoom.to === WALL || (zoom.to >= OPEN && !spin.isOnWay);
-  }
-  /** What is in the middle, for whoever listens. While the wheels turn that is still what was there before. */
-  #here(word: Word): string {
-    const { round, approach: { zoom }, spin } = this.#parts;
-    if (spin.isOnWay) return this.#said.text;
-    return zoom.level < 2 && zoom.at < WHEELS ? round.blocks[round.landAt[round.center]!]!.land.name : word.text;
   }
   /** Where a word stands now, by its middle, and how large it is: on its moon, or on the ground. */
   spotOf({ at }: Word): Point & { size: number } {

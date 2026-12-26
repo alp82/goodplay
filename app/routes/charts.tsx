@@ -102,7 +102,7 @@ export default function Charts({ loaderData }: Route.ComponentProps) {
                 {ordersFor(wish.query).map(([sort, name]) => <Link key={sort} to={to({ sort })} aria-current={sort === wish.query.sort || undefined} preventScrollReset data-stop="">{name}</Link>)}
               </nav>
               <SideSwitch onPick={() => noteHand(false)} />
-              <PickOne games={found.games} />
+              <PickOne games={isShut ? found.games.filter((game) => !isShut(game)) : found.games} />
             </div>
           </header>
           <Years years={years} at={wish.query.from !== null && wish.query.from === wish.query.to ? wish.query.from : null} isAll={wish.query.from === null && wish.query.to === null} isShut={(id) => veil?.isShut(id) ?? false} to={(year) => to({ from: year, to: year })} />

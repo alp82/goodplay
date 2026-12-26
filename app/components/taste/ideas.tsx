@@ -18,6 +18,7 @@ interface IdeasProps {
   seats: number;
   /** How many games they have loved. */
   loved: number;
+  confirmed: boolean;
   /** Something that waited for a hand to leave them can happen now. */
   onFree: () => void;
   onward: string;
@@ -25,7 +26,7 @@ interface IdeasProps {
 }
 
 /** The games that fit somebody, below everything that they come from. Until three loved games are said, their cards lie face down in the dark. */
-export function Ideas({ list, row: { places, deck }, seats, loved, onFree, onward, onDone }: IdeasProps) {
+export function Ideas({ list, row: { places, deck }, seats, loved, confirmed, onFree, onward, onDone }: IdeasProps) {
   const there = places.flatMap((game) => (game ? [game.id] : []));
   const isReady = loved >= ENOUGH_LOVED;
   const { step } = useTaste();
@@ -37,7 +38,7 @@ export function Ideas({ list, row: { places, deck }, seats, loved, onFree, onwar
       <header>
         <Mark />
         <h2>Games for you</h2>
-        <button type="button" className="onward" disabled={!isReady} onClick={onDone} data-stop="">
+        <button type="button" className="onward" disabled={!isReady || !confirmed} onClick={onDone} data-stop="">
           {onward}
           <Icon name="next" />
         </button>

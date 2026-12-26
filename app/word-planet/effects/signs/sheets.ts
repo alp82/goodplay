@@ -93,7 +93,9 @@ export class Sheets implements Pass {
   #made: { program: () => Program | null; shape: WebGLVertexArrayObject } | null = null;
   readonly #bring: Kit["bring"];
 
-  constructor(bring: Kit["bring"]) {
+  readonly #wake: Kit["wake"];
+  constructor(bring: Kit["bring"], wake?: Kit["wake"]) {
+    this.#wake = wake;
     this.#bring = bring;
   }
 
@@ -112,6 +114,7 @@ export class Sheets implements Pass {
       const image = await createImageBitmap(await response.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
       if (this.#asked.includes(name)) this.#came.set(name, image);
       else image.close();
+      this.#wake?.();
     } catch {
       this.#failed.set(name, performance.now());
       const at = this.#asked.indexOf(name);
