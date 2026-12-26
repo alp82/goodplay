@@ -1,6 +1,7 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import type { Library } from "../../../core/steam/library.ts";
+import { useIsAsleep } from "../../back/pages";
 import { askSteam } from "../../taste/ask.ts";
 import { SteamIcon } from "../steam-icon";
 
@@ -12,12 +13,13 @@ const messages = {
   offline: "Steam didn’t answer. Try again later.",
   cancelled: "No games brought from Steam.",
   busy: "Please try Steam again later.",
+  changed: "The catalog changed. Reload this page.",
   done: "No more Steam games to rate.",
 };
 
 /** Only for this visit to the start, even in a tab restored from the back/forward cache. */
 export function useSteam(starts: boolean, ready: boolean) {
-  const [answer, setAnswer] = useState<Library | "waiting" | null>(null);
+  const [answer, setAnswer] = useState<Library | { status: "changed" } | "waiting" | null>(null);
   const pending = useRef<AbortController | null>(null);
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -27,7 +29,7 @@ export function useSteam(starts: boolean, ready: boolean) {
     pending.current = null;
     setAnswer(null);
   };
-  const bring = (step: "start" | "return" = "start") => {
+  const bring = (step = "start") => {
     if (pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
@@ -43,7 +45,13 @@ export function useSteam(starts: boolean, ready: boolean) {
     });
   };
   const leave = useEffectEvent(clear);
-  useEffect(() => {
+  // Back restores a finished row. An unfinished trip must never navigate
+  // away from a game or fill the row while the start sleeps underneath.
+  const asleep = useIsAsleep();
+  useLayoutEffect(() => {
+    if (asleep && pending.current) leave();
+  }, [asleep]);
+  useLayoutEffect(() => {
     if (!starts) return;
     const hide = () => leave();
     addEventListener("pagehide", hide);
@@ -56,14 +64,14 @@ export function useSteam(starts: boolean, ready: boolean) {
     const query = new URLSearchParams(params);
     query.delete("steam");
     void navigate({ search: query.toString() }, { replace: true });
-    if (returned === "return") bring("return");
+    if (returned && /^[a-f0-9]{48}$/.test(returned)) bring(returned);
     else setAnswer({ status: returned === "offline" ? "offline" : "cancelled" });
   });
   useEffect(() => {
-    if (!ready || !starts || !returned) return;
+    if (asleep || !ready || !starts || !returned) return;
     const timer = setTimeout(comeBack, 0);
     return () => clearTimeout(timer);
-  }, [ready, returned, starts]);
+  }, [asleep, ready, returned, starts]);
   return { answer, bring, clear };
 }
 
@@ -86,7 +94,7 @@ export function useSteamPage(steam: ReturnType<typeof useSteam> | null, unwanted
   const result = library && library !== "waiting" ? library : null;
   const played = useMemo(() => result?.status === "played" ? result.games.filter(({ id }) => !unwanted.has(id)) : [], [result, unwanted]);
   const from = offset < played.length ? offset : 0;
-  const page = played.slice(from, from + seats);
+  const page = useMemo(() => played.slice(from, from + seats), [played, from, seats]);
   const more = from + seats < played.length;
   const message = result?.status === "played" ? !page.length && messages.done : result && messages[result.status];
   const advance = () => setOffset(more ? from + seats : 0);
@@ -95,7 +103,7 @@ export function useSteamPage(steam: ReturnType<typeof useSteam> | null, unwanted
     <button type="button" className="bring-steam" onClick={steam.clear} data-stop="">{page.length ? "Usual games" : "Cancel"}</button>
   ) : <SteamButton onClick={() => { setOffset(0); steam.bring(); }} />);
   const status = page.length ? (
-    <p className="from-steam">Hours played on <a href="https://store.steampowered.com/" title="Hours from Valve’s Steam Web API, as provided and without warranty">Steam</a> · Just for this visit</p>
+    <p className="from-steam">Hours played on <a href="https://store.steampowered.com/" title="Hours from Valve’s Steam Web API, as provided and without warranty">Steam</a></p>
   ) : (message || library === "waiting") && <output className="from-steam">{message || "Getting your Steam games …"}</output>;
   return { page, button, status, advance, label };
 }

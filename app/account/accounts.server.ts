@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from "node:crypto";
 import { Accounts, type AccountSettings, type Caller, networkOf, originFor, Post, readAccountSettings, sendWith } from "../../core/accounts/index.ts";
 import { logLine } from "../../core/log.ts";
 import { sql } from "../database.server";
@@ -19,6 +20,13 @@ function setUp(): Kept {
   const settings = readAccountSettings();
   if (!settings) logLine("There are no accounts, because GOODPLAY_SECRET is not set. See .env.example.");
   return { settings, post: settings?.mail ? new Post(sendWith(settings.mail)) : null, byOrigin: new Map() };
+}
+
+/** Without accounts only this process can recognise a trip. Never reuse a session signature. */
+const local = randomBytes(32);
+export function steamTripSecret() {
+  const { settings } = (kept.goodplayAccounts ??= setUp());
+  return createHmac("sha256", settings?.secret ?? local).update("GoodPlay Steam library trip").digest("hex");
 }
 
 /** Everything about accounts at the address that this request came to, or null when nobody can have one there. */

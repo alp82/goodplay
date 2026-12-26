@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,8 +9,9 @@ import { ownedGames } from "../core/steam/client.ts";
 import { matchLibrary, steamCatalog } from "../core/steam/library.ts";
 import { madeUpAppId } from "../made-up/catalog.ts";
 import { loadMadeUpCatalog } from "../made-up/load.ts";
-import { type Browser, newAddress, newNumber, openSite, type Site } from "./support/accounts.ts";
+import { type Browser, HOME, newAddress, newNumber, openSite, type Site } from "./support/accounts.ts";
 import { testDatabase } from "./support/database.ts";
+import { openSite as anotherSite } from "./support/pages.ts";
 
 const sql = await testDatabase();
 const folder = mkdtempSync(join(tmpdir(), "library-"));
@@ -23,11 +24,13 @@ const key = "a made up value";
 const app = Number(madeUpAppId(22));
 const calls: string[] = [];
 let site: Site;
+let other: Awaited<ReturnType<typeof anotherSite>>;
 let fail = false;
 
 beforeAll(async () => {
   await loadMadeUpCatalog(sql);
   site = await openSite(sql);
+  other = await anotherSite(sql);
   vi.stubEnv("GOODPLAY_STEAM_CALLS", join(folder, "calls"));
   vi.stubEnv("STEAM_WEB_API_KEY", key);
   const local = globalThis.fetch;
@@ -80,15 +83,16 @@ test("one trip for a guest, only this browser, no account, no replay even with t
   const cookie = new Map(browser.cookies);
   expect((await site.browser().get(back)).headers.get("location")).toBe("/for-you?steam=cancelled");
   const returned = await browser.get(back);
-  expect(returned.headers.get("location")).toBe("/for-you?steam=return");
+  const step = claim(returned);
+  expect(step).toMatch(/^[a-f0-9]{48}$/);
   expect(returned.headers.get("referrer-policy")).toBe("no-referrer");
   expect(calls).not.toContain(person);
   const finish = new Map(browser.cookies);
-  const first = await ask(browser, "return");
+  const first = await ask(browser, step);
   expect(first.headers.get("cache-control")).toBe("no-store");
   expect(await first.json()).toMatchObject({ status: "played", games: [{ minutes: 87 }] });
   for (const [k, v] of finish) browser.cookies.set(k, v);
-  expect(await (await ask(browser, "return")).json()).toEqual({ status: "cancelled" });
+  expect(await (await ask(browser, step)).json()).toEqual({ status: "cancelled" });
   for (const [k, v] of cookie) browser.cookies.set(k, v);
   expect((await browser.get(back)).headers.get("location")).toBe("/for-you?steam=cancelled");
   expect(calls.filter((id) => id === person)).toHaveLength(1);
@@ -115,8 +119,8 @@ test("a forged, cancelled or expired answer and a foreign request cannot read a 
 test("signing in another way still needs a visit, and bringing games never connects Steam", async () => {
   const browser = await site.browser().comeByMail(newAddress());
   const before = await sql`select id from account_ways order by id`;
-  await browser.get(await visit(browser, newNumber()));
-  expect(await (await ask(browser, "return")).json()).toMatchObject({ status: "played" });
+  const step = claim(await browser.get(await visit(browser, newNumber())));
+  expect(await (await ask(browser, step)).json()).toMatchObject({ status: "played" });
   expect(await sql`select id from account_ways order by id`).toEqual(before);
 });
 
@@ -152,8 +156,8 @@ test("a failed request and a callback leave no number, key, address or game in e
     expect(redirect.headers.get("referrer-policy")).toBe("no-referrer");
     expect(await ownedGames(person, key)).toBeNull();
     const browser = site.browser();
-    await browser.get(await visit(browser, person));
-    expect(await (await ask(browser, "return")).json()).toEqual({ status: "offline" });
+    const step = claim(await browser.get(await visit(browser, person)));
+    expect(await (await ask(browser, step)).json()).toEqual({ status: "offline" });
     expect(logs).toContainEqual(expect.stringMatching(/^GET \/steam-games 303 /));
     for (const secret of [person, key, "steampowered.com", String(app), "a secret game"]) expect(logs.join(" ")).not.toContain(secret);
   } finally {
@@ -167,7 +171,7 @@ test("an OpenID answer number works only once, even on another trip", async () =
   const browser = site.browser();
   site.ways.nonce = new Date().toISOString().slice(0, 19) + "Ztwice";
   try {
-    expect((await browser.get(await visit(browser, newNumber()))).headers.get("location")).toBe("/for-you?steam=return");
+    expect(claim(await browser.get(await visit(browser, newNumber())))).toMatch(/^[a-f0-9]{48}$/);
     expect((await browser.get(await visit(browser, newNumber()))).headers.get("location")).toBe("/for-you?steam=cancelled");
   } finally {
     site.ways.nonce = null;
@@ -197,4 +201,89 @@ test("an oversized stream, invalid JSON and a refusal are dropped without a retr
   } finally {
     mock.mockRestore();
   }
+});
+
+function claim(response: Response) {
+  return new URL(response.headers.get("location")!, HOME).searchParams.get("steam")!;
+}
+
+test.each([true, false])("two Steam tabs can return independently, first started finishes first: %s", async (inOrder) => {
+  const browser = site.browser();
+  const people = [newNumber(), newNumber()];
+  const trips = [await visit(browser, people[0]!), await visit(browser, people[1]!)];
+  if (!inOrder) {
+    trips.reverse();
+    people.reverse();
+  }
+  const first = claim(await browser.get(trips[0]!));
+  const second = claim(await browser.get(trips[1]!));
+  expect([first, second]).not.toContain("cancelled");
+  expect(first).not.toBe(second);
+  expect(await (await ask(site.browser(), first)).json()).toEqual({ status: "cancelled" });
+  for (const [at, step] of [first, second].entries()) {
+    expect(await (await ask(browser, step)).json()).toMatchObject({ status: "played" });
+    expect(calls.at(-1)).toBe(people[at]);
+    expect(await (await ask(browser, step)).json()).toEqual({ status: "cancelled" });
+  }
+});
+
+test("a changed cookie cannot claim a trip and a late page cannot claim the library", async () => {
+  const browser = site.browser();
+  const person = newNumber();
+  const back = await visit(browser, person);
+  const [name, value] = [...browser.cookies][0]!;
+  browser.cookies.set(name, value + "bad");
+  expect(claim(await browser.get(back))).toBe("cancelled");
+  browser.cookies.set(name, value);
+  const step = claim(await browser.get(back));
+  expect(step).toMatch(/^[a-f0-9]{48}$/);
+  const time = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 31_000);
+  try {
+    expect(await (await ask(browser, step)).json()).toEqual({ status: "cancelled" });
+  } finally {
+    time.mockRestore();
+  }
+  expect(calls).not.toContain(person);
+});
+
+test("a trip started on another instance of this site comes back here", async () => {
+  const start = await other(HOME + path, { method: "POST", headers: { host: new URL(HOME).host, origin: HOME, "x-goodplay-steam": "start" } });
+  const browser = site.browser();
+  const [, name, value] = /^([^=]+)=([^;]*)/.exec(start.headers.get("set-cookie")!)!;
+  browser.cookies.set(name!, value!);
+  site.ways.visitor = { id: newNumber() };
+  const back = site.ways.visit((await start.json()).login);
+  const step = claim(await browser.get(back));
+  expect(step).not.toBe("cancelled");
+  expect(await (await ask(browser, step)).json()).toMatchObject({ status: "played" });
+});
+
+test("both Steam posts reject a different catalog before reading games", async () => {
+  const browser = site.browser();
+  const person = newNumber();
+  const stale = (step: string) => browser.press(path, {}, { "x-goodplay-steam": step, "x-goodplay-catalog": ".old" });
+  expect((await stale("start")).status).toBe(412);
+  const step = claim(await browser.get(await visit(browser, person)));
+  expect((await stale(step)).status).toBe(412);
+  expect(calls).not.toContain(person);
+});
+
+test("the network making the calls has an hourly limit even when trips started elsewhere", async () => {
+  const network = site.browser().network;
+  const person = newNumber();
+  for (let at = 0; at < 10; at++) {
+    const browser = site.browser();
+    const step = claim(await browser.get(await visit(browser, person)));
+    const moved = site.browser(at === 9 ? undefined : network);
+    for (const [k, v] of browser.cookies) moved.cookies.set(k, v);
+    expect(await (await ask(moved, step)).json()).toMatchObject({ status: at === 8 ? "busy" : "played" });
+  }
+  expect(calls.filter((id) => id === person)).toHaveLength(9);
+});
+
+test("the next call clears all expired hourly counts after idle hours, leaving other files alone", async () => {
+  const here = mkdtempSync(join(folder, "old-"));
+  for (const name of ["1", "25", "52", "53", "notes", "9.bak", "101"]) writeFileSync(join(here, name), ".");
+  expect(await takeLibraryCall(here, 100 * 3_600_000)).toBe(true);
+  expect(readdirSync(here).sort()).toEqual(["100", "101", "53", "9.bak", "notes"]);
 });

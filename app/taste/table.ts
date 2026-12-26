@@ -32,7 +32,7 @@ export function settle(table: Table, known: ReadonlySet<number>, seats: number, 
   let { back } = table;
   for (const one of table.taken) {
     if (known.has(one.game.id)) taken.push(one);
-    else if (one.at < seats && !places.some((game) => game?.id === one.game.id)) {
+    else if (one.at < seats && !elsewhere.has(one.game.id) && !places.some((game) => game?.id === one.game.id)) {
       const instead = places[one.at];
       if (instead) deck.unshift(instead);
       places[one.at] = one.game;
@@ -40,8 +40,8 @@ export function settle(table: Table, known: ReadonlySet<number>, seats: number, 
     }
   }
   for (const [at, game] of places.entries()) {
-    if (game && !known.has(game.id)) continue;
-    if (game) {
+    if (game && !known.has(game.id) && !elsewhere.has(game.id)) continue;
+    if (game && known.has(game.id)) {
       taken.push({ game, at });
       back = null;
     }

@@ -40,8 +40,12 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           played.
         </p>
         <p>
-          When you bring Steam games, we read your visible games and hours once. We keep neither.
-          A cookie for the trip to Steam lasts at most five minutes. Only what you say goes on your list.
+          When you bring Steam games, our server reads your visible games and hours once and forgets them with the answer.
+          A cookie for the trip lasts at most five minutes. Only what you say goes on your list.
+        </p>
+        <p>
+          Your tab keeps the matches and hours while the start is open, even under a game you can go back from.
+          They go when you choose “Usual games”, leave the start, reload or close the tab, sign out or switch accounts.
         </p>
       </section>
       <section>
@@ -69,7 +73,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           Our page log records the time, the page, whether it worked and how long it took. It leaves out your address and search terms.
         </p>
         <p>
-          Your network address is used to answer you, and to notice when one place asks far too much. For that it stays in memory while a page is made, or for five minutes when you bring Steam games.
+          Your network address is used to answer you, and to notice when one place asks far too much. When you bring Steam games, we count requests by network in a form that hides the address. These counts stay in memory for at most an hour.
           When you sign in we also count tries for each address, in a form that nobody can read. They count for an hour at most and are
           deleted at the next sign-in or during weekly cleanup. We do that to keep the site running and your account yours (article 6(1)(f) of the GDPR).
         </p>

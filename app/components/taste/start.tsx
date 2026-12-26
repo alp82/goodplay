@@ -99,10 +99,16 @@ export function Start({ steam, first, onward, onDone }: StartProps) {
 
   const settled = isHere ? settle(next ? { ...table, deck: next.games } : table, known, seats.table, inRow) : table;
   if (!isSame(table, settled)) setTable(settled);
-  const deal = useDealt([row, setRow], { list: dealt, best: isReady ? next?.deal?.games : undefined, isReady, known: unwanted, seats: seats.row, elsewhere: onTable });
+  const { page, button, status, advance, label } = useSteamPage(steam, unwanted, seats.table);
+  // Only the ordinary table goes to /taste/ask. Avoid duplicates here in the browser.
+  const visible = useMemo(() => new Set(page.map(({ id }) => id)), [page]);
+  const elsewhere = visible.size ? new Set([...onTable, ...visible]) : onTable;
+  // Each turn through the library needs a fresh deck, even without a new opinion.
+  const ideas = isReady ? next?.deal?.games : undefined;
+  const best = useMemo(() => visible.size ? ideas?.filter(({ id }) => !visible.has(id)) : ideas, [ideas, visible]);
+  const deal = useDealt([row, setRow], { list: dealt, best, isReady, known: unwanted, seats: seats.row, elsewhere });
   useEffect(() => memory.leave({ table, row, opened }), [memory, table, row, opened]);
 
-  const { page, button, status, advance, label } = useSteamPage(steam, unwanted, seats.table);
   const places = pageOrTable(page, table);
   useSeatKeys(covers, { places });
   useSeatKeys(dealt, row);

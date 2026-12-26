@@ -1,5 +1,5 @@
 import { openCorners, openSigns, pressSign, saidOn, touchSign } from "../support/corners.ts";
-import { covers, expect, holdBack, journey, type Page, type Locator, open, shows, slowToDraw, still, test } from "../support/test.ts";
+import { anyMailbox, covers, expect, holdBack, journey, type Page, type Locator, open, shows, signIn, slowToDraw, still, test } from "../support/test.ts";
 
 const table = (page: Page) => page.getByRole("list", { name: "Games to say something about" });
 const forThem = (page: Page) => page.getByRole("list", { name: "Games for you" }).locator(".brick");
@@ -612,4 +612,69 @@ test.describe("after rebuilding from scratch", () => {
     await expect(page.getByRole("link", { name: /Your games/ })).toHaveCount(0);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem("goodplay.taste")!).games)).toHaveLength(1);
   });
+});
+
+async function steamStart(page: Page) {
+  await open(page, "/for-you");
+  await love(page, 3);
+  await expect(forThem(page)).toHaveCount(IDEAS);
+  const id = Number((await inRow(page))[0]);
+  const json = { status: "played", games: [{ id, minutes: 120, name: "A Steam game", coverImageId: null }] };
+  return { id, json };
+}
+
+journey("Steam covers leave the recommendations, come back from a game and go with the start", ["for-you", "game"], async ({ page }) => {
+  const { id, json } = await steamStart(page);
+  await page.route("**/steam-games", (route) => route.fulfill({ json }));
+  const bring = page.getByRole("button", { name: "Bring Steam games" });
+  const hours = table(page).locator(".hours");
+  const [request] = await Promise.all([page.waitForRequest("**/steam-games"), bring.click()]);
+  expect(request.headers()["x-goodplay-catalog"]).toBe(await page.locator("html").getAttribute("data-catalog"));
+  await expect(hours).toHaveText("2 h");
+  await expect.poll(() => inRow(page)).not.toContain(String(id));
+  await forThem(page).first().getByRole("link").click();
+  await expect(page).toHaveURL(/\/game\//);
+  await page.goBack();
+  await expect(hours).toHaveText("2 h");
+  await page.getByRole("button", { name: "Usual games" }).click();
+  await expect(hours).toHaveCount(0);
+  await bring.click();
+  await expect(hours).toHaveText("2 h");
+  await page.getByRole("button", { name: "See all" }).click();
+  await page.getByRole("button", { name: "Rate more" }).click();
+  await expect(bring).toBeVisible();
+  await expect(hours).toHaveCount(0);
+});
+
+journey("a Steam import still waiting when a game opens cannot arrive later", ["for-you", "game"], async ({ page }) => {
+  const { json } = await steamStart(page);
+  const pending = Promise.withResolvers<void>();
+  await page.route("**/steam-games", async (route) => {
+    await pending.promise;
+    await route.fulfill({ json });
+  });
+  const bring = page.getByRole("button", { name: "Bring Steam games" });
+  await Promise.all([page.waitForRequest("**/steam-games"), bring.click()]);
+  await forThem(page).first().getByRole("link").click();
+  await expect(page).toHaveURL(/\/game\//);
+  await expect(page.locator('[data-lies="below"] .table')).toHaveCount(1);
+  pending.resolve();
+  await page.goBack();
+  await expect(bring).toBeVisible();
+  await expect(table(page).locator(".hours")).toHaveCount(0);
+});
+
+journey("signing out in another tab clears the Steam games", ["sign-in", "account", "for-you"], async ({ page, context }) => {
+  await open(page, "/sign-in?to=/for-you");
+  await signIn(page, anyMailbox());
+  const json = { status: "played", games: [{ id: 1, minutes: 120, name: "A Steam game", coverImageId: null }] };
+  await page.route("**/steam-games", (route) => route.fulfill({ json }));
+  await page.getByRole("button", { name: "Bring Steam games" }).click();
+  await expect(table(page).locator(".hours")).toHaveText("2 h");
+  const other = await context.newPage();
+  await open(other, "/account");
+  await other.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await expect(table(page).locator(".hours")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Bring Steam games" })).toBeVisible();
 });

@@ -8,7 +8,9 @@ The start asks the same questions on the same covers. “Bring Steam games” re
 
 [`library.ts`](../core/steam/library.ts) matches positive lifetime minutes in memory against the catalog’s verified Steam ids. Ports go with their game. Ambiguous matches, editions, add-ons and games outside the public catalog stay out. Distinct apps for one game contribute their combined minutes. Most minutes first, including within a displayed hour. No other ordering.
 
-[`steam.tsx`](../app/components/taste/steam.tsx) leaves out games already on the list, deals one row at a time and forgets the matches on “Usual games”, leaving the start or leaving the page. They never enter the answers remembered for Back or browser storage. An explicit answer takes the ordinary path. Nothing in learning, comparing or choosing games for somebody reads hours.
+[`steam.tsx`](../app/components/taste/steam.tsx) leaves out games already on the list and deals one row at a time. The browser removes those visible games from the recommendations locally. The question sent to the server still names only the usual table. An explicit answer takes the ordinary path. Nothing in learning, comparing or choosing games for somebody reads hours.
+
+Only the open start holds the matches and hours. Opening a game over it keeps a finished row for Back but cancels an unfinished import. “Usual games”, closing or reloading the tab, signing out, changing accounts or losing the start itself (including going on to the wall) clears the row. On devices that can only keep one page, opening a game also drops the start. No copy goes into browser storage or the answers remembered for Back.
 
 ## Where the list lives
 
