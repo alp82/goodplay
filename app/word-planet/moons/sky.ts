@@ -71,10 +71,6 @@ export class Sky {
   get #isInReach(): boolean {
     return !this.opened.hasHand || this.#play.isPhone;
   }
-  /** The echo of a word that somebody could catch now. */
-  get waiting(): Orb | null {
-    return this.opened.hasHand ? null : this.#echo.place;
-  }
   get isHeld(): boolean {
     return this.#held !== null;
   }
@@ -211,7 +207,6 @@ export class Sky {
   }
   #catches(isHeld: boolean): Moon | null {
     const own = this.#echo.catches();
-    if (own) this.#play.hints.did("keep");
     return own && this.moons.take(own.k, own.from, isHeld);
   }
 
@@ -345,7 +340,8 @@ export class Sky {
     for (const moon of moons.list) {
       this.#sees(moon, place(moon));
       const isMeant = this.#over.includes(moon) || (this.#play.isPhone && opened.isIn && opened.list.includes(moon));
-      moon.light += ((isMeant ? 1 : 0) - moon.light) * (1 - Math.exp(-since / 90));
+      const shown = this.#play.hints.of(moon.with.size > 0 ? "part" : "join");
+      moon.light += ((isMeant ? 1 : shown) - moon.light) * (1 - Math.exp(-since / 90));
     }
   }
   /** Where one sees it, on its way up or down as well. */

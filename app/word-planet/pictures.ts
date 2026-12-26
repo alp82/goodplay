@@ -3,7 +3,7 @@ const STEP = 50;
 /** Leave time for the last changes of light, names and covers, even on a slow screen. */
 const SETTLES = 1_500;
 
-type Rest = (now: number, since: number, settled: boolean) => boolean;
+type Rest = (since: number, settled: boolean) => boolean;
 
 /** One picture after the other, for as long as somebody can see them. */
 export class Pictures {
@@ -32,7 +32,7 @@ export class Pictures {
     this.#last = now;
     if (this.#rests) {
       const settled = this.#quiet >= SETTLES;
-      if (!this.#rests(now, since, settled)) this.wake();
+      if (!this.#rests(since, settled)) this.wake();
       else if (settled) return;
       else this.#quiet += since;
     }

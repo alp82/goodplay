@@ -28,6 +28,8 @@ let fail = false;
 
 beforeAll(async () => {
   await loadMadeUpCatalog(sql);
+  vi.stubEnv("STEAM_WEB_API_KEY", "");
+  vi.stubEnv("STEAM_WEB_API_KEY_FILE", "");
   site = await openSite(sql);
   other = await anotherSite(sql);
   vi.stubEnv("GOODPLAY_STEAM_CALLS", join(folder, "calls"));
@@ -38,7 +40,7 @@ beforeAll(async () => {
     if (url.hostname !== "api.steampowered.com") return local(input, init);
     const number = url.searchParams.get("steamid")!;
     calls.push(number);
-    if (fail) throw new Error([url.href, key, app, "a secret game"].join(" "));
+    if (fail) throw new Error([url.href, "STEAM_WEB_API_KEY=" + new Headers(init?.headers).get("x-webapi-key"), app, "a secret game"].join(" "));
     if (url.pathname !== "/IPlayerService/GetOwnedGames/v1/" || url.searchParams.has("key") || new Headers(init?.headers).get("x-webapi-key") !== key) return new Response(null, { status: 400 });
     return Response.json(library(game(app, 87)));
   });
@@ -158,7 +160,7 @@ test("a failed request and a callback leave no number, key, address or game in e
     const step = claim(await browser.get(await visit(browser, person)));
     expect(await (await ask(browser, step)).json()).toEqual({ status: "offline" });
     expect(logs).toContainEqual(expect.stringMatching(/^GET \/steam-games 303 /));
-    for (const secret of [person, key, "steampowered.com", String(app), "a secret game"]) expect(logs.join(" ")).not.toContain(secret);
+    for (const secret of [person, "STEAM_WEB_API_KEY", key, "steampowered.com", String(app), "a secret game"]) expect(logs.join(" ")).not.toContain(secret);
   } finally {
     fail = false;
     for (const spy of spies) spy.mockRestore();
@@ -177,15 +179,22 @@ test("an OpenID answer number works only once, even on another trip", async () =
   }
 });
 
-test("no key means no button and no way in", async () => {
+test("the site starts with an empty Coolify key, without import buttons or a way in", async () => {
   const browser = site.browser();
   vi.stubEnv("STEAM_WEB_API_KEY", "");
   try {
-    expect(await (await browser.get("/for-you")).text()).not.toContain("Connect Steam");
+    const page = await browser.get("/for-you");
+    expect(page.status).toBe(200);
+    const html = await page.text();
+    expect(html).toContain("Games for you");
+    expect(html).not.toContain("Connect Steam");
     expect((await ask(browser)).status).toBe(403);
   } finally {
     vi.stubEnv("STEAM_WEB_API_KEY", key);
   }
+  const enabled = await (await browser.get("/for-you")).text();
+  expect(enabled).toContain("Connect Steam");
+  expect(enabled).not.toContain(key);
 });
 
 test("an oversized stream, invalid JSON and a refusal are dropped without a retry", async () => {
@@ -317,4 +326,20 @@ test("the full library fits in one list sync, only with the library header", asy
   expect(steam.games.at(-1)).toEqual([1, 1, now]);
   const read = await browser.json("/account/list", { ...question, steam: { revision: 1 } });
   expect(await read.json()).not.toHaveProperty("steam");
+});
+
+test("the router counts streamed bytes before either Steam step, and before list sync", async () => {
+  const browser = site.browser();
+  const step = claim(await browser.get(await visit(browser, newNumber())));
+  const before = calls.length;
+  for (const value of ["start", step]) {
+    const response = await browser.send(path, { method: "POST", headers: { origin: HOME, "x-goodplay-steam": value }, body: "x" });
+    expect(response.status).toBe(400);
+  }
+  expect(calls).toHaveLength(before);
+  expect(await (await ask(browser, step)).json()).toMatchObject({ status: "played" });
+  for (const [marker, bytes] of [["0", 200_001], ["1", 2_500_001]] as const) {
+    const response = await browser.send("/account/list", { method: "POST", headers: { origin: HOME, "x-goodplay-library": marker }, body: "x".repeat(bytes) });
+    expect(response.status).toBe(400);
+  }
 });

@@ -108,7 +108,7 @@ function press(key: string) {
 
 /** Goes to the next idea. From elsewhere it begins at the near end. */
 function goToIdea(step: 1 | -1) {
-  const ideas = [...document.querySelectorAll<HTMLElement>(".ideas button")];
+  const ideas = [...document.querySelectorAll<HTMLElement>(".word-ideas button")];
   const at = ideas.indexOf(document.activeElement as HTMLElement);
   const next = at < 0 ? (step > 0 ? 0 : ideas.length - 1) : at + step;
   ideas[next]?.focus();

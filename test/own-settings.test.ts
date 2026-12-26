@@ -8,7 +8,7 @@ import { expect, onTestFinished, test } from "vitest";
 
 const ROOT = join(import.meta.dirname, "..");
 const at = (file: string) => JSON.stringify(pathToFileURL(join(ROOT, file)).href);
-const KEYS = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET", "SMTP_URL", "GOODPLAY_SECRET", "ONLY_HERE"];
+const KEYS = ["STEAM_WEB_API_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DISCORD_CLIENT_ID", "DISCORD_CLIENT_SECRET", "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET", "SMTP_URL", "GOODPLAY_SECRET", "ONLY_HERE"];
 
 /** Which settings are in reach of a program that a test starts, and of what the pages are read with, on a computer where all of these are somebody's own. */
 async function inReach(config: string, settings: string): Promise<Record<string, string>> {
@@ -28,7 +28,7 @@ async function inReach(config: string, settings: string): Promise<Record<string,
     const names = ${JSON.stringify([...KEYS, "ONLY_LOCAL"])};
     console.log(JSON.stringify(Object.fromEntries(names.flatMap((name) => [[name, hasSecret(name) ? readSecret(name) : ""], ["pages " + name, pages[name] || pages[name + "_FILE"] || ""]]))));`;
   // The shell has some of its own as well.
-  const env = { PATH: process.env.PATH, HOME: process.env.HOME, GOOGLE_CLIENT_ID: "own" };
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME, GOOGLE_CLIENT_ID: "own", STEAM_WEB_API_KEY: "own" };
   const { stdout } = await promisify(execFile)(process.execPath, ["--input-type=module", "-e", read], { cwd: folder, env });
   return JSON.parse(stdout.trim().split("\n").at(-1)!) as Record<string, string>;
 }

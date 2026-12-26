@@ -1,3 +1,4 @@
+import { accountDetails } from "./details.ts";
 import { connectedNumber, disconnectSteam } from "./imported.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { generateGenericState, isAPIError, parseGenericState } from "better-auth/api";
@@ -5,6 +6,7 @@ import { deleteSessionCookie, setSessionCookie } from "better-auth/cookies";
 import * as z from "zod";
 import type { Database } from "../db/client.ts";
 import { type Auth, BASE_PATH, FAILED_PATH, type Inside, isStandIn, LONGEST_PASSWORD, makeAuth, SHORTEST_PASSWORD, standIn, type Visit, visit, type Visitor } from "./auth.ts";
+import { AppAccess } from "./oauth.ts";
 import { joinAccounts } from "./join.ts";
 import { addressLetter, changedLetter, connectedLetter, linkLetter, passwordLetter } from "./letters.ts";
 import { type Limit, Limits } from "./limits.ts";
@@ -54,15 +56,6 @@ export type Opened =
 
 export type Returned = WithCookies & { to: string; problem: "failed" | "taken" | null };
 
-export interface AccountDetails {
-  email: string | null;
-  hasPassword: boolean;
-  outside: OutsideWay[];
-  /** How many browsers are signed in, this one included. */
-  devices: number;
-  games: number;
-}
-
 /** What a link from a mail stands for. The database has it under a hash of the link's token. */
 interface Proof {
   is: "mail";
@@ -89,12 +82,15 @@ export class Accounts {
   readonly #sql: Database;
   readonly #auth: Auth;
   readonly #limits: Limits;
+  readonly apps: AppAccess;
+  get limits() { return this.#limits; }
   readonly #post: Post | null;
 
   constructor(sql: Database, settings: AccountSettings, origin: string, post: Post | null) {
     [this.#sql, this.settings, this.origin, this.#post] = [sql, settings, origin, post];
     this.#auth = makeAuth(sql, settings, origin);
     this.#limits = new Limits(sql, settings.secret);
+    this.apps = new AppAccess(sql, origin, settings.secret);
   }
 
   /** What there is to sign in with. The others don't show. */
@@ -103,9 +99,9 @@ export class Accounts {
   }
 
   /** Who is signed in. The cookies that come back keep somebody signed in who is here often. */
-  async who({ headers }: Pick<Caller, "headers">, { renew = false } = {}): Promise<{ somebody: Somebody | null } & WithCookies> {
+  async who({ headers }: Pick<Caller, "headers">, { renew = false } = {}): Promise<{ somebody: Somebody | null; session: string | null } & WithCookies> {
     const { response, headers: answer } = await this.#auth.api.getSession({ headers, query: { disableRefresh: !renew }, returnHeaders: true });
-    return { somebody: response && somebodyOf(response.user), headers: cookiesOf(answer) };
+    return { somebody: response && somebodyOf(response.user), session: response && response.session.id, headers: cookiesOf(answer) };
   }
 
   // Google, Steam and Discord
@@ -339,6 +335,7 @@ export class Accounts {
     if (before) await internalAdapter.updatePassword(id, hash);
     else await internalAdapter.linkAccount({ userId: id, providerId: "credential", accountId: id, password: hash });
     await internalAdapter.deleteUserSessions(id);
+    await this.#sql`delete from account_grants where account_id = ${id}`;
     if (before) this.#post?.add(async () => changedLetter(email, this.origin));
   }
 
@@ -354,16 +351,7 @@ export class Accounts {
 
   // The account
 
-  async details({ id, email }: Somebody): Promise<AccountDetails> {
-    const [row] = await this.#sql<[{ ways: string[]; devices: number; games: number }]>`
-      select coalesce((select array_agg(way order by created_at) from account_ways where account_id = ${id}), '{}') as ways,
-        (select count(*)::int from account_sessions where account_id = ${id} and expires_at > now()) as devices,
-        (select count(*)::int from (select game_id from account_verdicts where account_id = ${id} and verdict is not null
-          union select game_id from account_states where account_id = ${id} and state is not null
-          union select (item->>0)::int from account_lists, jsonb_array_elements(steam_games) item where account_id = ${id}) said) as games`;
-    const { ways, ...counts } = row;
-    return { email, hasPassword: ways.includes("credential"), outside: ways.filter((way): way is OutsideWay => way !== "credential"), ...counts };
-  }
+  details = (person: Somebody) => accountDetails(this.#sql, person);
 
   /** Takes a way away, but never the last one. Other browsers that came in that way are signed out. */
   async disconnect({ id, email }: Somebody, way: OutsideWay | "credential", { headers }: Pick<Caller, "headers">): Promise<boolean> {
@@ -375,6 +363,7 @@ export class Accounts {
       const removed = await tx`delete from account_ways where account_id = ${id} and way = ${way}`;
       if (way === "steam" && removed.count) await disconnectSteam(tx, id);
       await tx`delete from account_sessions where account_id = ${id} and way = ${way} and id <> ${here?.session.id ?? ""}`;
+      await tx`delete from account_grants where account_id = ${id}`;
       return true;
     });
   }
@@ -385,7 +374,9 @@ export class Accounts {
   }
 
   async signOutElsewhere({ headers }: Pick<Caller, "headers">): Promise<void> {
+    const me = await this.#sessionOf(headers);
     await this.#auth.api.revokeOtherSessions({ headers });
+    if (me) await this.#sql`delete from account_grants where account_id = ${me.id}`;
   }
 
   /** Everything about somebody, at once: the account, their list, all sessions, and links that are still on their way. */
@@ -393,6 +384,8 @@ export class Accounts {
     await this.#sql.begin(async (tx) => {
       await tx`delete from accounts where id = ${id}`;
       await tx`delete from account_proofs where position(${id} in value) > 0 ${email ? tx`or position(${JSON.stringify(email)} in value) > 0` : tx``}`;
+      const personal: Limit[] = ["apps for", "calls for", "searches for", "writes for", "undos for", "list of"];
+      await tx`delete from account_tries where key in ${tx(personal.map((limit) => this.#limits.key(limit, id)))}`;
       if (email) await tx`delete from account_tries where key in ${tx((["mail to", "password for"] as Limit[]).map((limit) => this.#limits.key(limit, email)))}`;
     });
     return this.#inside(headers, async (ctx) => (deleteSessionCookie(ctx), {}));

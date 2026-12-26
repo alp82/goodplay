@@ -351,6 +351,33 @@ journey("a list without any games shows the start, and it stays when they say th
   await shows(page, "Games for you");
 });
 
+for (const [width, height] of [[2450, 1950], [390, 664]] as const) {
+  test.describe(`in a window of ${width} by ${height}`, () => {
+    test.use({ viewport: { width, height } });
+    // The styles of a page stay when somebody goes on by a link, so they come through both that once took this one apart.
+    journey(`the question, the shelf and the games lie below each other at ${width} pixels, also for whoever comes from other pages`, ["sign-in", "feel", "for-you"], async ({ page, trouble }) => {
+      // Who leaves the planet gives the graphics card back, and Firefox tells.
+      trouble.expect(/WebGL context was lost/, /incurring lazy initialization/, /NS_BINDING_ABORTED.*juggler|AbortError: Shutdown/);
+      const menu = (name: string) => page.getByRole("banner").getByRole("link", { name, exact: true });
+      await open(page, "/sign-in");
+      await menu("By feel").click();
+      await expect(page).toHaveURL("/");
+      await still(page);
+      await menu("For you").click();
+      await shows(page, "What have you loved?");
+      await still(page);
+      const box = async (found: Locator) => (await found.boundingBox())!;
+      const asking = await box(table(page));
+      const loved = await box(page.getByRole("heading", { name: "You loved", exact: true }));
+      const theirs = await box(page.getByRole("heading", { name: "Games for you" }));
+      const cards = await box(page.getByRole("list", { name: "Games for you" }));
+      expect(loved.y, "“You loved” begins below the covers that ask").toBeGreaterThanOrEqual(asking.y + asking.height);
+      expect.soft(theirs.y, "“Games for you” begins below “You loved”").toBeGreaterThanOrEqual(loved.y + loved.height);
+      expect.soft(cards.y, "Their cards begin below “Games for you”").toBeGreaterThanOrEqual(theirs.y + theirs.height);
+    });
+  });
+}
+
 test.describe("for somebody who rated different editions of the same games", () => {
   test.use({ said: { loved: [1, 2, 3], fine: [6] } });
   journey("the shelf keeps all three, and progress counts the latest opinion per game", ["for-you"], async ({ page }) => {

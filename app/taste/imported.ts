@@ -1,5 +1,11 @@
 import { combineSteam, NO_STEAM, readSteamList, type Imported, type SteamList, type SteamQuestion } from "../../core/taste/imported.ts";
-import { isRecord } from "../../core/taste/verdicts.ts";
+import { idsIn, isRecord, type TasteForm } from "../../core/taste/verdicts.ts";
+
+/** An opinion or state hides the import. Undo can reveal the original hours. */
+export function fromSteam(games: Imported[], form: TasteForm) {
+  const known = idsIn(form);
+  return games.filter(([id]) => !known.has(id));
+}
 
 export interface BrowserSteam extends SteamList {
   /** A local change waiting to be heard by this account. */

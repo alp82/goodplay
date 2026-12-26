@@ -1,0 +1,42 @@
+.app-address {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.app-example {
+  margin: 28px 0;
+  padding-left: 18px;
+  border-left: 3px solid var(--you);
+  font-size: 1.25rem;
+  font-weight: 580;
+}
+.sign-way:has(input) {
+  border-radius: 18px;
+  padding-block: 14px;
+}
+.sign-way input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--you);
+}
+.sign-ways .button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* A catalog without pictures needs no empty wall next to the question. */
+.connect-app:not(:has(.own-covers img)) {
+  display: block;
+  min-height: 0;
+}
+.connect-app:not(:has(.own-covers img)) .own-covers {
+  display: none;
+}
+.connect-app:not(:has(.own-covers img)) .sign-desk {
+  max-width: 520px;
+  margin-inline: auto;
+  padding-bottom: 12px;
+}
+.connect-app h1 {
+  text-wrap: balance;
+}

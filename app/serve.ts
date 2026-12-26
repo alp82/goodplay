@@ -1,5 +1,4 @@
 import type { ChildProcess } from "node:child_process";
-import { LIBRARY_BYTES } from "../core/taste/imported.ts";
 import { existsSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { basename, join, resolve } from "node:path";
@@ -18,9 +17,8 @@ import { PLANET_HEADERS } from "../core/planet/sheets.ts";
 import { noteAsked, PICTURE_HEADERS } from "../core/pictures/index.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
 import { type InFront, readInFront, whoAsks } from "./account/visitor.ts";
+import { LIBRARY_BYTES, MOST_BYTES } from "./body.ts";
 
-/** No form and no list is bigger. */
-const MOST_BYTES = 1_000_000;
 /** The longest address that a page of ours makes has far less than this, and a log line stays a line. */
 const LONGEST_PATH = 200;
 
@@ -88,8 +86,9 @@ export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader:
     if (!isPicture(request)) response.vary("Cookie");
     const { method } = request;
     if (method === "GET" || method === "HEAD") return next();
+    if (method === "OPTIONS" && !request.headers["transfer-encoding"] && !request.headers["content-length"] && ["/health", "/robots.txt"].includes(request.path)) return next();
     if (request.headers["content-length"] === undefined) return void response.sendStatus(411);
-    const limit = request.path === "/account/list" && request.headers["x-goodplay-library"] ? LIBRARY_BYTES : MOST_BYTES;
+    const limit = request.path === "/account/list" && request.headers["x-goodplay-library"] === "1" ? LIBRARY_BYTES : MOST_BYTES;
     if (Number(request.headers["content-length"]) > limit) return void response.sendStatus(413);
     next();
   });

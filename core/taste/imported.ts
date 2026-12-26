@@ -13,8 +13,6 @@ export interface SteamQuestion {
   games?: Imported[];
 }
 export const MOST_IMPORTED = 50_000;
-// Compact triples even at the library limit, plus the ordinary changes.
-export const LIBRARY_BYTES = 2_500_000;
 export const NO_STEAM: SteamList = { revision: 0, games: [] };
 
 export function readSteamList(from: unknown): SteamList | null {

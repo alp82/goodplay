@@ -9,7 +9,7 @@ import type { Round } from "./round.ts";
 
 /** The three wheels, as the painter wants them. */
 function bandsOf(round: Round, tint: Color): Band[] {
-  const { look, wheel, pitch } = round;
+  const { look, wheel, pitch, play } = round;
   if (!round.hasWheels) return [];
   const { front, s, lands, areas } = look;
   const alpha = smooth(0.14, 0.52, round.v);
@@ -24,12 +24,12 @@ function bandsOf(round: Round, tint: Color): Band[] {
     const all = round.round(ring);
     const rest = ((at % all) + all) % all;
     return {
-      from, to, alpha, phase: turned - at * own.size, step: step * s, mark: mark * s, color: tint, hover: round.over === ring ? 1 : 0, blur: round.moves[ring - 1]!,
+      from, to, alpha, phase: turned - at * own.size, step: step * s, mark: mark * s, color: tint, hover: round.over === ring ? 1 : play.hints.of(ring === 1 ? "lands" : "areas"), blur: round.moves[ring - 1]!,
       part: [(middle - long / 2 - rest) * own.size + 3 + turned, (middle + long / 2 - rest) * own.size - 3 + turned],
     };
   };
   return [
-    { from: 2, to: lands[0] - 4, alpha, phase: front * (look.r - half) - wheel.at * pitch * part, step: (pitch * part) / 20, mark: 9 * s, color: tint, hover: round.over === 0 ? 1 : 0, blur: round.moved },
+    { from: 2, to: lands[0] - 4, alpha, phase: front * (look.r - half) - wheel.at * pitch * part, step: (pitch * part) / 20, mark: 9 * s, color: tint, hover: round.over === 0 ? 1 : play.hints.of("words"), blur: round.moved },
     inner(1, lands, 11, 7),
     inner(2, areas, 7, 6),
   ];

@@ -17,6 +17,7 @@ import { readPlatforms } from "../feel/platforms.server.ts";
 import { type Among, amongParams, readAmong } from "../feel/query.ts";
 import { canLearn } from "../taste/answers.server.ts";
 import { firstTable } from "../taste/first-table.server.ts";
+import { fromSteam } from "../taste/imported.ts";
 import { remembered } from "../taste/remembered.ts";
 import { clearStep, ownerOf, useIsHere, useTaste } from "../taste/store.ts";
 import { wantedIn } from "../taste/own-lists.ts";
@@ -143,8 +144,7 @@ function useStart(form: TasteForm, place: Place, knows: boolean, returning: bool
 function Views({ form, place: { view, among } }: { form: TasteForm; place: Place }) {
   const side = useSide();
   const { steam } = useTaste();
-  const known = idsIn(form);
-  const imported = steam.games.filter(([id]) => !known.has(id)).length;
+  const imported = fromSteam(steam.games, form).length;
   const counts: Record<View, number> = { games: 0, want: wantedIn(form).length, rated: playedIn(form).size + imported };
   return (
     <nav className="views" aria-label="What to show">

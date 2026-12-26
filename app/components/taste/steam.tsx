@@ -5,7 +5,8 @@ import type { Imported } from "../../../core/taste/imported.ts";
 import type { Library } from "../../../core/steam/library.ts";
 import { useIsAsleep } from "../../back/pages";
 import { ownList, useTaste } from "../../taste/store.ts";
-import { askSteam, useAnswer } from "../../taste/ask.ts";
+import { askSteam } from "../../taste/ask-steam.ts";
+import { useAnswer } from "../../taste/ask.ts";
 import { SteamIcon } from "../steam-icon";
 
 const messages = {

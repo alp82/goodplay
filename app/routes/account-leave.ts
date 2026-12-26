@@ -1,10 +1,11 @@
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
 import { logFailure } from "../../core/log.ts";
+import { JSON_BYTES } from "../body.ts";
 import { readJson } from "../read-json.server.ts";
 import type { Route } from "./+types/account-leave";
 
 /** What somebody wants and whose account it is take far less. */
-const MOST_BYTES = 1_000;
+const MOST_BYTES = JSON_BYTES["account/leave"];
 
 /** Signs somebody out, or deletes their account. The browser clears its own copy when this has worked. */
 export async function action({ request }: Route.ActionArgs) {

@@ -4,6 +4,7 @@ import { isPassword, LONGEST_PASSWORD, SHORTEST_PASSWORD } from "../../core/acco
 import { OUTSIDE_WAYS, type OutsideWay } from "../../core/accounts/ways.ts";
 import { logFailure } from "../../core/log.ts";
 import { accountsFor, callerOf, hasSession, isFromHere, own } from "../account/accounts.server";
+import { withBody } from "../body.ts";
 import { coversFor } from "../account/covers.server.ts";
 import { useSignedIn } from "../account/keep.ts";
 import { pathWithin } from "../account/path.ts";
@@ -44,7 +45,7 @@ export async function action({ request, url }: Route.ActionArgs) {
   if (!accounts || !isFromHere(request, accounts)) throw data(null, { status: 403 });
   const answer = (body: Answer, cookies?: Headers) => data(body, { headers: cookies });
   try {
-    const [form, caller] = [await request.formData(), callerOf(request)];
+    const [form, caller] = [await withBody(request).formData(), callerOf(request)];
     const text = (name: string) => String(form.get(name) ?? "");
     const [to, wish, email, password] = [pathWithin(url.searchParams.get("to")), text("do"), text("email").trim(), text("password")];
     const way = OUTSIDE_WAYS.find((one) => one === wish);
@@ -96,7 +97,7 @@ export default function SignIn({ loaderData, actionData, matches }: Route.Compon
     <main id="content" className="sign">
       <PageHead title={isNew ? "Sign up" : "Sign in"} path={null} />
       <meta name="robots" content="noindex" />
-      <OwnShelf form={form} others={loaderData.covers} />
+      <OwnShelf steam={list.steam} form={form} others={loaderData.covers} />
       <div className="sign-desk">
         {answer?.is === "sent" ? (
           <CheckMail email={answer.email} again={answer.what === "password" ? { do: "forgot" } : isNew && password ? { do: "password", password } : { do: "link" }} />

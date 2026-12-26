@@ -11,6 +11,7 @@
     "routes/sign-in": 150,
     "sign-up": 150,
     "routes/open-mail": 147,
+    "routes/connect": 152, "use-with-ai": 152,
     "routes/account": 152,
     "routes/privacy": 144,
     "routes/nowhere": 144
@@ -27,6 +28,7 @@
     "routes/sign-in": 20,
     "sign-up": 20,
     "routes/open-mail": 20,
+    "routes/connect": 21, "use-with-ai": 21,
     "routes/account": 20,
     "routes/privacy": 18,
     "routes/nowhere": 18
@@ -58,6 +60,7 @@
     "/sign-up": 7,
     "/sign-in?forgot": 7,
     "/sign-in/mail": 4,
+    "/connect": 7, "/use-with-ai": 7,
     "/account": 7,
     "/no-such-page": 4
   },

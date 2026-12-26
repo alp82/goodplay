@@ -31,54 +31,55 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
       <section>
         <h2>Without an account</h2>
         <p>
-          What you think of games, and whether you want to play them, are playing them, have finished or stopped them, stays in your browser, until
-          you take it back or clear the browser's data. If we replace the catalog, your old list stays on this device until you clear that data.
-          To find games for you, the page sends it to our server. The server forgets it with the answer.
+          Your opinions and progress stay in this browser until you take them back or clear its data.
+          Clearing it also removes old lists after a catalog change. Our server uses your list to suggest games and forgets it with the answer.
         </p>
         <p>
-          Your browser also remembers how you signed in last, that it has offered you an account once, and the fewest cards you
-          needed in “Which game is it?”. Until the tab is closed it remembers how far you had scrolled, and the rounds you
-          played.
+          This browser remembers your last sign-in method, whether we offered you an account and your best round of “Which game is it?”.
+          The tab keeps your rounds and scroll position until you close it. A cookie keeps an app connection request for 30 minutes.
+        </p>
+      </section>
+      <section>
+        <h2>From Steam</h2>
+        <p>
+          Each press of “Connect Steam” reads your visible games and hours once. We discard Steam’s reply.
+          For played games we match, we save the game, hours and import date in this browser and, if signed in, your account.
+          Connected apps can’t see this import.
         </p>
         <p>
-          “Connect Steam” reads your visible games and hours once. A cookie lasts up to five minutes. This tab remembers which visit started the trip until you return or close it.
-          We discard Steam’s reply. For each played game we find here, “From Steam” keeps the game, hours and import date
-          in this browser and, if you sign in, in your account. The server and backup locations are listed below.
-        </p>
-        <p>
-          Choose “Connect Steam” again to update them. “Remove Steam games” or disconnecting Steam deletes them.
-          What you said about games stays. Signing out clears this browser’s copy.
+          “Remove Steam games” or disconnecting Steam deletes the import. Your opinions stay. Signing out clears the local copy.
+          A cookie lasts up to five minutes. The tab remembers which visit began the import until you return or close it.
         </p>
       </section>
       <section>
         <h2>With an account</h2>
-        <p>We store what the account needs, because you asked for one (article 6(1)(b) of the GDPR):</p>
+        <p>To provide your account we store the following under article 6(1)(b) of the GDPR.</p>
         <ul>
-          <li>Your mail address. Steam gives us none, and Discord only one that you have confirmed there.</li>
-          <li>Your number at Google, Discord or Steam, or your password in a form that nobody can read.</li>
-          <li>What you think of games, whether you want to play them, are playing them, have finished or stopped them, and what you corrected, each with its time. What you take back leaves a mark for 90 days, so that your other devices hear of it.</li>
-          <li>Games you import from Steam, their hours and when you imported them.</li>
-          <li>When the account began, and the numbers of accounts that were joined with it.</li>
-          <li>One entry for each browser that is signed in, and how it came in. It ends 90 days after your last visit.</li>
+          <li>Your mail address, if any. Steam gives none. We use only confirmed addresses from Discord.</li>
+          <li>Your Google, Discord or Steam number or your password in unreadable form.</li>
+          <li>Your Steam import, opinions, games you want to play, are playing, finished or stopped, and corrections, each with its date. We mark removals for 90 days to update your other devices.</li>
+          <li>Connected apps and their permissions. You can undo app changes for 24 hours. We delete expired history every ten minutes. Disconnecting ends access immediately. The app’s privacy policy covers copies it received.</li>
+          <li>When you joined and the numbers of accounts merged with yours.</li>
+          <li>Each signed-in browser and its sign-in method, until 90 days after your last visit.</li>
           {owner.mailedBy && <li>Links that we sent you, in a form that nobody can read. They end after 30 minutes.</li>}
         </ul>
         <p>
-          With the account we don't store your name, your picture, your network address or which browser you use. A cookie keeps you signed in for
-          90 days. Two others last for minutes, while you sign in.
+          We keep no name, photo, network address or browser type. A cookie keeps you signed in for 90 days. Two more last minutes during sign-in.
         </p>
         <p>
-          Deleting your account on its page deletes all of this at once. Copies in backups are deleted within 30 days.
+          Deleting your account removes all this immediately. Backups can contain app permissions and undo history.
+          We clear both before restoring service. Backup copies expire within 30 days.
         </p>
       </section>
       <section>
         <h2>What our server notes</h2>
         <p>
-          Our page log records the time, the page, whether it worked and how long it took. It leaves out your address and search terms.
+          We log time, page, success and duration. We omit your address and search terms.
         </p>
         <p>
-          Your network address is used to answer you, and to notice when one place asks far too much. When you import Steam games, we count requests by network in a form that hides the address. These counts stay in memory for at most an hour.
-          When you sign in we also count tries for each address, in a form that nobody can read. They count for an hour at most and are
-          deleted at the next sign-in or during weekly cleanup. We do that to keep the site running and your account yours (article 6(1)(f) of the GDPR).
+          We use your network address to reply and limit requests. To protect the site and accounts under article 6(1)(f) of the GDPR,
+          we count Steam imports by network and sign-in attempts by address. The counts hide the addresses and apply for up to an hour.
+          Import counts then expire from memory. We delete expired sign-in counts at the next sign-in or weekly cleanup.
         </p>
       </section>
       {isCounted && <Counting />}
@@ -91,7 +92,7 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           <li>Google, Discord or Steam, all in the USA: when you sign in with them or import your Steam games. They learn that you use GoodPlay, and never what you say about games.</li>
           {owner.backupsAt && <li>{owner.backupsAt}: keeps our backups, in a place that isn't public. All that we store about an account is in them.</li>}
         </ul>
-        <p>Nobody else gets anything. Covers and pictures of games come from our own server, too, so IGDB doesn't learn who looks at them.</p>
+        <p>We serve game pictures ourselves, so IGDB never sees who views them.</p>
       </section>
       <section>
         <h2>Your rights</h2>

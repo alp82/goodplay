@@ -1,5 +1,6 @@
 import { homeAddress } from "../../core/config.ts";
 import { accountsFor, callerOf, hasSession, isFromHere, own } from "../account/accounts.server.ts";
+import { withBody } from "../body.ts";
 import { sameCatalog } from "../database.server";
 import { bringSteam, canAsk, canBringSteam, finishSteam, returnFromSteam, visitSteam } from "../taste/steam.server.ts";
 import type { Route } from "./+types/steam-games";
@@ -19,7 +20,8 @@ export async function loader({ request }: Route.LoaderArgs) {
   return new Response(null, { status: 303, headers });
 }
 
-export async function action({ request }: Route.ActionArgs) {
+export async function action({ request: incoming }: Route.ActionArgs) {
+  const request = withBody(incoming);
   const headers = own();
   const reply = (value: unknown) => Response.json(value, { headers: own(headers) });
   try {

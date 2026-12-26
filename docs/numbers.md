@@ -412,11 +412,19 @@ Only the blind players count, see [taste.md](taste.md#before-you-change-a-number
 | `AT_FIRST` | 48, 48 | Covers at first, and with each "More games" | eye |
 | `MOST_UNSURE` | 24 | More games that could go either way are no help | eye |
 
+### `app/body.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `MOST_BYTES` | 1_000_000 | No form or list is bigger | accounts-safety |
+| `FORM_BYTES` | 16_384 | Even an escaped password, address and mail token together fit several times | accounts-safety |
+| `WAITING_BYTES` | 64_000_000 | Bytes received by all unfinished requests together, leaving room for the catalog and pages | crowd |
+| `JSON_BYTES` | 400_000 for taste, 200_000 for a list, 1_000 to leave, 4_000 for covers | Even the longest question of each kind is smaller | taste-pages, accounts, accounts-safety |
+
 ### `app/routes/taste.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `MOST_BYTES` | 400_000 | A form with thousands of games is smaller | taste-pages |
 | `MOST_DEALT` | 24 | The games for somebody that are shown, and what waits behind them | taste-pages |
 
 ### `app/calculating/ask.server.ts`
@@ -676,7 +684,7 @@ After a change of `LIST` `FORMAT` goes up as well.
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `HIGH`, `ABOVE`, `ROOM` | 42 · 26, 66 · 26, 330 · 130 | How high the sign for coming nearer is, how far above the middle, and from which size of the planet on it gets smaller with it, on a computer and on a phone. So it lies on no cover | eye |
-| `TAKES`, `GONE`, `ROUND` | 420, 0.35, 3_600 | Milliseconds in which it comes and goes, the height from which on it isn't there, and the milliseconds of one round, most of which is rest | eye |
+| `TAKES`, `GONE`, `DIM` | 420, 0.35, 0.5 | Milliseconds in which it comes and goes, the height from which on it isn't there, and how bright it is until a hint lights it up | eye |
 
 ### `app/word-planet/travel.ts`
 
@@ -777,14 +785,18 @@ After a change of `LIST` `FORMAT` goes up as well.
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `MOST` | 3 | Whoever has seen a hint so often and never made the movement doesn't want it | word-planet |
-| `WAITS` | 1_500, 4_200, 7_500, 12_000 | Milliseconds that everything has to be still before the first hint, and before each one after it | eye |
+| `MOST` | 2 | Whoever has seen a hint so often and never made the movement doesn't want it | word-planet-hints |
+| `WAITS` | 7_000 | Milliseconds in which nothing at all may happen before the first hint. At the same place each next one waits twice as long. After 1.5 seconds, as before, it came while people were still reading | word-planet-hints |
+| `COMES`, `STAYS`, `GOES` | 1_300, 900, 1_700 | Milliseconds in which its light swells, is there and fades. Quicker it looks like a blink | eye |
+| `LEAVES` | 300 | Milliseconds in which it goes when somebody does something | word-planet-hints |
 
 ### `app/word-planet/ways.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `LEANS` | 0.42 | So far, in words, a hint leans an open word on a phone. From half a word on its neighbor would open | word-planet-phone |
+| `BRIGHT`, `WIDE`, `CORE` | 0.6, 46, 1.5 | How bright the light of a hint on an edge is, how many pixels it reaches to each side, and how thick its middle is. It must not outshine what lights up below it | eye |
+| `SMALL`, `LARGE`, `BESIDE` | 13, 35, 48 | Half of an arrow of a hint, at least and at most, and how far its middle is from the name, in pixels | eye |
+| `LEAST` | 7 | An arrow of which half would be smaller isn't there | eye |
 
 ### `app/word-planet/spoiler-eye.ts`
 
@@ -798,7 +810,19 @@ After a change of `LIST` `FORMAT` goes up as well.
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `LIMITS` | 4, 30 · 20 · 300 · 10, 15 · 40 | Mails to one address in half an hour, from one network and from the whole site in an hour, and passwords for one address and from one network in a quarter of an hour. The other limits stand beside them | accounts-safety |
+| `LIMITS` | 4, 30 · 20 · 300 · 10, 15 · 40 | Mails to one address in half an hour, from one network and from the whole site in an hour, and passwords for one address and from one network in a quarter of an hour. The other limits stand beside them. [App budgets](mcp.md#limits) allow 600 registrations per network and 30,000 overall per hour, with a warning at 80% | accounts-safety, mcp |
+
+### `app/account/tools.server.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `maximum` | 50 | Games per app call, small enough to check choices and undo together | mcp |
+
+### `core/accounts/oauth.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `seconds` | 900 | A short access token lifetime, with renewal for apps still in use | mcp |
 
 ### `core/accounts/turns.ts`
 
@@ -1080,8 +1104,9 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LONGEST` | 8_000 | Milliseconds until a page says "Try again". Who still waits then is hardly staying | slow-database |
-| `PAGES` | 200 here, 16 at work, 24 and 2 of one network | The last of 200 waits two seconds on two cores. Sixteen keep ten connections to the database busy, and more only take turns. With 4 of one network, a flood from there made others wait twice as long | nobody |
+| `PAGES` | 200 here, 16 at work, 24 and 2 of one network | The last of 200 waits two seconds on two cores. Sixteen keep ten connections to the database busy, and more only take turns. With 4 of one network, a flood from there made others wait twice as long. The same 24 per network wait separately for bodies | crowd |
 | `SEARCHES` | 60 here, 4 at work, 12 and 2 of one network | A search costs the database as much as five pages. Before they had a line of their own, fifty at once made every page wait six seconds | nobody |
+| `apps` | 64 here, 12 at work | Hosted apps share networks. Give them a separate line and let each account use one turn inside it | crowd |
 | `ELSEWHERE` | 200 here, all at work | Lists of accounts and answers about a taste have lines of their own further on. Here they only don't wait for ever | busy, accounts-safety |
 | `PICTURES_TO_COME` | 1_000 here, 16 at work, 300 and 8 of one network | Only pictures that we don't have yet. A page can want a hundred at once. They wait for IGDB and not for us, so they take no place from a page | pictures-served |
 | `TRY_AGAIN_AFTER` | 5 | Seconds, for programs that come again by themselves | crowd |

@@ -86,7 +86,7 @@ export function belowWhole(places: Places, crown = 0): number {
   return (top + 2 * r + NAMES * phoneOf(wide) + tall) / 2;
 }
 
-/** How much is there of something at the lower side, where the round is closed only from far away. It opens little by little, so that nothing is gone at once when a hint leans the whole planet. */
+/** How much is there of something at the lower side, where the round is closed only from far away. It opens little by little. */
 export const atSeam = ({ long, r }: Look, turn: number): number => 1 - smooth(1.001, 1.3, long / (2 * Math.PI * r)) * (1 - smooth(Math.PI, 2.8, Math.abs(turn)));
 
 /** How large the columns are when one stands before them, against how they were laid out. */

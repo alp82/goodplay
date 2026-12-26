@@ -37,9 +37,9 @@ A sentence about how something works means that it doesn't work yet.
 - **Kept:** one quiet line on the planet that takes words and choices. It was chosen over a large field in the middle and over choices around the planet.
 - **Kept:** an eye beside the die that shows and hides what gives an ending away. The words "Show all" were there first, and in a large window they were hard to see. **Dropped:** the same eye before the whole planet, where nobody can see what it would open.
 - **Kept:** one header for every page, with a field that finds one game, and below it on the planets a line that narrows what one sees. **Dropped:** two headers, a wide and a narrow one.
-- **Kept:** two bent arrows below a wall of games. Before them only a comet said that the wall can be pulled.
+- **Kept:** two bent arrows below a wall of games. Before them only a hint said that the wall can be pulled.
 - **Kept:** a header with plain words, a heart and a person. It was chosen over small drawn planets beside the words.
-- **Kept:** a comet that shows a movement only until somebody has made it.
+- **Kept:** a movement is shown only until somebody has made it, and after seven quiet seconds, with light and two thin arrows that swell and fade. **Dropped:** a comet that ran along the way of a hand, and a wheel and a die that moved for it. A visitor called them wild and hard on the eyes, and with them went the planet of words that turned by itself.
 - **So:** one sign, one meaning, everywhere. Show a picture of the page to somebody who doesn't know it, and ask what each thing does.
 
 ## 3. One clear thing first

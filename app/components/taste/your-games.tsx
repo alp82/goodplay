@@ -1,10 +1,11 @@
 import type { Imported } from "../../../core/taste/imported.ts";
 import { type ReactNode, useMemo, useState } from "react";
 import type { GameCard } from "../../../core/catalog/search.ts";
-import { EMPTY_FORM, idsIn, type TasteForm } from "../../../core/taste/verdicts.ts";
+import { EMPTY_FORM, type TasteForm } from "../../../core/taste/verdicts.ts";
 import { useIsHeld } from "../../corners/held.ts";
 import type { Portrait } from "../../taste/answers.server.ts";
 import { useAnswer } from "../../taste/ask.ts";
+import { fromSteam } from "../../taste/imported.ts";
 import { ownList, useTaste } from "../../taste/store.ts";
 import { SteamIcon } from "../steam-icon";
 import { hours, SteamCredit, useSteamCards } from "./steam";
@@ -102,10 +103,7 @@ const STEAM_BATCH = 500;
 function FromSteam({ form }: { form: TasteForm }) {
   const { steam: { games } } = useTaste();
   const [limit, setLimit] = useState(FIRST_STEAM);
-  const remaining = useMemo(() => {
-    const known = idsIn(form);
-    return games.filter(([id]) => !known.has(id));
-  }, [form, games]);
+  const remaining = useMemo(() => fromSteam(games, form), [form, games]);
   const next = limit === FIRST_STEAM ? STEAM_BATCH : limit + STEAM_BATCH;
   const batches = Math.ceil(Math.min(limit, remaining.length) / STEAM_BATCH);
   if (!games.length) return null;

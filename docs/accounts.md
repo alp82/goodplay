@@ -43,7 +43,7 @@ Valve puts the number in its return query. The server immediately redirects with
 
 The [imported group](taste.md#connect-steam) is separate from opinions and states. `goodplay.steam` belongs to the guest or the current account. The browser stores only catalog game numbers, minutes and import dates, with the owner and sync information. Signing out or changing accounts clears that copy. Signing in combines guest and account games. Joining accounts also takes the union, with the latest import for each game. Disconnecting Steam clears the import. Deleting the account deletes its list.
 
-Only the site’s list sync explicitly asks for this group. [The exchange](../core/accounts/imported.ts) locks the same list row and uses a separate revision, even for an empty group. A device with an earlier revision takes the current copy, so it cannot put a removed group back. The normal list reader exposes no Steam data. Backups use the same IGDB numbers as for opinions, to survive a catalog replacement.
+Only the site’s list sync explicitly asks for this group. [The exchange](../core/accounts/imported.ts) locks the same list row and uses a separate revision, even for an empty group. A device with an earlier revision takes the current copy, so it cannot put a removed group back. The normal list reader and [AI apps](mcp.md) see only the ordinary list. An app’s opinion or state hides a game from the imported group. Removing the last word reveals it again. Backups use the same IGDB numbers as for opinions, to survive a catalog replacement.
 
 ## One list on every device
 
@@ -71,6 +71,8 @@ The browser's copy is the one that the pages use, with or without an account. [`
 Expired counts of tries are removed on every sign-in and by weekly upkeep.
 
 **Deleting an account** deletes everything about the person at once: the account, their list, every session, links that are still on their way and the counts of their tries. Other devices empty their copy the next time they ask.
+
+[Connected apps](mcp.md) ask separately to read and to change the list. Signing out elsewhere disconnects them too. Their grants and temporary undo receipts stay out of backups.
 
 ## What is stored
 

@@ -26,7 +26,7 @@ Store what somebody said on purpose. Never store what you worked out about them,
 - The session alone says whose list it is. An account that is named in a question is never taken at its word.
 - An address that nobody has confirmed opens, joins and makes no account.
 - An answer to somebody who isn't signed in doesn't say whether an account exists, in its words, its status or its time.
-- Every change comes from our own pages.
+- A browser changes a list only from our own pages. A connected app needs a separate write grant, checked again inside the list transaction. See [MCP](../mcp.md).
 
 ## Check
 

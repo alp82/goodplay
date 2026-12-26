@@ -20,6 +20,10 @@ beforeAll(async () => {
   await sql`insert into account_ways (id, account_id, way, their_id, password) values ('w1', 'one', 'credential', 'one', 'a hash'), ('w2', 'two', 'steam', '76561198000000001', null)`;
   await sql`insert into account_sessions (id, account_id, token, way, expires_at) values ('s', 'one', 'a-session-token', 'mail', now() + interval '1 day')`;
   await sql`insert into account_proofs (id, identifier, value, expires_at) values ('p', 'a-hash', 'a-proof', now() + interval '1 day')`;
+  await sql`insert into account_clients (id, origin, name, redirects, method) values ('app', 'https://example.com', 'Journal', '{}', 'none')`;
+  await sql`insert into account_grants (id, client, account_id, scopes, redirect, challenge, code_hash, family)
+    values ('app-grant', 'app', 'one', '{list:write}', 'https://example.com', 'challenge', 'a-code', 'a-family')`;
+  await sql`insert into account_batches (grant_id, batch, digest, receipt) values ('app-grant', 'a-batch', 'a-digest', '{"previous":[]}')`;
   const at = Date.now() - 1000;
   await syncList(sql, "one", {
     account: "one", since: 0, now: Date.now(), steam: { revision: 0, games: [[celeste, 300, 123]] },
@@ -47,6 +51,8 @@ describe("a backup of the accounts", () => {
     await sql`delete from accounts`;
     expect(await restoreAccounts(sql, path)).toEqual({ accounts: 2, alreadyThere: 0, missing: 0 });
     expect(await everything()).toEqual(before);
+    expect(await sql`select from account_grants`).toHaveLength(0);
+    expect(await sql`select from account_batches`).toHaveLength(0);
     expect(await readList(sql, "one")).toEqual(list);
 
     // The same games under each other's numbers, as in a catalog that was built from nothing.
@@ -94,10 +100,10 @@ describe("a backup of the accounts", () => {
     expect(await everything()).toEqual(before);
   });
 
-  test("can be read only by its owner, and holds no session and no link", () => {
+  test("can be read only by its owner and holds no session, link, app grant or undo receipt", () => {
     expect(statSync(path).mode & 0o077).toBe(0);
     const text = gunzipSync(readFileSync(path)).toString();
-    expect(text).not.toMatch(/a-session-token|a-proof|a-hash/);
+    expect(text).not.toMatch(/a-session-token|a-proof|a-hash|app-grant|a-batch|a-digest|a-family/);
   });
 
   test("that is damaged, or isn't one, changes nothing", async () => {

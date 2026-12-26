@@ -2,6 +2,7 @@ import { data } from "react-router";
 import { networkOf } from "../core/accounts/index.ts";
 import { PICTURES } from "../core/pictures/address.ts";
 import { NETWORK_HEADER } from "./account/network.ts";
+import { MOST_BYTES, receive } from "./body.ts";
 import { standInFor } from "./stand-in.server.ts";
 import { tally } from "./tally.server.ts";
 
@@ -147,11 +148,15 @@ export class Crowd {
   }
 }
 
+/** Apps share hosted networks. Turns inside this line give each account one tool at a time. */
+const apps = new Crowd({ longest: LONGEST, atOnce: 64, atWork: 12, forOne: 64, forOneAtWork: 12 });
+
 const [pages, searches, elsewhere, pictures] = [new Crowd(PAGES), new Crowd(SEARCHES), new Crowd(ELSEWHERE), new Crowd(PICTURES_TO_COME)];
 /** On this computer everybody has the same address, and nobody is a stranger. */
 const HERE = /^(127\.|unknown$|0:0:0$)/;
 
 function lineFor({ pathname, searchParams }: URL): Crowd {
+  if (pathname === "/mcp") return apps;
   if (pathname.startsWith(PICTURES)) return pictures;
   if (pathname === "/taste/named" || searchParams.get("q")) return searches;
   return pathname === "/account/list" || pathname.startsWith("/taste/") ? elsewhere : pages;
@@ -168,10 +173,15 @@ async function orStandIn(answer: Promise<Response>, size: string, gone: AbortSig
 }
 
 /** Around every page and every answer. A monitor always gets in, because it asks about exactly this. */
-export async function inTurn(request: Request, make: () => Promise<Response>): Promise<Response> {
+export async function inTurn(request: Request, make: () => Promise<Response>, most = MOST_BYTES): Promise<Response> {
   const url = new URL(request.url);
   if (url.pathname === "/health") return make();
   const network = networkOf(request.headers.get(NETWORK_HEADER));
+  if (request.method === "POST" && request.body) {
+    const refusal = await receive(request, most, LONGEST, network, PAGES.forOne);
+    if (typeof refusal === "number") return new Response(FULL, { status: refusal, headers: { ...FULL_HEADERS, Connection: "close" } });
+    if (refusal) return refusal;
+  }
   const answer = lineFor(url).serve(HERE.test(network) ? null : network, make, request.signal);
   if (url.pathname.startsWith(`${PICTURES}/`)) return orStandIn(answer, url.pathname.split("/")[2]!, request.signal);
   try {

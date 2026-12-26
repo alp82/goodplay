@@ -201,7 +201,11 @@ async function makeNext({ name, asSuperuser, asOwner }: Postgres): Promise<void>
 }
 
 /** Lets another database take the place of ours, and gives ours a name with the time. Nobody can get in for less than a second. */
-async function putInPlace({ asSuperuser }: Postgres, other: string, comment: string): Promise<Date> {
+async function putInPlace({ asSuperuser, asOwner }: Postgres, other: string, comment: string): Promise<Date> {
+  // A restored copy, including --back, must never bring back access that somebody withdrew.
+  if (await asOwner("select to_regclass('public.account_clients') is not null;", other) === "t") {
+    await asOwner("truncate public.account_batches, public.account_grants, public.account_requests, public.account_clients;", other);
+  }
   // By the clock of the server, because upkeep there says when the week is over.
   const now = new Date(await asSuperuser(`select to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"');`));
   const before = replacedName(DATABASE, now);
@@ -318,6 +322,8 @@ function fill(file: string, known: Record<string, string>): void {
   const path = join(FOLDER, file);
   const before = new Map(existsSync(path) ? [...readFileSync(path, "utf8").matchAll(/^(\w+)=(.+)$/gm)].map(([, name = "", value = ""]) => [name, value]) : []);
   const text = readFileSync(join("ops/coolify", file), "utf8").replace(/^(\w+)=$/gm, (line, name: string) => {
+    // Enable imports in Coolify only after a day under the lower upkeep limit.
+    if (name === "STEAM_WEB_API_KEY") return line;
     if (known[name]) return `${line}${known[name]}`;
     if (before.has(name)) return `${line}${before.get(name)}`;
     if (name === "GOODPLAY_SECRET") return `${line}${password()}`;

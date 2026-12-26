@@ -125,6 +125,7 @@ export const PAGES: Record<string, Visit[]> = {
     { address: "/sign-in?forgot", shows: "Sign in" },
   ],
   "routes/open-mail.tsx": [{ address: "/sign-in/mail", shows: "This link is used up" }],
+  "routes/connect.tsx": [{ address: "/use-with-ai", shows: "Bring your games to GoodPlay" }, { address: "/connect", shows: "This request has ended", signedIn: true }],
   "routes/account.tsx": [{ address: "/account", shows: "Your account", signedIn: true }],
   "routes/nowhere.tsx": [{ address: "/no-such-page", shows: "We don't know this page", status: 404 }],
 };

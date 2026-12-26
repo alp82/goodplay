@@ -105,4 +105,7 @@ journey("the row below a planet has our two links where they fit beside the cred
   }
   await expect(row.getByRole("link", { name: "alperortac on X", exact: true })).toHaveAttribute("href", OURS[0][1]);
   await expect(row.getByRole("link", { name: "GoodWatch", exact: true })).toHaveAttribute("href", OURS[1][1]);
+  for (const [, address] of OURS) {
+    for (const link of await page.locator(`a[href="${address}"]`).all()) await expect(link, "It opens a new tab").toHaveAttribute("target", "_blank");
+  }
 });
