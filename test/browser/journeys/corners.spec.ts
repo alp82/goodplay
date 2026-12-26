@@ -69,6 +69,8 @@ for (const [address, through] of [["/games", "games"], ["/feel/farming", "feel"]
     await page.mouse.move(x + width / 2, y + height / 2, { steps: 5 });
     await page.mouse.down();
     await page.mouse.move(Math.max(8, x - far), y, { steps: 12 });
+    // It rests before it lets go. Otherwise the planet glides on, and on a busy computer for longer than a journey may take.
+    await still(page);
     await page.mouse.up();
     await still(page);
     expect(await ownWords(page), "Whoever drags says nothing").toEqual([]);
