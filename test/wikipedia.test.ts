@@ -187,13 +187,19 @@ describe("a later run", () => {
   });
 
   test("the new reader revisits old revisions once, resuming after each saved batch", async () => {
-    const { read, passDays, texts } = await setup({ articles: filler(51) });
+    const { read, passDays, texts, article } = await setup({ articles: filler(51) });
     await read();
-    await sql`delete from migrations where name = '022_reread_reviews.sql'`;
+    article(500).text = "{{Video game reviews|IGN=8/10}}";
+    article(550).text = "{{Video game reviews|IGN=7/10<ref>OpenCritic</ref>}}";
+    await sql`delete from migrations where name = '021_reread_reviews.sql'`;
     await migrate(sql);
     passDays(7);
+    expect(await stored(500)).toEqual(["IGN 7/10"]);
     expect(await read({ limit: 50 })).toMatchObject({ read: 50 });
+    expect(await stored(500)).toEqual(["IGN 8/10"]);
+    expect(await stored(550)).toEqual(["IGN 7/10"]);
     expect(await read()).toMatchObject({ read: 1 });
+    expect(await stored(550)).toEqual([]);
     await migrate(sql);
     passDays(7);
     expect(await read()).toMatchObject({ read: 0 });
