@@ -20,6 +20,10 @@ test("families and partial names keep desktop and laptop models separate", () =>
   expect(family("NVIDIA GeForce RTX 4070 Ti")).toBe("GeForce RTX 40");
   expect(family("AMD Radeon RX 6700 XT")).toBe("Radeon RX 6000");
   expect(family("Intel Core i7-10700K")).toBe("Intel Core · Gen 10");
+  expect(family("Intel Core i5-1135G7")).toBe("Intel Core · Gen 11");
+  expect(family("Intel Core i7-870")).toBe("Intel Core · Gen 1");
+  expect(family("Intel Arc 7-Core")).toBe("Intel built-in");
+  expect(family("AMD Radeon RX Vega 56")).toBe("Radeon RX Vega");
   expect(family("AMD Ryzen 7 7800X3D")).toBe("AMD Ryzen 7000");
   expect(family("Apple M2")).toBe("Apple");
   expect([...groupsFor(0, "Iris").keys()]).toEqual(["Intel built-in"]);

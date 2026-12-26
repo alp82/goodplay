@@ -23,14 +23,19 @@ export function family(name: string): string {
   if (/^Apple/.test(name)) return "Apple";
   const card = name.match(/GeForce (RTX|GTX) (\d{2})\d{2}/);
   if (card) return "GeForce " + card[1] + " " + card[2];
+  const older = name.match(/GeForce GTX (\d)\d{2}/);
+  if (older) return "GeForce GTX " + older[1] + "00";
+  const series = name.match(/GeForce (GT|MX)|Radeon (HD|R[579]|RX Vega)|AMD (FX|Athlon|Phenom)/);
+  if (series) return series[0];
   if (name.includes("GeForce")) return "GeForce";
   const rx = name.match(/Radeon RX (\d)(\d{2,3})/);
   if (rx) return "Radeon RX " + rx[1] + "0".repeat(rx[2]!.length);
-  if (name.includes("Radeon")) return /Radeon (HD|R[579])/.test(name) ? "Radeon" : "AMD built-in";
-  const intel = name.match(/Core i\d-(\d{1,2})\d{3}/);
-  if (intel) return "Intel Core · Gen " + intel[1];
-  if (/Core Ultra/.test(name)) return "Intel Core Ultra";
-  if (/Core/.test(name)) return "Intel Core";
+  if (name.includes("Radeon")) return "AMD built-in";
+  // First generation has three digits. Mobile parts like 1135G7 have four.
+  const intel = name.match(/Core i\d-(\d+)/)?.[1];
+  if (intel) return "Intel Core · Gen " + (intel.length === 3 ? "1" : intel.startsWith("1") ? intel.slice(0, 2) : intel[0]);
+  if (/Intel Core Ultra/.test(name)) return "Intel Core Ultra";
+  if (/Intel Core 2/.test(name)) return "Intel Core 2";
   if (/Intel Arc [AB]\d/.test(name)) return "Intel Arc";
   if (/Intel/.test(name)) return "Intel built-in";
   const ryzen = name.match(/Ryzen \d (\d)\d{3}/);
