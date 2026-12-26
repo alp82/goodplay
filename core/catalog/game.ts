@@ -3,14 +3,15 @@ import type { Database } from "../db/client.ts";
 import { feelSoFar } from "../feel/memory.ts";
 import { suggestGames, type SuggestedGame } from "../feel/similar.ts";
 import type { Audience, Source } from "../sources.ts";
-import type { CountedSource, ScoreState } from "../scoring/score.ts";
+import { currentValues } from "../scoring/rebuild.ts";
+import type { ScoreState } from "../scoring/score.ts";
 import { describeReasons, TERM_KIND } from "../similarity/reason.ts";
 import type { SimilarGame } from "../similarity/similar.ts";
 import type { Scene } from "../igdb/scene.ts";
 import { GAME_TYPE } from "../igdb/terms.ts";
 import { linksToAdd, type NamedLink } from "../wikidata/links.ts";
 import { isProgramFile } from "./names.ts";
-import { entriesOf, heldVotes, linkedIds, sureIds } from "../matching/counts.ts";
+import { entriesOf, linkedIds, sureIds } from "../matching/counts.ts";
 import { type Awards, readAwards } from "../wikidata/awards.ts";
 import { readExtras, type SteamExtras } from "../steam/extras.ts";
 import { type Offered, readOffered } from "./reader.ts";
@@ -30,7 +31,6 @@ export interface SourceScore {
   counted: number | null;
   /** The page at the source, where its reviews are. More than one when the game has several there. */
   urls: string[];
-  confirmedAt: Date;
   /** Steam only: what players said in the last 90 days, and those on a Steam Deck. The score has them in the total already. */
   extras?: SteamExtras;
 }
@@ -117,7 +117,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     select g.id, g.slug from foldings f join games g on g.id = f.main_game_id where f.game_id = ${id}`;
   if (folding) return { found: "folded", main: folding };
   const [game] = await sql<GameRow[]>`
-    select ${cardColumns(sql)}, g.summary, g.url as "igdbUrl",
+    select ${cardColumns(sql)}, scores.breakdown, g.summary, g.url as "igdbUrl",
       case when g.scene_image_id is not null then jsonb_build_object(
         'imageId', g.scene_image_id, 'kind', g.scene_kind, 'width', g.scene_width, 'height', g.scene_height) end as scene,
       g.perspective_ids,
@@ -138,6 +138,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
         order by name)
         as "alternativeNames"
     from catalog c join games g on g.id = c.game_id
+    left join game_scores scores on scores.game_id = c.game_id
     left join terms type on type.kind = 'game-type' and type.id = g.type_id
     left join terms status on status.kind = 'game-status' and status.id = g.status_id
     left join lateral (
@@ -147,7 +148,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
   if (!game) return readMerged(sql, id);
 
   const [sources, critics, awards, ways, offered, companies, releases, websites, stores, wikidata, folded, versions, mods, similar, terms] = await Promise.all([
-    readSources(sql, id),
+    readSources(sql, id, game.breakdown),
     readCritics(sql, id),
     readAwards(sql, id, game.entries),
     readWays(sql, id),
@@ -196,7 +197,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
   const named = (...kinds: string[]): Named[] =>
     terms.filter((term) => kinds.includes(term.kind)).map(({ name, slug }) => ({ name, slug }));
   const names = (...kinds: string[]) => [...new Set(named(...kinds).map((term) => term.name))];
-  const { entries: _, perspective_ids, series_ids, franchise_ids, genre_ids, theme_ids, platform_ids, ...shown } = game;
+  const { entries: _, breakdown: _breakdown, perspective_ids, series_ids, franchise_ids, genre_ids, theme_ids, platform_ids, ...shown } = game;
   return {
     found: "page",
     page: {
@@ -233,6 +234,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
 type GameRow = GamePage["game"] & {
   /** This game, and the ports that are the same game. */
   entries: number[];
+  breakdown: SourceScore[] | null;
   perspective_ids: number[];
   series_ids: number[];
   franchise_ids: number[];
@@ -259,25 +261,22 @@ function readFolded(sql: Database, id: number, today: Date) {
 }
 
 /** Each source's own numbers beside what the score made of them. */
-async function readSources(sql: Database, id: number): Promise<SourceScore[]> {
-  const [observed, [score], extras] = await Promise.all([
-    sql<Omit<SourceScore, "counted" | "extras">[]>`
-      select source, audience, measure,
-        case measure when 'positive-share' then sum(raw_value) else sum(raw_value * vote_count) / sum(vote_count) end
-          as "rawValue",
-        case measure when 'positive-share' then sum(scale_max) else max(scale_max) end as "scaleMax",
-        sum(vote_count)::int as votes, array_agg(url order by vote_count desc) as urls,
-        min(confirmed_at) as "confirmedAt"
-      from ${heldVotes(sql)} votes where game_id = ${id}
-      group by source, audience, measure order by audience, source`,
-    sql<{ breakdown: CountedSource[] }[]>`select breakdown from game_scores where game_id = ${id}`,
-    readExtras(sql, id),
-  ]);
-  return observed.flatMap((row) => {
-    const heard = score?.breakdown.find((entry) => entry.source === row.source && entry.audience === row.audience);
-    // The score heard its critics somewhere else.
-    return score && !heard ? [] : [{ ...row, counted: heard?.counted ?? null, ...(row.source === "steam" ? { extras } : {}) }];
-  });
+async function readSources(sql: Database, id: number, breakdown: SourceScore[] | null): Promise<SourceScore[]> {
+  let published = breakdown ?? [];
+  // Remove this fallback once every catalog has been rebuilt with source figures.
+  if (published.some((row) => !row.urls)) {
+    const live = await sql<Omit<SourceScore, "counted">[]>`select * from (${currentValues(sql)}) v where game_id = ${id}`;
+    published = published.flatMap((part) => {
+      const row = live.find((value) => value.source === part.source && value.audience === part.audience);
+      return row ? [{ ...row, counted: part.counted }] : [];
+    });
+  }
+  const extras = published.some((row) => row.source === "steam") ? await readExtras(sql, id) : undefined;
+  return published
+    .sort((a, b) => a.audience.localeCompare(b.audience) || a.source.localeCompare(b.source))
+    .map(({ source, audience, measure, rawValue, scaleMax, votes, urls, counted }) => ({
+      source, audience, measure, rawValue, scaleMax, votes, urls, counted, ...(source === "steam" ? { extras } : {}),
+    }));
 }
 
 /** Remakes, remasters, bundles and the like: related, but games of their own. */

@@ -49,7 +49,17 @@ export const MAGAZINE_ITEMS: ReadonlyMap<string, string> = new Map(Object.entrie
  * Metacritic forbid us their numbers, also when someone else passes them on,
  * GameRankings became part of Metacritic, and nobody has allowed us the others.
  */
-const COLLECTORS = /open ?critic|meta ?critic|game ?rankings|critic ?db|kritikanstvo|pocket ?meta|glitchwave|moby ?(?:games|rank|score)|rotten ?tomatoes/i;
+const COLLECTORS = /(?:open|meta)critic|gamerankings|criticdb|kritikanstvo|pocketmeta|glitchwave|moby(?:games|rank|score)|rottentomatoes/i;
 
 /** Whether a name, a text or an address leads to someone who only collects reviews. */
-export const isFromCollector = (text: string): boolean => COLLECTORS.test(text);
+export function isFromCollector(text: string): boolean {
+  if (COLLECTORS.test(text)) return true;
+  const decoded = text
+    .replace(/&#(x[\da-f]+|\d+);/gi, (_, code: string) => {
+      const point = Number(code.replace(/^x/i, "0x"));
+      return point <= 0x10ffff ? String.fromCodePoint(point) : "";
+    })
+    .replace(/%([\da-f]{2})/gi, (_, code: string) => String.fromCharCode(parseInt(code, 16)))
+    .replace(/&\w+;/g, "");
+  return COLLECTORS.test(decoded.normalize("NFKC").replace(/[^a-z]/gi, ""));
+}

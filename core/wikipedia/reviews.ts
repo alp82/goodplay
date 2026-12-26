@@ -28,11 +28,8 @@ export interface Review {
  */
 export function readReviews(article: string): Review[] {
   const text = article.replace(/<!--[\s\S]*?-->/g, "");
-  let notes: Map<string, string> | undefined;
   for (const fields of templatesIn(text, TABLE)) {
-    notes ??= namedFootnotes(text);
-    const reviews = readTable(fields, notes);
-    if (reviews.length > 0) return reviews.slice(0, MOST_REVIEWS);
+    return readTable(fields, namedFootnotes(text)).slice(0, MOST_REVIEWS);
   }
   return [];
 }
@@ -44,12 +41,14 @@ function readTable(fields: [field: string, value: string][], notes: ReadonlyMap<
     const named = other === undefined ? MAGAZINES.get(field) ?? MAGAZINES.get(field.replace(/_\w+$/, "")) : others.get(other);
     // Collectors have fields of their own (MC, GR, OC and agg1), and those aren't among the magazines. So
     // they are dropped here, before anything else looks at their numbers, like one that somebody wrote down as a magazine.
-    if (!named || isFromCollector(named)) return [];
-    const reviewer = plainText(splitFootnotes(named, notes).text);
+    if (!named) return [];
+    const name = splitFootnotes(named, notes);
+    const reviewer = plainText(name.text);
     const { text, footnotes } = splitFootnotes(value, notes);
     const score = plainText(text);
     // A score that is cited from a collector is the collector's word for it.
-    if ([text, ...footnotes].some(isFromCollector)) return [];
+    if ([named, value, name.text, text, reviewer, score].some(isFromCollector)) return [];
+    if ([...name.footnotes, ...footnotes].some((note) => isFromCollector(note) || isFromCollector(plainText(note)))) return [];
     if (!reviewer || reviewer.length > LONGEST_NAME || NO_SCORE.test(score) || score.length > LONGEST_SCORE) return [];
     return [{ reviewer, score, url: footnotes.map(linkIn).find((url) => url !== null && isAllowedUrl(url)) ?? null }];
   });

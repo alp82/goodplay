@@ -7,9 +7,19 @@ const sql = await madeUpDatabase();
 let open: Awaited<ReturnType<typeof openSite>>;
 beforeAll(async () => {
   open = await openSite(sql);
-  // Once while all is well, as on a site that has been running.
-  await open("/about");
 }, 60_000);
+
+test("a cold page waits for a known origin before showing scores", async () => {
+  await sql.begin(async (tx) => {
+    await tx`lock table catalog_origin in access exclusive mode`;
+    const answer = await open("/games");
+    expect(answer.status).toBe(503);
+    expect(await answer.text()).not.toContain('class="score-value');
+  });
+  const answer = await open("/games");
+  expect(answer.status).toBe(200);
+  expect(await answer.text()).toContain('class="made-up"');
+});
 
 /** As a migration does that changes the table of all games. */
 const whileLocked = (work: () => Promise<void>) =>
@@ -19,6 +29,8 @@ const whileLocked = (work: () => Promise<void>) =>
   });
 
 test("while the catalog is locked a page says so and offers to try again, and the others are there at once", async () => {
+  // Warm the static route before measuring it, as on a site that has been running.
+  await open("/about");
   const failures = vi.spyOn(console, "error").mockImplementation(() => {});
   await whileLocked(async () => {
     // More than there are connections.

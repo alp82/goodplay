@@ -148,7 +148,7 @@ You can stop the first six at any time with Ctrl+C. The same command goes on whe
 
 From then on, `npm run upkeep` does whatever is due, and `npm run upkeep -- status` says whether all is well. [`docs/upkeep.md`](docs/upkeep.md) explains how it runs by itself, and how to get everything back after a loss.
 
-A few Steam pages and Wikidata items can't be matched to a game with certainty. `npm run match -- list` and `npm run match -- list wikidata` show them, and `npm run match` explains how to decide.
+A few Steam pages and Wikidata items can't be matched to a game with certainty. `npm run match -- list` and `npm run match -- list wikidata` show them, and `npm run match` explains how to decide. Verifying another Wikidata item replaces the previous one for that game. A game can have several Steam apps.
 
 ## Game fingerprints
 

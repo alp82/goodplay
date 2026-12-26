@@ -58,17 +58,20 @@ export const mainForCritics = (sql: Queryable, gameId: Fragment): Fragment => sq
   select f.main_game_id from foldings f join games own on own.id = f.game_id join games main on main.id = f.main_game_id
   where f.game_id = ${gameId} and f.kind = 'port' and not ${reviewsAnother(sql)}`;
 
+/** Check the game that received the votes, even if another entry represents it. */
+const eligible = (sql: Queryable): Fragment => sql`
+  o.ended_at is null and not (o.source = 'igdb' and o.audience = 'critics' and exists (select from corrections x where x.game_id = o.game_id and x.critics_elsewhere))`;
+
 /** Every observation that holds right now and is about the right game, under the game it counts for. Steam's of an edition count for both. */
 export const heldVotes = (sql: Queryable): Fragment => sql`(
   select o.game_id, o.source, o.audience, o.subject, o.measure, o.raw_value, o.scale_max, o.vote_count, o.url, o.confirmed_at
   from observations o
-  where o.ended_at is null and not exists (select from foldings f where f.game_id = o.game_id and f.kind = 'port')
-    and not (o.source = 'igdb' and o.audience = 'critics' and exists (select from corrections x where x.game_id = o.game_id and x.critics_elsewhere))
+  where ${eligible(sql)} and not exists (select from foldings f where f.game_id = o.game_id and f.kind = 'port')
   union all
   select f.main_game_id, o.source, o.audience, o.subject, o.measure, o.raw_value, o.scale_max, o.vote_count, o.url, o.confirmed_at
   from foldings f join observations o on o.game_id = f.game_id
   join games own on own.id = f.game_id join games main on main.id = f.main_game_id
-  where o.ended_at is null and ${countsForMain(sql, sql`f.kind`, sql`o.source`)}
+  where ${eligible(sql)} and ${countsForMain(sql, sql`f.kind`, sql`o.source`)}
     and not (o.audience = 'critics' and ${reviewsAnother(sql)}))`;
 
 /** These games, and the main games that their votes may count for. */

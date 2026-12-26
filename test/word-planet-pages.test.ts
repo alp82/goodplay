@@ -204,7 +204,7 @@ test("all groups are links at the end of the page, so nobody needs the planet to
 
 test("the sitemap names the groups and every word with a full page, and no two together", async () => {
   vi.stubEnv("GOODPLAY_URL", HOME);
-  const paths = [...(await (await request("/sitemap.xml")).text()).matchAll(/<loc>https:\/\/goodplay\.example(\/feel\/[^<]*)<\/loc>/g)].map(([, path]) => path!);
+  const paths = [...(await (await request("/sitemaps/pages-1.xml")).text()).matchAll(/<loc>https:\/\/goodplay\.example(\/feel\/[^<]*)<\/loc>/g)].map(([, path]) => path!);
   expect(paths.filter((path) => path.startsWith("/feel/words/"))).toHaveLength(LANDS.length);
   const words = paths.filter((path) => !path.startsWith("/feel/words/"));
   expect(words.length).toBeGreaterThan(0);

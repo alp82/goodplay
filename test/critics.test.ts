@@ -1,3 +1,4 @@
+import { readItemReviews } from "../core/wikidata/reviews.ts";
 import { describe, expect, test } from "vitest";
 import { criticsOf } from "../core/critics/critics.ts";
 import { isFromCollector } from "../core/critics/index.ts";
@@ -9,6 +10,11 @@ describe("a score as a magazine gave it", () => {
   test.each([
     ["8.4/10", [84]],
     ["87%", [87]],
+    ["PS4: B+, Switch: 2/5", [86, 40]],
+    ["B+,2/5", [86, 40]],
+    ["PS4-8/10", [80]],
+    ["8–9/10", []],
+    ["70 - 90%, PC: 7/10", [70]],
     ["8,5 / 10", [85]],
     ["4 of 5", [80]],
     ["7.4 out of 10", [74]],
@@ -83,8 +89,8 @@ describe("a table of reviews", () => {
     ]);
   });
 
-  test("only the first one that has reviews is about the game", () => {
-    expect(readReviews("{{Video game reviews|MC=80/100}} {{Video game reviews|IGN=8/10}} {{Video game reviews|title=The add-on|IGN=2/10}}")).toEqual([
+  test("only the first review table is about the game", () => {
+    expect(readReviews("{{Video game reviews|IGN=8/10}} {{Video game reviews|title=The add-on|IGN=2/10}}")).toEqual([
       { reviewer: "IGN", score: "8/10", url: null },
     ]);
   });
@@ -124,4 +130,23 @@ test("a magazine is one critic, however many people, versions or sources speak f
     { name: "GameZone", score: "6–8/10", value: 70, url: "https://example.com/" },
     { name: "Edge", score: "9/10", value: 90, url: null },
   ]);
+});
+
+test.each(["Open&nbsp;Critic", "Meta&#160;critic", "Met&#97;critic", "Meta-critic", 'Example<ref name="m"/>', "Example{{r|m}}"])("drops a collector behind %s", (name) => {
+  expect(readReviews(`<ref name="m">{{cite web|title=Open&nbsp;Critic}}</ref>{{Video game reviews|rev1=${name}|rev1Score=87%}}`)).toEqual([]);
+});
+
+test("rejects a Wikidata statement with even one collector reference", () => {
+  const uri = (value: string) => ({ type: "uri", value });
+  const row = {
+    item: uri("http://www.wikidata.org/entity/Q123"), by: uri("http://www.wikidata.org/entity/Q207708"),
+    statement: uri("statement/1"), score: { type: "literal", value: "8/10" }, url: uri("https://example.org/"),
+  };
+  const rows = [row, { ...row, url: uri("https://www.metacritic.com/") }];
+  expect(readItemReviews(rows)).toEqual([]);
+  expect(readItemReviews([...rows, { ...row, statement: uri("statement/2") }])).toHaveLength(1);
+});
+
+test("an empty first table does not give the game its expansion's reviews", () => {
+  expect(readReviews("{{Video game reviews|MC=80%}} DLC {{Video game reviews|IGN=8/10}}")).toEqual([]);
 });
