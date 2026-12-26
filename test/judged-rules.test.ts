@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { findAmong, type Understood } from "../core/feel/index.ts";
 import { queryOf } from "../core/judged/answers.ts";
+import { countsOf } from "../core/judged/measure.ts";
 import { compare } from "../core/judged/sayings.ts";
 import { visiblePlaces } from "../core/taste/wall.ts";
 
@@ -27,4 +28,8 @@ test("a common word does not identify a game and extra filters count both ways",
   const saying = { ask: "", part: "open" as const, means: [["=dark-souls"]] };
   expect(compare(saying, said)).toMatchObject({ missed: ["=dark-souls"], unmeant: ["=perfect-dark", "@switch", "from:2026"], understood: 3 });
   expect(compare({ ...saying, means: [["=dark-souls", "=perfect-dark"], ["@switch"], ["from:2025"]] }, said)).toMatchObject({ missed: [], unmeant: [] });
+});
+
+test("only zero is a miss and an unknown grade gives no coverage", () => {
+  expect(countsOf([0.5, 0, null])).toEqual({ wrong: 1, unjudged: 1 });
 });

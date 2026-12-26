@@ -14,9 +14,9 @@ It takes about a quarter of a minute and changes nothing. Without `--real` it me
 ## Read the numbers
 
 - **First 5, first 12:** the grades of the first games, beside those of the best ones that the judges know of. 100 is as good as it gets, and a place that stays empty counts as a 0.
-- **No fit:** of a hundred games that somebody gets to see, so many got a 0 from the judges.
+- **No fit:** of a hundred displayed games with a usable grade, so many got a 0 from the judges.
 - **Sentences:** how much of what they mean is understood, whatever it brings up.
-- **Unjudged:** games that no judge has seen. They count neither as good nor as bad. Above 10% the other numbers mean little, so have them judged first.
+- **Unjudged:** games without a usable grade, including those no judge knows. They count neither as good nor as bad. Above 10% the other numbers mean little, so have them judged first.
 - **Open and blind:** half of the questions may be looked at while something is mended. The other half only says how good it really is.
 
 ## How good it is
