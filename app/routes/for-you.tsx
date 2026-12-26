@@ -118,7 +118,7 @@ function useStart(form: TasteForm, place: Place, knows: boolean, returning: bool
   const [isLed, setLed] = useState(false);
   const cameBack = useNavigationType() === "POP";
   const { steam } = useTaste();
-  const hasNothing = idsIn(form).size === 0 && steam.games.length === 0;
+  const hasNothing = idsIn(form).size === 0 && steam.games.length === 0 && !steam.change;
   const isStart = place.view === "games";
   if (knows && rating === null) {
     setRating(form.games.filter(({ verdict }) => verdict === "loved").length < ENOUGH_LOVED || (cameBack && remembered.wasStarting));
@@ -161,7 +161,7 @@ function Views({ form, place: { view, among } }: { form: TasteForm; place: Place
 /** The loved games lie on the shelf there. Whoever comes with others finds the way to them, and it never comes up while they answer, because that would push the covers away. */
 function ViewsAtStart({ form, place }: { form: TasteForm; place: Place }) {
   const { steam } = useTaste();
-  const [hasMore] = useState(() => hasMoreThanLoved(form) || steam.games.length > 0);
+  const [hasMore] = useState(() => hasMoreThanLoved(form) || steam.games.length > 0 || !!steam.change);
   return hasMore && <Views form={form} place={{ ...place, view: "games" }} />;
 }
 const hasMoreThanLoved = ({ games, states = [] }: TasteForm) => states.length > 0 || games.some(({ verdict }) => verdict !== "loved");

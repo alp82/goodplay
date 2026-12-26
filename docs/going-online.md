@@ -103,8 +103,8 @@ Imports are optional and independent of Steam sign-in. Leave both settings empty
 #### First release
 
 1. Deploy [upkeep](upkeep.md) first with the 97,500-call limit. Let it finish the backup and migration `025_steam_games.sql`. A database at 024 can go straight there without 023. Check the site can still join accounts, disconnect and use connected apps.
-2. Deploy the site with the key empty. While versions overlap there are no imported libraries yet. The new site refuses nonempty Steam uploads even from a page that still offers the button. Ordinary list sync, reading and removing an existing import still work.
-3. Wait until **all old site and upkeep processes have stopped** and **a full day has passed since the last upkeep run under the former limit**. Keep all other uses of the same allowance within these two budgets. Review Valve’s terms before launch.
+2. Deploy the site with the key empty. While versions overlap there are no imported libraries yet. The new site takes no new Steam games, even from a page that still offers the button. Everything else goes on: opinions, signing in and out, and reading and removing the games that an account has.
+3. Wait until **all old site and upkeep processes have stopped** and **a full day has passed since the last upkeep run under the former limit**. Keep all other uses of the same allowance within these two budgets. Review Valve’s terms before launch. The day also covers pages: a tab from before the release that signs in later drops the Steam games a guest imported in a newer tab.
 
 After the wait, give the site the [Steam Web API key](https://steamcommunity.com/dev/apikey) in one of two ways. Keep it out of the image, command line and logs.
 
@@ -113,7 +113,7 @@ After the wait, give the site the [Steam Web API key](https://steamcommunity.com
 
 Check that the button appears and the anonymous hourly counter survives a restart. Only the player should start a real import.
 
-**Going back.** Before enabling imports, the previous release can run on the expanded schema. Leave 025 in place. If old upkeep runs again, restart the one-day wait. Once any games are kept, disable new imports by clearing the key and deploying the compatible site. Keep the compatible account writers and backup code running. The old site ignores Steam on sync, loses the other library on account join and leaves it behind on disconnect. Old account backups omit it. Clearing the key does not make that rollback safe. Check the missing count on restore. It includes unmatched imported games.
+**Going back.** Before enabling imports, the previous release can run on the expanded schema. Leave 025 in place. If old upkeep runs again, restart the one-day wait. Once any games are kept, disable new imports by clearing the key and deploying the compatible site. Accounts keep their games and can remove them. A guest’s games, or a refresh that is still waiting, stay in that browser. Signing in takes the opinions along, and Your games says that imports are off, with “Try again” and “Leave them out”. They join when the key is back and somebody tries again. Keep the compatible account writers and backup code running. The old site ignores Steam on sync, loses the other library on account join and leaves it behind on disconnect. Old account backups omit it. Clearing the key does not make that rollback safe. Check the missing count on restore. It includes unmatched imported games.
 
 ### 7. Backups
 

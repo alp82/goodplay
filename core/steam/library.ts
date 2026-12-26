@@ -1,5 +1,5 @@
 import { ADDON_TYPES } from "../catalog/foldings.ts";
-import type { Queryable } from "../db/client.ts";
+import type { Queryable, Transaction } from "../db/client.ts";
 import { sureIds } from "../matching/counts.ts";
 
 export type Played = { id: number; minutes: number };
@@ -13,10 +13,13 @@ const eligible = (sql: Queryable) => sql`
     join catalog c on c.game_id = coalesce(f.main_game_id, s.game_id)
     where (f.kind is null or f.kind = 'port') and not c.erotic and not (c.type_id = any(${ADDON_TYPES}::int[]))`;
 
-export async function eligibleSteam(sql: Queryable, ids: number[]) {
-  const [row] = await sql<[{ count: number }]>`
-    select count(distinct id)::int as count from (${eligible(sql)}) matches join unnest(${ids}::int[]) wanted(id) using (id)`;
-  return row.count === ids.length;
+/** Those of these games that an import would bring today. */
+export async function eligibleSteam(sql: Transaction, ids: number[]): Promise<ReadonlySet<number>> {
+  // After a few small lists Postgres would keep a plan for ten games, which takes minutes for 50,000.
+  await sql`set local plan_cache_mode = force_custom_plan`;
+  const rows = await sql<{ id: number }[]>`
+    select distinct id from (${eligible(sql)}) matches join unnest(${ids}::int[]) wanted(id) using (id)`;
+  return new Set(rows.map(({ id }) => id));
 }
 
 /** Only public catalog data. Steam's answer never goes to SQL. */

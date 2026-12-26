@@ -12,8 +12,10 @@ export interface SteamAnswer extends SteamList {
   written?: string;
   /** A guest can undo just what this union changed. */
   previous?: Imported[];
-  problem?: "full" | "changed";
+  problem?: SteamProblem;
 }
+/** Why the games of a question weren't taken. What the account has is unchanged then. */
+export type SteamProblem = "off" | "full" | "changed";
 export interface SteamQuestion {
   write?: string;
   merge?: boolean;
@@ -24,9 +26,9 @@ export interface SteamQuestion {
 export const MOST_IMPORTED = 50_000;
 export const NO_STEAM: SteamList = { revision: 0, games: [] };
 
-export function readSteamList(from: unknown): SteamList | null {
+export function readSteamList(from: unknown, most = MOST_IMPORTED): SteamList | null {
   if (!isRecord(from) || !Number.isInteger(from.revision) || typeof from.revision !== "number" || from.revision < 0 || from.revision >= 2 ** 31) return null;
-  if (!Array.isArray(from.games) || from.games.length > MOST_IMPORTED) return null;
+  if (!Array.isArray(from.games) || from.games.length > most) return null;
   const seen = new Set<number>();
   const games: Imported[] = [];
   for (const entry of from.games) {
@@ -41,16 +43,29 @@ export function readSteamList(from: unknown): SteamList | null {
 
 const byTime = (games: Imported[]) => games.sort((a, b) => b[1] - a[1]);
 
-/** Signing in and joining accounts combine lists. A fresh import replaces
- * one instead, so that a game no longer visible on Steam drops out. */
-export function combineSteam(first: Imported[], second: Imported[]): Imported[] {
+/** Of two entries about one game the later import counts. */
+export function uniteSteam(first: Imported[], second: Imported[]): Imported[] {
   const games = new Map<number, Imported>();
   for (const entry of [...first, ...second]) {
     const before = games.get(entry[0]);
     if (!before || entry[2] > before[2]) games.set(entry[0], entry);
   }
-  if (games.size > MOST_IMPORTED) throw new SteamOverflow("Too many Steam games");
   return byTime([...games.values()]);
+}
+
+/** What came with an import and isn't in a list. */
+export function importsBeyond(list: Imported[], games: Imported[]): Imported[] {
+  const known = new Map(list.map(([id, minutes, at]) => [id, `${minutes} ${at}`]));
+  return games.filter(([id, minutes, at]) => known.get(id) !== `${minutes} ${at}`);
+}
+export const hasImports = (list: Imported[], games: Imported[]) => importsBeyond(list, games).length === 0;
+export const sameImports = (one: Imported[], other: Imported[]) => one.length === other.length && hasImports(one, other);
+
+/** Two accounts that become one have the games of both, or stay as they are. */
+export function combineSteam(first: Imported[], second: Imported[]): Imported[] {
+  const games = uniteSteam(first, second);
+  if (games.length > MOST_IMPORTED) throw new SteamOverflow("Too many Steam games");
+  return games;
 }
 
 export class SteamOverflow extends Error {}

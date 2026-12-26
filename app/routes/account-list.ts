@@ -1,4 +1,4 @@
-import { readListQuestion, syncList, Turns, UnknownSteamGame } from "../../core/accounts/index.ts";
+import { readListQuestion, syncList, Turns } from "../../core/accounts/index.ts";
 import { logFailure } from "../../core/log.ts";
 import { accountsFor, callerOf, isFromHere, own } from "../account/accounts.server";
 import { sameCatalog, sql } from "../database.server";
@@ -24,14 +24,12 @@ export async function action({ request }: Route.ActionArgs) {
     if (await accounts.takeList(somebody.id)) return refuse(429, headers);
     const question = readListQuestion(await readJson(request, listBytes(request.headers)));
     if (!question) return refuse(400, headers);
-    if (question.steam?.games?.length && !canBringSteam()) return refuse(403, headers);
     if (!(await sameCatalog(request))) return refuse(412);
     // Somebody else signed in here since. What is waiting isn't theirs.
     if (question.account !== null && question.account !== somebody.id) return refuse(409, headers);
-    const answer = await turns.take(somebody.id, () => syncList(sql, somebody.id, question));
+    const answer = await turns.take(somebody.id, () => syncList(sql, somebody.id, question, canBringSteam()));
     return answer ? Response.json(answer, { headers: own(headers) }) : refuse(429, headers);
   } catch (error) {
-    if (error instanceof UnknownSteamGame) return refuse(400);
     logFailure("Keeping a list", error);
     return refuse(500);
   }

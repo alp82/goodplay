@@ -24,15 +24,9 @@ export interface Waiting {
   waiting: Changes;
 }
 /** A new visit even when the same account comes back. Older pages have none. */
-export interface Target {
-  account: string;
-  write: string;
-  revision?: number;
-}
-
 export type Link = { visit?: string } & (
   /** Somebody has only just signed in here. `left` is from before, when their time was over. */
-  | { is: "joining"; left: Waiting | null; target?: Target }
+  | { is: "joining"; left: Waiting | null }
   /**
    * The list is the one of revision `revision`, with what is waiting on top of
    * it. The states are the ones of revision `states`: an older version takes a
@@ -73,7 +67,8 @@ export function readKept(storage: () => Keeper): Kept {
   if (own?.of && link === null) drop(storage);
   const form = withStates(readForm(read(FORM)) ?? EMPTY_FORM, isTheirs ? own.states : []);
   const raw = read(STEAM);
-  if (isRecord(raw) && raw.of !== account) drop(storage, STEAM);
+  // A guest's games stay: another tab can be on its way into an account with them.
+  if (isRecord(raw) && raw.of !== null && raw.of !== account) drop(storage, STEAM);
   return { form, steam: keptSteam(raw, account), link: own ? withWaiting(link, own, form) : link };
 }
 
@@ -107,7 +102,8 @@ function withWaiting(link: Link | null, own: KeptStates, form: TasteForm): Link 
   return { ...link, ...add(link, addChanges({ ...NO_CHANGES, states: left }, here).states) };
 }
 
-const storesSteam = (steam?: BrowserSteam) => steam && (steam.games.length || steam.revision || steam.pending || steam.written);
+/** Everything that was ever confirmed has a revision. */
+const storesSteam = (steam?: BrowserSteam) => steam && (steam.revision || steam.games.length || steam.change || steam.left);
 
 export function keepIn(storage: Keeper, { form, link, steam }: Kept) {
   const keepsSteam = storesSteam(steam);
@@ -130,7 +126,7 @@ export function keepIn(storage: Keeper, { form, link, steam }: Kept) {
 
 function withoutStates(link: Link) {
   const strip = ({ account, waiting: { states: _, ...waiting } }: Waiting) => ({ account, waiting });
-  if (link.is === "joining") return { is: link.is, target: link.target, left: link.left && strip(link.left) };
+  if (link.is === "joining") return { is: link.is, left: link.left && strip(link.left) };
   return { is: link.is, ...(link.is === "in" && { revision: link.revision }), ...strip(link) };
 }
 
@@ -151,12 +147,7 @@ function readLink(from: unknown): Link | null {
     const changes = isRecord(one) ? readChanges(one.waiting) : null;
     return changes && isRecord(one) && typeof one.account === "string" ? { account: one.account, waiting: changes } : null;
   };
-  if (is === "joining") {
-    const t = from.target;
-    const target = isRecord(t) && typeof t.account === "string" && typeof t.write === "string" ?
-      { account: t.account, write: t.write, ...(typeof t.revision === "number" && { revision: t.revision }) } : undefined;
-    return { ...visit, is, left: readWaiting(left), ...(target && { target }) };
-  }
+  if (is === "joining") return { ...visit, is, left: readWaiting(left) };
   const mine = readWaiting({ account, waiting });
   if (is === "ended" && mine) return { ...visit, is, ...mine };
   if (is === "in" && mine && Number.isInteger(revision)) return { ...visit, is, revision: revision as number, states: null, ...mine };

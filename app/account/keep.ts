@@ -40,15 +40,13 @@ export function useSync(page: { signedIn: boolean } | undefined) {
     void syncNow();
   }, [page]);
   useEffect(() => {
-    let sent = ownList.state;
-    let restoring = ownList.restoring;
+    let sent = ownList.state.link;
     const changed = () => {
       const { link } = ownList.state;
-      const { pending } = ownList.state.steam;
-      if (link?.is === "in" && ((ownList.restoring && restoring !== ownList.restoring) || (link !== sent.link && hasChanges(link.waiting)) || (pending && pending !== sent.steam.pending))) void syncNow();
-      sent = ownList.state;
-      restoring = ownList.restoring;
+      if (link !== sent && link?.is === "in" && hasChanges(link.waiting)) void syncNow();
+      sent = link;
     };
+    ownList.send = () => void syncNow();
     const look = () => {
       if (document.visibilityState !== "visible") return;
       // A suspended tab may have missed the storage event.
@@ -57,8 +55,8 @@ export function useSync(page: { signedIn: boolean } | undefined) {
     };
     // A phone may never come back to a page that it hides.
     const hide = () => {
-      const { link } = ownList.state;
-      if (document.visibilityState === "hidden" && link?.is === "in" && (hasChanges(link.waiting) || ownList.state.steam.pending)) void syncNow(true);
+      const { link, steam } = ownList.state;
+      if (document.visibilityState === "hidden" && link?.is === "in" && (steam.change || hasChanges(link.waiting))) void syncNow(true);
     };
     const stop = followList(changed);
     const timer = setInterval(look, LOOKS_EVERY);

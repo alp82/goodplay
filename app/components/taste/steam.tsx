@@ -1,3 +1,4 @@
+import { importSteam } from "../../taste/steam-steps.ts";
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { EMPTY_FORM } from "../../../core/taste/verdicts.ts";
@@ -68,7 +69,7 @@ export function useSteam(starts: boolean, ready: boolean) {
       }
       if (result.status !== "played") return setAnswer(result);
       const brought = Date.now();
-      ownList.importSteam(result.games.map(({ id, minutes }) => [id, minutes, brought]));
+      importSteam(ownList, result.games.map(({ id, minutes }) => [id, minutes, brought]));
       void navigate("/for-you?show=rated", { replace: step !== "start", defaultShouldRevalidate: false });
     }).catch(() => {
       if (!controller.signal.aborted) setAnswer({ status: "offline" });

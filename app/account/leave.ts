@@ -1,4 +1,5 @@
 import { ownList } from "../taste/store.ts";
+import { isUnsent, leave } from "./depart.ts";
 import { forgetInvited } from "./invited.ts";
 import { syncNow } from "./keep.ts";
 import { forgetWay } from "./last-way.ts";
@@ -13,7 +14,7 @@ export type Leaving = "out" | "delete";
  * Gives what went wrong, or null.
  */
 export async function leaveHere(how: Leaving, account: string): Promise<string | null> {
-  if (how === "out" && !(await syncNow())) return "There’s no connection, and your last changes aren’t saved yet. Try again in a moment.";
+  if (how === "out" && !(await syncNow()) && isUnsent(ownList)) return "There’s no connection, and your last changes aren’t saved yet. Try again in a moment.";
   const { link } = ownList.state;
   if (link?.is === "in" && link.account !== account) return "Another account is signed in here now. Nothing was deleted.";
   try {
@@ -25,7 +26,7 @@ export async function leaveHere(how: Leaving, account: string): Promise<string |
     return "There’s no connection. Try again in a moment.";
   }
   if (!ownList.current(link)) return null;
-  ownList.leave(how);
+  leave(ownList, how);
   forgetInvited();
   if (how === "delete") forgetWay();
   return null;

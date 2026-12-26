@@ -336,25 +336,34 @@ test("only the write which changed the revision gets its acknowledgement", async
   expect((await (await removal(crypto.randomUUID())).json()).steam).toEqual({ revision: 2, games: [] });
 });
 
-test("a disabled import accepts no library writes but ordinary sync still works", async () => {
+test("while imports are off no library is taken, and everything else in the same question is", async () => {
   const b = await site.browser().comeByMail(newAddress());
   const account = await b.account();
+  await b.ask({ account, steam: { revision: 0, games: [[1, 25, 30]] } });
+  const at = Date.now();
+  const changes = { forget: null, states: [], traits: [], games: [{ id: 2, verdict: "loved" as const, opinion: "loved" as const, at, changed: at, base: 0 }] };
   vi.stubEnv("STEAM_WEB_API_KEY", "");
   try {
-    expect((await b.ask({ account, steam: { revision: 0, games: [[1, 25, 30]] } })).status).toBe(403);
-    expect((await b.ask({ account, steam: { revision: 0 } })).status).toBe(200);
+    for (const merge of [undefined, true] as const) {
+      const answer = await b.ask({ account, ...(!merge && { changes }), steam: { revision: 1, games: [[2, 25, 30]], write: crypto.randomUUID(), ...(merge && { merge }) } });
+      expect(answer.status).toBe(200);
+      expect((await answer.json()).steam).toEqual({ revision: 1, games: [[1, 25, 30]], problem: "off" });
+    }
+    expect((await (await b.ask({ steam: { revision: 0 } })).json())).toMatchObject({ form: { games: [{ id: 2, verdict: "loved" }] }, steam: { games: [[1, 25, 30]] } });
+    expect((await (await b.ask({ account, steam: { revision: 1, games: [] } })).json()).steam).toEqual({ revision: 2, games: [] });
   } finally {
     vi.stubEnv("STEAM_WEB_API_KEY", key);
   }
 });
 
-test("the whole upload is refused for an unknown game or an ineligible add-on", async () => {
+test("an unknown game or an add-on is left out, and a malformed library is refused as a whole", async () => {
   const b = await site.browser().comeByMail(newAddress());
   const account = await b.account();
-  for (const id of [999999999, 4]) {
-    expect((await b.ask({ account, steam: { revision: 0, games: [[1, 25, 30], [id, 20, 10]] } })).status).toBe(400);
-  }
+  const upload = (games: unknown) => b.ask({ account, steam: { revision: 0, games } } as never);
+  for (const games of [[[1, 25, 30], [1, 25, 30]], [[1, 25, 30], [2, 0, 30]], [[1, 25, 30], ["2", 20, 30]]]) expect((await upload(games)).status).toBe(400);
   expect(await sql`select from account_lists where account_id = ${account} and steam_revision > 0`).toHaveLength(0);
+  const saved = await upload([[1, 25, 30], [999999999, 20, 10], [4, 10, 10]]);
+  expect((await saved.json()).steam).toEqual({ revision: 1, games: [[1, 25, 30]] });
 });
 
 test("the full library fits in one list sync, only with the library header", async () => {

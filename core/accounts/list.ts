@@ -35,18 +35,18 @@ function withSteam(question: ListQuestion, raw: unknown): ListQuestion | null {
  *
  * Whoever had the newest word before them and changed it is right, whatever
  * their clock says. When two devices changed the same thing without knowing of
- * each other, the later change counts.
+ * each other, the later change counts. `importsSteam` says whether new games from Steam are taken.
  */
-export async function syncList(sql: Database, account: string, question: ListQuestion): Promise<ListAnswer> {
-  const answer = await answerList(sql, account, question);
+export async function syncList(sql: Database, account: string, question: ListQuestion, importsSteam = true): Promise<ListAnswer> {
+  const answer = await answerList(sql, account, question, importsSteam);
   // A new browser must distinguish an empty account from an older writer.
   if (question.account === null && question.steam && !answer.steam) answer.steam = { revision: 0, games: [] };
-  if (question.account !== null && !question.steam?.merge) return answer;
+  if (question.account !== null) return answer;
   const [row] = await sql<{ joined: string[] }[]>`select joined from accounts where id = ${account} and joined <> '{}'`;
   return { ...answer, ...row };
 }
 
-async function answerList(sql: Database, account: string, { since, changes, now, steam }: ListQuestion): Promise<ListAnswer> {
+async function answerList(sql: Database, account: string, { since, changes, now, steam }: ListQuestion, importsSteam: boolean): Promise<ListAnswer> {
   if (!hasChanges(changes) && !steam?.games) {
     // Most questions are this one: is there anything new?
     const [list] = await sql<{ revision: number; library: number }[]>`select revision, steam_revision as library from account_lists where account_id = ${account}`;
@@ -74,7 +74,7 @@ async function answerList(sql: Database, account: string, { since, changes, now,
       await tx`update account_lists set revision = ${revision}, forgotten_at = ${at}, forgotten_in = ${inRevision} where account_id = ${account}`;
     }
     const answer: ListAnswer = { account, revision: hasChanged ? revision : list.revision, now: list.now.getTime(), states: true };
-    if (steam && (steam.games || steam.revision !== list.library)) answer.steam = await exchangeSteam(tx, account, list.library, steam);
+    if (steam && (steam.games || steam.revision !== list.library)) answer.steam = await exchangeSteam(tx, account, list.library, steam, importsSteam);
     const hasAll = list.revision === since && words.isAsTheySay && traits === changes.traits.length;
     return hasAll ? answer : { ...answer, form: await readList(tx, account) };
   });

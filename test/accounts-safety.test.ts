@@ -558,7 +558,7 @@ describe("the log", () => {
     await browser.comeByMail(newAddress("secret-name"));
     vi.stubEnv("STEAM_WEB_API_KEY", "made-up-key");
     const library = { account: await browser.account(), changes: loved(987_654), since: 0, now: Date.now(), steam: { revision: 0, games: [[987_653, 878787, 1234567890123]] } };
-    expect((await browser.json("/account/list", library, { "x-goodplay-library": "1" })).status).toBe(400);
+    expect((await browser.json("/account/list", library, { "x-goodplay-library": "1" })).status).toBe(200);
     library.steam.games[0]![0] = 1;
     expect((await browser.json("/account/list", library, { "x-goodplay-library": "1" })).status).toBe(200);
     await sql`alter table account_verdicts rename to gone_1`;

@@ -1,31 +1,33 @@
 import { eligibleSteam } from "../steam/library.ts";
 import type { Database, Transaction } from "../db/client.ts";
-import { combineSteam, type Imported, type SteamAnswer, type SteamQuestion, SteamOverflow } from "../taste/imported.ts";
+import { combineSteam, type Imported, MOST_IMPORTED, sameImports, type SteamAnswer, type SteamQuestion, uniteSteam } from "../taste/imported.ts";
 
-export class UnknownSteamGame extends Error {}
-
-/** Only a committed change echoes its operation number. The list row is locked.
- * A guest may cross one intervening refresh: if it were a removal the row
- * would be empty. Across more changes we cannot rule out a removal in between. */
-export async function exchangeSteam(tx: Transaction, account: string, known: number, request: SteamQuestion): Promise<SteamAnswer> {
+/**
+ * Takes a change to the imported games, or says why not. The list row is
+ * locked. A confirmed change has its own number in the answer. Games that an
+ * import wouldn't bring any more are left out, and never stop the others.
+ */
+export async function exchangeSteam(tx: Transaction, account: string, known: number, request: SteamQuestion, isOn: boolean): Promise<SteamAnswer> {
   const [current] = await tx<[SteamAnswer]>`select steam_revision as revision, steam_games as games from account_lists where account_id = ${account}`;
   if (!request.games) return current;
-  if (request.revision !== known) {
-    if (!request.merge || !current.games.length) return current;
-    if (known !== request.revision + 1) return { ...current, problem: "changed" };
-  }
-  let games = request.games;
-  if (request.merge) {
-    try {
-      games = combineSteam(current.games, games);
-    } catch (error) {
-      if (error instanceof SteamOverflow) return { ...current, problem: "full" };
-      throw error;
-    }
-  }
-  if (games.length && !(await eligibleSteam(tx, games.map(([id]) => id)))) throw new UnknownSteamGame();
-  await tx`update account_lists set steam_games = ${tx.json(games)}, steam_revision = steam_revision + 1 where account_id = ${account}`;
-  return { revision: known + 1, games, ...(request.write && { written: request.write }), ...(request.merge && { previous: current.games }) };
+  const written = { ...(request.write && { written: request.write }) };
+  const save = async (games: Imported[]) => {
+    await tx`update account_lists set steam_games = ${tx.json(games)}, steam_revision = steam_revision + 1 where account_id = ${account}`;
+    return { revision: known + 1, games, ...written };
+  };
+  // Nobody can tell a removal from another one, so a late one has to be content with the list as it is.
+  if (!request.games.length) return request.revision === known ? save([]) : current;
+  if (!isOn) return { ...current, problem: "off" };
+  const all = request.merge ? uniteSteam(current.games, request.games) : request.games;
+  const eligible = await eligibleSteam(tx, all.map(([id]) => id));
+  const games = all.filter(([id]) => eligible.has(id));
+  // The answer to the first try was lost, or there is nothing new.
+  if (sameImports(current.games, games)) return { ...current, ...written };
+  // A single change since then that left games there was no removal. With more of them nobody knows.
+  const isInTime = request.revision === known || (request.merge && request.revision === known - 1 && current.games.length > 0);
+  if (!isInTime) return { ...current, problem: "changed" };
+  if (games.length > MOST_IMPORTED) return { ...current, problem: "full" };
+  return { ...(await save(games)), ...(request.merge && { previous: current.games }) };
 }
 
 export async function joinSteam(tx: Transaction, into: string, from: string) {
