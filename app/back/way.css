@@ -32,6 +32,8 @@
   text-decoration: none;
   outline-offset: 5px;
   border-radius: 12px;
+  /* The flight itself answers a finger. */
+  -webkit-tap-highlight-color: transparent;
 }
 /* Until the browser has said where somebody came from, the page says nothing about it. */
 [data-from] .way-back:not([data-known]) {
@@ -171,6 +173,7 @@
   border-radius: 26px;
   background: #e9e2f2;
   color: var(--night);
+  -webkit-tap-highlight-color: transparent;
   box-shadow: 0 6px 20px rgb(10 6 16 / 0.5);
   opacity: 0;
   visibility: hidden;
