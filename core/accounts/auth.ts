@@ -7,6 +7,7 @@ import { PostgresJSDialect } from "kysely-postgres-js";
 import * as z from "zod";
 import type { Database } from "../db/client.ts";
 import type { AccountSettings } from "./settings.ts";
+import { clearTries } from "./tidy.ts";
 
 const DAY = 86_400;
 /** Somebody who comes back at least once in this time stays signed in. */
@@ -132,6 +133,7 @@ export function makeAuth(sql: Database, settings: AccountSettings, origin: strin
         create: {
           // The library lets in only whoever is back from Google or Discord, or has a password. For the others we say it.
           before: async (session) => ({ data: { ...session, way: session.way ?? visit.getStore()?.visitor?.way ?? "credential", ipAddress: undefined, userAgent: undefined } }),
+          after: () => clearTries(sql),
         },
       },
       account: {

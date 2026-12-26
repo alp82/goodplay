@@ -2,6 +2,8 @@
 export const WORD_PLANET = "/planet/words";
 /** So many games stand in the open tower of a word. More of them come when somebody opens it. */
 export const IN_TOWER = 15;
+/** So many games stand on the wall of a word at most. */
+export const LIST = 240;
 export const NONE = 65535;
 
 export interface WordFile {

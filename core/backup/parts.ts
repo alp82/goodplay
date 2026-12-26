@@ -5,6 +5,9 @@ import { restoreBackup, writeBackup } from "../fingerprint/backup.ts";
 import { PLANET_BACKUP, restorePlanet, writePlanet } from "../planet/index.ts";
 import { DECISION_BACKUP, restoreDecisions, writeDecisions } from "./decisions.ts";
 
+/** Leave time for the next daily run and one failure. */
+const CLEANUP_DAYS = 2;
+
 /** Something that is written to a file of its own every day, because no source could send it again. */
 export interface Part {
   /** The beginning of the file's name. */
@@ -55,7 +58,7 @@ export const PARTS: Part[] = [
       return { added: accounts, alreadyThere, missing };
     },
     // Whoever has deleted their account is gone from every file by then.
-    keepDays: KEEP_BACKUPS,
+    keepDays: KEEP_BACKUPS - CLEANUP_DAYS,
   },
   { name: "planet", kind: PLANET_BACKUP, write: writePlanet, restore: restorePlanet },
 ];

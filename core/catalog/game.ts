@@ -95,7 +95,7 @@ export interface Named {
   slug: string | null;
 }
 
-export type GameLookup = { found: "page"; page: GamePage } | { found: "folded"; main: { id: number; slug: string } } | { found: "merged"; into: { id: number; slug: string } } | null;
+export type GameLookup = { found: "page"; erotic: boolean; page: GamePage } | { found: "folded"; main: { id: number; slug: string } } | { found: "merged"; into: { id: number; slug: string } } | null;
 
 /** A game that was merged can lead to one that was merged later, and this ends a circle of them. */
 const MOST_MERGERS = 5;
@@ -117,7 +117,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
     select g.id, g.slug from foldings f join games g on g.id = f.main_game_id where f.game_id = ${id}`;
   if (folding) return { found: "folded", main: folding };
   const [game] = await sql<GameRow[]>`
-    select ${cardColumns(sql)}, scores.breakdown, g.summary, g.url as "igdbUrl",
+    select ${cardColumns(sql)}, c.erotic, scores.breakdown, g.summary, g.url as "igdbUrl",
       case when g.scene_image_id is not null then jsonb_build_object(
         'imageId', g.scene_image_id, 'kind', g.scene_kind, 'width', g.scene_width, 'height', g.scene_height) end as scene,
       g.perspective_ids,
@@ -197,9 +197,10 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
   const named = (...kinds: string[]): Named[] =>
     terms.filter((term) => kinds.includes(term.kind)).map(({ name, slug }) => ({ name, slug }));
   const names = (...kinds: string[]) => [...new Set(named(...kinds).map((term) => term.name))];
-  const { entries: _, breakdown: _breakdown, perspective_ids, series_ids, franchise_ids, genre_ids, theme_ids, platform_ids, ...shown } = game;
+  const { erotic, entries: _, breakdown: _breakdown, perspective_ids, series_ids, franchise_ids, genre_ids, theme_ids, platform_ids, ...shown } = game;
   return {
     found: "page",
+    erotic,
     page: {
       game: shown,
       sources,
@@ -232,6 +233,7 @@ export async function getGame(sql: Database, id: number, today = new Date()): Pr
 }
 
 type GameRow = GamePage["game"] & {
+  erotic: boolean;
   /** This game, and the ports that are the same game. */
   entries: number[];
   breakdown: SourceScore[] | null;

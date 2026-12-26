@@ -48,8 +48,9 @@ With start games, a wish is also about the change from there. "A bit more tensio
 - **Who only says "PlayStation", "Xbox" or "Nintendo"** gets the PlayStation 4, the Xbox One and the Switch. Their games run on the next console too.
 - **Of two platforms none counts**, because the search knows one. Both words are then named as not understood.
 - **With whom one plays needs a number and a place**, or a place that needs two at least by its own word: "couch co-op", "split screen" and "online co-op" are for two. "For two" can be on a couch or online, "with friends online" can be two or twenty, and a couch alone says nothing about others. Each of them stays a wish for how a game should be. "With my son" is a number too: the two of them.
-- **Three count as four**, on one screen and online. On one screen only 153 games end at three, and 4,350 at two. More than four count as four as well, because there is no wish for more.
+- **Three count as four**, on one screen and online. In the default catalog, 130 games have a stated maximum of three on one screen and 4,150 have a maximum of two. Five through eight use the requested number. Larger groups keep their group wish without a smaller play filter.
 - **The words for company count as wishes too.** The filter says what two can play on one couch, and the wishes what is good there. With the filter alone, "two players on one sofa, she never plays" brought up Fruit Ninja and Angry Birds, and without the number Quiplash, which needs three.
+- **Company on a platform** follows the game when the platform has no multiplayer record. A record for that platform or its port confirms the ways it names. When it describes a different way, the game's other ways move to "perhaps". A stated maximum below the requested number rules that group out.
 - **A port is as old as the game itself.** An old game on a new console isn't one from the last few years. For the platform the port counts.
 
 - **A whole label from the list always means itself**, however long it is. "Love with someone who isn't human" refuses nothing, and in "switching between two worlds" nobody names the game "Two Worlds".
@@ -66,6 +67,7 @@ With start games, a wish is also about the change from there. "A bit more tensio
 The line on ["All games"](look.md#the-line-on-the-planet) reads its words with the same rules ([`core/find/`](../core/find/index.ts)), and gives another kind of answer. `/feel` ranks what comes closest. "All games" and "Top games" say yes or no: whoever types "dragons" gets every game with dragons, from the whole catalog.
 
 - **A game is found when the words are in its name, or when it is what they mean.** A fingerprint says that, and has to fit by 80% (`ABOUT` in [`meant.ts`](../core/feel/meant.ts)). Only one game in seventeen has one, so "horror", "puzzle" and 22 others are also looked for among IGDB's genres and themes ([`genres.ts`](../core/find/genres.ts)). Names come first.
+- **This year** runs through December. Upcoming, unreleased and not out yet require a date wholly in the future, no votes and no status indicating another release state. A year or month already under way is uncertain.
 - **A console, years and company are filters**, also as a single word: "zelda ps5", "racing 90s".
 - **A name that people know is only a name.** "Mario Kart Wii" says nothing about a console, and "Journey" nothing about traveling. "Horror" is the name of a game too, which nobody knows ([`read.ts`](../core/find/read.ts)).
 - **"Games like Zelda"** gives all that fit, the most alike first, as `/feel` ranks them.

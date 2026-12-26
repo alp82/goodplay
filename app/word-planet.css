@@ -87,9 +87,6 @@
   touch-action: none;
   -webkit-touch-callout: none;
 }
-.wall-arrow[aria-disabled="true"] {
-  cursor: default;
-}
 
 /* The sentence on the glass */
 

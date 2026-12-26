@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import {
   isRouteErrorResponse,
   Link,
@@ -22,6 +22,7 @@ import { Styles } from "./back/styles";
 import { Arrival } from "./components/arrival";
 import { EmptySpot } from "./components/empty-spot";
 import { ANEW } from "./components/anew.ts";
+import { useLate } from "./components/late.ts";
 import { HomeLink } from "./components/home-link";
 import { useMadeUp } from "./components/made-up.ts";
 import { Icon, Mark } from "./components/icons";
@@ -32,11 +33,13 @@ import { useSide } from "./components/side";
 import { TasteLayer } from "./components/taste/layer";
 import { WaitForController } from "./components/wait-for-controller";
 import { inTurn } from "./crowd.server";
-import { isMadeUp } from "./database.server";
+import { isMadeUp, pageCatalog } from "./database.server";
 import { Visits } from "./visits.tsx";
+import { pictureFor } from "./share/answer.server.ts";
+import { PictureTags } from "./share/tags.ts";
 import mark from "./mark.svg?no-inline";
-import share from "./share.png?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
+import { catalog as initialCatalog, reloadOnce } from "./taste/catalog.ts";
 import { listenFirst } from "./own-steps.ts";
 import "./app.css";
 import "./back/pages.css";
@@ -51,17 +54,17 @@ export const links: Route.LinksFunction = () => [
   { rel: "preload", as: "font", type: "font/woff2", href: font, crossOrigin: "anonymous" },
 ];
 
-export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => inTurn(request, next)];
+export const middleware: Route.MiddlewareFunction[] = [({ request }, next) => new URL(request.url).pathname.startsWith("/share/") ? pictureFor(request) : inTurn(request, next)];
 
 /** Whether somebody is signed in follows from their cookie alone here, so that no page waits for it. What is theirs is checked where it is asked for. */
 export async function loader({ request, pattern }: Route.LoaderArgs) {
-  const origin = await isMadeUp();
+  const [origin, catalog] = await Promise.all([isMadeUp(), pageCatalog()]);
   // Static pages and the catch-all can still answer while the database is away.
-  if (origin === null && /^\/?(?:$|(?:games|game|top-games|feel|which-game|for-you)(?:\/|$))/.test(pattern)) {
+  if ((origin === null || catalog === null) && /^\/?(?:$|(?:games|game|top-games|feel|which-game|for-you)(?:\/|$))/.test(pattern)) {
     throw new Response(null, { status: 503 });
   }
   const hasAccounts = accountsFor(request) !== null;
-  return { madeUp: origin === null ? null : origin === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null };
+  return { madeUp: origin === null ? null : origin === "made-up", hasAccounts, signedIn: hasAccounts && hasSession(request), home: homeAddress(), hasOwner: readOwner() !== null, catalog };
 }
 
 /** The planet asks for another address with each word that somebody opens, and none of this is another one there. */
@@ -76,16 +79,15 @@ export function Layout({ children }: { children: ReactNode }) {
   const loading = useNavigation().state !== "idle";
   return (
     // Marks a title that can hold nothing that somebody typed. visits.tsx sends no other.
-    <html lang="en" data-plain={search === "" ? "" : undefined} suppressHydrationWarning>
+    <html lang="en" data-catalog={page?.catalog ?? "unavailable"} data-plain={search === "" ? "" : undefined} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#17111f" />
         <meta property="og:site_name" content="GoodPlay" />
         <meta property="og:type" content="website" />
-        {/* One picture of our own for all pages. Covers aren't ours to pass on. */}
-        {page?.home && <meta property="og:image" content={page.home + share} />}
-        <meta name="twitter:card" content="summary_large_image" />
+        {/* The server adds our composition for a shared link. Covers on their own stay on this site. */}
+        {import.meta.env.SSR && <PictureTags />}
         <Visits />
         <Meta />
         <Styles />
@@ -160,14 +162,25 @@ function Door() {
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
-  useSync(loaderData);
+  const { catalog } = loaderData;
+  const changed = typeof catalog === "string" && initialCatalog !== catalog;
+  useEffect(() => {
+    if (changed) reloadOnce(catalog);
+  }, [changed, catalog]);
+  useSync(changed ? undefined : loaderData);
   return <Pages />;
 }
+
+const savedHere = () => import("./components/taste/saved-here");
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const missing = isRouteErrorResponse(error) && error.status === 404;
   const busy = isRouteErrorResponse(error) && [429, 503].includes(error.status);
   const { pathname, search } = useLocation();
+  const { Part: SavedHere, bring } = useLate(savedHere);
+  useEffect(() => {
+    if (!missing && pathname === "/for-you") void bring();
+  }, [missing, pathname, bring]);
   return (
     <main id="content">
       <title>{missing ? "Not found - GoodPlay" : busy ? "Too busy right now - GoodPlay" : "Something went wrong - GoodPlay"}</title>
@@ -191,6 +204,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
           )}
         </p>
       </EmptySpot>
+      {SavedHere && pathname === "/for-you" && <SavedHere />}
       {import.meta.env.DEV && error instanceof Error && <pre>{error.stack}</pre>}
     </main>
   );

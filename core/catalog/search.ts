@@ -91,6 +91,17 @@ const ORDER: Record<Exclude<Sort, "relevance">, (sql: Queryable, side: Side) => 
   name: (sql) => sql`c.sort_name, c.game_id`,
 };
 
+/** An exact numbered title also takes precedence over continuations of its number. */
+const orderedMatches = (sql: Queryable) => sql`ordered as (
+  select m.*, case
+    when longer_number then last_exact
+    when inside_other and not own and last_own is not null then greatest(last_own, otherwise)
+  end as behind
+  from matching m, (
+    select min(closeness) filter (where own) as last_own, min(closeness) filter (where exact) as last_exact from matching
+  ) o
+)`;
+
 const closestFirst = (sql: Queryable) => sql`least(c.closeness, c.behind) desc, c.behind is not null, c.closeness desc, c.popularity desc, c.game_id`;
 
 const EMPTY: CatalogPage = { games: [], total: 0, hasMoreThanTotal: false, listed: null, pageCount: 0, placed: [] };
@@ -222,6 +233,8 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, { 
       const rows = await tx<(CatalogResult & { total: number; hits: number; closest: number | null; is_known: boolean; uncounted: boolean; all: Hit[] | null; placed: number[] | null })[]>`
         with ${nearest} ${bestNames(tx, hits)}, matching as materialized (
           select c.game_id, c.popularity, c.score_rank, c.critics, c.players, c.release_date, c.sort_name, b.own, b.inside_other,
+            b.kind = 'name' and b.quality = 4 as exact,
+            ${/\d$/.test(text) ? tx`b.kind = 'name' and c.sort_name ~ ${`^${text.replace(/^(the|a|an) /, "")}[0-9]`}` : tx`false`} as longer_number,
             -- Many games also go by the name of their series. That makes none of them "Call of Duty" itself.
             case when b.kind not in ('name', ${MEANT}) and c.sort_name like ${`${text} %`} then least(b.quality, 3) else b.quality end + known.steps as closeness,
             b.otherwise + known.steps as otherwise, case when b.kind <> 'name' then b.name end as matched_name
@@ -229,11 +242,7 @@ async function findByText(sql: Database, query: CatalogQuery, filter: Filter, { 
             -- Being known to a hundred people is worth one step of match quality, to thousands two.
             lateral (select ln(1 + c.popularity) / 4 as steps) known
           where ${filter.where} ${query.erotic ? tx`` : tx`and (not c.erotic or b.quality >= ${IS_TEXT})`}
-        ), ordered as (
-          -- What has the text only inside another name comes behind every game that has it in its own, unless something else speaks for it.
-          select m.*, case when inside_other and not own and last_own is not null then greatest(last_own, otherwise) end as behind
-          from matching m, (select min(closeness) as last_own from matching where own) o
-        ), places as (
+        ), ${orderedMatches(tx)}, places as (
           select c.game_id, c.matched_name, c.behind is not null as comes_behind, row_number() over (order by ${order}) as place
           from ordered c order by place limit ${PAGE_SIZE} offset ${offset}
         ), page as (

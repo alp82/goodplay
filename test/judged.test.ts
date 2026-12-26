@@ -19,8 +19,9 @@ await loadExtract(sql);
 describe("the recommendations", async () => {
   const measured = await measure(sql, questions, judgements);
 
-  test.each(Object.keys(SURFACES) as Surface[])("of %s are as good as they were", (surface) => {
-    const own = onSurface(measured, surface);
+  const groups = (Object.keys(SURFACES) as Surface[]).flatMap((surface) => (["open", "blind"] as const).map((part) => ({ surface, part })));
+  test.each(groups)("of $surface ($part) are as good as they were", ({ surface, part }) => {
+    const own = onSurface(measured, surface, part);
     const { first5, first12, unjudged } = total(own);
     const before = [0, 1].map((side) => own.flatMap(({ question }) => limit.questions[question.id]?.[side as 0 | 1] ?? []));
     const [then5, then12] = before.map((values) => values.reduce((sum, value) => sum + value, 0) / values.length);
@@ -31,7 +32,7 @@ describe("the recommendations", async () => {
 
   test("answer every question that they answered before", () => {
     const silent = measured.filter(({ question, first12 }) => first12 === null && limit.questions[question.id]?.[1] != null);
-    expect(silent.map(({ question }) => question.id), "They bring up nothing any more, or mostly games that nobody has judged. docs/judged.md says how to have them judged.").toEqual([]);
+    expect(silent.length, "They bring up nothing any more, or mostly games that nobody has judged. docs/judged.md says how to have them judged.").toBe(0);
   });
 });
 
@@ -105,7 +106,7 @@ describe("sentences", async () => {
 describe("the lists", () => {
   test("have a judgement for every question, and no question twice", () => {
     const judged = new Set(judgements.map(({ question }) => question));
-    expect(questions.filter(({ id }) => !judged.has(id)).map(({ id }) => id)).toEqual([]);
+    expect(questions.filter(({ id }) => !judged.has(id))).toHaveLength(0);
     expect(new Set(questions.map(({ id }) => id)).size).toBe(questions.length);
   });
 });

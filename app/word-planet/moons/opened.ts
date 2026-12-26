@@ -100,7 +100,7 @@ export class Opened {
   /** It is open already, without a way there. */
   put(list: Moon[], rolled: number): void {
     this.#meansAll(list);
-    this.wall.wheel.put(rolled);
+    this.wall.wheel.put(Math.round(rolled));
     this.way.put(1);
   }
   close(): void {

@@ -15,7 +15,7 @@
  *   wheel.fly(40, time)                     to a word, the short way that the caller chose
  *   wheel.push(-1..1)                       keys and sticks, in every picture, 0 when nothing is pushed
  *   wheel.push(1, pace)                     the same with a pace of its own
- *   wheel.coast({ to, way, end }, time)     lets go of that: it runs out as after a throw, at least as far as `to` and never past `end`
+ *   wheel.coast({ to, way }, time)          lets go of that: it runs out as after a throw, at least as far as `to`
  *   wheel.tick(time)                        once in every picture, before reading `at`
  *
  * `along` is the pointer's angle around the middle of the wheels times the radius of the ring, in pixels, and grows to the right.
@@ -28,6 +28,8 @@ export interface Ring {
   of(at: number): number;
   /** The other way around. */
   back(unit: number): number;
+  /** It has only one place, 0, and comes back there from wherever something moves it. */
+  isStill?: boolean;
 }
 /** The ring that carries the words themselves. */
 export const plain = (size: number): Ring => ({ size, of: (at) => at, back: (unit) => unit });
@@ -60,6 +62,8 @@ const CARRY = 0.72;
 const BRAKE = 0.17;
 /** Seconds that a push of a button takes at least until it has run out. */
 const COASTS = 0.9;
+/** Seconds until a ring that has only one place is back there. */
+const COMES_BACK = 0.6;
 /** Below this many pixels a second nobody threw anything. */
 const STILL = 26;
 /** Below this a word that lies just behind may still catch. */
@@ -172,15 +176,13 @@ export class Wheel {
     if (by !== 0 && this.#push === 0) [this.#pushed, this.#pace, this.#had] = [0, pace, 0];
     this.#push = by;
   }
-  coast({ to, way, end }: { to: number; way: 1 | -1; end: number }, now: number) {
+  coast({ to, way }: { to: number; way: 1 | -1 }, now: number) {
     if (this.#hand) return;
     this.#follow(now);
     const speed = this.#speedAt(now);
     [this.#push, this.#drive] = [0, 0];
-    const runsTo = this.at + speed * CARRY;
-    if ((runsTo - to) * way > 0 && (end - runsTo) * way > 0) return this.#letGo(0, speed, CARRY, 0, now);
-    const aim = (end - to) * way > 0 && (runsTo - to) * way <= 0 ? to : end;
-    this.#go(0, aim, now, COASTS + 0.1 * Math.min(12, Math.abs(aim - this.at)), speed);
+    if ((this.at + speed * CARRY - to) * way > 0) return this.#letGo(0, speed, CARRY, 0, now);
+    this.#go(0, to, now, COASTS + 0.1 * Math.min(12, Math.abs(to - this.at)), speed);
   }
   tick(now: number) {
     const since = this.#last < 0 ? 0 : Math.min(60, Math.max(0, now - this.#last)) / 1000;
@@ -196,7 +198,7 @@ export class Wheel {
         const strong = Math.abs(this.#push) ** 1.7;
         const goal = way * Math.max(this.#had, strong * (from + (to - from) * Math.min(1, this.#pushed / takes) ** 2));
         this.#drive += (goal - this.#drive) * (1 - Math.exp(-since / 0.11));
-        this.at += this.#drive * since;
+        this.at = this.rings[0]!.back(this.rings[0]!.of(this.at) + this.#drive * since);
         this.#run = null;
       } else {
         const speed = this.#drive;
@@ -287,6 +289,7 @@ export class Wheel {
   #go(ring: number, to: number, now: number, takes: number, speed = this.#speedOn(ring, now)) {
     this.#follow(now);
     const own = this.rings[ring]!;
+    if (own.isStill) [to, takes] = [0, Math.min(takes, COMES_BACK)];
     const from = own.of(this.at);
     const way = own.of(to) - from;
     [this.#nudgedAt, this.#push, this.#drive] = [-1, 0, 0];

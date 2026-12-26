@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { connect, type Database, isPassing } from "../db/client.ts";
 import { LOCK } from "../db/locks.ts";
 import { HOUR, MINUTE } from "./schedule.ts";
@@ -86,7 +87,15 @@ async function waitForTurn(sql: Database, signal: AbortSignal, log: (message: st
     try {
       await sql.unsafe(`set lock_timeout = ${WAITS_AT_MOST}`);
       const turn = sql`select pg_advisory_lock(${LOCK.keeper})`;
-      await Promise.race([turn, once(signal)]);
+      const { promise, resolve } = Promise.withResolvers<void>();
+      if (signal.aborted) return;
+      const onStop = () => resolve();
+      signal.addEventListener("abort", onStop, { once: true });
+      try {
+        await Promise.race([turn, promise]);
+      } finally {
+        signal.removeEventListener("abort", onStop);
+      }
       if (!signal.aborted) await sql`set lock_timeout = 0`;
       return;
     } catch (error) {
@@ -150,13 +159,10 @@ async function whileItLasts<T>(answer: Promise<T>): Promise<T | null> {
   }
 }
 
-const once = (signal: AbortSignal) => new Promise<void>((resolve) => {
-  if (signal.aborted) resolve();
-  else signal.addEventListener("abort", () => resolve(), { once: true });
-});
-
-function rest(milliseconds: number, signal: AbortSignal): Promise<void> {
-  let timer: NodeJS.Timeout;
-  const over = new Promise<void>((resolve) => (timer = setTimeout(resolve, milliseconds)));
-  return Promise.race([over, once(signal)]).finally(() => clearTimeout(timer));
+async function rest(milliseconds: number, signal: AbortSignal): Promise<void> {
+  try {
+    await sleep(milliseconds, undefined, { signal });
+  } catch (error) {
+    if (!signal.aborted) throw error;
+  }
 }

@@ -1,5 +1,6 @@
 import { addChanges, type Changes, changesOf, NO_CHANGES, readChanges, type StateChange } from "../../core/taste/changes.ts";
 import { EMPTY_FORM, isRecord, readForm, readStates, type SaidState, type TasteForm, withStates } from "../../core/taste/verdicts.ts";
+import { catalogKey } from "./catalog.ts";
 
 /**
  * Where the browser keeps somebody's list. States have an entry of their own,
@@ -7,10 +8,10 @@ import { EMPTY_FORM, isRecord, readForm, readStates, type SaidState, type TasteF
  * anew, without everything that it doesn't know. What it said there counts,
  * and `withStates` finds it.
  */
-const FORM = "goodplay.taste";
+const FORM = catalogKey("goodplay.taste");
 /** The account that the list belongs to, and what it doesn't know yet. */
-const ACCOUNT = "goodplay.account";
-const STATES = "goodplay.states";
+const ACCOUNT = catalogKey("goodplay.account");
+const STATES = catalogKey("goodplay.states");
 export const KEYS = [FORM, ACCOUNT, STATES];
 
 export type Keeper = Pick<Storage, "getItem" | "setItem" | "removeItem">;

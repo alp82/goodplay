@@ -1,3 +1,4 @@
+import type { ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { basename, join, resolve } from "node:path";
@@ -55,6 +56,11 @@ export interface ServeOptions {
 export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader: null }, home = null, pictures = picturesFolder(), planet = planetFolder(), log = logLine }: ServeOptions): Express {
   const app = express();
   app.disable("x-powered-by");
+  // Only the container itself. A full line for pages says nothing about whether this process answers.
+  app.get("/live", (request, response) => {
+    const local = request.socket.remoteAddress === "127.0.0.1" || request.socket.remoteAddress === "::ffff:127.0.0.1";
+    response.set("Cache-Control", "no-store").status(local ? 204 : 404).end();
+  });
   app.use(compression());
   app.use((_request, response, next) => {
     response.set({
@@ -94,7 +100,13 @@ const LOOK_AGAIN_AFTER = 1_000;
 
 /** The browser's files of every version. When none has one, it looks whether another version has come. */
 function filesOfAll(find: () => string[]): RequestHandler {
-  const filesIn = (folder: string) => express.static(join(folder, "assets"), { immutable: true, maxAge: "1y", index: false, redirect: false });
+  const filesIn = (folder: string) => express.static(join(folder, "assets"), {
+    immutable: true, maxAge: "1y", index: false, redirect: false,
+    setHeaders(response, file) {
+      // This is also the fallback that appears in link previews.
+      if (/^share-[\w-]+\.png$/.test(basename(file))) response.setHeader("Cache-Control", "public, max-age=10");
+    },
+  });
   let known = new Map(find().map((folder) => [folder, filesIn(folder)]));
   let lookedAt = performance.now();
   return (request, response, next) => {
@@ -113,7 +125,7 @@ function filesOfAll(find: () => string[]): RequestHandler {
   };
 }
 
-const isPicture = ({ path }: Request) => path.startsWith(`${PICTURES}/`) || path.startsWith(`${PLANET}/`);
+const isPicture = ({ path }: Request) => path.startsWith("/share/") || path.startsWith(`${PICTURES}/`) || path.startsWith(`${PLANET}/`);
 
 /** Most pictures go out here, without a page, a database or a place in a line. The others go on to `routes/picture.ts`, which fetches them. */
 const picturesFrom = (folder: string): RequestHandler => express.static(folder, {
@@ -164,6 +176,16 @@ function listen(app: Express, { host, port, isBehindProxy }: { host: string; por
 /** How often the server says that it is still well, in milliseconds. `cli/serve.ts` listens. */
 const BEAT = 2_000;
 
+/** After the last request the drawing process has nothing to save. Only the server writes the finished JPEG, by atomic rename. */
+function stopDrawing() {
+  const child = (globalThis as { goodplayDrawing?: ChildProcess }).goodplayDrawing;
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
+  return new Promise<void>((done) => {
+    child.once("exit", () => done());
+    if (!child.kill("SIGKILL")) done();
+  });
+}
+
 async function run(): Promise<void> {
   // The imports above have read it already, so it can't be set here.
   if (process.env.NODE_ENV !== "production") throw new Error("Start the site with: npm start");
@@ -182,12 +204,15 @@ async function run(): Promise<void> {
   logLine(`GoodPlay ${basename(folder)} is on http://${host === "127.0.0.1" ? "localhost" : host}:${port}`);
   process.send?.("ready");
   // Without whoever started it, nobody would ever tell it to stop.
+  // The hard deadline and a lost supervisor can bypass finish(). Send the signal synchronously even then.
+  process.once("exit", stopDrawing);
   process.once("disconnect", () => process.exit(1));
   if (process.connected) setInterval(() => process.connected && process.send?.("beat"), BEAT);
 
   // Somebody may be waiting for a mail that hasn't gone out yet. The database connections would keep the process for good.
+  const post = () => (globalThis as { goodplayAccounts?: { post: Post | null } }).goodplayAccounts?.post;
   const finish = async () => {
-    await (globalThis as { goodplayAccounts?: { post: Post | null } }).goodplayAccounts?.post?.done();
+    await Promise.all([post()?.done(), stopDrawing()]);
     process.exit();
   };
   let isEnding = false;
@@ -195,6 +220,12 @@ async function run(): Promise<void> {
     process.on(signal, () => {
       if (isEnding) return;
       isEnding = true;
+      post()?.hurry();
+      // The supervisor allows twelve seconds, including the last requests.
+      setTimeout(() => {
+        logLine("Shutdown timed out. Requests or mail may be unfinished.");
+        process.exit(1);
+      }, 10_000).unref();
       server.close(() => void finish());
     });
   }

@@ -45,7 +45,14 @@ export async function* readLines<Line extends { is: string }>(path: string, { ki
   let whole = false;
   try {
     for await (const text of readTextLines(path)) {
-      const line = JSON.parse(text) as { is: string; format?: number; lines?: number };
+      let line: { is: string; format?: number; lines?: number };
+      try {
+        line = JSON.parse(text);
+      } catch {
+        // A parser error can quote an address or an opinion, even in its cause.
+        throw new Error(`${kind}, line ${read + 1} is not valid JSON`);
+      }
+      if (whole || typeof line?.is !== "string") throw new Error(`${kind}, unexpected line ${read + 1}`);
       if (read === 0 && (line.is !== kind || line.format !== format)) throw new Error("it begins with something else");
       if (line.is === "end") whole = line.lines === read;
       else if (read > 0) yield line as unknown as Line;

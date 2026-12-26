@@ -29,7 +29,7 @@ else if (what === "backup") {
   await run(async ({ sql, log }) => {
     const { accounts, alreadyThere, missing } = await restoreAccounts(sql, file);
     log(`Put back ${accounts.toLocaleString("en")} accounts. ${alreadyThere.toLocaleString("en")} were there already and stay as they are.`);
-    if (missing > 0) log(`${missing.toLocaleString("en")} words are about games that this catalog doesn't have.`);
+    if (missing > 0) throw new Error(`${missing.toLocaleString("en")} words are about games that this catalog doesn't have.`);
   });
 } else {
   console.log(usage);

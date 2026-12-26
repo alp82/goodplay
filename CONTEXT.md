@@ -356,7 +356,7 @@ _Avoid_: moons, word cloud
 The best covers of a word, standing on it at the edge of the planet of words. Open, it has fifteen.
 
 **Wall of a word**
-All covers of a word as rows around the planet, the nearest one can come to it.
+All covers of a word as rows around the planet, the nearest one can come to it. It goes round: after the last game the first one comes again.
 
 **Moon**
 A word that somebody has kept in the sky of the planet of words. Two that are one show what both have in common.

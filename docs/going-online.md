@@ -96,6 +96,8 @@ Do this before strangers have accounts. Under **Integrations**, **Storage** add 
 
 ### 8. The rest
 
+The container checks its own server at `/live`, outside the line for pages. A full line leaves it in rotation. After two missed answers it checks every half second until the server answers again. Use `/health` for the monitor.
+
 - **Let somebody watch.** `https://goodplay.gg/health` says `ok` with 200, or 503 when the site, the database, upkeep or the backups need you now. What can wait never calls you ([more](upkeep.md#when-something-is-wrong)).
 - **The planet behind "All games"** is there after the first rebuild, in plain colors. The site fetches 20,400 covers for it by itself, for about half an hour. *Check:* `https://goodplay.gg/games` shows covers wherever you fly.
 - **Restart the server once.** *Check:* a few minutes later the site is back without you.
@@ -111,7 +113,7 @@ Do this before strangers have accounts. Under **Integrations**, **Storage** add 
 | More fingerprints at home | `npm run online -- you@server goodplay.gg --fingerprints` adds them. Accounts and all else stay |
 | Mended versions of Node | Once a month **Redeploy (without cache)** both, and **Restart** the database |
 
-**What a new version does:** upkeep's new container waits until the old one has ended its step and made a backup. Then it migrates, and the site's new container gets visitors once that is done, it has read all fingerprints and it has put the games of every word in order. For those it waits two minutes at most, and after a restart of the server not at all. The old containers go only after that. When the migration fails or a new version doesn't start, both old ones stay.
+**What a new version does:** upkeep's new container waits until the old one has ended its step and made a backup. Then it migrates, and the site's new container gets visitors once that is done, it has read all fingerprints and it has put the games of every word in order. For those it waits two minutes at most, and after a restart of the server not at all. Those two minutes begin only after the site has confirmed its migrations. After 30 seconds without the database the server starts anyway, but only the last container that had visitors can take traffic before the database returns. The old containers go only after that. When the migration fails or a new version doesn't start, both old ones stay.
 
 The site and upkeep aren't one Compose file, because Coolify stops all of one first. They follow two branches, because it deploys the applications of one in any order.
 
@@ -188,6 +190,7 @@ The limits are in [`app/crowd.server.ts`](../app/crowd.server.ts), [`app/calcula
 - **Logs have no names of games that somebody typed, and no addresses of people.**
 - **Pages run only their own scripts and show only our own pictures**, by the policy in [`app/policy.ts`](../app/policy.ts). At `https://goodplay.gg` one more runs, which counts visits. [`app/visits.tsx`](../app/visits.tsx) allows it by its full address, and decides what it sends: no search, no title that could hold one, and nothing that stays in the browser. That holds for the script as it was in December 2026. After an update of Rybbit look at what a page sends.
 - **The server fetches only pictures that the catalog names**, and only from IGDB ([more](upkeep.md#its-pictures)).
+- **The pictures for shared links** use `GOODPLAY_SHARE=/kept/shared` on the existing volume. Allow another 1 GB. No new mount or backup is needed. See [limits and expiry](upkeep.md#pictures-for-shared-links).
 
 ## What only you can decide
 

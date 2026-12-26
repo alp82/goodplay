@@ -97,7 +97,7 @@ export class Worlds {
     const isIn = group !== null && body?.group === group;
     const e = isIn ? clamp(group.e, 0, 1) : 0;
     const wall = this.#moons.wall([moon]);
-    const grid = this.#soft.grid({ games: wall.games, isFew: wall.isFew, rows: wall.rows, at: wall.wheel.at + sway, w: Math.min(moon.r * COVER * by ** (by < 1 ? 1 : 0.6), 168 * s), alpha: wall.shown(now) * smooth(0.02, 0.3, up), isShut: this.#play.secrets.shutter([word]) });
+    const grid = this.#soft.grid({ games: wall.games, loop: wall.ball, at: wall.wheel.at + sway, w: Math.min(moon.r * COVER * by ** (by < 1 ? 1 : 0.6), 168 * s), alpha: wall.shown(now) * smooth(0.02, 0.3, up), isShut: this.#play.secrets.shutter([word]) });
     // One that is meant leans out a little, and what they share is louder than what each has alone.
     const [lean, quiet] = [isIn ? light * 0.6 : 0, e * (1 - 0.7 * light)];
     const turn = isIn && body ? body.slot + group.turn : 0;
@@ -112,11 +112,8 @@ export class Worlds {
   #core(group: Group<Moon>, by: number, { now, place, sway }: Pick<Seeing, "now" | "place" | "sway">): Core {
     const list = group.list.map(({ own }) => own);
     const wall = this.#moons.wall(list);
-    const { games, isFew, rows } = wall;
     const full = coreOf(group);
-    // An even number of columns has its middle between two of them.
-    const half = isFew && Math.ceil(games.length / rows) % 2 === 0 ? 0.5 : 0;
-    const grid = this.#soft.grid({ games, isFew, rows, at: wall.wheel.at + sway * 0.5 + half, w: coverOf(wall, full) * by * clamp(group.e, 0.3, 1.2), alpha: wall.shown(now), isShut: this.#play.secrets.shutter(list.map(({ word }) => word)) });
+    const grid = this.#soft.grid({ games: wall.games, loop: wall.ball, at: wall.wheel.at + sway * 0.5, w: coverOf(wall, full) * by * clamp(group.e, 0.3, 1.2), alpha: wall.shown(now), isShut: this.#play.secrets.shutter(list.map(({ word }) => word)) });
     return { ...place({ x: group.x, y: group.y, r: full * group.e }), bend: [group.q1, group.q2, group.lx * by, group.ly * by], grid, alpha: smooth(0.03, 0.25, group.e) };
   }
 }

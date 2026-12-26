@@ -1,7 +1,8 @@
 import type { Queryable, Transaction } from "../db/client.ts";
-import { type Observation, recordObservations } from "../scoring/observations.ts";
+import { type Observation, recordObservations, type Subject } from "../scoring/observations.ts";
 import { SOURCES } from "../sources.ts";
 import { readReleaseDate } from "./dates.ts";
+import { ratingOf } from "./ratings.ts";
 import { chooseScene } from "./scene.ts";
 import { assertGameShape, type IgdbGame, LINK_FIELDS, type Multiplayer } from "./shapes.ts";
 import { LANGUAGE_SUPPORT, SHOP_WORDS, type TermEndpoint, UNKNOWN_TO_IGDB } from "./terms.ts";
@@ -55,7 +56,7 @@ async function renameShops(tx: Transaction): Promise<void> {
 }
 
 /** Stores a page of games with everything that belongs to them, replacing what was there. */
-export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date): Promise<void> {
+export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date, inconsistent = new Set<number>()): Promise<void> {
   if (games.length === 0) return;
   games.forEach(assertGameShape);
   const stored = await tx<{ id: number; igdb_id: number }[]>`
@@ -107,13 +108,7 @@ export async function storeGames(tx: Transaction, games: IgdbGame[], at: Date): 
     storeCompanies(tx, ids, withId),
     storeWebsites(tx, ids, withId),
     storeExternalIds(tx, ids, withId),
-    recordObservations(
-      tx,
-      "igdb",
-      withId.map(({ game, id }) => ({ gameId: id, subject: String(game.id) })),
-      withId.flatMap(({ game, id }) => igdbObservations(game, id)),
-      at,
-    ),
+    recordRatings(tx, withId, at, inconsistent),
   ]);
 }
 
@@ -138,7 +133,7 @@ export async function storeScenes(sql: Queryable, games: IgdbGame[]): Promise<nu
 }
 
 /** Stores the ratings and followers of games that are in the catalog already, and nothing else about them. Returns how many games those are. */
-export async function storeRatings(tx: Transaction, games: IgdbGame[], at: Date): Promise<number> {
+export async function storeRatings(tx: Transaction, games: IgdbGame[], at: Date, inconsistent: Set<number>): Promise<number> {
   const stored = await tx<{ id: number; igdb_id: number }[]>`
     select id, igdb_id from games where igdb_id = any(${games.map((game) => game.id)}::int[]) and removed_at is null`;
   const idOf = new Map(stored.map((row) => [row.igdb_id, row.id]));
@@ -146,13 +141,7 @@ export async function storeRatings(tx: Transaction, games: IgdbGame[], at: Date)
     const id = idOf.get(game.id);
     return id === undefined ? [] : [{ game, id }];
   });
-  await recordObservations(
-    tx,
-    "igdb",
-    known.map(({ game, id }) => ({ gameId: id, subject: String(game.id) })),
-    known.flatMap(({ game, id }) => igdbObservations(game, id)),
-    at,
-  );
+  await recordRatings(tx, known, at, inconsistent);
   await tx`
     update games g set hypes = r.hypes
     from jsonb_to_recordset(${tx.json(known.map(({ game, id }) => ({ id, hypes: game.hypes ?? 0 })))}) as r(id int, hypes int)
@@ -220,25 +209,22 @@ function languages(game: IgdbGame, support: number): number[] {
  * IGDB's own two ratings. `total_rating` is left alone: it mixes both, and
  * would count each of them a second time.
  */
-function igdbObservations(game: IgdbGame, gameId: number): Observation[] {
-  const shared = {
-    gameId,
-    subject: String(game.id),
-    url: game.url ?? SOURCES.igdb.url,
-  } as const;
+function recordRatings(tx: Transaction, games: StoredGame[], at: Date, inconsistent: Set<number>): Promise<void> {
+  const subjects: Subject[] = [];
   const observations: Observation[] = [];
-  if (game.aggregated_rating !== undefined && game.aggregated_rating_count) {
-    observations.push({
-      ...shared,
-      audience: "critics",
-      rawValue: game.aggregated_rating,
-      voteCount: game.aggregated_rating_count,
-    });
+  for (const { game, id } of games) {
+    const subject = { gameId: id, subject: String(game.id) };
+    for (const audience of ["critics", "players"] as const) {
+      const rating = ratingOf(game, audience);
+      if (rating === "inconsistent") {
+        inconsistent.add(game.id);
+        continue;
+      }
+      subjects.push({ ...subject, only: audience });
+      if (rating) observations.push({ ...subject, audience, ...rating, url: game.url ?? SOURCES.igdb.url });
+    }
   }
-  if (game.rating !== undefined && game.rating_count) {
-    observations.push({ ...shared, audience: "players", rawValue: game.rating, voteCount: game.rating_count });
-  }
-  return observations;
+  return recordObservations(tx, "igdb", subjects, observations, at);
 }
 
 async function storeLinks(tx: Transaction, ids: number[], games: StoredGame[]): Promise<void> {

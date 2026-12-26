@@ -9,7 +9,7 @@ import { type Level, levelOf, placeOf, reasonsFor } from "../../core/taste/match
 import { againstOf, placesOf, type Strand, strandsOf } from "../../core/taste/strands.ts";
 import { readTaste, rowsOf, type Taste } from "../../core/taste/taste.ts";
 import { ENOUGH_LOVED, type Leaning, type TasteForm } from "../../core/taste/verdicts.ts";
-import { type Place, strandOf, wallFor } from "../../core/taste/wall.ts";
+import { type Place, strandOf, visiblePlaces, wallFor } from "../../core/taste/wall.ts";
 import { type Among, ANY_GAME } from "../feel/query.ts";
 import { WORDS } from "../feel/words.ts";
 
@@ -68,10 +68,7 @@ export interface OwnMatch {
 }
 
 const WORDS_FOR_A_KIND = 5;
-const [MOST_ON_A_WALL, MOST_SHOWN_FOR_A_KIND] = [144, 24];
-/** So many games that fit hang for each that is a surprise. */
-const SURE_FOR_A_SURPRISE = 5;
-
+const MOST_SHOWN_FOR_A_KIND = 24;
 interface Wanted {
   among: Among;
   /** Keeps the wall to one kind of the games they love. */
@@ -86,7 +83,7 @@ export async function gamesFor(sql: Database, form: TasteForm, { among, kind, si
   const strands = strandsOf(taste);
   const allowed = await allowedIn(sql, taste, among);
   const only = kind === null ? undefined : strands[kind];
-  const places = taste.loved.length < ENOUGH_LOVED ? [] : wallFor(taste, only ? [only] : strands, (row) => allowed.has(row) && (!only || strandOf(taste, strands, row) === kind)).slice(0, MOST_ON_A_WALL);
+  const places = taste.loved.length < ENOUGH_LOVED ? [] : wallFor(taste, only ? [only] : strands, (row) => allowed.has(row) && (!only || strandOf(taste, strands, row) === kind));
   const [portrait, games] = await Promise.all([portraitOf(sql, taste, strands), dress(sql, taste, places, { shown: (row) => allowed.get(row)!.id, signal })]);
   return { portrait, games, searched: allowed.size };
 }
@@ -98,15 +95,8 @@ async function dress(sql: Database, taste: Taste, places: Place[], { shown, sign
   const against = againstOf(taste);
   const unnamed = withoutWord(taste);
   const dressed: { row: number; longShot: boolean; unsure: boolean; reasons: ReturnType<typeof reasonsFor> }[] = [];
-  let [sure, surprises] = [0, 0];
-  for (const place of places) {
-    const level = levelOf(taste, place.row);
-    // Among games that all could go either way, one that is unlike the others is no surprise.
-    const longShot = place.longShot && sure >= (surprises + 1) * SURE_FOR_A_SURPRISE;
-    const unsure = !longShot && (level === "open" || level === "unknown");
-    if (longShot) surprises += 1;
-    else if (!unsure && level !== "hardly") sure += 1;
-    if (longShot || level !== "hardly") dressed.push({ row: place.row, longShot, unsure, reasons: reasonsFor(taste, against, place.row, unnamed) });
+  for (const place of visiblePlaces(taste.loved.length, places, (row) => levelOf(taste, row))) {
+    dressed.push({ ...place, reasons: reasonsFor(taste, against, place.row, unnamed) });
     // All of them together take a while, and whoever asked may have left.
     await setImmediate();
     signal?.throwIfAborted();

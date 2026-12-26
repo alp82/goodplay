@@ -1,9 +1,32 @@
-import { anyMailbox, expect, journey, open, type Page, shows, signIn, still, test } from "../support/test.ts";
+import { anyMailbox, expect, holdBack, journey, open, type Page, shows, signIn, still, test } from "../support/test.ts";
 
 const list = (page: Page) => page.getByRole("navigation", { name: "What to show" }).getByRole("link", { name: /Your games/ });
 
 test.describe("for somebody who has said something", () => {
   test.use({ said: { loved: [1, 10, 12], no: [16] } });
+
+  journey("an existing browser keeps the list and what was typed when the catalog comes back", ["sign-in"], async ({ page }) => {
+    let visits = 0;
+    await page.route("**/sign-up", async (route) => {
+      const response = await route.fetch();
+      const html = await response.text();
+      // The stamp wasn't there when the document arrived. The first loader answer knows it again.
+      await route.fulfill({ response, body: ++visits === 1 ? html.replace('data-catalog=""', 'data-catalog="unavailable"') : html });
+    });
+    const draw = await holdBack(page, /\.js$/);
+    await page.goto("/sign-up", { waitUntil: "commit" });
+    const field = page.getByRole("textbox", { name: "Email" });
+    const email = anyMailbox();
+    try {
+      await field.fill(email);
+    } finally {
+      await draw();
+    }
+    await still(page);
+    await shows(page, "Save your 4 games");
+    await expect(field).toHaveValue(email);
+    expect(visits).toBe(1);
+  });
 
   journey("games go along to another device, and are gone from here after signing out", ["sign-in", "open-mail", "account", "for-you"], async ({ page, stranger }) => {
     const email = anyMailbox();
@@ -119,4 +142,25 @@ journey("signing out clears an open shelf in another tab", ["sign-in", "account"
   await still(page);
   await expect(shelf).toHaveCount(0);
   await expect(page.locator(".taste-note output")).toBeEmpty();
+});
+
+journey("an existing browser brings its list and waiting changes to the first visit", ["sign-in", "for-you"], async ({ page }) => {
+  await open(page, "/sign-in?to=/for-you");
+  await signIn(page, anyMailbox());
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("goodplay.account") ?? "{}").is)).toBe("in");
+  await page.evaluate(() => {
+    const link = JSON.parse(localStorage.getItem("goodplay.account")!);
+    const at = Date.now();
+    const game = { id: 1, verdict: "loved", at };
+    const state = { id: 10, state: "playing", at };
+    const change = { changed: at, base: link.revision };
+    link.waiting.games = [{ ...game, ...change, opinion: game.verdict }];
+    localStorage.setItem("goodplay.account", JSON.stringify(link));
+    localStorage.setItem("goodplay.taste", JSON.stringify({ goodplay: "taste", version: 1, games: [game], traits: {} }));
+    localStorage.setItem("goodplay.states", JSON.stringify({ of: link.account, revision: link.revision, states: [state], waiting: { account: link.account, states: [{ ...state, ...change }] } }));
+  });
+  const pending = page.waitForRequest((request) => request.url().endsWith("/account/list") && request.postDataJSON().changes.games.length > 0);
+  await open(page, "/for-you?show=rated");
+  expect((await pending).postDataJSON().changes).toMatchObject({ games: [{ id: 1, verdict: "loved" }], states: [{ id: 10, state: "playing" }] });
+  await expect(page.locator(".said-list h2")).toHaveText(["Playing 1", "You loved 1"]);
 });

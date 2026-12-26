@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, type ToggleEvent, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { FilterOption, FilterOptions } from "../../core/catalog/overview.ts";
-import { type CatalogQuery, type Play, PLAYS, type Side, type Sort, SORTS, withoutWord } from "../../core/catalog/query.ts";
+import { type CatalogQuery, type Play, PLAY_MENU, PLAYS, type Side, type Sort, SORTS, withoutWord } from "../../core/catalog/query.ts";
 import type { Address } from "../charts/address.ts";
 import type { Feels } from "../charts/charts.server.ts";
 import { noteHand } from "../wall/regrow.ts";
@@ -60,20 +60,14 @@ export function Order({ query, onOrder }: { query: CatalogQuery; onOrder: (sort:
 
 interface PlayPillProps extends Pick<PillProps, "onChange" | "onKeyDown"> {
   chosen: Play | null;
-  /** How many games each choice has, where all of them can be found. */
-  games?: Record<Play, number>;
 }
 
-export function PlayPill({ chosen, games, ...pill }: PlayPillProps) {
+export function PlayPill({ chosen, ...pill }: PlayPillProps) {
   const anyhow = "Alone or together";
   return (
     <Pill name="play" label="With whom" value={chosen} shown={chosen ? PLAYS[chosen][0] : anyhow} {...pill}>
       <option value="">{anyhow}</option>
-      <Options
-        options={Object.entries(PLAYS).map(([slug, [name]]) => ({ slug, name, games: games?.[slug as Play] ?? 0 }))}
-        chosen={chosen}
-        counted={games !== undefined}
-      />
+      {Object.entries(PLAYS).map(([play, [name]]) => (play in PLAY_MENU || play === chosen) && <option key={play} value={play}>{name}</option>)}
     </Pill>
   );
 }
@@ -270,4 +264,9 @@ export function WithoutFilters({ query, options, feels, address }: { query: Cata
       ))}
     </ul>
   );
+}
+
+/** A list can include games that lack one or both scores. */
+export function listDescription(title: string, side: Side): string {
+  return `${title}. Scores from ${side === "both" ? "critics and players" : side} where available.`;
 }

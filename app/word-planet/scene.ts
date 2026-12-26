@@ -81,7 +81,7 @@ export class Scene {
     if (place) sky.put(place.sky);
     if (at.length > 1) sky.begin(at);
     this.#isIdle = isNew;
-    if (place && place.z > OPEN && at.length === 0) walls.of(round.center).wheel.put(place.rolled);
+    if (place && place.z > OPEN && at.length === 0) walls.of(round.center).wheel.put(Math.round(place.rolled));
     play.moments.hear((moment) => {
       if (moment.what === "landed" && moment.word !== undefined && approach.zoom.to > 2 && approach.zoom.to <= OPEN) round.point(moment.word, performance.now());
     });
@@ -235,7 +235,7 @@ export class Scene {
   }
   /** Whether the ground lies over that place. On a phone the covers of a tower lie on it. */
   isBelowGround({ x, y }: Point): boolean {
-    return (!this.#parts.side || this.#parts.approach.zoom.at > WALL - 0.6) && y > this.#horizon(x);
+    return (!this.#parts.side || this.#parts.approach.zoom.at > WALL - 0.6 || this.#parts.sky.opened.m > 1.4) && y > this.#horizon(x);
   }
 
   /** On a phone the covers of a wall go on behind the menu. */

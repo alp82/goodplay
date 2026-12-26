@@ -9,10 +9,10 @@ import { logFailure, logLine } from "../log.ts";
 import { readMapFile } from "../planet/address.ts";
 import { readMap } from "../planet/index.ts";
 import { hashOf, type Sheets } from "../planet/sheets.ts";
-import { IN_TOWER, NONE, writeWordFile } from "./address.ts";
+import { IN_TOWER, LIST, NONE, writeWordFile } from "./address.ts";
 import { bestAmong, inCommon } from "./common.ts";
 import { Having } from "./having.ts";
-import { LIST, type Order } from "./strength.ts";
+import type { Order } from "./strength.ts";
 
 /** When games are put in order by another rule, all of it is worked out anew. */
 const FORMAT = 3;
@@ -215,6 +215,11 @@ export class WordPlanet {
 
   read(file: string): Uint8Array | null {
     return this.#before.get(file) ?? null;
+  }
+
+  /** A change of word order changes the covers in shared pictures too. */
+  get revision(): string | null {
+    return this.#order?.key ?? null;
   }
 
   /** How many games have each word, or null while nobody has counted yet. */

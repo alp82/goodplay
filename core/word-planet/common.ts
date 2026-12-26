@@ -1,5 +1,6 @@
 import { NONE } from "./address.ts";
-import { ABOUT, HAS, KNOWN, LIST, type Order } from "./strength.ts";
+import { LIST } from "./address.ts";
+import { ABOUT, HAS, KNOWN, type Order } from "./strength.ts";
 
 /** So many places a further game of a series comes behind its own, and at most so many times. */
 const [LATER, TIMES] = [45, 4];

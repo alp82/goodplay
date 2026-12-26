@@ -22,12 +22,12 @@ test("a catalog without any fingerprints is ready, because there is nothing to w
 });
 
 const VERSION = "20261224-100000-aaaaaaa";
-/** A site that answers at once and has read its fingerprints as soon as there is a file that says so. */
+/** A site with a full line for pages. It has read its fingerprints as soon as there is a file that says so. */
 const madeUpSite = (read: string) => `
 import { existsSync, appendFileSync } from "node:fs";
 const answer = (path, loader) => ({ [path]: { id: path, path, module: { loader } } });
 export const routes = {
-  ...answer("about", () => new Response("about")),
+  ...answer("about", () => new Response("busy", { status: 503 })),
   ...answer("ready", () => (appendFileSync(${JSON.stringify(`${read}-asked`)}, "."), new Response(null, { status: existsSync(${JSON.stringify(read)}) ? 200 : 503 }))),
 };
 export const [entry, assets, routeDiscovery, future] = [{ module: {} }, { routes: {}, entry: {} }, { mode: "initial", manifestPath: "/none" }, {}];

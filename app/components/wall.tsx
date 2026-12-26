@@ -22,7 +22,9 @@ export const BESIDE = { columns: 8 };
 /** As narrow as such a wall gets. */
 const NARROWEST_BESIDE = 1000;
 
-interface WallProps<Game extends GameCard> {
+export type WallGame = Omit<GameCard, "releaseLabel" | "typeId">;
+
+interface WallProps<Game extends WallGame> {
   games: Game[];
   /** Tells the lists of a page apart. */
   name?: string;
@@ -51,7 +53,7 @@ interface WallProps<Game extends GameCard> {
 }
 
 /** Games as covers on a wall. The better the score of the chosen side, the bigger the cover. */
-export function Wall<Game extends GameCard>(props: WallProps<Game>) {
+export function Wall<Game extends WallGame>(props: WallProps<Game>) {
   const { games, name = "wall", note, noteLines = 2, inOrder = false, first = false, forBoth = games, chosenBy = "", sizeOf, beside = false, sign, isShut, more } = props;
   const list = useRef<HTMLUListElement>(null);
   // The arrow keys are a shortcut. Every cover is a link that Tab reaches too.
@@ -143,7 +145,7 @@ class Hanging extends Component<HangingProps> {
 type BrickPlace = { screen: Screen; columns: number; column: number; row: number; span: number; down: number; alone?: boolean };
 
 interface BrickProps {
-  game: GameCard;
+  game: WallGame;
   list: string;
   size: CoverSize;
   places: BrickPlace[];

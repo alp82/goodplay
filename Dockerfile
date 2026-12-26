@@ -16,7 +16,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 FROM node:24-bookworm-slim
 # What stays when the container goes lies in /kept. Whoever is in front of the site says in this header who asks.
 ENV NODE_ENV=production HOST=0.0.0.0 GOODPLAY_PROXY_HEADER=X-Forwarded-For \
-  GOODPLAY_SHARED_FILES=/kept/files GOODPLAY_PICTURES=/kept/pictures GOODPLAY_PLANET=/kept/planet GOODPLAY_BACKUPS=/kept/backups \
+  GOODPLAY_SHARE=/kept/shared GOODPLAY_SHARED_FILES=/kept/files GOODPLAY_PICTURES=/kept/pictures GOODPLAY_PLANET=/kept/planet GOODPLAY_BACKUPS=/kept/backups \
   GOODPLAY_LAST_CONTAINER=/kept/last-container
 WORKDIR /goodplay
 COPY --from=packages /goodplay/node_modules ./node_modules

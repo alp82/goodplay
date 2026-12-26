@@ -134,6 +134,7 @@ describe("two versions side by side, as while a server changes over", () => {
   async function begin(builds: string, shared: string, version: string) {
     build(builds, version, withPage(version));
     writeFileSync(join(builds, version, "client/assets", `${version}.css`), "");
+    writeFileSync(join(builds, version, "client/assets", `share-${version}.png`), "");
     const port = await freePort();
     // Each container has its own version and nothing else, so only the shared folder can have the other one's files.
     const env = { ...process.env, NODE_ENV: "production", PORT: String(port), GOODPLAY_SHARED_FILES: shared, DATABASE_URL: "postgres://nobody@127.0.0.1:1/none" };
@@ -148,6 +149,8 @@ describe("two versions side by side, as while a server changes over", () => {
   test("each gives out all files of the other one's pages, also of the one that came later", async () => {
     const shared = folder();
     const old = await begin(folder(), shared, OLD);
+    const fallback = await old(`/assets/share-${OLD}.png`);
+    expect(fallback.headers.get("cache-control")).toBe("public, max-age=10");
     // Somebody asks for what isn't there all the time.
     const missing = await old("/assets/of-nobody.js");
     expect([missing.status, missing.headers.get("cache-control")]).toEqual([404, "no-store"]);
@@ -246,4 +249,12 @@ describe.skipIf(process.platform !== "linux")("the site", () => {
     expect(await second.ended).toBe(1);
     expect(second.said()).toContain(`Something else is on port ${port} already.`);
   }, 40_000);
+});
+
+test("the supervisor gets a local answer without asking for a page", async () => {
+  const builds = folder();
+  build(builds, OLD);
+  const { get, name } = await start(builds);
+  await expect.poll(name, SOON).toBe(OLD);
+  expect((await get("/live")).status).toBe(204);
 });

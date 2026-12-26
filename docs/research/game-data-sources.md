@@ -27,6 +27,7 @@ Checked on 23 December 2026, from each source's own terms on that day. GoodPlay 
 ### IGDB
 
 - **Terms.** [Free for non-commercial use](https://api-docs.igdb.com/). Commercial use needs the partnership at partner@igdb.com. The [FAQ](https://api-docs.igdb.com/#faq) prefers that we "store and serve the data to your end users", and asks for a static, visible credit. So we do that with the pictures, too ([`core/pictures/`](../../core/pictures/)). Covers, artworks and screenshots are parts of one API under the same terms, and nothing is said about the publishers' rights. IGDB's own server drops a picture 30 days after it was removed or replaced ([Images](https://api-docs.igdb.com/#images)). Ours goes no later, and a page must look right without it.
+- **Shared links.** Covers may appear in our own composed picture of a page. We do not offer individual covers or sheets as files for other sites. Every page keeps its visible link to IGDB.
 - **Limits.** 4 requests a second, 8 open, 500 rows each. None is named for the pictures, which come from a server of their own. We ask that one for 20 a second at most over time. Daily dumps and webhooks belong to the partnership.
 - **Scores.** `rating` is from its players, `aggregated_rating` from critics it doesn't name. `total_rating` mixes both, so it isn't used.
 - **Languages, age ratings and playing together** are in use. They come with the same request as the rest of a game, and add an eighth to its size:
