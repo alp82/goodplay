@@ -97,6 +97,20 @@ journey("whoever has scrolled down goes back with the round arrow, and at the to
   await expect(round(page)).toHaveCount(0);
 });
 
+journey("at the end of a game's page the round arrow lies on none of the credits", ["game"], async ({ page }) => {
+  await open(page, "/game/1-ashfall-keep");
+  for (const width of [320, 360, 412, 700, 861, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await expect(round(page)).toHaveAttribute("data-on");
+    const { x, y } = (await round(page).boundingBox())!;
+    for (const link of await page.locator(".end-words a").all()) {
+      const box = (await link.boundingBox())!;
+      expect(box.x + box.width <= x || box.y + box.height <= y, `${await link.textContent()} at ${width}`).toBe(true);
+    }
+  }
+});
+
 journey("Escape leads back, and closes first what is open", ["charts", "game"], async ({ page }) => {
   await open(page, "/top-games");
   await openFrom(page, here(page).locator("[data-game]:has(a[href^='/game/'])").first());

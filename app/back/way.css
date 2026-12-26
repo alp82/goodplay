@@ -189,6 +189,10 @@
 .way-round:active {
   scale: 0.94;
 }
+/* At the end of the page it lies beside the credits and never on them, because we owe them. */
+body:has(> .page:not([data-lies]) .way-round) .end-credits {
+  padding-right: max(0px, 76px - (100cqw - var(--begin) - var(--reach)));
+}
 .way-round .icon {
   width: 24px;
   height: 24px;
