@@ -35,6 +35,8 @@ interface Props {
   group: string | null;
   /** Whether the planet itself has led to that address, and so is there already. */
   wasLed: (path: string) => boolean;
+  /** Counts how often somebody came back to it before the page had shown where the planet led. */
+  returns: number;
   /** The words of the sentence. */
   words: string[];
   /** Which games may stand there, as an address says it. */
@@ -76,7 +78,7 @@ function letGo(ghost: HTMLImageElement): void {
 }
 
 /** All words on a planet, alike ones together, each with the games that are about it. It fills the window behind the line. */
-export function WordStage({ ground: first, path, at, group, wasLed, words, among, line, onOpen, onOffer, onLevel, handle }: Props) {
+export function WordStage({ ground: first, path, at, group, wasLed, returns, words, among, line, onOpen, onOffer, onLevel, handle }: Props) {
   const [ground, takesNewest] = useGround(first);
   // The programs that draw it come first, and would ask for these only then. What the page itself needs goes before them.
   for (const file of [ground.file, ...INK_FILES]) preload(file, { as: "fetch", crossOrigin: "anonymous", fetchPriority: "low" });
@@ -91,6 +93,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, among
   /** Counts up when a window becomes so narrow or so wide that it needs another planet, and when the graphics card is back. */
   const [turned, setTurned] = useState(0);
   const hadOne = useRef(false);
+  const { here, begins } = useAlong(planet, { path, at, group, wasLed, returns, words, among });
   const { pathname, search: behind } = useLocation();
   const search = pathname + behind;
   const navigate = useNavigate();
@@ -107,7 +110,8 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, among
   const beginning = useEffectEvent((standAt: typeof StandAt) => {
     // Another planet in the same place goes on where the one before was.
     const spot = cameBack || hadOne.current ? readSpot() : null;
-    return { ...ground, among, ...standAt(spot, { search, at, group, staysOpen: hadOne.current && spot?.search === search }) };
+    const stand = { ...ground, among, ...standAt(spot, { search, at, group, staysOpen: hadOne.current && spot?.search === search }) };
+    return { stand, here };
   });
   const keep = useEffectEvent((from: WordPlanet) => keepSpot({ search, place: from.place }));
   const hears = useEffectEvent((now: Opened[]) => onOpen(now));
@@ -159,9 +163,12 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, among
       gone: () => setPlanet(null),
     });
     void bringStart()
-      .then(({ startWords, standAt }) => startWords({ element, canvas, plate: plate.current!, button: eye.current!, bottom: measure(), effects: () => import("./effects/effects.ts"), ...beginning(standAt) }, page))
-      .then((started) => {
+      .then(async ({ startWords, standAt }) => {
+        const { stand, here: began } = beginning(standAt);
+        const started = await startWords({ element, canvas, plate: plate.current!, button: eye.current!, bottom: measure(), effects: () => import("./effects/effects.ts"), ...stand }, page);
         if (!isHere) return started.leave();
+        // Whoever has gone elsewhere meanwhile is there, and it follows as soon as the page knows it.
+        begins(began);
         own = handle.current = started;
         hadOne.current = true;
         watch.observe(element);
@@ -177,9 +184,8 @@ export function WordStage({ ground: first, path, at, group, wasLed, words, among
       stops();
       ends();
     };
-  }, [canvas, line, handle]);
+  }, [canvas, line, handle, begins]);
 
-  useAlong(planet, { path, at, group, wasLed, words, among });
   useKeys(stage);
   return (
     // Whoever is on it turns the planet with the arrows, as an application does. The rule knows no role for that.
@@ -223,22 +229,26 @@ function LookedAt({ game, side }: { game: Told; side: Side }) {
 }
 
 /** The planet goes to where the address leads, unless it has led there itself, and lights the words of the sentence. */
-function useAlong(planet: WordPlanet | null, { path, at, group, wasLed, words, among }: Pick<Props, "path" | "at" | "group" | "wasLed" | "words" | "among">): void {
-  const last = useRef(path);
+function useAlong(planet: WordPlanet | null, { path, at, group, wasLed, returns, words, among }: Pick<Props, "path" | "at" | "group" | "wasLed" | "returns" | "words" | "among">): { here: string; begins: (at: string) => void } {
+  /** Where somebody is, and the last such place that the planet has heard of. */
+  const here = `${returns} ${path}`;
+  const heard = useRef(here);
   const goes = useEffectEvent(() => {
     if (wasLed(path) || !planet) return;
     if (at.length > 0) planet.show(at);
     else if (group) planet.showGroup(group);
     else planet.goOut();
   });
-  useEffect(() => {
-    if (last.current === path) return;
-    last.current = path;
+  // At once with the new page. Later, what the planet said about the place before could still count in between.
+  useLayoutEffect(() => {
+    if (!planet || heard.current === here) return;
+    heard.current = here;
     goes();
-  }, [path]);
+  }, [planet, here]);
   const lit = words.join(" ");
   useEffect(() => planet?.light(lit.split(" ")), [planet, lit]);
   useEffect(() => void planet?.only(among), [planet, among]);
+  return { here, begins: useCallback((there: string) => void (heard.current = there), []) };
 }
 
 const KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", " "]);
