@@ -10,7 +10,7 @@ export interface Saying {
   /**
    * What has to be understood, each as one or more ways that are all right:
    * `+any.trains|move.trains` is wanted, `-fight.amount` is less of it or none,
-   * `=portal` is a game or one of its series, and `@switch`, `from:1990` and
+   * `=portal` is that game, and `@switch`, `from:1990` and
    * `to:1999` say which games, as does `play:two-online`.
    */
   means: string[][];
@@ -23,7 +23,7 @@ export interface Heard {
   saying: Saying;
   /** Of what it means, what wasn't understood. */
   missed: string[];
-  /** Traits and games that were understood and that it doesn't mean. */
+  /** Meanings that were understood and that it doesn't mean. */
   unmeant: string[];
   understood: number;
   left: string[];
@@ -35,13 +35,15 @@ export async function hear(sql: Database, sayings: Saying[]): Promise<Heard[]> {
   return heard;
 }
 
-function compare(saying: Saying, { like, more, less, never, among, left }: Understood): Heard {
+export function compare(saying: Saying, { like, more, less, never, among, left }: Understood): Heard {
   const said = [...more.map(({ address }) => `+${address}`), ...[...less, ...never].map(({ address }) => `-${address}`), ...like.map(({ slug }) => `=${slug}`), ...(among.play ? [`play:${among.play}`] : [])];
-  const isSaid = (way: string, one: string) => way === one || (way[0] === "=" && one[0] === "=" && isRelated(way, one));
-  const isAmong = (way: string) => way === `@${among.platform}` || isYear(way, "from:", among.from) || isYear(way, "to:", among.to);
+  if (among.platform) said.push(`@${among.platform}`);
+  if (among.from !== null) said.push(`from:${among.from}`);
+  if (among.to !== null) said.push(`to:${among.to}`);
+  const isSaid = (way: string, one: string) => way === one || (one.startsWith("from:") && isYear(way, "from:", among.from)) || (one.startsWith("to:") && isYear(way, "to:", among.to));
   return {
     saying, left, understood: said.length,
-    missed: saying.means.filter((ways) => !ways.some((way) => isAmong(way) || said.some((one) => isSaid(way, one)))).map((ways) => ways.join("|")),
+    missed: saying.means.filter((ways) => !ways.some((way) => said.some((one) => isSaid(way, one)))).map((ways) => ways.join("|")),
     unmeant: said.filter((one) => !saying.means.some((ways) => ways.some((way) => isSaid(way, one)))),
   };
 }
@@ -49,12 +51,6 @@ function compare(saying: Saying, { like, more, less, never, among, left }: Under
 /** "Recent" begins a year later every year, and nobody means it that exactly. */
 const MOST_OFF = 2;
 const isYear = (way: string, side: "from:" | "to:", year: number | null) => way.startsWith(side) && year !== null && Math.abs(year - Number(way.slice(side.length))) <= MOST_OFF;
-
-/** Another game of the same series: they share a longer word. */
-function isRelated(one: string, other: string): boolean {
-  const words = one.slice(1).split("-").filter((word) => word.length > 3);
-  return other.slice(1).split("-").some((word) => words.includes(word));
-}
 
 /** In percent. */
 export interface Hearing {

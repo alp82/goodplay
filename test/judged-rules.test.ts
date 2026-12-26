@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { findAmong, type Understood } from "../core/feel/index.ts";
 import { queryOf } from "../core/judged/answers.ts";
+import { compare } from "../core/judged/sayings.ts";
 import { visiblePlaces } from "../core/taste/wall.ts";
 
 const reading = (text: string): Understood => {
@@ -17,4 +18,13 @@ test("a wall needs enough usable loves and shows surprises before uncertain game
   const level = (row: number) => row === 0 ? "open" : row >= 6 ? "hardly" : "worth";
   expect(visiblePlaces(2, places, level)).toEqual([]);
   expect(visiblePlaces(3, places, level).map(({ row }) => row)).toEqual([1, 2, 3, 4, 5, 6, 0]);
+});
+
+test("a common word does not identify a game and extra filters count both ways", () => {
+  const said = reading("on Switch");
+  said.among.from = 2026;
+  said.like = [{ slug: "perfect-dark" } as Understood["like"][number]];
+  const saying = { ask: "", part: "open" as const, means: [["=dark-souls"]] };
+  expect(compare(saying, said)).toMatchObject({ missed: ["=dark-souls"], unmeant: ["=perfect-dark", "@switch", "from:2026"], understood: 3 });
+  expect(compare({ ...saying, means: [["=dark-souls", "=perfect-dark"], ["@switch"], ["from:2025"]] }, said)).toMatchObject({ missed: [], unmeant: [] });
 });

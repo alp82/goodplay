@@ -98,7 +98,7 @@ Two judges knew 10,110 games. They gave 89% of them the same grade, and never we
 2. `npm run judged -- names <folder>`, and another one names games for them out of their own head.
 3. Judge them as below.
 
-The blind sentences in `sayings.tsv` follow the same rule. New ones come from a fresh agent that gets the list of traits and no code, and writes down for each what it means: `+any.trains|move.trains` is wanted in either way, `-fight.amount` is less of it or none, `=portal` is a game, and `@switch`, `from:1990`, `to:1999` and `play:two-online` say which games.
+The blind sentences in `sayings.tsv` follow the same rule. New ones come from a fresh agent that gets the list of traits and no code, and writes down for each what it means: `+any.trains|move.trains` is wanted in either way, `-fight.amount` is less of it or none, `=portal` is that exact game (list alternatives with `|`), and `@switch`, `from:1990`, `to:1999` and `play:two-online` say which games.
 
 The players are in [`players.ts`](../core/taste/players.ts), and the blind ones in [`blind-players.ts`](../core/taste/blind-players.ts). [taste.md](taste.md#before-you-change-a-number) has the same rule for them.
 
