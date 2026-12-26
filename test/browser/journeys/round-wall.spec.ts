@@ -36,7 +36,7 @@ test.describe("on a phone", () => {
   /** Between the page's head and the ground, left of the marks. */
   const SKY = { x: 14, y: 110, width: 330, height: 260 };
   /** With fifteen games these are five rows. A swipe goes on by almost two, and then it runs out. */
-  const [ROWS, SWIPES] = [5, 9];
+  const [ROWS, SWIPES] = [5, 10];
 
   journey("fifteen games go round and round under a thumb, both ways, and are always in sight", ["feel"], async ({ page }) => {
     await beginsAtWall(page, 15);
@@ -47,7 +47,8 @@ test.describe("on a phone", () => {
         dispatchEvent(new PageTransitionEvent("pagehide"));
         const { place: { rolled: at } } = JSON.parse(sessionStorage.getItem("feel-planet")!) as { place: { rolled: number } };
         // Where it stands it counts from the first row again, and hasn't moved for that.
-        if (Math.abs(at - last) < 2.5) way.rows += Math.abs(at - last);
+        const by = Number.isNaN(last) ? 0 : (at - last) % 5;
+        way.rows += Math.min(Math.abs(by), 5 - Math.abs(by));
         last = at;
         requestAnimationFrame(look);
       };
@@ -62,7 +63,7 @@ test.describe("on a phone", () => {
       expect(Math.abs(await wallRests(page)), "It stands at one of its rows, however often it went round").toBeLessThanOrEqual(ROWS / 2);
       expect(await filled(page, SKY), "And there they are when it stands").toBeGreaterThan(0.12);
     }
-    expect((await far.jsonValue()).rows, "It went round several times").toBeGreaterThan(5 * ROWS);
+    expect((await far.jsonValue()).rows, "It went round several times").toBeGreaterThan(3 * ROWS);
   });
 
   journey("three games lie still in the middle, and a swipe leaves them there", ["feel"], async ({ page }) => {

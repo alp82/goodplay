@@ -65,16 +65,20 @@ export async function wallRests(page: Page): Promise<number> {
 /** From now on a word has only so many games. For before its page opens. */
 export async function hasOnly(page: Page, address: string, many: number): Promise<void> {
   const { at } = ROUND_OF_WORDS.find(({ slug }) => slug === address)!;
+  /** Those that stand in its tower. They are the first ones of its wall as well. */
+  const first = new Set<number | null>();
   await page.route(/\/planet\/words\/[0-9a-f]+\.bin/, async (route) => {
     const response = await route.fetch();
     const file = readWordFile(new Uint8Array(await response.body()).buffer);
     file.counts[at] = many;
-    file.best.fill(NONE, at * IN_TOWER + many, (at + 1) * IN_TOWER);
+    for (const game of file.best.subarray(at * IN_TOWER, at * IN_TOWER + Math.min(many, IN_TOWER))) if (game !== NONE) first.add(file.places[game]!);
+    file.best.fill(NONE, at * IN_TOWER + Math.min(many, IN_TOWER), (at + 1) * IN_TOWER);
     await route.fulfill({ response, body: Buffer.from(writeWordFile(file)) });
   });
   await page.route("**/planet/words/wall/**", async (route) => {
     const response = await route.fetch();
-    await route.fulfill({ response, json: ((await response.json()) as unknown[]).slice(0, many) });
+    const games = (await response.json()) as { place: number | null }[];
+    await route.fulfill({ response, json: games.toSorted((a, b) => Number(first.has(b.place)) - Number(first.has(a.place))).slice(0, many) });
   });
 }
 /** How much of a part of the window has something with edges in it, from 0 to 1. The empty sky has none. */
