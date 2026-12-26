@@ -1281,6 +1281,7 @@ The limits of lint stand in `.oxlintrc.json`, and [verify.md](verify.md#when-it-
 |---|---|---|---|
 | `BATCH` | 20 | Share one prompt without asking a writer to keep a long list straight | computer |
 | `KNOWN` | 10 | Same popularity floor as in the trial | computer |
+| `YEARS_APART` | 3 | Ask separately about a later release even without a remake or remaster tag. [Edition check](research/system-requirements.md#when-editions-need-different-computers) | computer |
 
 ### `core/computer/read.ts`
 

@@ -1,6 +1,6 @@
 # Will it run on my computer?
 
-**Use the writer's estimates to sort games. Treat “runs well”, “just about” and “probably too demanding” as hints.** In [the full run](#what-the-full-run-gave-us), 9,250 of 10,045 known Windows games have all six numbers. Ask the visitor to pick a graphics card, processor and GB of memory or one of four example computers. Leave unknown games visible. The scale helps most with a modest PC and says very little at the top. On the old laptop preset, ten of eleven positive hints missed the mapped minimum among [53 fully comparable games](#what-the-full-run-gave-us).
+**Use the writer's estimates to sort games. Treat “runs well”, “just about” and “probably too demanding” as hints.** After [separating editions](#when-editions-need-different-computers), 9,241 of 10,045 known Windows games have all six numbers. Ask the visitor to pick a graphics card, processor and GB of memory or one of four example computers. Leave unknown games visible. The scale helps most with a modest PC and says very little at the top. On the old laptop preset, six of seven positive hints missed the mapped minimum among [53 fully comparable games](#when-editions-need-different-computers).
 
 We won't seek a Steam feed. The saved texts serve only as an answer key. In [the whole-game check](#does-the-whole-game-fit), the first writer found 32 of 40 games within a modest graphics and memory budget, the fingerprint only 17. The writer also gave eight false yeses against three. Neither the key nor the writer proves playability.
 
@@ -186,7 +186,9 @@ Seven got slightly fewer right both times. These small differences could be chan
 
 ### What the full run gave us
 
-26 December 2026. Read only the [known Windows titles](#what-we-counted), including those without a store id, and their family and maker data. Ran [the new command](../../core/computer/write.ts) on a private copy. It reuses [the fingerprint call](../../core/fingerprint/claude.ts). Fingerprints have a different queue and ask about one game per call. This writer takes the most popular eligible title per family, then lowest game id, and uses the [four-step instructions](../../core/computer/writer.md) with the [anchors](../../core/computer/scale.ts). No Steam text or old trait enters the writer. Different batches and sometimes a different edition from the trial. A rerun needn't give the same numbers.
+These are the original results before [the edition check](#when-editions-need-different-computers).
+
+26 December 2026. Read only the [known Windows titles](#what-we-counted), including those without a store id, and their family and maker data. Ran [the new command](../../core/computer/write.ts) on a private copy. It reuses [the fingerprint call](../../core/fingerprint/claude.ts). Fingerprints have a different queue and ask about one game per call. This first run took the most popular eligible title per family, then lowest game id, and used the [four-step instructions](../../core/computer/writer.md) with the [anchors](../../core/computer/scale.ts). No Steam text or old trait enters the writer. Different batches and sometimes a different edition from the trial. A rerun needn't give the same numbers.
 
 - 10,045 games, 9,693 answers by judged IGDB number. 463 titles pointed at another game, sometimes one outside the selection. No invalid rows. Checked a fresh restore of all 9,693 against the originals. A second restore added zero. A daily backup restored one missing row and left 9,692 alone. [Daily backups](../upkeep.md#computer-needs) include them. New writing is manual.
 - Across games the writer said well for 5,058, partly for 4,246 and barely for 741. Leave the last group unknown. Another 54 lack at least one of the six numbers. The [comparison](../../core/computer/index.ts) checks for a known shortfall first. Meeting a complete comfortable set is sufficient for well. Meeting only the minimum gives enough. An SSD (94 yes) or a headset (36 yes) needs a separate warning. The three visitor numbers can't test those.
@@ -216,7 +218,64 @@ I chose familiar extremes and cases where the edition or equipment matters. Read
 
 - **Fifteen demanding games.** Cyberpunk 2077, Black Myth Wukong, Starfield, Microsoft Flight Simulator 2024, The Last of Us Part I, Hogwarts Legacy, S.T.A.L.K.E.R. 2, Avatar Frontiers of Pandora, Red Dead Redemption 2, Monster Hunter Wilds, Elden Ring, Indiana Jones and the Great Circle, Forza Horizon 5, Clair Obscur Expedition 33 and Doom The Dark Ages. All ask for at least graphics step 3 and 16 GB for comfort. Flight Simulator and S.T.A.L.K.E.R. go to 32 GB. Cyberpunk gets the SSD but aims at 720p30 for the minimum, below [the publisher's target](#what-we-could-promise). Its Iris Xe yes is a reason for caution. Clair Obscur's 8 GB floor and identical 1080p60 targets for Indiana Jones deserve checking.
 - **Fifteen light games.** Stardew Valley, Undertale, Celeste, Terraria, Balatro, *Papers, Please*, FTL, Baba Is You, The Binding of Isaac Rebirth, Into the Breach, Hotline Miami, Vampire Survivors, Super Meat Boy, Limbo and Among Us. All fit the old laptop comfortably by the writer. All give graphics step 1 and at most 4 GB. Only Vampire Survivors raises the comfortable processor to step 2. Undertale's answer assumes 480p30 at both levels.
-- **Ten others.** A Fisherman's Tale flags a headset and 90 fps, Diablo IV flags an SSD. Diceomancer and Noel the Mortal Fate S1-7 say partly. Gloomhaven, RaceRoom Racing Experience and Hardspace Shipbreaker all move from graphics step 2 to 3. Ark Survival Ascended, the System Shock 2 anniversary remaster and Tales of Berseria Remastered share answers with their earlier versions. An 8 GB minimum for both Arks and 1 GB for both System Shocks show the risk of [sharing by family](../../core/computer/read.ts). Check the edition before trusting the hint.
+- **Ten others.** A Fisherman's Tale flags a headset and 90 fps, Diablo IV flags an SSD. Diceomancer and Noel the Mortal Fate S1-7 say partly. Gloomhaven, RaceRoom Racing Experience and Hardspace Shipbreaker all move from graphics step 2 to 3. Ark Survival Ascended, the System Shock 2 anniversary remaster and Tales of Berseria Remastered shared answers with their earlier versions in this first run. An 8 GB minimum for both Arks and 1 GB for both System Shocks show the risk of [sharing by family](../../core/computer/read.ts). Check the edition before trusting the hint.
+
+### When editions need different computers
+
+26 December 2026. **Keep the three-year rule.** It catches later ports and collections even when IGDB doesn't call them remasters. It is a rule of thumb. We didn't tune the cutoff on the sample.
+
+The [writer](../../core/computer/write.ts) now uses the title's own IGDB number for [remakes and remasters](../../core/igdb/terms.ts) regardless of date. Otherwise compare its catalog release year with the year of the game's [fingerprint representative](../../core/fingerprint/games.ts). Use a separate answer at three years or more **later**, except for plain packages such as Game of the Year editions and IGDB versions. Missing years can't establish a gap. A package name alone doesn't override an explicit remake or remaster. For shared answers, prefer the representative in the prompt when eligible. The [reader](../../core/computer/read.ts) takes the title's own answer first, including “barely”, which stays unknown. Only a missing row falls back to the family.
+
+Of 10,045 known Windows titles, 463 previously shared. Wrote **362** separate answers, covering 214 remasters, one remake, 89 bundles, 46 expanded games and 12 ports. Another 175 remakes and 47 remasters already had individual answers. That leaves 101 titles sharing. All 9,693 earlier rows remain in the backup. Of 10,055 keys, this selection now uses 9,961. The other 94 were family answers with no remaining title in this selection.
+
+- Same instructions, model and low effort as the [first run](#what-the-full-run-gave-us). 19 calls, 18,828 output tokens, no rejected rows. Weekly readings stayed at 33%, about **0.034%** of a week for this pass by the [historical estimate](#what-it-costs).
+- **273 of 362** changed at least one of the six requirements, including ten new abstentions. In 263 cases a number changed to another number. Of these, 209 rose only, 52 fell only and two moved both ways. Six titles gained an SSD requirement and Skyrim VR gained a headset requirement. Across all games, 9,241 now have all six numbers. 751 are barely known and 53 have partial answers.
+- Reconstructed the first prompts from the original selection and order. The first writer had already seen the same title for 94 of the 362, saving it under another game's number. Of those 94, 56 changed a comparable number even with the same game as input. For the other 268, 191 rose only and 16 fell only. A change can come from the writer varying between calls.
+- A [fresh restore](../../core/computer/backup.ts) of the complete file matched all **10,055** stored rows. A second restore added zero. Restoring the old file first and the new one on top added 362 and gave the same result. Use just the new file for a fresh import. No change of schema or scale.
+
+Changes among the 362, comparing only fields with a number on both sides. A graphics or processor unit is one step. Memory is in GB.
+
+| Field | Higher | Lower | Same | No comparison | Largest rise |
+|---|---:|---:|---:|---:|---:|
+| Just, graphics | 69 | 10 | 269 | 14 | 2 |
+| Just, processor | 74 | 3 | 271 | 14 | 2 |
+| Just, memory | 154 | 24 | 169 | 15 | 15 |
+| Comfortable, graphics | 116 | 11 | 221 | 14 | 3 |
+| Comfortable, processor | 119 | 11 | 218 | 14 | 3 |
+| Comfortable, memory | 149 | 22 | 176 | 15 | 28 |
+
+**167 games changed a hint on at least one preset.** Thirteen of the 210 known games in the saved sample got individual answers in this pass. Across the same 591 comparable fields, exact matches rose from 402 to 405 and underestimates fell from 101 to 87. For the same 53 games with a complete key and both levels, the four presets together now agree 183 times out of 212, up from 176. The 89-game minimum check without a CPU above didn't change at any of the three cutoffs. The laptop still has six false positives out of seven positive hints in the full check.
+
+| Preset | Exact before → after, of 53 | Too optimistic before → after | Current well / enough / unknown / short across 10,045 |
+|---|---:|---:|---|
+| Old laptop | 42 → 46 | 10 → 6 | 3,562 / 2,574 / 803 / 3,106 |
+| Everyday computer | 37 → 39 | 10 → 8 | 6,760 / 1,965 / 803 / 517 |
+| Gaming PC | 44 → 45 | 8 → 7 | 8,793 / 447 / 803 / 2 |
+| Strong gaming PC | 53 → 53 | 0 → 0 | 9,242 / 0 / 803 / 0 |
+
+#### Fifteen new answers read by hand
+
+Each triple gives graphics step, processor step and GB. Both triples are the new answer. Comparisons with the key use only the [saved sample](#what-we-counted). Other observations compare the two sets of estimates.
+
+| Title | Just / comfortable | What changed or still looks weak |
+|---|---|---|
+| Ark: Survival Ascended | 3 3 16 / 4 4 32 | Now matches all three minimum fields and both RAM amounts. Comfortable CPU one step above the key. Adds SSD |
+| System Shock 2: 25th Anniversary Remaster | 1 2 8 / 2 2 8 | Swung from 1 and 2 GB to 8 twice. The key says 2 and 4 GB |
+| Tales of Berseria Remastered | 2 2 8 / 2 2 8 | Graphics now matches. CPU still one step low at both levels and minimum RAM twice the stated 4 GB. Writer says partly |
+| The Elder Scrolls IV: Oblivion Remastered | 3 3 16 / 4 4 32 | From 2 and 4 GB to 16 and 32. Adds SSD and assumes 1080p30 at minimum |
+| The Last of Us Part II Remastered | 2 3 16 / 4 4 16 | Already named in the old prompt. Just the minimum CPU went up one step |
+| The Elder Scrolls V: Skyrim VR | 3 2 8 / 3 3 16 | Headset now required. Targets 90 fps in place of 30 and 60 |
+| Dead Island: Riptide – Definitive Edition | 2 2 4 / 3 2 8 | All six now match the key |
+| S.T.A.L.K.E.R.: Call of Prypiat – Enhanced Edition | 1 1 4 / 2 2 8 | RAM doubled. All three minimum fields still too low |
+| Horizon Zero Dawn Remastered | 2 2 16 / 4 3 16 | Minimum RAM doubled, comfortable graphics up one step. Adds SSD |
+| Mass Effect Legendary Edition | 2 2 8 / 3 3 16 | From 2 and 4 GB for the family to 8 and 16 |
+| The Stanley Parable: Ultra Deluxe | 1 2 8 / 2 2 8 | Minimum CPU up a step. Both RAM amounts doubled |
+| Dark Souls: Remastered | 1 1 6 / 2 2 8 | Same steps, RAM rose from 4 GB at both levels |
+| Ninja Gaiden II Black | 3 3 16 / 4 3 16 | Minimum RAM up from 4 GB. SSD now uncertain |
+| Persona 5 Royal | 1 2 8 / 2 2 8 | Same title in both prompts. Minimum graphics fell one step |
+| BioShock Remastered | 1 1 4 / 2 2 8 | Comfortable graphics and CPU rose one step. RAM doubled |
+
+I also checked two existing individual answers. **Resident Evil 4 (2023)** has 2 2 8 / 4 3 16, distinct from 1 1 2 / 2 2 4 for the 2005 game. **The Last of Us Part I** has 3 3 16 / 4 4 16 and requires an SSD by this estimate. No separate Windows title named The Last of Us Remastered appeared in the selection.
 
 ## What Steam has
 

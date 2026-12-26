@@ -4,11 +4,16 @@ import { join } from "node:path";
 import type { Database } from "../db/client.ts";
 import { LOCK, withLock } from "../db/locks.ts";
 import { askClaude, MODEL } from "../fingerprint/claude.ts";
+import { GAME_TYPE } from "../igdb/terms.ts";
 import { SCALE, steps } from "./scale.ts";
 import { parseAnswer, record, save } from "./answers.ts";
 
 const BATCH = 20;
 const KNOWN = 10;
+const YEARS_APART = 3;
+// A later package of the same game can still share. An explicit remake or remaster always wins.
+const PACKAGE = "(^|[^a-z0-9])((game of the year|goty)( edition| version| bundle)?|(deluxe|gold|platinum|ultimate|complete|premium|collector['’]?s) (edition|version|bundle))$";
+
 interface Game {
   igdb: number;
   name: string;
@@ -18,13 +23,22 @@ interface Game {
 
 export async function waiting(sql: Database) {
   return sql<Game[]>`
-    with wanted as (
-      select distinct on (p.igdb_id) p.igdb_id as igdb,c.game_id,c.name,c.release_year as year,c.popularity
+    with eligible as (
+      select c.game_id,c.name,c.release_year as year,c.popularity,g.igdb_id as title,
+        case when c.type_id in (${GAME_TYPE.remake}, ${GAME_TYPE.remaster})
+          or (c.release_year - base.release_year >= ${YEARS_APART} and g.version_parent_igdb_id is null and c.name !~* ${PACKAGE})
+        then g.igdb_id else coalesce(p.igdb_id,g.igdb_id) end as igdb
       from catalog c left join fingerprint_families f using(game_id)
-      join games p on p.id=coalesce(f.judged_game_id,c.game_id)
+      join games g on g.id=c.game_id
+      left join games p on p.id=f.judged_game_id
+      left join catalog base on base.game_id=f.judged_game_id
       where c.popularity>=${KNOWN} and 6=any(c.platform_ids)
-        and not exists(select from computer_needs a where a.scale=${SCALE} and a.igdb_id=p.igdb_id)
-      order by p.igdb_id,c.popularity desc,c.game_id
+        and not exists(select from computer_needs a where a.scale=${SCALE} and a.igdb_id=g.igdb_id)
+    ), wanted as (
+      select distinct on (igdb) * from eligible e
+      where not exists(select from computer_needs a where a.scale=${SCALE} and a.igdb_id=e.igdb)
+      -- A popular package must not replace the game in its own prompt.
+      order by igdb,(title=igdb) desc,popularity desc,game_id
     )
     select w.igdb,w.name,w.year,(
       select coalesce(string_agg(t.name,' + ' order by t.id) filter(where gc.developer),
