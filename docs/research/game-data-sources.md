@@ -47,6 +47,8 @@ Its popularity numbers are visits to IGDB and Steam's own counts, so they are no
 
 ### Steam
 
+See also [what a PC game needs](system-requirements.md), including the four Steam hardware ratings.
+
 - **Terms.** The [Web API terms](https://steamcommunity.com/dev/apiterms) let us "distribute Steam Data to end users for their personal use via your Application", with 100,000 calls a day, Valve's disclaimers and links without `nofollow`. When Valve ends it, all copies go. Combining the share of positive reviews into another score isn't named. Ask Valve before GoodPlay is public.
 - **Totals** come from [GetAppReviews](https://partner.steamgames.com/doc/webapi/IUserReviewsService), without a key. Set `languages=["all"]`, because the default is English.
 - **Parts of the totals** are in use too. The totals follow the filters of the call, so nobody's review has to be read:
