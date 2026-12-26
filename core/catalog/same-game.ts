@@ -128,7 +128,9 @@ export async function foldBySteamPage(tx: Transaction): Promise<Folding[]> {
       select game_id, substring(url from 'store[.]steampowered[.]com/app/([0-9]+)') as app from websites
       where url like '%store.steampowered.com/app/%'
       union
-      select game_id, external_id from ${claimedIds(tx, "steam")} e
+      select game_id, external_id from ${claimedIds(tx, "steam")} e where decision <> 'rejected'
+      except
+      select game_id, external_id from ${claimedIds(tx, "steam")} e where decision = 'rejected'
     )
     select distinct g.id as game, o.id as main, g.name, o.name as "nameOf"
     from games g join games o on o.igdb_id = g.parent_igdb_id

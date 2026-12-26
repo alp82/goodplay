@@ -391,3 +391,12 @@ test("an edition of an add-on and a bundle of that edition are both add-ons", as
   await rebuildAll(sql);
   expect(await sql`select kind from foldings where game_id in (${edition}, ${pack})`).toEqual([{ kind: "addon" }, { kind: "addon" }]);
 });
+
+test("a rejected app cannot prove an edition even through a duplicate shop link", async () => {
+  const game = await addGame(983, { name: "Ashfall Keep HD", type: 10, parent: 1 });
+  await sql`insert into external_ids (game_id, source, external_id, decision, decided_by, reason, decided_at)
+    select ${game}, source, external_id, 'rejected', 'person', 'Wrong game', now() from external_ids where game_id = ${await idOf(1)} and source = 'steam'`;
+  await sql`insert into websites (game_id, url, trusted) select game_id, 'https://store.steampowered.com/app/' || external_id, true from external_ids where game_id = ${game}`;
+  await rebuildAll(sql);
+  expect(await getGame(sql, game)).toMatchObject({ found: "page" });
+});
