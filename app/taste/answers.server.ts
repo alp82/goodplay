@@ -123,6 +123,10 @@ const ON_THE_SHELF = 24;
 
 /** What the start shows of somebody's taste while they are still at it. */
 export interface Deal {
+  /** Distinct loved fingerprints, after later opinions on the same game. */
+  counted: number;
+  /** Games still waiting for a fingerprint. */
+  waiting: number[];
   /** What fits them best and doesn't lie on the table. Empty while too little is known. */
   games: GameCard[];
   /** The last games that they loved. */
@@ -149,7 +153,7 @@ export async function gamesToAsk(sql: Database, form: TasteForm, { table, passed
   const loved = form.games.filter(({ verdict }) => verdict === "loved").slice(-ON_THE_SHELF).map(({ id }) => id);
   const cards = await readCards(sql, [...new Set([...next, ...best, ...loved])]);
   const those = (ids: number[]) => ids.flatMap((id) => cards.get(id) ?? []);
-  return { games: those(next), portrait: null, deal: { games: those(best), loved: loved.flatMap((id) => smallOf(cards.get(id))) } };
+  return { games: those(next), portrait: null, deal: { counted: taste.loved.length, waiting: taste.waiting, games: those(best), loved: loved.flatMap((id) => smallOf(cards.get(id))) } };
 }
 
 /** The first games of somebody's wall without its surprises, those that could go either way last. Working out why each fits would take longer than all the rest. */
