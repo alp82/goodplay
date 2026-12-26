@@ -30,6 +30,7 @@ export async function clearApps(sql: Database) {
   // An expired save must never be applied again. Keep only the hash of its random ID until disconnect.
   await sql`update account_batches set receipt='{}', digest='' where expires_at<=now() and digest<>''`;
   await sql`delete from account_grants where expires_at <= now()`;
+  await sql`update account_grants set previous_hash=null, retry_until=null, retry_salt=null where retry_until<=now()`;
   await sql`delete from account_requests where expires_at <= now()`;
   await sql`delete from account_clients where expires_at <= now()`;
 }

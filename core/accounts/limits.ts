@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { isIPv4, isIPv6 } from "node:net";
+import { logLine } from "../log.ts";
 import type { Database, Queryable } from "../db/client.ts";
 
 const [MINUTE, HOUR] = [60, 3600];
@@ -23,7 +24,7 @@ const LIMITS = {
   /** Changes to one account's list, and looks at it. Every open page asks now and then. */
   "list of": [600, 5 * MINUTE],
   "apps from": [600, HOUR],
-  "apps of all": [3000, HOUR],
+  "apps of all": [30_000, HOUR],
   "renewals for": [12, 15 * MINUTE],
   "apps for": [20, HOUR],
   "oauth from": [300, 15 * MINUTE],
@@ -59,6 +60,10 @@ export class Limits {
         tries = case when t.ends_at <= now() then excluded.tries else t.tries + excluded.tries end,
         ends_at = case when t.ends_at <= now() then excluded.ends_at else t.ends_at end
       returning tries, ceil(extract(epoch from ends_at - now()))::int as left`;
+    // A single warning when the shared counter crosses 80%, even across several servers.
+    if (limit === "apps of all" && row.tries >= most * 0.8 && row.tries - cost < most * 0.8) {
+      logLine(`Warning: MCP registrations ${row.tries} of ${most}`);
+    }
     return row.tries > most ? Math.max(1, row.left) : null;
   }
 

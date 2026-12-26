@@ -6,8 +6,9 @@ create table account_clients (
   redirects text[] not null,
   method text not null,
   secret_hash text,
-  expires_at timestamptz not null default now() + interval '1 hour'
+  expires_at timestamptz not null default now() + interval '1 day'
 );
+create index account_clients_expiry on account_clients(expires_at);
 create table account_requests (
   cookie_hash text primary key,
   client text not null references account_clients on delete cascade,
@@ -30,6 +31,7 @@ create table account_grants (
   family text not null unique,
   previous_hash text,
   retry_until timestamptz,
+  retry_salt text,
   access_hash text unique,
   access_until timestamptz,
   refresh_hash text unique,

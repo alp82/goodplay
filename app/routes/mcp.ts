@@ -41,8 +41,10 @@ async function post(request: Request, url: URL, accounts: NonNullable<ReturnType
     if (await limits.takeAll(["apps from", network], ["apps of all", "all"])) return refuse(429);
     return apps.register(await readJson(request, 16384));
   }
-  if (url.pathname === "/oauth/token" && type === "application/x-www-form-urlencoded") {
-    return exchange(request, accounts, network);
+  if (url.pathname === "/oauth/token") {
+    const response = type === "application/x-www-form-urlencoded" ? await exchange(request, accounts).catch(() => refuse(400)) : refuse(400);
+    if (response.status === 400 && await limits.take("calls from", network)) return refuse(429);
+    return response;
   }
   if (await limits.take("oauth from", network)) return refuse(429);
   if (url.pathname !== "/oauth/answer" || !isFromHere(request, accounts)) return refuse(403);
@@ -55,11 +57,9 @@ async function post(request: Request, url: URL, accounts: NonNullable<ReturnType
   return back ? Response.json({ back }) : refuse(400);
 }
 
-async function exchange(request: Request, { apps, limits }: NonNullable<ReturnType<typeof accountsFor>>, network: string) {
+async function exchange(request: Request, { apps, limits }: NonNullable<ReturnType<typeof accountsFor>>) {
   const params = new URLSearchParams(await readBody(request, 16384) ?? "");
-  const response = await apps.exchange(params, request.headers.get("authorization"), limits);
-  if (response.status === 400 && await limits.take("calls from", network)) return refuse(429);
-  return response;
+  return apps.exchange(params, request.headers.get("authorization"), limits);
 }
 
 export async function loader({ request }: { request: Request }) {

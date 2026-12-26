@@ -773,7 +773,7 @@ After a change of `LIST` `FORMAT` goes up as well.
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `LIMITS` | 4, 30 · 20 · 300 · 10, 15 · 40 | Mails to one address in half an hour, from one network and from the whole site in an hour, and passwords for one address and from one network in a quarter of an hour. The other limits stand beside them | accounts-safety |
+| `LIMITS` | 4, 30 · 20 · 300 · 10, 15 · 40 | Mails to one address in half an hour, from one network and from the whole site in an hour, and passwords for one address and from one network in a quarter of an hour. The other limits stand beside them. [App budgets](mcp.md#limits) allow 600 registrations per network and 30,000 overall per hour, with a warning at 80% | accounts-safety, mcp |
 
 ### `app/account/tools.server.ts`
 

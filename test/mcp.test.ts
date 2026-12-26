@@ -420,19 +420,13 @@ test("renewals count against their own permission", async () => {
   expect((await refresh((await renewed.json()).refresh_token)).status).toBe(429);
 });
 
-test("registrations allow shared addresses and have a total budget", async () => {
+test("registrations allow shared addresses and keep a network budget", async () => {
   const limits = new Limits(sql, process.env.GOODPLAY_SECRET ?? "");
   const browser = site.browser();
   await limits.take("apps from", browser.network, 60);
   expect((await browser.json("/oauth/register", metadata)).status).toBe(201);
   await limits.take("apps from", browser.network, 600);
   expect((await browser.json("/oauth/register", metadata)).status).toBe(429);
-  await limits.take("apps of all", "all", 3000);
-  try {
-    expect((await site.browser().json("/oauth/register", metadata)).status).toBe(429);
-  } finally {
-    await sql`delete from account_tries where key=${limits.key("apps of all", "all")}`;
-  }
 });
 
 test("reconnecting the same client keeps undo and prevents repeating a save over a device edit", async () => {
@@ -482,4 +476,118 @@ test("the desktop callback supplied alongside a web callback must match exactly"
   const { ask } = await start(browser, (await registration.json()).client_id);
   expect((await ask({ redirect_uri: desktop })).status).toBe(303);
   expect((await ask({ redirect_uri: desktop + "/other" })).status).toBe(400);
+});
+
+test("two tools across apps on an account can run or wait, the third gets a retry time", async () => {
+  const browser = site.browser();
+  const first = await access(browser);
+  const second = await access(browser);
+  const account = await browser.account() ?? "";
+  const games = await sql<{ id: number }[]>`select game_id as id from catalog order by game_id limit 3`;
+  const save = (token: string, id: number) => browser.json("/mcp", {
+    jsonrpc: "2.0", id, method: "tools/call", params: { name: "save_games", arguments: { batch: randomUUID(), games: [{ id: games[id - 1]!.id, opinion: "fine" }] } },
+  }, { authorization: "Bearer " + token, accept: "application/json, text/event-stream" });
+  // Hold one list still. The refusal must arrive before either accepted call can finish.
+  const calls: Promise<Response>[] = [];
+  let refused: Response | undefined;
+  await sql.begin(async (tx) => {
+    await tx`insert into account_lists (account_id) values (${account}) on conflict do nothing`;
+    await tx`select from account_lists where account_id=${account} for update`;
+    calls.push(save(first, 1), save(second, 2), save(first, 3));
+    const timeout = AbortSignal.timeout(1500);
+    refused = await Promise.race([...calls, new Promise<undefined>((resolve) => timeout.addEventListener("abort", () => resolve(undefined)))]);
+  });
+  const answers = await Promise.all(calls);
+  expect(refused?.status).toBe(429);
+  expect(refused?.headers.get("retry-after")).toBe("2");
+  expect((await refused!.json()).error.message).toMatch(/retry/i);
+  expect(answers.map((answer) => answer.status).sort()).toEqual([200, 200, 429]);
+  for (const response of answers.filter((r) => r.ok)) {
+    expect((await response.json()).result.structuredContent?.results?.[0]?.status).toBe("saved");
+  }
+  expect((await call(first, "read_list")).results).toHaveLength(2);
+});
+
+test("registration warns once with totals only, leaving room after five busy networks", async () => {
+  const limits = new Limits(sql, process.env.GOODPLAY_SECRET ?? "");
+  const clear = () => sql`delete from account_tries where key=${limits.key("apps of all", "all")}`;
+  await clear();
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  try {
+    await limits.take("apps of all", "all", 3000);
+    expect((await site.browser().json("/oauth/register", metadata)).status).toBe(201);
+    await limits.take("apps of all", "all", 20998);
+    expect(log).not.toHaveBeenCalled();
+    for (let i = 0; i < 2; i++) expect((await site.browser().json("/oauth/register", metadata)).status).toBe(201);
+    await limits.take("apps of all", "all", 5999);
+    expect((await site.browser().json("/oauth/register", metadata)).status).toBe(429);
+    expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^\S+ Warning: MCP registrations 24000 of 30000$/));
+  } finally {
+    log.mockRestore();
+    await clear();
+  }
+});
+
+test("an unused registration still works the next day", async () => {
+  const browser = site.browser();
+  const { ask, client_id } = await start(browser);
+  await sql`update account_clients set expires_at=expires_at-interval '23 hours 59 minutes' where id=${client_id}`;
+  await clearApps(sql);
+  expect((await ask()).status).toBe(303);
+});
+
+test("a registration covers a consent already underway and its code exchange", async () => {
+  const browser = site.browser();
+  const { client_id, ask } = await start(browser);
+  await sql`update account_clients set expires_at=now()+interval '1 minute' where id=${client_id}`;
+  expect((await ask()).status).toBe(303);
+  const covered = await sql`select from account_clients c join account_requests r on r.client=c.id
+    where c.id=${client_id} and c.expires_at >= r.expires_at + interval '2 minutes'`;
+  expect(covered.count).toBe(1);
+});
+
+test("using a renewed access token closes the retry window immediately", async () => {
+  const { redeem, refresh } = await consent(site.browser());
+  const original = await (await redeem()).json();
+  const renewed = await (await refresh(original.refresh_token)).json();
+  expect((await rpc(renewed.access_token, "tools/list")).status).toBe(200);
+  expect((await refresh(original.refresh_token)).status).toBe(400);
+  expect((await rpc(renewed.access_token, "tools/list")).status).toBe(401);
+  expect((await refresh(renewed.refresh_token)).status).toBe(400);
+});
+
+test("unreadable and invalid renewal requests count once each", async () => {
+  const browser = site.browser();
+  const limits = new Limits(sql, process.env.GOODPLAY_SECRET ?? "");
+  const tries = async () => Number((await sql`select tries from account_tries where key=${limits.key("calls from", browser.network)}`)[0]?.tries ?? 0);
+  for (const [index, client_id] of ["a\0b", "ab"].entries()) {
+    const response = await browser.press("/oauth/token", { client_id, grant_type: "refresh_token", resource, refresh_token: "unused" });
+    expect(response.status).toBe(400);
+    expect(await tries()).toBe(index + 1);
+  }
+});
+
+test("a colon in the app name is ordinary text", async () => {
+  const name = "Test: Desktop";
+  const response = await site.browser().json("/oauth/register", { ...metadata, client_name: name });
+  expect(response.status).toBe(201);
+  expect((await response.json()).client_name).toBe(name);
+});
+
+test("a loopback callback may omit the root slash", async () => {
+  const browser = site.browser();
+  for (const host of ["127.0.0.1", "localhost", "[::1]"]) {
+    const uri = "http://" + host + ":33418";
+    const registration = await browser.json("/oauth/register", { ...metadata, redirect_uris: [uri] });
+    expect(registration.status).toBe(201);
+    const { ask } = await start(browser, (await registration.json()).client_id);
+    expect((await ask({ redirect_uri: uri.replace("33418", "4444") })).status).toBe(303);
+    expect((await ask({ redirect_uri: uri + "/other" })).status).toBe(400);
+  }
+});
+
+test("registration returns only supported grant types", async () => {
+  const response = await site.browser().json("/oauth/register", { ...metadata, grant_types: [...metadata.grant_types, "another_grant"] });
+  expect(response.status).toBe(201);
+  expect((await response.json()).grant_types).toEqual(metadata.grant_types);
 });

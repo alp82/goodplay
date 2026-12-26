@@ -8,7 +8,7 @@ import { readJson } from "../read-json.server.ts";
 import { sql } from "../database.server";
 
 const maximum = 50;
-const turns = new Turns(Math.max(1, Math.floor(sql.options.max / 4)));
+const turns = new Turns(Math.max(1, Math.floor(sql.options.max / 4)), 2);
 const lookup = z.strictObject({
   name: z.string().trim().min(1).max(200).regex(/^[^\0]+$/),
   year: z.int().min(1900).max(2200), platform: z.string().trim().min(1).max(80), steam: z.uint32().positive(), igdb: gameNumber,
@@ -68,7 +68,7 @@ function tools(accounts: Accounts, grant: Grant) {
   const run = async (kind: "searches" | "writes" | "undos" | "calls", cost: number, work: () => Promise<object | null>) => {
     try {
       if (kind !== "calls" && await limits.take(`${kind} for`, grant.account, cost)) return fail();
-      const value = await turns.take(grant.account, work);
+      const value = await work();
       return value ? answer(value) : fail();
     } catch {
       return fail();
@@ -108,8 +108,19 @@ export async function serveTools(request: Request, accounts: Accounts, network: 
   const parsedBody = await readJson(request, 65536);
   if (!parsedBody || typeof parsedBody !== "object" || Array.isArray(parsedBody)) return new Response(null, { status: 400 });
   if ("method" in parsedBody && parsedBody.method === "subscriptions/listen") return new Response(null, { status: 400 });
-  const factory = () => tools(accounts, grant);
-  const response = await exchange(request, parsedBody, factory);
+  const dispatch = () => exchange(request, parsedBody, () => tools(accounts, grant));
+  const response = "method" in parsedBody && parsedBody.method === "tools/call" ? await turns.take(grant.account, dispatch) : await dispatch();
+  if (!response) return busy(parsedBody);
+  return clean(response);
+}
+
+function busy(body: object) {
+  const id = "id" in body && (typeof body.id === "string" || typeof body.id === "number") ? body.id : null;
+  const error = { code: -32000, message: "Two tools are already running or waiting for this account. Retry the same call in 2 seconds." };
+  return Response.json({ jsonrpc: "2.0", id, error }, { status: 429, headers: { "Retry-After": "2" } });
+}
+
+async function clean(response: Response) {
   if (!response.headers.get("content-type")?.includes("application/json")) return response;
   // SDK diagnostics may echo arguments or an unknown tool name.
   const body = await response.json();

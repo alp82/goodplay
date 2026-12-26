@@ -7,6 +7,7 @@ export const scopes = ["list:read", "list:write"];
 const fresh = () => randomBytes(32).toString("base64url");
 const pkce = (value: string) => createHash("sha256").update(value).digest("base64url");
 const same = (left: string, right: string) => timingSafeEqual(Buffer.from(pkce(left)), Buffer.from(pkce(right)));
+const clientId = (value: string | undefined): value is string => !!value && /^[\w-]{43}$/.test(value);
 const once = (params: URLSearchParams) => new Set(params.keys()).size === params.size;
 const invalid = (error = "invalid_request") => Response.json({ error }, { status: 400 });
 
@@ -21,8 +22,11 @@ function callback(value: string) {
   if (!/^https?:\/\/[^\s\\#@*]+$/.test(value) || !URL.canParse(value)) return false;
   const url = new URL(value);
   if (url.username || url.password || url.search || url.port === "0") return false;
-  if (url.href !== value && !(url.protocol === "http:" && loopback(url) && value === `http://${url.hostname}:80${url.pathname}`)) return false;
-  return url.protocol === "https:" || loopback(url);
+  if (!loopback(url)) return url.protocol === "https:" && url.href === value;
+  // URL adds the root slash and omits the default port. Accept those spellings only.
+  const path = url.pathname === "/" && !value.endsWith("/") ? "" : url.pathname;
+  const port = url.protocol === "http:" ? 80 : 443;
+  return value === url.origin + path || (!url.port && value === `${url.origin}:${port}${path}`);
 }
 
 /** At authorization only, a native client may have found a different free port. */
@@ -36,10 +40,11 @@ function matches(registered: string, requested: string) {
 }
 
 const registration = z.object({
-  client_name: z.string().trim().min(1).max(64).regex(/^[\p{L}\p{N} ._()'+-]+$/u).default("Unnamed app"),
+  client_name: z.string().trim().min(1).max(64).regex(/^[\p{L}\p{N} .:_()'+-]+$/u).default("Unnamed app"),
   redirect_uris: z.array(z.string().max(512).refine(callback)).min(1).max(8),
   token_endpoint_auth_method: z.enum(["none", "client_secret_post", "client_secret_basic"]).default("none"),
-  grant_types: z.array(z.enum(["authorization_code", "refresh_token"])).default(["authorization_code"]),
+  grant_types: z.array(z.string()).default(["authorization_code"])
+    .transform((types) => types.filter((type) => type === "authorization_code" || type === "refresh_token")),
   response_types: z.array(z.literal("code")).length(1).default(["code"]),
 });
 
@@ -58,6 +63,7 @@ interface Permission extends Pick<Pending, "redirect" | "challenge" | "scopes"> 
   access_hash: string | null;
   refresh_hash: string | null;
   previous_hash: string | null;
+  retry_salt: string | null;
   recent: boolean;
   timely: boolean;
 }
@@ -97,16 +103,20 @@ export class AppAccess {
 
   async authorize(params: URLSearchParams) {
     const { client_id, redirect_uri, code_challenge, state, scope, resource, response_type, code_challenge_method } = Object.fromEntries(params);
-    if (!once(params) || !client_id || !redirect_uri || !code_challenge || !/^[\w-]{43}$/.test(code_challenge)
+    if (!once(params) || !clientId(client_id) || !redirect_uri || !code_challenge || !/^[\w-]{43}$/.test(code_challenge)
       || code_challenge_method !== "S256" || response_type !== "code" || resource !== this.origin + "/mcp"
       || (state && state.length > 1024) || params.has("request_uri") || params.has("request")) return invalid();
     const asked = scope ? scope.split(" ") : scopes;
     if (asked.some((s) => !scopes.includes(s))) return invalid("invalid_scope");
     if (!await this.#registered(client_id, redirect_uri)) return invalid();
     const cookie = fresh();
-    const added = await this.sql`insert into account_requests (cookie_hash,client,redirect,challenge,state,scopes)
+    // Leave time for the whole consent and code exchange even in the last minute of registration.
+    const added = await this.sql`with registered as (
+      update account_clients set expires_at=greatest(expires_at, now()+interval '32 minutes')
+      where id=${client_id} and origin=${this.origin} and expires_at>now() returning id
+    ) insert into account_requests (cookie_hash,client,redirect,challenge,state,scopes)
       select ${this.#hash("cookie", cookie)},id,${redirect_uri},${code_challenge},${state ?? null},${asked}::text[]
-      from account_clients where id=${client_id} and origin=${this.origin} and expires_at>now()`;
+      from registered`;
     if (!added.count) return invalid();
     return new Response(null, { status: 303, headers: {
       location: "/connect",
@@ -153,7 +163,7 @@ export class AppAccess {
           values (${fresh()},${account},${row.client},${selected},${row.redirect},${row.challenge},${this.#hash("code", code)},${fresh()})
           on conflict (account_id,client) do update set scopes=excluded.scopes, redirect=excluded.redirect,
             challenge=excluded.challenge, code_hash=excluded.code_hash, code_until=excluded.code_until, family=excluded.family,
-            access_hash=null, access_until=null, refresh_hash=null, previous_hash=null, retry_until=null,
+            access_hash=null, access_until=null, refresh_hash=null, previous_hash=null, retry_until=null, retry_salt=null,
             expires_at=greatest(account_grants.expires_at, excluded.expires_at)`;
         back.searchParams.set("code", code);
       }
@@ -187,10 +197,13 @@ export class AppAccess {
       if (!refresh && !row.timely) return fail();
       if (scope && scope.split(" ").some((s) => !row.scopes.includes(s))) return invalid("invalid_scope");
       if (refresh && await limits.take("renewals for", row.id, 1, tx)) return new Response(null, { status: 429 });
-      const tokens = this.#tokens(row, refresh ? refresh_token : fresh());
+      const salt = use === "retry" ? row.retry_salt : fresh();
+      if (!salt) return fail();
+      const tokens = this.#tokens(row, salt + refresh_token);
       if (use !== "retry") {
         await tx`update account_grants set access_hash=${this.#hash("access", tokens.access_token)},
-          access_until=now()+${tokens.expires_in}*interval '1 second', previous_hash=refresh_hash, retry_until=now()+interval '30 seconds',
+          access_until=now()+${tokens.expires_in}*interval '1 second', previous_hash=refresh_hash,
+          retry_until=case when refresh_hash is not null then now()+interval '30 seconds' end, retry_salt=${refresh ? salt : null},
           refresh_hash=${this.#hash("refresh", tokens.refresh_token)}, expires_at=now()+interval '7 days' where id=${row.id}`;
         await tx`update account_clients set expires_at=now()+interval '90 days' where id=${client}`;
       }
@@ -204,7 +217,7 @@ export class AppAccess {
     return row.recent && row.previous_hash && same(row.previous_hash, hash) ? "retry" : "reused";
   }
 
-  /** A retry supplies the original seed. Only hashes go into the database and retrying extends no deadline. */
+  /** Each renewal adds fresh randomness. Repeating the answer requires both the previous token and the temporary salt. */
   #tokens(row: Permission, seed: string) {
     const access = this.#hash("new access", seed);
     const family = row.family + "." + this.#hash("new refresh", seed);
@@ -218,7 +231,7 @@ export class AppAccess {
     const client = basic?.[0] ?? client_id;
     const secret = basic?.[1] ?? client_secret;
     const method = basic ? "client_secret_basic" : secret ? "client_secret_post" : "none";
-    if (!client || (auth && (!basic || basic.length !== 2 || client_secret || (client_id && client_id !== client)))) return null;
+    if (!clientId(client) || (auth && (!basic || basic.length !== 2 || client_secret || (client_id && client_id !== client)))) return null;
     const [app] = await this.sql<{ secret_hash: string | null }[]>`select secret_hash from account_clients
       where id=${client} and origin=${this.origin} and method=${method} and expires_at>now()`;
     if (!app || (app.secret_hash && (!secret || !same(app.secret_hash, this.#hash("client", secret))))) return null;
@@ -234,9 +247,14 @@ export class AppAccess {
   async verify(header: string | null) {
     const token = /^Bearer ([\w-]{43})$/i.exec(header ?? "")?.[1];
     if (!token) return null;
-    const [grant] = await this.sql<Grant[]>`select id,account_id as account,scopes,access_hash as hash from account_grants
+    const [grant] = await this.sql<(Grant & { pending: boolean })[]>`select id,account_id as account,scopes,access_hash as hash,
+      previous_hash is not null as pending from account_grants
       where access_hash=${this.#hash("access", token)} and access_until>now() and expires_at>now()`;
-    return grant;
+    if (!grant?.pending) return grant;
+    // Serialize the first use with rotation and revocation. A later token has its own retry window.
+    const closed = await this.sql`update account_grants set previous_hash=null, retry_until=null, retry_salt=null
+      where id=${grant.id} and access_hash=${grant.hash} and access_until>now() and expires_at>now()`;
+    return closed.count ? grant : null;
   }
 
   connected(account: string) {
