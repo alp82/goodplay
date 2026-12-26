@@ -48,6 +48,17 @@ export class Wall {
   get reach(): number {
     return this.isFew ? Math.floor(Math.ceil((this.count ?? 0) / this.rows) / 2) : Infinity;
   }
+  /** Turns it at once by so many columns, as far as it goes, and says how many those were. */
+  rolls(by: number): number {
+    const { wheel, reach } = this;
+    const from = wheel.at;
+    wheel.put(clamp(from + by, -reach, reach));
+    return wheel.at - from;
+  }
+  /** How far from the middle of the window the column hangs that the keys mean. Whoever has come back from a game may find the wall between two of them. */
+  get aside(): number {
+    return Math.round(this.wheel.at) - this.wheel.at;
+  }
   /** How far its games have faded in, from 0 to 1. */
   shown(now: number): number {
     if (this.#since === Infinity && this.games.length > 0) this.#since = now;

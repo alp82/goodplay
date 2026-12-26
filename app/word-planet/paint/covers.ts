@@ -125,6 +125,11 @@ export class Covers {
     return this.#came.length > 0;
   }
 
+  /** Whether some that somebody sees are still to come. */
+  get isBusy(): boolean {
+    return this.#way.size > 0;
+  }
+
   #lacks(shelf: Shelf, game: number): boolean {
     return !shelf.kept.has(game) && !shelf.none.has(game);
   }

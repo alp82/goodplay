@@ -1,5 +1,6 @@
 import type { Book } from "./book.ts";
 import type { Hints } from "./hints.ts";
+import type { Landing } from "./landing.ts";
 import type { Label, Moments } from "./moments.ts";
 import type { Glass } from "./paint/glass.ts";
 import type { CoverLook, WordLook } from "./paint/looks.ts";
@@ -55,6 +56,8 @@ export interface Play {
   say(known: Known, text: string, at: Point & { size: number }, look: WordLook): void;
   /** How everything comes from its place before a change to the one that it has now. */
   travel: Travel;
+  /** How everything goes between a game's page and the wall below it. */
+  landing: Landing;
   /** Remembers where a name stands, while somebody asks for that. */
   label(name: Label): void;
   /** The cover that lies on top there. */

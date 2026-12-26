@@ -118,8 +118,9 @@ export class SoftPainter implements Pass {
     covers.describe(game, w * ratio, alpha, this.#data, spot);
   }
   put(cluster: Cluster): void {
-    if (cluster.worlds.length === 0 || cluster.alpha < 0.004) return;
-    this.#list.push({ ...cluster, worlds: cluster.worlds.slice(0, MOST) });
+    const alpha = cluster.alpha * this.#glass.comes.seen;
+    if (cluster.worlds.length === 0 || alpha < 0.004) return;
+    this.#list.push({ ...cluster, alpha, worlds: cluster.worlds.slice(0, MOST) });
     this.#glass.add(this);
   }
 

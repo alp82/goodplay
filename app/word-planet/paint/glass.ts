@@ -15,6 +15,13 @@ export interface Pass {
   draw(gl: WebGL2RenderingContext, view: { wide: number; tall: number; ratio: number; now: number }): void;
 }
 
+/** How much of something is there that comes or goes, and how far below its place it is, in pixels. */
+export interface Comes {
+  down: number;
+  seen: number;
+}
+export const THERE: Comes = { down: 0, seen: 1 };
+
 /** The graphics side of a canvas. */
 export function graphicsOf(canvas: HTMLCanvasElement): WebGL2RenderingContext {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
@@ -61,6 +68,10 @@ export class Glass {
   tint: Color = [0.33, 0.23, 0.5];
   /** How bright the line on the planet's edge is. */
   rim = 1;
+  /** What is put from now on that isn't a cover comes or goes so. */
+  comes: Comes = THERE;
+  /** Nobody sees this picture, so nothing is painted. */
+  isUnseen = false;
   /** The letters as distances (`letters.ts`), for whoever draws around them. */
   readonly ink: Uint8Array;
   readonly #layers: Record<Layer, Pass[]> = { names: [], ground: [] };
@@ -84,7 +95,8 @@ export class Glass {
   begin(now: number): void {
     const canvas = this.canvas;
     this.ratio = Math.min(devicePixelRatio, 2);
-    [this.wide, this.tall] = [canvas.clientWidth, canvas.clientHeight];
+    // To ask a page that sleeps for a size takes long.
+    if (!this.isUnseen) [this.wide, this.tall] = [canvas.clientWidth, canvas.clientHeight];
     const [width, height] = [Math.round(this.wide * this.ratio), Math.round(this.tall * this.ratio)];
     if (canvas.width !== width || canvas.height !== height) [canvas.width, canvas.height] = [width, height];
     this.#drawing.begin();
@@ -128,7 +140,8 @@ export class Glass {
 
   world(world: World): void {
     this.#flush();
-    if (world.alpha > 0.004 && world.r > 1) this.#batches.push({ kind: "world", world });
+    const { down, seen } = this.comes;
+    if (world.alpha * seen > 0.004 && world.r > 1) this.#batches.push({ kind: "world", world: { ...world, y: world.y + down, alpha: world.alpha * seen } });
   }
 
   add(pass: Pass): void {
@@ -170,12 +183,14 @@ export class Glass {
     this.#batches.push({ kind: "veils", from: later.from, to: count, ball: later.ball });
   }
 
-  shape(x: number, y: number, w: number, h: number, { turn = 0, alpha = 1, color = WHITE, round = 0, soft = 0, foot = 1 }: ShapeLook = {}): void {
+  shape(x: number, y: number, w: number, h: number, { turn = 0, alpha: full = 1, color = WHITE, round = 0, soft = 0, foot = 1 }: ShapeLook = {}): void {
+    const { down, seen } = this.comes;
+    const alpha = full * seen;
     if (alpha < 0.004) return;
     const many = this.#room("shapes");
     if (!many) return;
     const [d, o] = [many.data, many.count * many.each];
-    d[o] = x; d[o + 1] = y; d[o + 2] = w; d[o + 3] = h; d[o + 4] = turn; d[o + 5] = Math.min(round, w / 2, h / 2); d[o + 6] = soft; d[o + 7] = alpha;
+    d[o] = x; d[o + 1] = y + down; d[o + 2] = w; d[o + 3] = h; d[o + 4] = turn; d[o + 5] = Math.min(round, w / 2, h / 2); d[o + 6] = soft; d[o + 7] = alpha;
     d[o + 8] = color[0]; d[o + 9] = color[1]; d[o + 10] = color[2]; d[o + 11] = foot;
     this.#put("shapes");
   }
@@ -186,14 +201,15 @@ export class Glass {
 
   /** `x` and `y` are the middle of its small letters, and `turn` the turn of the line there. */
   say(text: string, x: number, y: number, size: number, look: WordLook = {}): void {
-    const { alpha = 1, align = "center", blur = 0, loud = this.letters.loudness(size) } = look;
+    const { align = "center", blur = 0, loud = this.letters.loudness(size) } = look;
+    const alpha = (look.alpha ?? 1) * this.comes.seen;
     if (alpha < 0.01 || size < 2.5) return;
     const own = this.letters.set(text);
     const room = this.letters.room(size);
     const wide = (own.wide[1] + (own.wide[0] - own.wide[1]) * loud + (own.many - 1) * room) * size;
     const reach = wide + size + blur;
     if (x < -reach || y < -reach || x > this.wide + reach || y > this.tall + reach) return;
-    this.#write(own, { x, y, size, room, loud, start: align === "center" ? -wide / 2 : align === "left" ? 0 : -wide }, look);
+    this.#write(own, { x, y: y + this.comes.down, size, room, loud, start: align === "center" ? -wide / 2 : align === "left" ? 0 : -wide }, { ...look, alpha });
   }
   /** Letter after letter, from `start` along its line. */
   #write({ glyphs, before, quiet, loud: strong }: SetText, { x, y, size, room, loud, start }: { x: number; y: number; size: number; room: number; loud: number; start: number }, { turn = 0, alpha = 1, color = WHITE, bend = 0, blur = 0, halo = 0, hollow = 0 }: WordLook): void {
@@ -269,7 +285,7 @@ export class Glass {
   end(): void {
     this.#flush();
     this.covers.end(this.#isLate);
-    this.#drawing.draw(this, this.#since, this.#batches);
+    if (!this.isUnseen) this.#drawing.draw(this, this.#since, this.#batches);
   }
 
   leave(): void {

@@ -1,6 +1,6 @@
-import { isRealWidth } from "../../core/pictures/address.ts";
-import { pictureOf } from "../charts/picture-of.ts";
 import { rectOf, takePressed } from "../wall/opening.ts";
+import { lands, turnsBelow } from "./lands.ts";
+import { posterOf } from "./poster.ts";
 import { readTurn, type Rect } from "./rect.ts";
 
 /** The page with the cover, and the game's own page above it. */
@@ -40,10 +40,16 @@ function openedOn(place: HTMLElement): { hangs: Rect; image: HTMLImageElement | 
 /**
  * From a place to a game's page, or back: one zoom around the cover that both have. The browser moves two pictures of
  * what is there already, so it goes on evenly whatever else the page has to do. Null when nothing has to move.
+ * Before the wall of a planet the covers go there themselves (`lands.ts`).
  */
 export function fly({ place, game }: Lies, to: 0 | 1, at: number | null): Flying | null {
   const from = at ?? 1 - to;
-  if (isCalm()) return runs([fades(place, from, to, [0, 1], true), fades(game, from, to, [0, 1])], { from, to, takes: FADES }, () => {});
+  if (isCalm()) {
+    if (to === 0) turnsBelow({ place, game });
+    return runs([fades(place, from, to, [0, 1], true), fades(game, from, to, [0, 1])], { from, to, takes: FADES }, () => to === 1 && turnsBelow({ place, game }));
+  }
+  const landing = lands({ place, game }, to, at);
+  if (landing) return takePressed(), landing;
   const [opened, own, pressed] = [openedOn(place), game.querySelector(".game-cover .cover"), takePressed()];
   const [home, page] = [(to === 1 && pressed) || opened?.hangs, (to === 0 && pressed) || rectOf(own)];
   const both = home && page && isInSight(home) && isInSight(page) ? { home, page } : null;
@@ -116,16 +122,9 @@ const comesNearer = (from: number, to: number): Keyframe[] => {
 
 /** The cover above both pages, with the row that hangs beside it. */
 function rises(images: (HTMLImageElement | null | undefined)[], both: Both, game: HTMLElement): HTMLElement | null {
-  // The large one comes only with the page. Until then the one that somebody pressed goes on.
-  const image = images.find((one) => one?.complete && isRealWidth(one.naturalWidth));
-  if (!image) return null;
-  const poster = Object.assign(document.createElement("div"), { className: "flying" });
-  poster.setAttribute("aria-hidden", "true");
-  poster.style.width = `${widest(both)}px`;
-  const row = litRow(game, widest(both) / both.page.width);
-  if (row) poster.append(row);
-  poster.append(pictureOf(image, widest(both)));
-  document.body.append(poster);
+  const poster = posterOf(images, widest(both));
+  const row = poster && litRow(game, widest(both) / both.page.width);
+  if (row) poster.prepend(row);
   return poster;
 }
 /** What a hand has lit flies along, and becomes the place. */

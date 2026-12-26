@@ -61,7 +61,7 @@ function sightOf(own: Partial<Sight> = {}): Sight & { added: Pass[]; below: Pass
   const glass = { ratio: own.isPhone ? 2 : 1, rim: 1, add: (pass: Pass) => added!.push(pass), under: (_: string, pass: Pass) => below!.push(pass) } as unknown as Sight["glass"];
   const sight = {
     now: 0, since: 20, glass, wide: 2450, tall: 1750, scale: 1.3, isPhone: false, calm: false, isHeld: false, z: WHEELS, to: WHEELS, inMoon: 0,
-    ground: { x: 1225, y: 3000, r: 2050 }, front: 0, at: 0, speed: 0, moved: 0, rests: 0, pitch: 180, word: word("adrenaline"), group: "Feelings",
+    ground: { x: 1225, y: 3000, r: 2050 }, there: 1, front: 0, at: 0, speed: 0, moved: 0, rests: 0, pitch: 180, word: word("adrenaline"), group: "Feelings",
     labels: [], covers: [{ game: 1, x: 1225, y: 800, w: 180 }], meant: null, area: null, die: { x: 1225, y: 1600 }, moons: [], shared: [],
     isGround: () => false, edge: () => 950, sky: () => ({ from: 76, to: 680 }), ...own,
   };

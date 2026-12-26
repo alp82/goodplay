@@ -15,20 +15,22 @@ export type Drawn = Pick<Sight, "now" | "since" | "covers" | "meant" | "labels" 
 export function sightOf({ play, round, side, approach: { zoom }, sky, spin }: Parts, drawn: Drawn): Sight {
   const { look, wheel, center, moved, pitch } = round;
   const { glass, wide, tall, isPhone, calm } = play;
-  const edge = (x: number) => look.y - Math.sqrt(Math.max(0, look.r ** 2 - (x - look.x) ** 2));
+  const { down, seen: there } = play.landing.part("ground");
+  const ground = { x: look.x, y: look.y + down, r: look.r };
+  const edge = (x: number) => ground.y - Math.sqrt(Math.max(0, look.r ** 2 - (x - look.x) ** 2));
   const seen = new Map(sky.moons.list.map((moon) => [moon, seenOf(sky.moons, moon)]));
   return {
     ...drawn, glass, wide, tall, isPhone, calm, edge, moved, pitch,
     scale: look.s, z: look.z, to: zoom.stops[zoom.level]!, inMoon: sky.opened.m / 2, at: wheel.at - round.skipped, speed: wheel.speed,
-    ground: { x: look.x, y: look.y, r: look.r }, front: look.front, rests: round.words[round.wordAt(Math.round(wheel.rest))]!.at, die: { x: spin.die.x, y: spin.die.y },
+    ground, there, front: look.front, rests: round.words[round.wordAt(Math.round(wheel.rest))]!.at, die: { x: spin.die.x, y: spin.die.y },
     area: drawn.isHeld ? null : areaOf(round),
     word: round.words[center]!, group: round.blocks[round.landAt[center]!]!.land.name,
     moons: [...seen.values()], shared: sky.moons.merge.groups.map((group) => sharedOf(group, seen)),
     isGround: (at) => round.polar(at).under > 0,
     sky(x) {
       const over = drawn.covers.filter((cover) => Math.abs(cover.x - x) < cover.w * 0.6).map(({ y, w }) => y - (w * 2) / 3);
-      const ground = side && look.z > 1.5 ? side.ceil : edge(x);
-      return { from: HEAD, to: Math.min(tall, Math.max(HEAD, Math.min(ground, ...over))) };
+      const floor = side && look.z > 1.5 ? side.ceil : edge(x);
+      return { from: HEAD, to: Math.min(tall, Math.max(HEAD, Math.min(floor, ...over))) };
     },
   };
 }

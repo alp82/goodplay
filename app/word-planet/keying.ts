@@ -111,11 +111,12 @@ export class Keying {
     this.#parts.play.veil.near(this.lit);
   }
   #found(): Hit | null {
-    const { play, round, side, sky, approach: { zoom } } = this.#parts;
+    const { play, round, side, sky, walls, approach: { zoom } } = this.#parts;
+    const { aside } = walls.center;
     if (sky.opened.hasHand) return sky.opened.coverAt(this.#row);
     if (zoom.at <= Math.max(OPEN + 0.2, this.nearWall)) return null;
-    if (side) return play.hit(side.spotOf(1, this.#row - 1));
+    if (side) return play.hit(side.spotOf(1, this.#row - 1 + aside));
     const rows = round.rowsOf(round.center);
-    return play.hit(round.spotOf(0, rows - 1 - Math.min(this.#row, rows - 1)));
+    return play.hit(round.spotOf(aside, rows - 1 - Math.min(this.#row, rows - 1)));
   }
 }

@@ -205,12 +205,13 @@ export class Arrows {
     one.held += ((isHeld ? 1 : 0) - one.held) * soon(play, since, isHeld ? 60 : 240);
     one.rest += ((isEnd ? QUIET : 1) - one.rest) * soon(play, since, 130);
     const { x, y, turn } = arrowAt(curve, room, way);
+    const { down, seen: there } = play.glass.comes;
     // Its foot stays where it is, and its head reaches out.
     const longer = room.half * ((play.calm ? 0 : REACHES) * one.over + (play.calm ? 0 : PULLS) * one.held);
     const [bright, half] = [Math.min(1, one.over + one.held), room.half + longer];
     this.#pass.put({
-      x: x + Math.cos(turn) * way * longer, y: y + Math.sin(turn) * way * longer, turn, way, half, thick: Math.max(1.4, 1.75 * s),
-      tint: [LILAC[0] + (WHITE[0] - LILAC[0]) * bright, LILAC[1] + (WHITE[1] - LILAC[1]) * bright, 1], alpha: seen * one.rest * (0.78 + 0.22 * bright), glow: bright,
+      x: x + Math.cos(turn) * way * longer, y: y + down + Math.sin(turn) * way * longer, turn, way, half, thick: Math.max(1.4, 1.75 * s),
+      tint: [LILAC[0] + (WHITE[0] - LILAC[0]) * bright, LILAC[1] + (WHITE[1] - LILAC[1]) * bright, 1], alpha: seen * there * one.rest * (0.78 + 0.22 * bright), glow: bright,
     });
     if (seen < 0.5) return this.#hide(button);
     this.#place(button, { x, y, turn, long: Math.max(FINGER, room.half * 2 + 16) });

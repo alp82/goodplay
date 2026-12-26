@@ -45,8 +45,8 @@ export class Hair {
     this.#strong += (strong - this.#strong) * soon(seconds, 5);
   }
 
-  put(lines: Lines, { ground, front, wide, inMoon, glass }: Sight): void {
-    const much = smooth(0, 1, this.#come) * (1 - smooth(0.025, 0.3, inMoon));
+  put(lines: Lines, { ground, there, front, wide, inMoon, glass }: Sight): void {
+    const much = smooth(0, 1, this.#come) * (1 - smooth(0.025, 0.3, inMoon)) * there;
     glass.rim = 1 - (1 - RIM) * smooth(0, 1, this.#come);
     if (much < 0.01) return;
     const r = ground.r - 0.8;
