@@ -1,0 +1,74 @@
+/* What answers a hand at the end of a page. light.ts brings it when that comes near. Without it the picture stands still and the links are all there. */
+@property --seam {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 50%;
+}
+/* The rim of a sign, just outside of its disc. */
+.end-words .ours a::before,
+.end-words .ours a::after {
+  --rim: calc(var(--sign) + 2px);
+  content: "";
+  position: absolute;
+  top: calc(50% - var(--rim) / 2);
+  left: -1px;
+  width: var(--rim);
+  height: var(--rim);
+  padding: 2.5px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 420ms var(--ease-out);
+}
+/* The critics' light left of the pointer and the players' right of it, and only close to it. */
+.end-words .ours a::before {
+  background: linear-gradient(90deg, var(--critics) calc(var(--x, 50%) - 6px), var(--players) calc(var(--x, 50%) + 6px));
+  mask: radial-gradient(circle 190px at var(--x, 50%) var(--y, 50%), #000 12%, transparent), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: intersect, exclude;
+}
+.end-words .ours a::after {
+  background: linear-gradient(102deg, var(--critics) calc(50% - 0.5px), var(--players) calc(50% + 0.5px));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.end-words .ours a:is(:hover, :focus-visible, :active)::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-footer {
+    transition: --seam 700ms var(--ease-out);
+  }
+  [data-near] .ours a::before {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .two-lights {
+    --seam: 50%;
+  }
+  .end-words .ours a::after {
+    transition: none;
+  }
+}
+/* Without a pointer the thumb that scrolls is the hand: the rings light up once while the end of the page comes into view, and rest when it is there. */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: --page-end) {
+    .end-words .ours a::after {
+      animation: lit linear both;
+      animation-timeline: --page-end;
+      animation-range: entry 45% entry 100%;
+    }
+    .end-words .ours a + a::after {
+      animation-range: entry 55% entry 100%;
+    }
+  }
+}
+@keyframes lit {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
