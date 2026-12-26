@@ -34,7 +34,7 @@ import { WaitForController } from "./components/wait-for-controller";
 import { inTurn } from "./crowd.server";
 import { isMadeUp } from "./database.server";
 import { Visits } from "./visits.tsx";
-import mark from "./mark.svg?url";
+import mark from "./mark.svg?no-inline";
 import share from "./share.png?url";
 import font from "./fonts/mona-sans-latin.woff2?url";
 import { listenFirst } from "./own-steps.ts";
@@ -46,6 +46,7 @@ import "./corners/corners.css";
 listenFirst();
 
 export const links: Route.LinksFunction = () => [
+  // A file of its own, because written into the page it would stand there and in the script, every time.
   { rel: "icon", type: "image/svg+xml", href: mark },
   { rel: "preload", as: "font", type: "font/woff2", href: font, crossOrigin: "anonymous" },
 ];
