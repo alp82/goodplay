@@ -155,7 +155,7 @@ One line of dark glass lies on the lower edge of the window, on both planets and
 On every page the field in the header shows five games while somebody types, each with its cover, year and score ([`games-named.tsx`](../app/components/games-named.tsx)). "Is it any good?" is answered there, without a page.
 
 - **It is the same list as on `/feel` and `/for-you`** ([`found.css`](../app/found.css)): the arrow keys go through it, and Escape closes it.
-- **Enter goes to the first of them**, and the last line of the list to all games of that name on [the planet](#the-planet). Without an answer from the server, and without scripts, Enter does that too.
+- **Enter goes to the first of them**, and the last line of the list to all games of that name on [the planet](#the-planet). Without an answer from the server, without scripts, and before the list has come, Enter does that too. It is about what stands in the field at that moment, and always leads somewhere.
 - **The list lies above a planet**, which hears nothing of what the pointer does there.
 - **It costs a page nothing.** The list loads when somebody goes to the field. When the server is busy, it stays away and Enter still works.
 

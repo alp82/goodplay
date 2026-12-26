@@ -222,13 +222,18 @@ journey("whoever goes to a word before the planet is there finds it open when it
   await expect(page).toHaveURL("/feel/farming");
 });
 
-journey("whoever leaves a word that they have opened in a group stays as near as they are", ["feel"], async ({ page }) => {
-  await open(page, "/feel/words/feelings");
-  await comeNearer(page);
-  await expect(page).toHaveURL(WORD);
-  await page.keyboard.press("Escape");
-  await expect(page).toHaveURL("/feel/words/feelings");
-  await shows(page, "Feelings");
-  await still(page);
-  expect(await height(page, "feel-planet")).toBe(5);
+test.describe("where nothing moves by itself", () => {
+  // Escape on the way to a word leads back to where that way began, and on a slow computer it takes seconds. Without movement whoever has opened it is there.
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  journey("whoever leaves a word that they have opened in a group stays as near as they are", ["feel"], async ({ page }) => {
+    await open(page, "/feel/words/feelings");
+    await comeNearer(page);
+    await expect(page).toHaveURL(WORD);
+    await page.keyboard.press("Escape");
+    await expect(page).toHaveURL("/feel/words/feelings");
+    await shows(page, "Feelings");
+    await still(page);
+    expect(await height(page, "feel-planet")).toBe(5);
+  });
 });

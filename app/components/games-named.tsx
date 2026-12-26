@@ -4,7 +4,7 @@ import { gamePath } from "../../core/catalog/names.ts";
 import { type Side, withSide } from "../../core/catalog/query.ts";
 import type { loader } from "../routes/games-named";
 import { SmallCover } from "./cover";
-import { useAnswer } from "./feel/use-answer.ts";
+import { ask, useAnswer } from "./feel/use-answer.ts";
 import { Icon } from "./icons";
 import { Name } from "./name";
 import { Score } from "./score";
@@ -22,12 +22,16 @@ function leave(field: HTMLInputElement | null): void {
   (document.activeElement as HTMLElement).blur();
 }
 
+type Answer = Awaited<ReturnType<typeof loader>>;
+const pathFor = (text: string) => `/games/named?q=${encodeURIComponent(text)}`;
+
 /** The games that somebody may mean, each with its score: often that is all they came for. Enter goes to the first one. */
 export default function GamesNamed({ input, side }: { input: RefObject<HTMLInputElement | null>; side: Side }) {
   const typed = useTyped(input);
-  const { answer, hurry } = useAnswer<Awaited<ReturnType<typeof loader>>>(typed.length < 2 ? null : `/games/named?q=${encodeURIComponent(typed)}`, PAUSE);
+  const { answer, hurry } = useAnswer<Answer>(typed.length < 2 ? null : pathFor(typed), PAUSE);
   const { games, total, more } = (typed.length >= 2 && answer) || { games: [], total: 0, more: false };
   const navigate = useNavigate();
+  const enter = useEnter();
   useEffect(() => {
     const form = input.current?.form;
     const send = async (event: SubmitEvent) => {
@@ -35,16 +39,18 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
       // The last line of the list goes to all of them, as the form does by itself. The router still asks the button for its form.
       if (text.length < 2 || event.submitter?.matches(".found-all")) return void setTimeout(() => leave(input.current));
       event.preventDefault();
-      // What stands in the list may still be for a few letters less.
-      const said = await hurry();
-      if (said === undefined) return;
+      const signal = enter.begins();
+      // What stands in the list may still be for a few letters less, and so may what was asked. An Enter is about what stands in the field, and always leads somewhere.
+      let said = typed === text ? await hurry() : undefined;
+      if (said === undefined && !signal.aborted) said = await ask<Answer>(pathFor(text), signal);
+      if (signal.aborted) return;
       const [first] = said?.games ?? [];
       leave(input.current);
       void navigate(withSide(first ? gamePath(first) : `/games?q=${encodeURIComponent(text)}`, side));
     };
     form?.addEventListener("submit", send);
     return () => form?.removeEventListener("submit", send);
-  }, [input, side, hurry, navigate]);
+  }, [input, side, typed, hurry, navigate, enter]);
   return (
     <>
       <output className="visually-hidden">{games.length > 0 && `${games.length} ${games.length === 1 ? "game" : "games"} below`}</output>
@@ -75,6 +81,34 @@ export default function GamesNamed({ input, side }: { input: RefObject<HTMLInput
       )}
     </>
   );
+}
+
+/** The Enter whose answer is on its way. It counts until there is another one, or somebody presses something else or Escape. */
+class Enter {
+  #waits = new AbortController();
+  begins(): AbortSignal {
+    this.ends();
+    this.#waits = new AbortController();
+    return this.#waits.signal;
+  }
+  ends(): void {
+    this.#waits.abort();
+  }
+}
+function useEnter(): Enter {
+  const [enter] = useState(() => new Enter());
+  useEffect(() => {
+    const press = () => enter.ends();
+    const key = (event: KeyboardEvent) => event.key === "Escape" && enter.ends();
+    addEventListener("click", press, true);
+    addEventListener("keydown", key, true);
+    return () => {
+      removeEventListener("click", press, true);
+      removeEventListener("keydown", key, true);
+      enter.ends();
+    };
+  }, [enter]);
+  return enter;
 }
 
 /** What somebody types, and nothing once they leave or have what they want. */

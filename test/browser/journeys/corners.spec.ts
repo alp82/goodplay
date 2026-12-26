@@ -1,5 +1,5 @@
 import { coverRests, heldCover, openCorners, openSigns, ownWords, pressSign, saidOn, sign, touchSign } from "../support/corners.ts";
-import { covers, expect, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
+import { covers, expect, holdBack, journey, type Locator, open, type Page, shows, still, test } from "../support/test.ts";
 
 test.use({ planet: true });
 // They know what a hand can do on the planet of words. Its hints would lower the cover for a moment, like any that nobody is busy with.
@@ -59,6 +59,20 @@ journey("what somebody says on the planet stands on that game everywhere, and th
   await cover.locator(".cover").click({ position: { x: 40, y: 40 } });
   await shows(page, name);
   await expect(page.getByRole("button", { name: /^Loved it/ }).first()).toHaveAttribute("aria-pressed", "true");
+});
+
+journey("a page that comes up under a mouse opens the signs of the cover there as soon as that moves", ["charts"], async ({ page }) => {
+  const letGo = await holdBack(page, /\/assets\/.*\.js/);
+  await page.goto("/top-games", { waitUntil: "commit" });
+  const cover = page.locator(".podium .cover").first();
+  await expect(cover).toBeVisible();
+  const { x, y } = (await cover.boundingBox())!;
+  await page.mouse.move(x + 60, y + 60);
+  await letGo();
+  await still(page);
+  await expect(openSigns(page)).toHaveCount(0);
+  await page.mouse.move(x + 64, y + 64);
+  await expect(openSigns(page)).toBeVisible();
 });
 
 journey("on both planets a press beside the signs opens the game, and a hand that drags on them turns the planet", ["games", "feel", "game"], async ({ page }) => {
