@@ -29,11 +29,33 @@
 .credits a:is(:hover, :focus-visible) {
   color: #fff;
 }
-.credits b {
-  width: 0.5em;
+/* Whose data it is, what is about us, and what else is ours. */
+.credits :is([href="/about"], .ours) {
+  margin-left: 1.75em;
 }
 .credits i {
   font-style: normal;
+}
+/* Only the sign stands for whoever made this. Its disc is cut off. */
+.credits .ours {
+  --sign: 26px;
+  gap: inherit;
+  height: 100%;
+}
+.credits .ours a:first-child {
+  padding-left: 5px;
+  font-size: 0;
+}
+.credits small {
+  display: none;
+}
+.credits img {
+  margin: -6px -1px -6px -6px;
+  clip-path: inset(6px);
+  opacity: 0.6;
+}
+.credits a:is(:hover, :focus-visible) img {
+  opacity: 1;
 }
 /* Covers go under the line and away, so the credits stay readable. */
 [data-planet] .charts::after {
@@ -66,11 +88,22 @@
     min-width: 40px;
     padding-inline: 4px;
   }
-  .credits .long,
-  .credits b {
+  .credits .long {
     display: none;
+  }
+  .credits :is([href="/about"], .ours) {
+    margin: 0;
+  }
+  .credits .ours a {
+    font-size: 0;
   }
   .credits i {
     text-transform: capitalize;
+  }
+}
+/* Six names and two signs, each as wide as a thumb needs, don't fit here. We owe the names. */
+@media (max-width: 451px) {
+  .credits .ours {
+    display: none;
   }
 }

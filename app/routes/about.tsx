@@ -11,6 +11,7 @@ import { sql } from "../database.server";
 import { remember } from "../remember.server";
 import { type CoverSize, coverSize, GROWS_AT } from "../wall/cover-size.ts";
 import type { Route } from "./+types/about";
+import "../about.css";
 
 /** Every size, with the points it stands for. */
 const [FIRST, SECOND, THIRD] = GROWS_AT.both;
