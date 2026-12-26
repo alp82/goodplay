@@ -5,9 +5,11 @@ import { drawTitles } from "./draw-titles.ts";
 import { drawWords, type Told, type WordPlace, wordSpot } from "./draw-words.ts";
 import { COLUMNS, OPEN, WALL, WHEELS } from "./groups.ts";
 import { type Look, lookAt, OPEN_AT, OPEN_AT_LOW, WIDE_COLUMNS } from "./look.ts";
+import { Lanes, wedgesOn } from "./lanes.ts";
 import type { Room } from "./opening.ts";
 import { endOf, Places, type Spot } from "./places.ts";
 import { clamp, type Point, smooth } from "./play.ts";
+import { wordRoom } from "./place-arrows.ts";
 import type { Way } from "./seam.ts";
 import { FIVE, GAP } from "./sizes.ts";
 import type { Wall } from "./walls.ts";
@@ -59,6 +61,7 @@ export class Round extends Places {
   /** Which wheel a mouse points at, and which group. */
   over = -1;
   overLand = -1;
+  readonly lanes = new Lanes(this.blocks.length);
   /** What the keys would press: an area, a group or a word, or -1. */
   litArea = -1;
   litLand = -1;
@@ -134,7 +137,7 @@ export class Round extends Places {
   }
   /** How large the name of the open word may be. */
   get openRoom(): number {
-    return Math.min(this.play.wide * 0.8, this.tower.roomFor(this.pitch, this.look.s));
+    return wordRoom(this, Math.min(this.play.wide * 0.8, this.tower.roomFor(this.pitch, this.look.s)));
   }
   /** How far one column of covers is from the next. */
   get across(): number {
@@ -375,12 +378,7 @@ export class Round extends Places {
   }
   /** Where each area begins on the ground, also on the rounds before and after. */
   wedges(): { area: number; turn: number }[] {
-    const { look: { row, r, front }, n } = this;
-    const here = this.unit(this.wheel.at);
-    return this.areas.flatMap(({ start, from }, area) => {
-      const near = this.near(((1 - row) * n * start) / this.span + row * from - 0.5 - here);
-      return [near - n, near, near + n].map((one) => ({ area, turn: (one * this.pitch) / r + front }));
-    });
+    return wedgesOn(this);
   }
 
   // --- The way between the resting places. `u` goes from the whole planet to the columns, and `v` from there to the wheels.

@@ -95,7 +95,7 @@ void main() {
 }`;
 /** A world from the side, with its wheels: bands with fine marks, and light where a pointer lies on one. */
 export const WORLD = `#version 300 es
-precision highp float; uniform vec2 size; uniform float ratio; uniform vec3 disc; uniform vec3 tint; uniform vec4 look; uniform vec4 bands[4]; uniform vec4 marks[4]; uniform vec2 lit[4]; uniform vec3 colors[4]; uniform vec3 pointer; uniform vec4 hub; uniform vec4 wedges[8]; uniform float soil; out vec4 color;
+precision highp float; uniform vec2 size; uniform float ratio; uniform vec3 disc; uniform vec3 tint; uniform vec4 look; uniform vec4 bands[4]; uniform vec4 marks[4]; uniform vec2 lit[4]; uniform vec3 colors[4]; uniform vec3 pointer; uniform vec4 hub; uniform vec4 wedges[8]; uniform float soil; uniform vec4 lanes[4]; out vec4 color;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, size.y * ratio - gl_FragCoord.y) / ratio; vec2 v = p - disc.xy; float d = length(v), down = disc.z - d, px = 1. / ratio;
@@ -103,7 +103,15 @@ void main() {
   float angle = atan(v.x, -v.y); vec3 night = vec3(.0902, .0667, .1216);
   vec3 c = night * .52 + tint * (.24 * exp(-down / (look.y * 80.)) + .05 * exp(-down / (look.y * 420.)));
   // Whose ground it is: each area has a little of its own color.
-  if (soil > 0.) { float least = 99.; vec3 own = tint; for (int i = 0; i < 8; i++) { float past = angle - wedges[i].x; if (past >= 0. && past < least) { least = past; own = wedges[i].yzw; } } c += own * soil * (.10 * exp(-down / (look.y * 260.)) + .035); c = mix(c, night * .5, soil * .35 * exp(-least * least * d * d / 9.)); }
+  vec3 own = tint;
+  if (soil > 0.) { float least = 99.; for (int i = 0; i < 8; i++) { float past = angle - wedges[i].x; if (past >= 0. && past < least) { least = past; own = wedges[i].yzw; } } c += own * soil * (.10 * exp(-down / (look.y * 260.)) + .035); c = mix(c, night * .5, soil * .35 * exp(-least * least * d * d / 9.)); }
+  // The lane that somebody means has more of it, from the middle out to the edge.
+  for (int i = 0; i < 4; i++) {
+    if (lanes[i].z <= 0.) continue;
+    float past = mod(angle - lanes[i].x, 6.2831853);
+    float within = smoothstep(0., 2., past * d) * smoothstep(0., 2., (lanes[i].y - past) * d) * smoothstep(.12, .6, d / disc.z);
+    c += mix(own, vec3(1.), .25) * lanes[i].z * within * (.11 * exp(-down / (look.y * 320.)) + .05);
+  }
   for (int i = 0; i < 4; i++) {
     if (bands[i].w <= 0.) continue;
     float from = bands[i].x, to = bands[i].y, on = bands[i].w, middle = disc.z - (from + to) * .5;

@@ -57,6 +57,12 @@ export interface Band {
   /** From 0 to 1, a pointer lies on it. */
   hover: number;
 }
+/** A part of the ground that has more light: where it begins and how wide it is, as angles from the top, and how much. */
+export interface Lane {
+  turn: number;
+  wide: number;
+  lit: number;
+}
 export interface World {
   x: number; y: number; r: number;
   tint: readonly [number, number, number];
@@ -68,6 +74,8 @@ export interface World {
   hub?: number;
   /** The colors of its ground, each from a turn onwards, and how strong they are. */
   wedges?: { turn: number; color: Color }[]; soil?: number;
+  /** Up to four. */
+  lanes?: Lane[];
   pointer: { x: number; y: number } | null;
 }
 

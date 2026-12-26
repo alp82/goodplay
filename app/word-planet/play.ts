@@ -31,6 +31,8 @@ export interface Play {
   tall: number;
   /** All of the window. What is below the line still goes on. */
   deep: number;
+  /** From here on the line covers it. A sentence of two rows reaches higher than `tall`, and nothing is laid out anew for that. */
+  free: number;
   isPhone: boolean;
   calm: boolean;
   /** A cover that gives something away can be seen in this picture. */

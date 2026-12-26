@@ -1,6 +1,7 @@
 import type { Ball } from "../look.ts";
 import { secretOf } from "../draw-lots.ts";
 import { colorOf, WHITE } from "../draw-words.ts";
+import { litBy } from "../lanes.ts";
 import { LOOK } from "../groups.ts";
 import type { Side } from "../side.ts";
 import type { Color } from "../paint/looks.ts";
@@ -186,7 +187,7 @@ export class Picture {
     if (side.swap.t < 1) this.#drawOld(alpha);
     for (const { k, game, own, seen, under } of all) {
       const isNew = side.swap.t < 1 && side.swap.k === k && side.count > 3;
-      play.put(game, own.x, own.y, own.size, { turn: own.turn, alpha: seen * (isNew ? side.swap.t : 1), light: own.light ?? 1, shadow: smooth(18, 60, own.size) * (1 - under), secret: secretOf(side, k), blur: side.moved * smooth(3.85, 4, side.count) });
+      play.put(game, own.x, own.y, own.size, { turn: own.turn, alpha: seen * (isNew ? side.swap.t : 1), ...litBy(side.lanes.of(side.landAt[k]!) * (1 - smooth(1.02, 1.3, side.count)), own.light ?? 1), shadow: smooth(18, 60, own.size) * (1 - under), secret: secretOf(side, k), blur: side.moved * smooth(3.85, 4, side.count) });
       if (seen > 0.5 && under < 0.5) this.pressed.cover(k, own);
     }
   }
@@ -268,13 +269,13 @@ export class Picture {
   }
   /** Around the whole planet. The name of the one that opens goes to its marks, and the others leave with the planet. */
   #drawAreas(alpha: number): void {
-    const { areas, whole, fan, marks, play, litArea } = this.#side;
+    const { areas, whole, fan, marks, play } = this.#side;
     const { t } = this.#way;
     for (const [i, { what }] of areas.entries()) {
       const isComing = i === whole.comes;
       const own = this.#placeOf("area", (step) => (step === whole ? whole.area(i) : isComing ? marks.area(i) : fan.ringed(i)));
       const { bend } = whole.area(i);
-      const seen = alpha * own.seen * (1 - whole.asides * (1 - t)) * (litArea >= 0 && litArea !== i ? 0.4 + 0.6 * t : 1);
+      const seen = alpha * own.seen * (1 - whole.asides * (1 - t));
       if (seen < 0.01) continue;
       const { name } = LOOK[what];
       const half = this.#frame.measure(name, own.size) / 2;

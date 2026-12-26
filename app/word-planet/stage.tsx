@@ -58,10 +58,10 @@ const ASKS_AGAIN = 60_000;
 /** Pixels between the planet and the line on its lower edge. */
 const ABOVE_LINE = 10;
 
-/** What the line needs of the stage. A sentence of two rows moves nothing. */
-function bottomOf(stage: HTMLElement, line: HTMLElement): number {
-  const top = line.getBoundingClientRect().bottom - parseFloat(getComputedStyle(line).minHeight);
-  return Math.max(0, stage.clientHeight - top + ABOVE_LINE);
+/** What the line needs of the stage. A sentence of two rows moves nothing, and covers more. */
+function belowOf({ clientHeight }: HTMLElement, line: HTMLElement): { bottom: number; line: number } {
+  const { top, bottom } = line.getBoundingClientRect();
+  return { bottom: Math.max(0, clientHeight - bottom + parseFloat(getComputedStyle(line).minHeight) + ABOVE_LINE), line: clientHeight - top };
 }
 
 /** The cover that flies between a game's page and the planet, because the browser only moves elements. */
@@ -87,6 +87,8 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
   const plate = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLImageElement>(null);
   const eye = useRef<HTMLButtonElement>(null);
+  const left = useRef<HTMLButtonElement>(null);
+  const right = useRef<HTMLButtonElement>(null);
   const [planet, setPlanet] = useState<WordPlanet | null>(null);
   const [shown, setShown] = useState<Told | null>(null);
   const [told, setTold] = useState("");
@@ -131,7 +133,7 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
     let isHere = true;
     let own: WordPlanet | null = null;
     const element = stage.current!;
-    const measure = () => bottomOf(element, line.current!);
+    const measure = () => belowOf(element, line.current!);
     const watch = new ResizeObserver(() => {
       // The browser may tell a size when the page is gone already, and its planet hasn't heard of that yet.
       if (!stage.current) return;
@@ -165,13 +167,13 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
     void bringStart()
       .then(async ({ startWords, standAt }) => {
         const { stand, here: began } = beginning(standAt);
-        const started = await startWords({ element, canvas, plate: plate.current!, button: eye.current!, bottom: measure(), effects: () => import("./effects/effects.ts"), ...stand }, page);
+        const started = await startWords({ element, canvas, plate: plate.current!, button: eye.current!, arrows: [left.current!, right.current!], ...measure(), effects: () => import("./effects/effects.ts"), ...stand }, page);
         if (!isHere) return started.leave();
         // Whoever has gone elsewhere meanwhile is there, and it follows as soon as the page knows it.
         begins(began);
         own = handle.current = started;
         hadOne.current = true;
-        watch.observe(element);
+        for (const one of [element, line.current!]) watch.observe(one);
         setPlanet(started);
         setTimeout(() => ghost.current && letGo(ghost.current), RESTS);
         addEventListener("pagehide", goes);
@@ -200,6 +202,8 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
       </div>
       {/* The planet says when it is there, where, and what it says. */}
       <button type="button" className="spoiler-eye" aria-label="Show spoilers" ref={eye} hidden />
+      <button type="button" className="wall-arrow" aria-label="Games to the left" ref={left} hidden />
+      <button type="button" className="wall-arrow" aria-label="Games to the right" ref={right} hidden />
       <output className="visually-hidden">{told}</output>
     </div>
   );

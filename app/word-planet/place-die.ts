@@ -1,6 +1,7 @@
-import { OPEN, WHEELS } from "./groups.ts";
+import { OPEN, WALL, WHEELS } from "./groups.ts";
 import { aroundOf, belowWhole, DIE } from "./look.ts";
 import type { Parts } from "./parts.ts";
+import { BESIDE, roomBefore } from "./place-arrows.ts";
 import { smooth } from "./play.ts";
 import type { Round } from "./round.ts";
 import type { Side } from "./side.ts";
@@ -29,7 +30,9 @@ export class DiePlace {
     // The rings of an open tower reach furthest down. In a low window it makes itself small below them.
     const low = smooth(WHEELS, OPEN, at) * (1 - smooth(OPEN, 7.6, at)) * (1 - smooth(0.85, 1.2, s));
     die.r = (25 - 6 * low) * around;
-    const beside = (half: number) => Math.min(wide / 2 - 120 * s, Math.max(wide * 0.225, half + 60 * s));
+    // The arrows of the wall lie further out.
+    const most = Math.min(wide / 2 - 120 * s, (at > OPEN || m > 0 ? roomBefore(parts.play, round.at(WALL))?.die : undefined) ?? Infinity);
+    const beside = (half: number) => Math.min(most, Math.max(wide * 0.225, half + BESIDE * s));
     const half = at > OPEN ? halfOf(round) : null;
     // Many words may pass before a wall, and it doesn't jump with each of them.
     this.#half = half === null || this.#half === null || calm ? half : this.#half + (half - this.#half) * (1 - Math.exp(-since / FOLLOWS));

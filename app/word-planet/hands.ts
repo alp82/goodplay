@@ -68,6 +68,8 @@ export class Keys {
   readonly #pressed = new Set<string>();
   #heldFor = 0;
   #goesFor = 0;
+  /** The wheel that a key or a stick turns now. */
+  #pushes: Wheel | null = null;
   /** 1 nearer or -1 further, while such a key stays down for longer than a press. */
   goes: 1 | 0 | -1 = 0;
 
@@ -115,8 +117,14 @@ export class Keys {
     this.goes = this.#goesFor > GOES ? (up as 1 | 0 | -1) : 0;
     const side = way("ArrowRight", "ArrowLeft");
     this.#heldFor = x === 0 && side === 0 ? 0 : this.#heldFor + since;
-    if (x !== 0 || this.#heldFor > RUNS) wheel?.push(clamp(x || side, -1, 1));
-    else if (this.#heldFor === 0) wheel?.push(0);
+    if (x !== 0 || this.#heldFor > RUNS) {
+      wheel?.push(clamp(x || side, -1, 1));
+      this.#pushes = wheel;
+    } else if (this.#heldFor === 0) {
+      // Something else may push it now, so it is let go only once.
+      this.#pushes?.push(0);
+      this.#pushes = null;
+    }
     return this.#heldFor > 0;
   }
   leave(): void {
