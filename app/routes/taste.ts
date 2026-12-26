@@ -4,7 +4,7 @@ import { logFailure } from "../../core/log.ts";
 import { MOST_GAMES, readForm, type TasteForm } from "../../core/taste/verdicts.ts";
 import { calculate, isBusyFor, TRY_AGAIN_AFTER, type Visitor, visitorOf } from "../calculating/ask.server.ts";
 import { NoAnswer } from "../calculating/crew.ts";
-import { sql } from "../database.server";
+import { sameCatalog, sql } from "../database.server";
 import { leftOfOwn, ownByFeel, queryOf } from "../feel/found.server.ts";
 import { gamesNamed } from "../feel/named.server.ts";
 import { readAmong, readMix } from "../feel/query.ts";
@@ -40,6 +40,7 @@ export async function action({ request, params }: Route.ActionArgs) {
   const form = isRecord(body) ? readForm(body.form) : null;
   if (!isRecord(body) || !form) return refuse(400);
   try {
+    if (!(await sameCatalog(request))) return refuse(412);
     const answer: (form: TasteForm, body: Body, visitor: Visitor) => Promise<unknown> = ANSWERS[what];
     return Response.json(await answer(form, body, visitor), { headers: { "cache-control": "no-store" } });
   } catch (error) {

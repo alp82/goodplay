@@ -55,6 +55,11 @@ export interface ServeOptions {
 export function serveSite(build: ServerBuild, { assets, inFront = { proxyHeader: null }, home = null, pictures = picturesFolder(), planet = planetFolder(), log = logLine }: ServeOptions): Express {
   const app = express();
   app.disable("x-powered-by");
+  // Only the container itself. A full line for pages says nothing about whether this process answers.
+  app.get("/live", (request, response) => {
+    const local = request.socket.remoteAddress === "127.0.0.1" || request.socket.remoteAddress === "::ffff:127.0.0.1";
+    response.set("Cache-Control", "no-store").status(local ? 204 : 404).end();
+  });
   app.use(compression());
   app.use((_request, response, next) => {
     response.set({
@@ -186,8 +191,9 @@ async function run(): Promise<void> {
   if (process.connected) setInterval(() => process.connected && process.send?.("beat"), BEAT);
 
   // Somebody may be waiting for a mail that hasn't gone out yet. The database connections would keep the process for good.
+  const post = () => (globalThis as { goodplayAccounts?: { post: Post | null } }).goodplayAccounts?.post;
   const finish = async () => {
-    await (globalThis as { goodplayAccounts?: { post: Post | null } }).goodplayAccounts?.post?.done();
+    await post()?.done();
     process.exit();
   };
   let isEnding = false;
@@ -195,6 +201,12 @@ async function run(): Promise<void> {
     process.on(signal, () => {
       if (isEnding) return;
       isEnding = true;
+      post()?.hurry();
+      // The supervisor allows twelve seconds, including the last requests.
+      setTimeout(() => {
+        logLine("Shutdown timed out. Requests or mail may be unfinished.");
+        process.exit(1);
+      }, 10_000).unref();
       server.close(() => void finish());
     });
   }

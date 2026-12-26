@@ -1,3 +1,4 @@
+import { clearTries } from "../accounts/index.ts";
 import type { Database } from "../db/client.ts";
 import { DAY } from "./schedule.ts";
 
@@ -7,6 +8,7 @@ const NOTES_FOR = 400 * DAY;
 
 /** Keeps the tables from growing for ever. Thousands of games get another rating or more reviews every day. */
 export async function tidy(sql: Database, now: Date): Promise<Record<string, number>> {
+  await clearTries(sql);
   const values = await sql`
     delete from observations o using (
       select id, row_number() over (

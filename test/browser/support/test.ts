@@ -92,10 +92,12 @@ export const test = base.extend<Options & Tools>({
     const games = Object.entries(said).flatMap(([verdict, ids]) => ids.map((id) => ({ id, verdict, at: 1 })));
     if (games.length > 0) {
       // Only once, so that what a test says later stays after a reload.
-      await context.addInitScript((form) => {
+      const html = await (await context.request.get(`${baseURL}/about`)).text();
+      const storageKey = `goodplay.taste${/data-catalog="([^"]*)"/.exec(html)![1]}`;
+      await context.addInitScript(({ key, form }) => {
         // The empty page that a tab begins with has no storage.
-        if (location.protocol.startsWith("http") && localStorage.getItem("goodplay.taste") === null) localStorage.setItem("goodplay.taste", form);
-      }, JSON.stringify({ goodplay: "taste", version: 1, games, traits: {} }));
+        if (location.protocol.startsWith("http") && localStorage.getItem(key) === null) localStorage.setItem(key, form);
+      }, { key: storageKey, form: JSON.stringify({ goodplay: "taste", version: 1, games, traits: {} }) });
     }
     await use(context);
   },

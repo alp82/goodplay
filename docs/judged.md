@@ -14,9 +14,9 @@ It takes about a quarter of a minute and changes nothing. Without `--real` it me
 ## Read the numbers
 
 - **First 5, first 12:** the grades of the first games, beside those of the best ones that the judges know of. 100 is as good as it gets, and a place that stays empty counts as a 0.
-- **No fit:** of a hundred games that somebody gets to see, so many got a 0 from the judges.
+- **No fit:** of a hundred displayed games with a usable grade, so many got a 0 from the judges.
 - **Sentences:** how much of what they mean is understood, whatever it brings up.
-- **Unjudged:** games that no judge has seen. They count neither as good nor as bad. Above 10% the other numbers mean little, so have them judged first.
+- **Unjudged:** games without a usable grade, including those no judge knows. They count neither as good nor as bad. Above 10% the other numbers mean little, so have them judged first.
 - **Open and blind:** half of the questions may be looked at while something is mended. The other half only says how good it really is.
 
 ## How good it is
@@ -45,6 +45,7 @@ The first 12, measured on 23 December 2026 with 8,453 games. _Before_ is the sea
 
 - **The blind column is the true one.** The open half gains more, because somebody looked at these sentences. Of the games that somebody sees, 24% don't fit in the open half and 33% in the blind one.
 - **No blind question names a year or a console**, so the blind column says nothing about those. Seven open ones do.
+- **Similar games measure the final selection** from stored neighbours. `test/similarity.test.ts` also rebuilds neighbours from fixed games with the stored lists removed.
 - **Similar games and games for somebody showed no clear fault**, and nothing was changed there.
 
 ### How well sentences are understood
@@ -88,7 +89,7 @@ Two judges knew 10,110 games. They gave 89% of them the same grade, and never we
 4. Have new results judged, see below, when more than 10% are unjudged.
 5. `npm run judged -- save`, and commit `core/judged/lists/`.
 
-`npm run verify` fails when a kind of recommendation falls more than a point below what was saved. `save` moves that limit. A lower one needs a commit that says why, in a line `Limit-Raised: <why>`. New judgements are a good reason: when they add a better game that the search misses, the same search is worth less.
+`npm run verify` fails when a kind of recommendation in either half falls more than a point below what was saved. `save` moves that limit. A lower one needs a commit that says why, in a line `Limit-Raised: <why>`. New judgements are a good reason: when they add a better game that the search misses, the same search is worth less.
 
 ## The blind half
 
@@ -98,7 +99,7 @@ Two judges knew 10,110 games. They gave 89% of them the same grade, and never we
 2. `npm run judged -- names <folder>`, and another one names games for them out of their own head.
 3. Judge them as below.
 
-The blind sentences in `sayings.tsv` follow the same rule. New ones come from a fresh agent that gets the list of traits and no code, and writes down for each what it means: `+any.trains|move.trains` is wanted in either way, `-fight.amount` is less of it or none, `=portal` is a game, and `@switch`, `from:1990`, `to:1999` and `play:two-online` say which games.
+The blind sentences in `sayings.tsv` follow the same rule. New ones come from a fresh agent that gets the list of traits and no code, and writes down for each what it means: `+any.trains|move.trains` is wanted in either way, `-fight.amount` is less of it or none, `=portal` is that exact game (list alternatives with `|`), and `@switch`, `from:1990`, `to:1999` and `play:two-online` say which games.
 
 The players are in [`players.ts`](../core/taste/players.ts), and the blind ones in [`blind-players.ts`](../core/taste/blind-players.ts). [taste.md](taste.md#before-you-change-a-number) has the same rule for them.
 
@@ -119,4 +120,27 @@ npm run judged -- save
 
 Without `--real` the command fills a small database of its own from the extract, once for each extract: `goodplay_extract_…`. Older ones can be dropped at any time.
 
-The extract holds names, years, series and fingerprints of games. It has no covers, no texts and no votes of a source, and nothing about a person. It doesn't say with whom a game can be played either, so the questions are asked without that choice, and only tests cover it (`test/feel-among.test.ts`).
+The extract holds names, years, series and fingerprints of games. It has no covers, no texts and no votes of a source, and nothing about a person. It stores the catalog’s play filters so a request for company applies in both runs.
+
+## Measurement change on 26 December 2026
+
+On the same extract, keeping play filters changed the open first twelve for feel
+from 72.46 to 72.41. Requiring the actual game or an explicit alternative
+changed sentence understanding from 89.1% to 88.1% open and from 83.5% to
+82.1% blind. All other first-five and first-twelve averages stayed the same.
+The earlier tables above are historical. The checks compare each half separately.
+
+### After rebuilding scores and grouping on 26 December 2026
+
+The same 20,438 fingerprints were available before and after the rebuild.
+The first twelve stayed the same to the nearest point in each half.
+The last two columns give the share of results without a usable grade.
+
+| List | Open first 12 | Blind first 12 | Open unjudged | Blind unjudged |
+|---|---:|---:|---:|---:|
+| Finding by feel | 76 | 59 | 27% | 28% |
+| Similar games | 82 | 83 | 26% | 35% |
+| Games for somebody | 86 | 83 | 18% | 45% |
+
+The share of missing grades exceeded 10% for every list on the full catalog.
+Keep the fixed extract for comparisons. Its saved limits stayed the same through this rebuild.

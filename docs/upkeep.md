@@ -30,7 +30,9 @@ npm run upkeep -- restore              # puts the newest backups into a database
 
 The numbers are in [`core/upkeep/schedule.ts`](../core/upkeep/schedule.ts).
 
-**Why a roll call.** IGDB sends no list of the games that are gone. Which game a merged one became stands in its reports of duplicates, about six a month at the end of 2026. The roll call reads those too, and the old address then leads to that game. And not every change gets a new change date: after 17 hours, 10,300 games had one, and 325 had changed without. Reading everything finds them too, but writes 400,000 games again.
+**Why a roll call.** IGDB sends no list of the games that are gone. Which game a merged one became stands in its reports of duplicates, about six a month at the end of 2026. The roll call reaches the last game in either catalog. The roll call reads the reports too, and the old address then leads to that game. And not every change gets a new change date: after 17 hours, 10,300 games had one, and 325 had changed without. Reading everything finds them too, but writes 400,000 games again.
+
+**IGDB ratings.** Zero votes mean no rating, even when a value comes with them. If a rating and its count disagree or only one arrives, the last answer for that side stays. The import logs how many games this affected. A page waits for a retry if at least ten games lose their ratings and that is more than half of those that had them, counted separately for critics and players.
 
 ## How often a game's Steam reviews are asked about
 
@@ -45,6 +47,8 @@ As often as they grow by two percent. That is measured from the last two answers
 Together that is about 8,800 calls a day, 80 minutes of work and a tenth of what Steam allows. The first round through all 184,000 games takes about two days, and the best known come first. After that no total is older than its limit, as long as upkeep runs.
 
 Once a week the same step asks two more questions about each of the 14,300 games with 200 reviews or more: how many of the last 90 days are positive, and how many from the Steam Deck. That is another 4,100 calls a day, and four hours of calls the first time, in turns with the totals. Only the last answer is kept, in `steam_extras`.
+
+When Steam gives a total, the positive and negative counts must add up to it. Steam can leave out a zero. If the numbers disagree or the total is too large to store, the previous answer stays and the import goes on with the next app. Ten errors in a row end the run.
 
 The numbers are in [`core/steam/pace.ts`](../core/steam/pace.ts) and [`core/steam/extras.ts`](../core/steam/extras.ts).
 
@@ -63,9 +67,10 @@ Add an hour for the timer and the time that the steps take.
 
 ## When something is wrong
 
+- **Changes out of order.** If IGDB repeats an id, sends a broken id or goes backwards, the importer asks for that page once more. A second bad answer fails the step. The next try starts at the same id.
 - **A source that is down or refuses us** is tried again after 15 minutes, then after 30, and so on up to 12 hours. The other steps go on. From the third failure in a row, `status` and `/health` say so.
 - **Numbers that look wrong stop a step before they are stored.** The site keeps what it had, and `status` names the number. These are the limits:
-  - an answer lacks even a game that IGDB knew a moment ago
+  - a recheck of missing games lacks a game that IGDB knew a moment ago. Each request includes one, even when IGDB asks for smaller batches
   - half the games on a page of IGDB lack something that they had, or a fifth have another name behind the same number
   - more than 1% of all games are gone from IGDB, 2% of Wikidata's items, or 5% of Wikipedia's articles
   - Wikidata sends a fifth fewer critics' scores or awards than we have
@@ -153,25 +158,29 @@ Rebuilds give every game with a fingerprint and a cover a place on the planet be
 
 ## Backups
 
-Every day each part goes into a file of its own in `backups/<database>/`: the fingerprints with their lists and queue, what a person decided about matches, and the [accounts](accounts.md#backups). The file is read back and counted before an older one goes. One is kept for each of the last 7 days, 5 weeks and 12 months. Of the accounts none gets older than 30 days, so that somebody who has deleted theirs is gone from there as well.
+Every day each part goes into a file of its own in `backups/<database>/`: the fingerprints with their lists and queue, what a person decided about matches, and the [accounts](accounts.md#backups). Each file is read back, counted and compared with the last readable one. Check the log for damaged files. When none can be read the new verified file starts the history again. One is kept for each of the last 7 days, 5 weeks and 12 months. After the last account goes, a verified empty file records that fact.
 
-**Before a new version migrates**, the old one makes a backup. When that has less in it than the last one, it is kept as `….doubtful.jsonl.gz` for 30 days, no older one goes, and `status` and `/health` say so until you accept it. When nobody made one, the new version copies the tables that can't come again into a schema `before_…`, and removes it after a week. It makes no backup itself, because it may not know the old tables.
+**Daily account files expire after 28 days**, leaving two days for cleanup. This includes doubtful files. On a failed write, cleanup checks the database and keeps only people still there in expired copies. It verifies the filtered file before replacing the old one. After writing all parts, upkeep automatically reserves twice the compressed size of the largest successful multi-account snapshot since the reserve was last used. It frees this file (`.account-space`) if it needs room to split a snapshot. A failed reservation logs a warning, gives back any partial extension and is retried on the next multi-account backup. One backup location works by itself. Automatic restore skips expired files. Check failed runs at once, reconnect missing disks and free space before the deadline. Keep the database and both places accessible to upkeep.
+
+**Before a new version migrates**, the old one makes a backup. When that has less in it than the last one, it is kept as `….doubtful.jsonl.gz` for 30 days (28 for accounts), older files stay until expiry, and `status` and `/health` say so until you accept it. When nobody made one, the new version copies the tables that can't come again into a schema `before_…`, and removes it after a week. It makes no backup itself, because it may not know the old tables.
 
 - **`GOODPLAY_BACKUPS` in `.env` names another folder**, and `GOODPLAY_BACKUPS_COPY` a second one, which gets a backup of its own. Put one of them on another disk than the database, or all of it is lost with that disk. The second folder has to exist: when its disk is missing, the step fails and `status` says so. `status` also says on how many disks the backups are.
 - **Something new that can't be fetched again** joins with an entry in `PARTS` in [`core/backup/parts.ts`](../core/backup/parts.ts). A test fails until every table has its place there.
 
 ## Everything is lost
 
+Restore checks both places for the newest readable file of each part. Pass a folder to use only that one. Check the log for files passed over. Missing games, unreadable history with no usable copy or no backups at all give a failing exit code. Earlier parts may already be back.
+
 ```sh
 npm run db:up
-npm run upkeep              # an empty database gets everything. Steam goes on for two days: stop it with Ctrl+C
+npm run import              # import before upkeep, so an empty database cannot supersede backups
 npm run upkeep -- restore
 npm run upkeep
 ```
 
 Tried from an empty database on 23 December 2026, with everything but Steam back after **42 minutes**: IGDB 7, Wikidata 32, the rebuild 3, and the fingerprints 8 seconds. All 356,078 games were listed again, and all 7,662 answers of the writers were the same as before. That was before Wikipedia, which adds about 45 minutes. Steam's reviews take two days more, and the best known games have theirs within the first hours.
 
-What doesn't come back are the older values of ratings, and which writers have been refused.
+Older ratings and writer refusals are lost. Restart the site after replacing the database. Browser lists and unsent changes stay with the old catalog. A saved account list comes back by IGDB number.
 
 ## Fingerprints for new games
 

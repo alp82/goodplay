@@ -50,6 +50,8 @@ function build(): Promise<void> {
 async function fill(): Promise<string> {
   database = await copyMadeUpCatalog(TEST_SERVER);
   const sql = connect(withDatabase(TEST_SERVER, database), { max: 1 });
+  // This site predates catalog stamps. The one with a planet was built later.
+  await sql`update migrations set applied_at = '2026-12-24T00:00:00Z'`;
   await describeCatalog(sql);
   const address = await addressOfSite(sql);
   await sql.end();

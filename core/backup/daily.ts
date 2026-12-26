@@ -1,5 +1,7 @@
 import { mkdir, readdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { keepSurvivors, leaveRoom } from "../accounts/backup.ts";
+import { logLine } from "../log.ts";
 import { type BackupKind, readLines } from "../db/backup.ts";
 import type { Database, Queryable } from "../db/client.ts";
 import { count, Doubt, tooMany } from "../doubt.ts";
@@ -12,8 +14,10 @@ const KEEP = { days: 7, weeks: 5, months: 12 };
 const MOST_LOST = 0.05;
 /** How the name of a backup ends that has far less in it than the one before. */
 const DOUBTFUL = ".doubtful.jsonl.gz";
-/** Accounts are in it, and those may be in no file for longer. */
+/** Review period for other parts. Accounts expire by their original date. */
 const DOUBTFUL_DAYS = 30;
+/** Only this doubt means that a replacement was read back in full. */
+class VerifiedDrop extends Doubt {}
 
 /** Every database has a folder of its own, so that a copy for a test never replaces a backup of the real one. */
 export async function backupFolder(sql: Queryable, root: string): Promise<string> {
@@ -31,7 +35,7 @@ export async function backupFolder(sql: Queryable, root: string): Promise<string
 export async function writeDailyBackup(
   sql: Database,
   folder: string,
-  options: { now: Date; trust?: boolean; keepsDoubtful?: boolean; parts?: Part[] },
+  options: { now: Date; trust?: boolean; keepsDoubtful?: boolean; parts?: Part[]; log?: (line: string) => void },
 ): Promise<Record<string, number>> {
   const { parts = PARTS } = options;
   await mkdir(folder, { recursive: true, mode: 0o700 });
@@ -39,60 +43,113 @@ export async function writeDailyBackup(
   const problems: Error[] = [];
   for (const part of parts) {
     try {
-      Object.assign(counts, await writePart(sql, folder, part, options));
+      if (part.keepDays) await saveAccounts(sql, folder, part, options, counts);
+      else Object.assign(counts, await writePart(sql, folder, part, options));
     } catch (error) {
       // The other parts are written all the same.
       problems.push(error as Error);
+    }
+  }
+  // Reserve only after every part has had its turn. A shortage here cannot undo a verified backup.
+  if ((counts.account ?? 0) > 1) {
+    try {
+      await leaveRoom(folder, join(folder, `accounts-${stampOf(options.now)}.jsonl.gz`));
+    } catch (error) {
+      (options.log ?? logLine)(`Could not reserve space for account cleanup in ${folder} (${(error as NodeJS.ErrnoException).code ?? "write failed"}). Will retry on the next backup.`);
     }
   }
   if (problems.length > 0) throw problems.find((problem) => !(problem instanceof Doubt)) ?? problems[0];
   return counts;
 }
 
-async function writePart(sql: Database, folder: string, part: Part, { now, trust = false, keepsDoubtful = false }: { now: Date; trust?: boolean; keepsDoubtful?: boolean }): Promise<Record<string, number>> {
-  const before = await filesOf(folder, part);
+const expired = (at: string, now: Date, part: Part) => now.getTime() - dateOf(at).getTime() >= (part.keepDays ?? Infinity) * DAY;
+
+async function saveAccounts(sql: Database, folder: string, part: Part, options: Parameters<typeof writeDailyBackup>[2], counts: Record<string, number>) {
+  const { now } = options;
+  const old = (await readdir(folder)).flatMap((name) => {
+    const at = /^accounts-(\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d)(?:\.doubtful)?\.jsonl\.gz$/.exec(name)?.[1];
+    return at && expired(at, now, part) ? [join(folder, name)] : [];
+  });
+  // Upkeep also runs before the first import during recovery.
+  if ((await filesOf(folder, part)).length && !(await sql`select where exists(select from catalog) or exists(select from accounts)`).length) throw new Doubt("Restore accounts after importing the catalog, before backing up again.");
+  // Scheduled runs, releases and any run retiring an old copy keep the review file.
+  const keepsDoubtful = options.keepsDoubtful !== false || old.length > 0;
+  let verified = false;
+  try {
+    Object.assign(counts, await writePart(sql, folder, part, { ...options, keepsDoubtful }));
+    verified = true;
+  } catch (error) {
+    verified = keepsDoubtful && error instanceof VerifiedDrop;
+    throw error;
+  } finally {
+    if (verified) {
+      for (const path of old) await rm(path, { force: true });
+    } else if (old.length) await keepSurvivors(sql, folder, old, part.kind);
+  }
+}
+
+async function clearLeftovers(folder: string, part: Part) {
   for (const name of (await readdir(folder)).filter((file) => file.startsWith(`${part.name}-`) && file.endsWith(".unfinished"))) {
     // From a run that was killed. Only one upkeep at a time writes here.
     await rm(join(folder, name));
   }
+}
+
+/** Even doubtful files may be the only readable ones. Wait for a verified replacement. */
+async function clearReviewed(folder: string, part: Part, now: Date) {
   for (const name of (await readdir(folder)).filter((file) => file.startsWith(`${part.name}-`) && file.endsWith(DOUBTFUL))) {
-    if (now.getTime() - (await stat(join(folder, name))).mtimeMs > DOUBTFUL_DAYS * DAY) await rm(join(folder, name));
+    if (!part.keepDays && now.getTime() - (await stat(join(folder, name))).mtimeMs > DOUBTFUL_DAYS * DAY) await rm(join(folder, name));
   }
+}
+
+async function writePart(sql: Database, folder: string, part: Part, { now, trust = false, keepsDoubtful = false, log = logLine }: Parameters<typeof writeDailyBackup>[2]): Promise<Record<string, number>> {
+  const before = await filesOf(folder, part);
+  await clearLeftovers(folder, part);
   const path = join(folder, `${part.name}-${now.toISOString().slice(0, 19).replaceAll(":", "-")}.jsonl.gz`);
+  const names = await readdir(folder);
+  if (names.includes(`${part.name}-${stampOf(now)}${DOUBTFUL}`)) throw new Error("A backup for this second exists already.");
   const written = await part.write(sql, path, now);
   try {
     const read = await countLines(path, part.kind);
     const wrong = Object.keys(written).filter((word) => (read[word] ?? 0) !== written[word]);
     if (wrong.length > 0) throw new Error(`${path} was read back with ${wrong.map((word) => `${read[word] ?? 0} instead of ${written[word]} lines of "${word}"`).join(" and ")}.`);
-    const last = before[0] && (await countLines(join(folder, before[0].name), part.kind));
+    const last = (await newestReadable(before, part, log))?.counts;
     for (const [word, now_] of Object.entries(written)) {
       const then = last?.[word] ?? 0;
       if (!trust && tooMany(then - now_, then, MOST_LOST)) {
-        throw new Doubt(`The last backup of ${part.name} has ${count(then)} lines of "${word}", and the database only ${count(now_)}. The older backups stay.`);
+        throw new VerifiedDrop(`The last backup of ${part.name} has ${count(then)} lines of "${word}", and the database only ${count(now_)}. The older backups stay.`);
       }
     }
   } catch (error) {
-    if (keepsDoubtful && error instanceof Doubt) await rename(path, path.replace(/\.jsonl\.gz$/, DOUBTFUL));
-    else await rm(path);
+    if (keepsDoubtful && error instanceof VerifiedDrop) {
+      const review = path.replace(/\.jsonl\.gz$/, DOUBTFUL);
+      await rename(path, review);
+    } else await rm(path);
     throw error;
   }
-  if (Object.values(written).every((lines) => lines === 0)) await rm(path);
-  else for (const name of outdated([...before.map((file) => file.at), stampOf(now)], now, part.keepDays)) await rm(join(folder, `${part.name}-${name}.jsonl.gz`));
+  const recordsDeletion = part.keepDays && names.some((name) => name.startsWith(`${part.name}-`) && name.endsWith(".jsonl.gz"));
+  if (!recordsDeletion && Object.values(written).every((lines) => lines === 0)) await rm(path);
+  else {
+    await clearReviewed(folder, part, now);
+    for (const name of outdated([...before.map((file) => file.at), stampOf(now)], now, part.keepDays)) await rm(join(folder, `${part.name}-${name}.jsonl.gz`));
+  }
   return written;
 }
 
 interface BackupFile {
+  path: string;
   name: string;
   /** The time in the name, such as "2026-12-23T03-00-00". */
   at: string;
 }
 
 /** The files of a part, the newest first. */
-async function filesOf(folder: string, part: Part): Promise<BackupFile[]> {
+async function filesOf(folder: string, part: Part, problems?: string[]): Promise<BackupFile[]> {
   const pattern = new RegExp(`^${part.name}-(\\d{4}-\\d\\d-\\d\\dT\\d\\d-\\d\\d-\\d\\d)\\.jsonl\\.gz$`);
-  const names = await readdir(folder).catch(() => [] as string[]);
+  const names = await readdir(folder);
+  if (names.some((name) => name.startsWith(`${part.name}-`) && name.endsWith(DOUBTFUL))) problems?.push("Doubtful files require manual review.");
   return names
-    .flatMap((name) => pattern.exec(name)?.slice(1).map((at) => ({ name, at })) ?? [])
+    .flatMap((name) => pattern.exec(name)?.slice(1).map((at) => ({ path: join(folder, name), name, at })) ?? [])
     .toSorted((a, b) => (a.at < b.at ? 1 : -1));
 }
 
@@ -122,6 +179,17 @@ async function countLines(path: string, kind: BackupKind): Promise<Record<string
   return counts;
 }
 
+async function newestReadable(files: BackupFile[], part: Part, log: (message: string) => void) {
+  for (const file of files) {
+    try {
+      return { file, counts: await countLines(file.path, part.kind) };
+    } catch (error) {
+      log((error as Error).message);
+    }
+  }
+  return null;
+}
+
 export interface RestoredPart extends Restored {
   part: string;
   /** Null when there is no backup of it. */
@@ -131,26 +199,37 @@ export interface RestoredPart extends Restored {
 /** Puts the newest backup of every part into a database that has a catalog. A file that is broken is passed over for an older one. */
 export async function restoreDailyBackup(
   sql: Database,
-  folder: string,
+  places: string | string[],
   options: { now: Date; log?: (message: string) => void; parts?: Part[] },
 ): Promise<RestoredPart[]> {
   const { now, log = () => {}, parts = PARTS } = options;
   const [catalog] = await sql<[{ games: boolean }]>`select exists (select from catalog) as games`;
   if (!catalog.games) throw new Error("There is no catalog yet, and a backup only knows its games by their numbers at IGDB. Import first: npm run import");
-  const restored: RestoredPart[] = [];
+  const chosen = new Map<Part, BackupFile | undefined>();
+  const failed: string[] = [];
   for (const part of parts) {
-    let file: string | null = null;
-    for (const { name } of await filesOf(folder, part)) {
+    const files: BackupFile[] = [];
+    const problems: string[] = [];
+    for (const folder of [places].flat()) {
       try {
-        await countLines(join(folder, name), part.kind);
-        file = name;
-        break;
+        files.push(...await filesOf(folder, part, problems));
       } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT" || typeof places === "string") problems.push((error as Error).message);
         log((error as Error).message);
       }
     }
-    const result = file ? await part.restore(sql, join(folder, file), now) : { added: 0, alreadyThere: 0, missing: 0 };
-    restored.push({ part: part.name, file, ...result });
+    const eligible = files.filter(({ at }) => !expired(at, now, part));
+    if (files.length > eligible.length) problems.push("Older files have expired.");
+    const newest = await newestReadable(eligible.sort((a, b) => b.at.localeCompare(a.at)), part, log);
+    if (!newest && (files.length || problems.length)) failed.push(`${part.name}: no readable backup. ${problems.join(" ")}`);
+    chosen.set(part, newest?.file);
+  }
+  if (failed.length) throw new Error(`Cannot restore ${failed.join("\n")}`);
+  const restored: RestoredPart[] = [];
+  for (const [part, file] of chosen) {
+    if (file) log(`Restoring ${part.name} from ${file.path}`);
+    const result = file ? await part.restore(sql, file.path, now) : { added: 0, alreadyThere: 0, missing: 0 };
+    restored.push({ part: part.name, file: file?.name ?? null, ...result });
   }
   return restored;
 }

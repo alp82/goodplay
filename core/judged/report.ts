@@ -10,7 +10,7 @@ const BAD = 60;
 
 const PARTS = ["open", "blind"] as const;
 const inPart = (measured: Measured[], part: Question["part"]) => measured.filter(({ question }) => question.part === part);
-export const onSurface = (measured: Measured[], surface: Surface): Measured[] => measured.filter(({ question }) => surfaceOf(question.kind) === surface);
+export const onSurface = (measured: Measured[], surface: Surface, part?: Question["part"]): Measured[] => measured.filter(({ question }) => surfaceOf(question.kind) === surface && (!part || question.part === part));
 
 const inColumns = (texts: string[]) => texts.map((text) => text.padStart(10)).join("");
 const cells = ({ questions, first5, first12, wrong, unjudged }: Total) =>
@@ -27,6 +27,7 @@ export function report(measured: Measured[], saved: Saved | null): string[] {
   });
   return [
     `${"".padEnd(29)}${"open".padEnd(50)}blind`, `${"".padEnd(24)}${head}${head}`, ...table,
+    "Similar games measure final selection from stored neighbours. The similarity test checks generation separately.",
     "First 5 and first 12: their grades beside those of the best that the judges know of, from 0 to 100. No fit: games that got a 0. Unjudged ones count neither way.",
     ...unsaid(measured), ...worst(inPart(measured, "open")), ...(saved ? changes(saved, measured) : []),
   ];

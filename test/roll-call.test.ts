@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { getGame } from "../core/catalog/game.ts";
+import { IgdbOverloadError } from "../core/igdb/client.ts";
 import { callTheRoll, importAll, importChanges } from "../core/igdb/import.ts";
 import { rebuildAll } from "../core/rebuild.ts";
 import { madeUpAppId } from "../made-up/catalog.ts";
@@ -172,6 +173,8 @@ describe("an answer that looks broken", () => {
     const current = async () => (await sql`select from observations where ended_at is null`).length;
     const before = await current();
     for (const game of tables.table("games").values()) {
+      delete game.rating;
+      delete game.aggregated_rating;
       delete game.rating_count;
       delete game.aggregated_rating_count;
     }
@@ -210,6 +213,33 @@ describe("an update", () => {
     expect(await hidden()).toEqual([]);
     // They were asked for once more and stored, together with the first game, which had to be there.
     expect(await sql`select igdb_id from games where imported_at = ${LATER} order by 1`).toEqual([1, 9, 10, 11].map((id) => ({ igdb_id: id })));
+  });
+
+  async function splitRecheck(empty: number | null) {
+    const { options, client } = await withChangedDates(Array.from({ length: 26 }, (_, i) => i + 2));
+    // Enough games that the missing share alone raises no doubt.
+    await sql`insert into games (igdb_id, name, slug, type_id, imported_at)
+      select n, 'Another', 'another-' || n, 0, now() from generate_series(10000, 13000) n`;
+    const query = client.query.bind(client);
+    let asked = 0;
+    client.query = async <T>(endpoint: string, body: string) => {
+      if (!byId(body)) return query<T>(endpoint, body);
+      asked += 1;
+      if (asked === 2) throw new IgdbOverloadError();
+      if (asked === 1 || asked === empty) return [];
+      return query<T>(endpoint, body);
+    };
+    return importChanges(options());
+  }
+
+  test.each([3, 4])("each half of a recheck needs a known game (empty reply %s)", async (empty) => {
+    await expect(splitRecheck(empty)).rejects.toThrow("IGDB sent 0");
+    expect(await hidden()).toEqual([]);
+  });
+
+  test("a split recheck stores the known game just once", async () => {
+    expect(await splitRecheck(null)).toMatchObject({ gone: 0, stored: 27 });
+    expect(await hidden()).toEqual([]);
   });
 
   test("doubts an answer that lacks even a game that is surely there", async () => {
@@ -273,4 +303,80 @@ test("a shop that becomes a source of ours goes by the source's id, whatever IGD
   await sql`update terms set slug = 'steam powered' where kind = 'external-source' and id = 1`;
   await importAll(options());
   expect(await ids()).toEqual(before);
+});
+
+test("the roll call checks our last game even when IGDB's last window has gone", async () => {
+  const { options, gamesAsked, tables } = await setup();
+  tables.removeGame(1203);
+  expect(await callTheRoll(options())).toMatchObject({ gone: 1 });
+  expect(gamesAsked().at(-1)).toMatch(/where id = \(1203,\d+\)/);
+  expect(await hidden()).toEqual([1203]);
+});
+
+test.each(["rating", "aggregated_rating"])("a page missing only %s keeps the votes of both sides", async (field) => {
+  const { options, tables } = await setup();
+  const games = tables.table("games");
+  for (const game of games.values()) Object.assign(game, { rating: 70, rating_count: 100, aggregated_rating: 80, aggregated_rating_count: 5 });
+  await callTheRoll(options());
+  const current = () => sql`select * from observations where ended_at is null order by id`;
+  const before = await current();
+  for (const game of games.values()) {
+    delete game[field];
+    delete game[`${field}_count`];
+  }
+  await expect(callTheRoll(options())).rejects.toThrow("games without their ratings");
+  await expect(importAll(options())).rejects.toThrow("games without their ratings");
+  expect(await current()).toEqual(before);
+});
+
+const ratingsOf = (id: number) => sql`
+  select audience, raw_value, vote_count, confirmed_at from observations
+  where subject = ${String(id)} and source = 'igdb' and ended_at is null order by audience`;
+
+for (const [kind, read] of [["a full import", importAll], ["an update", importChanges], ["a roll call", callTheRoll]] as const) {
+  test(`${kind} stores games with zero votes without counting the rating`, async () => {
+    const { options, tables, logged } = await setup();
+    const games = tables.table("games");
+    const put = (id: number, fields: Record<string, number>) =>
+      tables.put("games", { ...games.get(id)!, ...fields, hypes: 123 });
+    put(1, { rating: 70, rating_count: 0 });
+    put(2, { aggregated_rating: 50, aggregated_rating_count: 0 });
+    put(3, { aggregated_rating: 0, aggregated_rating_count: 0 });
+    expect(await read(options())).toMatchObject({ state: "done" });
+    expect(await sql`select from games where igdb_id in (1, 2, 3) and hypes = 123`).toHaveLength(3);
+    expect(await ratingsOf(1)).toEqual([{ audience: "critics", raw_value: 84.2, vote_count: 31, confirmed_at: LATER }]);
+    expect(await sql`select from observations where source = 'igdb' and subject in ('2', '3') and audience = 'critics' and ended_at is null`).toEqual([]);
+    expect(logged.join("\n")).not.toContain("inconsistent ratings");
+  });
+
+  test(`${kind} keeps only the inconsistent side and counts each game once`, async () => {
+    const { options, tables, logged } = await setup();
+    const games = tables.table("games");
+    const before = await ratingsOf(1);
+    tables.put("games", { ...games.get(1)!, rating: undefined, aggregated_rating: 74 });
+    tables.put("games", { ...games.get(2)!, aggregated_rating: 75, aggregated_rating_count: undefined, rating: 101, rating_count: 5 });
+    const second = await ratingsOf(2);
+    tables.put("games", { ...games.get(3)!, rating: 0, rating_count: 10 });
+    const sixth = await ratingsOf(6);
+    tables.put("games", { ...games.get(6)!, aggregated_rating_count: 2_147_483_648, rating: 88 });
+    expect(await read(options())).toMatchObject({ state: "done" });
+    expect(await ratingsOf(1)).toEqual([{ audience: "critics", raw_value: 74, vote_count: 31, confirmed_at: LATER }, before[1]]);
+    expect(await ratingsOf(2)).toEqual(second);
+    expect(await ratingsOf(3)).toContainEqual({ audience: "players", raw_value: 0, vote_count: 10, confirmed_at: LATER });
+    expect(await ratingsOf(6)).toEqual([sixth[0], { audience: "players", raw_value: 88, vote_count: 41, confirmed_at: LATER }]);
+    expect(logged.filter((line) => line.includes("inconsistent ratings"))).toEqual([
+      "IGDB games with inconsistent ratings: 3. Kept the last values for those sides.",
+    ]);
+  });
+}
+
+test("a whole page of counts without ratings still raises a doubt", async () => {
+  const { options, tables } = await setup();
+  const games = tables.table("games");
+  for (const game of games.values()) Object.assign(game, { rating: 70, rating_count: 100 });
+  await callTheRoll(options());
+  const before = await ratingsOf(1);
+  for (const game of games.values()) delete game.rating;
+  await expect(callTheRoll(options())).rejects.toThrow("games without their ratings from players");
+  expect(await ratingsOf(1)).toEqual(before);
 });

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { createRequestHandler, type ServerBuild } from "react-router";
 import { createServer } from "vite";
 import { afterAll, vi } from "vitest";
+import { catalogStamp } from "../../core/db/migrate.ts";
 import type { Database } from "../../core/db/client.ts";
 import { NO_CHANGES } from "../../core/taste/changes.ts";
 import type { ListAnswer, ListQuestion } from "../../core/taste/changes.ts";
@@ -47,7 +48,12 @@ export async function openSite(sql: Database): Promise<Site> {
   });
   const build = (await vite.ssrLoadModule("virtual:react-router/server-build")) as ServerBuild;
   const handle = createRequestHandler(build);
-  return { sql, ways, box, handle, build, browser: (network = nextNetwork()) => new Browser({ handle, ways, box }, network) };
+  const catalog = await catalogStamp(sql);
+  const page = (request: Request) => {
+    if (!request.headers.has("x-goodplay-catalog")) request.headers.set("x-goodplay-catalog", catalog);
+    return handle(request);
+  };
+  return { sql, ways, box, handle, build, browser: (network = nextNetwork()) => new Browser({ handle: page, ways, box }, network) };
 }
 
 /** A browser with its cookies, which goes where it is sent. It does what a real one does, and nothing that only a script could. */

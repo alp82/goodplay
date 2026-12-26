@@ -31,7 +31,8 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
         <h2>Without an account</h2>
         <p>
           What you think of games, and whether you want to play them, are playing them, have finished or stopped them, stays in your browser, until
-          you take it back or clear the browser's data. To find games for you, the page sends it to our server. The server forgets it with the answer.
+          you take it back or clear the browser's data. If we replace the catalog, your old list stays on this device until you clear that data.
+          To find games for you, the page sends it to our server. The server forgets it with the answer.
         </p>
         <p>
           Your browser also remembers how you signed in last, that it has offered you an account once, and the fewest cards you
@@ -55,20 +56,18 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           90 days. Two others last for minutes, while you sign in.
         </p>
         <p>
-          Deleting your account on its page deletes all of this at once. Backups still have it for 30 days, because otherwise a
-          broken disk would take everybody's games along.
+          Deleting your account on its page deletes all of this at once. Copies in backups are deleted within 30 days.
         </p>
       </section>
       <section>
         <h2>What our server notes</h2>
         <p>
-          For each visit the time, the page, whether it worked and how long it took. Not who asked, and not what you searched for. So nobody
-          can tell from it who you are.
+          Our page log records the time, the page, whether it worked and how long it took. It leaves out your address and search terms.
         </p>
         <p>
           Your network address is used to answer you, and to notice when one place asks far too much. For that it stays in memory while a page is made.
           When you sign in we also count tries for each address, in a form that nobody can read. They count for an hour at most and are
-          deleted the next time that somebody signs in. We do that to keep the site running and your account yours (article 6(1)(f) of the GDPR).
+          deleted at the next sign-in or during weekly cleanup. We do that to keep the site running and your account yours (article 6(1)(f) of the GDPR).
         </p>
       </section>
       {isCounted && <Counting />}

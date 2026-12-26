@@ -1,3 +1,4 @@
+import { catalog } from "../taste/catalog.ts";
 import { firstOf, hasChanges, type ListAnswer, type ListQuestion, MOST_AT_ONCE, NO_CHANGES } from "../../core/taste/changes.ts";
 import { MOST_GAMES, MOST_TRAITS } from "../../core/taste/verdicts.ts";
 import type { OwnList } from "../taste/list.ts";
@@ -75,7 +76,7 @@ export class Sync {
 export const askServer: Ask = async (question, isLast) => {
   try {
     const response = await fetch("/account/list", {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(question), cache: "no-store", keepalive: isLast,
+      method: "POST", headers: { "content-type": "application/json", "x-goodplay-catalog": catalog }, body: JSON.stringify(question), cache: "no-store", keepalive: isLast,
     });
     if (response.ok) return (await response.json()) as ListAnswer;
     return response.status === 401 ? "signed out" : response.status === 409 ? "another account" : null;

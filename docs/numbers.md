@@ -136,7 +136,7 @@ Separate platform grades and numbers count together for one magazine. A range su
 | `FEW_GAMES` | 10_000 | A filter that leaves fewer is applied before sorting | bench |
 | `SHORT`, `NEAREST` | 3 · 20_000 | Words like "the" are looked for in so many games only | bench |
 | `HAS_TEXT`, `IS_TEXT` | 2.3 · 3.3 | From this quality on a name has the whole text in it, and from this one on it is the text | catalog-quality |
-| `KNOWN` | 50 | From this popularity on a text in the name of a game isn't read as a slip. 4,507 of 350,000 games have it | catalog |
+| `KNOWN` | 50 | From this popularity on a text in the name of a game isn't read as a slip. 4,517 of 350,219 games have it | catalog |
 | `A_SLIP` | 3 | Another name so few letters from the game's own is a slip that somebody wrote down | catalog |
 | `HAS_WORDS`, `BEGINS` | 2 · 3 | From this quality on a name has every typed word, and from this one on it begins with the text. Another name between the two comes behind every game that has the text in its own | catalog |
 | `OTHER_PART` | 2.01 | The other parts of a series come behind the part that was asked for, and none of them counts as having the typed words | catalog |
@@ -153,7 +153,6 @@ Separate platform grades and numbers count together for one magazine. A range su
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LOOK_AGAIN_AFTER` | 60_000 | Milliseconds until the words of all names are read again. A rebuild brings new ones, and nobody tells the site | nobody |
-| `MOST_COMPARED` | 2_000 | So many typed words stay compared, because every pause of typing asks for the first words of a sentence again | nobody |
 
 ### `core/catalog/overview.ts`
 
@@ -991,13 +990,25 @@ What follows from them is in [upkeep.md](upkeep.md).
 |---|---|---|---|
 | `MAX_LOST` | listed games 0.03 · everything else 0.05 | A rebuild that nobody watches changes nothing when it would lose more | upkeep |
 
+### `core/db/migrate.ts`
+
+| Name | Value | What it decides | Test |
+|---|---|---|---|
+| `FIRST_STAMP` | 2026-12-26 UTC | A catalog made before this day keeps the original browser keys | slow-database |
+
 ### `core/backup/daily.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `KEEP` | 7 days, 5 weeks, 12 months | One backup of each stays | backup |
 | `MOST_LOST` | 0.05 | A database that has less than the last backup by this share has lost something | backup |
-| `DOUBTFUL_DAYS` | 30 | Days until a backup that nobody accepted goes, because `/privacy` promises that a deleted account is gone by then | backup |
+| `DOUBTFUL_DAYS` | 30 | Days to review doubtful files outside accounts | backup |
+
+### `core/backup/parts.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `CLEANUP_DAYS` | 2 | Days left for cleanup of deleted accounts after a missed run | backup |
 
 ### `core/backup/aside.ts`
 
@@ -1071,14 +1082,14 @@ What happens beyond these is in [going-online.md](going-online.md#what-it-withst
 | Name | Value | Why | Held by |
 |---|---|---|---|
 | `LEAVES_AFTER` | 10_000 | Milliseconds that a container still answers after it was told to go. The proxy needs six to notice | nobody |
-| `WAITS_FOR_DATABASE` | 30_000 | Milliseconds. A database that is away for longer isn't being started, and the pages say so themselves | nobody |
+| `WAITS_FOR_DATABASE` | 30_000 | Milliseconds. The worker may start without the database after this long. Only the last container that had visitors can then receive them | probes |
 | `STOPS_WITHIN` | 60_000 | Milliseconds for a step to come to a safe point. Then it is killed, and goes on in the next run | nobody |
 
 ### `cli/visitors.ts`
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `ASKS_AT_START`, `ASKS_LATER` | 500 · 30_000 | Milliseconds between two looks at whether the site answers. Each is a line in its log | nobody |
+| `ASKS_AT_START`, `ASKS_LATER` | 500 · 30_000 | Milliseconds between local checks of the site before and after it gets visitors. After two misses the shorter interval applies again | visitors |
 | `MISSES` | 2 | So often in a row it may not answer | visitors |
 | `READS_WITHIN` | 120_000 | Milliseconds that a new container waits for its fingerprints and for the order of the games on every word. On a very busy computer, with a database that didn't answer at first, the fingerprints took 30 seconds, and the order takes some 25. The image and Coolify give ten minutes for it, the wait of `WAITS_AT_MOST` and the migration together | visitors |
 

@@ -1,6 +1,6 @@
 import { databaseUrl } from "../core/config.ts";
 import { connect, type Database, FOR_PAGES } from "../core/db/client.ts";
-import { lacks, pendingMigrations } from "../core/db/migrate.ts";
+import { catalogStamp, lacks, pendingMigrations } from "../core/db/migrate.ts";
 import { feelSoFar } from "../core/feel/memory.ts";
 import { readOrigin } from "../core/igdb/store.ts";
 import { remember } from "./remember.server.ts";
@@ -25,3 +25,6 @@ feelSoFar(sql);
 
 /** Whether all games are made up. It never changes, so the pages ask once and not each time. */
 export const isMadeUp = remember(() => readOrigin(sql), { instead: null, goodFor: (origin) => (origin ? Infinity : 0) });
+
+export const pageCatalog = remember(() => catalogStamp(sql), { instead: null, goodFor: (stamp) => stamp === null ? 0 : Infinity });
+export const sameCatalog = async (request: Request) => (request.headers.get("x-goodplay-catalog") ?? "") === await pageCatalog();

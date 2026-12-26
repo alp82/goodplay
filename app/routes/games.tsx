@@ -6,7 +6,7 @@ import { cardsOf, type GameCard } from "../../core/catalog/search.ts";
 import { CHARTS, GAMES, movedToCharts } from "../charts/address.ts";
 import { chosenFeel } from "../charts/charts.server.ts";
 import { Credits } from "../components/credits";
-import { chosenFilters } from "../components/filters";
+import { chosenFilters, listDescription } from "../components/filters";
 import { goneOf } from "../components/found-count";
 import { Count } from "../components/line/count";
 import { Line } from "../components/line/line";
@@ -39,7 +39,9 @@ export async function loader({ request, url }: Route.LoaderArgs) {
   ]);
   const ground = onPlanet(isWanted ? placed : null);
   const named = isWanted && query.page === 1 ? namedWithoutPlace(query.text, result.games[0], placed) : null;
-  return { query, result, options, feels, left: { count: result.listed ?? result.total, isMore: result.listed === null && result.hasMoreThanTotal }, named, hasPlaces: !isWanted || placed.length > 0, planet: ground && { ...ground, from } };
+  // The wall shows only the year. The order of matches has already been decided.
+  const games = result.games.map(({ releaseLabel: _label, typeId: _type, comesBehind: _behind, ...card }) => card);
+  return { query, result: { ...result, games }, options, feels, left: { count: result.listed ?? result.total, isMore: result.listed === null && result.hasMoreThanTotal }, named, hasPlaces: !isWanted || placed.length > 0, planet: ground && { ...ground, from } };
 }
 
 /** What was typed is the name of a game that isn't on the planet. Whoever typed it shouldn't see only others there. */
@@ -76,7 +78,7 @@ export default function Games({ loaderData }: Route.ComponentProps) {
   const without = result.without && goneOf(result.without, query, options, feels);
   return (
     <main id="content" className={ground ? "on-planet" : undefined} data-place={query.text || undefined}>
-      <PageHead title={title} description={`${title}, the best known first, each with one score from critics and players.`} path={result.games.length > 0 ? knownAs(query) : null} />
+      <PageHead title={title} description={listDescription(title, side)} path={result.games.length > 0 ? knownAs(query) : null} />
       <CanFly />
       {ground && <Stage data={ground} tried={tried} line={line} />}
       <Line ref={line} found={result} text={query.text} wish={wish} options={options} feels={feels} address={GAMES} onTry={onTry} onChoose={onChoose} count={<Count left={loaderData.left} without={without} />} />

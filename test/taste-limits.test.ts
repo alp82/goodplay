@@ -5,7 +5,7 @@ import { EMPTY_FORM, MOST_GAMES } from "../core/taste/verdicts.ts";
 
 // Only what reaches the workers counts here, so there are none, and no database is asked.
 vi.mock("../app/calculating/ask.server.ts", () => ({ calculate: vi.fn<() => Promise<unknown>>(async () => null), isBusyFor: vi.fn<() => boolean>(() => false), TRY_AGAIN_AFTER: 2, visitorOf: () => ({}) }));
-vi.mock("../app/database.server.ts", () => ({ sql: null }));
+vi.mock("../app/database.server.ts", () => ({ sql: null, sameCatalog: async () => true }));
 beforeEach(() => vi.clearAllMocks());
 
 /** Sends a body that tells whether anybody read it. */

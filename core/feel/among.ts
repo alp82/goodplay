@@ -3,6 +3,7 @@ import { findPlay } from "./people.ts";
 
 /** Which games somebody means at all, as far as a sentence says it: "from the 90s", "we have a ps5", "for two on one couch". */
 export interface Among {
+  upcoming?: true;
   play: Play | null;
   /** A platform by its slug, as the filters of the catalog name it. */
   platform: string | null;
@@ -52,12 +53,11 @@ const READERS: Reader[] = [
   reader(String.raw`(?<=^\W*)${TIME}(?<=\d{4})(?=\s+\p{L})|(?<=\b(?:${GAMES})\s+)${TIME}(?<=\d{4})(?=\W*$)`, ({ one }) => one),
   reader(String.raw`(?:(?:my|our)\s+)?(?:childhood|youth|teens|teenage years|(?:as|when i was) (?:a )?(?:kid|child|teenager|little|young))\s+(?:in|during)\s+(?:the\s+)?${TIME}`, ({ one }) => one),
   reader(String.raw`(?:(?:${MADE})\s+(?:(?:in|within|during)\s+)?|(?:from|of)\s+)(?:the\s+)?(?:last|past)\s+(few|couple of|\d{1,2}|two|three|four|five|ten)\s+years?`, ({ count, now }) => [now - count, null]),
-  reader(String.raw`(?:(?:${MADE})\s+)?(?:from\s+)?this year`, ({ now }) => [now, null]),
+  reader(String.raw`(?:(?:${MADE})\s+)?(?:from\s+)?this year`, ({ now }) => [now, now]),
   reader(String.raw`(?:${MADE}|from)\s+last year`, ({ now }) => [now - 1, now - 1]),
   reader(String.raw`(?:${MADE})\s+(?:recently|lately)|(?:recently|newly)\s+(?:${MADE})|(?:from\s+)?recent years|(?:something|anything)\s+recent|(?:(?:more|most)\s+)?recent${ANY_KIND}|newe(?:r|st)${ANY_KIND}|latest${ANY_KIND}`, ({ now }) => [now - RECENT, null]),
   // "New game plus" is something that a game has.
   reader(String.raw`(?:brand\s+)?new(?!\s+games?\s*(?:plus|\+))${ANY_KIND}`, ({ now }) => [now - NEW, null]),
-  reader("upcoming|unreleased|coming soon|not out yet", ({ now }) => [now, null]),
 ];
 
 /** "Set in the 80s", "music from the 80s" and "feels like a game from the 90s" say nothing about when a game was made. */
@@ -101,8 +101,10 @@ const PLATFORM = new RegExp(String.raw`(?<![\w-]|\bbuild(?:ing)?\s+(?:an?|my|you
  */
 export function findAmong(text: string, now = new Date().getFullYear()): Among & { rest: string } {
   const on = platformIn(text);
-  const { years: [from, to], rest } = yearsIn(on.rest, now);
-  return { play: findPlay(rest), platform: on.platform, from, to, rest };
+  const future = /\b(?:upcoming|unreleased|coming soon|not out yet)\b/i.exec(on.rest);
+  const upcoming = future && !REFUSED.test(on.rest.slice(0, future.index));
+  const { years: [from, to], rest } = yearsIn(upcoming ? on.rest.replace(future[0], " ") : on.rest, now);
+  return { ...(upcoming && { upcoming: true }), play: findPlay(rest), platform: on.platform, from, to, rest };
 }
 
 const [FIRST_WORD, LAST_WORD, TIME_FIRST, TIME_LAST] = [`^(${ANY_NAME})(?=\\s)`, `(?<=\\s)(${ANY_NAME})$`, `^${TIME}(?=\\s|$)`, `(?<=\\s)${TIME}$`].map((pattern) => new RegExp(pattern, "i")) as [RegExp, RegExp, RegExp, RegExp];

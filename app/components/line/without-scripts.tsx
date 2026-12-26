@@ -1,9 +1,9 @@
 import type { FilterOption, FilterOptions } from "../../../core/catalog/overview.ts";
-import { type CatalogQuery, PLAYS, type Sort } from "../../../core/catalog/query.ts";
+import { type CatalogQuery, PLAY_MENU, type Sort } from "../../../core/catalog/query.ts";
 
 /** The same choices as lists of the browser, for whoever has no scripts. */
 export default function WithoutScripts({ query, options, orders }: { query: CatalogQuery; options: FilterOptions; orders: [sort: Sort, name: string][] }) {
-  const plays = Object.entries(PLAYS).map(([slug, [name]]) => ({ slug, name, games: options.plays?.[slug as keyof typeof PLAYS] ?? 0 }));
+  const plays = Object.entries(PLAY_MENU).map(([slug, [name]]) => ({ slug, name, games: options.plays?.[slug as keyof typeof PLAY_MENU] ?? 0 }));
   return (
     <div className="line-plain">
       <Select name="play" label="With whom" any="Alone or together" list={plays} chosen={query.play} />

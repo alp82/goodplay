@@ -1,5 +1,6 @@
 import type { Transaction } from "../db/client.ts";
 import { Doubt } from "../doubt.ts";
+import { ratingOf } from "./ratings.ts";
 import type { IgdbGame } from "./shapes.ts";
 import { UNKNOWN_TO_IGDB } from "./terms.ts";
 
@@ -23,8 +24,14 @@ const PARTS = {
   websites: (game) => has(game.websites),
   "shop ids": (game) => has(game.external_games),
   "other names": (game) => has(game.alternative_names) || has(game.game_localizations),
-  ratings: (game) => Boolean(game.rating_count) || Boolean(game.aggregated_rating_count),
+  critics: (game) => hasRating(game, "critics"),
+  players: (game) => hasRating(game, "players"),
 } satisfies Record<string, (game: IgdbGame) => boolean>;
+
+function hasRating(game: IgdbGame, side: "critics" | "players"): boolean {
+  const rating = ratingOf(game, side);
+  return rating !== null && rating !== "inconsistent";
+}
 
 type Part = keyof typeof PARTS;
 const has = (list: unknown[] | undefined) => list !== undefined && list.length > 0;
@@ -48,7 +55,8 @@ export async function assertStillTheSame(
       exists (select from websites where game_id = g.id) as websites,
       exists (select from external_ids where game_id = g.id and source <> all(${UNKNOWN_TO_IGDB}::text[]) and decided_by is distinct from 'person') as "shop ids",
       exists (select from alternative_names where game_id = g.id) as "other names",
-      exists (select from observations where game_id = g.id and source = 'igdb' and ended_at is null) as ratings
+      exists (select from observations where game_id = g.id and source = 'igdb' and ended_at is null and audience = 'critics') as critics,
+      exists (select from observations where game_id = g.id and source = 'igdb' and ended_at is null and audience = 'players') as players
     from games g where g.igdb_id = any(${games.map((game) => game.id)}::int[])`;
   const sent = new Map(games.map((game) => [game.id, game]));
   const pairs = known.flatMap((before) => {
@@ -59,7 +67,8 @@ export async function assertStillTheSame(
     const had = pairs.filter(({ before }) => before[part]);
     const lost = had.filter(({ now }) => !PARTS[part](now)).length;
     if (lost >= ENOUGH && lost > had.length * MOST_LOST) {
-      throw new Doubt(`IGDB sent ${lost} of ${had.length} games without their ${part}. This page was not stored.`);
+      const what = part === "critics" || part === "players" ? `ratings from ${part}` : part;
+      throw new Doubt(`IGDB sent ${lost} of ${had.length} games without their ${what}. This page was not stored.`);
     }
   }
   const renamed = pairs.filter(({ before, now }) =>

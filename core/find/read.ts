@@ -30,13 +30,14 @@ const FAR_MORE_FAMOUS = 4000;
 /** People say this of many games, and one of them is called so. */
 const ALSO_A_KIND = "cyberpunk";
 /** Who names the place where they play has said how many they are. */
+const PLAY_WORDS = /^(?:online|co ?op|couch|sofa|split ?screen|local|multiplayer|on one screen)$/;
 const COMPANY = /^(?:together\.|good_for\.couch)/;
 
 /** Reads a search. Whatever it finds in the words, they can be a name as well. */
-export async function readText(sql: Database, text: string): Promise<Reading> {
+export async function readText(sql: Database, text: string, year?: number): Promise<Reading> {
   const whole = normalizeName(text);
   if (whole === "") return NOTHING;
-  const { rest, ...among } = findAmongFew(text);
+  const { rest, ...among } = findAmongFew(text, year);
   const understood = await understand(sql, rest);
   const { like, called, more, less, never, left } = understood;
   const within: Within = { ...among, play: among.play ?? understood.among.play };
@@ -47,7 +48,7 @@ export async function readText(sql: Database, text: string): Promise<Reading> {
   const genres = isAlike || less.length + never.length > 0 ? [] : genresIn(rest);
   if (!isSaid && !isAlike && wishes + genres.length === 0) return NOTHING;
   const isGenre = wishes === 0 && genres.length > 0;
-  const names = isGenre ? [] : [...called, ...left];
+  const names = isGenre ? [] : [...called, ...left.filter((word) => !within.play || !PLAY_WORDS.test(normalizeName(word)))];
   // One thing with a name of its own, such as "open world" or "Super Nintendo", is that thing.
   const things = (isGenre ? genres.length : wishes) + names.length + (isSaid ? 1 : 0);
   if (await isName(sql, whole, things)) return NOTHING;
@@ -74,7 +75,7 @@ const notSaidBy = ({ play }: Within) => ({ address }: { address: string }): bool
 
 /** So many words at most name a platform, years or company: "on the Super Nintendo Entertainment System". */
 const MOST_SAID = 6;
-const KINDS = { play: ["play"], platform: ["platform"], years: ["from", "to"] } as const;
+const KINDS = { play: ["play"], platform: ["platform"], years: ["from", "to", "upcoming"] } as const;
 /** What stands before them and means nothing without them. */
 const BEFORE = /(?:^|\s)(?:on|for|from|in|with|the|an?|my|our)$/i;
 
@@ -83,7 +84,7 @@ export function withoutSaid(text: string, within: Within): { play?: string; plat
   const words = text.split(/\s+/).filter(Boolean);
   const cuts = Array.from({ length: Math.min(MOST_SAID, words.length) }, (_, less) => less + 1).flatMap((count) => Array.from({ length: words.length - count + 1 }, (_, from) => ({ from, count, says: findAmongFew(words.slice(from, from + count).join(" ")) })));
   return Object.fromEntries(Object.entries(KINDS).flatMap(([kind, names]) => {
-    if (names.every((name) => within[name] === null)) return [];
+    if (names.every((name) => within[name] == null)) return [];
     const own: readonly string[] = names;
     const saying = cuts.filter(({ says }) => Object.entries(says).every(([name, said]) => name === "rest" || (own.includes(name) ? said === within[name as keyof Within] : said === null)));
     // All of its words, when they say nothing else, and otherwise as few as can say it.

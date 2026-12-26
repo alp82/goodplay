@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 import { outdated, restoreDailyBackup, writeDailyBackup } from "../core/backup/daily.ts";
 import { PARTS, TABLES } from "../core/backup/parts.ts";
@@ -144,7 +145,7 @@ describe("a daily backup", () => {
     expect((await stat(join(folder, "accounts-2026-12-23T03-00-00.jsonl.gz"))).mode & 0o077).toBe(0);
     await sql`delete from accounts where id = 'ben'`;
     await back({ now: new Date(NOW.getTime() + 31 * DAY) });
-    expect(await readdir(folder)).toEqual(["accounts-2027-01-23T03-00-00.jsonl.gz"]);
+    expect((await readdir(folder)).toSorted()).toEqual([".account-space", "accounts-2027-01-23T03-00-00.jsonl.gz"]);
   });
 
   test("clears up what a killed run has left", async () => {
@@ -190,3 +191,95 @@ test("a database that was lost comes back from an import, a rebuild and the back
   // Twice does no harm.
   expect(await restoreDailyBackup(other, folder, { now: NOW })).toMatchObject([{ added: 0, alreadyThere: 12 }, { added: 0, alreadyThere: 1 }, { added: 0, alreadyThere: 1 }, { part: "planet", added: 0 }]);
 }, 30_000);
+
+test("restore chooses across places by time and distinguishes absent from unreadable history", async () => {
+  const second = join(folder, "second");
+  const parts = PARTS.filter(({ name }) => name === "accounts");
+  const now = new Date(NOW.getTime() + DAY);
+  const restore = (places: string | string[]) => restoreDailyBackup(sql, places, { now, parts });
+  expect(await restore(folder)).toMatchObject([{ file: null }]);
+  await signUp("one", 9);
+  await writeDailyBackup(sql, folder, { now: NOW, parts });
+  await signUp("two", 9);
+  await writeDailyBackup(sql, second, { now, parts });
+  await sql`delete from accounts`;
+  expect(await restore([folder, second])).toMatchObject([{ added: 2 }]);
+  await writeFile(join(folder, "accounts-2026-12-23T03-00-00.jsonl.gz"), "broken");
+  await expect(restore(folder)).rejects.toThrow("accounts");
+  expect(await restore([folder, second])).toMatchObject([{ alreadyThere: 2 }]);
+  const wrong = join(folder, "file");
+  await writeFile(wrong, "");
+  await expect(restore(wrong)).rejects.toThrow("ENOTDIR");
+});
+
+test("a broken predecessor is reported, and a readable one still guards against loss", async () => {
+  const parts = PARTS.filter(({ name }) => name === "fingerprints");
+  const warnings: string[] = [];
+  const save = (day: number, trust = false) => writeDailyBackup(sql, folder, { parts, now: new Date(NOW.getTime() + day * DAY), log: (line) => warnings.push(line), trust });
+  await judge(12);
+  await writeFile(join(folder, "fingerprints-2026-12-22T03-00-00.jsonl.gz"), "broken");
+  await save(0);
+  expect(warnings.join()).toContain("2026-12-22");
+  await writeFile(join(folder, "fingerprints-2026-12-24T03-00-00.jsonl.gz"), "broken");
+  await sql`delete from fingerprint_answers where id > 6`;
+  await expect(save(2)).rejects.toThrow("has 12 lines");
+  await save(3, true);
+  expect(await readdir(folder)).toContain("fingerprints-2026-12-26T03-00-00.jsonl.gz");
+});
+
+test("the last deletion leaves an empty snapshot, including after two months without sign-ups", async () => {
+  const parts = PARTS.filter(({ name }) => name === "accounts");
+  await signUp("last", 9);
+  await writeDailyBackup(sql, folder, { now: NOW, parts });
+  await sql`delete from accounts`;
+  const day = (n: number) => new Date(NOW.getTime() + n * DAY);
+  await expect(restoreDailyBackup(sql, folder, { now: day(31), parts })).rejects.toThrow("accounts");
+  for (let i = 1; i <= 61; i++) {
+    await writeDailyBackup(sql, folder, { now: day(i), parts });
+    expect(await restoreDailyBackup(sql, folder, { now: day(i), parts })).toMatchObject([{ added: 0, file: expect.any(String) }]);
+    expect(i < 30 || !(await readdir(folder)).includes("accounts-2026-12-23T03-00-00.jsonl.gz")).toBe(true);
+  }
+});
+
+test("doubt and a full disk leave a readable survivor on both disks and no deleted accounts", async () => {
+  const part = PARTS.find(({ name }) => name === "accounts");
+  if (!part) throw new Error("Missing accounts");
+  const places = [folder, join(folder, "second")];
+  const full = { ...part, write: async () => { throw Object.assign(new Error("full"), { code: "ENOSPC" }); } };
+  await signUp("stays", 9);
+  for (let i = 0; i < 6; i++) await signUp(`gone${i}`, 9);
+  for (const place of places) {
+    await writeDailyBackup(sql, place, { now: NOW, parts: [part] });
+    await writeFile(join(place, "accounts-2026-12-23T03-10-00.jsonl.gz"), "damaged");
+  }
+  await sql`delete from accounts where id <> 'stays'`;
+  const doubt = expect.stringContaining("only 1");
+  for (let i = 1; i <= 61; i++) {
+    const now = new Date(NOW.getTime() + i * DAY);
+    await expect(writeDailyBackup(sql, folder, { now, parts: [full] })).rejects.toThrow("full");
+    const save = writeDailyBackup(sql, places[1]!, { now, parts: [part], keepsDoubtful: true, log: () => {} });
+    const result = await save.catch((error: Error) => error.message);
+    expect(result).toEqual(i <= 28 ? doubt : { account: 1 });
+    if (i !== 30 && i !== 61) continue;
+    for (const place of places) {
+      const files = (await readdir(place)).filter((name) => name.endsWith(".gz"));
+      expect(files.length).toBeGreaterThan(0);
+      for (const file of files) {
+        const text = gunzipSync(await readFile(join(place, file))).toString();
+        expect(text).toContain("stays");
+        expect(text).not.toContain("gone");
+      }
+    }
+  }
+});
+
+test("an empty snapshot takes over even when only a review copy remains", async () => {
+  const parts = PARTS.filter(({ name }) => name === "accounts");
+  for (let i = 0; i < 6; i++) await signUp(`last${i}`, 9);
+  await writeDailyBackup(sql, folder, { now: NOW, parts });
+  await sql`delete from accounts`;
+  await expect(writeDailyBackup(sql, folder, { now: new Date(NOW.getTime() + 28 * DAY), parts })).rejects.toThrow("only 0");
+  const now = new Date(NOW.getTime() + 29 * DAY);
+  await writeDailyBackup(sql, folder, { now, parts });
+  expect(await restoreDailyBackup(sql, folder, { now, parts })).toMatchObject([{ added: 0, file: expect.any(String) }]);
+});
