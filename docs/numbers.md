@@ -672,6 +672,20 @@ After a change of `LIST` `FORMAT` goes up as well.
 |---|---|---|---|
 | `AROUND`, `NAMED_FROM` | 56, 237 | Pixels that the names of the areas need around the whole planet, and the radius below which they get smaller with it | word-planet |
 
+### `app/word-planet/draw-words.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `TIGHTEST`, `TIGHTEST_MOONS` | 0.78, 0.75 | How much columns come together at most, without and with moons above them. With less the lines touch, and with more the last words have no room | word-planet-headroom |
+| `SHRINKS`, `SHRINKS_MOONS` | 0.5, 0.3 | So much of that the words get smaller. Below moons more of it goes from the room between them, so they can still be read | eye |
+| `KEEPS` | 0.4 | So much of the distance between a group's name and its first words stays there. With 0.25 some words still touch a name | word-planet-headroom |
+
+### `app/word-planet/places.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `CLOSER` | 0.42 | So much of what covers are smaller by goes from between the columns below moons. With 0.27 fewer words can be read at 1920 pixels than before there was room for signs | word-planet-headroom |
+
 ### `app/word-planet/headroom.ts`
 
 | Name | Value | Why | Held by |

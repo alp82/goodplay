@@ -1,4 +1,4 @@
-import { type Best, type Block, LOT, type OnFace } from "./columns.ts";
+import { BETWEEN, type Best, type Block, LOT, type OnFace } from "./columns.ts";
 import { litBy } from "./lanes.ts";
 import { atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { CoverLook } from "./paint/looks.ts";
@@ -42,7 +42,7 @@ interface Place {
 /** The covers that lie on the planet, rise to its edge, and become the first ones of the towers there. */
 export function drawLots(round: Round, now: number, alpha: number): void {
   const { look: { long, s, z }, u, v } = round;
-  const scale = long / round.span;
+  const scale = long / round.span / round.closer;
   const way: Way = {
     u, v, now, alpha, tower: round.narrow, here: round.unit(round.wheel.at), eye: round.inColumns(round.along(round.eye)), reach: round.reach(320),
     lot: LOT * round.headroom.covers * Math.min(scale, 1.25 * s) * (z < 3 ? Math.max(1, 0.62 / Math.max(0.2, scale / s)) ** 0.5 : 1),
@@ -71,7 +71,7 @@ function placeOf(round: Round, { k, nth, x, down, w, lot, isLate }: OnFace, bloc
     return place;
   }
   const middle = round.inColumns(block.start + block.long / 2);
-  const aside = spot.x * (lotW / (LOT * round.headroom.covers));
+  const aside = spot.x * (lotW / (LOT * round.headroom.covers)) * squeezed(round, block);
   place.o += (middle + aside / round.pitch - far) * e;
   place.high += ((spot.row + 0.5) * lotW * 1.4 + 4 - place.high) * e;
   place.wide += (lotW - place.wide) * e;
@@ -80,6 +80,13 @@ function placeOf(round: Round, { k, nth, x, down, w, lot, isLate }: OnFace, bloc
   if (v > 0) place.along = round.fromColumns(middle) + aside;
   if (f > 0) toTower(round, place, { k, nth, lot, f }, tower);
   return place;
+}
+
+/** How much closer the covers of a group stand where it has less room below moons, so that none comes to those of the next group. */
+function squeezed({ closer, headroom: { covers } }: Round, { long, lots }: Block): number {
+  if (closer === 1) return 1;
+  const row = lots.filter((one) => one.row === 0).length * (LOT * covers + BETWEEN);
+  return Math.min(1, (long * closer - BETWEEN) / row);
 }
 
 /** To the tower of its word. What a pointer lies on already shows one word's games, and these are its tower. */

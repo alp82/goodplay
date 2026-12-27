@@ -1,12 +1,15 @@
 import { type Block, type Column, type Laid, layColumns, type OnFace } from "./columns.ts";
-import { LOOK, OPEN, type Place } from "./groups.ts";
+import { COLUMNS, LOOK, OPEN, type Place } from "./groups.ts";
 import { type Headroom, headroomOf } from "./headroom.ts";
 import type { Look } from "./look.ts";
 import { Opening } from "./opening.ts";
-import { clamp, type Play, type Point } from "./play.ts";
+import { clamp, type Play, type Point, smooth } from "./play.ts";
 import { Seam } from "./seam.ts";
 import { plain, type Ring, uneven, Wheel } from "./wheel.ts";
 import { LANDS, ROUND_OF_WORDS, type Word } from "./words.ts";
+
+/** So much of what covers are smaller by also goes from between the columns below moons. */
+const CLOSER = 0.42;
 
 export interface Spot extends Point {
   turn: number;
@@ -45,7 +48,7 @@ export class Places {
   #laidFor = "";
   look: Look;
   /** What it does for the signs in the sky, in the window that it was laid out for. */
-  headroom: Headroom = { covers: 1, towers: 1, groups: 0, wheels: 0, column: 0 };
+  headroom: Headroom = { covers: 1, towers: 1, groups: 0, wheels: 0, moons: 0, column: 0 };
   landParts: Part[] = [];
   areaParts: Part[] = [];
   readonly #games: (number[] | undefined)[] = [];
@@ -151,6 +154,15 @@ export class Places {
   get scale(): number {
     const { wide, tall } = this.play;
     return clamp(Math.min(wide / 1650, tall / 800), 0.6, 1.6);
+  }
+  /** 1 when moons stand above it and need room. */
+  crown = 0;
+  /** How much closer columns stand below moons where covers are smaller. Their words are smaller there as well, so none comes nearer to the next. The whole planet stays as it is. */
+  closerAt(z: number): number {
+    return 1 - CLOSER * (1 - this.headroom.covers) * this.crown * smooth(0, COLUMNS, z);
+  }
+  get closer(): number {
+    return this.closerAt(this.look.z);
   }
   /** A window that is so low has room for two games above each other. */
   get isLow(): boolean {

@@ -5,6 +5,7 @@ import { footOf, LIGHT } from "../app/word-planet/effects/signs/cast.ts";
 import { SHEETS, sheetOf } from "../app/word-planet/effects/signs/sheets.ts";
 import { COLUMNS, OPEN, WHEELS } from "../app/word-planet/groups.ts";
 import type { Label, Sight } from "../app/word-planet/moments.ts";
+import { InSky } from "../app/word-planet/moons/in-sky.ts";
 import { Letters, type LettersFile } from "../app/word-planet/paint/letters.ts";
 import type { Hit, Play } from "../app/word-planet/play.ts";
 import { Round } from "../app/word-planet/round.ts";
@@ -47,7 +48,31 @@ function planetIn(wide: number, high: number, { ratio = 1, isPhone = false }: { 
     round.drawCovers(1000, 16);
     return new Map(covers.map((cover) => [cover.game, cover]));
   });
-  return { round, groups, way };
+  /** Each group in the middle below moons, which are there by so much: how the edge stands, the names in sight, the words that can be read, and which of those a name lies on. */
+  const below = (crown: number, pair: { aside: number; y: number; r: number } | null = null) => round.blocks.map((block) => {
+    [round.crown, round.flat, round.low] = [crown, crown, 0.8 * crown];
+    round.jumps(COLUMNS);
+    round.wheel.put(round.middleOf(block));
+    round.settle(new InSky(play, round as Round).look(round.at(COLUMNS), 0));
+    [covers.length, labels.length] = [0, 0];
+    round.drawCovers(1000, 16);
+    round.drawNames(16);
+    const { s, x, y, r } = round.look;
+    const moons = pair ? [-1, 1].map((side) => ({ x: wide / 2 + side * pair.aside * s, y: pair.y * s, r: pair.r * s })) : [];
+    const sight = { wide, tall, scale: s, covers, moons, ground: { x, y, r }, glass: { ratio } } as unknown as Sight;
+    const placed = labels.map((label) => ({ ...label, along: round.polar(label).turn * r, deep: round.polar(label).under }));
+    const names = placed.filter((label) => label.what === "group" && label.x + label.half > 0 && label.x - label.half < wide);
+    const words = placed.filter((label) => label.what === "word" && label.x - label.half > 0 && label.x + label.half < wide && label.seen > 0.45);
+    // Letters reach so far below and above the middle of their line.
+    const isOver = (name: Label & { deep: number; along: number }, word: Label & { deep: number; along: number }) =>
+      Math.abs(word.along - name.along) < word.half + name.half && word.deep - 0.4 * word.size < name.deep + (/[gjpqy]/.test(name.text) ? 0.56 : 0.42) * name.size;
+    return {
+      name: block.land.name, edge: y - r, words: words.length, covers: [...covers], stand: standFor(sight, sheetOf(block.land.name)!, 0.16),
+      sizes: new Map(placed.map((label) => [`${label.what} ${label.text}`, label.size])), places: new Map(placed.map((label) => [`${label.what} ${label.text}`, label.y])),
+      over: names.flatMap((name) => words.filter((word) => isOver(name, word)).map((word) => `${name.text} lies on ${word.text}`)),
+    };
+  });
+  return { round, groups, way, below };
 }
 
 test("no sign is taller than the room that is kept for it", () => {
@@ -105,6 +130,43 @@ test("where the window makes room the covers travel between the levels as they d
   expect(low.far).toBeLessThan(large.far * 1.2);
 });
 
+/** How many words could be read below moons before windows made room for the signs, on average over all groups in the middle. And where two moons that are one stood on the page, in parts of the window's scale. */
+const BEFORE = [
+  [1280, 720, 46.4, { aside: 70, y: 265, r: 96 }], [1440, 900, 71.6, { aside: 94, y: 285, r: 130 }],
+  [1920, 1080, 74.3, { aside: 88, y: 249, r: 121 }], [2450, 1950, 65, { aside: 110, y: 263, r: 152 }],
+] as const;
+
+describe.each(BEFORE)("below moons in a window of %i x %i", (wide, high, before, pair) => {
+  const { round, below } = planetIn(wide, high);
+
+  test("no name of a group lies on a word, and as many words can be read as without room for signs", () => {
+    const seen = below(1);
+    expect(seen.flatMap(({ over }) => over)).toEqual([]);
+    expect(seen.reduce((sum, { words }) => sum + words, 0) / seen.length).toBeGreaterThanOrEqual(before);
+  });
+
+  test("each group has its sign beside two moons that are one", () => {
+    expect(below(1, pair).filter(({ stand }) => !stand || Math.abs(stand.x - wide / 2) > wide * 0.4).map(({ name }) => name)).toEqual([]);
+  });
+
+  test("moons push the edge down alone, and covers don't come to those of the next group", () => {
+    const [{ edge, covers }] = below(1) as [ReturnType<typeof below>[number]];
+    expect(edge).toBeCloseTo((0.29 + 0.255) * round.play.tall - round.headroom.moons);
+    const inRow = covers.filter(({ y }) => y < high / 2 + 200).toSorted((a, b) => a.x - b.x);
+    expect(inRow.slice(1).filter(({ x, y, w }, k) => Math.hypot(x - inRow[k]!.x, y - inRow[k]!.y) < w * 0.98)).toEqual([]);
+  });
+
+  test("while they come everything goes one way, without a jump", () => {
+    const steps = Array.from({ length: 101 }, (_, k) => below(k / 100)[20]!);
+    const faults = steps.slice(1).flatMap((now, k) => {
+      const last = steps[k]!;
+      const jumps = [...now.sizes].filter(([name, size]) => Math.abs(size - (last.sizes.get(name) ?? size)) > 0.02 * size || Math.abs(now.places.get(name)! - (last.places.get(name) ?? now.places.get(name)!)) > 0.012 * high);
+      return [now.edge <= last.edge && "the edge goes back", ...jumps.map(([name]) => `${name} jumps at ${k}`)].filter((fault) => fault !== false);
+    });
+    expect(faults).toEqual([]);
+  });
+});
+
 test("a large window, a very low one and a phone make no room", () => {
   const roomIn = (wide: number, high: number, isPhone = false) => {
     const { round } = planetIn(wide, high, { isPhone });
@@ -113,6 +175,6 @@ test("a large window, a very low one and a phone make no room", () => {
     expect(column).toBeCloseTo(650 * round.high);
     return room;
   };
-  const NONE = { covers: 1, towers: 1, groups: 0, wheels: 0 };
+  const NONE = { covers: 1, towers: 1, groups: 0, wheels: 0, moons: 0 };
   expect([roomIn(2450, 1950), roomIn(1280, 600), roomIn(1280, 500), roomIn(390, 844, true)]).toEqual([NONE, NONE, NONE, NONE]);
 });

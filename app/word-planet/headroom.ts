@@ -12,6 +12,8 @@ export interface Headroom {
   /** How far the edge goes down before the groups and before their words, in pixels. */
   groups: number;
   wheels: number;
+  /** How far the edge goes up again below moons, because smaller covers need less room there, in pixels. */
+  moons: number;
   /** How long a column of words may be. */
   column: number;
 }
@@ -38,12 +40,12 @@ function makes(lacks: number, high: number): { smaller: number; down: number } {
 
 /** What a window gives the signs. It depends on nothing else, so nothing changes its size while the wheel turns. Where even that isn't enough, everything stays as large as it would be without them. */
 export function headroomOf({ wide, tall, isPhone, glass: { ratio } }: Pick<Play, "wide" | "tall" | "isPhone" | "glass">, { scale: s, high, isLow }: { scale: number; high: number; isLow: boolean }): Headroom {
-  const room: Headroom = { covers: 1, towers: 1, groups: 0, wheels: 0, column: COLUMN * high };
+  const room: Headroom = { covers: 1, towers: 1, groups: 0, wheels: 0, moons: 0, column: COLUMN * high };
   if (isPhone || isLow) return room;
   const needs = headOf(wide) + SIGN * leastCell(ratio) + 2 * AIR + 4;
   const lots = makes(needs + LOTS * LOT * WIDE_COLUMNS * s - GROUPS_AT * tall, LOTS * LOT * WIDE_COLUMNS * s);
   const column = lots.down === 0 ? room.column : Math.min(room.column, (tall - (BY_DIE + CLEAR) * s - GROUPS_AT * tall - lots.down) / (WIDE_COLUMNS * s));
-  if (column >= SHORT * room.column) [room.covers, room.groups, room.column] = [lots.smaller, lots.down, column];
+  if (column >= SHORT * room.column) [room.covers, room.groups, room.moons, room.column] = [lots.smaller, lots.down, (1 - lots.smaller) * ROWS * LOT * WIDE_COLUMNS * s, column];
   const towers = makes(needs + 4 * (s - 1) + TOWERS * 128 * s - WHEELS_AT * tall, TOWERS * 128 * s);
   if (towers.down <= Math.max(0, tall * (1 - WHEELS_AT) - RINGS * s)) [room.towers, room.wheels] = [towers.smaller, towers.down];
   return room;

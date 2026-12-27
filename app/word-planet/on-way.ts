@@ -31,7 +31,7 @@ export class OnWay extends Places {
     const isWord = Number.isInteger(this.eye);
     this.#way.from = this.inColumns(isWord ? this.cells[eye]!.middle : this.along(eye));
     this.#way.x = this.near((isWord ? this.unitOf(eye) : this.unit(eye)) - this.unit(this.wheel.at)) * this.pitch;
-    this.#way.p = Math.max(this.span * this.look.s * WIDE_COLUMNS, 1) / this.n;
+    this.#way.p = Math.max(this.span * this.look.s * WIDE_COLUMNS * this.closerAt(COLUMNS), 1) / this.n;
   }
   /** Among the columns, in pixels from the front. */
   fromColumns(unit: number): number {

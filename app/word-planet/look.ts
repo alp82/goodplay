@@ -95,16 +95,17 @@ export const atSeam = ({ long, r }: Look, turn: number): number => 1 - smooth(1.
 export const WIDE_COLUMNS = 0.74;
 
 export function lookAt(round: Round, z: number): Look {
-  const { n, crown, isLow, headroom: { groups, wheels }, play: { wide, tall } } = round;
+  const { n, crown, isLow, headroom: { groups, wheels, moons }, play: { wide, tall } } = round;
   const s = round.scale;
   const whole = orbit(round, crown);
   // The way between two resting places is one single movement. At the last two the word's own ring is the only horizon.
   const way = (...steps: number[]) => through(steps, z);
   const open = 146 * s * n;
   const r = Math.exp(way(...[whole.r, 1850 * s, 2350 * s, 2500 * s, 6200 * s].map(Math.log)));
-  const long = Math.exp(way(...[2 * Math.PI * whole.r, round.span * s * WIDE_COLUMNS, n * 128 * s, open, open * 1.2].map(Math.log)));
+  const long = Math.exp(way(...[2 * Math.PI * whole.r, round.span * s * WIDE_COLUMNS * round.closerAt(COLUMNS), n * 128 * s, open, open * 1.2].map(Math.log)));
   const tops = isLow ? [0.5, 0.61, OPEN_AT_LOW, WALL_AT_LOW] : [GROUPS_AT, WHEELS_AT, OPEN_AT, WALL_AT];
-  const lower = [groups, wheels, 0, 0];
+  // Moons push it down themselves (`in-sky.ts`), and the sign stands beside them.
+  const lower = [groups * (1 - crown) - moons * crown, wheels * (1 - crown), 0, 0];
   const y = way(whole.top, ...tops.map((part, k) => part * tall + lower[k]!));
   const near = { deep: 56, size: 84, lands: [146, 208], areas: [212, 272] };
   // The wheels come up from below, and go down again before the wall.

@@ -39,6 +39,12 @@ export interface OnFace extends Best {
 }
 /** How wide a cover is on the edge of a group. */
 export const LOT = 82;
+/** How far it is from the next one there. */
+export const BETWEEN = 6;
+/** Where columns begin below the edge, below the name of their group. */
+export const TOP = 82;
+/** How much larger names and words are in a high window. */
+export const bigOf = ({ high }: Pick<Places, "high">): number => 1 + 0.8 * (high - 1);
 /** How long a column may be in a window that isn't high. */
 export const COLUMN = 650;
 /** So few games of a group are on its face at most. The ones behind them say little about it. */
@@ -61,7 +67,7 @@ export function layColumns(round: Places): Laid {
   const ranks = known.toSorted((a, b) => b - a);
   const tiers = [0.07, 0.24, 0.56].map((part) => ranks[Math.floor(part * n)]!);
   // In a high window the words use the height that is there: they are larger, and their columns longer.
-  const big = 1 + 0.8 * (tallness - 1);
+  const big = bigOf(round);
   const sizes = [33 * big, 26 * big, 21 * big, 17.5 * big];
   const cells = new Array<Column>(n);
   const onEdge = new Uint16Array(n);
@@ -71,7 +77,7 @@ export function layColumns(round: Places): Laid {
     const own = Array.from({ length: to - from }, (_, k) => from + k).toSorted((a, b) => known[b]! - known[a]!);
     const least = play.glass.measure(name, 38 * big);
     const size = (k: number) => sizes[tiers.findIndex((tier) => known[k]! >= tier) + (known[k]! >= tiers.at(-1)! ? 0 : 4)]!;
-    const long = layBlock(round, own, { at: span, least, size, row: 1.34 + 0.2 * (tallness - 1), top: 82 * big, room: headroom.column }, cells);
+    const long = layBlock(round, own, { at: span, least, size, row: 1.34 + 0.2 * (tallness - 1), top: TOP * big, room: headroom.column }, cells);
     [block.start, block.long] = [span, long];
     span += long;
     block.lots = lotsOf(round, block, own);
@@ -111,7 +117,7 @@ function layBlock(round: Places, own: number[], { at, least, size, row, top, roo
 
 /** The best game of each of its best known words stands on the edge of a group, highest in the middle. */
 function lotsOf(round: Places, { long }: Block, own: number[]): Block["lots"] {
-  const w = LOT * round.headroom.covers + 6;
+  const w = LOT * round.headroom.covers + BETWEEN;
   const many = Math.max(1, Math.floor((long - 16) / w));
   const free: { x: number; row: number; away: number }[] = [];
   for (let c = 0; c < many; c += 1) {

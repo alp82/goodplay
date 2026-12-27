@@ -179,8 +179,8 @@ export function standFor({ wide, tall, scale, covers, moons, ground, glass: { ra
     if (top - head < (SHEETS[name]!.h - 2 * LIGHT) * cell) return null;
   }
   const y = top - (TALL / 2 + 3) * cell - Math.max(0, room - (TALL + 14) * cell) * 0.24;
-  // Beside the middle when a moon is there.
-  for (const aside of [0, -0.23, 0.23]) {
+  // Beside the middle when a moon is there, and further out when several are one.
+  for (const aside of [0, -0.23, 0.23, -0.3, 0.3]) {
     const x = wide * (0.5 + aside);
     const down = (x - wide / 2) ** 2 / (2 * ground.r);
     const isFree = !moons.some((moon) => Math.abs(moon.x - x) < moon.r + WIDE * 0.5 * cell && Math.abs(moon.y - y - down) < moon.r + TALL * 0.5 * cell);

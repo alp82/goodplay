@@ -1,5 +1,6 @@
 import { partOf } from "./draw-lots.ts";
-import { colorOf } from "./draw-words.ts";
+import { bigOf } from "./columns.ts";
+import { colorOf, namedBelowMoons } from "./draw-words.ts";
 import { aroundOf, atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
 import { SIGNS } from "./paint/letters.ts";
 import { clamp, type Point, smooth } from "./play.ts";
@@ -36,11 +37,11 @@ interface Title {
 export function aboveColumns(round: Round, index: number): Title {
   const { look: { s, long }, u, v } = round;
   const { land, start, long: wide } = round.blocks[index]!;
-  const scale = long / round.span;
-  const big = 1 + 0.8 * (round.high - 1);
-  const size = round.fit(land.name, wide * scale * 0.9, 46 * big * s * clamp(0.5 + scale / s / 1.6, 0, 1));
+  const scale = long / round.span / round.closer;
+  const big = bigOf(round);
+  const size = round.fit(land.name, wide * scale * round.closer * 0.9, 46 * big * s * clamp(0.5 + scale / s / 1.6, 0, 1)) * namedBelowMoons(round);
   const off = round.offU(round.inColumns(start + wide / 2), round.inColumns(round.along(round.eye)));
-  return { size, deep: Math.max(0.6 * size + 8 * s, 42 * big * Math.min(scale, 1.2 * s)), seen: (1 - smooth(0, 0.2, v)) * smooth(7, 10, size) * (u === 1 ? 1 : partOf(u, FROM_PLANET.title, 0.1 * off)), tilt: 1 };
+  return { size, deep: Math.max(0.6 * size + 8 * s, 42 * big * Math.min(scale, 1.2 * s) * namedBelowMoons(round)), seen: (1 - smooth(0, 0.2, v)) * smooth(7, 10, size) * (u === 1 ? 1 : partOf(u, FROM_PLANET.title, 0.1 * off)), tilt: 1 };
 }
 /** And on its way there from the middle of the planet. */
 function fromMiddle(round: Round, index: number, isAside: boolean): Title {

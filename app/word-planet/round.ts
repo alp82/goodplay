@@ -53,8 +53,7 @@ export class Round extends OnWay {
   hover = -1;
   readonly peeks = new Map<number, Peek>();
   readonly grown = new Map<number, number>();
-  /** 1 when moons stand above it and need room, and by that how much of the upper rows of covers goes and how low its towers are. */
-  crown = 0;
+  /** While moons stand above it, how much of the upper rows of covers goes, and how low its towers are. */
   flat = 0;
   low = 0;
   /** How much of the names on the two inner wheels is there. */

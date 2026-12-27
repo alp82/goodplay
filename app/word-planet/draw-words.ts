@@ -1,9 +1,10 @@
+import { bigOf, TOP } from "./columns.ts";
 import { partOf } from "./draw-lots.ts";
 import { BY_DIE } from "./headroom.ts";
 import { FROM_PLANET, TO_WHEELS } from "./look.ts";
 import type { Color } from "./paint/looks.ts";
 import type { Spot } from "./places.ts";
-import { clamp, type Play, type Point, smooth } from "./play.ts";
+import { clamp, mix, type Play, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
 import type { Word } from "./words.ts";
 import { LOOK, type Place, PLACES } from "./groups.ts";
@@ -37,12 +38,20 @@ const LEAST = 8.4;
 
 /** So far the line on the planet's lower edge keeps the words of a column away, in pixels. */
 const BY_LINE = 14;
-/** Columns come together so much at most where the planet makes room for its moons. The words that still find none there are the least known. */
-const TIGHTEST = 0.78;
+/** Columns come together so much at most, and where the planet makes room for its moons. The words that still find none there are the least known. */
+const [TIGHTEST, TIGHTEST_MOONS] = [0.78, 0.75];
+/** So much of that their words get smaller, and with moons, where more of it goes from the room between them. */
+const [SHRINKS, SHRINKS_MOONS] = [0.5, 0.3];
+/** Below moons the first words keep so much of their distance from the name of their group, which gets smaller there as well. */
+const KEEPS = 0.4;
 
 /** How long columns are where they stand, against how they were laid out. */
-function tightness({ look: { y, r, s }, play: { tall }, headroom }: Round, scale: number): number {
-  return clamp((tall - BY_DIE * s - (y - r)) / (headroom.column * scale), TIGHTEST, 1);
+function tightness({ look: { y, r, s }, play: { tall }, headroom, crown }: Round, scale: number): number {
+  return clamp((tall - BY_DIE * s - (y - r)) / (headroom.column * scale), mix(TIGHTEST, TIGHTEST_MOONS, crown), 1);
+}
+/** How large the name of a group is below moons, against what it is without them. */
+export function namedBelowMoons(round: Round): number {
+  return 1 - 0.5 * round.crown * (1 - tightness(round, columnScale(round).scale));
 }
 /** How much of a word of a column there is above the line and beside the die. */
 function above({ look: { s }, play: { wide, tall, over }, v }: Round, { x, y, turn }: Spot, { half, size }: { half: number; size: number }): number {
@@ -54,8 +63,8 @@ function above({ look: { s }, play: { wide, tall, over }, v }: Round, { x, y, tu
 }
 
 /** How much larger the words of a column are than they were laid out, and how much lower they stand to leave room for the name of their group, which shrinks less. */
-function columnScale({ look: { long, s }, span }: Round): { scale: number; lower: number } {
-  const scale = Math.min(long / span, 1.18 * s);
+function columnScale({ look: { long, s }, span, closer }: Round): { scale: number; lower: number } {
+  const scale = Math.min(long / span / closer, 1.18 * s);
   return { scale, lower: Math.max(0, 58 * s - 82 * scale) };
 }
 
@@ -71,9 +80,10 @@ export function placeWord(round: Round, own: number, eye: number): WordPlace {
   const { scale, lower } = columnScale(round);
   const cell = round.cells[own]!;
   const tight = tightness(round, scale);
-  const smaller = scale * (0.5 + 0.5 * tight);
+  const smaller = scale * (1 - (1 - tight) * mix(SHRINKS, SHRINKS_MOONS, round.crown));
+  const kept = round.crown * KEEPS * (1 - tight) * TOP * bigOf(round);
   const size = cell.size * smaller;
-  [out.deep, out.size, out.seen, out.own] = [cell.deep * scale * tight + lower, size, 1, size];
+  [out.deep, out.size, out.seen, out.own] = [(cell.deep * tight + kept) * scale + lower, size, 1, size];
   // Words of a column begin below each other, whatever size they have.
   const half = (cell.wide * smaller * r * round.span) / ((r - out.deep) * long);
   const middle = round.inColumns(cell.middle - cell.half + half);
