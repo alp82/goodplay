@@ -47,8 +47,8 @@ export interface Opening {
   drawWords(inside: Inside): void;
   /** Where they stand on an arc, for what stands beside them. */
   readonly foot: Foot | null;
-  /** Which cover the keys are on, in one of three rows from above. */
-  coverAt(row: number): Hit | null;
+  /** Which cover the keys are on, in a row that counts from above. */
+  coverAt(row: number, wall: Wall): Hit | null;
 }
 
 /** The moon that somebody looks into: the way there and back, and the wall of its games. */
@@ -162,7 +162,7 @@ export class Opened {
     return this.#how.foot;
   }
   coverAt(row: number): Hit | null {
-    return this.m > (this.isIn ? 1.4 : 1.9) ? this.#how.coverAt(row) : null;
+    return this.m > (this.isIn ? 1.4 : 1.9) ? this.#how.coverAt(row, this.wall) : null;
   }
 }
 const levels = (calm: boolean): Levels => new Levels(0, { stops: [0, 1], ways: [WAY], grows: 2, calm });

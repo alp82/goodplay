@@ -1,4 +1,5 @@
 import { OPEN, WALL } from "./groups.ts";
+import { lineOf } from "./hall.ts";
 import { Keys } from "./hands.ts";
 import type { Parts } from "./parts.ts";
 import type { Hit } from "./play.ts";
@@ -55,8 +56,7 @@ export class Keying {
     approach.moved(null);
     this.isOn = true;
     if (key === "Enter") this.#enter(now, wasOn);
-    // The whole wall is there, so it leads through the three rows.
-    else if (key === "ArrowUp" && (sky.opened.isIn || (zoom.to === WALL && zoom.isThere))) this.#row = (this.#row + 2) % 3;
+    else if (key === "ArrowUp" && (sky.opened.isIn || (zoom.to === WALL && zoom.isThere))) this.#goesUp();
     else this.asks(key === "ArrowUp" || key === "+" ? 1 : -1, false, now);
     return true;
   }
@@ -64,6 +64,13 @@ export class Keying {
   #isAtEnd(key: string): boolean {
     const { approach, sky } = this.#parts;
     return key === "ArrowDown" && approach.isWhole && !sky.opened.isIn;
+  }
+  /** The whole wall is there, so it leads through its rows, and from the highest to the lowest. */
+  #goesUp(): void {
+    const { side, sky, walls } = this.#parts;
+    const { rows, above } = (sky.opened.isIn ? sky.opened.wall : walls.center).loop;
+    const many = side ? 3 : Math.max(1, rows + above);
+    this.#row = (Math.min(this.#row, many - 1) + many - 1) % many;
   }
   /** At the very outside there is nothing to leave, and the page may have it. */
   #escapes(now: number): boolean {
@@ -115,7 +122,7 @@ export class Keying {
     if (sky.opened.hasHand) return sky.opened.coverAt(this.#row);
     if (zoom.at <= Math.max(OPEN + 0.2, this.nearWall)) return null;
     if (side) return play.hit(side.wall.keyed(walls.center, this.#row));
-    const { loop: { rows }, aside } = walls.center;
-    return play.hit(round.spotOf(aside, rows - 1 - Math.min(this.#row, rows - 1))) ?? play.hit(round.spotOf(aside, 0));
+    const { loop, aside } = walls.center;
+    return play.hit(round.spotOf(aside, lineOf(loop, this.#row))) ?? play.hit(round.spotOf(aside, 0));
   }
 }
