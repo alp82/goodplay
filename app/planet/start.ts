@@ -8,6 +8,7 @@ import { cornersOn } from "./corners.ts";
 import { Globe } from "./globe.ts";
 import { type Ground, readGround } from "./ground.ts";
 import { Labels } from "./labels.ts";
+import { failed } from "./lost.ts";
 import type { View } from "./camera.ts";
 import type { Told } from "./motion.ts";
 import { Names } from "./names.ts";
@@ -53,7 +54,7 @@ export interface Listener extends Pick<Told, "onOther"> {
 export async function startPlanet({ file, sky, isSilent = false }: { file: string; sky: HTMLElement; isSilent?: boolean }, { onShow, onOpen, ...page }: Listener): Promise<Planet> {
   const ground = await readGround(file);
   const canvas = newCanvas();
-  const globe = new Globe(canvas, ground);
+  const globe = globeOn(canvas, ground);
   const cards = new Cards(ground, page.onOther);
   // Two have their names in the same sky for a moment, when one takes the place of the other.
   const names = document.createElement("div");
@@ -113,6 +114,14 @@ export async function startPlanet({ file, sky, isSilent = false }: { file: strin
     if (found) pilot.find(found, { isAtOnce: true, side, front: frontOf(what) });
   };
   return { pilot, cards, ground, names, begin: (at, ghost) => beginAt(pilot, at, ghost), show, showLike, speak, leave };
+}
+
+function globeOn(canvas: HTMLCanvasElement, ground: Ground): Globe {
+  try {
+    return new Globe(canvas, ground);
+  } catch (error) {
+    throw failed(canvas.getContext("webgl2"), error);
+  }
 }
 
 const frontOf = ({ first, hasFront }: Found): number => (hasFront ? first.length : 0);

@@ -15,7 +15,6 @@ import { Score } from "../components/score";
 import { useSide } from "../components/side";
 import { takesOpened } from "../wall/opening.ts";
 import { useSleep } from "./use-sleep.ts";
-import { staysOnGround } from "./can-fly";
 import { useComesBack } from "./comes-back.ts";
 import { hang } from "./ghost.ts";
 import { hearLoss } from "./lost.ts";
@@ -124,7 +123,6 @@ export function Stage({ data: asked, waits, tried, line }: { data: PlanetData; w
   useEffect(() => {
     let isHere = true;
     let own: Planet | null = null;
-    let stops = () => {};
     const edge = line.current;
     const watch = new ResizeObserver(() => measure());
     // The browser may tell a size when the page is gone already, and its planet hasn't heard of that yet.
@@ -141,16 +139,15 @@ export function Stage({ data: asked, waits, tried, line }: { data: PlanetData; w
       own.leave();
       own = null;
     };
-    const hears = ({ pilot: { globe: { canvas } } }: Planet) => hearLoss(canvas, { ends, again: () => setTurned((times) => times + 1), gone: () => setPlanet(null) });
+    const loss = hearLoss({ ends, again: () => setTurned((times) => times + 1), gone: () => setPlanet(null) });
     takesPlace.current = (next) => {
       if (!own) return next.leave();
-      stops();
       const { canvas } = own.pilot.globe;
       if (document.activeElement === canvas) next.pilot.globe.canvas.focus({ preventScroll: true });
       own.leave();
       canvas.remove();
       planetNow.current = own = next;
-      stops = hears(next);
+      loss.hears(next.pilot.globe.canvas);
       measure();
       setPlanet(next);
     };
@@ -160,7 +157,7 @@ export function Stage({ data: asked, waits, tried, line }: { data: PlanetData; w
         if (!isHere) return started.leave();
         planetNow.current = own = started;
         window.current!.replaceChildren(started.pilot.globe.canvas);
-        stops = hears(started);
+        loss.hears(started.pilot.globe.canvas);
         measure();
         for (const element of [stage.current!, line.current!]) watch.observe(element);
         edge?.addEventListener("toggle", measure, { capture: true });
@@ -169,11 +166,11 @@ export function Stage({ data: asked, waits, tried, line }: { data: PlanetData; w
         addEventListener("pagehide", keep);
       })
       // Without a planet the page is a list.
-      .catch(() => isHere && staysOnGround());
+      .catch((error: unknown) => isHere && loss.fails(error));
     return () => {
       isHere = false;
       // We give it back ourselves, and that is no loss.
-      stops();
+      loss.stop();
       ends();
     };
   }, [line, listener, turned]);

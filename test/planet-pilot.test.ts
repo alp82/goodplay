@@ -39,6 +39,16 @@ test("Enter opens the cover that the plate names under the pointer", () => {
   expect(opened).toEqual([1]);
 });
 
+test('"+", also with Shift, and "=" lead nearer and "-" further, and what the browser does with them stays its own', () => {
+  const { pilot, send } = fly(() => {});
+  const zoom = vi.spyOn(pilot, "zoom");
+  for (const key of ["+", "=", "-"]) for (const shiftKey of [false, true]) send("keydown", { key, shiftKey });
+  expect(zoom.mock.calls.map(([by]) => by < 1)).toEqual([true, true, true, true, false, false]);
+  send("keydown", { key: "+", ctrlKey: true });
+  send("keydown", { key: "Enter", shiftKey: true });
+  expect(zoom).toHaveBeenCalledTimes(6);
+});
+
 test("only the latest choice can open, and only while its planet is active", () => {
   const choices: (() => boolean)[] = [];
   const { pilot } = fly((_, current) => choices.push(current));

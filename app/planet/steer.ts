@@ -9,6 +9,9 @@ export function handOn(stage: HTMLElement, { clientX, clientY }: MouseEvent): Ha
   return { x: (clientX - left) * by, y: (clientY - top) * by };
 }
 
+/** Whether a key is pressed alone, and not as part of a command. On many keyboards "+" or "=" needs Shift. */
+export const isAlone = ({ key, altKey, ctrlKey, metaKey, shiftKey }: KeyboardEvent): boolean => !(altKey || ctrlKey || metaKey || (shiftKey && !"+=-".includes(key)));
+
 /** What the arrow keys that are held push in so many milliseconds, in pixels. A small planet would spin with what a large one needs. */
 export function pushOf(held: ReadonlySet<string>, since: number, globe: Globe): [dx: number, dy: number] {
   const pace = (since / 1000) * Math.min(620, globe.scaleAt(globe.radius) * globe.radius * 1.2);

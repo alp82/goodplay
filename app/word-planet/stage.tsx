@@ -11,7 +11,6 @@ import { Name } from "../components/name";
 import { Score } from "../components/score";
 import { useSide } from "../components/side";
 import { isByFeel } from "../feel/path.ts";
-import { staysOnGround } from "../planet/can-fly";
 import { useComesBack } from "../planet/comes-back.ts";
 import { bring } from "../planet/bring.ts";
 import { hang, letGo } from "../planet/ghost.ts";
@@ -150,11 +149,8 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
       own.leave();
       own = null;
     };
-    const stops = hearLoss(canvas, {
-      ends,
-      again: () => setTurned((times) => times + 1),
-      gone: () => setPlanet(null),
-    });
+    const loss = hearLoss({ ends, again: () => setTurned((times) => times + 1), gone: () => setPlanet(null) });
+    loss.hears(canvas);
     void Promise.all([bringStart(), computerNow()])
       .then(async ([{ startWords, standAt }, computer]) => {
         const { stand, here: began } = beginning(standAt, computer);
@@ -170,11 +166,11 @@ export function WordStage({ ground: first, path, at, group, wasLed, returns, wor
         addEventListener("pagehide", goes);
       })
       // Without a planet the page is a list.
-      .catch(() => isHere && staysOnGround());
+      .catch((error: unknown) => isHere && loss.fails(error));
     return () => {
       isHere = false;
       // We give it back ourselves, and that is no loss.
-      stops();
+      loss.stop();
       ends();
     };
   }, [canvas, line, handle, begins]);
@@ -253,16 +249,16 @@ function useAlong(planet: WordPlanet | null, { path, at, group, wasLed, returns,
   return { here, begins: useCallback((there: string) => void (heard.current = there), []) };
 }
 
-const KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", " "]);
+const KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", " ", "+", "=", "-"]);
 
 /** Whoever hasn't gone anywhere with the keyboard yet has the planet in front of them. */
 function useKeys(stage: RefObject<HTMLElement | null>): void {
   const isAsleep = useIsAsleep();
   const press = useCallback((event: KeyboardEvent) => {
-    if (event.target !== document.body || !KEYS.has(event.key) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const { key, code } = event;
+    if (event.target !== document.body || !KEYS.has(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    const { key, code, shiftKey } = event;
     stage.current!.focus({ preventScroll: true });
-    if (!stage.current!.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true }))) event.preventDefault();
+    if (!stage.current!.dispatchEvent(new KeyboardEvent("keydown", { key, code, shiftKey, bubbles: true, cancelable: true }))) event.preventDefault();
   }, [stage]);
   useEffect(() => {
     if (isAsleep) return;
