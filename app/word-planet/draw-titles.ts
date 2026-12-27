@@ -1,7 +1,7 @@
 import { partOf } from "./draw-lots.ts";
 import { bigOf } from "./columns.ts";
 import { colorOf, namedBelowMoons } from "./draw-words.ts";
-import { aroundOf, atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
+import { aroundOf, asideOf, atSeam, FROM_PLANET, TO_WHEELS } from "./look.ts";
 import { SIGNS } from "./paint/letters.ts";
 import { clamp, type Point, smooth } from "./play.ts";
 import type { Round } from "./round.ts";
@@ -83,6 +83,9 @@ const below = new WeakMap<Round, boolean[]>();
 function drawAreas(round: Round, alpha: number): void {
   for (const index of round.areas.keys()) drawArea(round, index, alpha);
 }
+/** How far around the middle of an area is from the top. */
+const turnOf = (round: Round, middle: number) => (round.near(middle - round.unit(round.wheel.at)) * round.pitch) / round.look.r;
+
 /** An area's name stands around the planet, and goes over the edge into its ground. */
 function drawArea(round: Round, index: number, alpha: number): void {
   const { play, look, u } = round;
@@ -97,11 +100,15 @@ function drawArea(round: Round, index: number, alpha: number): void {
   // Towards the pointer, where its groups come out.
   let middle = (from + to) / 2;
   if (eye > from && eye < to) middle += (clamp(eye, from + (to - from) * 0.12, to - (to - from) * 0.12) - middle) * e * 0.8;
-  const turn = (round.near(middle - round.unit(round.wheel.at)) * round.pitch) / r;
-  if (Math.abs(turn) > Math.PI) return;
   const around = aroundOf(r, s);
   const size = 38 * around * (1 + 0.35 * e);
   const high = 34 * around;
+  const all = {
+    turnOf: (one: number) => turnOf(round, (round.inColumns(round.areas[one]!.start) + round.inColumns(round.areas[one]!.start + round.areas[one]!.long)) / 2),
+    wideOf: (one: number) => play.glass.measure(LOOK[round.areas[one]!.what].name, 38 * around), size: 38 * around, high: r + high,
+  };
+  const turn = turnOf(round, middle) + (e < 1 ? asideOf(index, round.areas.length, all) * (1 - e) : 0);
+  if (Math.abs(turn) > Math.PI) return;
   const sides = below.get(round) ?? [];
   below.set(round, sides);
   if (u < 0.01) sides[index] = Math.cos(turn + front) < 0;

@@ -367,6 +367,9 @@ button.taste-tile:active {
     line-height: 1.15;
     text-align: center;
     white-space: normal;
+    &:lang(de) {
+      font-stretch: 86%;
+    }
   }
   .taste-add .long {
     display: none;

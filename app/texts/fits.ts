@@ -11,7 +11,7 @@ export const pickMore = both(
 );
 export const backToGame = both("Back to the game", "Zurück zum Spiel");
 export const gameNotDescribed = both("Nobody has described this game yet.", "Dieses Spiel hat noch niemand beschrieben.");
-export const itHas = both("It has", "Es hat");
+export const itHas = both("It has", "Mit dabei:");
 export const butAlso = both("But also", "Aber auch");
 export const littleToDo = both("It has little to do with the games you know.", "Es hat wenig mit den Spielen zu tun, die du kennst.");
 /** The signs on a cover. */
@@ -19,5 +19,5 @@ export const youAndThis = both("You and this game", "Du und dieses Spiel");
 export const whatFeel = both("What it feels like", "Wie es sich anfühlt");
 export const putsOff = both(" (puts you off)", " (stört dich)");
 export const goesFor = both(" (you go for it)", " (dein Ding)");
-export const lotsOf = both((word: string) => `All games with a lot of ${word}`, (word) => `Alle Spiele mit viel ${word}`);
+export const lotsOf = both((word: string) => `All games with a lot of ${word}`, (word) => `${word}: alle Spiele mit viel davon`);
 export const more = both("More", "Mehr");

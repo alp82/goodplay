@@ -26,7 +26,7 @@ export class Lot {
   isGood(k: number): boolean {
     const { words, blocks, landAt, lit, play, center } = this.#round;
     const { worth, address, at } = words[k]!;
-    return worth > 0 && play.book.count(at) >= (play.book.isLess ? 1 : LEAST) && !NEVER.has(blocks[landAt[k]!]!.land.name) && !isSpoiler(address) && !lit.has(k) && k !== center;
+    return worth > 0 && play.book.count(at) >= (play.book.isLess ? 1 : LEAST) && !NEVER.has(blocks[landAt[k]!]!.land.en) && !isSpoiler(address) && !lit.has(k) && k !== center;
   }
 
   /** The next area of the bag that has a word to give. A filter may have taken all words of the others, and they wait. */

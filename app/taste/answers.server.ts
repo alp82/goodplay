@@ -222,10 +222,10 @@ async function portraitOf(sql: Database, taste: Taste, strands: Strand[]): Promi
 
 const smallOf = (card: GameCard | undefined): SmallGame[] => (card ? [{ id: card.id, name: card.name, slug: card.slug, coverImageId: card.coverImageId }] : []);
 
-/** Scores always have a word, if only their label. A choice without one would read like a label from a form. */
+/** Scores always have a word, if only their label. A choice without one would read like a label from a form. The page puts it in its own language (`own-words.server.ts`). */
 function wordFor({ feel: { prints }, leanings }: Taste, column: number): TasteWord[] {
   const { address, label, kind } = prints.aspects[column]!;
-  const text = WORDS.get(address)?.text ?? (kind === "score" ? label.toLowerCase() : null);
+  const text = WORDS.get(address)?.en ?? (kind === "score" ? label.toLowerCase() : null);
   return text === null ? [] : [{ key: address, text, out: leanings.get(column) === "either" }];
 }
 

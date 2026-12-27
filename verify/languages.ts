@@ -13,6 +13,8 @@ export function piecesOf(node: Node): string[] {
     const between = (node.quasis as { value: { cooked: string } }[]).map(({ value }) => value.cooked);
     return [...between, ...(node.expressions as Node[]).flatMap(piecesOf)];
   }
+  // What a table is asked for is no text.
+  if (node.type === "Property") return piecesOf(node.value as Node);
   return childrenOf(node).flatMap(piecesOf);
 }
 

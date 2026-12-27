@@ -136,15 +136,15 @@ function isAmount(name: string): name is Amount {
 const ONE_THING = /^(?:an?|the|one) /;
 
 /** The small words before the big one. */
-export function leadIn({ key, amount }: Wish, compared: boolean): string {
-  if (!byDegree(key)) return amount === "never" ? say.NOT : "";
+export function leadIn({ key, amount }: Wish, compared: boolean, text = WORDS.get(key)?.text ?? ""): string {
+  if (!byDegree(key)) return amount === "never" ? say.notSo(text) : "";
   if (ONE_THING.test(WORDS.get(key)?.text ?? "")) return say.LEAD[compared ? "oneCompared" : "onePlain"][amount];
   return say.LEAD[compared ? "compared" : "plain"][amount];
 }
 
 /** The same where a word stands for itself, as in a list. */
-export function leadOf(wish: Wish, compared: boolean): string {
-  return leadIn(wish, compared) || (byDegree(wish.key) ? say.withIt : "");
+export function leadOf(wish: Wish, compared: boolean, text?: string): string {
+  return leadIn(wish, compared, text) || (byDegree(wish.key) ? say.withIt : "");
 }
 
 /** What somebody gets who types a word that means the opposite: "easy" is less of how hard it is. */
@@ -157,19 +157,27 @@ export type Labels = Record<string, string>;
 
 export const wordFor = (key: string, labels: Labels) => WORDS.get(key)?.text ?? labels[key] ?? key;
 
+/** The two parts of a wish: the small words, and the big one as it stands behind them. */
+export function saidAs(wish: Wish, compared: boolean, labels: Labels): { lead: string; word: string } {
+  const text = wordFor(wish.key, labels);
+  const lead = leadIn(wish, compared, text);
+  return { lead, word: say.behind(lead, text) };
+}
+
 /** A wish in plain words, for a title and a screen reader. */
 export function wishText(wish: Wish, compared: boolean, labels: Labels): string {
-  return [leadIn(wish, compared), wordFor(wish.key, labels)].filter(Boolean).join(" ");
+  const { lead, word } = saidAs(wish, compared, labels);
+  return [lead, word].filter(Boolean).join(" ");
 }
 
 const and = new Intl.ListFormat(LANGUAGE, { type: "conjunction" });
 
 /** The whole search as a sentence. Empty when nothing is asked for. */
-export function sentence({ wishes }: Mix, like: string[], labels: Labels): string {
+export function sentence({ wishes }: Mix, like: string[], labels: Labels, begins = true): string {
   const words = wishes.map((wish) => wishText(wish, like.length > 0, labels));
   const list = and.format(words);
   if (like.length > 0) return say.like(and.format(like), list);
-  return list && list[0]!.toUpperCase() + list.slice(1);
+  return begins && list ? list[0]!.toUpperCase() + list.slice(1) : list;
 }
 
 /** Which games can hang, in words. Empty when all can. */

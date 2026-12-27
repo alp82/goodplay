@@ -74,10 +74,10 @@ const asWish = ({ address, turn }: FeelPage["ideas"][number]): Wish => ({ key: a
 /** The ideas that anybody understands at once, and the others only when there are too few. */
 function good(ideas: FeelPage["ideas"], { wishes }: Mix): FeelPage["ideas"] {
   // "Robots" is a broad word and one for the world a game is set in. Nobody should be offered what they asked for.
-  const said = new Set(wishes.map(({ key }) => WORDS.get(key)?.text));
+  const said = new Set(wishes.map(({ key }) => WORDS.get(key)?.en));
   const known = ideas.filter(({ address, kind }) => {
     const word = WORDS.get(address);
-    return (word?.byDegree ?? kind === "score") && !(word && said.has(word.text));
+    return (word?.byDegree ?? kind === "score") && !(word && said.has(word.en));
   });
   const fits = known.filter(({ address, turn }) => {
     const offered = WORDS.get(address)?.offered;

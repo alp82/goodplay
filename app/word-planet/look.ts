@@ -58,6 +58,25 @@ const [AROUND, NAMED_FROM] = [56, 237];
 /** How large things around the whole planet are: smaller on a small one, so that it stays the largest. */
 export const aroundOf = (r: number, s: number): number => Math.min(s, r / NAMED_FROM);
 
+/** Between two names of areas is so much air at least, in parts of how large they are. */
+const BETWEEN = 0.3;
+/**
+ * How far around, as an angle, the name of an area moves because it would touch the one beside it: "Bauen" and "Stimmung" are longer than their
+ * areas are wide. Both move half of it. `high` is how far from the middle of the planet they stand.
+ */
+export function asideOf(index: number, count: number, { turnOf, wideOf, size, high }: { turnOf: (index: number) => number; wideOf: (index: number) => number; size: number; high: number }): number {
+  // The last two stand at both sides of each other.
+  if (count < 3) return 0;
+  const own = [turnOf(index), wideOf(index)] as const;
+  const missing = (step: number) => {
+    const other = (index + step + count) % count;
+    const turn = turnOf(other) - own[0];
+    const far = Math.abs(turn - Math.round(turn / (2 * Math.PI)) * 2 * Math.PI) * high;
+    return Math.max(0, (own[1] + wideOf(other)) / 2 + BETWEEN * size - far) / 2;
+  };
+  return (missing(-1) - missing(1)) / high;
+}
+
 /** On a phone the die stands below the whole planet: how far its names reach out there, how large the die is, and the air around it. For a window that is 390 wide. */
 export const [NAMES, DIE] = [32, 25];
 const AIR = 6;

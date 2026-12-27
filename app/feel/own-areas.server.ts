@@ -5,6 +5,7 @@ import { type Feel, readFeel } from "../../core/feel/memory.ts";
 import { type Area, AREAS, areaOf } from "./areas.ts";
 import { wordAt } from "../word-planet/words.ts";
 import { judgedAs } from "./judged.server.ts";
+import { traitName } from "./names.server.ts";
 import { WORDS } from "./words.ts";
 
 /** A word for something that a game has. */
@@ -70,7 +71,7 @@ function feltIn({ prints, likeness }: Feel, row: number) {
     const [own, area] = [WORDS.get(address), areaOf(address)];
     // How long a game takes is no feeling.
     if (own && !area) return [];
-    return [{ word: { key: address, text: own?.text ?? label.toLowerCase(), area }, column, weight: likeness.standsOut(row, column) * (score / 10) ** 1.5 }];
+    return [{ word: { key: address, text: traitName(address, label), area }, column, weight: likeness.standsOut(row, column) * (score / 10) ** 1.5 }];
   });
 }
 

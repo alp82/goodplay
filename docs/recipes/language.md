@@ -42,7 +42,14 @@ To see it: `GOODPLAY_LANGUAGE=de npm run dev -- --port 15480`, and open `/de`. `
 
 - **Names stay:** games, platforms, studios, prizes, GoodPlay.
 - What programs and logs say is English only: `core/log.ts`, the tools of `/mcp`, errors that nobody sees.
-- **By feel has no German words yet:** the words, their groups and the letters of its planet. Until they are there the setting stays off online.
+
+## The words of the search by feel
+
+- **Both names stand in one line**, `=with drones / mit Drohnen`, inside of `named(…)`. [`cut.ts`](../../app/texts/cut.ts) takes the German ones out of the English build. The English name stays with the German one as `en`: slugs, addresses and pictures come from it. Never make one from `text`.
+- **Write it as players say it**, short, with a small letter where it is no noun, and with no article in front. Read its whole group once more, because related words are chosen together. *Done when* `npx vitest run test/german-words.test.ts` passes: no doubles, not too long, every letter drawn. For a new letter run `node app/word-planet/letters.mjs`, which leaves the English ones where they are.
+- **A trait without a place on the planet** gets its German name in [`rare-names.server.ts`](../../app/feel/rare-names.server.ts).
+- **No sentence may need another ending for a word.** Behind "Spiele" only stands what begins with "mit", "in" or the like. Everything else comes behind a colon: "Die besten Spiele mit Drohnen: Gemütlichkeit und Bauen". Before a word stand "mehr", "weniger", "kaum", "jede Menge", and "ohne" through `behind` in [`sentence.ts`](../../app/texts/sentence.ts).
+- **The workers answer both sites and say the English names.** [`own-words.server.ts`](../../app/calculating/own-words.server.ts) puts the German ones in afterwards.
 
 ## Check
 

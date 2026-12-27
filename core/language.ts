@@ -30,6 +30,18 @@ export function both(en: unknown, de: unknown): unknown {
   return LANGUAGE === "de" ? de : en;
 }
 
+/**
+ * Marks a list whose names stand in both languages, "hope / Hoffnung". The
+ * English one also makes the address of a word, so the German build keeps it.
+ * The English build has only its own (`app/texts/cut.ts`).
+ */
+export const named = <List>(list: List): List => list;
+/** One name of such a list: `en` for addresses and files, and `text` for whoever reads it. */
+export function nameIn(line: string): { en: string; text: string } {
+  const [en, de] = line.split(" / ") as [string, string?];
+  return { en, text: LANGUAGE === "de" ? (de ?? en) : en };
+}
+
 /** Where a page is in a language. `path` is without the part that says the language, as inside of the pages. */
 export const pathIn = (language: Language, path: string): string => (language === "en" ? path : `${rootOf(language)}${path.replace(/^\/(?=$|\?)/, "")}`);
 
@@ -46,4 +58,4 @@ export const placeWithoutRoot = <Place extends { pathname: string }>(place: Plac
 export const inDigits = (number: number): string => number.toLocaleString(LANGUAGE);
 
 /** What somebody typed or a word that stands for itself, in the quotation marks of this language. */
-export const inQuotes = (text: string): string => (LANGUAGE === "de" ? `„${text}“` : `“${text}”`);
+export const inQuotes = (text: string): string => (LANGUAGE === "de" ? `„${text.replace(/^„(.+)“$/, "$1")}“` : `“${text}”`);

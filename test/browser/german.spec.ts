@@ -1,7 +1,7 @@
 import { madeUpCatalog } from "../../made-up/catalog.ts";
 import { PAGES } from "../pages.ts";
 import { inGerman, mayBeSame } from "../support/german.ts";
-import { anyMailbox, expect, fail, mailTo, nameOfPage, open, type Page, signIn, still, tagOf, test } from "./support/test.ts";
+import { anyMailbox, covers, expect, fail, mailTo, nameOfPage, open, type Page, shows, signIn, still, tagOf, test } from "./support/test.ts";
 
 /** The narrowest phone, one that people have, a laptop, and a wide window. */
 const WIDTHS = [320, 390, 1440, 2450];
@@ -129,4 +129,24 @@ test("Whoever says what they loved on one page finds it on the other", { tag: ["
   await expect(page.getByText("1 von 3 Spielen, die du liebst")).toBeAttached();
   await open(page, "/for-you");
   await expect(page.getByText("1 of 3 games you loved")).toBeAttached();
+});
+
+test("Typing the German name of a word finds it, in the line and in the search by feel", { tag: ["@games", "@feel"] }, async ({ page }) => {
+  await open(page, "/de/games");
+  const line = page.getByRole("searchbox", { name: "Spiele filtern" });
+  const words = page.waitForResponse(/\/games\/words/);
+  await line.click();
+  await (await words).finished();
+  await line.pressSequentially("gemütlichk");
+  await expect(page.locator(".line-rest button")).toHaveText("eit");
+  await page.keyboard.press("Tab");
+  await expect(line).toHaveValue("gemütlichkeit");
+  await shows(page, "Spiele zu „gemütlichkeit“");
+  await expect(covers(page).first()).toBeVisible();
+
+  await open(page, "/de/feel");
+  await page.getByRole("textbox", { name: /Gefühl/ }).pressSequentially("ohne angst");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "ohne Angst" })).toBeVisible();
+  await expect(page).toHaveURL(/never=feel\.fear/);
 });

@@ -1,9 +1,8 @@
-import { WORDS } from "../../app/feel/words.ts";
-import { LOOK } from "../../app/word-planet/groups.ts";
-import { LANDS, ROUND_OF_WORDS } from "../../app/word-planet/words.ts";
+import { germanNames } from "./german-names.ts";
 
-/** What by feel is about has no German yet: its words, its groups, and the letters on its planet. */
-const FEELS = new Set([...[...WORDS.values()].map(({ text }) => text), ...ROUND_OF_WORDS.map(({ text }) => text), ...LANDS.map(({ name }) => name), ...Object.values(LOOK).map(({ name }) => name)].map((text) => text.toLowerCase()));
+const { words, said, groups, rare } = germanNames();
+/** What by feel is about and is called the same in both languages, such as "Roguelikes". What has no place on the planet has only its German name here, and "Puzzles" is one. */
+const FEELS = new Set([...words, ...said, ...groups].filter(({ en, text }) => en.toLowerCase() === text.toLowerCase()).map(({ text }) => text.toLowerCase()).concat(rare.map(([, text]) => text.toLowerCase())));
 /** People who play say these in German too, and the rest are names. */
 const SAME = new Set([
   "Deutsch", "English", "GoodPlay", "Steam", "Wikipedia", "Wikidata", "IGDB.com", "GoodWatch", "alperortac", "Fandom", "PCGamingWiki", "StrategyWiki", "Humble Store", "GamesRadar+", "IGN", "Google", "Discord",

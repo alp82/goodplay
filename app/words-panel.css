@@ -84,6 +84,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  &:lang(de) {
+    font-stretch: 84%;
+  }
 }
 .words-panel li button:is([aria-current], [aria-pressed="true"], [data-has]) {
   color: #fff;

@@ -41,7 +41,7 @@ export const letGoOfAll = both("Let go of everything", "Alles zurücksetzen");
 export const chosen = both("Chosen", "Ausgewählt");
 export const noneOfThese = both("No game here has any of these", "Kein Spiel hier hat etwas davon");
 /** Each has to fit a narrow field. */
-export const lineHint = both("Cozy, dragons, PS5 …", "Horror, Zelda, PS5 …");
+export const lineHint = both("Cozy, dragons, PS5 …", "Drachen, Horror, PS5 …");
 export const tabTakes = both((text: string) => `${text}, Tab takes it`, (text) => `${text}, Tab übernimmt es`);
 /** "80 points and up", and whose points when a side is picked. */
 export const points = both(
