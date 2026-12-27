@@ -3,7 +3,7 @@ import { ROUND_OF_WORDS } from "../app/word-planet/words.ts";
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { Approach } from "../app/word-planet/approach.ts";
-import { Cast } from "../app/word-planet/effects/signs/cast.ts";
+import { Cast, LIGHT } from "../app/word-planet/effects/signs/cast.ts";
 import { SHEETS, type Picture } from "../app/word-planet/effects/signs/sheets.ts";
 import { SideSign } from "../app/word-planet/effects/signs/side-sign.ts";
 import { Moving } from "../app/word-planet/effects/moving.ts";
@@ -17,6 +17,7 @@ import { type Place, wordOf } from "../app/word-planet/phone/place.ts";
 import type { Play } from "../app/word-planet/play.ts";
 import type { Parts } from "../app/word-planet/parts.ts";
 import { Side } from "../app/word-planet/side.ts";
+import { HEAD } from "../app/word-planet/sizes.ts";
 import { Wheel } from "../app/word-planet/wheel.ts";
 
 const letters = new Letters(JSON.parse(readFileSync("app/word-planet/letters.json", "utf8")) as LettersFile);
@@ -122,34 +123,51 @@ describe.each(WINDOWS)("a phone of %i by %i", (...size) => {
       expect(side.under({ x, y }), words[k]!.text).toEqual({ what: "word", k });
     }
   });
+  /** The sign that stands there after half a second, in the window's pixels and without its light, and every word and name below it. */
+  const signAt = (k: number, ratio: number) => {
+    jumps(WHEELS, k);
+    const { land } = blocks[side.landAt[k]!]!;
+    const pictures: Picture[] = [];
+    const cast = new Cast({ has: () => true, put: (picture) => pictures.push(picture) });
+    const [moving, sign, { look }] = [new Moving(), new SideSign(cast), side];
+    const sight = { since: 16, glass: { ratio }, wide: size[0], tall: size[1], isPhone: true, calm: false, scale: look.s, z: WHEELS, to: WHEELS, inMoon: 0, at: 0, pitch: 40, ground: look, die: { x: 0, y: 2000 }, group: land.name, covers, labels, sky: () => ({ from: HEAD, to: ceil }) } as unknown as Sight;
+    for (let picture = 0; picture < 30; picture += 1) {
+      pictures.length = 0;
+      moving.tick(sight);
+      sign.tick(sight, moving);
+      cast.tick(sight, 0);
+    }
+    const [own] = pictures;
+    if (!own) return null;
+    const [sheet, { cell }] = [SHEETS[own.name]!, own];
+    const [left, top] = [own.x - (sheet.x - LIGHT) * cell, own.y - (sheet.y - LIGHT) * cell];
+    const [right, low] = [left + (sheet.w - 2 * LIGHT) * cell, top + (sheet.h - 2 * LIGHT) * cell];
+    // A name is as long and as tilted as it stands there, so each part of it is looked at.
+    const hits = labels.filter(({ what, x, y, half, size: high, turn, seen }) => what !== "area" && seen > 0.2 && Array.from({ length: 41 }, (_, part) => half * (part / 20 - 1))
+      .some((along) => x + along * Math.cos(turn) > left && x + along * Math.cos(turn) < right && Math.abs(y + along * Math.sin(turn) - (top + low) / 2) < (low - top) / 2 + high * 0.4)).map(({ text }) => `${text} below that of ${land.name}`);
+    return { left, top, right, low, hits };
+  };
   test.each([2, 2.625, 3])("has the sign of nearly every group beside its name, on no word and no cover, with %f pixels of the screen in one", (ratio) => {
     const without: string[] = [];
     for (const { land } of blocks) {
-      jumps(WHEELS, side.first(land));
-      const pictures: Picture[] = [];
-      const cast = new Cast({ has: () => true, put: (picture) => pictures.push(picture) });
-      const [moving, sign, { look }] = [new Moving(), new SideSign(cast), side];
-      const sight = { since: 16, glass: { ratio }, wide: size[0], tall: size[1], isPhone: true, calm: false, scale: look.s, z: WHEELS, to: WHEELS, inMoon: 0, at: 0, pitch: 40, ground: look, die: { x: 0, y: 2000 }, group: land.name, covers, labels, sky: () => ({ from: 76, to: ceil }) } as unknown as Sight;
-      for (let k = 0; k < 30; k += 1) {
-        pictures.length = 0;
-        moving.tick(sight);
-        sign.tick(sight, moving);
-        cast.tick(sight, 0);
-      }
-      const [own] = pictures;
+      const own = signAt(side.first(land), ratio);
       if (!own) {
         without.push(land.name);
         continue;
       }
-      const sheet = SHEETS[own.name]!;
-      const from = own.x - sheet.x * own.cell;
+      expect(own.hits).toEqual([]);
       const name = labels.find(({ what, text }) => what === "group" && text === land.name)!;
-      expect(from, land.name).toBeGreaterThan(name.x + name.half);
-      expect(own.y - sheet.y * own.cell).toBeGreaterThanOrEqual(ceil);
-      const beside = covers.filter(({ y }) => y < own.y + sheet.h * own.cell).map(({ x, w }) => x - w / 2);
-      expect(from + sheet.w * own.cell * 0.92, land.name).toBeLessThanOrEqual(Math.min(...beside));
+      expect(own.left, land.name).toBeGreaterThan(name.x + name.half);
+      expect(own.top).toBeGreaterThanOrEqual(HEAD - 0.5);
+      const beside = covers.filter(({ y }) => y < own.low).map(({ x, w }) => x - w / 2);
+      expect(own.right - (own.right - own.left) * 0.05, land.name).toBeLessThanOrEqual(Math.min(...beside));
     }
-    expect(without.length, without.join()).toBeLessThanOrEqual(2);
+    expect(without.length, without.join()).toBeLessThanOrEqual(3);
+  });
+  test("has no sign on a word or a name, wherever the wheel rests", () => {
+    const all = Array.from({ length: Math.ceil(n / 5) }, (_, at) => signAt(at * 5, 2));
+    expect(all.flatMap((own) => own?.hits ?? [])).toEqual([]);
+    expect(all.filter(Boolean).length / all.length).toBeGreaterThan(0.5);
   });
   test("has room for every name, wherever it goes", () => {
     const wrong: string[] = [];

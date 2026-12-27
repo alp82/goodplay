@@ -121,13 +121,13 @@ const IN_GROUP: Record<string, string> = {
   "Survival": `
     survive.extraction; kind.names.survival_crafting*6=survival and crafting; survive.carrying*0; survive.needs; survive.scarcity; survive.illness; survive.pursuer; survive.hiding; fight.stealth!`,
   "With others": `
-    together.how.bots*6=bots for empty seats; together.how.private_servers*6=your own server; together.player_economy; together.shared_world; together.how.clans*6=guilds and clans;
-    together.how.raids*6=large raids; together.how.strangers_appear*6=strangers who slip in; together.how.friendly_strangers*6=strangers who help; together.how.signals_only*6=signals without words;
-    together.how.helper*6=a second person who helps; together.how.uneven_skill*6=strong and weak players together; together.how.drop_in*6=friends who drop in;
-    together.how.crossplay*6=friends on other platforms; together.how.separate_coop*6=missions together; together.how.whole_story_coop*6=the whole story together; together.with; any.multiplayer*0;
-    together.different_roles; together.teamwork; together.how.teams*6=teams against each other; together.against*0; together.how.ranked*6=a ranked ladder; together.how.tournaments*6=tournaments;
-    together.how.last_standing*6=the last one standing; together.how.free_for_all*6=everyone for themselves; together.how.send_junk*6=sending trouble to rivals; together.meanness; together.deception;
-    together.friend_or_foe`,
+    together.with; any.multiplayer*0; together.how.bots*6=bots for empty seats; together.how.private_servers*6=your own server; together.player_economy; together.shared_world;
+    together.how.clans*6=guilds and clans; together.how.raids*6=large raids; together.how.strangers_appear*6=strangers who slip in; together.how.friendly_strangers*6=strangers who help;
+    together.how.signals_only*6=signals without words; together.how.helper*6=a second person who helps; together.how.uneven_skill*6=strong and weak players together;
+    together.how.drop_in*6=friends who drop in; together.how.crossplay*6=friends on other platforms; together.how.separate_coop*6=missions together;
+    together.how.whole_story_coop*6=the whole story together; together.different_roles; together.teamwork; together.how.teams*6=teams against each other; together.against*0;
+    together.how.ranked*6=a ranked ladder; together.how.tournaments*6=tournaments; together.how.last_standing*6=the last one standing; together.how.free_for_all*6=everyone for themselves;
+    together.how.send_junk*6=sending trouble to rivals; together.meanness; together.deception; together.friend_or_foe`,
   "Strategy": `
     make.diplomacy; kind.names.political_sim*6=politics sims; kind.names.four_x*6=4X; kind.names.grand_strategy*6=grand strategy; kind.names.wargame*6=wargames; fight.armies;
     kind.names.real_time_strategy*6=real-time strategy; kind.names.real_time_tactics*6=real-time tactics; controls.multitasking*0; controls.indirect*0; play.guiding;
@@ -248,7 +248,7 @@ const IN_GROUP: Record<string, string> = {
     view.flat*0; view.camera.single_screen*6=all on one screen; view.camera.still_pictures*0=in still pictures; view.camera.tv_broadcast*6=like a TV broadcast;
     view.camera.through_a_device*6=seen through a screen, phone or camera; view.camera.fake_computer*6=on a make-believe computer; view.busy_screen*0`,
   "Good for": `
-    good_for.watching; good_for.letting_off_steam; good_for.couch_friends!; good_for.with_partner; good_for.with_children!; good_for.first_game!; good_for.winding_down!; good_for.background;
+    good_for.with_children!; good_for.with_partner; good_for.first_game!; good_for.couch_friends!; good_for.watching; good_for.letting_off_steam; good_for.winding_down!; good_for.background;
     good_for.listening!; good_for.on_the_go`,
   "How long": `
     any.short_sessions*0; shape.sitting.under_5; shape.sitting.m5_15; shape.sitting.m15_30; shape.sitting.m30_60; shape.sitting.h1_2; shape.sitting.over_2h; any.short_game; shape.length.under_2h!;
@@ -270,13 +270,13 @@ const IN_GROUP: Record<string, string> = {
     story.motifs.hidden_mastermind*6=with a hidden mastermind; story.motifs.betrayal*6=with a friend who betrays you; story.motifs.switching_sides*6=with people who change sides; people.scheming;
     story.motifs.court_intrigue*6=with intrigue at court`,
   "Adventures": `
-    story.kind_of_story.swashbuckler*6=pirates and swordsmen; story.kind_of_story.adventure*6=treasure hunts; story.motifs.lost_civilization; story.motifs.road_trip;
+    story.kind_of_story.adventure*6=treasure hunts; story.kind_of_story.swashbuckler*6=pirates and swordsmen; story.motifs.lost_civilization; story.motifs.road_trip;
     story.kind_of_story.road_story*6=road trips; story.motifs.stranded; story.kind_of_story.survival_story*6=survival stories; story.motifs.imprisoned*6=where you are locked up;
     story.motifs.death_game; story.motifs.trapped_in_a_game*6=trapped in a game; story.motifs.tournament*6=with a tournament; story.motifs.underdog*6=where the underdog wins; story.world_at_stake;
     story.motifs.heroic_sacrifice*6=with a sacrifice; story.motifs.dying_hero*6=with a hero who is dying; story.motifs.fallen_hero*6=with a hero who falls;
     story.motifs.redemption*6=with something to make up for; story.kind_of_story.disaster*6=disasters; story.motifs.pandemic*6=with a plague; story.motifs.last_human`,
   "Magic and sci-fi": `
-    story.kind_of_story.after_the_end*6=after the end of the world; story.kind_of_story.dystopia*6=dystopia; story.kind_of_story.cyberpunk*6=cyberpunk; story.kind_of_story.giant_robots*6=giant robots;
+    story.kind_of_story.cyberpunk*6=cyberpunk; story.kind_of_story.dystopia*6=dystopia; story.kind_of_story.after_the_end*6=after the end of the world; story.kind_of_story.giant_robots*6=giant robots;
     story.motifs.machine_revolt*6=with machines that turn on us; story.motifs.clones*6=with clones; story.kind_of_story.hard_science*6=science fiction close to science;
     story.kind_of_story.space_opera*6=space opera; story.kind_of_story.alien_story*6=alien stories; story.motifs.first_contact; story.motifs.alien_invasion*6=with an alien invasion;
     story.kind_of_story.superhero*6=superhero stories; story.kind_of_story.magical_girl*6=magical girls; story.motifs.transported*6=where you land in another world;
@@ -339,7 +339,7 @@ const IN_GROUP: Record<string, string> = {
     lead.who.person_of_color*6=as a person of color; lead.who.disabled*6=as somebody with a disability; lead.who.silent*6=as somebody who never speaks; lead.who.real_person*6=as a real person;
     lead.who.group*6=as a group; lead.who.several_leads*6=as several people in turn; lead.who.heirs*6=as your own heirs`,
   "Hero or villain": `
-    lead.role.prince_princess*6=as a prince or princess; lead.role.ruler*6=as a ruler; lead.role.commander*6=as a general; lead.role.soldier*6=as a soldier; lead.role.mercenary*6=as a mercenary;
+    lead.role.ruler*6=as a ruler; lead.role.prince_princess*6=as a prince or princess; lead.role.commander*6=as a general; lead.role.soldier*6=as a soldier; lead.role.mercenary*6=as a mercenary;
     lead.role.rebel*6=as a rebel; lead.role.survivor*6=as a survivor; lead.role.adventurer*6=as an adventurer; lead.role.knight*6=as a knight; lead.role.wizard*6=as a witch or wizard;
     lead.role.priest*6=as a priest or cultist; lead.role.ghost_hunter*6=as a ghost hunter; lead.role.monster_hunter*6=as a monster hunter; lead.role.viking*6=as a Viking;
     lead.role.pirate*6=as a pirate; lead.role.samurai_ninja*6=as a samurai or ninja; lead.role.martial_artist*6=as a martial artist; lead.role.superhero*6=as a superhero; any.superheroes;
@@ -347,7 +347,7 @@ const IN_GROUP: Record<string, string> = {
     lead.role.prisoner*6=as a prisoner; lead.role.thief*6=as a thief; lead.role.gangster*6=as a gangster; lead.role.smuggler*6=as a smuggler; lead.role.card_player*6=as a gambler;
     lead.role.cowboy*6=as a cowboy`,
   "Your job": `
-    lead.role.idol*6=as an idol or dancer; lead.role.musician*6=as a musician; lead.role.artist*6=as an artist; lead.role.athlete*6=as an athlete; lead.role.manager*6=as a coach;
+    lead.role.artist*6=as an artist; lead.role.musician*6=as a musician; lead.role.idol*6=as an idol or dancer; lead.role.athlete*6=as an athlete; lead.role.manager*6=as a coach;
     lead.role.racer*6=as a racing driver; lead.role.driver*6=as a courier; lead.role.captain*6=as a captain; lead.role.astronaut*6=as an astronaut; lead.role.scientist*6=as a scientist;
     lead.role.doctor*6=as a doctor; lead.role.rescuer*6=as a firefighter; lead.role.police*6=as police; lead.role.detective*6=as a detective; lead.role.journalist*6=as a journalist;
     lead.role.lawyer*6=as a lawyer; lead.role.official*6=as a border guard; lead.role.teacher*6=as a teacher; lead.role.student*6=as a student; lead.role.office_worker*6=as an office worker;
@@ -370,11 +370,11 @@ const IN_GROUP: Record<string, string> = {
     make.building_kinds.roads_zones*6=roads and zones; make.settlement!; make.in_charge_of.village*6=a village to run; make.in_charge_of.colony*6=a colony to run; kind.names.colony_sim*6=colony sims;
     growth.team`,
   "Building": `
-    make.building_kinds.plans*6=workers who build for you; make.building_kinds.defenses*6=walls and defenses; make.building_kinds.bridges*6=bridges to build;
+    make.building; make.building_kinds.plans*6=workers who build for you; make.building_kinds.defenses*6=walls and defenses; make.building_kinds.bridges*6=bridges to build;
     make.building_kinds.tracks_routes*6=tracks to lay; make.building_kinds.vehicles*6=vehicles to build; make.building_kinds.machines*6=pipes and conveyor belts;
-    kind.names.factory_game*6=factory games; make.production!; make.tinkering; make.creating; kind.names.user_made_platform*6=games by players; make.building;
-    make.building_kinds.on_a_grid*6=building on a grid; make.building_kinds.free_placing*6=building without a grid; make.building_kinds.single_blocks*6=building with blocks;
-    make.building_kinds.terrain*6=ground to shape; make.digging; make.gathering; make.crafting; make.building_kinds.ready_rooms*6=rooms to place; make.building_kinds.furniture*6=furniture to place`,
+    kind.names.factory_game*6=factory games; make.production!; make.tinkering; make.creating; kind.names.user_made_platform*6=games by players; make.building_kinds.on_a_grid*6=building on a grid;
+    make.building_kinds.free_placing*6=building without a grid; make.building_kinds.single_blocks*6=building with blocks; make.building_kinds.terrain*6=ground to shape; make.digging; make.gathering;
+    make.crafting; make.building_kinds.ready_rooms*6=rooms to place; make.building_kinds.furniture*6=furniture to place`,
   "Home and farm": `
     make.decorating!; make.dressing_up; shape.home_base!; make.in_charge_of.household*6=a household to run; kind.names.life_sim*6=life sims; make.in_charge_of.family_line*6=a family over generations;
     make.caring; kind.names.raising_sim*6=raising sims; make.creatures!; make.in_charge_of.farm*6=a farm to run; make.farming!; kind.names.farming_sim*6=farming sims; any.fishing; any.food;

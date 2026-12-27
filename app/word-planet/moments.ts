@@ -35,6 +35,8 @@ export interface Label extends Point {
   area: Place;
   half: number;
   size: number;
+  /** Half of how high its letters are together, where they may stand in two lines. */
+  high?: number;
   turn: number;
   seen: number;
 }
