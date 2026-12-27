@@ -1,4 +1,5 @@
 import { bring } from "../../planet/bring.ts";
+import { failed } from "../../planet/lost.ts";
 import type { Ink, LettersFile } from "./letters.ts";
 import type { Asked } from "./unpack.worker.ts";
 import { WORKER_FILE } from "../files.ts";
@@ -11,8 +12,7 @@ export async function withWorkers<T>(gl: WebGL2RenderingContext, start: (workers
     return await start(workers);
   } catch (error) {
     for (const worker of workers) worker.terminate();
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    throw error;
+    throw failed(gl, error);
   }
 }
 

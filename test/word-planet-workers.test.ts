@@ -43,7 +43,7 @@ test("failed shader linking after the downloads releases the whole pool and cont
   const { withWorkers } = await import("../app/word-planet/paint/workers.ts");
   const terminate = vi.spyOn(Unavailable.prototype, "terminate");
   const loseContext = vi.fn<() => void>();
-  const gl = { getExtension: () => ({ loseContext }) } as unknown as WebGL2RenderingContext;
+  const gl = { isContextLost: () => false, getExtension: () => ({ loseContext }) } as unknown as WebGL2RenderingContext;
   await expect(withWorkers(gl, async () => {
     await Promise.resolve();
     throw new Error("link");
@@ -62,7 +62,7 @@ test("a worker that cannot be constructed releases the ones that started", async
       if (++started === 2) throw new Error("worker");
     }
   });
-  const gl = { getExtension: () => null } as unknown as WebGL2RenderingContext;
+  const gl = { isContextLost: () => false, getExtension: () => null } as unknown as WebGL2RenderingContext;
   await expect(withWorkers(gl, async () => {})).rejects.toThrow("worker");
   expect(terminate).toHaveBeenCalledOnce();
 });

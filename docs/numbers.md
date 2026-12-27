@@ -782,7 +782,8 @@ After a change of `LIST` `FORMAT` goes up as well.
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `GIVES_BACK` | 4_000 | Milliseconds in which a browser has to give the graphics card back, before the page becomes the list. Most do it within one second | planet-lost |
+| `TRIES` | 300, 900, 2_800 | Milliseconds before each look whether there is a graphics card again. Most browsers give it back within one second. After four the page becomes the list | planet-lost |
+| `CALM` | 60_000 | Milliseconds after which another loss has nothing to do with the one before, and has all tries again | planet-lost |
 
 ### `app/word-planet/stage.tsx`
 
