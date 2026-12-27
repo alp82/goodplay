@@ -1,3 +1,4 @@
+import { failed } from "../../planet/lost.ts";
 import { Covers, type Games } from "./covers.ts";
 import { type Batch, Drawing } from "./drawing.ts";
 import type { Ink, Letters, SetText } from "./letters.ts";
@@ -25,7 +26,7 @@ export const THERE: Comes = { down: 0, seen: 1 };
 /** The graphics side of a canvas. */
 export function graphicsOf(canvas: HTMLCanvasElement): WebGL2RenderingContext {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
-  if (!gl) throw new Error("No WebGL");
+  if (!gl) throw failed(gl);
   return gl;
 }
 

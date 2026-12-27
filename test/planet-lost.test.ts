@@ -103,6 +103,19 @@ test("a start that fails for another reason leaves the list at once, and gives t
   expect(heard).toEqual([]);
 });
 
+test("a browser that has no card for the first who asks is asked once more, and then the list is there", async () => {
+  for (const comes of [true, false]) {
+    const { heard, loss } = await open();
+    const { failed } = await import("../app/planet/lost.ts");
+    hasPlanet = true;
+    loss.fails(failed(null));
+    expect(hasPlanet, "Quietly").toBe(true);
+    if (comes) card = CARD;
+    vi.advanceTimersByTime(300);
+    expect([heard, hasPlanet]).toEqual(comes ? [["ends", "again"], true] : [["ends", "gone"], false]);
+  }
+});
+
 test("in a tab that nobody sees it has time, and whoever has left hears nothing", async () => {
   const { heard, says, loss } = await open();
   page.hidden = true;

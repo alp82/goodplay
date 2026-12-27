@@ -15,12 +15,18 @@ interface Loss {
   /** The card stays away, so the list is the page. */
   gone: () => void;
 }
-/** A start failed because the browser had taken the card away. */
-class CardLost extends Error {}
+/** A start failed because the browser had taken the card away, or had none for it. */
+class NoCard extends Error {
+  readonly wasLost: boolean;
+  constructor(wasLost: boolean) {
+    super();
+    this.wasLost = wasLost;
+  }
+}
 /** Gives back the card of a start that failed, and says why it did. */
-export function failed(gl: WebGL2RenderingContext | null, error: unknown): unknown {
-  if (gl?.isContextLost()) return new CardLost();
-  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+export function failed(gl: WebGL2RenderingContext | null, error?: unknown): unknown {
+  if (!gl || gl.isContextLost()) return new NoCard(gl !== null);
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
   return error;
 }
 
@@ -36,29 +42,29 @@ function isThere(): boolean {
  * A browser takes the graphics card away when its driver breaks, when a computer wakes up, or for another tab, and everything on it is lost. It may do so at any moment, also while a planet starts.
  *
  *   loss.hears(canvas)    from now on, on this one
- *   loss.fails(error)     the start failed. After a loss there is another one, and otherwise the page is a list at once
+ *   loss.fails(error)     the start failed. For want of a card there is another one, and otherwise the page is a list at once
  *   loss.stop()           whoever gives the card back themselves has lost nothing
  */
 export function hearLoss({ ends, again, gone }: Loss) {
   let canvas: HTMLCanvasElement | null = null;
   let waits: ReturnType<typeof setTimeout> | undefined;
   let isGone = false;
-  const tries = () => {
+  const isCalm = () => performance.now() - last > CALM;
+  const tries = (pause?: number) => {
     clearTimeout(waits);
-    if (performance.now() - last > CALM) tried = 0;
+    if (isCalm()) tried = 0;
     last = performance.now();
     waits = setTimeout(() => {
       // In a tab that nobody sees it may stay away for as long as it likes.
       if (document.hidden) return tries();
-      if (tried < TRIES.length) {
-        tried += 1;
-        return isThere() ? comes() : tries();
-      }
+      tried += 1;
+      if (tried <= TRIES.length && isThere()) return comes();
+      if (tried < TRIES.length) return tries();
       ends();
       isGone = true;
       staysOnGround();
       gone();
-    }, TRIES[tried] ?? TRIES[0]);
+    }, pause ?? TRIES[tried] ?? TRIES[0]);
   };
   const goes = (event: Event) => {
     // Without this it never comes back.
@@ -88,7 +94,12 @@ export function hearLoss({ ends, again, gone }: Loss) {
     },
     fails(error: unknown) {
       // Right after a loss a browser may not have a new card yet.
-      if (error instanceof CardLost || performance.now() - last < CALM) return tries();
+      if (!isCalm() || (error instanceof NoCard && error.wasLost)) return tries();
+      // One that has never had any gets one quiet second look. A browser may refuse one planet and draw the next, and where there is no card the list doesn't wait for long.
+      if (error instanceof NoCard) {
+        [tried, last] = [TRIES.length - 1, performance.now()];
+        return tries(TRIES[0]);
+      }
       stop();
       staysOnGround();
     },

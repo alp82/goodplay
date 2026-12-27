@@ -1,4 +1,5 @@
 import { lazy, useMemo, useRef } from "react";
+import { again } from "../components/again.ts";
 import { redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { type CatalogQuery, catalogPath, readCatalogQuery } from "../../core/catalog/query.ts";
 import { cardsOf } from "../../core/catalog/search.ts";
@@ -26,7 +27,7 @@ import { readFound } from "../found.server.ts";
 import type { Route } from "./+types/games";
 import * as say from "../texts/pages.ts";
 
-const GamesList = lazy(() => import("../components/games-list"));
+const GamesList = lazy(again(() => import("../components/games-list")));
 
 export async function loader({ request, url }: Route.LoaderArgs) {
   const query = readCatalogQuery(url.searchParams);

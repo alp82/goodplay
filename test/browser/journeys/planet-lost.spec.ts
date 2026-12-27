@@ -61,6 +61,21 @@ for (const { path, title, name, pages } of [
     await expect(page).toHaveURL(path);
   });
 
+  journey(`${name} comes by itself where the browser has no graphics card for the first who asks`, [...pages], async ({ page }) => {
+    await page.addInitScript(() => {
+      const { getContext } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.getContext = () => {
+        HTMLCanvasElement.prototype.getContext = getContext;
+        (window as Card).losses = 1;
+        return null;
+      };
+    });
+    await open(page, path);
+    await expect(next(page)).toBeVisible();
+    expect(await page.evaluate(() => (window as Card).losses)).toBe(1);
+    await expect.poll(() => isPainted(page)).toBe(true);
+  });
+
   // It is gone while the planet still makes its programs, or a moment later. The browser says nothing when there is one again, and has none for the first who asks.
   for (const after of [0, 3]) {
     journey(`${name} comes by itself when the browser takes the graphics card away ${after} pictures into its start, and once more later`, [...pages], async ({ page }) => {

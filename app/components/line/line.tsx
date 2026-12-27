@@ -1,6 +1,7 @@
 import { ComputerChoice } from "../../computer/choice";
 import { choose as chooseComputer, useComputer } from "../../computer/store.ts";
 import { lazy, type ReactNode, type Ref } from "react";
+import { again } from "../again.ts";
 import { Form } from "react-router";
 import type { FilterOptions } from "../../../core/catalog/overview.ts";
 import { type CatalogQuery, PLAYS, type Sort, SORTS } from "../../../core/catalog/query.ts";
@@ -16,7 +17,7 @@ import type { Change, Wish } from "./use-wish.ts";
 import "../../line.css";
 import * as say from "../../texts/line.ts";
 
-const WithoutScripts = lazy(() => import("./without-scripts"));
+const WithoutScripts = lazy(again(() => import("./without-scripts")));
 
 const KINDS: [Kind, name: string][] = [["kind", say.kind], ["platform", say.platform], ["years", say.year], ["play", say.withWhom], ["age", say.age], ["score", say.score]];
 /** Which of them a filter belongs to. */

@@ -118,10 +118,12 @@ export async function startPlanet({ file, sky, isSilent = false }: { file: strin
 }
 
 function globeOn(canvas: HTMLCanvasElement, ground: Ground): Globe {
+  const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance" });
+  if (!gl) throw failed(gl);
   try {
-    return new Globe(canvas, ground);
+    return new Globe(gl, ground);
   } catch (error) {
-    throw failed(canvas.getContext("webgl2"), error);
+    throw failed(gl, error);
   }
 }
 

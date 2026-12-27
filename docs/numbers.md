@@ -772,6 +772,12 @@ After a change of `LIST` `FORMAT` goes up as well.
 |---|---|---|---|
 | `LOOKS_AGAIN` | 8 | Milliseconds until it looks again whether the graphics card has built a program. Half a picture | nobody |
 
+### `app/components/again.ts`
+
+| Name | Value | Why | Held by |
+|---|---|---|---|
+| `PAUSE` | 1_000 | Milliseconds until a part that didn't come is asked for once more. Whoever has left is gone by then | late-parts |
+
 ### `app/planet/can-fly.tsx`
 
 | Name | Value | Why | Test |
@@ -782,7 +788,7 @@ After a change of `LIST` `FORMAT` goes up as well.
 
 | Name | Value | Why | Held by |
 |---|---|---|---|
-| `TRIES` | 300, 900, 2_800 | Milliseconds before each look whether there is a graphics card again. Most browsers give it back within one second. After four the page becomes the list | planet-lost |
+| `TRIES` | 300, 900, 2_800 | Milliseconds before each look whether there is a graphics card again. Most browsers give it back within one second. After four the page becomes the list. Where there never was a card it looks once, after the first of them | planet-lost |
 | `CALM` | 60_000 | Milliseconds after which another loss has nothing to do with the one before, and has all tries again | planet-lost |
 
 ### `app/word-planet/stage.tsx`
