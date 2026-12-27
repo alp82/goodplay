@@ -41,9 +41,9 @@ export default function Privacy({ loaderData: { owner, isCounted } }: Route.Comp
           played. If you start connecting an app, a cookie remembers the request for 30 minutes.
         </p>
         <p>
-          If you say which computer you have, that stays in your browser, with an account too, until you press “Forget computer” or clear the
-          browser's data. To say what should run on it, the page sends our server three numbers: a step from 1 to 4 for the graphics card, one
-          for the processor, and the gigabytes of memory. The server forgets them with the answer.
+          If you say which computer you have, that stays in your browser until you press “Forget computer” or clear the browser's data. To say
+          what should run on it, the page sends three numbers: one for the graphics card, one for the processor, and the memory. The server
+          forgets them with the answer.
         </p>
       </section>
       <section>

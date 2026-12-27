@@ -79,6 +79,7 @@ Below a failed row stands every place, and how to mend it. More about some:
 | `goodplay(doors)` | Import from a door of that part of `core/`, or make the file one in `verify/doors.ts`. A new part has one door, its `index.ts` |
 | `A page never explains how it works` | Change the page, not the sentence |
 | `The scripts of … weigh …` | Look at what came along. Often one import brings a whole part |
+| `The styles of a page reach nothing on a page that goes without them` | The browser keeps the styles of a page that somebody has left. Two pages had a `.shelf`, and after the sign-in the one on For you had no height. Name one of them anew, or begin the selector with a class of its own page. The guard goes by names alone ([`style-reach.ts`](../verify/style-reach.ts)): it doesn't see a class that comes in a variable |
 | `The guard looks in the wrong place` | What it guards was renamed. Teach the guard the new name |
 | `The database for tests can't be started` | Start Docker, or name another server in `TEST_DATABASE_URL` |
 | `Picture: …` below `browser` | That is what stood on the screen. The line after it runs that test alone |

@@ -49,7 +49,7 @@ export function useFlight(start: RefObject<HTMLElement | null>, taken: Table["ta
 
 function fly(picture: string, from: DOMRect, to: DOMRect) {
   const cover = document.createElement("div");
-  cover.className = "flying";
+  cover.className = "goes-over";
   cover.setAttribute("aria-hidden", "true");
   Object.assign(cover.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`, backgroundImage: `url(${picture})` });
   document.body.append(cover);

@@ -74,7 +74,7 @@ export default function OpenMail({ loaderData, actionData }: Route.ComponentProp
 
   const isBusy = state !== "idle" || !answer;
   return (
-    <main id="content" className={answer ? "sign" : "sign sign-alone"}>
+    <main id="content" className={answer ? "sign-page" : "sign-page sign-alone"}>
       <PageHead title="Signing in" path={null} />
       <meta name="robots" content="noindex" />
       <meta name="referrer" content="no-referrer" />

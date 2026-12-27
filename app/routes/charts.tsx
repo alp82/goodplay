@@ -1,4 +1,4 @@
-import { Results } from "../computer/lazy";
+import { Results } from "../computer/lazy-results";
 import { useComputer } from "../computer/store.ts";
 import { type ReactNode, useRef } from "react";
 import { Link, type ShouldRevalidateFunctionArgs, useNavigation, useNavigationType } from "react-router";

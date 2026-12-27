@@ -24,7 +24,7 @@ export async function loader({ request, url }: Route.LoaderArgs) {
 export default function Connect({ loaderData: { guide, address, app, covers } }: Route.ComponentProps) {
   const { form } = useTaste();
   return (
-    <main id="content" className="sign connect-app">
+    <main id="content" className="sign-page connect-app">
       <PageHead title={guide ? "GoodPlay with AI" : "Connect an app"} path={null} />
       <OwnShelf form={form} others={covers} />
       <div className="sign-desk">

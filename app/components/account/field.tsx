@@ -17,7 +17,7 @@ export function Field({ label, problem = null, hasFocus = false, children, ...re
     if (problem || hasFocus) input.current!.focus();
   }, [problem, hasFocus]);
   return (
-    <div className="field" data-wrong={problem ? "" : undefined}>
+    <div className="own-field" data-wrong={problem ? "" : undefined}>
       <label htmlFor={id}>{label}</label>
       <div className="field-box">
         <input ref={input} id={id} aria-invalid={problem ? true : undefined} aria-describedby={problem ? `${id}-problem` : undefined} {...rest} />

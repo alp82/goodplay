@@ -2,18 +2,18 @@
   "scripts": {
     "start": 189,
     "routes/games": 163,
-    "routes/charts": 176,
+    "routes/charts": 177,
     "routes/game": 185,
     "routes/feel": 189,
     "routes/which-game": 158,
-    "routes/for-you": 181,
+    "routes/for-you": 182,
     "routes/about": 148,
     "routes/sign-in": 150,
     "sign-up": 150,
-    "routes/open-mail": 147,
+    "routes/open-mail": 148,
     "routes/connect": 152, "use-with-ai": 152,
     "routes/account": 152,
-    "routes/privacy": 144,
+    "routes/privacy": 145,
     "routes/nowhere": 144
   },
   "styles": {
