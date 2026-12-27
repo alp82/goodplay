@@ -1,7 +1,7 @@
 import { NO_STEAM, type SteamList } from "../../core/taste/imported.ts";
-import { addChanges, applyChanges, type Changes, changesBetween, changesOf, clockIsBehind, hasChanges, type ListAnswer, statesLeft, stepBetween, takeBack, type Taken, withoutChanges } from "../../core/taste/changes.ts";
+import { addChanges, applyChanges, type Changes, changesBetween, changesOf, clockIsBehind, hasChanges, type ListAnswer, NO_CHANGES, statesLeft, stepBetween, takeBack, type Taken, withoutChanges } from "../../core/taste/changes.ts";
 import { EMPTY_FORM, idsIn, opinionsIn, type PlayState, say, sayState, type TasteForm, type Verdict, withStates } from "../../core/taste/verdicts.ts";
-import { type Keeper, type Kept, KEYS, keepIn, type Link, pending, readKept } from "./storage.ts";
+import { type Keeper, type Kept, KEYS, keepIn, type Link, readKept } from "./storage.ts";
 import { SAYS } from "./words.ts";
 
 /** So many steps can be taken back. */
@@ -105,7 +105,7 @@ export class OwnList {
     const { step, link } = this.state;
     if (number !== undefined && (!step || number !== step.number || step.undone)) return;
     if (step?.back) return step.back();
-    return this.turn(() => {
+    return this.#press(() => {
       if (!this.current(link)) return this.reread(null);
       this.#undo();
     });
@@ -203,12 +203,7 @@ export class OwnList {
       traits: all.traits.filter(({ trait, changed }) => !(trait in there.traits) || (there.leant?.[trait] ?? 0) < changed + behind).map((change) => ({ ...change, base: revision })),
     };
     // What they did here before their time was over, unless this is another account.
-    let old = pending(this.#storage, account);
-    if (left) {
-      if (left.account === account) old = addChanges(left.waiting, old);
-      else if (formerly.includes(left.account)) old = addChanges(old, inOtherList(left.waiting));
-      else if (hasChanges(left.waiting)) pending(this.#storage, left.account, left.waiting);
-    }
+    const old = left?.account === account ? left.waiting : left && formerly.includes(left.account) ? inOtherList(left.waiting) : NO_CHANGES;
     const before = applyChanges(there, old);
     const joined = withNames(applyChanges(before, newer), here);
     const step = stepBetween(before, joined);
@@ -262,24 +257,41 @@ export class OwnList {
 
   // Keeping it
 
+  // The page can disappear before the lock is granted. Only local presses
+  // can finish early. A later lock callback must not perform them again.
+  readonly #presses = new Set<() => void>();
+
+  #press(change: () => void) {
+    const run = () => {
+      if (!this.#presses.delete(run)) return;
+      if (!this.#presses.size) globalThis.removeEventListener?.("beforeunload", this.finishPresses);
+      change();
+    };
+    // WebKit can close with only beforeunload. Keep the listener for just
+    // this wait so ordinary navigation can still use the back/forward cache.
+    globalThis.addEventListener?.("beforeunload", this.finishPresses);
+    this.#presses.add(run);
+    return this.turn(run);
+  }
+
+  finishing = false;
+  finishPresses = () => {
+    this.finishing = true;
+    try {
+      for (const run of this.#presses) run();
+    } finally {
+      this.finishing = false;
+    }
+  };
+
   /** Changes what somebody said, which can be taken back. */
   step(change: (before: TasteForm, at: number) => { form: TasteForm; says: Says }) {
-    const shown = this.state;
-    return this.turn(() => {
+    const { link } = this.state;
+    return this.#press(() => {
       const now = this.#now();
-      const { link } = shown;
-      if (!sameVisit(link, now.link)) {
-        this.reread(null);
-        // The guest visit can finish joining while the press waits its turn.
-        // Otherwise only a known account can carry a word across visits.
-        if (link?.is === "in") {
-          if (now.link?.is !== "in" || link.account !== now.link.account) {
-            const { form } = change(shown.form, this.#tick());
-            pending(this.#storage, link.account, changesBetween(shown.form, form, this.#tick(), link.revision));
-            return;
-          }
-        } else if (link?.is !== "joining" || !link.visit || link.visit !== now.link?.visit || now.link.is !== "in") return;
-      }
+      // The same visit can finish joining while the press waits its turn.
+      const joined = link?.is === "joining" && link.visit && now.link?.is === "in" && link.visit === now.link.visit;
+      if (!joined && !sameVisit(link, now.link)) return this.reread(null);
       const { form, says } = change(now.form, this.#tick());
       this.#take(stepBetween(now.form, form));
       this.#keep({ ...now, form, link: this.#noted(now, form) }, says);
@@ -316,7 +328,6 @@ export class OwnList {
   #keep({ form, link, steam = NO_STEAM }: Kept, says: Says | "same" | null = null) {
     try {
       keepIn(this.#storage(), { form, link, steam });
-      if (link?.is === "in") pending(this.#storage, link.account, null);
       this.#isAlone = false;
     } catch {
       this.#isAlone = true;

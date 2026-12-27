@@ -23,6 +23,25 @@ async function love(page: Page, count: number, from = 1): Promise<void> {
   }
 }
 
+for (const exit of ["reload", "navigate", "close"]) journey(`a press waiting for a lock survives an immediate ${exit}`, ["for-you", "games"], async ({ page, context }) => {
+  await open(page, "/for-you");
+  // No lock callback can save this press before the document goes away.
+  await page.evaluate(() => new Promise<void>((ready) => {
+    void navigator.locks.request("goodplay.taste", () => new Promise(() => ready()));
+  }));
+  await table(page).getByRole("button", { name: /^Loved it: / }).first().click();
+  expect(await taste(page)).toEqual([]);
+  let next = page;
+  if (exit === "reload") await page.reload();
+  else if (exit === "navigate") await page.goto("/games");
+  else {
+    await Promise.all([page.waitForEvent("close"), page.close({ runBeforeUnload: true })]);
+    next = await context.newPage();
+    await open(next, "/for-you");
+  }
+  await expect.poll(() => taste(next)).toEqual(["loved"]);
+});
+
 journey("three loved games, there are games for somebody, and each word can be taken back", ["for-you", "game"], async ({ page }) => {
   await open(page, "/for-you");
   await expect(page.getByRole("button", { name: "See all" })).toBeHidden();

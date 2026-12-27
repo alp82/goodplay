@@ -542,7 +542,7 @@ describe("two tabs at once", () => {
     expect(await stored()).toEqual({ 1: "loved", 2: "fine" });
   });
 
-  test("an old page's rating waits for its own account across a switch", async () => {
+  test("an old page refreshes across a switch without saving the press", async () => {
     const device = new Device(), next = await newAccount();
     await device.signIn(me);
     const { list, sync } = device.open();
@@ -550,12 +550,15 @@ describe("two tabs at once", () => {
     device.storage.delay(list, false);
     device.list.leave("out");
     await device.signIn(next);
+    const before = new Map(device.storage.entries);
     list.say(HADES, "fine");
+    expect(list.state.link).toMatchObject({ account: next });
+    expect(device.storage.entries).toEqual(before);
     await sync.now();
     expect(await stored(next)).toEqual({});
     device.list.leave("out");
     await device.signIn(me);
-    expect(await stored()).toEqual({ 2: "fine" });
+    expect(await stored()).toEqual({});
   });
 
   test("a form arriving before its account cannot become guest games", async () => {
@@ -584,7 +587,26 @@ describe("two tabs at once", () => {
     }
   });
 
-  test("a press waiting for the browser lock belongs to the page that was pressed", async () => {
+  test("hiding finishes local presses once, before the last request, even if the page returns", async () => {
+    const device = new Device();
+    await device.signIn(me);
+    const gate = Promise.withResolvers<void>();
+    const tab = new OwnList(() => device.storage, (change) => gate.promise.then(change));
+    const first = tab.say(CELESTE, "loved");
+    const second = tab.say(HADES, "fine");
+    tab.finishPresses();
+    tab.finishPresses();
+    const back = device.open();
+    await back.sync.now(true);
+    expect(await stored()).toEqual({ 1: "loved", 2: "fine" });
+    back.list.say(CELESTE, "no");
+    gate.resolve();
+    await Promise.all([first, second]);
+    await device.open().sync.now();
+    expect(await stored()).toEqual({ 1: "no", 2: "fine" });
+  });
+
+  test.each([false, true])("a press waiting through an account switch is discarded, hiding: %s", async (hide) => {
     const device = new Device(), next = await newAccount();
     await device.signIn(me);
     const gate = Promise.withResolvers<void>();
@@ -593,13 +615,14 @@ describe("two tabs at once", () => {
     device.list.leave("out");
     await device.signIn(next);
     tab.reread(null);
+    if (hide) tab.finishPresses();
     gate.resolve();
     await press;
     await device.sync();
     expect(await stored(next)).toEqual({});
     device.list.leave("out");
     await device.signIn(me);
-    expect(await stored()).toEqual({ 2: "loved" });
+    expect(await stored()).toEqual({});
   });
 
   test("say something in the same moment, and both words are there", async () => {
@@ -746,9 +769,10 @@ describe("a session that ended somewhere else", () => {
     await device.sync();
     await device.signIn(other);
     expect([device.says(), await stored(other)]).toEqual([{}, {}]);
+    expect([...device.storage.entries.keys()]).toEqual(["goodplay.account", "goodplay.states"]);
     device.list.leave("out");
     await device.signIn(me);
-    expect(await stored()).toEqual({ 1: "loved", 2: "loved" });
+    expect(await stored()).toEqual({ 1: "loved" });
   });
 
   test("a cookie of another account never mixes the two lists", async () => {
@@ -1314,7 +1338,7 @@ describe("From Steam", () => {
       first.list.say({ id: 90, name: "Game" }, "loved");
       late.say({ id: 91, name: "Game" }, "loved");
       check(90, switches ? b : a);
-      check(91, a);
+      if (!switches) check(91, a);
       first.storage.catchUp(late);
       first.list.reread(null);
       await first.sync();
@@ -1323,7 +1347,8 @@ describe("From Steam", () => {
         await first.signIn(a);
       }
       await inspect();
-      for (const id of [90, 91]) expect(confirmed.get(id), `seed ${seed}, lost ${id}`).toBe(owners.get(id));
+      expect(confirmed.get(90), `seed ${seed}, lost 90`).toBe(owners.get(90));
+      expect(confirmed.get(91), `seed ${seed}, late press`).toBe(switches ? undefined : a);
 
       const play = async (step: number) => {
         const device = browsers[pick(2)]!;

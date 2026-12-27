@@ -131,23 +131,6 @@ export function keepIn(storage: Keeper, { form, link, steam = NO_STEAM }: Kept) 
   if (keepsSteam) storage.setItem(STEAM, JSON.stringify({ ...steam, of: own.of }));
 }
 
-/** Only unsent words survive an intervening visit by somebody else. */
-export function pending(storage: () => Keeper, account: string, extra?: Changes | null): Changes {
-  const key = ACCOUNT + ":" + account;
-  try {
-    const store = storage();
-    if (extra === null) store.removeItem(key);
-    else {
-      const was = readChanges(JSON.parse(store.getItem(key) ?? "null")) ?? NO_CHANGES;
-      if (!extra) return was;
-      store.setItem(key, JSON.stringify(addChanges(was, extra)));
-    }
-  } catch {
-    // Storage is unavailable.
-  }
-  return NO_CHANGES;
-}
-
 function withoutStates(link: Link) {
   const strip = ({ account, waiting: { states: _, ...waiting } }: Waiting) => ({ account, waiting });
   if (link.is === "joining") return { is: link.is, left: link.left && strip(link.left) };

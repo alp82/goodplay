@@ -7,20 +7,22 @@ export const ownerOf = (link: Link | null) => link?.is === "in" ? (link.visit ??
 
 /** The one list of this page. Every tab reads and writes the same entries of the browser's storage, see `list.ts`. */
 const locks = typeof window !== "undefined" && navigator.locks;
-export const ownList = new OwnList(() => {
-  if (typeof window !== "undefined" && !locks) throw new Error();
-  return localStorage;
-}, locks ? (change) => locks.request("goodplay.taste", change) : undefined);
+export const ownList = new OwnList(() => localStorage, locks ? (change) => locks.request("goodplay.taste", change) : undefined);
 
 const listeners = new Set<() => void>();
+const notify = () => {
+  for (const listener of listeners) listener();
+};
 ownList.tell = (before) => {
   if (ownerOf(before) !== ownerOf(ownList.state.link)) forget();
-  for (const listener of listeners) listener();
+  // A closing page cannot load the next covers. Draw only if it returns.
+  if (ownList.finishing) requestAnimationFrame(notify);
+  else notify();
 };
 const follow = ({ key }: StorageEvent) => ownList.turn(() => ownList.reread(key));
 
 function subscribe(listener: () => void) {
-  if (locks && listeners.size === 0) addEventListener("storage", follow);
+  if (listeners.size === 0) addEventListener("storage", follow);
   listeners.add(listener);
   return () => {
     listeners.delete(listener);

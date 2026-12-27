@@ -40,6 +40,15 @@ describe("what somebody says", () => {
     expect(said(store.formNow())).toEqual([[7, "loved"]]);
   });
 
+  test("a browser without Web Locks still keeps a guest list across reloads", async () => {
+    vi.stubGlobal("window", {});
+    vi.stubGlobal("navigator", {});
+    await open();
+    store.sayWord(celeste, "loved");
+    await open();
+    expect(said(store.formNow())).toEqual([[7, "loved"]]);
+  });
+
   test("the same word again takes it back, and another one takes its place", () => {
     store.sayWord(celeste, "loved");
     store.sayWord(celeste, "fine");
